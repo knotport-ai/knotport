@@ -105,9 +105,8 @@ describe('KP-Bench Track A Harbor adapter and upstream manifests', () => {
 
     expect(readmeSource).toContain(`harbor==${PINNED_HARBOR_VERSION}`)
     expect(readmeSource).toContain(PINNED_HARBOR_COMMIT)
-    expect(readmeSource).toContain(
-      'benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent'
-    )
+    expect(readmeSource).toContain('PYTHONPATH=benchmarks/kp-bench/adapters/harbor')
+    expect(readmeSource).toContain('knotport_agent:KnotportHarborAgent')
 
     for (const expected of EXPECTED_MANIFESTS) {
       const manifest = parseYaml(readFileSync(path.join(TRACK_A_DIR, expected.file), 'utf8'))
@@ -119,6 +118,13 @@ describe('KP-Bench Track A Harbor adapter and upstream manifests', () => {
       expect(manifest.dataset.ref).toBe(expected.ref)
       expect(manifest.dataset.sourceType).toBe(expected.sourceType)
       expect(manifest.arms.map((arm) => arm.id)).toEqual(REQUIRED_ARM_IDS)
+      if (expected.file === 'terminal-bench-2.yaml') {
+        expect(manifest.harbor.adapterModule).toBe('knotport_agent:KnotportHarborAgent')
+        for (const arm of manifest.arms.filter((entry) => entry.kind === 'knotport')) {
+          expect(arm.harborAgent).toBe('knotport_agent:KnotportHarborAgent')
+          expect(arm.agentKwargs?.skip_install).toBeUndefined()
+        }
+      }
     }
   })
 
@@ -147,7 +153,23 @@ describe('KP-Bench Track A Harbor adapter and upstream manifests', () => {
     expect(combinedErrors).toContain('freehand')
   })
 
-  it('passes the Python unittest suite for knotport_agent.py', () => {
+  it('imports knotport_agent:KnotportHarborAgent via PYTHONPATH and passes Python unit tests', () => {
+    const importCheck = execFileSync(
+      'python3',
+      [
+        '-B',
+        '-c',
+        'import importlib; mod = importlib.import_module("knotport_agent"); assert hasattr(mod, "KnotportHarborAgent"); print(mod.KnotportHarborAgent.name())'
+      ],
+      {
+        cwd: BENCH_ROOT,
+        env: { ...process.env, PYTHONPATH: HARBOR_DIR },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      }
+    )
+    expect(importCheck.trim()).toBe('knotport')
+
     const testFile = path.join(HARBOR_DIR, 'test_knotport_agent.py')
     const result = execFileSync('python3', ['-B', '-m', 'unittest', '-v', testFile], {
       cwd: BENCH_ROOT,

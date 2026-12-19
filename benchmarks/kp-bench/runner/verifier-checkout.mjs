@@ -20,6 +20,7 @@ import path from 'node:path'
 import { parse as parseYaml } from 'yaml'
 
 export const TASK_SPEC_NAMES = ['task.yaml', 'task.yml', 'task.json']
+export const VERIFIER_ENTRY_NAMES = ['verify.mjs', 'index.mjs']
 const SCRIPT_EXTENSIONS = new Set(['.mjs', '.js', '.cjs'])
 const RELATIVE_IMPORT_PATTERNS = [
   /\b(?:import|export)\s[^'"`;]*?\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/g,
@@ -116,22 +117,90 @@ function parseTaskText(fileName, raw) {
   return fileName.endsWith('.json') ? JSON.parse(raw) : parseYaml(raw)
 }
 
+function realpathWithExistingAncestor(targetPath) {
+  const absolute = path.resolve(targetPath)
+  const suffix = []
+  let cursor = absolute
+  while (!existsSync(cursor)) {
+    const parent = path.dirname(cursor)
+    if (parent === cursor) {
+      return absolute
+    }
+    suffix.unshift(path.basename(cursor))
+    cursor = parent
+  }
+  return suffix.length === 0 ? realpathSync(cursor) : path.join(realpathSync(cursor), ...suffix)
+}
+
 /**
- * Convert a caller-supplied task directory into a repo-relative POSIX path, refusing anything
- * outside the repository.
+ * Convert a caller-supplied path into a repo-relative POSIX path, refusing anything outside the
+ * repository. Relative inputs are normalized lexically without touching the working tree so a
+ * candidate cannot redirect base-ref lookups with a working-tree symlink.
  */
-export function toRepoRelativePath(repoRoot, targetPath) {
-  const absolute = path.resolve(repoRoot, targetPath)
-  const resolved = existsSync(absolute) ? realpathSync(absolute) : absolute
+export function toRepoRelativePath(
+  repoRoot,
+  targetPath,
+  { code = 'task_outside_repo', label = 'Task directory' } = {}
+) {
+  if (typeof targetPath !== 'string' || targetPath.trim().length === 0) {
+    throw new VerifierRefusalError(code, `${label} must be inside the repository: ${targetPath}`, {
+      repoRoot,
+      targetPath
+    })
+  }
+  if (!path.isAbsolute(targetPath)) {
+    const normalized = path.posix
+      .normalize(targetPath.replaceAll('\\', '/'))
+      .replace(/^\.\//, '')
+      .replace(/\/+$/, '')
+    if (
+      normalized === '' ||
+      normalized === '.' ||
+      normalized === '..' ||
+      normalized.startsWith('../') ||
+      normalized.startsWith('/')
+    ) {
+      throw new VerifierRefusalError(
+        code,
+        `${label} must be inside the repository: ${targetPath}`,
+        { repoRoot, taskDir: targetPath }
+      )
+    }
+    return normalized
+  }
+  const resolved = realpathWithExistingAncestor(targetPath)
   const relative = path.relative(repoRoot, resolved)
   if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new VerifierRefusalError(
-      'task_outside_repo',
-      `Task directory must be inside the repository: ${targetPath}`,
-      { repoRoot, taskDir: targetPath }
-    )
+    throw new VerifierRefusalError(code, `${label} must be inside the repository: ${targetPath}`, {
+      repoRoot,
+      taskDir: targetPath
+    })
   }
   return relative.split(path.sep).join('/')
+}
+
+/**
+ * Locate the executable entry script inside a repo-relative verifier directory at the base commit.
+ */
+export function resolveVerifierEntryAtBase(repoRoot, commit, verifierRel) {
+  if (baseObjectType(repoRoot, commit, verifierRel) !== 'tree') {
+    throw new VerifierRefusalError(
+      'verifier_missing',
+      `No verifier directory at base: ${verifierRel}`,
+      { verifierDir: verifierRel, baseCommit: commit }
+    )
+  }
+  for (const name of VERIFIER_ENTRY_NAMES) {
+    const entryRel = path.posix.join(verifierRel, name)
+    if (baseObjectType(repoRoot, commit, entryRel) === 'blob') {
+      return entryRel
+    }
+  }
+  throw new VerifierRefusalError(
+    'verifier_missing',
+    `No verifier entry script (${VERIFIER_ENTRY_NAMES.join(', ')}) at ${commit}:${verifierRel}`,
+    { verifierDir: verifierRel, baseCommit: commit }
+  )
 }
 
 /**
@@ -266,7 +335,7 @@ function relativeImportsOf(source) {
  * commit; nothing is loaded from the working tree.
  */
 const EXEC_SCRIPTS_PATTERN =
-  /\bexport\s+const\s+EXEC_SCRIPTS\s*=\s*Object\.freeze\(\s*\[([^\]]*)\]\s*\)/
+  /^\s*export\s+const\s+EXEC_SCRIPTS\s*=\s*Object\.freeze\(\s*\[([^\]]*)\]\s*\)/m
 
 /**
  * Repo-relative scripts a verifier runs as child processes, declared as
@@ -399,6 +468,43 @@ export function makeTreeReadOnly(root) {
 
 function makeTreeWritable(root) {
   walkTree(root, (entry, stat) => chmodSync(entry, (stat.mode | 0o200) & 0o7777))
+}
+
+/**
+ * Materialize any repo-relative directory (such as a verifier or exporter tree) strictly from
+ * the pinned base commit into destRoot, including transitive support modules and EXEC_SCRIPTS.
+ */
+export function checkoutBaseTree(
+  repoRoot,
+  commit,
+  relPath,
+  destRoot,
+  { graderRoot = null, readOnly = true } = {}
+) {
+  if (baseObjectType(repoRoot, commit, relPath) !== 'tree') {
+    throw new VerifierRefusalError('verifier_missing', `No tree at base: ${relPath}`, {
+      relPath,
+      baseCommit: commit
+    })
+  }
+  const gitTreeSha = runGit(repoRoot, ['rev-parse', `${commit}:${relPath}`]).trim()
+  const entries = listBaseFiles(repoRoot, commit, relPath)
+  if (entries.length === 0) {
+    throw new VerifierRefusalError('verifier_missing', `Base directory is empty: ${relPath}`, {
+      relPath,
+      baseCommit: commit
+    })
+  }
+  writeBaseFiles(repoRoot, entries, destRoot)
+  const supportModules = collectSupportModules(repoRoot, commit, entries, destRoot)
+  const supportClosureSha = computeSupportClosureSha(destRoot, supportModules)
+  if (graderRoot) {
+    linkGradingNodeModules(graderRoot, destRoot)
+  }
+  if (readOnly) {
+    makeTreeReadOnly(destRoot)
+  }
+  return { entries, gitTreeSha, supportModules, supportClosureSha }
 }
 
 /**

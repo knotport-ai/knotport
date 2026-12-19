@@ -31,12 +31,25 @@ from knotport_agent import (  # noqa: E402
 
 
 class _FakeEnvironment(BaseEnvironment):
-    """In-memory Harbor BaseEnvironment stub recording commands and uploads."""
+    """In-memory Harbor v0.30.0 BaseEnvironment stub recording commands and uploads."""
 
     def __init__(self, responses: list[ExecResult] | None = None) -> None:
         self.commands: list[tuple[str, dict[str, str] | None, str | int | None]] = []
         self.uploads: list[tuple[str, str, str]] = []
         self._responses = list(responses or [])
+
+    @staticmethod
+    def type() -> str:
+        return "fake"
+
+    def _validate_definition(self) -> None:
+        return None
+
+    async def start(self, force_build: bool = False) -> None:
+        return None
+
+    async def stop(self, delete: bool = False) -> None:
+        return None
 
     async def exec(
         self,
@@ -54,6 +67,15 @@ class _FakeEnvironment(BaseEnvironment):
     async def upload_file(self, source_path: Path | str, target_path: str) -> None:
         content = Path(source_path).read_text(encoding="utf-8")
         self.uploads.append((str(source_path), target_path, content))
+
+    async def upload_dir(self, source_dir: Path | str, target_dir: str) -> None:
+        return None
+
+    async def download_file(self, source_path: str, target_path: Path | str) -> None:
+        return None
+
+    async def download_dir(self, source_dir: str, target_dir: Path | str) -> None:
+        return None
 
 
 class KnotportHarborAgentInstantiationTests(unittest.TestCase):
@@ -119,6 +141,8 @@ class KnotportHarborCommandGenerationTests(unittest.TestCase):
                 knotport_bundle_url="https://example.invalid/knotportd-linux-x64.tar.gz",
             )
             install_cmd = agent.build_install_command()
+            self.assertIn("https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-", install_cmd)
+            self.assertIn("npm install -g @anthropic-ai/claude-code", install_cmd)
             self.assertIn("https://example.invalid/knotportd-linux-x64.tar.gz", install_cmd)
             self.assertIn("/opt/knotportd/knotportd-server.js", install_cmd)
             self.assertIn("--knotportd-smoke-load-check", install_cmd)
@@ -466,8 +490,10 @@ class KnotportHarborAgentLifecycleTests(unittest.TestCase):
                 harness_profile="guided",
                 poll_interval_sec=0.001,
             )
-            with self.assertRaisesRegex(RuntimeError, "worker-start failed"):
+            with self.assertRaises(RuntimeError) as raised:
                 asyncio.run(agent.run("Solve task", env, AgentContext()))
+            self.assertIn("worker-start", str(raised.exception))
+            self.assertIn("agent failed to launch", str(raised.exception))
 
             self.assertIn("kill -TERM", env.commands[-1][0])
 

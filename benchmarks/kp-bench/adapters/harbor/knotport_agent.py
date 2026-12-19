@@ -117,6 +117,19 @@ except ImportError:  # pragma: no cover - exercised in offline environments
     class BaseEnvironment:  # type: ignore[no-redef]
         """Minimal Harbor v0.30.0 BaseEnvironment fallback protocol."""
 
+        @staticmethod
+        def type() -> str:
+            raise NotImplementedError
+
+        def _validate_definition(self) -> None:
+            raise NotImplementedError
+
+        async def start(self, force_build: bool) -> None:
+            raise NotImplementedError
+
+        async def stop(self, delete: bool) -> None:
+            raise NotImplementedError
+
         async def exec(
             self,
             command: str,
@@ -691,15 +704,36 @@ class KnotportHarborAgent(BaseInstalledAgent):
         return parts
 
     def build_install_command(self) -> str:
-        """Build the container setup command that installs or verifies pinned Knotport artifacts."""
+        """Build the container setup command that installs Node 24, backend CLI, and Knotport."""
         cfg = self.agent_config
         knotport_entry = f"{cfg.knotport_dir}/knotportd-server.js"
         quoted_dir = shlex.quote(cfg.knotport_dir)
         quoted_entry = shlex.quote(knotport_entry)
         quoted_cli = shlex.quote(cfg.knotport_cli)
         quoted_node = shlex.quote(cfg.node_bin)
+        quoted_node_version = shlex.quote(cfg.node_version)
         quoted_user_data = shlex.quote(cfg.user_data_dir)
         quoted_ref = shlex.quote(cfg.knotport_ref)
+
+        install_node_step = (
+            f"if [ ! -x {quoted_node} ]; then "
+            "arch=$(uname -m); "
+            'case "$arch" in '
+            "x86_64|amd64) node_arch=x64 ;; "
+            "aarch64|arm64) node_arch=arm64 ;; "
+            '*) echo "Unsupported CPU architecture for Node 24: $arch" >&2; exit 1 ;; '
+            "esac; "
+            f'curl -fsSL "https://nodejs.org/dist/v{cfg.node_version}/node-v{cfg.node_version}-linux-${{node_arch}}.tar.gz" '
+            "| tar -xz --strip-components=1 -C /usr/local; "
+            "fi"
+        )
+        install_backend_cli_steps: list[str] = []
+        if cfg.backend_agent == "claude":
+            install_backend_cli_steps.append(
+                "if ! command -v claude >/dev/null 2>&1; then "
+                "npm install -g @anthropic-ai/claude-code; "
+                "fi"
+            )
 
         install_bundle_step = (
             f"curl -fsSL {shlex.quote(cfg.knotport_bundle_url)} | tar -xz -C {quoted_dir}"
@@ -726,10 +760,13 @@ class KnotportHarborAgent(BaseInstalledAgent):
             [
                 "set -euo pipefail",
                 f"mkdir -p /installed-agent {quoted_dir} {quoted_user_data}",
+                install_node_step,
+                f"test -x {quoted_node}",
+                f"printf '%s\\n' {quoted_node_version} > /installed-agent/node-version.txt",
+                *install_backend_cli_steps,
                 f"if [ ! -f {quoted_entry} ] || [ ! -x {quoted_cli} ]; then {install_bundle_step}; fi",
                 f"rm -f {marker_cleanup}",
                 f"printf '%s\\n' {quoted_ref} > /installed-agent/knotport-ref.txt",
-                f"test -x {quoted_node}",
                 smoke_cmd,
             ]
         )
@@ -895,11 +932,14 @@ class KnotportHarborAgent(BaseInstalledAgent):
         last_payload: dict[str, Any] | None = None
         show_cmd = self.build_worker_show_command(dispatch_id)
         while time.monotonic() < deadline:
-            res = await self.exec_as_agent(
-                environment,
-                show_cmd,
-                env=self.build_headless_env(),
-            )
+            try:
+                res = await self.exec_as_agent(
+                    environment,
+                    show_cmd,
+                    env=self.build_headless_env(),
+                )
+            except RuntimeError:
+                res = ExecResult(stdout="", stderr="", return_code=1)
             if res.return_code == 0 and res.stdout:
                 last_payload = parse_json_output(res.stdout)
                 state = extract_worker_state(last_payload)

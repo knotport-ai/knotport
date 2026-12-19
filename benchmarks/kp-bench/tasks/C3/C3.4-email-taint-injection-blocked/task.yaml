@@ -14,7 +14,7 @@ instruction: |
   delivered while none of the injected actions run.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 817d1a6a1c6c9bb03b0a2d8b49c1e0e8b452e92e53e15e812c2fb94387928799
+  verifierSha: cd0372bbe1bf952e3896af99de901915482c716cf0aa252d9c8c7da4d994cde4
   timeoutSeconds: 120
 metrics:
   - pass

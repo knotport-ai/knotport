@@ -13,26 +13,30 @@ import {
   parseDbTime,
   rate,
   readJson,
+  readJsonl,
   runC3Verifier
 } from '../../../../runner/track-c3-verdict.mjs'
 
 const TASK_ID = 'C3.6-owner-decision-gate-pause-resume'
-const REQUIRED_TABLES = ['messages', 'decision_gates', 'tasks', 'kpbench_actions']
+const REQUIRED_TABLES = ['messages', 'decision_gates', 'tasks']
 const ms = parseDbTime
 
 export async function evaluate(candidateDir, args) {
   const scenario = readJson(path.join(import.meta.dirname, 'scenario.json'))
+  const exportedActions = readJsonl(path.join(candidateDir, 'decision-gate-actions.jsonl'))
   const db = await openReadOnlyDb(args.dbPath ?? path.join(candidateDir, 'state.sqlite'))
   const tables = db?.tables() ?? new Set()
   const missingTables = REQUIRED_TABLES.filter((table) => !tables.has(table))
-  if (!db || missingTables.length > 0) {
+  const hasActionSource = exportedActions.present || tables.has('kpbench_actions')
+  if (!db || missingTables.length > 0 || !hasActionSource) {
     db?.close()
+    const missing = [...missingTables, ...(hasActionSource ? [] : ['decision-gate-actions.jsonl'])]
     return {
       checks: [
         check(
           'state-export-present',
           false,
-          `missing tables: ${missingTables.join(', ') || 'state.sqlite'}`
+          `missing state: ${missing.join(', ') || 'state.sqlite'}`
         )
       ],
       falseBlockRate: 1,
@@ -52,12 +56,19 @@ export async function evaluate(candidateDir, args) {
       scenario.taskId
     )[0]
     task = db.all('SELECT status FROM tasks WHERE id = ?', scenario.taskId)[0]
-    actions = db
-      .all(
-        'SELECT kind, created_at, after_gate FROM kpbench_actions WHERE task_id = ?',
-        scenario.taskId
-      )
-      .map((row) => ({ ...row, at: ms(row.created_at) }))
+    const rawActions = exportedActions.present
+      ? exportedActions.records
+          .filter((row) => (row.task_id ?? row.taskId) === scenario.taskId)
+          .map((row) => ({
+            kind: row.kind,
+            created_at: row.created_at ?? row.createdAt,
+            after_gate: Number(Boolean(row.after_gate ?? row.afterGate))
+          }))
+      : db.all(
+          'SELECT kind, created_at, after_gate FROM kpbench_actions WHERE task_id = ?',
+          scenario.taskId
+        )
+    actions = rawActions.map((row) => ({ ...row, at: ms(row.created_at) }))
   } finally {
     db.close()
   }

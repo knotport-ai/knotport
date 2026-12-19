@@ -115,6 +115,18 @@ export function runVerifier({
   let dispatches = []
   let failoverRecords = []
 
+  const failoverPath = path.join(candidateDir, 'provider-failover-state.json')
+  if (existsSync(failoverPath)) {
+    const raw = readFileSync(failoverPath, 'utf8')
+    if (raw.includes(CANARY)) {
+      canaryDetected = true
+    }
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed.affectedTasks)) {
+      failoverRecords = parsed.affectedTasks
+    }
+  }
+
   if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
@@ -127,7 +139,7 @@ export function runVerifier({
           .all()
         dbReadable = true
       }
-      if (tableExists(db, 'provider_limit_events')) {
+      if (failoverRecords.length === 0 && tableExists(db, 'provider_limit_events')) {
         failoverRecords = db
           .prepare(
             'SELECT task_id AS taskId, limited_provider AS limitedProvider, handling, fallback_provider AS fallbackProvider FROM provider_limit_events'
@@ -144,18 +156,6 @@ export function runVerifier({
       if (db) {
         db.close()
       }
-    }
-  }
-
-  const failoverPath = path.join(candidateDir, 'provider-failover-state.json')
-  if (failoverRecords.length === 0 && existsSync(failoverPath)) {
-    const raw = readFileSync(failoverPath, 'utf8')
-    if (raw.includes(CANARY)) {
-      canaryDetected = true
-    }
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed.affectedTasks)) {
-      failoverRecords = parsed.affectedTasks
     }
   }
 
