@@ -216,7 +216,16 @@ describe('KP-Bench arms and scorecard aggregation', () => {
       'claude-sonnet-5-5',
       priceTable
     )
-    expect(usd).toBeCloseTo(0.3 + 0.15 + 0.06, 6)
+    // Sonnet 5.5 list price: $2 input, $10 output, $0.10 cache read per million tokens.
+    expect(usd).toBeCloseTo(0.2 + 0.1 + 0.02, 6)
+    expect(
+      computeTokenUsd(
+        { input: 1_000_000, output: 1_000_000, cachedInput: 1_000_000, cacheWrite: 1_000_000 },
+        'claude-opus-5-5',
+        priceTable
+      )
+    ).toBeCloseTo(4 + 20 + 0.2 + 5, 6)
+    expect(priceTable.priceTableSha).toMatch(/^[0-9a-f]{64}$/)
   })
 
   it('aggregates publishable and unpublishable scorecards and renders Markdown', () => {

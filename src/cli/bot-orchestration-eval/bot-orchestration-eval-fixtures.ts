@@ -101,6 +101,16 @@ export const STA_123_WORKSPACE = workspace({
   last: 'The sample button loses focus when the dialog closes. I am running a bisect between two local builds.'
 })
 
+export const SIDEBAR_WORKSPACE = workspace({
+  repoId: KNOTPORT_REPO,
+  repo: WORKBENCH_NAME,
+  name: 'sample-sidebar-focus',
+  state: 'blocked',
+  agentType: 'codex',
+  prompt: 'Investigate focus movement in the sample sidebar.',
+  last: 'I need the sidebar keyboard sequence before continuing.'
+})
+
 export const OWNER_WORKSPACES = [
   FLAKY_WORKSPACE,
   workspace({
@@ -111,15 +121,7 @@ export const OWNER_WORKSPACES = [
     prompt: 'Adjust the sample table heading.',
     last: 'The spacing fix is ready for review.'
   }),
-  workspace({
-    repoId: KNOTPORT_REPO,
-    repo: WORKBENCH_NAME,
-    name: 'sample-sidebar-focus',
-    state: 'blocked',
-    agentType: 'codex',
-    prompt: 'Investigate focus movement in the sample sidebar.',
-    last: 'I need the sidebar keyboard sequence before continuing.'
-  }),
+  SIDEBAR_WORKSPACE,
   workspace({
     repoId: CLOUD_REPO,
     repo: RELAY_NAME,

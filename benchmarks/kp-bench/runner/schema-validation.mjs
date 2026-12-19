@@ -40,6 +40,8 @@ export function createSchemaValidators(schemaDir = path.join(DEFAULT_BENCH_ROOT,
   const ablationSchema = existsSync(ablationSchemaPath) ? readJson(ablationSchemaPath) : null
   const trackASchemaPath = path.join(schemaDir, 'track-a-manifest.schema.json')
   const trackASchema = existsSync(trackASchemaPath) ? readJson(trackASchemaPath) : null
+  const armBundleSchemaPath = path.join(schemaDir, 'arm-bundle.schema.json')
+  const armBundleSchema = existsSync(armBundleSchemaPath) ? readJson(armBundleSchemaPath) : null
 
   ajv.addSchema(conditionsSchema)
   return {
@@ -48,7 +50,8 @@ export function createSchemaValidators(schemaDir = path.join(DEFAULT_BENCH_ROOT,
     validateVerdict: ajv.compile(verdictSchema),
     validateScorecard: ajv.compile(scorecardSchema),
     validateAblationManifest: ablationSchema ? ajv.compile(ablationSchema) : null,
-    validateTrackAManifest: trackASchema ? ajv.compile(trackASchema) : null
+    validateTrackAManifest: trackASchema ? ajv.compile(trackASchema) : null,
+    validateArmBundleCatalog: armBundleSchema ? ajv.compile(armBundleSchema) : null
   }
 }
 

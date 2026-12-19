@@ -6,7 +6,11 @@ import path from 'node:path'
 import { prepareStandIn } from '../bot-automation-eval/bot-automation-eval-host'
 import { installGitPushGuard } from './bot-orchestration-eval-checkout'
 import { runBotThread, type EvalThreadOutcome } from './bot-orchestration-eval-conversation'
-import { gradeThread, infrastructureFailure } from './bot-orchestration-eval-grading'
+import {
+  brokenTurnIndex,
+  gradeThread,
+  infrastructureFailure
+} from './bot-orchestration-eval-grading'
 import { agentVersion } from './bot-orchestration-eval-report'
 import { ALL_ORCHESTRATION_SCENARIOS } from './bot-orchestration-eval-scenarios'
 import {
@@ -110,7 +114,8 @@ async function main(): Promise<void> {
         })
         durationMs = Date.now() - startedAt
         infra = infrastructureFailure(thread)
-        if (!infra || attempt === maxRetries || !isRetryableInfra(infra)) {
+        const brokenTurn = thread.turns[brokenTurnIndex(thread)]
+        if (!infra || attempt === maxRetries || !isRetryableInfra(brokenTurn)) {
           break
         }
         retries += 1

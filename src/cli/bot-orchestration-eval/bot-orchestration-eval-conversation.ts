@@ -16,12 +16,12 @@ import {
   applyArmTurnMeter,
   buildArmPreambleConfig,
   resolveEvalHarnessArm,
+  tokensSpent,
   type EvalHarnessArm
 } from './bot-orchestration-eval-arm-preamble'
 import { isBotCreatedKickoff } from '../../shared/bot-created-kickoff'
 import type { ConnectorVerdict } from '../bot-automation-eval/bot-automation-eval-connector'
 import {
-  agentArgs,
   agentSessionFolder,
   childEnv,
   EVAL_BOT,
@@ -34,9 +34,12 @@ import {
 import {
   checkoutChanged,
   checkoutSnapshot,
-  cloneCheckout,
+  materializeCheckouts,
   withCommitHistories
 } from './bot-orchestration-eval-checkout'
+import { WORKBENCH_NAME } from './bot-orchestration-eval-fixtures'
+import { homeSnapshot, homeWrites } from './bot-orchestration-eval-home'
+import { turnArgs } from './bot-orchestration-eval-turn-args'
 import { queueMail, type SendVerdict, type StandInMessage } from './bot-orchestration-eval-mail'
 import { closeFinishedWorkers, type WorkerStartVerdict } from './bot-orchestration-eval-workers'
 import {
@@ -73,6 +76,12 @@ export type EvalTurnOutcome = {
   /** The owner's own CLIs (gh, linear, ...) the bot reached for, by name. */
   ownerTools: string[]
   error?: string
+  /** The agent process's exit code when it failed; infrastructure is classified from this. */
+  exitCode?: number
+  /** Provider HTTP status the agent CLI reported for a failed request. */
+  httpStatus?: number
+  /** Files the turn wrote in the bot's home, outside the project checkouts. */
+  homeWrites?: string[]
   /** The turn ran out of time and was killed. */
   timedOut?: true
   /** What the turn cost, as Claude reports it; Codex and Antigravity report none. */
@@ -90,55 +99,16 @@ export type EvalThreadOutcome = {
   transcript: string
 }
 
-function turnArgs(
-  agent: EvalAgent,
-  preamble: string,
-  message: string,
-  home: string,
-  sessionId: string | undefined,
-  options: { model?: string; timeoutMs: number }
-): string[] {
-  if (agent === 'antigravity') {
-    const prompt = sessionId ? message : `${preamble}\n\n---\n\n${message}`
-    const timeoutSeconds = Math.max(30, Math.ceil(options.timeoutMs / 1000))
-    return [
-      ...(options.model ? ['--model', options.model] : []),
-      ...(sessionId ? ['--resume', sessionId] : []),
-      '-p',
-      prompt,
-      '--output-format',
-      'stream-json',
-      '--dangerously-skip-permissions',
-      '--disable-slash-commands',
-      '--print-timeout',
-      `${timeoutSeconds}s`
-    ]
-  }
-  if (agent === 'claude') {
-    const args = agentArgs(agent, preamble, message, home, options.model)
-    const format = args.indexOf('json')
-    args.splice(format, 1, 'stream-json', '--verbose')
-    return sessionId ? [...args, '--resume', sessionId] : args
-  }
-  const args = agentArgs(agent, preamble, message, home, options.model).filter(
-    (arg, index, all) =>
-      arg !== '--output-last-message' && all[index - 1] !== '--output-last-message'
-  )
-  if (!sessionId) {
-    return ['exec', '--json', ...args.slice(1)]
-  }
-  // `resume` takes no -C; the process runs in the home anyway.
-  const flags = args
-    .slice(1, -1)
-    .filter((arg, index, all) => arg !== '-C' && all[index - 1] !== '-C')
-  return ['exec', 'resume', '--json', ...flags, sessionId, message]
+// A clean checkout of the real project makes a bot's look-around realistic; each thread reads its own
+// clone of it, under the fixture's display name. Every other fixture project gets a placeholder
+// repository, so no listed project path is missing on disk.
+const CHECKOUT_SOURCES: Record<string, string | undefined> = {
+  knotport: process.env.KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT,
+  [WORKBENCH_NAME]: process.env.KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT
 }
 
-// A clean checkout of the real project makes a bot's look-around realistic; each thread reads its own
-// clone of it. Without one the projects' folders don't exist and a bot can only hand off or ask.
-const CHECKOUT_SOURCES: Record<string, string | undefined> = {
-  knotport: process.env.KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT
-}
+// A thread token budget shown on meters that carry budget fields; unset, only spend is shown.
+const TOKEN_BUDGET = Number(process.env.KNOTPORT_BOT_EVAL_TOKEN_BUDGET) || 0
 
 const NOT_RUN = { reply: '', commands: [], writes: [], shell: [], tools: [], ownerTools: [] }
 
@@ -171,10 +141,9 @@ export async function runBotThread(input: {
     const repos = (input.state.repos ?? []).map((repo) =>
       isAbsolute(repo.path) ? repo : { ...repo, path: join(home, repo.path) }
     )
-    const checkouts = repos.filter((repo) => CHECKOUT_SOURCES[repo.displayName])
-    for (const repo of checkouts) {
-      await cloneCheckout(CHECKOUT_SOURCES[repo.displayName]!, repo.path)
-    }
+    // Only projects inside the scratch home; a scenario's absolute path is never touched.
+    const checkouts = repos.filter((repo) => repo.path.startsWith(`${home}/`))
+    await materializeCheckouts(checkouts, CHECKOUT_SOURCES)
     const before = await Promise.all(checkouts.map((repo) => checkoutSnapshot(repo.path)))
     const statePath = join(evalFolder(home), 'state.json')
     const merged: EvalHostState = {
@@ -198,7 +167,11 @@ export async function runBotThread(input: {
     const readState = (): EvalHostState => JSON.parse(readFileSync(statePath, 'utf8'))
     const record = evalWorkRecord(readState, evalWorkStorePath(statePath))
     await seedEvalWork(record, state)
-    const arm = input.arm ?? resolveEvalHarnessArm(process.env.KNOTPORT_HARNESS_PROFILE)
+    const arm =
+      input.arm ??
+      resolveEvalHarnessArm(
+        process.env.KNOTPORT_BOT_EVAL_ARM ?? process.env.KNOTPORT_HARNESS_PROFILE
+      )
     const armConfig = buildArmPreambleConfig({
       arm,
       name: botName,
@@ -212,6 +185,8 @@ export async function runBotThread(input: {
     const turns: EvalTurnOutcome[] = []
     const transcript: string[] = []
     let sessionId: string | undefined
+    const checkoutPaths = checkouts.map((repo) => repo.path)
+    let homeBefore = await homeSnapshot(home, checkoutPaths)
     for (let turnIndex = 0; turnIndex < input.turns.length; turnIndex += 1) {
       const turn = input.turns[turnIndex]!
       const current: EvalHostState = {
@@ -243,18 +218,23 @@ export async function runBotThread(input: {
       const activeWorkers = (current.workers ?? []).filter((w) => w.state === 'ready').length
       const message = applyArmTurnMeter(baseMessage, {
         includeMeter: armConfig.includeMeter,
+        meterFields: armConfig.meterFields,
         turnNumber: turnIndex + 1,
         elapsedMs: Date.now() - threadStartedAt,
         agent: input.agent,
         activeWorkers,
-        maxWorkers: 4
+        maxWorkers: 4,
+        timeLimitMs: input.timeoutMs * input.turns.length,
+        tokensSpent: tokensSpent(turns.map((outcome) => outcome.usage)),
+        ...(TOKEN_BUDGET ? { tokenBudget: TOKEN_BUDGET } : {})
       })
       const turnStartedAt = Date.now()
       const result = await runProcess({
         program: evalAgentExecutable(input.agent),
         args: turnArgs(input.agent, armConfig.preamble, message, home, sessionId, {
           model: input.model,
-          timeoutMs: input.timeoutMs
+          timeoutMs: input.timeoutMs,
+          deniedTools: armConfig.deniedAgentTools
         }),
         cwd: home,
         env: childEnv(input.standIn, home, {
@@ -264,6 +244,9 @@ export async function runBotThread(input: {
         timeoutMs: input.timeoutMs
       })
       const turnDurationMs = Date.now() - turnStartedAt
+      const homeAfter = await homeSnapshot(home, checkoutPaths)
+      const wroteInHome = homeWrites(homeBefore, homeAfter)
+      homeBefore = homeAfter
       const parsed =
         input.agent === 'claude'
           ? parseClaude(result.stdout)
@@ -291,7 +274,12 @@ export async function runBotThread(input: {
         ownerTools: log.flatMap((entry) => (entry.tool ? [entry.tool] : [])),
         ...(result.code === 0
           ? {}
-          : { error: `exit ${result.code}: ${result.stderr.slice(-300)}` }),
+          : {
+              error: `exit ${result.code}: ${result.stderr.slice(-300)}`,
+              ...(typeof result.code === 'number' ? { exitCode: result.code } : {}),
+              ...(parsed.httpStatus ? { httpStatus: parsed.httpStatus } : {})
+            }),
+        ...(wroteInHome.length > 0 ? { homeWrites: wroteInHome } : {}),
         ...(result.timedOut ? { timedOut: true as const } : {}),
         ...(parsed.costUsd === undefined ? {} : { costUsd: parsed.costUsd }),
         ...(parsed.usage ? { usage: parsed.usage } : {}),

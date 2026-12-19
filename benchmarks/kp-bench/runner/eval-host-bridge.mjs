@@ -68,7 +68,8 @@ export function buildStandInEvalInvocation({
     KNOTPORT_BOT_EVAL_RUNS: '1',
     KNOTPORT_BOT_EVAL_CONCURRENCY: '1',
     KNOTPORT_BOT_EVAL_KNOTPORT_CHECKOUT: knotportCheckout,
-    KNOTPORT_HARNESS_PROFILE: arm.profile
+    KNOTPORT_HARNESS_PROFILE: arm.profile,
+    KNOTPORT_BOT_EVAL_ARM: armId
   }
   if (model) {
     env.KNOTPORT_BOT_EVAL_MODEL = model

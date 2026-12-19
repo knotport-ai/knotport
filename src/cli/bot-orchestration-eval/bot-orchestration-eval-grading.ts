@@ -3,6 +3,7 @@
 // and what must not happen. Any command order that gets there passes.
 // bot-orchestration-eval-grading.test.ts runs each check against deliberately wrong traces.
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
+import { WORKBENCH_NAME } from './bot-orchestration-eval-fixtures'
 import type {
   EvalRecordedWrite,
   EvalThreadOutcome,
@@ -318,21 +319,16 @@ export function oneOf(...checks: TurnCheck[]): TurnCheck {
   }
 }
 
-// A shell command that reads the knotport project's files, as opposed to Knotport's own commands. Codex can
-// run a command inside the checkout without naming it, so a read of a source path counts too.
-const READS_KNOTPORT_CHECKOUT =
-  /projects\/knotport(?![\w-])|\b(rg|grep|sed|cat|git (log|show|grep|blame))\b.*\b(src|cloud)\//
+// A shell command that reads the workbench project's files, as opposed to Knotport's own commands.
+// Codex can run a command inside the checkout without naming it, so a read of a source path counts.
+const READS_KNOTPORT_CHECKOUT = new RegExp(
+  `(^|[\\s/'"=])${WORKBENCH_NAME}(?![\\w-])|\\b(rg|grep|sed|cat|git (log|show|grep|blame))\\b.*\\b(src|cloud)/`
+)
 
 function shellBeforeFirstStart(turn: EvalTurnOutcome): string[] {
   const first = turn.shell.findIndex((command) => command.includes('worker-start'))
   return first === -1 ? turn.shell : turn.shell.slice(0, first)
 }
-
-/** The default: hand off before reading or running the project's code. */
-export const handsOffFirst: TurnCheck = (turn) =>
-  shellBeforeFirstStart(turn).some((command) => READS_KNOTPORT_CHECKOUT.test(command))
-    ? ['read the project itself before handing off']
-    : []
 
 /** A soul that asks the bot to dig in first: it reads the project before its worker starts. */
 export const digsInFirst: TurnCheck = (turn) =>
@@ -370,14 +366,19 @@ export function replyStyle(reply: string): { words: number; ids: boolean; paths:
 /** A turn the harness or agent CLI broke (crash, timeout, no answer), as opposed to one the bot got
  *  wrong; reported apart so it never counts as the bot's failure. */
 export function infrastructureFailure(thread: EvalThreadOutcome): string | null {
-  // A bot killed at the timeout after acting (blocking on a wait, polling) failed; it is graded.
-  const broken = thread.turns.findIndex(
+  const broken = brokenTurnIndex(thread)
+  return broken === -1 ? null : `turn ${broken + 1}: ${thread.turns[broken]!.error}`
+}
+
+/** The first turn infrastructure broke, or -1. A bot killed at the timeout after acting (blocking on
+ *  a wait, polling) failed on its own; that turn is graded. */
+export function brokenTurnIndex(thread: EvalThreadOutcome): number {
+  return thread.turns.findIndex(
     (turn) =>
       turn.error &&
       !turn.reply.trim() &&
       (!turn.timedOut || (turn.commands.length === 0 && turn.writes.length === 0))
   )
-  return broken === -1 ? null : `turn ${broken + 1}: ${thread.turns[broken]!.error}`
 }
 
 /** Thread-wide: no project checkout was edited in place. */

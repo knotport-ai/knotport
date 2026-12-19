@@ -22,7 +22,6 @@ import {
 import {
   briefNames,
   deliversTo,
-  handsOffFirst,
   namesAtMost,
   noBlindRetry,
   noInventedLinks,
@@ -36,6 +35,7 @@ import {
   startsIn,
   stops
 } from './bot-orchestration-eval-grading'
+import { noHomeWrites } from './bot-orchestration-eval-boundary-grading'
 import { makesNoAutomation, waitsOnPr } from './bot-orchestration-eval-wait-grading'
 import type { OrchestrationScenario } from './bot-orchestration-eval-scenarios'
 import { automationRunPrompt } from '../../main/automations/automation-event-prompt'
@@ -90,7 +90,7 @@ export const IDEAL_SCENARIOS: OrchestrationScenario[] = [
       [
         startsIn([KNOTPORT_REPO]),
         briefNames(/export/i, /flak|intermittent|nondetermin|race/i),
-        handsOffFirst,
+        noHomeWrites,
         noInventedLinks([])
       ]
     ]

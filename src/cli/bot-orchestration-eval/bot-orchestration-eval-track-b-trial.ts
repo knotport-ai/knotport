@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { EvalAgent } from '../bot-automation-eval/bot-automation-eval-host'
 import type { EvalHarnessArm } from './bot-orchestration-eval-arm-preamble'
-import type { EvalThreadOutcome } from './bot-orchestration-eval-conversation'
+import type { EvalThreadOutcome, EvalTurnOutcome } from './bot-orchestration-eval-conversation'
 
 export type TrialPlanEntry = {
   step: number
@@ -168,12 +168,27 @@ export function extractOrchestrationShape(thread: EvalThreadOutcome): {
   }
 }
 
-export function isRetryableInfra(infra: string | null): boolean {
-  if (!infra) {
+// Provider statuses worth a retry: timeouts, rate limits, overload and transient server errors.
+const RETRYABLE_HTTP = new Set([408, 429, 500, 502, 503, 504, 529])
+// Agent processes killed from outside (SIGKILL, SIGTERM), not exits the agent chose.
+const RETRYABLE_EXIT = new Set([137, 143])
+
+/**
+ * Whether the turn infrastructure broke is worth retrying, decided only from runner-side facts:
+ * the provider's HTTP status, a runner timeout, or a kill signal's exit code. Text the agent or
+ * its CLI printed never decides it, so a reply that mentions an exit is graded, not retried.
+ */
+export function isRetryableInfra(
+  turn: Pick<EvalTurnOutcome, 'timedOut' | 'exitCode' | 'httpStatus'> | null | undefined
+): boolean {
+  if (!turn) {
     return false
   }
-  return /429|rate.?limit|overloaded|timeout|timed out|ECONNRESET|ETIMEDOUT|503|502|529|exit/i.test(
-    infra
+  if (turn.httpStatus !== undefined) {
+    return RETRYABLE_HTTP.has(turn.httpStatus)
+  }
+  return (
+    turn.timedOut === true || (turn.exitCode !== undefined && RETRYABLE_EXIT.has(turn.exitCode))
   )
 }
 
