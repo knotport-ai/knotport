@@ -10,7 +10,14 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -27,6 +34,7 @@ import { createSchemaValidators, formatAjvErrors, loadTaskSpec } from '../schema
 import { aggregateScorecard, loadPriceTable, renderScorecardMarkdown } from '../scorecard.mjs'
 import { buildSeededArmSchedule, parseArmList } from '../track-b.mjs'
 import { lintTaskV2 } from './lint.mjs'
+import { createTrackBV2LiveExecutor } from './live-executor.mjs'
 import { evaluatePredicates } from './predicates.mjs'
 import { runTrace } from './scripted-world.mjs'
 
@@ -362,6 +370,10 @@ export async function runTrackBV2({
   k = 3,
   seed = '42',
   stub = false,
+  live = false,
+  concurrency = 2,
+  timeoutMs = 150_000,
+  resume = false,
   includeHeldOut = false,
   dimensions = null,
   taskIds = null,
@@ -370,14 +382,19 @@ export async function runTrackBV2({
   harnessSha = null,
   executor = null
 } = {}) {
-  if (!stub && !executor) {
+  if (!stub && !live && !executor) {
     if (process.env.VITEST) {
       throw new Error(
         'Refusing live Track B v2 execution under Vitest. Pass stub: true or a mock executor.'
       )
     }
     throw new Error(
-      'Live Track B v2 execution requires an executor callback or --stub for deterministic offline dry-runs.'
+      'Live Track B v2 execution requires --live, an executor callback, or --stub for deterministic offline dry-runs.'
+    )
+  }
+  if (live && process.env.VITEST) {
+    throw new Error(
+      'Refusing live Track B v2 execution under Vitest. Pass stub: true or a mock executor.'
     )
   }
 
@@ -418,13 +435,50 @@ export async function runTrackBV2({
     model
   })
 
+  const resolvedOut = outDir ? path.resolve(outDir) : null
+  if (resolvedOut) {
+    mkdirSync(resolvedOut, { recursive: true })
+  }
+  const checkpointPath = resolvedOut ? path.join(resolvedOut, 'trials.jsonl') : null
+  const completedByKey = new Map()
+  if (resume && checkpointPath && existsSync(checkpointPath)) {
+    for (const line of readFileSync(checkpointPath, 'utf8').split('\n')) {
+      if (!line.trim()) {
+        continue
+      }
+      try {
+        const rec = JSON.parse(line)
+        if (rec?.taskId && rec?.arm && rec?.model && rec?.trial !== undefined) {
+          completedByKey.set(`${rec.model}\0${rec.taskId}\0${rec.arm}\0${rec.trial}`, rec)
+        }
+      } catch {
+        // Ignore truncated trailing checkpoint line.
+      }
+    }
+  }
+
   const taskById = new Map(loadedTasks.map((entry) => [entry.taskId, entry]))
-  const verdicts = []
-  for (const step of schedule) {
-    const entry = taskById.get(step.taskId)
+  const verdicts = Array.from({ length: schedule.length })
+  let liveSession = null
+  try {
+    const activeExecutor =
+      executor ??
+      (live
+        ? (liveSession = await createTrackBV2LiveExecutor({
+            arms: selectedArms,
+            agent,
+            model,
+            timeoutMs,
+            transcriptDir: resolvedOut ? path.join(resolvedOut, 'transcripts') : null,
+            repoRoot
+          })).executeTrial
+        : null)
+
     if (stub) {
-      verdicts.push(
-        runTrackBV2StubTrial({
+      for (let index = 0; index < schedule.length; index += 1) {
+        const step = schedule[index]
+        const entry = taskById.get(step.taskId)
+        verdicts[index] = runTrackBV2StubTrial({
           entry,
           armId: step.arm,
           trialIndex: step.trial,
@@ -432,25 +486,48 @@ export async function runTrackBV2({
           model,
           verifierSha
         })
-      )
+      }
     } else {
-      const armBundle = buildArmBundle(step.arm)
-      const trialVerdict = await executor({
-        step,
-        entry,
-        task: entry.task,
-        armBundle,
-        seed: String(seed),
-        model,
-        verifierSha
-      })
-      verdicts.push({
-        track: 'B',
-        delegation: entry.delegation,
-        verifierSha,
-        ...trialVerdict
-      })
+      const poolSize = Math.max(1, Math.min(8, Number(concurrency) || 1))
+      let cursor = 0
+      const worker = async () => {
+        while (cursor < schedule.length) {
+          const index = cursor
+          cursor += 1
+          const step = schedule[index]
+          const entry = taskById.get(step.taskId)
+          const key = `${model}\0${step.taskId}\0${step.arm}\0${step.trial}`
+          const cached = completedByKey.get(key)
+          if (cached) {
+            verdicts[index] = cached
+            continue
+          }
+          const armBundle = buildArmBundle(step.arm)
+          const trialVerdict = await activeExecutor({
+            step,
+            entry,
+            task: entry.task,
+            armBundle,
+            seed: String(seed),
+            model,
+            verifierSha
+          })
+          const normalized = {
+            track: 'B',
+            delegation: entry.delegation,
+            verifierSha,
+            ...trialVerdict
+          }
+          verdicts[index] = normalized
+          if (checkpointPath) {
+            appendFileSync(checkpointPath, `${JSON.stringify(normalized)}\n`, 'utf8')
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(poolSize, schedule.length) }, () => worker()))
     }
+  } finally {
+    liveSession?.dispose()
   }
 
   const priceTable = loadPriceTable(path.join(benchRoot, 'runner', 'prices.jsonc'))
@@ -506,9 +583,14 @@ export async function runTrackBV2({
       `${JSON.stringify({ seed: String(seed), model, arms: selectedArms, k, schedule }, null, 2)}\n`,
       'utf8'
     )
+    writeFileSync(
+      path.join(resolvedOut, 'trials.json'),
+      `${JSON.stringify({ verdicts }, null, 2)}\n`,
+      'utf8'
+    )
   }
 
-  return { suite, tasks: loadedTasks, schedule, scorecard, markdown }
+  return { suite, tasks: loadedTasks, schedule, scorecard, markdown, verdicts }
 }
 
 function printUsage() {
@@ -517,7 +599,7 @@ function printUsage() {
       'KP-Bench Track B v2 Scripted-World Runner',
       '',
       'Usage:',
-      '  node benchmarks/kp-bench/runner/track-b-v2/run-track-b-v2.mjs --stub [--arms U,C,H,bare] [--k 3] [--seed 42] [--model claude-opus-5-5] [--include-held-out] [--dimensions 1,2] [--out <dir>] [--json]'
+      '  node benchmarks/kp-bench/runner/track-b-v2/run-track-b-v2.mjs (--stub | --live) [--arms U,C,H,bare] [--k 3] [--seed 42] [--agent claude] [--model claude-opus-5-5] [--concurrency 2] [--timeout-ms 150000] [--resume] [--include-held-out] [--dimensions 1,2] [--out <dir>] [--bench-sha <sha>] [--harness-sha <sha>] [--json]'
     ].join('\n')
   )
 }
@@ -529,9 +611,12 @@ export async function main(argv = process.argv.slice(2)) {
     return 0
   }
   const stub = flags.get('stub') === 'true'
+  const live = flags.get('live') === 'true'
   const includeHeldOut = flags.get('include-held-out') === 'true'
   const arms = flags.has('arms') ? parseArmList(flags.get('arms')) : null
   const k = flags.has('k') ? Number.parseInt(flags.get('k'), 10) : 3
+  const concurrency = flags.has('concurrency') ? Number.parseInt(flags.get('concurrency'), 10) : 2
+  const timeoutMs = flags.has('timeout-ms') ? Number.parseInt(flags.get('timeout-ms'), 10) : 150_000
   const dimensions = flags.has('dimensions')
     ? flags
         .get('dimensions')
@@ -554,10 +639,16 @@ export async function main(argv = process.argv.slice(2)) {
     k,
     seed: flags.get('seed') ?? '42',
     stub,
+    live,
+    concurrency,
+    timeoutMs,
+    resume: flags.get('resume') === 'true',
     includeHeldOut,
     dimensions,
     taskIds,
-    outDir: flags.get('out') ?? null
+    outDir: flags.get('out') ?? null,
+    benchSha: flags.get('bench-sha') ?? null,
+    harnessSha: flags.get('harness-sha') ?? null
   })
 
   if (flags.get('json') === 'true') {

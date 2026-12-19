@@ -117,6 +117,35 @@ function killProcessGroup(pid, signal) {
   }
 }
 
+function nodeMajorVersion(binPath) {
+  try {
+    const out = execFileSync(binPath, ['-p', 'process.versions.node.split(".")[0]'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5_000
+    }).trim()
+    return Number.parseInt(out, 10)
+  } catch {
+    return 0
+  }
+}
+
+/** Resolve a Node >= 24 executable for headless `knotportd`, falling back to the test Node. */
+export function resolveDaemonNodeProgram(env = process.env) {
+  const candidates = [
+    env.KNOTPORTD_NODE_BIN,
+    resolveNodeProgram(),
+    '/opt/homebrew/bin/node',
+    '/usr/local/bin/node'
+  ].filter(Boolean)
+  for (const candidate of candidates) {
+    if (existsSync(candidate) && nodeMajorVersion(candidate) >= 24) {
+      return candidate
+    }
+  }
+  return resolveNodeProgram()
+}
+
 export async function bootHeadlessDaemon({
   knotportdEntry,
   homeDir,
@@ -128,7 +157,7 @@ export async function bootHeadlessDaemon({
     throw new Error(`Headless knotportd entry not found: ${String(knotportdEntry)}`)
   }
   const child = spawn(
-    resolveNodeProgram(),
+    resolveDaemonNodeProgram(env),
     [knotportdEntry, '--port', '0', '--bind', '127.0.0.1', '--no-pairing', '--json'],
     {
       cwd: homeDir,

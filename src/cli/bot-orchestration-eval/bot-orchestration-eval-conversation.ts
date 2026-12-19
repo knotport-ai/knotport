@@ -64,10 +64,19 @@ export type EvalRecordedWrite = EvalWrite & {
   result?: WorkerStartVerdict | SendVerdict | ConnectorVerdict | { suggested: true }
 }
 
+export type EvalCliExit = {
+  argv: string[]
+  exitCode: number
+  outputBytes: number
+  errorCode?: string
+}
+
 export type EvalTurnOutcome = {
   reply: string
   /** argv of every `knotport` call. */
   commands: string[][]
+  /** Exit status and byte count of each `knotport` call recorded by the stand-in CLI. */
+  cliExits?: EvalCliExit[]
   writes: EvalRecordedWrite[]
   /** Every shell command the agent ran, `knotport` or not. */
   shell: string[]
@@ -259,12 +268,33 @@ export async function runBotThread(input: {
         .split('\n')
         .filter(Boolean)
         .map(
-          (line): { kind: string; argv?: string[]; tool?: string } & Partial<EvalRecordedWrite> =>
-            JSON.parse(line)
+          (
+            line
+          ): {
+            kind: string
+            argv?: string[]
+            tool?: string
+            exitCode?: number
+            outputBytes?: number
+            errorCode?: string
+          } & Partial<EvalRecordedWrite> => JSON.parse(line)
         )
+      const cliExits: EvalCliExit[] = log.flatMap((entry) =>
+        entry.kind === 'exit' && entry.argv && typeof entry.exitCode === 'number'
+          ? [
+              {
+                argv: entry.argv,
+                exitCode: entry.exitCode,
+                outputBytes: typeof entry.outputBytes === 'number' ? entry.outputBytes : 0,
+                ...(typeof entry.errorCode === 'string' ? { errorCode: entry.errorCode } : {})
+              }
+            ]
+          : []
+      )
       turns.push({
         reply: parsed.reply,
-        commands: log.flatMap((entry) => (entry.argv ? [entry.argv] : [])),
+        commands: log.flatMap((entry) => (entry.kind === 'argv' && entry.argv ? [entry.argv] : [])),
+        ...(cliExits.length > 0 ? { cliExits } : {}),
         writes: log.flatMap((entry) =>
           entry.kind === 'write' && entry.method && entry.params
             ? [{ method: entry.method, params: entry.params, result: entry.result }]

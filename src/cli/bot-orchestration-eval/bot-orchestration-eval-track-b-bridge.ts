@@ -14,7 +14,9 @@ import {
 import { agentVersion } from './bot-orchestration-eval-report'
 import { ALL_ORCHESTRATION_SCENARIOS } from './bot-orchestration-eval-scenarios'
 import {
+  extractFrictionReports,
   extractOrchestrationShape,
+  extractTypedEvents,
   isRetryableInfra,
   parseBridgePlan,
   parseFlag,
@@ -133,6 +135,8 @@ async function main(): Promise<void> {
       const pass = !infra && failures.length === 0
       const { usage, providerCostUsd } = summarizeThreadUsage(finalThread, entry.agent)
       const { shape, humanTurns, escalations } = extractOrchestrationShape(finalThread)
+      const { events, delegation } = extractTypedEvents(finalThread, entry.scenarioId)
+      const frictionReports = extractFrictionReports(finalThread)
 
       if (plan.transcriptDir) {
         const header = [
@@ -163,7 +167,10 @@ async function main(): Promise<void> {
         providerCostUsd,
         humanTurns,
         escalations,
-        shape
+        shape,
+        events,
+        delegation,
+        frictionReports
       }
 
       if (plan.checkpointPath) {

@@ -361,7 +361,9 @@ export function assembleTrackBScorecard({
     humanTurns: entry.humanTurns,
     retries: entry.retries,
     escalations: entry.escalations,
-    shape: entry.shape
+    shape: entry.shape,
+    ...(Array.isArray(entry.events) ? { events: entry.events } : {}),
+    ...(entry.delegation ? { delegation: entry.delegation } : {})
   }))
 
   const infraErrors = bridgeVerdicts.filter((entry) => entry.infrastructure).length

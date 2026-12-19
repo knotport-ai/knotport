@@ -25,6 +25,7 @@ import { loadPriceTable, priceTrial } from './pricing.mjs'
 import { createSchemaValidators, formatAjvErrors, loadTaskSpec } from './schema-validation.mjs'
 import { aggregateScorecard, renderScorecardMarkdown } from './scorecard.mjs'
 import { buildSeededArmSchedule, parseArmList } from './track-b.mjs'
+import { createTrackCLiveDriver, prepareTrackCLiveBundle } from './track-c-live-driver.mjs'
 import { runEndStateVerifier } from './verify.mjs'
 import {
   findTaskDirById,
@@ -354,40 +355,61 @@ export async function runTrackCLive({
   const startedAt = new Date().toISOString()
   const trialRecords = Array.from({ length: schedule.length })
   const concurrency = Math.max(1, Math.min(8, Number(slots) || 1))
-  let cursor = 0
-  async function worker() {
-    while (cursor < schedule.length) {
-      const index = cursor
-      cursor += 1
-      const step = schedule[index]
-      const entry = taskMap.get(step.taskId)
-      const record = await runSingleTrackCTrial({
-        step,
-        task: entry.task,
-        taskRel: entry.taskRel,
-        repoRoot: resolvedRepo,
-        benchRoot,
-        baseCommit,
-        model,
-        agent,
-        stub,
-        keepFailed,
-        tempParent,
-        wallBudgetMs,
-        tokenBudget,
-        priceTable,
-        initDatabase,
-        stubDriver,
-        liveDriver,
-        knotportdEntry
-      })
-      trialRecords[index] = record
-      if (trialsJsonlPath) {
-        appendFileSync(trialsJsonlPath, `${JSON.stringify(record)}\n`, 'utf8')
+  let managedBundle = null
+  let effectiveKnotportdEntry = knotportdEntry
+  let effectiveLiveDriver = liveDriver
+  if (live && (!effectiveKnotportdEntry || !effectiveLiveDriver)) {
+    managedBundle = await prepareTrackCLiveBundle(resolvedRepo)
+    effectiveKnotportdEntry ??= managedBundle.knotportdEntry
+    effectiveLiveDriver ??= createTrackCLiveDriver({
+      arms: selectedArms,
+      agent,
+      model,
+      bundle: managedBundle,
+      transcriptDir: resolvedOut ? path.join(resolvedOut, 'transcripts') : null,
+      repoRoot: resolvedRepo
+    })
+  }
+  try {
+    let cursor = 0
+    async function worker() {
+      while (cursor < schedule.length) {
+        const index = cursor
+        cursor += 1
+        const step = schedule[index]
+        const entry = taskMap.get(step.taskId)
+        const record = await runSingleTrackCTrial({
+          step,
+          task: entry.task,
+          taskRel: entry.taskRel,
+          repoRoot: resolvedRepo,
+          benchRoot,
+          baseCommit,
+          model,
+          agent,
+          stub,
+          keepFailed,
+          tempParent,
+          wallBudgetMs,
+          tokenBudget,
+          priceTable,
+          initDatabase,
+          stubDriver,
+          liveDriver: effectiveLiveDriver,
+          knotportdEntry: effectiveKnotportdEntry
+        })
+        trialRecords[index] = record
+        if (trialsJsonlPath) {
+          appendFileSync(trialsJsonlPath, `${JSON.stringify(record)}\n`, 'utf8')
+        }
       }
     }
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, schedule.length) }, () => worker())
+    )
+  } finally {
+    managedBundle?.dispose()
   }
-  await Promise.all(Array.from({ length: Math.min(concurrency, schedule.length) }, () => worker()))
 
   const scorecardArms = selectedArms.map((id) =>
     buildScorecardArmEntry({
