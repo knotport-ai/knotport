@@ -5,7 +5,7 @@ type MobileBrandIconProps = {
 export function IosBrandIcon({ className }: MobileBrandIconProps = {}): React.JSX.Element {
   return (
     <svg
-      className={className ?? 'mp-platform-brand-icon'}
+      className={className ?? 'size-3.5 shrink-0 fill-current'}
       viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"
@@ -18,7 +18,7 @@ export function IosBrandIcon({ className }: MobileBrandIconProps = {}): React.JS
 export function AndroidLogo({ className }: MobileBrandIconProps = {}): React.JSX.Element {
   return (
     <svg
-      className={className ?? 'mp-platform-brand-icon'}
+      className={className ?? 'size-3.5 shrink-0 fill-current'}
       viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"

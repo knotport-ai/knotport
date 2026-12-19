@@ -1,5 +1,5 @@
 import React from 'react'
-import { supportsMobilePage } from '../../mobile/mobile-availability'
+import { canPairMobile } from '../../mobile/mobile-availability'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
@@ -14,7 +14,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
-  return settings?.showMobileButton !== false && supportsMobilePage()
+  return settings?.showMobileButton !== false && canPairMobile()
 }
 
 export function shouldShowAutomationsButton(

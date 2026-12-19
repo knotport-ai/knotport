@@ -183,7 +183,6 @@ export type UISliceCore = ContactChatNavigation &
     previousViewBeforeAutomations: Exclude<UiViewHistory, 'automations'>
     previousViewBeforeSpace: Exclude<UiViewHistory, 'space'>
     previousViewBeforeSkills: Exclude<UiViewHistory, 'skills'>
-    previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
     previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
     previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
     setActiveView: (view: UISliceCore['activeView']) => void
@@ -248,8 +247,6 @@ export type UISliceCore = ContactChatNavigation &
     clearPendingSkillsSharedView: () => void
     openArtifactsPage: () => void
     closeArtifactsPage: () => void
-    openMobilePage: () => void
-    closeMobilePage: () => void
     openPluginsPage: () => void
     closePluginsPage: () => void
     setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void

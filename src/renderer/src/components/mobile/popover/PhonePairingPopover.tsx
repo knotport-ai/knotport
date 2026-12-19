@@ -1,0 +1,155 @@
+import { useCallback, useId, useState } from 'react'
+import { X } from 'lucide-react'
+import { KnotportKnotMark } from '@/components/icons/KnotportKnotMark'
+import { Button } from '@/components/ui/button'
+import { PopoverContent } from '@/components/ui/popover'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useTranslate } from '@/i18n/use-translate'
+import { PhoneInstallAppView } from './PhoneInstallAppView'
+import { PhonePairDeviceTab } from './PhonePairDeviceTab'
+import { PhonePairedDevicesTab } from './PhonePairedDevicesTab'
+import { PhonePairingFooter } from './PhonePairingFooter'
+import {
+  setPhonePairingPopoverOpen,
+  setPhonePairingPopoverTab,
+  usePhonePairingPopoverState,
+  type PhonePairingPopoverTab
+} from './phone-pairing-popover-store'
+import { usePhonePairedDevices } from './use-phone-paired-devices'
+import { usePhonePairingSession } from './use-phone-pairing-session'
+
+export const PHONE_PAIRING_POPOVER_ID = 'knotport-phone-pairing-popover'
+
+function isPhonePairingPopoverTab(value: string): value is PhonePairingPopoverTab {
+  return value === 'pair' || value === 'paired'
+}
+
+/**
+ * Its body mounts only while the popover is open, so a pairing offer is minted only while someone can scan it and
+ * closing the popover drops it with the session.
+ */
+function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.Element {
+  const t = useTranslate()
+  const { tab, request } = usePhonePairingPopoverState()
+  // The install view belongs to one visit to the Pair tab; a new request (Cmd-J, a toast) starts on the code again.
+  const [installRequest, setInstallRequest] = useState<number | null>(null)
+  const showingInstall = tab === 'pair' && installRequest === request
+  const session = usePhonePairingSession({ active: tab === 'pair' && !showingInstall })
+  const { beginPairingVisit } = session
+  const onDevicePaired = useCallback(() => {
+    // The code on screen is spent; show the new phone and mint afresh next time Pair is in front.
+    beginPairingVisit()
+    setPhonePairingPopoverTab('paired')
+  }, [beginPairingVisit])
+  const paired = usePhonePairedDevices({ onDevicePaired })
+  const count = paired.devices.length
+
+  return (
+    <div className="p-3">
+      <div className="flex h-6 items-center gap-2">
+        <KnotportKnotMark className="size-4 text-popover-foreground" />
+        <h2 id={titleId} className="text-[13px] font-semibold tracking-[-0.005em]">
+          {t('components.mobile.popover.title', 'Pair phone')}
+        </h2>
+        <span className="flex-1" />
+        {count > 0 ? (
+          <span
+            className="inline-flex h-5 items-center gap-[5px] rounded-full bg-modal-tonal-surface-hover px-2 text-xs text-muted-foreground"
+            data-phone-paired-pill=""
+          >
+            <span className="size-1.5 rounded-full bg-status-success" aria-hidden />
+            {t('components.mobile.popover.pairedCount', '{{count}} paired', { count })}
+          </span>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="icon-xs"
+          aria-label={t('components.mobile.popover.close', 'Close')}
+          title={t('components.mobile.popover.close', 'Close')}
+          onClick={() => setPhonePairingPopoverOpen(false)}
+        >
+          <X />
+        </Button>
+      </div>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          if (isPhonePairingPopoverTab(value)) {
+            setPhonePairingPopoverTab(value)
+          }
+        }}
+        className="mt-2.5 block"
+      >
+        <TabsList
+          variant="tonal"
+          size="segmented"
+          className="grid w-full grid-cols-2"
+          aria-label={t('components.mobile.popover.title', 'Pair phone')}
+        >
+          <TabsTrigger value="pair">
+            {t('components.mobile.popover.pairTab', 'Pair device')}
+          </TabsTrigger>
+          <TabsTrigger value="paired">
+            {t('components.mobile.popover.pairedTab', 'Paired ({{count}})', { count })}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="pair">
+          {showingInstall ? (
+            <PhoneInstallAppView onBack={() => setInstallRequest(null)} />
+          ) : (
+            <PhonePairDeviceTab
+              session={session}
+              footer={
+                <PhonePairingFooter
+                  tab="pair"
+                  onRouteChanged={session.regeneratePairing}
+                  onGetApp={() => setInstallRequest(request)}
+                />
+              }
+            />
+          )}
+        </TabsContent>
+        <TabsContent value="paired">
+          <PhonePairedDevicesTab
+            devices={paired.devices}
+            loaded={paired.loaded}
+            revokingDeviceIds={paired.revokingDeviceIds}
+            onRevoke={paired.revokeDevice}
+            onTaskAccessChange={paired.setTaskAccess}
+            footer={
+              <PhonePairingFooter
+                tab="paired"
+                onPairAnother={() => {
+                  setInstallRequest(null)
+                  setPhonePairingPopoverTab('pair')
+                }}
+              />
+            }
+          />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+/** The anchored Phone pairing popover, opened from the rail's Phone button beside live chat. */
+export function PhonePairingPopoverContent(): React.JSX.Element {
+  const titleId = useId()
+  return (
+    <PopoverContent
+      id={PHONE_PAIRING_POPOVER_ID}
+      side="right"
+      align="end"
+      sideOffset={8}
+      collisionPadding={8}
+      tone="rail-panel"
+      wheelScroll
+      aria-labelledby={titleId}
+      data-phone-pairing-popover=""
+      className="max-h-[var(--radix-popover-content-available-height)] w-[380px]"
+    >
+      <PhonePairingPopoverBody titleId={titleId} />
+    </PopoverContent>
+  )
+}

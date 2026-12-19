@@ -1,0 +1,220 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { PhoneRailButton } from '@/components/app-rail/PhoneRailButton'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { useAppStore } from '@/store'
+import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
+import { replacePairedMobileDevices, type PairedMobileDevice } from '../paired-mobile-devices'
+import {
+  getPhonePairingPopoverState,
+  openPhonePairingPopover,
+  setPhonePairingPopoverOpen
+} from './phone-pairing-popover-store'
+
+const initial = useAppStore.getState()
+const DAY_MS = 24 * 60 * 60_000
+// Synthetic: a documentation-range address (RFC 5737) and a made-up phone.
+const SYNTHETIC_ADDRESS = '192.0.2.10'
+const phone: PairedMobileDevice = {
+  deviceId: 'phone-1',
+  name: 'Test iPhone',
+  pairedAt: Date.now() - 2 * DAY_MS,
+  lastSeenAt: Date.now() - 1_000,
+  taskAccess: false
+}
+
+const mobile = {
+  canPair: true,
+  getPairingQR: vi.fn(async () => ({
+    available: true as const,
+    qrDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+    qrSize: 180,
+    pairingUrl: 'knotport://pair#synthetic-offer',
+    lanCode: 'ABCD-1234',
+    expiresAt: Date.now() + 10 * 60_000
+  })),
+  listNetworkInterfaces: vi.fn(async () => ({
+    interfaces: [{ name: 'en0', address: SYNTHETIC_ADDRESS }]
+  })),
+  gatewayLink: vi.fn(async () => ({
+    ok: true as const,
+    link: null,
+    publicAccess: false,
+    publicRelayConfigured: false,
+    offlineAlertsEnrolled: false,
+    publicUrl: null,
+    former: []
+  })),
+  listDevices: vi.fn(async () => ({ devices: [phone] })),
+  revokeDevice: vi.fn(async () => ({ revoked: true })),
+  setTaskAccess: vi.fn(async () => ({ saved: true })),
+  getRelayStatus: vi.fn(async () => ({ status: 'offline' as const })),
+  onRelayStatusChanged: () => () => {},
+  onDevicesChanged: () => () => {},
+  getWindowsFirewallStatus: vi.fn(async () => ({ supported: false }))
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+  )
+  vi.stubGlobal('api', {
+    mobile,
+    ui: { writeClipboardText: vi.fn(async () => {}) },
+    runtime: { getStatus: vi.fn(async () => ({ ok: false })) }
+  })
+  setPhonePairingPopoverOpen(false)
+  replacePairedMobileDevices([])
+  useAppStore.setState({
+    settings: {
+      ...getDefaultSettings('/fixture-home'),
+      machineName: 'preview-mac',
+      showMobileButton: true
+    },
+    activeView: 'terminal'
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  act(() => setPhonePairingPopoverOpen(false))
+  useAppStore.setState(initial, true)
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+function renderButton(): HTMLElement {
+  render(
+    <TooltipProvider>
+      <div role="toolbar">
+        <PhoneRailButton tabStop />
+      </div>
+    </TooltipProvider>
+  )
+  return screen.getByRole('button', { name: 'Pair phone' })
+}
+
+function popover(): HTMLElement {
+  const element = document.querySelector<HTMLElement>('[data-phone-pairing-popover]')
+  if (!element) {
+    throw new Error('Phone pairing popover is not open')
+  }
+  return element
+}
+
+// Edge strokes the borderless ratchet forbids; focus rings and forced-colors outlines stay allowed.
+const OUTER_EDGE = /^(?:border|ring|outline)(?:-\d+|-\[[^\]]+\])?$/
+function edgeUtilities(element: HTMLElement): string[] {
+  return element.className
+    .split(/\s+/)
+    .filter((token) => !/(?:^|:)(?:focus|focus-visible|focus-within|forced-colors):/.test(token))
+    .map((token) => token.replace(/^.*:/, ''))
+    .filter((utility) => OUTER_EDGE.test(utility))
+}
+
+it('opens a 380px borderless popover with the live pairing code, and Escape closes only it', async () => {
+  const button = renderButton()
+  await act(async () => {
+    fireEvent.click(button)
+  })
+  const surface = popover()
+  expect(surface.getAttribute('data-side') ?? 'right').toBe('right')
+  expect(surface.classList.contains('w-[380px]')).toBe(true)
+  expect(surface.classList.contains('rounded-xl')).toBe(true)
+  expect(surface.classList.contains('knotport-popover-glass')).toBe(true)
+  expect(surface.classList.contains('dark:bg-surface-peek')).toBe(true)
+  expect(edgeUtilities(surface)).toEqual([])
+  expect(within(surface).getByRole('heading', { name: 'Pair phone' })).toBeTruthy()
+  // The pretzel-knot mark, never a generic sparkle or the old wordmark.
+  expect(surface.querySelector('[data-knotport-knot-mark]')).not.toBeNull()
+
+  expect(await within(surface).findByRole('img', { name: 'Pairing QR' })).toBeTruthy()
+  expect(mobile.getPairingQR).toHaveBeenCalledWith(
+    expect.objectContaining({ lanCode: true, address: SYNTHETIC_ADDRESS })
+  )
+  expect(surface.querySelector('[data-mobile-lan-pairing-code]')?.textContent).toBe('ABCD-1234')
+  expect(within(surface).getByText('Scan with Knotport Mobile')).toBeTruthy()
+  expect(
+    within(surface).getByRole('combobox', { name: 'Network address to advertise' })
+  ).toBeTruthy()
+  expect(within(surface).getByLabelText('Machine name')).toBeTruthy()
+  expect(await within(surface).findByText('Gateways · Direct connection')).toBeTruthy()
+  expect(await within(surface).findByText('1 paired')).toBeTruthy()
+
+  await act(async () => {
+    fireEvent.keyDown(surface, { key: 'Escape' })
+  })
+  expect(getPhonePairingPopoverState().open).toBe(false)
+  expect(useAppStore.getState().activeView).toBe('terminal')
+})
+
+it('switches to Paired with the real Switch for Task access, and back to pair another', async () => {
+  const button = renderButton()
+  await act(async () => {
+    fireEvent.click(button)
+  })
+  const pairedTab = await within(popover()).findByRole('tab', { name: 'Paired (1)' })
+  await act(async () => {
+    fireEvent.mouseDown(pairedTab, { button: 0 })
+  })
+  expect(getPhonePairingPopoverState().tab).toBe('paired')
+  const surface = popover()
+  expect(within(surface).getByText('Test iPhone')).toBeTruthy()
+  expect(within(surface).getByText(/Active now/)).toBeTruthy()
+  expect(surface.querySelector('input[type="checkbox"]')).toBeNull()
+  const taskAccess = within(surface).getByRole('switch', { name: 'Task access' })
+  expect(taskAccess.getAttribute('data-slot')).toBe('switch')
+  expect(taskAccess.getAttribute('aria-checked')).toBe('false')
+  await act(async () => {
+    fireEvent.click(taskAccess)
+  })
+  expect(mobile.setTaskAccess).toHaveBeenCalledWith({ deviceId: 'phone-1', enabled: true })
+
+  await act(async () => {
+    fireEvent.click(within(surface).getByRole('button', { name: 'Revoke Test iPhone' }))
+  })
+  await waitFor(() => expect(mobile.revokeDevice).toHaveBeenCalledWith({ deviceId: 'phone-1' }))
+
+  await act(async () => {
+    fireEvent.click(within(popover()).getByRole('button', { name: 'Pair another device' }))
+  })
+  expect(getPhonePairingPopoverState().tab).toBe('pair')
+})
+
+it('lands on the tab an entry point asks for, even when already open', async () => {
+  renderButton()
+  await act(async () => {
+    openPhonePairingPopover('paired')
+  })
+  expect(
+    await within(popover()).findByRole('tab', { name: 'Paired (1)', selected: true })
+  ).toBeTruthy()
+  await act(async () => {
+    openPhonePairingPopover('pair')
+  })
+  expect(within(popover()).getByRole('tab', { name: 'Pair device', selected: true })).toBeTruthy()
+})
+
+it('shows the install QR behind Get the app and returns to the code', async () => {
+  const button = renderButton()
+  await act(async () => {
+    fireEvent.click(button)
+  })
+  const getApp = await within(popover()).findByRole('button', { name: 'Get the app' })
+  await act(async () => {
+    fireEvent.click(getApp)
+  })
+  expect(popover().querySelector('[data-phone-install-view]')).not.toBeNull()
+  expect(within(popover()).getByText('Get Knotport Mobile')).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(within(popover()).getByRole('button', { name: 'Back' }))
+  })
+  expect(popover().querySelector('[data-phone-install-view]')).toBeNull()
+  expect(within(popover()).getByText('Scan with Knotport Mobile')).toBeTruthy()
+})

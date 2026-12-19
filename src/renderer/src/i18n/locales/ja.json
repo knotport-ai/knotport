@@ -2951,8 +2951,6 @@
         "f000b2ff76": "アクティブなワークツリーがありません",
         "7a64b31991": "リモートランタイムがアクティブな間は、ローカルターミナルの作成は利用できません",
         "ef223fbb6b": "接続を試みたデバイスがペアリングされていません",
-        "11992d0337": "お使いのスマートフォンや別の Knotport クライアントの場合は、[設定] → [モバイル] から再度ペアリングしてください。",
-        "6573cfe955": "モバイル設定を開く",
         "unresolvedTerminalWorktreeOwner": "ワークツリーの所有者を特定できないため、ターミナルを作成できません"
       },
       "useSettingsNavigationMetadata": {
@@ -6957,7 +6955,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "検索",
-          "1b5c41caee": "Knotport モバイル",
           "f323383e9a": "自動化",
           "fee535205b": "タスク",
           "artifacts": "アーティファクト",
@@ -15898,40 +15895,20 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "Continue",
-          "3f90dbd274": "完了",
           "b622eba64d": "戻る",
           "65b3f2e8bc": "生成中…",
           "27735e5f4e": "ペアリングQR",
-          "010dddcf27": "ペアリングコードをコピーする",
-          "4c1df4eba7": "スキャンできないのですか？",
           "85067b9e06": "ネットワークインターフェースを更新",
           "dfd2aa9d5d": "ネットワーク",
-          "3960f5c339": "ステップ 2/2",
           "3241f3c26a": "QRをインストールする",
           "aa97420ba4": "インストールリンクをコピーする",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "スマートフォンのカメラでこのダウンロード用QRコードをスキャンしてください。すでにKnotport Mobileをお持ちですか？ステップ2に進むとペアリング用QRコードが表示されます。",
-          "0d9b33299e": "アプリをダウンロード。",
-          "92ddfdfa1f": "ステップ 1/2",
           "ff48d9d520": "別のデバイスをペアリングする",
           "f9cbf4bb53": "デバイスを取り消します",
           "34f878d04f": "{{value0}}を取り消す",
-          "94829abdb1": "ペアリング済み",
-          "266c18c105": "Knotport Mobile を開いて中断したところから再開するか、別のデバイスをペアリングします。",
-          "5410d55d79": "Knotport モバイル",
-          "10d27b4cba": "始めましょう",
-          "da1d5e5ed0": "で利用可能",
-          "ec0607bf66": "サポートされているモバイルプラットフォーム",
-          "b4ccce5cb7": "スマートフォンから Knotport をコントロールします。デスクから離れていても、Agent の状況を確認し、変更を確認し、タスクを開始できます。",
-          "cd4e5e816f": "ワークスペースをポケットに。",
           "a6cffbbb0b": "コードを生成する",
-          "e59a252eca": "コードを再生成する",
-          "d0b52871ce": "スマートフォンはペアリングされています。",
-          "051978a785": "スマートフォンはペアリングされています。",
           "pairingQrError": "このペアリングコードを QR コードとして表示できませんでした。代わりに Knotport Mobile にコピーしてください。",
-          "directAddressDisclosure": "ローカル接続",
           "directAddressHint": "任意。近く（同じ Wi‑Fi または Tailscale）にいるときにスマホが使うアドレスを選びます。通常は Relay より高速です。外出中は引き続き Relay が使われます。",
           "noRelayCode": "利用可能なペアリングコードがありません",
           "noPairingCode": "利用可能なペアリングコードがありません",
@@ -15939,16 +15916,12 @@
           "qrRenderFailed": "QR をレンダリングできませんでした - 以下のコードをコピーしてください",
           "qrGeneratePrompt": "続行するにはペアリングコードを生成してください",
           "pairingCodeReady": "ペアリングコードの準備完了",
-          "pairThisMac": "この Mac をペアリングします。",
-          "pairThisPc": "この PC をペアリングします。",
-          "pairThisComputer": "このコンピュータをペアリングします。",
           "androidHelp": {
             "guide": "インストールガイド"
           },
           "openAppAndScan": "Knotport Mobile を開き、<strong>デスクトップのペアリング</strong>をタップしてコードをスキャンしてください。"
         },
         "MobilePage": {
-          "e17393c6a3": "スマートフォンプレビュー",
           "baea63c445": "リンクのコピーに失敗しました",
           "fad833de8d": "インストールリンクをコピーしました",
           "6a66e38943": "ペアリングコードのコピーに失敗しました",
@@ -15960,67 +15933,12 @@
           "diagnosticsCopied": "診断がコピーされました",
           "diagnosticsCopyFailed": "診断情報のコピーに失敗しました"
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "閉じる・Esc",
-          "9883b58693": "Knotport モバイルを閉じる",
-          "fb5f28330e": "サイドバーに表示",
-          "c669abcf8f": "サイドバーから非表示",
-          "e1c7b4a92d": "[設定] > [モバイル] で設定します。",
-          "f3d8e5b71a": "ショートカットを左サイドバーに再度追加します。"
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "ターミナルセッション",
-          "93217b41c1": "ワークツリーリスト",
-          "89c7713645": "Knotport モバイルのホーム画面"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "APK をダウンロード",
               "openAppStore": "App Store を開く"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "タスク",
-            "cf3f98fa3f": "切断済み",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "デスクトップ",
-            "af761a0c0d": "設定",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "作業を再開",
-            "c2a0215163": "入力待ち",
-            "0c14dac908": "2分前",
-            "609517273b": "作業中",
-            "005afbad3d": "たった今",
-            "04a94cadee": "ワークツリー 40 個 · アクティブ 5 個",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "デスクトップとペアリング",
-            "d08ee9c466": "新規ワークスペース",
-            "aa44b4a6b2": "Issue とレビューを閲覧",
-            "eda5c8d01b": "自動化",
-            "cd2ad5b641": "Agent の作業をスケジュールし、実行履歴を表示"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "送信",
-            "69334b4b10": "音声ディクテーション",
-            "29f2d13839": "コマンドを入力してください…",
-            "fa22927f13": "貼り付け",
-            "985373052e": "スマートフォンモードに切り替え",
-            "606aa93192": "ファイル",
-            "94febb0976": "ソース管理",
-            "8d6516312d": "ターミナル 2 個 · claude 実行中",
-            "8fd998acd3": "戻る"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "アクティブ",
-            "79a24ff530": "ピン留め済み",
-            "22971156df": "Repo",
-            "17f9e0d226": "最近",
-            "0e3e809a4b": "フィルター",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "戻る"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -22930,7 +22848,31 @@
       }
     },
     "mobile": {
-      "phoneComingSoon": "スマートフォン · 近日公開"
+      "popover": {
+        "title": "スマートフォンをペアリング",
+        "installTitle": "Knotport Mobile を入手",
+        "installHint": "スマートフォンのカメラでスキャンしてインストールし、戻ってペアリングしてください。",
+        "codeCopied": "コードをコピーしました",
+        "lanCodeIntro": "同じネットワーク上ですか？「コードを入力」を選んで次を入力します：",
+        "copyCode": "コードをコピー",
+        "copyLink": "リンクをコピー",
+        "regenerate": "再生成",
+        "pairedOn": "{{date}} にペアリング",
+        "activeNow": "現在アクティブ",
+        "lastSeen": "最終接続 {{date}}",
+        "notConnectedYet": "未接続",
+        "noDevices": "このコンピュータとペアリングされたスマートフォンはまだありません。",
+        "loadingDevices": "ペアリング済みのスマートフォンを読み込み中…",
+        "gatewayConnected": "{{gateway}} · 接続済み",
+        "gatewayConnecting": "{{gateway}} · 接続中…",
+        "gatewayRoute": "ゲートウェイ · {{route}}",
+        "getApp": "アプリを入手",
+        "pairedCount": "{{count}} 台ペアリング済み",
+        "close": "閉じる",
+        "pairTab": "デバイスをペアリング",
+        "pairedTab": "ペアリング済み（{{count}}）",
+        "unpairedDeviceHint": "お使いのスマートフォンや別の Knotport クライアントの場合は、もう一度ペアリングしてください。"
+      }
     }
   },
   "dashboardPopout": {

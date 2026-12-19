@@ -3175,8 +3175,6 @@
         "f000b2ff76": "没有活动的工作树",
         "7a64b31991": "当远程运行时处于活动状态时，本地终端创建不可用",
         "ef223fbb6b": "有设备尝试连接但未配对",
-        "11992d0337": "如果这是你的手机或其他 Knotport 客户端，请从设置 → 移动端重新配对",
-        "6573cfe955": "打开移动端设置",
         "unresolvedTerminalWorktreeOwner": "由于无法解析工作树所有者，终端创建不可用",
         "unsent_notes_close_canceled": "浏览器标签页 {{value0}} 有未发送的注释，用户选择保持其打开"
       },
@@ -7180,7 +7178,6 @@
         },
         "SidebarNav": {
           "80611a8b10": "搜索",
-          "1b5c41caee": "Knotport 手机端",
           "f323383e9a": "自动化",
           "fee535205b": "任务",
           "artifacts": "网络",
@@ -16203,40 +16200,20 @@
       },
       "mobile": {
         "MobileHero": {
-          "a8fb43cf1c": "继续",
-          "3f90dbd274": "完成",
           "b622eba64d": "返回",
           "65b3f2e8bc": "生成…",
           "27735e5f4e": "配对二维码",
-          "010dddcf27": "复制配对码",
-          "4c1df4eba7": "无法扫描？",
           "85067b9e06": "刷新网络接口",
           "dfd2aa9d5d": "网络",
-          "3960f5c339": "第 2 步(共 2 步)",
           "3241f3c26a": "安装二维码",
           "aa97420ba4": "复制安装链接",
           "ac1eb64952": "Android",
           "711e6f4b47": "iOS",
-          "e75647ace0": "用手机相机扫描此下载二维码。已经安装 Knotport Mobile？继续到第 2 步查看配对二维码",
-          "0d9b33299e": "下载应用",
-          "92ddfdfa1f": "第 1 步(共 2 步)",
           "ff48d9d520": "与另一台设备配对",
           "f9cbf4bb53": "撤销设备",
           "34f878d04f": "撤销 {{value0}}",
-          "94829abdb1": "配对",
-          "266c18c105": "打开 Knotport 手机端 从上次中断的地方继续，或配对其他设备",
-          "5410d55d79": "Knotport 手机端",
-          "10d27b4cba": "开始使用",
-          "da1d5e5ed0": "可用于",
-          "ec0607bf66": "支持的手机平台",
-          "b4ccce5cb7": "从你的手机控制 Knotport，在你离开办公桌时，可以检查代理、查看更改并启动任务",
-          "cd4e5e816f": "工作区就在你的口袋里",
           "a6cffbbb0b": "生成代码",
-          "e59a252eca": "重新生成代码",
-          "d0b52871ce": "你的手机已配对",
-          "051978a785": "你的手机已配对",
           "pairingQrError": "无法将此配对码呈现为二维码，请改为将其复制到 Knotport Mobile",
-          "directAddressDisclosure": "本地连接",
           "directAddressHint": "选择手机在附近(同一 Wi‑Fi 或 Tailscale)时使用的地址，通常比 Relay 更快，外出时仍走 Relay",
           "noRelayCode": "没有可用的配对码",
           "noPairingCode": "没有可用的配对码",
@@ -16244,16 +16221,12 @@
           "qrRenderFailed": "无法渲染二维码 — 请复制下方代码",
           "qrGeneratePrompt": "生成配对码以继续",
           "pairingCodeReady": "配对码已就绪",
-          "pairThisMac": "配对此 Mac",
-          "pairThisPc": "配对此 PC",
-          "pairThisComputer": "配对此电脑",
           "androidHelp": {
             "guide": "安装指南"
           },
           "openAppAndScan": "打开 Knotport Mobile，点按 <strong>配对桌面</strong>，然后扫描二维码"
         },
         "MobilePage": {
-          "e17393c6a3": "手机预览",
           "baea63c445": "复制链接失败",
           "fad833de8d": "安装链接已复制",
           "6a66e38943": "复制配对码失败",
@@ -16265,67 +16238,12 @@
           "diagnosticsCopied": "诊断信息已复制",
           "diagnosticsCopyFailed": "复制诊断信息失败"
         },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "关闭 · Esc",
-          "9883b58693": "关闭 Knotport 手机",
-          "fb5f28330e": "在侧边栏中显示",
-          "c669abcf8f": "从侧边栏隐藏",
-          "e1c7b4a92d": "在设置 > 移动端中配置",
-          "f3d8e5b71a": "将快捷方式添加回左侧边栏"
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "终端会话",
-          "93217b41c1": "工作树列表",
-          "89c7713645": "Knotport 手机主屏幕"
-        },
         "mobile": {
           "platform": {
             "copy": {
               "downloadApk": "下载 APK",
               "openAppStore": "打开 App Store"
             }
-          }
-        },
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "任务",
-            "cf3f98fa3f": "已断开连接",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "桌面设备",
-            "af761a0c0d": "设置",
-            "5d94e8ddcc": "Knotport",
-            "dc1f3f5535": "继续工作",
-            "c2a0215163": "等待输入",
-            "0c14dac908": "2 分钟",
-            "609517273b": "工作中",
-            "005afbad3d": "刚刚",
-            "04a94cadee": "40 个工作树 · 5 个活跃",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "配对桌面设备",
-            "d08ee9c466": "新工作区",
-            "aa44b4a6b2": "浏览议题和评审",
-            "eda5c8d01b": "自动化",
-            "cd2ad5b641": "安排智能体工作并查看运行记录"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "发送",
-            "69334b4b10": "语音输入",
-            "29f2d13839": "输入命令…",
-            "fa22927f13": "Paste",
-            "985373052e": "切换到手机模式",
-            "606aa93192": "文件",
-            "94febb0976": "源代码管理",
-            "8d6516312d": "2 个终端 · Claude 活跃",
-            "8fd998acd3": "返回"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "活跃",
-            "79a24ff530": "已固定",
-            "22971156df": "仓库",
-            "17f9e0d226": "最近",
-            "0e3e809a4b": "筛选",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "返回"
           }
         },
         "CustomNetworkAddressDialog": {
@@ -23399,10 +23317,31 @@
           "editAddress": "编辑地址"
         }
       },
-      "lanCode": {
-        "intro": "在同一网络下？在 Knotport 手机端选择“输入授权码”，然后输入："
-      },
-      "phoneComingSoon": "手机 · 即将推出"
+      "popover": {
+        "title": "配对手机",
+        "installTitle": "获取 Knotport Mobile",
+        "installHint": "用手机相机扫描即可安装，装好后再回来配对。",
+        "codeCopied": "授权码已复制",
+        "lanCodeIntro": "在同一网络下？选择“输入授权码”，然后输入：",
+        "copyCode": "复制授权码",
+        "copyLink": "复制链接",
+        "regenerate": "重新生成",
+        "pairedOn": "{{date}} 配对",
+        "activeNow": "当前在线",
+        "lastSeen": "上次在线 {{date}}",
+        "notConnectedYet": "尚未连接",
+        "noDevices": "这台电脑还没有配对任何手机。",
+        "loadingDevices": "正在加载已配对的手机…",
+        "gatewayConnected": "{{gateway}} · 已连接",
+        "gatewayConnecting": "{{gateway}} · 正在连接…",
+        "gatewayRoute": "网关 · {{route}}",
+        "getApp": "获取应用",
+        "pairedCount": "已配对 {{count}} 台",
+        "close": "关闭",
+        "pairTab": "配对设备",
+        "pairedTab": "已配对（{{count}}）",
+        "unpairedDeviceHint": "如果这是你的手机或其他 Knotport 客户端，请重新配对。"
+      }
     }
   },
   "dashboardPopout": {

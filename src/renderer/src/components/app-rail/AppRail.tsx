@@ -1,7 +1,5 @@
-import { isMobilePageDisabled, MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
-import { canPairMobile } from '../mobile/mobile-availability'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CalendarClock, MessagesSquare, Smartphone } from 'lucide-react'
+import { CalendarClock, MessagesSquare } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { KnotportTasksIcon } from '@/components/icons/KnotportTasksIcon'
@@ -21,6 +19,7 @@ import {
 } from './app-rail-list-state'
 import { ActivityRailButton } from './ActivityRailButton'
 import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
+import { PhoneRailButton, usePhoneRailButtonShown } from './PhoneRailButton'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
   APP_RAIL_ICON_SIZE,
@@ -64,6 +63,7 @@ export function AppRail({
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
+  const phoneShown = usePhoneRailButtonShown()
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
   const milestones = useMemo(
@@ -126,9 +126,10 @@ export function AppRail({
   const renderedItems: AppRailItemId[] = [
     'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
-    ...railDestinations.filter((id) => !isMobilePageDisabled(id)),
+    ...railDestinations,
     partition.more ? 'more' : 'customize',
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
+    ...(phoneShown ? (['phone'] as const) : []),
     'account'
   ]
   const shownCurrentDestination =
@@ -203,10 +204,6 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.artifacts', 'Network')
       case 'skills':
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
-      case 'mobile':
-        return MOBILE_PHONE_COMING_SOON
-          ? t('components.mobile.phoneComingSoon', 'Phone · Coming soon')
-          : t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Knotport Mobile')
     }
   }
   const destinationIcon = (
@@ -225,15 +222,11 @@ export function AppRail({
         return <KnotportNetworkIcon {...props} />
       case 'skills':
         return <KnotportSkillsIcon {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
     }
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
-  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => id !== 'mobile' || canPairMobile()
-  ).map((id) => ({
+  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.map((id) => ({
     id,
     label: destinationLabel(id),
     icon: destinationIcon(id, 14, undefined, 'size-3.5'),
@@ -244,9 +237,7 @@ export function AppRail({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const items = Array.from(
-      toolbarRef.current?.querySelectorAll<HTMLElement>(
-        `[${APP_RAIL_ITEM_ATTRIBUTE}]:not(:disabled)`
-      ) ?? []
+      toolbarRef.current?.querySelectorAll<HTMLElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}]`) ?? []
     )
     // Capture phase + preventDefault keeps Radix menu triggers from opening on ArrowDown; menu content portals but still propagates here, so only rail buttons rove.
     const target = event.target
@@ -323,11 +314,10 @@ export function AppRail({
                 icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
                 label={destinationLabel(id)}
                 active={destinationActive(id)}
-                disabled={isMobilePageDisabled(id)}
                 tabStop={tabStopItem === id}
-                onPointerEnter={() => (id === 'mobile' ? undefined : preloadAppPage(id))}
-                onFocus={() => (id === 'mobile' ? undefined : preloadAppPage(id))}
-                onClick={isMobilePageDisabled(id) ? undefined : () => activateRailDestination(id)}
+                onPointerEnter={() => preloadAppPage(id)}
+                onFocus={() => preloadAppPage(id)}
+                onClick={() => activateRailDestination(id)}
               />
             </RailItem>
           ))}
@@ -342,7 +332,7 @@ export function AppRail({
                 current: destinationActive(id),
                 // Automations focuses its own title when opened.
                 ownsFocusOnOpen: id === 'automations',
-                onSelect: isMobilePageDisabled(id) ? undefined : () => activateRailDestination(id)
+                onSelect: () => activateRailDestination(id)
               }))}
             />
           ) : (
@@ -353,6 +343,7 @@ export function AppRail({
           {workspaceBoardShown ? (
             <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
           ) : null}
+          {phoneShown ? <PhoneRailButton tabStop={tabStopItem === 'phone'} /> : null}
           <AppRailAccountMenu
             help={help}
             milestones={milestones}

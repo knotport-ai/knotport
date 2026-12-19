@@ -14,8 +14,8 @@ import {
 import type { LucideProps } from 'lucide-react'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { useAppStore } from '@/store'
-import { MOBILE_PHONE_COMING_SOON } from '@/constants/mobile-phone'
 import { canPairMobile } from '@/components/mobile/mobile-availability'
+import { openPhonePairingPopover } from '@/components/mobile/popover/phone-pairing-popover-store'
 import type { CmdJQuickActionAvailability, CmdJQuickActionContext } from './quick-action-context'
 import {
   getCurrentWorkspaceActionAvailability,
@@ -108,7 +108,8 @@ function getPhoneQuickAction(): CmdJQuickAction {
         ? { available: true }
         : { available: false, reason: 'client-action-unsupported' },
     run: async () => {
-      useAppStore.getState().openMobilePage()
+      // The rail's Phone popover, not a page: chat stays live behind it.
+      openPhonePairingPopover('pair')
       return { status: 'ok' }
     }
   }
@@ -117,7 +118,7 @@ function getPhoneQuickAction(): CmdJQuickAction {
 // Keep context-heavy imports in Settings, where explanatory UI and failure states fit.
 export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] => [
   ...getWorkspaceCodeAndLifecycleQuickActions(),
-  ...(MOBILE_PHONE_COMING_SOON ? [] : [getPhoneQuickAction()]),
+  getPhoneQuickAction(),
   {
     id: 'open-network',
     kind: 'action',

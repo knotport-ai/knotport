@@ -5512,49 +5512,26 @@
           "tailnetBadge": "Tailnet"
         },
         "MobileHero": {
-          "010dddcf27": "Copy pairing code",
-          "051978a785": "Your phone is paired.",
-          "0d9b33299e": "Download the app.",
-          "10d27b4cba": "Get started",
-          "266c18c105": "Open Knotport Mobile to pick up where you left off, or pair another device.",
           "27735e5f4e": "Pairing QR",
           "3241f3c26a": "Install QR",
           "34f878d04f": "Revoke {{value0}}",
-          "3960f5c339": "Step 2 of 2",
-          "3f90dbd274": "Done",
-          "4c1df4eba7": "Can't scan?",
-          "5410d55d79": "Knotport Mobile",
           "65b3f2e8bc": "Generating…",
           "711e6f4b47": "iOS",
           "85067b9e06": "Refresh network interfaces",
-          "92ddfdfa1f": "Step 1 of 2",
-          "94829abdb1": "Paired",
           "a6cffbbb0b": "Generate code",
-          "a8fb43cf1c": "Continue",
           "aa97420ba4": "Copy install link",
           "ac1eb64952": "Android",
           "androidHelp": {
             "guide": "Install guide"
           },
-          "b4ccce5cb7": "Control Knotport from your phone. Check on agents, review changes, and kick off tasks while you're away from your desk.",
           "b622eba64d": "Back",
-          "cd4e5e816f": "Your workspaces, in your pocket.",
-          "d0b52871ce": "Your phones are paired.",
-          "da1d5e5ed0": "Available on",
           "dfd2aa9d5d": "Network",
-          "directAddressDisclosure": "Local connection",
           "directAddressHint": "Optional. Pick the Wi‑Fi or Tailscale address your phone should use when nearby — usually faster than Relay. Relay still works when you’re away.",
-          "e59a252eca": "Regenerate code",
-          "e75647ace0": "Scan this download QR with your phone's camera. Already have Knotport Mobile? Continue to step 2 for the pairing QR.",
-          "ec0607bf66": "Supported mobile platforms",
           "f9cbf4bb53": "Revoke device",
           "ff48d9d520": "Pair another device",
           "noPairingCode": "No pairing code available",
           "noRelayCode": "No pairing code available",
           "openAppAndScan": "Open Knotport Mobile, tap <strong>Pair Desktop</strong>, and scan the code.",
-          "pairThisComputer": "Pair this computer.",
-          "pairThisMac": "Pair this Mac.",
-          "pairThisPc": "Pair this PC.",
           "pairingCodeReady": "Pairing code ready",
           "pairingQrError": "This pairing code couldn’t be rendered as a QR code. Copy it into Knotport Mobile instead.",
           "qrGeneratePrompt": "Generate a pairing code to continue",
@@ -5571,16 +5548,7 @@
           "baea63c445": "Failed to copy link",
           "diagnosticsCopied": "Diagnostics copied",
           "diagnosticsCopyFailed": "Failed to copy diagnostics",
-          "e17393c6a3": "Phone preview",
           "fad833de8d": "Install link copied"
-        },
-        "MobilePageToolbar": {
-          "9883b58693": "Close Knotport Mobile",
-          "ad2284a9e2": "Close · Esc",
-          "c669abcf8f": "Hide from sidebar",
-          "e1c7b4a92d": "Configure in Settings > Mobile.",
-          "f3d8e5b71a": "Adds the shortcut back to the sidebar.",
-          "fb5f28330e": "Show in sidebar"
         },
         "MobileRelayMintFailureNotice": {
           "body": "Retry, or use LAN to pair over Tailscale or the same Wi‑Fi.",
@@ -5608,11 +5576,6 @@
           "remove-custom": "Remove {{address}}",
           "trigger-label": "Network address to advertise"
         },
-        "PhoneCarousel": {
-          "89c7713645": "Knotport Mobile home screen",
-          "93217b41c1": "Worktree list",
-          "96d651cb87": "Terminal session"
-        },
         "WindowsFirewallNotice": {
           "allow": "Allow phone connections",
           "blocked-description": "An existing inbound Block rule can override the pairing exception. Repair removes conflicting TCP rules for this Knotport app, then allows port {{port}} on Private networks.",
@@ -5639,48 +5602,6 @@
         },
         "relayClockSkewMessage": {
           "message": "Your computer's clock is off by about {{seconds}} seconds. Turn on automatic time, then retry."
-        },
-        "slides": {
-          "HomeSlide": {
-            "005afbad3d": "now",
-            "04a94cadee": "40 worktrees · 5 active",
-            "0c14dac908": "2m",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "Desktops",
-            "5d94e8ddcc": "Knotport",
-            "609517273b": "Working",
-            "a4c3f7b7aa": "Tasks",
-            "aa44b4a6b2": "Browse your issues and reviews",
-            "aefd110ea5": "Pair a desktop",
-            "af761a0c0d": "Settings",
-            "b5308d5e2c": "M1 Mini",
-            "c2a0215163": "Waiting for input",
-            "cd2ad5b641": "Schedule agent work and view runs",
-            "cf3f98fa3f": "Disconnected",
-            "d08ee9c466": "New workspace",
-            "dc1f3f5535": "Jump back in",
-            "eda5c8d01b": "Automations"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "Send",
-            "29f2d13839": "Type a command…",
-            "606aa93192": "Files",
-            "69334b4b10": "Voice dictation",
-            "8d6516312d": "2 terminals · claude active",
-            "8fd998acd3": "Back",
-            "94febb0976": "Source control",
-            "985373052e": "Switch to phone mode",
-            "fa22927f13": "Paste"
-          },
-          "WorktreeListSlide": {
-            "0e3e809a4b": "Filter",
-            "17f9e0d226": "Recent",
-            "22971156df": "Repo",
-            "357a519567": "Active",
-            "79a24ff530": "Pinned",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "Back"
-          }
         }
       },
       "native": {
@@ -14629,7 +14550,6 @@
           "expandAllProjects": "Expand all projects"
         },
         "SidebarNav": {
-          "1b5c41caee": "Knotport Mobile",
           "80611a8b10": "Search",
           "artifacts": "Network",
           "f323383e9a": "Automations",
@@ -17808,9 +17728,7 @@
       },
       "useIpcEvents": {
         "0e3cf53060": "Browser tab {{value0}} not found",
-        "11992d0337": "If this was your phone or another Knotport client, re-pair it from Settings → Mobile.",
         "2f6637fe6c": "Browser tab {{value0}} is pinned",
-        "6573cfe955": "Open Mobile Settings",
         "7a64b31991": "Local terminal creation is unavailable while a remote runtime is active",
         "a8d2bf8e9e": "No active browser tab to close",
         "ef223fbb6b": "A device tried to connect but is not paired",
@@ -27476,10 +27394,31 @@
         "hostExample": "gateway.example.com",
         "networkTailscale": "Tailscale"
       },
-      "lanCode": {
-        "intro": "On the same network? In Knotport Mobile choose “Enter a code” and type:"
-      },
-      "phoneComingSoon": "Phone · Coming soon"
+      "popover": {
+        "title": "Pair phone",
+        "installTitle": "Get Knotport Mobile",
+        "installHint": "Scan with your phone’s camera to install it, then come back to pair.",
+        "codeCopied": "Code copied",
+        "lanCodeIntro": "On the same network? Choose “Enter a code” and type:",
+        "copyCode": "Copy code",
+        "copyLink": "Copy link",
+        "regenerate": "Regenerate",
+        "pairedOn": "Paired {{date}}",
+        "activeNow": "Active now",
+        "lastSeen": "Last seen {{date}}",
+        "notConnectedYet": "Not connected yet",
+        "noDevices": "No phones are paired with this computer yet.",
+        "loadingDevices": "Loading paired phones…",
+        "gatewayConnected": "{{gateway}} · Connected",
+        "gatewayConnecting": "{{gateway}} · Connecting…",
+        "gatewayRoute": "Gateways · {{route}}",
+        "getApp": "Get the app",
+        "pairedCount": "{{count}} paired",
+        "close": "Close",
+        "pairTab": "Pair device",
+        "pairedTab": "Paired ({{count}})",
+        "unpairedDeviceHint": "If this was your phone or another Knotport client, pair it again."
+      }
     }
   },
   "conversations": {
