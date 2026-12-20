@@ -11,10 +11,7 @@ import { NativeChatSubagentTranscripts } from './subagents/NativeChatSubagentTra
 import { NativeChatSubagentSheetLayer } from './subagents/NativeChatSubagentSheetLayer'
 import { ComposerFloatSlotProvider } from './composer/editor/composer-float-slot'
 import { NativeChatDock, NativeChatDockTranscript } from './pane/dock/NativeChatDock'
-import {
-  useNativeChatInteractiveSendReveal,
-  useNativeChatRevealLatest
-} from './messages/actions/use-native-chat-reveal-latest'
+import { useNativeChatRevealLatest } from './messages/actions/use-native-chat-reveal-latest'
 import { useNativeChatLaunchPromptDeliveryNotice } from './session/terminal/delivery/use-native-chat-launch-prompt-delivery-notice'
 import { NativeChatComposer } from './composer/NativeChatComposer'
 import { useNativeChatCanSend } from './host-access/use-native-chat-can-send'
@@ -98,13 +95,12 @@ export function NativeChatResolvedView({
     (session.hookWorking ?? liveWorking) || session.hookAwaitingInput ? turnEpoch : undefined
   const canSend = useNativeChatCanSend(targetPtyId)
   // Share verified composer delivery with prompt answers and ESC-based Stop.
-  const send = useNativeChatInteractiveSend(paneKey, targetPtyId, agent)
+  const interactiveSend = useNativeChatInteractiveSend(paneKey, targetPtyId, agent)
   const { messageListRef, revealLatest } = useNativeChatRevealLatest()
-  const interactiveSend = useNativeChatInteractiveSendReveal(send, targetPtyId, revealLatest)
   const [workingInterrupted, setWorkingInterrupted] = useState(false)
   const previousWorkingEpochRef = useRef<number | null>(null)
   const composerRef = useRef<NativeChatComposerHandle>(null)
-  // Keep Paste targeted while the question card replaces the composer.
+  // Keep the custom answer paste target separate from the chat draft.
   const questionAnswerInputRef = useRef<HTMLTextAreaElement>(null)
   const fileLinkContext = useNativeChatFileLinkContext(terminalTabId)
 
@@ -181,7 +177,12 @@ export function NativeChatResolvedView({
   })
   const { card: shownPromptCard, collapsedCard } = promptCardPresentation
   const mountedPromptCard = shownPromptCard ?? collapsedCard
-  const composerReady = shownPromptCard === null && targetPtyId !== null && canSend
+  const hideComposer = shownPromptCard?.kind === 'approval'
+  // A terminal selector reads the same input stream as chat. Drafts stay editable,
+  // but do not write comment text into a blocking selector, even while folded.
+  const selectorOpen =
+    mountedPromptCard?.kind === 'question' && !mountedPromptCard.prompt.replyAsMessage
+  const composerReady = !hideComposer && targetPtyId !== null && canSend
   const pendingMessages = useMemo(
     () => pendingSendsAsMessages(pending, sessionAfterCommandBoundaries.messages, sendWorkingEpoch),
     [pending, sessionAfterCommandBoundaries.messages, sendWorkingEpoch]
@@ -275,7 +276,7 @@ export function NativeChatResolvedView({
     transcriptRef: messageListRef,
     fileLinkContext,
     composerReady,
-    surfaceReady: shownPromptCard !== null,
+    surfaceReady: hideComposer,
     conversationShown: isConversation,
     menu: { onSwitchToTerminal, actions: contextMenuActions },
     onSplit,
@@ -351,17 +352,14 @@ export function NativeChatResolvedView({
             ) : null}
             {/* Honor mobile PTY ownership; retain the hidden composer’s state but detach its ref from typing, paste and focus routes. */}
             <NativeSelectionDock>
-              <div
-                data-native-chat-dock-contents
-                hidden={shownPromptCard !== null}
-                className="contents"
-              >
+              <div data-native-chat-dock-contents hidden={hideComposer} className="contents">
                 <NativeChatComposer
-                  ref={shownPromptCard ? undefined : composerRef}
+                  ref={hideComposer ? undefined : composerRef}
                   showStarterPrompts={
                     isVisible && viewState.kind === 'empty' && !isWorking && !shownPromptCard
                   }
-                  inputOwnedByCard={shownPromptCard !== null}
+                  inputOwnedByCard={hideComposer}
+                  draftOnly={selectorOpen}
                   terminalTabId={terminalTabId}
                   paneKey={paneKey}
                   targetPtyId={targetPtyId}

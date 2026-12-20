@@ -164,7 +164,9 @@ export function RetainedPaneHost({
       style={lifted ? { ...style, position: 'fixed', zIndex: 42 } : style}
       data-stage-tool={lifted ? '' : undefined}
       // Pane-local layers cannot compete with app notifications or escape their split rectangle.
-      className="isolate z-10 min-h-0 min-w-0 overflow-hidden"
+      // Chat scrolls inside the pane. A scrollable clip can shift the entire pane
+      // when Chromium reveals a focused option during a height transition.
+      className="isolate z-10 min-h-0 min-w-0 overflow-hidden data-[structured-agent-session-overlay-tab-id]:overflow-clip"
       data-retained-pane-host=""
       data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
       {...paneFrame}

@@ -27,7 +27,7 @@ export function NativeChatInteractiveCard({
   onAnswerInTerminal?: () => void
   /** Take focus when the card takes the input region from the composer. */
   shouldFocus?: boolean
-  /** Paste target while the prompt card replaces the composer. */
+  /** Paste target for the prompt's custom answer. */
   answerInputRef?: React.RefObject<HTMLTextAreaElement | null>
 }): React.JSX.Element {
   const { sendAnswer, sendRawVerified, cancelPending, cancelAsk } = send
@@ -65,6 +65,7 @@ export function NativeChatInteractiveCard({
     }
     return (
       <NativeChatQuestionCard
+        stacked
         key={nativeChatAskDismissKey(card.prompt)}
         prompt={card.prompt}
         isSubmitting={submitting}

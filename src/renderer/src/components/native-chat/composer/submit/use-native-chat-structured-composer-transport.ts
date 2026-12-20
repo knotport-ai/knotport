@@ -1,3 +1,4 @@
+import { agentSessionWriteNoticeText } from '../../messages/notices/agent-session-write-notice-text'
 import type { NativeChatHarnessSwitchControl } from '../../session/options/structured/use-native-chat-harness-switch'
 import { openNativeChatAccountUsageModal } from '@/components/native-chat/usage/native-chat-account-usage-modal'
 import { useNativeChatMcpTray } from '@/components/native-chat/mcp/use-native-chat-mcp-tray'
@@ -132,8 +133,12 @@ export function useNativeChatStructuredComposerTransport(args: {
     pendingSwitch: args.hostPendingSwitch ?? null,
     busy: controller.isWorking || args.switchBusy || Boolean(args.sendBlockedReason)
   })
+  // A legacy host without a queue cannot safely take a separate comment during a question.
+  const questionHold =
+    !controller.sendsQueue && controller.prompts.some(({ body }) => body.kind === 'question')
   const sendBlockedReason =
     args.sendBlockedReason ??
+    (questionHold ? agentSessionWriteNoticeText(['promptPending']) : null) ??
     (harnessSwitch?.switching
       ? t('components.native-chat.harnessSwitch.switching', 'Switching agents…')
       : null)

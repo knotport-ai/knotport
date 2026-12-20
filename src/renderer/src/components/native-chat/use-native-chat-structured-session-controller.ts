@@ -23,7 +23,7 @@ export function useNativeChatStructuredSessionController(
   // Chat-wide preference; an alternate send flips it for one message.
   const queueFollowUps = useAppStore((store) => nativeChatQueueFollowUps(store.settings))
   const composerRef = useRef<NativeChatComposerHandle>(null)
-  // Paste target while a question card replaces the composer.
+  // Paste target for a custom answer.
   const questionAnswerInputRef = useRef<HTMLTextAreaElement>(null)
   const { rewindHost, focusComposer } = useNativeChatRewindHost(activeProps, composerRef)
   const controller = useStructuredAgentSession({

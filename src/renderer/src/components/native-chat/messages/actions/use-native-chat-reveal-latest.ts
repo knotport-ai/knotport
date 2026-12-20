@@ -1,57 +1,8 @@
-import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
-import { hasAskAnswer } from '../../../../../../shared/native-chat/input/questions/native-chat-ask-answer'
 import { nativeChatScrollsToLatestOnSend } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { nativeChatSlotCopyText } from './native-chat-message-copy-text'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
-import type { NativeChatInteractiveSend } from '../../session/terminal/send/use-native-chat-interactive-send'
-
-/** Answers and approval choices reveal at the press; Stop and dismissing a prompt do not. */
-export function useNativeChatInteractiveSendReveal(
-  {
-    sendAnswer,
-    sendRaw,
-    sendRawVerified,
-    cancelPending,
-    cancelAsk,
-    cancel
-  }: NativeChatInteractiveSend,
-  targetPtyId: string | null,
-  revealLatest: () => void
-): NativeChatInteractiveSend {
-  return useMemo<NativeChatInteractiveSend>(
-    () => ({
-      // Only actual writes reveal; missing PTYs and empty answers write nothing.
-      sendAnswer: (prompt, selections, onDeliverySettled) => {
-        if (targetPtyId && hasAskAnswer(prompt, selections)) {
-          revealLatest()
-        }
-        return sendAnswer(prompt, selections, onDeliverySettled)
-      },
-      sendRaw,
-      sendRawVerified: (raw, requireStartupDialog) => {
-        if (targetPtyId) {
-          revealLatest()
-        }
-        return sendRawVerified(raw, requireStartupDialog)
-      },
-      cancelPending,
-      cancelAsk,
-      cancel
-    }),
-    [
-      cancel,
-      cancelAsk,
-      cancelPending,
-      revealLatest,
-      sendAnswer,
-      sendRaw,
-      sendRawVerified,
-      targetPtyId
-    ]
-  )
-}
-
 export type NativeChatMessageListHandle = {
   /** After the reader's own send, follow the latest; with that setting off, only for a reader at the end. */
   revealLatest: (readerWasAtEnd?: boolean) => void

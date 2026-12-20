@@ -96,6 +96,11 @@ export function useNativeChatPromptCardFocus(
       shouldFocus &&
       isInNativeChatPaneOf(card, active) &&
       (active === card || !card.contains(active) || stepChanged) &&
+      !(
+        card.hasAttribute('data-native-chat-question-card') &&
+        active?.closest('[data-composer-field]') &&
+        !active.closest('[hidden]')
+      ) &&
       !active?.closest('[data-native-chat-find-bar], [data-queued-message-editor]')
     ) {
       focusPromptCard(card)

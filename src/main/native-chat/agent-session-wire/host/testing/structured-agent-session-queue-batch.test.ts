@@ -21,7 +21,11 @@ import {
   type QueuedMessageTestRig
 } from './structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
-import { leaveUnfinishedWork } from './structured-agent-session-leftover-settlement.test-fixture'
+import {
+  leaveUnfinishedWork,
+  TURN,
+  TURN_KEY
+} from './structured-agent-session-leftover-settlement.test-fixture'
 
 let rig: QueuedMessageTestRig | undefined
 afterEach(async () => {
@@ -332,4 +336,42 @@ it('preserves the queue while an approval owns the input', async () => {
     refusal: { message: 'Answer the pending request before sending the queue.' }
   })
   expect((await snapshot()).messageIds).toEqual(batch.messageIds)
+})
+
+it('holds an independent comment without consuming the pending question or dispatching a steer', async () => {
+  await seedQueue([])
+  const current = rig!
+  await leaveUnfinishedWork(current)
+  if (TURN.provider !== 'codex') {
+    throw new Error('Expected the test turn to use the Codex journal format')
+  }
+  current.providerEvents().appendItem(
+    { ...TURN, ordinal: 2 },
+    {
+      kind: 'question',
+      question: 'Which day?',
+      options: [{ id: 'one', label: 'Thursday' }],
+      resolution: { state: 'pending', selectedOptionId: null, resolvedAt: null, resolvedBy: null }
+    },
+    { turnScope: { kind: 'turn', turnItemId: TURN_KEY } }
+  )
+  await current.host.flushStreamedEvents(SESSION)
+  const result = await current.send('Check the owner first.', 'queue-if-active').result
+  expect(result).toMatchObject({ ok: true, value: { queued: { state: 'waiting' } } })
+  const history = await current.host.history({ sessionId: SESSION, direction: 'tail' })
+  if (!history.ok) {
+    throw new Error('History refused')
+  }
+  expect(history.page.items).toContainEqual(
+    expect.objectContaining({
+      body: expect.objectContaining({
+        kind: 'question',
+        resolution: expect.objectContaining({ state: 'pending' })
+      })
+    })
+  )
+  expect(history.page.queuedMessages).toMatchObject([
+    { body: hostTestMessage('Check the owner first.') }
+  ])
+  expect(current.dispatch).toHaveBeenCalledTimes(1)
 })

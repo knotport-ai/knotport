@@ -1,3 +1,4 @@
+import { useTranscriptInteractionAnchor } from './use-transcript-interaction-anchor'
 import { useNativeChatViewDisconnect } from '../../pane/ownership/use-native-chat-view-disconnect'
 import { useNativeChatReaderReturn } from './use-native-chat-reader-return'
 import { useNativeChatTranscriptResize } from './use-native-chat-transcript-resize'
@@ -45,6 +46,7 @@ export function useNativeChatTranscriptScroll({
       setShowJumpState((previous) => nextKeyedTranscriptState(previous, transcriptKey, shown)),
     [transcriptKey]
   )
+  const { preserve, reset } = useTranscriptInteractionAnchor(scrollRef, transcriptKey, isVisible)
   const followingRef = useRef(true)
   const previousGeometryRef = useRef<ScrollGeometry | null>(null)
   const readerReturn = useNativeChatReaderReturn(scrollRef, followingRef, previousGeometryRef)
@@ -132,13 +134,20 @@ export function useNativeChatTranscriptScroll({
 
   const scrollToEndWhenMeasurable = useCallback(() => {
     if (isVisibleRef.current && hasMeasurableViewport(scrollRef.current)) {
-      if (deferPinIfForwarding()) {
+      if (preserve() || deferPinIfForwarding()) {
         return
       }
       clearForwardedScroll()
       performApplicationScroll(scrollToEnd)
     }
-  }, [clearForwardedScroll, deferPinIfForwarding, performApplicationScroll, scrollRef, scrollToEnd])
+  }, [
+    preserve,
+    clearForwardedScroll,
+    deferPinIfForwarding,
+    performApplicationScroll,
+    scrollRef,
+    scrollToEnd
+  ])
 
   const scrollToBottom = useCallback(
     (reason?: 'send') => {
@@ -146,12 +155,13 @@ export function useNativeChatTranscriptScroll({
         return
       }
       clearForwardedScroll()
+      reset()
       followingRef.current = true
       scrollToEndWhenMeasurable()
       setShowJump(false)
       onReturnToEnd?.(reason)
     },
-    [clearForwardedScroll, onReturnToEnd, scrollToEndWhenMeasurable, setShowJump]
+    [reset, clearForwardedScroll, onReturnToEnd, scrollToEndWhenMeasurable, setShowJump]
   )
 
   const scrollMessageToTop = useCallback(
@@ -159,9 +169,10 @@ export function useNativeChatTranscriptScroll({
       clearForwardedScroll()
       followingRef.current = false
       onLeaveEnd?.()
+      reset()
       alignToViewportTop(element, edge, inset)
     },
-    [alignToViewportTop, clearForwardedScroll, onLeaveEnd]
+    [reset, alignToViewportTop, clearForwardedScroll, onLeaveEnd]
   )
 
   useNativeChatViewDisconnect(() => {
@@ -221,6 +232,7 @@ export function useNativeChatTranscriptScroll({
     contentRef,
     isVisibleRef,
     isAlignPending,
+    preserve,
     observeResize: readerReturn.observeResize,
     restoreScrollOffset,
     followingRef,

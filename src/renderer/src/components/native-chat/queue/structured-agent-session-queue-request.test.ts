@@ -6,6 +6,7 @@ import { botOwnsChatSession } from '../../../../../shared/bots/bot-chat-identity
 import { expect, it } from 'vitest'
 import { nativeChatSendFollowUp } from '../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import { botTurnIntent } from '../../../../../shared/bots/bot-turn-intent'
+import { claudeGroupedQuestionPromptItems } from '../prompts/native-chat-structured-question-test-fixtures'
 import { structuredAgentSessionSendQueues } from './structured-agent-session-queue-request'
 
 it.each(
@@ -64,3 +65,25 @@ it('offers Steer only for a live eligible card and never duplicates a waiting bu
   expect(headSteerableQueuedMessageCard(project({ waitsForAgent: true }))).toBeNull()
   expect(project({ steers: true, botSteer: true })).toEqual([])
 })
+
+it.each([true, false])(
+  'keeps comments out of the active question even with alternate send (bot %s)',
+  (botChat) => {
+    const queue = {
+      botChat,
+      steerIntoTurnItemId: 'current',
+      capability: 'supported' as const,
+      followUpsQueue: false,
+      isWorking: true,
+      stopping: false,
+      session: {},
+      prompts: claudeGroupedQuestionPromptItems
+    }
+    expect(nativeChatSendFollowUp((alt) => structuredAgentSessionSendQueues(queue, alt))).toEqual({
+      action: 'queue',
+      offersChoice: false
+    })
+    expect(structuredAgentSessionSendQueues({ ...queue, capability: 'unsupported' })).toBe(false)
+    expect(structuredAgentSessionSendQueues({ ...queue, prompts: [] })).toBe(false)
+  }
+)

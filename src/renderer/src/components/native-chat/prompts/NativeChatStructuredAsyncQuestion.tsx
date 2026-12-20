@@ -105,6 +105,7 @@ export function NativeChatStructuredAsyncQuestion({
   const promptKey = JSON.stringify([ownerKey, nativeChatAskDismissKey(prompt)])
   return (
     <NativeChatQuestionCard
+      stacked
       key={promptKey}
       composerScope={canCompose ? composerScope : undefined}
       prompt={prompt}
