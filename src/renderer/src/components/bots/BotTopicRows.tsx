@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { Folder, FolderOpen } from 'lucide-react'
+import { toast } from 'sonner'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
+import { callBotRpc } from '@/lib/bot-hosts'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { cn } from '@/lib/class-names'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
+import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
 import type { ChatTopic, ChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
@@ -16,12 +20,19 @@ import {
   botChatGroupPlacer
 } from '../../../../shared/bots/bot-chat-group-archive'
 import { TopicNameForm } from './BotOrganizeMenu'
-import { editTopics, useBotChatArchives, type ChatFilter } from './use-chat-topics'
+import {
+  editTopics,
+  rereadChatTopics,
+  useBotChatArchives,
+  type ChatFilter
+} from './use-chat-topics'
 import { botSidebarRowsBySide } from './BotSidebarNegotiations'
 import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 import { openBotRowMenuFromKeyboard } from './BotChatRowMenu'
 import { archiveBotChatGroup } from './bot-chat-group-archive-actions'
 import { TopicGroupMenuItems, type TopicPosition } from './BotTopicGroupMenu'
+import { startAndOpenBotChat } from './bot-session-open'
+import { botErrorMessage } from './bot-presentation'
 
 import {
   chatNeedsYou,
@@ -40,6 +51,7 @@ function TopicHeading({
   groupArchive,
   expanded,
   toggle,
+  expandUngrouped,
   onArchive,
   onMove
 }: {
@@ -52,17 +64,42 @@ function TopicHeading({
   groupArchive: boolean
   expanded: boolean
   toggle: () => void
+  expandUngrouped?: () => void
   onArchive: (title: string) => void
   onMove: (delta: -1 | 1) => void
 }) {
   const t = useTranslate()
   const supportsArchive = useBotChatArchives(bot) !== null
   const offline = useBotHostOffline(bot.hostId)
+  const shared = useSharedBotHostOf(bot.hostId) !== null
   const [rename, setRename] = useState(false)
   const title = group?.name ?? t('bots.topics.ungrouped', 'Ungrouped')
   const activityLabel = useChatGroupActivityLabel(activity)
   const Icon = expanded ? FolderOpen : Folder
-  const hasMenu = Boolean(group) || supportsArchive
+  const canStartChat =
+    !offline && !shared && !isBotSingleSession(bot) && group?.archivedAt === undefined
+  const startChat = (): void => {
+    startAndOpenBotChat(
+      bot,
+      async () => {
+        const { sessionId } = await callBotRpc<{ sessionId: string }>(
+          bot,
+          'bots.chats.group.start',
+          {
+            botId: bot.id,
+            topicGroupId: group?.id ?? null
+          }
+        )
+        rereadChatTopics(bot)
+        if (!group) {
+          expandUngrouped?.()
+        }
+        return sessionId
+      },
+      (error) =>
+        toast.error(t('bots.newChat.action', 'New chat'), { description: botErrorMessage(error) })
+    )
+  }
   if (rename && group) {
     return (
       <div className="mt-1 min-w-0 pr-0.5 pl-1">
@@ -82,6 +119,7 @@ function TopicHeading({
     // A named group archives itself even when empty; Ungrouped and an older host need chats.
     canArchive: supportsArchive ? (Boolean(group) && groupArchive) || count > 0 : null,
     offline,
+    onNewChat: canStartChat ? startChat : null,
     onArchive: () => onArchive(title),
     onRename: () => setRename(true),
     onMove
@@ -95,7 +133,7 @@ function TopicHeading({
       aria-expanded={expanded}
       aria-label={[title, count, activityLabel].filter((value) => value !== '').join(' · ')}
       title={activityLabel || undefined}
-      aria-keyshortcuts={hasMenu ? 'Shift+F10' : undefined}
+      aria-keyshortcuts="Shift+F10"
       data-bot-topic-row={group?.id ?? ''}
       data-sidebar-interactive-row=""
       className="group/bot-topic mt-1 flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -109,7 +147,7 @@ function TopicHeading({
         if (event.target !== event.currentTarget) {
           return
         }
-        if (hasMenu && openBotRowMenuFromKeyboard(event)) {
+        if (openBotRowMenuFromKeyboard(event)) {
           return
         }
         if (event.key !== 'Enter' && event.key !== ' ') {
@@ -130,13 +168,10 @@ function TopicHeading({
         expanded={expanded}
         activity={activity}
         label={activityLabel}
-        menu={hasMenu ? <TopicGroupMenuItems {...menuProps} kind="dropdown" /> : null}
+        menu={<TopicGroupMenuItems {...menuProps} kind="dropdown" />}
       />
     </div>
   )
-  if (!hasMenu) {
-    return headingRow
-  }
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{headingRow}</ContextMenuTrigger>
@@ -200,9 +235,14 @@ export function topicRows<V extends View>(
   ungroupedClosed: boolean,
   toggle: () => void,
   scope?: TopicArchiveScope,
-  setGroupCollapsed: (id: string, collapsed: boolean) => void = (id, collapsed) =>
-    void editTopics(bot, { action: 'collapse', id, collapsed })
+  folds?: {
+    setGroupCollapsed?: (id: string, collapsed: boolean) => void
+    expandUngrouped: () => void
+  }
 ) {
+  const setGroupCollapsed =
+    folds?.setGroupCollapsed ??
+    ((id, collapsed) => void editTopics(bot, { action: 'collapse', id, collapsed }))
   const listed = scope?.listed ?? new Set(views.map((v) => v.chat.chatId))
   // An archived group leaves the sidebar; its pinned or busy chats list under Ungrouped meanwhile.
   const { archived } = botChatGroupArchiveView(data, listed)
@@ -254,6 +294,7 @@ export function topicRows<V extends View>(
         groupArchive={data.groupArchive === true}
         expanded={expanded}
         toggle={onToggle}
+        expandUngrouped={folds?.expandUngrouped}
         onArchive={(title) => archiveGroup(group, title)}
         onMove={(delta) => {
           const ids = group ? reorder(group, delta) : null

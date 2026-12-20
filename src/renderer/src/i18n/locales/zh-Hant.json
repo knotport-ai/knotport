@@ -27246,6 +27246,9 @@
       "mentionOwnChats": "你的其他聊天",
       "mentionLabelChat": "已提及機器人：{{name}}，聊天"
     },
+    "newChat": {
+      "action": "新聊天"
+    },
     "newChatWithAgent": "與 {{name}} 的新聊天 · {{agent}}",
     "newHomeChat": {
       "action": "新的 Home Chat",

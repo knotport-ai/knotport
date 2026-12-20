@@ -1,4 +1,12 @@
-import { Archive, ArrowDown, ArrowUp, LayoutList, Pencil, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  LayoutList,
+  MessageSquarePlus,
+  Pencil,
+  Trash2
+} from 'lucide-react'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
@@ -19,6 +27,7 @@ export function TopicGroupMenuItems({
   kind,
   canArchive,
   offline,
+  onNewChat,
   onArchive,
   onRename,
   onMove
@@ -30,6 +39,7 @@ export function TopicGroupMenuItems({
   /** Null: the host keeps no archive, so no Archive group at all. */
   canArchive: boolean | null
   offline: boolean
+  onNewChat: (() => void) | null
   onArchive: () => void
   onRename: () => void
   onMove: (delta: -1 | 1) => void
@@ -39,15 +49,17 @@ export function TopicGroupMenuItems({
   const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
   return (
     <>
+      <Item disabled={!onNewChat} onSelect={onNewChat ?? undefined}>
+        <MessageSquarePlus className="size-3.5" />
+        {t('bots.newChat.action', 'New chat')}
+      </Item>
       {group ? (
-        <>
-          <Item onSelect={() => openBotChats(bot, group.id)}>
-            <LayoutList className="size-3.5" />
-            {t('bots.topics.overview', 'Topic overview')}
-          </Item>
-          <Separator />
-        </>
+        <Item onSelect={() => openBotChats(bot, group.id)}>
+          <LayoutList className="size-3.5" />
+          {t('bots.topics.overview', 'Topic overview')}
+        </Item>
       ) : null}
+      {group || canArchive !== null ? <Separator /> : null}
       {canArchive !== null ? (
         <Item disabled={offline || !canArchive} onSelect={onArchive}>
           <Archive className="size-3.5" />

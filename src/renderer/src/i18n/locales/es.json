@@ -27872,6 +27872,9 @@
       "mentionOwnChats": "Tus otros chats",
       "mentionLabelChat": "Bot mencionado: {{name}}, chat"
     },
+    "newChat": {
+      "action": "Nuevo chat"
+    },
     "newChatWithAgent": "Nuevo chat con {{name}} · {{agent}}",
     "newHomeChat": {
       "action": "Nuevo chat principal",

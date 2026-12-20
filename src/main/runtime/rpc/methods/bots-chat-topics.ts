@@ -2,16 +2,19 @@ import { join } from 'node:path'
 import { BotChat } from '../../../../shared/rpc-contract/bots-params'
 import {
   ChatGroupList,
+  ChatGroupStart,
   ChatGroupWrite
 } from '../../../../shared/rpc-contract/bot-chat-topic-params'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import { botHomeOfSession } from '../../../../shared/bots/bot-home-of'
+import { OWNER_ACTS_FOR } from '../../../../shared/bots/bot-acts-for'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
 import { getProfileUserDataPath } from '../../../knotport-profiles/profile-storage-paths'
 import { readExistingActiveKnotportProfile } from '../../../knotport-profiles/profile-index-store'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { readSharedBotChatTreeParts } from '../../../bots/bot-chat-tree-host'
-import { runtimeBotChats } from '../../../bots/bot-chat-session'
+import { runtimeBotChats, startBotSession } from '../../../bots/bot-chat-session'
+import { assertBotAllowsMultiChat } from '../../../bots/chief-of-staff/single-session-guard'
 import { BotSessionRefusedError } from '../../../bots/bot-session-refused-error'
 import { botHomeOfChat } from '../../../bots/bot-conversation-acts-for'
 import { chatTopicStore } from '../../../bots/bot-chat-topic-store'
@@ -22,7 +25,7 @@ import {
 } from '../../../bots/bot-chat-archive-host'
 import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
 import { createChatKnotportSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
-import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
+import { defineMethod, InvalidArgumentError, notShared, type RpcContext } from '../core'
 import { namedOrCallerBot } from './bots-caller-bot'
 import { callerHomeOf } from './bots-caller-home'
 
@@ -59,6 +62,21 @@ async function topics(params: { botId?: string; callerSessionId?: string }, cont
 }
 
 export const BOT_CHAT_TOPIC_METHODS = [
+  defineMethod({
+    name: 'bots.chats.group.start',
+    ...notShared('workspace'),
+    params: ChatGroupStart,
+    handler: async (params, context) => {
+      const { runtime } = context
+      const { bot, store } = await topics(params, context)
+      assertBotAllowsMultiChat(bot, 'extra')
+      const sessionId = await store.startChat(params.topicGroupId, (id) =>
+        startBotSession(runtime, bot, { sessionId: id, actsFor: { actsFor: [...OWNER_ACTS_FOR] } })
+      )
+      runtime.notifyBotsChanged({ botIds: [bot.id], kinds: ['groups'] })
+      return { sessionId }
+    }
+  }),
   defineMethod({
     name: 'bots.chats.group.list',
     permission: 'workspace',

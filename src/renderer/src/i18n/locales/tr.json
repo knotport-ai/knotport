@@ -29810,6 +29810,9 @@
       "mentionOwnChats": "Diğer sohbetleriniz",
       "mentionLabelChat": "Bahsedilen bot: {{name}} · Sohbet"
     },
+    "newChat": {
+      "action": "Yeni sohbet"
+    },
     "newChatWithAgent": "{{name}} ile yeni sohbet · {{agent}}",
     "newHomeChat": {
       "action": "Yeni Ana sohbet",
