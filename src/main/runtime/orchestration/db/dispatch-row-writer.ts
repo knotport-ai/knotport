@@ -2,9 +2,18 @@ import type Database from '../../../sqlite/sync-database'
 import { DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL } from './pane-key-match'
 import type { KnotportSessionId } from '../../../../shared/agent-session/identity/knotport-session-address'
 import type { DispatchCreatorTurnSource } from './dispatch-depth'
-import type { HarnessDispatchStamp } from '../../../../shared/harness/harness-profile'
+import type {
+  HarnessDispatchStamp,
+  HarnessPacing
+} from '../../../../shared/harness/harness-profile'
 
 export type { HarnessDispatchStamp }
+
+export type DispatchBudgetStamp = {
+  timeBudgetMs?: number | null
+  tokenBudget?: number | null
+  pacing?: HarnessPacing | null
+}
 
 /** Centralize live-worker inserts to enforce depth; callers retain transactions, receipts and companion writes. */
 
@@ -71,19 +80,43 @@ function creatorStampArgs(params: {
   ]
 }
 
-/** `--harness-profile` and `--isolation`, each bound with the continued Dispatch id: a retry or
- *  follow-up started without one keeps its earlier start's. Recorded only; nothing reads them yet. */
+/** `--harness-profile`, `--isolation`, and budget/pacing attributes, each bound with the
+ *  continued Dispatch id so a retry or follow-up started without one keeps its earlier start's. */
 const INHERITED_HARNESS_SQL = `COALESCE(?, (SELECT prior.harness_profile FROM dispatch_contexts prior WHERE prior.id = ?)),
-   COALESCE(?, (SELECT prior.isolation_reason FROM dispatch_contexts prior WHERE prior.id = ?))`
+   COALESCE(?, (SELECT prior.isolation_reason FROM dispatch_contexts prior WHERE prior.id = ?)),
+   COALESCE(?, (SELECT prior.time_budget_ms FROM dispatch_contexts prior WHERE prior.id = ?)),
+   COALESCE(?, (SELECT prior.token_budget FROM dispatch_contexts prior WHERE prior.id = ?)),
+   COALESCE(?, (SELECT prior.pacing FROM dispatch_contexts prior WHERE prior.id = ?))`
 
 function harnessArgs(params: {
   retryOfDispatchId?: string | null
   followUpOfDispatchId?: string | null
   harness?: HarnessDispatchStamp
-}): (string | null)[] {
+  budget?: DispatchBudgetStamp
+}): (string | number | null)[] {
   const continued = params.retryOfDispatchId ?? params.followUpOfDispatchId ?? null
   const { harnessProfile = null, isolationReason = null } = params.harness ?? {}
-  return [harnessProfile, continued, isolationReason, continued]
+  const { timeBudgetMs = null, tokenBudget = null, pacing = null } = params.budget ?? {}
+  const safeTimeBudget =
+    typeof timeBudgetMs === 'number' && Number.isFinite(timeBudgetMs) && timeBudgetMs > 0
+      ? Math.round(timeBudgetMs)
+      : null
+  const safeTokenBudget =
+    typeof tokenBudget === 'number' && Number.isFinite(tokenBudget) && tokenBudget > 0
+      ? Math.round(tokenBudget)
+      : null
+  return [
+    harnessProfile,
+    continued,
+    isolationReason,
+    continued,
+    safeTimeBudget,
+    continued,
+    safeTokenBudget,
+    continued,
+    pacing,
+    continued
+  ]
 }
 
 export const DISPATCH_CONTEXT_CLAIM_SQL = `INSERT INTO dispatch_contexts (
@@ -123,7 +156,7 @@ const STARTING_DISPATCH_CONTEXT_SQL = `INSERT INTO dispatch_contexts (
    creator_dispatch_id, creator_handle, creator_pane_key, creator_knotport_session_id,
    creator_turn_source, depth, status, failure_count, dispatched_at, follow_up_of_dispatch_id,
    origin_ref, for_message_id, chat_lineage, acts_for, starter_person,
-   harness_profile, isolation_reason
+   harness_profile, isolation_reason, time_budget_ms, token_budget, pacing
  )
  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, datetime('now'), ?, ?, ?, ?,
    -- A retry or follow-up the owner makes keeps the narrower stamp of the worker it continues.
@@ -224,6 +257,8 @@ export function insertStartingDispatchContextRow(
     chatLineage?: boolean
     /** Its `--harness-profile` and `--isolation`; absent keeps a retried or followed-up start's. */
     harness?: HarnessDispatchStamp
+    /** Optional wall-clock budget, token budget and pacing; absent inherits from retried/followed-up start. */
+    budget?: DispatchBudgetStamp
   }
 ): void {
   assertStampedDepth(params.depth)

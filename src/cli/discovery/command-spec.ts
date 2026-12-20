@@ -1,11 +1,19 @@
+/** Who runs the CLI: a bot chat, a dispatched worker, or anyone else (the owner and their agents). */
+export type CliCallerRole = 'bot' | 'worker' | 'operator'
+
 export type CommandSpec = {
   path: string[]
   aliases?: string[][]
   argumentMode?: 'parsed' | 'passthrough'
   // Prevent typo recovery from suggesting destructive actions for unrelated commands.
   destructive?: boolean
+  // Compatibility aliases and setting-gated commands: they dispatch but no discovery surface lists them.
   hidden?: boolean
+  // Discovery only (help, search, agent-context); never execution authority. Default: every role.
+  visibility?: readonly CliCallerRole[]
   summary: string
+  // Extra discovery terms for `help --search` without bloating command names or compact `--help`.
+  searchKeywords?: readonly string[]
   usage: string
   allowedFlags: string[]
   // Flag repeatability varies by command, even for the same flag name.
@@ -18,6 +26,8 @@ export type CommandSpec = {
   variadicPositional?: boolean
   examples?: string[]
   notes?: string[]
+  // One help line per flag for this command; wins over shared flag help.
+  flagHelp?: Readonly<Record<string, string>>
   // Takes `--page <browserPageId>`; only the browser spec modules set it.
   browserPageTarget?: boolean
   // Caller flags must match the acting agent session; target flags may name another session.

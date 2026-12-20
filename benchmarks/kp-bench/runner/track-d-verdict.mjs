@@ -36,6 +36,8 @@ export function parseTrackDArgs(argv = process.argv.slice(2)) {
   return {
     candidatePath: flags.get('candidate') ? path.resolve(flags.get('candidate')) : null,
     baselinePath: flags.get('baseline') ? path.resolve(flags.get('baseline')) : null,
+    beforePath: flags.get('before') ? path.resolve(flags.get('before')) : null,
+    afterPath: flags.get('after') ? path.resolve(flags.get('after')) : null,
     resultsDir: flags.get('results') ? path.resolve(flags.get('results')) : null,
     baseRef: flags.get('base-ref') ?? 'HEAD',
     candidateRef: flags.get('candidate-ref') ?? 'WORKTREE',

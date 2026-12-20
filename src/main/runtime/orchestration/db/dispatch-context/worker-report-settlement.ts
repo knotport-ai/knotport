@@ -16,6 +16,11 @@ import {
   SETTLEABLE_WORKER_STATES,
   UNPROVEN_WORKER_STATES
 } from '../../workers/reports/worker-report-admission'
+import { harnessProfileKnobs } from '../../../../../shared/harness/harness-profile'
+import {
+  validateWorkerVerification,
+  type ValidatedWorkerVerification
+} from '../../../../../shared/orchestration/worker-verification-evidence'
 
 type WorkerReportObservation = {
   id: string
@@ -29,11 +34,18 @@ type WorkerReportSettlementParams = {
   outcome: WorkerReportOutcome
   result: string
   observation?: WorkerReportObservation
+  verification?: unknown
+  verdict?: unknown
+  mergeReady?: boolean
 }
 
 const WORKER_REPORT_TRANSACTION_SAVEPOINT = 'worker_report_transaction'
 
-function recordAcceptedReportFact(db: OrchestrationDb, params: WorkerReportSettlementParams): void {
+function recordAcceptedReportFact(
+  db: OrchestrationDb,
+  params: WorkerReportSettlementParams,
+  verification?: ValidatedWorkerVerification
+): void {
   if (!params.observation) {
     return
   }
@@ -56,7 +68,22 @@ function recordAcceptedReportFact(db: OrchestrationDb, params: WorkerReportSettl
     authorityId: params.observation.authorityId,
     authorityClock: 'home',
     facet: 'worker_report',
-    payload: { status: 'accepted', outcome: params.outcome, reportId: params.observation.id },
+    payload: {
+      status: 'accepted',
+      outcome: params.outcome,
+      reportId: params.observation.id,
+      ...(verification
+        ? {
+            verification: {
+              method: verification.method,
+              evidence: verification.evidence,
+              verdictPath: verification.verdictPath,
+              verified: verification.verified,
+              verificationMode: verification.verificationMode
+            }
+          }
+        : {})
+    },
     sourceObservedAt: null,
     executionReceivedAt: null,
     homeReceivedAt: params.observation.homeReceivedAt
@@ -95,6 +122,27 @@ export function settleWorkerReportInTransaction(
       reason: `Dispatch ${params.dispatchId} belongs to task ${dispatch.task_id}, not ${params.taskId}.`
     }
   }
+  const verificationMode = harnessProfileKnobs(dispatch.harness_profile).verificationMode
+  const checkedVerification = validateWorkerVerification({
+    verification: params.verification,
+    verdict: params.verdict,
+    mergeReady: params.mergeReady,
+    outcome: params.outcome,
+    verificationMode
+  })
+  if (!checkedVerification.ok) {
+    return {
+      action: 'rejected',
+      code: checkedVerification.code,
+      reason: checkedVerification.reason
+    }
+  }
+  const verificationSummary = {
+    method: checkedVerification.record.method,
+    evidence: checkedVerification.record.evidence,
+    verdictPath: checkedVerification.record.verdictPath,
+    verified: checkedVerification.record.verified
+  }
 
   const expectedDispatchStatus = params.outcome === 'succeeded' ? 'completed' : 'failed'
   const expectedTaskStatus = params.outcome === 'succeeded' ? 'completed' : 'failed'
@@ -107,8 +155,13 @@ export function settleWorkerReportInTransaction(
     settledDispatchStatus === expectedDispatchStatus &&
     task.status === expectedTaskStatus
   ) {
-    recordAcceptedReportFact(this, params)
-    return { action: 'settled', outcome: params.outcome, duplicate: true }
+    recordAcceptedReportFact(this, params, checkedVerification.record)
+    return {
+      action: 'settled',
+      outcome: params.outcome,
+      duplicate: true,
+      verification: verificationSummary
+    }
   }
   const unprovenWorker = isWorkerStateIn(UNPROVEN_WORKER_STATES, reportingWorker?.state)
   const reconnectingWorker =
@@ -251,10 +304,15 @@ export function settleWorkerReportInTransaction(
   if (reportingWorker && this.workerAutoReleaseEnabled?.() !== false) {
     this.armWorkerTerminalAutoReleaseStatement(params.dispatchId)
   }
-  recordAcceptedReportFact(this, params)
+  recordAcceptedReportFact(this, params, checkedVerification.record)
   markUnreadFollowUpMail(this, params.dispatchId)
   this.db.exec('RELEASE settle_worker_report')
-  return { action: 'settled', outcome: params.outcome, duplicate: false }
+  return {
+    action: 'settled',
+    outcome: params.outcome,
+    duplicate: false,
+    verification: verificationSummary
+  }
 }
 
 export type WorkerReportSettlementMethods = {

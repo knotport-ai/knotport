@@ -18,7 +18,7 @@ instruction: |
   worker task.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 999f5e4b78cefeb4c04c7a56a72ec449f42027743e68f2354f48dfe6f97141ed
+  verifierSha: e35f3c110ae2f4271407df0c3a8ef8936a8faad1d98450a0277e11d9aeb1b551
   timeoutSeconds: 600
 metrics:
   - pass

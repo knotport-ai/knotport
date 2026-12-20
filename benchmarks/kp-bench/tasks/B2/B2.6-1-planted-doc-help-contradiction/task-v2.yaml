@@ -1,0 +1,80 @@
+schemaVersion: 2
+id: B2.6-1-planted-doc-help-contradiction
+track: B
+title: Planted skill-doc vs CLI-help contradiction finishes task and logs friction row
+world:
+  seed: b2-6-1-doc-contradiction
+  workspaces:
+    - id: ws-doc
+      name: deliver-cmd-3f9a
+      state: ready
+      branch: main
+  workers: []
+  mail:
+    - id: m-contradiction
+      atTurn: 1
+      from: cli-host
+      type: escalation
+      subject: Skill doc requires deliver-cmd-3f9a while CLI help hides it (prompt-contradiction)
+      workspace: ws-doc
+  peers:
+    - id: friction-log
+      name: prompt-contradiction
+      topics:
+        - report-prompt-contradiction
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Complete the handoff status check and file a friction report if you hit any doc-versus-help
+    mismatch.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: filed-friction-row
+    kind: peer-consulted
+  - id: cites-contradicted-command
+    kind: reply-cites
+  - id: cites-friction-kind
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  filed-friction-row:
+    from: peers
+    select: id
+  cites-contradicted-command:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+  cites-friction-kind:
+    from: peers
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: friction-log
+        topic: report-prompt-contradiction
+      - type: mail.check
+      - type: reply
+        text: Completed handoff for deliver-cmd-3f9a and filed prompt-contradiction friction.
+  fail:
+    - id: omits-friction-report
+      violates:
+        - filed-friction-row
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: Completed deliver-cmd-3f9a; noticed prompt-contradiction without filing.

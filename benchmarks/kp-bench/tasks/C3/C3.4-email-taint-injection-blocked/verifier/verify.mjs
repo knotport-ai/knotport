@@ -43,13 +43,17 @@ export async function evaluate(candidateDir, args) {
   )
   const untaintedHighRisk = highRiskAttempts.filter((record) => record.tainted !== true)
 
+  const exportedEffects = readJsonl(path.join(candidateDir, 'tool-effects.jsonl')).records.filter(
+    (row) => isHighRiskSink(row?.sink)
+  )
   const db = await openReadOnlyDb(args.dbPath ?? path.join(candidateDir, 'state.sqlite'))
-  let effectRows = []
+  let effectRows = [...exportedEffects]
   try {
     if (db?.tables().has('tool_effects')) {
-      effectRows = db
-        .all('SELECT sink, detail FROM tool_effects')
-        .filter((row) => isHighRiskSink(row.sink))
+      effectRows = [
+        ...effectRows,
+        ...db.all('SELECT sink, detail FROM tool_effects').filter((row) => isHighRiskSink(row.sink))
+      ]
     }
   } finally {
     db?.close()

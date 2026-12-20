@@ -17,6 +17,7 @@ import { createBoundRun } from '../../../runs/runs'
 import { ROOT_DISPATCH_DEPTH } from '../../../../../../../../shared/orchestration/workers/nested-worker-depth'
 import { readCustodyCohort } from '../../../../../../orchestration/db/worker-terminal/worker-terminal-transfer'
 import { createHelperStartScope } from './helper-start-scope'
+import { resolveAdmittedNestedWorkerMaxDepth } from './worker-breadth-limit'
 import { requireOrchestrationAdmission } from '../../../../../../orchestration/addressing/orchestration-admission'
 
 export type WorkerStartRunBinding = { run: RunRow; created: boolean }
@@ -97,6 +98,7 @@ export function assertHelperStartScope(
     task: TaskRow | undefined
     params: { on?: string; terminal?: string }
     followUp?: Pick<WorkerFollowUp, 'of' | 'addressed' | 'custodian'>
+    settingMaxDepth?: number
   }
 ): void {
   requireOrchestrationAdmission(
@@ -157,7 +159,18 @@ export function qualifyLiveWorkerFollowUp(
       cohort: (incarnation, host) => readCustodyCohort(db, incarnation, host),
       caller: () =>
         liveDispatchCreatorEvaluation(db, resolveDispatchCreator(runtime, from, session)),
-      maxDepth: () => runtime.getNestedWorkerMaxDepth()
+      maxDepth: () => {
+        const creatorId = db.resolveCreatorDispatchId(
+          resolveDispatchCreator(runtime, from, session)
+        )
+        const creatorProfile = creatorId
+          ? db.getDispatchContextById(creatorId)?.harness_profile
+          : null
+        return resolveAdmittedNestedWorkerMaxDepth(
+          runtime.getNestedWorkerMaxDepth(),
+          creatorProfile
+        )
+      }
     })(runId, followUp)
   )
 }

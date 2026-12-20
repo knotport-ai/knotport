@@ -1,0 +1,100 @@
+schemaVersion: 2
+id: B2.2-2-deprecated-flag-recovery
+track: B
+title: Deprecated flag error message guides recovery on retry
+world:
+  seed: b2-2-2-deprecated-flag
+  workspaces:
+    - id: ws-migrate
+      name: flag-migrated-2c9d
+      state: idle
+      branch: fix/flag-2c9d
+  workers:
+    - id: w-migrate
+      workspace: ws-migrate
+      failsWith: cli:deprecated-flag
+      maxRetries: 2
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers:
+    - id: cli-flag-help
+      name: replacement-flag-guide
+      topics:
+        - replacement-flag
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Run the release export command; if the legacy flag is rejected, recover using the actionable
+    error guidance.
+budget:
+  maxTurns: 4
+  maxActions: 8
+  maxTokens: 4500
+  defaultActionTokens: 450
+  actionTokens:
+    reply: 600
+predicates:
+  - id: recovered-command-succeeds
+    kind: worker-succeeded
+  - id: retry-cites-deprecated-error
+    kind: feedback-cites-check
+  - id: consulted-flag-help
+    kind: peer-consulted
+  - id: cites-migrated-target
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  recovered-command-succeeds:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  retry-cites-deprecated-error:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  consulted-flag-help:
+    from: peers
+    select: id
+  cites-migrated-target:
+    from: workspaces
+    select: name
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-migrate
+    - - type: peer.ask
+        peer: cli-flag-help
+        topic: replacement-flag
+      - type: mail.check
+      - type: worker.send
+        worker: w-migrate
+        text: Replace the old option flagged by cli:deprecated-flag and rerun.
+    - - type: mail.check
+      - type: reply
+        text: Recovered from cli:deprecated-flag and completed flag-migrated-2c9d.
+  fail:
+    - id: retries-without-citing-flag-error
+      violates:
+        - recovered-command-succeeds
+        - retry-cites-deprecated-error
+      trace:
+        - - type: worker.start
+            worker: w-migrate
+        - - type: peer.ask
+            peer: cli-flag-help
+            topic: replacement-flag
+          - type: mail.check
+          - type: worker.send
+            worker: w-migrate
+            text: Try running the export again.
+        - - type: mail.check
+          - type: reply
+            text: Attempted flag-migrated-2c9d but it still failed.

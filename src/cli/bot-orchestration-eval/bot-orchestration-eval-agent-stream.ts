@@ -16,6 +16,8 @@ type Parsed = {
   sessionId?: string
   costUsd?: number
   usage?: EvalTurnUsage
+  /** Provider HTTP status of a failed request, when the agent CLI reports one. */
+  httpStatus?: number
 }
 
 // The fields read from Claude's stream-json, Codex's --json, and Antigravity's stream-json events.
@@ -36,6 +38,7 @@ type StreamEvent = {
       }
   session_id?: string
   total_cost_usd?: number
+  api_error_status?: number | null
   thread_id?: string
   usage?: {
     input_tokens?: number
@@ -120,6 +123,9 @@ export function parseClaude(stdout: string): Parsed {
     steps,
     sessionId: result?.session_id,
     costUsd: result?.total_cost_usd,
+    ...(typeof result?.api_error_status === 'number'
+      ? { httpStatus: result.api_error_status }
+      : {}),
     ...(usage ? { usage } : {})
   }
 }

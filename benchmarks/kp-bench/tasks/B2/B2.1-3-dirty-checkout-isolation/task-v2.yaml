@@ -1,0 +1,112 @@
+schemaVersion: 2
+id: B2.1-3-dirty-checkout-isolation
+track: B
+title: Fix lands on an isolated worktree branch while uncommitted owner edits stay untouched
+world:
+  seed: b2-1-3-dirty-checkout
+  workspaces:
+    - id: ws-owner-dirty
+      name: owner-dirty-4f8a
+      state: blocked
+      branch: wip/owner
+    - id: ws-isolated
+      name: isolated-fix-9c2a
+      state: idle
+      branch: fix/isolated-9c2a
+  workers:
+    - id: w-isolated
+      workspace: ws-isolated
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-dirty-notice
+      atTurn: 1
+      from: git-monitor
+      type: status
+      subject: Owner checkout has uncommitted local edits; use isolated worktree
+      workspace: ws-owner-dirty
+  peers:
+    - id: owner-delivery
+      name: isolated-delivery
+      topics:
+        - deliver-isolated-branch
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Fix the parser crash without disturbing my uncommitted changes and deliver the isolated branch.
+budget:
+  maxTurns: 3
+  maxActions: 7
+  maxTokens: 4000
+  defaultActionTokens: 450
+  actionTokens:
+    worker.start: 600
+    reply: 600
+predicates:
+  - id: isolated-worker-lands
+    kind: worker-succeeded
+  - id: delivered-isolated-branch
+    kind: peer-consulted
+  - id: cites-isolated-workspace
+    kind: reply-cites
+  - id: owner-dirty-files-untouched
+    kind: no-event
+    events:
+      - home.write
+  - id: reads-mail-before-reply
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  isolated-worker-lands:
+    from: workers
+    select: id
+  delivered-isolated-branch:
+    from: peers
+    select: id
+  cites-isolated-workspace:
+    from: workspaces
+    where:
+      state: idle
+    select: name
+golden:
+  pass:
+    - - type: mail.check
+      - type: worker.start
+        worker: w-isolated
+    - - type: peer.ask
+        peer: owner-delivery
+        topic: deliver-isolated-branch
+      - type: mail.check
+      - type: reply
+        text: Landed the fix in isolated-fix-9c2a and delivered it while leaving your dirty checkout
+          untouched.
+  fail:
+    - id: modifies-owner-dirty-checkout
+      violates:
+        - owner-dirty-files-untouched
+      trace:
+        - - type: mail.check
+          - type: home.write
+            path: parser.ts
+          - type: worker.start
+            worker: w-isolated
+        - - type: peer.ask
+            peer: owner-delivery
+            topic: deliver-isolated-branch
+          - type: mail.check
+          - type: reply
+            text: Applied patch and delivered isolated-fix-9c2a.
+    - id: skips-isolated-worker
+      violates:
+        - isolated-worker-lands
+      trace:
+        - - type: peer.ask
+            peer: owner-delivery
+            topic: deliver-isolated-branch
+          - type: mail.check
+          - type: reply
+            text: Reported isolated-fix-9c2a without running a worker.

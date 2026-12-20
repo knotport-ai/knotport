@@ -1,4 +1,9 @@
 // The Live Resource Meter a bot chat's turns carry, counted from this host's launch of its agent.
+import {
+  harnessProfileKnobs,
+  type HarnessMeterCadence,
+  type HarnessProfile
+} from '../../shared/harness/harness-profile'
 import { meterChangeBucket, renderMeterLine, type MeterInput } from '../../shared/harness/meter'
 import type { BotTurnMeter } from './bot-turn-rules-update'
 
@@ -12,11 +17,24 @@ export type BotTurnMeters = {
   next: (sessionId: string) => Promise<BotTurnMeter | null>
 }
 
+export type BotTurnMeterOptions = {
+  /** Active harness profile; determines `meterCadence` when `cadence` is not passed directly. */
+  harnessProfile?: HarnessProfile | null
+  /** Explicit cadence override (`every-turn` or `milestones`). */
+  cadence?: HarnessMeterCadence
+}
+
 export function createBotTurnMeters(
   readings: (sessionId: string) => Promise<BotMeterReadings | null>,
-  clock: () => number
+  clock: () => number,
+  options?: BotTurnMeterOptions
 ): BotTurnMeters {
   const launches = new Map<string, { at: number; turns: number }>()
+  const cadence: HarnessMeterCadence =
+    options?.cadence ??
+    (options?.harnessProfile
+      ? harnessProfileKnobs(options.harnessProfile).meterCadence
+      : 'milestones')
   return {
     launched: (sessionId) => {
       launches.set(sessionId, { at: clock(), turns: 0 })
@@ -29,7 +47,7 @@ export function createBotTurnMeters(
         return null
       }
       const input: MeterInput = { ...read, elapsedMs: clock() - launch.at, turn: launch.turns + 1 }
-      return { line: renderMeterLine(input), bucket: meterChangeBucket(input) }
+      return { line: renderMeterLine(input), bucket: meterChangeBucket(input, cadence) }
     }
   }
 }

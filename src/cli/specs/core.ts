@@ -118,7 +118,8 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['worktree', 'ps'],
-    summary: 'Show a compact orchestration summary across worktrees',
+    summary: 'Show running agents, worker status, and activity across worktrees',
+    searchKeywords: ['agents', 'running', 'status', 'activity', 'workers'],
     usage: 'knotport worktree ps [--since <age>] [--limit <n>] [--agent-wait] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'since', 'limit', 'agent-wait'],
     notes: [

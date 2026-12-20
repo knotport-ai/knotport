@@ -103,6 +103,10 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 86400
+        },
+        "candidate": {
+          "enum": ["directory", "file", "any"],
+          "description": "What --candidate the verifier grades: a directory tree (default), one artifact file, or either."
         }
       },
       "additionalProperties": false

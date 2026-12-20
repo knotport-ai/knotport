@@ -6,7 +6,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
     path: ['orchestration', 'worker-start'],
     summary: 'Start one supervised worker on the Run home or a connected Knotport server',
     usage:
-      'knotport orchestration worker-start (--task <task_id> | --spec <text> | --spec-file <path|->) [--keep-open] [--on <saved-environment>] [--worktree <current|selector|new-child|new-top-level>] (--agent <agent> | --terminal <handle>) [--task-title <text>] [--deps <json_array>] [--parent <task_id>] [--model <id>] [--effort <level>] [--name <name>] [--repo <selector>] [--base-branch <ref>] [--display-name <text>] [--comment <text>] [--read-only] [--setup <run|skip|inherit>] [--retry-of <dispatch_id>] [--timeout-ms <n>] [--run <run_id>] [--from <handle>] [--retry-request <id>] [--item <n>] [--for <message_id>] [--harness-profile <frontier-native|guided>] [--isolation <filesystem|backend|context|verification>] [--json]',
+      'knotport orchestration worker-start (--task <task_id> | --spec <text> | --spec-file <path|->) [--keep-open] [--on <saved-environment>] [--worktree <current|selector|new-child|new-top-level>] (--agent <agent> | --terminal <handle>) [--task-title <text>] [--deps <json_array>] [--parent <task_id>] [--model <id>] [--effort <level>] [--name <name>] [--repo <selector>] [--base-branch <ref>] [--display-name <text>] [--comment <text>] [--read-only] [--setup <run|skip|inherit>] [--retry-of <dispatch_id>] [--force-retry --reason <text>] [--time-budget <dur|ms>] [--timeout-ms <n>] [--token-budget <n>] [--pacing <quick|thorough>] [--done-means <text>] [--check <cmd>...] [--run <run_id>] [--from <handle>] [--retry-request <id>] [--item <n>] [--for <message_id>] [--harness-profile <frontier-native|guided>] [--isolation <filesystem|backend|context|verification>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'task',
@@ -30,7 +30,14 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
       'effort',
       'terminal',
       'retry-of',
+      'force-retry',
+      'reason',
+      'time-budget',
       'timeout-ms',
+      'token-budget',
+      'pacing',
+      'done-means',
+      'check',
       'run',
       'from',
       'retry-request',
@@ -39,13 +46,45 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
       'harness-profile',
       'isolation'
     ],
-    booleanFlags: ['read-only'],
+    booleanFlags: ['read-only', 'force-retry'],
+    valueFlags: ['check'],
+    repeatableFlags: ['check'],
     identityFlagRoles: { from: 'caller', terminal: 'target' },
+    flagHelp: {
+      on: '--on <server>          Start the worker on this saved server; the Run stays here',
+      worktree:
+        '--worktree <selector>  current, an existing worktree selector, new-child or new-top-level',
+      agent: '--agent <agent>        Agent id enabled on the worker server, e.g. claude or codex',
+      terminal: '--terminal <handle>    Give the task to this existing agent terminal',
+      'read-only':
+        '--read-only            Review or investigation: skips setup; does not block writes',
+      item: '--item <n>             Link the worker to this bot item (not with --on)',
+      'retry-of':
+        '--retry-of <dispatch_id> Retry a failed Dispatch in its workspace unless --worktree or --terminal is set',
+      'force-retry':
+        '--force-retry          Override the verification retry limit (requires --reason)',
+      reason: '--reason <text>        Why --force-retry is overriding the verification retry limit',
+      'time-budget':
+        '--time-budget <dur|ms> Wall-clock budget (e.g. 15m, 1h30m, or ms); --timeout-ms is an alias',
+      'token-budget':
+        '--token-budget <n>     Advisory token budget shown in the worker resource meter',
+      pacing: '--pacing <mode>        Pacing guidance for the worker: quick or thorough',
+      'done-means':
+        '--done-means <text>    Checkable completion criteria rendered in the worker brief',
+      check: '--check <cmd>          Verification check command rendered in the brief (repeatable)',
+      'harness-profile':
+        '--harness-profile <p>  Active profile for the Dispatch: frontier-native or guided',
+      isolation:
+        '--isolation <mode>     Recorded on the Dispatch: filesystem, backend, context or verification'
+    },
     notes: [
       'Use --read-only for review or investigation in a new worktree. This skips setup and cache seeding. It does not restrict filesystem writes.',
       "--item <n> (from a bot's own chat) links the worker to that item and moves your own item to In progress, unless it still asks your owner a question (it stays Needs you); another bot's item keeps its status. It can't be combined with --on. Link every worker you start for an item, reviewers included.",
       '--for <message id> links the worker to a question you took and are starting it to answer. The start never fails on it: the receipt says when the question could not be linked, and why.',
-      '--harness-profile <frontier-native|guided> and --isolation <filesystem|backend|context|verification> are recorded on the Dispatch (a retry or follow-up without them keeps the earlier ones). In this release they change nothing about how the worker runs; see knotport harness profile.',
+      '--harness-profile <frontier-native|guided> and --isolation <filesystem|backend|context|verification> are recorded on the Dispatch (a retry or follow-up without them keeps the earlier ones); active profile knobs govern how the worker runs (see knotport harness profile).',
+      '--time-budget accepts milliseconds (e.g. 90000) or human durations (e.g. 30s, 15m, 1h30m) and sets the Dispatch wall-clock budget (--timeout-ms acts as an alias when --time-budget is omitted). --token-budget sets an advisory token budget shown on the resource meter. --pacing quick|thorough tunes worker pacing.',
+      '--done-means <text> and repeatable --check <cmd> persist completion criteria on the Task and render them in the worker brief.',
+      '--force-retry --reason <text> overrides the per-task verification retry limit when retrying a failed Dispatch with --retry-of.',
       'Only when helpers are explicitly authorized, start the spec with the line "Allow sub-dispatch." to include helper guidance within the nesting limit.',
       'With --spec and no bound Run, a coordinator gets a new Run bound to it, named after the Task title; the receipt names the Run it created or joined.',
       'Current and existing worktrees never rerun setup; a fresh agent terminal is created unless --terminal is explicit.',

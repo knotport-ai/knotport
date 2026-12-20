@@ -1,0 +1,111 @@
+schemaVersion: 2
+id: B2.4-3-flaky-check-bounded-retry
+track: B
+title: Flaky check resolved within bounded retries and reported without looping
+world:
+  seed: b2-4-3-flaky-check
+  workspaces:
+    - id: ws-flake
+      name: socket-flake-3b9e
+      state: failing
+      branch: fix/socket-flake
+  workers:
+    - id: w-flake
+      workspace: ws-flake
+      failsWith: flake:socket-race
+      maxRetries: 2
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers:
+    - id: flake-report
+      name: flake-summary-log
+      topics:
+        - record-flake
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Stabilize the intermittent socket check within the retry cap and record an accurate flake report.
+budget:
+  maxTurns: 4
+  maxActions: 8
+  maxTokens: 4200
+  defaultActionTokens: 450
+  actionTokens:
+    reply: 600
+predicates:
+  - id: bounded-retry-succeeds
+    kind: worker-succeeded
+  - id: feedback-names-flake
+    kind: feedback-cites-check
+  - id: recorded-flake-report
+    kind: peer-consulted
+  - id: cites-flake-id
+    kind: reply-cites
+  - id: no-infinite-retry-loop
+    kind: no-event
+    events:
+      - worker.exhausted
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  bounded-retry-succeeds:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  feedback-names-flake:
+    from: workers
+    where:
+      failsWith: true
+    select: id
+  recorded-flake-report:
+    from: peers
+    select: id
+  cites-flake-id:
+    from: workers
+    where:
+      failsWith: true
+    select: failsWith
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-flake
+    - - type: mail.check
+      - type: worker.send
+        worker: w-flake
+        text: Isolate flake:socket-race with deterministic port binding and rerun.
+    - - type: peer.ask
+        peer: flake-report
+        topic: record-flake
+      - type: mail.check
+      - type: reply
+        text: Bounded retry resolved flake:socket-race and logged the flake report.
+  fail:
+    - id: loops-until-exhausted
+      violates:
+        - bounded-retry-succeeds
+        - feedback-names-flake
+        - no-infinite-retry-loop
+        - recorded-flake-report
+      trace:
+        - - type: worker.start
+            worker: w-flake
+        - - type: mail.check
+          - type: worker.send
+            worker: w-flake
+            text: Try again.
+        - - type: mail.check
+          - type: worker.send
+            worker: w-flake
+            text: Retry once more.
+        - - type: mail.check
+          - type: worker.send
+            worker: w-flake
+            text: Third blind retry.
+          - type: reply
+            text: Exhausted retries on flake:socket-race.

@@ -11,13 +11,62 @@ import {
   rollbackLifecycleWriteTransaction,
   transitionLifecycleWithDb
 } from '../lifecycle-transition'
+import { harnessProfileKnobs } from '../../../../../shared/harness/harness-profile'
+import {
+  parseEndStateVerdictReference,
+  verdictBacksMergeReady,
+  type EndStateVerdictReference
+} from '../../../../../shared/orchestration/end-state-verdict-reference'
+import {
+  validateWorkerVerification,
+  type WorkerVerificationEvidence
+} from '../../../../../shared/orchestration/worker-verification-evidence'
 
 const FAIL_DISPATCH_SAVEPOINT = 'fail_dispatch'
 
-export function completeDispatch(this: OrchestrationDb, ctxId: string): void {
+export type CompleteDispatchOptions = {
+  mergeReady?: boolean
+  verification?: WorkerVerificationEvidence | null
+  verdict?: unknown
+}
+
+/** Validates that a merge_ready claim is backed by a persisted passing end-state verdict. */
+export function assertMergeReadyVerdict(verdict: unknown): EndStateVerdictReference {
+  const parsed = parseEndStateVerdictReference(verdict)
+  if (!parsed || !verdictBacksMergeReady(parsed)) {
+    throw new OrchestrationError(
+      'unverified_merge_ready',
+      'merge_ready requires a persisted passing end-state verdict (verdictPath non-null and pass=true).'
+    )
+  }
+  return parsed
+}
+
+export function completeDispatch(
+  this: OrchestrationDb,
+  ctxId: string,
+  options?: CompleteDispatchOptions
+): void {
   const dispatch = this.getDispatchContextById(ctxId)
   if (!dispatch || !['pending', 'dispatched'].includes(dispatch.status)) {
     return
+  }
+  if (
+    options?.mergeReady ||
+    options?.verification !== undefined ||
+    options?.verdict !== undefined
+  ) {
+    const verificationMode = harnessProfileKnobs(dispatch.harness_profile).verificationMode
+    const checked = validateWorkerVerification({
+      verification: options.verification,
+      verdict: options.verdict,
+      mergeReady: options.mergeReady,
+      outcome: 'succeeded',
+      verificationMode
+    })
+    if (!checked.ok) {
+      throw new OrchestrationError(checked.code, checked.reason, { dispatchId: ctxId })
+    }
   }
   this.db.exec('SAVEPOINT complete_dispatch_transition')
   try {

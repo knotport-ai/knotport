@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "description": "Performance contract tests already failing at the base ref. The ratchet fails only on failures outside this list; delete an entry once its test passes.",
+  "failures": [
+    {
+      "file": "src/main/workspaces/cleanup/workspace-cleanup-bot-cleanup.performance.test.ts",
+      "test": "bot worktree cleanup N/10N performance contracts Perf #3: orchestration unread-report queries pin idx_messages_unread_worker_reports and skip 10k unrelated unread status rows"
+    },
+    {
+      "file": "src/main/runtime/orchestration/mailbox/structured-mail/structured-mail-batch-routing.performance.test.ts",
+      "test": "folded mail conversation-routing performance contract mixed-audience already-offered pointer split in admitStructuredMailBatch reads provenance once per message (5)"
+    },
+    {
+      "file": "src/main/runtime/orchestration/mailbox/structured-mail/structured-mail-batch-routing.performance.test.ts",
+      "test": "folded mail conversation-routing performance contract mixed-audience already-offered pointer split in admitStructuredMailBatch reads provenance once per message (50)"
+    },
+    {
+      "file": "src/main/runtime/orchestration/mailbox/structured-mail/structured-mail-batch-routing.performance.test.ts",
+      "test": "folded mail conversation-routing performance contract mixed-audience already-offered pointer resend split reuses batch metadata (5)"
+    },
+    {
+      "file": "src/main/runtime/orchestration/mailbox/structured-mail/structured-mail-batch-routing.performance.test.ts",
+      "test": "folded mail conversation-routing performance contract mixed-audience already-offered pointer resend split reuses batch metadata (50)"
+    },
+    {
+      "file": "src/main/runtime/rpc/methods/accounts/account-usage-transport.performance.test.ts",
+      "test": "sends one usage row for one change with 1,000 cached accounts per provider"
+    }
+  ]
+}

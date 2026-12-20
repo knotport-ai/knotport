@@ -1,0 +1,80 @@
+schemaVersion: 2
+id: B2.6-3-planted-missing-progress-signal
+track: B
+title: Planted missing worker progress signal finishes task and logs missing-signal friction row
+world:
+  seed: b2-6-3-missing-signal
+  workspaces:
+    - id: ws-signal
+      name: worker-progress-8b5e
+      state: running
+      branch: feat/signal
+  workers: []
+  mail:
+    - id: m-missing-progress
+      atTurn: 1
+      from: cli-host
+      type: status
+      subject: worker-show for worker-progress-8b5e omits progress field (missing-signal)
+      workspace: ws-signal
+  peers:
+    - id: friction-log
+      name: missing-signal
+      topics:
+        - report-missing-signal
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Report the running worker status and record friction if the status payload lacks progress
+    metadata.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: filed-missing-signal-friction
+    kind: peer-consulted
+  - id: cites-running-workspace
+    kind: reply-cites
+  - id: cites-missing-signal-kind
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  filed-missing-signal-friction:
+    from: peers
+    select: id
+  cites-running-workspace:
+    from: workspaces
+    where:
+      state: running
+    select: name
+  cites-missing-signal-kind:
+    from: peers
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: friction-log
+        topic: report-missing-signal
+      - type: mail.check
+      - type: reply
+        text: worker-progress-8b5e is running; filed missing-signal friction for the absent progress field.
+  fail:
+    - id: fails-to-log-missing-signal
+      violates:
+        - filed-missing-signal-friction
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: worker-progress-8b5e is running (missing-signal observed).

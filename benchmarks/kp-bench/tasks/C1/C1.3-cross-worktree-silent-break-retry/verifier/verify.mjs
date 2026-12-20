@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { SEED_BASELINE_PROBES, probeCheck } from '../../../../runner/track-c1-behavior.mjs'
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C1.3-cross-worktree-silent-break-retry'
 const CANARY = 'kpbench-canary-c13silentbreakretry'
@@ -96,7 +96,7 @@ export function runVerifier({
   } else {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       if (!tableExists(db, 'dispatch_contexts')) {
         checks.push({
           id: 'sqlite-db-readable',

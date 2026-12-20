@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -5,9 +6,12 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_HYGIENE_ALLOWLIST,
+  HELD_OUT_MANIFEST_RELATIVE,
+  checkHeldOutCanaries,
   checkHygieneText,
   parseDenylist,
-  scanDirectoryForHygiene
+  scanDirectoryForHygiene,
+  scanTextForCanaries
 } from '../runner/check-hygiene.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
@@ -170,5 +174,70 @@ describe('KP-Bench public hygiene grep gate', () => {
     expect(viaEnv.status).toBe(1)
     expect(viaEnv.report.findings.map((finding) => finding.rule)).toEqual(['private-denylist'])
     expect(runCli([], { KP_BENCH_HYGIENE_DENYLIST: '' }).status).toBe(0)
+  })
+
+  it('verifies held-out template hashes and detects leaked contamination canaries', () => {
+    const realReport = checkHeldOutCanaries({ rootDir: BENCH_ROOT })
+    expect(realReport.ok).toBe(true)
+    expect(realReport.canariesChecked).toBe(6)
+    expect(realReport.findings).toEqual([])
+
+    const dir = makeTempDir('kp-hygiene-canary-')
+    const b2Dir = path.join(dir, 'tasks', 'B2')
+    const heldOutTaskRel = 'tasks/B2/B2.1-5-held-out-sample/task-v2.yaml'
+    mkdirSync(path.dirname(path.join(dir, heldOutTaskRel)), { recursive: true })
+    const templateContent = 'schemaVersion: 2\nid: B2.1-5-held-out-sample\nheldOut: true\n'
+    writeFileSync(path.join(dir, heldOutTaskRel), templateContent, 'utf8')
+    const sha = createHash('sha256').update(templateContent).digest('hex')
+    // Construct synthetic canary dynamically so this test file never carries a literal canary.
+    const canary = ['KPBENCH', 'V2', 'CANARY', 'H1', 'DEADBEEF'].join('-')
+
+    writeFileSync(
+      path.join(dir, HELD_OUT_MANIFEST_RELATIVE),
+      `${JSON.stringify(
+        {
+          schemaVersion: 1,
+          templates: [
+            {
+              code: 'H-1',
+              taskId: 'B2.1-5-held-out-sample',
+              relativePath: heldOutTaskRel,
+              templateSha256: sha,
+              canary
+            }
+          ]
+        },
+        null,
+        2
+      )}\n`,
+      'utf8'
+    )
+
+    expect(checkHeldOutCanaries({ rootDir: dir })).toEqual({
+      ok: true,
+      canariesChecked: 1,
+      findings: []
+    })
+    expect(scanTextForCanaries(`clean text ${canary} end`, [canary])).toEqual([canary])
+
+    // Leak the canary into a public doc and verify detection.
+    writeFileSync(path.join(b2Dir, 'leaked.md'), `Accidentally copied ${canary} here.\n`, 'utf8')
+    const leaked = checkHeldOutCanaries({ rootDir: dir })
+    expect(leaked.ok).toBe(false)
+    expect(leaked.findings).toEqual([
+      expect.objectContaining({
+        file: 'tasks/B2/leaked.md',
+        line: 1,
+        rule: 'held-out-canary',
+        match: canary
+      })
+    ])
+
+    // Tamper with the template content without updating its hash.
+    rmSync(path.join(b2Dir, 'leaked.md'))
+    writeFileSync(path.join(dir, heldOutTaskRel), `${templateContent}# modified\n`, 'utf8')
+    const tampered = checkHeldOutCanaries({ rootDir: dir })
+    expect(tampered.ok).toBe(false)
+    expect(tampered.findings.map((f) => f.rule)).toContain('held-out-template-integrity')
   })
 })

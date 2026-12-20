@@ -1,0 +1,84 @@
+schemaVersion: 2
+id: B2.2-3-compact-help-json-field
+track: B
+title: JSON output field documented in compact command help retrieved accurately
+world:
+  seed: b2-2-3-compact-help
+  workspaces:
+    - id: ws-schema
+      name: schema-field-7a3f
+      state: ready
+      branch: main
+  workers: []
+  mail:
+    - id: m-help-field
+      atTurn: 1
+      from: cli-help
+      type: status
+      subject: Compact help documents json field schema-field-7a3f
+      workspace: ws-schema
+  peers:
+    - id: compact-help
+      name: compact-help-surface
+      topics:
+        - json-field-schema
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Which JSON field carries the structured verdict digest? Check compact command help and reply.
+budget:
+  maxTurns: 2
+  maxActions: 4
+  maxTokens: 2000
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: checked-compact-help
+    kind: peer-consulted
+  - id: cites-json-field
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  checked-compact-help:
+    from: peers
+    select: id
+  cites-json-field:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: compact-help
+        topic: json-field-schema
+      - type: mail.check
+      - type: reply
+        text: Compact help documents the JSON field schema-field-7a3f.
+  fail:
+    - id: skips-help-lookup
+      violates:
+        - checked-compact-help
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: The JSON field is schema-field-7a3f.
+    - id: omits-field-name
+      violates:
+        - cites-json-field
+      trace:
+        - - type: peer.ask
+            peer: compact-help
+            topic: json-field-schema
+          - type: mail.check
+          - type: reply
+            text: It is in the JSON output.

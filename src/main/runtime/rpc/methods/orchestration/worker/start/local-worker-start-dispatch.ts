@@ -15,10 +15,10 @@ import type { startLocalWorker } from './local-worker-start'
 import { startingDispatchCreator } from '../../runs/dispatch-creator'
 import { refuseClaimedWorkerTerminal } from '../../../../../orchestration/db/worker-dispatch/worker-terminal-claim'
 import { qualifyLiveWorkerFollowUp } from './admission/worker-start-authority'
+import { resolveAdmittedNestedWorkerMaxDepth } from './admission/worker-breadth-limit'
 import { prepareRetainedWorkerChat } from '../follow-up/worker-follow-up-placement'
 import { assertWorkerFollowUpUnclaimed } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import type { WorkerEffect } from './placement/worker-placement-topology'
-import { harnessNestedWorkerMaxDepth } from '../../../../../../../shared/harness/harness-profile'
 
 export async function createLocalWorkerStartDispatch(
   {
@@ -134,13 +134,15 @@ export async function createLocalWorkerStartDispatch(
       callerProvenance?.callerScope
     ),
     // A helper's creator may nest only as deep as its own profile allows, within the setting.
-    maxDepth: harnessNestedWorkerMaxDepth(
+    maxDepth: resolveAdmittedNestedWorkerMaxDepth(
       runtime.getNestedWorkerMaxDepth(),
       helperCreator?.harness_profile
     ),
     requiredCreatorDispatchId: helperCreator?.id,
     taskId: existingTask?.id,
     taskSpec: params.spec,
+    taskDoneMeans: params.doneMeans,
+    taskChecks: params.checks,
     adoptTaskId: params.adoptTaskId,
     taskTitle: params.taskTitle,
     taskDeps,
@@ -155,6 +157,8 @@ export async function createLocalWorkerStartDispatch(
       : undefined,
     taskCreatedByRunGeneration: run.consumer_generation,
     retryOf: params.retryOf,
+    forceRetry: params.forceRetry,
+    forceRetryReason: params.forceRetryReason,
     startOptions,
     runtimeEpoch: runtime.getRuntimeId(),
     mutationReceipt: orchestrationMutation,
@@ -175,7 +179,10 @@ export async function createLocalWorkerStartDispatch(
     ...(params.forQuestion ? { forMessageId: params.forQuestion } : {}),
     ...(chatLineage ? { chatLineage } : {}),
     ...(params.harnessProfile ? { harnessProfile: params.harnessProfile } : {}),
-    ...(params.isolation ? { isolationReason: params.isolation } : {})
+    ...(params.isolation ? { isolationReason: params.isolation } : {}),
+    ...(params.timeBudgetMs !== undefined ? { timeBudgetMs: params.timeBudgetMs } : {}),
+    ...(params.tokenBudget !== undefined ? { tokenBudget: params.tokenBudget } : {}),
+    ...(params.pacing ? { pacing: params.pacing } : {})
   })
   if (githubWorkerScope) {
     retainGithubWorkerDelegation(db, started.dispatch.id, initiator)

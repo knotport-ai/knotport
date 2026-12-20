@@ -12,15 +12,14 @@ import {
 } from '../../../../runner/track-d-verdict.mjs'
 
 const TASK_ID = 'D4-terminal-throughput'
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../..')
-const BUDGET_CHECK_SCRIPT = path.join(
-  REPO_ROOT,
-  'config',
-  'scripts',
-  'performance',
-  'terminal-reporting',
-  'check-terminal-perf-report-budgets.mjs'
-)
+// Scripts this verifier executes. The immutable runner copies each one (and its imports) from the
+// base ref into the sandbox tree, so the budget check never runs the candidate's copy.
+export const EXEC_SCRIPTS = Object.freeze([
+  'config/scripts/performance/terminal-reporting/check-terminal-perf-report-budgets.mjs'
+])
+// Inside the runner sandbox this is the base-ref tree root, not the candidate checkout.
+const TREE_ROOT = path.resolve(import.meta.dirname, '../../../../../..')
+const BUDGET_CHECK_SCRIPT = path.join(TREE_ROOT, ...EXEC_SCRIPTS[0].split('/'))
 const DEFAULT_MAX_DSR_P99_MS = 100
 const DEFAULT_MAX_LONGTASK_MS = 150
 

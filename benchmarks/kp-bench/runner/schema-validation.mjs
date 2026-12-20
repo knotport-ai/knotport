@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import AjvModule from 'ajv'
 import { parse as parseYaml } from 'yaml'
-import { scanOrchestrationScenarioCatalog } from './eval-host-bridge.mjs'
-import { loadPriceTable } from './scorecard.mjs'
+import { scanOrchestrationScenarioCatalog } from './eval-scenario-catalog.mjs'
+import { loadPriceTable } from './pricing.mjs'
 
 const Ajv = AjvModule.default ?? AjvModule
 const DEFAULT_BENCH_ROOT = path.resolve(import.meta.dirname, '..')
@@ -40,6 +40,10 @@ export function createSchemaValidators(schemaDir = path.join(DEFAULT_BENCH_ROOT,
   const ablationSchema = existsSync(ablationSchemaPath) ? readJson(ablationSchemaPath) : null
   const trackASchemaPath = path.join(schemaDir, 'track-a-manifest.schema.json')
   const trackASchema = existsSync(trackASchemaPath) ? readJson(trackASchemaPath) : null
+  const armBundleSchemaPath = path.join(schemaDir, 'arm-bundle.schema.json')
+  const armBundleSchema = existsSync(armBundleSchemaPath) ? readJson(armBundleSchemaPath) : null
+  const taskV2SchemaPath = path.join(schemaDir, 'task-v2.schema.json')
+  const taskV2Schema = existsSync(taskV2SchemaPath) ? readJson(taskV2SchemaPath) : null
 
   ajv.addSchema(conditionsSchema)
   return {
@@ -48,7 +52,9 @@ export function createSchemaValidators(schemaDir = path.join(DEFAULT_BENCH_ROOT,
     validateVerdict: ajv.compile(verdictSchema),
     validateScorecard: ajv.compile(scorecardSchema),
     validateAblationManifest: ablationSchema ? ajv.compile(ablationSchema) : null,
-    validateTrackAManifest: trackASchema ? ajv.compile(trackASchema) : null
+    validateTrackAManifest: trackASchema ? ajv.compile(trackASchema) : null,
+    validateArmBundleCatalog: armBundleSchema ? ajv.compile(armBundleSchema) : null,
+    validateTaskV2: taskV2Schema ? ajv.compile(taskV2Schema) : null
   }
 }
 

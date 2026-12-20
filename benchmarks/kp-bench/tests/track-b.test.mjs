@@ -16,10 +16,13 @@ import {
   assertLiveTrackBAllowed,
   buildSeededArmSchedule,
   loadAblationManifest,
+  parseArmList,
   parseTargetList,
   runTrackB,
-  runTrackBLive
+  runTrackBLive,
+  selectLiveTrackBTasks
 } from '../runner/track-b.mjs'
+import { computeEvalGradingSha, resolveTaskVerifierSha } from '../runner/track-b-trials.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 const RUN_SCRIPT = path.join(BENCH_ROOT, 'runner', 'run.mjs')
@@ -224,11 +227,16 @@ describe('KP-Bench Track B ablation runner', () => {
     const bareRow = pairwise.find((row) => row.candidateArm === 'bare')
 
     expect(frontierRow.costDeltaPct).toBe(-40)
-    expect(frontierRow.costReductionOver20PctWithNonLowerPass).toBe(true)
+    expect(frontierRow.nonInferior).toBe(true)
+    expect(frontierRow.costRatio.geometricMean).toBeCloseTo(0.6, 6)
+    expect(frontierRow.cheaper).toBe(true)
     expect(frontierRow.meetsImprovementCriteria).toBe(true)
+    expect(frontierRow.decisionBasis).toBe('non-inferior-and-cheaper')
 
     expect(bareRow.candidatePassPow3Rate).toBeLessThan(bareRow.baselinePassPow3Rate)
+    expect(bareRow.nonInferior).toBe(false)
     expect(bareRow.meetsImprovementCriteria).toBe(false)
+    expect(bareRow.decisionBasis).toBe('none')
 
     // Multi-model scorecards pair each arm strictly against its own model's baseline.
     expect(parseTargetList('claude:claude-opus-5-5,antigravity:gemini-4-neon-medium')).toEqual([
@@ -275,6 +283,7 @@ describe('KP-Bench Track B ablation runner', () => {
     expect(invocation.args).toEqual(['run', 'eval:bot-orchestration'])
     expect(invocation.env.KNOTPORT_BOT_EVAL_ONLY).toBe('linear-issue')
     expect(invocation.env.KNOTPORT_HARNESS_PROFILE).toBe('frontier-native')
+    expect(invocation.env.KNOTPORT_BOT_EVAL_ARM).toBe('frontier-native')
 
     // Reject a Track B manifest that sneaks a heldOut scenario into tuning.
     const badManifestDir = makeTempDir('kp-bad-manifest-')
@@ -305,6 +314,39 @@ describe('KP-Bench Track B ablation runner', () => {
     expect(validateOut).toContain('PASS  C1.0-smoke')
     expect(validateOut).toContain('PASS  D8-perf-contracts')
     expect(validateOut).toContain(', 0 failed.')
+  })
+})
+
+describe('KP-Bench Track B task provenance', () => {
+  it('pins orchestration-eval verifiers to the content of the eval graders', () => {
+    const sha = resolveTaskVerifierSha(
+      { taskId: 'B1.1-linear-issue', taskKind: 'orchestration-eval', scenarioId: 'linear-issue' },
+      BENCH_ROOT
+    )
+    expect(sha).toMatch(/^[0-9a-f]{64}$/)
+    expect(sha).toBe(computeEvalGradingSha(path.resolve(BENCH_ROOT, '..', '..')))
+    expect(
+      resolveTaskVerifierSha(
+        { taskId: 'B1.2-vague-slack-bug', taskKind: 'orchestration-eval', scenarioId: 'vague' },
+        BENCH_ROOT
+      )
+    ).toBe(sha)
+    expect(() =>
+      resolveTaskVerifierSha({ taskId: 'X', taskKind: 'kp-bench-task' }, BENCH_ROOT)
+    ).toThrow(/no pinned verifierSha/)
+    expect(() => resolveTaskVerifierSha({ taskId: 'X', taskKind: 'other' }, BENCH_ROOT)).toThrow(
+      /unsupported kind/
+    )
+  })
+
+  it('fails a live selection that holds non-eval tasks instead of dropping them', () => {
+    const manifest = loadAblationManifest(undefined, { benchRoot: BENCH_ROOT })
+    expect(() => selectLiveTrackBTasks(manifest)).toThrow(/C1\.0-smoke \(kp-bench-task\)/)
+    expect(selectLiveTrackBTasks(manifest, ['B1.1-linear-issue']).map((task) => task.id)).toEqual([
+      'B1.1-linear-issue'
+    ])
+    expect(parseArmList('U,U+VR,full-current')).toEqual(['U', 'U+VR', 'full-current'])
+    expect(() => parseArmList('U+ZZ')).toThrow(/Unknown arm/)
   })
 })
 

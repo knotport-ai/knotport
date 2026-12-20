@@ -1,9 +1,13 @@
 import type { OrchestrationCliCommand } from './orchestration-cli-command'
 import { workerProtocol } from './worker-protocol-text'
+import {
+  formatWorkerDispatchCriteria,
+  type WorkerDispatchCriteria
+} from './worker-dispatch-criteria'
 import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/knotport-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
 
-export type PreambleParams = {
+export type PreambleParams = Omit<WorkerDispatchCriteria, 'taskSpec' | 'harnessProfile'> & {
   taskId: string
   // Dispatch ids fence completion authority across retries of one Task.
   dispatchId: string
@@ -30,19 +34,14 @@ export type PreambleParams = {
   workerKind?: 'prompt-returning-agent' | 'bare-shell'
   // Do not advertise delegation when depth enforcement will reject it.
   canDispatchSubWorkers?: boolean
-  /** Explicit task authorization, independent of the runtime depth ceiling. */
   subDispatchAuthorized?: boolean
-  // Federated workers have no local Dispatch row to parent helpers.
   subWorkersInOwnRun?: boolean
-  // Mail already in the Dispatch's mailbox, which no wake will announce.
   unreadMail?: boolean
   // The Dispatch's recorded harness profile; absent keeps guided, the full process cadence.
   harnessProfile?: Parameters<typeof workerProtocol>[0]
-  // One host-written line on the worker's resources after the protocol; omitted when empty.
   meterLine?: string
 }
 
-/** A session address names a chat worker; any other handle is a terminal. */
 function isSessionHandle(handle: string): boolean {
   return handle.startsWith(KNOTPORT_SESSION_ADDRESS_PREFIX)
 }
@@ -121,7 +120,8 @@ export function buildDispatchPreamble(params: PreambleParams): string {
     ? `=== SUB-DISPATCH ===
 ${params.subWorkersInOwnRun ? 'Create your own Run first. ' : ''}${cli} skills get knotport-orchestration
 Depth capped. Answer helpers. Wait for all to settle before worker_done. Name failures.`
-    : 'No helpers or subagents.'
+    : 'No helpers or subagents (your context is the budget here).'
+  const criteria = formatWorkerDispatchCriteria(params)
   const platform =
     windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity) +
     antigravitySandboxLine(cli, params.runsInAntigravity) +
@@ -130,7 +130,7 @@ Depth capped. Answer helpers. Wait for all to settle before worker_done. Name fa
 ${coordinator}
 Your task ID is: ${params.taskId}
 ${workerProtocol(params.harnessProfile)}
-${params.meterLine?.trim() ? `${params.meterLine.replace(/\s+/g, ' ').trim()}\n` : ''}${terminal ? `${terminal}\n` : ''}${platform ? `${platform.trimEnd()}\n` : ''}${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject 'Status' --body 'Summary' --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
+${params.meterLine?.trim() ? `${params.meterLine.replace(/\s+/g, ' ').trim()}\n` : ''}${criteria}${terminal ? `${terminal}\n` : ''}${platform ? `${platform.trimEnd()}\n` : ''}${cli} orchestration send --from ${params.workerHandle} --type worker_done --subject 'Status' --body 'Summary' --task-id ${params.taskId} --dispatch-id ${params.dispatchId} --outcome succeeded
 ${guidance}`
   const drift =
     params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''

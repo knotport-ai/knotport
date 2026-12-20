@@ -52,6 +52,7 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     keys: [
       'bot item add',
       'bot item set',
+      'bot item deliver',
       'bot item comment',
       'bot item done',
       'bot item cancel',

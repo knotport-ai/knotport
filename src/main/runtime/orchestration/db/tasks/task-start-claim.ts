@@ -1,6 +1,11 @@
 import type { TaskRow } from '../orchestration-records'
 import type { OrchestrationDb } from '../orchestration-db'
+import { OrchestrationError } from '../../orchestration-error'
 import { taskNotStartableError } from '../../coordinator/dispatch/task-dispatch-refusal'
+import {
+  harnessProfileKnobs,
+  type HarnessProfile
+} from '../../../../../shared/harness/harness-profile'
 import {
   getLiveRemotePlacement,
   retireRemotePlacement
@@ -10,6 +15,8 @@ import {
   isRemoteAttemptSettledForRetry
 } from '../remote-owned/remote-dispatch-records'
 
+export const RETRY_LIMIT_REACHED_CODE = 'retry_limit_reached'
+
 /**
  * The one claim every start of a Task passes, inside its caller's write transaction: a start here,
  * or a start placed on a paired server (`onServer`). While a start is being placed on a server, its
@@ -18,8 +25,45 @@ import {
 export function claimTaskForStart(
   db: OrchestrationDb,
   task: TaskRow,
-  start: { retryOf?: string; onServer?: string; retriesAttemptHere?: boolean }
+  start: {
+    retryOf?: string
+    onServer?: string
+    retriesAttemptHere?: boolean
+    harnessProfile?: HarnessProfile | null
+    maxRetries?: number
+    forceRetry?: boolean
+    forceRetryReason?: string | null
+  }
 ): { priorFailures: number } {
+  const enforceRetryBound = (priorProfile?: HarnessProfile | null): void => {
+    if (!start.retryOf) {
+      return
+    }
+    const maxRetries =
+      start.maxRetries ??
+      harnessProfileKnobs(start.harnessProfile ?? priorProfile).maxVerificationRetries
+    if (task.attempts >= maxRetries) {
+      const reason = start.forceRetryReason?.trim()
+      if (!(start.forceRetry === true && reason)) {
+        throw new OrchestrationError(
+          RETRY_LIMIT_REACHED_CODE,
+          `Task ${task.id} reached the verification retry limit (${task.attempts}/${maxRetries}). Escalate the linked item to needs-you (--intent decision) or pass --force-retry --reason '<why>' to override. No effects were applied.`,
+          {
+            effectsApplied: false,
+            taskId: task.id,
+            retryOf: start.retryOf,
+            attempts: task.attempts,
+            maxRetries
+          }
+        )
+      }
+    }
+  }
+  const recordRetryAttempt = (): void => {
+    if (start.retryOf) {
+      db.db.prepare('UPDATE tasks SET attempts = attempts + 1 WHERE id = ?').run(task.id)
+    }
+  }
   const placement = getLiveRemotePlacement(db, task.id)
   if (placement?.state === 'reserved') {
     throw taskNotStartableError(
@@ -46,6 +90,9 @@ export function claimTaskForStart(
     }
     if (start.retryOf === undefined) {
       requireReadyTask(db, task)
+    } else {
+      enforceRetryBound()
+      recordRetryAttempt()
     }
     return { priorFailures: 0 }
   }
@@ -67,6 +114,7 @@ export function claimTaskForStart(
         start.retryOf
       )
     }
+    enforceRetryBound()
   } else if (start.retryOf) {
     const prior = db.getDispatchContextById(start.retryOf)
     const priorWorker = db.getWorkerDispatch(start.retryOf)
@@ -101,11 +149,13 @@ export function claimTaskForStart(
         start.retryOf
       )
     }
+    enforceRetryBound(prior.harness_profile)
     // Only a retry chain inherits failures; a fresh start after a worker exit keeps its own count.
     priorFailures = prior.failure_count
   } else {
     requireReadyTask(db, task)
   }
+  recordRetryAttempt()
   retireRemotePlacement(db, task.id)
   return { priorFailures }
 }

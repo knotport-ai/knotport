@@ -174,7 +174,9 @@ export const FRICTION_METHODS = requiringKnotportdFeature('orchestration', [
       const db = ctx.runtime.getOrchestrationDb()
       const metadata = resolveFrictionMetadata(db, params, ctx)
       const report = recordFrictionReport(db, {
-        kind: params.kind,
+        // The raw label wins: an older CLI sends only a canonical kind, a newer one both.
+        kind: params.kindRaw ?? params.kind,
+        severity: params.severity,
         whereRef: params.where,
         note: params.note,
         taskId: metadata.taskId,

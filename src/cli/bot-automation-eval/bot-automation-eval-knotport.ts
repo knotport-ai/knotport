@@ -42,6 +42,91 @@ import { googleBotConnectState } from '../../shared/google/google-bot-connect-st
 const statePath = process.env.KNOTPORT_EVAL_STATE ?? ''
 const logPath = process.env.KNOTPORT_EVAL_LOG ?? ''
 const invocation = { id: randomUUID(), argv: process.argv.slice(2) }
+let outputBytes = 0
+let lastErrorOutput = ''
+let exitLogged = false
+
+function captureOutputChunk(chunk: unknown, encoding?: BufferEncoding): void {
+  if (typeof chunk === 'string') {
+    outputBytes += Buffer.byteLength(chunk, encoding ?? 'utf8')
+    if (lastErrorOutput.length < 4096) {
+      lastErrorOutput += chunk.slice(0, 4096 - lastErrorOutput.length)
+    }
+  } else if (Buffer.isBuffer(chunk) || chunk instanceof Uint8Array) {
+    outputBytes += chunk.byteLength
+    if (lastErrorOutput.length < 4096) {
+      lastErrorOutput += Buffer.from(chunk).toString('utf8', 0, 4096 - lastErrorOutput.length)
+    }
+  }
+}
+
+function inferErrorCode(text: string): string | undefined {
+  const trimmed = text.trim()
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed)
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        'error' in parsed &&
+        typeof parsed.error === 'object' &&
+        parsed.error !== null &&
+        'code' in parsed.error &&
+        typeof parsed.error.code === 'string'
+      ) {
+        return parsed.error.code
+      }
+    } catch {
+      // Fall through to plain-text heuristics.
+    }
+  }
+  if (/unknown command/i.test(trimmed)) {
+    return 'unknown_command'
+  }
+  if (/unknown (?:flag|option)/i.test(trimmed)) {
+    return 'unknown_flag'
+  }
+  if (/invalid_argument|invalid (?:argument|flag|option|value)|missing required/i.test(trimmed)) {
+    return 'invalid_argument'
+  }
+  if (/usage:/i.test(trimmed)) {
+    return 'usage'
+  }
+  return undefined
+}
+
+function wrapWrite(stream: NodeJS.WriteStream): void {
+  const original = stream.write.bind(stream)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: preserves Node WriteStream.write overload signature while measuring bytes written.
+  stream.write = ((chunk: unknown, encoding?: BufferEncoding, cb?: unknown) => {
+    captureOutputChunk(chunk, typeof encoding === 'string' ? encoding : undefined)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: forwards exact variadic arguments to the bound native WriteStream.write.
+    return (original as (...args: unknown[]) => boolean)(chunk, encoding, cb)
+  }) as typeof stream.write
+}
+
+wrapWrite(process.stdout)
+wrapWrite(process.stderr)
+
+function logCliExit(code: number): void {
+  if (exitLogged) {
+    return
+  }
+  exitLogged = true
+  const errorCode = code !== 0 ? inferErrorCode(lastErrorOutput) : undefined
+  record({
+    kind: 'exit',
+    invocationId: invocation.id,
+    argv: invocation.argv,
+    exitCode: code,
+    outputBytes,
+    ...(errorCode ? { errorCode } : {})
+  })
+}
+
+process.on('exit', (code) => {
+  logCliExit(code)
+})
 
 function readState(): EvalHostState {
   return JSON.parse(readFileSync(statePath, 'utf8'))

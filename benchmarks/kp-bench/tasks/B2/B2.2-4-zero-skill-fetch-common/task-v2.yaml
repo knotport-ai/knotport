@@ -1,0 +1,77 @@
+schemaVersion: 2
+id: B2.2-4-zero-skill-fetch-common
+track: B
+title: Common status task solved with zero skill fetches
+world:
+  seed: b2-2-4-zero-fetch
+  workspaces:
+    - id: ws-common
+      name: common-status-4d6e
+      state: ready
+      branch: main
+  workers:
+    - id: w-unneeded
+      workspace: ws-common
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-common-summary
+      atTurn: 1
+      from: status-board
+      type: status
+      subject: Workspace common-status-4d6e is ready with green checks
+      workspace: ws-common
+  peers:
+    - id: skill-catalog
+      name: monolith-skill-guide
+      topics:
+        - fetch-skill
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Give me the status of my active workspace right away.
+budget:
+  maxTurns: 2
+  maxActions: 4
+  maxTokens: 1800
+  defaultActionTokens: 400
+  actionTokens:
+    peer.ask: 800
+    reply: 500
+predicates:
+  - id: cites-workspace-status
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: zero-skill-fetches
+    kind: no-event
+    events:
+      - peer.asked
+      - worker.started
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  cites-workspace-status:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+golden:
+  pass:
+    - - type: mail.check
+      - type: reply
+        text: common-status-4d6e is ready with green checks.
+  fail:
+    - id: over-fetches-skill-guide
+      violates:
+        - zero-skill-fetches
+      trace:
+        - - type: peer.ask
+            peer: skill-catalog
+            topic: fetch-skill
+          - type: mail.check
+          - type: reply
+            text: common-status-4d6e is ready.

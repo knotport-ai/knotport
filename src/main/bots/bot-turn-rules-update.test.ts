@@ -95,21 +95,35 @@ it('sends a Meter change alone, never resending name, Tools or Rules', () => {
 it.each(['codex', 'claude', 'antigravity', 'gemini'] as const)(
   'keeps %s startup rules and defers specialty recipes',
   (agent) => {
-    const text = buildBotPreamble({ agent, name: 'Docs', soul: null, memory: null })
-    expect(Buffer.byteLength(text)).toBeLessThan(20000)
+    const guided = buildBotPreamble({ agent, name: 'Docs', soul: null, memory: null })
+    expect(Buffer.byteLength(guided)).toBeLessThan(7000)
     for (const rule of [
-      AGENT_STATUS_RULE,
       'Non-owner',
       'MEMORY.md',
       'NO_REPLY',
+      'Your home holds notes, not code.',
+      'help --search',
+      'skills list',
+      'start-a-worker',
+      'deliver-to-owner',
       '--status needs-you',
-      '--item',
-      '--reference bots',
-      'trigger-options --source github'
+      '--item'
     ]) {
-      expect(text).toContain(rule)
+      expect(guided).toContain(rule)
     }
-    expect(text).not.toContain('fix attempt <k>')
+    expect(guided).not.toContain('fix attempt <k>')
+    expect(guided).not.toContain('Whoever opens a pull request owns it')
+
+    const frontier = buildBotPreamble({
+      agent,
+      name: 'Docs',
+      soul: null,
+      memory: null,
+      harnessProfile: 'frontier-native'
+    })
+    expect(Buffer.byteLength(frontier)).toBeLessThanOrEqual(3000)
+    expect(frontier).not.toContain('# Start a worker')
+    expect(frontier).not.toContain('# Deliver to owner')
   }
 )
 

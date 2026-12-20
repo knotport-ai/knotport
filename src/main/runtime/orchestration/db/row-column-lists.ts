@@ -43,6 +43,9 @@ export const TASK_COLUMNS = [
   'status',
   'deps',
   'result',
+  'done_means',
+  'checks',
+  'attempts',
   'created_at',
   'completed_at'
 ] as const satisfies readonly (keyof TaskRow)[]
@@ -88,7 +91,10 @@ export const DISPATCH_CONTEXT_COLUMNS = [
   'acts_for',
   'starter_person',
   'harness_profile',
-  'isolation_reason'
+  'isolation_reason',
+  'time_budget_ms',
+  'token_budget',
+  'pacing'
 ] as const satisfies readonly (keyof DispatchContextRow)[]
 
 export const WORKER_DISPATCH_COLUMNS = [

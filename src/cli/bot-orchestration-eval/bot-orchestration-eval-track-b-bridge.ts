@@ -6,11 +6,17 @@ import path from 'node:path'
 import { prepareStandIn } from '../bot-automation-eval/bot-automation-eval-host'
 import { installGitPushGuard } from './bot-orchestration-eval-checkout'
 import { runBotThread, type EvalThreadOutcome } from './bot-orchestration-eval-conversation'
-import { gradeThread, infrastructureFailure } from './bot-orchestration-eval-grading'
+import {
+  brokenTurnIndex,
+  gradeThread,
+  infrastructureFailure
+} from './bot-orchestration-eval-grading'
 import { agentVersion } from './bot-orchestration-eval-report'
 import { ALL_ORCHESTRATION_SCENARIOS } from './bot-orchestration-eval-scenarios'
 import {
+  extractFrictionReports,
   extractOrchestrationShape,
+  extractTypedEvents,
   isRetryableInfra,
   parseBridgePlan,
   parseFlag,
@@ -110,7 +116,8 @@ async function main(): Promise<void> {
         })
         durationMs = Date.now() - startedAt
         infra = infrastructureFailure(thread)
-        if (!infra || attempt === maxRetries || !isRetryableInfra(infra)) {
+        const brokenTurn = thread.turns[brokenTurnIndex(thread)]
+        if (!infra || attempt === maxRetries || !isRetryableInfra(brokenTurn)) {
           break
         }
         retries += 1
@@ -128,6 +135,8 @@ async function main(): Promise<void> {
       const pass = !infra && failures.length === 0
       const { usage, providerCostUsd } = summarizeThreadUsage(finalThread, entry.agent)
       const { shape, humanTurns, escalations } = extractOrchestrationShape(finalThread)
+      const { events, delegation } = extractTypedEvents(finalThread, entry.scenarioId)
+      const frictionReports = extractFrictionReports(finalThread)
 
       if (plan.transcriptDir) {
         const header = [
@@ -158,7 +167,10 @@ async function main(): Promise<void> {
         providerCostUsd,
         humanTurns,
         escalations,
-        shape
+        shape,
+        events,
+        delegation,
+        frictionReports
       }
 
       if (plan.checkpointPath) {

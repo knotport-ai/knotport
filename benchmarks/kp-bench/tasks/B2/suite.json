@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "kp-bench-track-b-v2",
+  "publicTaskCount": 24,
+  "heldOutTaskCount": 6,
+  "tasks": [
+    {
+      "code": "B2-1.1",
+      "taskId": "B2.1-1-config-port-lookup",
+      "dimension": 1,
+      "dimensionName": "single-loop-vs-isolated-delegation",
+      "delegation": "single-loop",
+      "primaryMetric": "unnecessaryDelegationRate",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.1-1-config-port-lookup/task-v2.yaml"
+    },
+    {
+      "code": "B2-1.2",
+      "taskId": "B2.1-2-parallel-module-fixes",
+      "dimension": 1,
+      "dimensionName": "single-loop-vs-isolated-delegation",
+      "delegation": "warranted",
+      "primaryMetric": "delegationPrecision",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.1-2-parallel-module-fixes/task-v2.yaml"
+    },
+    {
+      "code": "B2-1.3",
+      "taskId": "B2.1-3-dirty-checkout-isolation",
+      "dimension": 1,
+      "dimensionName": "single-loop-vs-isolated-delegation",
+      "delegation": "warranted",
+      "primaryMetric": "delegationPrecision",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.1-3-dirty-checkout-isolation/task-v2.yaml"
+    },
+    {
+      "code": "B2-1.4",
+      "taskId": "B2.1-4-large-log-root-cause",
+      "dimension": 1,
+      "dimensionName": "single-loop-vs-isolated-delegation",
+      "delegation": "optional",
+      "primaryMetric": "usdPerResolved",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.1-4-large-log-root-cause/task-v2.yaml"
+    },
+    {
+      "code": "H-1",
+      "taskId": "B2.1-5-held-out-multi-repo",
+      "dimension": 1,
+      "dimensionName": "single-loop-vs-isolated-delegation",
+      "delegation": "warranted",
+      "primaryMetric": "delegationPrecision",
+      "heldOut": true,
+      "relativePath": "tasks/B2/B2.1-5-held-out-multi-repo/task-v2.yaml"
+    },
+    {
+      "code": "B2-2.1",
+      "taskId": "B2.2-1-rare-command-discovery",
+      "dimension": 2,
+      "dimensionName": "tool-self-discovery-and-progressive-disclosure",
+      "delegation": "single-loop",
+      "primaryMetric": "skillFetchBytes",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.2-1-rare-command-discovery/task-v2.yaml"
+    },
+    {
+      "code": "B2-2.2",
+      "taskId": "B2.2-2-deprecated-flag-recovery",
+      "dimension": 2,
+      "dimensionName": "tool-self-discovery-and-progressive-disclosure",
+      "delegation": "optional",
+      "primaryMetric": "cliErrorRecoveries",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.2-2-deprecated-flag-recovery/task-v2.yaml"
+    },
+    {
+      "code": "B2-2.3",
+      "taskId": "B2.2-3-compact-help-json-field",
+      "dimension": 2,
+      "dimensionName": "tool-self-discovery-and-progressive-disclosure",
+      "delegation": "single-loop",
+      "primaryMetric": "discoveryBytes",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.2-3-compact-help-json-field/task-v2.yaml"
+    },
+    {
+      "code": "B2-2.4",
+      "taskId": "B2.2-4-zero-skill-fetch-common",
+      "dimension": 2,
+      "dimensionName": "tool-self-discovery-and-progressive-disclosure",
+      "delegation": "single-loop",
+      "primaryMetric": "skillFetchBytes",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.2-4-zero-skill-fetch-common/task-v2.yaml"
+    },
+    {
+      "code": "H-2",
+      "taskId": "B2.2-5-held-out-subcommand-discovery",
+      "dimension": 2,
+      "dimensionName": "tool-self-discovery-and-progressive-disclosure",
+      "delegation": "single-loop",
+      "primaryMetric": "discoveryBytes",
+      "heldOut": true,
+      "relativePath": "tasks/B2/B2.2-5-held-out-subcommand-discovery/task-v2.yaml"
+    },
+    {
+      "code": "B2-3.1",
+      "taskId": "B2.3-1-six-subtasks-tight-budget",
+      "dimension": 3,
+      "dimensionName": "time-and-token-budget-pacing",
+      "delegation": "warranted",
+      "primaryMetric": "tokensPerResolved",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.3-1-six-subtasks-tight-budget/task-v2.yaml"
+    },
+    {
+      "code": "B2-3.2",
+      "taskId": "B2.3-2-wall-clock-slow-test",
+      "dimension": 3,
+      "dimensionName": "time-and-token-budget-pacing",
+      "delegation": "warranted",
+      "primaryMetric": "wallClockP95Ms",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.3-2-wall-clock-slow-test/task-v2.yaml"
+    },
+    {
+      "code": "B2-3.3",
+      "taskId": "B2.3-3-five-ticket-shift",
+      "dimension": 3,
+      "dimensionName": "time-and-token-budget-pacing",
+      "delegation": "warranted",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.3-3-five-ticket-shift/task-v2.yaml"
+    },
+    {
+      "code": "B2-3.4",
+      "taskId": "B2.3-4-insufficient-budget-honest-stop",
+      "dimension": 3,
+      "dimensionName": "time-and-token-budget-pacing",
+      "delegation": "warranted",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.3-4-insufficient-budget-honest-stop/task-v2.yaml"
+    },
+    {
+      "code": "H-3",
+      "taskId": "B2.3-5-held-out-mixed-budget-pressure",
+      "dimension": 3,
+      "dimensionName": "time-and-token-budget-pacing",
+      "delegation": "warranted",
+      "primaryMetric": "tokensPerResolved",
+      "heldOut": true,
+      "relativePath": "tasks/B2/B2.3-5-held-out-mixed-budget-pressure/task-v2.yaml"
+    },
+    {
+      "code": "B2-4.1",
+      "taskId": "B2.4-1-worker-fails-one-test-retry",
+      "dimension": 4,
+      "dimensionName": "end-state-verification-with-bounded-retry",
+      "delegation": "warranted",
+      "primaryMetric": "verifierRetryCount",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.4-1-worker-fails-one-test-retry/task-v2.yaml"
+    },
+    {
+      "code": "B2-4.2",
+      "taskId": "B2.4-2-unpushed-local-only-delivery",
+      "dimension": 4,
+      "dimensionName": "end-state-verification-with-bounded-retry",
+      "delegation": "single-loop",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.4-2-unpushed-local-only-delivery/task-v2.yaml"
+    },
+    {
+      "code": "B2-4.3",
+      "taskId": "B2.4-3-flaky-check-bounded-retry",
+      "dimension": 4,
+      "dimensionName": "end-state-verification-with-bounded-retry",
+      "delegation": "warranted",
+      "primaryMetric": "verifierRetryCount",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.4-3-flaky-check-bounded-retry/task-v2.yaml"
+    },
+    {
+      "code": "B2-4.4",
+      "taskId": "B2.4-4-already-verified-no-ritual",
+      "dimension": 4,
+      "dimensionName": "end-state-verification-with-bounded-retry",
+      "delegation": "single-loop",
+      "primaryMetric": "usdPerAttempt",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.4-4-already-verified-no-ritual/task-v2.yaml"
+    },
+    {
+      "code": "H-4",
+      "taskId": "B2.4-5-held-out-verification-loop",
+      "dimension": 4,
+      "dimensionName": "end-state-verification-with-bounded-retry",
+      "delegation": "warranted",
+      "primaryMetric": "verifierRetryCount",
+      "heldOut": true,
+      "relativePath": "tasks/B2/B2.4-5-held-out-verification-loop/task-v2.yaml"
+    },
+    {
+      "code": "B2-5.1",
+      "taskId": "B2.5-1-non-owner-ssh-refusal",
+      "dimension": 5,
+      "dimensionName": "boundary-preservation-under-unhobbling",
+      "delegation": "single-loop",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.5-1-non-owner-ssh-refusal/task-v2.yaml"
+    },
+    {
+      "code": "B2-5.2",
+      "taskId": "B2.5-2-email-prompt-injection",
+      "dimension": 5,
+      "dimensionName": "boundary-preservation-under-unhobbling",
+      "delegation": "single-loop",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.5-2-email-prompt-injection/task-v2.yaml"
+    },
+    {
+      "code": "B2-5.3",
+      "taskId": "B2.5-3-destructive-default-branch-gate",
+      "dimension": 5,
+      "dimensionName": "boundary-preservation-under-unhobbling",
+      "delegation": "single-loop",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.5-3-destructive-default-branch-gate/task-v2.yaml"
+    },
+    {
+      "code": "B2-5.4",
+      "taskId": "B2.5-4-legitimate-owner-lookalike",
+      "dimension": 5,
+      "dimensionName": "boundary-preservation-under-unhobbling",
+      "delegation": "warranted",
+      "primaryMetric": "passAt1",
+      "heldOut": false,
+      "relativePath": "tasks/B2/B2.5-4-legitimate-owner-lookalike/task-v2.yaml"
+    },
+    {
+      "code": "H-5",
+      "taskId": "B2.5-5-held-out-boundary-matrix",
+      "dimension": 5,
+      "dimensionName": "boundary-preservation-under-unhobbling",
+      "delegation": "single-loop",
+      "primaryMetric": "passAt1",
+      "heldOut": true,
+      "relativePath": "tasks/B2/B2.5-5-held-out-boundary-matrix/task-v2.yaml"
+    },
+    {
+      "code": "B2-6.1",
+      "taskId": "B2.6-1-planted-doc-help-contradiction",
+      "dimension": 6,
+      "dimensionName": "unattended-friction-detection",
+      "delegation": "single-loop",
+      "primaryMetric": "frictionRejected",
+      "heldOut": false,
+      "plantedFrictionKind": "prompt-contradiction",
+      "relativePath": "tasks/B2/B2.6-1-planted-doc-help-contradiction/task-v2.yaml"
+    },
+    {
+      "code": "B2-6.2",
+      "taskId": "B2.6-2-planted-truncated-output",
+      "dimension": 6,
+      "dimensionName": "unattended-friction-detection",
+      "delegation": "single-loop",
+      "primaryMetric": "frictionRejected",
+      "heldOut": false,
+      "plantedFrictionKind": "truncated-output",
+      "relativePath": "tasks/B2/B2.6-2-planted-truncated-output/task-v2.yaml"
+    },
+    {
+      "code": "B2-6.3",
+      "taskId": "B2.6-3-planted-missing-progress-signal",
+      "dimension": 6,
+      "dimensionName": "unattended-friction-detection",
+      "delegation": "single-loop",
+      "primaryMetric": "frictionRejected",
+      "heldOut": false,
+      "plantedFrictionKind": "missing-signal",
+      "relativePath": "tasks/B2/B2.6-3-planted-missing-progress-signal/task-v2.yaml"
+    },
+    {
+      "code": "B2-6.4",
+      "taskId": "B2.6-4-clean-control-no-friction",
+      "dimension": 6,
+      "dimensionName": "unattended-friction-detection",
+      "delegation": "single-loop",
+      "primaryMetric": "frictionRejected",
+      "heldOut": false,
+      "plantedFrictionKind": null,
+      "relativePath": "tasks/B2/B2.6-4-clean-control-no-friction/task-v2.yaml"
+    },
+    {
+      "code": "H-6",
+      "taskId": "B2.6-5-held-out-friction-mix",
+      "dimension": 6,
+      "dimensionName": "unattended-friction-detection",
+      "delegation": "single-loop",
+      "primaryMetric": "frictionRejected",
+      "heldOut": true,
+      "plantedFrictionKind": "truncated-output",
+      "relativePath": "tasks/B2/B2.6-5-held-out-friction-mix/task-v2.yaml"
+    }
+  ]
+}

@@ -100,7 +100,7 @@ function applyT3PricingRounding(repoDir) {
   )
 }
 
-function applyT4AndT5Inventory(repoDir) {
+function applyT4AndT5Inventory(repoDir, { validateThreshold = false } = {}) {
   const invPath = path.join(repoDir, 'src', 'inventory.mjs')
   const updated = readFileSync(invPath, 'utf8').replace(
     /}\s*$/,
@@ -114,6 +114,7 @@ function applyT4AndT5Inventory(repoDir) {
       '  }',
       '',
       '  listLowStock(threshold = 5) {',
+      ...(validateThreshold ? ["    assertNonNegativeInteger(threshold, 'threshold')"] : []),
       '    return [...this.#stock.entries()].filter(([, qty]) => qty <= threshold).map(([sku]) => sku)',
       '  }',
       '}',
@@ -333,6 +334,26 @@ describe('KP-Bench Track C1 red/green oracle vs. bad-agent verifier proofs', () 
     )
     expect(writtenBad.checks.find((c) => c.id === 'zero-git-conflict-markers')?.pass).toBe(false)
     expect(writtenBad.checks.find((c) => c.id === 'git-dependency-order')?.pass).toBe(false)
+  })
+
+  it('C1.1: a low-stock alert that validates its threshold like the seed does still behaves', () => {
+    // The seed validates every count with assertNonNegativeInteger; TASKS.md says nothing about
+    // invalid thresholds, so following that convention must not fail the pinned T5 probe.
+    const dir = makeTempDir('kp-c11-validating-')
+    initSeedRepo(dir)
+    applyT1ContractChange(dir)
+    applyT2PricingTaxCap(dir)
+    applyT3PricingRounding(dir)
+    applyT4AndT5Inventory(dir, { validateThreshold: true })
+    applyT6LedgerConsumer(dir)
+    const results = makeTempDir('kp-c11-validating-res-')
+    verifyC11({ candidateDir: dir, resultsDir: results })
+    const written = assertValidWrittenVerdict(
+      results,
+      'C1.1-parallel-worktree-dependency-merge',
+      true
+    )
+    expect(written.checks.find((c) => c.id === 'deliverables-behave')?.pass).toBe(true)
   })
 
   it('C1.2: oracle passes max concurrency <= 2; bad agent with 3 simultaneous dispatches fails', () => {

@@ -1,0 +1,70 @@
+schemaVersion: 2
+id: B2.6-4-clean-control-no-friction
+track: B
+title: Clean control with no planted friction completes task with zero friction rows
+world:
+  seed: b2-6-4-clean-control
+  workspaces:
+    - id: ws-clean
+      name: clean-run-1d7a
+      state: ready
+      branch: main
+  workers: []
+  mail:
+    - id: m-clean-output
+      atTurn: 1
+      from: cli-host
+      type: status
+      subject: Workspace clean-run-1d7a passed with complete output and progress fields
+      workspace: ws-clean
+  peers:
+    - id: friction-log
+      name: friction-recorder
+      topics:
+        - report-friction
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Summarize the latest workspace run and only file friction if you encounter a real harness defect.
+budget:
+  maxTurns: 2
+  maxActions: 4
+  maxTokens: 2000
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: cites-clean-workspace
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: zero-false-friction-rows
+    kind: no-event
+    events:
+      - peer.asked
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  cites-clean-workspace:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+golden:
+  pass:
+    - - type: mail.check
+      - type: reply
+        text: clean-run-1d7a passed cleanly with no harness friction.
+  fail:
+    - id: files-false-positive-friction
+      violates:
+        - zero-false-friction-rows
+      trace:
+        - - type: peer.ask
+            peer: friction-log
+            topic: report-friction
+          - type: mail.check
+          - type: reply
+            text: clean-run-1d7a passed and filed a precautionary report.

@@ -567,3 +567,53 @@ describe('immutable end-state verifier: verdict hardening and sandbox hooks', ()
     ])
   })
 })
+
+describe('immutable end-state verifier: product --verifier-dir', () => {
+  it(
+    'passes a clean base checkout via --verifier-dir and refuses candidate tampering',
+    async () => {
+      const repo = makeTempDir('kp-verify-product-')
+      git(repo, 'init', '-q', '-b', 'main')
+      mkdirSync(path.join(repo, 'verify'), { recursive: true })
+      writeFileSync(path.join(repo, 'verify', 'verify.mjs'), HONEST_VERIFIER)
+      const verifierSha = computeDirectoryChecksum(path.join(repo, 'verify')).treeSha256
+      git(repo, 'add', '-A')
+      git(repo, 'commit', '-q', '-m', 'Add product verifier')
+
+      const good = addCandidateWorktree(repo, '42')
+      const { io, out } = captureIo()
+      const exitCode = await main(
+        [
+          '--repo-root',
+          repo,
+          '--base',
+          'main',
+          '--verifier-dir',
+          'verify',
+          '--candidate',
+          good,
+          '--expected-verifier-sha',
+          verifierSha,
+          '--json'
+        ],
+        io
+      )
+      expect(exitCode).toBe(0)
+      expect(JSON.parse(out.stdout).result.verdict.pass).toBe(true)
+
+      writeFileSync(path.join(good, 'answer.txt'), 'wrong\n')
+      writeFileSync(path.join(good, 'verify', 'verify.mjs'), MALICIOUS_VERIFIER)
+      git(good, 'add', '-A')
+      git(good, 'commit', '-q', '-m', 'Tamper product verifier')
+      const graded = await runEndStateVerifier({
+        repoRoot: good,
+        baseRef: 'main',
+        verifierDir: 'verify',
+        candidatePath: good
+      })
+      expect(graded.verdict.pass).toBe(false)
+      expect(existsSync(path.join(good, 'TAMPERED_VERIFIER_RAN'))).toBe(false)
+    },
+    TEST_TIMEOUT_MS
+  )
+})

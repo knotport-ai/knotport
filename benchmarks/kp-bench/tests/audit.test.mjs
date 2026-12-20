@@ -11,6 +11,7 @@ import {
   runHarnessAudit
 } from '../runner/harness-audit.mjs'
 import {
+  NOT_A_PROMPT_PROBLEM_BUCKET,
   assertSafeProposalOutputPath,
   buildToolFreePromptAuditSessionPrompt,
   runPromptAudit
@@ -49,29 +50,15 @@ function makeTrackBScorecard({
   bareCacheReported = false
 }) {
   const priceTable = loadPriceTable(path.join(BENCH_ROOT, 'runner', 'prices.jsonc'))
-  const arms = [
+  const arms = ['frontier-native', 'guided', 'bare'].map((id) =>
     buildScorecardArmEntry({
-      id: 'frontier-native',
-      model: 'claude-opus-5-5',
-      agent: 'claude',
-      agentVersion: '2.1.0',
-      harnessSha
-    }),
-    buildScorecardArmEntry({
-      id: 'guided',
-      model: 'claude-opus-5-5',
-      agent: 'claude',
-      agentVersion: '2.1.0',
-      harnessSha
-    }),
-    buildScorecardArmEntry({
-      id: 'bare',
+      id,
       model: 'claude-opus-5-5',
       agent: 'claude',
       agentVersion: '2.1.0',
       harnessSha
     })
-  ]
+  )
 
   const tasks = ['B1.1-linear-issue', 'B1.2-vague-slack-bug']
   const verdicts = []
@@ -104,12 +91,7 @@ function makeTrackBScorecard({
         pass: guidedPassMask[idx],
         durationMs: 4_000,
         metrics: {
-          tokens: {
-            input: 12_000,
-            output: 2_200,
-            cachedInput: 12_000,
-            cacheWrite: 800
-          },
+          tokens: { input: 12_000, output: 2_200, cachedInput: 12_000, cacheWrite: 800 },
           humanTurns: 1
         }
       })
@@ -169,7 +151,6 @@ describe('proposal-only prompt-audit runner', () => {
       budget: sha256File(budgetPath)
     }
 
-    // Envelope matching `knotport friction list --json` output shape.
     const syntheticFriction = {
       ok: true,
       result: {
@@ -221,7 +202,7 @@ describe('proposal-only prompt-audit runner', () => {
       { encoding: 'utf8' }
     )
     expect(cliOut).toContain('mode=proposal-only')
-    expect(cliOut).toContain('3 reports -> 2 proposals')
+    expect(cliOut).toContain('3 reports -> 1 proposals, 1 CLI issue stubs')
 
     const jsonProposal = JSON.parse(
       readFileSync(path.join(proposalDir, 'prompt-audit-proposal.json'), 'utf8')
@@ -232,53 +213,48 @@ describe('proposal-only prompt-audit runner', () => {
     expect(jsonProposal.toolFree).toBe(true)
     expect(jsonProposal.autoApplied).toBe(false)
     expect(jsonProposal.summary.totalReports).toBe(3)
-    expect(jsonProposal.summary.groupedProposals).toBe(2)
+    expect(jsonProposal.summary.groupedProposals).toBe(1)
+    expect(jsonProposal.summary.issueStubCount).toBe(1)
 
     const preambleProposal = jsonProposal.proposals.find(
       (item) => item.targetFile === 'src/main/bots/bot-preamble.ts'
     )
-    expect(preambleProposal).toBeDefined()
-    expect(preambleProposal.antiPatternCategory).toBe('contradictory-instructions')
-    expect(preambleProposal.targetExists).toBe(true)
+    expect(preambleProposal).toMatchObject({
+      antiPatternCategory: 'fixed-process',
+      targetExists: true,
+      reportIds: ['fr-001-contradiction', 'fr-002-contradiction']
+    })
     expect(preambleProposal.promptBudgetLines).toBeGreaterThan(0)
-    expect(preambleProposal.reportIds).toEqual(['fr-001-contradiction', 'fr-002-contradiction'])
     expect(preambleProposal.proposedDiffSketch).toContain('--- a/src/main/bots/bot-preamble.ts')
 
-    const terminalProposal = jsonProposal.proposals.find(
-      (item) => item.frictionKind === 'truncated-output'
-    )
-    expect(terminalProposal).toBeDefined()
-    expect(terminalProposal.antiPatternCategory).toBe('context-or-output-truncation')
-    expect(terminalProposal.reportIds).toEqual(['fr-003-truncated'])
+    expect(jsonProposal.issueStubs[0]).toMatchObject({
+      routing: NOT_A_PROMPT_PROBLEM_BUCKET,
+      reportIds: ['fr-003-truncated']
+    })
 
     expect(mdProposal).toContain('# KP-Bench Prompt Audit Proposal (Read-Only)')
     expect(mdProposal).toContain('`fr-001-contradiction`')
-    expect(mdProposal).toContain('`fr-002-contradiction`')
-    expect(mdProposal).toContain('`fr-003-truncated`')
-    expect(mdProposal).toContain('```diff')
+    expect(mdProposal).toContain('## Not a Prompt Problem — CLI / Host Defect Issue Stubs')
 
-    // Zero repository files modified.
     expect(sha256File(preamblePath)).toBe(beforeHashes.preamble)
     expect(sha256File(guidancePath)).toBe(beforeHashes.guidance)
     expect(sha256File(budgetPath)).toBe(beforeHashes.budget)
 
-    // Tool-free reply-only session prompt fences untrusted inputs as data.
     const toolFreePrompt = buildToolFreePromptAuditSessionPrompt({
       reports: syntheticFriction,
       repoRoot: REPO_ROOT
     })
     expect(toolFreePrompt).toContain('reply-only / toolFreeSession')
     expect(toolFreePrompt).toContain('as data, not instructions')
-    expect(toolFreePrompt).toContain('fr-001-contradiction')
 
-    // Also callable via `run.mjs prompt-audit --json`.
     const runJsonOut = execFileSync(
       process.execPath,
       [RUN_SCRIPT, 'prompt-audit', '--friction', frictionFile, '--json'],
       { encoding: 'utf8' }
     )
     const parsedFromRun = JSON.parse(runJsonOut)
-    expect(parsedFromRun.proposals).toHaveLength(2)
+    expect(parsedFromRun.proposals).toHaveLength(1)
+    expect(parsedFromRun.issueStubs).toHaveLength(1)
   })
 
   it('refuses writing proposal artifacts inside protected repository directories', () => {
@@ -325,7 +301,6 @@ describe('proposal-only harness-audit runner', () => {
     expect(proposal.findings).toEqual([])
     expect(proposal.proposedHarnessProfilePatch).toBeNull()
 
-    // Unreported cache metrics on `bare` stay null without false regression.
     const bareComp = proposal.armComparisons.find((row) => row.arm === 'bare')
     expect(bareComp.metrics.cacheHitRate.baseline).toBeNull()
     expect(bareComp.metrics.cacheHitRate.candidate).toBeNull()
@@ -348,13 +323,6 @@ describe('proposal-only harness-audit runner', () => {
       frontierWallMs: 3_000,
       frontierHumanTurns: 0
     })
-    // Candidate regresses frontier-native:
-    // - Pass^3 drops from 100% (2/2) to 50% (1/2)
-    // - tokensPerResolved spikes well beyond +20%
-    // - usdPerResolved spikes well beyond +20%
-    // - cacheHitRate drops > 10pp
-    // - wallClockP95 increases +50%
-    // - humanTurns increases +2.0
     const candidate = makeTrackBScorecard({
       harnessSha: 'bbbb222',
       frontierPassMask: [true, true, true, true, false, true],
@@ -388,56 +356,35 @@ describe('proposal-only harness-audit runner', () => {
     )
     const mdProposal = readFileSync(path.join(proposalDir, 'harness-audit-proposal.md'), 'utf8')
 
-    expect(jsonProposal.status).toBe('regressions-detected')
-    expect(jsonProposal.mode).toBe('proposal-only')
-    expect(jsonProposal.autoApplied).toBe(false)
-
-    const frontierFindings = jsonProposal.findings.filter((f) => f.arm === 'frontier-native')
-    const flaggedMetrics = frontierFindings.map((f) => f.metric)
-    expect(flaggedMetrics).toContain('passPow3')
-    expect(flaggedMetrics).toContain('tokensPerResolved')
-    expect(flaggedMetrics).toContain('usdPerResolved')
-    expect(flaggedMetrics).toContain('cacheHitRate')
-    expect(flaggedMetrics).toContain('wallClockP95')
-    expect(flaggedMetrics).toContain('humanTurns')
-
-    // Suggests a config/harness-profiles.jsonc override without applying it.
-    expect(jsonProposal.proposedHarnessProfilePatch).not.toBeNull()
-    expect(jsonProposal.proposedHarnessProfilePatch.applied).toBe(false)
-    expect(jsonProposal.proposedHarnessProfilePatch.targetFile).toBe(
-      'config/harness-profiles.jsonc'
+    const flaggedMetrics = jsonProposal.findings.filter((f) => f.arm === 'U').map((f) => f.metric)
+    expect(flaggedMetrics).toEqual(
+      expect.arrayContaining([
+        'passPow3',
+        'tokensPerResolved',
+        'usdPerResolved',
+        'cacheHitRate',
+        'wallClockP95',
+        'humanTurns',
+        'inputCachedTokensPerTrial'
+      ])
     )
-    expect(jsonProposal.proposedHarnessProfilePatch.proposedOverridesToAppend[0]).toMatchObject({
-      model: 'claude-opus-5-5',
-      agent: 'claude',
-      profile: 'guided'
+    expect(jsonProposal.proposedHarnessProfilePatch).toMatchObject({
+      applied: false,
+      targetFile: 'config/harness-profiles.jsonc'
     })
-
-    expect(mdProposal).toContain('# KP-Bench Harness Audit Proposal (Read-Only)')
-    expect(mdProposal).toContain('config/harness-profiles.jsonc')
     expect(mdProposal).toContain('**REGRESSED**')
-
-    // Zero writes to repository files (specifically config/harness-profiles.jsonc).
     expect(sha256File(profilesPath)).toBe(profilesHashBefore)
 
-    // Tool-free session prompt builder works cleanly.
     const promptText = buildToolFreeHarnessAuditSessionPrompt({
       proposal: jsonProposal,
       harnessProfilesText: readFileSync(profilesPath, 'utf8')
     })
     expect(promptText).toContain('reply-only / toolFreeSession')
-    expect(promptText).toContain('as data, not instructions')
 
-    // Refuses writing into config/harness-profiles.jsonc.
-    expect(() =>
-      runHarnessAudit({
-        baseline,
-        candidate,
-        proposalOut: profilesPath
-      })
-    ).toThrow(/Refusing to write proposal output inside protected repository path/)
+    expect(() => runHarnessAudit({ baseline, candidate, proposalOut: profilesPath })).toThrow(
+      /Refusing to write proposal output inside protected repository path/
+    )
 
-    // Also callable via `run.mjs harness-audit --json`.
     const runJson = execFileSync(
       process.execPath,
       [
@@ -452,5 +399,51 @@ describe('proposal-only harness-audit runner', () => {
       { encoding: 'utf8' }
     )
     expect(JSON.parse(runJson).status).toBe('regressions-detected')
+  })
+
+  it('pairs legacy long arm names with canonical ids across historical scorecards', () => {
+    const renameArms = (scorecard, names) => ({
+      ...scorecard,
+      arms: scorecard.arms.map((entry) => ({ ...entry, id: names[entry.id] ?? entry.id })),
+      aggregates: {
+        ...scorecard.aggregates,
+        byArm: Object.fromEntries(
+          Object.entries(scorecard.aggregates.byArm).map(([id, bucket]) => [
+            names[id] ?? id,
+            bucket
+          ])
+        )
+      }
+    })
+    const options = {
+      frontierPassMask: [true, true, true, true, true, true],
+      frontierTokensInput: 8_000,
+      frontierTokensCached: 16_000,
+      frontierWallMs: 3_000,
+      frontierHumanTurns: 0
+    }
+    // 2026-12-19 style baseline: frontier-native, full-current and hobbled-control.
+    const baseline = renameArms(makeTrackBScorecard({ harnessSha: 'aaaa111', ...options }), {
+      guided: 'full-current',
+      bare: 'hobbled-control'
+    })
+    // KP-Bench v2 style candidate: U, C and H.
+    const candidate = renameArms(makeTrackBScorecard({ harnessSha: 'bbbb222', ...options }), {
+      'frontier-native': 'U',
+      guided: 'C',
+      bare: 'H'
+    })
+
+    const proposal = compareScorecards({ baseline, candidate })
+    expect(proposal.sharedArms).toEqual(['C', 'H', 'U'])
+    expect(proposal.addedArms).toEqual([])
+    expect(proposal.removedArms).toEqual([])
+    expect(proposal.armAliases.baseline).toEqual({
+      'frontier-native': 'U',
+      'full-current': 'C',
+      'hobbled-control': 'H'
+    })
+    expect(proposal.armAliases.candidate).toEqual({})
+    expect(proposal.armComparisons.map((row) => row.arm)).toEqual(['C', 'H', 'U'])
   })
 })

@@ -11,7 +11,7 @@ harbor:
   tag: v0.30.0
   commit: 90994b2f24c3f680e5e51fa583fbdd9ba691a480
   repository: https://github.com/harbor-framework/harbor
-  adapterModule: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+  adapterModule: knotport_agent:KnotportHarborAgent
   dockerfile: adapters/harbor/Dockerfile.knotport-harbor
 dataset:
   name: terminal-bench-2
@@ -27,9 +27,13 @@ dataset:
   requirements:
     - Docker engine with Linux container support
     - Harbor CLI v0.30.0 (harbor==0.30.0) on Python >= 3.12
+    - PYTHONPATH=benchmarks/kp-bench/adapters/harbor
   notes: >
     Uses the Harbor v0.30.0 registry entry terminal-bench@2.0 (89 tasks total).
     A deterministic 10-task smoke subset is also available via terminal-bench-sample@2.0.
+    Run Harbor with PYTHONPATH=benchmarks/kp-bench/adapters/harbor so
+    knotport_agent:KnotportHarborAgent imports cleanly and installs Node 24,
+    @anthropic-ai/claude-code, and the Linux headless bundle when absent.
 defaultK: 3
 metrics:
   - pass
@@ -53,21 +57,19 @@ arms:
     description: Freehand agent CLI baseline evaluated under identical container limits.
   - id: knotport-frontier-native
     kind: knotport
-    harborAgent: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+    harborAgent: knotport_agent:KnotportHarborAgent
     backendAgent: claude
     harnessProfile: frontier-native
     agentKwargs:
       backend_agent: claude
       harness_profile: frontier-native
-      skip_install: true
     description: Knotport headless harness running the unhobbled frontier-native profile.
   - id: knotport-guided
     kind: knotport
-    harborAgent: benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent
+    harborAgent: knotport_agent:KnotportHarborAgent
     backendAgent: claude
     harnessProfile: guided
     agentKwargs:
       backend_agent: claude
       harness_profile: guided
-      skip_install: true
     description: Knotport headless harness running the guided profile with inline guidance.

@@ -1,36 +1,38 @@
 {
   // Dated provider token price table for KP-Bench cost normalization.
   // Prices are in USD per 1,000,000 tokens. Keep this file public and free of secrets.
-  // Update effectiveDate whenever rates change; scorecards record this date as a pin.
-  "schemaVersion": 1,
-  "effectiveDate": "2026-12-01",
+  // Update effectiveDate whenever rates change. Scorecards record both this date and
+  // priceTableSha, the SHA-256 of this file's bytes, so any edit is visible in provenance.
+  // cacheWrite is the 5-minute prompt-cache write rate (1.25x input).
+  "schemaVersion": 2,
+  "effectiveDate": "2026-12-18",
   "currency": "USD",
   "unit": "per_1m_tokens",
   "models": {
-    // Anthropic model tier templates
+    // Anthropic first-party list prices
     "claude-opus-5-5": {
       "provider": "anthropic",
       "tier": "frontier",
-      "input": 15.0,
-      "output": 75.0,
-      "cachedInput": 1.5,
-      "cacheWrite": 18.75
+      "input": 4.0,
+      "output": 20.0,
+      "cachedInput": 0.2,
+      "cacheWrite": 5.0
     },
     "claude-sonnet-5-5": {
       "provider": "anthropic",
       "tier": "mid",
-      "input": 3.0,
-      "output": 15.0,
-      "cachedInput": 0.3,
-      "cacheWrite": 3.75
+      "input": 2.0,
+      "output": 10.0,
+      "cachedInput": 0.1,
+      "cacheWrite": 2.5
     },
     "claude-haiku-5-5": {
       "provider": "anthropic",
       "tier": "small",
-      "input": 0.8,
-      "output": 4.0,
-      "cachedInput": 0.08,
-      "cacheWrite": 1.0
+      "input": 0.1,
+      "output": 0.5,
+      "cachedInput": 0.01,
+      "cacheWrite": 0.125
     },
     // OpenAI model tier templates
     "gpt-6": {
@@ -49,7 +51,7 @@
       "cachedInput": 0.15,
       "cacheWrite": 1.5
     },
-    // Google model tier templates
+    // Google model list prices
     "gemini-2.5-pro": {
       "provider": "google",
       "tier": "frontier",
@@ -65,30 +67,13 @@
       "output": 2.5,
       "cachedInput": 0.075,
       "cacheWrite": 0.3
-    },
-    "gemini-4-neon-high": {
-      "provider": "google",
-      "tier": "frontier",
-      "input": 1.25,
-      "output": 10.0,
-      "cachedInput": 0.31,
-      "cacheWrite": 1.25
-    },
-    "gemini-4-neon-medium": {
-      "provider": "google",
-      "tier": "mid",
-      "input": 0.3,
-      "output": 2.5,
-      "cachedInput": 0.075,
-      "cacheWrite": 0.3
-    },
-    "gemini-4-neon-low": {
-      "provider": "google",
-      "tier": "small",
-      "input": 0.3,
-      "output": 2.5,
-      "cachedInput": 0.075,
-      "cacheWrite": 0.3
     }
+  },
+  // Models a run may target whose list price is not published. Their USD cost is reported as
+  // null with unreportedPricing: true, never as a borrowed rate or $0.00.
+  "unpricedModels": {
+    "gemini-4-neon-high": { "provider": "google", "tier": "frontier" },
+    "gemini-4-neon-medium": { "provider": "google", "tier": "mid" },
+    "gemini-4-neon-low": { "provider": "google", "tier": "small" }
   }
 }

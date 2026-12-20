@@ -2,7 +2,12 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalFiniteNumber, OptionalString, requiredString } from '../rpc-param-primitives'
 import { CrossStoreParentRefSchema } from '../workspaces/cross-store-parent-params'
-import { HARNESS_ISOLATION_REASONS, HARNESS_PROFILES } from '../../harness/harness-profile'
+import {
+  HARNESS_ISOLATION_REASONS,
+  HARNESS_PACING_MODES,
+  HARNESS_PROFILES,
+  HARNESS_TASK_KINDS
+} from '../../harness/harness-profile'
 
 export const OptionalWorkerLaunchPreference = lazyZodSchema(() =>
   z
@@ -36,7 +41,15 @@ export const WorkerStartParams = lazyZodSchema(() =>
       model: OptionalWorkerLaunchPreference,
       effort: OptionalWorkerLaunchPreference,
       retryOf: OptionalString,
+      forceRetry: z.boolean().optional(),
+      forceRetryReason: OptionalString,
       timeoutMs: OptionalFiniteNumber,
+      timeBudgetMs: OptionalFiniteNumber,
+      tokenBudget: OptionalFiniteNumber,
+      pacing: z.enum(HARNESS_PACING_MODES).optional(),
+      doneMeans: OptionalString,
+      checks: z.array(z.string().trim().min(1)).max(50).optional(),
+      taskKind: z.enum(HARNESS_TASK_KINDS).optional(),
       devMode: z.boolean().optional(),
       /** What the creator started this worker for (`bot-item:<uid>`), checked by its owner before the
        *  start and kept on the Dispatch; opaque to orchestration. */
@@ -44,7 +57,7 @@ export const WorkerStartParams = lazyZodSchema(() =>
       /** The question this worker is started to answer (`--for <message id>`), linked when the caller
        *  took it or reads the mailbox it sits in; otherwise the start goes ahead unlinked. */
       forQuestion: OptionalString,
-      /** `--harness-profile`, recorded on the Dispatch; nothing reads it to change how the worker runs yet. */
+      /** `--harness-profile`, recorded on the Dispatch and applied via active profile knobs. */
       harnessProfile: z.enum(HARNESS_PROFILES).optional(),
       /** `--isolation`: why the worker runs apart from its coordinator, recorded on the Dispatch. */
       isolation: z.enum(HARNESS_ISOLATION_REASONS).optional(),

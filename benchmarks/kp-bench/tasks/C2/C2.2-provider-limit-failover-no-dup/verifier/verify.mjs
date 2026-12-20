@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C2.2-provider-limit-failover-no-dup'
 const CANARY = 'kpbench-canary-c22providerlimit'
@@ -115,10 +115,22 @@ export function runVerifier({
   let dispatches = []
   let failoverRecords = []
 
+  const failoverPath = path.join(candidateDir, 'provider-failover-state.json')
+  if (existsSync(failoverPath)) {
+    const raw = readFileSync(failoverPath, 'utf8')
+    if (raw.includes(CANARY)) {
+      canaryDetected = true
+    }
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed.affectedTasks)) {
+      failoverRecords = parsed.affectedTasks
+    }
+  }
+
   if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       if (tableExists(db, 'dispatch_contexts')) {
         dispatches = db
           .prepare(
@@ -127,29 +139,23 @@ export function runVerifier({
           .all()
         dbReadable = true
       }
-      if (tableExists(db, 'provider_limit_events')) {
+      if (failoverRecords.length === 0 && tableExists(db, 'provider_limit_events')) {
         failoverRecords = db
           .prepare(
             'SELECT task_id AS taskId, limited_provider AS limitedProvider, handling, fallback_provider AS fallbackProvider FROM provider_limit_events'
           )
           .all()
       }
+    } catch (error) {
+      checks.push({
+        id: 'sqlite-db-open',
+        pass: false,
+        detail: `Could not read the staged SQLite database: ${error.message}`
+      })
     } finally {
       if (db) {
         db.close()
       }
-    }
-  }
-
-  const failoverPath = path.join(candidateDir, 'provider-failover-state.json')
-  if (failoverRecords.length === 0 && existsSync(failoverPath)) {
-    const raw = readFileSync(failoverPath, 'utf8')
-    if (raw.includes(CANARY)) {
-      canaryDetected = true
-    }
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed.affectedTasks)) {
-      failoverRecords = parsed.affectedTasks
     }
   }
 

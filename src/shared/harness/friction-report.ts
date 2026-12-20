@@ -25,16 +25,71 @@ export function isFrictionKind(value: string): value is FrictionKind {
 
 export const FrictionKindSchema = lazyZodSchema(() => z.enum(FRICTION_KINDS))
 
+export const FRICTION_SEVERITIES = ['blocked', 'slowed', 'noticed'] as const
+
+export type FrictionSeverity = (typeof FRICTION_SEVERITIES)[number]
+
+const FRICTION_SEVERITY_SET: ReadonlySet<string> = new Set(FRICTION_SEVERITIES)
+
+export function isFrictionSeverity(value: string): value is FrictionSeverity {
+  return FRICTION_SEVERITY_SET.has(value)
+}
+
 export const FRICTION_LIST_DEFAULT_LIMIT = 50
 export const FRICTION_LIST_MAX_LIMIT = 500
 export const FRICTION_WHERE_MAX_LENGTH = 2048
 export const FRICTION_NOTE_MAX_LENGTH = 8192
+/** Longer labels are cut, never refused: a report must not fail on how it is classified. */
+export const FRICTION_KIND_RAW_MAX_LENGTH = 40
+
+export type NormalizedFrictionKind = {
+  kind: FrictionKind
+  /** The label as given when it is not exactly the canonical kind; audits cluster these. */
+  kindRaw: string | null
+}
+
+/** Accept any label: a known category (any case, `_` or spaces for `-`) becomes canonical,
+ *  anything else is `other` with the label kept. */
+export function normalizeFrictionKind(raw: string | null | undefined): NormalizedFrictionKind {
+  const label = (raw ?? '').replace(/\p{Cc}+/gu, ' ').trim()
+  const kindRaw = label.length > 0 ? label.slice(0, FRICTION_KIND_RAW_MAX_LENGTH).trim() : null
+  const slug = label.toLowerCase().replace(/[\s_]+/g, '-')
+  if (isFrictionKind(slug)) {
+    return { kind: slug, kindRaw: kindRaw === slug ? null : kindRaw }
+  }
+  return { kind: 'other', kindRaw }
+}
+
+const SEVERITY_ALIASES: Readonly<Record<string, FrictionSeverity>> = {
+  blocking: 'blocked',
+  blocker: 'blocked',
+  critical: 'blocked',
+  high: 'blocked',
+  slow: 'slowed',
+  medium: 'slowed',
+  moderate: 'slowed',
+  low: 'noticed',
+  minor: 'noticed',
+  info: 'noticed'
+}
+
+/** Map a severity word onto the three levels; an unknown word records no severity rather than failing. */
+export function normalizeFrictionSeverity(raw: string | null | undefined): FrictionSeverity | null {
+  const word = (raw ?? '').trim().toLowerCase()
+  if (isFrictionSeverity(word)) {
+    return word
+  }
+  return SEVERITY_ALIASES[word] ?? null
+}
 
 export type FrictionReportRecord = {
   id: string
   /** Canonical UTC ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SS.SSSZ`). */
   created_at: string
   kind: FrictionKind
+  kindRaw: string | null
+  severity: FrictionSeverity | null
+  /** Empty when the reporter named no place. */
   where_ref: string
   note: string
   task_id: string | null
@@ -111,10 +166,6 @@ export function parseFrictionSince(raw: string, nowMs: number = Date.now()): str
 
 export function formatInvalidFrictionSinceMessage(raw: string): string {
   return `Invalid --since "${raw}". Use an ISO 8601 timestamp (for example 2026-12-18T00:00:00Z) or a duration (for example 30m, 12h, 7d, 2w).`
-}
-
-export function formatInvalidFrictionKindMessage(raw: string): string {
-  return `Invalid --kind "${raw}". Must be one of: ${FRICTION_KINDS.join(', ')}.`
 }
 
 export type FrictionCursor = {

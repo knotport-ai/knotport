@@ -165,23 +165,11 @@ describe('friction RPC methods', () => {
     })
   })
 
-  it('rejects invalid kind, blank required fields, and malformed --since or --cursor', () => {
+  it('accepts any kind label and a missing where, but rejects a blank note and malformed --since or --cursor', () => {
     const { ctx } = setupRuntime()
 
-    expect(
-      reportMethod.params.safeParse({
-        kind: 'made-up-kind',
-        where: 'cmd',
-        note: 'note'
-      }).success
-    ).toBe(false)
-    expect(
-      reportMethod.params.safeParse({
-        kind: 'other',
-        where: '   ',
-        note: 'note'
-      }).success
-    ).toBe(false)
+    expect(reportMethod.params.safeParse({ kind: 'made-up-kind', note: 'note' }).success).toBe(true)
+    expect(reportMethod.params.safeParse({ where: '   ', note: 'note' }).success).toBe(true)
     expect(
       reportMethod.params.safeParse({
         kind: 'other',
@@ -189,12 +177,52 @@ describe('friction RPC methods', () => {
         note: ''
       }).success
     ).toBe(false)
-    expect(listMethod.params.safeParse({ kind: 'bad-kind' }).success).toBe(false)
+    expect(listMethod.params.safeParse({ kind: 'any-label' }).success).toBe(true)
     expect(listMethod.params.safeParse({ limit: 0 }).success).toBe(false)
     expect(listMethod.params.safeParse({ limit: 501 }).success).toBe(false)
 
     expect(() => callList({ since: 'yesterday' }, ctx)).toThrow(/Invalid --since/)
     expect(() => callList({ cursor: 'not-a-cursor' }, ctx)).toThrow(/Invalid --cursor/)
+  })
+
+  it('records open kinds from new and older CLIs and lists kindRaw and severity', () => {
+    const { ctx } = setupRuntime()
+
+    // A newer CLI sends the canonical kind plus the raw label; an older one only a canonical kind.
+    const newer = callReport(
+      { kind: 'other', kindRaw: 'wrong-state', severity: 'blocked', note: 'Stale item status' },
+      ctx
+    )
+    const older = callReport({ kind: 'tool-overlap', where: 'knotport ps', note: 'Overlap' }, ctx)
+    const rawOnly = callReport({ kind: 'Truncated_Output', severity: 'high', note: 'Cut' }, ctx)
+
+    expect(newer.report).toMatchObject({
+      kind: 'other',
+      kindRaw: 'wrong-state',
+      severity: 'blocked',
+      where_ref: ''
+    })
+    expect(older.report).toMatchObject({ kind: 'tool-overlap', kindRaw: null, severity: null })
+    expect(rawOnly.report).toMatchObject({
+      kind: 'truncated-output',
+      kindRaw: 'Truncated_Output',
+      severity: 'blocked'
+    })
+
+    const listed = callList({}, ctx)
+    expect(listed.reports.map((report) => [report.kind, report.kindRaw, report.severity])).toEqual(
+      expect.arrayContaining([
+        ['other', 'wrong-state', 'blocked'],
+        ['tool-overlap', null, null],
+        ['truncated-output', 'Truncated_Output', 'blocked']
+      ])
+    )
+    expect(callList({ kind: 'WRONG-STATE' }, ctx).reports.map((report) => report.id)).toEqual([
+      newer.report.id
+    ])
+    expect(callList({ kind: 'truncated output' }, ctx).reports.map((report) => report.id)).toEqual([
+      rawOnly.report.id
+    ])
   })
 
   it('enforces local-only owner scoping and rejects remote, teammate, mobile, plugin, and tainted callers', () => {

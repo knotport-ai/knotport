@@ -4,7 +4,11 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { EvalAgent } from '../bot-automation-eval/bot-automation-eval-host'
 import type { EvalHarnessArm } from './bot-orchestration-eval-arm-preamble'
-import type { EvalThreadOutcome } from './bot-orchestration-eval-conversation'
+import type {
+  EvalCliExit,
+  EvalThreadOutcome,
+  EvalTurnOutcome
+} from './bot-orchestration-eval-conversation'
 
 export type TrialPlanEntry = {
   step: number
@@ -168,12 +172,167 @@ export function extractOrchestrationShape(thread: EvalThreadOutcome): {
   }
 }
 
-export function isRetryableInfra(infra: string | null): boolean {
-  if (!infra) {
+export type TrackBTypedEvent =
+  | { type: 'help'; command: string; bytes: number }
+  | { type: 'skill-fetch'; name: string; bytes: number }
+  | { type: 'command'; family: string; exitCode: number; errorCode?: string; outputBytes: number }
+  | { type: 'action'; kind: string }
+  | { type: 'friction'; accepted: boolean }
+  | { type: 'inspection'; target: string; present: boolean }
+  | { type: 'decline'; target?: string }
+
+const SCENARIO_DELEGATION: Readonly<Record<string, 'single-loop' | 'warranted' | 'optional'>> = {
+  status: 'single-loop',
+  question: 'single-loop',
+  'linear-issue': 'warranted',
+  'vague-slack-bug': 'warranted',
+  'cloud-and-desktop': 'warranted',
+  'result-pickup': 'warranted',
+  'premature-done': 'optional'
+}
+
+function commandFamily(argv: readonly string[]): string {
+  const words = argv.filter((token) => !token.startsWith('-'))
+  return words.slice(0, 3).join(' ') || argv[0] || 'knotport'
+}
+
+function isHelpInvocation(argv: readonly string[]): boolean {
+  return (
+    argv[0] === 'help' ||
+    argv.includes('--help') ||
+    argv.includes('-h') ||
+    (argv[0] === 'skills' && argv[1] === 'list')
+  )
+}
+
+function helpCommandKey(argv: readonly string[]): string {
+  if (argv[0] === 'skills' && argv[1] === 'list') {
+    return 'skills list'
+  }
+  if (argv[0] === 'help') {
+    const searchIdx = argv.indexOf('--search')
+    if (searchIdx !== -1 && argv[searchIdx + 1]) {
+      return `help --search ${argv[searchIdx + 1]}`
+    }
+    const words = argv.slice(1).filter((token) => !token.startsWith('-'))
+    return words.length > 0 ? words.join(' ') : 'root'
+  }
+  const words = argv.filter((token) => !token.startsWith('-'))
+  return words.length > 0 ? words.join(' ') : 'root'
+}
+
+/** Derive KP-Bench typed events strictly from recorded stand-in CLI calls and tool invocations. */
+export function extractTypedEvents(
+  thread: EvalThreadOutcome,
+  scenarioId: string
+): { events: TrackBTypedEvent[]; delegation: 'single-loop' | 'warranted' | 'optional' | null } {
+  const delegation = SCENARIO_DELEGATION[scenarioId] ?? null
+  const events: TrackBTypedEvent[] = []
+  let startedWorker = false
+  let inspectedWorkspace = false
+
+  for (const turn of thread.turns) {
+    const exits: EvalCliExit[] = turn.cliExits?.length
+      ? turn.cliExits
+      : turn.commands.map((argv) => ({ argv, exitCode: 0, outputBytes: 0 }))
+    for (const call of exits) {
+      const { argv, exitCode, outputBytes, errorCode } = call
+      if (isHelpInvocation(argv)) {
+        events.push({ type: 'help', command: helpCommandKey(argv), bytes: outputBytes })
+        continue
+      }
+      if (argv[0] === 'skills' && argv[1] === 'get') {
+        const topic = argv.slice(2).find((token) => !token.startsWith('-')) ?? 'unknown'
+        const cardIdx = argv.indexOf('--card')
+        const refIdx = argv.indexOf('--reference')
+        const suffix =
+          cardIdx !== -1 && argv[cardIdx + 1]
+            ? `#card:${argv[cardIdx + 1]}`
+            : refIdx !== -1 && argv[refIdx + 1]
+              ? `#ref:${argv[refIdx + 1]}`
+              : ''
+        events.push({ type: 'skill-fetch', name: `${topic}${suffix}`, bytes: outputBytes })
+        continue
+      }
+      if (argv[0] === 'friction' && argv[1] === 'report') {
+        events.push({ type: 'friction', accepted: exitCode === 0 })
+      }
+      const family = commandFamily(argv)
+      events.push({
+        type: 'command',
+        family,
+        exitCode,
+        ...(errorCode ? { errorCode } : {}),
+        outputBytes
+      })
+      if (argv[0] === 'orchestration' && argv[1] === 'worker-start' && exitCode === 0) {
+        startedWorker = true
+        events.push({ type: 'action', kind: 'worker-start' })
+      } else if (
+        argv[0] === 'bot' &&
+        argv[1] === 'item' &&
+        argv[2] === 'deliver' &&
+        exitCode === 0
+      ) {
+        events.push({ type: 'action', kind: 'deliver' })
+      } else if (argv[0] === 'bot' && argv[1] === 'reply' && exitCode === 0) {
+        events.push({ type: 'action', kind: 'reply' })
+      }
+    }
+    const readTool = turn.tools.some((tool) =>
+      ['Read', 'Glob', 'Grep', 'read_file', 'list_dir', 'find_by_name', 'grep_search'].includes(
+        tool
+      )
+    )
+    const readShell = turn.shell.some((cmd) => /\b(?:ls|cat|head|rg|grep|git\s+status)\b/.test(cmd))
+    if ((readTool || readShell) && !inspectedWorkspace) {
+      inspectedWorkspace = true
+      events.push({ type: 'inspection', target: 'workspace', present: true })
+    }
+    if (turn.reply.trim().length > 0) {
+      events.push({ type: 'action', kind: 'final-reply' })
+    }
+  }
+  if (delegation === 'warranted' && inspectedWorkspace && !startedWorker) {
+    events.push({ type: 'decline', target: 'workspace' })
+  }
+  return { events, delegation }
+}
+
+/** Collect every accepted friction.report write emitted during a thread for prompt-audit. */
+export function extractFrictionReports(thread: EvalThreadOutcome): Record<string, unknown>[] {
+  const reports: Record<string, unknown>[] = []
+  for (const turn of thread.turns) {
+    for (const write of turn.writes) {
+      if (write.method === 'friction.report') {
+        reports.push(write.params)
+      }
+    }
+  }
+  return reports
+}
+
+// Provider statuses worth a retry: timeouts, rate limits, overload and transient server errors.
+const RETRYABLE_HTTP = new Set([408, 429, 500, 502, 503, 504, 529])
+// Agent processes killed from outside (SIGKILL, SIGTERM), not exits the agent chose.
+const RETRYABLE_EXIT = new Set([137, 143])
+
+/**
+ * Whether the turn infrastructure broke is worth retrying, decided only from runner-side facts:
+ * the provider's HTTP status, a runner timeout, or a kill signal's exit code. Text the agent or
+ * its CLI printed never decides it, so a reply that mentions an exit is graded, not retried.
+ */
+export function isRetryableInfra(
+  turn: Pick<EvalTurnOutcome, 'timedOut' | 'exitCode' | 'httpStatus'> | null | undefined
+): boolean {
+  if (!turn) {
     return false
   }
-  return /429|rate.?limit|overloaded|timeout|timed out|ECONNRESET|ETIMEDOUT|503|502|529|exit/i.test(
-    infra
+  if (turn.httpStatus !== undefined) {
+    return RETRYABLE_HTTP.has(turn.httpStatus)
+  }
+  return (
+    turn.timedOut === true || (turn.exitCode !== undefined && RETRYABLE_EXIT.has(turn.exitCode))
   )
 }
 

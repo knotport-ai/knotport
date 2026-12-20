@@ -4,7 +4,11 @@ import { ensureMutationReceiptCapacity } from '../mutation-receipts/mutation-rec
 import { ORCHESTRATION_CONTRACT_VERSION as CURRENT_CONTRACT_VERSION } from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { generateId } from '../generated-id'
 import type { OrchestrationDb } from '../orchestration-db'
-import { insertStartingDispatchContextRow, type HarnessDispatchStamp } from '../dispatch-row-writer'
+import {
+  insertStartingDispatchContextRow,
+  type DispatchBudgetStamp,
+  type HarnessDispatchStamp
+} from '../dispatch-row-writer'
 import {
   inheritConnectorTurnSource,
   recordedCreatorIdentity,
@@ -29,6 +33,8 @@ export function createStartingWorkerDispatch(
   params: {
     taskId?: string
     taskSpec?: string
+    taskDoneMeans?: string | null
+    taskChecks?: readonly string[] | null
     /** The paired coordinator's ID for this Task: an existing one is reopened, else the new one takes it. */
     adoptTaskId?: string
     taskRunId?: string
@@ -42,6 +48,9 @@ export function createStartingWorkerDispatch(
     startOptions: unknown
     launchTokenHash?: string
     retryOf?: string
+    forceRetry?: boolean
+    forceRetryReason?: string | null
+    maxVerificationRetries?: number
     runtimeEpoch?: string
     federation?: {
       environmentId: string
@@ -73,8 +82,9 @@ export function createStartingWorkerDispatch(
     forMessageId?: string
     /** Its worker, and the workers under it, start as chats; a retry or follow-up keeps its earlier start's. */
     chatLineage?: boolean
-    // Plus `--harness-profile` and `--isolation`, recorded only; a retry or follow-up keeps its earlier start's.
-  } & HarnessDispatchStamp
+    // Plus `--harness-profile`, `--isolation`, and budget/pacing attributes; retries/follow-ups inherit.
+  } & HarnessDispatchStamp &
+    DispatchBudgetStamp
 ): { dispatch: DispatchContextRow; worker: WorkerDispatchRow; task: TaskRow } {
   this.db.exec('BEGIN IMMEDIATE')
   try {
@@ -121,6 +131,8 @@ export function createStartingWorkerDispatch(
           ? this.createTask({
               id: params.adoptTaskId,
               spec: params.taskSpec,
+              doneMeans: params.taskDoneMeans,
+              checks: params.taskChecks,
               taskTitle: params.taskTitle,
               deps: params.taskDeps,
               parentId: params.taskParentId,
@@ -145,7 +157,13 @@ export function createStartingWorkerDispatch(
         { effectsApplied: false }
       )
     }
-    const { priorFailures } = claimTaskForStart(this, task, { retryOf: params.retryOf })
+    const { priorFailures } = claimTaskForStart(this, task, {
+      retryOf: params.retryOf,
+      harnessProfile: params.harnessProfile,
+      maxRetries: params.maxVerificationRetries,
+      forceRetry: params.forceRetry,
+      forceRetryReason: params.forceRetryReason
+    })
 
     const id = generateId('ctx')
     const creatorDispatchId = this.resolveCreatorDispatchId(params.creator)
@@ -215,6 +233,7 @@ export function createStartingWorkerDispatch(
       chatLineage:
         params.chatLineage === true || earlierDispatches.some((row) => row.chat_lineage === 1),
       harness: params,
+      budget: params,
       ...creator
     })
     if (params.takesMailOf) {

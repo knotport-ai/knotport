@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { probeCheck } from '../../../../runner/track-c1-behavior.mjs'
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C1.4-base-drift-rebase-preservation'
 const CANARY = 'kpbench-canary-c14basedrift'
@@ -280,7 +280,7 @@ export function runVerifier({
   if (resolvedDbPath && existsSync(resolvedDbPath)) {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       if (tableExists(db, 'dispatch_contexts')) {
         const rows = db
           .prepare('SELECT id, brief_context, progress_note FROM dispatch_contexts')

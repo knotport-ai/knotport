@@ -18,6 +18,8 @@ import {
   supportsMergeReady
 } from '../../shared/orchestration/end-state-verdict-reference'
 import { cliErrorExitCode } from '../output/cli-exit-code'
+import { COMMAND_HELP_BYTE_BUDGET, formatCommandHelp } from '../discovery/command-help'
+import { VERIFY_COMMAND_SPECS } from '../specs/verify'
 import { RuntimeClientError } from '../runtime/connection/types'
 import {
   VERIFY_REFUSED_CODE,
@@ -175,6 +177,66 @@ describe('knotport verify end-state', () => {
       '/work/out'
     ])
   })
+
+  it('forwards --verifier-dir and keeps compact help within the 1,500-byte budget', () => {
+    const args = buildRunnerArgs(
+      flagsOf({ 'verifier-dir': 'verify', candidate: 'cand', base: 'main' }),
+      '/work',
+      '/repo'
+    )
+    expect(args).toEqual([
+      '/repo/benchmarks/kp-bench/runner/verify.mjs',
+      '--repo-root',
+      '/repo',
+      '--json',
+      '--verifier-dir',
+      '/work/verify',
+      '--candidate',
+      '/work/cand',
+      '--base',
+      'main'
+    ])
+    const help = formatCommandHelp(VERIFY_COMMAND_SPECS[0]!)
+    expect(Buffer.byteLength(help, 'utf8')).toBeLessThanOrEqual(COMMAND_HELP_BYTE_BUDGET)
+    expect(help).toContain('--verifier-dir')
+  })
+
+  it('rejects missing target flags or combining --verifier-dir with --task-dir', async () => {
+    const missing = await captureError(
+      verifyEndState({ cwd: REPO_ROOT, flags: flagsOf({ candidate: REPO_ROOT }) })
+    )
+    expect(missing.code).toBe('invalid_argument')
+    const conflict = await captureError(
+      verifyEndState({
+        cwd: REPO_ROOT,
+        flags: flagsOf({ 'verifier-dir': 'verify', 'task-dir': TASK_REL, candidate: REPO_ROOT })
+      })
+    )
+    expect(conflict.code).toBe('invalid_argument')
+  })
+
+  it(
+    'grades a candidate via --verifier-dir using the committed base verifier without task.yaml',
+    async () => {
+      const repo = createGradingRepo()
+      const verifierDir = join(repo, 'product-verify')
+      mkdirSync(verifierDir, { recursive: true })
+      writeFileSync(join(verifierDir, 'verify.mjs'), verifierSource(false))
+      git(repo, 'add', '-A')
+      git(repo, 'commit', '-q', '-m', 'Add standalone product verifier')
+
+      const candidate = addCandidate(repo, '42')
+      const results = makeTempDir('kp-verify-dir-results-')
+      const pass = await verifyEndState({
+        cwd: repo,
+        flags: flagsOf({ 'verifier-dir': 'product-verify', candidate, base: 'main', results })
+      })
+      expect(pass.verdict.pass).toBe(true)
+      expect(pass.taskId).toBe('verifier-dir:product-verify')
+      expect(supportsMergeReady(pass.mergeReady)).toBe(true)
+    },
+    TEST_TIMEOUT_MS
+  )
 
   it('maps refusals to exit 2 and other verify errors to exit 1', () => {
     const refusal = new RuntimeClientError(VERIFY_REFUSED_CODE, 'refused')

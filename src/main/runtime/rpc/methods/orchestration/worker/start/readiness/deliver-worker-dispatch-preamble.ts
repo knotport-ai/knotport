@@ -13,6 +13,7 @@ import {
 } from '../../../../../../orchestration/addressing/orchestration-party'
 import { buildDispatchPreamble } from '../../../../../../orchestration/workers/launch/worker-dispatch-preamble'
 import { harnessNestedWorkerMaxDepth } from '../../../../../../../../shared/harness/harness-profile'
+import { parseTaskChecks } from '../../../../../../orchestration/db/tasks/task-store'
 import {
   buildWindowsDispatchBriefPointerForTarget,
   shouldUseWindowsDispatchBriefPointer
@@ -74,13 +75,18 @@ export async function deliverWorkerDispatchPreamble(args: {
   // The worker is this host's own agent, so its brief carries the host's meter.
   const meterLine = await readDispatchMeterLine(runtime, args.dispatchId, { briefing: true })
   args.assertCheckout?.()
-  const harnessProfile = args.db.getDispatchContextById(args.dispatchId)?.harness_profile ?? null
+  const dispatchRow = args.db.getDispatchContextById(args.dispatchId)
+  const taskRow = args.db.getTask(args.taskId)
+  const harnessProfile = dispatchRow?.harness_profile ?? null
   const preamble = buildDispatchPreamble({
     meterLine,
     canDispatchSubWorkers:
       args.dispatchDepth <
       harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), harnessProfile),
     harnessProfile,
+    doneMeans: taskRow?.done_means ?? null,
+    checks: parseTaskChecks(taskRow?.checks),
+    pacing: dispatchRow?.pacing ?? null,
     taskId: args.taskId,
     dispatchId: args.dispatchId,
     taskSpec: args.taskSpec,

@@ -2,12 +2,11 @@
 
 import {
   FRICTION_LIST_MAX_LIMIT,
-  FrictionKindSchema,
   decodeFrictionCursor,
-  formatInvalidFrictionKindMessage,
   formatInvalidFrictionSinceMessage,
+  normalizeFrictionKind,
+  normalizeFrictionSeverity,
   parseFrictionSince,
-  type FrictionKind,
   type FrictionListResult,
   type FrictionReportRecord,
   type FrictionReportResult
@@ -21,25 +20,10 @@ import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 
-function parseRequiredKind(flags: Map<string, string | boolean>): FrictionKind {
-  const raw = getRequiredStringFlag(flags, 'kind').trim()
-  const parsed = FrictionKindSchema.safeParse(raw)
-  if (!parsed.success) {
-    throw new RuntimeClientError('invalid_argument', formatInvalidFrictionKindMessage(raw))
-  }
-  return parsed.data
-}
-
-function parseOptionalKind(flags: Map<string, string | boolean>): FrictionKind | undefined {
-  const raw = getOptionalStringFlag(flags, 'kind')?.trim()
-  if (raw === undefined) {
-    return undefined
-  }
-  const parsed = FrictionKindSchema.safeParse(raw)
-  if (!parsed.success) {
-    throw new RuntimeClientError('invalid_argument', formatInvalidFrictionKindMessage(raw))
-  }
-  return parsed.data
+// A report is accepted first and classified later: a missing or odd label or severity never fails it.
+function lenientStringFlag(flags: Map<string, string | boolean>, name: string): string | undefined {
+  const value = flags.get(name)
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
 }
 
 function parseOptionalLimit(flags: Map<string, string | boolean>): number | undefined {
@@ -82,12 +66,17 @@ function formatMetadataTags(report: FrictionReportRecord): string {
   return parts.length > 0 ? ` (${parts.join(', ')})` : ''
 }
 
+function formatKind(report: FrictionReportRecord): string {
+  return report.kindRaw ? `${report.kind} (${report.kindRaw})` : report.kind
+}
+
 function formatReportResult(result: FrictionReportResult): string {
   const { report } = result
   return [
     `Recorded friction report ${report.id}`,
-    `Kind: ${report.kind}`,
-    `Where: ${report.where_ref}`,
+    `Kind: ${formatKind(report)}`,
+    ...(report.severity ? [`Severity: ${report.severity}`] : []),
+    ...(report.where_ref ? [`Where: ${report.where_ref}`] : []),
     `Note: ${report.note}`,
     ...(report.task_id ? [`Task: ${report.task_id}`] : []),
     ...(report.dispatch_id ? [`Dispatch: ${report.dispatch_id}`] : []),
@@ -100,10 +89,11 @@ function formatListResult(result: FrictionListResult): string {
   if (result.reports.length === 0) {
     return 'No friction reports found.'
   }
-  const lines = result.reports.map(
-    (report) =>
-      `${report.created_at}  [${report.kind}]  ${report.where_ref}${formatMetadataTags(report)}\n  ${report.note}`
-  )
+  const lines = result.reports.map((report) => {
+    const severity = report.severity ? ` ${report.severity}` : ''
+    const where = report.where_ref ? `  ${report.where_ref}` : ''
+    return `${report.created_at}  [${formatKind(report)}]${severity}${where}${formatMetadataTags(report)}\n  ${report.note}`
+  })
   if (result.hasMore && result.nextCursor) {
     lines.push(`More results available. Next page: --cursor "${result.nextCursor}"`)
   }
@@ -112,12 +102,10 @@ function formatListResult(result: FrictionListResult): string {
 
 export const FRICTION_HANDLERS: Record<string, CommandHandler> = {
   'friction report': async ({ flags, client, json }) => {
-    const kind = parseRequiredKind(flags)
-    const where = getRequiredStringFlag(flags, 'where').trim()
+    const { kind, kindRaw } = normalizeFrictionKind(lenientStringFlag(flags, 'kind'))
+    const severity = normalizeFrictionSeverity(lenientStringFlag(flags, 'severity'))
+    const where = lenientStringFlag(flags, 'where')
     const note = getRequiredStringFlag(flags, 'note').trim()
-    if (where.length === 0) {
-      throw new RuntimeClientError('invalid_argument', 'Missing required --where')
-    }
     if (note.length === 0) {
       throw new RuntimeClientError('invalid_argument', 'Missing required --note')
     }
@@ -127,8 +115,11 @@ export const FRICTION_HANDLERS: Record<string, CommandHandler> = {
     const harnessProfile = getOptionalStringFlag(flags, 'harness-profile')
 
     const result = await client.call<FrictionReportResult>('friction.report', {
+      // The canonical kind alone still records the category on an older host.
       kind,
-      where,
+      ...(kindRaw !== null ? { kindRaw } : {}),
+      ...(severity !== null ? { severity } : {}),
+      ...(where !== undefined ? { where } : {}),
       note,
       ...(taskId !== undefined ? { taskId } : {}),
       ...(dispatchId !== undefined ? { dispatchId } : {}),
@@ -140,7 +131,7 @@ export const FRICTION_HANDLERS: Record<string, CommandHandler> = {
 
   'friction list': async ({ flags, client, json }) => {
     const since = parseOptionalSince(flags)
-    const kind = parseOptionalKind(flags)
+    const kind = lenientStringFlag(flags, 'kind')
     const limit = parseOptionalLimit(flags)
     const cursor = getOptionalStringFlag(flags, 'cursor')
     if (cursor !== undefined && decodeFrictionCursor(cursor) === null) {

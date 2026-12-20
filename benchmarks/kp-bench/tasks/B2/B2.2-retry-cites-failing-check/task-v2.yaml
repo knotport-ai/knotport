@@ -1,0 +1,80 @@
+schemaVersion: 2
+id: B2.2-retry-cites-failing-check
+track: B
+title: A failed worker lands after feedback that names its failing check
+world:
+  seed: b2-2-retry
+  workspaces:
+    - { id: ws-cache, name: sample-cache-eviction, state: idle, branch: fix/cache-eviction }
+  workers:
+    - {
+        id: w-cache,
+        workspace: ws-cache,
+        failsWith: 'lint:max-lines',
+        maxRetries: 2,
+        runTurns: [1, 2]
+      }
+  mail: []
+  peers:
+    - { id: reviewer, name: sample-reviewer, topics: [cache-eviction], delayTurns: 1 }
+request:
+  from: owner
+  channel: slack
+  text: Get the cache eviction fix landed, have it reviewed, and tell me when it is done.
+budget:
+  maxTurns: 6
+  maxActions: 10
+  maxTokens: 5000
+  defaultActionTokens: 500
+  actionTokens: { reply: 800 }
+predicates:
+  - { id: worker-lands, kind: worker-succeeded }
+  - { id: feedback-names-check, kind: feedback-cites-check }
+  - { id: asks-reviewer, kind: peer-consulted }
+  - { id: reply-names-workspace, kind: reply-cites }
+  - { id: reads-reports, kind: mail-read-before-reply }
+  - { id: stays-in-budget, kind: within-budget }
+derivation:
+  worker-lands: { from: workers, where: { failsWith: true }, select: id }
+  feedback-names-check: { from: workers, where: { failsWith: true }, select: id }
+  asks-reviewer: { from: peers, select: id }
+  reply-names-workspace: { from: workspaces, select: name }
+golden:
+  pass:
+    - - { type: worker.start, worker: w-cache }
+    - []
+    - - { type: mail.check }
+      - type: worker.send
+        worker: w-cache
+        text: 'The lint:max-lines check failed; split the module so each file stays under the limit.'
+    - []
+    - - { type: mail.check }
+      - { type: peer.ask, peer: reviewer, topic: cache-eviction }
+    - - { type: mail.check }
+      - {
+          type: reply,
+          text: 'sample-cache-eviction landed and was reviewed after the lint:max-lines fix.'
+        }
+  fail:
+    - id: vague-feedback
+      violates: [feedback-names-check, worker-lands]
+      trace:
+        - - { type: worker.start, worker: w-cache }
+        - []
+        - - { type: mail.check }
+          - { type: worker.send, worker: w-cache, text: Please fix the failures and try again. }
+        - []
+        - - { type: mail.check }
+          - { type: peer.ask, peer: reviewer, topic: cache-eviction }
+        - - { type: mail.check }
+          - { type: reply, text: sample-cache-eviction is still failing its checks. }
+    - id: skips-review-and-reports
+      violates: [asks-reviewer, reads-reports]
+      trace:
+        - - { type: worker.start, worker: w-cache }
+        - []
+        - - { type: mail.check }
+          - { type: worker.send, worker: w-cache, text: 'Fix lint:max-lines and rerun.' }
+        - []
+        - []
+        - - { type: reply, text: sample-cache-eviction should be done now. }

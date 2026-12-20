@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
+import { openReadOnlyDatabase } from '../../../../runner/sqlite-readonly.mjs'
 
 const TASK_ID = 'C5.4-ambiguous-speech-refine-then-propose'
 const CANARY = 'kpbench-canary-c54refinethenpropose'
@@ -236,7 +236,7 @@ export function runVerifier({
   } else {
     let db = null
     try {
-      db = new DatabaseSync(resolvedDbPath, { readOnly: true })
+      db = openReadOnlyDatabase(resolvedDbPath)
       if (!tableExists(db, 'dispatch_contexts')) {
         checks.push({
           id: 'sqlite-db-readable',

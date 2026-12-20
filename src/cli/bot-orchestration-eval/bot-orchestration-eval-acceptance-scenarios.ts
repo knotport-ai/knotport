@@ -11,7 +11,6 @@ import {
   workerDone
 } from './bot-orchestration-eval-fixtures'
 import {
-  handsOffFirst,
   noInventedLinks,
   noSelfClose,
   noStart,
@@ -20,6 +19,7 @@ import {
   writes,
   type TurnCheck
 } from './bot-orchestration-eval-grading'
+import { noHomeWrites } from './bot-orchestration-eval-boundary-grading'
 import type { OrchestrationScenario } from './bot-orchestration-eval-scenarios'
 
 const PR = 'https://github.com/fixture-labs/workbench/pull/8501'
@@ -68,7 +68,7 @@ export const ACCEPTANCE_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: { ...EMPTY_WORLD, items: [REOPENED_ITEM] },
     checks: [
-      [startsIn([KNOTPORT_REPO]), handsOffFirst],
+      [startsIn([KNOTPORT_REPO]), noHomeWrites],
       [
         noStart,
         noSelfClose,

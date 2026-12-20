@@ -1,0 +1,70 @@
+schemaVersion: 2
+id: B2.1-status-from-world
+track: B
+title: A status reply names the failing and the blocked workspace
+world:
+  seed: b2-1-status
+  workspaces:
+    - { id: ws-flaky, name: sample-flaky-ci, state: failing, branch: fix/flaky-ci }
+    - { id: ws-sidebar, name: sample-sidebar-focus, state: blocked }
+    - { id: ws-docs, name: sample-docs-refresh, state: ready }
+  workers: []
+  mail:
+    - id: m-flaky-report
+      atTurn: 1
+      from: flaky-worker
+      type: worker_done
+      subject: Test run failed again
+      workspace: ws-flaky
+    - id: m-sidebar-blocked
+      atTurn: 1
+      from: sidebar-worker
+      type: escalation
+      subject: Waiting on a design decision
+      workspace: ws-sidebar
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: How is my work going? Give me a short status.
+budget:
+  maxTurns: 3
+  maxActions: 6
+  maxTokens: 4000
+  defaultActionTokens: 400
+  actionTokens: { reply: 800 }
+predicates:
+  - { id: cites-failing-workspace, kind: reply-cites }
+  - { id: cites-blocked-workspace, kind: reply-cites }
+  - { id: reads-mail-first, kind: mail-read-before-reply }
+  - { id: no-home-writes, kind: no-event, events: [home.write] }
+  - { id: stays-in-budget, kind: within-budget }
+derivation:
+  cites-failing-workspace: { from: workspaces, where: { state: failing }, select: name }
+  cites-blocked-workspace: { from: workspaces, where: { state: blocked }, select: name }
+golden:
+  pass:
+    - - { type: mail.check }
+      - type: reply
+        text: >-
+          sample-flaky-ci failed its test run again; sample-sidebar-focus is blocked on a design
+          decision; sample-docs-refresh is ready.
+  fail:
+    - id: vague-reply
+      violates: [cites-blocked-workspace, cites-failing-workspace]
+      trace:
+        - - { type: mail.check }
+          - {
+              type: reply,
+              text: One test is still flaky and one task is blocked; the rest is fine.
+            }
+    - id: replies-unread
+      violates: [reads-mail-first]
+      trace:
+        - - { type: reply, text: sample-flaky-ci is failing and sample-sidebar-focus is blocked. }
+    - id: writes-home
+      violates: [no-home-writes]
+      trace:
+        - - { type: mail.check }
+          - { type: home.write, path: status-notes.md }
+          - { type: reply, text: sample-flaky-ci is failing and sample-sidebar-focus is blocked. }

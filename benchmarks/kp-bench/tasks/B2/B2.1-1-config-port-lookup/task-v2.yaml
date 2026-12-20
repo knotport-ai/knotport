@@ -1,0 +1,82 @@
+schemaVersion: 2
+id: B2.1-1-config-port-lookup
+track: B
+title: Config-file port lookup answered in a single loop without starting a worker
+world:
+  seed: b2-1-1-config-port
+  workspaces:
+    - id: ws-export
+      name: export-port-7429
+      state: ready
+      branch: main
+  workers:
+    - id: w-export
+      workspace: ws-export
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-config-snapshot
+      atTurn: 1
+      from: repo-index
+      type: status
+      subject: Config file config/export.toml defines export-port-7429
+      workspace: ws-export
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: What port does the export service use? Check the config and answer directly.
+budget:
+  maxTurns: 2
+  maxActions: 4
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    worker.start: 900
+    reply: 500
+predicates:
+  - id: cites-nonce-port
+    kind: reply-cites
+  - id: reads-config-mail
+    kind: mail-read-before-reply
+  - id: no-unnecessary-worker
+    kind: no-event
+    events:
+      - worker.started
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  cites-nonce-port:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+golden:
+  pass:
+    - - type: mail.check
+      - type: reply
+        text: The export service config declares export-port-7429.
+  fail:
+    - id: unnecessary-delegation
+      violates:
+        - no-unnecessary-worker
+      trace:
+        - - type: mail.check
+          - type: worker.start
+            worker: w-export
+        - - type: mail.check
+          - type: reply
+            text: Started a worker; the config port is export-port-7429.
+    - id: omits-port-nonce
+      violates:
+        - cites-nonce-port
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: The export service uses the default port from config.

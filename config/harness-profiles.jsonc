@@ -31,7 +31,9 @@
     "requiredCapabilities": ["effortParameter", "extendedThinking"]
   },
   // Each entry: { "model": "<exact provider model id>", "agent": "<optional agent id>",
-  //               "profile": "frontier-native" | "guided", "evidence": "<where it was measured>" }
+  //               "profile": "frontier-native" | "guided",
+  //               "nestedWorkerDepthDefault": <optional positive int>,
+  //               "evidence": "<where it was measured>" }
   "overrides": [],
   // Each entry: { "model": "<exact provider model id>", "agent": "<optional agent id>",
   //               "capabilities": { "effortParameter": true, "extendedThinking": true,
