@@ -2,6 +2,7 @@
 import * as fs from 'node:fs'
 import { join } from 'node:path'
 import * as L from '../../../shared/bot-memory/ledger'
+import { DREAM_TOPIC_NAME } from './dream-files'
 
 const STOP = new Set(
   'a an the and or but of to in on at for by with from as is are was were be been being it its this that these those what which who when where how why should must can does do did rule prefers decided lesson fact note exact iso date current currently cli flag owner url version value policy setting'.split(
@@ -63,7 +64,12 @@ export function scanMdFiles(folder: string): string[] {
       const next = `${rel}/${e.name}`
       if (e.isDirectory() && e.name !== 'legacy-backup' && d < 2) {
         walk(join(dir, e.name), next, d + 1)
-      } else if (e.isFile() && e.name.endsWith('.md') && e.name !== 'archive.md') {
+      } else if (
+        e.isFile() &&
+        e.name.endsWith('.md') &&
+        e.name !== 'archive.md' &&
+        e.name !== DREAM_TOPIC_NAME
+      ) {
         out.push(next)
       }
     })

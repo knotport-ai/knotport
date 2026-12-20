@@ -1,4 +1,4 @@
-// The line under a bot's Look around and Memory upkeep settings, for the desktop and the phone.
+// The line under a bot's Look around and Dream settings, for the desktop and the phone.
 import { lookedDay, type BotLookAround } from './bot-look-around'
 import { lookAroundEveryLabel } from './bot-look-around-every-label'
 import type { BotTidyUp } from '../bot-memory/views'
@@ -66,7 +66,7 @@ export function botTidyUpLine(
   }
   const every = words.tidyEvery(setting.every)
   return lastTidiedAt
-    ? `${every} · ${t('bots.settingsPage.lastTidied', 'last tidied {{when}}', {
+    ? `${every} · ${t('bots.settingsPage.lastTidied', 'last ran {{when}}', {
         when: tidiedWhen(lastTidiedAt, now, words)
       })}`
     : every

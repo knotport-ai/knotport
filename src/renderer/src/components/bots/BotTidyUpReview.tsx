@@ -1,5 +1,4 @@
-// "Last night's tidy-up": a glass popover on whatever opened it, one tagged row per change, and Undo
-// for the whole run (its one History row). The caller owns the Popover and its trigger.
+// Dream review, with grouped changes and Undo for the run's History entry.
 import { useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, History, Undo2 } from 'lucide-react'
 import { formatAutomationDateTime } from '@/components/automations/automation-page-parts'
@@ -10,7 +9,11 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { tidyUpChangeCount, type BotTidyUpView } from '../../../../shared/bot-memory/views'
-import { tidyUpChangeRows, tidyUpKindCounts, type TidyUpChangeRow } from './bot-tidy-up-review-rows'
+import {
+  tidyUpChangeGroups,
+  tidyUpKindCounts,
+  type TidyUpChangeRow
+} from './bot-tidy-up-review-rows'
 
 type TidyUpRun = NonNullable<BotTidyUpView['last']>
 
@@ -36,30 +39,20 @@ function readChats(count: number): string {
 }
 
 const ROW_GRID =
-  'grid w-full grid-cols-[64px_minmax(0,1fr)_14px] gap-2 rounded-[7px] px-2 text-left'
+  'grid min-h-6.5 w-full grid-cols-[minmax(0,1fr)_0.875rem] items-start gap-2 rounded-md px-2 py-1 text-left'
 
 function ChangeRow({
   row,
-  first,
   open,
   undone,
   onToggle
 }: {
   row: TidyUpChangeRow
-  first: boolean
   open: boolean
   /** The run was undone: its rows read as no longer in effect. */
   undone: boolean
   onToggle: () => void
 }): React.JSX.Element {
-  // Only the first row of a kind shows its tag; the rest say it to screen readers alone.
-  const tag = first ? (
-    <StatusBadge variant="tag" className="mt-px">
-      {row.tag}
-    </StatusBadge>
-  ) : (
-    <span className="sr-only">{row.tag}</span>
-  )
   const text = (
     <span
       className={cn(
@@ -75,16 +68,11 @@ function ChangeRow({
     </span>
   )
   if (!row.expandable) {
-    return (
-      <li className={cn(ROW_GRID, 'min-h-6.5 items-center', first && 'mt-1 first:mt-0')}>
-        <span>{tag}</span>
-        {text}
-      </li>
-    )
+    return <li className={ROW_GRID}>{text}</li>
   }
   const Chevron = open ? ChevronUp : ChevronDown
   return (
-    <li className={cn(first && 'mt-1 first:mt-0')}>
+    <li>
       <button
         type="button"
         data-tidy-up-row=""
@@ -92,26 +80,18 @@ function ChangeRow({
         onClick={onToggle}
         className={cn(
           ROW_GRID,
-          'group min-h-6.5 hover:bg-modal-tonal-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          open ? 'items-start bg-modal-tonal-surface-hover py-1.5' : 'items-center'
+          'hover:bg-modal-tonal-surface-hover focus-visible:bg-modal-tonal-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
         )}
       >
-        <span>{tag}</span>
         {text}
-        <Chevron
-          aria-hidden
-          className={cn(
-            'size-3.5 text-muted-foreground',
-            open ? 'mt-0.5' : 'invisible group-hover:visible group-focus-visible:visible'
-          )}
-        />
+        <Chevron aria-hidden className="mt-0.5 size-3.5 text-muted-foreground" />
       </button>
     </li>
   )
 }
 
 /** Arrow keys, Home and End move between the rows that open. */
-function moveRowFocus(event: React.KeyboardEvent<HTMLUListElement>): void {
+function moveRowFocus(event: React.KeyboardEvent<HTMLDivElement>): void {
   const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End']
   if (!keys.includes(event.key)) {
     return
@@ -143,28 +123,28 @@ export function BotTidyUpReview({
   onUndo: () => void
   /** Absent where History is already on screen. */
   onOpenHistory?: () => void
-  side?: 'top' | 'bottom'
+  side?: 'top' | 'bottom' | 'left'
 }): React.JSX.Element {
   const t = useTranslate()
   const titleId = useId()
   const content = useRef<HTMLDivElement>(null)
-  const [opened, setOpened] = useState<ReadonlySet<number>>(() => new Set())
-  const rows = tidyUpChangeRows(run, t)
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set())
+  const groups = tidyUpChangeGroups(run, t)
   const count = tidyUpChangeCount(run)
-  // A nightly run reads as last night's; one from Tidy now during the day doesn't.
+  // A nightly run reads as last night's; one from Run now during the day doesn't.
   const title =
-    new Date(run.at).getHours() < 9
-      ? t('settings.bots.tidyUp.reviewTitleNight', 'Last night’s tidy-up')
-      : t('settings.bots.tidyUp.reviewTitle', 'Last tidy-up')
+    (run.trigger === 'night' || run.trigger === undefined) && new Date(run.at).getHours() < 9
+      ? t('settings.bots.tidyUp.reviewTitleNight', 'Last night’s Dream')
+      : t('settings.bots.tidyUp.reviewTitle', 'Latest Dream')
   const changes = t('settings.bots.tidyUp.changes', '{{count}} changes', {
     count,
     defaultValue_one: '{{count}} change'
   })
-  const toggle = (at: number): void =>
+  const toggle = (key: string): void =>
     setOpened((current) => {
       const next = new Set(current)
-      if (!next.delete(at)) {
-        next.add(at)
+      if (!next.delete(key)) {
+        next.add(key)
       }
       return next
     })
@@ -205,48 +185,59 @@ export function BotTidyUpReview({
             : [readChats(run.chats), took(run)].join(' · ')}
         </p>
       </div>
-      {rows.length > 0 ? (
-        <ul
-          className="scrollbar-sleek min-h-0 max-h-[340px] flex-1 overflow-y-auto px-1.5 pb-1.5 text-settings-body"
+      {groups.length > 0 ? (
+        <div
+          className="scrollbar-sleek min-h-0 max-h-[340px] flex-1 space-y-2 overflow-y-auto px-1.5 pb-1.5 text-settings-body"
           onKeyDown={moveRowFocus}
         >
-          {rows.map((row, at) => (
-            <ChangeRow
-              key={`${row.kind}:${at}`}
-              row={row}
-              first={at === 0 || rows[at - 1].kind !== row.kind}
-              open={opened.has(at)}
-              undone={run.undone}
-              onToggle={() => toggle(at)}
-            />
-          ))}
-        </ul>
+          {groups.map(({ kind, caption, rows }) => {
+            const captionId = `${titleId}-${kind}`
+            return (
+              <div key={kind}>
+                <h3
+                  id={captionId}
+                  className="px-2 pb-0.5 text-settings-caption font-medium text-muted-foreground"
+                >
+                  {caption}
+                </h3>
+                <ul aria-labelledby={captionId}>
+                  {rows.map((row) => (
+                    <ChangeRow
+                      key={row.id}
+                      row={row}
+                      open={opened.has(row.id)}
+                      undone={run.undone}
+                      onToggle={() => toggle(row.id)}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+        </div>
       ) : (
         <p className="px-3.5 pb-3 text-settings-detail text-muted-foreground">
           {t(
             'settings.bots.tidyUp.nothingChanged',
-            'Nothing changed. The new chats had nothing worth keeping and memory was already tidy.'
+            'Dream found no new lessons or memory changes.'
           )}
         </p>
       )}
       <div className="mt-0.5 flex min-h-9 items-center justify-between gap-3 px-3.5 pt-0.5 pb-1.5">
         {run.undone ? (
           <p className="text-settings-caption text-muted-foreground">
-            {t('settings.bots.tidyUp.undoneShort', 'MEMORY.md is back as it was before.')}
+            {t('settings.bots.tidyUp.undoneShort', 'This Dream run’s memory changes were undone.')}
           </p>
         ) : canUndo ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <button type="button" className={TEXT_ACTION} onClick={onUndo}>
                 <Undo2 aria-hidden className="size-3.5" />
-                {t('settings.bots.tidyUp.undoAll', 'Undo tidy-up')}
+                {t('settings.bots.tidyUp.undoAll', 'Undo Dream')}
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-64">
-              {t(
-                'settings.bots.tidyUp.undoNote',
-                'Undo puts MEMORY.md back as it was before this tidy-up, all at once. The copies in topic files and the archive stay.'
-              )}
+              {t('settings.bots.tidyUp.undoNote', 'Reverts this Dream run’s changes to memory.')}
             </TooltipContent>
           </Tooltip>
         ) : (

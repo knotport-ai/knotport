@@ -6687,21 +6687,21 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "A arrumação já está em andamento.",
+      "nowRunning": "O Dream já está em execução.",
       "nowBusy": "Um chat ainda está trabalhando. Tente novamente quando terminar.",
-      "nowFailed": "Não foi possível iniciar uma arrumação. Tente novamente.",
-      "undoSuperseded": "A memória mudou desde esta arrumação, então ela foi mantida como está.",
-      "undoFailed": "Não foi possível desfazer a arrumação.",
+      "nowFailed": "Não foi possível iniciar o Dream. Tente novamente.",
+      "undoSuperseded": "A memória mudou após esta execução do Dream.",
+      "undoFailed": "Não foi possível desfazer esta execução do Dream.",
       "everyNight": "Toda noite",
       "everyWeek": "Uma vez por semana",
-      "title": "Manutenção da memória",
-      "on": "Arrumar a memória durante a noite",
-      "turnedOff": "Desativada após 10 arrumações seguidas com falha.",
+      "title": "Dream",
+      "on": "Executar Dream à noite",
+      "turnedOff": "O Dream foi pausado após falhas repetidas.",
       "every": "Com que frequência",
-      "lastTidied": "Última arrumação",
+      "lastTidied": "Última execução",
       "never": "Ainda não",
-      "tidying": "Arrumando…",
-      "now": "Arrumar agora",
+      "tidying": "Dream em execução…",
+      "now": "Executar agora",
       "merged_one": "{{count}} linha repetida mesclada",
       "merged_many": "{{count}} linhas repetidas mescladas",
       "merged_other": "{{count}} linhas repetidas mescladas",
@@ -6716,15 +6716,15 @@
       "readChats_many": "{{count}} chats lidos",
       "readChats_other": "{{count}} chats lidos",
       "took": "levou {{value}} min",
-      "learned": "Aprendeu com os chats",
-      "tidied": "Arrumado",
+      "learned": "Lições aprendidas",
+      "tidied": "Mudanças na memória",
       "undone": "Desfeita",
-      "undoAll": "Desfazer esta arrumação",
-      "summaryTitle": "Última arrumação",
-      "undoStale": "Uma arrumação mais recente foi executada depois desta. Revise-a antes de desfazer.",
-      "backToTidyUp": "Voltar para Manutenção da memória",
-      "footerShort": "Altera apenas os arquivos de memória. Usa o plano do seu agente.",
-      "undoNoteShort": "Restaura o MEMORY.md como estava antes desta arrumação."
+      "undoAll": "Desfazer Dream",
+      "summaryTitle": "Última execução do Dream",
+      "undoStale": "Revise a última execução do Dream antes de desfazê-la.",
+      "backToTidyUp": "Voltar ao Dream",
+      "footerShort": "Extrai lições do trabalho recente e organiza a memória.",
+      "undoNoteShort": "Reverte as mudanças na memória desta execução do Dream."
     },
     "items": {
       "chat": {
@@ -7617,7 +7617,7 @@
       "lookInterrupted": "O Knotport parou durante a última olhada.",
       "lookCouldNotStart": "A última olhada não pôde começar.",
       "lookAsleep": "A última olhada foi perdida porque este computador estava em repouso.",
-      "tidyUpUnfinished": "A última arrumação não terminou.",
+      "tidyUpUnfinished": "A última execução do Dream não terminou.",
       "tidyUpTimedOut": "A última arrumação foi interrompida após {{minutes}} min.",
       "tidyUpCouldNotStart": "A última arrumação não pôde começar.",
       "tidyUpAsleep": "A última arrumação foi perdida porque este computador estava em repouso.",
@@ -7982,7 +7982,7 @@
       "yesterdayAt": "ontem {{time}}",
       "today": "hoje",
       "yesterday": "ontem",
-      "lastTidied": "última arrumação {{when}}"
+      "lastTidied": "última execução {{when}}"
     },
     "whoCanAsk": {
       "cap": "{{count}} pessoas é o máximo aqui.",
@@ -8487,7 +8487,7 @@
       "needsSignIn": "Login necessário"
     },
     "memoryHistory": {
-      "tidyUp": "Arrumação"
+      "tidyUp": "Dream"
     },
     "list": {
       "updateKnotportOn": "Atualize o Knotport em {{host}}",

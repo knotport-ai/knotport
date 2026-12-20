@@ -3589,7 +3589,7 @@
       "soul": "Updated soul applied"
     },
     "tidyUp": {
-      "tidiedMemory": "Tidied memory",
+      "tidiedMemory": "Dream",
       "changes_one": "{{count}} change",
       "changes_other": "{{count}} changes"
     },
@@ -6624,21 +6624,21 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "Already tidying.",
+      "nowRunning": "Dream is already running.",
       "nowBusy": "A chat is still working. Try again when it’s done.",
-      "nowFailed": "Could not start a tidy-up. Try again.",
-      "undoSuperseded": "Memory changed since this tidy-up, so it was left as it is.",
-      "undoFailed": "Could not undo the tidy-up.",
+      "nowFailed": "Could not start Dream. Try again.",
+      "undoSuperseded": "Memory changed after this Dream run.",
+      "undoFailed": "Could not undo this Dream run.",
       "everyNight": "Each night",
       "everyWeek": "Once a week",
-      "title": "Memory upkeep",
-      "on": "Tidy memory overnight",
-      "turnedOff": "Turned off after 10 tidy-ups in a row failed.",
+      "title": "Dream",
+      "on": "Run Dream overnight",
+      "turnedOff": "Dream was paused after repeated failures.",
       "every": "How often",
-      "lastTidied": "Last tidied",
+      "lastTidied": "Last run",
       "never": "Not yet",
-      "tidying": "Tidying…",
-      "now": "Tidy now",
+      "tidying": "Dreaming…",
+      "now": "Run now",
       "merged_one": "Merged {{count}} repeated line",
       "merged_other": "Merged {{count}} repeated lines",
       "replaced": "Marked replaced: {{fact}}",
@@ -6649,15 +6649,15 @@
       "readChats_one": "read {{count}} chat",
       "readChats_other": "read {{count}} chats",
       "took": "took {{value}} min",
-      "learned": "Learned from chats",
-      "tidied": "Tidied",
+      "learned": "Lessons learned",
+      "tidied": "Memory changes",
       "undone": "Undone",
-      "undoAll": "Undo this tidy-up",
-      "summaryTitle": "Last tidy-up",
-      "undoStale": "A newer tidy-up ran since. Review it before undoing.",
-      "backToTidyUp": "Back to Memory upkeep",
-      "footerShort": "Changes memory files only. Uses your agent plan.",
-      "undoNoteShort": "Puts MEMORY.md back as it was before this tidy-up."
+      "undoAll": "Undo Dream",
+      "summaryTitle": "Latest Dream",
+      "undoStale": "Review the latest Dream run before undoing.",
+      "backToTidyUp": "Back to Dream",
+      "footerShort": "Learns lessons from recent work and organizes memory.",
+      "undoNoteShort": "Reverts this Dream run’s changes to memory."
     },
     "search": {
       "pausedMatches_one": "{{count}} paused match",
@@ -7997,7 +7997,7 @@
       "yesterdayAt": "yesterday {{time}}",
       "today": "today",
       "yesterday": "yesterday",
-      "lastTidied": "last tidied {{when}}"
+      "lastTidied": "last ran {{when}}"
     },
     "memory": {
       "source": "From {{source}}",
@@ -8291,7 +8291,7 @@
       "lookInterrupted": "Knotport stopped during the last look.",
       "lookCouldNotStart": "The last look couldn't start.",
       "lookAsleep": "The last look was missed because this computer was asleep.",
-      "tidyUpUnfinished": "The last tidy-up didn't finish.",
+      "tidyUpUnfinished": "The last Dream run didn’t finish.",
       "tidyUpTimedOut": "The last tidy-up was stopped after {{minutes}} min.",
       "tidyUpCouldNotStart": "The last tidy-up couldn't start.",
       "tidyUpAsleep": "The last tidy-up was missed because this computer was asleep.",
@@ -8402,7 +8402,7 @@
       "needsSignIn": "Needs sign-in"
     },
     "memoryHistory": {
-      "tidyUp": "Tidy-up"
+      "tidyUp": "Dream"
     },
     "speaking": {
       "joinIn": "Can join in",

@@ -1,7 +1,6 @@
 import { botCodedText } from '../../../../../shared/bots/bot-failure-copy'
 import { useState } from 'react'
 import { BotTidyUpReview, tidyUpRunMeta } from '@/components/bots/BotTidyUpReview'
-import { botAgentLabel } from '@/components/bots/bot-presentation'
 import { useBotTidyUp } from '@/components/bots/use-bot-tidy-up'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverTrigger } from '@/components/ui/popover'
@@ -36,7 +35,7 @@ const everyLabel = (every: TidyUpEvery): string =>
     ? translate('settings.bots.tidyUp.everyNight', 'Each night after 3 AM')
     : translate('settings.bots.tidyUp.everyWeek', 'Once a week, after 3 AM')
 
-/** Settings › Bots › Memory upkeep: the nightly Tidy-up, its last run, and Tidy now. */
+/** Settings › Bots › Dream: the nightly Tidy-up, its last run, and Run now. */
 export function BotTidyUpSection({
   bot,
   update
@@ -64,7 +63,7 @@ export function BotTidyUpSection({
           <Switch
             checked={setting.on}
             onCheckedChange={() => change({ on: !setting.on })}
-            aria-label={t('settings.bots.tidyUp.title', 'Memory upkeep')}
+            aria-label={t('settings.bots.tidyUp.title', 'Dream')}
           />
         }
       />
@@ -73,12 +72,12 @@ export function BotTidyUpSection({
           {view?.turnedOff
             ? t(
                 'settings.bots.tidyUp.turnedOff',
-                'Turned off after 10 tidy-ups in a row failed. Last: {{error}}',
+                'Dream was paused after repeated failures. Last: {{error}}',
                 { error: botCodedText(view.turnedOff, view.turnedOffFailure, t) }
               )
             : t(
                 'settings.bots.tidyUp.onDescription',
-                'Merges repeats, marks facts that changed, files details into topic files and moves old lines to memory/archive.md. Changes memory files only; it can’t post or touch projects.'
+                'Learns lessons from recent work and organizes memory.'
               )}
         </p>
       ) : null}
@@ -88,8 +87,7 @@ export function BotTidyUpSection({
             label={t('settings.bots.tidyUp.every', 'How often')}
             description={t(
               'settings.bots.tidyUp.everyDescriptionAwake',
-              'If this computer is asleep then, it runs once it is awake. Only after nights with new chats. Each tidy-up uses your {{agent}} plan, like a short chat.',
-              { agent: botAgentLabel(bot.agent) }
+              'Runs when this computer is awake and has resources available.'
             )}
             control={
               <Select
@@ -118,7 +116,7 @@ export function BotTidyUpSection({
             }
           />
           <SettingsRow
-            label={t('settings.bots.tidyUp.lastTidied', 'Last tidied')}
+            label={t('settings.bots.tidyUp.lastTidied', 'Last run')}
             description={
               <>
                 {last ? (
@@ -147,10 +145,7 @@ export function BotTidyUpSection({
                     </Popover>
                   </>
                 ) : (
-                  t(
-                    'settings.bots.tidyUp.never',
-                    'Not yet. The first comes after a night with new chats.'
-                  )
+                  t('settings.bots.tidyUp.never', 'Dream has not run yet.')
                 )}
                 {view?.error && !view.turnedOff ? (
                   <>
@@ -173,8 +168,8 @@ export function BotTidyUpSection({
                 onClick={() => void tidyNow()}
               >
                 {view?.running
-                  ? t('settings.bots.tidyUp.tidying', 'Tidying…')
-                  : t('settings.bots.tidyUp.now', 'Tidy now')}
+                  ? t('settings.bots.tidyUp.tidying', 'Dreaming…')
+                  : t('settings.bots.tidyUp.now', 'Run now')}
               </Button>
             }
           />

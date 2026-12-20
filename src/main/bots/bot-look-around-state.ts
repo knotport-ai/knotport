@@ -55,6 +55,9 @@ import {
 export type BotTidyUpState = BackgroundRuns & {
   last?: BotTidyUpSummary
   turnedOff?: string
+  through?: number
+  checkedAt?: number
+  lastScheduledAt?: number
 }
 
 export type BotLookState = BackgroundRuns & {

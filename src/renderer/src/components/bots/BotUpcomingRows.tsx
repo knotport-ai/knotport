@@ -1,4 +1,4 @@
-// The Automations section's rows: Look around, Tidy memory, automations and waits, one line each. The
+// The Automations section's rows: Look around, Dream, automations and waits, one line each. The
 // leading icon is the state (failed, can't run, running, paused), details sit in the hover card, and
 // Pause/Resume, Run now and the row's other commands show on hover or focus. Folded, only trouble stays.
 import { useLayoutEffect, useState } from 'react'
@@ -6,6 +6,7 @@ import { botTarget } from '@/lib/bot-hosts'
 import { ArrowUpRight, CalendarClock, CirclePlay, Moon, Settings, Trash2, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 import { hasAutomationSchedule } from '../../../../shared/automation-event-triggers'
@@ -42,6 +43,8 @@ import {
   type BotRowState
 } from './BotPanelRow'
 import { LookAroundRow } from './BotLookAroundRow'
+import { BotTidyUpReview } from './BotTidyUpReview'
+import { useBotTidyUp } from './use-bot-tidy-up'
 import {
   ICON,
   paused,
@@ -57,60 +60,94 @@ function tidyHour(hour: number): string {
   return uiDateTimeFormat(HOUR).format(new Date(2000, 0, 1, hour))
 }
 
-function TidyUpRow({ bot, folded }: { bot: Bot; folded: boolean }): React.JSX.Element | null {
+function DreamRow({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()
-  if (folded) {
-    return null
-  }
+  const { view, tidyNow, undo } = useBotTidyUp(bot)
+  const [reviewing, setReviewing] = useState(false)
+  const last = view?.last
+  const openSettings = () => openBotSettings(bot.id, 'tidy-up')
   const setting = botTidyUp(bot)
-  const rowState = setting.on ? null : paused(t)
+  const rowState: BotRowState | null = view?.running
+    ? { kind: 'running', label: t('settings.bots.tidyUp.tidying', 'Dreaming…') }
+    : setting.on
+      ? null
+      : paused(t)
   const hours = { from: tidyHour(TIDY_UP_HOURS.from) }
   const toggle = pauseResume(t, setting.on, (on) => updateBotReporting(bot, { tidyUp: { on } }))
   return (
-    <BotPanelRow
-      rowKey="tidy-up"
-      icon={<BotRowStateIcon state={rowState} kind={<Moon className={ICON} />} />}
-      title={t('bots.upcoming.tidyUp', 'Tidy memory')}
-      state={rowState?.label}
-      dimmed={!setting.on}
-      card={{
-        state: rowState,
-        facts: [
-          {
-            text:
-              setting.every === 'night'
-                ? t(
-                    'bots.upcoming.tidyNightAfter',
-                    'Each night after {{from}}, or once this computer is awake',
-                    hours
-                  )
-                : t(
-                    'bots.upcoming.tidyWeekAfter',
-                    'Once a week after {{from}}, or once this computer is awake',
-                    hours
-                  )
-          }
-        ]
-      }}
-      onOpen={() => openBotSettings(bot.id, 'tidy-up')}
-      actions={
-        <>
-          <PauseResumeButton item={toggle} />
-          <BotRowMoreMenu
-            groups={[
-              [toggle],
-              [
+    <Popover open={reviewing && Boolean(last)} onOpenChange={setReviewing}>
+      <PopoverAnchor asChild>
+        <div>
+          <BotPanelRow
+            rowKey="tidy-up"
+            icon={<BotRowStateIcon state={rowState} kind={<Moon className={ICON} />} />}
+            title={t('bots.upcoming.tidyUp', 'Dream')}
+            state={rowState?.label}
+            dimmed={!setting.on}
+            card={{
+              state: rowState,
+              facts: [
                 {
-                  icon: <Settings />,
-                  label: t('bots.upcoming.tidySettings', 'Tidy memory settings'),
-                  onSelect: () => openBotSettings(bot.id, 'tidy-up')
+                  text: t(
+                    'settings.bots.tidyUp.onDescription',
+                    'Learns lessons from recent work and organizes memory.'
+                  )
+                },
+                {
+                  text:
+                    setting.every === 'night'
+                      ? t(
+                          'bots.upcoming.tidyNightAfter',
+                          'Each night after {{from}}, or once this computer is awake',
+                          hours
+                        )
+                      : t(
+                          'bots.upcoming.tidyWeekAfter',
+                          'Once a week after {{from}}, or once this computer is awake',
+                          hours
+                        )
                 }
               ]
-            ]}
+            }}
+            onOpen={() => (last ? setReviewing(true) : openSettings())}
+            actions={
+              <>
+                <PauseResumeButton item={toggle} />
+                <BotRowMoreMenu
+                  groups={[
+                    [toggle],
+                    [
+                      {
+                        icon: <CirclePlay />,
+                        label: t('bots.automations.runNow', 'Run now'),
+                        disabled: bot.paused || view?.running === true,
+                        onSelect: () => void tidyNow()
+                      },
+                      {
+                        icon: <Settings />,
+                        label: t('bots.upcoming.tidySettings', 'Dream settings'),
+                        onSelect: openSettings
+                      }
+                    ]
+                  ]}
+                />
+              </>
+            }
           />
-        </>
-      }
-    />
+        </div>
+      </PopoverAnchor>
+      {last && (
+        <BotTidyUpReview
+          run={last}
+          side="left"
+          onUndo={() => last.rowId && void undo(last.rowId)}
+          onOpenHistory={() => {
+            setReviewing(false)
+            openBotSettings(bot.id, 'memory-history')
+          }}
+        />
+      )}
+    </Popover>
   )
 }
 
@@ -335,7 +372,7 @@ export function UpcomingItem({
       return <LookAroundRow bot={bot} row={row} state={upNext} now={now} folded={folded} />
     case 'tidy-up':
       // Its next run is a window, or whenever this computer wakes after one, so it says no time.
-      return <TidyUpRow bot={bot} folded={folded} />
+      return folded ? null : <DreamRow bot={bot} />
     case 'automation':
       return (
         <AutomationRow

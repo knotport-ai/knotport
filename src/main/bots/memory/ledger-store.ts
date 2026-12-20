@@ -7,7 +7,10 @@ import * as IO from './ledger-io'
 export * from './ledger-io'
 
 type ConEv = Extract<L.LedgerEvent, { op: 'consolidate' }>
-type ConIn = Pick<ConEv, 'runId' | 'trigger' | 'model' | 'ops'> & { at?: string }
+type ConIn = Pick<ConEv, 'runId' | 'trigger' | 'model' | 'ops' | 'dream'> & {
+  at?: string
+  basedOn?: number
+}
 type ForgetOpts = { reason?: string; purge?: boolean }
 type ReadRes = { events: L.LedgerEvent[]; lastLineSha: string | null }
 const EMPTY_READ: ReadRes = { events: [], lastLineSha: null }
@@ -79,6 +82,7 @@ export class BotMemoryLedgerStore {
   }
   ensureReady = (id: string, dir: string) =>
     this.run(id, dir, (s) => {
+      IO.repairMaterializedMemory(dir, s)
       this.setUndone(id, s)
       return s
     })
@@ -135,21 +139,37 @@ export class BotMemoryLedgerStore {
       if (c.authority !== 'owner') {
         IO.failMemory('authority_denied', 'Owner only --purge.')
       }
-      const scrub = (e: L.LedgerEvent): L.LedgerEvent =>
-        (e.op === 'add' || e.op === 'edit') && e.id === t.id
-          ? { ...e, text: '[purged]' }
-          : e.op === 'supersede' && e.new.id === t.id
-            ? { ...e, new: { ...e.new, text: '[purged]' } }
-            : e
+      const scrub = (e: L.LedgerEvent): L.LedgerEvent => {
+        if (e.op === 'consolidate') {
+          return {
+            ...e,
+            ops: e.ops.map((op) =>
+              op.op === 'learn' && op.entry.id === t.id
+                ? { ...op, entry: { ...op.entry, text: '[purged]' } }
+                : op
+            )
+          }
+        }
+        if ((e.op === 'add' || e.op === 'edit') && e.id === t.id) {
+          return { ...e, text: '[purged]' }
+        }
+        return e.op === 'supersede' && e.new.id === t.id
+          ? { ...e, new: { ...e.new, text: '[purged]' } }
+          : e
+      }
       const s = this.commit(id, dir, [...prev.events.map(scrub), ev], prev, 3)
       return { forgot: true, id: t.id, seq: s.lastSeq }
     })
   commitConsolidation = (id: string, dir: string, i: ConIn, c: IO.MemoryCaller) =>
     this.withDisk(id, dir, (prev) => {
+      if (i.basedOn !== undefined && i.basedOn !== (prev.events.at(-1)?.seq ?? 0)) {
+        IO.failMemory('dream_stale_memory', 'Memory changed while Dream was running.')
+      }
       const b = {
         runId: i.runId,
         trigger: i.trigger,
         ...(i.model && { model: i.model }),
+        ...(i.dream && { dream: i.dream }),
         ops: i.ops
       }
       const ev = IO.mkEv('consolidate', c, b, i.at ?? IO.nowIso())
@@ -162,6 +182,9 @@ export class BotMemoryLedgerStore {
         IO.failMemory('authority_denied', 'Owner only revert.')
       }
       if (!prev.events.some((ev) => ev.seq === targetSeq)) {
+        return { reverted: false, seq: prev.events.at(-1)?.seq ?? 0 }
+      }
+      if (L.foldLedger(prev.events).revertedSeqs.has(targetSeq)) {
         return { reverted: false, seq: prev.events.at(-1)?.seq ?? 0 }
       }
       const own: IO.MemoryCaller = { authority: 'owner', source: c.source ?? 'owner-settings' }

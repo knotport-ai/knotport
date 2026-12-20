@@ -240,7 +240,7 @@ function BotActivityTab({
       ? t('settings.bots.lookAround.title', 'Look around')
       : row.kind === 'automation' || row.kind === 'wait'
         ? row.row.automation.name
-        : t('bots.upcoming.tidyUp', 'Tidy memory')
+        : t('bots.upcoming.tidyUp', 'Dream')
   const runningRow = botRunningRow(automationRows)
   const nextRow = botNextRun(automationRows)
   const quiet = {

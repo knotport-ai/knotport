@@ -84,7 +84,7 @@ function HistoryRow(props: {
   // The desktop's tidy-up line explains Undo; on a phone row the name is enough.
   const author =
     row.by.kind === 'tidy-up' && row.undoable
-      ? t('bots.memoryHistory.tidyUp', 'Tidy-up')
+      ? t('bots.memoryHistory.tidyUp', 'Dream')
       : botMemoryHistoryAuthor(t, row)
   return (
     <View>

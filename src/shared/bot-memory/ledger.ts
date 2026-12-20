@@ -42,6 +42,13 @@ export type ConsolidateOp =
       'oldId' | 'newId' | 'newText',
       string
     >)
+  | {
+      op: 'learn'
+      entry: EntryFields
+      observedAt: string
+      evidence: 'chat' | 'item'
+      replaces: string[]
+    }
 type EvBase = {
   v: 1
   seq: number
@@ -60,6 +67,7 @@ export type LedgerEvent =
       runId: string
       trigger: 'night' | 'day' | 'manual'
       model?: string
+      dream?: { through: number; chats: number; items: number }
       ops: ConsolidateOp[]
     })
   | (EvBase & { op: 'revert'; targetSeq: number })
@@ -68,6 +76,7 @@ export type FoldedLedger = {
   active: MemoryEntry[]
   lastSeq: number
   revertedSeqs: Set<number>
+  dreamThrough?: number
 }
 export type BotMemoryFact = { id: Opt; line: number; date: Opt; text: string; source: Opt }
 export type BotMemoryLine = { line: string; after: Opt }
@@ -100,7 +109,8 @@ const REL: readonly [RegExp, number][] = [
   [/\btomorrow\b|\u660e\u5929/i, 1],
   [/\byesterday\b|\u6628\u5929/i, -1],
   [/\u524d\u5929/, -2],
-  [/\bnext week\b|\u4e0b\u5468/i, 7]
+  [/\bnext week\b|\u4e0b\u5468/i, 7],
+  [/\btoday\b|\u4eca\u5929/i, 0]
 ]
 export function anchorRelativeDate(text: string, refIso: string) {
   const none: Record<'validAt' | 'validUntil', Opt> = { validAt: null, validUntil: null }
@@ -115,6 +125,18 @@ export function anchorRelativeDate(text: string, refIso: string) {
   return off !== undefined && (!zh || off > 0)
     ? { validAt: addIsoDays(refIso, off), validUntil: none.validUntil }
     : none
+}
+export function absolutizeMemoryDates(text: string, refIso: string): string {
+  const phrases = [
+    REL[0]![0].source,
+    ...REL.slice(1).map(([re]) => re.source),
+    '\\bin (\\d{1,2}) days?\\b',
+    ZH_RE.source
+  ]
+  return text.replace(
+    new RegExp(phrases.join('|'), 'gi'),
+    (phrase) => anchorRelativeDate(phrase, refIso).validAt ?? phrase
+  )
 }
 const mkEntry = (b: EntryFields, ev: EvBase, supersedes: Opt = null): MemoryEntry => ({
   ...b,
@@ -142,6 +164,7 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
     }
   }
   let lastSeq = 0
+  let dreamThrough: number | undefined
   const set = (id: string, at: string, p: Partial<MemoryEntry>, act = false) => {
     const e = entries.get(id)
     if (e && (!act || e.status === 'active')) {
@@ -176,6 +199,15 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
         text: normalizeMemoryText(o.pointerText)
       }
       set(o.targetId, ev.at, p, true)
+    } else if (o.op === 'learn') {
+      const old = o.replaces.filter((id) => entries.get(id)?.status === 'active')
+      for (const id of old) {
+        set(id, ev.at, { status: 'superseded', supersededBy: o.entry.id })
+      }
+      entries.set(
+        o.entry.id,
+        mkEntry(o.entry, { ...ev, authority: 'owner-delegated', at: o.observedAt }, old[0] ?? null)
+      )
     } else {
       const old = entries.get(o.oldId)
       if (old?.status === 'active') {
@@ -186,6 +218,9 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
   }
   for (const ev of events) {
     lastSeq = Math.max(lastSeq, ev.seq)
+    if (ev.op === 'consolidate' && ev.dream) {
+      dreamThrough = Math.max(dreamThrough ?? 0, ev.dream.through)
+    }
     if (revertedSeqs.has(ev.seq) || ev.op === 'revert') {
       continue
     }
@@ -209,5 +244,11 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
     }
   }
   const active = [...entries.values()].filter((e) => e.status === 'active')
-  return { entries, active, lastSeq, revertedSeqs }
+  return {
+    entries,
+    active,
+    lastSeq,
+    revertedSeqs,
+    ...(dreamThrough !== undefined && { dreamThrough })
+  }
 }
