@@ -27187,6 +27187,7 @@
       }
     },
     "connectors": {
+      "localGroup": "在這部 Mac 上",
       "addNamed": "新增 {{name}}",
       "signInChanged": "這台電腦的 Knotport 登入狀態已變更。請重新登入以重新連線。",
       "addAnotherWorkspace": "新增其他工作區",

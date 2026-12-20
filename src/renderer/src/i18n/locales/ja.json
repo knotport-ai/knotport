@@ -27012,6 +27012,7 @@
       }
     },
     "connectors": {
+      "localGroup": "このMac上",
       "addNamed": "{{name}} を追加",
       "signInChanged": "このコンピュータの Knotport のサインインが変更されました。再接続するにはもう一度サインインしてください。",
       "addAnotherWorkspace": "別のワークスペースを追加",

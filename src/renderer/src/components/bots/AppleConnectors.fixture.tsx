@@ -25,6 +25,7 @@ import type { AgentJournalRenderItem } from '../../../../shared/agent-session/jo
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { emptyChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import type { ContextConnectionSummary } from '../../../../shared/context-adapters/types'
 
 function Workspace(): React.JSX.Element {
   useReduceVisualEffects(params.has('reduce'))
@@ -108,7 +109,18 @@ const messages: AgentJournalRenderItem['body'][] = [
   )
 ]
 
-function setup(): void {
+const account = 'alex@example.test'
+const contextConnection: ContextConnectionSummary = {
+  connectorId: 'gmail',
+  displayName: 'Gmail',
+  accountId: account,
+  accountLabel: account,
+  status: 'connected',
+  capabilities: { canRead: true, canWrite: true, supportsIncrementalSync: true }
+}
+
+function setup(panelState?: 'unconnected' | 'mixed'): void {
+  const activeBot = panelState ? { ...bot, google: true, googleAccounts: [account] } : bot
   const epoch = 'fixture-epoch'
   const cursor = (sequence: number) => ({ epoch, sequence })
   const items = messages.map((body, index): AgentJournalRenderItem => ({
@@ -137,15 +149,18 @@ function setup(): void {
     working: false
   }
   const chats = [fixtureChat(sessionId, 'Home Chat', { origin: 'home', tab: true, live: 'idle' })]
-  const grants = new Set(ready ? ['apple-calendar', 'apple-reminders'] : [])
+  const fullAccess = new Set(
+    ready ? ['apple-calendar', 'apple-reminders'] : panelState === 'mixed' ? ['apple-calendar'] : []
+  )
+  const grants = new Set(fullAccess)
   const platform = window.api.platform.get()
   Reflect.set(window.api, 'platform', { get: () => ({ ...platform, platform: 'darwin' }) })
   stubBotPanel(
     { workers: [], inProgress: [], completed: [], waits: [], automations: [] },
-    bot,
+    activeBot,
     chats
   )()
-  publishBots([bot], { threadReplies: true, webhooks: true, connectorStatus: 'ok' })
+  publishBots([activeBot], { threadReplies: true, webhooks: true, connectorStatus: 'ok' })
   Reflect.set(window.api.app, 'attachedDesktop', false)
   Reflect.set(window.api.people, 'nearby', undefined)
   const preflight = { git: { installed: true }, gh: { installed: true, authenticated: true } }
@@ -159,14 +174,44 @@ function setup(): void {
     call: async (request: Parameters<typeof runtime.call>[0]) => {
       switch (request.method) {
         case 'bots.list':
-          return { ok: true, result: { bots: [bot], connectorStatus: 'ok', botsEnabled: true } }
+          return {
+            ok: true,
+            result: { bots: [activeBot], connectorStatus: 'ok', botsEnabled: true }
+          }
+        case 'google.status':
+          return {
+            ok: true,
+            result: {
+              client: null,
+              accounts: [
+                {
+                  email: account,
+                  status: 'connected',
+                  services: ['gmail', 'calendar', 'drive', 'docs', 'sheets'].map((service) => ({
+                    service,
+                    state: 'ready'
+                  })),
+                  connectedAt: 1
+                }
+              ],
+              defaultAccount: account,
+              bots: []
+            }
+          }
+        case 'contextAdapters.listConnections':
+          return { ok: true, result: { connections: panelState ? [contextConnection] : [] } }
+        case 'contextAdapters.getBotPermissions':
+          return { ok: true, result: { permissions: [] } }
         case 'status.get':
           return status
         case 'bots.chats.group.list':
           return { ok: true, result: emptyChatTopics() }
+        case 'bots.tidyUp.get':
+          return { ok: true, result: { tidyUp: null } }
         case 'bots.apple.access': {
           const { source, action } = AppleAccess.parse(request.params)
           if (action === 'connect') {
+            fullAccess.add(source)
             grants.add(source)
           }
           if (action === 'disconnect') {
@@ -175,7 +220,7 @@ function setup(): void {
           return {
             ok: true,
             result: {
-              authorization: ready || grants.has(source) ? 'fullAccess' : 'notDetermined',
+              authorization: fullAccess.has(source) ? 'fullAccess' : 'notDetermined',
               granted: grants.has(source)
             }
           }
@@ -205,7 +250,7 @@ function setup(): void {
 
 export const fullWindow = defineFixture({
   width: window.innerWidth,
-  setup,
+  setup: () => setup(),
   store: {
     ...botPanelPage(true, null),
     workspaceSessionReady: true,
@@ -229,3 +274,22 @@ export const fullWindow = defineFixture({
   },
   render: () => <Workspace />
 })
+
+function panelFixture(state: 'unconnected' | 'mixed') {
+  return defineFixture({
+    ...fullWindow,
+    setup: () => setup(state),
+    store: { ...fullWindow.store, rightSidebarWidth: 470 },
+    render: () => (
+      <div className="h-[calc(100dvh-2rem)]">
+        <Workspace />
+      </div>
+    ),
+    interact: (frame) => {
+      frame.querySelector<HTMLButtonElement>('[data-activity-item-id="bot-connectors"]')?.click()
+    }
+  })
+}
+
+export const panelUnconnected = panelFixture('unconnected')
+export const panelMixed = panelFixture('mixed')

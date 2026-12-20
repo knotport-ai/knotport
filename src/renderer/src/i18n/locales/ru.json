@@ -28820,6 +28820,7 @@
       "taskWaiting": "Ожидает"
     },
     "connectors": {
+      "localGroup": "На этом Mac",
       "addNamed": "Добавить {{name}}",
       "signInChanged": "Вход в Knotport на этом компьютере изменился. Войдите снова, чтобы подключиться заново.",
       "addAnotherWorkspace": "Добавить ещё одно рабочее пространство",

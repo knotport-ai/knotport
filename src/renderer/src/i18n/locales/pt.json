@@ -27751,6 +27751,7 @@
       "taskWaiting": "Aguardando"
     },
     "connectors": {
+      "localGroup": "Neste Mac",
       "tab": "Conectores",
       "needYou_one": "{{count}} precisa de você",
       "needYou_other": "{{count}} precisam de você",
