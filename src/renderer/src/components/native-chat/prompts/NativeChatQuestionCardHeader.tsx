@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, CircleHelp, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Hand, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CONFIRM_LABEL } from './NativeChatQuestionConfirmButton'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -60,7 +60,7 @@ export function NativeChatQuestionCardHeader({
       // Its icon buttons take the options' focus outline, not the shared ring.
       className="flex min-h-9 shrink-0 flex-wrap items-start gap-1.5 pt-2.5 pr-2.5 pb-1.5 pl-3.5 text-xs text-foreground [&_button:focus-visible]:ring-0 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-foreground/45 [&_button:focus-visible]:outline-solid"
     >
-      <CircleHelp aria-hidden className="mt-0.75 size-3.5 shrink-0 text-primary" />
+      <Hand aria-hidden className="mt-0.75 size-3.5 shrink-0 text-agent-question-text" />
       {/* The question gets the room it needs: capping it (and fading the overflow) hid the reason it was asked. */}
       <div
         data-native-chat-dock-floor-lines={2}

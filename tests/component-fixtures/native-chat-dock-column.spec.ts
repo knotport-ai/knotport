@@ -64,11 +64,23 @@ test('Skip shares the header and leaves only the options below it', async ({ pag
   const card = page.locator(question)
   const skip = card.getByRole('button', { name: 'Skip' })
   await expect(skip).toBeVisible()
+  const hand = card.locator('svg.lucide-hand[fill="none"][stroke="currentColor"]')
+  await expect(hand).toBeVisible()
+  await expect(hand).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const needsYouColor = await card.evaluate((element) => {
+    const reference = document.createElement('span')
+    reference.style.color = 'var(--agent-question-text)'
+    element.append(reference)
+    const color = getComputedStyle(reference).color
+    reference.remove()
+    return color
+  })
+  await expect(hand).toHaveCSS('color', needsYouColor)
   await expect(card.locator('.native-chat-question-card-footer')).toHaveCount(0)
   const last = card.locator('[data-native-chat-question-option]').last()
   const lastBox = await last.boundingBox()
   const cardBox = await card.boundingBox()
-  expect(cardBox!.height).toBeLessThan(125)
+  expect(cardBox!.height).toBe(118)
   expect(cardBox!.y + cardBox!.height - lastBox!.y - lastBox!.height).toBeLessThanOrEqual(8)
   await skip.click()
   await expect(card).toHaveCount(0)
