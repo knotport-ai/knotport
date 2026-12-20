@@ -87,7 +87,11 @@ export function PrivateModeComposer({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const internalTextareaRef = useRef<HTMLTextAreaElement>(null)
   const activeTextareaRef = textareaRef ?? internalTextareaRef
-  const voiceRecorder = useVoiceRecorder({ disabled: keyChanged })
+  const voiceRecorder = useVoiceRecorder({
+    disabled: keyChanged,
+    scopeKey: peerName,
+    draftRef: activeTextareaRef
+  })
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
   const [isDragging, setIsDragging] = useState(false)
@@ -99,7 +103,6 @@ export function PrivateModeComposer({
       }
       const next = appendVoiceTranscript(draft, text)
       onDraftChange(next, next.length)
-      requestAnimationFrame(() => activeTextareaRef.current?.focus())
     })
   }
 
@@ -136,6 +139,7 @@ export function PrivateModeComposer({
         >
           {aboveComposer}
           <NativeChatComposerCard
+            voiceActive={isVoiceRailActive}
             popover={composerPopover ?? null}
             onDragOver={(event) => {
               if (!keyChanged && Array.from(event.dataTransfer.types ?? []).includes('Files')) {
@@ -186,19 +190,19 @@ export function PrivateModeComposer({
                 notice={attachmentNotice}
               />
             ) : null}
-            {isVoiceRailActive ? (
-              <div className="p-0.5">
-                <VoiceRecordingRail
-                  state={voiceRecorder.state}
-                  allowVoiceMessage={Boolean(onSendVoice)}
-                  onCancel={voiceRecorder.cancel}
-                  onTranscribe={handleVoiceTranscribe}
-                  onSendVoice={onSendVoice ? handleSendVoice : undefined}
-                  onRetry={() => void voiceRecorder.start()}
-                />
-              </div>
-            ) : null}
-            <div className={cn(isVoiceRailActive && 'hidden')}>
+            <VoiceRecordingRail
+              state={voiceRecorder.state}
+              readLevel={voiceRecorder.readLevel}
+              onCancel={voiceRecorder.cancel}
+              onTranscribe={handleVoiceTranscribe}
+              onSend={onSendVoice ? handleSendVoice : undefined}
+              onRetry={() => void voiceRecorder.start()}
+            />
+            <div
+              inert={isVoiceRailActive}
+              aria-hidden={isVoiceRailActive || undefined}
+              className="voice-recording-draft"
+            >
               <MentionHighlightTextarea
                 textareaRef={activeTextareaRef}
                 value={draft}

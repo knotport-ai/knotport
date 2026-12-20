@@ -1,5 +1,4 @@
-// Web Audio MediaRecorder + live AnalyserNode waveform hook for Option V1 Unified Recording Rail.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   MAX_CHAT_VOICE_DURATION_MS,
   MIN_CHAT_VOICE_DURATION_MS,
@@ -7,23 +6,24 @@ import {
 } from '../../../../shared/conversations/chat-attachments'
 import { downsampleVoiceWaveform, transcribeAudioBlob } from './voice-transcription'
 import {
-  buildVoiceAttachmentFromBlob,
   createVoiceAnalyserMeter,
   formatVoiceMicrophoneError,
   shortRecordingMessage,
   recordingUnavailableMessage,
-  pickVoiceRecorderMimeType,
-  startVoiceWaveformSampler,
-  stopMediaRecorderForBlob,
-  VOICE_BITS_PER_SECOND,
-  VOICE_LIVE_WAVEFORM_BARS
+  startVoiceMediaRecorder,
+  VOICE_LIVE_WAVEFORM_BARS,
+  VOICE_SAMPLE_INTERVAL_MS
 } from './voice-recorder-format'
+import { prepareVoiceMessage, type VoiceMessageDelivery } from './prepare-voice-message'
 
 export type VoiceRecorderPhase =
   | 'idle'
   | 'recording'
+  | 'stopping'
+  | 'review'
   | 'transcribing'
   | 'transcription-error'
+  | 'voice-send-error'
   | 'error'
 
 export type VoiceRecorderState = {
@@ -31,6 +31,7 @@ export type VoiceRecorderState = {
   durationMs: number
   waveformSamples: readonly number[]
   error: string | null
+  departing?: VoiceRecorderState
 }
 
 const INITIAL_STATE: VoiceRecorderState = {
@@ -42,47 +43,62 @@ const INITIAL_STATE: VoiceRecorderState = {
 
 export type UseVoiceRecorderResult = {
   state: VoiceRecorderState
+  readLevel: () => number | null
   start: () => Promise<boolean>
   cancel: () => void
-  finishForVoiceMessage: () => Promise<ChatVoiceAttachment | null>
+  finishForVoiceMessage: (delivery?: VoiceMessageDelivery) => Promise<ChatVoiceAttachment | null>
   finishForTranscription: (locale?: string) => Promise<string | null>
 }
 
 export function useVoiceRecorder({
   disabled = false,
-  onMaxDurationReached
+  scopeKey,
+  draftRef
 }: {
   disabled?: boolean
-  onMaxDurationReached?: () => void
+  scopeKey?: string
+  draftRef?: RefObject<{ focus: () => void } | null>
 } = {}): UseVoiceRecorderResult {
   const [state, setState] = useState<VoiceRecorderState>(INITIAL_STATE)
   const stateRef = useRef(state)
   const streamRef = useRef<MediaStream | null>(null)
-  const recorderRef = useRef<MediaRecorder | null>(null)
+  const recorderRef = useRef<ReturnType<typeof startVoiceMediaRecorder> | null>(null)
   const meterRef = useRef<ReturnType<typeof createVoiceAnalyserMeter>>(null)
-  const stopSamplerRef = useRef<(() => void) | null>(null)
-  const chunksRef = useRef<Blob[]>([])
+  const stopTimersRef = useRef<(() => void) | null>(null)
+  const startingRef = useRef(false)
   const samplesRef = useRef<number[]>([])
   const startedAtRef = useRef<number>(0)
   const generationRef = useRef(0)
-  const lastBlobRef = useRef<Blob | null>(null)
-  const onMaxRef = useRef(onMaxDurationReached)
-  useEffect(() => {
-    onMaxRef.current = onMaxDurationReached
-  }, [onMaxDurationReached])
+  const retainedCaptureRef = useRef<{ blob: Blob; durationMs: number; waveform: number[] } | null>(
+    null
+  )
+  const hadRail = useRef(false)
+  useLayoutEffect(() => {
+    if (hadRail.current && state.phase === 'idle' && !disabled) {
+      draftRef?.current?.focus()
+    }
+    hadRail.current = state.phase !== 'idle'
+  }, [disabled, draftRef, state.phase])
+
+  const readLevel = useCallback(() => meterRef.current?.sampleLevel() ?? null, [])
 
   const commit = useCallback(
     (next: VoiceRecorderState | ((current: VoiceRecorderState) => VoiceRecorderState)) => {
+      const previous = stateRef.current
       const value = typeof next === 'function' ? next(stateRef.current) : next
       stateRef.current = value
-      setState(value)
+      setState(
+        value.phase === 'idle' && previous.phase !== 'idle'
+          ? { ...value, departing: previous }
+          : value
+      )
     },
     []
   )
 
   const cleanupMedia = useCallback(() => {
-    stopSamplerRef.current?.()
-    stopSamplerRef.current = null
+    stopTimersRef.current?.()
+    stopTimersRef.current = null
     const stream = streamRef.current
     streamRef.current = null
     if (stream) {
@@ -100,7 +116,7 @@ export function useVoiceRecorder({
   const stopRecorderAndCollect = useCallback(async () => {
     const recorder = recorderRef.current
     recorderRef.current = null
-    const elapsed = startedAtRef.current ? Date.now() - startedAtRef.current : 0
+    const elapsed = performance.now() - startedAtRef.current
     const durationMs = Math.min(
       MAX_CHAT_VOICE_DURATION_MS,
       Math.max(stateRef.current.durationMs, elapsed)
@@ -110,47 +126,48 @@ export function useVoiceRecorder({
       cleanupMedia()
       return null
     }
-    const blob = await stopMediaRecorderForBlob(recorder, chunksRef.current)
+    commit({ phase: 'stopping', durationMs, waveformSamples: waveform, error: null })
+    const blob = recorder.finish()
     cleanupMedia()
-    return { blob, durationMs, waveform }
+    return { blob: await blob, durationMs, waveform }
+  }, [cleanupMedia, commit])
+
+  const disposeRecording = useCallback(() => {
+    generationRef.current += 1
+    startingRef.current = false
+    recorderRef.current?.discard()
+    recorderRef.current = null
+    samplesRef.current = []
+    retainedCaptureRef.current = null
+    cleanupMedia()
   }, [cleanupMedia])
 
   const cancel = useCallback(() => {
-    generationRef.current += 1
-    const recorder = recorderRef.current
-    recorderRef.current = null
-    if (recorder && recorder.state !== 'inactive') {
-      try {
-        recorder.stop()
-      } catch {
-        // Ignore already-stopped MediaRecorder errors during cancel.
-      }
-    }
-    chunksRef.current = []
-    samplesRef.current = []
-    lastBlobRef.current = null
-    cleanupMedia()
+    disposeRecording()
     commit(INITIAL_STATE)
-  }, [cleanupMedia, commit])
+  }, [commit, disposeRecording])
 
   const start = useCallback(async (): Promise<boolean> => {
     // A failed recording or transcription may be replaced by a fresh recording.
     const phase = stateRef.current.phase
-    if (disabled || (phase !== 'idle' && phase !== 'error' && phase !== 'transcription-error')) {
+    if (
+      disabled ||
+      startingRef.current ||
+      (phase !== 'idle' &&
+        phase !== 'error' &&
+        phase !== 'transcription-error' &&
+        phase !== 'voice-send-error')
+    ) {
       return false
     }
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      commit({
-        ...INITIAL_STATE,
-        phase: 'error',
-        error: recordingUnavailableMessage()
-      })
+      commit({ ...INITIAL_STATE, phase: 'error', error: recordingUnavailableMessage() })
       return false
     }
     const generation = ++generationRef.current
-    chunksRef.current = []
+    startingRef.current = true
     samplesRef.current = []
-    lastBlobRef.current = null
+    retainedCaptureRef.current = null
     cleanupMedia()
 
     try {
@@ -162,45 +179,36 @@ export function useVoiceRecorder({
         return false
       }
       streamRef.current = stream
-      const mimeType = pickVoiceRecorderMimeType()
-      const recorder = new MediaRecorder(stream, {
-        ...(mimeType ? { mimeType } : {}),
-        audioBitsPerSecond: VOICE_BITS_PER_SECOND
-      })
-      recorderRef.current = recorder
-      recorder.addEventListener('dataavailable', (event) => {
-        if (event.data && event.data.size > 0) {
-          chunksRef.current.push(event.data)
-        }
-      })
       meterRef.current = createVoiceAnalyserMeter(stream)
-      startedAtRef.current = Date.now()
-      recorder.start(200)
+      recorderRef.current = startVoiceMediaRecorder(stream)
+      startedAtRef.current = performance.now()
       commit({ phase: 'recording', durationMs: 0, waveformSamples: [], error: null })
-      stopSamplerRef.current = startVoiceWaveformSampler({
-        maxDurationMs: MAX_CHAT_VOICE_DURATION_MS,
-        isActive: () =>
-          generation === generationRef.current && stateRef.current.phase === 'recording',
-        onSample: () => {
-          const elapsedMs = Math.min(MAX_CHAT_VOICE_DURATION_MS, Date.now() - startedAtRef.current)
-          samplesRef.current.push(meterRef.current ? meterRef.current.sampleLevel() : 0.16)
-          commit((current) => ({
-            ...current,
-            durationMs: elapsedMs,
-            waveformSamples: downsampleVoiceWaveform(
-              samplesRef.current.slice(-48),
-              VOICE_LIVE_WAVEFORM_BARS
-            )
-          }))
-          if (elapsedMs >= MAX_CHAT_VOICE_DURATION_MS) {
-            onMaxRef.current?.()
-          }
-        },
-        onMaxDuration: () => {
-          commit((current) => ({ ...current, durationMs: MAX_CHAT_VOICE_DURATION_MS }))
-          onMaxRef.current?.()
+      const sampleTimer = window.setInterval(() => {
+        const elapsed = performance.now() - startedAtRef.current
+        const durationMs = Math.floor(elapsed / 1000) * 1000
+        const rms = readLevel()
+        samplesRef.current.push(rms === null ? 0.16 : Math.max(0.12, Math.min(1, rms * 3.4)))
+        if (durationMs > stateRef.current.durationMs) {
+          commit((current) => ({ ...current, durationMs }))
         }
-      })
+      }, VOICE_SAMPLE_INTERVAL_MS)
+      const maxTimer = window.setTimeout(() => {
+        void stopRecorderAndCollect().then((collected) => {
+          if (generation === generationRef.current && collected) {
+            retainedCaptureRef.current = collected
+            commit({
+              phase: 'review',
+              durationMs: collected.durationMs,
+              waveformSamples: collected.waveform,
+              error: null
+            })
+          }
+        })
+      }, MAX_CHAT_VOICE_DURATION_MS)
+      stopTimersRef.current = () => {
+        window.clearInterval(sampleTimer)
+        window.clearTimeout(maxTimer)
+      }
       return true
     } catch (error) {
       cleanupMedia()
@@ -208,62 +216,67 @@ export function useVoiceRecorder({
         commit({ ...INITIAL_STATE, phase: 'error', error: formatVoiceMicrophoneError(error) })
       }
       return false
+    } finally {
+      if (generation === generationRef.current) {
+        startingRef.current = false
+      }
     }
-  }, [cleanupMedia, commit, disabled])
+  }, [cleanupMedia, commit, disabled, readLevel, stopRecorderAndCollect])
 
-  const finishForVoiceMessage = useCallback(async (): Promise<ChatVoiceAttachment | null> => {
-    if (stateRef.current.phase !== 'recording') {
-      return null
-    }
-    const generation = generationRef.current
-    const collected = await stopRecorderAndCollect()
-    if (generation !== generationRef.current || !collected) {
-      return null
-    }
-    if (collected.durationMs < MIN_CHAT_VOICE_DURATION_MS) {
-      commit({
-        ...INITIAL_STATE,
-        phase: 'error',
-        error: shortRecordingMessage()
-      })
-      return null
-    }
-    const built = await buildVoiceAttachmentFromBlob(collected)
-    if (generation !== generationRef.current) {
-      return null
-    }
-    if (!built.ok) {
-      commit({ ...INITIAL_STATE, phase: 'error', error: built.error })
-      return null
-    }
-    commit(INITIAL_STATE)
-    return built.attachment
-  }, [commit, stopRecorderAndCollect])
+  const finishForVoiceMessage = useCallback(
+    async (delivery?: VoiceMessageDelivery): Promise<ChatVoiceAttachment | null> => {
+      const phase = stateRef.current.phase
+      if (phase !== 'recording' && phase !== 'review' && phase !== 'voice-send-error') {
+        return null
+      }
+      const generation = generationRef.current
+      const isCurrent = () => generation === generationRef.current
+      const collected =
+        phase === 'recording' ? await stopRecorderAndCollect() : retainedCaptureRef.current
+      if (!isCurrent() || !collected) {
+        return null
+      }
+      if (collected.durationMs < MIN_CHAT_VOICE_DURATION_MS) {
+        commit({ ...INITIAL_STATE, phase: 'error', error: shortRecordingMessage() })
+        return null
+      }
+      retainedCaptureRef.current = delivery ? collected : null
+      commit({ ...stateRef.current, phase: delivery ? 'transcribing' : 'stopping', error: null })
+      const result = await prepareVoiceMessage(collected, isCurrent, delivery)
+      if (!isCurrent() || !result) {
+        return null
+      }
+      if (result.error !== undefined) {
+        const failurePhase = delivery ? 'voice-send-error' : 'error'
+        commit({ ...stateRef.current, phase: failurePhase, error: result.error })
+        return null
+      }
+      retainedCaptureRef.current = null
+      commit(INITIAL_STATE)
+      return result.attachment
+    },
+    [commit, stopRecorderAndCollect]
+  )
 
   const finishForTranscription = useCallback(
     async (locale?: string): Promise<string | null> => {
       const generation = generationRef.current
-      let blob: Blob | null = null
-      let durationMs = stateRef.current.durationMs
-      let waveform: readonly number[] = stateRef.current.waveformSamples
-      if (stateRef.current.phase === 'recording') {
-        const collected = await stopRecorderAndCollect()
-        if (generation !== generationRef.current || !collected) {
-          return null
-        }
-        blob = collected.blob
-        durationMs = collected.durationMs
-        waveform = collected.waveform
-      } else if (stateRef.current.phase === 'transcription-error' && lastBlobRef.current) {
-        blob = lastBlobRef.current
-      } else {
+      const phase = stateRef.current.phase
+      const collected =
+        phase === 'recording'
+          ? await stopRecorderAndCollect()
+          : phase === 'review' || phase === 'transcription-error'
+            ? retainedCaptureRef.current
+            : null
+      if (generation !== generationRef.current || !collected) {
         return null
       }
+      const { blob, durationMs, waveform } = collected
       if (blob.size === 0) {
         commit({ ...INITIAL_STATE, phase: 'error' })
         return null
       }
-      lastBlobRef.current = blob
+      retainedCaptureRef.current = collected
       commit({ phase: 'transcribing', durationMs, waveformSamples: waveform, error: null })
       try {
         const result = await transcribeAudioBlob(blob, locale)
@@ -271,15 +284,11 @@ export function useVoiceRecorder({
           return null
         }
         if (result.ok) {
-          lastBlobRef.current = null
+          retainedCaptureRef.current = null
           commit(INITIAL_STATE)
           return result.text
         }
-        commit({
-          ...stateRef.current,
-          phase: 'transcription-error',
-          error: result.message
-        })
+        commit({ ...stateRef.current, phase: 'transcription-error', error: result.message })
         return null
       } catch (error) {
         if (generation === generationRef.current) {
@@ -298,21 +307,13 @@ export function useVoiceRecorder({
     [commit, stopRecorderAndCollect]
   )
 
-  useEffect(
-    () => () => {
-      generationRef.current += 1
-      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-        try {
-          recorderRef.current.stop()
-        } catch {
-          // Ignore unmount stop errors.
-        }
-      }
-      recorderRef.current = null
-      cleanupMedia()
-    },
-    [cleanupMedia]
-  )
+  useLayoutEffect(() => {
+    // A chat switch or a disabled recipient also invalidates any pending permission or transcript.
+    if (stateRef.current.phase !== 'idle') {
+      commit(INITIAL_STATE)
+    }
+    return disposeRecording
+  }, [commit, disabled, disposeRecording, scopeKey])
 
-  return { state, start, cancel, finishForVoiceMessage, finishForTranscription }
+  return { state, readLevel, start, cancel, finishForVoiceMessage, finishForTranscription }
 }

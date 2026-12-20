@@ -31171,5 +31171,12 @@
     "jump": {
       "messageNotLoaded": "Die Nachricht konnte im geladenen Verlauf nicht gefunden werden."
     }
+  },
+  "voice": {
+    "sendVoiceFailed": "Die Sprachnachricht konnte nicht gesendet werden. Versuche es erneut.",
+    "recordingRail": {
+      "sendVoice": "Sprachnachricht senden",
+      "stopAndTranscribe": "Anhalten und transkribieren"
+    }
   }
 }

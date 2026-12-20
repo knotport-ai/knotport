@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -55,7 +55,7 @@ describe('useNativeChatDictation and composer mic zero-config readiness', () => 
     expect(probe.textContent).toBe('zero-config')
   })
 
-  it('keeps the mic button enabled in People 1:1 DM and Private Mode composers even when settings.voice.enabled is false', () => {
+  it('keeps the People mic enabled and shows the shared Aa controls in Private Mode', async () => {
     useAppStore.setState({
       settings: {
         ...useAppStore.getState().settings,
@@ -107,7 +107,42 @@ describe('useNativeChatDictation and composer mic zero-config readiness', () => 
         />
       </TooltipProvider>
     )
-    const privateMic = screen.getByRole('button', { name: 'Start dictation' }) as HTMLButtonElement
-    expect(privateMic.disabled).toBe(false)
+    const stopTrack = vi.fn()
+    const devices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack }] }) }
+    })
+    class Recorder extends EventTarget {
+      state = 'inactive'
+      start(): void {
+        this.state = 'recording'
+      }
+      stop(): void {
+        this.state = 'inactive'
+      }
+    }
+    vi.stubGlobal('MediaRecorder', Recorder)
+    try {
+      const privateMic = screen.getByRole<HTMLButtonElement>('button', { name: 'Start dictation' })
+      expect(privateMic.disabled).toBe(false)
+      fireEvent.click(privateMic)
+      const rail = await screen.findByRole('region', { name: 'Voice recording' })
+      expect(within(rail).getByRole('button', { name: 'Stop and transcribe' }).textContent).toBe(
+        'Aa'
+      )
+      expect(within(rail).getByRole('button', { name: 'Send voice message' })).toBeTruthy()
+      expect(within(rail).queryByRole('button', { name: /voice language/i })).toBeNull()
+      fireEvent.click(within(rail).getByRole('button', { name: 'Discard recording' }))
+      expect(stopTrack).toHaveBeenCalledOnce()
+    } finally {
+      cleanup()
+      vi.unstubAllGlobals()
+      if (devices) {
+        Object.defineProperty(navigator, 'mediaDevices', devices)
+      } else {
+        Reflect.deleteProperty(navigator, 'mediaDevices')
+      }
+    }
   })
 })

@@ -1,3 +1,4 @@
+import { JournalVoiceAttachment } from '../../conversations/chat-voice-attachment-schema'
 import * as z from 'zod'
 import { withoutInheritedContext } from '../../conversations/inherited-context'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -59,6 +60,7 @@ export const SendBodyStructure = lazyZodSchema(() =>
       kind: z.literal('message'),
       role: z.literal('user'),
       blocks: z.array(SendBlock).min(1).max(MAX_BLOCKS),
+      voice: JournalVoiceAttachment.optional(),
       inheritedContext: z
         .string()
         .min(1)

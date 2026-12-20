@@ -26,6 +26,9 @@ export const AGENT_SESSION_ACCOUNT_ENV_RUNTIME_CAPABILITY = 'agent-session.accou
 export const AGENT_SESSION_CREATE_OPTIONS_MODE_RUNTIME_CAPABILITY =
   'agentSession.create.options-mode.v1' as const
 
+// Send is strict: only a supporting host can persist a playable voice note.
+export const AGENT_SESSION_SEND_VOICE_RUNTIME_CAPABILITY = 'agent-session.send-voice.v1' as const
+
 // Send is strict: advertise skills before sending selected paths; name-based agents still use the $name text.
 export const AGENT_SESSION_SEND_SKILLS_RUNTIME_CAPABILITY = 'agent-session.send-skills.v1' as const
 
@@ -55,5 +58,6 @@ export const AGENT_SESSION_CREATE_RUNTIME_CAPABILITIES = [
   AGENT_SESSION_SEND_OPTIONS_RUNTIME_CAPABILITY,
   AGENT_SESSION_ACCOUNT_ENV_RUNTIME_CAPABILITY,
   AGENT_SESSION_SEND_SKILLS_RUNTIME_CAPABILITY,
+  AGENT_SESSION_SEND_VOICE_RUNTIME_CAPABILITY,
   AGENT_SESSION_RESUME_EFFORT_RUNTIME_CAPABILITY
 ] as const

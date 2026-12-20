@@ -58,6 +58,7 @@ export function structuredAgentSessionEchoRows(
           : {}),
         timestamp: entry.queuedAt,
         blocks: entry.body.blocks,
+        ...(entry.body.voice ? { voice: entry.body.voice } : {}),
         ...(entry.afterSequence !== undefined && !entry.steerIntoTurnItemId && !entry.botSteer
           ? {
               journalPosition: { sequence: entry.afterSequence + 0.5, index: entry.queuedAt ?? 0 }

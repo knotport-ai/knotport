@@ -1,5 +1,8 @@
 import { pendingConversationContext } from '@/components/conversations/pending-conversation-context'
-import type { AgentJournalSkillRef } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalMessageItem,
+  AgentJournalSkillRef
+} from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { createStructuredAgentSessionOperationId } from '../../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import {
   structuredAgentSessionSendBody,
@@ -24,6 +27,7 @@ export type StructuredAgentSessionSendInput = {
   sessionId: string
   prepareAttachments?: StructuredAgentSessionAttachmentPreparation
   text: string
+  voice?: AgentJournalMessageItem['voice']
   attachments?: readonly StructuredAgentSessionAttachment[]
   /** Asks the host to hold it as a card while the agent works; decided once, at the send. */
   botTurnEpoch?: string
@@ -52,6 +56,7 @@ export type StructuredAgentSessionSendInput = {
 export type StructuredAgentSessionSendRequest = Pick<
   StructuredAgentSessionSendInput,
   | 'callerKeepsText'
+  | 'voice'
   | 'usageLimitContinuationOfTurnItemId'
   | 'skills'
   | 'onCreated'
@@ -80,6 +85,7 @@ export function takeStructuredAgentSessionSendSlot(input: StructuredAgentSession
     sessionId: input.sessionId,
     body: {
       ...structuredAgentSessionSendBody(input.text, attachments, input.skills),
+      ...(input.voice ? { voice: input.voice } : {}),
       ...(context ? { inheritedContext: context.prompt } : {})
     },
     previewUris: attachments.map((attachment) => attachment.previewUri),

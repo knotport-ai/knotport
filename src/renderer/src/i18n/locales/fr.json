@@ -31673,5 +31673,12 @@
     "jump": {
       "messageNotLoaded": "Impossible de trouver le message dans l'historique chargé."
     }
+  },
+  "voice": {
+    "sendVoiceFailed": "Impossible d’envoyer le message vocal. Réessayez.",
+    "recordingRail": {
+      "sendVoice": "Envoyer un message vocal",
+      "stopAndTranscribe": "Arrêter et transcrire"
+    }
   }
 }

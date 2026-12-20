@@ -1,3 +1,4 @@
+import { VoiceMessageBubble } from '@/components/voice/VoiceMessageBubble'
 import { NativeChatResendAction } from '../../composer/resend/NativeChatResendAction'
 import { NativeChatResendActions } from '../../composer/resend/native-chat-resend-context'
 import { useContext } from 'react'
@@ -109,6 +110,7 @@ function UserMessageMeta({
   timestamp,
   sending,
   replyable,
+  canResend,
   rewind,
   endsRow
 }: {
@@ -118,6 +120,7 @@ function UserMessageMeta({
   sending: boolean
   /** Delivered, so its id is the message's own: a sending or not-sent row's id goes away. */
   replyable: boolean
+  canResend: boolean
   rewind?: { itemId: string; surface: NativeChatRewindSurface }
   /** Nothing draws under it, so where hover reveals it, it lies in the gap below and takes no height. */
   endsRow: boolean
@@ -144,7 +147,7 @@ function UserMessageMeta({
       {markdown && replyable ? (
         <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
       ) : null}
-      {replyable && !sending ? <NativeChatResendAction messageId={messageId} /> : null}
+      {canResend && !sending ? <NativeChatResendAction messageId={messageId} /> : null}
       <NativeChatMessageTimestamp timestamp={timestamp} focusable />
       {rewind && !sending ? (
         <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} />
@@ -197,7 +200,14 @@ export function NativeChatUserMessageRow({
   const replyQuote = from ? null : nativeChatReplyQuoteOf(markdown)
   const shownMarkdown = replyQuote?.rest ?? markdown
   const waitingLabel = t('components.native-chat.waitingToBeRead', 'Waiting to be read')
-  const userBubble = from ? null : (
+  const userBubble = from ? null : message.voice ? (
+    <VoiceMessageBubble
+      key={message.voice.id}
+      messageId={message.id}
+      voice={message.voice}
+      variant="own"
+    />
+  ) : (
     <NativeChatUserBubble
       className={cn(
         'select-text',
@@ -239,6 +249,7 @@ export function NativeChatUserMessageRow({
       // Read by the context menu: only rows showing the hover copy or rewind offer them there.
       data-native-chat-message-id={markdown ? message.id : undefined}
       data-native-chat-resend-target={editing ? '' : undefined}
+      data-voice-note-row={message.voice ? '' : undefined}
       data-native-chat-message-author={from ? undefined : 'user'}
       // Read by the context menu, so it offers Reply only where the row's own Reply shows.
       data-native-chat-reply-unavailable={from || replyable ? undefined : ''}
@@ -308,16 +319,18 @@ export function NativeChatUserMessageRow({
       ) : null}
       {!from && !followUp?.waiting ? (
         <UserMessageMeta
-          markdown={markdown}
+          markdown={message.voice?.transcript ?? markdown}
           messageId={message.id}
           timestamp={message.timestamp}
           sending={sending}
           replyable={replyable}
+          canResend={replyable && !message.voice}
           {...(rewind ? { rewind: { itemId: message.id, surface: rewind } } : {})}
           endsRow={
-            slackMirrorPostLine(slackPost) === null &&
-            deliveryNotice?.text === undefined &&
-            !deliveryNotice?.detail
+            Boolean(message.voice) ||
+            (slackMirrorPostLine(slackPost) === null &&
+              deliveryNotice?.text === undefined &&
+              !deliveryNotice?.detail)
           }
         />
       ) : null}

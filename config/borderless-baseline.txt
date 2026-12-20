@@ -990,7 +990,6 @@ src/components/ui/tabs.tsx border 60d4a91f2a7a
 src/components/ui/toggle-group.tsx inset-ring-1 c92940b99527
 src/components/ui/toggle-group.tsx inset-ring-1 ee3c563f556f
 src/components/ui/toggle.tsx border 745eb72535d7
-src/components/voice/VoiceRecordingRail.tsx border 70c6623a1cb5
 src/components/workspace-cleanup/browse/workspace-cleanup-facet-controls.tsx border 4af6b5fa2b85
 src/components/workspace-cleanup/browse/workspace-cleanup-facet-controls.tsx border 91b2f95afc1c
 src/components/worktree-creation/PendingCreationQueuedMessages.tsx border 164fcaae81de

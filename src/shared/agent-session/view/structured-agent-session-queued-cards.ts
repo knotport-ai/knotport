@@ -17,6 +17,7 @@ import { dispatchWasWithdrawn } from '../requests/structured-agent-session-dispa
 import { structuredAgentSessionAttemptFailureParts } from '../failures/structured-agent-session-rejection-words'
 import type {
   AgentJournalItemBody,
+  AgentJournalMessageItem,
   AgentJournalSubmission
 } from '../journal/agent-session-journal-types'
 import { pendingPromptsAllUnanswerableHere } from '../requests/prompts/agent-session-approval-subject'
@@ -54,6 +55,7 @@ export type QueuedMessageCard = {
   position: number
   text: string
   displayText?: string
+  voice?: AgentJournalMessageItem['voice']
   /** The draft's images, which an edit of its text keeps. */
   images?: readonly NativeChatImageRefBlock[]
   state: 'waiting' | 'returned'
@@ -158,6 +160,7 @@ export function projectQueuedMessageCards(
         )
       },
       ...queuedMessageCardImages(message.body),
+      ...(message.body.voice ? { voice: message.body.voice } : {}),
       state: message.state,
       hold,
       ...(resumeEligible ? { resumeEligible: true as const } : {}),

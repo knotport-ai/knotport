@@ -4558,13 +4558,6 @@
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
     }
   },
-  "voice": {
-    "recordingRail": {
-      "languageTooltipAuto": "Voice language: Auto (中/En)",
-      "languageTooltipZh": "Voice language: 中文",
-      "languageZh": "中文"
-    }
-  },
   "workspace": {
     "links": {
       "linkedCount_one": "{{count}} linked",

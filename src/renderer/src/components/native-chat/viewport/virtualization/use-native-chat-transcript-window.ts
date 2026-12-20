@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { elementScroll, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import {
+  estimatedNativeChatVirtualRowHeight,
   NATIVE_CHAT_ROW_GAP_PX,
   type NativeChatRowTypography,
   DEFAULT_ROW_TYPOGRAPHY
@@ -30,8 +31,6 @@ import { nextKeyedTranscriptState } from '../keyed-transcript-state'
 
 /** Overscan by row because chat rows vary widely in height and rendering cost. */
 export const NATIVE_CHAT_WINDOW_OVERSCAN = 6
-
-const FALLBACK_ROW_PX = 48
 
 export function useNativeChatTranscriptWindow({
   scrollRef,
@@ -75,7 +74,7 @@ export function useNativeChatTranscriptWindow({
   const encodedItemKeys = useMemo(() => JSON.stringify(keySlots.map(nativeChatSlotKey)), [keySlots])
   const itemKeys = useMemo(() => JSON.parse(encodedItemKeys) as string[], [encodedItemKeys])
   const estimateSize = useCallback(
-    (index: number) => slots[index]?.estimatedHeight ?? FALLBACK_ROW_PX,
+    (index: number) => estimatedNativeChatVirtualRowHeight(slots[index]),
     [slots]
   )
   const getItemKey = useCallback((index: number) => itemKeys[index] ?? index, [itemKeys])

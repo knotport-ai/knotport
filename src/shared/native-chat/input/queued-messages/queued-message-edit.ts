@@ -46,6 +46,7 @@ export function queuedMessageEditableText(body: AgentJournalMessageItem): string
   // An automation's run is its saved prompt and Knotport's record of the event, not the person's words.
   if (
     body.command ||
+    body.voice ||
     body.origin === 'automation-run' ||
     body.blocks.some((b) => b.type !== 'text' && b.type !== 'image-ref')
   ) {

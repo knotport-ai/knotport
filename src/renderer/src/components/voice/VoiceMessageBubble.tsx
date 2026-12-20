@@ -12,6 +12,8 @@ import {
 } from './voice-transcription'
 import { useVoiceLanguage } from './use-voice-language'
 import { VoiceWaveform } from './VoiceWaveform'
+import { useVoiceMessageEntrance } from './use-voice-message-entrance'
+import './voice-message-entrance.css'
 
 const VOICE_PLAY_EVENT = 'knotport:voice-message-play'
 
@@ -34,6 +36,7 @@ export function VoiceMessageBubble({
   const { locale: voiceLocale } = useVoiceLanguage()
   const playerKey = useId()
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const entrance = useVoiceMessageEntrance(voice.id)
   const cacheKey = `${messageId}:${voice.id}`
 
   const initialTranscript = voice.transcript?.trim() || getCachedVoiceTranscript(cacheKey)
@@ -147,7 +150,7 @@ export function VoiceMessageBubble({
         ? t('voice.bubble.showTranscript', 'Show transcript')
         : t('voice.recordingRail.transcribe', 'Transcribe')
 
-  return (
+  const bubble = (
     <div
       data-voice-message-bubble={voice.id}
       data-voice-variant={variant}
@@ -271,6 +274,11 @@ export function VoiceMessageBubble({
           )}
         </div>
       ) : null}
+    </div>
+  )
+  return (
+    <div ref={entrance} className="voice-message-entrance">
+      <div className="voice-message-entrance-content">{bubble}</div>
     </div>
   )
 }

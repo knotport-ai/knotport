@@ -96,6 +96,7 @@ export type NativeChatComposerFieldProps = {
   workspaceFooter?: React.ReactNode
   /** Zero-config voice recording rail shown inside the composer while recording or transcribing. */
   voiceRecordingRail?: React.ReactNode
+  voiceRecordingActive?: boolean
   /** Send opens `/btw` and `/side` drafts as side chats here. */
   sideChat?: boolean
 }

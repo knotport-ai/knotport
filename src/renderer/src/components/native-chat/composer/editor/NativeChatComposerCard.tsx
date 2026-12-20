@@ -59,6 +59,7 @@ export function NativeChatComposerCard({
   editing = false,
   joined = false,
   glowing = false,
+  voiceActive,
   className,
   onDragOver,
   onDragLeave,
@@ -71,6 +72,7 @@ export function NativeChatComposerCard({
   editing?: boolean
   joined?: boolean
   glowing?: boolean
+  voiceActive?: boolean
   className?: string
   onDragOver?: React.DragEventHandler<HTMLDivElement>
   onDragLeave?: React.DragEventHandler<HTMLDivElement>
@@ -88,6 +90,8 @@ export function NativeChatComposerCard({
       <div
         ref={ref}
         data-native-chat-dock-pinned={launch ? undefined : ''}
+        data-composer-voice-shell={voiceActive !== undefined ? '' : undefined}
+        data-composer-voice-active={voiceActive ? '' : undefined}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
