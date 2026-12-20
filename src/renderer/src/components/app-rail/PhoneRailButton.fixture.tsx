@@ -97,9 +97,21 @@ const SIGNED_IN_STORE = {
   knotportProfileAuthStatus: SIGNED_IN_AUTH
 }
 
-function setupPhoneRailFixture(): void {
+function setupPhoneRailFixture(deviceCount = FIXTURE_DEVICES.length): void {
+  let devices = Array.from({ length: deviceCount }, (_, index) => {
+    return (
+      FIXTURE_DEVICES[index] ?? {
+        deviceId: `fixture-iphone-${index + 1}`,
+        name: `Test iPhone ${index + 1}`,
+        pairedAt: Date.now() - 2 * DAY_MS,
+        lastSeenAt: Date.now() - DAY_MS,
+        taskAccess: false
+      }
+    )
+  })
+  let pairingOffer = 0
   setPhonePairingPopoverOpen(false)
-  replacePairedMobileDevices(FIXTURE_DEVICES)
+  replacePairedMobileDevices(devices)
   useAppStore.setState((state) => ({
     activeView: 'terminal',
     knotportProfileAuthStatus: SIGNED_IN_AUTH,
@@ -127,14 +139,14 @@ function setupPhoneRailFixture(): void {
       available: true,
       qrDataUrl: FIXTURE_QR_DATA_URL,
       qrSize: 180,
-      pairingUrl: 'knotport://pair#fixture-demo-offer',
+      pairingUrl: `knotport://pair#fixture-demo-offer-${++pairingOffer}`,
       endpoint: `ws://${FIXTURE_LAN_ADDRESS}:7768`,
       deviceId: 'fixture-pending-phone',
       connectionMode: 'local-only',
       expiresAt: Date.now() + 10 * 60_000,
       lanCode: 'K7M4-92QX'
     }),
-    listDevices: async () => ({ devices: FIXTURE_DEVICES }),
+    listDevices: async () => ({ devices }),
     gatewayLink: async () => ({
       ok: true,
       link: null,
@@ -147,15 +159,26 @@ function setupPhoneRailFixture(): void {
     getRelayStatus: async () => ({ status: 'offline' }),
     onRelayStatusChanged: () => () => {},
     getWindowsFirewallStatus: async () => ({ supported: false }),
-    setTaskAccess: async () => ({ saved: true }),
-    revokeDevice: async () => ({ revoked: true }),
+    setTaskAccess: async ({ deviceId, enabled }) => {
+      devices = devices.map((device) =>
+        device.deviceId === deviceId ? { ...device, taskAccess: enabled } : device
+      )
+      return { saved: true }
+    },
+    revokeDevice: async ({ deviceId }) => {
+      devices = devices.filter((device) => device.deviceId !== deviceId)
+      return { revoked: true }
+    },
     onDevicesChanged: () => () => {}
   }
 }
 
 function PhoneRailScene(): React.JSX.Element {
   return (
-    <div className="flex bg-background" style={{ height: RAIL_HEIGHT_PX }}>
+    <div
+      className="flex bg-background"
+      style={{ height: `min(${RAIL_HEIGHT_PX}px, calc(100dvh - 32px))` }}
+    >
       <div className="flex w-10 shrink-0 flex-col">
         <AppRail listVisible />
       </div>
@@ -184,3 +207,17 @@ export const pairedPopoverOpen = defineFixture({
   render: () => <PhoneRailScene />,
   interact: () => openTabAndSettle('paired')
 })
+
+function phoneRailWithDevices(deviceCount: number) {
+  return defineFixture({
+    width: 472,
+    store: SIGNED_IN_STORE,
+    setup: () => setupPhoneRailFixture(deviceCount),
+    render: () => <PhoneRailScene />
+  })
+}
+
+export const noPairedPhones = phoneRailWithDevices(0)
+export const onePairedPhone = phoneRailWithDevices(1)
+export const fourPairedPhones = phoneRailWithDevices(4)
+export const tenPairedPhones = phoneRailWithDevices(10)
