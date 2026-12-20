@@ -22,7 +22,11 @@ import { observeGatewayStartedTask } from './gateway-started-task-observation'
 import { setGatewayAlertSource, wakeGatewayAlerts } from './gateway-alert-source'
 import { gatewayAlertsEnabled } from './gateway-switches'
 import { recoverGatewayCommand } from './gateway-command-recovery'
-import { clearGatewayRoute, refreshGatewayRoute } from './gateway-queue-binding'
+import {
+  gatewayAlertAudience,
+  clearGatewayRoute,
+  refreshGatewayRoute
+} from './gateway-queue-binding'
 import { gatewayOwnerSession, type GatewaySessionAudience } from './gateway-bot-chat-access'
 import {
   gatewayBotChatCovers,
@@ -96,18 +100,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
   const shadow = new GatewayShadow(
     {
       reconcile: (...args) => worker.call('reconcile', ...args),
-      recordInformation: async ({ origin, ...attention }) => {
-        // The owning task produces its own outcome. A dispatch keeps custody of its bound
-        // session or pane, including the announcement that arrives after it reports completion.
-        if (
-          origin &&
-          ((origin.kind === 'session' && (await tracks(origin.id))) ||
-            (await worker.call('dispatchAnnouncement', taskFile, origin)))
-        ) {
-          return
-        }
-        await worker.call('recordInformation', attention)
-      },
+      recordInformation: (attention, audience) =>
+        worker.recordInformation(taskFile, attention, audience),
       snapshot: () => worker.call('snapshot'),
       eventsAfter: (after) => worker.call('eventsAfter', after),
       close: () => worker.close()
@@ -120,7 +114,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
         // A phone's task is still being recorded while its session launches; never list it twice.
         readGatewayBotChats(runtime, Date.now(), (id) => launchingSessions.has(id) || tracks(id))
     },
-    reportFailure
+    reportFailure,
+    () => gatewayAlertAudience(runtime)
   )
   const stops: (() => void)[] = []
   let wake: ReturnType<typeof setTimeout> | undefined
@@ -273,8 +268,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     shadows.set(runtime, shadow)
     if (gatewayAlertsEnabled()) {
       setGatewayAlertSource(runtime, {
-        pending: (now) => worker.call('pendingAlerts', now),
-        acknowledge: (id) => worker.call('acknowledgeAlert', id)
+        pending: (now, audience) => worker.call('pendingAlerts', now, audience),
+        acknowledge: (id, audience) => worker.call('acknowledgeAlert', id, audience)
       })
     }
     authorityFactories.set(

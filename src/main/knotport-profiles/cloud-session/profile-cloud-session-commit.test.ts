@@ -1,3 +1,7 @@
+import { KnotportAccountService } from '../knotport-account-service'
+import { KnotportAccountSignInStartParams } from '../../../shared/rpc-contract/knotport-account-params'
+import { chatStoreDatabasePath } from '../../people/chat/chat-store-ops'
+import { AccountIdSchema } from '../../../shared/conversations/people'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,7 +48,6 @@ vi.mock('../cloud-auth/profile-artifact-cloud-cleanup', async (importOriginal) =
 })
 
 import { commitExchangedCloudSession } from './profile-cloud-session-commit'
-import { readSavedKnotportAccountSession } from './saved-knotport-accounts-store'
 import {
   beginCloudConnectAttempt,
   supersedeCloudConnectAttempts
@@ -179,20 +182,40 @@ describe('commitExchangedCloudSession', () => {
     })
   })
 
-  it('switches accounts, stamps the new identity and preserves the previous account in the vault without revoking it', async () => {
-    await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toMatchObject({
-      status: 'committed'
+  it('requires explicit logout between linked identities and keeps the local profile', async () => {
+    const calls: string[] = []
+    const service = new KnotportAccountService({
+      openBrowser: async () => {},
+      userDataPath: () => userDataPath,
+      hooks: {
+        onBeforeSignOut: () => {
+          calls.push('leave')
+        },
+        onAfterSignOut: () => {
+          calls.push('local')
+        }
+      }
     })
-
-    const stored = readCloudSession(profileId, userDataPath)
-    expect(linkedUserId()).toBe('user-b')
-    expect(stored.status === 'found' && stored.session.identity).toEqual({
-      userId: 'user-b',
-      cloudProfileId: 'cp-user-b'
-    })
-    expect(await revokedTokens()).toEqual([])
-    const preservedA = await readSavedKnotportAccountSession(profileId, userDataPath, 'user-a')
-    expect(preservedA.status === 'found' && preservedA.session.refreshToken).toBe('a-token')
+    for (const id of ['user-b', 'user-a']) {
+      await service.signOut()
+      expect(linkedUserId()).toBeUndefined()
+      expect((await commit(exchangeFor(id, `fresh-${id}`))).status).toBe('committed')
+      expect(linkedUserId()).toBe(id)
+      expect(ensureActiveKnotportProfile(userDataPath).profile.id).toBe(profileId)
+    }
+    expect(calls).toEqual(['leave', 'local', 'leave', 'local'])
+    const path = (id: string) => chatStoreDatabasePath(userDataPath, AccountIdSchema.parse(id))
+    expect(path('user-a')).not.toBe(path('user-b'))
+  })
+  it('rejects old replacement requests and accepts reauthentication', () => {
+    expect(KnotportAccountSignInStartParams.safeParse({ switchAccount: true }).success).toBe(false)
+    expect(KnotportAccountSignInStartParams.safeParse({ reauthenticate: true }).success).toBe(true)
+  })
+  it('rejects a different user until explicit sign-out', async () => {
+    expect(await commit(exchangeFor('user-b', 'b-token'))).toMatchObject({ status: 'refused' })
+    expect(linkedUserId()).toBe('user-a')
+    expect(storedRefreshToken()).toBe('a-token')
+    expect(await revokedTokens()).toEqual(['b-token'])
   })
 
   it('revokes a replaced refresh token when re-authenticating as the same account', async () => {
@@ -208,7 +231,12 @@ describe('commitExchangedCloudSession', () => {
   it('keeps the old account and revokes the new session when linking fails before the index changes', async () => {
     cleanup.failBeforeIndex = true
 
-    await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toEqual({
+    await expect(
+      commit({
+        ...exchangeFor('user-a', 'b-token'),
+        cloud: { ...exchangeFor('user-a', 'b-token').cloud, activeOrgId: 'new-org' }
+      })
+    ).resolves.toEqual({
       status: 'refused',
       error: 'EIO: i/o error'
     })
@@ -222,13 +250,18 @@ describe('commitExchangedCloudSession', () => {
     cleanup.failAfterIndex = true
     vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toMatchObject({
+    await expect(
+      commit({
+        ...exchangeFor('user-a', 'b-token'),
+        cloud: { ...exchangeFor('user-a', 'b-token').cloud, activeOrgId: 'new-org' }
+      })
+    ).resolves.toMatchObject({
       status: 'committed'
     })
 
-    expect(linkedUserId()).toBe('user-b')
+    expect(linkedUserId()).toBe('user-a')
     expect(storedRefreshToken()).toBe('b-token')
-    expect(await revokedTokens()).toEqual([])
+    expect(await revokedTokens()).toEqual(['a-token'])
     const active = ensureActiveKnotportProfile(userDataPath)
     await expect(
       readFreshKnotportCloudSession(config, active, userDataPath)
@@ -250,7 +283,12 @@ describe('commitExchangedCloudSession', () => {
     })
     cleanup.failBeforeIndex = true
 
-    await expect(commit(exchangeFor('user-b', 'b-token'))).resolves.toMatchObject({
+    await expect(
+      commit({
+        ...exchangeFor('user-a', 'b-token'),
+        cloud: { ...exchangeFor('user-a', 'b-token').cloud, activeOrgId: 'new-org' }
+      })
+    ).resolves.toMatchObject({
       status: 'refused'
     })
 
@@ -266,7 +304,15 @@ describe('commitExchangedCloudSession', () => {
       throw Object.assign(new Error('EIO: profile index unreadable'), { code: 'EIO' })
     })
 
-    await expect(commit(exchangeFor('user-b', 'b-token'), { mayCommit })).resolves.toEqual({
+    await expect(
+      commit(
+        {
+          ...exchangeFor('user-a', 'b-token'),
+          cloud: { ...exchangeFor('user-a', 'b-token').cloud, activeOrgId: 'new-org' }
+        },
+        { mayCommit }
+      )
+    ).resolves.toEqual({
       status: 'refused',
       error: 'EIO: profile index unreadable'
     })
@@ -292,7 +338,13 @@ describe('commitExchangedCloudSession', () => {
     installSealing({ kind: 'none', reason: 'the keyring uses basic_text.' }, true)
 
     await expect(
-      commit(exchangeFor('user-b', 'b-token'), { requireSealedStorage: true })
+      commit(
+        {
+          ...exchangeFor('user-a', 'b-token'),
+          cloud: { ...exchangeFor('user-a', 'b-token').cloud, activeOrgId: 'new-org' }
+        },
+        { requireSealedStorage: true }
+      )
     ).resolves.toEqual({
       status: 'refused',
       error: "Knotport can't save your sign-in on this host: the keyring uses basic_text."
@@ -305,7 +357,13 @@ describe('commitExchangedCloudSession', () => {
     installSealing({ kind: 'os-keychain' }, false)
 
     await expect(
-      commit(exchangeFor('user-b', 'b-token'), { requireSealedStorage: true })
+      commit(
+        {
+          ...exchangeFor('user-a', 'b-token'),
+          cloud: { ...exchangeFor('user-a', 'b-token').cloud, activeOrgId: 'new-org' }
+        },
+        { requireSealedStorage: true }
+      )
     ).resolves.toMatchObject({ status: 'refused' })
     expect(await revokedTokens()).toEqual(['b-token'])
   })

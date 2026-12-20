@@ -20,7 +20,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import type { PeopleAccountProfile } from '../../../../shared/conversations/people'
 import type { LocalProfileCard } from '../../../../shared/knotport-profiles/local-profile-card'
-import { useEffectiveSavedAccounts } from './AccountAvatar'
 import { EditorialProfileDossier } from './EditorialProfileDossier'
 
 export function MyProfileCardDialog({
@@ -37,11 +36,13 @@ export function MyProfileCardDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const savedAccounts = useEffectiveSavedAccounts()
-  const activeSaved = savedAccounts.find((entry) => entry.isActive) ?? null
   const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople = peopleSnapshot.kind === 'ready' ? peopleSnapshot : null
-  const [profile, setProfile] = useState<PeopleAccountProfile | null>(null)
+  const readyPeople =
+    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
+      ? peopleSnapshot
+      : null
+  const [loadedProfile, setProfile] = useState<PeopleAccountProfile | null>(null)
+  const profile = loadedProfile?.accountId === cloud?.userId ? loadedProfile : null
   const [localCard, setLocalCard] = useState<LocalProfileCard | null>(null)
   const [isSyncing, setIsSyncing] = useState(false)
 
@@ -85,18 +86,17 @@ export function MyProfileCardDialog({
     localCard?.displayName?.trim() ||
     profile?.displayName?.trim() ||
     cloud?.displayName?.trim() ||
-    activeSaved?.displayName?.trim() ||
     profile?.primaryEmail ||
     cloud?.email ||
     t('auto.components.settings.knotportAccount.account', 'Knotport account')
   const publicHandle =
     profile?.knotportId?.trim().replace(/^@/, '') ||
-    activeSaved?.knotportId?.trim().replace(/^@/, '') ||
+    cloud?.self?.knotportId?.trim().replace(/^@/, '') ||
     readyPeople?.myHandle?.replace(/^@/, '') ||
     profile?.accountNumber ||
     null
   const inviteIdentifier = publicHandle || cloud?.userId || null
-  const avatar = profile?.avatar ?? activeSaved?.avatar
+  const avatar = profile?.avatar ?? cloud?.self?.avatar
   const headline = localCard?.headline?.trim() || null
   const bio = localCard?.bio?.trim() || profile?.about?.trim() || null
   const focusAreas = localCard?.focusAreas ?? []
@@ -128,11 +128,7 @@ export function MyProfileCardDialog({
         return
       }
       const sourceIds = scanned.sources.map((item) => item.id)
-      const fallbackName =
-        profile?.displayName?.trim() ||
-        cloud?.displayName?.trim() ||
-        activeSaved?.displayName?.trim() ||
-        ''
+      const fallbackName = profile?.displayName?.trim() || cloud?.displayName?.trim() || ''
 
       const result = await profileCardApi.buildWithAgent(sourceIds, {
         preserveLook: true,

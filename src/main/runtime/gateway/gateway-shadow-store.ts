@@ -1,4 +1,4 @@
-import { hasStartedReply, projectChatReply } from './gateway-started-task-replies'
+import { settleStartedTask, projectChatReply } from './gateway-started-task-replies'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
@@ -96,6 +96,9 @@ export class GatewayShadowStore {
           .prepare(`INSERT INTO gateway_started_tasks (session_id, client_message_id, fingerprint, task)
           VALUES (?, ?, ?, ?)`)
           .run(sessionId, clientMessageId, fingerprint, JSON.stringify(task))
+        this.db
+          .prepare('INSERT INTO gateway_task_audience (session_id,audience) VALUES (?,?)')
+          .run(sessionId, input.principalId)
         this.put('startedTask', { kind: 'task', task })
       }
       return receipt
@@ -126,33 +129,16 @@ export class GatewayShadowStore {
 
   settleTask(sessionId: string, status: 'completed' | 'failed' | 'cancelled', at: number): void {
     this.transaction('BEGIN IMMEDIATE', () => {
-      const row = this.db
-        .prepare(`UPDATE gateway_started_tasks SET settled = 1
-        WHERE session_id = ? AND settled = 0 RETURNING task`)
-        .get(sessionId)
-      if (!row) {
-        return
-      }
-      const task = GatewayTaskSchema.parse(JSON.parse(String(row.task)))
-      this.put('startedTask', { kind: 'task', task: { ...task, status, completedAt: at } })
-      if (status !== 'cancelled' && !hasStartedReply(this.db, sessionId)) {
-        this.put('startedTask', {
-          kind: 'attention',
-          attention: {
-            kind: 'information',
-            id: `started-task-outcome:${sessionId}`,
-            taskId: task.id,
-            outcome: status,
-            summary: status === 'completed' ? 'Task completed' : 'Task failed',
-            occurredAt: at
-          }
-        })
-      }
+      settleStartedTask(this.db, sessionId, status, at, (fact) => this.put('startedTask', fact))
     })
   }
 
   // Reconcile only a complete read of a source. A failed source read never deletes its records.
-  reconcile(scope: GatewayShadowScope, facts: readonly GatewayFact[]): void {
+  reconcile(
+    scope: GatewayShadowScope,
+    facts: readonly GatewayFact[],
+    audience: string | null = null
+  ): void {
     this.transaction('BEGIN IMMEDIATE', () => {
       const prior = new Map(
         this.db
@@ -180,7 +166,7 @@ export class GatewayShadowStore {
         const before = prior.get(key)
         const after = current.get(key)
         if (after && !isDeepStrictEqual(before, after)) {
-          this.put(scope, after)
+          this.put(scope, after, audience)
         } else if (before && !after) {
           this.remove(
             scope,
@@ -194,12 +180,15 @@ export class GatewayShadowStore {
 
   // Live-only sources supply an immutable occurrence id. Retain its receipt after event and inbox
   // eviction so a replayed hook cannot create a fresh alert.
-  recordInformation(attention: Extract<GatewayAttention, { kind: 'information' }>): void {
+  recordInformation(
+    attention: Extract<GatewayAttention, { kind: 'information' }>,
+    audience: string | null = null
+  ): void {
     this.transaction('BEGIN IMMEDIATE', () => {
       if (this.db.prepare('SELECT 1 FROM gateway_occurrences WHERE id = ?').get(attention.id)) {
         return
       }
-      this.put('news', { kind: 'attention', attention })
+      this.put('news', { kind: 'attention', attention }, audience)
       const evicted = this.db
         .prepare(`SELECT id FROM gateway_projection WHERE scope = 'news'
           ORDER BY json_extract(record, '$.revision') DESC LIMIT -1 OFFSET 256`)
@@ -256,7 +245,11 @@ export class GatewayShadowStore {
     })
   }
 
-  private put(scope: GatewayShadowScope | 'news' | 'startedTask', fact: GatewayFact): void {
+  private put(
+    scope: GatewayShadowScope | 'news' | 'startedTask',
+    fact: GatewayFact,
+    audience: string | null = null
+  ): void {
     const id = fact.kind === 'task' ? fact.task.id : fact.attention.id
     const sequence = this.head() + 1
     const eventId = randomUUID()
@@ -270,7 +263,14 @@ export class GatewayShadowStore {
       .run(scope, record.kind, id, JSON.stringify(record))
     this.append(sequence, { type: 'upsert', record }, eventId)
     if (this.alertsEnabled) {
-      this.alerts.enqueue(this.sourceGatewayId, eventId, record, Date.now())
+      this.alerts.enqueue(
+        this.sourceGatewayId,
+        eventId,
+        record,
+        Date.now(),
+        audience,
+        scope === 'startedTask'
+      )
     }
   }
 

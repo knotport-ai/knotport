@@ -17,12 +17,6 @@ import { exchangeKnotportCloudAuthCode, revokeKnotportCloudSession } from './pro
 import { beginKnotportCloudPkceFlow, type KnotportCloudBrowserReturn } from './profile-cloud-pkce'
 import { knotportCloudCallbackOutcomeOf } from './profile-cloud-callback-page'
 import { unlinkKnotportProfileFromCloud } from './profile-cloud-index'
-import {
-  clearAllSavedKnotportAccounts,
-  upsertSavedKnotportAccount
-} from '../cloud-session/saved-knotport-accounts-store'
-
-import { readCurrentActiveSessionAsync } from './profile-cloud-account-state'
 import { connectDevKnotportCloudProfile } from './profile-cloud-dev-service'
 import { getKnotportProfileAuthStatusFromProfile } from './profile-cloud-auth-status'
 
@@ -58,14 +52,6 @@ export async function connectCurrentKnotportProfile(
   if (isKnotportCloudDevAuthEnabled()) {
     const list = connectDevKnotportCloudProfile(active, userDataPath)
     const auth = getCurrentKnotportProfileAuthStatus(userDataPath)
-    const devSession = await readCurrentActiveSessionAsync(active.profile.id, userDataPath)
-    if (auth.cloud && devSession.status === 'found') {
-      await upsertSavedKnotportAccount(active.profile.id, userDataPath, {
-        cloud: auth.cloud,
-        session: devSession.session,
-        touchLastActive: true
-      })
-    }
     return {
       status: 'connected',
       auth,
@@ -118,7 +104,7 @@ export async function connectCurrentKnotportProfile(
       userDataPath,
       attempt,
       exchange,
-      guards: { mayCommit }
+      guards: { mayCommit, expectedUserId: active.profile.cloud?.userId }
     })
     if (outcome.status === 'cancelled') {
       return finish({
@@ -177,21 +163,9 @@ export async function signOutCurrentKnotportProfile(
   const active = ensureActiveKnotportProfile(userDataPath)
   const configState = getKnotportCloudAuthConfig()
   const session = readCloudSession(active.profile.id, userDataPath)
-  const savedSessions = await clearAllSavedKnotportAccounts(active.profile.id, userDataPath)
   invalidateCloudSessionChanges(active.profile.id, userDataPath)
-  if (!isKnotportCloudDevAuthEnabled() && configState.configured) {
-    const tokens = new Map<string, (typeof savedSessions)[number]>()
-    if (session.status === 'found') {
-      tokens.set(session.session.refreshToken, session.session)
-    }
-    for (const saved of savedSessions) {
-      tokens.set(saved.refreshToken, saved)
-    }
-    await Promise.all(
-      [...tokens.values()].map((entry) =>
-        revokeKnotportCloudSession(configState.config, entry).catch(() => undefined)
-      )
-    )
+  if (session.status === 'found' && !isKnotportCloudDevAuthEnabled() && configState.configured) {
+    await revokeKnotportCloudSession(configState.config, session.session).catch(() => undefined)
   }
   if (connectAttempts.cloudConnectLinkEpoch() > signOutEpoch) {
     const current = ensureActiveKnotportProfile(userDataPath)

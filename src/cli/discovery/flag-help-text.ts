@@ -1,6 +1,5 @@
 export const FLAG_HELP_TEXT: Record<string, string> = {
   org: '--org <id|name>        Organization to use when your Knotport account has more than one',
-  switch: '--switch               Replace the Knotport account this host is already signed in to',
   'external-worktree-visibility':
     '--external-worktree-visibility show|hide|inherit  Override or inherit non-Knotport worktree visibility',
   'browser-profile':

@@ -43,8 +43,8 @@ export const KNOTPORT_ACCOUNT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: KnotportAccountSignInStartParams,
-    handler: async ({ switchAccount, approveInBrowser }, ctx) =>
-      (await server()).startSignIn(flowOwner(ctx), switchAccount ? 'switch-account' : 'sign-in', {
+    handler: async ({ reauthenticate, approveInBrowser }, ctx) =>
+      (await server()).startSignIn(flowOwner(ctx), reauthenticate ? 'reauthenticate' : 'sign-in', {
         approveInBrowser
       })
   }),

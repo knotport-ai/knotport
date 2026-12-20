@@ -65,6 +65,24 @@ export class DeepLinkState {
   private pendingAccessRequest: BotAccessRequestDeepLink | null = null
   private pendingUcpUri: string | null = null
 
+  // Startup can deliver links before the profile loads. Initial binding adopts those links.
+  private account: string | null | undefined
+  private generation = 0
+  bindAccount(account: string | null): void {
+    if (this.account != null && this.account !== account) {
+      this.endSession()
+    }
+    this.account = account
+  }
+  endSession(): void {
+    this.account = null
+    this.generation++
+    this.pendingBotLink = null
+    this.pendingUcpUri = null
+    this.discardConnectorLinks()
+    this.skillShares.reset()
+    this.botShares.reset()
+  }
   constructor(now?: () => number) {
     this.skillShares = new PendingDeepLinkState(([shareId]) => shareId ?? null, now)
     this.botShares = new PendingDeepLinkState(([shareId]) => shareId ?? null, now)
@@ -77,8 +95,12 @@ export class DeepLinkState {
 
   /** True when argv held a link; a handoff can carry one of each kind. */
   capture(argv: readonly string[], publish?: (link: DeepLink) => void): boolean {
+    const generation = this.generation
     const links = argv.flatMap((value) => deepLinkOf(value) ?? [])
     for (const link of links) {
+      if (generation !== this.generation) {
+        break
+      }
       if (link.kind === 'skill-share') {
         this.skillShares.capture([link.shareId], () => publish?.(link))
         continue

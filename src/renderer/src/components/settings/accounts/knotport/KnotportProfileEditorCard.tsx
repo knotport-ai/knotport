@@ -25,7 +25,7 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
   const {
     cloud,
     profile,
-    activeSaved,
+    self,
     readyPeople,
     draft,
     errors,
@@ -46,7 +46,7 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
 
   const currentAvatar: AvatarDescriptor = avatarDraft ??
     profile?.avatar ??
-    activeSaved?.avatar ?? { source: 'generated', style: 'glass', seed: cloud.userId }
+    self?.avatar ?? { source: 'generated', style: 'glass', seed: cloud.userId }
 
   const accountNumber =
     profile?.accountNumber ??
@@ -56,7 +56,7 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
   const publicHandle =
     draft.knotportId.trim() ||
     profile?.knotportId ||
-    activeSaved?.knotportId ||
+    self?.knotportId ||
     readyPeople?.myHandle?.replace(/^@/, '') ||
     accountNumber ||
     null

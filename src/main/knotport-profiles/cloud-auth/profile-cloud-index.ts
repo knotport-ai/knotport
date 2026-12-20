@@ -36,7 +36,12 @@ function toCloudLinkedProfile(
   return {
     ...profile,
     kind: 'cloud-linked',
-    cloud,
+    cloud:
+      profile.cloud?.userId === cloud.userId &&
+      profile.cloud.cloudProfileId === cloud.cloudProfileId &&
+      profile.cloud.self
+        ? { ...cloud, self: profile.cloud.self }
+        : cloud,
     updatedAt: now,
     lastOpenedAt: now
   }

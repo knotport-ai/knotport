@@ -27,7 +27,6 @@ import type * as DeviceRegistration from '../knotport-profiles/cloud-auth/profil
 import { getKnotportCloudAuthConfig } from '../knotport-profiles/cloud-auth/profile-cloud-auth-config'
 import { loadOrCreateProfileIndex } from '../knotport-profiles/profile-index-store'
 import { linkKnotportProfileToCloud } from '../knotport-profiles/cloud-auth/profile-cloud-index'
-import { saveKnotportCloudSession } from '../knotport-profiles/cloud-session/profile-cloud-session-store'
 import { enrolledMacDesktopWindowProfile } from '../startup/mac-desktop-window-profile'
 import { parseMacDesktopInstallationPolicy } from '../startup/mac-desktop-installation-enrollment'
 import {
@@ -115,9 +114,7 @@ const codeSchema = z.object({
 })
 
 it.skipIf(!fixturePath || process.platform !== 'darwin')(
-  primaryJoinScenario
-    ? 'joins the original account and keeps replacement slots isolated'
-    : 'admits an unlisted browser account and fences its original Bot routes on logout',
+  'rejects distinct-account slots while keeping primary joins and independent People sessions isolated',
   async () => {
     const { file, root, codesFile, key } = await disposableFixturePaths(fixturePath)
     const manifest = manifestSchema.parse(JSON.parse(await readFile(file, 'utf8')))
@@ -194,34 +191,13 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
     const runtime = runtimePorts as unknown as KnotportRuntimeService
     const challengeMonitor = monitorFixtureChallenges()
     const cloud = chatSyncClient(challengeMonitor.fetch)
-    let failDetach = false
-    let rotateOnAttach: (() => Promise<void>) | undefined
-    let loseAttachReply = false
     const hostChanges: string[] = []
-    const requestHost = cloud.requestBotHostChallenge
-    cloud.requestBotHostChallenge = async (...args) => {
-      const challenge = await requestHost(...args)
-      if (args[1].operation === 'attach' && rotateOnAttach) {
-        const rotate = rotateOnAttach
-        rotateOnAttach = undefined
-        await rotate()
-      }
-      return challenge
-    }
     const sendHost = cloud.applyBotHostOperation
     cloud.applyBotHostOperation = async (...args) => {
       if (args[1] === 'attach' || args[1] === 'detach') {
         hostChanges.push(args[1])
       }
-      if (failDetach && args[1] === 'detach') {
-        throw new Error('Fixture detach unavailable')
-      }
-      const result = await sendHost(...args)
-      if (loseAttachReply && args[1] === 'attach') {
-        loseAttachReply = false
-        throw new Error('Fixture lost the accepted attach response')
-      }
-      return result
+      return sendHost(...args)
     }
     const registration = new BotHostRegistration(cloud, () => signer)
     const representations = createDesktopWindowRepresentations(registration)
@@ -236,9 +212,8 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
       on: vi.fn()
     })
 
-    async function session(role: 'a' | 'b' | 'c', mode?: 'primary' | 'replacement') {
-      const primary = mode === 'primary'
-      const browserFlow = Boolean(issuer) && (primary || role !== 'a')
+    async function session(role: 'a' | 'b', primary = false) {
+      const browserFlow = Boolean(issuer) && primary
       const initialIndex = loadOrCreateProfileIndex(root)
       const account = manifest.accounts[role]
       if (!account) {
@@ -260,7 +235,7 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
         slot: 'primary-window',
         primaryJoin: true
       } as const
-      const chosenWindow = primary ? primaryWindow : admittedWindow
+      const chosenWindow = primaryWindow
       const policy = parseMacDesktopInstallationPolicy({
         version: 1,
         uid: process.getuid?.(),
@@ -276,6 +251,19 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
       })
       const openAdmittedProfile = () =>
         enrolledMacDesktopWindowProfile(policy, chosenWindow, manifest.origin, () => fixtureRunning)
+      // Exercise the former account slot before provisioning an independent test identity.
+      if (role === 'b') {
+        const requests = posted.length
+        await expect(
+          enrolledMacDesktopWindowProfile(
+            policy,
+            admittedWindow,
+            manifest.origin,
+            () => fixtureRunning
+          )
+        ).rejects.toThrow()
+        expect(posted).toHaveLength(requests)
+      }
       const admitted = browserFlow ? await openAdmittedProfile() : undefined
       if (admitted) {
         const primaryId = manifest.accounts.a.accountId
@@ -295,10 +283,7 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
         codeRequirement: 'fixture-original',
         hostKeyId: manifest.hostKeyId
       }
-      let approve = true
-      let cancelInBrowser = false
       let callback: Promise<Response> | undefined
-      let browserStarts = 0
       let browserAccount = role
       const secondary = admitted
         ? desktopWindowSecondarySignIn({
@@ -308,12 +293,11 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
             hostKeyId: manifest.hostKeyId,
             isCurrent: admitted.isCurrent,
             async openBrowser(url) {
-              browserStarts++
               const approved = await approveFixtureBrowser({
                 url,
                 issuer,
                 actor: browserAccount,
-                cancelled: cancelInBrowser
+                cancelled: false
               })
               callback = approved.response
             }
@@ -366,7 +350,7 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
         ).toBeTruthy()
       }
       let connected: Awaited<ReturnType<typeof connectMacDesktopAttachment>> | undefined
-      if (browserFlow && (primary || mode === 'replacement')) {
+      if (browserFlow) {
         const start = () =>
           connectMacDesktopAttachment(
             enrollment,
@@ -375,118 +359,18 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
             async () => true,
             primary
           )
-        if (primary) {
-          browserAccount = 'b'
-          await expect(start()).rejects.toThrow()
-          await (await callback)?.text()
-          expect(readCloudSession(profile, sessionRoot).status).toBe('missing')
-          browserAccount = 'a'
-        } else {
-          await expect(connectMacDesktopAttachment(enrollment, () => dial())).rejects.toThrow()
-        }
+        browserAccount = 'b'
+        await expect(start()).rejects.toThrow()
+        await (await callback)?.text()
+        expect(readCloudSession(profile, sessionRoot).status).toBe('missing')
+        browserAccount = 'a'
         const before = [...hostChanges]
         connected = await start()
         closures.push(() => connected?.close?.())
         expect(await (await callback)?.text()).toContain('Signed in to Knotport')
         expect(profileSession.currentLink()?.userId).toBe(accountId)
-        if (primary) {
-          expect(hostChanges).toEqual(before)
-        }
-      } else if (browserFlow) {
-        expect(initialIndex.profiles.every(({ cloud }) => cloud?.userId !== accountId)).toBe(true)
-        const requests = posted.length
-        await expect(
-          connectMacDesktopAttachment(enrollment, () => dial(representations, false))
-        ).rejects.toThrow()
-        expect(posted).toHaveLength(requests)
-        approve = false
-        await expect(
-          connectMacDesktopAttachment(
-            enrollment,
-            () => dial(),
-            false,
-            async () => approve
-          )
-        ).rejects.toThrow('cancelled')
-        expect(readCloudSession(profile, sessionRoot).status).toBe('missing')
-        approve = true
-        const startB = () =>
-          connectMacDesktopAttachment(
-            enrollment,
-            () => dial(),
-            false,
-            async () => approve
-          )
-        const restart = () =>
-          connectMacDesktopAttachment(enrollment, () =>
-            dial(createDesktopWindowRepresentations(registration))
-          )
-        expireNextExchange = true
-        cancelInBrowser = true
-        await expect(startB()).rejects.toThrow()
-        await (await callback)?.text()
-        expect(readCloudSession(profile, sessionRoot).status).toBe('missing')
-        cancelInBrowser = false
-        await expect(startB()).rejects.toThrow()
-        expect(readCloudSession(profile, sessionRoot).status).toBe('missing')
-        await (await callback)?.text()
-        rotateOnAttach = rotate
-        await expect(startB()).rejects.toThrow()
-        await expect(restart()).rejects.toThrow()
-        await (await callback)?.text()
-        loseAttachReply = true
-        await expect(startB()).rejects.toThrow()
-        await expect(restart()).rejects.toThrow()
-        await (await callback)?.text()
-        await detachMacDesktopSignIn(enrollment, () => dial())
-        const admitted = await connectMacDesktopAttachment(
-          enrollment,
-          () => dial(),
-          false,
-          async () => approve
-        )
-        admitted.close?.()
-        expect(await (await callback)?.text()).toContain('Signed in to Knotport')
-        expect(loadOrCreateProfileIndex(root)).toEqual(initialIndex)
-        expect(profile).not.toBe(initialIndex.activeProfileId)
-        expect(profileSession.currentLink()?.userId).toBe(accountId)
-        const stored = readCloudSession(profile, sessionRoot)
-        if (stored.status !== 'found') {
-          throw new Error('Unlisted account session was not saved')
-        }
-        const other = await enrolledMacDesktopWindowProfile(
-          policy,
-          { ...admittedWindow, slot: 'another-window' },
-          manifest.origin,
-          () => fixtureRunning
-        )
-        const otherProfile = loadOrCreateProfileIndex(other.profile.userDataPath).activeProfileId
-        const cloud = loadOrCreateProfileIndex(sessionRoot).profiles.find(
-          ({ id }) => id === profile
-        )?.cloud
-        if (!cloud) {
-          throw new Error('Unlisted account was not linked in its vault')
-        }
-        linkKnotportProfileToCloud(otherProfile, cloud, other.profile.userDataPath)
-        saveKnotportCloudSession(otherProfile, other.profile.userDataPath, stored.session, {
-          requireSealed: true
-        })
-        expect(cloudProfileWindowSignIn(profileSession)()?.accountId).toBe(accountId)
-        expect(cloudProfileWindowSignIn(other.profile)()).toBeNull()
-        expect(browserStarts).toBe(5)
-        const confirmation = vi.fn(async () => false)
-        const reconnect = await connectMacDesktopAttachment(
-          enrollment,
-          () => dial(createDesktopWindowRepresentations(registration)),
-          false,
-          confirmation
-        )
-        reconnect.close?.()
-        expect(confirmation).not.toHaveBeenCalled()
+        expect(hostChanges).toEqual(before)
       } else {
-        if (role === 'c') {
-          throw new Error('C requires disposable browser approval')
-        }
         const exchange = await exchangeKnotportCloudAuthCode(config, {
           ...codes[role],
           localProfileId: profile,
@@ -609,21 +493,7 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
             expect(hostChanges).toEqual(before)
             return
           }
-          if (!browserFlow) {
-            return representations.change('detach', manifest.hostKeyId, read)
-          }
-          failDetach = true
-          try {
-            await expect(detachMacDesktopSignIn(enrollment, () => dial())).rejects.toThrow()
-            await expect(
-              connectMacDesktopAttachment(enrollment, () =>
-                dial(createDesktopWindowRepresentations(registration))
-              )
-            ).rejects.toThrow()
-          } finally {
-            failDetach = false
-          }
-          return detachMacDesktopSignIn(enrollment, () => dial())
+          return representations.change('detach', manifest.hostKeyId, read)
         },
         async logout() {
           const stored = readCloudSession(profile, sessionRoot)
@@ -640,8 +510,8 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
       const originalIndex = loadOrCreateProfileIndex(root)
       const readPrimarySession = () => readCloudSession(originalIndex.activeProfileId, root)
       const primarySession = readPrimarySession()
-      const preview = issuer && primaryJoinScenario ? await session('a', 'primary') : undefined
-      const b = await session('b', primaryJoinScenario ? 'replacement' : undefined)
+      const preview = issuer && primaryJoinScenario ? await session('a', true) : undefined
+      const b = await session('b')
       expect(readPrimarySession()).toEqual(primarySession)
       expect(loadOrCreateProfileIndex(root)).toEqual(originalIndex)
       const [windowA, windowB] = await Promise.all([a.open(), b.open()])
@@ -747,7 +617,6 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
         await expect(preview.restart()).rejects.toThrow()
         expect((await openDm(windowA, 'a')).id).toBe(dmA.id)
       }
-      const staleB = cloudProfileWindowSignIn(b.profile)()
       await windowB.grant.confirm()
       await windowA.grant.confirm()
       await expectLateSendDenied({
@@ -768,29 +637,7 @@ it.skipIf(!fixturePath || process.platform !== 'darwin')(
         })
       ).rejects.toThrow('unavailable')
       await expect(b.open()).rejects.toThrow('unavailable')
-      if (!primaryJoinScenario) {
-        await b.logout()
-      }
-      if (primaryJoinScenario && manifest.accounts.c && issuer && staleB) {
-        const c = await session('c', 'replacement')
-        const windowC = await c.open()
-        expect((await readyFixtureChat(windowC)).accountId).toEqual(manifest.accounts.c.accountId)
-        await expect(windowC.invoke(chat.history, { conversationId: dmB.id })).rejects.toThrow()
-        expect((await readyFixtureChat(windowA)).accountId).toEqual(manifest.accounts.a.accountId)
-        await c.detach()
-        const bAgain = await session('b', 'replacement')
-        const joinedB = await bAgain.open()
-        expect((await openDm(joinedB, 'b')).id).toBe(dmB.id)
-        const freshB = cloudProfileWindowSignIn(bAgain.profile)()
-        expect(freshB?.appSignInId).not.toBe(staleB.appSignInId)
-        await expect(
-          registration.confirmWindowRepresentation(
-            staleB.auth,
-            { ...staleB, hostKeyId: manifest.hostKeyId, epoch: staleB.reconnectEpoch },
-            () => true
-          )
-        ).rejects.toThrow()
-      }
+      await b.logout()
       await expectOriginalRoster(windowA, expected, primaryJoinScenario ? undefined : a.open)
     } catch (error) {
       challengeMonitor.rethrow(error)

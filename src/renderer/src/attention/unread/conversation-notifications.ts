@@ -206,9 +206,12 @@ export function useConversationNotifications(): void {
       (target, chat) => openConversationNotice(target, chat, useAppStore.getState()),
       () => {
         toast(
-          translate('notifications.switchAccount', 'Switch accounts to open this conversation.'),
+          translate(
+            'notifications.switchAccount',
+            'Sign in with the original account to open this conversation.'
+          ),
           {
-            id: 'conversation-switch-account',
+            id: 'conversation-original-account',
             action: {
               label: translate('notifications.accounts', 'Accounts'),
               onClick: () => {

@@ -38,8 +38,7 @@ export function serverSignInSteps(
   if (!server) {
     return null
   }
-  // A sign-in Knotport Cloud refuses is still signed in on the server, where only --switch starts again.
-  const command = `\`knotport auth login\` in a terminal on ${server} (\`knotport auth login --switch\` if it says the server is already signed in)`
+  const command = `\`knotport auth login\` in a terminal on ${server}`
   return reader === 'bot'
     ? `Your owner can sign it in by running ${command}, or with Sign in on ${botName}'s Connectors tab in Knotport on their computer.`
     : `Run ${command}, or use Sign in on ${botName}'s Connectors tab in Knotport on your computer.`

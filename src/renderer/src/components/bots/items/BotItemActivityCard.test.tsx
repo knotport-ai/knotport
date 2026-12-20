@@ -5,8 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type {
   KnotportProfileAuthStatus,
-  KnotportProfileCloudSummary,
-  SavedKnotportAccountSummary
+  KnotportProfileCloudSummary
 } from '../../../../../shared/knotport-profiles/knotport-profiles'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
@@ -137,21 +136,15 @@ it("shows Knotport's own status move as a plain row, not an avatar card", () => 
 })
 
 it('renders the signed-in user uploaded avatar for You events, comments, and assignee row', () => {
-  const saved: SavedKnotportAccountSummary[] = [
-    {
-      userId: CLOUD.userId,
-      cloudProfileId: CLOUD.cloudProfileId,
-      email: CLOUD.email,
-      displayName: CLOUD.displayName,
-      avatar: { source: 'uploaded', uploadedAsset: UPLOADED_AVATAR },
-      lastActiveAt: 10,
-      isActive: true
-    }
-  ]
   act(() => {
     useAppStore.setState({
-      knotportProfileAuthStatus: CONNECTED_AUTH,
-      savedKnotportAccounts: saved
+      knotportProfileAuthStatus: {
+        ...CONNECTED_AUTH,
+        cloud: {
+          ...CLOUD,
+          self: { avatar: { source: 'uploaded', uploadedAsset: UPLOADED_AVATAR } }
+        }
+      }
     })
   })
   const events: BotItemEvent[] = [
@@ -199,8 +192,7 @@ it('renders the signed-in user uploaded avatar for You events, comments, and ass
 it('renders the deterministic glass avatar when signed in without an uploaded photo, and falls back to placeholder when signed out', () => {
   act(() => {
     useAppStore.setState({
-      knotportProfileAuthStatus: CONNECTED_AUTH,
-      savedKnotportAccounts: []
+      knotportProfileAuthStatus: CONNECTED_AUTH
     })
   })
   const ownerComment: BotItemEvent = {
@@ -221,8 +213,7 @@ it('renders the deterministic glass avatar when signed in without an uploaded ph
 
   act(() => {
     useAppStore.setState({
-      knotportProfileAuthStatus: null,
-      savedKnotportAccounts: []
+      knotportProfileAuthStatus: null
     })
   })
   rerender(
@@ -237,18 +228,13 @@ it('renders the deterministic glass avatar when signed in without an uploaded ph
 it('does not show the viewer uploaded avatar for another owner on a shared bot', () => {
   act(() => {
     useAppStore.setState({
-      knotportProfileAuthStatus: CONNECTED_AUTH,
-      savedKnotportAccounts: [
-        {
-          userId: CLOUD.userId,
-          cloudProfileId: CLOUD.cloudProfileId,
-          email: CLOUD.email,
-          displayName: CLOUD.displayName,
-          avatar: { source: 'uploaded', uploadedAsset: UPLOADED_AVATAR },
-          lastActiveAt: 10,
-          isActive: true
+      knotportProfileAuthStatus: {
+        ...CONNECTED_AUTH,
+        cloud: {
+          ...CLOUD,
+          self: { avatar: { source: 'uploaded', uploadedAsset: UPLOADED_AVATAR } }
         }
-      ]
+      }
     })
   })
   const sharedBot = {

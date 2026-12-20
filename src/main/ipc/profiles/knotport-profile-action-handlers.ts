@@ -19,7 +19,7 @@ import type {
   SelectKnotportProfileOrgResult,
   SignOutCurrentKnotportProfileResult
 } from '../../../shared/knotport-profiles/knotport-profiles'
-import { registerKnotportMultiAccountHandlers } from './knotport-profile-multi-account-handlers'
+import { registerKnotportProfileAuthHandlers } from './knotport-profile-auth-handlers'
 import {
   createLocalKnotportProfile,
   getKnotportProfileListState,
@@ -242,7 +242,7 @@ export function registerKnotportProfileActionHandlers(
       )
   )
 
-  registerKnotportMultiAccountHandlers(knotportAccount, ipc)
+  registerKnotportProfileAuthHandlers(knotportAccount, ipc)
 
   ipc.handle('knotportProfiles:cancelSignIn', (): void => cancelKnotportCloudSignIn())
 

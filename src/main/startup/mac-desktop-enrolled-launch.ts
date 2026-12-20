@@ -69,7 +69,6 @@ export async function stageEnrolledMacDesktopWindow(options: {
   currentEnrollment: () => EnrolledMacDesktopLaunch | null
   confirmSignIn?: () => Promise<boolean>
   primaryJoin?: true
-  openAnotherAccountWindow?: () => Promise<void>
   verifyEnrollment?: () => Promise<boolean>
   onWithdrawal?: (listener: () => void) => () => void
   /** Starts only the authenticated original entry. The owner must claim its per-user lock first. */
@@ -159,7 +158,6 @@ export async function stageEnrolledMacDesktopWindow(options: {
     false,
     options.confirmSignIn,
     options.confirmSignIn ? () => detachMacDesktopSignIn(owner, () => connect(false)) : undefined,
-    options.primaryJoin,
-    options.openAnotherAccountWindow
+    options.primaryJoin
   )
 }

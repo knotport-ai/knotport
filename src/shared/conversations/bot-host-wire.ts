@@ -9,7 +9,6 @@ export type BotHostOperation =
   | 'sync'
   | 'deactivate'
   | 'claim_legacy'
-  | 'prepare_switch'
   | 'attach'
   | 'detach'
   | 'enroll_new'
@@ -117,15 +116,6 @@ const BotHostWindowAttachmentWire = lazyZodSchema(() =>
 
 export const parseBotHostWindowAttachment = (value: unknown) =>
   BotHostWindowAttachmentWire.parse(value)
-
-const BotHostSwitchGrantWire = lazyZodSchema(() =>
-  z.object({
-    switch_grant_id: UuidStringSchema,
-    expires_at: z.iso.datetime({ offset: true })
-  })
-)
-
-export const parseBotHostSwitchGrant = (value: unknown) => BotHostSwitchGrantWire.parse(value)
 
 const BotHostEnrollmentWire = lazyZodSchema(() =>
   z.object({

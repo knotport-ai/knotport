@@ -3,8 +3,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import type {
   KnotportCloudSignInProgress,
   KnotportProfileAuthStatus,
-  KnotportProfileListResult,
-  SavedKnotportAccountSummary
+  KnotportProfileListResult
 } from '../../../shared/knotport-profiles/knotport-profiles'
 import { getKnotportProfileListState } from '../../knotport-profiles/profile-index-store'
 import { isMultiProfileUiEnabled } from '../../knotport-profiles/profile-ui-scope'
@@ -32,9 +31,6 @@ const KNOTPORT_PROFILE_ACTION_IPC_CHANNELS = [
   'knotportProfiles:transferProject',
   'knotportProfiles:findProjectProfiles',
   'knotportProfiles:connectCurrent',
-  'knotportProfiles:connectAnotherAccount',
-  'knotportProfiles:switchAccount',
-  'knotportProfiles:signOutAccount',
   'knotportProfiles:openAccountPortal',
   'knotportProfiles:cancelSignIn',
   'knotportProfiles:createCloudLinked',
@@ -77,10 +73,6 @@ export function registerKnotportProfileHandlers(
 
   ipcMain.handle('knotportProfiles:authStatus', (): Promise<KnotportProfileAuthStatus> =>
     knotportAccount.getAuthStatusAsync()
-  )
-
-  ipcMain.handle('knotportProfiles:listSavedAccounts', (): Promise<SavedKnotportAccountSummary[]> =>
-    knotportAccount.listSavedAccounts()
   )
 
   ipcMain.handle('knotportProfiles:signInProgress', (): KnotportCloudSignInProgress | null =>

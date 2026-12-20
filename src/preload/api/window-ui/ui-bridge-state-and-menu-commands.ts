@@ -38,9 +38,23 @@ export const uiStateAndMenuCommandsApi = {
   quitAfterStoppingAllSessions: (): Promise<boolean> =>
     ipcRenderer.invoke('ui:quitAfterStoppingAllSessions'),
   onOpenSkillShare: (callback: (shareId: string) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, shareId: string): void => callback(shareId)
+    // Pull after the notification so a queued event cannot revive a signed-out user's link.
+    let listening = true
+    const listener = (): void => {
+      void ipcRenderer
+        .invoke('ui:consumePendingSkillShare')
+        .then((id: unknown) => {
+          if (listening && typeof id === 'string') {
+            callback(id)
+          }
+        })
+        .catch(() => undefined)
+    }
     ipcRenderer.on('ui:openSkillShare', listener)
-    return () => ipcRenderer.removeListener('ui:openSkillShare', listener)
+    return () => {
+      listening = false
+      ipcRenderer.removeListener('ui:openSkillShare', listener)
+    }
   },
   consumePendingSkillShare: (): Promise<string | null> =>
     ipcRenderer.invoke('ui:consumePendingSkillShare'),

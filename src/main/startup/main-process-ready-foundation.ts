@@ -1,3 +1,4 @@
+import { openOwnedProfile } from '../knotport-profiles/cloud-session/retire-legacy-logins'
 import { app, session } from 'electron'
 import { configureMacMenuDeadKeyGuard } from '../menu/macos-menu-dead-key'
 import * as activation from '../window/activation/foreground-activation-policy'
@@ -13,7 +14,6 @@ import {
   browserManager
 } from '../browser/guest-lifecycle/manager/browser-manager'
 import { browserSiteDisplayController } from '../browser/site-settings/display/browser-site-display-controller'
-import { ensureActiveKnotportProfile } from '../knotport-profiles/profile-index-store'
 import { initializeTeamCapabilities } from '../knotport-profiles/cloud-auth/initialize-team-capabilities'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
@@ -138,8 +138,9 @@ export async function initializeReadyFoundation(): Promise<void> {
     state.managedWslCliReconciliationReady = Promise.resolve()
     state.managedWslCliStartupBarrierReady = Promise.resolve()
   }
-  const profile = ensureActiveKnotportProfile()
+  const profile = openOwnedProfile(getProfileUserDataPath())
   state.activeKnotportProfile = profile
+  state.deepLinks.bindAccount(profile.profile.cloud?.userId ?? null)
   await initializeTeamCapabilities(getProfileUserDataPath(), profile.profile)
   // Read durable browser hosting ID before window argv stamps it or renderer and lease ownership diverge.
   initializeBrowserClientHostId(profile.profileDirectory)

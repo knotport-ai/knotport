@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
+import React, { useId, useMemo, useRef, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
@@ -72,21 +72,11 @@ export function AppRailAccountMenu({
   const signedIn = useAppStore((s) => s.knotportProfileAuthStatus?.state === 'connected')
   // A stable store reference, so the rail re-renders only when the auth status changes.
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const savedAccounts = useAppStore((s) => s.savedKnotportAccounts)
   const fallbackName = t('auto.components.settings.knotportAccount.account', 'Knotport account')
   const account = useMemo(
     () => (signedIn ? appRailAccount(cloud, fallbackName) : null),
     [signedIn, cloud, fallbackName]
   )
-  const activeSavedAccount = useMemo(
-    () => savedAccounts.find((item) => item.userId === cloud?.userId) ?? null,
-    [savedAccounts, cloud?.userId]
-  )
-  useEffect(() => {
-    if (signedIn && savedAccounts.length === 0) {
-      void useAppStore.getState().fetchSavedKnotportAccounts()
-    }
-  }, [signedIn, savedAccounts.length])
   const setupDescriptionId = useId()
   // The sign-out dialog opens from a menu row, so it has no trigger of its own to hand focus back to.
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -134,11 +124,7 @@ export function AppRailAccountMenu({
     }
     setSigningOut(true)
     const state = useAppStore.getState()
-    const activeUserId = state.knotportProfileAuthStatus?.cloud?.userId
-    const result =
-      activeUserId && state.savedKnotportAccounts.length > 0
-        ? await state.signOutKnotportAccount(activeUserId)
-        : await state.signOutCurrentKnotportProfile()
+    const result = await state.signOutCurrentKnotportProfile()
     setSigningOut(false)
     if (result) {
       setSignOutOpen(false)
@@ -148,7 +134,7 @@ export function AppRailAccountMenu({
   // Rounded-square DiceBear glass avatar (17% corners via AccountAvatar / BotAvatarTile) with initial fallback.
   const face = account ? (
     <AccountAvatar
-      avatar={activeSavedAccount?.avatar}
+      avatar={cloud?.self?.avatar}
       fallbackSeed={cloud?.userId}
       name={account.name}
       className={cn(

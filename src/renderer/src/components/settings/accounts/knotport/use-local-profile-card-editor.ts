@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { useEffectiveSavedAccounts } from '@/components/knotport-profiles/AccountAvatar'
 import { usePeople } from '@/components/people/use-people'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -28,10 +27,11 @@ export type { ProfileCardDraft }
 export function useLocalProfileCardEditor() {
   const t = useTranslate()
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const savedAccounts = useEffectiveSavedAccounts()
-  const activeSaved = savedAccounts.find((entry) => entry.isActive) ?? null
   const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople = peopleSnapshot.kind === 'ready' ? peopleSnapshot : null
+  const readyPeople =
+    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
+      ? peopleSnapshot
+      : null
 
   const [savedCard, setSavedCard] = useState<LocalProfileCard | null>(null)
   const [draft, setDraft] = useState<ProfileCardDraft>(() => cardToDraft(null))
@@ -77,18 +77,18 @@ export function useLocalProfileCardEditor() {
     [draft.workingStyleText]
   )
 
-  const fallbackName = cloud?.displayName || activeSaved?.displayName || ''
+  const fallbackName = cloud?.displayName || ''
   const displayName =
     savedCard?.displayName?.trim() ||
     fallbackName.trim() ||
     cloud?.email ||
     t('auto.components.settings.knotportAccount.account', 'Knotport account')
   const publicHandle =
-    activeSaved?.knotportId?.trim().replace(/^@/, '') ||
+    cloud?.self?.knotportId?.trim().replace(/^@/, '') ||
     readyPeople?.myHandle?.replace(/^@/, '') ||
     null
-  const email = cloud?.email || activeSaved?.email || null
-  const avatar = activeSaved?.avatar
+  const email = cloud?.email || null
+  const avatar = cloud?.self?.avatar
 
   const isDirty = useMemo(() => isProfileCardDraftDirty(draft, savedCard), [draft, savedCard])
 

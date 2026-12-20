@@ -40,12 +40,17 @@ it('uses the reader entry in a separate shadow worker and resumes its ledger aft
     expect(
       await client.call('orchestration', join(root, 'absent.db'), join(root, 'absent-work.db'))
     ).toEqual([])
-    await client.call('reconcile', 'orchestration', [
-      {
-        kind: 'task',
-        task: { id: 'task', title: 'A task', createdAt: 1, status: 'ready' }
-      }
-    ])
+    await client.call(
+      'reconcile',
+      'orchestration',
+      [
+        {
+          kind: 'task',
+          task: { id: 'task', title: 'A task', createdAt: 1, status: 'ready' }
+        }
+      ],
+      'owner'
+    )
     const committed = await client.call('snapshot')
     expect(committed.cursor.sequence).toBe(1)
     const actor = { accountId: 'owner', deviceId: 'test-device' }

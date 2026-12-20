@@ -13900,7 +13900,7 @@
           "notificationPlaygroundDescription": "Действия для проверки расположения уведомлений, восстановления и переноса длинного текста при разработке.",
           "devOnly": "Только для разработки",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "Предпросмотр входа в облако Knotport только для разработки. Скрыт в рабочей версии; при разработке также появляется в переключателе учётных записей боковой панели после задания KNOTPORT_CLOUD_API_URL и KNOTPORT_CLOUD_CLIENT_ID.",
+          "knotportCloudDescription": "Предварительный просмотр входа в Knotport Cloud в сборках для разработчиков.",
           "knotportCloudStatus": "Статус",
           "knotportCloudSignOut": "Выйти",
           "knotportCloudConnect": "Подключить профиль",

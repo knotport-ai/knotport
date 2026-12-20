@@ -4,7 +4,7 @@ import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { getSecretStore, type SecretStore } from '../../../shared/secure-storage/secret-store'
 import { GatewayAccountCredentialSchema } from '../../../shared/gateway/gateway-account-v1'
 import { GatewayPeerPinSchema } from '../../../shared/gateway/gateway-cloud-v1'
-import { writeAtomicSecureJsonAsync } from '../../knotport-profiles/cloud-session/saved-knotport-accounts-files'
+import { writeAtomicSecureJsonAsync } from '../../filesystem/atomic-secure-json'
 
 const stateSchema = lazyZodSchema(() =>
   GatewayAccountCredentialSchema.extend({

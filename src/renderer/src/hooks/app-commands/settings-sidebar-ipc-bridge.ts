@@ -49,11 +49,15 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
     })
     .catch(() => {})
 
+  const owner = useAppStore.getState().knotportProfileAuthStatus?.cloud?.userId
   const pendingSkillShare = window.api.ui.consumePendingSkillShare?.()
   if (pendingSkillShare && typeof pendingSkillShare.then === 'function') {
     void pendingSkillShare
       .then((shareId) => {
-        if (shareId) {
+        if (
+          shareId &&
+          (!owner || owner === useAppStore.getState().knotportProfileAuthStatus?.cloud?.userId)
+        ) {
           useAppStore.getState().openSkillShare(shareId)
         }
       })

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { FileText, IdCard, Link2, Lock, Settings2 } from 'lucide-react'
 import { copyAccountInviteLink } from '@/components/app-rail/account-invite-link'
-import { useEffectiveSavedAccounts } from '@/components/knotport-profiles/AccountAvatar'
 import { MyProfileCardDialog } from '@/components/knotport-profiles/MyProfileCardDialog'
 import { usePeople } from '@/components/people/use-people'
 import { subscribeLocalProfileCardChanged } from '@/components/settings/accounts/knotport/local-profile-card-sync'
@@ -19,10 +18,11 @@ export function ProfilePeopleStepPanel(): React.JSX.Element {
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const savedAccounts = useEffectiveSavedAccounts()
-  const activeSaved = savedAccounts.find((entry) => entry.isActive) ?? null
   const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople = peopleSnapshot.kind === 'ready' ? peopleSnapshot : null
+  const readyPeople =
+    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
+      ? peopleSnapshot
+      : null
   const [localCard, setLocalCard] = useState<LocalProfileCard | null>(null)
   const [myCardOpen, setMyCardOpen] = useState(false)
 
@@ -50,7 +50,7 @@ export function ProfilePeopleStepPanel(): React.JSX.Element {
   }, [])
 
   const inviteIdentifier =
-    activeSaved?.knotportId?.trim().replace(/^@+/, '') ||
+    cloud?.self?.knotportId?.trim().replace(/^@+/, '') ||
     readyPeople?.myHandle?.replace(/^@/, '') ||
     cloud?.userId ||
     ''

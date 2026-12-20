@@ -148,15 +148,28 @@ export class GatewayPushDelivery {
     this.flushing = true
     this.requested = false
     void (async () => {
-      const pending = await source.pending(Date.now())
+      const gatewayId = this.devices()[0]?.gatewayGrant?.gatewayId
+      const account = () => {
+        const user = this.deps.runtime.getConnectorCloud()?.signedInAccount() ?? null
+        return gatewayId ? gatewayOwnerPrincipal(gatewayId, user) : user
+      }
+      const audience = account()
+      if (!audience) {
+        return false
+      }
+      const pending = await source.pending(Date.now(), audience)
       for (const item of pending) {
         if (this.stopped) {
           return false
         }
-        if (!(await this.send(item))) {
+        if (
+          account() !== audience ||
+          !(await this.send(item, audience)) ||
+          account() !== audience
+        ) {
           return true
         }
-        await source.acknowledge(item.intent.eventId)
+        await source.acknowledge(item.intent.eventId, audience)
       }
       return pending.length === 16
     })()
@@ -174,7 +187,10 @@ export class GatewayPushDelivery {
       })
   }
 
-  private async send({ sequence, intent }: GatewayPendingAlert): Promise<boolean> {
+  private async send(
+    { sequence, intent }: GatewayPendingAlert,
+    audience: string
+  ): Promise<boolean> {
     if (gatewayAccountDeliveryEnabled()) {
       return false
     }
@@ -205,7 +221,13 @@ export class GatewayPushDelivery {
         if (intent.freshUntil <= Date.now()) {
           return true
         }
-        if (this.stopped) {
+        if (
+          this.stopped ||
+          gatewayOwnerPrincipal(
+            intent.installationId,
+            this.deps.runtime.getConnectorCloud()?.signedInAccount() ?? null
+          ) !== audience
+        ) {
           return false
         }
         const batch = matching

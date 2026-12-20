@@ -76,10 +76,14 @@ function openBotLink(outcome: BotDeepLinkOutcome): void {
 
 /** Pulls until none is left, since one doorbell can stand for two links. */
 function pullBotLink(): void {
+  const userId = useAppStore.getState().knotportProfileAuthStatus?.cloud?.userId
   void window.api.ui
     .consumePendingBotLink()
     .then((outcome) => {
-      if (outcome) {
+      if (
+        outcome &&
+        (!userId || userId === useAppStore.getState().knotportProfileAuthStatus?.cloud?.userId)
+      ) {
         openBotLink(outcome)
         pullBotLink()
       }

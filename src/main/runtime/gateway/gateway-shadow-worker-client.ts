@@ -1,3 +1,4 @@
+import type { GatewayInformation } from './gateway-shadow'
 import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
@@ -15,6 +16,23 @@ import {
 
 export class GatewayShadowWorkerClient {
   private readonly queue: WorkerThreadRequestQueue<GatewayWorkerRequest, GatewayWorkerResponse>
+
+  async recordInformation(
+    taskFile: string,
+    { origin, ...attention }: GatewayInformation,
+    audience: string | null
+  ): Promise<void> {
+    // The owning task produces its own outcome. A dispatch keeps custody of its bound
+    // session or pane, including the announcement that arrives after it reports completion.
+    if (
+      origin &&
+      ((origin.kind === 'session' && (await this.call('tracksSession', origin.id))) ||
+        (await this.call('dispatchAnnouncement', taskFile, origin)))
+    ) {
+      return
+    }
+    await this.call('recordInformation', attention, audience)
+  }
 
   constructor(path: string, factory?: WorkerThreadFactory) {
     this.queue = new WorkerThreadRequestQueue({

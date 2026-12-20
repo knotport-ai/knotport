@@ -13,11 +13,8 @@ import {
   peopleErrorOf,
   peopleProfileErrorOf
 } from '../../shared/conversations/people-wire'
-import {
-  readProfileIndexAsync,
-  writeProfileIndexAsync
-} from '../knotport-profiles/cloud-session/saved-knotport-accounts-files'
-import { updateSavedKnotportAccountProfileMetadata } from '../knotport-profiles/cloud-session/saved-knotport-accounts-store'
+import { readProfileIndex, writeProfileIndex } from '../knotport-profiles/profile-index-store'
+import { getKnotportProfileIndexPath } from '../knotport-profiles/profile-storage-paths'
 import { patchWithResolvedAvatarVersion } from './people-avatar-mutation'
 import { OFF, type Attempt, type Run } from './people-run'
 import { PeopleRequestError, type PeopleSyncClient, type SyncAuth } from './people-sync-client'
@@ -261,52 +258,35 @@ export async function runAccountProfileUpdate(args: {
   }
 }
 
-export async function syncSelfProfileToSavedAccountsAsync(
+// Read, compare and publish synchronously so a link change cannot interleave.
+export function syncActiveSelfProfile(
   userDataPath: string,
   profile: PeopleAccountProfile,
   onChanged: () => void
-): Promise<void> {
-  const index = await readProfileIndexAsync(userDataPath)
-  const activeProfile = index.profiles.find((entry) => entry.id === index.activeProfileId)
-  const currentCloud = activeProfile?.cloud
-  if (!activeProfile || !currentCloud || currentCloud.userId !== profile.accountId) {
+): void {
+  const path = getKnotportProfileIndexPath(userDataPath)
+  const index = readProfileIndex(path)
+  const active = index?.profiles.find((entry) => entry.id === index.activeProfileId)
+  if (!index || !active?.cloud || active.cloud.userId !== profile.accountId) {
     return
   }
-  const savedChanged = await updateSavedKnotportAccountProfileMetadata(
-    activeProfile.id,
-    userDataPath,
-    profile.accountId,
-    {
-      displayName: profile.displayName,
-      email: profile.primaryEmail,
-      knotportId: profile.knotportId,
+  const cloud = {
+    ...active.cloud,
+    email: profile.primaryEmail?.trim() || active.cloud.email,
+    displayName: profile.displayName?.trim() || undefined,
+    self: {
+      knotportId: profile.knotportId?.trim().replace(/^@/, '') || undefined,
       avatar: profile.avatar
     }
-  )
-  const nextDisplayName = profile.displayName?.trim() || undefined
-  const nextEmail = profile.primaryEmail?.trim() || currentCloud.email
-  let profileChanged = false
-  if (currentCloud.displayName !== nextDisplayName || currentCloud.email !== nextEmail) {
-    const now = Date.now()
-    await writeProfileIndexAsync(userDataPath, {
-      ...index,
-      profiles: index.profiles.map((entry) =>
-        entry.id === activeProfile.id
-          ? {
-              ...entry,
-              updatedAt: now,
-              cloud: {
-                ...currentCloud,
-                email: nextEmail,
-                ...(nextDisplayName ? { displayName: nextDisplayName } : { displayName: undefined })
-              }
-            }
-          : entry
-      )
-    })
-    profileChanged = true
   }
-  if (savedChanged || profileChanged) {
-    onChanged()
+  if (JSON.stringify(active.cloud) === JSON.stringify(cloud)) {
+    return
   }
+  writeProfileIndex(path, {
+    ...index,
+    profiles: index.profiles.map((entry) =>
+      entry === active ? { ...active, cloud, updatedAt: Date.now() } : entry
+    )
+  })
+  onChanged()
 }

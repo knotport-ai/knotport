@@ -12513,7 +12513,7 @@
           "notificationPlaygroundDescription": "Disparadores solo para desarrollo para comprobar el diseño de toasts, acciones de recuperación y ajuste de texto largo.",
           "devOnly": "Solo para desarrollo",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "Vista previa solo para desarrolladores del inicio de sesión de la nube propia. Oculto en producción; en desarrollo también aparece en el selector de cuentas de la barra lateral cuando se configuran KNOTPORT_CLOUD_API_URL y KNOTPORT_CLOUD_CLIENT_ID.",
+          "knotportCloudDescription": "Prueba el inicio de sesión en Knotport Cloud en versiones de desarrollo.",
           "knotportCloudStatus": "Estado",
           "knotportCloudSignOut": "Cerrar sesión",
           "knotportCloudConnect": "Conectar perfil",

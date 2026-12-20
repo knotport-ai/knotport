@@ -154,6 +154,14 @@ describe('ChatStore persistence and invariants', () => {
       expect(statSync(dbPath).mode & 0o777).toBe(0o600)
     }
 
+    const other = await ChatStore.open(BEN, chatStoreDatabasePath(dir, BEN))
+    try {
+      expect(other.listOutboxHeads()).toEqual([])
+      expect(other.readHistoryPage(CONV_ID)).toBeNull()
+      expect(other.listGroups()).toEqual([])
+    } finally {
+      other.close()
+    }
     const store2 = await ChatStore.open(AVA, dbPath)
     expect(store2.getSyncHead()).toEqual({ cursor: 'v2.cursor.1', streamSeq: 1 })
     const heads = store2.listOutboxHeads()

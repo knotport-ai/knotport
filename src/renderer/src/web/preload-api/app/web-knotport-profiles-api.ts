@@ -55,24 +55,6 @@ export function createWebKnotportProfilesApi(): Partial<PreloadApi> {
         status: 'unconfigured',
         auth: await webKnotportProfileAuthStatus()
       }),
-      connectAnotherAccount: async () => ({
-        status: 'unconfigured',
-        auth: await webKnotportProfileAuthStatus()
-      }),
-      listSavedAccounts: async () => [],
-      switchKnotportAccount: async () => ({
-        status: 'failed',
-        auth: await webKnotportProfileAuthStatus(),
-        savedAccounts: [],
-        error: ''
-      }),
-      signOutKnotportAccount: async () => ({
-        status: 'signed-out',
-        auth: await webKnotportProfileAuthStatus(),
-        savedAccounts: [],
-        activeProfileId: DEFAULT_LOCAL_KNOTPORT_PROFILE_ID,
-        profiles: [createDefaultLocalKnotportProfile(0)]
-      }),
       openAccountPortal: async () => ({
         status: 'failed',
         error: ''

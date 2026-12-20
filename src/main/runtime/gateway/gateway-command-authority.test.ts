@@ -342,19 +342,23 @@ it.each(['reply', 'settlement'])(
       rig.phone
     )
     const reply = (time: number) =>
-      rig.store().reconcile('botChats', [
-        {
-          kind: 'attention',
-          attention: {
-            kind: 'information',
-            id: `bot-chat-reply:chat:${time}`,
-            taskId: 'gateway-task:chat',
-            outcome: 'completed',
-            summary: 'Done',
-            occurredAt: time
+      rig.store().reconcile(
+        'botChats',
+        [
+          {
+            kind: 'attention',
+            attention: {
+              kind: 'information',
+              id: `bot-chat-reply:chat:${time}`,
+              taskId: 'gateway-task:chat',
+              outcome: 'completed',
+              summary: 'Done',
+              occurredAt: time
+            }
           }
-        }
-      ])
+        ],
+        'owner'
+      )
     const settle = () => rig.store().settleTask('chat', 'completed', at)
     if (first === 'reply') {
       reply(at)
@@ -364,13 +368,13 @@ it.each(['reply', 'settlement'])(
     rig.restart()
     settle()
     reply(at)
-    const pending = rig.store().alerts.pending(at)
+    const pending = rig.store().alerts.pending(at, 'owner')
     expect(pending).toHaveLength(1)
-    rig.store().alerts.acknowledge(pending[0]!.intent.eventId)
+    rig.store().alerts.acknowledge(pending[0]!.intent.eventId, 'owner')
     reply(at)
-    expect(rig.store().alerts.pending(at)).toHaveLength(0)
+    expect(rig.store().alerts.pending(at, 'owner')).toHaveLength(0)
     reply(at + 1)
-    expect(rig.store().alerts.pending(at + 1)).toHaveLength(1)
+    expect(rig.store().alerts.pending(at + 1, 'owner')).toHaveLength(1)
   }
 )
 

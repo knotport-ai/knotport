@@ -81,15 +81,9 @@ export function activeBotDirectorySignedIn(): void {
   void activeBotDirectory?.onSignedIn()
 }
 
-export async function prepareActiveBotDirectorySwitch(targetAccountId: string): Promise<void> {
-  await activeBotDirectory?.prepareSwitch(targetAccountId)
-}
-
-export async function leaveActivePeopleServices(nextAccountId?: string): Promise<void> {
+export async function leaveActivePeopleServices(): Promise<void> {
   const endingSession = activePeopleAccountRefresh?.withdraw()
-  const releasingBots = activeBotDirectory
-    ?.deactivate(nextAccountId, endingSession)
-    .catch(() => undefined)
+  const releasingBots = activeBotDirectory?.deactivate(endingSession).catch(() => undefined)
   await settleWithinMs(
     Promise.all([releasingBots, activePeopleService?.leave(endingSession)]),
     2_000

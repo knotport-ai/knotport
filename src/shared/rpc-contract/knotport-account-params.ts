@@ -2,8 +2,8 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const KnotportAccountSignInStartParams = lazyZodSchema(() =>
-  z.object({
-    switchAccount: z.boolean().optional(),
+  z.strictObject({
+    reauthenticate: z.boolean().optional(),
     /** The person approves in a browser and the host finishes on its own; no code is relayed. */
     approveInBrowser: z.boolean().optional()
   })

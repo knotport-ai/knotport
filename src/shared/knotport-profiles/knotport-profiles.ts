@@ -4,7 +4,22 @@ import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { KnotportCloudCapabilities } from './knotport-cloud-capabilities'
 import type { KnotportManagedAuthGateState } from './knotport-managed-policy'
 export * from './knotport-org-members'
-export * from './knotport-saved-accounts'
+import type { AvatarDescriptor } from '../conversations/people'
+export type KnotportCloudAuthPrompt = 'login' | 'select_account'
+
+export type ConnectKnotportAccountArgs = {
+  prompt?: KnotportCloudAuthPrompt
+}
+
+export type KnotportAccountPortalSection = 'login' | 'account' | 'security'
+
+export type KnotportAccountPortalOpenArgs = {
+  section?: KnotportAccountPortalSection
+}
+
+export type KnotportAccountPortalOpenResult =
+  | { status: 'opened'; url: string }
+  | { status: 'failed'; error: string }
 
 export const KNOTPORT_PROFILE_INDEX_SCHEMA_VERSION = 1
 export const DEFAULT_LOCAL_KNOTPORT_PROFILE_ID = 'local-default'
@@ -24,6 +39,7 @@ export type KnotportProfileAvatar = {
 export type KnotportProfileKind = 'local' | 'cloud-linked'
 
 export type KnotportProfileCloudSummary = {
+  self?: { knotportId?: string; avatar?: AvatarDescriptor }
   cloudProfileId: string
   userId: string
   email: string

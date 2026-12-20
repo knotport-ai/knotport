@@ -168,25 +168,17 @@ beforeEach(() => {
       state: 'connected',
       persistence: 'encrypted',
       cloud: {
+        self: {
+          knotportId: 'adamoss',
+          avatar: { source: 'generated', style: 'glass', seed: 'seed-ada' }
+        },
         cloudProfileId: 'cp-1',
         userId: 'u1',
         email: 'ada@knotport.com',
         displayName: 'Ada Moss',
         linkedAt: 100
       }
-    },
-    savedKnotportAccounts: [
-      {
-        userId: 'u1',
-        cloudProfileId: 'cp-1',
-        email: 'ada@knotport.com',
-        displayName: 'Ada Moss',
-        knotportId: 'adamoss',
-        avatar: { source: 'generated', style: 'glass', seed: 'seed-ada' },
-        lastActiveAt: 200,
-        isActive: true
-      }
-    ]
+    }
   })
 })
 

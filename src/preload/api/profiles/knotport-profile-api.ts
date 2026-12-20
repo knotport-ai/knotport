@@ -25,14 +25,9 @@ import type {
   KnotportProfileOrgMembersListArgs,
   KnotportProfileOrgMembersListResult,
   RefreshCurrentKnotportProfileAuthResult,
-  SavedKnotportAccountSummary,
   SelectKnotportProfileOrgArgs,
   SelectKnotportProfileOrgResult,
   SignOutCurrentKnotportProfileResult,
-  SignOutKnotportAccountArgs,
-  SignOutKnotportAccountResult,
-  SwitchKnotportAccountArgs,
-  SwitchKnotportAccountResult,
   SwitchKnotportProfileArgs,
   SwitchKnotportProfileResult,
   TransferKnotportProfileProjectArgs,
@@ -64,12 +59,6 @@ export type KnotportProfileApi = {
   connectCurrent: (
     args?: ConnectKnotportAccountArgs
   ) => Promise<ConnectCurrentKnotportProfileResult>
-  connectAnotherAccount: () => Promise<ConnectCurrentKnotportProfileResult>
-  listSavedAccounts: () => Promise<SavedKnotportAccountSummary[]>
-  switchKnotportAccount: (args: SwitchKnotportAccountArgs) => Promise<SwitchKnotportAccountResult>
-  signOutKnotportAccount: (
-    args: SignOutKnotportAccountArgs
-  ) => Promise<SignOutKnotportAccountResult>
   openAccountPortal: (
     args?: KnotportAccountPortalOpenArgs
   ) => Promise<KnotportAccountPortalOpenResult>

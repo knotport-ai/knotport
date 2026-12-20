@@ -14,7 +14,11 @@ import {
 } from './gateway-phone-grant'
 import { gatewayAccountDeliveryEnabled, gatewayNetworkEnabled } from './gateway-switches'
 import type { GatewayShadowRuntime } from './gateway-shadow-runtime'
-import { startGatewayAccountRuntime, stopGatewayAccountRuntime } from './gateway-account-runtime'
+import {
+  gatewayAccountRuntime,
+  startGatewayAccountRuntime,
+  stopGatewayAccountRuntime
+} from './gateway-account-runtime'
 import { startGatewayLinkRuntime, stopGatewayLinkRuntime } from './gateway-link-runtime'
 import { REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES } from '../../../shared/remote-runtime/remote-runtime-memory-limits'
 
@@ -53,6 +57,17 @@ export function registerGatewayQueueHost(
     const current = identity()
     return current ? { ...current, ...routing, runtime } : null
   })
+}
+
+export function gatewayAlertAudience(runtime: GatewayShadowRuntime): string | null {
+  const host = identities.get(runtime)?.()?.runtime
+  if (!host) {
+    return null
+  }
+  const account =
+    gatewayAccountRuntime(host)?.account() ?? host.getConnectorCloud()?.signedInAccount() ?? null
+  const route = routes.get(runtime)
+  return route ? gatewayOwnerPrincipal(route.gatewayId, account) : account
 }
 
 export function readDirectEndpoints(runtime: KnotportRuntimeService): string[] | undefined {

@@ -4,10 +4,7 @@ import type {
   BotHostOperation,
   BotHostSyncResult
 } from '../../../shared/conversations/bot-host-wire'
-import {
-  parseBotHostSwitchGrant,
-  parseBotHostSync
-} from '../../../shared/conversations/bot-host-wire'
+import { parseBotHostSync } from '../../../shared/conversations/bot-host-wire'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { OwnerCommandSigner } from '../../security/owner-command-signer'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
@@ -31,11 +28,10 @@ export type BotHostRoutes = {
 }
 
 type BotHostPayloads = PreviewBotHostPayloads & {
-  activate: { switch_grant_id?: string }
+  activate: Record<string, never>
   sync: Pick<RegisterBotsRequest, 'bots' | 'removed_bot_ids'>
   deactivate: Record<string, never>
   claim_legacy: NonNullable<BotHostSyncResult['legacy_claim']>
-  prepare_switch: { target_account_id: AccountId }
   register_collaboration_workspace: { targetId: string; label: string }
   check_collaboration_share: {
     shareId: string
@@ -66,11 +62,6 @@ const LEGACY_PROBE_INTERVAL_MS = 60_000
 export class BotHostRegistration extends SignedBotHostWindow {
   private signedEndpointSeen = false
   private probeAfter = 0
-  private pendingSwitch: {
-    accountId: AccountId
-    grantId: string
-    expiresAt: number
-  } | null = null
 
   constructor(routes: BotHostRoutes, signer: () => HostSigner, now = Date.now) {
     super(routes, signer, now)
@@ -132,58 +123,9 @@ export class BotHostRegistration extends SignedBotHostWindow {
     accountId: AccountId,
     isCurrent: () => boolean
   ): Promise<void> {
-    const grant = this.switchGrantFor(accountId)
-    await this.send(auth, accountId, 'activate', grant ? { switch_grant_id: grant } : {}, isCurrent)
-    if (grant && this.pendingSwitch?.grantId === grant) {
-      this.pendingSwitch = null
-    }
+    await this.send(auth, accountId, 'activate', {}, isCurrent)
   }
-
-  async prepareSwitch(
-    auth: SyncAuth,
-    accountId: AccountId,
-    target: AccountId,
-    isCurrent: () => boolean
-  ): Promise<void> {
-    let grant: ReturnType<typeof parseBotHostSwitchGrant>
-    try {
-      const reply = await this.send(
-        auth,
-        accountId,
-        'prepare_switch',
-        { target_account_id: target },
-        isCurrent
-      )
-      if (reply === null) {
-        return
-      }
-      grant = parseBotHostSwitchGrant(reply)
-    } catch (error) {
-      if (
-        !this.signedEndpointSeen &&
-        error instanceof ChatRequestError &&
-        error.statusCode === 404 &&
-        !error.errorCode
-      ) {
-        return
-      }
-      throw error
-    }
-    const expiresAt = Date.parse(grant.expires_at)
-    if (!isCurrent() || expiresAt <= this.now()) {
-      throw new Error('The bot host switch grant is no longer valid')
-    }
-    this.pendingSwitch = { accountId: target, grantId: grant.switch_grant_id, expiresAt }
-  }
-
-  switchGrantFor(accountId: AccountId): string | null {
-    return this.pendingSwitch?.accountId === accountId && this.pendingSwitch.expiresAt > this.now()
-      ? this.pendingSwitch.grantId
-      : null
-  }
-
   async deactivate(auth: SyncAuth, accountId: AccountId, knownPreviewHost = false): Promise<void> {
-    this.pendingSwitch = null
     if (this.signedEndpointSeen || knownPreviewHost) {
       await this.send(auth, accountId, 'deactivate', {}, () => true)
     }
@@ -247,9 +189,6 @@ export class BotHostRegistration extends SignedBotHostWindow {
     }
     if (!isCurrent()) {
       throw new Error('The Knotport account changed during bot host registration')
-    }
-    if (operation === 'prepare_switch' && challenge.representation_epoch === '0') {
-      return null
     }
     return this.routes.applyBotHostOperation(
       auth,

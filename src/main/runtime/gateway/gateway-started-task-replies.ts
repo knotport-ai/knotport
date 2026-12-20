@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { GatewayRecordSchema } from '../../../shared/gateway/gateway-v1'
+import { GatewayTaskSchema, GatewayRecordSchema } from '../../../shared/gateway/gateway-v1'
 import type Database from '../../sqlite/sync-database'
 import type { GatewayFact } from './gateway-shadow-store'
 
@@ -52,4 +52,35 @@ export function projectChatReply(
     put({ kind: 'attention', attention })
   }
   return true
+}
+
+export function settleStartedTask(
+  db: Database,
+  sessionId: string,
+  status: 'completed' | 'failed' | 'cancelled',
+  at: number,
+  put: (fact: GatewayFact) => void
+): void {
+  const row = db
+    .prepare(`UPDATE gateway_started_tasks SET settled = 1
+        WHERE session_id = ? AND settled = 0 RETURNING task`)
+    .get(sessionId)
+  if (!row) {
+    return
+  }
+  const task = GatewayTaskSchema.parse(JSON.parse(String(row.task)))
+  put({ kind: 'task', task: { ...task, status, completedAt: at } })
+  if (status !== 'cancelled' && !hasStartedReply(db, sessionId)) {
+    put({
+      kind: 'attention',
+      attention: {
+        kind: 'information',
+        id: `started-task-outcome:${sessionId}`,
+        taskId: task.id,
+        outcome: status,
+        summary: status === 'completed' ? 'Task completed' : 'Task failed',
+        occurredAt: at
+      }
+    })
+  }
 }

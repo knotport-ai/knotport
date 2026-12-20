@@ -271,6 +271,10 @@ export function setActiveKnotportProfile(
   userDataPath = getProfileUserDataPath()
 ): KnotportProfileListState {
   const index = loadOrCreateProfileIndex(userDataPath)
+  const target = index.profiles.find((entry) => entry.id === profileId)
+  if (target?.cloud && target.cloud.userId !== getActiveProfile(index).cloud?.userId) {
+    throw new Error('Sign in to the account linked to this profile before opening it.')
+  }
   const now = Date.now()
   let found = false
   const profiles = index.profiles.map((profile) => {

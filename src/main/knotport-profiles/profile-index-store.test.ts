@@ -45,6 +45,28 @@ describe('profile index store', () => {
     removeTreeSync(testState.dir)
   })
 
+  it('prevents a dormant cloud profile from silently selecting another identity', async () => {
+    const store = await loadProfileIndexStore()
+    const first = store.ensureActiveKnotportProfile(testState.dir)
+    const target = store.createLocalKnotportProfile({ name: 'Other' })
+    const file = join(testState.dir, 'knotport-profile-index.json')
+    const index = store.loadOrCreateProfileIndex(testState.dir)
+    store.writeProfileIndex(file, {
+      ...index,
+      profiles: index.profiles.map((profile) => ({
+        ...profile,
+        kind: 'cloud-linked',
+        cloud: {
+          userId: profile.id,
+          cloudProfileId: profile.id,
+          email: 'fixture@example.test',
+          linkedAt: 1
+        }
+      }))
+    })
+    expect(() => store.setActiveKnotportProfile(target.profile.id)).toThrow('Sign in')
+    expect(store.loadOrCreateProfileIndex(testState.dir).activeProfileId).toBe(first.profile.id)
+  })
   it('reads the local default and backup asynchronously without writing a new index', async () => {
     const { readActiveKnotportProfileSummaryAsync } = await loadProfileIndexStore()
     const { getKnotportProfileIndexPath } = await import('./profile-storage-paths')

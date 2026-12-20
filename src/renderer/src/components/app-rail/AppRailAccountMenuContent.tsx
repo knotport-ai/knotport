@@ -1,23 +1,9 @@
 import React from 'react'
-import {
-  Check,
-  CircleUserRound,
-  IdCard,
-  Link2,
-  Loader2,
-  LogIn,
-  LogOut,
-  Settings,
-  UserPlus,
-  X
-} from 'lucide-react'
+import { CircleUserRound, IdCard, Link2, Loader2, LogIn, LogOut, Settings } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
-import {
-  AccountAvatar,
-  useEffectiveSavedAccounts
-} from '@/components/knotport-profiles/AccountAvatar'
+import { AccountAvatar } from '@/components/knotport-profiles/AccountAvatar'
 import { usePeople } from '@/components/people/use-people'
 import {
   DropdownMenuContent,
@@ -64,12 +50,13 @@ export function AppRailAccountMenuContent({
   const reconnect = useAppStore((s) => s.knotportProfileAuthStatus?.state === 'reconnect-required')
   const signingIn = useAppStore((s) => Boolean(s.knotportProfileSignInProgress))
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const savedAccounts = useEffectiveSavedAccounts()
   const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople = peopleSnapshot.kind === 'ready' ? peopleSnapshot : null
-  const activeSaved = savedAccounts.find((entry) => entry.isActive) ?? null
+  const readyPeople =
+    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
+      ? peopleSnapshot
+      : null
   const inviteIdentifier =
-    activeSaved?.knotportId?.trim().replace(/^@+/, '') ||
+    cloud?.self?.knotportId?.trim().replace(/^@+/, '') ||
     readyPeople?.myHandle?.replace(/^@/, '') ||
     cloud?.userId ||
     ''
@@ -93,7 +80,7 @@ export function AppRailAccountMenuContent({
     openAccountSettings('knotport-account-profile')
   }
 
-  const showAccountBlock = savedAccounts.length > 0 || Boolean(account) || canSignIn
+  const showAccountBlock = Boolean(account) || canSignIn
 
   return (
     <DropdownMenuContent
@@ -111,86 +98,10 @@ export function AppRailAccountMenuContent({
         refocusTriggerIfFocusLost(triggerRef.current)
       }}
     >
-      {savedAccounts.length > 0 ? (
-        savedAccounts.map((entry) => {
-          const name = entry.displayName?.trim() || entry.email
-          const subtitle = entry.knotportId
-            ? `@${entry.knotportId}`
-            : entry.email !== name
-              ? entry.email
-              : undefined
-          return (
-            <DropdownMenuItem
-              key={entry.userId}
-              data-saved-account-item={entry.userId}
-              className="group/acct"
-              onSelect={() => {
-                if (entry.needsReconnect) {
-                  void useAppStore.getState().connectAnotherKnotportAccount()
-                } else if (!entry.isActive) {
-                  void useAppStore.getState().switchKnotportAccount(entry.userId)
-                } else {
-                  openAccountSettings()
-                }
-              }}
-            >
-              <AccountAvatar
-                avatar={entry.avatar}
-                fallbackSeed={entry.userId}
-                name={name}
-                className="size-6 text-3xs"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[12.5px] font-semibold" title={name}>
-                  {name}
-                </div>
-                {subtitle ? (
-                  <div className="truncate text-2xs text-muted-foreground" title={subtitle}>
-                    {subtitle}
-                  </div>
-                ) : null}
-              </div>
-              {entry.needsReconnect ? (
-                <span className="ml-auto shrink-0 rounded-full bg-status-wash px-1.5 py-0.5 text-3xs font-medium text-badge-neutral">
-                  {t('settings.knotportAccount.reconnectBadge', 'Reconnect')}
-                </span>
-              ) : entry.isActive ? (
-                <Check className="ml-auto size-3.5 shrink-0 text-foreground" aria-hidden />
-              ) : null}
-              {!entry.isActive ? (
-                <button
-                  type="button"
-                  data-remove-saved-account={entry.userId}
-                  title={t('settings.knotportAccount.removeFromDevice', 'Remove from this device')}
-                  aria-label={t(
-                    'settings.knotportAccount.removeFromDeviceNamed',
-                    'Remove {{name}} from this device',
-                    { name }
-                  )}
-                  className={
-                    entry.needsReconnect
-                      ? 'ml-1 flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground'
-                      : 'ml-auto flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/80 opacity-0 transition-opacity group-hover/acct:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100'
-                  }
-                  onPointerDown={(event) => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                  }}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    void useAppStore.getState().signOutKnotportAccount(entry.userId)
-                  }}
-                >
-                  <X className="size-3" aria-hidden />
-                </button>
-              ) : null}
-            </DropdownMenuItem>
-          )
-        })
-      ) : account ? (
+      {account ? (
         <div className="flex min-w-0 items-center gap-2 px-1.5 py-1.5">
           <AccountAvatar
+            avatar={cloud?.self?.avatar}
             fallbackSeed={cloud?.userId}
             name={account.name}
             className="size-6 text-3xs"
@@ -205,7 +116,6 @@ export function AppRailAccountMenuContent({
               </div>
             ) : null}
           </div>
-          <Check className="ml-auto size-3.5 shrink-0 text-foreground" aria-hidden />
         </div>
       ) : canSignIn ? (
         <DropdownMenuItem
@@ -222,22 +132,6 @@ export function AppRailAccountMenuContent({
             : reconnect
               ? t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')
               : t('appRail.signIn', 'Sign in')}
-        </DropdownMenuItem>
-      ) : null}
-
-      {(savedAccounts.length > 0 || account) && canSignIn ? (
-        <DropdownMenuItem
-          disabled={signingIn}
-          onSelect={() => void useAppStore.getState().connectAnotherKnotportAccount()}
-        >
-          {signingIn ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <UserPlus className="size-3.5" />
-          )}
-          {signingIn
-            ? t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')
-            : t('settings.knotportAccount.addAnotherAccount', 'Add another account')}
         </DropdownMenuItem>
       ) : null}
 
@@ -275,7 +169,7 @@ export function AppRailAccountMenuContent({
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       {help.items}
-      {account ? (
+      {account || reconnect ? (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onRequestSignOut}>
