@@ -1,5 +1,4 @@
 import React from 'react'
-import { UserPlus } from 'lucide-react'
 import { FriendRequestActions } from '@/components/people/FriendRequestActions'
 import { useTranslate } from '@/i18n/use-translate'
 import { PersonAvatar } from '@/components/people/PersonAvatar'
@@ -53,9 +52,13 @@ export function FriendRequestEntryRow({
       title={person.name}
       timestamp={request.sentAt}
       line={line}
-      contextIcon={<UserPlus className="size-3" aria-hidden />}
+      status={entry.gone ? 'stale' : 'needs_you'}
+      statusLabel={
+        entry.gone
+          ? t('sharedTask.resolved', 'No longer pending')
+          : t('activityInbox.friendRequestContext', 'Friend request')
+      }
       context={context}
-      badge={entry.gone ? undefined : t('activityInbox.toDo', 'To do')}
       selected={selected}
       onOpen={() => onOpened(entry)}
       footer={

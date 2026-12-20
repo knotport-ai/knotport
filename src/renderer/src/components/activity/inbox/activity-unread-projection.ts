@@ -1,8 +1,5 @@
-// The one unread Activity projection. Unreads lists a row when `isListedUnderActivityUnreads` says so; with
-// nothing opened, kept or filtered, those rows are `selectActivityUnreadEntries`. The rail's bell number, the
-// inbox's Unreads view and its Mark all read all read this one list (published by `ActivityUnreadProjectionHost`),
-// so a number on the bell is always a row you can open, and "You're all caught up" always comes with no number
-// at all. The Dock and menu bar add unread conversations to this count (`UnreadDockBadgeSync`); the bell never.
+// Activity's Unreads view, Mark all read and native badges share this projection. The rail bell uses
+// the requests in that list that still need the owner's action, including pending connector approvals.
 import { create } from 'zustand'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
@@ -34,7 +31,7 @@ export function hasActivityUnreadNews(unread: readonly ActivityInboxEntry[]): bo
   )
 }
 
-/** The count the bell shows (and the Dock adds unread conversations to): every unread row plus the approval cards above them. */
+/** The unread Activity total: every unread row plus the approval cards above them. */
 export function countActivityUnread(
   unread: readonly ActivityInboxEntry[],
   approvals: number
@@ -99,3 +96,13 @@ export function resetActivityUnreadProjectionForTest(): void {
 
 export const selectActivityUnreadCount = (projection: ActivityUnreadProjection): number =>
   projection.count
+
+export function selectActivityNeedsYouCount(projection: ActivityUnreadProjection): number {
+  return projection.unread.reduce(
+    (count, entry) =>
+      entry.kind === 'item' || entry.kind === 'access' || (entry.kind === 'agent' && entry.todo)
+        ? count + 1
+        : count,
+    projection.approvals
+  )
+}

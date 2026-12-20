@@ -9,9 +9,9 @@ import { FriendRequestEntryRow } from './ActivityInboxFriendRequestRow'
 import { ActivityUnreadProjectionHost } from './ActivityUnreadProjectionHost'
 import {
   resetActivityUnreadProjectionForTest,
+  selectActivityNeedsYouCount,
   useActivityUnreadProjection
 } from './activity-unread-projection'
-import { useActivityPeopleRequests } from './use-activity-people-requests'
 
 vi.mock('@/lib/window-activity/use-now', () => ({
   useNow: () => 1_700_000_060_000
@@ -59,14 +59,13 @@ function makePeopleSource(
   return { source, answerRequest }
 }
 
-function BellUnreadProbe(): React.JSX.Element {
-  const peopleRequests = useActivityPeopleRequests()
+function ActivityUnreadProbe(): React.JSX.Element {
   const projection = useActivityUnreadProjection()
   return (
     <div>
-      <span data-testid="bell-friend-requests">{peopleRequests}</span>
-      <span data-testid="bell-unread-count">{projection.count}</span>
-      <span data-testid="bell-unread-keys">
+      <span data-testid="bell-count">{selectActivityNeedsYouCount(projection)}</span>
+      <span data-testid="activity-unread-count">{projection.count}</span>
+      <span data-testid="activity-unread-keys">
         {projection.unread.map((entry) => entry.key).join(',')}
       </span>
     </div>
@@ -104,6 +103,9 @@ describe('ActivityInbox incoming friend requests', () => {
     expect(screen.getByText('Sam York')).toBeTruthy()
     expect(screen.getByText('Sam York sent you a friend request')).toBeTruthy()
     expect(screen.getByText('Friend request · @samyork')).toBeTruthy()
+    expect(
+      screen.getByRole('img', { name: 'Friend request' }).getAttribute('data-bot-item-status')
+    ).toBe('needs_you')
 
     const acceptBtn = screen.getByRole('button', { name: 'Accept' })
     const declineBtn = screen.getByRole('button', { name: 'Decline' })
@@ -119,21 +121,21 @@ describe('ActivityInbox incoming friend requests', () => {
     })
   })
 
-  it('counts an incoming friend request on the bell as the very row Unreads lists', () => {
+  it('lists an incoming friend request under Unreads and leaves the bell clear', () => {
     const { source } = makePeopleSource([INCOMING_REQUEST])
 
     render(
       <PeopleSourceContext.Provider value={source}>
         <FixtureNearby snapshot={nearbySnapshot()}>
           <ActivityUnreadProjectionHost />
-          <BellUnreadProbe />
+          <ActivityUnreadProbe />
         </FixtureNearby>
       </PeopleSourceContext.Provider>
     )
 
-    expect(screen.getByTestId('bell-friend-requests').textContent).toBe('1')
-    expect(screen.getByTestId('bell-unread-count').textContent).toBe('1')
-    expect(screen.getByTestId('bell-unread-keys').textContent).toBe(
+    expect(screen.getByTestId('bell-count').textContent).toBe('0')
+    expect(screen.getByTestId('activity-unread-count').textContent).toBe('1')
+    expect(screen.getByTestId('activity-unread-keys').textContent).toBe(
       `friend-request:${INCOMING_REQUEST.id}`
     )
   })

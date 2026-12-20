@@ -12,7 +12,7 @@ function publish(count: number, dockEnabled: boolean): void {
 
 /**
  * The menu bar always receives the count; the Dock has its own opt-in. Both show unread Activity (the very
- * rows Unreads lists, the number on the rail's bell) plus unread conversations (DM and group cursors and each
+ * rows Unreads lists) plus unread conversations (DM and group cursors and each
  * bot's own chats, shown on the Chats rail and the sidebar rows). The two never overlap: a legacy group's
  * completed turns are Activity's and are published only as that row's pill.
  */

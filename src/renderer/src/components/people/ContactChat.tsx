@@ -48,15 +48,15 @@ import {
 
 const drafts = createBoundedDraftsMap()
 
-export function ContactChat({
-  chatKey,
-  accountId,
-  person
-}: {
+type ContactChatProps = {
   chatKey: string
   accountId: AccountId
   person: ContactView
-}): React.JSX.Element {
+  visible?: boolean
+}
+
+export function ContactChat(props: ContactChatProps): React.JSX.Element {
+  const { chatKey, accountId, person, visible = true } = props
   const t = useTranslate()
   const documentDark = useDocumentDarkTheme()
   const hintId = useId()
@@ -81,7 +81,7 @@ export function ContactChat({
     () => (drafts.get(chatKey)?.trim().length ?? 0) > 0
   )
   const privateMode = usePrivateModeChat(person.id)
-  const chat = useDirectChat(accountId, person.id)
+  const chat = useDirectChat(accountId, person.id, visible && !privateMode.enabled)
   const ownBots = useBots()
   const privateCopilot = usePrivateCopilotConversation(accountId, chat.conversation?.id)
   const copilotTray = usePrivateCopilotTrayState(privateCopilot)

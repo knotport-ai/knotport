@@ -18,18 +18,23 @@ export function BotItemStatusGlyph({
   status,
   size = 'row',
   neutral = false,
+  label,
   className
 }: {
   status: BotItemStatusGlyphKind
   size?: keyof typeof SIZES
   neutral?: boolean
+  /** Name and native hover tooltip when the outline is the only status indicator. */
+  label?: string
   className?: string
 }): React.JSX.Element {
   const { ring, paths, color } = BOT_ITEM_GLYPHS[status]
   const { light, dark } = neutral ? BOT_ITEM_GLYPHS.planned.color : color
   return (
     <svg
-      aria-hidden
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
       data-bot-item-status={status}
       className={cn(SIZES[size].className, 'shrink-0', className)}
       style={{ color: `light-dark(${light}, ${dark})` }}
@@ -40,6 +45,7 @@ export function BotItemStatusGlyph({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
+      {label ? <title>{label}</title> : null}
       {ring ? (
         <circle
           {...BOT_ITEM_GLYPH_RING}

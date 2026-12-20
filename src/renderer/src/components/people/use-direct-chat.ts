@@ -26,7 +26,7 @@ import { useChatStoreSelection } from './use-chat-store-selection'
 import { useWindowForegroundFocused } from './use-window-foreground-focused'
 import {
   mergeOlderMessagesBySeq,
-  useDirectChatReadCursor,
+  useConversationReadCursor,
   type DirectChatState
 } from './direct-chat-state'
 export { type DirectChatState } from './direct-chat-state'
@@ -34,7 +34,11 @@ export { type DirectChatState } from './direct-chat-state'
 const EMPTY_MESSAGES: readonly MessageView[] = []
 const NO_REGISTERED_BOTS: readonly BotId[] = []
 
-export function useDirectChat(accountId: AccountId, personId: AccountId): DirectChatState {
+export function useDirectChat(
+  accountId: AccountId,
+  personId: AccountId,
+  visible = true
+): DirectChatState {
   const store = getChatClientStore()
   const { ready, summary, botDirectory, reachable } = useChatStoreSelection((snapshot) => {
     const mine = snapshot.status === 'ready' && snapshot.accountId === accountId
@@ -159,7 +163,7 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     }
   }, [store, conversationId, convRevision])
 
-  useDirectChatReadCursor(store.api, conversationId, windowFocused, conversation)
+  useConversationReadCursor(store.api, conversationId, visible && windowFocused, summary)
 
   const messages = useMemo(
     () =>

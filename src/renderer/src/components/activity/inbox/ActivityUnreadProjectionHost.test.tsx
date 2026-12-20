@@ -1,7 +1,5 @@
 // @vitest-environment happy-dom
-// The one invariant behind the bell: whatever it counts is a row Unreads lists, and nothing else. Every surface
-// reading the projection (the rail bell, the Dock and menu bar count, the inbox's Unreads view and its Mark all
-// read) is mounted together over the real store, and checked against each other after every change.
+// Exercise the inbox, native unread count and both rail badges together over the real projection.
 import React, { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +10,20 @@ import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { UnreadDockBadgeSync } from '@/attention/unread/UnreadDockBadgeSync'
 import { publishUnreadMessages, useMessageCounts } from '@/attention/unread/message-counts'
 import { ActivityRailButton } from '@/components/app-rail/ActivityRailButton'
+import { AppRail } from '@/components/app-rail/AppRail'
+import { MessageUnreadSync } from '@/attention/unread/MessageUnreadSync'
+import { resetChatClientStoreForTest } from '@/components/people/chat-client-store'
+import { createBenchChatApi } from '@/components/people/conversation-transcript-memory-bench-api'
+import {
+  BENCH_ME_ID,
+  buildBenchDataset
+} from '@/components/people/conversation-transcript-memory-bench-data'
+import { useConversationReadCursor } from '@/components/people/direct-chat-state'
+import { useWindowForegroundFocused } from '@/components/people/use-window-foreground-focused'
+import { useChatStoreSelection } from '@/components/people/use-chat-store-selection'
+import type { ChatApi } from '../../../../../preload/api/chat/chat-api'
 import { FixtureNearby, lane, MAYA, nearbySnapshot } from '@/component-fixtures/fixture-nearby'
+import { stubBots } from '@/component-fixtures/fixture-bots'
 import { PeopleSourceContext, type PeopleSource } from '@/components/people/people-source'
 import type { ContactRequestView, PeopleSnapshot } from '@/components/people/people-view-model'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -232,10 +243,14 @@ const NO_PEOPLE = peopleSource('acct_me', [])
 
 function Surfaces({
   people = NO_PEOPLE,
-  nearby = nearbySnapshot()
+  nearby = nearbySnapshot(),
+  withChat = false,
+  children
 }: {
   people?: PeopleSource
   nearby?: ReturnType<typeof nearbySnapshot>
+  withChat?: boolean
+  children?: React.ReactNode
 }): React.JSX.Element {
   const [countTarget, setCountTarget] = useState<HTMLElement | null>(null)
   const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null)
@@ -245,7 +260,15 @@ function Surfaces({
         <FixtureNearby snapshot={nearby}>
           <ActivityUnreadProjectionHost />
           <UnreadDockBadgeSync />
-          <ActivityRailButton tabStop />
+          {withChat ? (
+            <>
+              <MessageUnreadSync />
+              <AppRail listVisible />
+            </>
+          ) : (
+            <ActivityRailButton tabStop />
+          )}
+          {children}
           <div data-testid="count" ref={setCountTarget} />
           <div data-testid="actions" ref={setActionsTarget} />
           <ActivityInbox
@@ -282,19 +305,20 @@ function publishCatalog(
   })
 }
 
-/**
- * Bell number, the inbox's Unreads rows and its header count all say `count`; with nothing counted, Unreads
- * says "You're all caught up" and the bell shows no number. `approvals` are counted but drawn as cards above
- * the rows, not as rows. The Dock adds unread conversations (`messages`) to the same count, never the bell.
- */
-async function expectEverySurface(count: number, approvalCards = 0, messages = 0): Promise<void> {
+/** The inbox and native badges report unread activity. The rail bell reports pending agent needs. */
+async function expectEverySurface(
+  count: number,
+  approvalCards = 0,
+  messages = 0,
+  needsYou = 0
+): Promise<void> {
   await waitFor(() => {
     expect(useActivityUnreadProjection.getState().count).toBe(count)
     const bell = screen.getByRole('button', {
-      name: count > 0 ? `Activity, ${count} unread` : 'Activity'
+      name: needsYou > 0 ? `Activity, ${needsYou} awaiting action` : 'Activity'
     })
     const pill = bell.querySelector('[data-unread-message-pill]')
-    expect(pill?.textContent ?? null).toBe(count > 0 ? String(count) : null)
+    expect(pill?.textContent ?? null).toBe(needsYou > 0 ? String(needsYou) : null)
     expect(setBadge).toHaveBeenLastCalledWith(count + messages, true)
     const rows = screen.queryAllByRole('listitem')
     expect(rows).toHaveLength(count - approvalCards)
@@ -327,16 +351,143 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  resetChatClientStoreForTest()
   resetActivityUnreadProjectionForTest()
   useMessageCounts.setState({ rows: new Map(), messages: new Map() })
   localStorage.clear()
 })
+
+it.each(['tasks', 'contact-chat'] as const)(
+  'counts DMs and group mentions only on Chat while %s is open, and clears on focused reads',
+  async (activeView) => {
+    seed([])
+    stubBots([])
+    const [data, other] = buildBenchDataset(4, 2)
+    if (!data || !other) {
+      throw new Error('Expected two test contacts')
+    }
+    const group = data.groupConversation
+    const direct = data.directConversation
+    const { api, setAgentRuns } = createBenchChatApi([data, other])
+    const people = peopleSource(BENCH_ME_ID, [])
+    const snapshot = people.getSnapshot()
+    if (snapshot.kind !== 'ready') {
+      throw new Error('Expected test contacts')
+    }
+    const contacts = { ...snapshot, contacts: [data.contact, other.contact] }
+    people.getSnapshot = () => contacts
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+    useAppStore.setState({
+      activeView,
+      activeContactChat: { accountId: BENCH_ME_ID, personId: other.contact.id }
+    })
+    api.markRead = vi.fn<ChatApi['markRead']>(async ({ conversationId, sequence }) => {
+      const receipt = { readSequence: sequence, unreadCount: 0 }
+      if (conversationId === group.id) {
+        data.groupConversation = { ...data.groupConversation, ...receipt }
+      } else {
+        data.directConversation = { ...data.directConversation, ...receipt }
+      }
+      setAgentRuns(conversationId, [])
+      return { ok: true as const, value: undefined }
+    })
+    Reflect.set(window.api, 'chat', api)
+
+    function ViewedChat({ conversationId }: { conversationId: typeof group.id | null }): null {
+      const { summary } = useChatStoreSelection((chat) => ({
+        summary:
+          chat.status === 'ready' && conversationId
+            ? ([...Object.values(chat.conversationsByPeer), ...(chat.groups ?? [])].find(
+                (conversation) => conversation?.id === conversationId
+              ) ?? null)
+            : null
+      }))
+      const focused = useWindowForegroundFocused()
+      useConversationReadCursor(api, conversationId, focused, summary)
+      return null
+    }
+
+    const markIncoming = (conversation: typeof group | typeof direct): void => {
+      const isGroup = 'kind' in conversation
+      const message = (isGroup ? data.groupMessages : data.directMessages).at(-1)!
+      const update = {
+        readSequence: message.serverSeq! - 1,
+        unreadCount: 1,
+        lastMessage: message
+      }
+      if (isGroup) {
+        data.groupConversation = { ...conversation, ...update }
+      } else {
+        data.directConversation = { ...conversation, ...update }
+      }
+      act(() => setAgentRuns(conversation.id, []))
+    }
+
+    const view = render(
+      <Surfaces people={people} withChat>
+        <ViewedChat conversationId={null} />
+      </Surfaces>
+    )
+    await expectEverySurface(0)
+    const chatButton = screen.getByRole('button', { name: 'Chat' })
+    const chatIcon = chatButton.querySelector('svg')
+    const bellIcon = screen.getByRole('button', { name: 'Activity' }).querySelector('svg')
+    const pill = () => chatButton.querySelector('[data-unread-message-pill]')
+
+    markIncoming(direct)
+    await expectEverySurface(0, 0, 1)
+    expect(pill()?.textContent).toBe('1')
+
+    data.groupMessages.at(-1)!.mentions = [
+      { kind: 'person', accountId: BENCH_ME_ID, label: 'Ava Moss' }
+    ]
+    markIncoming(group)
+    await expectEverySurface(0, 0, 2)
+    expect(pill()?.textContent).toBe('2')
+    expect(screen.getByRole('button', { name: 'Activity' }).querySelector('svg')).toBe(bellIcon)
+    expect(chatButton.querySelector('svg')).toBe(chatIcon)
+    expect(pill()?.classList.contains('absolute')).toBe(true)
+
+    hasFocus.mockReturnValue(false)
+    act(() => window.dispatchEvent(new Event('blur')))
+    act(() =>
+      useAppStore.getState().openGroupChat({ accountId: BENCH_ME_ID, conversationId: group.id })
+    )
+    view.rerender(
+      <Surfaces people={people} withChat>
+        <ViewedChat conversationId={group.id} />
+      </Surfaces>
+    )
+    expect(api.markRead).not.toHaveBeenCalledWith(
+      expect.objectContaining({ conversationId: group.id })
+    )
+    hasFocus.mockReturnValue(true)
+    act(() => window.dispatchEvent(new Event('focus')))
+    await expectEverySurface(0, 0, 1)
+    expect(pill()?.textContent).toBe('1')
+
+    act(() =>
+      useAppStore.getState().openContactChat({ accountId: BENCH_ME_ID, personId: data.contact.id })
+    )
+    view.rerender(
+      <Surfaces people={people} withChat>
+        <ViewedChat conversationId={direct.id} />
+      </Surfaces>
+    )
+    await expectEverySurface(0)
+    expect(pill()).toBeNull()
+  }
+)
 
 describe('ActivityUnreadProjectionHost keeps every unread surface on one list', () => {
   it('counts an unread finished turn once, and clears every surface together on Mark all read', async () => {
     seed([done(PANE_A, 'tab-a', WT_A)])
     const view = render(<Surfaces />)
     await expectEverySurface(1)
+    expect(screen.getByRole('img', { name: 'Done' }).getAttribute('data-bot-item-status')).toBe(
+      'done'
+    )
     expect(markAllRead().disabled).toBe(false)
     fireEvent.click(markAllRead())
     // The row read in place stays listed for this visit, drawn read, so nothing jumps away under the pointer;
@@ -417,13 +568,13 @@ describe('ActivityUnreadProjectionHost keeps every unread surface on one list', 
   it('lists and counts an archived workspace’s finished turn the same way', async () => {
     seed([done(PANE_ARCHIVED, 'tab-archived', WT_ARCHIVED)])
     render(<Surfaces />)
-    // Whatever the list decides about an archived workspace, the bell says the same.
+    // The archived outcome contributes only to inbox and native unread totals.
     const listed = useActivityUnreadProjection.getState().unread.length
     await expectEverySurface(listed)
     expect(listed).toBe(1)
   })
 
-  it('counts a pending friend request as its row, and drops it with the account', async () => {
+  it('lists a friend request in Activity and keeps the rail bell clear', async () => {
     seed([])
     const first = peopleSource('acct_me', [friendRequest('req_1')])
     const view = render(<Surfaces people={first} />)
@@ -434,11 +585,11 @@ describe('ActivityUnreadProjectionHost keeps every unread surface on one list', 
     await expectEverySurface(0)
   })
 
-  it('keeps the dot for a nearby comparison without counting it', async () => {
+  it('keeps the bell clear when a nearby comparison is waiting', async () => {
     seed([])
     render(<Surfaces nearby={nearbySnapshot({ requests: [lane(MAYA, 'incoming')] })} />)
     await expectEverySurface(0)
-    expect(document.querySelector('.bg-activity-bell-dot')).toBeTruthy()
+    expect(document.querySelector('.bg-activity-bell-dot')).toBeNull()
   })
 
   it("counts a bot's item in Needs you until it is cleared, read or not", async () => {
@@ -446,14 +597,17 @@ describe('ActivityUnreadProjectionHost keeps every unread surface on one list', 
     items.read = { items: [botItem('u1', 5)], counts: {}, seenEventId: 'e3' }
     publishCatalog([BOT], { [BOT.id]: 1 }, { [BOT.id]: 5 })
     render(<Surfaces />)
-    await expectEverySurface(1)
+    await expectEverySurface(1, 0, 0, 1)
+    expect(
+      screen.getByRole('img', { name: 'Needs you' }).getAttribute('data-bot-item-status')
+    ).toBe('needs_you')
     // Read, the item stays in Needs you: still a row, still counted.
     act(() => {
       useAppStore.getState().applyBotItemActivityMarks({
         [botItemActivityMarkKey(LOCAL_EXECUTION_HOST_ID, BOT.id, 'u1')]: { seen: 5 }
       })
     })
-    await expectEverySurface(1)
+    await expectEverySurface(1, 0, 0, 1)
     act(() => {
       useAppStore.getState().applyBotItemActivityMarks({
         [botItemActivityMarkKey(LOCAL_EXECUTION_HOST_ID, BOT.id, 'u1')]: { seen: 5, cleared: 5 }
@@ -462,11 +616,15 @@ describe('ActivityUnreadProjectionHost keeps every unread surface on one list', 
     await expectEverySurface(0)
   })
 
-  it('counts connector approval cards with the rows', async () => {
+  it('counts a pending connector approval on Bell without lighting up Chat', async () => {
     seed([done(PANE_A, 'tab-a', WT_A)])
     approvals.list = [{ status: 'pending' }]
-    render(<Surfaces />)
-    await expectEverySurface(2, 1)
+    stubBots([])
+    render(<Surfaces withChat />)
+    await expectEverySurface(2, 1, 0, 1)
+    expect(
+      screen.getByRole('button', { name: 'Chat' }).querySelector('[data-unread-message-pill]')
+    ).toBeNull()
   })
 })
 

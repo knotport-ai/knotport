@@ -10,6 +10,7 @@ import { useBotHostOffline } from '@/lib/bot-host-views'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotItemView } from '@/components/bots/items/BotItemView'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import type { BotItemCommentBoxHandle } from '@/components/bots/items/use-bot-item-comment-box-handle'
 import {
   canBotItemPaneTakeFocus,
@@ -245,9 +246,7 @@ function ActivityInboxBotItemPopoverPane({
           {bot.name}
         </span>
         {offline ? (
-          <span className="shrink-0 rounded-sm bg-status-wash px-1.5 py-0.5 text-[10px] font-medium text-badge-neutral">
-            {t('bots.offline', 'Offline')}
-          </span>
+          <BotItemStatusGlyph status="stale" label={t('bots.offline', 'Offline')} />
         ) : null}
         {canOpenInBot ? (
           <Button variant="ghost-muted" size="xs" onClick={onOpenInBot} title={openShortcutHint}>

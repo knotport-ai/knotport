@@ -21,6 +21,7 @@ import {
 import { shareStructure } from '../people/chat-snapshot-sharing'
 import { useChatStoreSelection } from '../people/use-chat-store-selection'
 import { useWindowForegroundFocused } from '../people/use-window-foreground-focused'
+import { useConversationReadCursor } from '../people/direct-chat-state'
 
 const EMPTY_MESSAGES: readonly MessageView[] = []
 
@@ -46,7 +47,8 @@ export type UnifiedGroupChatState = {
 
 export function useUnifiedGroupChat(
   accountId: AccountId,
-  conversationId: ConversationId
+  conversationId: ConversationId,
+  visible = true
 ): UnifiedGroupChatState {
   const store = getChatClientStore()
   const { ready, summary, reachable, convRevision, recentMessages } = useChatStoreSelection(
@@ -166,23 +168,7 @@ export function useUnifiedGroupChat(
     }
   }, [store, conversationId, ready, convRevision])
 
-  const unreadCount = group?.unreadCount ?? 0
-  const latestSequence = group?.latestSequence ?? 0
-  const readSequence = group?.readSequence ?? 0
-
-  useEffect(() => {
-    const api = store.api
-    if (!api || !windowFocused) {
-      return
-    }
-    if (unreadCount <= 0 || latestSequence <= readSequence) {
-      return
-    }
-    const timer = setTimeout(() => {
-      void api.markRead({ conversationId, sequence: latestSequence })
-    }, 120)
-    return () => clearTimeout(timer)
-  }, [store.api, conversationId, windowFocused, unreadCount, latestSequence, readSequence])
+  useConversationReadCursor(store.api, conversationId, visible && windowFocused, summary)
 
   const messages = useMemo(
     () => mergeConversationMessages(olderBySeq, tailMessages, recentMessages),

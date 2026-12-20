@@ -25,8 +25,8 @@ export function conversationUnreadTotal(
 /**
  * Unread message counts, in two maps. `rows`: each sidebar row's own pill (a bot's chats, a legacy group's
  * completed turns). `messages`: unread conversations by source, which the Dock and the menu bar add to the
- * unread Activity count: DM and group cursors (`conversations`) and each bot's own chats. The rail's bell
- * reads neither; it counts unread Activity alone (`activity-unread-projection`). A legacy group's completed
+ * unread Activity count: DM and group cursors (`conversations`) and each bot's own chats. The Chat rail
+ * shows the same message total. A legacy group's completed
  * turns are agent turns Activity already counts, so they are a row and never a message.
  */
 type Counts = { rows: ReadonlyMap<string, number>; messages: ReadonlyMap<string, number> }

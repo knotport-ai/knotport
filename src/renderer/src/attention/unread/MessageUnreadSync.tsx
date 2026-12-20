@@ -101,7 +101,7 @@ function LegacyGroupCount({ group, row }: { group: BotGroup; row: string }): nul
 /**
  * Publishes each bot row's and legacy group row's unread count for the sidebar's pills, and the unread
  * conversations (DM and group cursors, bots' own chats) the Dock and menu bar add to unread Activity. The
- * rail's bell reads none of this: it counts unread Activity alone (`activity-unread-projection`).
+ * Chat rail shows the message total even while the Chats list is open.
  */
 export function MessageUnreadSync(): React.JSX.Element {
   useConversationNotifications()
