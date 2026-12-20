@@ -27965,7 +27965,8 @@
         "deleted": "Bu öğe silindi.",
         "loading": "Öğe yükleniyor…",
         "subWhere": "Öğe {{number}} · {{chat}}",
-        "moreLinks": "{{count}} bağlantı daha"
+        "moreLinks": "{{count}} bağlantı daha",
+        "moreLinksOne": "{{count}} bağlantı daha"
       },
       "activity": {
         "linked": "{{links}} bağlantılarını bağladı",

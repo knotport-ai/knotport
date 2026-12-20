@@ -28524,6 +28524,7 @@
         "place": "{{index}} / {{total}}",
         "deleted": "此事项已被删除",
         "moreLinks": "还有 {{count}} 个链接",
+        "moreLinksOne": "还有 {{count}} 个链接",
         "loading": "正在加载事项…"
       },
       "activity": {

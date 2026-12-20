@@ -27857,6 +27857,7 @@
         "lastItem": "最後の項目",
         "deleted": "この項目は削除されました。",
         "moreLinks": "ほか {{count}} 件のリンク",
+        "moreLinksOne": "ほか {{count}} 件のリンク",
         "loading": "項目を読み込み中…",
         "previous": "前の項目",
         "place": "{{index}} / {{total}}",

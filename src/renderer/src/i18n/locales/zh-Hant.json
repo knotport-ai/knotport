@@ -27944,6 +27944,7 @@
         "lastItem": "最後一個項目",
         "deleted": "這個項目已被刪除。",
         "moreLinks": "另有 {{count}} 個連結",
+        "moreLinksOne": "另有 {{count}} 個連結",
         "previous": "上一個項目",
         "place": "{{index}} / {{total}}",
         "next": "下一個項目",

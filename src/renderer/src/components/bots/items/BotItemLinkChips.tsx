@@ -1,13 +1,15 @@
-// An item's links as one or two lines of chips under its frozen title, so they stay in view while the
-// owner reads and answers lower down. Each chip opens its link as its row in the full list would; the
-// chips with no room go behind "+N", whose popover lists every link as full rows.
+// An item's links as a single horizontal row of chips under its frozen title, so they stay in view
+// while the owner reads and answers lower down. Each chip opens its link as its row in the full list
+// would; any links that do not fit on the row go behind a right-side "+N" pill whose popover lists
+// them as full rows.
 import { FileText, GitPullRequest, Link2, Square } from 'lucide-react'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { botTarget } from '@/lib/bot-hosts'
+import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItemLinkView } from '../../../../../shared/bots/bot-items'
 import {
@@ -26,6 +28,7 @@ import {
 } from '../BotChatTreeWorkerRow'
 import { useWorkerStop, WorkerActivityDetails } from '../WorkerActivityRow'
 import { openBotItemFile, type BotItemFileContext } from './bot-item-file-open'
+import { useLinkChipLayout } from './use-bot-item-link-chip-layout'
 import { BotItemChipButton as ChipButton } from './BotItemChipButton'
 import { BotItemGitHubChip as GitHubChip } from './BotItemGitHubChip'
 import {
@@ -61,7 +64,7 @@ function LinkChips({
   chat: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  // Chips for the newest page only: an item holds up to 1,000 links, and two lines show far fewer.
+  // Chips for the newest page only: an item holds up to 1,000 links, and one row shows far fewer.
   const rows = useMemo(
     () => botItemLinkChipOrder(botItemLinkPage(links, BOT_ITEM_LINK_ROWS).rows),
     [links]
@@ -69,108 +72,152 @@ function LinkChips({
   const total = useMemo(() => botItemLinkRows(links).length, [links])
   useBotItemPrWorkspacesVisible(rows)
   const fileContext = useBotItemFileContext(bot)
-  const list = useRef<HTMLUListElement | null>(null)
-  const overflow = useRef<HTMLDivElement | null>(null)
-  const shown = useChipsThatFit(list, rows)
+  const rowRef = useRef<HTMLDivElement | null>(null)
+  const listRef = useRef<HTMLUListElement | null>(null)
+  const moreProbeRef = useRef<HTMLSpanElement | null>(null)
+  const overflowRef = useRef<HTMLDivElement | null>(null)
+  const suppressFocusTooltip = useRef(false)
+  const [popoverOpen, setPopoverOpen] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
+  const layout = useLinkChipLayout(rowRef, listRef, moreProbeRef, rows, total)
+  const shown = Math.min(layout.shown, rows.length)
+  const rest = Math.max(0, total - shown)
+  const visibleKeys = useMemo(
+    () => new Set(rows.slice(0, shown).map((row) => row.key)),
+    [rows, shown]
+  )
+  const hiddenRows = useMemo(() => rows.slice(shown), [rows, shown])
   if (rows.length === 0) {
     return null
   }
-  const rest = total - shown
+  const isPopoverOpen = popoverOpen && rest > 0
+  const moreLinksLabel =
+    rest === 1
+      ? t('bots.items.view.moreLinksOne', '{{count}} more link', { count: rest })
+      : t('bots.items.view.moreLinks', '{{count}} more links', { count: rest })
   return (
-    <div className="flex min-w-0 items-end gap-1">
-      {/* Two lines tall, one in a short window; a chip past the last line is clipped, out of Tab and
-          the accessibility tree, and "+N" lists it. Only a resize or a chip's own change measures again, never a scroll. */}
+    <div
+      ref={rowRef}
+      data-bot-item-links-row=""
+      className="relative flex h-6 min-w-0 items-center gap-1"
+    >
+      {/* Strictly one horizontal row; chips that do not fit leave flex flow so they never crush the
+          visible chips, stay measured at their natural width for live resize recovery, and sit in "+N". */}
       <ul
-        ref={list}
+        ref={listRef}
         aria-label={t('bots.items.view.links', 'Links')}
-        className="relative flex max-h-[52px] min-w-0 flex-1 flex-wrap gap-1 overflow-hidden [@media(max-height:620px)]:max-h-6"
+        className="relative flex h-6 min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-hidden"
       >
-        {rows.map((row, index) => (
-          <li
-            key={row.key}
-            inert={index >= shown}
-            aria-hidden={index >= shown || undefined}
-            className="flex min-w-0 max-w-full"
-          >
-            <Chip bot={bot} chat={chat} row={row} fileContext={fileContext} />
-          </li>
-        ))}
-      </ul>
-      {rest > 0 ? (
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label={t('bots.items.view.moreLinks', '{{count}} more links', {
-                count: rest
-              })}
-              className="flex h-6 shrink-0 items-center rounded-lg border-0 bg-background/90 px-2 text-xs font-medium text-foreground/90 shadow-[0_1px_1px_rgba(15,23,42,0.05)] outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-muted/60 dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] dark:hover:bg-muted/85"
+        {rows.map((row, index) => {
+          const hidden = index >= shown
+          const canTruncate = !hidden && index === shown - 1 && layout.truncateLast
+          return (
+            <li
+              key={row.key}
+              inert={hidden}
+              aria-hidden={hidden || undefined}
+              className={cn(
+                hidden
+                  ? 'pointer-events-none invisible absolute top-0 left-0 flex w-max shrink-0'
+                  : canTruncate
+                    ? 'flex min-w-0 max-w-full shrink'
+                    : 'flex shrink-0'
+              )}
             >
-              <span className="tabular-nums">+{rest}</span>
-            </button>
-          </PopoverTrigger>
+              <Chip bot={bot} chat={chat} row={row} fileContext={fileContext} />
+            </li>
+          )
+        })}
+      </ul>
+      {total > 1 ? (
+        // Reserves the widest "+N" badge width off-layout so measurement never oscillates on resize.
+        <span
+          ref={moreProbeRef}
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute top-0 left-0 flex h-6 w-max shrink-0 items-center rounded-lg px-2 text-xs font-medium tabular-nums"
+        >
+          +{Math.max(1, total - 1)}
+        </span>
+      ) : null}
+      {rest > 0 ? (
+        <Popover
+          open={isPopoverOpen}
+          onOpenChange={(next) => {
+            setPopoverOpen(next)
+            if (next) {
+              setTooltipOpen(false)
+            }
+          }}
+        >
+          <Tooltip
+            open={tooltipOpen && !isPopoverOpen}
+            onOpenChange={(next) => {
+              if (next && suppressFocusTooltip.current) {
+                return
+              }
+              setTooltipOpen(next)
+            }}
+          >
+            <TooltipTrigger asChild>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-bot-item-links-overflow=""
+                  aria-label={moreLinksLabel}
+                  className="flex h-6 shrink-0 cursor-pointer select-none items-center rounded-lg border-0 bg-background/90 px-2 text-xs font-medium text-foreground/90 shadow-[0_1px_1px_rgba(15,23,42,0.05)] outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-background dark:bg-muted/60 dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] dark:hover:bg-muted/85 dark:data-[state=open]:bg-muted/90"
+                >
+                  <span className="tabular-nums">+{rest}</span>
+                </button>
+              </PopoverTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="end">
+              {moreLinksLabel}
+            </TooltipContent>
+          </Tooltip>
           <PopoverContent
+            side="bottom"
             align="end"
-            className="w-80"
+            sideOffset={6}
+            collisionPadding={8}
+            aria-label={moreLinksLabel}
+            className="w-80 max-w-[calc(100vw-1rem)]"
             wheelScroll
             // The list takes focus, not its first row: a focused worker row opens its hover card over
             // the header. Tab goes on to the rows from here.
             onOpenAutoFocus={(event) => {
               event.preventDefault()
-              overflow.current?.focus()
+              overflowRef.current?.focus()
+            }}
+            onCloseAutoFocus={() => {
+              suppressFocusTooltip.current = true
+              queueMicrotask(() => {
+                suppressFocusTooltip.current = false
+              })
             }}
           >
+            <div className="px-2.5 pt-2 pb-1 text-2xs font-medium text-muted-foreground">
+              {moreLinksLabel}
+            </div>
             <div
-              ref={overflow}
+              ref={overflowRef}
               tabIndex={-1}
-              className="scrollbar-sleek max-h-60 overflow-y-auto p-1 outline-none"
+              className="scrollbar-sleek max-h-64 overflow-y-auto px-1 pb-1 outline-none"
             >
-              <BotItemLinkRowList bot={bot} links={links} chat={chat} />
+              <BotItemLinkRowList
+                bot={bot}
+                links={links}
+                chat={chat}
+                initialRows={hiddenRows}
+                excludeKeys={visibleKeys}
+                wrapTitle
+                onActivate={() => setPopoverOpen(false)}
+              />
             </div>
           </PopoverContent>
         </Popover>
       ) : null}
     </div>
   )
-}
-
-/** How many chips, from the first, sit wholly inside the list's box. Read on mount and when the list or
- *  a chip changes size, never on scroll; a clipped chip has nothing to read later but its own box. */
-function useChipsThatFit(
-  list: React.RefObject<HTMLUListElement | null>,
-  rows: readonly BotItemLinkRow[]
-): number {
-  const count = rows.length
-  // A new set of chips is new elements to watch; a chip that only changes its text keeps its element.
-  const keys = rows.map((row) => row.key).join('\n')
-  const [shown, setShown] = useState(count)
-  useLayoutEffect(() => {
-    const root = list.current
-    if (!root) {
-      return
-    }
-    const measure = (): void => {
-      const height = root.clientHeight
-      const chips = Array.from(root.children).filter(
-        (chip): chip is HTMLElement => chip instanceof HTMLElement
-      )
-      const firstClipped = chips.findIndex(
-        (chip) => chip.offsetTop + chip.offsetHeight > height + 0.5
-      )
-      setShown(firstClipped === -1 ? chips.length : firstClipped)
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') {
-      return
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    for (const chip of Array.from(root.children)) {
-      observer.observe(chip)
-    }
-    return () => observer.disconnect()
-  }, [list, keys])
-  return Math.min(shown, count)
 }
 
 /** A worker, as its row in the full list offers it: open on click, its details card on hover or

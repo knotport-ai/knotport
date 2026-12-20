@@ -28816,7 +28816,8 @@
         "showEarlier": "Mostrar anteriores",
         "place": "{{index}} / {{total}}",
         "deleted": "Este item foi excluído.",
-        "moreLinks": "Mais {{count}} links"
+        "moreLinks": "Mais {{count}} links",
+        "moreLinksOne": "Mais {{count}} link"
       },
       "activity": {
         "linked": "vinculou {{links}}",

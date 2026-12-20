@@ -28457,6 +28457,7 @@
         "lastItem": "Dernier élément",
         "deleted": "Cet élément a été supprimé.",
         "moreLinks": "Liens supplémentaires : {{count}}",
+        "moreLinksOne": "{{count}} lien supplémentaire",
         "previous": "Élément précédent",
         "place": "{{index}} / {{total}}",
         "next": "Élément suivant",

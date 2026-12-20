@@ -28680,6 +28680,7 @@
         "lastItem": "Último elemento",
         "deleted": "Este elemento se eliminó.",
         "moreLinks": "{{count}} enlaces más",
+        "moreLinksOne": "{{count}} enlace más",
         "loading": "Cargando elemento…",
         "previous": "Elemento anterior",
         "place": "{{index}} / {{total}}",

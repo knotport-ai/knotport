@@ -27954,6 +27954,7 @@
         "lastItem": "Letztes Element",
         "deleted": "Dieses Element wurde gelöscht.",
         "moreLinks": "Weitere Links: {{count}}",
+        "moreLinksOne": "{{count}} weiterer Link",
         "loading": "Element wird geladen…",
         "previous": "Vorheriges Element",
         "place": "{{index}} / {{total}}",
