@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Calendario de Apple",
+    "reminders": "Recordatorios de Apple",
+    "full": "Acceso total",
+    "denied": "Acceso denegado",
+    "restricted": "Acceso restringido por macOS",
+    "writeOnly": "El acceso de solo escritura no permite leer eventos.",
+    "pending": "Permiso aún no solicitado",
+    "unsupported": "Requiere la app de escritorio en macOS 14 o posterior.",
+    "failed": "No se pudo cambiar el acceso. Vuelve a intentarlo en tu Mac.",
+    "events": "Lee eventos y crea o actualiza los que apruebes.",
+    "tasks": "Lee recordatorios y crea, edita o completa los que apruebes.",
+    "model": "Los resultados se envían al modelo de este chat, incluso si se aloja en la nube.",
+    "control": "Desconecta el bot en Conectores o revoca el acceso total en Ajustes del Sistema.",
+    "review": "Revisa cada cambio en tu Mac antes de guardarlo.",
+    "createEvent": "Crear evento",
+    "updateEvent": "Actualizar evento",
+    "createReminder": "Crear recordatorio",
+    "updateReminder": "Actualizar recordatorio",
+    "completeReminder": "Completar recordatorio",
+    "approve": "Aprobar cambio"
+  },
   "connectorConsent": {
     "subtitle": "Conector",
     "connect": "Conectar",

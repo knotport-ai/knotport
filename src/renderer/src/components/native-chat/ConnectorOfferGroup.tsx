@@ -1,3 +1,4 @@
+import { useAppleReadiness } from './apple-access'
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, LockKeyhole } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -37,6 +38,7 @@ export function ConnectorOfferGroup({
   }, [chat?.sessionId])
   const answer = useNativeChatOffer(bot.id, `connector-continuation:${group.offerGroupId}`)
   const ids = group.requiredConnectorIds
+  const apple = useAppleReadiness(bot, ids)
   const cloud = useBotHostConnectorStatus(bot.hostId)
   const slack = useBotSlackSnapshot(ids.includes('slack') ? bot : null)
   const linear = useBotLinear(bot.hostId, ids.includes('linear'))
@@ -46,7 +48,7 @@ export function ConnectorOfferGroup({
   if (!chat || chat.sessionId !== group.sessionId || chat.bot?.id !== bot.id) {
     return <p>{fallback}</p>
   }
-  const count = readyCount(bot, offer, group, { cloud, slack, linear, github, google, mcp })
+  const count = readyCount(bot, offer, group, { cloud, slack, linear, github, google, mcp, apple })
   const locked = count !== ids.length
   const send = () =>
     answer.answer(

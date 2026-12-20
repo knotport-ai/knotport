@@ -1,3 +1,9 @@
+import { ordinaryOwnerBuild } from '../../security/ordinary-owner-execution'
+import {
+  FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY,
+  NATIVE_OWNER_EXECUTION_CAPABILITY
+} from '../../../shared/security/github-broker-contract'
+import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
   ITEM_WAIT_ENDED_CAPABILITY,
   BOTS_ITEM_WAITING_CAPABILITY
@@ -40,3 +46,16 @@ export const DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES: readonly RuntimeCapab
   // Without it the host leaves out items' wait_ended events.
   ITEM_WAIT_ENDED_CAPABILITY
 ] as const
+
+export function desktopOwnerStatus(status: RuntimeStatus): RuntimeStatus {
+  return ordinaryOwnerBuild()
+    ? {
+        ...status,
+        capabilities: [
+          ...(status.capabilities ?? []),
+          NATIVE_OWNER_EXECUTION_CAPABILITY,
+          FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY
+        ]
+      }
+    : status
+}

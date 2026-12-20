@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple 캘린더",
+    "reminders": "Apple 미리 알림",
+    "full": "전체 접근",
+    "denied": "접근 거부됨",
+    "restricted": "macOS에서 접근 제한됨",
+    "writeOnly": "쓰기 전용 접근으로는 이벤트를 읽을 수 없습니다.",
+    "pending": "권한을 요청하지 않음",
+    "unsupported": "macOS 14 이상에서 데스크톱 앱이 필요합니다.",
+    "failed": "접근을 변경할 수 없습니다. Mac에서 다시 시도하세요.",
+    "events": "이벤트를 읽고 승인한 이벤트를 만들거나 수정합니다.",
+    "tasks": "미리 알림을 읽고 승인한 항목을 생성, 편집 또는 완료합니다.",
+    "model": "결과는 이 채팅의 모델로 전송됩니다. 호스팅 모델도 포함됩니다.",
+    "control": "커넥터에서 봇의 연결을 해제하거나 시스템 설정에서 전체 접근을 취소하세요.",
+    "review": "저장 전에 Mac에서 각 변경 사항을 검토하세요.",
+    "createEvent": "이벤트 생성",
+    "updateEvent": "이벤트 수정",
+    "createReminder": "미리 알림 생성",
+    "updateReminder": "미리 알림 수정",
+    "completeReminder": "미리 알림 완료",
+    "approve": "변경 승인"
+  },
   "connectorConsent": {
     "subtitle": "커넥터",
     "connect": "연결",

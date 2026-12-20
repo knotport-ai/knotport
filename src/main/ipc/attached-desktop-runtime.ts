@@ -1,3 +1,5 @@
+import { AppleAccess } from '../../shared/bots/apple-events'
+import type { AppleBroker } from '../apple-events/apple-broker'
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
@@ -10,7 +12,7 @@ import { PEOPLE_CHANGED_CHANNEL } from '../../shared/conversations/people'
 
 const Call = lazyZodSchema(() =>
   z.object({
-    method: z.enum(['bots.list', 'agentSession.history']),
+    method: z.enum(['bots.list', 'agentSession.history', 'bots.apple.access']),
     params: z.unknown().optional()
   })
 )
@@ -30,6 +32,7 @@ type WindowSession = {
 }
 
 export function registerAttachedDesktopRuntimeIpc(ipc: Pick<IpcMain, 'handle' | 'on'>) {
+  const apple = new WeakMap<WebContents, AppleBroker>()
   const windows = new Map<WebContents, WindowSession>()
   const boundConnections = new WeakSet<AttachedDesktopOwner>()
   const windowFor = ({ sender, senderFrame }: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>) =>
@@ -74,8 +77,23 @@ export function registerAttachedDesktopRuntimeIpc(ipc: Pick<IpcMain, 'handle' | 
   }
 
   ipc.handle('runtime:call', (event, raw: unknown) =>
-    readWindow(event, (connection) => {
+    readWindow(event, async (connection) => {
       const { method, params } = Call.parse(raw)
+      if (method === 'bots.apple.access') {
+        const { appleAccess } = await import('../apple-events/apple-desktop')
+        const request = AppleAccess.parse(params)
+        const allowed = await connection.call('apple.eligible', request)
+        const current = () => {
+          connection.requireCurrent()
+          return (
+            allowed.ok && allowed.result === true && windowFor(event)?.connection === connection
+          )
+        }
+        return connection.response(
+          'desktop-ipc',
+          await appleAccess(apple.get(event.sender), request, event.sender, current)
+        )
+      }
       return connection.call(method, params)
     })
   )
@@ -168,6 +186,26 @@ export function registerAttachedDesktopRuntimeIpc(ipc: Pick<IpcMain, 'handle' | 
         } catch {
           return
         }
+        if (message.type === 'appleOperation') {
+          const broker = apple.get(window)
+          const { job, id } = message
+          const reply = (fields: object) => connection.call('apple.answer', { id, ...fields })
+          if (broker) {
+            void broker
+              .run(job, async () => {
+                connection.requireCurrent()
+                if (!(await reply({ check: true })).ok) {
+                  throw new Error('Apple request expired.')
+                }
+              })
+              .then(
+                (value) => reply({ value }),
+                () => reply({})
+              )
+              .catch(() => {})
+          }
+          return
+        }
         if (message.type === 'botsChanged') {
           window.send('bots:changed', { kinds: message.kinds })
         }
@@ -191,6 +229,20 @@ export function registerAttachedDesktopRuntimeIpc(ipc: Pick<IpcMain, 'handle' | 
       }
       boundConnections.add(connection)
       windows.set(window, session)
+      if (process.platform === 'darwin') {
+        void import('../apple-events/apple-desktop')
+          .then(async ({ desktopAppleBroker }) => {
+            const broker = desktopAppleBroker(window)
+            if (
+              broker &&
+              (await connection.call('apple.attach', {})).ok &&
+              windows.get(window) === session
+            ) {
+              apple.set(window, broker)
+            }
+          })
+          .catch(() => {})
+      }
       window.on('did-navigate', retireDocument)
       window.on('render-process-gone', retireDocument)
       window.once('destroyed', () => {

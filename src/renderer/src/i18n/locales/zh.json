@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple 日历",
+    "reminders": "Apple 提醒事项",
+    "full": "完全访问",
+    "denied": "访问被拒绝",
+    "restricted": "macOS 限制了访问",
+    "writeOnly": "仅写入权限无法读取日程。",
+    "pending": "尚未请求权限",
+    "unsupported": "需要使用运行 macOS 14 或更高版本的桌面应用。",
+    "failed": "无法更改访问权限。请在 Mac 上重试。",
+    "events": "读取日程，并经你批准后创建或更新日程。",
+    "tasks": "读取提醒事项，并经你批准后创建、编辑或完成提醒事项。",
+    "model": "结果会发送给本次聊天使用的模型，包括你选用的云端模型。",
+    "control": "在「连接器」中断开此机器人，或在系统设置中撤销完全访问权限。",
+    "review": "每次保存前，在 Mac 上检查更改。",
+    "createEvent": "创建日程",
+    "updateEvent": "更新日程",
+    "createReminder": "创建提醒事项",
+    "updateReminder": "更新提醒事项",
+    "completeReminder": "完成提醒事项",
+    "approve": "批准更改"
+  },
   "connectorConsent": {
     "subtitle": "连接器",
     "connect": "连接",

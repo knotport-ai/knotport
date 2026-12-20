@@ -1,3 +1,4 @@
+import { appleServices } from './bots-apple'
 // `knotport bot connectors`: what a bot can use where, read live on this computer and from Knotport Cloud.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
@@ -77,24 +78,27 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
     const googleConnect = await resolveGoogleConnect()
     return {
       bot: bot.name,
-      services: botConnectorServices(
-        bot,
-        {
-          gh,
-          server: knotportSignInServer(runtime),
-          cloudFailure:
-            capabilities instanceof Error
-              ? capabilities.message
-              : capabilities && !capabilities.ok
+      services: [
+        ...botConnectorServices(
+          bot,
+          {
+            gh,
+            server: knotportSignInServer(runtime),
+            cloudFailure:
+              capabilities instanceof Error
                 ? capabilities.message
-                : undefined,
-          linear: (await runtime.linearStatus()).connected,
-          google: (await googleConnect?.accounts()) ?? [],
-          googleApp: Boolean(await googleConnect?.client()),
-          googleDefault: googleConnect ? await readGoogleDefaultAccount() : { email: null }
-        },
-        sources
-      ),
+                : capabilities && !capabilities.ok
+                  ? capabilities.message
+                  : undefined,
+            linear: (await runtime.linearStatus()).connected,
+            google: (await googleConnect?.accounts()) ?? [],
+            googleApp: Boolean(await googleConnect?.client()),
+            googleDefault: googleConnect ? await readGoogleDefaultAccount() : { email: null }
+          },
+          sources
+        ),
+        ...(await appleServices(context, callerSessionId, bot))
+      ],
       ...workspaces
     }
   }

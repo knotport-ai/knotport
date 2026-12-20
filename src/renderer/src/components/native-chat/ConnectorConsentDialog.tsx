@@ -1,5 +1,4 @@
-import { useAppStore } from '@/store'
-import { APP_RAIL_WIDTH } from '../app-rail/app-rail-layout'
+import { PortalContainerContext } from '../ui/portal-container-context'
 import { useRef, useState, type ReactNode } from 'react'
 import { Eye, Plug, SlidersHorizontal } from 'lucide-react'
 import {
@@ -19,6 +18,7 @@ type ConsentDetails = {
   icon: ReactNode
   detail?: string | undefined
   unlocks: ReactNode
+  review?: string
   control?: string
 }
 
@@ -29,6 +29,7 @@ export function ConnectorConsentDialog({
   detail,
   unlocks,
   control,
+  review,
   onContinue
 }: ConsentDetails & { onContinue: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -43,73 +44,73 @@ export function ConnectorConsentDialog({
     {
       Icon: Eye,
       title: t('connectorConsent.review', 'Review changes'),
-      body: t('connectorConsent.check', 'Check what the bot shares or changes in your account.')
+      body:
+        review ??
+        t('connectorConsent.check', 'Check what the bot shares or changes in your account.')
     }
   ]
   const continuing = useRef(false)
-  // Center in the workspace beside navigation when the sheet fits there.
-  const navigation = useAppStore((state) =>
-    state.sidebarOpen ? state.sidebarWidth + APP_RAIL_WIDTH : 0
-  )
+  // The consent decision belongs to the full window, even inside a pane with its own portal.
   return (
-    <DialogContent
-      surface="security"
-      scrollable
-      style={{ left: `clamp(50%, calc(50% + ${navigation / 2}px), 100% - 253px)` }}
-      density="consent"
-      className="[overflow-wrap:anywhere]"
-      onCloseAutoFocus={(event) => {
-        if (continuing.current) {
-          event.preventDefault()
-        }
-        continuing.current = false
-      }}
-    >
-      <div className="flex flex-col items-center gap-2 text-center">
-        <div className="my-2 scale-125">{icon}</div>
-        <DialogTitle size="sheet">{service}</DialogTitle>
-        <DialogDescription>
-          {t('connectorConsent.summary', 'Knotport can use {{service}} for {{bot}}.', {
-            service,
-            bot: botName
-          })}
-          {detail && <span className="block">{detail}</span>}
-        </DialogDescription>
-      </div>
-      <div className="grid gap-5">
-        {rows.map(({ Icon, title, body }) => (
-          <div key={title} className="flex items-start gap-4">
-            <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
-            <div>
-              <h3 className="text-sm font-semibold">{title}</h3>
-              <div className="mt-1 text-sm leading-5 text-muted-foreground">{body}</div>
+    <PortalContainerContext.Provider value={null}>
+      <DialogContent
+        surface="security"
+        scrollable
+        density="consent"
+        className="[overflow-wrap:anywhere]"
+        onCloseAutoFocus={(event) => {
+          if (continuing.current) {
+            event.preventDefault()
+          }
+          continuing.current = false
+        }}
+      >
+        <div className="flex flex-col items-center gap-2 text-center">
+          <div className="my-2 scale-125">{icon}</div>
+          <DialogTitle size="sheet">{service}</DialogTitle>
+          <DialogDescription>
+            {t('connectorConsent.summary', 'Knotport can use {{service}} for {{bot}}.', {
+              service,
+              bot: botName
+            })}
+            {detail && <span className="block">{detail}</span>}
+          </DialogDescription>
+        </div>
+        <div className="grid gap-5">
+          {rows.map(({ Icon, title, body }) => (
+            <div key={title} className="flex items-start gap-4">
+              <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
+              <div>
+                <h3 className="text-sm font-semibold">{title}</h3>
+                <div className="mt-1 text-sm leading-5 text-muted-foreground">{body}</div>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-      <div className="grid gap-1">
-        <button
-          type="button"
-          className="min-h-11 rounded-full bg-connector-action px-4 text-sm font-semibold text-connector-action-foreground hover:bg-connector-action/90"
-          onClick={() => {
-            if (!continuing.current) {
-              continuing.current = true
-              onContinue()
-            }
-          }}
-        >
-          {t('bots.cloudSignIn.continue', 'Continue')}
-        </button>
-        <DialogClose asChild>
+          ))}
+        </div>
+        <div className="grid gap-1">
           <button
             type="button"
-            className="min-h-9 rounded-full text-sm font-medium text-muted-foreground hover:bg-foreground/5"
+            className="min-h-11 rounded-full bg-connector-action px-4 text-sm font-semibold text-connector-action-foreground hover:bg-connector-action/90"
+            onClick={() => {
+              if (!continuing.current) {
+                continuing.current = true
+                onContinue()
+              }
+            }}
           >
-            {t('common.cancel', 'Cancel')}
+            {t('bots.cloudSignIn.continue', 'Continue')}
           </button>
-        </DialogClose>
-      </div>
-    </DialogContent>
+          <DialogClose asChild>
+            <button
+              type="button"
+              className="min-h-9 rounded-full text-sm font-medium text-muted-foreground hover:bg-foreground/5"
+            >
+              {t('common.cancel', 'Cancel')}
+            </button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </PortalContainerContext.Provider>
   )
 }
 

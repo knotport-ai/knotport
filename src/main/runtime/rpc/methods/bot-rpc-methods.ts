@@ -1,3 +1,4 @@
+import { BOT_APPLE_METHOD } from './bots-apple'
 import { BOT_GROUP_METHODS } from './bot-groups'
 import { BOT_METHODS } from './bots'
 import { BOT_DELEGATE_METHOD } from './bots-delegate'
@@ -56,6 +57,7 @@ export const BOT_RPC_METHODS = [
   ...BOT_WORK_METHODS,
   ...BOT_ITEMS_METHODS,
   BOT_CONNECTOR_OFFER_METHOD,
+  BOT_APPLE_METHOD,
   ...GOOGLE_SETUP_METHODS,
   ...GOOGLE_SETUP_SAVED_KEY_METHODS,
   BOT_REQUEST_OUTCOME_METHOD,

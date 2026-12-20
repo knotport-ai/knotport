@@ -1,3 +1,4 @@
+import { APPLE_SOURCES, isAppleSource, type AppleSource } from './apple-events'
 // The Connect card a bot asks Knotport to put in its chat (`knotport bot connectors --offer`). Older clients and
 // the phone paint its `text` as a plain line.
 import * as z from 'zod'
@@ -22,14 +23,21 @@ export type ConnectorOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
 /** The sources whose card a bot's own links decide; Google's depends on this computer too. */
 export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
 
-export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource | 'mcp', string> = {
+export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource | 'mcp' | AppleSource, string> = {
   ...CONNECTOR_SOURCE_NAMES,
   google: 'Google',
-  mcp: 'MCP'
+  mcp: 'MCP',
+  'apple-calendar': 'Apple Calendar',
+  'apple-reminders': 'Apple Reminders'
 }
 
 /** What `--offer` takes: the connectors, and webhooks, which are offered only as Sign in. */
-export const OFFER_SOURCES = [...CONNECTOR_OFFER_SOURCES, 'mcp', 'webhook'] as const
+export const OFFER_SOURCES = [
+  ...CONNECTOR_OFFER_SOURCES,
+  ...APPLE_SOURCES,
+  'mcp',
+  'webhook'
+] as const
 export type OfferSource = (typeof OFFER_SOURCES)[number]
 
 export const CONNECTOR_OFFER_PRESENTATION = 'connector-offer'
@@ -39,9 +47,9 @@ export const ConnectorContinuationSchema = lazyZodSchema(() =>
     continuationLabel: z.string().trim().min(1).max(100),
     continuationPrompt: z.string().trim().min(1).max(500),
     requiredConnectorIds: z
-      .array(z.enum([...CONNECTOR_OFFER_SOURCES, 'mcp']))
+      .array(z.enum([...CONNECTOR_OFFER_SOURCES, ...APPLE_SOURCES, 'mcp']))
       .min(1)
-      .max(5)
+      .max(7)
       .refine((ids) => new Set(ids).size === ids.length)
   })
 )
@@ -107,6 +115,9 @@ export function connectorOfferText(
           : CONNECTOR_OFFER_NAMES[id]
     )
     return `${botName} asks to connect ${services.join(', ')}. Once connected, send: ${offer.group.continuationPrompt}`
+  }
+  if (isAppleSource(offer.source)) {
+    return `${botName} asks to connect ${CONNECTOR_OFFER_NAMES[offer.source]}. Open Connectors in Knotport on your Mac.`
   }
   if (offer.source === 'mcp') {
     return `${botName} asks to connect MCP server ${offer.serverId}. Check MCP Servers in Settings and reconnect in /mcp.`
@@ -188,6 +199,7 @@ export function signInOfferReply(
 ): { offered: boolean; message: string } | null {
   const signedOut = knotportCloudNeedsSignIn(status)
   if (
+    isAppleSource(source) ||
     source === 'mcp' ||
     source === 'google' ||
     (source !== 'webhook' && !(signedOut && connected(bot, source)))

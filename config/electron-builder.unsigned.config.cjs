@@ -393,6 +393,10 @@ module.exports = {
   afterPack(context) {
     verifyMacPrivacyUsageDescriptions(join(context.appOutDir, 'Knotport.app'))
     const resourcesDir = join(context.appOutDir, 'Knotport.app', 'Contents', 'Resources')
+    require('./scripts/desktop-distribution/macos/eventkit-addon.cjs').buildEventKitAddon(
+      resourcesDir,
+      context.arch
+    )
     emojibaseLicense.verify(join(resourcesDir, 'app.asar.unpacked'))
     const packagedDaemon = join(resourcesDir, 'app.asar.unpacked', 'out', 'main', 'daemon-entry.js')
     if (!lstatSync(packagedDaemon, { throwIfNoEntry: false })?.isFile()) {

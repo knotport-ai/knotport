@@ -1,3 +1,4 @@
+import { AppleConnectorSettings } from '../../native-chat/AppleConnectorCard'
 import { cn } from '@/lib/class-names'
 import React from 'react'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
@@ -274,6 +275,7 @@ export function BotConnectorsSection({
               readOnly={readOnly || offline}
               settingsPage={settingsPage}
             />
+            {!readOnly && !offline && <AppleConnectorSettings bot={bot} />}
             <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
           </section>
         ) : (
@@ -295,6 +297,7 @@ export function BotConnectorsSection({
               <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
               {page === null ? (
                 <div className={settingsPage ? 'mx-2' : undefined}>
+                  {!readOnly && !offline && <AppleConnectorSettings bot={bot} />}
                   <BotContextAccessSection
                     bot={bot}
                     readOnly={readOnly || offline}

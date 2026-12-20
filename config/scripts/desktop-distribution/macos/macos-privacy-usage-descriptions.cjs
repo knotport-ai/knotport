@@ -4,6 +4,10 @@ const { join } = require('node:path')
 // macOS attributes a privacy request from a child process, such as the bundled Speech helper, to
 // Knotport.app. Without the matching key in Knotport's Info.plist, TCC aborts the requesting process.
 const MACOS_PRIVACY_USAGE_DESCRIPTIONS = {
+  NSCalendarsFullAccessUsageDescription:
+    'Knotport lets bots you connect read calendar events and create or update events you approve.',
+  NSRemindersFullAccessUsageDescription:
+    'Knotport lets bots you connect read reminders and create, update or complete reminders you approve.',
   NSMicrophoneUsageDescription:
     'Knotport uses the microphone for voice input or when included in Listening Copilot.',
   NSAudioCaptureUsageDescription:
