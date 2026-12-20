@@ -180,7 +180,9 @@ export function BotWhoCanAskList({
           }
         >
           {saving ? <Loader2 className="animate-spin" /> : <Plus />}
-          {t('bots.whoCanAsk.add', 'Add')}
+          {compact
+            ? t('bots.whoCanAsk.add', 'Add')
+            : t('bots.connector.management.addPerson', 'Add person')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align={compact ? 'end' : 'start'} className="w-80">

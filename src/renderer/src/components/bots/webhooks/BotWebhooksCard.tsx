@@ -12,7 +12,6 @@ import type { WebhookSummary } from '../../../../../shared/rpc-contract/webhooks
 import { BotConnectorRowFrame } from '../BotConnectorRow'
 import type { BotConnectorTitle } from '../bot-connector-titles'
 import { BotHowToAsk, HOW_TO_ASK_ESCAPED } from '../BotHowToAsk'
-import { BotConnectorSection } from '../bot-connector-people'
 import { askBotInChat } from './ask-bot-in-chat'
 import { useBotWebhooks, WEBHOOK_AGO_TICK_MS } from './use-webhook-data'
 import { webhookSetUpDraft } from './use-webhooks-connector'
@@ -32,7 +31,7 @@ function rowFace(
   const description =
     lastAt > 0
       ? `${count} · ${translate('bots.webhooks.lastCallLower', 'last call {{ago}}', { ago: formatUiRelativeTime(lastAt - now) })}`
-      : `${count} · ${translate('bots.webhooks.noCallsLower', 'no calls yet')}`
+      : count
   if (hooks.some((hook) => hook.state === 'pending')) {
     return {
       description,
@@ -90,40 +89,47 @@ export function BotWebhooksCard({
       description={face.description}
       status={face.status}
       // Hooks are paused and deleted one by one inside, so the menu stays empty.
-      actions={{}}
+      detail={{
+        access: (
+          <p className="text-xs leading-5 text-muted-foreground">
+            <BotHowToAsk
+              text={t(
+                'bots.webhooks.howToCallText',
+                'Any tool or script can POST to a hook’s URL. Each hook starts one automation, and its results go wherever that automation sends them. To add one, tell {{bot}} <code>Set up a webhook that…</code>',
+                { bot: bot.name, ...HOW_TO_ASK_ESCAPED }
+              )}
+            />
+          </p>
+        ),
+        actions: (
+          <>
+            <Button
+              variant="outline"
+              size="xs"
+              className="justify-self-start"
+              onClick={() => askBotInChat(bot, webhookSetUpDraft())}
+            >
+              <Plus />
+              {t('bots.webhooks.addInChat', 'Add in chat')}
+            </Button>
+            <div>
+              <h4 className="text-xs font-medium">{t('bots.webhooks.hooks', 'Hooks')}</h4>
+              {hooks.map((hook) => (
+                <WebhookHookRow
+                  key={hook.hookId}
+                  target={botTarget(bot)}
+                  summary={hook}
+                  refreshError={read.refreshError}
+                  bot={bot}
+                  defaultOpen={hooks.length === 1}
+                />
+              ))}
+            </div>
+          </>
+        )
+      }}
     >
-      <BotConnectorSection title={t('bots.webhooks.howToCall', 'How to call')}>
-        <p className="mb-4 text-xs leading-5 text-muted-foreground">
-          <BotHowToAsk
-            text={t(
-              'bots.webhooks.howToCallText',
-              'Any tool or script can POST to a hook’s URL. Each hook starts one automation, and its results go wherever that automation sends them. To add one, tell {{bot}} <code>Set up a webhook that…</code>',
-              { bot: bot.name, ...HOW_TO_ASK_ESCAPED }
-            )}
-          />
-        </p>
-      </BotConnectorSection>
-      <BotConnectorSection
-        title={t('bots.webhooks.hooks', 'Hooks')}
-        count={hooks.length}
-        action={
-          <Button variant="ghost" size="xs" onClick={() => askBotInChat(bot, webhookSetUpDraft())}>
-            <Plus />
-            {t('bots.webhooks.addInChat', 'Add in chat')}
-          </Button>
-        }
-      >
-        {hooks.map((hook) => (
-          <WebhookHookRow
-            key={hook.hookId}
-            target={botTarget(bot)}
-            summary={hook}
-            refreshError={read.refreshError}
-            bot={bot}
-            defaultOpen={hooks.length === 1}
-          />
-        ))}
-      </BotConnectorSection>
+      {null}
     </BotConnectorRowFrame>
   )
 }

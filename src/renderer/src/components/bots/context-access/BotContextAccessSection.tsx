@@ -16,6 +16,8 @@ import type {
 import { botErrorMessage } from '../bot-presentation'
 import gmailMark from '@/assets/google-products/gmail.svg'
 import { BotContextPermissionMenu } from './BotContextPermissionMenu'
+import { openBotConnectorPage } from '../bot-connector-page'
+import { Button } from '@/components/ui/button'
 
 export type BotContextAccessRowData = {
   connection: ContextConnectionSummary
@@ -42,17 +44,12 @@ function StatusIndicator({
         ? 'error'
         : 'neutral'
   return (
-    <StatusBadge tone={tone} busy={status === 'syncing'} title={statusLabel[status]}>
-      <span
-        className={
-          status === 'connected'
-            ? 'text-muted-foreground @max-[400px]/access:sr-only'
-            : 'whitespace-normal'
-        }
-      >
-        {statusLabel[status]}
-      </span>
-    </StatusBadge>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+      {t('bots.contextAccess.accountStatus', 'Account status')}
+      <StatusBadge tone={tone} busy={status === 'syncing'} wrap className="max-w-full">
+        <span className="whitespace-normal">{statusLabel[status]}</span>
+      </StatusBadge>
+    </span>
   )
 }
 
@@ -61,13 +58,15 @@ export function BotContextAccessCard({
   onChangeMode,
   disabled = false,
   settingsPage = false,
-  pendingConnectorIds
+  pendingConnectorIds,
+  googleRowKey
 }: {
   rows: readonly BotContextAccessRowData[]
   onChangeMode: (connectorId: ContextConnectorId, mode: BotConnectorPermissionMode) => void
   disabled?: boolean
   settingsPage?: boolean
   pendingConnectorIds?: ReadonlySet<ContextConnectorId>
+  googleRowKey?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
 
@@ -77,46 +76,61 @@ export function BotContextAccessCard({
   }
 
   return (
-    <section className={cn('@container/access', settingsPage ? 'mt-8' : 'mx-2 mt-6')}>
-      <h3 className="border-b border-settings-divider pb-2.5 text-sm font-semibold">
+    <section className={cn('@container/access mt-5', settingsPage ? undefined : 'mx-2')}>
+      <h4 className="border-b border-settings-divider pb-2 text-sm font-semibold">
         {t('bots.contextAccess.heading', 'Context access')}
-      </h3>
-      <div className="divide-y divide-settings-divider">
+      </h4>
+      <div>
         {Array.from(accounts.values()).map((group) => {
           const { connection, mode } = group[0]!
           return (
-            <div
-              key={connection.connectorId}
-              className="flex min-h-[59px] items-center gap-4 py-2 @max-[400px]/access:gap-2"
-            >
+            <div key={connection.connectorId} className="flex min-h-[52px] items-start gap-3 py-2">
               {connection.connectorId === 'gmail' ? (
                 <img src={gmailMark} className="size-5 shrink-0 object-contain" alt="" />
               ) : (
                 <IntegrationIconBadge bare id={connection.connectorId} />
               )}
-              <div className="min-w-0 flex-1 space-y-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium [overflow-wrap:anywhere]">
+                  {connection.displayName}
+                </div>
                 {group.map(({ connection: account }) => (
-                  <div key={account.accountId} className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{connection.displayName}</div>
-                      <div
-                        className="truncate text-xs text-badge-neutral"
-                        title={account.accountLabel}
-                      >
-                        {account.accountLabel}
-                      </div>
+                  <div key={account.accountId} className="mt-0.5 min-w-0">
+                    <div className="text-xs text-badge-neutral [overflow-wrap:anywhere]">
+                      {account.accountLabel}
                     </div>
                     <StatusIndicator status={account.status} />
                   </div>
                 ))}
+                {googleRowKey && connection.connectorId === 'gmail' ? (
+                  <Button
+                    variant="link"
+                    size="inlineText"
+                    disabled={disabled}
+                    onClick={() => openBotConnectorPage(googleRowKey)}
+                  >
+                    {t('bots.connector.google.openConnection', 'Open Google connection')}
+                  </Button>
+                ) : null}
+                {group.length > 1 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t(
+                      'bots.contextAccess.sharedMode',
+                      'Bot access applies to all accounts listed here.'
+                    )}
+                  </p>
+                ) : null}
               </div>
-              <BotContextPermissionMenu
-                connectorName={connection.displayName}
-                value={mode}
-                disabled={disabled}
-                saving={pendingConnectorIds?.has(connection.connectorId) ?? false}
-                onChange={(nextMode) => onChangeMode(connection.connectorId, nextMode)}
-              />
+              <div className="grid max-w-[45%] shrink-0 justify-items-end gap-0.5 text-right text-xs text-muted-foreground">
+                <span>{t('bots.contextAccess.botAccess', 'Bot access')}</span>
+                <BotContextPermissionMenu
+                  connectorName={connection.displayName}
+                  value={mode}
+                  disabled={disabled}
+                  saving={pendingConnectorIds?.has(connection.connectorId) ?? false}
+                  onChange={(nextMode) => onChangeMode(connection.connectorId, nextMode)}
+                />
+              </div>
             </div>
           )
         })}
@@ -132,11 +146,13 @@ export function BotContextAccessCard({
 export function BotContextAccessSection({
   bot,
   settingsPage = false,
-  readOnly = false
+  readOnly = false,
+  googleRowKey
 }: {
   bot: Bot
   settingsPage?: boolean
   readOnly?: boolean
+  googleRowKey?: string
 }): React.JSX.Element | null {
   const [connections, setConnections] = useState<ContextConnectionSummary[]>([])
   const [permissions, setPermissions] = useState<Record<string, BotConnectorPermissionMode>>({})
@@ -213,6 +229,7 @@ export function BotContextAccessSection({
 
   return (
     <BotContextAccessCard
+      googleRowKey={googleRowKey}
       settingsPage={settingsPage}
       rows={rows}
       disabled={readOnly}

@@ -7,7 +7,8 @@ import type {
   AppleSource,
   AppleStatus
 } from '../../../../../shared/bots/apple-events'
-import { BotConnectorList, BotConnectorsSection, connectorGroups } from './BotConnectorsSection'
+import { BotConnectorsSection, connectorGroups } from './BotConnectorsSection'
+import { BotConnectorList } from './BotConnectorList'
 import { googleSetupRoute } from '../../bots/ConnectorSetupDialogs'
 import { NativeChatCardFrame } from '../../native-chat/NativeChatCardFrame'
 import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
@@ -15,9 +16,14 @@ import { fixtureCos } from '@/component-fixtures/fixture-bot-panel'
 import { openBotConnectorPage } from '@/components/bots/bot-connector-page'
 
 const status = vi.hoisted(
-  (): { apple: Map<AppleSource, AppleStatus>; actions: AppleAccessRequest[] } => ({
+  (): {
+    apple: Map<AppleSource, AppleStatus>
+    actions: AppleAccessRequest[]
+    unread: Set<AppleSource>
+  } => ({
     apple: new Map(),
-    actions: []
+    actions: [],
+    unread: new Set()
   })
 )
 
@@ -26,6 +32,9 @@ vi.mock('@/lib/bot-hosts', async (original) => ({
   callBotRpc: async (_bot: unknown, method: string, request: AppleAccessRequest) => {
     if (method !== 'bots.apple.access') {
       return {}
+    }
+    if (status.unread.has(request.source)) {
+      throw new Error('Could not read Mac permission')
     }
     const current = status.apple.get(request.source) ?? {
       authorization: 'notDetermined',
@@ -71,6 +80,7 @@ afterEach(() => {
   openBotConnectorPage(null)
   status.apple.clear()
   status.actions.length = 0
+  status.unread.clear()
   vi.unstubAllGlobals()
 })
 
@@ -89,7 +99,7 @@ it('lists unconnected Apple services under On this Mac as standard connector row
   status.apple.set('apple-reminders', { authorization: 'denied', granted: false })
   const { container } = renderPanel()
   const calendar = await screen.findByRole('button', { name: 'Apple Calendar' })
-  const reminders = screen.getByRole('button', { name: 'Apple Reminders' })
+  const reminders = screen.getByRole('button', { name: 'Open System Settings · Apple Reminders' })
   const google = screen.getByRole('button', { name: 'Google' })
   const local = screen.getByRole('heading', { name: 'On this Mac' })
   expect(google.compareDocumentPosition(local)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -123,20 +133,68 @@ it('lists a granted Apple service with Google and revokes only the bot grant on 
   const calendar = await screen.findByRole('button', { name: 'Apple Calendar' })
   const local = screen.getByRole('heading', { name: 'On this Mac' })
   expect(calendar.compareDocumentPosition(local)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  expect(screen.getByText('Full Access')).toBeTruthy()
   fireEvent.click(calendar)
-  fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+  const connection = within(screen.getByRole('region', { name: 'Connection' }))
+  expect(connection.getByText('Mac permission').nextElementSibling?.textContent).toBe('Full Access')
+  expect(connection.getByText('Bot access').nextElementSibling?.textContent).toBe(
+    'Connected for this session'
+  )
+  expect(screen.getByRole('region', { name: 'Access' }).textContent).toContain(
+    'Personal · This Mac · Ask before changes'
+  )
+  fireEvent.click(
+    within(screen.getByRole('region', { name: 'Actions' })).getByRole('button', {
+      name: 'Disconnect this bot'
+    })
+  )
   expect(status.actions).toEqual([
     { botId: bot.id, source: 'apple-calendar', action: 'disconnect' }
   ])
-  const moved = await screen.findByRole('button', { name: 'Apple Calendar' })
+  expect(await screen.findByText('Not granted')).toBeTruthy()
+  const moved = screen.getByRole('button', { name: 'Apple Calendar' })
   expect(screen.getByRole('heading', { name: 'On this Mac' }).compareDocumentPosition(moved)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING
   )
-  expect(screen.getByText('Disconnected')).toBeTruthy()
   expect(status.apple.get('apple-calendar')).toEqual({
     authorization: 'fullAccess',
     granted: false
+  })
+})
+
+it('names reminder lists and keeps the Mac permission separate when authorization changes', async () => {
+  status.apple.set('apple-reminders', { authorization: 'fullAccess', granted: true })
+  renderPanel()
+  const row = await screen.findByRole('button', { name: 'Apple Reminders' })
+  fireEvent.click(row)
+  expect(
+    within(screen.getByRole('region', { name: 'Access' })).getByText('Reminder lists')
+  ).toBeTruthy()
+  status.apple.set('apple-reminders', { authorization: 'writeOnly', granted: false })
+  fireEvent(window, new Event('focus'))
+  const connection = within(screen.getByRole('region', { name: 'Connection' }))
+  await waitFor(() =>
+    expect(connection.getByText('Mac permission').nextElementSibling?.textContent).toContain(
+      'Write-only access cannot read reminders.'
+    )
+  )
+  expect(connection.getByText('Not granted')).toBeTruthy()
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Connectors' }), { key: 'Escape' })
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Apple Reminders' }))
+  )
+})
+
+it('gives a failed Mac permission read a retry without hiding the connector', async () => {
+  status.unread.add('apple-calendar')
+  renderPanel()
+  const retry = await screen.findByRole('button', { name: 'Try again' })
+  expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeTruthy()
+  status.unread.delete('apple-calendar')
+  fireEvent.click(retry)
+  await waitFor(() => {
+    const calendar = screen.getByRole('button', { name: 'Apple Calendar' })
+    expect(calendar.closest('.group\\/header')?.textContent).toContain('Permission not requested')
+    expect(screen.queryByRole('heading', { name: 'Needs attention' })).toBeNull()
   })
 })
 
@@ -212,13 +270,12 @@ it('reuses a saved client and lets the owner choose an existing connected accoun
   )
 })
 
-it('uses the standard settings heading and keeps Add alongside the first group', () => {
+it('uses the standard settings heading and keeps Add beside Connectors', () => {
   const { container } = render(
-    <BotConnectorList settingsPage title="Connected" onAdd={() => {}}>
+    <BotConnectorList connectors settingsPage title="Connectors" onAdd={() => {}}>
       <button>Slack</button>
     </BotConnectorList>
   )
-  expect(container.querySelector('[data-settings-group-heading]')?.textContent).toBe('Connected')
-  expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy()
-  expect(screen.queryByText('Connectors')).toBeNull()
+  expect(container.querySelector('[data-settings-group-heading]')?.textContent).toBe('Connectors')
+  expect(screen.getByRole('button', { name: 'Add connector' })).toBeTruthy()
 })

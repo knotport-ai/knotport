@@ -29522,7 +29522,94 @@
       "howToAsk": "Cómo preguntar",
       "titleSeparator": " · ",
       "removeFrom": "Quitar de {{place}}…",
-      "actions": "Acciones de {{name}}"
+      "actions": "Acciones de {{name}}",
+      "apple": {
+        "calendars": "Calendarios",
+        "granted": "Conectado para esta sesión",
+        "macPermission": "Permiso de macOS",
+        "notGranted": "Sin conceder",
+        "openSettings": "Abrir Configuración del sistema",
+        "personal": "Personal · Este Mac · Preguntar antes de hacer cambios",
+        "reminderLists": "Listas de recordatorios",
+        "remindersWriteOnly": "El acceso de solo escritura no permite leer recordatorios.",
+        "sessionNote": "Al desconectar este bot o reiniciar la app, se revoca su acceso para esta sesión. macOS conserva el permiso.",
+        "statusFailed": "No se pudo comprobar el permiso de macOS",
+        "writeOnly": "Solo escritura"
+      },
+      "composio": {
+        "affectedApps": "Apps afectadas",
+        "disconnectScope": "Al desconectar, se revoca el inicio de sesión de {{bot}} en {{app}} a través de Composio. Las sesiones de otros bots siguen conectadas.",
+        "providerIssue": "El proveedor requiere atención"
+      },
+      "github": {
+        "allRepositories": "Todos los repositorios",
+        "cli": "CLI de GitHub (gh)",
+        "cliMissing": "No disponible en el host del bot",
+        "cliSignedIn": "Sesión iniciada en el host del bot",
+        "cliUnknown": "Estado no disponible",
+        "linkedAccount": "Cuenta de GitHub vinculada",
+        "manageInstallation": "Gestionar en GitHub",
+        "noRepositories": "No hay repositorios seleccionados",
+        "refreshStatus": "Actualizar estado de GitHub",
+        "repositoryScope": "Acceso a repositorios"
+      },
+      "google": {
+        "addServiceFor": "Añadir un servicio para {{email}}…",
+        "chosenAccounts": "Cuentas elegidas para este bot",
+        "contextScope": "El acceso personal a Gmail sigue la política independiente de acceso al contexto en la lista de conectores.",
+        "manageAccounts": "Administrar cuentas…",
+        "noAccounts": "No hay cuentas seleccionadas",
+        "openConnection": "Abrir conexión de Google",
+        "removalScope": "Quitar Google aquí borra las cuentas elegidas para este bot. Las cuentas siguen con la sesión iniciada en el host y el acceso al contexto se gestiona por separado.",
+        "serviceScope": "La selección de cuentas determina cuáles usa este bot. El inicio de sesión en Google determina los servicios disponibles en cada cuenta, incluido el permiso de Archivos para Drive, Documentos y Hojas de cálculo.",
+        "services": "Servicios de Google autorizados"
+      },
+      "linear": {
+        "authorization": "Autorización del espacio de trabajo",
+        "workspace": "Espacio de trabajo"
+      },
+      "management": {
+        "access": "Acceso",
+        "accessUnavailable": "Los ajustes de acceso no están disponibles para esta conexión.",
+        "actions": "Acciones",
+        "actionsAfterSetup": "Habrá más acciones disponibles cuando la conexión esté lista.",
+        "addConnector": "Añadir conector",
+        "addMcpServer": "Añadir servidor MCP",
+        "addPerson": "Añadir persona",
+        "authorized": "Autorizado",
+        "browseComposio": "Explorar apps de Composio",
+        "connection": "Método de conexión",
+        "disconnectBot": "Desconectar este bot",
+        "heldByKnotport": "Gestionado por Knotport",
+        "installation": "Instalación de la app",
+        "installed": "Instalado",
+        "thisComputer": "Este equipo"
+      },
+      "mcp": {
+        "botConfiguration": "Configurado para este bot",
+        "command": "Comando de inicio (stdio)",
+        "configuration": "Configuración",
+        "editServer": "Editar servidor",
+        "executionHost": "Se ejecuta en",
+        "heading": "Servidores MCP",
+        "healthUnknown": "Estado sin confirmar",
+        "http": "URL HTTP",
+        "inheritedAccess": "El entorno de ejecución del bot carga esta configuración al iniciar una sesión.",
+        "inheritedActions": "Para hacer cambios, edita la configuración donde está definido este servidor.",
+        "inheritedAgent": "Heredado de {{agent}}",
+        "inheritedHost": "Heredado del host del bot",
+        "inheritedPlugin": "Heredado de un complemento de {{agent}}",
+        "removeServer": "Quitar servidor",
+        "serverHost": "Host del servidor",
+        "transport": "Transporte"
+      },
+      "slack": {
+        "channelScope": "Gestiona en Slack a qué canales puede unirse la app.",
+        "postingIdentity": "Identidad de publicación"
+      },
+      "webhooks": {
+        "hookActions": "Acciones de este webhook"
+      }
     },
     "webhooks": {
       "hookCount": "{{count}} hooks",
@@ -30700,7 +30787,11 @@
         "read": "Solo buscar y leer.",
         "askOnWrite": "Preguntar antes de hacer cambios.",
         "autoWrite": "Hacer cambios sin preguntar."
-      }
+      },
+      "accountStatus": "Estado de la cuenta",
+      "botAccess": "Acceso del bot",
+      "botAccessFor": "Acceso del bot a {{name}}",
+      "sharedMode": "El acceso del bot se aplica a todas las cuentas de esta lista."
     },
     "cloudBadge": "Nube",
     "openaiDots": {

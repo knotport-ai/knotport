@@ -33,6 +33,7 @@ import { BotAppStepHeader } from './BotAppStepParts'
 import { ComposioAccountStep, WebhooksStep } from './BotAppSteps'
 import { CustomAppStep } from './BotAppUrlStep'
 import { composioSignedIn, type ComposioActions, type ComposioPick } from './BotAppComposio'
+import { useBotConnectorEntries } from '../bot-connector-entries'
 import { BotAppsAddedButton, type BotAddedSources } from './BotAppsAdded'
 import { BotAppsChips, type BotAppsView } from './BotAppsChips'
 import { BotAppsList } from './BotAppsList'
@@ -72,7 +73,7 @@ export function BotAppsCatalog({
   title: string
   onOpenChange: (open: boolean) => void
   /** Closes the dialog for the bot's Connectors tab, where every app it has is a row. */
-  onManage: () => void
+  onManage: (entryKey?: string) => void
   onAdd: (connector: BotConnector['id']) => void
   step: BotAppsStep | null
   setStep: (step: BotAppsStep | null) => void
@@ -91,7 +92,14 @@ export function BotAppsCatalog({
     setView(next)
   }
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
-  const manage = onManage
+  const connectorEntries = useBotConnectorEntries(bot)
+  const manage = (): void => onManage()
+  const composioKey = (slug: string): string | undefined => {
+    const matches = connectorEntries.filter(
+      (entry) => entry.kind === 'composio' && entry.connection.app === slug
+    )
+    return matches.length === 1 ? matches[0]?.key : undefined
+  }
   const webhooks = state.catalog.find((connector) => connector.id === 'webhooks')
   // Which apps the bot has, from its tools alone: no check starts its servers.
   const toolApps = botToolApps(useBotTools(bot, 'none').view)
@@ -156,7 +164,7 @@ export function BotAppsCatalog({
   const composioActions: ComposioActions = {
     add: (app) => startComposio(app, composio.status?.key === 'ok'),
     resume: (app) => setStep({ kind: 'composio-wait', app, attempt: 0, error: null }),
-    manage
+    manage: (app) => onManage(composioKey(app.slug))
   }
   const browseAll = (): void => {
     setQuery('')
@@ -257,7 +265,15 @@ export function BotAppsCatalog({
           : setStep({ kind: 'mcp', app: picked.app })
       }
       onAnother={onAdd}
-      onManage={manage}
+      onManage={(picked) => {
+        if (picked.app.route === 'mcp') {
+          onManage(`app:${picked.app.id}`)
+          return
+        }
+        const connector = picked.app.connector
+        const matches = connectorEntries.filter((entry) => entry.kind === connector)
+        onManage(matches.length === 1 ? matches[0]?.key : undefined)
+      }}
     />
   )
   const added: BotAddedSources = {
@@ -270,7 +286,8 @@ export function BotAppsCatalog({
         slug,
         composio.connections?.connections.find((entry) => entry.app === slug)?.name
       ),
-      line: label ?? ''
+      line: label ?? '',
+      entryKey: composioKey(slug)
     }))
   }
   const addByUrl = (): void => setStep({ kind: 'custom' })
@@ -340,7 +357,7 @@ export function BotAppsCatalog({
         custom={custom}
         onCustom={(id) => setStep({ kind: id === 'url' ? 'custom' : 'webhooks' })}
         added={added}
-        onManage={manage}
+        onManage={onManage}
         composio={composio}
         composioActions={composioActions}
         onBrowseAll={browseAll}

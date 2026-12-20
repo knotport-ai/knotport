@@ -28792,7 +28792,94 @@
       "howToAsk": "So fragst du",
       "titleSeparator": " · ",
       "removeFrom": "Aus {{place}} entfernen…",
-      "actions": "Aktionen für {{name}}"
+      "actions": "Aktionen für {{name}}",
+      "apple": {
+        "calendars": "Kalender",
+        "granted": "Für diese Sitzung verbunden",
+        "macPermission": "Mac-Berechtigung",
+        "notGranted": "Nicht erteilt",
+        "openSettings": "System Settings öffnen",
+        "personal": "Persönlich · Dieser Mac · Vor Änderungen fragen",
+        "reminderLists": "Erinnerungslisten",
+        "remindersWriteOnly": "Mit Schreibzugriff lassen sich keine Erinnerungen lesen.",
+        "sessionNote": "Wenn du den Bot trennst oder die App neu startest, endet seine Sitzungsfreigabe. Die macOS-Berechtigung bleibt bestehen.",
+        "statusFailed": "Mac-Berechtigung konnte nicht geprüft werden",
+        "writeOnly": "Nur Schreiben"
+      },
+      "composio": {
+        "affectedApps": "Betroffene Apps",
+        "disconnectScope": "Beim Trennen wird die Composio-Anmeldung von {{bot}} für {{app}} widerrufen. Die Anmeldungen anderer Bots bleiben bestehen.",
+        "providerIssue": "Anbieter erfordert Aufmerksamkeit"
+      },
+      "github": {
+        "allRepositories": "Alle Repositorys",
+        "cli": "GitHub CLI (gh)",
+        "cliMissing": "Auf dem Bot-Host nicht verfügbar",
+        "cliSignedIn": "Auf dem Bot-Host angemeldet",
+        "cliUnknown": "Status nicht verfügbar",
+        "linkedAccount": "Verknüpftes GitHub-Konto",
+        "manageInstallation": "Auf GitHub verwalten",
+        "noRepositories": "Keine Repositorys ausgewählt",
+        "refreshStatus": "GitHub-Status aktualisieren",
+        "repositoryScope": "Repository-Zugriff"
+      },
+      "google": {
+        "addServiceFor": "Dienst für {{email}} hinzufügen…",
+        "chosenAccounts": "Für diesen Bot ausgewählte Konten",
+        "contextScope": "Für den persönlichen Gmail-Zugriff gilt die separate Kontextzugriffsrichtlinie in der Connector-Liste.",
+        "manageAccounts": "Konten verwalten…",
+        "noAccounts": "Keine Konten ausgewählt",
+        "openConnection": "Google-Verbindung öffnen",
+        "removalScope": "Wenn du Google hier entfernst, werden die für diesen Bot ausgewählten Konten gelöscht. Die Konten bleiben auf dem Host angemeldet, und der Kontextzugriff wird separat verwaltet.",
+        "serviceScope": "Die Kontenauswahl legt fest, welche Konten dieser Bot nutzt. Die Google-Anmeldung bestimmt, welche Dienste pro Konto verfügbar sind, einschließlich der Dateifreigabe für Drive, Docs und Tabellen.",
+        "services": "Autorisierte Google-Dienste"
+      },
+      "linear": {
+        "authorization": "Arbeitsbereichsautorisierung",
+        "workspace": "Arbeitsbereich"
+      },
+      "management": {
+        "access": "Zugriff",
+        "accessUnavailable": "Für diese Verbindung sind keine Zugriffseinstellungen verfügbar.",
+        "actions": "Aktionen",
+        "actionsAfterSetup": "Sobald die Verbindung bereit ist, stehen weitere Aktionen zur Verfügung.",
+        "addConnector": "Connector hinzufügen",
+        "addMcpServer": "MCP-Server hinzufügen",
+        "addPerson": "Person hinzufügen",
+        "authorized": "Autorisiert",
+        "browseComposio": "Composio-Apps durchsuchen",
+        "connection": "Verbindung",
+        "disconnectBot": "Diesen Bot trennen",
+        "heldByKnotport": "Von Knotport verwaltet",
+        "installation": "App-Installation",
+        "installed": "Installiert",
+        "thisComputer": "Dieser Computer"
+      },
+      "mcp": {
+        "botConfiguration": "Für diesen Bot konfiguriert",
+        "command": "Startbefehl (stdio)",
+        "configuration": "Konfiguration",
+        "editServer": "Server bearbeiten",
+        "executionHost": "Ausführung auf",
+        "heading": "MCP-Server",
+        "healthUnknown": "Zustand unbestätigt",
+        "http": "HTTP-URL",
+        "inheritedAccess": "Die Laufzeitumgebung des Bots lädt diese Konfiguration beim Start einer Sitzung.",
+        "inheritedActions": "Bearbeite die Konfiguration dort, wo dieser Server definiert ist.",
+        "inheritedAgent": "Von {{agent}} geerbt",
+        "inheritedHost": "Vom Bot-Host geerbt",
+        "inheritedPlugin": "Von einem {{agent}}-Plugin geerbt",
+        "removeServer": "Server entfernen",
+        "serverHost": "Server-Host",
+        "transport": "Transport"
+      },
+      "slack": {
+        "channelScope": "In Slack legst du fest, welchen Channels die App beitreten kann.",
+        "postingIdentity": "Absenderidentität"
+      },
+      "webhooks": {
+        "hookActions": "Aktionen für diesen Webhook"
+      }
     },
     "webhooks": {
       "hookCount": "{{count}} Hooks",
@@ -30069,7 +30156,11 @@
         "read": "Nur suchen und lesen.",
         "askOnWrite": "Vor Änderungen nachfragen.",
         "autoWrite": "Ohne Rückfrage ändern."
-      }
+      },
+      "accountStatus": "Kontostatus",
+      "botAccess": "Bot-Zugriff",
+      "botAccessFor": "Bot-Zugriff für {{name}}",
+      "sharedMode": "Der Bot-Zugriff gilt für alle hier aufgeführten Konten."
     },
     "cloudBadge": "Cloud",
     "openaiDots": {

@@ -30444,7 +30444,94 @@
       "howToAsk": "提问方式",
       "titleSeparator": " · ",
       "removeFrom": "从 {{place}} 移除…",
-      "actions": "{{name}} 操作"
+      "actions": "{{name}} 操作",
+      "apple": {
+        "calendars": "日历",
+        "granted": "已为此会话连接",
+        "macPermission": "Mac 权限",
+        "notGranted": "未授予",
+        "openSettings": "打开系统设置",
+        "personal": "个人 · 此 Mac · 更改前询问",
+        "reminderLists": "提醒事项列表",
+        "remindersWriteOnly": "仅写入权限无法读取提醒事项。",
+        "sessionNote": "断开此机器人或重启应用会清除会话授权。macOS 会保留 Mac 权限。",
+        "statusFailed": "无法检查 Mac 权限",
+        "writeOnly": "仅写入"
+      },
+      "composio": {
+        "affectedApps": "受影响的应用",
+        "disconnectScope": "断开连接会在 Composio 撤销 {{bot}} 对 {{app}} 的登录。其他机器人的登录仍保持连接。",
+        "providerIssue": "服务提供方需要处理"
+      },
+      "github": {
+        "allRepositories": "所有仓库",
+        "cli": "GitHub CLI（gh）",
+        "cliMissing": "在机器人主机上不可用",
+        "cliSignedIn": "已在机器人主机上登录",
+        "cliUnknown": "状态不可用",
+        "linkedAccount": "已关联的 GitHub 帐号",
+        "manageInstallation": "在 GitHub 上管理",
+        "noRepositories": "未选择任何仓库",
+        "refreshStatus": "刷新 GitHub 状态",
+        "repositoryScope": "仓库访问权限"
+      },
+      "google": {
+        "addServiceFor": "为 {{email}} 添加服务…",
+        "chosenAccounts": "为此机器人选择的帐号",
+        "contextScope": "个人 Gmail 的访问遵循连接器列表中独立的上下文访问策略。",
+        "manageAccounts": "管理账户…",
+        "noAccounts": "未选择帐号",
+        "openConnection": "打开 Google 连接",
+        "removalScope": "在此移除 Google 会清除此机器人的帐号选择。帐号仍在主机上登录，上下文访问单独管理。",
+        "serviceScope": "帐号选择决定此机器人使用哪些帐号。Google 登录决定每个帐号可使用的服务，包括涵盖云端硬盘、文档和表格的文件权限。",
+        "services": "已授权的 Google 服务"
+      },
+      "linear": {
+        "authorization": "工作区授权",
+        "workspace": "工作区"
+      },
+      "management": {
+        "access": "访问权限",
+        "accessUnavailable": "此连接的访问设置不可用。",
+        "actions": "操作",
+        "actionsAfterSetup": "连接就绪后可使用更多操作。",
+        "addConnector": "添加连接器",
+        "addMcpServer": "添加 MCP 服务器",
+        "addPerson": "添加人员",
+        "authorized": "已授权",
+        "browseComposio": "浏览 Composio 应用",
+        "connection": "连接方式",
+        "disconnectBot": "断开此机器人",
+        "heldByKnotport": "由 Knotport 管理",
+        "installation": "应用安装",
+        "installed": "已安装",
+        "thisComputer": "此电脑"
+      },
+      "mcp": {
+        "botConfiguration": "为此机器人配置",
+        "command": "启动命令（stdio）",
+        "configuration": "配置",
+        "editServer": "编辑服务器",
+        "executionHost": "运行位置",
+        "heading": "MCP 服务器",
+        "healthUnknown": "运行状态未确认",
+        "http": "HTTP 网址",
+        "inheritedAccess": "机器人运行时会在启动会话时加载此配置。",
+        "inheritedActions": "如需更改，请编辑定义此服务器的配置。",
+        "inheritedAgent": "继承自 {{agent}}",
+        "inheritedHost": "继承自机器人主机",
+        "inheritedPlugin": "继承自 {{agent}} 插件",
+        "removeServer": "删除服务器",
+        "serverHost": "服务器主机",
+        "transport": "传输方式"
+      },
+      "slack": {
+        "channelScope": "在 Slack 中管理此应用可加入的频道。",
+        "postingIdentity": "发帖身份"
+      },
+      "webhooks": {
+        "hookActions": "此 Webhook 的操作"
+      }
     },
     "errors": {
       "nameTaken": "已有其他 bot 使用此名称",
@@ -30834,7 +30921,11 @@
         "read": "仅允许搜索和读取。",
         "askOnWrite": "更改前先征得你的同意。",
         "autoWrite": "无需询问即可更改。"
-      }
+      },
+      "accountStatus": "帐号状态",
+      "botAccess": "机器人访问权限",
+      "botAccessFor": "机器人对 {{name}} 的访问权限",
+      "sharedMode": "机器人访问权限适用于此处列出的所有帐号。"
     },
     "chiefOfStaff": {
       "roleHint": "试试让我创建 Bot、分派任务，或汇总需要你决定的事项。",

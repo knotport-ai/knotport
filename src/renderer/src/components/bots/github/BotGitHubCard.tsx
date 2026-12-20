@@ -4,7 +4,8 @@ import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirm
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { updateBot } from '@/lib/bot-catalog'
-import { type BotGitHubView, useBotGitHub } from '@/lib/bot-github-state'
+import { refreshBotGitHub, type BotGitHubView, useBotGitHub } from '@/lib/bot-github-state'
+import { openBotHostPageOrSay } from '@/lib/bot-host-page'
 import { botMemberSource, type Bot } from '../../../../../shared/bot-types'
 import { botErrorMessage } from '../bot-presentation'
 import { useBotHostLabel } from '../use-bot-host-label'
@@ -23,6 +24,7 @@ import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
 import { GhSignedOutLine, ghSignedOutStatus, useGhSignedOutHost } from './GhSignedOutLine'
 import type { BotWhoCanAskService } from '../BotWhoCanAskList'
 import { gitHubCardFace, gitHubInstallationFace, type GitHubCardFace } from './bot-github-card-face'
+import { ConnectorFacts } from '../BotConnectorManagement'
 
 export { gitHubCardFace }
 
@@ -117,6 +119,25 @@ export function BotGitHubCard({
   // GitHub's install page, through the same setup as Add connector.
   const addAccess = useConnectorSetup(bot)
   const notReady = view.status === 'ready' && !face.ready
+  const github = view.status === 'ready' ? view.github : null
+  const login =
+    github &&
+    (installation ? gitHubLoginFor(github, installation.installationId) : github.account?.login)
+  const installationSettings =
+    installation &&
+    (login?.toLowerCase() === installation.accountLogin.toLowerCase()
+      ? `https://github.com/settings/installations/${encodeURIComponent(installation.installationId)}`
+      : `https://github.com/organizations/${encodeURIComponent(installation.accountLogin)}/settings/installations/${encodeURIComponent(installation.installationId)}`)
+  const repoScope =
+    installation?.repositories === null
+      ? t('bots.connector.github.allRepositories', 'All repositories')
+      : installation?.repositories.map((repository) => repository.fullName).join(', ')
+  const cli =
+    github?.gh === 'signed-in'
+      ? t('bots.connector.github.cliSignedIn', 'Signed in on the bot’s host')
+      : github?.gh === 'missing'
+        ? t('bots.connector.github.cliMissing', 'Unavailable on the bot’s host')
+        : t('bots.connector.github.cliUnknown', 'Status unavailable')
   // A cloud that links several logins lists them; a paired web client can't start a sign-in.
   const signsIn =
     face.ready && view.status === 'ready' && !!view.github.accounts && !isPairedWebClientWindow()
@@ -142,6 +163,40 @@ export function BotGitHubCard({
       bot={bot}
       howToAsk={gitHubHowToAsk(bot)}
       people={people}
+      accessReady={face.ready}
+      detail={{
+        connection: github ? (
+          <ConnectorFacts
+            rows={[
+              {
+                label: t('bots.connector.github.linkedAccount', 'Linked GitHub account'),
+                value: login ? `@${login}` : t('settings.bots.githubStatus.unlinked', 'Not linked')
+              },
+              {
+                label: t('bots.connector.management.installation', 'App installation'),
+                value:
+                  installation?.accountLogin ??
+                  t('settings.bots.githubStatus.notInstalled', 'Knotport not installed')
+              },
+              {
+                label: t('bots.connector.github.cli', 'GitHub CLI (gh)'),
+                value: ghHost ? <GhSignedOutLine host={ghHost} /> : cli
+              }
+            ]}
+          />
+        ) : undefined,
+        access: installation ? (
+          <ConnectorFacts
+            rows={[
+              {
+                label: t('bots.connector.github.repositoryScope', 'Repository access'),
+                value:
+                  repoScope || t('bots.connector.github.noRepositories', 'No repositories selected')
+              }
+            ]}
+          />
+        ) : undefined
+      }}
       defaultOpen={defaultOpen}
       add={
         face.ready && installUrl
@@ -156,11 +211,20 @@ export function BotGitHubCard({
             }
           : null
       }
-      update={
-        signsIn
+      link={
+        installationSettings
           ? {
-              label: t('bots.github.connection.refresh', 'Refresh'),
-              onClick: () => addGitHubAccount(bot)
+              label: t('bots.connector.github.manageInstallation', 'Manage on GitHub'),
+              onClick: () =>
+                openBotHostPageOrSay(bot.hostId, installationSettings, { bot, local: 'system' })
+            }
+          : null
+      }
+      update={
+        github
+          ? {
+              label: t('bots.connector.github.refreshStatus', 'Refresh GitHub status'),
+              onClick: () => void refreshBotGitHub(bot.hostId)
             }
           : null
       }

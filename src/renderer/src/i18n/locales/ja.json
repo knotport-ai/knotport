@@ -28678,7 +28678,94 @@
       "howToAsk": "依頼方法",
       "titleSeparator": " · ",
       "removeFrom": "{{place}} との連携を解除…",
-      "actions": "{{name}} の操作"
+      "actions": "{{name}} の操作",
+      "apple": {
+        "calendars": "カレンダー",
+        "granted": "このセッションで接続済み",
+        "macPermission": "Macの権限",
+        "notGranted": "未許可",
+        "openSettings": "システム設定を開く",
+        "personal": "個人用 · このMac · 変更前に確認",
+        "reminderLists": "リマインダーリスト",
+        "remindersWriteOnly": "書き込み専用アクセスではリマインダーを読み取れません。",
+        "sessionNote": "このボットを切断するかアプリを再起動すると、セッションの許可が解除されます。macOSの権限は維持されます。",
+        "statusFailed": "Macの権限を確認できませんでした",
+        "writeOnly": "書き込み専用"
+      },
+      "composio": {
+        "affectedApps": "影響を受けるアプリ",
+        "disconnectScope": "切断すると、Composioでの{{bot}}の{{app}}へのサインインが取り消されます。他のボットのサインインは維持されます。",
+        "providerIssue": "プロバイダーの対応が必要"
+      },
+      "github": {
+        "allRepositories": "すべてのリポジトリ",
+        "cli": "GitHub CLI (gh)",
+        "cliMissing": "ボットのホストで利用不可",
+        "cliSignedIn": "ボットのホストでサインイン済み",
+        "cliUnknown": "ステータスを取得できません",
+        "linkedAccount": "連携済みのGitHubアカウント",
+        "manageInstallation": "GitHubで管理",
+        "noRepositories": "リポジトリ未選択",
+        "refreshStatus": "GitHubの状態を更新",
+        "repositoryScope": "リポジトリへのアクセス"
+      },
+      "google": {
+        "addServiceFor": "{{email}}のサービスを追加…",
+        "chosenAccounts": "このボットで使うアカウント",
+        "contextScope": "個人用Gmailへのアクセスには、コネクタ一覧にある別のコンテキストアクセスポリシーが適用されます。",
+        "manageAccounts": "アカウントを管理…",
+        "noAccounts": "アカウント未選択",
+        "openConnection": "Google接続を開く",
+        "removalScope": "ここでGoogleを削除すると、このボットのアカウント選択が解除されます。ホスト上のログインは維持され、コンテキストアクセスは別に管理されます。",
+        "serviceScope": "アカウントの選択で、このボットが使うアカウントを決めます。Googleへのログインで、Drive、Docs、Sheetsをまとめたファイル権限など、各アカウントで利用できるサービスを指定します。",
+        "services": "許可済みのGoogleサービス"
+      },
+      "linear": {
+        "authorization": "ワークスペースの認証",
+        "workspace": "ワークスペース"
+      },
+      "management": {
+        "access": "アクセス",
+        "accessUnavailable": "この接続のアクセス設定は利用できません。",
+        "actions": "操作",
+        "actionsAfterSetup": "接続の準備ができると、ほかの操作を使えるようになります。",
+        "addConnector": "コネクタを追加",
+        "addMcpServer": "MCPサーバーを追加",
+        "addPerson": "メンバーを追加",
+        "authorized": "認証済み",
+        "browseComposio": "Composio のアプリを見る",
+        "connection": "接続方法",
+        "disconnectBot": "このボットを切断",
+        "heldByKnotport": "Knotportで管理",
+        "installation": "アプリのインストール",
+        "installed": "インストール済み",
+        "thisComputer": "このコンピューター"
+      },
+      "mcp": {
+        "botConfiguration": "このボット専用の設定",
+        "command": "起動コマンド（stdio）",
+        "configuration": "構成",
+        "editServer": "サーバーを編集",
+        "executionHost": "実行先",
+        "heading": "MCP サーバー",
+        "healthUnknown": "稼働状況未確認",
+        "http": "HTTP URL",
+        "inheritedAccess": "ボットのランタイムはセッション開始時にこの構成を読み込みます。",
+        "inheritedActions": "変更するには、このサーバーを定義している設定を編集してください。",
+        "inheritedAgent": "{{agent}}から継承",
+        "inheritedHost": "ボットのホストから継承",
+        "inheritedPlugin": "{{agent}}のプラグインから継承",
+        "removeServer": "サーバーの削除",
+        "serverHost": "サーバーのホスト",
+        "transport": "トランスポート"
+      },
+      "slack": {
+        "channelScope": "アプリが参加できるチャンネルはSlackで管理します。",
+        "postingIdentity": "投稿者の表示"
+      },
+      "webhooks": {
+        "hookActions": "このWebhookの操作"
+      }
     },
     "webhooks": {
       "hookCount": "フック {{count}} 件",
@@ -29847,7 +29934,11 @@
         "read": "検索と読み取りのみ許可します。",
         "askOnWrite": "変更前に許可を求めます。",
         "autoWrite": "確認せずに変更します。"
-      }
+      },
+      "accountStatus": "アカウントの状態",
+      "botAccess": "ボットのアクセス",
+      "botAccessFor": "{{name}}へのボットのアクセス",
+      "sharedMode": "ボットのアクセスは、ここに表示されるすべてのアカウントに適用されます。"
     },
     "cloudBadge": "クラウド",
     "openaiDots": {

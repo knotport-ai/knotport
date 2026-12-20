@@ -118,6 +118,21 @@ export function BotSlackCard({
       bot={bot}
       howToAsk={slackHowToAsk(bot)}
       people={people}
+      accessReady={installed !== null}
+      detail={
+        installed
+          ? {
+              access: (
+                <p className="mb-3 text-xs leading-5 text-muted-foreground">
+                  {t(
+                    'bots.connector.slack.channelScope',
+                    'Manage which channels the app can join in Slack.'
+                  )}
+                </p>
+              )
+            }
+          : undefined
+      }
       body={installed ? <BotSlackSection bot={bot} slack={installed} /> : undefined}
       defaultOpen={defaultOpen}
       add={

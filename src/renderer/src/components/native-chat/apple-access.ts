@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import {
@@ -31,11 +31,18 @@ export async function readAppleAccess(
 }
 
 export function useAppleAccess(bot: LocalBot, source: AppleSource, enabled = true) {
+  const read = useAppleAccessRead(bot, source, enabled)
+  return read.failed ? unsupportedApple : read.status
+}
+
+export function useAppleAccessRead(bot: LocalBot, source: AppleSource, enabled: boolean) {
   const { id, hostId } = bot
+  const [revision, retry] = useReducer((current: number) => current + 1, 0)
   const [value, setValue] = useState<{
     id: string
     source: AppleSource
-    status: AppleStatus
+    status: AppleStatus | null
+    failed: boolean
   } | null>(null)
   useEffect(() => {
     if (!enabled || hostId !== 'local') {
@@ -45,10 +52,20 @@ export function useAppleAccess(bot: LocalBot, source: AppleSource, enabled = tru
     const refresh = () => {
       const read = ++generation
       void readAppleAccess({ id, hostId }, source)
-        .catch(() => unsupportedApple)
-        .then((status) => {
+        .then(
+          (status) => ({ status, failed: false }),
+          () => ({ status: null, failed: true })
+        )
+        .then((result) => {
           if (generation === read) {
-            setValue({ id, source, status })
+            setValue((previous) => ({
+              id,
+              source,
+              failed: result.failed,
+              status:
+                result.status ??
+                (previous?.id === id && previous.source === source ? previous.status : null)
+            }))
           }
         })
     }
@@ -60,10 +77,10 @@ export function useAppleAccess(bot: LocalBot, source: AppleSource, enabled = tru
       window.removeEventListener('focus', refresh)
       window.removeEventListener(changed, refresh)
     }
-  }, [id, source, enabled, hostId])
-  return enabled && hostId === 'local' && value?.id === id && value.source === source
-    ? value.status
-    : null
+  }, [id, source, enabled, hostId, revision])
+  const current =
+    enabled && hostId === 'local' && value?.id === id && value.source === source ? value : null
+  return { status: current?.status ?? null, failed: current?.failed ?? false, retry }
 }
 
 export function useAppleReadiness(bot: LocalBot, ids: readonly string[]) {

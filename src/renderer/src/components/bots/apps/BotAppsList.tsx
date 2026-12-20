@@ -45,7 +45,7 @@ export function BotAppsList({
   custom: readonly CustomApp[]
   onCustom: (id: CustomApp['id']) => void
   added: BotAddedSources
-  onManage: () => void
+  onManage: (entryKey?: string) => void
   composio: ComposioBotView
   composioActions: ComposioActions
   onBrowseAll: () => void
@@ -53,7 +53,12 @@ export function BotAppsList({
 }): React.JSX.Element {
   const t = useTranslate()
   const customRow = (app: CustomApp): React.JSX.Element => (
-    <CustomAppRow key={app.id} app={app} onOpen={onCustom} onManage={onManage} />
+    <CustomAppRow
+      key={app.id}
+      app={app}
+      onOpen={onCustom}
+      onManage={() => onManage(app.id === 'webhooks' ? 'webhooks' : undefined)}
+    />
   )
   const customTitle = t('bots.apps.custom.name', 'Custom')
   const appsTitle = t('bots.apps.appsCaption', 'Apps')
