@@ -11,6 +11,8 @@ export type ActivityRowButtonProps = Omit<ComponentPropsWithRef<'button'>, 'titl
   detail?: ReactNode
   /** Nested under its chat or item: a lighter title, quieter once settled. */
   nested?: { settled: boolean }
+  /** Line cap for the title: single-line truncate by default, or 2-line wrap in overflow lists. */
+  titleLines?: 1 | 2
 }
 
 /** The bot panel's activity row: an icon column, then title (with meta) over line 2. Every row in a list
@@ -22,6 +24,7 @@ export function ActivityRowButton({
   metaClassName,
   detail,
   nested,
+  titleLines = 1,
   className,
   ...button
 }: ActivityRowButtonProps): React.JSX.Element {
@@ -37,10 +40,13 @@ export function ActivityRowButton({
     >
       <span className="flex h-5 w-4 shrink-0 items-center justify-center">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-baseline gap-2">
+        <span
+          className={cn('flex min-w-0 gap-2', titleLines === 2 ? 'items-start' : 'items-baseline')}
+        >
           <span
             className={cn(
-              'min-w-0 flex-1 truncate text-[13px] font-medium text-foreground',
+              'min-w-0 flex-1 text-[13px] font-medium text-foreground',
+              titleLines === 2 ? 'line-clamp-2 break-words leading-[18px]' : 'truncate',
               nested && 'text-xs font-normal',
               nested?.settled && 'text-foreground/70'
             )}
@@ -49,7 +55,11 @@ export function ActivityRowButton({
           </span>
           {meta !== undefined && meta !== null ? (
             <span
-              className={cn('shrink-0 text-2xs tabular-nums text-muted-foreground', metaClassName)}
+              className={cn(
+                'shrink-0 text-2xs tabular-nums text-muted-foreground',
+                titleLines === 2 && 'leading-[18px]',
+                metaClassName
+              )}
             >
               {meta}
             </span>

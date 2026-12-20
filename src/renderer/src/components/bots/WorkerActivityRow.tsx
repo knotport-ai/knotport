@@ -54,6 +54,8 @@ export type WorkerActivityRowProps = {
   summary?: string
   /** Nested under its chat in the Chats tree: a lighter title, quieter once finished. */
   nested?: { settled: boolean }
+  /** Allow the title to wrap up to 2 lines (e.g. inside the "+N" overflow popover). */
+  titleLines?: 1 | 2
   /** Who answers its `ask`: the bot, or the chat that started it. */
   coordinator: string
   workspaceId: string | null
@@ -137,7 +139,8 @@ export function WorkerActivityRow(props: WorkerActivityRowProps): React.JSX.Elem
     <HoverCard openDelay={400} closeDelay={100} {...placement.root}>
       <div
         className={cn(
-          'group/worker flex w-full min-w-0 items-start gap-1 rounded-sm hover:bg-accent has-[[data-state=open]]:bg-accent',
+          'group/worker flex w-full min-w-0 items-start gap-1 hover:bg-accent has-[[data-state=open]]:bg-accent',
+          props.titleLines === 2 ? 'rounded-lg' : 'rounded-sm',
           props.nested && 'relative'
         )}
       >
@@ -146,6 +149,7 @@ export function WorkerActivityRow(props: WorkerActivityRowProps): React.JSX.Elem
             disabled={!props.onOpen}
             onClick={props.onOpen}
             nested={props.nested}
+            titleLines={props.titleLines}
             icon={
               props.icon ? (
                 props.icon
