@@ -31151,7 +31151,10 @@
       "botSyncRetrying": "Impossible de synchroniser les bots pour l’instant. Nouvelle tentative…",
       "retry": "Réessayer",
       "placeholder": "Écrire à {{name}}",
-      "send": "Envoyer le message"
+      "send": "Envoyer le message",
+      "botSyncSigningKeyUnavailable": "Impossible de déverrouiller la clé de signature de cet ordinateur pour la synchronisation cloud.",
+      "botLocalReadyCloudSyncPaused": "Les bots locaux sont prêts. Le partage cloud se synchronisera dès la reconnexion.",
+      "botLocalReadySigningKey": "Les bots locaux sont prêts. Le partage à distance nécessite l’accès à la clé de signature."
     },
     "error": {
       "off": "Connectez-vous à Knotport pour faire cela.",

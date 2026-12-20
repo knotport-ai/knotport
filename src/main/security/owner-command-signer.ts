@@ -25,7 +25,6 @@ import {
 } from './owner-command-crypto'
 import {
   OwnerCommandSigningKeyError,
-  writeAtomicPrivateFileAsync,
   type SigningSecretStore
 } from './owner-command-signer-storage'
 import type {
@@ -61,6 +60,7 @@ export class OwnerCommandSigner {
   private canonicalKey: LoadedKey | null = null
   private canonicalCheck: symbol | null = null
   private loading?: Promise<void>
+  private readonly recoveredPaths = new Map<string, number>()
 
   constructor(options: OwnerCommandSignerOptions = {}) {
     this.configuredFilePath = options.filePath
@@ -105,20 +105,16 @@ export class OwnerCommandSigner {
       this.loaded()
       return
     }
-    const pending = readOwnerSigningKey(
+    let pending!: Promise<void>
+    pending = readOwnerSigningKey(
       filePath,
       this.legacyFilePath,
       () => this.secretStore(),
       this.configuredDeviceId,
-      this.nowUnixSecs
-    ).then(async ({ payload, unsaved }) => {
-      if (this.loading !== pending) {
-        throw new OwnerCommandSigningKeyError('The signing key load was cancelled')
-      }
-      const key = loadDeviceKey(filePath, payload, this.configuredDeviceId)
-      if (unsaved !== null) {
-        await writeAtomicPrivateFileAsync(filePath, unsaved)
-      }
+      this.nowUnixSecs,
+      this.recoveredPaths,
+      () => this.loading === pending
+    ).then(({ key }) => {
       if (this.loading !== pending) {
         throw new OwnerCommandSigningKeyError('The signing key load was cancelled')
       }

@@ -32,6 +32,10 @@ import {
 } from './shared-bot-pending-approvals'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import { SharedGroupBotRunner } from './shared-group-bot-runner'
+import {
+  createDesktopLocalFirstRunnerPorts,
+  subscribeDesktopOwnerMentions
+} from './desktop-local-first-owner-mention'
 import { createDesktopDelegationsPort } from './shared-group-bot-delegation-lifecycle'
 import { resolveBotFailoverProvider } from '../bot-provider-failover'
 import { botOwnerNoticeHandlers } from '../bot-owner-failover-notice'
@@ -217,25 +221,18 @@ export function createDesktopSharedGroupBotRunner(deps: {
       }
       return await executeFallbackBotTurn(input, deps.getSettings)
     },
-    resolveFailoverProvider: async ({
-      currentAgent,
-      triedProviders,
-      reason,
-      turnPolicy,
-      cause,
-      plan
-    }) => {
+    resolveFailoverProvider: async (args) => {
       const runtime = deps.getRuntime?.() ?? null
       if (!runtime || !isCurrent()) {
         return null
       }
       return resolveBotFailoverProvider(runtime, {
-        currentAgent,
-        excludeAgents: triedProviders,
-        forceSwitch: reason === 'reactive',
-        turnPolicy,
-        cause,
-        ...(plan ? { plan } : {})
+        currentAgent: args.currentAgent,
+        excludeAgents: args.triedProviders,
+        forceSwitch: args.reason === 'reactive',
+        turnPolicy: args.turnPolicy,
+        cause: args.cause,
+        ...(args.plan ? { plan: args.plan } : {})
       })
     },
     // Read on this computer at each turn; nothing about it reaches the conversation's server.
@@ -257,6 +254,7 @@ export function createDesktopSharedGroupBotRunner(deps: {
     },
     ...(botItems ? { botItems } : {}),
     ...(delegations ? { delegations } : {}),
+    ...createDesktopLocalFirstRunnerPorts(deps.chat, isCurrent),
     trustStore: deps.trustStore ?? desktopNonOwnerTrustStore,
     approvalRegistry: deps.approvalRegistry ?? sharedBotPendingApprovals,
     resolveBotName: (conversationId, botId) =>
@@ -282,6 +280,15 @@ export function createDesktopSharedGroupBotRunner(deps: {
   const unsubscribeAgentRuns = deps.chat.agentRuns.onAgentRunEvent((event) => {
     void runner.handleSyncEvent(event).catch(logError)
   })
+  const unsubscribeOwnerMentions = subscribeDesktopOwnerMentions({
+    chat: deps.chat,
+    listBots: deps.listBots,
+    resolveAccountName: deps.resolveAccountName,
+    runner,
+    isCurrent,
+    canonicalBotHost: deps.canonicalBotHost,
+    logError
+  })
   const unsubscribeDelegations =
     delegationBridge && typeof deps.chat.delegations?.onDelegationEvent === 'function'
       ? deps.chat.delegations.onDelegationEvent((event) => {
@@ -298,6 +305,7 @@ export function createDesktopSharedGroupBotRunner(deps: {
     },
     dispose: () => {
       unsubscribeAgentRuns()
+      unsubscribeOwnerMentions()
       unsubscribeDelegations()
       unsubscribeRealtime()
       runner.dispose()

@@ -21,6 +21,7 @@ import type {
   OfflineOwnBotTurnInput,
   SharedGroupBotRunnerDeps
 } from './shared-group-bot-runner-types'
+import { deterministicLocalOwnerRunId } from './shared-group-bot-local-dedup'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
 import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
 
@@ -33,9 +34,15 @@ export async function executeOfflineOwnBotTurn(args: {
   makeTurnCallbacks: (botId: BotId, sessionId: string, itemState: TurnItemState) => BotTurnCallbacks
 }): Promise<{ clientMessageId: ClientMessageId; replyText: string; itemUid: string | null }> {
   const { input, bot, deps, projector } = args
+  const triggerMessageId = ServerMessageIdSchema.parse(input.triggerClientMessageId)
+  const localRunId = deterministicLocalOwnerRunId(
+    input.conversationId,
+    input.triggerClientMessageId,
+    input.botId
+  )
   const frozenIdentity: AgentRunFrozenIdentity = {
     conversation_id: input.conversationId,
-    trigger_message_id: ServerMessageIdSchema.parse(input.triggerClientMessageId),
+    trigger_message_id: triggerMessageId,
     trigger_message_sequence: 0,
     bot_id: input.botId,
     owner_account_id: input.ownerAccountId,
@@ -46,6 +53,14 @@ export async function executeOfflineOwnBotTurn(args: {
     trigger_kind: 'mention',
     joined_in: false
   }
+  deps.localRunLifecycle?.onStart({
+    runId: localRunId,
+    conversationId: input.conversationId,
+    botId: input.botId,
+    ownerAccountId: input.ownerAccountId,
+    triggerMessageId,
+    threadId: input.triggerThread?.id ?? null
+  })
   const policy = resolveTurnToolPolicy(frozenIdentity, {
     ownerCwd: bot.folder,
     ...deps.policyOptions?.(bot)
@@ -90,6 +105,7 @@ export async function executeOfflineOwnBotTurn(args: {
         .resolveConversationScope({
           conversationId: input.conversationId,
           conversationKind: input.conversationKind,
+          scopeId: input.scopeId,
           title: input.conversationTitle
         })
         .catch(() => null)
@@ -102,9 +118,19 @@ export async function executeOfflineOwnBotTurn(args: {
     policy,
     triggerText: input.triggerText,
     recentMessages: input.recentMessages,
-    memoryScope
+    memoryScope,
+    peerBots: input.peerBots
   })
+  let outcome: 'completed' | 'quiet' | 'failed' = 'failed'
   try {
+    const baseCallbacks = args.makeTurnCallbacks(input.botId, sessionId, itemState)
+    const turnCallbacks: BotTurnCallbacks = {
+      ...baseCallbacks,
+      onStepEvent: (event) => {
+        baseCallbacks.onStepEvent(event)
+        deps.localRunLifecycle?.onStep(localRunId, event)
+      }
+    }
     const { result } = await executeBotTurnWithFailover({
       bot,
       plan: sharedTurnModelPlan(bot, policy, input.conversationId, deps.resolveModelPolicy),
@@ -129,12 +155,15 @@ export async function executeOfflineOwnBotTurn(args: {
           conversationId: input.conversationId,
           conversationKind: input.conversationKind,
           conversationTitle: input.conversationTitle,
+          runId: localRunId,
+          triggerMessageId: input.triggerClientMessageId,
+          threadId: input.triggerThread?.id,
           prompt,
           policy,
           joinedIn: false,
           memoryScope,
           signal: new AbortController().signal,
-          callbacks: args.makeTurnCallbacks(input.botId, sessionId, itemState)
+          callbacks: turnCallbacks
         })
     })
     const replyText = resolveDeliverableBotReply(result.replyText)
@@ -144,6 +173,7 @@ export async function executeOfflineOwnBotTurn(args: {
       input.botId
     )
     if (!replyText) {
+      outcome = 'quiet'
       if (projector && itemUid) {
         await projector.cancelItem({
           itemUid,
@@ -165,7 +195,10 @@ export async function executeOfflineOwnBotTurn(args: {
       })
     }
     // Which provider answered, and why it changed, stays with the owner: never sent with the reply.
-    const baseMetadata: Record<string, unknown> = { offline_own_bot_reply: true }
+    const baseMetadata: Record<string, unknown> = {
+      offline_own_bot_reply: true,
+      answers_client_message_id: input.triggerClientMessageId
+    }
     await deps.enqueueOfflineBotReply?.({
       conversationId: input.conversationId,
       clientMessageId,
@@ -175,8 +208,10 @@ export async function executeOfflineOwnBotTurn(args: {
         ? buildThreadMessageMetadata(input.triggerThread, baseMetadata)
         : baseMetadata
     })
+    outcome = 'completed'
     return { clientMessageId, replyText, itemUid }
   } catch (error) {
+    outcome = 'failed'
     if (projector && itemUid) {
       await projector
         .cancelItem({
@@ -189,5 +224,14 @@ export async function executeOfflineOwnBotTurn(args: {
         .catch(() => undefined)
     }
     throw error
+  } finally {
+    deps.localRunLifecycle?.onEnd({
+      runId: localRunId,
+      conversationId: input.conversationId,
+      botId: input.botId,
+      ownerAccountId: input.ownerAccountId,
+      triggerMessageId,
+      outcome
+    })
   }
 }

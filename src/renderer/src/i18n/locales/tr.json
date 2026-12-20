@@ -31080,7 +31080,10 @@
       "botSyncRetrying": "Botlar henüz eşitlenemedi. Yeniden deneniyor…",
       "retry": "Yeniden dene",
       "placeholder": "{{name}} kişisine mesaj",
-      "send": "Mesaj gönder"
+      "send": "Mesaj gönder",
+      "botSyncSigningKeyUnavailable": "Bulut eşitlemesi için bu bilgisayarın imzalama anahtarı açılamadı.",
+      "botLocalReadyCloudSyncPaused": "Yerel botlar hazır. Bulut paylaşımı yeniden bağlanıldığında eşitlenecek.",
+      "botLocalReadySigningKey": "Yerel botlar hazır. Uzaktan paylaşım için imzalama anahtarı erişimi gerekiyor."
     },
     "error": {
       "off": "Bunu yapmak için Knotport’ta oturum açın.",

@@ -31359,7 +31359,10 @@
       "editUnavailable": "消息已更改或已无法编辑。",
       "editFailed": "保存失败。修改内容已保留。",
       "edited": "（已编辑）",
-      "editedAt": "编辑于 {{time}}"
+      "editedAt": "编辑于 {{time}}",
+      "botSyncSigningKeyUnavailable": "无法解锁此电脑的签名密钥以进行云端同步。",
+      "botLocalReadyCloudSyncPaused": "本地机器人已就绪，重新连接后将自动同步云端共享。",
+      "botLocalReadySigningKey": "本地机器人已就绪，远程共享需要访问签名密钥。"
     },
     "error": {
       "off": "请先登录 Knotport。",

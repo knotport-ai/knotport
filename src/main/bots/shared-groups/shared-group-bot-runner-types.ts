@@ -182,6 +182,31 @@ export type SharedGroupBotRunnerDeps = {
     body: string
     metadata: Record<string, unknown>
   }) => Promise<void>
+  /** Resolves a server-assigned trigger message ID to its local `client_message_id` for deduplication. */
+  resolveTriggerClientMessageId?: (
+    conversationId: ConversationId,
+    serverMessageId: ServerMessageId
+  ) => Promise<ClientMessageId | null>
+  /** Optional local active-run status hooks for owner-initiated local-first turns. */
+  localRunLifecycle?: {
+    onStart: (run: {
+      runId: string
+      conversationId: ConversationId
+      botId: BotId
+      ownerAccountId: AccountId
+      triggerMessageId: ServerMessageId
+      threadId: string | null
+    }) => void
+    onStep: (runId: string, event: StepEventInput) => void
+    onEnd: (run: {
+      runId: string
+      conversationId: ConversationId
+      botId: BotId
+      ownerAccountId: AccountId
+      triggerMessageId: ServerMessageId
+      outcome: 'completed' | 'quiet' | 'failed'
+    }) => void
+  }
   policyOptions?: (bot: Bot) => NonOwnerPolicyOptions
   /** Owner-local pre-execution trust store for external requesters per Bot. */
   trustStore?: NonOwnerTrustStore
@@ -203,6 +228,8 @@ export type OfflineOwnBotTurnInput = {
   conversationId: ConversationId
   conversationKind: SharedGroupItemConversationKind
   conversationTitle: string
+  /** Peer account ID for 1:1 direct messages, used to key the per-contact scoped workspace. */
+  scopeId?: string
   ownerAccountId: AccountId
   botId: BotId
   triggerClientMessageId: ClientMessageId

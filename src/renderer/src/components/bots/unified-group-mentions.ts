@@ -63,6 +63,16 @@ function effectiveBotSpeakingMode(
   return bot.speakingMode === 'conversation' ? group.speakingMode : bot.speakingMode
 }
 
+function isMentionableGroupBot(
+  b: Pick<GroupBotMemberView, 'membershipState' | 'ownerAccountId' | 'mentionableBy'>,
+  selfAccountId: AccountId | null
+): boolean {
+  return (
+    b.membershipState === 'active' &&
+    (b.ownerAccountId === selfAccountId || b.mentionableBy === 'members')
+  )
+}
+
 function matchesQuery(value: string, query: string): boolean {
   const q = query.trim().toLowerCase()
   return q === '' || value.toLowerCase().includes(q)
@@ -73,7 +83,8 @@ export function buildUnifiedGroupMentionCandidates(
   group: Pick<GroupConversationView, 'members' | 'botMembers' | 'speakingMode'>,
   selfAccountId: AccountId | null,
   query = '',
-  available: readonly Bot[] = []
+  available: readonly Bot[] = [],
+  inviteEligibleIds?: ReadonlySet<string>
 ): UnifiedGroupMentionCandidate[] {
   const activePeople: GroupPersonMemberView[] = group.members.filter(
     (m) => m.membershipState === 'active'
@@ -154,15 +165,16 @@ export function buildUnifiedGroupMentionCandidates(
         continue
       }
       active.add(bot.id)
+      const needsInvite = inviteEligibleIds ? inviteEligibleIds.has(bot.id) : true
       invites.push({
         kind: 'bot',
-        key: `invite:${bot.id}`,
+        key: `${needsInvite ? 'invite' : 'local'}:${bot.id}`,
         botId: BotIdSchema.parse(bot.id),
         name: bot.name,
         ownerAccountId: selfAccountId,
         ownerName: null,
         isOwnedBySelf: true,
-        needsInvite: true,
+        needsInvite,
         dimmed: false,
         disabled: false,
         dimmedReason: null
@@ -209,12 +221,13 @@ export function resolveGroupMentionsForSend(args: {
   rawDraft?: string
   group: Pick<GroupConversationView, 'members' | 'botMembers' | 'speakingMode'>
   selfAccountId: AccountId | null
+  ownLocalBots?: readonly Bot[]
 }): MessageMentionView[] | undefined {
   const { trimmed, pendingMentions, trackedMentions, rawDraft, group, selfAccountId } = args
+  const ownLocalBots = args.ownLocalBots ?? []
   const matched: MessageMentionView[] = []
   const seenKeys = new Set<string>()
   const coveredBotLabels = new Set<string>()
-
   const boundedPending = selectBoundedPendingMentions({
     trimmed,
     pendingMentions,
@@ -225,15 +238,10 @@ export function resolveGroupMentionsForSend(args: {
   const activePersonIds = new Set(
     group.members.filter((m) => m.membershipState === 'active').map((m) => m.accountId)
   )
-  const activeBotIds = new Set(
-    group.botMembers
-      .filter(
-        (b) =>
-          b.membershipState === 'active' &&
-          (b.ownerAccountId === selfAccountId || b.mentionableBy === 'members')
-      )
-      .map((b) => b.botId)
-  )
+  const activeBotIds = new Set<string>([
+    ...group.botMembers.filter((b) => isMentionableGroupBot(b, selfAccountId)).map((b) => b.botId),
+    ...ownLocalBots.filter((b) => !b.paused && (!b.hostId || b.hostId === 'local')).map((b) => b.id)
+  ])
 
   for (const mention of boundedPending) {
     if (mention.kind === 'person' && !activePersonIds.has(mention.accountId)) {
@@ -256,19 +264,26 @@ export function resolveGroupMentionsForSend(args: {
   // Fallback for manually typed `@BotName` without using the picker:
   // prefer the sender's own Bot first, then deterministic botId order, never matching 2 Bots for 1 `@name`.
   const mentionableBots = group.botMembers
-    .filter(
-      (b) =>
-        b.membershipState === 'active' &&
-        (b.ownerAccountId === selfAccountId || b.mentionableBy === 'members')
-    )
-    .sort((a, b) => {
-      const aOwn = selfAccountId !== null && a.ownerAccountId === selfAccountId
-      const bOwn = selfAccountId !== null && b.ownerAccountId === selfAccountId
-      if (aOwn !== bOwn) {
-        return aOwn ? -1 : 1
-      }
-      return a.botId.localeCompare(b.botId)
-    })
+    .filter((b) => isMentionableGroupBot(b, selfAccountId))
+    .map((b) => ({
+      botId: b.botId,
+      displayName: b.displayName,
+      isOwn: selfAccountId !== null && b.ownerAccountId === selfAccountId
+    }))
+  const seenCandidateIds = new Set<string>(mentionableBots.map((b) => b.botId))
+  for (const bot of ownLocalBots) {
+    const parsed =
+      !bot.paused && (!bot.hostId || bot.hostId === 'local') && !seenCandidateIds.has(bot.id)
+        ? BotIdSchema.safeParse(bot.id)
+        : null
+    if (parsed?.success) {
+      seenCandidateIds.add(parsed.data)
+      mentionableBots.push({ botId: parsed.data, displayName: bot.name, isOwn: true })
+    }
+  }
+  mentionableBots.sort((a, b) =>
+    a.isOwn !== b.isOwn ? (a.isOwn ? -1 : 1) : a.botId.localeCompare(b.botId)
+  )
 
   const lower = trimmed.toLowerCase()
   for (const bot of mentionableBots) {
@@ -295,11 +310,7 @@ export function buildGroupMentionHints(
 ): MentionLabelHint[] {
   const hints: MentionLabelHint[] = []
   for (const bot of group.botMembers) {
-    if (
-      bot.membershipState === 'active' &&
-      bot.displayName &&
-      (bot.ownerAccountId === accountId || bot.mentionableBy === 'members')
-    ) {
+    if (bot.displayName && isMentionableGroupBot(bot, accountId)) {
       hints.push({ kind: 'bot', label: bot.displayName })
     }
   }

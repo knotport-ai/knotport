@@ -5,7 +5,7 @@ import type {
   MessageMentionView
 } from '../../../../shared/conversations/chat-view'
 import type { Bot } from '../../../../shared/bot-types'
-import { registeredDirectChatBots } from '../people/direct-chat-bot-mention-resolve'
+import { localFirstDirectChatBots } from '../people/direct-chat-bot-mention-resolve'
 import { useChatStoreSelection } from '../people/use-chat-store-selection'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -56,16 +56,32 @@ export function useUnifiedGroupMentions(args: {
         ? snapshot.botDirectory
         : undefined
   }))
+  const peerOwnedBotIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const bot of group.botMembers) {
+      if (bot.membershipState === 'active' && bot.ownerAccountId !== accountId) {
+        ids.add(bot.botId)
+      }
+    }
+    return ids
+  }, [accountId, group.botMembers])
   const available = useMemo(
     () =>
-      directory && !directory.off && group.syncState === 'synced'
-        ? registeredDirectChatBots(
-            args.localBots,
-            directory.registeredLocalIds,
-            directory.previewEnrollment?.inspection?.accountHostedBots
-          )
-        : [],
-    [args.localBots, directory, group.syncState]
+      localFirstDirectChatBots(args.localBots, {
+        registeredIds: directory?.registeredLocalIds ?? [],
+        accountHostedBots: directory?.previewEnrollment?.inspection?.accountHostedBots,
+        previewEnrollment: Boolean(directory?.previewEnrollment),
+        off: directory?.off,
+        peerOwnedBotIds
+      }),
+    [args.localBots, directory, peerOwnedBotIds]
+  )
+  const inviteEligibleIds = useMemo(
+    () =>
+      group.syncState === 'synced' && directory && !directory.off
+        ? new Set<string>(directory.registeredLocalIds)
+        : undefined,
+    [directory, group.syncState]
   )
   const [invitation, setInvitation] = useState<Extract<
     UnifiedGroupMentionCandidate,
@@ -74,9 +90,15 @@ export function useUnifiedGroupMentions(args: {
   const mentionCandidates = useMemo(
     () =>
       mentionTrigger
-        ? buildUnifiedGroupMentionCandidates(group, accountId, mentionTrigger.query, available)
+        ? buildUnifiedGroupMentionCandidates(
+            group,
+            accountId,
+            mentionTrigger.query,
+            available,
+            inviteEligibleIds
+          )
         : [],
-    [group, accountId, mentionTrigger, available]
+    [group, accountId, mentionTrigger, available, inviteEligibleIds]
   )
   const activeMentionIndex =
     mentionCandidates.length > 0 ? Math.min(mentionIndex, mentionCandidates.length - 1) : 0
@@ -148,13 +170,14 @@ export function useUnifiedGroupMentions(args: {
         trackedMentions: reconciled,
         rawDraft: draft,
         group,
-        selfAccountId: accountId
+        selfAccountId: accountId,
+        ownLocalBots: available
       })
       setTracked([])
       lastDraftRef.current = ''
       return mentions
     },
-    [accountId, draft, group, tracked]
+    [accountId, available, draft, group, tracked]
   )
 
   return {

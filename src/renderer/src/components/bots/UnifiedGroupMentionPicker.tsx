@@ -35,9 +35,12 @@ export function UnifiedGroupMentionPicker({
   }
   return (
     <>
-      {status}
       {candidates.length === 0 ? (
-        status ? null : (
+        status ? (
+          <div className="empty:hidden knotport-popover-glass mb-1.5 rounded-xl p-1 text-popover-foreground">
+            {status}
+          </div>
+        ) : (
           <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
             {t('bots.search.noMatches', 'No matches')}
           </p>
@@ -140,6 +143,7 @@ export function UnifiedGroupMentionPicker({
               </button>
             )
           })}
+          {status}
         </div>
       )}
     </>
