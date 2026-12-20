@@ -62,6 +62,7 @@ export type AgentCliUpdatesSlice = {
   forgetAgentCliUpdateHosts: (environmentIds: readonly string[]) => void
   /** Clears cached CLI update state when background agent CLI update checks are turned off. */
   clearAgentCliUpdates: () => void
+  dismissCompletedAgentCliUpdates: () => void
   /** Resolves true once the host reports the CLI current. */
   runAgentCliUpdate: (target: RuntimeClientTarget, agent: AgentCliUpdateAgent) => Promise<boolean>
 }
@@ -96,7 +97,8 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
   const settleRun = (
     key: string,
     agent: AgentCliUpdateAgent,
-    result: AgentCliUpdateRunResult
+    result: AgentCliUpdateRunResult,
+    offer: AgentCliUpdateHost['updates'][number] | undefined
   ): AgentCliUpdateRun | null => {
     const failed = agentCliUpdateRunAfter(result, Date.now())
     if (failed) {
@@ -109,7 +111,10 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
       return {
         updates: host.updates.filter((update) => update.agent !== agent),
         runs,
-        updated: { ...host.updated, [agent]: true }
+        updated: {
+          ...host.updated,
+          [agent]: offer ?? true
+        }
       }
     })
     return null
@@ -232,6 +237,21 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
   }
 
   return {
+    dismissCompletedAgentCliUpdates: () => {
+      set((state) => {
+        let hosts: Map<string, AgentCliUpdateHost> | undefined
+        for (const [key, host] of state.agentCliUpdates) {
+          if (host.updated && Object.values(host.updated).some((value) => value !== true)) {
+            hosts ??= new Map(state.agentCliUpdates)
+            const updated = Object.fromEntries(
+              Object.keys(host.updated).map((agent) => [agent, true])
+            )
+            hosts.set(key, { ...host, updated })
+          }
+        }
+        return hosts ? { agentCliUpdates: hosts } : state
+      })
+    },
     agentCliUpdates: new Map(),
 
     checkAgentCliUpdates: (target) => checkPastInterval(target, CHECK_INTERVAL_MS),
@@ -274,7 +294,9 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
 
     runAgentCliUpdate: async (target, agent) => {
       const key = agentCliUpdateHostKey(target)
-      const phase = get().agentCliUpdates.get(key)?.runs[agent]?.phase
+      const host = get().agentCliUpdates.get(key)
+      const phase = host?.runs[agent]?.phase
+      const offer = host?.updates.find((update) => update.agent === agent)
       if (phase === 'running' || phase === 'queued') {
         return false
       }
@@ -289,13 +311,13 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
           { timeoutMs: AGENT_CLI_UPDATE_RUN_TIMEOUT_MS }
         )
       ).finally(release)
-      const settled = settleRun(key, agent, result)
+      const settled = settleRun(key, agent, result, offer)
       if (late && settled) {
         // A late answer from the host still decides the row, unless a newer run has replaced it; a
         // drop after the ceiling says nothing new, and the host's finish event re-checks the CLI.
         void late.then(({ result: answer, answered }) => {
           if (answered && get().agentCliUpdates.get(key)?.runs[agent] === settled) {
-            settleRun(key, agent, answer)
+            settleRun(key, agent, answer, offer)
           }
         })
       }

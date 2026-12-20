@@ -126,7 +126,7 @@ export function useStatusBarAttention(): StatusBarAttention {
     useShallow((state) => pendingWslRuntimeUpdateHostIds(state, wslHostsAvailable()))
   )
   const skillRun = useLatestSkillUpdateRun()
-  const cliGroups = useAgentCliUpdateGroups()
+  const cliGroups = useAgentCliUpdateGroups(true)
 
   const hosts = useMemo(() => {
     const all: AttentionHost[] = []

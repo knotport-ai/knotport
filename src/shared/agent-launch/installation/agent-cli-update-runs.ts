@@ -24,6 +24,7 @@ export type AgentCliUpdateRun =
       output: string
       /** What Knotport ran; absent when nothing ran. */
       command?: string
+      fallbackCommand?: string
       finishedAt: number
     }
 
@@ -31,14 +32,15 @@ export type AgentCliUpdateRun =
 export type AgentCliUpdateHost = {
   updates: readonly AgentCliUpdate[]
   runs: Partial<Record<AgentCliUpdateAgent, AgentCliUpdateRun>>
-  /** Agents updated during this app session; cleared if a later check sees them behind again. */
-  updated?: Partial<Record<AgentCliUpdateAgent, true>>
+  /** The completed offer until the popover is dismissed, then a flag for other update surfaces. */
+  updated?: Partial<Record<AgentCliUpdateAgent, true | AgentCliUpdate>>
 }
 
 export type AgentCliUpdateHostRow = {
   agent: AgentCliUpdateAgent
   update: AgentCliUpdate | null
   run: AgentCliUpdateRun | null
+  updated?: true
 }
 
 export function sameAgentCliUpdates(
@@ -73,6 +75,7 @@ export function agentCliUpdateRunAfter(
     phase: 'failed',
     output: result.output,
     ...(result.command ? { command: result.command } : {}),
+    ...(result.fallbackCommand ? { fallbackCommand: result.fallbackCommand } : {}),
     finishedAt
   }
 }
@@ -129,14 +132,21 @@ export function agentCliUpdateRunsAfterCheck(
 }
 
 /** Every update offered or run on a host, in the agent list's order. */
-export function agentCliUpdateHostRows(host: AgentCliUpdateHost): AgentCliUpdateHostRow[] {
-  return AGENT_CLI_UPDATE_AGENTS.filter(
-    (agent) => host.runs[agent] || host.updates.some((update) => update.agent === agent)
-  ).map((agent) => ({
-    agent,
-    update: host.updates.find((update) => update.agent === agent) ?? null,
-    run: host.runs[agent] ?? null
-  }))
+export function agentCliUpdateHostRows(
+  host: AgentCliUpdateHost,
+  includeCompleted = false
+): AgentCliUpdateHostRow[] {
+  return AGENT_CLI_UPDATE_AGENTS.flatMap((agent) => {
+    const update = host.updates.find((entry) => entry.agent === agent) ?? null
+    const run = host.runs[agent] ?? null
+    if (update || run) {
+      return [{ agent, update, run }]
+    }
+    const completed = includeCompleted ? host.updated?.[agent] : null
+    return completed && completed !== true
+      ? [{ agent, update: completed, run: null, updated: true }]
+      : []
+  })
 }
 
 export function agentCliUpdateBusy(row: Pick<AgentCliUpdateHostRow, 'run'>): boolean {
@@ -145,5 +155,5 @@ export function agentCliUpdateBusy(row: Pick<AgentCliUpdateHostRow, 'run'>): boo
 
 /** Rows Update all may start: offered, runnable and not already queued or running. */
 export function agentCliUpdateStartable(row: AgentCliUpdateHostRow): boolean {
-  return row.update?.runnable === true && !agentCliUpdateBusy(row)
+  return !row.updated && row.update?.runnable === true && !agentCliUpdateBusy(row)
 }

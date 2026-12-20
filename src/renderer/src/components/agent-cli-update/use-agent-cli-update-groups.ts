@@ -39,16 +39,19 @@ function noHostNames(): Readonly<Record<string, string>> {
 }
 
 /** Every host's offered or running CLI updates, this computer first, labelled once another host is added. */
-export function useAgentCliUpdateGroups(): AgentCliUpdateGroup[] {
+export function useAgentCliUpdateGroups(includeCompleted = false): AgentCliUpdateGroup[] {
   const t = useTranslate()
   const hosts = useAppStore((s) => s.agentCliUpdates)
   const listed = useMemo(
     () =>
       [...hosts]
-        .map(([hostKey, host]) => ({ hostKey, rows: agentCliUpdateRows(hostKey, host) }))
+        .map(([hostKey, host]) => ({
+          hostKey,
+          rows: agentCliUpdateRows(hostKey, host, includeCompleted)
+        }))
         .filter((group) => group.rows.length > 0)
         .sort((a, b) => (a.hostKey === '' ? -1 : b.hostKey === '' ? 1 : 0)),
-    [hosts]
+    [hosts, includeCompleted]
   )
   const hasRemote = listed.some((group) => group.hostKey !== '')
   // Only another host's rows need a label, so the always-mounted status segment never reads the catalog for none.

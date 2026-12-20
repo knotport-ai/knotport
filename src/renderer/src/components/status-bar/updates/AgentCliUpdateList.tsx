@@ -1,5 +1,4 @@
-import { Copy, ExternalLink, Loader2, SquareTerminal } from 'lucide-react'
-import { toast } from 'sonner'
+import { Check, Copy, ExternalLink, Loader2, SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
@@ -9,11 +8,12 @@ import {
   StatusPopoverSectionLabel
 } from '../popover/status-popover-parts'
 import { useAppStore } from '@/store/index'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { AgentCliUpdateFailedChip } from '@/components/agent-cli-update/AgentCliUpdateFailedChip'
 import { openAgentCliUpdateFailure } from '@/components/agent-cli-update/agent-cli-update-failure-modal'
 import { agentCliUpdateHostTarget } from '@/store/slices/runtime-host-updates/agent-cli-updates'
 import {
+  copyAgentCliUpdateCommand,
   findAgentCliUpdateWorkspace,
   isAgentCliUpdateLink,
   runAgentCliUpdateInTerminal
@@ -38,13 +38,18 @@ type ManualCliUpdateRow = {
   update: Omit<AgentCliUpdate, 'agent'>
   run: null
   manualOnly: true
+  updated?: never
 }
 
 type CliUpdateListRow = AgentCliUpdateRow | ManualCliUpdateRow
 
 /** Every update offered or run on a host, including one started from a chat's notice. */
-export function agentCliUpdateRows(hostKey: string, host: AgentCliUpdateHost): CliUpdateListRow[] {
-  const known = agentCliUpdateHostRows(host).map((row) => ({ hostKey, ...row }))
+export function agentCliUpdateRows(
+  hostKey: string,
+  host: AgentCliUpdateHost,
+  includeCompleted = false
+): CliUpdateListRow[] {
+  const known = agentCliUpdateHostRows(host, includeCompleted).map((row) => ({ hostKey, ...row }))
   // A newer host can offer an ID outside this client's update RPC enum. Show its instructions
   // while keeping it out of unattended updates and the known-agent update toast.
   const manual = host.updates
@@ -74,27 +79,6 @@ export function runAgentCliUpdateRow(row: AgentCliUpdateRow): void {
   void useAppStore.getState().runAgentCliUpdate(agentCliUpdateHostTarget(row.hostKey), row.agent)
 }
 
-/** For a CLI Knotport can't update itself: the user runs its command in a terminal. Resolves whether it copied. */
-export function copyAgentCliUpdateCommand(
-  command: string,
-  t: Translate,
-  // Off when the button itself shows that it copied.
-  { announce = true }: { announce?: boolean } = {}
-): Promise<boolean> {
-  return window.api.ui.writeClipboardText(command).then(
-    () => {
-      if (announce) {
-        toast.success(t('agentCliUpdate.commandCopied', 'Command copied'))
-      }
-      return true
-    },
-    () => {
-      toast.error(t('agentCliUpdate.commandNotCopied', 'Could not copy the command'))
-      return false
-    }
-  )
-}
-
 function AgentCliUpdateListRow({
   row,
   hostLabel,
@@ -107,7 +91,8 @@ function AgentCliUpdateListRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const { update, run } = row
-  const manual = update && (row.manualOnly || !update.runnable) ? update.command : null
+  const manual =
+    update && !run && !row.updated && (row.manualOnly || !update.runnable) ? update.command : null
   const link = manual && isAgentCliUpdateLink(manual) ? manual.trim() : null
   // Commands Knotport must not run unattended run in a visible terminal on the CLI's own host.
   const canRunInTerminal = useAppStore(
@@ -121,7 +106,6 @@ function AgentCliUpdateListRow({
     : product
   const named = (label: string): string =>
     t('statusBar.attention.actionFor', '{{action}}, {{name}}', { action: label, name: target })
-  const tryAgain = t('agentCliUpdate.tryAgain', 'Try again')
   const updateLabel = t('agentCliUpdate.update', 'Update')
   const copyLabel = t('agentCliUpdate.copyCommand', 'Copy')
   const runInTerminalLabel = t('agentCliUpdate.runInTerminal', 'Run in terminal')
@@ -148,7 +132,7 @@ function AgentCliUpdateListRow({
           {product}
         </span>
       </div>
-      {versions && !run ? (
+      {versions ? (
         // Versions always read left to right, so an RTL layout never shows an upgrade backwards.
         <span
           dir="ltr"
@@ -175,8 +159,24 @@ function AgentCliUpdateListRow({
           </code>
         </p>
       ) : null}
-      <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
-        {run?.phase === 'queued' ? (
+      <div
+        aria-live="polite"
+        className={cn(
+          'ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5',
+          !manual && 'min-w-28'
+        )}
+      >
+        {row.updated ? (
+          <span
+            className={cn(
+              'flex items-center gap-1.5 text-status-success',
+              STATUS_POPOVER_META_TEXT
+            )}
+          >
+            <Check aria-hidden className="size-3" />
+            {t('agentCliUpdate.updated', 'Updated')}
+          </span>
+        ) : run?.phase === 'queued' ? (
           <span className={cn('text-muted-foreground', STATUS_POPOVER_META_TEXT)}>
             {t('agentCliUpdate.queued', 'Queued')}
           </span>
@@ -188,28 +188,16 @@ function AgentCliUpdateListRow({
             <Loader2 className="size-3 animate-spin text-muted-foreground motion-reduce:animate-none" />
           </>
         ) : run?.phase === 'failed' && !row.manualOnly ? (
-          <>
-            <AgentCliUpdateFailedChip
-              ariaLabel={named(failed)}
-              onOpen={() =>
-                openAgentCliUpdateFailure({
-                  hostKey: row.hostKey,
-                  agent: row.agent,
-                  tryAgain: () => onUpdate(row)
-                })
-              }
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs-compact"
-              aria-label={named(tryAgain)}
-              data-attention-row-action=""
-              onClick={() => onUpdate(row)}
-            >
-              {tryAgain}
-            </Button>
-          </>
+          <AgentCliUpdateFailedChip
+            ariaLabel={named(failed)}
+            onOpen={() =>
+              openAgentCliUpdateFailure({
+                hostKey: row.hostKey,
+                agent: row.agent,
+                tryAgain: () => onUpdate(row)
+              })
+            }
+          />
         ) : (
           <>
             {link ? (

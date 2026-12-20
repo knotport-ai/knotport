@@ -10,7 +10,7 @@ const CLAUDE_UPDATE: AgentCliUpdate = {
   installedVersion: '2.1.345',
   latestVersion: '2.1.352',
   command: 'brew upgrade --cask claude-code',
-  runnable: false
+  runnable: true
 }
 
 async function showUpdates(page: Page, updates: AgentCliUpdate[]): Promise<Locator> {
@@ -65,9 +65,9 @@ test('keeps the CLI identities and actions visible across themes and window size
   await expect(claudeIcon).toBeVisible()
   expect((await claudeIcon.boundingBox())?.width).toBeGreaterThanOrEqual(13)
   await expect(popover.getByText('2.1.345 → 2.1.352', { exact: true })).toBeVisible()
-  await expect(popover.getByText(CLAUDE_UPDATE.command, { exact: true })).toBeVisible()
-  await expect(popover.getByRole('button', { name: 'Run in terminal, Claude Code' })).toBeVisible()
-  await expect(popover.getByRole('button', { name: 'Copy, Claude Code' })).toBeVisible()
+  await expect(popover.getByRole('button', { name: 'Update, Claude Code' })).toBeVisible()
+  await expect(popover.getByRole('button', { name: 'Run in terminal, Claude Code' })).toHaveCount(0)
+  await expect(popover.getByRole('button', { name: 'Copy, Claude Code' })).toHaveCount(0)
   await expectNoOverflow(popover)
 
   await page.evaluate(() => window.__store!.getState().updateSettings({ theme: 'dark' }))
@@ -101,8 +101,85 @@ test('keeps the CLI identities and actions visible across themes and window size
   await expect(multiple.locator('svg text').filter({ hasText: '?' })).toBeVisible()
   await expect(multiple.getByRole('button', { name: 'Update, Codex CLI' })).toBeVisible()
   await expect(multiple.getByRole('button', { name: 'Copy, example-cli' })).toBeVisible()
-  await expect(multiple.getByRole('button', { name: 'Update all' })).toHaveCount(0)
+  await expect(multiple.getByRole('button', { name: 'Update all' })).toBeVisible()
   await expectNoOverflow(multiple)
   await page.setViewportSize({ width: 600, height: 650 })
   await expectNoOverflow(multiple)
+})
+
+test('keeps progress and success inline and offers terminal recovery after failure', async ({
+  knotportPage: page
+}) => {
+  const popover = await showUpdates(page, [CLAUDE_UPDATE])
+  await page.evaluate((offer) => {
+    // The renderer receives simulated updater results, so this test never installs a CLI.
+    const store = window.__store!
+    store.setState({
+      runAgentCliUpdate: async () => {
+        store.setState({
+          agentCliUpdates: new Map([
+            [
+              '',
+              {
+                updates: [offer],
+                runs: { claude: { phase: 'running' } }
+              }
+            ]
+          ])
+        })
+        return false
+      }
+    })
+  }, CLAUDE_UPDATE)
+  const rowLayoutHeight = () => popover.evaluate((element) => element.offsetHeight)
+  const height = await rowLayoutHeight()
+  await popover.getByRole('button', { name: 'Update, Claude Code' }).click()
+  await expect(popover.getByText('Updating…', { exact: true })).toBeVisible()
+  expect(await rowLayoutHeight()).toBe(height)
+  await page.evaluate((offer) => {
+    window.__store!.setState({
+      agentCliUpdates: new Map([
+        [
+          '',
+          {
+            updates: [offer],
+            runs: {
+              claude: {
+                phase: 'failed',
+                output: 'Permission denied',
+                command: offer.command,
+                finishedAt: Date.now()
+              }
+            }
+          }
+        ]
+      ])
+    })
+  }, CLAUDE_UPDATE)
+  expect(await rowLayoutHeight()).toBe(height)
+  await popover.getByRole('button', { name: 'Failed · Details, Claude Code' }).click()
+  const failure = page.getByRole('dialog', { name: "Couldn't update Claude Code" })
+  await expect(failure.getByText('Permission denied', { exact: true })).toBeVisible()
+  await expect(failure.getByRole('button', { name: 'Copy', exact: true })).toBeVisible()
+  await expect(failure.getByRole('button', { name: 'Run in terminal' })).toBeVisible()
+  await failure.getByRole('button', { name: 'Try again' }).click()
+  await expect(popover.getByText('Updating…', { exact: true })).toBeVisible()
+  await page.evaluate((offer) => {
+    window.__store!.setState({
+      agentCliUpdates: new Map([
+        [
+          '',
+          {
+            updates: [],
+            runs: {},
+            updated: { claude: offer }
+          }
+        ]
+      ])
+    })
+  }, CLAUDE_UPDATE)
+  await expect(popover.getByText('Updated', { exact: true })).toBeVisible()
+  expect(await rowLayoutHeight()).toBe(height)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-status-bar-attention]')).toHaveCount(0)
 })
