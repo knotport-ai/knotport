@@ -1,6 +1,6 @@
 // New bot's primary action, drawn like Create worktree's: spinner while busy, label, ⌘↩ hint.
 import React from 'react'
-import { LoaderCircle } from 'lucide-react'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { ButtonKeyHint } from '@/components/ui/ButtonKeyHint'
 import { getScreenSubmitModifierLabel } from '@/lib/keyboard/screen-submit-shortcut'
@@ -14,9 +14,10 @@ export function BotCreateButton({
 }): React.JSX.Element {
   return (
     <Button size="sm" {...props}>
-      {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
       {/* Caption-sized like Create worktree's label; Button owns its own type size. */}
-      <span className="text-xs">{children}</span>
+      <BusyButtonLabel busy={Boolean(busy)}>
+        <span className="text-xs">{children}</span>
+      </BusyButtonLabel>
       <ButtonKeyHint modifierLabel={getScreenSubmitModifierLabel()} />
     </Button>
   )
