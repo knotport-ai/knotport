@@ -15,6 +15,7 @@ import { BotMentionHostText } from '@/components/bots/BotMentionHostBadge'
 import { useNativeChatVisualOwner } from './media/visuals/native-chat-visual-owner'
 import { foldBotRequestMail } from './bot-request-folded-mail'
 import { clientAskCardTarget } from './client-ask-card-target'
+import { NativeChatAgentMessageBody } from './messages/rows/NativeChatAgentMessageBody'
 import { NativeChatEventRow } from './messages/events/NativeChatEventRow'
 import { REQUEST_ICON } from './messages/events/NativeChatSentSessionRequest'
 import {
@@ -131,7 +132,7 @@ export function NativeChatClientAskRequestCard({
       disclosureKey={cardId ? `bot-request:${cardId}` : undefined}
       details={
         reading.answer ? (
-          <p className="whitespace-pre-wrap">{reading.answer}</p>
+          <NativeChatAgentMessageBody rowKey={cardId} content={reading.answer} />
         ) : card.subject ? (
           <p className="text-chat-foreground-faint">{card.subject}</p>
         ) : null

@@ -33,8 +33,7 @@ import {
 } from '../agent-senders/native-chat-agent-message-sender-view'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
-import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
-import { NativeChatCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
+import { NativeChatAgentMessageBody } from './NativeChatAgentMessageBody'
 import { NativeChatWaitingAgentMailActions } from '../../queue/NativeChatWaitingAgentMailActions'
 import { NativeChatAgentMessageRow } from './NativeChatAgentMessageRow'
 import { FoldedMailIconStack, FoldedMailSenderGlyph } from './NativeChatFoldedMailIcons'
@@ -199,12 +198,10 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
           ))}
           {!folded.hasSubjects ? (
             <div className="mt-1 rounded-lg bg-foreground/[0.035] px-2.5 py-1.75 text-xs leading-normal dark:bg-foreground/[0.045]">
-              <NativeChatMarkdown
+              <NativeChatAgentMessageBody
                 rowKey={message.id}
                 content={agentMessageTranscriptText(message.blocks, from, message.shortened)}
-                variant="activity"
-                className="text-xs leading-normal"
-                renderCodeBlock={NativeChatCodeBlock}
+                renderImages
               />
             </div>
           ) : null}
@@ -348,12 +345,10 @@ function FoldedMailMessageRow({
       </div>
       {bodyShown ? (
         <div className="mt-0.5 mb-1 ml-6 rounded-lg bg-foreground/[0.035] px-2.5 py-1.75 text-xs leading-normal dark:bg-foreground/[0.045]">
-          <NativeChatMarkdown
+          <NativeChatAgentMessageBody
             rowKey={`${item.messageId}:body`}
             content={item.body}
-            variant="activity"
-            className="text-xs leading-normal"
-            renderCodeBlock={NativeChatCodeBlock}
+            renderImages
           />
         </div>
       ) : null}
