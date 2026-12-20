@@ -21270,6 +21270,7 @@
       "runSignIn": "Couldn’t run until you sign in.",
       "signIn": "{{name}} needs you to sign in.",
       "signInAgain": "{{name}} needs you to sign in again.",
+      "trackingFailed": "Connection lost. The item change was not saved. After reconnecting, ask the bot to check existing items before retrying.",
       "waiting": "Waiting for you",
       "whereItRuns": "{{need}} · open it where it runs",
       "worker": "Worker: {{name}}"

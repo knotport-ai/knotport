@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { structuredChatDisplayName } from '../agent-session/view/structured-chat-row-name'
 import { conversationNameSeed } from '../source-control/ai/generation/conversation-name-generation'
 import { botChatPreviewText } from './bot-chat-preview-text'
+import { chatPaneKey } from '../agent-session/view/chat-pane-address'
 import { selectBotRowLine } from './bot-row-line'
 
 describe('botChatPreviewText', () => {
@@ -61,4 +62,29 @@ describe('botChatPreviewText', () => {
     )
     expect(line).toEqual({ kind: 'activity', place: null, text: 'Working on notes', at: 100 })
   })
+})
+
+it('uses the Home ask count when a waiting chat has no current reply', () => {
+  const input = {
+    paused: false,
+    rows: [chatPaneKey('home')],
+    chatSessionId: 'home',
+    links: [],
+    waits: [],
+    now: 1,
+    needsYou: 4
+  }
+  const reader = {
+    paneKey: (key: string) => key,
+    subagent: () => false,
+    live: () => true,
+    needsYou: () => true,
+    updatedAt: () => 1,
+    status: () => null,
+    at: () => null
+  }
+  expect(selectBotRowLine(input, reader)).toEqual({ kind: 'needYouElsewhere', count: 4 })
+  expect(selectBotRowLine({ ...input, needsYou: 0 }, { ...reader, needsYou: () => false })).toEqual(
+    { kind: 'replying', place: null }
+  )
 })

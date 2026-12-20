@@ -30,8 +30,10 @@ import type { NativeChatComposerNotice } from '../../composer/controls/native-ch
 import type { AgentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 import { useTranslate } from '../../../../i18n/use-translate'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
+import { unresolvedItemWrite } from './bot-item-write-notice'
 
 export function useNativeChatStructuredPaneNotices({
+  botChat,
   props,
   ownerWorktreeId,
   provisionalLaunch,
@@ -50,6 +52,7 @@ export function useNativeChatStructuredPaneNotices({
   hostNotice,
   kickoffSignIn
 }: {
+  botChat?: boolean
   props: Omit<NativeChatStructuredViewProps, 'mode'>
   ownerWorktreeId: string | null
   provisionalLaunch: ReturnType<typeof useNativeChatProvisionalLaunch>
@@ -170,6 +173,20 @@ export function useNativeChatStructuredPaneNotices({
     },
     t
   )
+  const trackingFailed = useMemo(
+    () => botChat && unresolvedItemWrite(structureRows),
+    [botChat, structureRows]
+  )
+  if (trackingFailed) {
+    notices.push({
+      key: 'item-tracking',
+      kind: 'error',
+      text: t(
+        'bots.needs.trackingFailed',
+        'Connection lost. The item change was not saved. After reconnecting, ask the bot to check existing items before retrying.'
+      )
+    })
+  }
   if (hostNotice) {
     notices.push(hostNotice)
   }

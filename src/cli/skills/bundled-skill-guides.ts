@@ -1162,7 +1162,7 @@ const KNOTPORT_CLI_DELIVER_TO_OWNER_CARD_MARKDOWN = [
   "",
   "## Ownership follows the item",
   "",
-  "The bot holding the item owns delivery to the owner, not the pull request. When a worker has finished and the branch is ready, push or open the PR yourself if needed; start another worker only when more code work is required.",
+  "The bot holding the item owns delivery to the owner, not the pull request. Handle authorized pushes and PRs yourself. For external waits arrange a wakeup, set `--status waiting --note '...'`, then resume with `--status in-progress`.",
   "",
   "## Handing over finished work",
   "",
@@ -1185,7 +1185,7 @@ const KNOTPORT_CLI_DELIVER_TO_OWNER_CARD_MARKDOWN = [
   "",
   "## Asking for verification or a decision without delivering",
   "",
-  "When you need a check or choice before work is finished, set Needs you with `--intent`:",
+  "Put consequential choices on the item before asking in chat:",
   "",
   "```text",
   "knotport bot item set <n> --status needs-you --intent <verify|decision> --comment '<short context>' --ask '<question ending in ?>'",
@@ -2760,16 +2760,16 @@ const KNOTPORT_ORCHESTRATION_START_A_WORKER_CARD_MARKDOWN = [
   "## Delegate vs handle directly",
   "",
   "- Start a worker for code edits, builds, tests, parallel parts, or investigation that would bloat context.",
-  "- Handle lookups, status checks, read-only inspection, and verifying delivered results directly.",
-  "- Bot home holds notes, not code or specs: edits, builds, and tests run in a worker worktree.",
+  "- Handle lookups, status and checks directly. Skip items for simple reads and chat.",
+  "- Before commitments or investigations reuse one titled item or run `knotport bot item add --title '...' --status in-progress` (planned if deferred).",
   "",
   "## Key decision flags",
   "",
-  "Run `knotport orchestration worker-start --help` for the full option list. The flags that shape placement and ownership are:",
+  "See `knotport orchestration worker-start --help`.",
   "",
   "- `--worktree new-child --repo <project>`: fresh work in a new child Git worktree (omit `--repo` for same-project Git work; pass `--repo` from a bot home or folder workspace; use `--worktree <selector>` without `--repo` to reuse an existing workspace; use `--worktree current` only outside a bot home).",
   "- `--agent <agent>`: user-named agent, or your own agent on the same host. Omit `--model` unless explicitly requested.",
-  "- `--item <n>`: links every worker (including reviewers) to its bot item.",
+  "- `--item <n>`: link all eligible local workers and reviewers.",
   "- `--environment local` for local starts, or `--on <server>` for paired servers (see the `place-remote` card).",
   "",
   "## Recommended spec shape",
@@ -5070,7 +5070,7 @@ export const BUNDLED_SKILL_GUIDES = [
     markdown: KNOTPORT_CLI_MARKDOWN,
     aliases: [],
     references: [{ name: "artifacts", markdown: KNOTPORT_CLI_ARTIFACTS_REFERENCE_MARKDOWN }, { name: "automations", markdown: KNOTPORT_CLI_AUTOMATIONS_REFERENCE_MARKDOWN }, { name: "bot-import", markdown: KNOTPORT_CLI_BOT_IMPORT_REFERENCE_MARKDOWN }, { name: "bots", markdown: KNOTPORT_CLI_BOTS_REFERENCE_MARKDOWN }, { name: "browser", markdown: KNOTPORT_CLI_BROWSER_REFERENCE_MARKDOWN }, { name: "composio", markdown: KNOTPORT_CLI_COMPOSIO_REFERENCE_MARKDOWN }, { name: "google-setup", markdown: KNOTPORT_CLI_GOOGLE_SETUP_REFERENCE_MARKDOWN }, { name: "plugins", markdown: KNOTPORT_CLI_PLUGINS_REFERENCE_MARKDOWN }, { name: "skill-sharing", markdown: KNOTPORT_CLI_SKILL_SHARING_REFERENCE_MARKDOWN }, { name: "slack-cards", markdown: KNOTPORT_CLI_SLACK_CARDS_REFERENCE_MARKDOWN }],
-    cards: [{ name: "deliver-to-owner", topic: "knotport-cli", summary: "Handing finished work to the owner with bot item deliver, setting Needs you with --intent, and keeping deliverable ownership on the item.", bytes: 2136, markdown: KNOTPORT_CLI_DELIVER_TO_OWNER_CARD_MARKDOWN }, { name: "report-status", topic: "knotport-cli", summary: "Answering status questions from bot item list, worker-show, and worktree ps without starting new workers.", bytes: 1539, markdown: KNOTPORT_CLI_REPORT_STATUS_CARD_MARKDOWN }]
+    cards: [{ name: "deliver-to-owner", topic: "knotport-cli", summary: "Handing finished work to the owner with bot item deliver, setting Needs you with --intent, and keeping deliverable ownership on the item.", bytes: 2116, markdown: KNOTPORT_CLI_DELIVER_TO_OWNER_CARD_MARKDOWN }, { name: "report-status", topic: "knotport-cli", summary: "Answering status questions from bot item list, worker-show, and worktree ps without starting new workers.", bytes: 1539, markdown: KNOTPORT_CLI_REPORT_STATUS_CARD_MARKDOWN }]
   },
   {
     name: "knotport-computer-use",
@@ -5118,7 +5118,7 @@ export const BUNDLED_SKILL_GUIDES = [
     markdown: KNOTPORT_ORCHESTRATION_MARKDOWN,
     aliases: [],
     references: [{ name: "coordinator-loop", markdown: KNOTPORT_ORCHESTRATION_COORDINATOR_LOOP_REFERENCE_MARKDOWN }, { name: "low-level-topology", markdown: KNOTPORT_ORCHESTRATION_LOW_LEVEL_TOPOLOGY_REFERENCE_MARKDOWN }, { name: "messaging-and-gates", markdown: KNOTPORT_ORCHESTRATION_MESSAGING_AND_GATES_REFERENCE_MARKDOWN }, { name: "parallel-start", markdown: KNOTPORT_ORCHESTRATION_PARALLEL_START_REFERENCE_MARKDOWN }, { name: "placement-and-remote", markdown: KNOTPORT_ORCHESTRATION_PLACEMENT_AND_REMOTE_REFERENCE_MARKDOWN }, { name: "recovery-and-cleanup", markdown: KNOTPORT_ORCHESTRATION_RECOVERY_AND_CLEANUP_REFERENCE_MARKDOWN }, { name: "worker-teardown", markdown: KNOTPORT_ORCHESTRATION_WORKER_TEARDOWN_REFERENCE_MARKDOWN }],
-    cards: [{ name: "ask-and-reply", topic: "knotport-orchestration", summary: "Using ask, reply, and decision gates cleanly, and knowing when to block versus continue.", bytes: 1926, markdown: KNOTPORT_ORCHESTRATION_ASK_AND_REPLY_CARD_MARKDOWN }, { name: "pick-up-results", topic: "knotport-orchestration", summary: "Reading worker_done and shared records, verifying against Done means, and handling failed checks.", bytes: 2040, markdown: KNOTPORT_ORCHESTRATION_PICK_UP_RESULTS_CARD_MARKDOWN }, { name: "place-remote", topic: "knotport-orchestration", summary: "Choosing local versus paired-server execution with host list, project setups, and --on.", bytes: 2164, markdown: KNOTPORT_ORCHESTRATION_PLACE_REMOTE_CARD_MARKDOWN }, { name: "start-a-worker", topic: "knotport-orchestration", summary: "When to delegate vs handle directly, placement flags, and the four-heading spec shape.", bytes: 1852, markdown: KNOTPORT_ORCHESTRATION_START_A_WORKER_CARD_MARKDOWN }, { name: "teardown", topic: "knotport-orchestration", summary: "Worker settlement, auto-release lifecycle, --keep-open, and cleaning up finished or failed workspaces.", bytes: 2085, markdown: KNOTPORT_ORCHESTRATION_TEARDOWN_CARD_MARKDOWN }]
+    cards: [{ name: "ask-and-reply", topic: "knotport-orchestration", summary: "Using ask, reply, and decision gates cleanly, and knowing when to block versus continue.", bytes: 1926, markdown: KNOTPORT_ORCHESTRATION_ASK_AND_REPLY_CARD_MARKDOWN }, { name: "pick-up-results", topic: "knotport-orchestration", summary: "Reading worker_done and shared records, verifying against Done means, and handling failed checks.", bytes: 2040, markdown: KNOTPORT_ORCHESTRATION_PICK_UP_RESULTS_CARD_MARKDOWN }, { name: "place-remote", topic: "knotport-orchestration", summary: "Choosing local versus paired-server execution with host list, project setups, and --on.", bytes: 2164, markdown: KNOTPORT_ORCHESTRATION_PLACE_REMOTE_CARD_MARKDOWN }, { name: "start-a-worker", topic: "knotport-orchestration", summary: "When to delegate vs handle directly, placement flags, and the four-heading spec shape.", bytes: 1809, markdown: KNOTPORT_ORCHESTRATION_START_A_WORKER_CARD_MARKDOWN }, { name: "teardown", topic: "knotport-orchestration", summary: "Worker settlement, auto-release lifecycle, --keep-open, and cleaning up finished or failed workspaces.", bytes: 2085, markdown: KNOTPORT_ORCHESTRATION_TEARDOWN_CARD_MARKDOWN }]
   },
   {
     name: "knotport-per-workspace-env",

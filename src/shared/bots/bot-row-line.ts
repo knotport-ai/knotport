@@ -148,7 +148,11 @@ export function selectBotRowLine<R>(
   }
   const asking = newestOf(read.needsYou)
   if (asking) {
-    return say(asking)
+    const line = say(asking)
+    // A waiting Home chat with no activity text has an ask, not a running reply.
+    return line.kind === 'replying' && read.paneKey(asking.row) === chatKey
+      ? { kind: 'needYouElsewhere', count: Math.max(1, input.needsYou ?? needYouElsewhere + 1) }
+      : line
   }
   if (needYouElsewhere > 0) {
     return { kind: 'needYouElsewhere', count: needYouElsewhere }

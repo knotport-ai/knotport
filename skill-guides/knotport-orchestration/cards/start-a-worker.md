@@ -9,16 +9,16 @@ summary: When to delegate vs handle directly, placement flags, and the four-head
 ## Delegate vs handle directly
 
 - Start a worker for code edits, builds, tests, parallel parts, or investigation that would bloat context.
-- Handle lookups, status checks, read-only inspection, and verifying delivered results directly.
-- Bot home holds notes, not code or specs: edits, builds, and tests run in a worker worktree.
+- Handle lookups, status and checks directly. Skip items for simple reads and chat.
+- Before commitments or investigations reuse one titled item or run `knotport bot item add --title '...' --status in-progress` (planned if deferred).
 
 ## Key decision flags
 
-Run `knotport orchestration worker-start --help` for the full option list. The flags that shape placement and ownership are:
+See `knotport orchestration worker-start --help`.
 
 - `--worktree new-child --repo <project>`: fresh work in a new child Git worktree (omit `--repo` for same-project Git work; pass `--repo` from a bot home or folder workspace; use `--worktree <selector>` without `--repo` to reuse an existing workspace; use `--worktree current` only outside a bot home).
 - `--agent <agent>`: user-named agent, or your own agent on the same host. Omit `--model` unless explicitly requested.
-- `--item <n>`: links every worker (including reviewers) to its bot item.
+- `--item <n>`: link all eligible local workers and reviewers.
 - `--environment local` for local starts, or `--on <server>` for paired servers (see the `place-remote` card).
 
 ## Recommended spec shape

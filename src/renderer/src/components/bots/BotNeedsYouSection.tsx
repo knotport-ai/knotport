@@ -93,15 +93,16 @@ function SessionNeedRow({
   }
   // The question the chat waits on without stopping, as its host publishes it; Skip settles it here.
   const asked = prompt ? null : awaiting
+  const question = prompt?.body.kind === 'question' ? prompt.body.question : asked?.text
+  const homeQuestion =
+    needKey === 'chat'
+      ? (question?.trim() || awaiting?.text)?.replace(/\s+/g, ' ').trim()
+      : undefined
   return (
     <NeedRow
       kind="question"
-      title={title}
-      detail={
-        prompt?.body.kind === 'question'
-          ? prompt.body.question
-          : asked?.text || t('bots.needs.waiting', 'Waiting for you')
-      }
+      title={homeQuestion || title}
+      detail={homeQuestion ? title : question || t('bots.needs.waiting', 'Waiting for you')}
       action={action}
       skip={
         asked && save

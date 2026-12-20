@@ -25,7 +25,7 @@ import { assertWorkerStartTaskSpecWithinPromptBudget } from './start/admission/w
 import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/knotport-session-address-prefix'
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES as SESSION_CODES } from '../../../../../../shared/orchestration/orchestration-session-caller-codes'
 import { resolveDispatchCreator } from '../runs/dispatch-creator'
-import { checkedWorkerOrigin } from '../../bots-items-worker-origin'
+import { checkedWorkerOrigin, withBotItemReminder } from '../../bots-items-worker-origin'
 import { decideStartMode, reportWorkerFallback } from './start/worker-chat-lineage'
 import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withWorkerStartLaunchDefaults } from './start/worker-start-launch-defaults'
@@ -156,7 +156,9 @@ export async function startWorker(
   const started = withTerminalUsage(runtime, withLink(withRun(next)))
   return checked && started && typeof started === 'object'
     ? { ...started, linkedItem: checked.linkedItem }
-    : started
+    : !checked && !followUp && !params.retryOf && chatLineage
+      ? withBotItemReminder(started, ctx)
+      : started
 }
 
 /** What every start checks and binds before it is placed, here or on a paired server. */

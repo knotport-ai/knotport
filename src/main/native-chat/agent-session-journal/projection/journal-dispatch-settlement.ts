@@ -23,7 +23,14 @@ export function queuedHandOffOutcome(
     'reason' | 'rejection' | 'handoverRecorded' | 'handedOverAt' | 'answeredInTurn'
   >
 ): QueuedHandOffOutcome {
-  if (classifyDispatchRejection(rejected).verdict !== null) {
+  const failure = classifyDispatchRejection(rejected)
+  // A mandatory reconnect cannot be repaired by replaying the same automatic claim.
+  if (failure.kind === 'brokerReconnect') {
+    return !rejected.answeredInTurn && agentJournalSubmissionProvenUnwritten(rejected)
+      ? 'returned'
+      : 'inDoubt'
+  }
+  if (failure.verdict !== null) {
     return 'returned'
   }
   return agentJournalSubmissionProvenUnwritten(rejected) ? 'waiting' : 'inDoubt'

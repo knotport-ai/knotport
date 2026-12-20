@@ -28374,6 +28374,7 @@
       "openRun": "打开运行",
       "permission": "需要权限",
       "runSignIn": "需要你登录后才能运行",
+      "trackingFailed": "连接已断开，事项更改未保存。重新连接后，请让机器人先检查现有事项再重试。",
       "waiting": "等待你处理",
       "signIn": "{{name}} 需要你登录",
       "signInAgain": "{{name}} 需要你重新登录",

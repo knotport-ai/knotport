@@ -26,6 +26,7 @@ import {
   botItemStatusFlagWords,
   botItemStatusFromCli
 } from './bot-item-cli-status'
+import { botItemWriteError } from './bot-item-write-error'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callerChat } from '../automations/automation-caller-chat'
 import { callBots, findBot } from './bot'
@@ -92,10 +93,10 @@ async function write(
 ): Promise<void> {
   const request = { ...callerChat(), ...params }
   const needs = [...(params.expectedVersion === undefined ? [] : [VERSION_NEED]), ...need]
-  const result =
+  const result = await (
     needs.length === 0
-      ? await callBots<BotItemWriteView>(client, method, request)
-      : await client.call<BotItemWriteView>(method, request, {
+      ? callBots<BotItemWriteView>(client, method, request)
+      : client.call<BotItemWriteView>(method, request, {
           requestSelection: {
             paramsForStatus: (raw) => {
               const status = ItemVersionHostStatus.safeParse(raw)
@@ -115,6 +116,7 @@ async function write(
             }
           }
         })
+  ).catch((error: unknown) => botItemWriteError(error, method))
   const { advice, ...view } = result.result
   // Context read from --comment-file already follows the long-context tip; only the CLI knows.
   const kept =
