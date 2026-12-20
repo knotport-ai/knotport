@@ -1,11 +1,11 @@
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 
-export async function openDesktop(page: Page, id: string) {
+export async function openDesktop(page: Page, id: string, theme: 'light' | 'dark' = 'light') {
   await page.route(
     (url) => url.hostname !== '127.0.0.1',
     (route) => route.abort()
   )
-  await page.goto(`/fixtures.html?id=${id}&theme=light`)
+  await page.goto(`/fixtures.html?id=${id}&theme=${theme}`)
   await expect(page.locator('html')).toHaveAttribute('data-fixture-state', 'ready', {
     timeout: 60000
   })
