@@ -7,6 +7,7 @@ import {
 import { agyDiscoveryFolder, agyDiscoveryHomeArgs } from './agy-discovery-home'
 import { antigravityUserHome } from './antigravity-chat-user-skills'
 import { savedChatAuthIsPersonal, savedChatAuthOverridesAgyHost } from './antigravity-chat-route'
+import { supplementAgySessionModels } from './antigravity-model-listing'
 
 const AGY_DIR_OPTIONS = [
   '--gemini-dir',
@@ -28,6 +29,8 @@ export function agySessionModelDiscovery(pinnedHome?: string): AcpSessionModelDi
     isolatedRecoveryStore: true,
     listsOnDemand: true,
     createSessionFolder: agyDiscoveryFolder,
+    // `agy models` uses the host login and cannot select a pinned discovery home.
+    ...(pinnedHome === undefined ? { supplementModels: supplementAgySessionModels } : {}),
     argsInSessionFolder: async (folder, args, env, options) => {
       const kept = removeAgentArgOption('antigravity', args, AGY_DIR_OPTIONS, undefined, 'required')
       const includeUserGatewayConfig =

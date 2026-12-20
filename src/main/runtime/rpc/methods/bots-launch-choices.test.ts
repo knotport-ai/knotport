@@ -135,6 +135,66 @@ beforeEach(() => {
 })
 
 describe('bots.launchChoices', () => {
+  it('offers Gemini fallback models and respects the saved Antigravity account menu on mobile', async () => {
+    hostChoices.mockResolvedValue({ agents: ['gemini', 'antigravity'], unavailable: {} })
+    const { runtime } = ownerHost([], {
+      antigravity: {
+        origin: 'probe',
+        fetchedAt: 1,
+        models: [
+          {
+            id: 'gemini-helium',
+            label: 'Gemini Helium',
+            isDefault: false,
+            efforts: levels('low', 'medium', 'high', 'xhigh'),
+            defaultEffort: 'high'
+          },
+          {
+            id: 'gemini-future',
+            label: 'Gemini Future',
+            isDefault: false,
+            efforts: []
+          }
+        ]
+      }
+    })
+    const { agents } = await LAUNCH_CHOICES.handler({}, contextOf(runtime, PHONE))
+    expect(agents.find(({ id }) => id === 'gemini')).toMatchObject({
+      id: 'gemini',
+      modelsListed: false,
+      models: expect.arrayContaining([
+        { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', efforts: [] },
+        { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', efforts: [] }
+      ])
+    })
+    expect(agents.find(({ id }) => id === 'antigravity')).toMatchObject({
+      id: 'antigravity',
+      modelsListed: true,
+      models: [
+        {
+          id: 'gemini-helium',
+          label: 'Gemini Helium',
+          efforts: ['low', 'medium', 'high', 'xhigh'],
+          defaultEffort: 'high'
+        },
+        { id: 'gemini-future', label: 'Gemini Future', efforts: [] }
+      ]
+    })
+    const fallback = await LAUNCH_CHOICES.handler({}, contextOf(ownerHost([], {}).runtime, PHONE))
+    expect(fallback.agents.find(({ id }) => id === 'antigravity')).toMatchObject({
+      id: 'antigravity',
+      modelsListed: false,
+      models: [
+        { id: 'gemini-helium', efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'high' },
+        {
+          id: 'gemini-4-hydrogen',
+          efforts: ['low', 'medium', 'high', 'xhigh'],
+          defaultEffort: 'medium'
+        }
+      ]
+    })
+  })
+
   it('answers the owner with each agent’s saved models and efforts, starting no listing', async () => {
     const { runtime, reads } = ownerHost([bot], {
       claude: CLAUDE_LISTING,

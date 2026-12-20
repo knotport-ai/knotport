@@ -1,5 +1,9 @@
 import { agentChoiceCliApply } from '../../../agent-launch/choices/agent-choice-cli-apply'
-import type { AgentSessionOptionCatalog, CatalogOption } from './agent-session-option-catalog-types'
+import type {
+  AgentSessionOptionCatalog,
+  CatalogModel,
+  CatalogOption
+} from './agent-session-option-catalog-types'
 
 /** agy lists each level of a model family as "<family>-<level>" or "<family>:<level>". */
 export const ANTIGRAVITY_EFFORT_LEVELS = [
@@ -44,17 +48,19 @@ export function composeAntigravityLaunchModel(modelId: string, effort: unknown):
 export const ANTIGRAVITY_MODEL_FLAGS = ['--model', '-model'] as const
 export const ANTIGRAVITY_EFFORT_FLAGS = ['--effort', '-effort'] as const
 
-const ANTIGRAVITY_EFFORT: CatalogOption = {
+const STANDARD_EFFORTS = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' }
+]
+
+const ANTIGRAVITY_EFFORT = {
   id: 'effort',
   label: 'Reasoning effort',
   category: 'thought_level',
   kind: {
     type: 'select',
-    choices: [
-      { value: 'low', label: 'Low' },
-      { value: 'medium', label: 'Medium' },
-      { value: 'high', label: 'High' }
-    ],
+    choices: STANDARD_EFFORTS,
     defaultValue: 'high'
   },
   apply: {
@@ -71,12 +77,37 @@ const ANTIGRAVITY_EFFORT: CatalogOption = {
     ),
     midSession: { kind: 'command', build: (value) => `/effort ${String(value)}` }
   }
+} satisfies CatalogOption
+
+function antigravityFallbackModel(
+  id: string,
+  label: string,
+  defaultValue: AntigravityEffortLevel
+): CatalogModel {
+  return {
+    id,
+    label,
+    options: [
+      {
+        ...ANTIGRAVITY_EFFORT,
+        kind: {
+          type: 'select',
+          choices: [...STANDARD_EFFORTS, { value: 'xhigh', label: 'Extra high' }],
+          defaultValue
+        }
+      }
+    ]
+  }
 }
 
 export const ANTIGRAVITY_SESSION_OPTION_CATALOG: AgentSessionOptionCatalog = {
   supportsWorkerLaunchPreferences: true,
-  // Model availability is account-scoped; worker-start accepts the slug reported by `agy models`.
-  models: [],
+  // Only models available on every Google plan belong in the fallback. Discovery supplies the
+  // account's current choices, including paid, Enterprise, and custom gateway models.
+  models: [
+    antigravityFallbackModel('gemini-helium', 'Gemini Helium', 'high'),
+    antigravityFallbackModel('gemini-4-hydrogen', 'Gemini Hydrogen', 'medium')
+  ],
   modelApply: {
     ...agentChoiceCliApply(
       'antigravity',
