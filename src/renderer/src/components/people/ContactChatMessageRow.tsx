@@ -126,6 +126,9 @@ function ContactChatMessageRowView({
   const selectionProps = selectable
     ? {
         onClickCapture: (event: React.MouseEvent) => {
+          if (event.target instanceof Element && event.target.closest('a[data-people-link]')) {
+            return
+          }
           event.preventDefault()
           event.stopPropagation()
           onToggleSelect?.(message.clientId, event.shiftKey)
@@ -144,6 +147,12 @@ function ContactChatMessageRowView({
       disabled={selectionMode}
     />
   ))
+  const renderBody = (text: string): React.ReactNode =>
+    renderHighlightedMessageBody(
+      text,
+      message.mentions,
+      mentionHints ?? [{ kind: 'person', label: person.name }]
+    )
   const hasBody = message.body.trim().length > 0
   const resolvedSenderKind =
     senderAvatarDescriptor?.kind ?? (message.senderKind === 'bot' ? 'bot' : 'person')
@@ -234,9 +243,7 @@ function ContactChatMessageRowView({
                 forwarded={forwarded}
                 variant="standalone-peer"
                 directory={forwardAvatarDirectory}
-                renderNote={(note) =>
-                  renderHighlightedMessageBody(note, message.mentions, person.name, mentionHints)
-                }
+                renderNote={renderBody}
               />
             ) : hasBody ? (
               message.senderKind === 'bot' ? (
@@ -262,12 +269,7 @@ function ContactChatMessageRowView({
                   {quote ? (
                     <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
                   ) : null}
-                  {renderHighlightedMessageBody(
-                    message.body,
-                    message.mentions,
-                    person.name,
-                    mentionHints
-                  )}
+                  {renderBody(message.body)}
                 </div>
               )
             ) : null}
@@ -362,21 +364,14 @@ function ContactChatMessageRowView({
                 forwarded={forwarded}
                 variant="standalone-own"
                 directory={forwardAvatarDirectory}
-                renderNote={(note) =>
-                  renderHighlightedMessageBody(note, message.mentions, person.name, mentionHints)
-                }
+                renderNote={renderBody}
               />
             ) : hasBody ? (
               <div className="min-w-0 max-w-full select-text rounded-2xl bg-chat-user-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground-strong">
                 {quote ? (
                   <MessageQuoteHeader quote={quote} isOwn onJumpToMessage={onJumpToMessage} />
                 ) : null}
-                {renderHighlightedMessageBody(
-                  message.body,
-                  message.mentions,
-                  person.name,
-                  mentionHints
-                )}
+                {renderBody(message.body)}
               </div>
             ) : null}
           </div>

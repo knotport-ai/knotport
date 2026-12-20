@@ -10,6 +10,7 @@ import type {
   MessageView
 } from '../../../../shared/conversations/chat-view'
 import { NativeChatMessageTimestamp } from '../native-chat/messages/rows/NativeChatMessageTimestamp'
+import { renderPeopleLinks } from './people-message-links'
 import { splitMessageBodyWithMentions, type MentionLabelHint } from './message-mention-segments'
 
 /** Unified Bot owner attribution badge shared by Group chat, 1:1 DM, and Private Mode. */
@@ -31,17 +32,11 @@ export function formatBotOwnerBadge(args: {
 export function renderHighlightedMessageBody(
   body: string,
   mentions: MessageView['mentions'],
-  peerName: string,
-  mentionHints?: readonly MentionLabelHint[]
+  mentionHints: readonly MentionLabelHint[]
 ): React.ReactNode {
-  const combinedHints: MentionLabelHint[] = mentionHints
-    ? [...mentionHints]
-    : peerName
-      ? [{ kind: 'person', label: peerName }]
-      : []
-  const segments = splitMessageBodyWithMentions(body, mentions, combinedHints)
+  const segments = splitMessageBodyWithMentions(body, mentions, mentionHints)
   if (segments.length === 1 && segments[0]?.kind === 'text') {
-    return body
+    return renderPeopleLinks(body)
   }
   return segments.map((segment, index) =>
     segment.kind === 'mention' ? (
@@ -53,7 +48,7 @@ export function renderHighlightedMessageBody(
         {segment.text}
       </span>
     ) : (
-      <span key={index}>{segment.text}</span>
+      renderPeopleLinks(segment.text)
     )
   )
 }
