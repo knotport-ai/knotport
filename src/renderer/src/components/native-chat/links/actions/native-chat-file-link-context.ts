@@ -17,7 +17,7 @@ export type NativeChatFileLinkContext = {
   worktreeId: string
   worktreePath: string
   runtimeEnvironmentId: string | null
-  /** The chat's own tab (terminal or agent-session); editor opens place beside its group. */
+  /** The chat's own tab, whose group receives opened file tabs. */
   sourceTabId?: string
   /** Where relative paths resolve when not worktreePath: a group member's own folder, or the
    *  sub-folder an adopted chat runs in. Opens stay in worktreeId. */

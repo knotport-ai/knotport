@@ -131,7 +131,7 @@ export function BotItemBody({
   }
   const sendLatest = useLatestHandler(sendComment)
   // Comment and description links open as in chat, from the bot's folder; the panel has no tab of
-  // its own, so opens place beside the bot workspace's focused tab, as a click in that chat would.
+  // its own, so opens use the bot workspace's focused tab group.
   const sourceTabId = useAppStore(
     (state) => selectFocusedTab(state, folderWorkspaceKey(bot.folderWorkspaceId))?.id ?? ''
   )

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, Columns2, FileText, Globe, Loader2, TerminalSquare } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { BotAvatar } from '@/components/bots/BotAvatar'
@@ -27,6 +27,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 
 const EMPTY_ASSOCIATED_TABS: readonly ConversationAssociatedTab[] = []
+const EditorPanel = lazy(() => import('@/components/editor/EditorPanel'))
 
 /** Returns the active associated tab for a People DM or Group conversation, or null when showing the primary chat. */
 export function useActiveConversationAssociatedTab(
@@ -46,6 +47,9 @@ export function useActiveConversationAssociatedTab(
 
 /** Returns whether an associated tab should be rendered through the workbench surface rather than inline structured chat. */
 export function associatedTabUsesWorkbench(tab: ConversationAssociatedTab): boolean {
+  if (tab.source === 'file') {
+    return false
+  }
   if (tab.kind !== 'agent-chat') {
     return true
   }
@@ -53,6 +57,9 @@ export function associatedTabUsesWorkbench(tab: ConversationAssociatedTab): bool
 }
 
 export function openAssociatedTabInWorkspace(tab: ConversationAssociatedTab): void {
+  if (tab.source === 'file') {
+    return
+  }
   const state = useAppStore.getState()
   if (tab.worktreeId) {
     state.setActiveWorktree(tab.worktreeId)
@@ -147,6 +154,20 @@ export function ConversationAssociatedTabPane({
     }),
     [hostId, resolvedTabId, tab.id, tab.sessionId, tab.worktreeId]
   )
+
+  if (tab.source === 'file') {
+    return (
+      <PaneCard
+        {...tabGroupPaneFrameAttributes(false)}
+        cardRef={paneCardRef}
+        data-conversation-pane-key={paneKey}
+      >
+        <Suspense fallback={null}>
+          <EditorPanel activeFileId={tab.tabId} />
+        </Suspense>
+      </PaneCard>
+    )
+  }
 
   // Workbench-backed tabs (Terminal / Browser / Editor / TUI terminal) render inside TerminalWorkbenchContainer.
   if (usesWorkbench) {

@@ -51,6 +51,7 @@ export function flashConversationAssociatedTabRim(
 ): void {
   const usesWorkbench =
     tab !== undefined &&
+    tab.source !== 'file' &&
     (tab.kind !== 'agent-chat' || (tab.sessionId === null && tab.tabId !== null))
   if (usesWorkbench) {
     flashWorkbenchTabPaneRim(tab.tabId)
