@@ -1,4 +1,8 @@
-import { AppleConnectorSettings } from '../../native-chat/AppleConnectorCard'
+import {
+  BotAppleConnectorRow,
+  useAppleConnectorEntries
+} from '@/components/bots/apple/BotAppleConnectorRow'
+import { appleReady } from '../../../../../shared/bots/apple-events'
 import { cn } from '@/lib/class-names'
 import React from 'react'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
@@ -217,12 +221,14 @@ export function BotConnectorsSection({
   const webhooks = useWebhooksConnector(bot)
   const offline = useBotHostOffline(bot.hostId)
   const inventory = useBotConnectorInventory(bot, 'apps')
-  const entries = inventory.entries.filter(
+  const inventoryEntries = inventory.entries.filter(
     (entry) => entry.kind !== 'webhooks' || webhooks === 'added'
   )
+  const appleEntries = useAppleConnectorEntries(bot, !readOnly && !offline)
+  const entries = [...inventoryEntries, ...appleEntries]
   const page = useBotConnectorPage(
     bot,
-    entries,
+    entries.filter((entry) => entry.kind !== 'apple' || appleReady(entry.status)),
     webhooks === null ? [...inventory.unresolved, 'webhooks'] : inventory.unresolved
   )
   // Keyed by host and bot too, so showing another bot gives each of its rows a fresh mount.
@@ -231,21 +237,30 @@ export function BotConnectorsSection({
   const labels = {
     attention: t('bots.connectors.attention', 'Needs attention'),
     connected: t('bots.connectors.connectedGroup', 'Connected'),
-    tools: t('bots.connectors.toolsGroup', 'Tools (MCP)')
+    tools: t('bots.connectors.toolsGroup', 'Tools (MCP)'),
+    local: t('bots.connectors.localGroup', 'On this Mac')
   }
   const groups = connectorGroups(entries)
   const firstGroup = groups[0]?.group
   for (const { group, entries: members } of groups) {
     if (page === null && group !== firstGroup) {
       rows.push(
-        <h4 key={group} className={settingsPage ? settingsCaption : caption}>
+        <h4
+          key={group}
+          className={group === 'local' ? localCaption : settingsPage ? settingsCaption : caption}
+        >
           {labels[group]}
         </h4>
       )
     }
     for (const entry of members) {
+      const rowKey = botConnectorRowKey(bot, entry.key)
       rows.push(
-        <BotConnectorEntryRow key={botConnectorRowKey(bot, entry.key)} bot={bot} entry={entry} />
+        entry.kind === 'apple' ? (
+          <BotAppleConnectorRow key={rowKey} rowKey={rowKey} bot={bot} entry={entry} page={page} />
+        ) : (
+          <BotConnectorEntryRow key={rowKey} bot={bot} entry={entry} />
+        )
       )
     }
   }
@@ -275,7 +290,6 @@ export function BotConnectorsSection({
               readOnly={readOnly || offline}
               settingsPage={settingsPage}
             />
-            {!readOnly && !offline && <AppleConnectorSettings bot={bot} />}
             <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
           </section>
         ) : (
@@ -297,7 +311,6 @@ export function BotConnectorsSection({
               <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
               {page === null ? (
                 <div className={settingsPage ? 'mx-2' : undefined}>
-                  {!readOnly && !offline && <AppleConnectorSettings bot={bot} />}
                   <BotContextAccessSection
                     bot={bot}
                     readOnly={readOnly || offline}
@@ -336,16 +349,23 @@ const settingsCaption =
   'mx-2 mt-6 mb-1 border-b border-settings-divider pb-2 text-settings-heading font-semibold'
 const caption =
   'mx-2 mt-3 mb-1 border-t border-border/70 pt-4 text-xs font-medium text-muted-foreground first:mt-1 first:border-0 first:pt-1'
+const localCaption = 'mx-2 mt-6 border-b border-settings-divider pb-2.5 text-sm font-semibold'
 
-export function connectorGroups(entries: readonly BotConnectorEntry[]) {
-  const groups = ['attention', 'connected', 'tools'] as const
+type ConnectorEntry = BotConnectorEntry | ReturnType<typeof useAppleConnectorEntries>[number]
+
+function connectorGroup(entry: ConnectorEntry) {
+  if (entry.kind === 'apple') {
+    return appleReady(entry.status) ? 'connected' : 'local'
+  }
+  return entry.needsOwner ? 'attention' : entry.kind === 'app' ? 'tools' : 'connected'
+}
+
+export function connectorGroups(entries: readonly ConnectorEntry[]) {
+  const groups = ['attention', 'connected', 'local', 'tools'] as const
   return groups
     .map((group) => ({
       group,
-      entries: entries.filter(
-        (entry) =>
-          (entry.needsOwner ? 'attention' : entry.kind === 'app' ? 'tools' : 'connected') === group
-      )
+      entries: entries.filter((entry) => connectorGroup(entry) === group)
     }))
     .filter((section) => section.entries.length > 0)
 }

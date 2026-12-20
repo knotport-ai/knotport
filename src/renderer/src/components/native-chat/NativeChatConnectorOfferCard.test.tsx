@@ -12,6 +12,30 @@ const state = vi.hoisted(() => ({
   connect: vi.fn(async () => ({}))
 }))
 
+it.each([
+  ['apple-calendar', 'Apple Calendar'],
+  ['apple-reminders', 'Apple Reminders']
+] as const)('keeps the compact chat offer for %s', async (source, service) => {
+  state.grant.mockResolvedValue({ authorization: 'notDetermined', granted: false })
+  try {
+    render(
+      <NativeChatConnectorOfferCard
+        offer={{ botId: 'bot', source }}
+        messageId="offer"
+        fallback=""
+      />
+    )
+    const connect = await screen.findByRole('button', { name: `Connect ${service}` })
+    expect(connect.classList.contains('w-full')).toBe(true)
+    expect(connect.classList.contains('rounded-full')).toBe(true)
+    expect(connect.closest('[data-connector-card]')?.classList.contains('rounded-[20px]')).toBe(
+      true
+    )
+  } finally {
+    state.grant.mockResolvedValue({})
+  }
+})
+
 vi.mock('@/lib/bot-catalog', () => ({
   refreshBotHost: vi.fn(),
   useBots: () => [{ id: 'bot', name: 'Test bot', hostId: 'local' }],

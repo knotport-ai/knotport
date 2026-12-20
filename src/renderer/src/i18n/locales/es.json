@@ -27811,6 +27811,7 @@
       }
     },
     "connectors": {
+      "localGroup": "En este Mac",
       "addNamed": "Agregar {{name}}",
       "signInChanged": "Cambió el inicio de sesión de Knotport en este equipo. Inicia sesión de nuevo para reconectar.",
       "addAnotherWorkspace": "Agregar otro espacio de trabajo",

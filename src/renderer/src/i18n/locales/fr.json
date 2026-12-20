@@ -27800,6 +27800,7 @@
       }
     },
     "connectors": {
+      "localGroup": "Sur ce Mac",
       "addNamed": "Ajouter {{name}}",
       "signInChanged": "La connexion Knotport de cet ordinateur a changé. Reconnectez-vous pour rétablir la connexion.",
       "addAnotherWorkspace": "Ajouter un autre espace de travail",
