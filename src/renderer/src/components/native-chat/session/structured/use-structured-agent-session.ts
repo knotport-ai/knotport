@@ -179,7 +179,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     epoch: state.epoch,
     agentName: structuredAgentLabel(agent),
     live: {
-      chat: transportState,
+      chat: transportState.transcript,
       sends: sends.pending,
       isWorking,
       held: held.messages,

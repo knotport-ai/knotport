@@ -30,7 +30,7 @@ function makeScroller(totalSize: () => number): HTMLDivElement {
   let top = 0
   const max = (): number => Math.max(0, totalSize() - VIEWPORT_PX)
   Object.defineProperties(scroller, {
-    clientHeight: { get: () => VIEWPORT_PX },
+    clientHeight: { configurable: true, get: () => VIEWPORT_PX },
     offsetHeight: { get: () => VIEWPORT_PX },
     offsetWidth: { get: () => 800 },
     scrollHeight: { get: () => Math.max(totalSize(), VIEWPORT_PX) },
@@ -106,6 +106,49 @@ describe('useNativeChatViewportAlign', () => {
   afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the live window mounted through a zero-height dock layout and accepts the next resize', () => {
+    const observers = new Set<() => void>()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly notify: () => void) {}
+        observe() {
+          observers.add(this.notify)
+        }
+        disconnect() {
+          observers.delete(this.notify)
+        }
+        unobserve() {
+          this.disconnect()
+        }
+      }
+    )
+    const ids = range('turn-', 240)
+    const { scroller, view, show } = mountTranscript(ids)
+    const resize = (height: number): void => {
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: height })
+      act(() => {
+        for (const notify of observers) {
+          notify()
+        }
+      })
+    }
+    const keys = () => view.current!.virtualItems.map((row) => row.key)
+    const initial = keys()
+    expect(initial.length).toBeGreaterThan(0)
+    expect(initial.length).toBeLessThan(24)
+    for (let tick = 0; tick < 10; tick++) {
+      resize(0)
+      show(ids)
+      expect(keys()).toEqual(initial)
+      resize(VIEWPORT_PX)
+    }
+    resize(VIEWPORT_PX * 2)
+    expect(keys().length).toBeGreaterThan(initial.length)
+    expect(keys().at(-1)).toBe('subagent-head:turn-239')
   })
 
   it('keeps a jump on its row when older history is prepended while the jump settles', () => {

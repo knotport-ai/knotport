@@ -1,3 +1,4 @@
+import { useBotQueueHandoffs } from '../../queue/use-bot-queue-handoffs'
 import { useNativeChatViewGuardRef } from '../../pane/ownership/native-chat-view-memory'
 import type { StructuredAgentSessionViewArgs } from './structured-agent-session-view-contract'
 import { useStructuredAgentSessionCommandMenu } from '../../composer/pickers/structured-agent-session-command-refresh'
@@ -23,7 +24,11 @@ export function useStructuredSessionConnection(args: StructuredAgentSessionViewA
   // Kept with the chat tab for this conversation and deleted when it settles, so replacements never pile up.
   const commandPending = useNativeChatViewGuardRef('command-pending', false)
   const legacyLaunchStop = useStructuredLegacyLaunchStop(sessionId)
-  const transportState = useStructuredAgentSessionTransportState(transport.state, transportEnabled)
+  const state = useStructuredAgentSessionTransportState(transport.state, transportEnabled)
+  const { items, held: handoffs } = useBotQueueHandoffs(sessionId, transport.state.epoch, state)
+  // Keep command and send decisions on the unmodified host state. Only the transcript
+  // and dock coordinate where an admitted card is drawn before handover.
+  const transportState = { ...state, handoffs, transcript: { ...state, journalItems: items } }
 
   return { held, transport, commandMenu, commandPending, legacyLaunchStop, transportState }
 }

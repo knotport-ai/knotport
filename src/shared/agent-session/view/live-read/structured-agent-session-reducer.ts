@@ -1,10 +1,13 @@
-import { trimStructuredAgentSessionHistory } from './structured-agent-session-history-retention'
+import { reconnectSnapshot } from './queued-reconnect-history'
+import {
+  trimStructuredAgentSessionHistory,
+  mergeRetainedLiveItems
+} from './structured-agent-session-history-retention'
 import type { AgentSessionCurrentRequestsMarker } from '../../requests/agent-session-current-requests-wire'
 import {
   hostClockField,
   replacePage,
   mergeItems,
-  mergeLiveItems,
   liveItemsWithinWindow,
   hasOlderAfterMerge
 } from '../structured-agent-session-history-state'
@@ -41,12 +44,10 @@ import type { AgentSessionBackgroundTaskState } from '../../background-tasks/age
 import type { AgentSessionRefusalReference } from '../../failures/agent-session-wire-refusals'
 import { admitAgentSessionBackgroundTaskState } from '../../background-tasks/agent-session-background-task-state-admission'
 import {
-  LIVE_TRIM_SLACK_OWN_ITEMS,
   MAX_RETAINED_ITEMS,
   MAX_RETAINED_OWN_ITEMS,
   mergeSubmissions,
-  ownItemCount,
-  trimRetainedItems
+  ownItemCount
 } from '../structured-agent-session-item-retention'
 import { readAgentJournalTurn } from '../../lifecycle/records/agent-session-turn-record'
 import { agentSessionHasOlderTranscript } from '../../conversation-context/agent-session-context-clear'
@@ -215,7 +216,7 @@ export function reduceStructuredAgentSession(
     const liveContextUsage = liveContextUsageAfterSnapshot(state, event, action.opensSubscription)
     return {
       ...replacePage(
-        event.page,
+        event.type === 'snapshot' ? reconnectSnapshot(state, event.page) : event.page,
         event.fence,
         admitAgentSessionBackgroundTaskState(event.backgroundTasks),
         event.activity
@@ -270,17 +271,7 @@ export function reduceStructuredAgentSession(
   ) {
     return state
   }
-  const { items: merged, rescan } = journalUnchanged
-    ? { items: state.items, rescan: false }
-    : mergeLiveItems(state.items, liveItems, event.batch.removedItemIds)
-  const items = !rescan
-    ? merged
-    : trimRetainedItems(
-        merged,
-        state.retainedOwnItemLimit,
-        state.retainedItemCap,
-        LIVE_TRIM_SLACK_OWN_ITEMS
-      )
+  const { items, merged } = mergeRetainedLiveItems(state, liveItems, event.batch, journalUnchanged)
   const outsideWindow = [
     ...(liveItems.length < event.batch.items.length
       ? event.batch.items.filter((item) => !liveItems.includes(item))

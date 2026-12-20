@@ -49,6 +49,7 @@ export function useStructuredAgentSessionQueuedMessages(args: StructuredQueueArg
 
   const allCards = useMemo(
     () => [
+      ...(args.handoffs ?? []),
       ...projectQueuedMessageCards(queuedMessages, submissions, {
         // A command card offers no send while the agent works.
         agentWorking: isWorking,
@@ -64,7 +65,7 @@ export function useStructuredAgentSessionQueuedMessages(args: StructuredQueueArg
         )
       )
     ],
-    [isWorking, sending, queuePaused, queuedMessages, submissions]
+    [args.handoffs, isWorking, sending, queuePaused, queuedMessages, submissions]
   )
   const editing = useStructuredAgentSessionQueuedEdit({
     transport: args.editTransport,
