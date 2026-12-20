@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple Takvim",
+    "reminders": "Apple Anımsatıcılar",
+    "full": "Tam Erişim",
+    "denied": "Erişim reddedildi",
+    "restricted": "Erişim macOS tarafından kısıtlandı",
+    "writeOnly": "Yalnızca yazma erişimiyle etkinlikler okunamaz.",
+    "pending": "Henüz izin istenmedi",
+    "unsupported": "macOS 14 veya üzeri için masaüstü uygulaması gerekir.",
+    "failed": "Erişim değiştirilemedi. Mac’inizde yeniden deneyin.",
+    "events": "Etkinlikleri okuyun ve onayınızla oluşturun veya güncelleyin.",
+    "tasks": "Anımsatıcıları okuyun ve onayınızla oluşturun, düzenleyin veya tamamlayın.",
+    "model": "Sonuçlar bu sohbetin modeline gönderilir. Buna varsa barındırılan model de dahildir.",
+    "control": "Bağlayıcılardan botun bağlantısını kesin veya Sistem Ayarları’nda Tam Erişimi kaldırın.",
+    "review": "Kaydedilmeden önce her değişikliği Mac’inizde inceleyin.",
+    "createEvent": "Etkinlik oluştur",
+    "updateEvent": "Etkinliği güncelle",
+    "createReminder": "Anımsatıcı oluştur",
+    "updateReminder": "Anımsatıcıyı güncelle",
+    "completeReminder": "Anımsatıcıyı tamamla",
+    "approve": "Değişikliği onayla"
+  },
   "connectorConsent": {
     "subtitle": "Bağlayıcı",
     "connect": "Bağlan",

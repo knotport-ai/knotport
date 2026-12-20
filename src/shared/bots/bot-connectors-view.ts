@@ -1,3 +1,4 @@
+import { isAppleSource, type AppleSource } from './apple-events'
 // `knotport bot connectors`: per service, the tool a bot uses, who it acts as, whether it is signed in on
 // this computer, and whether Knotport Cloud wakes it there; with the workspaces it is in, as refs.
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../bot-types'
@@ -13,7 +14,7 @@ import {
 } from '../google/google-bot-accounts'
 
 export type BotConnectorService = {
-  source: ConnectorOfferSource
+  source: ConnectorOfferSource | AppleSource
   tool: string
   /** Who what the tool does shows as: the bot's owner, or the bot itself. */
   actsAs: 'owner' | 'bot'
@@ -221,6 +222,11 @@ export function botConnectorServices(
 
 function serviceLines(service: BotConnectorService, botName: string): string[] {
   const name = CONNECTOR_OFFER_NAMES[service.source]
+  if (isAppleSource(service.source)) {
+    return [
+      `${name}: ${service.signedIn ? 'Connected.' : service.gap} Use ${service.tool} ${service.source === 'apple-calendar' ? 'listCalendars' : 'listReminderLists'}.`
+    ]
+  }
   const as = service.actsAs === 'owner' ? 'as your owner' : `as ${botName}`
   const state = service.connectionUnknown
     ? `Couldn’t check connection. ${service.gap ?? ''}`.trim()

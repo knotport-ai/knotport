@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple Kalender",
+    "reminders": "Apple Erinnerungen",
+    "full": "Vollzugriff",
+    "denied": "Zugriff verweigert",
+    "restricted": "Zugriff durch macOS eingeschränkt",
+    "writeOnly": "Reiner Schreibzugriff erlaubt kein Lesen von Ereignissen.",
+    "pending": "Berechtigung noch nicht angefragt",
+    "unsupported": "Erfordert die Desktop-App auf macOS 14 oder neuer.",
+    "failed": "Zugriff konnte nicht geändert werden. Versuche es auf deinem Mac erneut.",
+    "events": "Ereignisse lesen und mit deiner Zustimmung erstellen oder ändern.",
+    "tasks": "Erinnerungen lesen und mit deiner Zustimmung erstellen, ändern oder abhaken.",
+    "model": "Die Ergebnisse gehen an das Modell dieses Chats, auch bei einem gehosteten Modell.",
+    "control": "Trenne den Bot unter „Konnektoren“ oder entziehe den Vollzugriff in den Systemeinstellungen.",
+    "review": "Prüfe jede Änderung vor dem Speichern auf deinem Mac.",
+    "createEvent": "Ereignis erstellen",
+    "updateEvent": "Ereignis ändern",
+    "createReminder": "Erinnerung erstellen",
+    "updateReminder": "Erinnerung ändern",
+    "completeReminder": "Erinnerung abhaken",
+    "approve": "Änderung genehmigen"
+  },
   "connectorConsent": {
     "subtitle": "Konnektor",
     "connect": "Verbinden",

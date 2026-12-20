@@ -1,3 +1,4 @@
+import { isAppleSource } from './apple-events'
 // A Connect card shows only in the bot's Knotport chat. When that chat answers a Slack, Linear or GitHub
 // thread, the offer's answer tells the bot so, and how its owner gets from the thread to the card.
 import {
@@ -29,7 +30,7 @@ export function connectorOfferOpenLine(
   if (offer.source === 'mcp') {
     return 'Open Knotport to connect the MCP server.'
   }
-  if (offer.addAccess && offer.source !== 'google') {
+  if (!isAppleSource(offer.source) && offer.addAccess && offer.source !== 'google') {
     return `Open Knotport to add ${addAccessWhat(offer.source)}.`
   }
   return `Open Knotport to connect ${CONNECTOR_OFFER_NAMES[offer.source]}.`

@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple カレンダー",
+    "reminders": "Apple リマインダー",
+    "full": "フルアクセス",
+    "denied": "アクセスが拒否されました",
+    "restricted": "macOS でアクセスが制限されています",
+    "writeOnly": "書き込み専用ではイベントを読み取れません。",
+    "pending": "権限は未リクエストです",
+    "unsupported": "macOS 14 以降のデスクトップアプリが必要です。",
+    "failed": "アクセスを変更できませんでした。Mac で再試行してください。",
+    "events": "イベントを読み取り、承認したイベントを作成または更新します。",
+    "tasks": "リマインダーを読み取り、承認を得て作成、編集、完了します。",
+    "model": "結果はこのチャットのモデルに送信されます。ホスト型モデルも対象です。",
+    "control": "「コネクタ」でボットの接続を解除するか、システム設定でフルアクセスを取り消せます。",
+    "review": "保存される前に Mac で変更内容を毎回確認します。",
+    "createEvent": "イベントを作成",
+    "updateEvent": "イベントを更新",
+    "createReminder": "リマインダーを作成",
+    "updateReminder": "リマインダーを更新",
+    "completeReminder": "リマインダーを完了",
+    "approve": "変更を承認"
+  },
   "connectorConsent": {
     "subtitle": "コネクタ",
     "connect": "接続",

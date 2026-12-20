@@ -113,3 +113,27 @@ export function attachedHomeSession(store: WorkspaceReader, workspaces: readonly
   }
   return { ...getDefaultWorkspaceSession(), unifiedTabs, tabGroups }
 }
+
+export function attachedBotCard(bot: Bot): Bot {
+  return {
+    id: bot.id,
+    name: bot.name,
+    hostId: bot.hostId,
+    folder: bot.folder,
+    folderWorkspaceId: bot.folderWorkspaceId,
+    agent: bot.agent,
+    avatar: bot.avatar,
+    avatarRevision: bot.avatarRevision,
+    avatarRevisionEpoch: bot.avatarRevisionEpoch,
+    paused: bot.paused,
+    createdAt: bot.createdAt,
+    updatedAt: bot.updatedAt,
+    sidebarOrder: bot.sidebarOrder,
+    chatSessionId: bot.chatSessionId,
+    notifications: { ...bot.notifications },
+    members: [],
+    slack: null,
+    linear: null,
+    github: null
+  }
+}

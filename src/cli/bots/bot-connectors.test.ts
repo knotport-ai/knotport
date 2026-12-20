@@ -52,3 +52,30 @@ it('keeps the legacy request and opts into grouped continuation fields explicitl
   )
   expect(call).toHaveBeenCalledTimes(2)
 })
+
+it('sends only validated Apple operations and never requests permission from the CLI', async () => {
+  vi.stubEnv('KNOTPORT_AGENT_SESSION_ID', 'chat')
+  const client = new RuntimeClient('fixture')
+  const call = vi
+    .spyOn(client, 'call')
+    .mockResolvedValue({ id: 'req', ok: true, _meta: { runtimeId: 'test' }, result: [] })
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  const run = (apple: string, input: object) =>
+    BOT_CONNECTORS_HANDLERS['bot connectors']!({
+      client,
+      cwd: process.cwd(),
+      json: true,
+      flags: new Map([
+        ['apple', apple],
+        ['input', JSON.stringify(input)]
+      ])
+    })
+  await expect(run('requestFullAccess', {})).rejects.toThrow()
+  await expect(run('listEvents', { calendarId: 'one' })).rejects.toThrow()
+  expect(call).not.toHaveBeenCalled()
+  await run('listReminders', { calendarId: 'one', completed: false })
+  expect(call).toHaveBeenCalledWith('bots.apple.perform', {
+    callerSessionId: 'chat',
+    operation: { action: 'listReminders', calendarId: 'one', completed: false, limit: 50 }
+  })
+})

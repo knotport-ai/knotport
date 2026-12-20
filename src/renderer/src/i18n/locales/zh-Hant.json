@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple 行事曆",
+    "reminders": "Apple 提醒事項",
+    "full": "完整取用權",
+    "denied": "取用遭拒",
+    "restricted": "macOS 已限制取用",
+    "writeOnly": "僅寫入權限無法讀取行程。",
+    "pending": "尚未要求權限",
+    "unsupported": "需要在 macOS 14 或更新版本上使用桌面應用程式。",
+    "failed": "無法變更權限。請在 Mac 上再試一次。",
+    "events": "讀取行程，並在你核准後建立或更新行程。",
+    "tasks": "讀取提醒事項，並在你核准後建立、編輯或完成提醒事項。",
+    "model": "結果會傳送至此對話使用的模型，包括你選用的雲端模型。",
+    "control": "在「連接器」中中斷此機器人的連線，或在系統設定中撤銷完整取用權。",
+    "review": "每次儲存前，在 Mac 上檢查變更。",
+    "createEvent": "建立行程",
+    "updateEvent": "更新行程",
+    "createReminder": "建立提醒事項",
+    "updateReminder": "更新提醒事項",
+    "completeReminder": "完成提醒事項",
+    "approve": "核准變更"
+  },
   "connectorConsent": {
     "subtitle": "連接器",
     "connect": "連接",

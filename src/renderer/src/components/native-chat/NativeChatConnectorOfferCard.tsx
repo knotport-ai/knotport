@@ -1,3 +1,5 @@
+import { isAppleSource } from '../../../../shared/bots/apple-events'
+import { AppleConnectorCard } from './AppleConnectorCard'
 // The Connect card a bot asks for with `knotport bot connectors --offer`: connects after consent, and reads
 // Connected however the connector got added, with the action that adds access to it.
 import { useTranslation } from 'react-i18next'
@@ -257,6 +259,13 @@ export function NativeChatConnectorOfferCard({
         )}
         fallback={fallback}
       />
+    )
+  }
+  if (isAppleSource(offer.source)) {
+    return bot.hostId === 'local' && !bot.shareViewer && !bot.shares?.length ? (
+      <AppleConnectorCard bot={bot} source={offer.source} messageId={messageId} />
+    ) : (
+      <p>{fallback}</p>
     )
   }
   if (offer.source === 'mcp') {

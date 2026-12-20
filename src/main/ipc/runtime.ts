@@ -1,3 +1,4 @@
+import { installDesktopAppleAccess } from '../apple-events/apple-desktop'
 import { boundTerminalFitRestore } from './runtime-client/bound-terminal-fit-restore'
 import { desktopGatewayApproval } from './gateway-approval'
 import { hasGatewayTaskAccess } from '../runtime/gateway/gateway-queue-binding'
@@ -12,13 +13,11 @@ import type {
 } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeRpcResponse } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { ClientHostedBrowserRowsEvent } from '../../shared/browser/client-hosting/client-hosted-browser-rows'
-import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from './runtime-client/desktop-renderer-runtime-capabilities'
-import { RpcDispatcher } from '../runtime/rpc/dispatcher'
-import { ordinaryOwnerBuild } from '../security/ordinary-owner-execution'
 import {
-  FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY,
-  NATIVE_OWNER_EXECUTION_CAPABILITY
-} from '../../shared/security/github-broker-contract'
+  desktopOwnerStatus,
+  DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
+} from './runtime-client/desktop-renderer-runtime-capabilities'
+import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
 import { BotItemsAdd } from '../../shared/rpc-contract/bots-items-params'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
@@ -36,6 +35,7 @@ import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/ru
 export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
   void ensureBundledMobileWebBundleCheckedAsync().catch(() => {})
   const pendingTerminalFitRestores = new Map<string, Promise<boolean>>()
+  const appleAccess = installDesktopAppleAccess(runtime)
   const desktopSenders = new DesktopRuntimeSenderLifecycle(runtime)
   ipcMain.removeHandler('runtime:syncWindowGraph')
   ipcMain.removeHandler('runtime:getStatus')
@@ -108,17 +108,7 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
       warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS),
       ensureBundledMobileWebBundleCheckedAsync()
     ])
-    const status = runtime.getStatus()
-    return ordinaryOwnerBuild()
-      ? {
-          ...status,
-          capabilities: [
-            ...(status.capabilities ?? []),
-            NATIVE_OWNER_EXECUTION_CAPABILITY,
-            FOREGROUND_OWNER_DISCOVERY_RUNTIME_CAPABILITY
-          ]
-        }
-      : status
+    return desktopOwnerStatus(runtime.getStatus())
   })
 
   // Registry build walks every method; do it once, not per IPC call.
@@ -142,6 +132,10 @@ export function registerRuntimeHandlers(runtime: KnotportRuntimeService): void {
     ): Promise<RuntimeRpcResponse<unknown>> => {
       if (event.senderFrame !== event.sender.mainFrame) {
         throw new Error('Runtime RPC call must originate from the current main frame')
+      }
+      // This UI-only channel never enters the CLI or paired-device RPC registry.
+      if (args.method === 'bots.apple.access') {
+        return appleAccess(event, args.params)
       }
       // A task started by the owner in a chat needs the same verified sender and reply
       // address as a task started by the chat's CLI. The dispatcher verifies the session.

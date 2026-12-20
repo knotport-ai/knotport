@@ -1,3 +1,4 @@
+import { isAppleSource } from '../bots/apple-events'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
@@ -80,6 +81,7 @@ export const BotConnectorOffer = lazyZodSchema(() =>
           (!c.requiredConnectorIds.includes('mcp') || source === 'mcp')),
       'Include the offered service in the requirements. For MCP, offer mcp first.'
     )
+    .refine((o) => !isAppleSource(o.source) || !o.workspace, 'Apple connectors take no workspace.')
     .refine((offer) => offer.source !== 'google' || offer.workspace === undefined, {
       message: 'Google takes no --workspace.',
       path: ['workspace']
