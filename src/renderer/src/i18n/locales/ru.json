@@ -905,6 +905,9 @@
         "title": "Страница ждёт ключ доступа",
         "titleWithHost": "{{host}} ждёт ключ доступа"
       }
+    },
+    "wakePlaceholder": {
+      "waking": "Пробуждение…"
     }
   },
   "editor": {
@@ -1419,7 +1422,10 @@
           "idle": "бездействие",
           "sleep": "сон",
           "performance": "производительность"
-        }
+        },
+        "maxHiddenTabsLabel": "Оставлять фоновые вкладки",
+        "maxHiddenTabsDescription": "Максимальное число неактивных вкладок в памяти перед переводом более старых в спящий режим. Укажите 0, чтобы убрать ограничение.",
+        "tabsSuffix": "вкладок"
       },
       "sessionHost": {
         "sshDetail": "Страницы для этого SSH-сервера открываются на этом компьютере."
@@ -27529,7 +27535,8 @@
   "browserTab": {
     "agentDriving": "Агент работает с этой страницей",
     "controlledByHost": "Управляет {{host}}",
-    "pendingPrompt": "Страница ожидает ответа"
+    "pendingPrompt": "Страница ожидает ответа",
+    "sleepingToSaveMemory": "В спящем режиме для экономии памяти"
   },
   "nativeChat": {
     "linkedMessageMissing": "Не удалось найти это сообщение.",
@@ -33021,6 +33028,9 @@
       "keptOn": "Хранится на {{computer}}",
       "hiddenFromPerson": "Не видно для {{name}}",
       "hiddenFromMembers": "Не видно другим участникам"
+    },
+    "jump": {
+      "messageNotLoaded": "Не удалось найти сообщение в загруженной истории."
     }
   }
 }

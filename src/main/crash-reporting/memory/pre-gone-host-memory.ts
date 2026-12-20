@@ -99,6 +99,19 @@ export async function samplePreGoneSystemMemory(nowMs: number = Date.now()): Pro
   await mergeSwapVolumeFreeSpace(tick)
 }
 
+function effectiveSampleIntervalMs(intervalMs: number): number {
+  if (process.env.KNOTPORT_E2E_HEADLESS === '1') {
+    const raw = process.env.KNOTPORT_E2E_HOST_MEMORY_SAMPLE_INTERVAL_MS
+    if (raw !== undefined && raw.trim() !== '') {
+      const parsed = Number(raw)
+      if (Number.isFinite(parsed) && parsed >= 250) {
+        return Math.round(parsed)
+      }
+    }
+  }
+  return intervalMs
+}
+
 export function startPreGoneSystemMemorySampling(
   intervalMs: number = PRE_GONE_SYSTEM_MEMORY_SAMPLE_INTERVAL_MS
 ): void {
@@ -106,7 +119,10 @@ export function startPreGoneSystemMemorySampling(
     return
   }
   void samplePreGoneSystemMemory()
-  preGoneTimer = setInterval(() => void samplePreGoneSystemMemory(), intervalMs)
+  preGoneTimer = setInterval(
+    () => void samplePreGoneSystemMemory(),
+    effectiveSampleIntervalMs(intervalMs)
+  )
   preGoneTimer.unref?.()
 }
 

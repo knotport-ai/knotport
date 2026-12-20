@@ -3,7 +3,21 @@ import { KNOTPORT_BROWSER_BLANK_URL } from '../../../../../../shared/browser/bro
 import { KNOTPORT_BROWSER_PAGE_GUEST_WEB_PREFERENCES_ATTRIBUTE } from '../../../../../../shared/browser/guest-lifecycle/browser-guest-web-preferences'
 import { registerPersistentWebview, webviewRegistry } from '../webview-registry'
 import { replacePersistentWebview } from '../browser-webview-disposal'
+import { clearBrowserPageFreed, isBrowserPageFreed } from '../retention/browser-freed-pages'
 import { handleGuestWindowCloseMessage } from './browser-page-window-close'
+
+const BROWSER_ATTACH_MARKER_PREFIX = 'data:text/html,knotport-browser-attach-'
+
+function clearFreedPageAfterPaint(browserTabId: string): void {
+  if (!isBrowserPageFreed(browserTabId)) {
+    return
+  }
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => clearBrowserPageFreed(browserTabId))
+    return
+  }
+  clearBrowserPageFreed(browserTabId)
+}
 
 export function setBrowserPageWebviewInputLock(
   webview: Electron.WebviewTag,
@@ -62,13 +76,25 @@ export function ensureBrowserPageWebview({
   setBrowserPageWebviewInputLock(webview, inputLocked)
   webview.style.background = 'var(--background)'
   const guest = webview
+  if (isBrowserPageFreed(browserTabId)) {
+    guest.style.visibility = 'hidden'
+  }
   // A committed synthetic blank document belongs to New Tab, including while its first URL waits.
   guest.addEventListener('load-commit', (event) => {
     if (event.isMainFrame) {
-      guest.style.visibility =
-        event.url === 'about:blank' || event.url === KNOTPORT_BROWSER_BLANK_URL
-          ? 'hidden'
-          : 'visible'
+      const hiddenDocument =
+        event.url === 'about:blank' ||
+        event.url === KNOTPORT_BROWSER_BLANK_URL ||
+        event.url.startsWith(BROWSER_ATTACH_MARKER_PREFIX)
+      guest.style.visibility = hiddenDocument ? 'hidden' : 'visible'
+      if (!hiddenDocument) {
+        clearFreedPageAfterPaint(browserTabId)
+      }
+    }
+  })
+  guest.addEventListener('did-fail-load', (event) => {
+    if (event.isMainFrame && event.errorCode !== -3) {
+      clearBrowserPageFreed(browserTabId)
     }
   })
   guest.addEventListener('render-process-gone', () => {

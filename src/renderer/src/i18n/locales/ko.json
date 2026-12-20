@@ -505,7 +505,10 @@
           "idle": "유휴",
           "sleep": "절전",
           "performance": "성능"
-        }
+        },
+        "maxHiddenTabsLabel": "백그라운드 탭 유지",
+        "maxHiddenTabsDescription": "오래된 탭이 절전 모드로 전환되기 전에 메모리에 유지할 최대 미확인 탭 수입니다. 0으로 설정하면 제한이 없습니다.",
+        "tabsSuffix": "개 탭"
       },
       "sessionHost": {
         "sshDetail": "이 SSH 호스트의 페이지는 이 컴퓨터에서 열립니다."
@@ -23657,6 +23660,9 @@
         "blockedFromOrigin": "{{origin}}에서 Knotport가 여기서 지원하지 않는 팝업을 열려고 했습니다.",
         "blockedFromSite": "한 사이트가 Knotport가 여기서 지원하지 않는 팝업을 열려고 했습니다."
       }
+    },
+    "wakePlaceholder": {
+      "waking": "깨우는 중…"
     }
   },
   "runtimeRpc": {
@@ -25857,7 +25863,8 @@
   "browserTab": {
     "agentDriving": "에이전트가 이 페이지를 사용 중입니다",
     "controlledByHost": "{{host}}에서 제어 중",
-    "pendingPrompt": "페이지가 응답을 기다리고 있습니다"
+    "pendingPrompt": "페이지가 응답을 기다리고 있습니다",
+    "sleepingToSaveMemory": "메모리 절약을 위해 절전 중"
   },
   "quitAndStopAllSessions": {
     "title": "완전히 종료",
@@ -31477,6 +31484,9 @@
       "keptOn": "{{computer}}에 저장됨",
       "hiddenFromPerson": "{{name}}님에게 보이지 않음",
       "hiddenFromMembers": "다른 멤버에게 보이지 않음"
+    },
+    "jump": {
+      "messageNotLoaded": "불러온 기록에서 메시지를 찾을 수 없습니다."
     }
   }
 }

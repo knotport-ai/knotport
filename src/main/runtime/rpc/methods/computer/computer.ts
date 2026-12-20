@@ -33,14 +33,63 @@ import {
   ComputerPermissionsStatusParams
 } from '../../../../../shared/rpc-contract/computer/computer-params'
 
+export const HOST_COMPUTER_USE_GUARD_MS = 60_000
+
+let lastHostComputerUseActivityAt: number | null = null
+
+export function noteHostComputerUseActivity(now: number = Date.now()): void {
+  lastHostComputerUseActivityAt = now
+}
+
+export function getHostComputerUseGuardRemainingMs(now: number = Date.now()): number {
+  if (lastHostComputerUseActivityAt === null) {
+    return 0
+  }
+  const elapsed = now - lastHostComputerUseActivityAt
+  if (elapsed < 0 || elapsed >= HOST_COMPUTER_USE_GUARD_MS) {
+    return 0
+  }
+  return HOST_COMPUTER_USE_GUARD_MS - elapsed
+}
+
+export function isHostComputerUseActive(now: number = Date.now()): boolean {
+  return getHostComputerUseGuardRemainingMs(now) > 0
+}
+
+export function resetHostComputerUseActivityForTest(): void {
+  lastHostComputerUseActivityAt = null
+}
+
+function targetsHostWindow(params: unknown): boolean {
+  if (!params || typeof params !== 'object' || !('app' in params)) {
+    return true
+  }
+  const appTarget = params.app
+  if (typeof appTarget !== 'string' || appTarget.trim().length === 0) {
+    return true
+  }
+  const normalized = appTarget.trim().toLowerCase()
+  return (
+    normalized === String(process.pid) ||
+    normalized.includes('knotport') ||
+    normalized === 'electron'
+  )
+}
+
 // Check each operation, even when a sidecar started before the user turned access off.
-function withComputerUse<P, R>(run: (params: P) => Promise<R>) {
+function withComputerUse<P, R>(
+  run: (params: P) => Promise<R>,
+  options: { trackHostActivity?: boolean } = {}
+) {
   return async (params: P, { runtime }: RpcContext): Promise<R> => {
     if (runtime.requireStore().getSettings().agentComputerUseEnabled === false) {
       throw new RuntimeClientError(
         'computer_use_disabled',
         'Computer Use is turned off in Settings.'
       )
+    }
+    if (options.trackHostActivity && targetsHostWindow(params)) {
+      noteHostComputerUseActivity()
     }
     return run(params)
   }
@@ -101,36 +150,45 @@ export const COMPUTER_METHODS = [
     permission: 'desktop-control',
     share: 'not-shared',
     params: LaunchApp,
-    handler: withComputerUse((params) => callComputerSidecarLaunchApp(params))
+    handler: withComputerUse((params) => callComputerSidecarLaunchApp(params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.listWindows',
     permission: 'desktop-control',
     share: 'not-shared',
     params: ListWindows,
-    handler: withComputerUse((params) => callComputerSidecarListWindows(params))
+    handler: withComputerUse((params) => callComputerSidecarListWindows(params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.getAppState',
     permission: 'desktop-control',
     share: 'not-shared',
     params: ComputerObserveTarget,
-    handler: withComputerUse((params) => callComputerSidecarSnapshot(params))
+    handler: withComputerUse((params) => callComputerSidecarSnapshot(params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.click',
     permission: 'desktop-control',
     share: 'not-shared',
     params: Click,
-    handler: withComputerUse((params) => callComputerSidecarAction('click', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('click', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.performSecondaryAction',
     permission: 'desktop-control',
     share: 'not-shared',
     params: PerformSecondaryAction,
-    handler: withComputerUse((params) =>
-      callComputerSidecarAction('performSecondaryAction', params)
+    handler: withComputerUse(
+      (params) => callComputerSidecarAction('performSecondaryAction', params),
+      { trackHostActivity: true }
     )
   }),
   defineMethod({
@@ -138,48 +196,62 @@ export const COMPUTER_METHODS = [
     permission: 'desktop-control',
     share: 'not-shared',
     params: Scroll,
-    handler: withComputerUse((params) => callComputerSidecarAction('scroll', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('scroll', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.drag',
     permission: 'desktop-control',
     share: 'not-shared',
     params: Drag,
-    handler: withComputerUse((params) => callComputerSidecarAction('drag', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('drag', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.typeText',
     permission: 'desktop-control',
     share: 'not-shared',
     params: TypeText,
-    handler: withComputerUse((params) => callComputerSidecarAction('typeText', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('typeText', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.pressKey',
     permission: 'desktop-control',
     share: 'not-shared',
     params: PressKey,
-    handler: withComputerUse((params) => callComputerSidecarAction('pressKey', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('pressKey', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.hotkey',
     permission: 'desktop-control',
     share: 'not-shared',
     params: Hotkey,
-    handler: withComputerUse((params) => callComputerSidecarAction('hotkey', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('hotkey', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.pasteText',
     permission: 'desktop-control',
     share: 'not-shared',
     params: PasteText,
-    handler: withComputerUse((params) => callComputerSidecarAction('pasteText', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('pasteText', params), {
+      trackHostActivity: true
+    })
   }),
   defineMethod({
     name: 'computer.setValue',
     permission: 'desktop-control',
     share: 'not-shared',
     params: SetValue,
-    handler: withComputerUse((params) => callComputerSidecarAction('setValue', params))
+    handler: withComputerUse((params) => callComputerSidecarAction('setValue', params), {
+      trackHostActivity: true
+    })
   })
 ]

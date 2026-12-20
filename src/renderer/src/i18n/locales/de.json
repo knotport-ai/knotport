@@ -774,6 +774,9 @@
         "blockedFromOrigin": "{{origin}} hat versucht, ein Pop-up zu öffnen, das Knotport hier nicht unterstützt.",
         "blockedFromSite": "Eine Website hat versucht, ein Pop-up zu öffnen, das Knotport hier nicht unterstützt."
       }
+    },
+    "wakePlaceholder": {
+      "waking": "Wird aufgeweckt…"
     }
   },
   "editor": {
@@ -1274,7 +1277,10 @@
           "idle": "idle",
           "sleep": "Ruhezustand",
           "performance": "Leistung"
-        }
+        },
+        "maxHiddenTabsLabel": "Hintergrund-Tabs behalten",
+        "maxHiddenTabsDescription": "Maximale Anzahl nicht angezeigter Tabs im Speicher, bevor ältere Tabs in den Ruhezustand wechseln. 0 für kein Limit.",
+        "tabsSuffix": "Tabs"
       },
       "sessionHost": {
         "sshDetail": "Seiten für diesen SSH-Host werden auf diesem Computer geöffnet."
@@ -26102,7 +26108,8 @@
   "browserTab": {
     "agentDriving": "Ein Agent verwendet diese Seite",
     "controlledByHost": "Gesteuert von {{host}}",
-    "pendingPrompt": "Seite wartet auf eine Antwort"
+    "pendingPrompt": "Seite wartet auf eine Antwort",
+    "sleepingToSaveMemory": "Im Ruhezustand zum Speichersparen"
   },
   "nativeChat": {
     "linkedMessageMissing": "Diese Nachricht wurde nicht gefunden.",
@@ -31116,6 +31123,9 @@
       "keptOn": "Gespeichert auf {{computer}}",
       "hiddenFromPerson": "Für {{name}} nicht sichtbar",
       "hiddenFromMembers": "Für andere Mitglieder nicht sichtbar"
+    },
+    "jump": {
+      "messageNotLoaded": "Die Nachricht konnte im geladenen Verlauf nicht gefunden werden."
     }
   }
 }

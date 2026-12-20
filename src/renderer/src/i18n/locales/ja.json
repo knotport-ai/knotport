@@ -505,7 +505,10 @@
           "idle": "idle",
           "sleep": "スリープ",
           "performance": "パフォーマンス"
-        }
+        },
+        "maxHiddenTabsLabel": "バックグラウンドタブを保持",
+        "maxHiddenTabsDescription": "古いタブがスリープする前にメモリ上に保持する未表示タブの最大数です。0 にすると無制限になります。",
+        "tabsSuffix": "タブ"
       },
       "sessionHost": {
         "sshDetail": "この SSH ホストのページはこのコンピュータで開きます。"
@@ -23365,6 +23368,9 @@
         "blockedFromOrigin": "{{origin}} が、Knotport でここではサポートされていないポップアップを開こうとしました。",
         "blockedFromSite": "サイトが、Knotport でここではサポートされていないポップアップを開こうとしました。"
       }
+    },
+    "wakePlaceholder": {
+      "waking": "復帰中…"
     }
   },
   "runtimeRpc": {
@@ -25519,7 +25525,8 @@
   "browserTab": {
     "agentDriving": "Agent がこのページを使用中です",
     "controlledByHost": "{{host}} が操作中",
-    "pendingPrompt": "ページが応答を待っています"
+    "pendingPrompt": "ページが応答を待っています",
+    "sleepingToSaveMemory": "メモリ節約のためスリープ中"
   },
   "quitAndStopAllSessions": {
     "title": "完全に終了",
@@ -30707,6 +30714,9 @@
       "keptOn": "{{computer}} に保存",
       "hiddenFromPerson": "{{name}} さんには表示されません",
       "hiddenFromMembers": "他のメンバーには表示されません"
+    },
+    "jump": {
+      "messageNotLoaded": "読み込み済みの履歴内でメッセージが見つかりませんでした。"
     }
   }
 }

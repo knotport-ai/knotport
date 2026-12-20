@@ -1,8 +1,11 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   MAX_BROWSER_MEMORY_SAVER_HOURS,
+  MAX_BROWSER_MEMORY_SAVER_MAX_HIDDEN_LIVE,
   MIN_BROWSER_MEMORY_SAVER_HOURS,
-  getEffectiveBrowserMemorySaverHours
+  MIN_BROWSER_MEMORY_SAVER_MAX_HIDDEN_LIVE,
+  getEffectiveBrowserMemorySaverHours,
+  getEffectiveBrowserMemorySaverMaxHiddenLive
 } from '../../../../../shared/browser/guest-lifecycle/browser-memory-saver'
 import { NumberField, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -52,6 +55,24 @@ export function BrowserMemorySaverSetting({
             integer
             suffix={t('settings.browser.memorySaver.hoursSuffix', 'hours')}
             onChange={(hours) => updateSettings({ browserMemorySaverHours: hours })}
+          />
+          <NumberField
+            label={t('settings.browser.memorySaver.maxHiddenTabsLabel', 'Keep background tabs')}
+            description={t(
+              'settings.browser.memorySaver.maxHiddenTabsDescription',
+              'Maximum unviewed tabs kept in memory before older tabs sleep. Set to 0 for no limit.'
+            )}
+            value={getEffectiveBrowserMemorySaverMaxHiddenLive(
+              settings.browserMemorySaverMaxHiddenLive
+            )}
+            min={MIN_BROWSER_MEMORY_SAVER_MAX_HIDDEN_LIVE}
+            max={MAX_BROWSER_MEMORY_SAVER_MAX_HIDDEN_LIVE}
+            step={1}
+            integer
+            suffix={t('settings.browser.memorySaver.tabsSuffix', 'tabs')}
+            onChange={(maxHiddenLive) =>
+              updateSettings({ browserMemorySaverMaxHiddenLive: maxHiddenLive })
+            }
           />
         </SettingsGroupNestedRows>
       ) : null}

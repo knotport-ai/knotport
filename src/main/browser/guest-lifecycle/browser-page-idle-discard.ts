@@ -10,8 +10,34 @@ import {
 import { getSystemAwakeClock } from '../../power/awake-clock'
 import { onHostMemorySample } from '../../memory/host-memory-sample-tick'
 import { readSystemMemoryLevel, type SystemMemoryLevel } from '../../memory/system-memory-pressure'
-import { createBrowserPageUrgentDiscard, URGENT_HIDDEN_MS } from './browser-page-urgent-discard'
-import { isWaitingHiddenEpisode, type IdleDiscardEpisode } from './browser-page-idle-episode'
+import { getHostComputerUseGuardRemainingMs } from '../../runtime/rpc/methods/computer/computer'
+import {
+  applyBrowserMemorySaverE2EPolicy,
+  getEffectiveBudgetGraceMs,
+  getEffectivePressureIdleMs,
+  getEffectiveRevisitDecayMs,
+  getEffectiveUrgentHiddenMs
+} from './browser-memory-saver-e2e-overrides'
+import { createBrowserPageUrgentDiscard } from './browser-page-urgent-discard'
+import {
+  isWaitingHiddenEpisode,
+  type IdleDiscardEpisode,
+  type IdleDiscardReason
+} from './browser-page-idle-episode'
+import {
+  applyIdleDiscardRefusal,
+  buildReportedIdleDiscardEpisode,
+  computeNextIdleDiscardDelayMs,
+  countInFlightBudgetDiscards,
+  indexIdleDiscardEpisode,
+  isIdleDiscardEpisodeDue,
+  isStaleOrDuplicateReport,
+  matchPendingIdleDiscard,
+  pickNextDueIdleOrBudgetCandidate,
+  pruneExpiredRevisitEpisodes,
+  unindexIdleDiscardEpisode,
+  type PendingIdleDiscard
+} from './browser-page-idle-discard-policy'
 import {
   getSystemPowerState,
   subscribeSystemPowerLifecycle
@@ -23,44 +49,65 @@ export function createBrowserPageIdleDiscard(sources: {
   awake: () => boolean
   subscribe: (changed: () => void) => () => void
   memoryLevel: () => SystemMemoryLevel
-  /** The app's periodic memory sample; urgent freeing shares it instead of adding a timer. */
+  /** The app's periodic memory sample; urgent and moderate pressure freeing share it without a timer. */
   subscribeMemorySamples: (sample: () => void) => () => void
+  hostComputerUseRemainingMs?: () => number
+  budgetGraceMs?: () => number
+  urgentHiddenMs?: () => number
+  pressureIdleMs?: () => number
+  revisitDecayMs?: () => number
 }) {
+  const hostComputerUseRemainingMs = sources.hostComputerUseRemainingMs ?? (() => 0)
+  const budgetGraceMs = sources.budgetGraceMs ?? getEffectiveBudgetGraceMs
+  const urgentHiddenMs = sources.urgentHiddenMs ?? getEffectiveUrgentHiddenMs
+  const pressureIdleMs = sources.pressureIdleMs ?? getEffectivePressureIdleMs
+  const revisitDecayMs = sources.revisitDecayMs ?? getEffectiveRevisitDecayMs
   const pages = new Map<string, IdleDiscardEpisode>()
-  // Keyed by hiddenAt: one shared idle offset keeps the order, so changing the hours re-keys nothing.
   const deadlines = new BrowserGuestPriorityIndex<IdleDiscardEpisode>()
-  const pending = new Map<number, { episode: IdleDiscardEpisode | undefined; retired: boolean }>()
+  const budget = new BrowserGuestPriorityIndex<IdleDiscardEpisode>()
+  const revisitDecays = new BrowserGuestPriorityIndex<IdleDiscardEpisode>()
+  const pending = new Map<number, PendingIdleDiscard>()
   let policy = readBrowserMemorySaverPolicy(null)
   let timer: ReturnType<typeof setTimeout> | undefined
-  const unindex = (pageId: string): void => {
-    deadlines.delete(pageId)
-    urgent.delete(pageId)
-  }
-  const index = (pageId: string, episode: IdleDiscardEpisode): void => {
-    if (isWaitingHiddenEpisode(episode)) {
-      deadlines.set(pageId, episode, episode.hiddenAt)
-      if (episode.urgentRefused) {
-        urgent.delete(pageId)
-      } else {
-        urgent.set(pageId, episode, episode.hiddenAt)
-      }
-    } else {
-      unindex(pageId)
+
+  const urgent = createBrowserPageUrgentDiscard<IdleDiscardEpisode>({
+    now: sources.now,
+    memoryLevel: sources.memoryLevel,
+    idleMs: () => policy.idleMs,
+    urgentHiddenMs,
+    pressureIdleMs,
+    ready: () =>
+      policy.enabled && sources.awake() && pending.size === 0 && hostComputerUseRemainingMs() <= 0,
+    dispatch: (pageId, episode, reason) => {
+      unindexIdleDiscardEpisode(indexes, pageId)
+      dispatch(pageId, episode, reason)
+      schedule()
     }
-  }
+  })
+  const indexes = { deadlines, budget, revisitDecays, urgent }
+
   const schedule = (): void => {
     clearTimeout(timer)
     timer = undefined
-    const next = deadlines.peek()
-    if (!next || !policy.enabled || !sources.awake() || pending.size >= 4) {
+    if (!policy.enabled || !sources.awake() || pending.size >= 4) {
       return
     }
-    timer = setTimeout(pump, Math.max(0, next.key + policy.idleMs - sources.now()))
-    timer.unref?.()
+    const delay = computeNextIdleDiscardDelayMs({
+      indexes,
+      policy,
+      now: sources.now,
+      budgetGraceMs,
+      hostComputerUseRemainingMs
+    })
+    if (delay !== null) {
+      timer = setTimeout(pump, delay)
+      timer.unref?.()
+    }
   }
-  const dispatch = (pageId: string, episode: IdleDiscardEpisode, urgent: boolean): void => {
+
+  const dispatch = (pageId: string, episode: IdleDiscardEpisode, reason: IdleDiscardReason) => {
     episode.consumed = true
-    episode.urgent = urgent
+    episode.inFlightReason = reason
     episode.attempt += 1
     pending.set(episode.guestId, { episode, retired: false })
     try {
@@ -79,55 +126,37 @@ export function createBrowserPageIdleDiscard(sources: {
       pending.delete(episode.guestId)
     }
   }
+
   const pump = (): void => {
     timer = undefined
     if (policy.enabled && sources.awake()) {
-      // Acknowledgments schedule another bounded batch, never a whole-inventory sweep.
-      for (let count = 0; count < 4 && pending.size < 4; count++) {
-        const next = deadlines.peek()
-        if (!next || next.key + policy.idleMs > sources.now()) {
-          break
+      const now = sources.now()
+      pruneExpiredRevisitEpisodes(indexes, now, revisitDecayMs())
+      if (hostComputerUseRemainingMs() <= 0) {
+        const graceMs = budgetGraceMs()
+        for (let count = 0; count < 4 && pending.size < 4; count++) {
+          const next = pickNextDueIdleOrBudgetCandidate(indexes, policy, now, graceMs)
+          if (!next) {
+            break
+          }
+          unindexIdleDiscardEpisode(indexes, next.pageId)
+          dispatch(next.pageId, next.episode, next.reason)
         }
-        unindex(next.pageId)
-        dispatch(next.pageId, next.entry, false)
       }
     }
     schedule()
   }
-  const urgent = createBrowserPageUrgentDiscard<IdleDiscardEpisode>({
-    now: sources.now,
-    memoryLevel: sources.memoryLevel,
-    ready: () => policy.enabled && sources.awake() && pending.size === 0,
-    dispatch: (pageId, episode) => {
-      deadlines.delete(pageId)
-      dispatch(pageId, episode, true)
-      schedule()
-    }
-  })
+
   const removeRequest = (episode: IdleDiscardEpisode): void => {
     const request = pending.get(episode.guestId)
     if (request?.episode === episode && !request.retired) {
       pending.delete(episode.guestId)
     }
   }
-  const matches = (
-    pageId: string,
-    guestId: number,
-    token: BrowserGuestIdleDiscardToken
-  ): IdleDiscardEpisode | undefined => {
-    const episode = pages.get(pageId)
-    return episode &&
-      episode.guestId === guestId &&
-      episode.rendererId === token.rendererId &&
-      episode.generation === token.generation &&
-      episode.attempt === token.attempt &&
-      pending.get(guestId)?.episode === episode &&
-      !pending.get(guestId)?.retired
-      ? episode
-      : undefined
-  }
+
   const unsubscribe = sources.subscribe(schedule)
   const unsubscribeSamples = sources.subscribeMemorySamples(urgent.sample)
+
   return {
     report(
       report: BrowserGuestVisibilityReport,
@@ -135,98 +164,75 @@ export function createBrowserPageIdleDiscard(sources: {
       send: IdleDiscardEpisode['send']
     ): boolean {
       const previous = pages.get(report.browserPageId)
-      if (
-        previous &&
-        previous.rendererId === rendererId &&
-        previous.guestId === report.webContentsId &&
-        report.generation < previous.generation
-      ) {
+      const pinned = report.pinned ?? previous?.pinned ?? false
+      if (isStaleOrDuplicateReport(previous, report, rendererId, pinned)) {
         return false
       }
-      if (
-        previous?.rendererId === rendererId &&
-        previous.guestId === report.webContentsId &&
-        previous.generation === report.generation &&
-        previous.visible === report.visible
-      ) {
-        return false
-      }
-      const visible = report.visible ?? previous?.visible ?? null
-      const sameVisibility = previous?.visible === visible
       if (previous) {
         removeRequest(previous)
       }
-      const episode: IdleDiscardEpisode = {
+      const decayWindow = revisitDecayMs()
+      const episode = buildReportedIdleDiscardEpisode({
+        previous,
+        report,
         rendererId,
-        guestId: report.webContentsId,
-        generation: report.generation,
-        visible,
-        visibilityKnown: report.visible !== null,
-        revisits:
-          (previous?.revisits ?? 0) +
-          (previous && previous.visible === false && visible === true ? 1 : 0),
-        hiddenAt: sameVisibility
-          ? (previous?.hiddenAt ?? null)
-          : visible === false
-            ? sources.now()
-            : null,
-        consumed: sameVisibility && previous?.consumed === true,
-        urgent: false,
-        urgentRefused: sameVisibility && previous?.urgentRefused === true,
-        attempt: previous?.attempt ?? 0,
-        send
-      }
+        pinned,
+        send,
+        now: sources.now,
+        revisitDecayMs: decayWindow
+      })
       pages.set(report.browserPageId, episode)
-      index(report.browserPageId, episode)
+      indexIdleDiscardEpisode(indexes, report.browserPageId, episode, decayWindow)
       schedule()
       return true
     },
     admit(pageId: string, guestId: number, token: BrowserGuestIdleDiscardToken): boolean {
-      const episode = matches(pageId, guestId, token)
+      const episode = matchPendingIdleDiscard(pages, pending, pageId, guestId, token)
       if (
         !episode ||
         !episode.visibilityKnown ||
         episode.visible !== false ||
-        episode.revisits > 15 ||
+        episode.pinned ||
         episode.hiddenAt === null
       ) {
         return false
       }
-      const now = sources.now()
-      const due =
-        now >= episode.hiddenAt + policy.idleMs ||
-        (episode.urgent &&
-          now >= episode.hiddenAt + URGENT_HIDDEN_MS &&
-          sources.memoryLevel() === 'critical')
-      if (!policy.enabled || !sources.awake() || !due) {
+      const decayWindow = revisitDecayMs()
+      const due = isIdleDiscardEpisodeDue(episode, episode.hiddenAt, {
+        now: sources.now(),
+        policy,
+        memoryLevel: sources.memoryLevel,
+        budgetGraceMs: budgetGraceMs(),
+        urgentHiddenMs: urgentHiddenMs(),
+        pressureIdleMs: pressureIdleMs(),
+        revisitDecayMs: decayWindow,
+        waitingAndInFlightBudgetCount: budget.size + countInFlightBudgetDiscards(pending)
+      })
+      if (!policy.enabled || !sources.awake() || hostComputerUseRemainingMs() > 0 || !due) {
         removeRequest(episode)
         episode.consumed = false
-        episode.urgent = false
-        index(pageId, episode)
+        episode.inFlightReason = null
+        indexIdleDiscardEpisode(indexes, pageId, episode, decayWindow)
         schedule()
         return false
       }
       return true
     },
     refuse(pageId: string, guestId: number, token: BrowserGuestIdleDiscardToken): void {
-      const episode = matches(pageId, guestId, token)
-      if (episode) {
-        removeRequest(episode)
-        // A protection that refuses an urgent free may lift; the page keeps its Memory Saver deadline.
-        if (episode.urgent) {
-          episode.consumed = false
-          episode.urgent = false
-          episode.urgentRefused = true
-          index(pageId, episode)
-        }
-        schedule()
+      const episode = matchPendingIdleDiscard(pages, pending, pageId, guestId, token)
+      if (!episode) {
+        return
       }
+      removeRequest(episode)
+      applyIdleDiscardRefusal(indexes, pageId, episode, revisitDecayMs())
+      schedule()
     },
     retired(pageId: string, guestId: number): void {
       const episode = pages.get(pageId)
       if (episode) {
-        unindex(pageId)
+        unindexIdleDiscardEpisode(indexes, pageId)
         episode.consumed = true
+        episode.inFlightReason = null
       }
       pending.set(guestId, { episode, retired: true })
       schedule()
@@ -236,7 +242,8 @@ export function createBrowserPageIdleDiscard(sources: {
       const episode = pages.get(pageId)
       if (episode?.guestId === guestId) {
         episode.visibilityKnown = false
-        unindex(pageId)
+        episode.inFlightReason = null
+        unindexIdleDiscardEpisode(indexes, pageId)
       }
       schedule()
     },
@@ -246,13 +253,14 @@ export function createBrowserPageIdleDiscard(sources: {
         removeRequest(episode)
       }
       pages.delete(pageId)
-      unindex(pageId)
+      unindexIdleDiscardEpisode(indexes, pageId)
       schedule()
     },
-    /** Pages Memory Saver would free: hidden this long on its own awake clock, and passing the
-     *  same protection check its discard admission runs. */
+    isPagePinned: (pageId: string): boolean => pages.get(pageId)?.pinned === true,
     countHiddenLoadedPages(hiddenForMs: number, canFree: (pageId: string) => boolean): number {
-      const cutoff = sources.now() - hiddenForMs
+      const now = sources.now()
+      pruneExpiredRevisitEpisodes(indexes, now, revisitDecayMs())
+      const cutoff = now - hiddenForMs
       let count = 0
       for (const [pageId, episode] of pages) {
         if (isWaitingHiddenEpisode(episode) && episode.hiddenAt <= cutoff && canFree(pageId)) {
@@ -261,7 +269,6 @@ export function createBrowserPageIdleDiscard(sources: {
       }
       return count
     },
-    /** Live setting changes move every waiting deadline at once; already freed pages stay freed. */
     configure(next: BrowserMemorySaverPolicy): void {
       policy = next
       schedule()
@@ -273,6 +280,8 @@ export function createBrowserPageIdleDiscard(sources: {
       urgent.dispose()
       pages.clear()
       deadlines.clear()
+      budget.clear()
+      revisitDecays.clear()
       pending.clear()
     }
   }
@@ -280,14 +289,19 @@ export function createBrowserPageIdleDiscard(sources: {
 
 let scheduler: ReturnType<typeof createBrowserPageIdleDiscard> | undefined
 export function getBrowserPageIdleDiscard(): ReturnType<typeof createBrowserPageIdleDiscard> {
-  return (scheduler ??= createBrowserPageIdleDiscard({
-    now: () => getSystemAwakeClock().now(),
-    awake: () => getSystemPowerState() === 'awake',
-    subscribe: (changed) => {
-      getSystemAwakeClock()
-      return subscribeSystemPowerLifecycle({ onSuspend: changed, onResume: changed })
-    },
-    memoryLevel: () => readSystemMemoryLevel(),
-    subscribeMemorySamples: onHostMemorySample
-  }))
+  if (!scheduler) {
+    scheduler = createBrowserPageIdleDiscard({
+      now: () => getSystemAwakeClock().now(),
+      awake: () => getSystemPowerState() === 'awake',
+      subscribe: (changed) => {
+        getSystemAwakeClock()
+        return subscribeSystemPowerLifecycle({ onSuspend: changed, onResume: changed })
+      },
+      memoryLevel: () => readSystemMemoryLevel(),
+      subscribeMemorySamples: onHostMemorySample,
+      hostComputerUseRemainingMs: () => getHostComputerUseGuardRemainingMs()
+    })
+    scheduler.configure(applyBrowserMemorySaverE2EPolicy(readBrowserMemorySaverPolicy(null)))
+  }
+  return scheduler
 }

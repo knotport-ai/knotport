@@ -10,6 +10,7 @@ import { canReserveBrowserPageDiscard } from '../browser/guest-lifecycle/browser
 import { canFreeBrowserClientPageGuest } from '../browser/client-pages/lifecycle/browser-client-page-memory-registry'
 import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
 import { readBrowserGuestDiscardAdmission } from '../browser/guest-lifecycle/manager/registration/browser-guest-discard-protection'
+import { isHostComputerUseActive } from '../runtime/rpc/methods/computer/computer'
 import { localWorktreeRoots, type PerfNoticeSignalStore } from './perf-notice-worktree-roots'
 
 const DISK_READ_INTERVAL_MS = 10 * 60_000
@@ -115,7 +116,11 @@ export function readPerfNoticeSignals(store: PerfNoticeSignalStore): Promise<Per
 
 /** Mirrors the discard IPC's admission, so the notice never counts a tab Memory Saver would keep. */
 function canMemorySaverFree(pageId: string): boolean {
-  if (browserManager.isGuestMemoryProtected(pageId)) {
+  if (
+    isHostComputerUseActive() ||
+    getBrowserPageIdleDiscard().isPagePinned(pageId) ||
+    browserManager.isGuestMemoryProtected(pageId)
+  ) {
     return false
   }
   const guestId = browserManager.getGuestWebContentsId(pageId)
