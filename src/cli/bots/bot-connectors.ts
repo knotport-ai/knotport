@@ -16,6 +16,22 @@ export const BOT_CONNECTORS_HANDLERS: Record<string, CommandHandler> = {
     }
     const offer = getOptionalStringFlag(flags, 'offer')
     const workspace = getOptionalStringFlag(flags, 'workspace')
+    const serverId = getOptionalStringFlag(flags, 'server-id')
+    const continuationLabel = getOptionalStringFlag(flags, 'continuation-label')
+    const continuationPrompt = getOptionalStringFlag(flags, 'continuation-prompt')
+    const required = getOptionalStringFlag(flags, 'required-connectors')
+    if ((serverId || continuationLabel || continuationPrompt || required) && !offer) {
+      throw new RuntimeClientError('invalid_argument', 'Connector options require --offer.')
+    }
+    if (
+      (continuationLabel || continuationPrompt || required) &&
+      !(continuationLabel && continuationPrompt)
+    ) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Provide both --continuation-label and --continuation-prompt.'
+      )
+    }
     if (offer === undefined) {
       if (workspace) {
         throw new RuntimeClientError('invalid_argument', '--workspace goes with --offer.')
@@ -33,7 +49,21 @@ export const BOT_CONNECTORS_HANDLERS: Record<string, CommandHandler> = {
     const result = await callBots<{ offered: boolean; message: string }>(
       client,
       'bots.connector.offer',
-      { callerSessionId, source, ...(workspace ? { workspace } : {}) }
+      {
+        callerSessionId,
+        source,
+        ...(serverId ? { serverId } : {}),
+        ...(continuationLabel
+          ? {
+              continuation: {
+                continuationLabel,
+                continuationPrompt,
+                requiredConnectorIds: required?.split(',').map((id) => id.trim()) ?? [source]
+              }
+            }
+          : {}),
+        ...(workspace ? { workspace } : {})
+      }
     )
     printResult(result, json, (value) => value.message)
   }

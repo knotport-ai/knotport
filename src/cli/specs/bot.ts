@@ -137,11 +137,20 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     summary:
       'Show, per service, which tool to use, who it acts as, whether it is signed in, and where this bot is',
     usage:
-      'knotport bot connectors [--offer <slack|linear|github|google|webhook> [--workspace <name>]] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'offer', 'workspace'],
+      'knotport bot connectors [--offer <slack|linear|github|google|mcp|webhook> [--workspace <name>] [--server-id <id>] [--continuation-label <label> --continuation-prompt <text> [--required-connectors <list>]]] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'offer',
+      'workspace',
+      'server-id',
+      'continuation-label',
+      'continuation-prompt',
+      'required-connectors'
+    ],
     notes: [
       "Run it from a bot's chat. GitHub and Linear act as the bot's owner (gh, knotport linear); Slack is the bot itself (knotport slack). A service that isn't signed in prints the one line to tell its owner.",
       "Lists each workspace the bot is in (and each Linear workspace's teams) as refs for automations.",
+      'Use --offer mcp with --server-id for a managed server. To offer a one-tap follow-up, supply its label and exact prompt. --required-connectors defaults to the offered service or takes a comma-separated list including it, e.g. slack,linear.',
       '--offer shows the owner a Connect card when setup is available. When the turn answers a Slack, Linear or GitHub thread, the answer says what to tell the owner there. --workspace names a workspace they asked for that is not listed. Signed out of Knotport, a connector the bot has or webhook shows a Sign in line.'
     ]
   },

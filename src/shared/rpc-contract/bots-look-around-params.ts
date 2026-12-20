@@ -5,7 +5,7 @@ import {
   LOOK_AROUND_FOCUS_MAX_LENGTH,
   SUGGESTION_LIMITS
 } from '../bots/bot-look-around'
-import { OFFER_SOURCES } from '../bots/bot-connector-offer'
+import { ConnectorContinuationSchema, OFFER_SOURCES } from '../bots/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
@@ -64,8 +64,22 @@ export const BotConnectorOffer = lazyZodSchema(() =>
     .object({
       callerSessionId: requiredString('Run this from your chat.'),
       source: z.enum(OFFER_SOURCES),
+      serverId: z.string().trim().min(1).max(256).optional(),
+      continuation: ConnectorContinuationSchema.optional(),
       workspace: z.string().trim().min(1).max(200).optional()
     })
+    .refine(
+      (o) => (o.source === 'mcp' ? Boolean(o.serverId) && !o.workspace : !o.serverId),
+      'Use --server-id only with --offer mcp.'
+    )
+    .refine(
+      ({ source, continuation: c }) =>
+        !c ||
+        (source !== 'webhook' &&
+          c.requiredConnectorIds.includes(source) &&
+          (!c.requiredConnectorIds.includes('mcp') || source === 'mcp')),
+      'Include the offered service in the requirements. For MCP, offer mcp first.'
+    )
     .refine((offer) => offer.source !== 'google' || offer.workspace === undefined, {
       message: 'Google takes no --workspace.',
       path: ['workspace']

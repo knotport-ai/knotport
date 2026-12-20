@@ -215,7 +215,10 @@ export const googleConnectConfirm = defineFixture({
   width: 640,
   setup: () => stubGoogle(inbox),
   render: () => <GoogleOffer bot={inbox} />,
-  interact: () => clickWhenShown('Use owner@example.com')
+  interact: async () => {
+    await clickWhenShown('Use owner@example.com')
+    await clickWhenShown('Continue')
+  }
 })
 
 // Turn on in that confirm: the card reads Connected, with no other step.
@@ -225,6 +228,7 @@ export const googleTurnedOn = defineFixture({
   render: () => <GoogleOffer bot={inbox} />,
   interact: async () => {
     await clickWhenShown('Use owner@example.com')
+    await clickWhenShown('Continue')
     await clickWhenShown('Turn on')
     await new Promise((resolve) => setTimeout(resolve, 300))
   }

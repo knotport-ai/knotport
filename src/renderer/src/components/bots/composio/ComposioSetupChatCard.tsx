@@ -1,9 +1,10 @@
+import { ComposioConnectBody } from './ComposioConnectBody'
 // A Composio setup card in a bot's chat, drawn from the host's Composio state (the key and the bot's
 // sign-ins) rather than from the item, so every client shows it the same and it locks as things change.
 import type { Bot } from '../../../../../shared/bot-types'
 import { type BotRef, useStableBotRef } from '@/lib/bot-hosts'
 import React, { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, KeyRound } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -15,10 +16,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { botToolErrorMessage } from '../bot-tools-client'
-import {
-  COMPOSIO_PAGES,
-  type ComposioAppSignIn
-} from '../../../../../shared/composio/composio-apps'
+import type { ComposioAppSignIn } from '../../../../../shared/composio/composio-apps'
 import type { ComposioSetupCardRef } from '../../../../../shared/composio/composio-setup-card'
 import { GoogleSetupReceipt } from '../google/setup-cards/GoogleSetupCardParts'
 import { ComposioAppLogo } from './ComposioAppLogo'
@@ -26,11 +24,9 @@ import { ComposioEventsCard } from './ComposioEventsCard'
 import { ComposioAppSetUpSteps } from './ComposioAppSetUpSteps'
 import { ComposioKeyForm } from './ComposioKeyForm'
 import {
-  cancelComposioConnect,
   connectComposioApp,
   declineComposioKey,
   openBotToolsSettings,
-  openComposioPage,
   readComposioApp,
   useComposioBot
 } from './composio-client'
@@ -200,122 +196,36 @@ function ConnectCard({
       .finally(() => setBusy(false))
   }
   const needsSetUp = signIn.signIn === 'own' && !connected && !pending && !keyMissing
-  return (
+  return needsSetUp ? (
     <NativeChatCardFrame
       connector
       avatar={<ComposioAppLogo slug={app.slug} size="sm" />}
       heading={COMPOSIO()}
       trailing={stepLabel(card.step)}
     >
-      {needsSetUp ? (
-        <ComposioAppSetUpSteps
-          app={app}
-          checking={signIn.checking}
-          stillMissing={signIn.again && !signIn.checking}
-          onCheckAgain={() => {
-            setError(null)
-            signIn.check(true)
-          }}
-        />
-      ) : (
-        <ConnectBody
-          bot={bot}
-          app={app}
-          connected={connected === true}
-          pending={pending}
-          keyMissing={keyMissing}
-          busy={busy || view.status === null}
-          error={error}
-          signIn={signIn.signIn}
-          onConnect={connect}
-        />
-      )}
+      <ComposioAppSetUpSteps
+        app={app}
+        checking={signIn.checking}
+        stillMissing={signIn.again && !signIn.checking}
+        onCheckAgain={() => {
+          setError(null)
+          signIn.check(true)
+        }}
+      />
     </NativeChatCardFrame>
-  )
-}
-
-function ConnectBody({
-  bot,
-  app,
-  connected,
-  pending,
-  keyMissing,
-  busy,
-  error,
-  signIn,
-  onConnect
-}: {
-  bot: BotRef
-  app: { slug: string; name: string }
-  connected: boolean
-  pending: { url: string } | undefined
-  keyMissing: boolean
-  busy: boolean
-  error: string | null
-  signIn: ComposioAppSignIn | null
-  onConnect: () => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <>
-      <div className="mt-0.5 text-sm font-medium text-foreground">
-        {t('bots.composio.card.connectTitle', 'Connect {{app}}', { app: app.name })}
-      </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {pending
-          ? t('bots.composio.connecting', 'Waiting for you to finish signing in, in your browser')
-          : signIn === 'key'
-            ? t(
-                'bots.composio.card.connectKeyNote',
-                'Opens Composio to enter your {{app}} API key. Composio keeps it, not Knotport.',
-                { app: app.name }
-              )
-            : t(
-                'bots.composio.card.connectNote',
-                'Opens {{app}}’s sign-in from Composio in your browser. Composio keeps this sign-in, not Knotport.',
-                { app: app.name }
-              )}
-      </p>
-      {error ? (
-        <p role="alert" className="mt-1 text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
-      {connected ? null : pending ? (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <Button size="xs" variant="outline" onClick={() => openComposioPage(pending.url)}>
-            {t('bots.composio.openAgain', 'Open again')}
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() => void cancelComposioConnect(bot, app.slug)}
-          >
-            {t('bots.composio.cancel', 'Cancel')}
-          </Button>
-        </div>
-      ) : keyMissing ? (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {t('bots.composio.card.keyFirst', 'Add your Composio key first.')}
-        </p>
-      ) : (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <Button size="xs" disabled={busy} onClick={onConnect}>
-            {t('bots.composio.card.connect', 'Connect {{app}}', { app: app.name })}
-          </Button>
-          {error ? (
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => openComposioPage(COMPOSIO_PAGES.authConfigs)}
-            >
-              {t('bots.composio.setUpSteps.openAuthConfigs', 'Open Auth Configs')}
-              <ExternalLink />
-            </Button>
-          ) : null}
-        </div>
-      )}
-    </>
+  ) : (
+    <ComposioConnectBody
+      step={stepLabel(card.step)}
+      bot={bot}
+      app={app}
+      connected={connected === true}
+      pending={pending}
+      keyMissing={keyMissing}
+      busy={busy || view.status === null}
+      error={error}
+      signIn={signIn.signIn}
+      onConnect={connect}
+    />
   )
 }
 

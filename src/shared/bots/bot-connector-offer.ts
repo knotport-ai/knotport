@@ -22,29 +22,60 @@ export type ConnectorOfferSource = (typeof CONNECTOR_OFFER_SOURCES)[number]
 /** The sources whose card a bot's own links decide; Google's depends on this computer too. */
 export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
 
-export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource, string> = {
+export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource | 'mcp', string> = {
   ...CONNECTOR_SOURCE_NAMES,
-  google: 'Google'
+  google: 'Google',
+  mcp: 'MCP'
 }
 
 /** What `--offer` takes: the connectors, and webhooks, which are offered only as Sign in. */
-export const OFFER_SOURCES = [...CONNECTOR_OFFER_SOURCES, 'webhook'] as const
+export const OFFER_SOURCES = [...CONNECTOR_OFFER_SOURCES, 'mcp', 'webhook'] as const
 export type OfferSource = (typeof OFFER_SOURCES)[number]
 
 export const CONNECTOR_OFFER_PRESENTATION = 'connector-offer'
 
-export const ConnectorOfferSchema = lazyZodSchema(() =>
+export const ConnectorContinuationSchema = lazyZodSchema(() =>
   z.object({
-    botId: z.string().min(1),
-    source: z.enum(OFFER_SOURCES),
-    /** A workspace or org the owner named that the bot isn't in yet: the card adds it. */
-    workspace: z.string().trim().min(1).max(200).optional(),
-    /** Already connected: the card adds access (GitHub repositories or organizations, or another
-     *  Slack or Linear workspace). */
-    addAccess: z.literal(true).optional(),
-    /** The host is signed out of Knotport: the card is a Sign in line for the source's events. */
-    signIn: z.literal(true).optional()
+    continuationLabel: z.string().trim().min(1).max(100),
+    continuationPrompt: z.string().trim().min(1).max(500),
+    requiredConnectorIds: z
+      .array(z.enum([...CONNECTOR_OFFER_SOURCES, 'mcp']))
+      .min(1)
+      .max(5)
+      .refine((ids) => new Set(ids).size === ids.length)
   })
+)
+export const ConnectorGroupSchema = lazyZodSchema(() =>
+  ConnectorContinuationSchema.extend({
+    offerGroupId: z.string().min(1).max(128),
+    sessionId: z.string().min(1)
+  })
+)
+export type ConnectorGroup = z.infer<typeof ConnectorGroupSchema>
+
+export const ConnectorOfferSchema = lazyZodSchema(() =>
+  z
+    .object({
+      botId: z.string().min(1),
+      source: z.enum(OFFER_SOURCES),
+      serverId: z.string().trim().min(1).max(256).optional(),
+      group: ConnectorGroupSchema.optional(),
+      /** A workspace or org the owner named that the bot isn't in yet: the card adds it. */
+      workspace: z.string().trim().min(1).max(200).optional(),
+      /** Already connected: the card adds access (GitHub repositories or organizations, or another
+       *  Slack or Linear workspace). */
+      addAccess: z.literal(true).optional(),
+      /** The host is signed out of Knotport: the card is a Sign in line for the source's events. */
+      signIn: z.literal(true).optional()
+    })
+    .refine(
+      (o) =>
+        (o.source === 'mcp') === Boolean(o.serverId) &&
+        (!o.group ||
+          (o.source !== 'webhook' &&
+            o.group.requiredConnectorIds.includes(o.source) &&
+            (!o.group.requiredConnectorIds.includes('mcp') || o.source === 'mcp')))
+    )
 )
 
 export type ConnectorOffer = z.infer<typeof ConnectorOfferSchema>
@@ -67,6 +98,19 @@ export function connectorOfferText(
   botName: string,
   server?: KnotportSignInServer
 ): string {
+  if (offer.group) {
+    const services = offer.group.requiredConnectorIds.map((id) =>
+      id === 'mcp'
+        ? `MCP (${offer.serverId})`
+        : id === offer.source && offer.workspace
+          ? `${CONNECTOR_OFFER_NAMES[id]} (${offer.workspace})`
+          : CONNECTOR_OFFER_NAMES[id]
+    )
+    return `${botName} asks to connect ${services.join(', ')}. Once connected, send: ${offer.group.continuationPrompt}`
+  }
+  if (offer.source === 'mcp') {
+    return `${botName} asks to connect MCP server ${offer.serverId}. Check MCP Servers in Settings and reconnect in /mcp.`
+  }
   if (offer.signIn || offer.source === 'webhook') {
     const steps = serverSignInSteps(server, botName, 'owner')
     return steps
@@ -85,21 +129,29 @@ export function connectorOfferBody(
   offer: ConnectorOffer,
   botName: string,
   server?: KnotportSignInServer
-): AgentJournalPlainStatusItem & { connectorOffer: ConnectorOffer } {
+): AgentJournalPlainStatusItem &
+  ({ connectorOffer: ConnectorOffer } | { connectorOfferGroup: ConnectorOffer }) {
   return {
     kind: 'status',
     text: connectorOfferText(offer, botName, server),
     presentation: CONNECTOR_OFFER_PRESENTATION,
-    connectorOffer: offer
+    // Older readers must show the entire fallback rather than just the first service.
+    ...(offer.group ? { connectorOfferGroup: offer } : { connectorOffer: offer })
   }
 }
 
 /** The offer on a journal item, or null when it carries none or one this build can't read. */
 export function connectorOfferOf(body: AgentJournalItemBody): ConnectorOffer | null {
-  if (!('connectorOffer' in body)) {
+  const offer =
+    'connectorOfferGroup' in body
+      ? body.connectorOfferGroup
+      : 'connectorOffer' in body
+        ? body.connectorOffer
+        : null
+  if (!offer) {
     return null
   }
-  const parsed = ConnectorOfferSchema.safeParse(body.connectorOffer)
+  const parsed = ConnectorOfferSchema.safeParse(offer)
   return parsed.success ? parsed.data : null
 }
 
@@ -135,7 +187,11 @@ export function signInOfferReply(
   server?: KnotportSignInServer
 ): { offered: boolean; message: string } | null {
   const signedOut = knotportCloudNeedsSignIn(status)
-  if (source === 'google' || (source !== 'webhook' && !(signedOut && connected(bot, source)))) {
+  if (
+    source === 'mcp' ||
+    source === 'google' ||
+    (source !== 'webhook' && !(signedOut && connected(bot, source)))
+  ) {
     return null
   }
   // Only a known link says signed in: no Knotport Cloud at all is no proof of it.

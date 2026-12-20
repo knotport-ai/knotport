@@ -124,6 +124,8 @@ export const BOTS_SHARE_PAIRED_OWNER_VIEWS_CAPABILITY = 'bots.share-paired-owner
 export const CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY =
   'connectors.sign-in-on-phone.v1' as const
 
+export const BOTS_CONNECTOR_GROUP_RUNTIME_CAPABILITY = 'bots.connector-group.v1' as const
+
 // Host serves bots.offer.answer: an offer card's answers reach the bot as queued card answers, never
 // steering its running turn. An older host only takes them typed.
 export const BOTS_OFFER_ANSWER_RUNTIME_CAPABILITY = 'bots.offer-answer.v1' as const
@@ -191,6 +193,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_SHARE_PAIRED_OWNER_VIEWS_CAPABILITY,
   BOTS_SHARE_CONNECTOR_ACTIONS_CAPABILITY,
   BOTS_OFFER_ANSWER_RUNTIME_CAPABILITY,
+  BOTS_CONNECTOR_GROUP_RUNTIME_CAPABILITY,
   CONNECTOR_SIGN_IN_ON_PHONE_RUNTIME_CAPABILITY,
   BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY,
   BOTS_CREATE_OFFER_DESTINATION_RUNTIME_CAPABILITY,

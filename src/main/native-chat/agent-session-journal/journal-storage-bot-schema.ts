@@ -1,3 +1,4 @@
+import { ConnectorGroupSchema } from '../../../shared/bots/bot-connector-offer'
 import { BotMemoryUpdatedNoteSchema } from '../../../shared/bot-memory/views'
 // What a bot's chat adds to a saved journal, declared so strict storage keeps it.
 import { z } from 'zod'
@@ -49,6 +50,8 @@ export const storedConnectorOffer = lazyZodSchema(() =>
     botId: z.string(),
     source: z.string(),
     workspace: text,
+    serverId: text,
+    group: ConnectorGroupSchema.optional(),
     addAccess: z.literal(true).optional(),
     signIn: z.literal(true).optional()
   })
@@ -292,6 +295,7 @@ export const storedBotStatusNotes = {
       })
       .optional()
   ),
+  connectorOfferGroup: lazyZodSchema(() => storedConnectorOffer.optional()),
   connectorOffer: lazyZodSchema(() => storedConnectorOffer.optional()),
   handoffOffer: lazyZodSchema(() => legacyHandoffOffer.optional()),
   botCreateOffer: lazyZodSchema(() => storedBotCreateOffer.optional()),

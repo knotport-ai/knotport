@@ -1,6 +1,7 @@
-// `knotport bot connectors --offer`: a bot that needs Slack, Linear, GitHub or Google asks Knotport to put a
+// `knotport bot connectors --offer`: a bot that needs Slack, Linear, GitHub, Google or MCP asks Knotport to put a
 // Connect card in its chat, instead of telling its owner where to click.
 import { noWindowAnswersGoogleCards } from '../../../google/google-card-reach'
+import { readMcpHostList } from '../../../mcp-servers/mcp-host-list'
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../../shared/bot-types'
 import { withBotsCloudClient } from '../../../connector-cloud/bots-cloud-client'
@@ -135,9 +136,21 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
   permission: 'workspace',
   share: 'not-shared',
   params: BotConnectorOffer,
-  handler: async ({ callerSessionId, source, workspace }, { runtime, pairedDeviceId }) => {
+  handler: async (
+    { callerSessionId, source, workspace, serverId, continuation },
+    { runtime, pairedDeviceId }
+  ) => {
     runtime.bots.assertEnabled()
     const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
+    const group = continuation
+      ? { ...continuation, offerGroupId: randomUUID(), sessionId: callerSessionId }
+      : undefined
+    if (
+      source === 'mcp' &&
+      !(await readMcpHostList()).servers.some((server) => server.id === serverId)
+    ) {
+      throw new InvalidArgumentError('Choose a managed MCP server on this host.')
+    }
     const cloud = runtime.getConnectorCloud()
     const signIn = signInOfferReply(bot, source, cloud?.status(), knotportSignInServer(runtime))
     if (signIn) {
@@ -146,7 +159,7 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
           runtime,
           callerSessionId,
           bot,
-          { botId: bot.id, source, signIn: true },
+          { botId: bot.id, source, signIn: true, ...(group ? { group, workspace } : {}) },
           signIn.message
         )
         return { offered: card.shown, message: card.message }
@@ -156,7 +169,7 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
     if (source === 'webhook') {
       throw new InvalidArgumentError('Webhooks are offered only as Sign in.')
     }
-    if (source === 'github') {
+    if (source === 'github' || group?.requiredConnectorIds.includes('github')) {
       // A setup card needs a cloud that actually serves the GitHub connector.
       const state = await withBotsCloudClient(cloud, (client) => client.githubState())
       if (!state.ok) {
@@ -168,7 +181,12 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
     }
     let answer: ReturnType<typeof connectorOfferReply>
     let kind: ConnectorOfferCardKind = {}
-    if (source === 'google') {
+    if (source === 'mcp') {
+      answer = {
+        offered: true,
+        message: 'Your owner now sees the managed MCP server in this chat.'
+      }
+    } else if (source === 'google') {
       const google = await hostGoogleBotState(bot)
       answer = googleOfferReply(google, {
         headless: noWindowAnswersGoogleCards(runtime),
@@ -180,7 +198,7 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
       answer = connectorOfferReply(bot, source, workspace)
     }
     const { addAccess, ...reply } = answer
-    if (reply.offered) {
+    if (reply.offered || (group && source === 'linear')) {
       const card = await offerConnectorCard(
         runtime,
         callerSessionId,
@@ -188,10 +206,14 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
         {
           botId: bot.id,
           source,
+          ...(group ? { group } : {}),
+          ...(serverId ? { serverId } : {}),
           ...(workspace ? { workspace } : {}),
           ...(addAccess ? { addAccess } : {})
         },
-        reply.message,
+        group
+          ? 'Your owner can continue this task from the connector cards once all services are ready. Wait for their message.'
+          : reply.message,
         kind
       )
       return { offered: card.shown, message: card.message }
