@@ -47,13 +47,6 @@ export function useStructuredNativeChatSubmitReveal(
     revealLatest()
     retryLaunch()
   }, [retryLaunch, revealLatest, startsHeld])
-  const revealingRespond = useCallback<StructuredController['respond']>(
-    (...args) => {
-      revealLatest()
-      return respond(...args)
-    },
-    [respond, revealLatest]
-  )
   const revealingQueue = useMemo<StructuredAgentSessionQueuedMessagesController>(() => {
     // Resume can be refused or find nothing paused, so it reveals only once the host lifts it.
     const revealing = (lift: () => Promise<boolean>) => async (): Promise<boolean> => {
@@ -147,7 +140,7 @@ export function useStructuredNativeChatSubmitReveal(
     revealLatest,
     captureRevealLatest,
     retryLaunch: revealingRetryLaunch,
-    respond: revealingRespond,
+    respond,
     queuedMessages: revealingQueue,
     rows
   }

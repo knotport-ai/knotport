@@ -127,7 +127,6 @@ export function BotItemBody({
     ...rest
   ) => {
     pending.send(text, paths, view.events.at(-1)?.id ?? item.lastEventId, ...rest)
-    jumpToLatest()
   }
   const sendLatest = useLatestHandler(sendComment)
   // Comment and description links open as in chat, from the bot's folder; the panel has no tab of

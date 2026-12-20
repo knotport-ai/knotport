@@ -11,10 +11,7 @@ import { NativeChatSubagentTranscripts } from './subagents/NativeChatSubagentTra
 import { NativeChatSubagentSheetLayer } from './subagents/NativeChatSubagentSheetLayer'
 import { ComposerFloatSlotProvider } from './composer/editor/composer-float-slot'
 import { NativeChatDock, NativeChatDockTranscript } from './pane/dock/NativeChatDock'
-import {
-  useNativeChatInteractiveSendReveal,
-  useNativeChatRevealLatest
-} from './messages/actions/use-native-chat-reveal-latest'
+import { useNativeChatRevealLatest } from './messages/actions/use-native-chat-reveal-latest'
 import { useNativeChatLaunchPromptDeliveryNotice } from './session/terminal/delivery/use-native-chat-launch-prompt-delivery-notice'
 import { NativeChatComposer } from './composer/NativeChatComposer'
 import { useNativeChatCanSend } from './host-access/use-native-chat-can-send'
@@ -98,9 +95,8 @@ export function NativeChatResolvedView({
     (session.hookWorking ?? liveWorking) || session.hookAwaitingInput ? turnEpoch : undefined
   const canSend = useNativeChatCanSend(targetPtyId)
   // Share verified composer delivery with prompt answers and ESC-based Stop.
-  const send = useNativeChatInteractiveSend(paneKey, targetPtyId, agent)
+  const interactiveSend = useNativeChatInteractiveSend(paneKey, targetPtyId, agent)
   const { messageListRef, revealLatest } = useNativeChatRevealLatest()
-  const interactiveSend = useNativeChatInteractiveSendReveal(send, targetPtyId, revealLatest)
   const [workingInterrupted, setWorkingInterrupted] = useState(false)
   const previousWorkingEpochRef = useRef<number | null>(null)
   const composerRef = useRef<NativeChatComposerHandle>(null)
