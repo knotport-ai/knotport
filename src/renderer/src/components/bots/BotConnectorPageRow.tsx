@@ -24,6 +24,7 @@ export function BotConnectorPageRow({
   rowKey,
   page,
   onOpen,
+  renderTrigger,
   selected = false,
   muted = false,
   emphasized = false,
@@ -33,6 +34,7 @@ export function BotConnectorPageRow({
   page: string | null
   /** What a click does in place of opening the row's page, e.g. a person's tabs; null opens nothing. */
   onOpen?: (() => void) | null
+  renderTrigger?: (button: React.JSX.Element) => React.JSX.Element
   /** What the row stands for is showing, e.g. the person whose tabs are up. */
   selected?: boolean
   /** Greyed out: asked, not in yet. */
@@ -45,6 +47,7 @@ export function BotConnectorPageRow({
   const shown = page === rowKey
   const open = (): void => openBotConnectorPage(rowKey)
   const openRow = onOpen === undefined ? open : onOpen
+  const interactive = openRow !== null || renderTrigger !== undefined
   const rowButton = useRef<HTMLButtonElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
   const wasShown = useRef(false)
@@ -76,6 +79,19 @@ export function BotConnectorPageRow({
     setPageTitle(nameText)
     return () => setPageTitle(null)
   }, [shown, setPageTitle, nameText])
+  const trigger = (
+    <button
+      ref={rowButton}
+      type="button"
+      onClick={openRow ?? undefined}
+      className={cn(
+        'flex max-w-full min-w-0 text-left text-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring',
+        emphasized ? 'font-semibold' : 'font-medium'
+      )}
+    >
+      <RowName name={name} />
+    </button>
+  )
   return (
     <div
       hidden={page !== null && !shown}
@@ -148,18 +164,12 @@ export function BotConnectorPageRow({
           </BotLogoBare.Provider>
           <div className="min-w-0 flex-1">
             {/* Stretched over the row, so a click anywhere but the fix opens its page. */}
-            {openRow ? (
-              <button
-                ref={rowButton}
-                type="button"
-                onClick={openRow}
-                className={cn(
-                  'flex max-w-full min-w-0 text-left text-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring',
-                  emphasized ? 'font-semibold' : 'font-medium'
-                )}
-              >
-                <RowName name={name} />
-              </button>
+            {interactive ? (
+              renderTrigger ? (
+                renderTrigger(trigger)
+              ) : (
+                trigger
+              )
             ) : (
               <span
                 className={cn(
@@ -214,7 +224,7 @@ export function BotConnectorPageRow({
             aria-hidden
             className={cn(
               'pointer-events-none size-4 shrink-0 text-muted-foreground group-hover/header:text-foreground',
-              !openRow && 'invisible'
+              !interactive && 'invisible'
             )}
           />
         </div>

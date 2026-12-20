@@ -1,11 +1,155 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
-import { expect, it, afterEach } from 'vitest'
-import { BotConnectorList, connectorGroups } from './BotConnectorsSection'
+import type * as RuntimeModule from '@/lib/bot-hosts'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { expect, it, afterEach, vi } from 'vitest'
+import type {
+  AppleAccessRequest,
+  AppleSource,
+  AppleStatus
+} from '../../../../../shared/bots/apple-events'
+import { BotConnectorList, BotConnectorsSection, connectorGroups } from './BotConnectorsSection'
 import { googleSetupRoute } from '../../bots/ConnectorSetupDialogs'
 import { NativeChatCardFrame } from '../../native-chat/NativeChatCardFrame'
+import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
+import { fixtureCos } from '@/component-fixtures/fixture-bot-panel'
+import { openBotConnectorPage } from '@/components/bots/bot-connector-page'
 
-afterEach(cleanup)
+const status = vi.hoisted(
+  (): { apple: Map<AppleSource, AppleStatus>; actions: AppleAccessRequest[] } => ({
+    apple: new Map(),
+    actions: []
+  })
+)
+
+vi.mock('@/lib/bot-hosts', async (original) => ({
+  ...(await original<typeof RuntimeModule>()),
+  callBotRpc: async (_bot: unknown, method: string, request: AppleAccessRequest) => {
+    if (method !== 'bots.apple.access') {
+      return {}
+    }
+    const current = status.apple.get(request.source) ?? {
+      authorization: 'notDetermined',
+      granted: false
+    }
+    if (request.action !== 'status') {
+      status.actions.push(request)
+    }
+    if (request.action === 'disconnect') {
+      current.granted = false
+    }
+    return { ...current }
+  }
+}))
+vi.mock('@/components/bots/bot-connector-entries', () => ({
+  useBotConnectorInventory: () => ({
+    entries: [
+      { kind: 'google', key: 'google', title: { service: 'Google', name: null }, needsOwner: false }
+    ],
+    unresolved: []
+  })
+}))
+vi.mock('@/components/bots/google/google-connect-client', () => ({
+  useGoogleHost: () => ({
+    status: 'ready',
+    google: {
+      client: null,
+      accounts: [{ email: 'alex@example.test', status: 'connected', services: [], connectedAt: 1 }],
+      bots: []
+    }
+  })
+}))
+vi.mock('@/components/bots/AddConnectorButton', () => ({
+  AddConnectorButton: ({ trigger }: { trigger: () => React.ReactNode }) => trigger()
+}))
+vi.mock('@/components/bots/webhooks/use-webhooks-connector', () => ({
+  useWebhooksConnector: () => 'available'
+}))
+vi.mock('@/components/bots/BotCloudSignInNotice', () => ({ BotCloudSignInNotice: () => null }))
+
+afterEach(() => {
+  cleanup()
+  openBotConnectorPage(null)
+  status.apple.clear()
+  status.actions.length = 0
+  vi.unstubAllGlobals()
+})
+
+const bot = { ...fixtureCos, google: true, googleAccounts: ['alex@example.test'] }
+
+function renderPanel(platform = 'darwin') {
+  vi.stubGlobal('api', { platform: { get: () => ({ platform }) } })
+  return render(
+    <ConfirmationDialogProvider>
+      <BotConnectorsSection bot={bot} />
+    </ConfirmationDialogProvider>
+  )
+}
+
+it('lists unconnected Apple services under On this Mac as standard connector rows', async () => {
+  status.apple.set('apple-reminders', { authorization: 'denied', granted: false })
+  const { container } = renderPanel()
+  const calendar = await screen.findByRole('button', { name: 'Apple Calendar' })
+  const reminders = screen.getByRole('button', { name: 'Apple Reminders' })
+  const google = screen.getByRole('button', { name: 'Google' })
+  const local = screen.getByRole('heading', { name: 'On this Mac' })
+  expect(google.compareDocumentPosition(local)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(local.compareDocumentPosition(calendar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(local.compareDocumentPosition(reminders)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  const googleRow = google.closest('.group\\/header')
+  expect(googleRow).toBeTruthy()
+  for (const name of [calendar, reminders]) {
+    const row = name.closest('.group\\/header')
+    expect(row?.className).toBe(googleRow?.className)
+    expect(row?.querySelector('.lucide-chevron-right')).toBeTruthy()
+  }
+  expect(container.querySelector('[data-connector-card]')).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Connect( Apple)?$/ })).toBeNull()
+
+  calendar.focus()
+  fireEvent.click(calendar)
+  const dialog = screen.getByRole('dialog', { name: 'Apple Calendar' })
+  expect(status.actions).toEqual([])
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(document.activeElement).toBe(calendar))
+
+  fireEvent.click(reminders)
+  expect(status.actions).toEqual([{ botId: bot.id, source: 'apple-reminders', action: 'settings' }])
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('lists a granted Apple service with Google and revokes only the bot grant on disconnect', async () => {
+  status.apple.set('apple-calendar', { authorization: 'fullAccess', granted: true })
+  renderPanel()
+  const calendar = await screen.findByRole('button', { name: 'Apple Calendar' })
+  const local = screen.getByRole('heading', { name: 'On this Mac' })
+  expect(calendar.compareDocumentPosition(local)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(screen.getByText('Full Access')).toBeTruthy()
+  fireEvent.click(calendar)
+  fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+  expect(status.actions).toEqual([
+    { botId: bot.id, source: 'apple-calendar', action: 'disconnect' }
+  ])
+  const moved = await screen.findByRole('button', { name: 'Apple Calendar' })
+  expect(screen.getByRole('heading', { name: 'On this Mac' }).compareDocumentPosition(moved)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  )
+  expect(screen.getByText('Disconnected')).toBeTruthy()
+  expect(status.apple.get('apple-calendar')).toEqual({
+    authorization: 'fullAccess',
+    granted: false
+  })
+})
+
+it.each(['darwin', 'linux'])(
+  'omits the local group when Apple access is unsupported on %s',
+  async (platform) => {
+    status.apple.set('apple-calendar', { authorization: 'unsupported', granted: false })
+    status.apple.set('apple-reminders', { authorization: 'unsupported', granted: false })
+    renderPanel(platform)
+    await screen.findByRole('button', { name: 'Google' })
+    expect(screen.queryByRole('heading', { name: 'On this Mac' })).toBeNull()
+  }
+)
 it('routes only a confirmed missing app into setup', () => {
   expect(googleSetupRoute({ status: 'failed', error: 'offline' })).toBe('retry')
   expect(googleSetupRoute({ status: 'loading' })).toBe('retry')

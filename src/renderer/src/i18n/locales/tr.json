@@ -27152,6 +27152,7 @@
       "taskWaiting": "Bekliyor"
     },
     "connectors": {
+      "localGroup": "Bu Mac’te",
       "tab": "Bağlayıcılar",
       "needYou_one": "{{count}} sizi bekliyor",
       "needYou_other": "{{count}} sizi bekliyor",

@@ -27201,6 +27201,7 @@
       }
     },
     "connectors": {
+      "localGroup": "Auf diesem Mac",
       "addNamed": "{{name}} hinzufügen",
       "signInChanged": "Die Knotport-Anmeldung dieses Computers hat sich geändert. Melde dich erneut an, um die Verbindung wiederherzustellen.",
       "addAnotherWorkspace": "Weiteren Arbeitsbereich hinzufügen",

@@ -19975,6 +19975,7 @@
       }
     },
     "connectors": {
+      "localGroup": "On this Mac",
       "add": "Add",
       "addAnotherOrg": "Add another org",
       "addAnotherWorkspace": "Add another workspace",
