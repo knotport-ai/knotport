@@ -5,6 +5,8 @@ import type {
 } from '../host/structured-agent-session-host-types'
 import { structuredAgentSessionConversationFence } from '../host/structured-agent-session-provider-child'
 import { captureHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
+import { retainedStructuredAgentSessionWork } from './structured-agent-session-outgrown-retirement'
+import { structuredAgentSessionChildOwesWork } from '../recovery/structured-agent-session-outgrown-child'
 import { StructuredAgentSessionQueuedMessageDrain } from './structured-agent-session-queued-messages'
 import { commitPendingStructuredAgentSessionProviderSwitch } from '../operations/structured-agent-session-provider-switch'
 import {
@@ -58,6 +60,22 @@ export function wireStructuredAgentSessionQueuedMessages(
       structuredAgentSessionConversationFence(context().deps.store, sessionId),
     wakeDelivery: (sessionId) => context().wakeDelivery(sessionId),
     keptAgentPending,
+    brokerBusy: async (sessionId) => {
+      const ctx = context()
+      const { adapter } = ctx.deps
+      const child = sessions.get(sessionId)?.child
+      if (!child || child.close || adapter.brokerRefresh?.(sessionId) !== 'replace') {
+        return false
+      }
+      // Only live work blocks mandatory replacement. The queued message itself
+      // may be the wake for a completed child.
+      return (
+        (await structuredAgentSessionChildOwesWork(
+          retainedStructuredAgentSessionWork(ctx, sessionId),
+          true
+        )) || ((await adapter.confirmIdle?.(sessionId)) ?? 'idle') !== 'idle'
+      )
+    },
     // Claiming a pick while the chat owes work would stage a switch that blocks that very work.
     owedWork: async (sessionId) => {
       const session = sessions.get(sessionId)

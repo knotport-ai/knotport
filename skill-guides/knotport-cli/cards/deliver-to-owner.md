@@ -8,7 +8,7 @@ summary: Handing finished work to the owner with bot item deliver, setting Needs
 
 ## Ownership follows the item
 
-The bot holding the item owns delivery to the owner, not the pull request. When a worker has finished and the branch is ready, push or open the PR yourself if needed; start another worker only when more code work is required.
+The bot holding the item owns delivery to the owner, not the pull request. Handle authorized pushes and PRs yourself. For external waits arrange a wakeup, set `--status waiting --note '...'`, then resume with `--status in-progress`.
 
 ## Handing over finished work
 
@@ -31,7 +31,7 @@ Run `knotport bot item deliver --help` for optional `--commit`, `--branch`, `--f
 
 ## Asking for verification or a decision without delivering
 
-When you need a check or choice before work is finished, set Needs you with `--intent`:
+Put consequential choices on the item before asking in chat:
 
 ```text
 knotport bot item set <n> --status needs-you --intent <verify|decision> --comment '<short context>' --ask '<question ending in ?>'

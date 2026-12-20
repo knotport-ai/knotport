@@ -28297,6 +28297,7 @@
       "openRun": "Çalıştırmayı aç",
       "permission": "İzin gerekiyor",
       "runSignIn": "Oturum açmanız gerektiği için çalıştırılamadı.",
+      "trackingFailed": "Bağlantı kesildi. Değişiklik kaydedilmedi. Yeniden bağlandıktan sonra bottan tekrar denemeden önce mevcut öğeleri kontrol etmesini isteyin.",
       "waiting": "Sizi bekliyor",
       "signIn": "{{name}} için oturum açmanız gerekiyor.",
       "signInAgain": "{{name}} için yeniden oturum açmanız gerekiyor.",

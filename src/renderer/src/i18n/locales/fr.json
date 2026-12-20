@@ -28821,6 +28821,7 @@
       "openRun": "Ouvrir l’exécution",
       "permission": "Autorisation requise",
       "runSignIn": "Exécution bloquée : connectez-vous.",
+      "trackingFailed": "Connexion perdue. La modification n’a pas été enregistrée. Après la reconnexion, demandez au bot de vérifier les éléments existants avant de réessayer.",
       "waiting": "En attente de votre réponse",
       "signIn": "{{name}} nécessite que vous vous connectiez.",
       "signInAgain": "{{name}} nécessite que vous vous reconnectiez.",

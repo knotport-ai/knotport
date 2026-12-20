@@ -16,11 +16,12 @@ import { structuredAgentSessionEndedChildFailure } from '../termination/structur
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
 import { DeliveryProgress } from './structured-agent-session-delivery-progress'
 import * as Selection from './structured-agent-session-input-selection'
+import { BrokerQueueWaits } from './structured-agent-session-broker-queue-waits'
 
 export class StructuredAgentSessionDeliveryLoop {
   private readonly running = new Map<string, DeliveryProgress>()
   private readonly runs = new Map<string, Promise<void>>()
-  private readonly brokerWaits = new Map<string, NodeJS.Timeout>()
+  private readonly brokerWaits = new BrokerQueueWaits()
   private disposed = false
 
   constructor(private readonly deps: Delivery.StructuredAgentSessionDeliveryLoopDeps) {}
@@ -34,10 +35,7 @@ export class StructuredAgentSessionDeliveryLoop {
     for (const { journal } of this.deps.sessions.values()) {
       BotInput.clearBotInput(journal)
     }
-    for (const timer of this.brokerWaits.values()) {
-      clearTimeout(timer)
-    }
-    this.brokerWaits.clear()
+    this.brokerWaits.dispose()
     const ids = [...this.running.keys()]
     this.running.clear()
     ids.forEach((id) => this.deps.activityChanged?.(id))
@@ -49,8 +47,7 @@ export class StructuredAgentSessionDeliveryLoop {
     if (this.disposed) {
       return Promise.resolve()
     }
-    clearTimeout(this.brokerWaits.get(sessionId))
-    this.brokerWaits.delete(sessionId)
+    this.brokerWaits.clear(sessionId)
     this.running.get(sessionId)?.woke()
     if (this.running.has(sessionId)) {
       return this.runs.get(sessionId) ?? Promise.resolve()
@@ -209,6 +206,12 @@ export class StructuredAgentSessionDeliveryLoop {
     }
     if (session.child && !session.child.close && this.deps.adapter.brokerRefresh?.(sessionId)) {
       const refresh = await this.deps.launchToolsRefreshDue?.(sessionId, oldest.clientMessageId)
+      if (refresh === 'busy') {
+        // Leave the submission on disk, before handover. Journal wakes resume immediately.
+        // Some providers finish background work without committing a journal event.
+        this.brokerWaits.park(sessionId, () => void this.wake(sessionId))
+        return this.stop(sessionId)
+      }
       if (refresh === 'reconnect' || oldest.steerIntoTurnItemId) {
         await session.journal.resolveDispatch({
           clientMessageId: oldest.clientMessageId,
@@ -216,14 +219,6 @@ export class StructuredAgentSessionDeliveryLoop {
           ...brokerReconnectRejection()
         })
         return 'continue'
-      }
-      if (refresh === 'busy') {
-        // Leave the submission on disk, before handover. Journal wakes resume immediately.
-        // Some providers finish background work without committing a journal event.
-        const timer = setTimeout(() => void this.wake(sessionId), 500)
-        timer.unref()
-        this.brokerWaits.set(sessionId, timer)
-        return this.stop(sessionId)
       }
     }
     await this.deps.retireOutgrownChild(sessionId, undefined, oldest)

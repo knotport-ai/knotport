@@ -22,6 +22,7 @@ export type WorkerStartReceipt = {
   residualResources?: unknown[]
   nextCommands?: string[]
   /** `--item`: the item the worker was linked to. */
+  itemReminder?: string
   linkedItem?: LinkedItem
 }
 
@@ -37,6 +38,8 @@ export function formatWorkerStart(value: WorkerStartReceipt): string {
   const lines = [`Worker ${value.dispatchId} [${value.state}] for ${value.taskId}`]
   if (value.linkedItem) {
     lines.push(formatLinkedItem(value.linkedItem))
+  } else if (value.itemReminder) {
+    lines.push(value.itemReminder)
   }
   if (value.run) {
     lines.push(
