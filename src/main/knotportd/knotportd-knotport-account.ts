@@ -21,8 +21,7 @@ import { knotportdDesktopHostHooks } from './desktop-host/desktop-host-hooks'
 import {
   activeBotDirectorySignedIn,
   refreshActivePeopleAccount,
-  leaveActivePeopleServices,
-  prepareActiveBotDirectorySwitch
+  leaveActivePeopleServices
 } from '../people/chat/chat-service-slot'
 import { openInDefaultBrowser } from './desktop-host/open-in-default-browser'
 
@@ -89,11 +88,10 @@ export function installKnotportdKnotportAccount(
         runtime.getConnectorCloud()?.signedIn()
         activeBotDirectorySignedIn()
       },
-      onPrepareAccountSwitch: prepareActiveBotDirectorySwitch,
-      onBeforeSignOut: (nextAccountId) => {
+      onBeforeSignOut: () => {
         relay.signOutStarted()
         runtime.getConnectorCloud()?.signOutStarted()
-        return leaveActivePeopleServices(nextAccountId)
+        return leaveActivePeopleServices()
       },
       onAfterSignOut: () => {
         runtime.getConnectorCloud()?.signOutFinished()

@@ -122,7 +122,7 @@ function showDeleteFailureToast(): void {
   })
 }
 
-// Preview Cloud auth under dev environment flags while packaged account switchers remain hidden.
+// Cloud sign-in preview for development builds.
 function KnotportCloudDevSubsection(): React.JSX.Element {
   const t = useTranslate()
   const authStatus = useAppStore((s) => s.knotportProfileAuthStatus)
@@ -137,7 +137,7 @@ function KnotportCloudDevSubsection(): React.JSX.Element {
       title={t('auto.components.settings.DevToolsPane.knotportCloud', 'Knotport Cloud')}
       description={t(
         'auto.components.settings.DevToolsPane.knotportCloudDescription',
-        'Dev-only preview of first-party cloud sign-in. Hidden in production; in dev it also appears in the sidebar account switcher once KNOTPORT_CLOUD_API_URL and KNOTPORT_CLOUD_CLIENT_ID are set.'
+        'Preview Knotport Cloud sign-in in development builds.'
       )}
       action={
         <Badge variant="outline">

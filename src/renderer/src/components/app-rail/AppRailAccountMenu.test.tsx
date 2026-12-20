@@ -8,8 +8,7 @@ import { useAppStore } from '@/store'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import type {
   KnotportProfileAuthStatus,
-  KnotportProfileCloudSummary,
-  SavedKnotportAccountSummary
+  KnotportProfileCloudSummary
 } from '../../../../shared/knotport-profiles/knotport-profiles'
 import { AppRailAccountMenu, appRailAccount } from './AppRailAccountMenu'
 import { AppRailAccountMenuContent } from './AppRailAccountMenuContent'
@@ -17,34 +16,15 @@ import { DropdownMenu } from '@/components/ui/dropdown-menu'
 
 const CLOUD: KnotportProfileCloudSummary = {
   cloudProfileId: 'c1',
+  self: {
+    knotportId: 'alexchen',
+    avatar: { source: 'generated', style: 'glass', seed: 'seed-alex' }
+  },
   userId: 'u1',
   email: 'alex@example.com',
   displayName: 'Alex Chen',
   linkedAt: 1
 }
-
-const SAVED: SavedKnotportAccountSummary[] = [
-  {
-    userId: 'u1',
-    cloudProfileId: 'c1',
-    email: 'alex@example.com',
-    displayName: 'Alex Chen',
-    knotportId: 'alexchen',
-    avatar: { source: 'generated', style: 'glass', seed: 'seed-alex' },
-    lastActiveAt: 200,
-    isActive: true
-  },
-  {
-    userId: 'u2',
-    cloudProfileId: 'c2',
-    email: 'lin@example.com',
-    displayName: 'Lin Varga',
-    knotportId: 'linvarga',
-    avatar: { source: 'generated', style: 'glass', seed: 'seed-lin' },
-    lastActiveAt: 100,
-    isActive: false
-  }
-]
 
 const AUTH_CONNECTED: KnotportProfileAuthStatus = {
   activeProfileId: 'local-default',
@@ -59,7 +39,7 @@ afterEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
-describe('appRailAccount and multi-account rail menu', () => {
+describe('appRailAccount and current account menu', () => {
   it('prefers the display name, then the email, then the fallback', () => {
     expect(appRailAccount(CLOUD, 'Knotport account')).toEqual({
       name: 'Alex Chen',
@@ -76,17 +56,12 @@ describe('appRailAccount and multi-account rail menu', () => {
     })
   })
 
-  it('renders a rounded-square DiceBear glass avatar on the rail trigger and switches saved accounts in 1 click', async () => {
-    const switchKnotportAccount = vi.fn(async () => null)
-    const connectAnotherKnotportAccount = vi.fn(async () => null)
+  it('renders only the current identity with its avatar', async () => {
     const openSettingsTarget = vi.fn()
 
     act(() => {
       useAppStore.setState({
         knotportProfileAuthStatus: AUTH_CONNECTED,
-        savedKnotportAccounts: SAVED,
-        switchKnotportAccount,
-        connectAnotherKnotportAccount,
         openSettingsTarget
       })
     })
@@ -128,12 +103,11 @@ describe('appRailAccount and multi-account rail menu', () => {
     )
 
     expect(await screen.findByText('Alex Chen')).toBeTruthy()
-    expect(screen.getByText('Lin Varga')).toBeTruthy()
-    expect(screen.getByText('Add another account')).toBeTruthy()
+    expect(screen.queryByText('Lin Varga')).toBeNull()
+    expect(screen.queryByText('Add another account')).toBeNull()
     expect(screen.getByText('Account settings')).toBeTruthy()
 
-    fireEvent.click(screen.getByText('Lin Varga'))
-    await waitFor(() => expect(switchKnotportAccount).toHaveBeenCalledWith('u2'))
+    expect(screen.getByText('Sign out')).toBeTruthy()
   })
 
   it('renders the full help menu deterministically without Suspense disappearance and supports My Card and Invite link', async () => {
@@ -151,8 +125,7 @@ describe('appRailAccount and multi-account rail menu', () => {
 
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: AUTH_CONNECTED,
-        savedKnotportAccounts: SAVED
+        knotportProfileAuthStatus: AUTH_CONNECTED
       })
     })
 
@@ -244,8 +217,7 @@ describe('appRailAccount and multi-account rail menu', () => {
 
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: AUTH_CONNECTED,
-        savedKnotportAccounts: SAVED
+        knotportProfileAuthStatus: AUTH_CONNECTED
       })
     })
 

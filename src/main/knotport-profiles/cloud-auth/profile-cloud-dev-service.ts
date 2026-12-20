@@ -29,6 +29,9 @@ export function connectDevKnotportCloudProfile(
   userDataPath: string
 ): KnotportProfileListState {
   const session = createDevKnotportCloudSession({ localProfileId: active.profile.id })
+  if (active.profile.cloud && active.profile.cloud.userId !== session.cloud.userId) {
+    throw new Error('Sign out of Knotport before signing in with a different account.')
+  }
   signInCloudSession(active.profile.id, userDataPath, session)
   return linkKnotportProfileToCloud(active.profile.id, session.cloud, userDataPath)
 }

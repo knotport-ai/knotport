@@ -1,5 +1,4 @@
 // Resolves the current user's Knotport Network handle or Timneh-style local LAN node ID when signed out.
-import { useEffectiveSavedAccounts } from '@/components/knotport-profiles/AccountAvatar'
 import { usePeople } from '@/components/people/use-people'
 import { useAppStore } from '@/store/index'
 import { sanitizePublicHandleCandidate } from '../../../../shared/ucp/ucp-address'
@@ -34,20 +33,15 @@ export type UcpOwnerIdentity = {
 export function useUcpOwnerIdentity(): UcpOwnerIdentity {
   const authStatus = useAppStore((s) => s.knotportProfileAuthStatus)
   const cloud = authStatus?.cloud
-  const savedAccounts = useEffectiveSavedAccounts()
-  const activeSaved = savedAccounts.find((entry) => entry.isActive) ?? null
   const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople = peopleSnapshot.kind === 'ready' ? peopleSnapshot : null
+  const readyPeople =
+    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
+      ? peopleSnapshot
+      : null
   const localNodeId = getOrCreateLocalNodeId()
 
   const cloudHandle =
-    [
-      activeSaved?.knotportId,
-      readyPeople?.myHandle,
-      cloud?.displayName,
-      cloud?.userId,
-      activeSaved?.userId
-    ]
+    [cloud?.self?.knotportId, readyPeople?.myHandle, cloud?.displayName, cloud?.userId]
       .map(sanitizePublicHandleCandidate)
       .find((candidate): candidate is string => candidate !== null) ?? ''
 

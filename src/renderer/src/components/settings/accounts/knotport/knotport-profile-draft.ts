@@ -243,43 +243,21 @@ export function syncProfileToLocalStore(
     patch.displayName === undefined
       ? currentAuth.cloud.displayName
       : patch.displayName?.trim() || undefined
-  const hasEntry = state.savedKnotportAccounts.some((entry) => entry.userId === userId)
-  const nextSavedAccounts = hasEntry
-    ? state.savedKnotportAccounts.map((entry) =>
-        entry.userId === userId
-          ? {
-              ...entry,
-              displayName: nextDisplayName ?? entry.displayName,
-              knotportId:
-                patch.knotportId === undefined
-                  ? entry.knotportId
-                  : patch.knotportId?.trim() || undefined,
-              avatar: patch.avatar ?? entry.avatar
-            }
-          : entry
-      )
-    : [
-        {
-          userId: currentAuth.cloud.userId,
-          cloudProfileId: currentAuth.cloud.cloudProfileId,
-          email: currentAuth.cloud.email,
-          ...(nextDisplayName ? { displayName: nextDisplayName } : {}),
-          ...(patch.knotportId?.trim() ? { knotportId: patch.knotportId.trim() } : {}),
-          avatar: patch.avatar ?? {
-            source: 'generated',
-            style: 'glass',
-            seed: currentAuth.cloud.userId
-          },
-          lastActiveAt: currentAuth.cloud.linkedAt || Date.now(),
-          isActive: true
-        },
-        ...state.savedKnotportAccounts
-      ]
+  const self = currentAuth.cloud.self
   useAppStore.setState({
     knotportProfileAuthStatus: {
       ...currentAuth,
-      cloud: { ...currentAuth.cloud, displayName: nextDisplayName }
-    },
-    savedKnotportAccounts: nextSavedAccounts
+      cloud: {
+        ...currentAuth.cloud,
+        displayName: nextDisplayName,
+        self: {
+          knotportId:
+            patch.knotportId === undefined
+              ? self?.knotportId
+              : patch.knotportId?.trim() || undefined,
+          avatar: patch.avatar ?? self?.avatar
+        }
+      }
+    }
   })
 }

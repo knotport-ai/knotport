@@ -1,39 +1,24 @@
-// Settings › Knotport account with People: synced and connected, multi-account 1440x900 desktop
-// shells, connecting, not connected, and signed out.
-import {
-  Bot,
-  CircleUserRound,
-  Cpu,
-  Globe,
-  KeyRound,
-  Palette,
-  Plug,
-  Settings,
-  Shield,
-  Terminal,
-  Wrench
-} from 'lucide-react'
+import { installSharedBotHostCatalog } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { stubBots } from '@/component-fixtures/fixture-bots'
+import '@/app-shell/stage/stage.css'
+import { AppWorkspaceShell } from '@/app-shell/AppWorkspaceShell'
+import { useAppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
+import { StageContext } from '@/app-shell/stage/stage-context'
+import { useSpatialBudget } from '@/app-shell/stage/use-spatial-budget'
+import { useFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
+import { LinkRoutingPreferenceDialogProvider } from '@/components/link-actions/link-routing-preference-dialog'
+import { useAppStore } from '@/store'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import {
   FixturePeople,
   fixtureContacts,
   readySnapshot
 } from '../../../../component-fixtures/fixture-people'
-import {
-  setup as setupSidebarBots,
-  SidebarFrame,
-  STORE as SIDEBAR_STORE
-} from '../../../../component-fixtures/fixture-people-sidebar'
-import { AppRail } from '../../../app-rail/AppRail'
+
 import { ConfirmationDialogProvider } from '../../../dismiss/confirmation/confirmation-dialog'
 import type { SyncConnection } from '../../../people/people-view-model'
-import { SettingsHeader } from '../../navigation/SettingsHeader'
-import { SettingsSidebar } from '../../navigation/SettingsSidebar'
 import { AccountIdSchema } from '../../../../../../shared/conversations/people'
-import type {
-  KnotportProfileAuthStatus,
-  SavedKnotportAccountSummary
-} from '../../../../../../shared/knotport-profiles/knotport-profiles'
+import type { KnotportProfileAuthStatus } from '../../../../../../shared/knotport-profiles/knotport-profiles'
 import { KnotportAccountSettingsPane } from './KnotportAccountSettingsPane'
 
 const SIGNED_IN = {
@@ -43,6 +28,10 @@ const SIGNED_IN = {
     state: 'connected',
     persistence: 'encrypted',
     cloud: {
+      self: {
+        knotportId: 'adamoss',
+        avatar: { source: 'generated', style: 'glass', seed: 'acct_fixture_self_seed' }
+      },
       cloudProfileId: 'c1',
       userId: 'acct_fixture_self',
       email: 'ada@knotport.com',
@@ -51,29 +40,6 @@ const SIGNED_IN = {
     }
   }
 } as const
-
-const TWO_SAVED_ACCOUNTS: SavedKnotportAccountSummary[] = [
-  {
-    userId: 'acct_fixture_self',
-    cloudProfileId: 'c1',
-    email: 'ada@knotport.com',
-    displayName: 'Ada Moss',
-    knotportId: 'adamoss',
-    avatar: { source: 'generated', style: 'glass', seed: 'acct_fixture_self_seed' },
-    lastActiveAt: 200,
-    isActive: true
-  },
-  {
-    userId: 'acct_fixture_work',
-    cloudProfileId: 'c2',
-    email: 'lin.varga@northwind.dev',
-    displayName: 'Lin Varga',
-    knotportId: 'linvarga',
-    avatar: { source: 'generated', style: 'glass', seed: 'seed-lin-varga-3' },
-    lastActiveAt: 100,
-    isActive: false
-  }
-]
 
 const SIGNED_OUT = {
   knotportProfileAuthStatus: {
@@ -84,49 +50,12 @@ const SIGNED_OUT = {
   }
 } as const
 
-const SETTINGS_NAV_GROUPS = [
-  {
-    id: 'account',
-    title: 'Account & cloud',
-    sections: [
-      { id: 'knotport-account', title: 'Account', icon: CircleUserRound },
-      { id: 'accounts', title: 'Provider accounts', icon: KeyRound }
-    ]
-  },
-  {
-    id: 'ai',
-    title: 'AI capabilities',
-    sections: [
-      { id: 'agents', title: 'Agents', icon: Bot },
-      { id: 'skills', title: 'Skills', icon: Wrench },
-      { id: 'mcp-servers', title: 'MCP servers', icon: Plug },
-      { id: 'automations', title: 'Automations', icon: Cpu },
-      { id: 'bots', title: 'Bots', icon: Bot }
-    ]
-  },
-  {
-    id: 'workspace',
-    title: 'Workspace',
-    sections: [
-      { id: 'general', title: 'General', icon: Settings },
-      { id: 'appearance', title: 'Appearance', icon: Palette },
-      { id: 'terminal', title: 'Terminal', icon: Terminal },
-      { id: 'browser', title: 'Browser', icon: Globe },
-      { id: 'security', title: 'Security & permissions', icon: Shield }
-    ]
-  }
-]
-
 /** The pane refreshes the account on mount; answer with the fixture's own. */
-function answerAuthStatus(
-  status: KnotportProfileAuthStatus,
-  savedAccounts: SavedKnotportAccountSummary[] = []
-) {
+function answerAuthStatus(status: KnotportProfileAuthStatus) {
   return (): void => {
     Reflect.set(window.api, 'knotportProfiles', {
       ...window.api.knotportProfiles,
-      authStatus: async () => status,
-      listSavedAccounts: async () => savedAccounts
+      authStatus: async () => status
     })
     Reflect.set(window.api, 'people', {
       ...window.api.people,
@@ -205,10 +134,9 @@ function synced(connection: SyncConnection) {
   return defineFixture({
     width: 720,
     store: {
-      ...SIGNED_IN,
-      savedKnotportAccounts: TWO_SAVED_ACCOUNTS
+      ...SIGNED_IN
     },
-    setup: answerAuthStatus(SIGNED_IN.knotportProfileAuthStatus, TWO_SAVED_ACCOUNTS),
+    setup: answerAuthStatus(SIGNED_IN.knotportProfileAuthStatus),
     render: () => (
       <FixturePeople snapshot={readySnapshot(fixtureContacts(5), { connection })}>
         <div className="p-8">
@@ -232,10 +160,9 @@ const WITH_BENEFITS = {
 export const connectedWithBenefits = defineFixture({
   width: 720,
   store: {
-    ...WITH_BENEFITS,
-    savedKnotportAccounts: TWO_SAVED_ACCOUNTS
+    ...WITH_BENEFITS
   },
-  setup: answerAuthStatus(WITH_BENEFITS.knotportProfileAuthStatus, TWO_SAVED_ACCOUNTS),
+  setup: answerAuthStatus(WITH_BENEFITS.knotportProfileAuthStatus),
   render: () => (
     <div className="p-8">
       <KnotportAccountSettingsPane />
@@ -256,119 +183,50 @@ export const signedOut = defineFixture({
   )
 })
 
-const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
-
-function AccountSettingsShell({ scrollTop = 0 }: { scrollTop?: number }): React.JSX.Element {
+// Use the desktop shell and Settings navigation, with a synthetic account and People service.
+function AccountSettingsShell(): React.JSX.Element {
+  const chrome = useAppChromeLayout()
+  const stage = useSpatialBudget(chrome)
+  const floatingWorkspace = useFloatingWorkspacePanel()
   return (
     <FixturePeople snapshot={readySnapshot(fixtureContacts(5))}>
       <ConfirmationDialogProvider>
-        <div className="flex overflow-hidden bg-background text-foreground" style={{ height: 900 }}>
-          <div className="flex w-10 shrink-0 flex-col">
-            <AppRail listVisible={false} />
+        <LinkRoutingPreferenceDialogProvider>
+          <div className="app-layout" style={{ height: '100vh' }}>
+            <StageContext value={stage}>
+              <AppWorkspaceShell
+                layout={{ ...chrome, rightSidebarOpen: stage.rightSidebarOpen }}
+                floatingWorkspace={floatingWorkspace}
+              />
+            </StageContext>
           </div>
-          <div className="settings-view-shell flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background">
-            <SettingsSidebar
-              activeSectionId="knotport-account"
-              settings={null}
-              generalGroups={SETTINGS_NAV_GROUPS}
-              searchCandidates={[]}
-              searchAutoFocus={false}
-              onBack={() => {}}
-              onSelectSection={() => {}}
-              onOpenSearchResult={() => {}}
-            />
-            <div data-settings-card="" className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <SettingsHeader />
-              <div
-                data-account-settings-scroll=""
-                ref={(node) => {
-                  if (node && scrollTop > 0) {
-                    node.scrollTop = scrollTop
-                  }
-                }}
-                className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek [scrollbar-gutter:stable]"
-              >
-                <div className="mx-auto flex w-full max-w-[784px] flex-col gap-6 px-8 pt-6 pb-24">
-                  <KnotportAccountSettingsPane />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        </LinkRoutingPreferenceDialogProvider>
       </ConfirmationDialogProvider>
     </FixturePeople>
   )
 }
 
-export const multiAccountSettingsShell = defineFixture({
+export const accountSettingsShell = defineFixture({
   width: 1440,
-  store: {
-    ...SIGNED_IN,
-    savedKnotportAccounts: TWO_SAVED_ACCOUNTS,
-    activeView: 'settings'
-  },
-  setup: answerAuthStatus(SIGNED_IN.knotportProfileAuthStatus, TWO_SAVED_ACCOUNTS),
-  interact: async () => {
-    await pause(120)
+  store: { ...SIGNED_IN, activeView: 'settings', workspaceSessionReady: true },
+  setup: () => {
+    Reflect.set(window.api, 'sharedBotHosts', {
+      list: async () => ({ sharing: true, hosts: [], requests: [] }),
+      onChanged: () => () => {}
+    })
+    installSharedBotHostCatalog()
+    stubBots([], undefined, {
+      results: {
+        'bots.links.list': { ok: true, value: { links: [] } },
+        'knotportAccount.status': {
+          state: 'signed-in',
+          email: 'ada@knotport.com',
+          displayName: 'Ada Moss'
+        }
+      }
+    })
+    answerAuthStatus(SIGNED_IN.knotportProfileAuthStatus)()
+    useAppStore.getState().openSettingsTarget({ pane: 'knotport-account', repoId: null })
   },
   render: () => <AccountSettingsShell />
-})
-
-export const multiAccountSettingsSecurityShell = defineFixture({
-  width: 1440,
-  store: {
-    ...SIGNED_IN,
-    savedKnotportAccounts: TWO_SAVED_ACCOUNTS,
-    activeView: 'settings'
-  },
-  setup: answerAuthStatus(SIGNED_IN.knotportProfileAuthStatus, TWO_SAVED_ACCOUNTS),
-  interact: async (frame) => {
-    await pause(120)
-    const scroller = frame.querySelector<HTMLDivElement>('[data-account-settings-scroll]')
-    if (scroller) {
-      scroller.scrollTop = 620
-    }
-    await pause(60)
-  },
-  render: () => <AccountSettingsShell scrollTop={620} />
-})
-
-export const multiAccountSwitcherShell = defineFixture({
-  width: 1440,
-  store: {
-    ...SIDEBAR_STORE,
-    ...SIGNED_IN,
-    savedKnotportAccounts: TWO_SAVED_ACCOUNTS,
-    sidebarBotsHeight: 520
-  },
-  setup: () => {
-    setupSidebarBots()
-    answerAuthStatus(SIGNED_IN.knotportProfileAuthStatus, TWO_SAVED_ACCOUNTS)()
-  },
-  interact: async (frame) => {
-    await pause(180)
-    frame.ownerDocument.querySelector<HTMLButtonElement>('[data-people-account-switcher]')?.click()
-    await pause(220)
-  },
-  render: () => (
-    <FixturePeople snapshot={readySnapshot(fixtureContacts(5))}>
-      <div className="flex bg-background text-foreground" style={{ height: 900 }}>
-        <div className="flex w-10 shrink-0 flex-col">
-          <AppRail listVisible />
-        </div>
-        <div className="w-72 shrink-0 border-r border-worktree-sidebar-border">
-          <SidebarFrame snapshot={readySnapshot(fixtureContacts(5))} nav height={900} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-between p-8">
-          <div className="max-w-xl space-y-2">
-            <p className="text-sm font-semibold text-foreground">People chat workspace</p>
-            <p className="text-xs leading-5 text-muted-foreground">
-              Switch between saved Knotport accounts directly from the People header or the
-              bottom-left account rail without restarting the desktop app.
-            </p>
-          </div>
-        </div>
-      </div>
-    </FixturePeople>
-  )
 })

@@ -28,13 +28,12 @@ export function useKnotportProfileEditor() {
   const t = useTranslate()
   const locale = useIntlLocale()
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const savedAccounts = useAppStore((s) => s.savedKnotportAccounts)
   const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople = peopleSnapshot.kind === 'ready' ? peopleSnapshot : null
-  const activeSaved = useMemo(
-    () => savedAccounts.find((item) => item.userId === cloud?.userId) ?? null,
-    [savedAccounts, cloud?.userId]
-  )
+  const readyPeople =
+    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
+      ? peopleSnapshot
+      : null
+  const self = cloud?.self
   const systemTimeZone = useMemo(() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -47,10 +46,10 @@ export function useKnotportProfileEditor() {
   const profileRef = useRef<PeopleAccountProfile | null>(null)
   const profileMutationSeqRef = useRef(0)
   const [baseline, setBaseline] = useState<ProfileDraft>(() =>
-    buildProfileDraft(null, cloud, readyPeople?.myHandle ?? activeSaved?.knotportId ?? null)
+    buildProfileDraft(null, cloud, readyPeople?.myHandle ?? self?.knotportId ?? null)
   )
   const [draft, setDraft] = useState<ProfileDraft>(() =>
-    buildProfileDraft(null, cloud, readyPeople?.myHandle ?? activeSaved?.knotportId ?? null)
+    buildProfileDraft(null, cloud, readyPeople?.myHandle ?? self?.knotportId ?? null)
   )
   const [avatarDraft, setAvatarDraft] = useState<AvatarDescriptor | null>(null)
   const [avatarError, setAvatarError] = useState<string | null>(null)
@@ -87,7 +86,7 @@ export function useKnotportProfileEditor() {
     const initial = buildProfileDraft(
       null,
       cloud,
-      readyPeople?.myHandle ?? activeSaved?.knotportId ?? null
+      readyPeople?.myHandle ?? self?.knotportId ?? null
     )
     setSyncedProfile(null)
     setBaseline(initial)
@@ -251,7 +250,7 @@ export function useKnotportProfileEditor() {
   return {
     cloud,
     profile,
-    activeSaved,
+    self,
     readyPeople,
     draft,
     errors,

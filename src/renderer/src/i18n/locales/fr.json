@@ -12899,7 +12899,7 @@
           "notificationPlaygroundDescription": "Déclencheurs réservés au développement pour vérifier la disposition des toasts, les actions de récupération et le retour à la ligne des textes longs.",
           "devOnly": "Réservé au développement",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "Aperçu réservé au développement de la connexion au cloud officiel. Masqué en production ; en dev, il apparaît aussi dans le sélecteur de comptes de la barre latérale dès que KNOTPORT_CLOUD_API_URL et KNOTPORT_CLOUD_CLIENT_ID sont définis.",
+          "knotportCloudDescription": "Tester la connexion à Knotport Cloud dans les versions de développement.",
           "knotportCloudStatus": "Statut",
           "knotportCloudSignOut": "Se déconnecter",
           "knotportCloudConnect": "Connecter le profil",

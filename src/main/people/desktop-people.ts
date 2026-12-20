@@ -40,7 +40,7 @@ import { chatStoreDatabasePath } from './chat/chat-store-ops'
 import { ChatStoreWorkerClient } from './chat/chat-store-worker-client'
 import { chatSyncClient } from './chat/chat-sync-client'
 import { readContactNotes, writeContactNote } from './contact-notes-store'
-import { syncSelfProfileToSavedAccountsAsync } from './people-account-ops'
+import { syncActiveSelfProfile } from './people-account-ops'
 import { PeopleService } from './people-service'
 import { peopleSyncClient } from './people-sync-client'
 import { NearbyPeopleService } from './nearby/nearby-people-service'
@@ -110,11 +110,15 @@ export async function installDesktopPeople({
       write: (accountId, person, input) => writeContactNote(accountId, person, input)
     },
     onSelfProfileUpdated: (profile) => {
-      void syncSelfProfileToSavedAccountsAsync(
-        getProfileUserDataPath(),
-        profile,
-        broadcastKnotportProfileAuthStatusChanged
-      ).catch(() => undefined)
+      try {
+        syncActiveSelfProfile(
+          getProfileUserDataPath(),
+          profile,
+          broadcastKnotportProfileAuthStatusChanged
+        )
+      } catch {
+        /* The next People refresh retries display metadata. */
+      }
     },
     onAccountStateChanged: (state) => {
       sharedBotRunner?.dispose()

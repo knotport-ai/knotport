@@ -52,7 +52,7 @@ export type AttachedDesktopOwner = Pick<
   | 'call'
   | 'response'
   | 'subscribe'
-> & { close?(): void; detachSignIn?(): Promise<void>; openAnotherAccountWindow?(): Promise<void> }
+> & { close?(): void; detachSignIn?(): Promise<void> }
 
 type DesktopOwnerStartupPreferences = {
   botsEnabled: boolean

@@ -9,10 +9,7 @@ import {
   type AvatarDescriptor,
   type PeopleAccountProfilePatch
 } from '../../../../../../shared/conversations/people'
-import type {
-  KnotportProfileAuthStatus,
-  SavedKnotportAccountSummary
-} from '../../../../../../shared/knotport-profiles/knotport-profiles'
+import type { KnotportProfileAuthStatus } from '../../../../../../shared/knotport-profiles/knotport-profiles'
 import * as avatarFileHelper from './avatar-file-to-data-url'
 import { KnotportAccountSettingsPane } from './KnotportAccountSettingsPane'
 
@@ -22,6 +19,10 @@ const CONNECTED_AUTH: KnotportProfileAuthStatus = {
   state: 'connected',
   persistence: 'encrypted',
   cloud: {
+    self: {
+      knotportId: 'adamoss',
+      avatar: { source: 'generated', style: 'glass', seed: 'seed-ada-1' }
+    },
     cloudProfileId: 'cp-u1',
     userId: 'u1',
     email: 'ada@knotport.com',
@@ -29,29 +30,6 @@ const CONNECTED_AUTH: KnotportProfileAuthStatus = {
     linkedAt: 100
   }
 }
-
-const SAVED_ACCOUNTS: SavedKnotportAccountSummary[] = [
-  {
-    userId: 'u1',
-    cloudProfileId: 'cp-u1',
-    email: 'ada@knotport.com',
-    displayName: 'Ada Moss',
-    knotportId: 'adamoss',
-    avatar: { source: 'generated', style: 'glass', seed: 'seed-ada-1' },
-    lastActiveAt: 200,
-    isActive: true
-  },
-  {
-    userId: 'u2',
-    cloudProfileId: 'cp-u2',
-    email: 'lin@knotport.com',
-    displayName: 'Lin Varga',
-    knotportId: 'linvarga',
-    avatar: { source: 'generated', style: 'glass', seed: 'seed-lin-2' },
-    lastActiveAt: 100,
-    isActive: false
-  }
-]
 
 const accountProfile = vi.fn()
 const updateAccountProfile = vi.fn()
@@ -233,8 +211,7 @@ beforeEach(() => {
 
   Reflect.set(window, 'api', {
     knotportProfiles: {
-      authStatus: async () => CONNECTED_AUTH,
-      listSavedAccounts: async () => SAVED_ACCOUNTS
+      authStatus: async () => CONNECTED_AUTH
     },
     people: {
       accountProfile,
@@ -257,17 +234,43 @@ afterEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
-describe('KnotportAccountSettingsPane profile editor, saved accounts, and security', () => {
-  it('edits and saves profile fields, randomizes the glass avatar, switches accounts, and revokes remote sessions', async () => {
-    const switchKnotportAccount = vi.fn(async () => null)
-    const connectAnotherKnotportAccount = vi.fn(async () => null)
-
+describe('KnotportAccountSettingsPane profile editor and security', () => {
+  it.each(['local', 'reconnect-required'] as const)(
+    'leaves %s sessions in place until the user acts',
+    async (state) => {
+      const auth = {
+        ...CONNECTED_AUTH,
+        state,
+        cloud: state === 'local' ? undefined : CONNECTED_AUTH.cloud
+      }
+      const signOut = vi.fn(async () => null)
+      const connect = vi.fn(async () => null)
+      Reflect.set(window.api.knotportProfiles, 'authStatus', async () => auth)
+      useAppStore.setState({
+        knotportProfileAuthStatus: auth,
+        connectCurrentKnotportProfile: connect,
+        signOutCurrentKnotportProfile: signOut
+      })
+      render(
+        <TooltipProvider>
+          <FixturePeople snapshot={readySnapshot([])}>
+            <KnotportAccountSettingsPane />
+          </FixturePeople>
+        </TooltipProvider>
+      )
+      const button = await screen.findByRole('button', {
+        name: state === 'local' ? 'Sign in to Knotport' : 'Sign in again'
+      })
+      expect(signOut).not.toHaveBeenCalled()
+      fireEvent.click(button)
+      expect(connect).toHaveBeenCalledOnce()
+      expect(screen.queryByText('Add another account')).toBeNull()
+    }
+  )
+  it('edits and saves profile fields, randomizes the glass avatar, and revokes remote sessions', async () => {
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: CONNECTED_AUTH,
-        savedKnotportAccounts: SAVED_ACCOUNTS,
-        switchKnotportAccount,
-        connectAnotherKnotportAccount
+        knotportProfileAuthStatus: CONNECTED_AUTH
       })
     })
 
@@ -298,7 +301,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
       })
     )
     await waitFor(() => {
-      const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+      const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
       expect(active?.avatar?.version).toBe(4)
     })
 
@@ -315,7 +318,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
       })
     )
     await waitFor(() => {
-      const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+      const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
       expect(active?.avatar?.version).toBe(5)
     })
 
@@ -335,13 +338,9 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
       })
     )
 
-    // Saved accounts card lists both accounts and allows 1-click Switch.
-    expect(screen.getByText('Accounts on this Mac')).toBeTruthy()
-    expect(screen.getByText('Lin Varga')).toBeTruthy()
-    const switchButton = document.querySelector<HTMLButtonElement>('[data-switch-account="u2"]')
-    expect(switchButton).not.toBeNull()
-    fireEvent.click(switchButton!)
-    await waitFor(() => expect(switchKnotportAccount).toHaveBeenCalledWith('u2'))
+    expect(screen.queryByText('Accounts on this Mac')).toBeNull()
+    expect(screen.queryByText('Add another account')).toBeNull()
+    expect(screen.getAllByText('Sign out').length).toBeGreaterThan(0)
 
     // Security & active devices card shows Google, GitHub, Apple, Email and revokes other devices.
     expect(screen.getByText('Google')).toBeTruthy()
@@ -370,8 +369,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
 
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: CONNECTED_AUTH,
-        savedKnotportAccounts: SAVED_ACCOUNTS
+        knotportProfileAuthStatus: CONNECTED_AUTH
       })
     })
 
@@ -402,7 +400,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
 
     // Local store reflects the uploaded avatar and incremented version immediately for App Rail / My Card / People.
     await waitFor(() => {
-      const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+      const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
       expect(active?.avatar).toEqual({
         source: 'uploaded',
         uploadedAsset: uploadedDataUrl,
@@ -419,7 +417,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
       })
     )
     await waitFor(() => {
-      const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+      const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
       expect(active?.avatar).toEqual({
         source: 'generated',
         style: 'glass',
@@ -461,8 +459,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
 
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: CONNECTED_AUTH,
-        savedKnotportAccounts: []
+        knotportProfileAuthStatus: CONNECTED_AUTH
       })
     })
 
@@ -486,7 +483,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
     )
     expect(accountProfile).toHaveBeenCalledTimes(2)
     await waitFor(() => {
-      const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+      const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
       expect(active?.avatar).toEqual({
         source: 'uploaded',
         uploadedAsset: uploadedDataUrl,
@@ -544,8 +541,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
 
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: CONNECTED_AUTH,
-        savedKnotportAccounts: SAVED_ACCOUNTS
+        knotportProfileAuthStatus: CONNECTED_AUTH
       })
     })
 
@@ -573,7 +569,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
     })
     expect(screen.queryByRole('alert')).toBeNull()
     await waitFor(() => {
-      const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+      const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
       expect(active?.avatar).toEqual({
         source: 'uploaded',
         uploadedAsset: uploadedDataUrl,
@@ -618,8 +614,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
   it('shows inline errors for unsupported avatar files and failed avatar uploads', async () => {
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: CONNECTED_AUTH,
-        savedKnotportAccounts: SAVED_ACCOUNTS
+        knotportProfileAuthStatus: CONNECTED_AUTH
       })
     })
 
@@ -661,7 +656,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
     const goodFile = new File(['png-bytes'], 'photo.png', { type: 'image/png' })
     fireEvent.change(fileInput!, { target: { files: [goodFile] } })
     expect((await screen.findByRole('alert')).textContent).toContain('Avatar image is too large.')
-    const active = useAppStore.getState().savedKnotportAccounts.find((a) => a.userId === 'u1')
+    const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
     expect(active?.avatar).toEqual({ source: 'generated', style: 'glass', seed: 'seed-ada-1' })
   })
 
@@ -707,8 +702,7 @@ describe('KnotportAccountSettingsPane profile editor, saved accounts, and securi
 
     act(() => {
       useAppStore.setState({
-        knotportProfileAuthStatus: CONNECTED_AUTH,
-        savedKnotportAccounts: SAVED_ACCOUNTS
+        knotportProfileAuthStatus: CONNECTED_AUTH
       })
     })
 

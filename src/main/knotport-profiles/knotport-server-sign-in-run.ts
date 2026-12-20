@@ -76,7 +76,7 @@ export async function runServerSignIn(
   if (storage.kind === 'refused') {
     throw new Error(`Knotport can't save your sign-in on this server: ${storage.reason}`)
   }
-  assertMayStart(deps, intentOf(provider))
+  const expectedUserId = assertMayStart(deps, intentOf(provider))
   const clientId = deps.env?.KNOTPORT_CLOUD_SERVER_CLIENT_ID?.trim() || DEFAULT_SERVER_CLIENT_ID
   const probe = deps.probe ?? probeKnotportServerSignIn
   if (!(await probe(config, clientId))) {
@@ -127,7 +127,7 @@ export async function runServerSignIn(
       redirectUri: reply.redirectUri,
       state: pkce.state
     },
-    { signal: channel.signal, requireSealedStorage: true, expectedLinkEpoch: epoch }
+    { signal: channel.signal, requireSealedStorage: true, expectedLinkEpoch: epoch, expectedUserId }
   )
   if (result.status !== 'connected') {
     throw new Error(
@@ -206,14 +206,22 @@ function moveContext(deps: KnotportServerSignInDeps): ServerSignInMoveContext | 
 const MOVE_CONTEXT_MAX_OWNERS = 8
 const MOVE_CONTEXT_MAX_BOT_NAMES = 5
 
-function assertMayStart(deps: KnotportServerSignInDeps, intent: KnotportAccountSignInIntent): void {
-  if (intent === 'sign-in' && deps.account.getAuthStatus().state === 'connected') {
-    throw new Error('This server is already signed in. Use Switch account to change it.')
+function assertMayStart(
+  deps: KnotportServerSignInDeps,
+  intent: KnotportAccountSignInIntent
+): string | undefined {
+  const status = deps.account.getAuthStatus()
+  if (intent === 'reauthenticate' && !status.cloud) {
+    throw new Error(ACCOUNT_CHANGED)
   }
+  if (intent === 'sign-in' && status.state === 'connected') {
+    throw new Error('This server is already signed in. Sign out before using a different account.')
+  }
+  return status.cloud?.userId
 }
 
 export function intentOf(provider: SignInProvider): KnotportAccountSignInIntent {
-  return provider.startsWith('switch-account') ? 'switch-account' : 'sign-in'
+  return provider.startsWith('reauthenticate') ? 'reauthenticate' : 'sign-in'
 }
 
 function isOnOrigin(url: string, origin: string): boolean {

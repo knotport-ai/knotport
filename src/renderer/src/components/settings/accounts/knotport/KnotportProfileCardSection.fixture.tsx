@@ -146,25 +146,17 @@ const FIXTURE_STORE = {
     state: 'connected' as const,
     persistence: 'encrypted' as const,
     cloud: {
+      self: {
+        knotportId: 'samyork',
+        avatar: { source: 'generated' as const, style: 'glass' as const, seed: 'acct_fixture_self' }
+      },
       cloudProfileId: 'cp-1',
       userId: 'acct_fixture_self',
       email: 'shu@knotport.com',
       displayName: 'Sam York',
       linkedAt: 1
     }
-  },
-  savedKnotportAccounts: [
-    {
-      userId: 'acct_fixture_self',
-      cloudProfileId: 'cp-1',
-      email: 'shu@knotport.com',
-      displayName: 'Sam York',
-      knotportId: 'samyork',
-      avatar: { source: 'generated' as const, style: 'glass' as const, seed: 'acct_fixture_self' },
-      lastActiveAt: 200,
-      isActive: true
-    }
-  ]
+  }
 }
 
 function setupProfileCardApis(): void {

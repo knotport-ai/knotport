@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { CircleUserRound, Files, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -24,7 +24,6 @@ import { knotportAccountBenefits } from '../../../../../../shared/knotport-profi
 import { KnotportConsoleRow } from './KnotportConsoleRow'
 import { KnotportProfileCardSection } from './KnotportProfileCardSection'
 import { KnotportProfileEditorCard } from './KnotportProfileEditorCard'
-import { KnotportSavedAccountsCard } from './KnotportSavedAccountsCard'
 import { KnotportSecurityDevicesCard } from './KnotportSecurityDevicesCard'
 import { LinkedAccountsSettings } from './LinkedAccountsSettings'
 import { PeopleSyncStatusRow } from './PeopleSyncStatusRow'
@@ -126,8 +125,6 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
   const locale = useIntlLocale()
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
   const signOutCurrent = useAppStore((state) => state.signOutCurrentKnotportProfile)
-  const signOutAccount = useAppStore((state) => state.signOutKnotportAccount)
-  const [signOutTargetUserId, setSignOutTargetUserId] = useState<string | null>(null)
   const [signOutOpen, setSignOutOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const connected = authStatus?.state === 'connected'
@@ -148,36 +145,15 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
 
   useKnotportProfileAuthStatusRefresh()
 
-  // Automatically clear an expired session so stale account metadata never lingers in Settings or Profile Card.
-  const clearedExpiredRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (authStatus?.state !== 'reconnect-required') {
-      return
-    }
-    const expiredKey = authStatus.cloud?.userId ?? authStatus.activeProfileId
-    if (clearedExpiredRef.current === expiredKey) {
-      return
-    }
-    clearedExpiredRef.current = expiredKey
-    void (authStatus.cloud?.userId ? signOutAccount(authStatus.cloud.userId) : signOutCurrent())
-  }, [authStatus, signOutAccount, signOutCurrent])
-
-  const requestSignOutActive = (userId: string): void => {
-    setSignOutTargetUserId(userId)
-    setSignOutOpen(true)
-  }
-
   const confirmSignOut = async (): Promise<void> => {
     if (signingOut) {
       return
     }
     setSigningOut(true)
-    const targetId = signOutTargetUserId ?? authStatus?.cloud?.userId ?? null
-    const result = targetId ? await signOutAccount(targetId) : await signOutCurrent()
+    const result = await signOutCurrent()
     setSigningOut(false)
     if (result) {
       setSignOutOpen(false)
-      setSignOutTargetUserId(null)
     }
   }
 
@@ -245,7 +221,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
         ) : null}
 
         {connected ? (
-          <KnotportProfileEditorCard />
+          <KnotportProfileEditorCard key={authStatus.cloud?.userId} />
         ) : (
           <SettingsGroup bodyClassName="py-4">
             <KnotportAccountHeader
@@ -256,24 +232,53 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
                       'components.settings.knotportAccount.accountDeleted',
                       'This Knotport account was deleted. Sign in to use another account.'
                     )
-                  : accountStatusCopy(
-                      authStatus?.state === 'reconnect-required' ? 'local' : authStatus?.state,
-                      undefined,
-                      t
-                    )
+                  : accountStatusCopy(authStatus?.state, undefined, t)
               }
             >
+              <div
+                className="basis-full text-settings-detail text-muted-foreground"
+                title={t(
+                  'settings.knotportAccount.webChannelsTitle',
+                  'Sign in via knotport.com or connected channels'
+                )}
+              >
+                {t(
+                  'settings.knotportAccount.webChannelsDescription',
+                  'Continue in your browser with Google, GitHub, Apple, or email.'
+                )}
+              </div>
               <KnotportSignInButton size="sm" disabled={!canConnect}>
-                {t('auto.components.settings.knotportAccount.signIn', 'Sign in to Knotport')}
+                {authStatus?.state === 'reconnect-required'
+                  ? t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')
+                  : t('auto.components.settings.knotportAccount.signIn', 'Sign in to Knotport')}
               </KnotportSignInButton>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!canConnect}
+                onClick={() => void useAppStore.getState().openKnotportAccountPortal('login')}
+              >
+                {t('settings.knotportAccount.openSignInPortal', 'Open knotport.com')}
+              </Button>
               <KnotportSignInWaitNotice className="basis-full" />
             </KnotportAccountHeader>
           </SettingsGroup>
         )}
 
-        <KnotportProfileCardSection />
+        <KnotportProfileCardSection key={`card-${authStatus?.cloud?.userId}`} />
 
-        <KnotportSavedAccountsCard onRequestSignOutActive={requestSignOutActive} />
+        {connected || authStatus?.state === 'reconnect-required' ? (
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={signingOut}
+              onClick={() => setSignOutOpen(true)}
+            >
+              {t('auto.components.settings.knotportAccount.signOut', 'Sign out')}
+            </Button>
+          </div>
+        ) : null}
 
         {connected ? <KnotportSecurityDevicesCard /> : null}
 
@@ -322,12 +327,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
 
       <KnotportProfileSignOutConfirmDialog
         open={signOutOpen}
-        onOpenChange={(open) => {
-          setSignOutOpen(open)
-          if (!open) {
-            setSignOutTargetUserId(null)
-          }
-        }}
+        onOpenChange={setSignOutOpen}
         onConfirm={() => void confirmSignOut()}
         signingOut={signingOut}
       />

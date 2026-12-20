@@ -38,8 +38,8 @@ type Options = {
     stillAuthorized: () => boolean
   ) => Promise<Pick<GatewayCommandReceipt, 'status'>>
   alerts: () => {
-    pending: (now: number) => Promise<GatewayPendingAlert[]>
-    acknowledge: (id: string) => Promise<void>
+    pending: (now: number, audience: string) => Promise<GatewayPendingAlert[]>
+    acknowledge: (id: string, audience: string) => Promise<void>
   } | null
   allowAlert: (alert: GatewayPendingAlert) => boolean
   parallel: () => boolean
@@ -261,7 +261,7 @@ export class GatewayCloudDelivery {
     if (!source) {
       return
     }
-    const pending = await source.pending(this.options.now())
+    const pending = await source.pending(this.options.now(), state.accountId)
     for (const item of pending) {
       if (!this.isCurrent(state)) {
         return
@@ -280,7 +280,10 @@ export class GatewayCloudDelivery {
             : Promise.resolve()
         await Promise.all([direct, alternate.catch(() => {})])
       }
-      await source.acknowledge(item.intent.eventId)
+      if (!this.isCurrent(state)) {
+        return
+      }
+      await source.acknowledge(item.intent.eventId, state.accountId)
     }
   }
 

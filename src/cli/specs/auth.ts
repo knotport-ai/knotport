@@ -6,18 +6,14 @@ export const AUTH_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['auth', 'login'],
     summary: "Sign this host's Knotport in to your Knotport account",
-    usage: 'knotport auth login [--org <id|name>] [--switch] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'org', 'switch'],
+    usage: 'knotport auth login [--org <id|name>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'org'],
     notes: [
       'Prints a link to open in any browser, and a code. Sign in there, check the page shows the same code, and approve; nothing is pasted back.',
       'The running Knotport on this host keeps the sign-in; this command never writes it. Start Knotport on this host first.',
-      '--switch replaces an account that is already signed in. --org picks the organization when you belong to more than one.'
+      'Use --org to select an organization on the current account.'
     ],
-    examples: [
-      'knotport auth login',
-      'knotport auth login --org Acme',
-      'knotport auth login --switch'
-    ]
+    examples: ['knotport auth login', 'knotport auth login --org Acme']
   },
   {
     path: ['auth', 'status'],

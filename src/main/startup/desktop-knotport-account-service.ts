@@ -2,8 +2,7 @@ import { resetListeningAccount } from '../speech/listening/account'
 import {
   activeBotDirectorySignedIn,
   refreshActivePeopleAccount,
-  leaveActivePeopleServices,
-  prepareActiveBotDirectorySwitch
+  leaveActivePeopleServices
 } from '../people/chat/chat-service-slot'
 import { KnotportAccountService } from '../knotport-profiles/knotport-account-service'
 import { botAccountSwitchBlocker } from '../bots/bot-account-switch-blocker'
@@ -36,23 +35,25 @@ export function createDesktopKnotportAccountService(
         refreshActivePeopleAccount()
       },
       onSignedIn: () => {
+        state.deepLinks.bindAccount(account.getAuthStatus().cloud?.userId ?? null)
         void resetListeningAccount()
         mainProcessConnectorCloud()?.signedIn()
         activeBotDirectorySignedIn()
       },
       // Only sign-out fences paired phones; reasonless quit/relaunch must not look like logout.
-      onPrepareAccountSwitch: prepareActiveBotDirectorySwitch,
-      onBeforeSignOut: (nextAccountId) => {
+      onBeforeSignOut: () => {
+        state.deepLinks.endSession()
         state.core.relayHost?.signOutStarted()
         mainProcessConnectorCloud()?.signOutStarted()
         // Sharing hides now, not once the logout request returns.
         refreshSharedBotHosts()
-        return Promise.all([
-          resetListeningAccount(),
-          leaveActivePeopleServices(nextAccountId)
-        ]).then(() => undefined)
+        return Promise.all([resetListeningAccount(), leaveActivePeopleServices()]).then(
+          () => undefined
+        )
       },
       onAfterSignOut: () => {
+        state.deepLinks.endSession()
+        broadcastKnotportProfileAuthStatusChanged()
         mainProcessConnectorCloud()?.signOutFinished()
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()

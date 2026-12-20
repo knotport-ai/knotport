@@ -1,6 +1,6 @@
+import { openOwnedProfile } from '../../knotport-profiles/cloud-session/retire-legacy-logins'
 import { createProfileStateStoreForStartup } from '../../persistence/profile-state/startup/profile-state-startup-authority'
 import type { ProfileStateStoreFactoryResult } from '../../persistence/profile-state/startup/profile-state-store-factory'
-import { ensureActiveKnotportProfile } from '../../knotport-profiles/profile-index-store'
 import { initializeTeamCapabilities } from '../../knotport-profiles/cloud-auth/initialize-team-capabilities'
 import { initKnotportProfilePaths } from '../../knotport-profiles/profile-storage-paths'
 import { initSshHostKeyStoreFile } from '../../ssh/host-keys/ssh-host-key-store'
@@ -34,7 +34,7 @@ export async function createKnotportdProfileStateStartup(
   userDataPath: string
 ): Promise<KnotportdProfileStateStartup> {
   initKnotportProfilePaths()
-  const profile = ensureActiveKnotportProfile(userDataPath)
+  const profile = openOwnedProfile(userDataPath)
   await initializeTeamCapabilities(userDataPath, profile.profile)
   // Real persistence avoids falsely empty RPCs; headless authority keeps automations owned by this host.
   const result = await createProfileStateStoreForStartup({

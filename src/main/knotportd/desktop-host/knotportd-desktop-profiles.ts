@@ -13,7 +13,7 @@ import {
   onKnotportCloudSignInProgressChanged
 } from '../../knotport-profiles/cloud-auth/profile-cloud-sign-in-progress'
 import { onKnotportCloudSessionInvalidated } from '../../knotport-profiles/cloud-session/profile-cloud-session-invalidation'
-import { registerKnotportMultiAccountHandlers } from '../../ipc/profiles/knotport-profile-multi-account-handlers'
+import { registerKnotportProfileAuthHandlers } from '../../ipc/profiles/knotport-profile-auth-handlers'
 import { broadcastToDesktopHost, type DesktopIpcHost } from './desktop-ipc-host'
 
 const KNOTPORT_PROFILE_ORG_MEMBER_CHANNELS = [
@@ -48,7 +48,6 @@ export function registerDesktopKnotportProfileChannels(
     multiProfileUi: isMultiProfileUiEnabled()
   }))
   host.handle('knotportProfiles:authStatus', () => account.getAuthStatus())
-  host.handle('knotportProfiles:listSavedAccounts', () => account.listSavedAccounts())
   host.handle('knotportProfiles:signInProgress', () => getKnotportCloudSignInProgress())
   host.handle('knotportProfiles:cancelSignIn', () => cancelKnotportCloudSignIn())
   host.handle('knotportProfiles:refreshAuth', () => account.refreshAuth())
@@ -63,7 +62,7 @@ export function registerDesktopKnotportProfileChannels(
     }
     return account.openConsole(section)
   })
-  registerKnotportMultiAccountHandlers(account, host)
+  registerKnotportProfileAuthHandlers(account, host)
   host.handleLazy(KNOTPORT_PROFILE_ORG_MEMBER_CHANNELS, async (ipc) => {
     const { registerKnotportProfileOrgMemberHandlers } =
       await import('../../ipc/profiles/knotport-profile-org-members-handlers')

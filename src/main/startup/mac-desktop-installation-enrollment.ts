@@ -84,6 +84,11 @@ const Enrollment = lazyZodSchema(() =>
   })
 )
 
+// Legacy enrollments may contain additional slots. Never serve or select those slots.
+export function isPrimaryWindow(window: z.infer<typeof Enrollment>['windows'][number]): boolean {
+  return 'browserApproved' in window && window.primaryJoin === true
+}
+
 export function parseMacDesktopInstallationPolicy(value: unknown) {
   return Enrollment.parse(value)
 }

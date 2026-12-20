@@ -12224,7 +12224,7 @@
           "notificationPlaygroundDescription": "トーストレイアウト、復元操作、長文コピーの折り返しを確認するための開発専用トリガー。",
           "devOnly": "開発専用",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "ファーストパーティクラウドサインインの開発者限定プレビュー。本番環境では非表示。開発環境では、KNOTPORT_CLOUD_API_URLとKNOTPORT_CLOUD_CLIENT_IDを設定するとサイドバーのアカウント切替にも表示されます。",
+          "knotportCloudDescription": "開発ビルドで Knotport Cloud のサインインを試します。",
           "knotportCloudStatus": "状態",
           "knotportCloudSignOut": "サインアウト",
           "knotportCloudConnect": "プロファイルを接続",

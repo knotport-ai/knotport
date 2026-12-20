@@ -4,18 +4,18 @@ import { translate } from '@/i18n/i18n'
 import type {
   ConnectCurrentKnotportProfileResult,
   ConnectKnotportAccountArgs,
+  KnotportAccountPortalOpenResult,
+  KnotportAccountPortalSection,
   CreateCloudLinkedKnotportProfileResult,
   RefreshCurrentKnotportProfileAuthResult,
   SelectKnotportProfileOrgResult,
   SignOutCurrentKnotportProfileResult
 } from '../../../../../shared/knotport-profiles/knotport-profiles'
 import type { AppState } from '../../types'
-import {
-  createKnotportProfilesSavedAccountActions,
-  type KnotportProfilesSavedAccountActions
-} from './knotport-profiles-saved-account-actions'
-
-export type KnotportProfilesAuthActions = KnotportProfilesSavedAccountActions & {
+export type KnotportProfilesAuthActions = {
+  openKnotportAccountPortal: (
+    section?: KnotportAccountPortalSection
+  ) => Promise<KnotportAccountPortalOpenResult | null>
   createCloudLinkedKnotportProfile: (args: {
     orgId?: string
     name?: string
@@ -44,7 +44,24 @@ export const createKnotportProfilesAuthActions: StateCreator<
   }
 
   return {
-    ...createKnotportProfilesSavedAccountActions(set, get, bumpSignOutEpoch),
+    openKnotportAccountPortal: async (section = 'account') => {
+      try {
+        const result = await window.api.knotportProfiles.openAccountPortal({ section })
+        if (result.status === 'failed') {
+          toast.error(
+            translate(
+              'settings.knotportAccount.openPortalFailed',
+              'Could not open knotport.com in your browser'
+            ),
+            { description: result.error }
+          )
+        }
+        return result
+      } catch (err) {
+        console.error('Failed to open Knotport account portal:', err)
+        return null
+      }
+    },
 
     createCloudLinkedKnotportProfile: async (args) => {
       try {
@@ -92,23 +109,14 @@ export const createKnotportProfilesAuthActions: StateCreator<
     connectCurrentKnotportProfile: async (args) => {
       const attempt = ++nextConnectAttempt
       try {
-        const result =
-          args?.prompt === 'login' &&
-          typeof window.api.knotportProfiles.connectAnotherAccount === 'function'
-            ? await window.api.knotportProfiles.connectAnotherAccount()
-            : await window.api.knotportProfiles.connectCurrent(args)
+        const result = await window.api.knotportProfiles.connectCurrent(args)
         if (attempt < appliedConnectAttempt) {
           return result
         }
         const previousUserId = get().knotportProfileAuthStatus?.cloud?.userId
         const alreadyConnected = get().knotportProfileAuthStatus?.state === 'connected'
-        const savedAccounts =
-          typeof window.api.knotportProfiles.listSavedAccounts === 'function'
-            ? await window.api.knotportProfiles.listSavedAccounts().catch(() => null)
-            : null
         set({
           knotportProfileAuthStatus: result.auth,
-          ...(savedAccounts ? { savedKnotportAccounts: savedAccounts } : {}),
           ...(result.status === 'connected'
             ? {
                 activeKnotportProfileId: result.activeProfileId,
@@ -213,8 +221,7 @@ export const createKnotportProfilesAuthActions: StateCreator<
         set({
           activeKnotportProfileId: result.activeProfileId,
           knotportProfiles: result.profiles,
-          knotportProfileAuthStatus: result.auth,
-          savedKnotportAccounts: []
+          knotportProfileAuthStatus: result.auth
         })
         if (!options?.suppressSuccessToast && result.auth.state !== 'connected') {
           toast.success(

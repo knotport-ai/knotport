@@ -92,10 +92,20 @@ export async function runAuthLogin(
   }
   // Hosts from before approve-in-browser would show a paste prompt this command no longer reads.
   await assertHostSupportsSignIn(ctx, KNOTPORT_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY)
+  const current = (await ctx.client.call<KnotportAccountServerStatus>('knotportAccount.status'))
+    .result
+  if (current.state === 'signed-in' && typeof orgFlag === 'string') {
+    const selected = await ctx.client.call<KnotportAccountServerStatus>(
+      'knotportAccount.selectOrg',
+      { orgId: findOrg(current, orgFlag) }
+    )
+    printResult(selected, ctx.json, formatStatus)
+    return
+  }
   const started = await ctx.client.call<KnotportAccountSignInStatus>(
     'knotportAccount.signIn.start',
     {
-      switchAccount: ctx.flags.get('switch') === true,
+      reauthenticate: current.state === 'signed-in',
       approveInBrowser: true
     }
   )
@@ -154,7 +164,7 @@ export async function runAuthLogin(
     const lines = [formatStatus(status)]
     if (typeof orgFlag !== 'string' && (status.organizations?.length ?? 0) > 1) {
       lines.push(
-        `This account belongs to ${status.organizations?.length} organizations. Pick one with \`knotport auth login --switch --org <name>\`.`
+        `This account belongs to ${status.organizations?.length} organizations. Pick one with \`knotport auth login --org <name>\`.`
       )
     }
     return lines.join('\n')

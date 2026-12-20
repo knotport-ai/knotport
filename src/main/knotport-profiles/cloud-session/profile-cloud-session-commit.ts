@@ -25,7 +25,6 @@ import {
   sessionFromExchange,
   signInCloudSession
 } from './profile-cloud-session-owner'
-import { upsertSavedKnotportAccount } from './saved-knotport-accounts-store'
 
 export type CloudAccountTransition = {
   /** The profile receiving the account, captured when the sign-in started. */
@@ -44,6 +43,7 @@ export type CloudSessionCommitGuards = {
   mayCommit?: (transition: CloudAccountTransition) => string | null
   /** The link epoch when the sign-in began; a sign-out or another sign-in since then cancels it. */
   expectedLinkEpoch?: number
+  expectedUserId?: string
 }
 
 export type CloudSessionCommitOutcome =
@@ -64,7 +64,6 @@ type CommitArgs = {
 
 type InstalledResult = {
   outcome: CloudSessionCommitOutcome
-  preserved?: { cloud: KnotportProfileCloudSummary; session: KnotportCloudSession }
 }
 
 /** Installs an exchanged session as the profile's account in one recoverable step: on any failure
@@ -74,23 +73,7 @@ export async function commitExchangedCloudSession(
 ): Promise<CloudSessionCommitOutcome> {
   let outcome: CloudSessionCommitOutcome | undefined
   try {
-    const installed = installExchangedSession(args)
-    outcome = installed.outcome
-    if (installed.outcome.status === 'committed' && !args.botWindowAdmission) {
-      if (installed.preserved) {
-        await upsertSavedKnotportAccount(args.profileId, args.userDataPath, {
-          cloud: installed.preserved.cloud,
-          session: installed.preserved.session,
-          touchLastActive: false
-        }).catch(() => undefined)
-      }
-      await upsertSavedKnotportAccount(args.profileId, args.userDataPath, {
-        cloud: args.exchange.cloud,
-        session: sessionFromExchange(args.exchange),
-        touchLastActive: true,
-        needsReconnect: false
-      }).catch(() => undefined)
-    }
+    outcome = installExchangedSession(args).outcome
     return outcome
   } catch (error) {
     return { status: 'refused', error: errorMessage(error) }
@@ -146,8 +129,19 @@ function installExchangedSession(args: CommitArgs): InstalledResult {
   }
   const replaced = readCloudSession(profileId, userDataPath)
   const previous = attributed(replaced, previousCloud)
-  const switchingToDifferentAccount =
-    previousCloud !== undefined && previousCloud.userId !== exchange.cloud.userId
+  if (
+    (guards.expectedUserId &&
+      (previousCloud?.userId !== guards.expectedUserId ||
+        exchange.cloud.userId !== guards.expectedUserId)) ||
+    (previousCloud && previousCloud.userId !== exchange.cloud.userId)
+  ) {
+    return {
+      outcome: {
+        status: 'refused',
+        error: 'Sign out of Knotport before signing in with a different account.'
+      }
+    }
+  }
   signInCloudSession(profileId, userDataPath, exchange, {
     requireSealed: guards.requireSealedStorage,
     botWindowAdmission: args.botWindowAdmission
@@ -168,17 +162,15 @@ function installExchangedSession(args: CommitArgs): InstalledResult {
     markCloudConnectAttemptLinked(attempt)
   }
   if (
-    !switchingToDifferentAccount &&
+    previousCloud &&
     replaced.status === 'found' &&
+    (!replaced.session.identity || replaced.session.identity.userId === previousCloud.userId) &&
     replaced.session.refreshToken !== exchange.refreshToken
   ) {
     revokeInBackground(config, replaced.session)
   }
   return {
-    outcome: { status: 'committed', list },
-    ...(switchingToDifferentAccount && previousCloud && previous.status === 'found'
-      ? { preserved: { cloud: previousCloud, session: previous.session } }
-      : {})
+    outcome: { status: 'committed', list }
   }
 }
 
@@ -217,7 +209,8 @@ function readPublishedList(
     const linked = index?.profiles.find((profile) => profile.id === profileId)?.cloud
     return index &&
       linked?.userId === cloud.userId &&
-      linked.cloudProfileId === cloud.cloudProfileId
+      linked.cloudProfileId === cloud.cloudProfileId &&
+      linked.activeOrgId === cloud.activeOrgId
       ? { activeProfileId: index.activeProfileId, profiles: index.profiles }
       : null
   } catch {

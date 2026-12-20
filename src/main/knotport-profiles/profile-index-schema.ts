@@ -36,7 +36,29 @@ export function normalizeProfileIndex(raw: unknown): KnotportProfileIndex | null
   if (!isObject(raw) || !Array.isArray(raw.profiles)) {
     return null
   }
-  const profiles = raw.profiles.filter(isProfileSummary)
+  const profiles = raw.profiles.filter(isProfileSummary).map((profile) => {
+    const self = profile.cloud?.self
+    if (self === undefined) {
+      return profile
+    }
+    // Ignore damaged optional display data without rejecting the account or the local profile.
+    if (
+      isObject(self) &&
+      (self.knotportId === undefined || typeof self.knotportId === 'string') &&
+      (self.avatar === undefined ||
+        (isObject(self.avatar) &&
+          (self.avatar.source === 'generated'
+            ? typeof self.avatar.seed === 'string'
+            : self.avatar.source === 'uploaded' && typeof self.avatar.uploadedAsset === 'string')))
+    ) {
+      return profile
+    }
+    if (!profile.cloud) {
+      return profile
+    }
+    const { self: _invalid, ...cloud } = profile.cloud
+    return { ...profile, cloud }
+  })
   const activeProfileId =
     typeof raw.activeProfileId === 'string' &&
     profiles.some((profile) => profile.id === raw.activeProfileId)
