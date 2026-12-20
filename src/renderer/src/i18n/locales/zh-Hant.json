@@ -31437,10 +31437,12 @@
     }
   },
   "voice": {
+    "sendVoiceFailed": "無法傳送語音訊息，請重試。",
     "recordingRail": {
       "regionLabel": "語音錄製",
       "transcribe": "轉文字",
-      "sendVoice": "傳送語音",
+      "sendVoice": "傳送語音訊息",
+      "stopAndTranscribe": "停止並轉為文字",
       "cancel": "取消",
       "transcribing": "正在轉文字…",
       "retry": "重試",

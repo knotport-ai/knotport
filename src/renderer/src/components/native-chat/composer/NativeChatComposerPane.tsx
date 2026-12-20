@@ -308,7 +308,7 @@ export const NativeChatComposerPane = forwardRef<
 
   const voice = useNativeChatZeroConfigVoice(disabled, textareaRef, initialDraft, {
     draftScopeKey,
-    send: sendButton.sendButtonDisabled ? undefined : send
+    transport: structuredTransport
   })
 
   const interrupt = useNativeChatComposerInterrupt({

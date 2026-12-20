@@ -96,10 +96,15 @@ export function agentSessionSendBodyFingerprint(
   sessionId: string,
   body: AgentJournalItemBody
 ): string {
+  const payload = body.kind === 'message' ? agentSessionMessagePayload(body) : body
+  // Provider echoes carry the prompt text; the mutation envelope still covers the complete clip.
+  if (payload.kind === 'message' && payload.voice) {
+    delete payload.voice
+  }
   return structuredAgentSessionPayloadFingerprint({
     method: 'agentSession.send',
     sessionId,
-    fields: { body: body.kind === 'message' ? agentSessionMessagePayload(body) : body }
+    fields: { body: payload }
   })
 }
 

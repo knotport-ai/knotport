@@ -1,8 +1,11 @@
 // Combined dictation + zero-config voice recorder integration for Bot / Native Chat composers.
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, type RefObject } from 'react'
 import { useVoiceLanguage } from '../../../voice/use-voice-language'
 import { useVoiceRecorder } from '../../../voice/use-voice-recorder'
 import { VoiceRecordingRail } from '../../../voice/VoiceRecordingRail'
+import { useLatestHandler } from '@/lib/use-latest-handler'
+import { sendNativeChatVoiceMessage } from '../submit/send-native-chat-voice-message'
+import type { NativeChatStructuredComposerTransport } from '../submit/native-chat-structured-composer-transport'
 import { appendVoiceTranscript } from '../../../voice/voice-transcription'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { nativeChatDictationFieldProps, useNativeChatDictation } from './use-native-chat-dictation'
@@ -19,7 +22,7 @@ export function useNativeChatZeroConfigVoice(
     setDraft: (value: string) => void
     setCaret: (caret: number) => void
   },
-  submission?: { draftScopeKey?: string; send?: () => void }
+  submission?: { draftScopeKey?: string; transport?: NativeChatStructuredComposerTransport }
 ) {
   const voiceRecorder = useVoiceRecorder({
     disabled,
@@ -28,39 +31,24 @@ export function useNativeChatZeroConfigVoice(
   })
   const { locale: voiceLocale } = useVoiceLanguage()
 
-  const scopeKey = submission?.draftScopeKey
-  const [sendRequest, setSendRequest] = useState<{ draft: string; scopeKey?: string } | null>(null)
-  const handledRequest = useRef<typeof sendRequest>(null)
-  const transcribeIntoDraft = useCallback(
-    (send = false) => {
-      void voiceRecorder.finishForTranscription(voiceLocale).then((text) => {
-        if (!text?.trim()) {
-          return
-        }
-        const next = appendVoiceTranscript(textareaRef.current?.value ?? draft, text)
-        setDraft(next)
-        setCaret(next.length)
-        if (send) {
-          // Publish the send intent after the external draft store has accepted the transcript.
-          setSendRequest({ draft: next, scopeKey })
-        }
-      })
-    },
-    [draft, scopeKey, setCaret, setDraft, textareaRef, voiceLocale, voiceRecorder]
+  const sendVoice = useLatestHandler((voice: Parameters<typeof sendNativeChatVoiceMessage>[1]) =>
+    sendNativeChatVoiceMessage(submission?.transport, voice)
   )
+  const finishVoice = (): void => {
+    void voiceRecorder.finishForVoiceMessage({ locale: voiceLocale, send: sendVoice })
+  }
+  const transcribeIntoDraft = useCallback(() => {
+    void voiceRecorder.finishForTranscription(voiceLocale).then((text) => {
+      if (!text?.trim()) {
+        return
+      }
+      const next = appendVoiceTranscript(textareaRef.current?.value ?? draft, text)
+      setDraft(next)
+      setCaret(next.length)
+    })
+  }, [draft, setCaret, setDraft, textareaRef, voiceLocale, voiceRecorder])
 
   const phase = voiceRecorder.state.phase
-  const send = submission?.send
-  useEffect(() => {
-    if (phase !== 'idle' || !sendRequest || sendRequest === handledRequest.current) {
-      return
-    }
-    handledRequest.current = sendRequest
-    if (sendRequest.scopeKey === scopeKey && sendRequest.draft === draft) {
-      send?.()
-    }
-  }, [draft, phase, scopeKey, send, sendRequest])
-
   const onStartOrFinish = useCallback(() => {
     if (phase === 'recording') {
       transcribeIntoDraft()
@@ -86,9 +74,12 @@ export function useNativeChatZeroConfigVoice(
           readLevel={voiceRecorder.readLevel}
           onCancel={voiceRecorder.cancel}
           onTranscribe={() => transcribeIntoDraft()}
-          onSend={submission ? () => transcribeIntoDraft(true) : undefined}
-          sendsTranscript
-          onRetry={() => void voiceRecorder.start()}
+          onSend={
+            submission?.transport && !submission.transport.pendingCreationId
+              ? finishVoice
+              : undefined
+          }
+          onRetry={phase === 'voice-send-error' ? finishVoice : () => void voiceRecorder.start()}
         />
       ) : undefined
   }

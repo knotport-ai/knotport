@@ -1,3 +1,4 @@
+import type { ChatVoiceAttachment } from '../conversations/chat-attachments'
 import type { BotTidyUpNote } from '../bot-memory/views'
 import type { LookAroundOffNote, TidyUpOffNote } from '../bots/bot-look-around-off-note'
 import type { TookOverNotice } from './took-over-notice'
@@ -258,6 +259,7 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   id: string
   role: NativeChatRole
   blocks: NativeChatBlock[]
+  voice?: ChatVoiceAttachment
   /** Epoch ms; null when unavailable (e.g. scrape). */
   timestamp: number | null
   source: NativeChatSource
@@ -417,9 +419,8 @@ export type NativeChatSession = {
   error?: string
 }
 
-export function isTextBlock(block: NativeChatBlock): block is NativeChatTextBlock {
-  return block.type === 'text'
-}
+export const isTextBlock = (block: NativeChatBlock): block is NativeChatTextBlock =>
+  block.type === 'text'
 
 export function isToolCallBlock(block: NativeChatBlock): block is NativeChatToolCallBlock {
   return block.type === 'tool-call'
@@ -449,9 +450,8 @@ export function isSubagentGroupBlock(
   return block.type === 'subagent-group'
 }
 
-export function isSubagentBlock(block: NativeChatBlock): block is NativeChatSubagentBlock {
-  return block.type === 'subagent'
-}
+export const isSubagentBlock = (block: NativeChatBlock): block is NativeChatSubagentBlock =>
+  block.type === 'subagent'
 
 export function isBackgroundTaskBlock(
   block: NativeChatBlock

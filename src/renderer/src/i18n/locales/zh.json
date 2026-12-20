@@ -32124,10 +32124,12 @@
     }
   },
   "voice": {
+    "sendVoiceFailed": "无法发送语音消息，请重试。",
     "recordingRail": {
       "regionLabel": "语音录制",
       "transcribe": "转文字",
-      "sendVoice": "发语音",
+      "sendVoice": "发送语音消息",
+      "stopAndTranscribe": "停止并转为文字",
       "cancel": "取消",
       "transcribing": "正在转文字…",
       "retry": "重试",

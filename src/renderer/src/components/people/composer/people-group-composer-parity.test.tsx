@@ -22,7 +22,10 @@ import { PrivateModeComposer } from '../private-mode/PrivateModeComposer'
 import { useChatComposerImages } from './use-chat-composer-images'
 import { useRef, useState } from 'react'
 import type { NativeChatComposerInput } from '../../native-chat/composer/editor/native-chat-composer-input'
-import { buildMessageAttachmentsMetadata } from '../../../../../shared/conversations/chat-attachments'
+import {
+  attachVoiceToMetadata,
+  buildMessageAttachmentsMetadata
+} from '../../../../../shared/conversations/chat-attachments'
 
 const ME_ID = AccountIdSchema.parse('acct_self')
 const PEER_ID = AccountIdSchema.parse('acct_peer')
@@ -255,6 +258,7 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
               )
               composerImages.clearImages()
             }}
+            onSendVoice={(clip) => onSend('', attachVoiceToMetadata(undefined, clip))}
             onMention={() => {}}
           />
         </TooltipProvider>
@@ -462,7 +466,7 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
   })
 
   it.each(['People', 'Group'])(
-    'uses the live capsule and restores the %s draft on discard',
+    'restores the %s draft on discard and sends a playable voice message',
     async (surface) => {
       const track = { stop: vi.fn() }
       const devices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
@@ -477,13 +481,22 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
         }
         stop(): void {
           this.state = 'inactive'
+          this.dispatchEvent(
+            Object.assign(new Event('dataavailable'), {
+              data: new Blob(['voice sample'], { type: 'audio/webm' })
+            })
+          )
+          this.dispatchEvent(new Event('stop'))
         }
       }
       vi.stubGlobal('MediaRecorder', Recorder)
+      let now = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
       try {
-        if (surface === 'People') {
-          renderDirectComposer()
-        } else {
+        const groupSend = vi.fn()
+        const direct = surface === 'People' ? renderDirectComposer() : null
+        const view =
+          direct ??
           render(
             <TooltipProvider>
               <UnifiedGroupChatView
@@ -492,14 +505,13 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
                 messages={[]}
                 localBots={[]}
                 initialDraft="Group draft"
-                onSend={vi.fn()}
+                onSend={groupSend}
                 onRetry={vi.fn()}
                 onDiscard={vi.fn()}
                 onManageMembers={vi.fn()}
               />
             </TooltipProvider>
           )
-        }
         const editor = screen.getByRole('textbox')
         const previousDraft =
           editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent
@@ -514,6 +526,34 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
           previousDraft
         )
         expect(track.stop).toHaveBeenCalledTimes(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Start dictation' }))
+        const sendVoice = await screen.findByRole('button', { name: 'Send voice message' })
+        now = 900
+        fireEvent.click(sendVoice)
+        const getMetadata = (): MessageView['metadata'] =>
+          direct ? direct.onSend.mock.calls[0]?.[1] : groupSend.mock.calls[0]?.[2]
+        await waitFor(() =>
+          expect(getMetadata()).toEqual({
+            attachments: [expect.objectContaining({ kind: 'voice', durationMs: 900 })]
+          })
+        )
+        expect(track.stop).toHaveBeenCalledTimes(2)
+        view.rerender(
+          <TooltipProvider>
+            <ContactChatMessageRow
+              message={{ ...sent(), body: '', metadata: getMetadata() }}
+              isOwn
+              showHeader
+              person={PERSON}
+              onRetry={vi.fn()}
+              onDiscard={vi.fn()}
+            />
+          </TooltipProvider>
+        )
+        expect(screen.getByRole('button', { name: 'Play voice message' })).toBeTruthy()
+        expect(view.container.querySelector('audio')?.getAttribute('src')).toMatch(
+          /^data:audio\/webm;base64,/
+        )
       } finally {
         vi.unstubAllGlobals()
         if (devices) {

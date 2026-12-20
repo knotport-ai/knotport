@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -9,6 +8,8 @@ import { getDefaultVoiceSettings } from '../../../../../../shared/knotport-profi
 import type { VoiceRecorderPhase, VoiceRecorderState } from '../../../voice/use-voice-recorder'
 import { NativeChatDictationButton } from '../controls/NativeChatDictationButton'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
+import type { VoiceMessageDelivery } from '../../../voice/prepare-voice-message'
+import type { NativeChatStructuredComposerTransport } from '../submit/native-chat-structured-composer-transport'
 import { useNativeChatZeroConfigVoice } from './use-native-chat-zero-config-voice'
 
 const TCC_MESSAGE =
@@ -26,7 +27,9 @@ const recorder = vi.hoisted(() => {
     readLevel: () => null,
     start: vi.fn(async () => true),
     cancel: vi.fn(),
-    finishForVoiceMessage: vi.fn(async () => null),
+    finishForVoiceMessage: vi.fn<(_delivery?: VoiceMessageDelivery) => Promise<null>>(
+      async () => null
+    ),
     finishForTranscription: vi.fn<() => Promise<string | null>>(async () => null)
   }
 })
@@ -83,7 +86,7 @@ describe('zero-config voice in the Native Chat composer', () => {
     setPhase('recording')
     render(<Composer />)
     const pill = screen.getByRole('region', { name: 'Voice recording' })
-    fireEvent.click(within(pill).getByRole('button', { name: 'Stop dictation' }))
+    fireEvent.click(within(pill).getByRole('button', { name: 'Stop and transcribe' }))
     expect(recorder.finishForTranscription).toHaveBeenCalledTimes(1)
     expect(recorder.start).not.toHaveBeenCalled()
   })
@@ -134,31 +137,61 @@ describe('zero-config voice in the Native Chat composer', () => {
   })
 })
 
-it('submits after the transcript lands even if the recorder returns to idle first', async () => {
-  const send = vi.fn()
+it('sends audio and its transcript to the structured transport without clearing the draft', async () => {
+  const clip = {
+    kind: 'voice' as const,
+    id: 'recorded-clip',
+    dataUrl: 'data:audio/webm;base64,YXVkaW8=',
+    mimeType: 'audio/webm',
+    durationMs: 1200,
+    waveform: [0.2, 0.4],
+    transcript: 'Review the release.'
+  }
+  const send = vi.fn<NativeChatStructuredComposerTransport['send']>((_text, _images, request) => {
+    request?.onSettled?.('recorded')
+    return true
+  })
+  const transport: NativeChatStructuredComposerTransport = {
+    send,
+    capturePresentation: () => () => true,
+    dispatchCommand: vi.fn(),
+    optionsSurface: {
+      setOption: vi.fn(),
+      getSnapshot: () => [],
+      subscribe: () => () => {},
+      invokeAction: vi.fn()
+    },
+    optionSnapshot: [],
+    onError: vi.fn(),
+    sessionId: 'recorded-chat',
+    runtime: 'local',
+    runtimeEnvironmentId: null
+  }
+  const setDraft = vi.fn()
   setPhase('recording')
-  recorder.finishForTranscription.mockResolvedValueOnce('Review the release.')
+  recorder.finishForVoiceMessage.mockImplementationOnce(async (delivery) => {
+    await delivery?.send(clip)
+    return null
+  })
   function Probe() {
     const ref = useRef<NativeChatComposerInput>(null)
-    const [draft, setDraft] = useState('Quick note.')
-    const [, rerender] = useState(0)
-    const publishDraft = (value: string): void => {
-      flushSync(() => {
-        setPhase('idle')
-        rerender((renderCount) => renderCount + 1)
-      })
-      setDraft(value)
-    }
     const voice = useNativeChatZeroConfigVoice(
       false,
       ref,
-      { draft, setDraft: publishDraft, setCaret: vi.fn() },
-      { send: () => send(draft) }
+      { draft: 'Quick note.', setDraft, setCaret: vi.fn() },
+      { transport }
     )
     return voice.voiceRecordingRail
   }
   render(<Probe />)
-  fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
-  await waitFor(() => expect(send).toHaveBeenCalledWith('Quick note. Review the release.'))
-  expect(send).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Send voice message' }))
+  await waitFor(() =>
+    expect(send).toHaveBeenCalledWith(
+      'Voice message transcript:\nReview the release.',
+      [],
+      expect.objectContaining({ voice: clip, callerKeepsText: true })
+    )
+  )
+  expect(recorder.finishForTranscription).not.toHaveBeenCalled()
+  expect(setDraft).not.toHaveBeenCalled()
 })

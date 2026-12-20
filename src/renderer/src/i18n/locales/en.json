@@ -34635,10 +34635,12 @@
     }
   },
   "voice": {
+    "sendVoiceFailed": "Could not send the voice message. Try again.",
     "recordingRail": {
       "regionLabel": "Voice recording",
       "transcribe": "Transcribe",
-      "sendVoice": "Send voice",
+      "sendVoice": "Send voice message",
+      "stopAndTranscribe": "Stop and transcribe",
       "cancel": "Cancel",
       "transcribing": "Transcribing…",
       "retry": "Try again",

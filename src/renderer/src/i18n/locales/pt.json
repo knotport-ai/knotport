@@ -32104,5 +32104,12 @@
     "jump": {
       "messageNotLoaded": "Não foi possível localizar a mensagem no histórico carregado."
     }
+  },
+  "voice": {
+    "sendVoiceFailed": "Não foi possível enviar a mensagem de voz. Tente novamente.",
+    "recordingRail": {
+      "sendVoice": "Enviar mensagem de voz",
+      "stopAndTranscribe": "Parar e transcrever"
+    }
   }
 }

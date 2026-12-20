@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import uiLanguageLabels from '../../../../shared/i18n/locales/ui-language-labels.json'
 import { AlertCircle, ArrowUp, Loader2, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatVoiceDuration } from './voice-transcription'
 import { useVoiceLanguage, voiceLanguagePillKind } from './use-voice-language'
@@ -15,7 +17,6 @@ export type VoiceRecordingRailProps = {
   onCancel: () => void
   onTranscribe: () => void
   onSend?: () => void
-  sendsTranscript?: boolean
   onRetry?: () => void
 }
 
@@ -25,7 +26,6 @@ export function VoiceRecordingRail({
   onCancel,
   onTranscribe,
   onSend,
-  sendsTranscript,
   onRetry
 }: VoiceRecordingRailProps): React.JSX.Element {
   const t = useTranslate()
@@ -75,16 +75,17 @@ export function VoiceRecordingRail({
     }
   }, [busy])
   const retry = state.phase === 'transcription-error' ? onTranscribe : onRetry
-  const isError = state.phase === 'error' || state.phase === 'transcription-error'
+  const isError =
+    state.phase === 'error' ||
+    state.phase === 'transcription-error' ||
+    state.phase === 'voice-send-error'
   const discard = isError
     ? t('voice.recordingRail.cancel', 'Cancel')
     : t('auto.components.dictation.DictationPillFailure.discard', 'Discard recording')
   const stop = isRecording
-    ? t('components.native-chat.composer.stopDictation', 'Stop dictation')
+    ? t('voice.recordingRail.stopAndTranscribe', 'Stop and transcribe')
     : t('voice.recordingRail.transcribe', 'Transcribe')
-  const send = sendsTranscript
-    ? t('people.chat.send', 'Send message')
-    : t('voice.recordingRail.sendVoice', 'Send voice')
+  const send = t('voice.recordingRail.sendVoice', 'Send voice message')
 
   return (
     <div
@@ -102,17 +103,14 @@ export function VoiceRecordingRail({
       }}
       className="voice-recording-rail flex min-h-14 items-center gap-2 px-3 py-1.5"
     >
-      <button
+      <RecordingAction
         ref={discardRef}
-        type="button"
-        className="voice-recording-control"
-        aria-label={discard}
-        title={discard}
+        label={discard}
         onClick={onCancel}
         data-voice-rail-cancel=""
       >
         <Trash2 className="size-[17px]" aria-hidden="true" />
-      </button>
+      </RecordingAction>
       {isError ? (
         <>
           <div className="flex min-w-0 flex-1 items-start gap-2 text-xs text-destructive">
@@ -181,33 +179,52 @@ export function VoiceRecordingRail({
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            className="voice-recording-control"
+          <RecordingAction
+            label={stop}
             disabled={busy}
-            aria-label={stop}
-            title={stop}
             onClick={onTranscribe}
             data-voice-rail-transcribe=""
           >
             <Square className="size-3.5 fill-current" aria-hidden="true" />
-          </button>
+          </RecordingAction>
           {onSend ? (
-            <button
-              type="button"
-              className="voice-recording-control voice-recording-send"
+            <RecordingAction
+              className="voice-recording-send"
+              label={send}
               disabled={busy}
-              aria-label={send}
-              title={send}
               onClick={onSend}
               data-voice-rail-send=""
             >
               <ArrowUp className="size-[18px]" aria-hidden="true" />
-            </button>
+            </RecordingAction>
           ) : null}
         </>
       )}
     </div>
+  )
+}
+
+function RecordingAction({
+  label,
+  className,
+  ...props
+}: ComponentProps<'button'> & { label: string }): React.JSX.Element {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className={cn('voice-recording-control', className)}
+            {...props}
+          />
+        </TooltipTrigger>
+        <TooltipContent variant="borderless" sideOffset={7}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
 

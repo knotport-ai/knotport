@@ -173,6 +173,7 @@ export function reserveStructuredAgentSessionSend(
       updateStructuredAgentSessionPendingSend(current.sessionId, current.clientMessageId, {
         body: {
           ...structuredAgentSessionSendBody(input.text, input.attachments ?? [], input.skills),
+          ...(current.body.voice ? { voice: current.body.voice } : {}),
           ...(current.body.inheritedContext
             ? { inheritedContext: current.body.inheritedContext }
             : {})

@@ -6,7 +6,6 @@ import {
 } from '../../../../shared/conversations/chat-attachments'
 import { downsampleVoiceWaveform, transcribeAudioBlob } from './voice-transcription'
 import {
-  buildVoiceAttachmentFromBlob,
   createVoiceAnalyserMeter,
   formatVoiceMicrophoneError,
   shortRecordingMessage,
@@ -15,6 +14,7 @@ import {
   VOICE_LIVE_WAVEFORM_BARS,
   VOICE_SAMPLE_INTERVAL_MS
 } from './voice-recorder-format'
+import { prepareVoiceMessage, type VoiceMessageDelivery } from './prepare-voice-message'
 
 export type VoiceRecorderPhase =
   | 'idle'
@@ -23,6 +23,7 @@ export type VoiceRecorderPhase =
   | 'review'
   | 'transcribing'
   | 'transcription-error'
+  | 'voice-send-error'
   | 'error'
 
 export type VoiceRecorderState = {
@@ -44,7 +45,7 @@ export type UseVoiceRecorderResult = {
   readLevel: () => number | null
   start: () => Promise<boolean>
   cancel: () => void
-  finishForVoiceMessage: () => Promise<ChatVoiceAttachment | null>
+  finishForVoiceMessage: (delivery?: VoiceMessageDelivery) => Promise<ChatVoiceAttachment | null>
   finishForTranscription: (locale?: string) => Promise<string | null>
 }
 
@@ -146,16 +147,15 @@ export function useVoiceRecorder({
     if (
       disabled ||
       startingRef.current ||
-      (phase !== 'idle' && phase !== 'error' && phase !== 'transcription-error')
+      (phase !== 'idle' &&
+        phase !== 'error' &&
+        phase !== 'transcription-error' &&
+        phase !== 'voice-send-error')
     ) {
       return false
     }
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      commit({
-        ...INITIAL_STATE,
-        phase: 'error',
-        error: recordingUnavailableMessage()
-      })
+      commit({ ...INITIAL_STATE, phase: 'error', error: recordingUnavailableMessage() })
       return false
     }
     const generation = ++generationRef.current
@@ -217,40 +217,40 @@ export function useVoiceRecorder({
     }
   }, [cleanupMedia, commit, disabled, readLevel, stopRecorderAndCollect])
 
-  const finishForVoiceMessage = useCallback(async (): Promise<ChatVoiceAttachment | null> => {
-    const phase = stateRef.current.phase
-    if (phase !== 'recording' && phase !== 'review') {
-      return null
-    }
-    const generation = generationRef.current
-    const collected =
-      phase === 'review' ? retainedCaptureRef.current : await stopRecorderAndCollect()
-    if (generation !== generationRef.current || !collected) {
-      return null
-    }
-    retainedCaptureRef.current = null
-    if (phase === 'review') {
-      commit({ ...stateRef.current, phase: 'stopping' })
-    }
-    if (collected.durationMs < MIN_CHAT_VOICE_DURATION_MS) {
-      commit({
-        ...INITIAL_STATE,
-        phase: 'error',
-        error: shortRecordingMessage()
-      })
-      return null
-    }
-    const built = await buildVoiceAttachmentFromBlob(collected)
-    if (generation !== generationRef.current) {
-      return null
-    }
-    if (!built.ok) {
-      commit({ ...INITIAL_STATE, phase: 'error', error: built.error })
-      return null
-    }
-    commit(INITIAL_STATE)
-    return built.attachment
-  }, [commit, stopRecorderAndCollect])
+  const finishForVoiceMessage = useCallback(
+    async (delivery?: VoiceMessageDelivery): Promise<ChatVoiceAttachment | null> => {
+      const phase = stateRef.current.phase
+      if (phase !== 'recording' && phase !== 'review' && phase !== 'voice-send-error') {
+        return null
+      }
+      const generation = generationRef.current
+      const isCurrent = () => generation === generationRef.current
+      const collected =
+        phase === 'recording' ? await stopRecorderAndCollect() : retainedCaptureRef.current
+      if (!isCurrent() || !collected) {
+        return null
+      }
+      if (collected.durationMs < MIN_CHAT_VOICE_DURATION_MS) {
+        commit({ ...INITIAL_STATE, phase: 'error', error: shortRecordingMessage() })
+        return null
+      }
+      retainedCaptureRef.current = delivery ? collected : null
+      commit({ ...stateRef.current, phase: delivery ? 'transcribing' : 'stopping', error: null })
+      const result = await prepareVoiceMessage(collected, isCurrent, delivery)
+      if (!isCurrent() || !result) {
+        return null
+      }
+      if (result.error !== undefined) {
+        const failurePhase = delivery ? 'voice-send-error' : 'error'
+        commit({ ...stateRef.current, phase: failurePhase, error: result.error })
+        return null
+      }
+      retainedCaptureRef.current = null
+      commit(INITIAL_STATE)
+      return result.attachment
+    },
+    [commit, stopRecorderAndCollect]
+  )
 
   const finishForTranscription = useCallback(
     async (locale?: string): Promise<string | null> => {

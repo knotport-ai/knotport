@@ -1,3 +1,4 @@
+import { JournalVoiceAttachment } from '../../conversations/chat-voice-attachment-schema'
 import {
   AgentJournalProducerLinkageFields,
   AgentJournalTurnScopeSchema
@@ -155,6 +156,7 @@ const MessageBody = z.object({
   kind: z.literal('message'),
   role: z.string().min(1),
   blocks: z.array(Block),
+  voice: JournalVoiceAttachment.optional(),
   // Open like roles: a send mode a newer build writes must not turn the row malformed.
   sentAs: z.string().min(1).optional(),
   command: compactionSchemas.AgentJournalMessageCommandSchema.optional(),
