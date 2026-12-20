@@ -27,6 +27,7 @@ import { loadPriceTable, priceTrial } from './pricing.mjs'
 import { createSchemaValidators, formatAjvErrors, loadTaskSpec } from './schema-validation.mjs'
 import { aggregateScorecard, renderScorecardMarkdown } from './scorecard.mjs'
 import { buildSeededArmSchedule, parseArmList } from './track-b.mjs'
+import { loadLiveScenario, seedLiveScenario } from './track-c-live-actors.mjs'
 import {
   createTrackCLiveDriver,
   prepareTrackCLiveBundle,
@@ -153,6 +154,11 @@ export async function runSingleTrackCTrial({
   try {
     const fixtureSha = materializeFixtureWorkspace(task, benchRoot, workspaceDir)
     seedRealOrchestrationDb(liveDbPath, { repoRoot, initDatabase })
+    // A verifier that pins a worker, an owner and a Task gets them as real rows to act on.
+    const pinned = stub ? null : loadLiveScenario(repoRoot, taskRel)
+    const scenario = pinned
+      ? seedLiveScenario({ repoRoot, dbPath: liveDbPath, scenario: pinned, task })
+      : null
     const conditions = Array.isArray(task.fixtures?.conditions) ? task.fixtures.conditions : []
     conditionSet = createConditionSet(conditions, {
       baseDrift: { repoPath: workspaceDir },
@@ -184,7 +190,8 @@ export async function runSingleTrackCTrial({
         dbPath: liveDbPath,
         conditionSet,
         wallBudgetMs,
-        tokenBudget
+        tokenBudget,
+        scenario
       })
       usage = liveRes?.usage ?? null
     } else if (typeof stubDriver === 'function') {

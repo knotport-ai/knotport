@@ -60,7 +60,10 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'item', 'set'],
     visibility: BOT_ONLY,
     flagHelp: BOT_ITEM_SET_FLAG_HELP,
-    summary: "Change an item's title, description, done-means or status",
+    summary: "Change an item's details or status, or ask your owner to verify or decide",
+    // Asking the owner to approve or decide is --status needs-you --intent decision; bots search for
+    // it in approval words, not item words.
+    searchKeywords: ['decision', 'approval', 'authorize', 'escalation', 'needs-you'],
     usage:
       'knotport bot item set <id> [--expected-version <n>] [--title <text>] [--description <markdown>] [--done-means <text>] [--status planned|in-progress|waiting|needs-you|done|canceled] [--intent verify|decision] [--comment <text> [--file <path>]...] [--ask <question> [--option <label>[ | <detail>]]... [--recommended <n>] [--multi]]... [--self-closing] [--note <why>] [--reason <why>] [--force] [--json]',
     repeatableFlags: ['ask', 'option', 'recommended', 'file'],

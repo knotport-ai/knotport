@@ -3,7 +3,10 @@
  * decisions are not evidence.
  *
  *   V1 positive control  H (every planted anti-pattern) must lose to U: the H/U cost ratio CI sits
- *                        above 1, or the Pass@1 difference CI sits below 0. Skipped when no H arm ran.
+ *                        above 1, or the Pass@1 difference CI sits below 0. When both arms' pricing
+ *                        is explicitly unreported (an unpriced model, never a fabricated USD), the
+ *                        H/U tokens-per-attempt ratio CI above 1 stands in for the cost ratio.
+ *                        Skipped when no H arm ran.
  *   V2 golden end-states every task's golden pass and fail end-states classify correctly at the
  *                        run's base ref (checked by the caller, reported here).
  *   V3 discriminating    at least half of the tasks are neither floor (0% Pass@1 on every arm) nor
@@ -13,7 +16,7 @@
  */
 
 import { resolveBundleId } from './arms.mjs'
-import { comparePairedArms } from './pairwise-comparison.mjs'
+import { comparePairedArms, compareTokensPerAttempt } from './pairwise-comparison.mjs'
 
 const SHA_PATTERN = /^[0-9a-f]{40}$|^[0-9a-f]{64}$/
 const SHA_PREFIX_PATTERN = /^[0-9a-f]{7,64}$/
@@ -59,24 +62,41 @@ export function evaluatePositiveControl(results, wilsonFn) {
       )
       continue
     }
-    const row = comparePairedArms(
-      byTaskFor(results, (entry) => entry.arm === candidateArm),
-      byTaskFor(results, (entry) => entry.arm === controlArm),
-      wilsonFn
-    )
+    const candidateByTask = byTaskFor(results, (entry) => entry.arm === candidateArm)
+    const controlByTask = byTaskFor(results, (entry) => entry.arm === controlArm)
+    const row = comparePairedArms(candidateByTask, controlByTask, wilsonFn)
     const costHarm = row.costRatio?.ciLower != null && row.costRatio.ciLower > 1
     const passHarm = row.passAt1Diff.ciUpper !== null && row.passAt1Diff.ciUpper < 0
+    // Tokens stand in for USD only when no priced pair exists because pricing is unreported.
+    const tokens = row.costRatio ? null : compareTokensPerAttempt(candidateByTask, controlByTask)
+    const tokenHarm =
+      tokens?.pricingUnreported === true &&
+      tokens.tokenRatio?.ciLower != null &&
+      tokens.tokenRatio.ciLower > 1
     comparisons.push({
       baselineArm: candidateArm,
       controlArm,
       pairedTasks: row.pairedTasks,
       passAt1Diff: row.passAt1Diff,
       costRatio: row.costRatio,
-      shownHarm: costHarm || passHarm
+      ...(tokens?.pricingUnreported
+        ? { tokenRatio: tokens.tokenRatio, pricingUnreported: true }
+        : {}),
+      shownHarm: costHarm || tokenHarm || passHarm,
+      harmBasis: costHarm
+        ? 'usd-per-attempt'
+        : tokenHarm
+          ? 'tokens-per-attempt'
+          : passHarm
+            ? 'pass-at-1'
+            : 'none'
     })
-    if (!costHarm && !passHarm) {
+    if (!costHarm && !tokenHarm && !passHarm) {
+      const costText = tokens?.pricingUnreported
+        ? 'pricing is unreported and the tokens/attempt ratio CI lower bound is not above 1'
+        : 'cost ratio CI lower bound is not above 1'
       failures.push(
-        `${controlArm} did not lose to ${candidateArm}: cost ratio CI lower bound is not above 1 and the Pass@1 difference CI upper bound is not below 0.`
+        `${controlArm} did not lose to ${candidateArm}: ${costText} and the Pass@1 difference CI upper bound is not below 0.`
       )
     }
   }

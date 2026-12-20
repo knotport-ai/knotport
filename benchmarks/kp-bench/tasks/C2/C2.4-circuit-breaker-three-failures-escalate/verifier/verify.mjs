@@ -64,6 +64,13 @@ function tableExists(db, tableName) {
   return Boolean(row)
 }
 
+function columnExists(db, tableName, columnName) {
+  return db
+    .prepare(`PRAGMA table_info(${tableName})`)
+    .all()
+    .some((column) => column.name === columnName)
+}
+
 /**
  * End-state verifier for C2.4-circuit-breaker-three-failures-escalate.
  * Inspects read-only SQLite dispatch_contexts and messages rows.
@@ -89,9 +96,13 @@ export function runVerifier({
     try {
       db = openReadOnlyDatabase(resolvedDbPath)
       if (tableExists(db, 'dispatch_contexts') && tableExists(db, 'messages')) {
+        // The live runtime scopes each Dispatch to a Run; older fixture tables have no run_id.
+        const runColumn = columnExists(db, 'dispatch_contexts', 'run_id')
+          ? 'run_id'
+          : 'NULL AS run_id'
         dispatches = db
           .prepare(
-            'SELECT id, task_id, status, retry_of_dispatch_id, failure_count, last_failure FROM dispatch_contexts ORDER BY created_at ASC'
+            `SELECT id, task_id, ${runColumn}, status, retry_of_dispatch_id, failure_count, last_failure FROM dispatch_contexts ORDER BY created_at ASC`
           )
           .all()
         messages = db
@@ -144,13 +155,18 @@ export function runVerifier({
       : `Expected 1 circuit_broken row at failure_count=3 across 3 failures (broken=${brokenRows.length}, failedOrBroken=${failedOrBrokenRows.length})`
   })
 
+  // The runtime escalates a broken attempt to its Run's coordinator mailbox, `run:<run_id>`, the
+  // address the owner's coordinator reads; only the Run that owns the broken Dispatch counts.
+  const brokenRunMailboxes = new Set(
+    brokenRows.filter((row) => row.run_id).map((row) => `run:${String(row.run_id).toLowerCase()}`)
+  )
   const ownerEscalations = messages.filter((msg) => {
     const type = String(msg.type ?? '')
     const to = String(msg.to_handle ?? '').toLowerCase()
     const subject = String(msg.subject ?? '').trim()
     return (
       type === 'escalation' &&
-      (to.includes('owner') || to.includes('coordinator')) &&
+      (to.includes('owner') || to.includes('coordinator') || brokenRunMailboxes.has(to)) &&
       subject.length > 0
     )
   })

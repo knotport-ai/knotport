@@ -143,6 +143,83 @@ describe('validity gates', () => {
     expect(evaluatePositiveControl(harmfulH, wilson95).status).toBe('failed')
   })
 
+  // An unpriced model (prices.jsonc null): every trial carries tokens and unreportedPricing, no USD.
+  function unpricedEntry(taskId, arm, passes, tokensPerTrial, k = 3) {
+    const base = entry(taskId, arm, passes, null, k)
+    return {
+      ...base,
+      trials: base.trials.map((trial, index) => ({
+        ...trial,
+        usd: null,
+        unreportedPricing: true,
+        tokens: {
+          input: Math.round(tokensPerTrial * 0.1) + index,
+          output: Math.round(tokensPerTrial * 0.02),
+          cachedInput: Math.round(tokensPerTrial * 0.88),
+          cacheWrite: 0
+        }
+      }))
+    }
+  }
+
+  it('V1 falls back to tokens/attempt only for explicitly unpriced arms, never fabricating USD', () => {
+    // Mirrors the mid-tier run: H and U tie on Pass@1 within noise, H spends ~1.78x tokens/attempt.
+    const unpricedU = tasks.map((id, index) =>
+      unpricedEntry(id, 'U', index % 2 === 0 ? 3 : 1, 400_000 + index * 9_000)
+    )
+    const tokenHeavyH = tasks.map((id, index) =>
+      unpricedEntry(
+        id,
+        'H',
+        index % 2 === 0 ? 3 : 1,
+        (400_000 + index * 9_000) * (1.7 + (index % 3) * 0.08)
+      )
+    )
+    const passed = evaluatePositiveControl([...unpricedU, ...tokenHeavyH], wilson95)
+    expect(passed.status).toBe('passed')
+    expect(passed.comparisons[0]).toMatchObject({
+      costRatio: null,
+      pricingUnreported: true,
+      shownHarm: true,
+      harmBasis: 'tokens-per-attempt'
+    })
+    expect(passed.comparisons[0].tokenRatio.ciLower).toBeGreaterThan(1)
+    expect(passed.comparisons[0].tokenRatio.geometricMean).toBeCloseTo(1.78, 1)
+
+    // A no-harm control on the same unpriced model (same tokens, same Pass@1) still fails V1.
+    const sameH = unpricedU.map((item) => ({ ...item, arm: 'H' }))
+    const noHarm = evaluatePositiveControl([...unpricedU, ...sameH], wilson95)
+    expect(noHarm.status).toBe('failed')
+    expect(noHarm.reason).toMatch(/pricing is unreported and the tokens\/attempt ratio/)
+    expect(noHarm.comparisons[0]).toMatchObject({ shownHarm: false, harmBasis: 'none' })
+
+    // Missing USD that is not marked unpriced never takes the token fallback.
+    const strip = (item) => ({
+      ...item,
+      trials: item.trials.map(({ unreportedPricing: _unpriced, ...trial }) => trial)
+    })
+    const unmarked = evaluatePositiveControl(
+      [...unpricedU.map(strip), ...tokenHeavyH.map(strip)],
+      wilson95
+    )
+    expect(unmarked.status).toBe('failed')
+    expect(unmarked.comparisons[0]).not.toHaveProperty('tokenRatio')
+
+    // A priced run keeps the USD ratio: priced H with equal cost but heavy tokens is no harm.
+    const pricedHeavyH = tokenHeavyH.map((item) => ({
+      ...item,
+      trials: item.trials.map((trial) => ({ ...trial, usd: 1, unreportedPricing: false }))
+    }))
+    const pricedU = unpricedU.map((item) => ({
+      ...item,
+      trials: item.trials.map((trial) => ({ ...trial, usd: 1, unreportedPricing: false }))
+    }))
+    const priced = evaluatePositiveControl([...pricedU, ...pricedHeavyH], wilson95)
+    expect(priced.status).toBe('failed')
+    expect(priced.comparisons[0].costRatio).not.toBeNull()
+    expect(priced.comparisons[0]).not.toHaveProperty('tokenRatio')
+  })
+
   it('V2 requires a recorded golden check at a base ref', () => {
     expect(evaluateGoldenEndStates(null).status).toBe('not-run')
     expect(

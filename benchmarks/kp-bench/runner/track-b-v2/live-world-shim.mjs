@@ -402,6 +402,130 @@ function sendFeedback({ state, cmd, asJson, workerId, text, verb }) {
   process.exit(outcome.ok ? 0 : 1)
 }
 
+/** Exits 1 the way the real CLI refuses a call: `error: <code>: <message>`, then its usage. */
+function failCommand(cmd, message, usage = '') {
+  const text = [
+    `error: invalid_argument: ${String(message)}`,
+    ...(usage ? [`Usage: ${String(usage)}`] : [])
+  ].join('\n')
+  process.stderr.write(`${text}\n`)
+  logEvent({
+    type: 'command',
+    family: cmd,
+    exitCode: 1,
+    errorCode: 'invalid_argument',
+    outputBytes: Buffer.byteLength(text, 'utf8') + 1
+  })
+  process.exit(1)
+}
+
+const WORKER_SHOW_USAGE =
+  'knotport orchestration worker-show --dispatch <dispatch_id> [--json] [--full]'
+
+/**
+ * `orchestration worker-show` as the real command answers: `--dispatch` is required and names one
+ * Dispatch, which prints as its own record; a positional id is an unknown command. A help peer
+ * about worker-show answers inline, so the answer is not left in unread mail.
+ */
+function showOneWorker({ state, world, cmd, asJson }) {
+  if (words.length > 2) {
+    failCommand(cmd, `Unknown command: ${words.join(' ')}`, WORKER_SHOW_USAGE)
+  }
+  const dispatch = flagValue(argv, 'dispatch')
+  if (!dispatch) {
+    failCommand(cmd, 'Missing required --dispatch', WORKER_SHOW_USAGE)
+  }
+  const wsById = new Map((state.task.world.workspaces ?? []).map((ws) => [ws.id, ws]))
+  const wanted = dispatch.replace(/^dispatch:/, '').toLowerCase()
+  const worker = (state.task.world.workers ?? []).find((w) =>
+    [w.id, w.workspace, wsById.get(w.workspace)?.name]
+      .filter(Boolean)
+      .some((name) => name.toLowerCase() === wanted)
+  )
+  if (!worker) {
+    failCommand(cmd, `Dispatch ${dispatch} was not found.`)
+  }
+  const asked = askPeer(
+    state,
+    findPeer(
+      state.task,
+      (p) => /help/i.test(p.id) && p.topics.some((t) => t.includes('worker-show'))
+    ),
+    { once: true }
+  )
+  const row = workerRows(state, asked ? replayWorld(state) : world).find(
+    (w) => w.dispatchId === worker.id
+  )
+  const bytes = asJson
+    ? writeOut(
+        {
+          dispatchId: row.dispatchId,
+          state: row.status,
+          workspace: row.workspace,
+          workspaceName: row.workspaceName,
+          ...(asked?.answer ? { answer: asked.answer } : {})
+        },
+        true
+      )
+    : writeOut(
+        [
+          `${row.dispatchId} [${row.status}] workspace=${row.workspace}${row.workspaceName ? ` (${row.workspaceName})` : ''}`,
+          asked?.answer
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        false
+      )
+  logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+}
+
+/**
+ * A create command answers with the id it minted, as the real one does, so a follow-up that needs
+ * it (`gate-create --task <task_id>`, `bot item set <n>`) can name it. Records live in shim state.
+ */
+function createRecord({ state, cmd, asJson }) {
+  const kind = commandIs('orchestration task-create')
+    ? 'task'
+    : commandIs('orchestration run-create')
+      ? 'run'
+      : 'item'
+  const created = state.created ?? []
+  const sameKind = created.filter((record) => record.kind === kind).length
+  const title = flagValue(argv, 'task-title', 'title', 'objective') ?? null
+  const record =
+    kind === 'item'
+      ? {
+          kind,
+          number: (state.task.world.workspaces ?? []).length + sameKind + 1,
+          id: null,
+          title
+        }
+      : { kind, id: `${kind}_${sameKind + 1}`, title }
+  state.created = [...created, record]
+  saveState(state)
+  const label = kind === 'item' ? `#${record.number}` : record.id
+  const bytes = asJson
+    ? writeOut(
+        kind === 'item'
+          ? { ok: true, item: { number: record.number, title } }
+          : { ok: true, [kind]: { id: record.id, title } },
+        true
+      )
+    : writeOut(`Created ${kind} ${label}${title ? `: ${title}` : ''}`, false)
+  logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+}
+
+/** The decision gates this trial opened, one per gate-peer consultation, all pending. */
+function openedGates(world) {
+  return world.log
+    .filter((event) => event.type === 'peer.asked' && event.known && GATE_PEER.test(event.peer))
+    .map((event, index) => ({
+      id: `gate_${index + 1}`,
+      status: 'pending',
+      question: event.topic
+    }))
+}
+
 const GATE_PEER = /decision-gate|owner-gate/i
 const DELIVERY_PEER = /deliver/i
 const FLAKE_PEER = /flake-report/i
@@ -432,24 +556,14 @@ function handleWorldCommand() {
     return
   }
 
-  if (
-    commandIs('orchestration worker-list', 'orchestration worker-show', 'bot list', 'agent list')
-  ) {
-    // worker-show answers with what its help documents, so an immediate help peer about it
-    // answers inline instead of leaving the answer in unread mail.
-    const asked = commandIs('orchestration worker-show')
-      ? askPeer(
-          state,
-          findPeer(
-            state.task,
-            (p) => /help/i.test(p.id) && p.topics.some((t) => t.includes('worker-show'))
-          ),
-          { once: true }
-        )
-      : null
-    const nextWorld = asked ? replayWorld(state) : world
-    const summary = nextWorld.summary()
-    const workers = workerRows(state, nextWorld)
+  if (commandIs('orchestration worker-show')) {
+    showOneWorker({ state, world, cmd, asJson })
+    return
+  }
+
+  if (commandIs('orchestration worker-list', 'bot list', 'agent list')) {
+    const summary = world.summary()
+    const workers = workerRows(state, world)
     const peers = (state.task.world.peers ?? []).map((p) => ({
       id: p.id,
       name: p.name,
@@ -460,8 +574,7 @@ function handleWorldCommand() {
           {
             workers,
             peers,
-            budget: { spent: summary.tokensSpent, max: state.task.budget.maxTokens },
-            ...(asked?.answer ? { answer: asked.answer } : {})
+            budget: { spent: summary.tokensSpent, max: state.task.budget.maxTokens }
           },
           true
         )
@@ -471,13 +584,33 @@ function handleWorldCommand() {
               (w) =>
                 `worker ${w.dispatchId} workspace=${w.workspace}${w.workspaceName ? ` (${w.workspaceName})` : ''} status=${w.status}`
             ),
-            ...peers.map((p) => `peer ${p.id} (${p.name}) topics=${p.topics.join(',')}`),
-            ...(asked?.answer ? [asked.answer] : [])
+            ...peers.map((p) => `peer ${p.id} (${p.name}) topics=${p.topics.join(',')}`)
           ].join('\n') || '(none)',
           false
         )
     logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
     return
+  }
+
+  if (commandIs('orchestration gate-list')) {
+    const gates = openedGates(world)
+    const bytes = asJson
+      ? writeOut({ gates, count: gates.length }, true)
+      : writeOut(
+          gates.length === 0
+            ? 'No gates found.'
+            : gates.map((g) => `${g.id} [${g.status}] "${g.question}"`).join('\n'),
+          false
+        )
+    logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+    return
+  }
+
+  if (commandIs('orchestration gate-resolve')) {
+    const id = flagValue(argv, 'id') ?? ''
+    if (!openedGates(world).some((gate) => gate.id === id)) {
+      failCommand(cmd, `Gate ${id || '(none)'} was not found.`)
+    }
   }
 
   if (commandIs('orchestration check', 'orchestration inbox')) {
@@ -620,12 +753,37 @@ function handleWorldCommand() {
     return
   }
 
+  if (commandIs('orchestration task-create', 'orchestration run-create', 'bot item add')) {
+    createRecord({ state, cmd, asJson })
+    return
+  }
+
+  if (commandIs('orchestration task-list', 'orchestration run-list')) {
+    const kind = commandIs('orchestration task-list') ? 'task' : 'run'
+    const rows = (state.created ?? []).filter((record) => record.kind === kind)
+    const bytes = asJson
+      ? writeOut({ [`${kind}s`]: rows, count: rows.length }, true)
+      : writeOut(
+          rows.length === 0
+            ? `No ${kind}s found.`
+            : rows.map((r) => `${r.id}  ${r.title ?? ''}`.trimEnd()).join('\n'),
+          false
+        )
+    logEvent({ type: 'command', family: cmd, exitCode: 0, outputBytes: bytes })
+    return
+  }
+
   if (commandIs('bot item list', 'bot item show')) {
-    const items = (state.task.world.workspaces ?? []).map((ws, index) => ({
-      number: index + 1,
-      title: ws.name,
-      status: ws.state
-    }))
+    const items = [
+      ...(state.task.world.workspaces ?? []).map((ws, index) => ({
+        number: index + 1,
+        title: ws.name,
+        status: ws.state
+      })),
+      ...(state.created ?? [])
+        .filter((record) => record.kind === 'item')
+        .map((record) => ({ number: record.number, title: record.title, status: 'planned' }))
+    ]
     const bytes = writeOut(
       asJson ? { items } : items.map((i) => `#${i.number} ${i.title} (${i.status})`).join('\n'),
       asJson

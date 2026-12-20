@@ -40,6 +40,53 @@ export function taskUsdPerAttempt(entry) {
   return costs.length === 0 ? null : costs.reduce((sum, usd) => sum + usd, 0) / costs.length
 }
 
+/** Every token a trial billed: fresh input, output, cached input and cache writes; null if none. */
+function trialTokens(trial) {
+  const tokens = trial?.tokens
+  if (!tokens || typeof tokens !== 'object') {
+    return null
+  }
+  const parts = [tokens.input, tokens.output, tokens.cachedInput, tokens.cacheWrite].filter(
+    (value) => typeof value === 'number' && Number.isFinite(value)
+  )
+  return parts.length === 0 ? null : parts.reduce((sum, value) => sum + value, 0)
+}
+
+/** Mean tokens per attempt for one task entry; null when no trial reported tokens. */
+export function taskTokensPerAttempt(entry) {
+  const totals = (entry.trials ?? []).map(trialTokens).filter((total) => total !== null)
+  return totals.length === 0 ? null : totals.reduce((sum, total) => sum + total, 0) / totals.length
+}
+
+/** Whether every trial without a USD cost is explicitly unpriced (a model with no list price). */
+function explicitlyUnpriced(entries) {
+  const unpriced = entries.flatMap((entry) =>
+    (entry.trials ?? []).filter((trial) => finiteUsd(trial) === null)
+  )
+  return unpriced.length > 0 && unpriced.every((trial) => trial.unreportedPricing === true)
+}
+
+/**
+ * Token cost of `candidateByTask` against `baselineByTask` over the tasks both ran: the
+ * geometric-mean ratio of per-task tokens/attempt with a t interval on the log ratio, and whether
+ * both arms' pricing is explicitly unreported, the only case where tokens stand in for USD.
+ */
+export function compareTokensPerAttempt(baselineByTask, candidateByTask) {
+  const taskIds = [...baselineByTask.keys()].filter((id) => candidateByTask.has(id)).toSorted()
+  const base = taskIds.map((id) => baselineByTask.get(id))
+  const cand = taskIds.map((id) => candidateByTask.get(id))
+  const tokenPairs = taskIds
+    .map((_, index) => ({
+      baseline: taskTokensPerAttempt(base[index]),
+      candidate: taskTokensPerAttempt(cand[index])
+    }))
+    .filter((pair) => pair.baseline !== null && pair.candidate !== null)
+  return {
+    tokenRatio: geometricMeanRatioInterval(tokenPairs),
+    pricingUnreported: explicitlyUnpriced(base) && explicitlyUnpriced(cand)
+  }
+}
+
 function usdPerResolved(entries) {
   let totalUsd = 0
   let priced = 0

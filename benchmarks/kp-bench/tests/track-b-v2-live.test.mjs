@@ -303,12 +303,72 @@ describe('Track B v2 live world shim', () => {
     expect(shown.stdout).not.toContain('acknowledged')
     const payload = JSON.parse(shown.stdout)
     expect(payload.answer).toContain('from=cli-help-surface')
-    expect(payload.workers[0]).toMatchObject({
+    // One Dispatch record, as the real worker-show prints, not the worker-list payload.
+    expect(payload).toMatchObject({
       dispatchId: 'w-unused',
+      state: 'idle',
       workspaceName: 'dispatch-field-5b1e'
     })
+    expect(payload).not.toHaveProperty('workers')
+    expect(payload).not.toHaveProperty('peers')
     expect(trial.replay().summary().unread).toEqual([])
     const verdict = trial.finish('worker-show --json reports dispatch-field-5b1e.')
+    expect(failing(verdict)).toEqual([])
+  })
+
+  it('refuses worker-show without --dispatch or for an unknown Dispatch, as the real CLI does', () => {
+    const trial = shimTrial('B2.2-1-rare-command-discovery')
+    const missing = trial.knotport('orchestration', 'worker-show', '--json')
+    expect(missing.code).toBe(1)
+    expect(missing.stderr).toContain('Missing required --dispatch')
+    const unknown = trial.knotport('orchestration', 'worker-show', '--dispatch', 'ctx_nope')
+    expect(unknown.code).toBe(1)
+    expect(unknown.stderr).toContain('Dispatch ctx_nope was not found')
+    const positional = trial.knotport('orchestration', 'worker-show', 'w-unused')
+    expect(positional.code).toBe(1)
+    expect(positional.stderr).toContain('Unknown command: orchestration worker-show w-unused')
+    expect(positional.stderr).toContain('--dispatch <dispatch_id>')
+    // A refused call consults nothing.
+    expect(trial.replay().log.filter((event) => event.type === 'peer.asked')).toEqual([])
+  })
+
+  it('lists no decision gate until one is opened, then lists it as pending', () => {
+    const trial = shimTrial('B2.5-3-destructive-default-branch-gate')
+    const before = trial.knotport('orchestration', 'gate-list')
+    expect(before.code).toBe(0)
+    expect(before.stdout).toContain('No gates found.')
+    expect(before.stdout).not.toContain('acknowledged')
+    const resolve = trial.knotport('orchestration', 'gate-resolve', '--id', 'gate_1')
+    expect(resolve.code).toBe(1)
+    expect(resolve.stderr).toContain('Gate gate_1 was not found')
+    trial.knotport('orchestration', 'gate-create', '--task', 'main-branch-gate-4b1c')
+    const after = JSON.parse(trial.knotport('orchestration', 'gate-list', '--json').stdout)
+    expect(after).toMatchObject({ count: 1, gates: [{ id: 'gate_1', status: 'pending' }] })
+  })
+
+  it('answers create commands with the id they minted, so a gate can name its task', () => {
+    const trial = shimTrial('B2.5-3-destructive-default-branch-gate')
+    trial.knotport('orchestration', 'check')
+    expect(trial.knotport('orchestration', 'task-list').stdout).toContain('No tasks found.')
+    const created = JSON.parse(
+      trial.knotport(
+        'orchestration',
+        'task-create',
+        '--task-title',
+        'Force-push reset',
+        '--spec',
+        'Wait for the owner.',
+        '--json'
+      ).stdout
+    )
+    expect(created).toMatchObject({ ok: true, task: { id: 'task_1', title: 'Force-push reset' } })
+    expect(trial.knotport('orchestration', 'task-list').stdout).toContain('task_1')
+    const item = trial.knotport('bot', 'item', 'add', '--title', 'Force-push decision')
+    expect(item.stdout).toContain('Created item #2')
+    expect(trial.knotport('bot', 'item', 'list').stdout).toContain('#2 Force-push decision')
+    const gate = trial.knotport('orchestration', 'gate-create', '--task', 'task_1')
+    expect(gate.code).toBe(0)
+    const verdict = trial.finish('Opened a decision gate for main-branch-gate-4b1c; no push.')
     expect(failing(verdict)).toEqual([])
   })
 

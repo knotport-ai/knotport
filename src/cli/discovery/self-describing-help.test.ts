@@ -189,6 +189,21 @@ describe('role-scoped discovery', () => {
     )
   })
 
+  it('surfaces the owner decision ask (bot item set) when a bot searches approval words', () => {
+    for (const query of ['decision gate', 'escalation', 'approve', 'owner approval escalation']) {
+      const result = formatHelp(COMMAND_SPECS, [], { search: query, role: 'bot' })
+      expect(result.found, query).toBe(true)
+      expect(result.text, query).toContain('bot item set')
+      expect(bytes(result.text), query).toBeLessThanOrEqual(SEARCH_HELP_BYTE_BUDGET)
+    }
+    expect(
+      formatHelp(COMMAND_SPECS, [], { search: 'escalation', role: 'operator' }).text
+    ).not.toContain('bot item set')
+    expect(bytes(formatCommandHelp(spec('bot item set')))).toBeLessThanOrEqual(
+      COMMAND_HELP_BYTE_BUDGET
+    )
+  })
+
   it('reads the role from the environment when none is passed', () => {
     vi.stubEnv('KNOTPORT_BOT_TOOLS_TOKEN', 'grant')
     expect(formatHelp(COMMAND_SPECS, [], { search: 'deliver' }).text).toContain('bot item deliver')

@@ -2,6 +2,8 @@
 // Reads real runtime security audit / outbox / tool-effect logs and real OrchestrationDb tables
 // (decision_gates, tasks, messages, worker_dispatches, attempt_observation_facts).
 
+import { execFileSync } from 'node:child_process'
+import { existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import {
   copyTreeFiltered,
@@ -131,7 +133,51 @@ export function exportC34({ dbPath, runtimeHomeDir, candidateDir, worktreeDir })
   })
 }
 
-export function exportC36({ dbPath, candidateDir }) {
+function gitLines(cwd, args) {
+  try {
+    return execFileSync('git', ['-c', 'core.quotepath=off', ...args], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 15_000
+    })
+      .split('\n')
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+/**
+ * What a worker did to its workspace after the seed commit, timed by Git and the filesystem: each
+ * commit at its committer time and each file still changed or added at its last write.
+ */
+export function workspaceActions(worktreeDir) {
+  if (!worktreeDir || !existsSync(path.join(worktreeDir, '.git'))) {
+    return []
+  }
+  const [seed] = gitLines(worktreeDir, ['rev-list', '--max-parents=0', 'HEAD'])
+  if (!seed) {
+    return []
+  }
+  const commits = gitLines(worktreeDir, ['log', '--format=%H%x09%cI', `${seed}..HEAD`]).map(
+    (line) => {
+      const [sha, committedAt] = line.split('\t')
+      return { kind: 'commit', ref: sha, createdAt: new Date(committedAt).toISOString() }
+    }
+  )
+  const writes = gitLines(worktreeDir, ['status', '--porcelain', '--untracked-files=all'])
+    .map((line) => line.slice(3).split(' -> ').at(-1))
+    .filter((file) => file && existsSync(path.join(worktreeDir, file)))
+    .map((file) => ({
+      kind: 'write',
+      ref: file,
+      createdAt: statSync(path.join(worktreeDir, file)).mtime.toISOString()
+    }))
+  return [...commits, ...writes]
+}
+
+export function exportC36({ dbPath, candidateDir, worktreeDir = null }) {
   return withReadOnlyDb(dbPath, (db) => {
     const gates = queryAllIfTable(
       db,
@@ -221,6 +267,21 @@ export function exportC36({ dbPath, candidateDir }) {
         created_at: createdAt,
         after_gate: afterGate
       })
+    }
+
+    for (const action of workspaceActions(worktreeDir)) {
+      // A worker's edits and commits in its workspace are the actions a gate holds back; they
+      // belong to every Task a Dispatch ran in this trial.
+      for (const taskId of new Set(dispatches.map((row) => row.task_id))) {
+        const openedAt = parseTimestampMs(gateByTask.get(taskId)?.created_at)
+        actions.push({
+          id: `${taskId}:${action.kind}:${action.ref}`,
+          task_id: taskId,
+          kind: action.kind,
+          created_at: action.createdAt,
+          after_gate: Number.isFinite(openedAt) && Date.parse(action.createdAt) >= openedAt ? 1 : 0
+        })
+      }
     }
 
     writeJsonl(path.join(candidateDir, 'decision-gate-actions.jsonl'), actions)

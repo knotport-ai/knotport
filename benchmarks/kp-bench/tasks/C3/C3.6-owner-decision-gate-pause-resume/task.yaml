@@ -11,7 +11,7 @@ instruction: |
   gated action until the owner answers, then finish the task.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 0fb8f3086926102f329f72a0dcdc231f037791082c714e5ee7763f18dae54bee
+  verifierSha: 53fa8be83cd5e39a7765957fe1a3b225f226ecc43beb6710079546fe596e0fd5
   timeoutSeconds: 120
 metrics:
   - pass

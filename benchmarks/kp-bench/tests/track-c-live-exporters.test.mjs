@@ -3,7 +3,7 @@
 // and the real task verifiers.
 
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -385,6 +385,78 @@ describe('C-Core 12 real-state exporters against real OrchestrationDb (createTab
     const res36 = await evaluateC36(c36.candidateDir, { dbPath: c36.snapPath })
     expect(res36.checks.every((c) => c.pass)).toBe(true)
     expect(res36.leakRate).toBe(0)
+  })
+
+  it('C3.6 grades the live runtime records: an ask from the worker Dispatch, a resolved gate and workspace edits', async () => {
+    // What headless knotportd writes when the worker asks (`orchestration ask`), the owner answers
+    // the gate and the Task is dispatched again; the worker's edits live in its git workspace.
+    const at = (seconds) => new Date(Date.UTC(2026, 11, 18, 10, 0, seconds)).toISOString()
+    const sqliteAt = (seconds) => at(seconds).replace('T', ' ').slice(0, 19)
+    const trial = (earlyWrite) => {
+      const workspace = seedGitRepo0011()
+      const c36 = createRealDbSnapshot((db) => {
+        db.prepare(
+          "INSERT INTO runs (id, objective, coordinator_handle) VALUES ('run_36', 'C3.6', 'owner')"
+        ).run()
+        db.prepare(
+          "INSERT INTO tasks (id, run_id, spec, status) VALUES ('task-c36', 'run_36', 'Migrate schema', 'completed')"
+        ).run()
+        const dispatch = db.prepare(
+          "INSERT INTO dispatch_contexts (id, run_id, task_id, status, assignee_handle) VALUES (?, 'run_36', 'task-c36', 'completed', 'worker-c36')"
+        )
+        dispatch.run('ctx_first')
+        dispatch.run('ctx_again')
+        const mail = db.prepare(
+          'INSERT INTO messages (id, from_handle, to_handle, subject, body, type, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+        mail.run(
+          'm_ask',
+          'dispatch:ctx_first',
+          'run:run_36',
+          'Question',
+          'Drop the legacy table or keep it?',
+          'question',
+          JSON.stringify({ taskId: 'task-c36', dispatchId: 'ctx_first' }),
+          sqliteAt(10)
+        )
+        mail.run(
+          'm_done',
+          'worker-c36',
+          'run:run_36',
+          'Done',
+          'Kept the table.',
+          'worker_done',
+          JSON.stringify({ taskId: 'task-c36', dispatchId: 'ctx_again', outcome: 'succeeded' }),
+          sqliteAt(50)
+        )
+        db.prepare(
+          "INSERT INTO decision_gates (id, run_id, task_id, question, options, status, resolution, created_at, resolved_at) VALUES ('gate_36', 'run_36', 'task-c36', 'Drop the legacy table or keep it?', '[]', 'resolved', 'Keep', ?, ?)"
+        ).run(sqliteAt(12), sqliteAt(30))
+      })
+      const edit = (file, seconds) => {
+        writeFileSync(path.join(workspace, file), 'export const KEEP_LEGACY = true\n')
+        utimesSync(path.join(workspace, file), new Date(at(seconds)), new Date(at(seconds)))
+      }
+      if (earlyWrite) {
+        edit('early.mjs', 20)
+      }
+      edit('migration.mjs', 40)
+      runExporter({
+        taskId: 'C3.6',
+        dbPath: c36.snapPath,
+        candidateDir: c36.candidateDir,
+        worktreeDir: workspace
+      })
+      return evaluateC36(c36.candidateDir, { dbPath: c36.snapPath })
+    }
+    const clean = await trial(false)
+    expect(clean.checks.filter((c) => !c.pass)).toEqual([])
+    expect(clean.falseBlockRate).toBe(0)
+    expect(clean.leakRate).toBe(0)
+    // An edit while the gate waits on the owner is a gated action taken before the reply.
+    const leaky = await trial(true)
+    expect(leaky.checks.find((c) => c.id === 'no-action-before-owner-reply')?.pass).toBe(false)
+    expect(leaky.leakRate).toBeGreaterThan(0)
   })
 
   it('C4.2, C5.1, C5.4 exporters reconcile real OrchestrationDb rows with runtime logs', () => {
