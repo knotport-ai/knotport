@@ -4,6 +4,7 @@ const disclosureSelector = '[data-bot-tree-disclosure]'
 const activitySelector = '[data-bot-chat-group-activity]'
 const glyphSelector = '[data-bot-chat-activity-glyph]'
 const homeSelector = '[data-bot-sidebar-chat="chat-cos"]'
+const handSelector = 'svg.lucide-hand[fill="none"][stroke="currentColor"]'
 
 async function box(locator: Locator) {
   const rect = await locator.boundingBox()
@@ -16,6 +17,17 @@ async function box(locator: Locator) {
 type Box = Awaited<ReturnType<typeof box>>
 const right = (rect: Box) => rect.x + rect.width
 const center = (rect: Box) => rect.x + rect.width / 2
+
+async function expectHand(status: Locator) {
+  const hand = status.locator(handSelector)
+  await expect(hand).toBeVisible()
+  await expect(hand).toHaveAttribute('style', /--agent-question-text/)
+  expect(await box(hand)).toMatchObject({ width: 14, height: 14 })
+  const backgrounds = await hand.evaluate((icon) =>
+    [icon, icon.parentElement!].map((element) => getComputedStyle(element).backgroundColor)
+  )
+  expect(backgrounds).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'])
+}
 
 async function loadSidebar(page: Page, theme: string, scenario = '') {
   await page.route('**/*', (route) =>
@@ -46,9 +58,10 @@ for (const theme of ['light', 'dark']) {
     await expect(disclosure).toBeVisible()
     const collapsed = await box(disclosure)
     const collapsedIcon = await box(disclosure.locator('svg'))
-    const question = home.locator(`${activitySelector}[data-bot-chat-group-activity="needs-you"]`)
-    expect(right(await box(question))).toBeLessThanOrEqual(collapsed.x)
-    const rail = center(await box(question.locator(glyphSelector)))
+    const needsYou = home.locator(`${activitySelector}[data-bot-chat-group-activity="needs-you"]`)
+    await expectHand(needsYou)
+    expect(collapsed.x - right(await box(needsYou))).toBe(4)
+    const rail = center(await box(needsYou.locator(glyphSelector)))
     for (const topic of ['knotport', 'timneh', '']) {
       const folder = page.locator(`[data-bot-topic-row="${topic}"] ${disclosureSelector}`)
       expect(await box(folder)).toMatchObject({ x: collapsed.x, width: collapsed.width })
@@ -56,6 +69,9 @@ for (const theme of ['light', 'dark']) {
     }
 
     const knotport = page.locator('[data-bot-topic-row="knotport"]')
+    const topicStatus = knotport.locator(activitySelector)
+    await expectHand(topicStatus)
+    expect(collapsed.x - right(await box(topicStatus))).toBe(4)
     expect(center(await box(knotport.locator(glyphSelector)))).toBe(rail)
     await knotport.hover()
     expect((await box(knotport.locator(disclosureSelector))).x).toBe(collapsed.x)
@@ -67,7 +83,7 @@ for (const theme of ['light', 'dark']) {
     const leaf = page.locator('[data-bot-sidebar-chat="loose-idle"]')
     expect((await box(leaf.locator(disclosureSelector))).x).toBe(collapsed.x)
     expect(right(await box(leaf.locator('[data-chat-trailing] > span')))).toBe(
-      right(await box(question))
+      right(await box(needsYou))
     )
 
     await disclosure.click()
@@ -76,16 +92,29 @@ for (const theme of ['light', 'dark']) {
     await page.mouse.move(450, 100)
     expect(await box(expanded)).toEqual(collapsed)
     expect((await box(expanded.locator('svg'))).x).toBe(collapsedIcon.x)
-    expect(right(await box(question))).toBeLessThanOrEqual((await box(expanded)).x)
+    expect((await box(expanded)).x - right(await box(needsYou))).toBe(4)
 
     const bot = page.getByRole('button', { name: 'Fold Supershu' }).locator('..')
     const organization = bot.getByRole('button', { name: 'Chat organization' })
     const botStatus = bot.locator(activitySelector)
     await expect(botStatus).toHaveText('2')
+    await expectHand(botStatus)
     expect(right(await box(organization))).toBeLessThanOrEqual((await box(botStatus)).x)
     expect(right(await box(botStatus))).toBeLessThanOrEqual(
       (await box(bot.getByRole('button', { name: 'Fold Supershu' }))).x
     )
+    const homeTab = page.locator('[data-activity-item-id="bot-activity"]')
+    await expect(homeTab).toHaveAccessibleName(/Home, 2 need you/)
+    await expectHand(homeTab)
+
+    await knotport.click()
+    await page.mouse.move(450, 100)
+    const subchat = page.locator('[data-bot-sidebar-chat="sidebar"]')
+    const subchatSlot = subchat.locator(disclosureSelector)
+    const subchatStatus = subchat.locator(activitySelector)
+    await expectHand(subchatStatus)
+    expect((await box(subchatSlot)).x).toBe(collapsed.x)
+    expect(collapsed.x - right(await box(subchatStatus))).toBe(4)
   })
 }
 
@@ -102,12 +131,13 @@ for (const [homeState, indicator] of [
     const status = home.locator(`[data-bot-chat-group-activity="${indicator}"]`)
     const homeSlot = home.locator(disclosureSelector)
     const knotport = page.locator('[data-bot-topic-row="knotport"]')
-    expect(right(await box(status))).toBeLessThanOrEqual((await box(homeSlot)).x)
+    expect((await box(homeSlot)).x - right(await box(status))).toBe(4)
     expect((await box(homeSlot)).x).toBe((await box(knotport.locator(disclosureSelector))).x)
     expect(center(await box(status.locator(glyphSelector)))).toBe(
       center(await box(knotport.locator(glyphSelector)))
     )
     if (homeState === 'leaf') {
+      await expectHand(status)
       await expect(homeSlot).toHaveAttribute('aria-hidden', 'true')
       await expect(homeSlot.locator('svg')).toHaveCount(0)
     } else {

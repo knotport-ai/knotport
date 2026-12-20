@@ -1,5 +1,6 @@
 import React, { Suspense, useRef, useState } from 'react'
-import { CircleHelp, MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import type {
   ActivityBarPosition,
   ActiveRightSidebarTab
@@ -269,9 +270,9 @@ export function ActivityBarButton({
             item.id === 'bot-activity' ? (
               <span
                 aria-hidden="true"
-                className="flex shrink-0 items-center gap-1 text-2xs text-agent-question tabular-nums"
+                className="flex shrink-0 items-center gap-1 text-2xs text-agent-question-text tabular-nums"
               >
-                <CircleHelp size={12} />
+                <BotItemStatusGlyph status="needs_you" size="menu" />
                 {item.count}
               </span>
             ) : (

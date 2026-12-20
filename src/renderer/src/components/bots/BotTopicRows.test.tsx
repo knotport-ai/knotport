@@ -537,7 +537,7 @@ it('rolls up running chats, workers, needs-you and unread only while collapsed',
   const knotport = screen.getByRole('button', { name: 'Knotport · 2 · 1 needs you · 2 running' })
   const status = knotport.querySelector('[data-bot-chat-group-activity]')
   expect(status?.getAttribute('title')).toBe('1 needs you · 2 running')
-  expect(status?.querySelector('.lucide-circle-question-mark')).toBeTruthy()
+  expect(status?.querySelector('svg.lucide-hand[fill="none"][stroke="currentColor"]')).toBeTruthy()
   expect(status?.querySelector('[data-agent-spinner]')).toBeNull()
   expect(status?.textContent).toBe('')
   expect(knotport.firstElementChild?.matches('svg.lucide-folder')).toBe(true)
@@ -572,7 +572,7 @@ it('shows worker-only and attention activity on collapsed History', () => {
     </BotSidebarHomeHistory>
   )
   const row = screen.getByRole('button', { name: 'History · 1 needs you · 1 running · 1 unread' })
-  expect(row.querySelector('.lucide-circle-question-mark')).toBeTruthy()
+  expect(row.querySelector('svg.lucide-hand[fill="none"]')).toBeTruthy()
   expect(row.querySelector('[data-agent-spinner]')).toBeNull()
   expect(row.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('')
   expect(row.querySelector('.bg-unread-badge')).toBeNull()

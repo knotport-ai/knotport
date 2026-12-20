@@ -26,6 +26,7 @@ import {
 import { emptyChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import { makeTestBotItem } from '../../../../shared/bots/bot-item.test-fixture'
 import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../../shared/bots/chief-of-staff-policy'
+import { ChatGroupWrite } from '../../../../shared/rpc-contract/bot-chat-topic-params'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 
 function Workspace(): React.JSX.Element {
@@ -169,7 +170,7 @@ function setup(): void {
     }),
     fixtureChat('loose-idle', 'Draft release notes')
   ]
-  const groups = [
+  let groups = [
     { id: 'knotport', name: 'Knotport', order: 0, collapsed: true, nameLocked: true },
     { id: 'timneh', name: 'Timneh', order: 1, collapsed: true, nameLocked: true }
   ]
@@ -179,6 +180,8 @@ function setup(): void {
       { groupId: id === 'timneh' ? 'timneh' : 'knotport', order, source: 'manual', locked: true }
     ])
   )
+  let revision = 0
+  const topics = () => ({ ...emptyChatTopics(), groups, assignments, viewMode: 'topic', revision })
   const tasks = topic
     ? [
         makeTestBotItem(1, {
@@ -216,10 +219,17 @@ function setup(): void {
         case 'status.get':
           return status
         case 'bots.chats.group.list':
-          return {
-            ok: true,
-            result: { ...emptyChatTopics(), groups, assignments, viewMode: 'topic' }
+          return { ok: true, result: topics() }
+        case 'bots.chats.group.write': {
+          const parsed = ChatGroupWrite.safeParse(request.params)
+          if (!parsed.success || parsed.data.change.action !== 'collapse') {
+            return runtime.call(request)
           }
+          const { id, collapsed } = parsed.data.change
+          groups = groups.map((group) => (group.id === id ? { ...group, collapsed } : group))
+          revision += 1
+          return { ok: true, result: topics() }
+        }
         case 'agentSession.history':
           return { ok: true, result: { ok: true, page } }
         case 'bots.chat.open':

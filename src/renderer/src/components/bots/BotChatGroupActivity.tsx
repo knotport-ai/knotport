@@ -1,4 +1,3 @@
-import { CircleHelp } from 'lucide-react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -7,6 +6,7 @@ import {
   chatWaitingCount,
   type BotChatTreeChat
 } from '../../../../shared/bots/bot-chat-tree'
+import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 
 export function chatNeedsYou(chat: BotChatTreeChat): boolean {
   return (
@@ -77,7 +77,7 @@ export function BotChatGroupActivity({
         className="flex size-3 shrink-0 items-center justify-center"
       >
         {kind === 'needs-you' ? (
-          <CircleHelp className="size-3 shrink-0 text-agent-question" />
+          <BotItemStatusGlyph status="needs_you" size="menu" />
         ) : kind === 'unread' ? (
           <span className="size-1.5 shrink-0 rounded-full bg-unread-badge" />
         ) : (

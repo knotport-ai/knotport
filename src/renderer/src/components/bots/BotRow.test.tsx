@@ -322,7 +322,7 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     useMessageCounts.setState({ rows: new Map(), messages: new Map() })
   })
 
-  function renderBot(target: Bot, withFold = false): HTMLElement {
+  function renderBot(target: Bot, withFold = false, needsYou = 0): HTMLElement {
     const { container } = render(
       <ConfirmationDialogProvider>
         <TooltipProvider>
@@ -333,6 +333,7 @@ describe('BotRow picture and narrow-sidebar relief', () => {
               folderPath: `/bots/${target.folder}`
             })}
             isActive={false}
+            chatActivity={needsYou ? { needsYou, running: 1 } : undefined}
             onOpen={() => {}}
             fold={withFold ? fold : null}
           />
@@ -341,6 +342,16 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     )
     return container
   }
+
+  it('shows the amber hand and count ahead of unread and running in the bot row slot', () => {
+    useMessageCounts.setState({ rows: new Map([[botSidebarEntryKey(bot), 3]]) })
+    const container = renderBot(bot, true, 2)
+    const state = container.querySelector('[data-bot-chat-group-activity]')!
+    expect(state.getAttribute('data-bot-chat-group-activity')).toBe('needs-you')
+    expect(state.textContent).toBe('2')
+    expect(state.querySelector('svg.lucide-hand[fill="none"][stroke="currentColor"]')).toBeTruthy()
+    expect(container.querySelector('[data-avatar-unread-badge], [data-agent-spinner]')).toBeNull()
+  })
 
   it('draws the exact unread count in the trailing slot and leaves the avatar clean', () => {
     useMessageCounts.setState({
