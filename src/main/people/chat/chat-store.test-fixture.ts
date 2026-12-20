@@ -64,7 +64,10 @@ export function wrapChatStoreAsSession(store: ChatStore): ChatStoreSession {
         store.applyHistoryPage(conversationId, messages, hasMore, requestedBeforeSequence)
       ),
     enqueueOutboxMessage: (args) => mutate(() => store.enqueueOutboxMessage(args)),
-    markOutboxSending: (clientId) => mutate(() => store.markOutboxSending(clientId)),
+    markOutboxSending: (clientId, mentions) =>
+      mutate(() => store.markOutboxSending(clientId, mentions)),
+    keepOutboxBotReplyLocally: (clientId) =>
+      mutate(() => store.keepOutboxBotReplyLocally(clientId)),
     acknowledgeSentMessage: (snapshot) => mutate(() => store.acknowledgeSentMessage(snapshot)),
     recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
       mutate(() => store.recordOutboxRetry(clientId, attempts, nextAt, lastError)),

@@ -76,7 +76,7 @@ export type StoredMessageRow = {
   mentions: MessageMentionView[]
   metadata: Record<string, unknown>
   createdAt: string
-  state: 'queued' | 'sending' | 'sent' | 'failed'
+  state: 'queued' | 'sending' | 'sent' | 'failed' | 'local'
   failureReason: MessageFailureReason | null
 }
 
@@ -212,7 +212,9 @@ export function parseMessageRow(row: Record<string, unknown>): StoredMessageRow 
     metadata: parseJsonSafe<Record<string, unknown>>(row.metadata_json, {}),
     createdAt: String(row.created_at),
     state:
-      rawState === 'sending' || rawState === 'sent' || rawState === 'failed' ? rawState : 'queued',
+      rawState === 'sending' || rawState === 'sent' || rawState === 'failed' || rawState === 'local'
+        ? rawState
+        : 'queued',
     failureReason: row.failure_reason
       ? (VALID_FAILURE_REASONS.get(String(row.failure_reason)) ?? null)
       : null

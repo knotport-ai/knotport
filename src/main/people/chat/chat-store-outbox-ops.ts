@@ -86,14 +86,30 @@ export function enqueueOutboxMessageInDb(
 
 export function markOutboxSendingInDb(
   db: SyncDatabase,
-  clientId: ClientMessageId
+  clientId: ClientMessageId,
+  mentions?: readonly MessageMentionView[]
 ): ConversationId | null {
   const msg = getStoredMessageInDb(db, clientId)
   if (!msg || msg.serverSeq !== null) {
     return null
   }
-  db.prepare(`UPDATE message SET state = 'sending' WHERE client_id = ?`).run(clientId)
+  db.prepare(
+    `UPDATE message SET state = 'sending', mentions_json = COALESCE(?, mentions_json)
+     WHERE client_id = ?`
+  ).run(mentions ? JSON.stringify(mentions) : null, clientId)
   return msg.convId
+}
+
+export function keepOutboxBotReplyLocallyInDb(db: SyncDatabase, clientId: ClientMessageId): void {
+  const updated = db
+    .prepare(
+      `UPDATE message SET state = 'local', failure_reason = NULL
+     WHERE client_id = ? AND server_seq IS NULL AND kind = 'bot_reply'`
+    )
+    .run(clientId)
+  if (updated.changes) {
+    db.prepare('DELETE FROM outbox WHERE client_id = ?').run(clientId)
+  }
 }
 
 export function acknowledgeSentMessageInDb(

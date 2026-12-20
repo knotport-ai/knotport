@@ -28,7 +28,14 @@ export type BotId = z.infer<typeof BotIdSchema>
 export const DelegationIdSchema = lazyZodSchema(() => UuidStringSchema.brand<'DelegationId'>())
 export type DelegationId = z.infer<typeof DelegationIdSchema>
 
-export type MessageDeliveryState = 'queued' | 'sending' | 'sent' | 'delivered' | 'read' | 'failed'
+export type MessageDeliveryState =
+  | 'queued'
+  | 'sending'
+  | 'sent'
+  | 'delivered'
+  | 'read'
+  | 'failed'
+  | 'local'
 
 export type MessageFailureReason =
   | 'blocked'

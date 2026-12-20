@@ -21,7 +21,7 @@ export function projectMessageDeliveryState(
   viewerAccountId: AccountId
 ): MessageDeliveryState {
   if (msg.serverSeq === null) {
-    return msg.state === 'failed' ? 'failed' : msg.state === 'sending' ? 'sending' : 'queued'
+    return msg.state === 'sent' ? 'queued' : msg.state
   }
   if (msg.sender !== viewerAccountId || msg.senderKind !== 'person') {
     return msg.serverSeq <= conv.readSeq ? 'read' : 'delivered'

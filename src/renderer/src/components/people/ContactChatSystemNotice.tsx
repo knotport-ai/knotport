@@ -122,7 +122,15 @@ export function resolveDirectBotMessageMeta({
       botName,
     ...(uploadedUrl ? { url: uploadedUrl } : {})
   }
-  return { botName, senderBadge, customAvatar, avatarDescriptor }
+  return {
+    botName,
+    senderBadge:
+      message.state === 'local'
+        ? `${senderBadge} · ${t('people.chat.stateLocal', 'Local only')}`
+        : senderBadge,
+    customAvatar,
+    avatarDescriptor
+  }
 }
 
 export function renderDirectSystemNotice({
