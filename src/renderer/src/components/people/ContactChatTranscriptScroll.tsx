@@ -1,6 +1,8 @@
 import { Loader2 } from 'lucide-react'
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import type { ConversationTranscriptControl } from '@/lib/list-interaction/chat-transcript-window'
 import { useAppStore } from '@/store'
 import type { ConversationOrigin } from '@/store/slices/ui/conversation-associated-tabs'
 import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
@@ -19,6 +21,7 @@ import {
 import { ThreadAnchorContextQuote } from '../conversations/message-actions/ThreadAnchorContextQuote'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
+import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
 import {
   useChatTranscriptJumpToLatest,
@@ -27,8 +30,11 @@ import {
 import { ContactChatEmptyState } from './ContactChatEmptyState'
 import { ContactChatStatusBanners } from './ContactChatHeader'
 import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
+import { ContactChatVirtualizedList } from './ContactChatVirtualizedList'
 import type { MentionLabelHint } from './message-mention-segments'
 import type { ContactView } from './people-view-model'
+import { useContactChatTranscriptVirtualization } from './use-contact-chat-transcript-virtualization'
+import { useStableRowHandlers } from './use-stable-row-handlers'
 
 /** Pinned-message bar, status notices, and transcript/empty body for 1:1 DM. */
 export function ContactChatTranscriptBody({
@@ -51,11 +57,16 @@ export function ContactChatTranscriptBody({
   delegations,
   mentionHints,
   highlightedMessageId,
+  activeFindMessageId,
+  quotedMessageId,
   anchoredDiscussionsByMessageId,
   selectionMode,
   selectedIds,
   floatingHeader,
   findBar,
+  transcriptControlRef,
+  onHighlightMessage,
+  onStickToBottomChange,
   onToggleSelect,
   onJumpToMessage,
   onOpenDiscussionThread,
@@ -85,11 +96,16 @@ export function ContactChatTranscriptBody({
   delegations: ConversationDelegationsState
   mentionHints: readonly MentionLabelHint[]
   highlightedMessageId: string | null
+  activeFindMessageId?: string | null
+  quotedMessageId?: string | null
   anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
   selectionMode: boolean
   selectedIds: ReadonlySet<string>
   floatingHeader?: React.ReactNode
   findBar?: React.ReactNode
+  transcriptControlRef?: React.MutableRefObject<ConversationTranscriptControl | null>
+  onHighlightMessage?: (messageId: string) => void
+  onStickToBottomChange?: (atEnd: boolean) => void
   onToggleSelect: (messageId: string, shift?: boolean) => void
   onJumpToMessage: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
@@ -155,9 +171,14 @@ export function ContactChatTranscriptBody({
             delegations={delegations}
             mentionHints={mentionHints}
             highlightedMessageId={highlightedMessageId}
+            activeFindMessageId={activeFindMessageId}
+            quotedMessageId={quotedMessageId}
             anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
             selectionMode={selectionMode}
             selectedIds={selectedIds}
+            transcriptControlRef={transcriptControlRef}
+            onHighlightMessage={onHighlightMessage}
+            onStickToBottomChange={onStickToBottomChange}
             onToggleSelect={onToggleSelect}
             onJumpToMessage={onJumpToMessage}
             onOpenDiscussionThread={onOpenDiscussionThread}
@@ -189,9 +210,14 @@ export function ContactChatTranscriptScroll({
   delegations,
   mentionHints,
   highlightedMessageId = null,
+  activeFindMessageId = null,
+  quotedMessageId = null,
   anchoredDiscussionsByMessageId,
   selectionMode = false,
   selectedIds,
+  transcriptControlRef,
+  onHighlightMessage,
+  onStickToBottomChange,
   onToggleSelect,
   onJumpToMessage,
   onOpenDiscussionThread,
@@ -216,9 +242,14 @@ export function ContactChatTranscriptScroll({
   delegations: ConversationDelegationsState
   mentionHints: readonly MentionLabelHint[]
   highlightedMessageId?: string | null
+  activeFindMessageId?: string | null
+  quotedMessageId?: string | null
   anchoredDiscussionsByMessageId?: ReadonlyMap<string, AnchoredDiscussionInfo>
   selectionMode?: boolean
   selectedIds?: ReadonlySet<string>
+  transcriptControlRef?: React.MutableRefObject<ConversationTranscriptControl | null>
+  onHighlightMessage?: (messageId: string) => void
+  onStickToBottomChange?: (atEnd: boolean) => void
   onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
@@ -228,18 +259,62 @@ export function ContactChatTranscriptScroll({
   onDiscard: (clientId: ClientMessageId) => void
   onReply: (message: MessageView) => void
 }): React.JSX.Element {
-  useChatTranscriptResize(scrollRef, stickToBottomRef)
-  const jump = useChatTranscriptJumpToLatest(scrollRef, stickToBottomRef)
+  const rowHandlers = useStableRowHandlers({
+    onToggleSelect,
+    onJumpToMessage,
+    onOpenDiscussionThread,
+    onRetry,
+    onEdit,
+    onDiscard,
+    onReply
+  })
+  const forwardAvatarDirectory = useMemo<ForwardedAvatarDirectory>(
+    () => ({
+      localBots: ownBots,
+      groupBots: conversation?.botMembers,
+      people: [{ id: person.id, name: person.name, face: person.face }]
+    }),
+    [conversation?.botMembers, ownBots, person.face, person.id, person.name]
+  )
+  const virt = useContactChatTranscriptVirtualization({
+    scrollRef,
+    stickToBottomRef,
+    messages,
+    activeRuns,
+    resetKey,
+    conversation,
+    accountId,
+    personId: person.id,
+    hasMore,
+    loadingEarlier,
+    onLoadEarlier,
+    highlightedMessageId,
+    activeFindMessageId,
+    quotedMessageId,
+    onHighlightMessage,
+    transcriptControlRef
+  })
+
+  useChatTranscriptResize(scrollRef, stickToBottomRef, {
+    virtualized: virt.transcriptWindow.virtualized,
+    scrollToEnd: virt.transcriptWindow.scrollToEnd
+  })
+  const jump = useChatTranscriptJumpToLatest(scrollRef, stickToBottomRef, {
+    virtualized: virt.transcriptWindow.virtualized,
+    scrollToEnd: virt.transcriptWindow.scrollToEnd,
+    onStickToBottomChange
+  })
   const t = useTranslate()
   const scroller = (
     <div
       ref={scrollRef}
       data-native-chat-scroll=""
+      data-conversation-transcript-scroll=""
       aria-label={t('components.native-chat.transcriptLabel', 'Conversation')}
       onScroll={(event) => {
         const el = event.currentTarget
         jump.onScroll(el)
-        if (el.scrollTop < 32 && hasMore && !loadingEarlier) {
+        if (hasMore && !loadingEarlier && el.scrollTop < 32) {
           onLoadEarlier()
         }
       }}
@@ -248,6 +323,7 @@ export function ContactChatTranscriptScroll({
       <div className="px-4 pt-11 pb-7 sm:px-5">
         <div
           data-contact-transcript-column=""
+          data-native-chat-transcript-column=""
           className="mx-auto w-full max-w-(--chat-content-max-width)"
         >
           {topContext}
@@ -266,28 +342,52 @@ export function ContactChatTranscriptScroll({
               </Button>
             </div>
           ) : null}
-          <ContactChatTranscriptMessages
-            messages={messages}
-            activeRuns={activeRuns}
-            resetKey={resetKey}
-            conversation={conversation}
-            ownBots={ownBots}
-            accountId={accountId}
-            person={person}
-            delegations={delegations}
-            mentionHints={mentionHints}
-            highlightedMessageId={highlightedMessageId}
-            anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
-            selectionMode={selectionMode}
-            selectedIds={selectedIds}
-            onToggleSelect={onToggleSelect}
-            onJumpToMessage={onJumpToMessage}
-            onOpenDiscussionThread={onOpenDiscussionThread}
-            onRetry={onRetry}
-            onEdit={onEdit}
-            onDiscard={onDiscard}
-            onReply={onReply}
-          />
+          {virt.transcriptWindow.virtualized ? (
+            <ContactChatVirtualizedList
+              slots={virt.slots}
+              virtualItems={virt.transcriptWindow.virtualItems}
+              totalSize={virt.transcriptWindow.totalSize}
+              measureElement={virt.transcriptWindow.measureElement}
+              visibleMessages={virt.visibleMessages}
+              byTriggerMessageKey={virt.byTriggerMessageKey}
+              bottomRuns={virt.bottomRuns}
+              allActiveRunIds={virt.allActiveRunIds}
+              workingOrderByRunId={virt.workingOrderByRunId}
+              resolvedResetKey={virt.resolvedResetKey}
+              latestMessageKey={virt.latestMessageKey}
+              latestMessageBotId={virt.latestMessageBotId}
+              conversation={conversation}
+              ownBots={ownBots}
+              accountId={accountId}
+              person={person}
+              delegations={delegations}
+              forwardAvatarDirectory={forwardAvatarDirectory}
+              mentionHints={mentionHints}
+              highlightedMessageId={highlightedMessageId}
+              anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              rowHandlers={rowHandlers}
+            />
+          ) : (
+            <ContactChatTranscriptMessages
+              messages={messages}
+              activeRuns={activeRuns}
+              resetKey={resetKey}
+              conversation={conversation}
+              ownBots={ownBots}
+              accountId={accountId}
+              person={person}
+              delegations={delegations}
+              mentionHints={mentionHints}
+              highlightedMessageId={highlightedMessageId}
+              anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              {...rowHandlers}
+              onReply={rowHandlers.onReply ?? onReply}
+            />
+          )}
         </div>
       </div>
     </div>

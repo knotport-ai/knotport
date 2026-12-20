@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { resolveSingleImageDisplaySize } from '@/lib/list-interaction/chat-transcript-window'
 import type { ChatImageAttachment } from '../../../../../shared/conversations/chat-attachments'
 
 export function ChatMessageAttachments({
@@ -56,31 +57,53 @@ export function ChatMessageAttachments({
           align === 'right' ? 'ml-auto' : ''
         )}
       >
-        {attachments.map((image, index) => (
-          <button
-            key={image.id}
-            type="button"
-            data-chat-message-image={image.id}
-            aria-label={t('people.chat.previewImage', 'Preview image {{name}}', {
-              name: image.name
-            })}
-            onClick={() => setPreviewIndex(index)}
-            className={cn(
-              'group/img relative overflow-hidden rounded-xl bg-surface-inner text-left transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              attachments.length === 1 ? 'max-h-[260px] max-w-[320px]' : 'aspect-square'
-            )}
-          >
-            <img
-              src={image.dataUrl}
-              alt={image.name}
-              loading="lazy"
+        {attachments.map((image, index) => {
+          const singleSize =
+            attachments.length === 1
+              ? resolveSingleImageDisplaySize(image.width, image.height)
+              : null
+          return (
+            <button
+              key={image.id}
+              type="button"
+              data-chat-message-image={image.id}
+              aria-label={t('people.chat.previewImage', 'Preview image {{name}}', {
+                name: image.name
+              })}
+              onClick={() => setPreviewIndex(index)}
+              style={
+                singleSize
+                  ? {
+                      width: `${singleSize.width}px`,
+                      height: `${singleSize.height}px`,
+                      aspectRatio: `${singleSize.width} / ${singleSize.height}`
+                    }
+                  : undefined
+              }
               className={cn(
-                'block cursor-zoom-in object-cover',
-                attachments.length === 1 ? 'max-h-[260px] max-w-[320px] w-auto' : 'size-full'
+                'group/img relative overflow-hidden rounded-xl bg-surface-inner text-left transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                attachments.length === 1 ? 'max-h-[260px] max-w-[320px]' : 'aspect-square'
               )}
-            />
-          </button>
-        ))}
+            >
+              <img
+                src={image.dataUrl}
+                alt={image.name}
+                width={singleSize?.width ?? image.width}
+                height={singleSize?.height ?? image.height}
+                loading="lazy"
+                decoding="async"
+                className={cn(
+                  'block cursor-zoom-in object-cover',
+                  attachments.length === 1
+                    ? singleSize
+                      ? 'size-full'
+                      : 'max-h-[260px] max-w-[320px] w-auto'
+                    : 'size-full'
+                )}
+              />
+            </button>
+          )
+        })}
       </div>
 
       <Dialog open={previewImage !== null} onOpenChange={(open) => !open && setPreviewIndex(null)}>

@@ -55,6 +55,7 @@ export function useConversationMessageInteractions({
   sourceLabel,
   messages,
   scrollContainerRef,
+  onRevealMessage,
   onFocusComposer,
   onDiscardOutbox,
   onOpenDiscussion,
@@ -65,6 +66,10 @@ export function useConversationMessageInteractions({
   sourceLabel: string
   messages: readonly ConversationMessageSummary[]
   scrollContainerRef?: React.RefObject<HTMLElement | null>
+  onRevealMessage?: (
+    messageId: string,
+    options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
+  ) => void
   onFocusComposer?: () => void
   onDiscardOutbox?: (messageId: string) => void
   onOpenDiscussion?: (message: ConversationMessageSummary) => void
@@ -120,8 +125,22 @@ export function useConversationMessageInteractions({
     }
   }, [])
 
+  const highlightMessage = useCallback((messageId: string) => {
+    setHighlightedMessageId(messageId)
+    if (highlightTimerRef.current) {
+      clearTimeout(highlightTimerRef.current)
+    }
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedMessageId((current) => (current === messageId ? null : current))
+    }, HIGHLIGHT_DURATION_MS)
+  }, [])
+
   const jumpToMessage = useCallback(
     (messageId: string) => {
+      if (onRevealMessage) {
+        onRevealMessage(messageId, { align: 'center', highlight: true })
+        return
+      }
       const container = scrollContainerRef?.current ?? document
       const escaped =
         typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
@@ -133,15 +152,9 @@ export function useConversationMessageInteractions({
       if (target && typeof target.scrollIntoView === 'function') {
         target.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
-      setHighlightedMessageId(messageId)
-      if (highlightTimerRef.current) {
-        clearTimeout(highlightTimerRef.current)
-      }
-      highlightTimerRef.current = setTimeout(() => {
-        setHighlightedMessageId((current) => (current === messageId ? null : current))
-      }, HIGHLIGHT_DURATION_MS)
+      highlightMessage(messageId)
     },
-    [scrollContainerRef]
+    [highlightMessage, onRevealMessage, scrollContainerRef]
   )
 
   const startQuote = useCallback(
@@ -186,7 +199,31 @@ export function useConversationMessageInteractions({
   )
 
   const ordered = useMemo(
-    () => [...messageById.values()].map((m) => ({ ...m, authorName: sharedAuthorName(m) })),
+    () =>
+      [...messageById.values()].map((m) => {
+        const nextAuthor = sharedAuthorName(m)
+        if (nextAuthor === m.authorName) {
+          return m
+        }
+        const copy: ConversationMessageSummary = {
+          id: m.id,
+          conversationId: m.conversationId,
+          authorName: nextAuthor,
+          body: m.body,
+          timestamp: m.timestamp,
+          encrypted: m.encrypted,
+          selectable: m.selectable,
+          isOwn: m.isOwn,
+          senderKind: m.senderKind,
+          senderAvatar: m.senderAvatar,
+          canDiscardOutbox: m.canDiscardOutbox,
+          deleteScope: m.deleteScope,
+          get media() {
+            return m.media
+          }
+        }
+        return copy
+      }),
     [messageById, sharedAuthorName]
   )
   const batch = useMessageSelection({
@@ -324,6 +361,7 @@ export function useConversationMessageInteractions({
     },
     deleteSelected,
     highlightedMessageId,
+    highlightMessage,
     jumpToMessage,
     unpin,
     menuActions,

@@ -3,6 +3,9 @@ import { useCallback, useSyncExternalStore } from 'react'
 // Keep the most recently visited chat views mounted (bounded LRU) so switching back and forth
 // between active Bot sessions paints in 0ms without tearing down and remounting the transcript DOM.
 export const RETAINED_HIDDEN_CHAT_VIEWS = 4
+export const PRESSURE_RETAINED_HIDDEN_CHAT_VIEWS = 1
+
+export type ChatViewMemoryPressureLevel = 'none' | 'moderate' | 'critical'
 
 const EMPTY: ReadonlySet<string> = new Set()
 
@@ -15,6 +18,22 @@ class ChatViewRetention {
   private shownByLayer = new Map<string, readonly string[]>()
   private retained: ReadonlySet<string> = EMPTY
   private listenersByTab = new Map<string, Set<() => void>>()
+  private memoryPressureLevel: ChatViewMemoryPressureLevel = 'none'
+
+  /** Shrinks hidden-view allowance from 4 to 1 under moderate or critical memory pressure. */
+  setMemoryPressureLevel(level: ChatViewMemoryPressureLevel): void {
+    if (this.memoryPressureLevel === level) {
+      return
+    }
+    this.memoryPressureLevel = level
+    this.recompute()
+  }
+
+  getMaxHiddenViews(): number {
+    return this.memoryPressureLevel === 'none'
+      ? RETAINED_HIDDEN_CHAT_VIEWS
+      : PRESSURE_RETAINED_HIDDEN_CHAT_VIEWS
+  }
 
   /** A layer reports the chats it shows now; an empty list hides them all. */
   show(layer: string, tabIds: readonly string[]): void {
@@ -36,7 +55,7 @@ class ChatViewRetention {
 
   private recompute(): void {
     const shown = new Set([...this.shownByLayer.values()].flat())
-    const hidden = this.order.filter((id) => !shown.has(id)).slice(0, RETAINED_HIDDEN_CHAT_VIEWS)
+    const hidden = this.order.filter((id) => !shown.has(id)).slice(0, this.getMaxHiddenViews())
     // Older hidden entries can never come back into the allowance, so the order stays bounded; a shown one
     // keeps its place for when it hides.
     const kept = new Set(hidden)

@@ -29,18 +29,35 @@ type Loaded = {
   events: BotItemEvent[]
   earlierCursor: string | null
   eventsRead: boolean
+  /** Size & cursor of the newest page, used to trim cached history on cache write without losing pagination. */
+  newestPageSize?: number
+  newestPageEarlierCursor?: string | null
 }
 
 // The items shown last, so reopening one (Back, then the same row; a step back) paints at once.
 const SHOWN_LIMIT = 20
+const DEFAULT_SHOWN_PAGE_SIZE = 50
 const shown = new Map<string, Loaded>()
+
+function trimLoadedToNewestPage(loaded: Loaded): Loaded {
+  const limit = Math.max(DEFAULT_SHOWN_PAGE_SIZE, loaded.newestPageSize ?? DEFAULT_SHOWN_PAGE_SIZE)
+  if (loaded.events.length <= limit) {
+    return loaded
+  }
+  const trimmedEvents = loaded.events.slice(-limit)
+  return {
+    ...loaded,
+    events: trimmedEvents,
+    earlierCursor: loaded.newestPageEarlierCursor ?? trimmedEvents[0]?.id ?? loaded.earlierCursor
+  }
+}
 
 function keepShown(key: string, loaded: Loaded | null): void {
   shown.delete(key)
   if (!loaded?.eventsRead) {
     return
   }
-  shown.set(key, loaded)
+  shown.set(key, trimLoadedToNewestPage(loaded))
   const oldest = shown.keys().next().value
   if (shown.size > SHOWN_LIMIT && oldest !== undefined) {
     shown.delete(oldest)
@@ -102,7 +119,9 @@ export function useBotItemView(
               item: page.item,
               events: page.events,
               earlierCursor: page.earlierCursor ?? null,
-              eventsRead: true
+              eventsRead: true,
+              newestPageSize: page.events.length,
+              newestPageEarlierCursor: page.earlierCursor ?? null
             })
           }
         } else {

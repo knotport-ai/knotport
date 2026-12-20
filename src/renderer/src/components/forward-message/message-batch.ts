@@ -1,4 +1,5 @@
 import {
+  hasMessageAttachments,
   MAX_CHAT_ATTACHMENTS_TOTAL_BYTES,
   MAX_CHAT_IMAGE_ATTACHMENTS,
   MAX_CHAT_VOICE_ATTACHMENTS
@@ -34,21 +35,25 @@ export const MAX_MESSAGES = 50
 export const MAX_TARGETS = 5
 
 export function messageSelectionFields(message: MessageView) {
-  const media = messageMedia(message.metadata)
+  const hasBody = message.body.trim().length > 0
+  const hasAttachments = hasMessageAttachments(message.metadata)
+  const selectable = Boolean(
+    !message.deletedAt &&
+    message.senderKind !== 'system' &&
+    message.kind !== 'event' &&
+    message.kind !== 'bot_invite_request' &&
+    message.kind !== 'delegation' &&
+    (hasBody || (hasAttachments && messageMedia(message.metadata).length > 0)) &&
+    (message.state === 'sent' || message.state === 'delivered' || message.state === 'read')
+  )
   return {
     conversationId: message.conversationId,
     timestamp: Date.parse(message.createdAt),
-    media,
+    get media(): readonly SelectedMedia[] {
+      return messageMedia(message.metadata)
+    },
     encrypted: message.metadata?.body_format === 'e2e-v1' || message.metadata?.encrypted === true,
-    selectable: Boolean(
-      !message.deletedAt &&
-      message.senderKind !== 'system' &&
-      message.kind !== 'event' &&
-      message.kind !== 'bot_invite_request' &&
-      message.kind !== 'delegation' &&
-      (message.body.trim() || media.length) &&
-      (message.state === 'sent' || message.state === 'delivered' || message.state === 'read')
-    )
+    selectable
   }
 }
 

@@ -63,13 +63,24 @@ export function imageMedia(name: string, url?: string): Media {
   return { ...fallback, mimeType: url.slice(5, url.indexOf(';')), dataUrl: url }
 }
 
+const messageMediaCache = new WeakMap<Record<string, unknown>, Media[]>()
+
 // Only embedded media travels between audiences. Document grants, source ids and URLs stay behind.
 export function messageMedia(metadata?: Record<string, unknown>): Media[] {
-  const entries = metadata?.attachments
-  if (!Array.isArray(entries)) {
+  if (!metadata) {
     return []
   }
-  return entries.slice(0, 32).map((entry: unknown) => {
+  const cached = messageMediaCache.get(metadata)
+  if (cached) {
+    return cached
+  }
+  const entries = metadata.attachments
+  if (!Array.isArray(entries)) {
+    const empty: Media[] = []
+    messageMediaCache.set(metadata, empty)
+    return empty
+  }
+  const result = entries.slice(0, 32).map((entry: unknown) => {
     const one = { attachments: [entry] }
     const image = extractMessageImageAttachments(one)[0]
     if (image) {
@@ -79,7 +90,7 @@ export function messageMedia(metadata?: Record<string, unknown>): Media[] {
     if (voice && audio.test(voice.dataUrl)) {
       const mimeType = voice.dataUrl.slice(5, voice.dataUrl.indexOf(';'))
       return {
-        kind: 'voice',
+        kind: 'voice' as const,
         name: translate('voice.bubble.voiceMessage', 'Voice message'),
         mimeType,
         dataUrl: voice.dataUrl,
@@ -99,11 +110,13 @@ export function messageMedia(metadata?: Record<string, unknown>): Media[] {
       })
       .safeParse(entry).data
     return {
-      kind: 'file',
+      kind: 'file' as const,
       name: attachmentName(raw?.name ?? ''),
       mimeType: raw?.mimeType ?? 'application/octet-stream'
     }
   })
+  messageMediaCache.set(metadata, result)
+  return result
 }
 
 export function chatAttachments(media: readonly Media[]): ChatAttachment[] {

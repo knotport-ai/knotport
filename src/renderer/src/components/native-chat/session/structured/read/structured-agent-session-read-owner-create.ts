@@ -47,7 +47,8 @@ export function createReadOwner(
     markStale,
     setProviderSession,
     invalidateOlderPages,
-    trimUnusedHistory
+    trimUnusedHistory,
+    trimUnusedHistoryToByteBudget
   } = store
   const activity = createStructuredAgentSessionReadActivity(
     () => !disposed,
@@ -193,6 +194,11 @@ export function createReadOwner(
     },
     getSnapshot,
     trimHistory,
+    trimHistoryToByteBudget: (maxBytes: number) => {
+      if (!disposed) {
+        trimUnusedHistoryToByteBudget(maxBytes)
+      }
+    },
     retainHistory: () => {
       const reader = Symbol('history-reader')
       historyReaders.add(reader)

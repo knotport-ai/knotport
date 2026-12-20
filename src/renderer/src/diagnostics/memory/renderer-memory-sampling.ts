@@ -5,6 +5,7 @@ import {
   getBrowserWebviewMemoryProfile,
   type BrowserWebviewMemoryProfile
 } from '../../components/browser-pane/host-guest/webview-registry'
+import { chatViewRetention } from '../../components/native-chat/pane/routing/native-chat-view-retention'
 import { recordRendererCrashBreadcrumb } from '../crash-reporting/crash-breadcrumb-recorder'
 import { compactBreadcrumbData, toMegabytes } from '../crash-reporting/crash-breadcrumb-data'
 import { collectRendererMemoryProfileCounts } from './renderer-memory-profile'
@@ -75,6 +76,7 @@ export function resetRendererMemorySampling(): void {
   processFootprintReadGeneration += 1
   processFootprintReadInFlight = false
   rendererSurface = 'main'
+  chatViewRetention.setMemoryPressureLevel('none')
 }
 
 export function recordRendererMemorySample(reason: string): void {
@@ -178,6 +180,14 @@ function recordRendererMemoryHighwater(
     isFiniteHeapBytes(used) && isFiniteHeapBytes(limit) && limit > 0 ? used / limit : null
   const privateMB =
     footprint === null ? null : (toMegabytes(footprint.privateKB * BYTES_PER_KILOBYTE) ?? null)
+  // Keep hidden native chat view retention pressure-aware (4 normally -> 1 under moderate/critical pressure).
+  if ((ratio !== null && ratio >= 0.8) || (privateMB !== null && privateMB >= 1000)) {
+    chatViewRetention.setMemoryPressureLevel('critical')
+  } else if ((ratio !== null && ratio >= 0.6) || (privateMB !== null && privateMB >= 600)) {
+    chatViewRetention.setMemoryPressureLevel('moderate')
+  } else if ((ratio === null || ratio < 0.5) && (privateMB === null || privateMB < 500)) {
+    chatViewRetention.setMemoryPressureLevel('none')
+  }
   let crossedThreshold = false
   if (ratio !== null) {
     for (const threshold of RENDERER_MEMORY_HIGHWATER_RATIOS) {

@@ -1,12 +1,54 @@
 import type { AgentProviderSessionMetadata } from '../../../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { agentProviderSessionsEqual } from '../../../../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
+import type { AgentJournalRenderItem } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
+import { isRootAgentJournalItem } from '../../../../../../../shared/agent-session/journal/agent-session-journal-producer'
 import {
   EMPTY_STRUCTURED_AGENT_SESSION,
   reduceStructuredAgentSession,
   type StructuredAgentSessionAction,
   type StructuredAgentSessionState
 } from '../../../../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
+import { NATIVE_CHAT_INITIAL_LIMIT } from '../../../viewport/history/native-chat-pagination'
 import type { StructuredAgentSessionReadSnapshot } from './structured-agent-session-read-owner-contract'
+
+const itemByteSizeCache = new WeakMap<AgentJournalRenderItem, number>()
+
+function estimateValueBytes(value: unknown, depth = 0): number {
+  if (depth > 8 || value === null || value === undefined) {
+    return 8
+  }
+  if (typeof value === 'string') {
+    return value.length * 2 + 16
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return 8
+  }
+  if (Array.isArray(value)) {
+    let sum = 32
+    for (let i = 0; i < value.length; i += 1) {
+      sum += estimateValueBytes(value[i], depth + 1)
+    }
+    return sum
+  }
+  if (typeof value === 'object') {
+    let sum = 48
+    for (const entry of Object.values(value)) {
+      sum += estimateValueBytes(entry, depth + 1)
+    }
+    return sum
+  }
+  return 16
+}
+
+export function estimateStructuredJournalItemBytes(item: AgentJournalRenderItem): number {
+  const cached = itemByteSizeCache.get(item)
+  if (cached !== undefined) {
+    return cached
+  }
+  const bytes = estimateValueBytes(item, 0)
+  itemByteSizeCache.set(item, bytes)
+  return bytes
+}
 
 function pageSwitchedAgent(action: StructuredAgentSessionAction): true | undefined {
   if (action.type === 'history-page') {
@@ -100,6 +142,30 @@ export function createStructuredAgentSessionReadSnapshotStore({
       olderHistoryGeneration: snapshot.olderHistoryGeneration + 1
     })
   }
+  const trimUnusedHistoryToByteBudget = (maxBytes: number): void => {
+    if (!canTrim() || maxBytes <= 0) {
+      return
+    }
+    const items = snapshot.state.items
+    if (items.length === 0) {
+      return
+    }
+    let totalBytes = 0
+    let ownFit = 0
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      const item = items[i]!
+      const itemBytes = estimateStructuredJournalItemBytes(item)
+      if (totalBytes + itemBytes > maxBytes && ownFit > 0) {
+        break
+      }
+      totalBytes += itemBytes
+      if (isRootAgentJournalItem(item)) {
+        ownFit += 1
+      }
+    }
+    const targetLimit = Math.min(NATIVE_CHAT_INITIAL_LIMIT, Math.max(1, ownFit))
+    trimUnusedHistory(targetLimit)
+  }
   return {
     getSnapshot: () => snapshot,
     setSnapshot,
@@ -107,6 +173,7 @@ export function createStructuredAgentSessionReadSnapshotStore({
     markStale,
     setProviderSession,
     invalidateOlderPages,
-    trimUnusedHistory
+    trimUnusedHistory,
+    trimUnusedHistoryToByteBudget
   }
 }
