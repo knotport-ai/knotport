@@ -115,6 +115,7 @@ export function useBotSidebarTopics(
     setFilter,
     ungroupedClosed,
     toggleUngrouped: () => setUngroupedClosed((closed) => !closed),
+    expandUngrouped: () => setUngroupedClosed(false),
     setGroupCollapsed,
     expandChat,
     place

@@ -175,7 +175,7 @@ import {
   BotSlackIconUpload,
   BotSlackIconWanted
 } from './bot-avatar-params'
-import { ChatGroupList, ChatGroupWrite } from './bot-chat-topic-params'
+import { ChatGroupList, ChatGroupStart, ChatGroupWrite } from './bot-chat-topic-params'
 import {
   BotItemsOwnerAnswerSharedQuestion,
   BotItemsOwnerAutoClose,
@@ -1485,6 +1485,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.chats': BotChats,
   'bots.chats.group.list': ChatGroupList,
   'bots.chats.group.organize': BotChat,
+  'bots.chats.group.start': ChatGroupStart,
   'bots.chats.group.write': ChatGroupWrite,
   'bots.chats.open': BotChatOpen,
   'bots.chats.own': BotChatsOwn,

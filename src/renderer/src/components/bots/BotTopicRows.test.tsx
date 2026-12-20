@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import type * as BotHostViews from '@/lib/bot-host-views'
+import type * as BotSessionOpen from './bot-session-open'
+import type * as SharedBotHostCatalog from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
@@ -72,21 +75,59 @@ const activeGroup = (group: ChatTopic): ChatTopic => {
 }
 const writes: ChatGroupEdit[] = []
 const ungroupedToggle = vi.fn()
+const launch = vi.hoisted(() => ({
+  start: vi.fn(),
+  opened: vi.fn(),
+  offline: false,
+  shared: false
+}))
+
+vi.mock('@/lib/bot-host-views', async (importOriginal) => ({
+  ...(await importOriginal<typeof BotHostViews>()),
+  useBotHostOffline: () => launch.offline
+}))
+
+vi.mock('@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof SharedBotHostCatalog>()),
+  useSharedBotHostOf: () => (launch.shared ? { botId: bot.id } : null)
+}))
+
+vi.mock('./bot-session-open', async (importOriginal) => ({
+  ...(await importOriginal<typeof BotSessionOpen>()),
+  startAndOpenBotChat: (
+    _bot: typeof bot,
+    start: () => Promise<string>,
+    onError: (error: unknown) => void
+  ) => void start().then(launch.opened, onError)
+}))
 
 beforeEach(() => {
   data = initialTopics()
   writes.length = 0
   ungroupedToggle.mockClear()
+  launch.offline = false
+  launch.shared = false
+  launch.opened.mockClear()
+  launch.start.mockReset()
   const status = createCompatibleRuntimeStatusResponse()
   Reflect.set(window, 'api', {
     runtime: {
       getStatus: async () => status.result,
-      call: async ({ method, params }: { method: string; params: { change?: ChatGroupEdit } }) => {
+      call: async ({
+        method,
+        params
+      }: {
+        method: string
+        params: { change?: ChatGroupEdit; botId?: string; topicGroupId?: string | null }
+      }) => {
         if (method === 'status.get') {
           return status
         }
         if (method === 'bots.chats.group.list') {
           return { ok: true, result: data }
+        }
+        if (method === 'bots.chats.group.start') {
+          return launch.start(params)
         }
         if (method === 'bots.chats.group.write' && params.change) {
           const change = params.change
@@ -135,8 +176,9 @@ afterEach(() => {
   useAppStore.setState({ pinnedBotChatIds: [] })
 })
 
-function Tree(): React.JSX.Element {
+function Tree({ startClosed = false }: { startClosed?: boolean }): React.JSX.Element {
   const topics = useChatTopics(bot)
+  const [ungroupedClosed, setUngroupedClosed] = useState(startClosed)
   const value = useMemo(
     () => ({ data: topics, filter: 'all' as const, setFilter: () => {} }),
     [topics]
@@ -155,17 +197,19 @@ function Tree(): React.JSX.Element {
         topics,
         [],
         undefined,
-        false,
-        ungroupedToggle
+        ungroupedClosed,
+        ungroupedToggle,
+        undefined,
+        { expandUngrouped: () => setUngroupedClosed(false) }
       )}
     </TopicContext.Provider>
   )
 }
 
-async function showTree(): Promise<HTMLElement> {
+async function showTree(startClosed = false): Promise<HTMLElement> {
   render(
     <TooltipProvider>
-      <Tree />
+      <Tree startClosed={startClosed} />
     </TooltipProvider>
   )
   return screen.findByRole('button', { name: 'Knotport · 2' })
@@ -237,6 +281,97 @@ it('leaves the fold alone when its ⋯ or the ⋯ menu is used', async () => {
   fireEvent.keyDown(more, { key: 'Enter' })
   expect(collapses()).toHaveLength(0)
 })
+
+it.each(['context', 'dropdown'])(
+  'puts New chat first and launches the exact same target in the %s menu',
+  async (menu) => {
+    data.groups[0]!.collapsed = true
+    launch.start.mockImplementationOnce(() => {
+      data = { ...data, groups: [{ ...data.groups[0]!, collapsed: false }, data.groups[1]!] }
+      return { ok: true, result: { sessionId: 'new-knotport-chat' } }
+    })
+    const row = await showTree()
+    if (menu === 'context') {
+      fireEvent.contextMenu(row)
+    } else {
+      fireEvent.pointerDown(
+        within(row).getByRole('button', { name: 'Group actions for Knotport' }),
+        {
+          button: 0,
+          ctrlKey: false,
+          pointerType: 'mouse'
+        }
+      )
+    }
+    await screen.findByRole('menuitem', { name: 'New chat' })
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'New chat',
+      'Topic overview',
+      'Archive group',
+      'Rename group',
+      'Move up',
+      'Move down',
+      'Delete group and keep chats'
+    ])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'New chat' }))
+    await waitFor(() => expect(launch.opened).toHaveBeenCalledExactlyOnceWith('new-knotport-chat'))
+    expect(launch.start).toHaveBeenCalledExactlyOnceWith({
+      botId: bot.id,
+      topicGroupId: 'knotport'
+    })
+    await waitFor(() => expect(row.getAttribute('aria-expanded')).toBe('true'))
+    expect(writes).toEqual([])
+  }
+)
+
+it.each([
+  ['Timneh · 0', 'timneh'],
+  ['Ungrouped · 1', null]
+])('starts directly from %s', async (name, topicGroupId) => {
+  data.groups.push({ id: 'timneh', name: 'Timneh', order: 2, collapsed: true, nameLocked: true })
+  launch.start.mockReturnValueOnce({ ok: true, result: { sessionId: 'new-chat' } })
+  await showTree(true)
+  const row = screen.getByRole('button', { name })
+  expect(row.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.contextMenu(row)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'New chat' }))
+  await waitFor(() => expect(launch.opened).toHaveBeenCalledExactlyOnceWith('new-chat'))
+  expect(launch.start).toHaveBeenCalledExactlyOnceWith({ botId: bot.id, topicGroupId })
+  if (topicGroupId === null) {
+    expect(row.getAttribute('aria-expanded')).toBe('true')
+  }
+})
+
+it('shows the host refusal without opening a chat or unfolding the group', async () => {
+  data.groups[0]!.collapsed = true
+  const message = 'Restore this chat group before starting a new chat.'
+  launch.start.mockReturnValueOnce({ ok: false, error: { code: 'invalid_argument', message } })
+  render(<Toaster />)
+  const row = await showTree()
+  fireEvent.contextMenu(row)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'New chat' }))
+  expect(await screen.findByText(message)).toBeTruthy()
+  expect(launch.opened).not.toHaveBeenCalled()
+  expect(row.getAttribute('aria-expanded')).toBe('false')
+  toast.dismiss()
+})
+
+it.each(['offline', 'read-only', 'archived'])(
+  'disables New chat for a visible %s folder',
+  async (state) => {
+    launch.offline = state === 'offline'
+    launch.shared = state === 'read-only'
+    if (state === 'archived') {
+      data.groups[0]!.archivedAt = 10
+    }
+    const row = await showTree()
+    fireEvent.contextMenu(row)
+    const action = await screen.findByRole('menuitem', { name: 'New chat' })
+    expect(action.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(action)
+    expect(launch.start).not.toHaveBeenCalled()
+  }
+)
 
 it('folds from the keyboard with Enter and Space and says so in aria-expanded', async () => {
   const row = await showTree()
@@ -548,6 +683,11 @@ it('rolls up running chats, workers, needs-you and unread only while collapsed',
   expect(knotport.querySelector('[data-topic-actions]')?.className).toContain(
     'group-hover/bot-topic:w-auto'
   )
+  const disclosure = knotport.querySelector('[data-bot-tree-disclosure]')
+  expect(disclosure?.classList.contains('size-4')).toBe(true)
+  expect(disclosure?.classList.contains('shrink-0')).toBe(true)
+  expect(disclosure?.previousElementSibling?.matches('[data-topic-actions]')).toBe(true)
+  expect(disclosure?.previousElementSibling?.childElementCount).toBe(1)
 
   const looseRow = screen.getByRole('button', { name: 'Ungrouped · 1 · 1 running' })
   expect(looseRow.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('')

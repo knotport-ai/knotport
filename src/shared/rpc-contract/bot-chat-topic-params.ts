@@ -15,6 +15,12 @@ export const BOT_CHAT_ARCHIVE_GROUP_MAX = 500
  *  (`BOT_CHAT_ARCHIVES_MAX`), so a group of any size archives in one atomic write. */
 export const BOT_CHAT_GROUP_ARCHIVE_MAX = 5000
 
+const topicId = () => z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)
+
+export const ChatGroupStart = lazyZodSchema(() =>
+  z.object({ botId: z.string().min(1), topicGroupId: topicId().nullable() })
+)
+
 export const ChatGroupList = lazyZodSchema(() =>
   z.object({
     botId: z.string().min(1).optional(),
@@ -23,7 +29,7 @@ export const ChatGroupList = lazyZodSchema(() =>
 )
 
 export const ChatGroupWrite = lazyZodSchema(() => {
-  const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)
+  const id = topicId()
   const name = z.string().trim().min(1).max(80)
   const chatId = z.string().trim().min(1)
   return ChatGroupList.extend({

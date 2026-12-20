@@ -31,7 +31,7 @@ type Scope = { viewer: string; host: string; bot: string }
 function group(state: Snapshot, id: string): ChatTopic {
   const result = state.groups.find((g) => g.id === id)
   if (!result) {
-    throw new InvalidArgumentError('Unknown chat group')
+    throw new InvalidArgumentError('This chat group no longer exists.')
   }
   return result
 }
@@ -249,6 +249,38 @@ export function chatTopicStore(directory: string, scope: Scope) {
     }
     return publicTopics(state)
   }
+  function startChat(
+    topicGroupId: string | null,
+    start: (sessionId: string) => Promise<string>
+  ): Promise<string> {
+    return runKeyedSerializedOperation(operations, path, async () => {
+      const before = await read()
+      const state = structuredClone(before)
+      const topic = topicGroupId === null ? null : group(state, topicGroupId)
+      if (topic?.archivedAt !== undefined) {
+        throw new InvalidArgumentError('Restore this chat group before starting a new chat.')
+      }
+      if (topic) {
+        topic.collapsed = false
+      }
+      const sessionId = randomUUID()
+      assign(state, [{ chatId: sessionId, groupId: topicGroupId }], {
+        manual: true,
+        force: false,
+        root: (id) => id
+      })
+      // Persist placement before creation can publish the chat. Topic reads and edits wait for
+      // the launch, so they see the placement and expansion together or see neither on failure.
+      await save(state)
+      try {
+        return await start(sessionId)
+      } catch (error) {
+        before.revision = state.revision
+        await save(before)
+        throw error
+      }
+    })
+  }
   /** Archive or restore chats; no undo entry, and nothing written when nothing changed. A chat that
    *  comes back (restored, or new activity past its archive) brings its archived group back too. */
   function archive(edit: ChatArchiveEdit, now = Date.now()): Promise<ChatTopics> {
@@ -284,5 +316,5 @@ export function chatTopicStore(directory: string, scope: Scope) {
       return { ...topics, chatIds }
     })
   }
-  return { list, write, archive, archiveGroup }
+  return { list, write, startChat, archive, archiveGroup }
 }

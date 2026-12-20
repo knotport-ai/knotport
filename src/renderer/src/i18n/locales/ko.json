@@ -27362,6 +27362,9 @@
       "mentionOwnChats": "내 다른 채팅",
       "mentionLabelChat": "멘션된 봇: {{name}}, 채팅"
     },
+    "newChat": {
+      "action": "새 채팅"
+    },
     "newChatWithAgent": "{{name}}과(와) 새 채팅 · {{agent}}",
     "newHomeChat": {
       "action": "새 홈 채팅",

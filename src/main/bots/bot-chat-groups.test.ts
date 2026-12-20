@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -14,7 +14,14 @@ import type { RpcContext } from '../runtime/rpc/core'
 import { createChatKnotportSessionIdResolver } from '../runtime/orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import { workerFileNames } from '../runtime/rpc/methods/orchestration/worker/session-worker-projection'
 
-const mock = vi.hoisted(() => ({ directory: '', send: vi.fn(), notify: vi.fn() }))
+const mock = vi.hoisted(() => ({
+  directory: '',
+  send: vi.fn(),
+  notify: vi.fn(),
+  start: vi.fn(
+    async (_runtime: unknown, _bot: unknown, { sessionId }: { sessionId: string }) => sessionId
+  )
+}))
 vi.mock('../knotport-profiles/profile-storage-paths', () => ({
   getProfileUserDataPath: () => mock.directory
 }))
@@ -22,7 +29,8 @@ vi.mock('../knotport-profiles/profile-index-store', () => ({
   readExistingActiveKnotportProfile: async () => ({ profile: { id: 'local' } })
 }))
 vi.mock('./bot-chat-session', () => ({
-  runtimeBotChats: () => ({ sendToChat: mock.send })
+  runtimeBotChats: () => ({ sendToChat: mock.send }),
+  startBotSession: mock.start
 }))
 vi.mock('./bot-session-tabs', () => ({
   botOfSession: (_catalog: unknown, session: string) => (session === bot.chatSessionId ? bot : null)
@@ -56,6 +64,9 @@ const context = {
 const write = methods.find((m) => m.name === 'bots.chats.group.write')!
 const manual = (change: unknown) =>
   write.handler(write.params.parse({ botId: bot.id, manual: true, change }), context)
+const start = methods.find((m) => m.name === 'bots.chats.group.start')!
+const startInGroup = (topicGroupId: string | null) =>
+  start.handler(start.params.parse({ botId: bot.id, topicGroupId }), context)
 async function cli(...args: string[]): Promise<ChatTopics> {
   const parsed = parseArgs(
     [
@@ -101,6 +112,7 @@ beforeEach(() => {
   mock.directory = mkdtempSync(join(tmpdir(), 'chat-topics-'))
   vi.spyOn(console, 'log').mockImplementation(() => {})
   mock.notify.mockClear()
+  mock.start.mockClear()
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -252,4 +264,86 @@ it('serializes independent handles without losing writes or poisoning the queue 
   const state = await chatTopicStore(mock.directory, scope).list()
   expect(state.groups.map((g) => g.name)).toEqual(['Papers', 'Grants'])
   expect(state.revision).toBe(2)
+})
+
+it('persists a locked assignment and expansion before starting a chat in a named group', async () => {
+  const {
+    groups: [group]
+  } = await manual({ action: 'create', name: 'Knotport' })
+  await manual({ action: 'assign', chatId: root, groupId: group.id })
+  await manual({ action: 'collapse', id: group.id, collapsed: true })
+  mock.notify.mockClear()
+  const directory = join(mock.directory, 'chat-topics')
+  const launched = Promise.withResolvers<string>()
+  const finishLaunch = Promise.withResolvers<void>()
+  mock.start.mockImplementationOnce(async (_runtime, _bot, { sessionId }) => {
+    launched.resolve(sessionId)
+    await finishLaunch.promise
+    return sessionId
+  })
+  const pending = startInGroup(group.id)
+  const sessionId = await launched.promise
+  const file = readdirSync(directory)[0]
+  expect(JSON.parse(readFileSync(join(directory, file), 'utf8'))).toMatchObject({
+    groups: [{ id: group.id, collapsed: false }],
+    assignments: {
+      [root]: { groupId: group.id },
+      [sessionId]: { groupId: group.id, locked: true, source: 'manual' }
+    }
+  })
+  expect(mock.notify).not.toHaveBeenCalled()
+  finishLaunch.resolve()
+  expect(await pending).toEqual({ sessionId })
+  expect(mock.notify).toHaveBeenCalledExactlyOnceWith({ botIds: [bot.id], kinds: ['groups'] })
+})
+
+it('starts in an empty group and keeps an explicitly ungrouped chat ungrouped', async () => {
+  const {
+    groups: [group]
+  } = await manual({ action: 'create', name: 'Timneh' })
+  const emptyGroup = await startInGroup(group.id)
+  const ungrouped = await startInGroup(null)
+  expect(ungrouped.sessionId).not.toBe(emptyGroup.sessionId)
+  expect((await cli('list')).assignments).toMatchObject({
+    [emptyGroup.sessionId]: { groupId: group.id, locked: true },
+    [ungrouped.sessionId]: { groupId: null, locked: true }
+  })
+})
+
+it('rolls back placement and expansion when the launch fails, then permits a retry', async () => {
+  const {
+    groups: [group]
+  } = await manual({ action: 'create', name: 'Planning' })
+  await manual({ action: 'collapse', id: group.id, collapsed: true })
+  mock.notify.mockClear()
+  mock.start.mockRejectedValueOnce(new Error('Chat launch failed.'))
+  await expect(startInGroup(group.id)).rejects.toThrow('Chat launch failed.')
+  const restored = await cli('list')
+  expect(restored.groups).toMatchObject([{ id: group.id, collapsed: true }])
+  expect(restored.assignments).toEqual({})
+  expect(mock.notify).not.toHaveBeenCalled()
+  const { sessionId } = await startInGroup(group.id)
+  expect((await cli('list')).assignments).toEqual({
+    [sessionId]: expect.objectContaining({ groupId: group.id })
+  })
+})
+
+it('never starts a chat if its placement cannot be saved', async () => {
+  writeFileSync(join(mock.directory, 'chat-topics'), '')
+  await expect(startInGroup(null)).rejects.toThrow()
+  expect(mock.start).not.toHaveBeenCalled()
+  expect(mock.notify).not.toHaveBeenCalled()
+})
+
+it('refuses to start a chat in archived or missing groups', async () => {
+  const {
+    groups: [group]
+  } = await manual({ action: 'create', name: 'Archived' })
+  await manual({ action: 'archiveGroup', id: group.id, chatIds: [], keep: [] })
+  await expect(startInGroup(group.id)).rejects.toThrow(
+    'Restore this chat group before starting a new chat.'
+  )
+  await expect(startInGroup('missing')).rejects.toThrow('This chat group no longer exists.')
+  expect(mock.start).not.toHaveBeenCalled()
+  expect((await cli('list')).groups[0].archivedAt).toBeDefined()
 })

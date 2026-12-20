@@ -29700,6 +29700,9 @@
       "eventsHostChat": "{{source}} 事件需要 {{host}} 登录 Knotport Cloud。它登录后，我就会保存这条规则",
       "webhooksNotReaching": "Knotport Cloud 无法连接到 {{name}}，因此暂时无法创建 Webhook"
     },
+    "newChat": {
+      "action": "新聊天"
+    },
     "newChatWithAgent": "与 {{name}} 的新聊天 · {{agent}}",
     "webhooks": {
       "hookCount": "{{count}} 个 Webhook",

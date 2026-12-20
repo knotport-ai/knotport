@@ -30429,6 +30429,9 @@
       "mentionOwnChats": "Ваши другие чаты",
       "mentionLabelChat": "Упомянут бот: {{name}}, чат"
     },
+    "newChat": {
+      "action": "Новый чат"
+    },
     "newChatWithAgent": "Новый чат с {{name}} · {{agent}}",
     "newHomeChat": {
       "action": "Новый главный чат",
