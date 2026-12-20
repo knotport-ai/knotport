@@ -20,7 +20,7 @@ import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
 import { ListeningStatus } from '../listening/ListeningStatus'
 import { useListening } from '../listening/listening-store'
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
-import { BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
+import { BOT_TREE_STEP_CLASS, BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import {
   BotChatContextMenu,
   BotChatPinButton,
@@ -249,7 +249,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
       {foldable || showBody ? (
         <SidebarFoldBody open={open}>
           {showBody ? (
-            <div className="flex flex-col gap-1 pt-1">
+            <div className={cn('flex flex-col gap-1 pt-1', BOT_TREE_STEP_CLASS)}>
               <BotSidebarChatBody
                 bot={bot}
                 chat={chat}

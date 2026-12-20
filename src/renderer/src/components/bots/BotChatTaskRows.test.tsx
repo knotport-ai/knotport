@@ -110,7 +110,6 @@ describe('BotChatTaskRows', () => {
     fireEvent.click(more)
     const fewer = screen.getByRole('button', { name: 'Show fewer' })
     expect(last.compareDocumentPosition(fewer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(fewer.parentElement?.classList.contains('pl-5.5')).toBe(true)
     expect(screen.getByText('Fix server webhook 5')).toBeTruthy()
     fireEvent.click(fewer)
     expect(screen.queryByText('Fix server webhook 4')).toBeNull()

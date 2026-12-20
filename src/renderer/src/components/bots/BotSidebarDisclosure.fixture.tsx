@@ -5,6 +5,7 @@ import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/co
 import { useFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
 import { LinkRoutingPreferenceDialogProvider } from '@/components/link-actions/link-routing-preference-dialog'
 import { StatusBar } from '@/components/status-bar/StatusBar'
+import { FIXTURE_REPO, makeWorktree } from '@/components/sidebar/worktree-card-slot-fixture-seeds'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import {
   botPanelPage,
@@ -24,6 +25,7 @@ import {
   structuredAgentSessionTabId
 } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { emptyChatTopics } from '../../../../shared/bots/bot-chat-topics'
+import type { ChatTask } from '../../../../shared/bots/bot-chat-tasks'
 import { makeTestBotItem } from '../../../../shared/bots/bot-item.test-fixture'
 import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../../shared/bots/chief-of-staff-policy'
 import { ChatGroupWrite } from '../../../../shared/rpc-contract/bot-chat-topic-params'
@@ -106,7 +108,9 @@ function setup(): void {
   const params = new URLSearchParams(window.location.search)
   const home = params.get('home')
   const topic = params.get('topic')
-  const asking = home !== 'unread' && home !== 'running'
+  const aligning = home === 'alignment'
+  const auditing = home === 'alignment-audit'
+  const asking = home !== 'unread' && home !== 'running' && !aligning
   const epoch = 'fixture-epoch'
   const cursor = (sequence: number) => ({ epoch, sequence })
   const bodies: AgentJournalRenderItem['body'][] = asking
@@ -157,7 +161,25 @@ function setup(): void {
       tab: true,
       live: asking ? 'needs-you' : 'replying',
       unread: home === 'unread' || asking,
-      running: home === 'leaf' ? [] : [worker],
+      running: home === 'leaf' || aligning ? [] : [worker],
+      ...(aligning
+        ? {
+            activity: { kind: 'working', on: null, with: [] },
+            finished: [
+              'github/verify',
+              'dolphin',
+              'Check formatting',
+              'Review tests',
+              'Summarize'
+            ].map((title, index) => ({
+              key: `alignment-worker-${index}`,
+              title,
+              state: 'done',
+              startedAt,
+              ...(index === 0 ? { stopped: true as const } : {})
+            }))
+          }
+        : {}),
       ...(asking ? { turnDone: { paneKey: chatPaneKey(sessionId), at: startedAt + 2 } } : {})
     }),
     fixtureChat('sidebar', 'Sidebar layout', { live: topic ? 'replying' : 'needs-you' }),
@@ -170,6 +192,47 @@ function setup(): void {
     }),
     fixtureChat('loose-idle', 'Draft release notes')
   ]
+  const workspace = makeWorktree(
+    { id: 'layout-workspace', name: 'Layout workspace', agents: [] },
+    now
+  )
+  if (auditing) {
+    const tasks = Array.from({ length: 7 }, (_, index): ChatTask => ({
+      uid: `layout-task-${index}`,
+      number: index + 1,
+      title: `Layout task ${index + 1}`,
+      state: { kind: 'working', with: [] },
+      workerKeys: index === 0 ? ['task-worker'] : []
+    }))
+    const from = { kind: 'bot', botId: 'fixture-reviewer', name: 'Reviewer' } as const
+    chats.push(
+      fixtureChat('layout-children', 'Audit chat children', {
+        activity: { kind: 'waiting-on-you', count: 1 },
+        running: [{ ...worker, key: 'layout-spinner', title: 'Running layout worker' }]
+      }),
+      fixtureChat('layout-tasks', 'Audit tasks', {
+        tasks,
+        running: [{ ...worker, key: 'task-worker', title: 'Nested task worker' }],
+        requests: [
+          { from, messageId: 'layout-request', purpose: 'question', subject: 'Check the title' }
+        ]
+      }),
+      fixtureChat('layout-negotiation', 'Audit negotiations', {
+        live: 'replying',
+        negotiation: { kind: 'person', name: 'Taylor' },
+        running: [{ ...worker, key: 'negotiation-worker', title: 'Negotiation worker' }]
+      }),
+      fixtureChat('layout-handoff', 'Audit handoff', {
+        activity: { kind: 'handed', to: [from], questions: 0, tasks: 1 }
+      }),
+      fixtureChat('former-home', 'Earlier Home Chat', { formerHomeAt: startedAt, closed: true })
+    )
+    useAppStore.setState({
+      repos: [FIXTURE_REPO],
+      worktreesByRepo: { [FIXTURE_REPO.id]: [workspace] },
+      worktreeCardProperties: ['status', 'branch']
+    })
+  }
   let groups = [
     { id: 'knotport', name: 'Knotport', order: 0, collapsed: true, nameLocked: true },
     { id: 'timneh', name: 'Timneh', order: 1, collapsed: true, nameLocked: true }
@@ -181,7 +244,13 @@ function setup(): void {
     ])
   )
   let revision = 0
-  const topics = () => ({ ...emptyChatTopics(), groups, assignments, viewMode: 'topic', revision })
+  const topics = () => ({
+    ...emptyChatTopics(),
+    groups,
+    assignments,
+    viewMode: auditing ? 'time' : 'topic',
+    revision
+  })
   const tasks = topic
     ? [
         makeTestBotItem(1, {
@@ -218,6 +287,10 @@ function setup(): void {
       switch (request.method) {
         case 'status.get':
           return status
+        case 'bots.chatTree':
+          return auditing
+            ? { ok: true, result: { chats, workspaceChats: { [workspace.id]: 'layout-children' } } }
+            : runtime.call(request)
         case 'bots.chats.group.list':
           return { ok: true, result: topics() }
         case 'bots.chats.group.write': {

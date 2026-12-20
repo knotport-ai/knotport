@@ -31,11 +31,15 @@ import { shownRowCount } from '../../../../shared/list-overflow'
 import { BotChatActivityLine, ChatCounterpartFace } from './BotChatActivityLine'
 import { NegotiationLine } from './BotChatNegotiationLine'
 import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
-import { BotChatPaging } from './BotChatRowControls'
+import { BOT_TREE_STEP_CLASS, BotChatPaging } from './BotChatRowControls'
 import { BotChatTaskRow, type TaskLinesContext } from './BotChatTaskRow'
 import { BotChatTaskSection, CHAT_TASK_SECTION_ROWS } from './BotChatTaskSection'
 import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 import { useChatTaskRuns } from './use-chat-task-runs'
+import {
+  BOT_SIDEBAR_ROW_INSET_CLASS,
+  BOT_SIDEBAR_STATUS_SLOT_CLASS
+} from './bot-sidebar-row-layout'
 
 /** Rows shown before "Show N more". */
 const ROWS_SHOWN = 5
@@ -72,10 +76,16 @@ function RequestRow({
     <button
       type="button"
       data-sidebar-interactive-row=""
-      className={cn(CHAT_TASK_ROW_CLASS, 'flex-1 cursor-pointer pl-4 text-left outline-none')}
+      className={cn(
+        CHAT_TASK_ROW_CLASS,
+        BOT_SIDEBAR_ROW_INSET_CLASS,
+        'flex-1 cursor-pointer text-left outline-none'
+      )}
       onClick={onOpenChat}
     >
-      <ChatCounterpartFace counterpart={request.from} hostId={bot.hostId} />
+      <span className={BOT_SIDEBAR_STATUS_SLOT_CLASS}>
+        <ChatCounterpartFace counterpart={request.from} hostId={bot.hostId} />
+      </span>
       <span className="min-w-0 flex-1 truncate">{request.subject}</span>
     </button>
   )
@@ -187,16 +197,19 @@ export function BotChatTaskRows({
           <button
             type="button"
             data-sidebar-interactive-row=""
-            className={cn(CHAT_TASK_ROW_CLASS, 'pl-1 text-left')}
+            className={cn(CHAT_TASK_ROW_CLASS, BOT_SIDEBAR_ROW_INSET_CLASS, 'text-left')}
             aria-expanded={sorting}
             onClick={() => setSorting((value) => !value)}
           >
-            <ChevronRight className={cn('size-3', sorting && 'rotate-90')} />
-            <Inbox className="size-3.5" />
-            {t('bots.activity.toSort', 'To sort ({{count}})', { count: pending.length })}
+            <Inbox aria-hidden className="size-3 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">
+              {t('bots.activity.toSort', 'To sort ({{count}})', { count: pending.length })}
+            </span>
+            <ChevronRight aria-hidden className={cn('size-3 shrink-0', sorting && 'rotate-90')} />
           </button>
-          {sorting
-            ? pending.map((request) => (
+          {sorting ? (
+            <div className={cn('flex flex-col', BOT_TREE_STEP_CLASS)}>
+              {pending.map((request) => (
                 <RequestRow
                   key={request.messageId}
                   bot={bot}
@@ -204,8 +217,9 @@ export function BotChatTaskRows({
                   request={request}
                   onOpenChat={onOpenChat}
                 />
-              ))
-            : null}
+              ))}
+            </div>
+          ) : null}
         </>
       ) : null}
       {blocks.map((block) => {
@@ -242,7 +256,8 @@ export function BotChatTaskRows({
               : []
           }
           onFewer={all && total > limit ? () => setAll(false) : null}
-          className="py-0.5 pl-5.5 in-data-home-chat-tasks:text-xs/4"
+          sidebar={sidebar !== undefined}
+          className={cn('py-0.5 in-data-home-chat-tasks:text-xs/4', !sidebar && 'pl-5.5')}
         />
       ) : null}
     </div>
@@ -284,7 +299,7 @@ export function BotSidebarChatBody({
         />
       ) : null}
       {line ? (
-        <BotChatActivityLine activity={line} hostId={bot.hostId} className="pr-2 pl-5.5" />
+        <BotChatActivityLine activity={line} hostId={bot.hostId} chatChild className="pr-2" />
       ) : null}
     </div>
   )

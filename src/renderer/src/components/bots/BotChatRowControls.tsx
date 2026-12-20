@@ -11,6 +11,11 @@ import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { flashChatPaneRim } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { animateBotDisclosure } from '@/components/sidebar/sidebar-disclosure-motion'
+import {
+  BOT_SIDEBAR_ROW_GAP_CLASS,
+  BOT_SIDEBAR_ROW_INSET_CLASS,
+  BOT_SIDEBAR_STATUS_SLOT_CLASS
+} from './bot-sidebar-row-layout'
 
 /** Whether a chat's tab is the one in front, its fold toggle, and a flash of its pane for a press
  *  on the row of the chat already in front, for a row whose list reads its fold. */
@@ -160,11 +165,12 @@ export function BotChatRowEnd({
   )
 }
 
-/** A list's paging, all in one spot on the left: "Show N more · Show fewer". */
+/** A list's paging, with room for both controls on intermediate pages. */
 export function BotChatPaging({
   more,
   onFewer,
   fixed = false,
+  sidebar = false,
   className
 }: {
   more: readonly { label: string; onClick: () => void }[]
@@ -172,6 +178,7 @@ export function BotChatPaging({
   onFewer: (() => void) | null
   /** Retain the primary button and its focus while its adjacent rows animate. */
   fixed?: boolean
+  sidebar?: boolean
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -182,23 +189,26 @@ export function BotChatPaging({
   if (links.length === 0) {
     return null
   }
-  return (
+  const paging = (
     <div
       className={cn(
-        'flex min-w-0 flex-wrap items-center gap-x-1 text-2xs text-muted-foreground',
-        className
+        'flex min-w-0',
+        sidebar
+          ? 'flex-1 flex-col items-start'
+          : 'flex-wrap items-center gap-x-1 text-2xs text-muted-foreground',
+        !sidebar && className
       )}
     >
       {links.map((link, index) => (
         <Fragment key={fixed && index === 0 ? 'disclosure' : link.label}>
-          {index > 0 ? <span aria-hidden>·</span> : null}
+          {!sidebar && index > 0 ? <span aria-hidden>·</span> : null}
           <button
             type="button"
             ref={fixed && index === 0 ? primary : undefined}
             aria-expanded={fixed && index === 0 ? Boolean(onFewer) : undefined}
             className={cn(
               'cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              fixed && links.length === 1 && 'flex-1 text-left'
+              fixed && links.length === 1 && (sidebar ? 'w-full text-left' : 'flex-1 text-left')
             )}
             onClick={(event) => {
               if (!fixed) {
@@ -217,5 +227,20 @@ export function BotChatPaging({
         </Fragment>
       ))}
     </div>
+  )
+  return sidebar ? (
+    <div
+      className={cn(
+        'flex min-w-0 text-2xs text-muted-foreground',
+        BOT_SIDEBAR_ROW_INSET_CLASS,
+        BOT_SIDEBAR_ROW_GAP_CLASS,
+        className
+      )}
+    >
+      <span aria-hidden className={BOT_SIDEBAR_STATUS_SLOT_CLASS} />
+      {paging}
+    </div>
+  ) : (
+    paging
   )
 }
