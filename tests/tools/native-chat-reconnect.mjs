@@ -36,7 +36,10 @@ export async function checkReconnect(root, theme) {
       if (scroll !== original) {
         stats.replaced++
       }
-      if (queue() !== originalQueue || !queue()?.innerText.includes('1 queued')) {
+      if (
+        queue() !== originalQueue ||
+        !queue()?.querySelector('[data-queued-message-id="next"]')?.checkVisibility()
+      ) {
         stats.queueChanges++
       }
       if (tail !== rows.at(-1)) {

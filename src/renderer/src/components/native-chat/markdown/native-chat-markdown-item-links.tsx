@@ -111,19 +111,30 @@ export function createNativeChatItemLinkExtension(
     const {
       target: resolved,
       revalidating,
+      pendingStatus,
       isCurrent,
       markMissing
     } = useResolvedBotItemLink(home, number, sessionId)
     const label = inTranscript ? <span className="min-w-0 truncate">{children}</span> : children
+    const status = inTranscript
+      ? BOT_ITEM_STATUSES.find((value) => value === (resolved?.status ?? pendingStatus))
+      : null
     if (inTranscript && revalidating) {
-      return <span className={`${NATIVE_CHAT_TASK_LINK} pointer-events-none`}>{label}</span>
+      const className = `${NATIVE_CHAT_TASK_LINK} pointer-events-none`
+      // A placeholder anchor keeps the glyph and label mounted but gives up
+      // focus, the target, link semantics and handlers until verification.
+      return status ? (
+        <a className={className} ref={(node) => node?.blur()}>
+          <BotItemStatusGlyph status={status} />
+          {label}
+        </a>
+      ) : (
+        <span className={className}>{label}</span>
+      )
     }
     if (!home || !resolved) {
       return <>{children}</>
     }
-    const status = inTranscript
-      ? BOT_ITEM_STATUSES.find((value) => value === resolved.status)
-      : null
     const crossBot = !home.group && resolved.ownerBotId !== home.bot.id
     const open = (): void => {
       if (isCurrent()) {

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/class-names'
 import { memo, useRef, type ComponentProps } from 'react'
 import { NativeChatMarkdown } from './NativeChatMarkdown'
 import { useNativeChatPacedText } from './use-native-chat-paced-text'
@@ -28,6 +29,9 @@ export function NativeChatPacedMarkdown({
   return (
     <PacedMarkdownBody
       {...props}
+      // Retiring the previous reply's controls already costs a line. Reserve
+      // the incoming line until the reveal clock paints its first words.
+      className={cn(props.className, streaming && content && !paced.text && 'min-h-lh')}
       ref={root}
       rowKey={rowKey}
       content={paced.text}

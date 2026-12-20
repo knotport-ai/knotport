@@ -121,6 +121,7 @@ export function useResolvedBotItemLink(
 ): {
   target: SharedTaskLinkTarget | null
   revalidating: boolean
+  pendingStatus: SharedTaskLinkTarget['status'] | undefined
   isCurrent: () => boolean
   markMissing: () => boolean
 } {
@@ -148,17 +149,25 @@ export function useResolvedBotItemLink(
     }
   }, [home, scope, number, entry])
 
-  // Only this mounted link can reserve its space. Never keep the old target during a read.
-  const [shown, setShown] = useState<string | null>(null)
+  // Keep only the mounted chip's glyph during a same-scope refresh. A pending
+  // read never authorizes navigation or exposes the previous target.
+  const [shown, setShown] = useState<{
+    key: string
+    status: SharedTaskLinkTarget['status']
+  } | null>(null)
   const target = entry?.state === 'resolved' ? entry.target : null
-  const revalidating = entry?.state === 'pending' && key === shown
-  const next = target || revalidating ? key : null
-  if (shown !== next) {
-    setShown(next)
+  const refreshing = entry?.state === 'pending' && shown?.key === key
+  if (target && key) {
+    if (shown?.key !== key || shown.status !== target.status) {
+      setShown({ key, status: target.status })
+    }
+  } else if (shown && !refreshing) {
+    setShown(null)
   }
   return {
     target,
-    revalidating,
+    revalidating: refreshing,
+    pendingStatus: refreshing ? shown?.status : undefined,
     isCurrent: () => !!key && cache.get(key) === entry,
     markMissing: () => {
       // A click can finish after a new resolution for the same number.
