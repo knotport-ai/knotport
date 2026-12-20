@@ -1,7 +1,8 @@
 // Bot Settings editor for cloud-backed OpenAI Dots configuration and key management.
 import React, { useContext, useEffect, useState } from 'react'
-import { Cloud, Loader2 } from 'lucide-react'
+import { Cloud } from 'lucide-react'
 import { toast } from 'sonner'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -134,8 +135,9 @@ export function BotOpenAiDotsSettingsPage({
             onClick={() => void handleSave()}
             className="h-7 px-3 text-xs"
           >
-            {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
-            {t('bots.openaiDots.saveChanges', 'Save changes')}
+            <BusyButtonLabel busy={saving}>
+              {t('bots.openaiDots.saveChanges', 'Save changes')}
+            </BusyButtonLabel>
           </Button>
         </div>
       </div>

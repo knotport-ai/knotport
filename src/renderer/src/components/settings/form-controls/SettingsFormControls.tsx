@@ -1,4 +1,5 @@
 // @protected-copy: preserve copy used by security settings.
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import type React from 'react'
 import { Input } from '../../ui/input'
@@ -16,6 +17,8 @@ export { SettingsSegmentedControl } from './SettingsSegmentedControl'
 type SettingsRowProps = {
   label: React.ReactNode
   description?: React.ReactNode
+  error?: string
+  reserveDescription?: boolean
   control: React.ReactNode
   className?: string
   labelId?: string
@@ -30,6 +33,8 @@ type SettingsRowProps = {
 export function SettingsRow({
   label,
   description,
+  error,
+  reserveDescription,
   control,
   className,
   labelId,
@@ -56,7 +61,12 @@ export function SettingsRow({
         className
       )}
     >
-      <div className="min-w-0 grow basis-32 space-y-0.5">
+      <div
+        className={cn(
+          'min-w-0 grow basis-32 space-y-0.5',
+          reserveDescription && 'flex min-h-9 flex-col justify-center'
+        )}
+      >
         {labelAccessory || setting ? (
           <div className="flex flex-wrap items-center gap-1.5">
             {labelElement}
@@ -66,12 +76,43 @@ export function SettingsRow({
         ) : (
           labelElement
         )}
-        {description ? (
+        {/* Validation reuses the hint slot and never switches the row's padding. */}
+        {error ? (
+          <p role="alert" className="select-text text-xs text-destructive">
+            {error}
+          </p>
+        ) : description ? (
           <p className="select-text text-xs text-muted-foreground">{description}</p>
         ) : null}
       </div>
       <div className="max-w-full shrink-0">{control}</div>
     </div>
+  )
+}
+
+// Both translations size one grid cell, including when only one wraps on a narrow page.
+export function SettingsSaveFeedback({
+  saved,
+  hint,
+  confirmation
+}: {
+  saved: boolean
+  hint: string
+  confirmation: string
+}): React.JSX.Element {
+  return (
+    <span className="grid">
+      <span className={cn('[grid-area:1/1]', saved && 'invisible')}>{hint}</span>
+      <span
+        className={cn(
+          '[grid-area:1/1] flex items-start gap-1 text-foreground/80',
+          !saved && 'invisible'
+        )}
+      >
+        <Check className="size-3.5 shrink-0 text-status-success" />
+        {confirmation}
+      </span>
+    </span>
   )
 }
 

@@ -4,7 +4,8 @@ import fixturesConfig from './playwright.config'
 // Use the built renderer so the test exercises cold chunk loading with the production module graph.
 export default defineConfig({
   ...fixturesConfig,
-  testMatch: 'settings-navigation.frames.ts',
+  testIgnore: [],
+  testMatch: ['settings-navigation.frames.ts', 'click-stability.spec.ts'],
   timeout: 75_000,
   use: {
     ...fixturesConfig.use,
