@@ -28540,6 +28540,7 @@
         "lastItem": "마지막 항목",
         "deleted": "이 항목은 삭제되었습니다.",
         "moreLinks": "링크 {{count}}개 더",
+        "moreLinksOne": "링크 {{count}}개 더",
         "previous": "이전 항목",
         "place": "{{index}} / {{total}}",
         "next": "다음 항목",

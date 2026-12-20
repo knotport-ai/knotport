@@ -160,7 +160,9 @@ export function BotChatTreeWorkerRow({
   bot,
   worker,
   chat,
-  showChat = false
+  showChat = false,
+  titleLines = 1,
+  onActivate
 }: {
   bot: Bot
   worker: BotChatTreeWorker
@@ -168,6 +170,10 @@ export function BotChatTreeWorkerRow({
   chat: string
   /** Listed apart from its chat, so a second line names it. */
   showChat?: boolean
+  /** Line cap for the worker title (2 lines in link overflow popovers). */
+  titleLines?: 1 | 2
+  /** Optional callback fired after opening the worker row (e.g., to close an overflow popover). */
+  onActivate?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const parsedHost = parseExecutionHostId(worker.hostId)
@@ -192,12 +198,18 @@ export function BotChatTreeWorkerRow({
   // Stopped on its usage limit, it reads stopped, never running; a question for the owner still wins.
   const found = useBotUsageLimitStopIndex().byWorkspace.get(resolvedWorktreeId ?? '')
   const stop = found && worker.state !== 'needs-you' ? found : null
-  const onOpen = botChatTreeWorkerOpen(
+  const openWorker = botChatTreeWorkerOpen(
     bot,
     resolvedWorktreeId && !worker.worktreeId
       ? { ...worker, worktreeId: resolvedWorktreeId }
       : worker
   )
+  const onOpen = openWorker
+    ? () => {
+        openWorker()
+        onActivate?.()
+      }
+    : undefined
   const running = botChatTreeWorkerRunning(worker)
   return (
     <WorkerActivityRow
@@ -214,6 +226,7 @@ export function BotChatTreeWorkerRow({
       agent={worker.agent}
       summary={worker.summary}
       nested={{ settled: !running }}
+      titleLines={titleLines}
       onOpenDiff={
         workerChanges.worktreeId && workerChanges.worktreePath
           ? (splitRight) => workerChanges.openItemDiff(splitRight)

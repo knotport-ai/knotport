@@ -21115,6 +21115,7 @@
         "loading": "Loading item…",
         "loadingNext": "Loading next item",
         "moreLinks": "{{count}} more links",
+        "moreLinksOne": "{{count}} more link",
         "navigation": "Item {{index}} of {{total}}",
         "next": "Next item",
         "place": "{{index}} / {{total}}",
