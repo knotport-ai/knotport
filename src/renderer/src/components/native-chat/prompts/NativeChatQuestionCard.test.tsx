@@ -79,6 +79,16 @@ describe('NativeChatQuestionCard', () => {
     expect(container.querySelectorAll('[data-native-chat-question-step]')).toHaveLength(0)
   })
 
+  it('puts Skip beside Collapse and Cancel without reserving a footer', () => {
+    const cancel = vi.fn()
+    renderCard({ prompt: tabsOrSpaces, allowOther: false, onCancel: cancel, onCollapse: vi.fn() })
+    const skip = getByRole(card(), 'button', { name: 'Skip' })
+    expect(skip.parentElement).toBe(getByRole(card(), 'button', { name: 'Collapse' }).parentElement)
+    expect(card().querySelector('.native-chat-question-card-footer')).toBeNull()
+    act(() => skip.click())
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
   it('shows the count and step arrows only for multi-step questions', () => {
     renderCard({
       prompt: { questions: [{ ...question('One'), header: 'Hidden header' }, question('Two')] }

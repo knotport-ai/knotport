@@ -107,7 +107,7 @@ export function takeStructuredAgentSessionSendSlot(input: StructuredAgentSession
   publishStructuredAgentSessionSends(input.sessionId, {
     entries: [...getStructuredAgentSessionPendingSends(input.sessionId), entry],
     // The notice explains text given back to this chat's composer; only its own sends replace it.
-    ...(input.callerKeepsText ? {} : { notice: null })
+    ...(input.callerKeepsText ? {} : { notice: null, signIn: null })
   })
   return { entry, context }
 }

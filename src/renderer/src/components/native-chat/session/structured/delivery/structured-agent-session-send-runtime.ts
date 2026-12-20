@@ -17,6 +17,7 @@ import {
   publishStructuredAgentSessionSends,
   structuredAgentSessionSendsWatched,
   updateStructuredAgentSessionPendingSend,
+  type StructuredAgentSessionSendSignIn,
   type StructuredAgentSessionPendingSend
 } from './structured-agent-session-pending-sends'
 
@@ -72,21 +73,19 @@ function returnToComposer(
 export function handBack(
   entry: StructuredAgentSessionPendingSend,
   notice: readonly AgentSessionWriteNoticePart[] | null,
-  expiredUploadIds?: ReadonlySet<string>
+  expiredUploadIds?: ReadonlySet<string>,
+  signIn: StructuredAgentSessionSendSignIn | null = null
 ): void {
   try {
     if (entry.callerKeepsText) {
       return
     }
-    const parts: readonly AgentSessionWriteNoticePart[] | null = returnToComposer(
-      entry,
-      expiredUploadIds
-    )
-      ? notice
-      : [...(notice ?? []), 'messageNotSaved']
+    const saved = returnToComposer(entry, expiredUploadIds)
+    const parts = saved ? notice : [...(notice ?? []), 'messageNotSaved' as const]
     if (parts?.length) {
       publishStructuredAgentSessionSends(entry.sessionId, {
-        notice: agentSessionWriteNoticeText(parts)
+        notice: agentSessionWriteNoticeText(parts),
+        signIn: saved ? signIn : null
       })
     }
   } finally {
@@ -139,10 +138,20 @@ export function handBackRefused(
     failure.kind === 'refused' && failure.code === 'agent_session_operation_invalid'
       ? failure.details?.expiredAttachments
       : undefined
+  const signIn =
+    failure.kind === 'refused' &&
+    failure.code === 'agent_session_operation_invalid' &&
+    failure.details?.reason === 'notSignedIn'
+      ? {
+          account: failure.details.account,
+          agent: entry.targetSelection?.agent ?? entry.optionsAgent
+        }
+      : null
   handBack(
     entry,
     refusedSendParts(failure),
-    expired && new Set(expired.map(({ uploadId }) => uploadId))
+    expired && new Set(expired.map(({ uploadId }) => uploadId)),
+    signIn
   )
 }
 

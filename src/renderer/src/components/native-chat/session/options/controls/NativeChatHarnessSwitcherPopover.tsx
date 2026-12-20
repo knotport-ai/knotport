@@ -113,6 +113,7 @@ function HarnessSwitcherBody({
 
   const applyLiveSelection = async (overrideModelValue?: string): Promise<void> => {
     onNotePick()
+    harnessSwitch.onProviderPicked?.(harnessSwitch.activeAgent)
     if (hasPendingOtherAgent) {
       const accepted = await harnessSwitch.switchTo(harnessSwitch.activeAgent)
       if (!accepted && harnessSwitch.idleOnly) {
@@ -250,6 +251,7 @@ function HarnessSwitcherBody({
                   'Continues this chat with recent context'
                 )
               }
+              onProviderPicked={harnessSwitch.onProviderPicked}
               onCommit={(agent, nextOptions, modelLabel) => {
                 onNotePick()
                 return harnessSwitch.switchTo(agent, nextOptions, modelLabel)

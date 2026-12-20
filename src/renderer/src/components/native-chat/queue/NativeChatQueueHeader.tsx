@@ -39,6 +39,7 @@ export function NativeChatQueueHeader({
 }): React.JSX.Element {
   const t = useTranslate()
   const reasonId = useId()
+  const collapsible = count > 1
   const hasBatchAndPause = Boolean(sendAll && pause)
   const batchPending = queuePending === 'sendAll'
   const batchReason =
@@ -56,12 +57,7 @@ export function NativeChatQueueHeader({
       data-native-chat-dock-pinned
       className={cn('flex items-center gap-1 px-1.5', sendAll ? 'min-h-8 flex-wrap' : 'h-8')}
     >
-      {count === 0 ? (
-        // Only agent mail is waiting, drawn in the transcript: nothing to fold here.
-        <span className="flex h-6 min-w-0 flex-1 items-center px-1.5 font-medium text-foreground">
-          <span className="truncate">{state}</span>
-        </span>
-      ) : (
+      {collapsible ? (
         <button
           ref={foldRef}
           type="button"
@@ -74,9 +70,9 @@ export function NativeChatQueueHeader({
           onClick={onToggle}
         >
           <span className="min-w-0 truncate">
-            {pause && !expanded ? <span>{state} · </span> : null}
+            {pause ? <span>{state} · </span> : null}
             <span className="font-medium text-foreground group-hover/queue-header:text-accent-foreground">
-              {expanded ? state : hiddenCount}
+              {hiddenCount}
             </span>
           </span>
           {expanded ? (
@@ -91,6 +87,10 @@ export function NativeChatQueueHeader({
             </span>
           ) : null}
         </button>
+      ) : (
+        <span className="flex h-6 min-w-0 flex-1 items-center px-1.5 font-medium text-foreground">
+          <span className="truncate">{state}</span>
+        </span>
       )}
       {sendAll ? (
         <Button

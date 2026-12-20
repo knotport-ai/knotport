@@ -5,16 +5,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
 import type { InteractivePromptCard } from '../../../../../shared/native-chat/input/native-chat-interactive-prompt'
+import {
+  NATIVE_CHAT_DOCK_COLUMN,
+  NATIVE_CHAT_DOCK_GUTTER
+} from '../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
 import { NativeChatInSubagentSheet } from '../subagents/native-chat-subagent-sheet-context'
 
-/** A prompt card's centered column: its slot's own inset, or the rows' text column inside a subagent sheet. */
-export function usePromptCardColumn(slotInset: string): string {
-  const inSheet = useContext(NativeChatInSubagentSheet)
-  return cn(
-    'mx-auto w-full max-w-(--chat-content-max-width) pt-2',
-    inSheet ? 'px-[5px]' : slotInset
-  )
+/** In a subagent sheet, the parent dock already supplies the outer inset. */
+export function usePromptCardGutter(): string {
+  return useContext(NativeChatInSubagentSheet) ? 'px-[5px]' : NATIVE_CHAT_DOCK_GUTTER
 }
 
 /** A prompt card's one collapse affordance; folding or unfolding writes nothing to the agent. */
@@ -81,8 +81,8 @@ export function NativeChatPromptStrip({
   const title =
     card.kind === 'approval' ? card.approval.title : (card.prompt.questions[0]?.question ?? '')
   return (
-    <div className="shrink-0 bg-chat-pane">
-      <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 sm:px-4">
+    <div className={cn(NATIVE_CHAT_DOCK_GUTTER, 'shrink-0 bg-chat-pane pt-2')}>
+      <div className={NATIVE_CHAT_DOCK_COLUMN}>
         <div
           data-native-chat-prompt-strip="true"
           className="flex items-center gap-2 rounded-lg border border-input bg-card py-1 pr-1.5 pl-3.5 shadow-xs"

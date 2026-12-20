@@ -24,12 +24,14 @@ export function NativeChatSignInRow({
   view,
   sentence,
   surface,
-  className
+  className,
+  children
 }: {
   view: NativeChatSignInNoticeView
   sentence: string
   surface: 'composer' | 'transcript'
   className?: string
+  children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const Icon = view.signedIn ? CircleCheck : AlertCircle
@@ -53,6 +55,7 @@ export function NativeChatSignInRow({
           : (view.steps ?? sentence)}
       </p>
       {view.button && !view.signedIn ? <SignInButton button={view.button} /> : null}
+      {children}
     </div>
   )
 }

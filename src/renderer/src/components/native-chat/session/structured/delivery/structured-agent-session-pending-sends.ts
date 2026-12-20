@@ -1,3 +1,4 @@
+import type { AgentSessionAccountKind } from '../../../../../../../shared/agent-session/failures/agent-session-availability'
 import type {
   structuredAgentSessionSendBody,
   StructuredAgentSessionTargetSelection
@@ -39,10 +40,16 @@ export type StructuredAgentSessionPendingSend = {
   replyCustody?: () => number | null
 }
 
+export type StructuredAgentSessionSendSignIn = {
+  agent?: string
+  account?: AgentSessionAccountKind
+}
+
 type SessionSends = {
   entries: readonly StructuredAgentSessionPendingSend[]
   /** Why the last message went back to the composer; cleared by the next send. */
   notice: string | null
+  signIn: StructuredAgentSessionSendSignIn | null
   /** Writes that keep every send out meanwhile: a /clear, whose host refuses them. */
   holds: number
   listeners: Set<() => void>
@@ -57,6 +64,7 @@ function sessionSends(sessionId: string): SessionSends {
     state = {
       entries: EMPTY_STRUCTURED_AGENT_SESSION_SENDS,
       notice: null,
+      signIn: null,
       holds: 0,
       listeners: new Set()
     }
@@ -135,8 +143,14 @@ export function getStructuredAgentSessionSendNotice(sessionId: string): string |
   return sessions.get(sessionId)?.notice ?? null
 }
 
+export function getStructuredAgentSessionSendSignIn(
+  sessionId: string
+): StructuredAgentSessionSendSignIn | null {
+  return sessions.get(sessionId)?.signIn ?? null
+}
+
 export function setStructuredAgentSessionSendNotice(sessionId: string, notice: string): void {
-  publishStructuredAgentSessionSends(sessionId, { notice })
+  publishStructuredAgentSessionSends(sessionId, { notice, signIn: null })
 }
 
 export function subscribeToStructuredAgentSessionPendingSends(
@@ -156,7 +170,8 @@ export function clearStructuredAgentSessionPendingSends(sessionId: string): void
   if (state) {
     publishStructuredAgentSessionSends(sessionId, {
       entries: EMPTY_STRUCTURED_AGENT_SESSION_SENDS,
-      notice: null
+      notice: null,
+      signIn: null
     })
     if (state.listeners.size === 0 && state.holds === 0) {
       sessions.delete(sessionId)

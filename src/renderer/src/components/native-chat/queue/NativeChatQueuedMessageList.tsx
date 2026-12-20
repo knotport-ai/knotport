@@ -1,6 +1,10 @@
 import { NativeChatQueuedMessageRows } from './NativeChatQueuedMessageRows'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  NATIVE_CHAT_DOCK_COLUMN,
+  NATIVE_CHAT_DOCK_GUTTER
+} from '../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
 import {
   NativeChatQueuedMessageCard,
@@ -94,10 +98,15 @@ export function NativeChatQueuedMessageList({
     setShowAll(false)
   }
   const fitFolded =
-    useNativeChatDockFitToken(regionRef, 'queue') && !userOpen && !editing && !listFocused
-  const listShown = expanded && !fitFolded
+    useNativeChatDockFitToken(regionRef, 'queue') &&
+    cards.length > 1 &&
+    !userOpen &&
+    !editing &&
+    !listFocused
+  const single = cards.length === 1
+  const listShown = single || (expanded && !fitFolded)
   const hiddenCount = Math.max(0, cards.length - rowCap)
-  const offersMore = !editing && rowCap < NATIVE_CHAT_QUEUE_FULL_ROWS && hiddenCount > 0
+  const offersMore = !single && !editing && rowCap < NATIVE_CHAT_QUEUE_FULL_ROWS && hiddenCount > 0
   const shownCards = offersMore && !showAll ? cards.slice(0, rowCap) : cards
   const newest = cards.at(-1)
   // Mail first in line is what the shortcut sends, so no card advertises it then.
@@ -196,24 +205,34 @@ export function NativeChatQueuedMessageList({
       <span ref={unitRef} aria-hidden className="pointer-events-none absolute h-1 w-0" />
       {/* A paused queue holding only agent mail, which the transcript draws, still offers Resume. */}
       {cards.length > 0 || pause ? (
-        <div ref={queueRef} className="@container shrink-0 bg-chat-pane px-3 pt-2 sm:px-4">
-          <div className="mx-auto w-full max-w-(--chat-content-max-width) rounded-lg border border-border bg-muted/50 text-xs text-muted-foreground shadow-xs">
-            <NativeChatQueueHeader
-              foldRef={foldRef}
-              count={cards.length}
-              attentionCaption={attentionCaption}
-              pause={pause}
-              queuePending={controller.queuePending}
-              clearCapable={controller.clearCapable}
-              expanded={listShown}
-              listId={listId}
-              onToggle={toggle}
-              onClearAll={() => refocusAfter(controller.clear())}
-              onResume={() => refocusAfter(controller.resume())}
-              sendAll={
-                sendAll && { block: sendAll.block, onPress: () => refocusAfter(sendAll.send()) }
-              }
-            />
+        <div
+          ref={queueRef}
+          className={cn(NATIVE_CHAT_DOCK_GUTTER, '@container shrink-0 bg-chat-pane pt-2')}
+        >
+          <div
+            className={cn(
+              NATIVE_CHAT_DOCK_COLUMN,
+              'rounded-lg bg-muted/50 text-xs text-muted-foreground shadow-xs'
+            )}
+          >
+            {!single || pause || sendAll ? (
+              <NativeChatQueueHeader
+                foldRef={foldRef}
+                count={cards.length}
+                attentionCaption={attentionCaption}
+                pause={pause}
+                queuePending={controller.queuePending}
+                clearCapable={controller.clearCapable}
+                expanded={listShown}
+                listId={listId}
+                onToggle={toggle}
+                onClearAll={() => refocusAfter(controller.clear())}
+                onResume={() => refocusAfter(controller.resume())}
+                sendAll={
+                  sendAll && { block: sendAll.block, onPress: () => refocusAfter(sendAll.send()) }
+                }
+              />
+            ) : null}
             {cards.length > 0 ? (
               <ul
                 ref={listRef}
@@ -227,13 +246,15 @@ export function NativeChatQueuedMessageList({
                 }}
                 onBlur={leaveList}
                 // Hidden, not unmounted: an open edit keeps its typing while the list is collapsed.
-                hidden={!expanded}
+                hidden={!single && !expanded}
                 aria-label={t('components.native-chat.queuedMessages.listLabel', 'Queued messages')}
                 className={cn(
-                  'scrollbar-sleek overflow-y-auto px-1.5 pb-1.5',
+                  'scrollbar-sleek overflow-y-auto',
+                  !single && 'px-1.5 pb-1.5',
                   editing ? 'max-h-72' : 'max-h-40',
                   // Folded for room unless the person opened it, is editing, or has focus in it.
-                  '[[data-native-chat-dock-fit~=queue]_[data-native-chat-queue]:not([data-user-open],[data-editing],[data-list-focus])_&]:hidden'
+                  !single &&
+                    '[[data-native-chat-dock-fit~=queue]_[data-native-chat-queue]:not([data-user-open],[data-editing],[data-list-focus])_&]:hidden'
                 )}
               >
                 <NativeChatQueuedMessageRows
@@ -248,6 +269,7 @@ export function NativeChatQueuedMessageList({
                     <NativeChatQueuedMessageCard
                       key={card.messageId}
                       card={card}
+                      inline={single}
                       drag={drag}
                       chatWorktreeId={chatWorktreeId}
                       agentName={agentName}
