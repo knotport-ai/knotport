@@ -20,7 +20,8 @@ import {
 import { ChatBotWorkingRow, sortActiveAgentRuns } from '../ChatBotWorkingRow'
 import { ChatBotWorkingRunList, type WorkingRunListSlotProps } from '../ChatBotWorkingRunList'
 import { formatBotOwnerBadge } from '../ContactChatMessageRow'
-import { splitMessageBodyWithMentions, type MentionLabelHint } from '../message-mention-segments'
+import { renderHighlightedMessageBody } from '../ContactChatMessageMeta'
+import type { MentionLabelHint } from '../message-mention-segments'
 import type {
   PrivateBotAvatarDescriptor,
   PrivateBotRunStatus,
@@ -58,23 +59,7 @@ export function renderPrivateHighlightedBody(
   mentions: readonly PrivateMessageMention[] | undefined,
   mentionHints: readonly MentionLabelHint[]
 ): React.ReactNode {
-  const segments = splitMessageBodyWithMentions(body, toMessageMentionViews(mentions), mentionHints)
-  if (segments.length === 1 && segments[0]?.kind === 'text') {
-    return body
-  }
-  return segments.map((segment, index) =>
-    segment.kind === 'mention' ? (
-      <span
-        key={index}
-        data-message-mention={segment.mentionKind}
-        className="rounded-[5px] bg-callout-note/14 px-1 py-[0.5px] font-medium text-callout-note"
-      >
-        {segment.text}
-      </span>
-    ) : (
-      <span key={index}>{segment.text}</span>
-    )
-  )
+  return renderHighlightedMessageBody(body, toMessageMentionViews(mentions), mentionHints)
 }
 
 export function resolvePrivateMessageQuote(

@@ -1,3 +1,4 @@
+import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
 import { Loader2 } from 'lucide-react'
 import { useCallback, useMemo, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -209,7 +210,7 @@ export function UnifiedGroupTranscript({
     return hints
   }, [group.botMembers, group.members, localBots])
 
-  return (
+  const transcript = (
     <div className="relative min-h-0 flex-1 [--native-chat-find-top-inset:2.25rem]">
       {findBar}
       <div
@@ -279,5 +280,8 @@ export function UnifiedGroupTranscript({
       <GroupMessageRail rail={rail} scrollRef={scrollRef} onSelect={rail.jumpToItem} />
       <NativeChatJumpToLatest visible={jump.showJump} onJump={jump.jumpToLatest} />
     </div>
+  )
+  return (
+    <NativeChatLinkPeekProvider fileLinkContext={null}>{transcript}</NativeChatLinkPeekProvider>
   )
 }

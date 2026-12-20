@@ -103,6 +103,7 @@ function LinkPeekCard({
 }): ReactNode {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const [boundary, setBoundary] = useState<Element>()
   const [placed, setPlaced] = useState<PeekSide>(side)
   const trigger = useRef<HTMLSpanElement>(null)
   const lookup = useRef<LinkPeekRetryState>({ status: 'idle' })
@@ -144,7 +145,21 @@ function LinkPeekCard({
   const scheduleOpen = () => {
     cancelPendingOpen()
     pendingOpen.current = setTimeout(() => {
-      setPlaced(sideWithRoom(side, trigger.current))
+      // People conversations can share the window with other panes. Keep the
+      // portal inside this chat, with room to extend past the scroll area.
+      const link = trigger.current
+      const pane = link
+        ?.closest('[data-conversation-transcript-scroll]')
+        ?.closest('[data-native-chat-root]')
+      setBoundary(pane ?? undefined)
+      if (link && pane && side === 'top') {
+        // The image can make a loaded preview much taller than its loading state.
+        const bounds = pane.getBoundingClientRect()
+        const anchor = link.getBoundingClientRect()
+        setPlaced(anchor.top - bounds.top >= bounds.bottom - anchor.bottom ? 'top' : 'bottom')
+      } else {
+        setPlaced(sideWithRoom(side, link))
+      }
       setOpen(true)
     }, 350)
   }
@@ -255,6 +270,8 @@ function LinkPeekCard({
         side={placed}
         align="start"
         sideOffset={CARD_OFFSET}
+        collisionBoundary={boundary}
+        className={boundary ? 'max-w-(--radix-hover-card-content-available-width)' : undefined}
         collisionPadding={WINDOW_MARGIN}
         variant="link-preview"
       >
