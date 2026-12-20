@@ -4,7 +4,7 @@ const disclosureSelector = '[data-bot-tree-disclosure]'
 const activitySelector = '[data-bot-chat-group-activity]'
 const glyphSelector = '[data-bot-chat-activity-glyph]'
 const homeSelector = '[data-bot-sidebar-chat="chat-cos"]'
-const handSelector = 'svg.lucide-hand[fill="none"][stroke="currentColor"]'
+const handSelector = 'svg[data-bot-item-status="needs_you"][fill="none"][stroke="currentColor"]'
 
 async function box(locator: Locator) {
   const rect = await locator.boundingBox()
@@ -21,8 +21,8 @@ const center = (rect: Box) => rect.x + rect.width / 2
 async function expectHand(status: Locator) {
   const hand = status.locator(handSelector)
   await expect(hand).toBeVisible()
-  await expect(hand).toHaveAttribute('style', /--agent-question-text/)
-  expect(await box(hand)).toMatchObject({ width: 14, height: 14 })
+  await expect(hand).toHaveAttribute('style', /light-dark\(/)
+  expect(await box(hand)).toMatchObject({ width: 16, height: 16 })
   const backgrounds = await hand.evaluate((icon) =>
     [icon, icon.parentElement!].map((element) => getComputedStyle(element).backgroundColor)
   )
@@ -49,6 +49,29 @@ test.use({ viewport: { width: 1080, height: 680 } })
 test.describe.configure({ timeout: 90_000 })
 
 for (const theme of ['light', 'dark']) {
+  test(`aligns Home activity, workers and paging exactly in ${theme}`, async ({ page }) => {
+    await loadSidebar(page, theme, '&home=alignment')
+    const home = page.locator(homeSelector)
+    await home.getByRole('button', { name: 'Unfold Home Chat' }).click()
+    const children = home.locator('..')
+    const activity = children.getByText('Replying…', { exact: true })
+    const activityDot = activity.locator('..').locator('.rounded-full')
+    const dotCenterX = center(await box(activityDot))
+    const labelLeftX = (await box(activity)).x
+
+    for (const title of ['github/verify', 'dolphin']) {
+      const label = children.getByText(title, { exact: true })
+      const workerDot = label.locator('..').locator('.rounded-full')
+      expect(center(await box(workerDot)) - dotCenterX).toBe(0)
+      expect((await box(label)).x - labelLeftX).toBe(0)
+    }
+    const more = children.getByRole('button', { name: 'Show 3 more workers' })
+    expect((await box(more)).x - labelLeftX).toBe(0)
+    await more.click()
+    const fewer = children.getByRole('button', { name: 'Show fewer' })
+    expect((await box(fewer)).x - labelLeftX).toBe(0)
+  })
+
   test(`keeps Home and chat disclosures aligned with the topic folders in ${theme}`, async ({
     page
   }) => {

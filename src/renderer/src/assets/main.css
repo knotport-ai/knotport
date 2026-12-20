@@ -5051,6 +5051,35 @@ details[open]::details-content {
   opacity: 1;
 }
 
+[data-bot-chat-worktrees] {
+  [data-worktree-card-surface] {
+    margin-inline-start: 0;
+    /* The card border counts toward the shared pl-1 inset. */
+    padding-inline-start: calc(var(--spacing) - 1px) !important;
+  }
+
+  [data-worktree-card-parent-content] {
+    @apply gap-1.5;
+
+    > :last-child {
+      padding-inline-start: 0;
+    }
+
+    &:not(:has(> [data-worktree-card-status-slot]))::before {
+      @apply w-3 shrink-0;
+      content: '';
+    }
+  }
+
+  [data-worktree-card-status-slot] {
+    @apply w-3;
+
+    > button {
+      @apply shrink-0;
+    }
+  }
+}
+
 [data-bot-sidebar-ordinary-chat] {
   [data-worktree-title-inline-rename],
   [data-bot-sidebar-worker] {

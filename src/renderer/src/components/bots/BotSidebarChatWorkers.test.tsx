@@ -9,6 +9,7 @@ import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { buildBotSidebarTree } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { BotSidebarChat } from './BotSidebarChatRow'
+import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 import { chat, worker } from './bot-sidebar-entry-fixture'
 
 function Workers({ count = 10, origin = 'home' }: { count?: number; origin?: 'home' | 'side' }) {
@@ -70,14 +71,15 @@ function expectWorkerFooter(button: HTMLElement, lastWorker: string) {
   const footer = button.parentElement!
   expect(row.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(footer.parentElement?.lastElementChild).toBe(footer)
-  expect(footer.parentElement?.parentElement?.classList.contains('pl-4.5')).toBe(true)
-  expect(footer.classList.contains('pl-5.5')).toBe(true)
+  const treeStep = `.${CSS.escape(BOT_TREE_STEP_CLASS)}`
+  expect(row.closest(treeStep)).toBeTruthy()
+  expect(footer.closest(treeStep)).toBe(row.closest(treeStep))
   expect(row.classList.contains('pl-1')).toBe(true)
   expect(row.classList.contains('gap-1.5')).toBe(true)
   expect(row.firstElementChild?.classList.contains('size-3')).toBe(true)
   const workspace = screen.getByText('Workspace run').closest('[data-bot-sidebar-line]')!
   expect(workspace.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(workspace.parentElement?.parentElement?.classList.contains('-ml-1.75')).toBe(true)
+  expect(workspace.closest(treeStep)).toBe(row.closest(treeStep))
 }
 
 afterEach(() => {

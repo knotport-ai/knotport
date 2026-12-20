@@ -11,21 +11,19 @@ import {
   type BotChatTreeWorker
 } from '../../../../shared/bots/bot-chat-tree'
 import { botChatTreeWorkerOpen } from './BotChatTreeWorkerRow'
+import {
+  BOT_SIDEBAR_ROW_GAP_CLASS,
+  BOT_SIDEBAR_ROW_INSET_CLASS,
+  BOT_SIDEBAR_STATUS_SLOT_CLASS
+} from './bot-sidebar-row-layout'
 
-// Match sidebar chat and folder rows: 4px inset (`pl-1`) and a 12px (`size-3`) status slot.
 const ROW =
-  'flex h-5.5 min-w-0 items-center gap-1.5 rounded-md pr-2 text-xs leading-4 text-muted-foreground'
-
-// Offset the compact card's margin, border and inset so its title shares the worker label column.
-export const BOT_SIDEBAR_WORKTREE_ROWS_CLASS = '-ml-1.75 flex flex-col'
+  'flex h-5.5 min-w-0 items-center rounded-md pr-2 text-xs leading-4 text-muted-foreground'
 
 function SidebarWorkerStatusGlyph({ worker }: { worker: BotChatTreeWorker }): React.JSX.Element {
   if (botChatTreeWorkerIsWorking(worker)) {
     return (
-      <span
-        data-live-generating="true"
-        className="inline-flex size-3 shrink-0 items-center justify-center"
-      >
+      <span data-live-generating="true" className={BOT_SIDEBAR_STATUS_SLOT_CLASS}>
         <AgentWorkingSpinner quiet />
       </span>
     )
@@ -39,7 +37,7 @@ function SidebarWorkerStatusGlyph({ worker }: { worker: BotChatTreeWorker }): Re
           ? 'bg-destructive'
           : 'bg-muted-foreground/50'
   return (
-    <span aria-hidden className="inline-flex size-3 shrink-0 items-center justify-center">
+    <span aria-hidden className={BOT_SIDEBAR_STATUS_SLOT_CLASS}>
       <span className={cn('block size-1.5 rounded-full', dotClass)} />
     </span>
   )
@@ -80,7 +78,9 @@ export function BotSidebarWorkerRows({
                 aria-label={label}
                 className={cn(
                   ROW,
-                  'pl-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  BOT_SIDEBAR_ROW_INSET_CLASS,
+                  BOT_SIDEBAR_ROW_GAP_CLASS,
+                  'text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                   openWorker ? 'cursor-pointer' : 'cursor-default opacity-80'
                 )}
                 onClick={() => {

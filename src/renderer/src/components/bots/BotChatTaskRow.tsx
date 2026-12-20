@@ -27,7 +27,13 @@ import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
 import { BotTaskDestinationButton } from './BotTaskDestinationButton'
 import { BotSidebarTaskActions } from './BotSidebarTaskActions'
 import { BotChatTaskRunMark } from './BotChatTaskRunMark'
-import { BOT_SIDEBAR_WORKTREE_ROWS_CLASS, BotSidebarWorkerRows } from './BotSidebarWorkerRows'
+import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
+import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
+import {
+  BOT_SIDEBAR_ROW_GAP_CLASS,
+  BOT_SIDEBAR_ROW_INSET_CLASS,
+  BOT_SIDEBAR_STATUS_SLOT_CLASS
+} from './bot-sidebar-row-layout'
 import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 import { openBotItem } from './items/bot-item-open'
 import { formatWaitTime } from './bot-wait-copy'
@@ -121,8 +127,11 @@ export function BotChatTaskRow({
     .join(' · ')
   const foldable = sidebar !== undefined && (lines.length > 0 || workers.length > 0)
   const showWorkers = useSidebarFoldPresence(foldable && open)
-  const buttonClassName =
-    'flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+  const buttonClassName = cn(
+    'flex min-w-0 flex-1 cursor-pointer items-center text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    BOT_SIDEBAR_ROW_GAP_CLASS,
+    sidebar && BOT_SIDEBAR_ROW_INSET_CLASS
+  )
   const tooltip = (
     <TooltipContent
       side={narrowViewport ? 'bottom' : 'right'}
@@ -134,15 +143,30 @@ export function BotChatTaskRow({
       <span className="line-clamp-4">{label}</span>
     </TooltipContent>
   )
-  const content = (
+  const title = (
     <>
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
-        <BotItemStatusGlyph status={TASK_ITEM_STATUS[task.state.kind]} />
-      </span>
       <span aria-hidden className="shrink-0 tabular-nums text-muted-foreground">
         {formatBotItemNumber(task.number)}
       </span>
       <span className="min-w-0 truncate text-foreground">{task.title}</span>
+    </>
+  )
+  const content = (
+    <>
+      <span
+        className={
+          sidebar
+            ? BOT_SIDEBAR_STATUS_SLOT_CLASS
+            : 'flex size-3.5 shrink-0 items-center justify-center'
+        }
+      >
+        <BotItemStatusGlyph status={TASK_ITEM_STATUS[task.state.kind]} />
+      </span>
+      {sidebar ? (
+        <span className={cn('flex min-w-0 items-center', BOT_SIDEBAR_ROW_GAP_CLASS)}>{title}</span>
+      ) : (
+        title
+      )}
       {!sidebar ? (
         <span className="min-w-0 flex-1 basis-0 truncate text-right text-2xs in-data-home-chat-tasks:text-xs/4 @max-[13rem]/tasks:hidden">
           {state}
@@ -181,23 +205,7 @@ export function BotChatTaskRow({
         data-bot-fold-key={sidebar ? `item:${bot.hostId}:${bot.id}:${task.uid}` : undefined}
         className={cn(CHAT_TASK_ROW_CLASS, 'group/task in-data-home-chat-tasks:text-xs/4')}
       >
-        <span className="flex w-4 shrink-0 items-center justify-center">
-          {foldable ? (
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label={
-                open
-                  ? t('bots.chats.fold', 'Fold {{name}}', { name: task.title })
-                  : t('bots.chats.unfold', 'Unfold {{name}}', { name: task.title })
-              }
-              className="flex size-4 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => setOpen((value) => !value)}
-            >
-              <ChevronRight className={cn('size-3', open && 'rotate-90')} />
-            </button>
-          ) : null}
-        </span>
+        {!sidebar ? <span aria-hidden className="w-4 shrink-0" /> : null}
         {sidebar ? (
           <BotSidebarTaskActions
             bot={bot}
@@ -237,6 +245,21 @@ export function BotChatTaskRow({
             onOpen={sidebar.onOpen}
           />
         ) : null}
+        {foldable ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={
+              open
+                ? t('bots.chats.fold', 'Fold {{name}}', { name: task.title })
+                : t('bots.chats.unfold', 'Unfold {{name}}', { name: task.title })
+            }
+            className="flex size-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            onClick={() => setOpen((value) => !value)}
+          >
+            <ChevronRight className={cn('size-3', open && 'rotate-90')} />
+          </button>
+        ) : null}
       </div>
       {!sidebar && waitLine ? (
         <span className="truncate pr-2 pl-9 text-2xs leading-4 text-muted-foreground in-data-home-chat-tasks:text-xs/4">
@@ -257,9 +280,9 @@ export function BotChatTaskRow({
       {foldable || showWorkers ? (
         <SidebarFoldBody open={foldable && open}>
           {showWorkers && sidebar ? (
-            <div className="ml-9 flex flex-col gap-0.5 pt-0.5">
+            <div className={cn('flex flex-col gap-0.5 pt-0.5', BOT_TREE_STEP_CLASS)}>
               {lines.length > 0 ? (
-                <div className={BOT_SIDEBAR_WORKTREE_ROWS_CLASS}>
+                <div data-bot-chat-worktrees="" className="flex flex-col">
                   <AttachedWorktreeCards
                     roots={[...lines]}
                     lineageChildrenByParentIdentity={sidebar.lineageChildrenByParentIdentity}
