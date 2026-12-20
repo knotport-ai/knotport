@@ -29006,6 +29006,7 @@
       "showMoreWorkers_one": "Mostrar {{count}} trabajador más",
       "showMoreWorkers_other": "Mostrar {{count}} trabajadores más",
       "showMoreWorkers_many": "Mostrar {{count}} trabajadores más",
+      "groupUnreadCount": "{{count}} sin leer",
       "runningCount": "{{count}} en ejecución",
       "showMoreCount": "Mostrar {{count}} más",
       "workers": "Trabajadores",

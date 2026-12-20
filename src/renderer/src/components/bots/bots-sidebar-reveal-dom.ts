@@ -36,8 +36,9 @@ export function findBotsRevealElement(
     )
   }
   if (depth === 2 && target.chatId) {
+    const id = escapeAttribute(target.chatId)
     return entry.querySelector<HTMLElement>(
-      `[data-bot-sidebar-chat="${escapeAttribute(target.chatId)}"]`
+      `[data-bot-sidebar-chat="${id}"], [data-bot-sidebar-chat-live-session="${id}"]`
     )
   }
   return depth === 1 ? entry.querySelector<HTMLElement>('[data-worktree-card-surface]') : null

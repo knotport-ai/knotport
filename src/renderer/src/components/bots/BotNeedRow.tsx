@@ -28,7 +28,7 @@ function NeedGlyph({ kind }: { kind: NeedKind }): React.JSX.Element {
     case 'approval':
       return <Shield className={cn(GLYPH, 'text-agent-question')} />
     case 'question':
-      return <CircleHelp className={cn(GLYPH, 'text-agent-question')} />
+      return <CircleHelp aria-hidden className={cn(GLYPH, 'text-agent-question')} />
     case 'sign-in':
       return <CircleAlert className={cn(GLYPH, 'text-destructive')} />
     case 'access':

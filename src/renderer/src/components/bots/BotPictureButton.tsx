@@ -18,16 +18,13 @@ export function BotPictureButton({
   picture,
   avatarClassName,
   className,
-  disabled = false,
-  children
+  disabled = false
 }: {
   bot: Bot
   picture: BotPictureSetting
   avatarClassName: string
   className?: string
   disabled?: boolean
-  /** Drawn over the picture, such as its status. */
-  children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
@@ -57,7 +54,6 @@ export function BotPictureButton({
           >
             <Pencil className="size-1/2 max-h-4 max-w-4" />
           </span>
-          {children}
         </button>
       </PopoverTrigger>
       <PopoverContent

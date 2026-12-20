@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { BotItem, BotItemEvent } from '../../../../src/shared/bots/bot-items'
 import { mergeBotItemEvents } from '../../../../src/shared/bots/bot-item-merge'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { readBotItem } from './bot-item-operations'
+import { markBotItemRead, readBotItem } from './bot-item-operations'
 
 export type PhoneBotItemView = {
   item: BotItem | null
@@ -123,6 +123,19 @@ export function usePhoneBotItemView({
   }, [client, uid])
 
   const own = loaded?.uid === uid ? loaded : null
+  const lastMarked = useRef<{ client: RpcClient; uid: string; event: string | null } | null>(null)
+  useEffect(() => {
+    if (!client || !own) {
+      lastMarked.current = null
+      return
+    }
+    const event = own.item.othersLastEventId
+    const previous = lastMarked.current
+    if (previous?.client !== client || previous.uid !== uid || previous.event !== event) {
+      lastMarked.current = { client, uid, event }
+      markBotItemRead(client, own.item)
+    }
+  }, [client, uid, own])
   // The waiting question is read even when older than the loaded page (later comments can push it
   // back): earlier pages load until it shows.
   const waitingOn = own ? (own.item.waitingAsk ?? own.item.question?.eventId) : undefined

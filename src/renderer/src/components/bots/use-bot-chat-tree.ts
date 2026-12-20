@@ -12,6 +12,8 @@ import {
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BOT_CHAT_TREE_KINDS } from '../../../../shared/bots/bot-change-scope'
 import { useShallow } from 'zustand/react/shallow'
+import { readWebChatMark } from '@/store/slices/agent-status/structured-sessions/chat-read-mark-aliases'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { useAppStore } from '@/store'
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
@@ -197,6 +199,18 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
   const changeUnread = useChangeUnread(bot)
   const receipts = useBotReplyReceipts(bot, read?.chats)
   const hostId = bot?.hostId ?? null
+  const manualUnread = useAppStore(
+    useShallow((state) =>
+      (read?.chats ?? []).map(
+        (chat) =>
+          readWebChatMark(
+            state,
+            'manuallyUnreadTurnsByPaneKey',
+            chatPaneKey(chat.liveSessionId ?? chat.chatId)
+          ) !== undefined
+      )
+    )
+  )
   // A shared agent's host lists its owner's tabs; this window's own say which of this account's
   // chats have one.
   const sharedHome =
@@ -224,21 +238,30 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
       ? new Set(entries.flatMap((chat) => chat.running.map((worker) => worker.key)))
       : undefined
     return orderBotChats(
-      entries.map((chat) => {
+      entries.map((chat, index) => {
         const loaded = byChat[chat.chatId]
-        const unread = hostId
-          ? unreadBotChat(chat, receipts[botReplyReceiptKey(hostId, replyPane(chat))]) > 0
-          : chat.unread
+        const receipt = hostId ? receipts[botReplyReceiptKey(hostId, replyPane(chat))] : undefined
+        const unseen = chat.unseen && receipt === undefined
+        const manuallyUnread = manualUnread[index] || undefined
+        const unread = unreadBotChat({ ...chat, unseen, manuallyUnread }, receipt) > 0
         // An unchanged chat keeps the read's object, so rows memoized on it skip the render.
         const tasks = writes.length
           ? chat.tasks?.map((task) => projectDecisionTask(task, writes))
           : chat.tasks
-        if (!loaded && unread === chat.unread && tasks === chat.tasks) {
+        if (
+          !loaded &&
+          unread === chat.unread &&
+          unseen === chat.unseen &&
+          !manuallyUnread &&
+          tasks === chat.tasks
+        ) {
           return chat
         }
         return {
           ...chat,
           tasks,
+          unseen,
+          manuallyUnread,
           unread,
           ...(loaded
             ? {
@@ -248,7 +271,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         }
       })
     )
-  }, [read, byChat, hostId, receipts, sharedHome, localTabs, writes])
+  }, [read, byChat, hostId, receipts, manualUnread, sharedHome, localTabs, writes])
   const loading = useRef(new Set<string>())
 
   const botId = bot?.id ?? null

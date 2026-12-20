@@ -111,6 +111,7 @@ it('sums server counts once, deduplicates turns across retries and clears receip
   const chat = {
     ...turn(2),
     replyHistory: {
+      baseline: 0,
       paneKey: 'pane',
       turns: [
         { id: 'first', at: 1 },

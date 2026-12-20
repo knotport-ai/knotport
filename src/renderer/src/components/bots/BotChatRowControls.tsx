@@ -62,6 +62,9 @@ export const FOLD_TOGGLE_CLASS =
  *  nested row's leading icon flush with its parent row's label left edge. */
 export const BOT_TREE_STEP_CLASS = 'pl-4.5'
 
+/** Shared by folder chevrons, chat toggles and the empty space on leaf chats. */
+export const BOT_TREE_DISCLOSURE_CLASS = 'ml-1 flex size-4 shrink-0 items-center justify-center'
+
 /** Hides what a row's ⋯ replaces, on exactly the hover, focus and open that show the ⋯. The ⋯ and
  *  the hidden text sit in one `group/chat-end`. */
 export const MENU_TAKES_PLACE =
@@ -77,11 +80,11 @@ const HOVER_ACTIONS_SWAP =
 
 const END_TEXT = 'min-w-0 truncate text-3xs whitespace-nowrap text-muted-foreground tabular-nums'
 
-/** The row's right edge: compact time/summary (and active dot / pinned indicator when applicable)
- *  aligned cleanly to the row's right edge, swapping smoothly in place for hover actions (Pin / ⋯)
- *  without permanently reserving dead width on idle rows. Only foldable rows render a fold chevron. */
+/** Time and status share a column with the folders, swapping in place for hover actions (Pin / ⋯).
+ *  Leaf rows keep the same disclosure space without adding a button. */
 export function BotChatRowEnd({
   text,
+  status,
   active = false,
   pinned = false,
   fold,
@@ -89,7 +92,8 @@ export function BotChatRowEnd({
   menu,
   className
 }: {
-  text: React.ReactNode
+  text: string | null
+  status?: React.ReactNode
   active?: boolean
   pinned?: boolean
   /** Null for a chat with nothing under it. */
@@ -111,16 +115,12 @@ export function BotChatRowEnd({
     >
       <span
         data-chat-trailing=""
-        className={cn(
-          'flex max-w-full items-center justify-end gap-1',
-          !fold && 'pr-0.5',
-          hasActions && IDLE_TRAIL_SWAP
-        )}
+        className={cn('flex min-w-0 items-center justify-end gap-1', hasActions && IDLE_TRAIL_SWAP)}
       >
         {pinned ? (
           <Pin aria-hidden="true" className="size-3 shrink-0 fill-current text-muted-foreground" />
         ) : null}
-        {text ? <span className={END_TEXT}>{text}</span> : null}
+        {status ?? (text ? <span className={END_TEXT}>{text}</span> : null)}
         {active ? <SidebarActiveDot /> : null}
       </span>
       {hasActions ? (
@@ -132,6 +132,7 @@ export function BotChatRowEnd({
       {fold ? (
         <button
           type="button"
+          data-bot-tree-disclosure=""
           aria-expanded={fold.open}
           aria-label={
             fold.open
@@ -139,7 +140,7 @@ export function BotChatRowEnd({
               : t('bots.chats.unfold', 'Unfold {{name}}', { name: fold.name })
           }
           // Positioned, so it sits over a row's own full-size button.
-          className={cn('relative ml-1 size-4', FOLD_TOGGLE_CLASS)}
+          className={cn('relative', BOT_TREE_DISCLOSURE_CLASS, FOLD_TOGGLE_CLASS)}
           onClick={(event) => {
             event.stopPropagation()
             fold.onToggle(event.currentTarget)
@@ -148,7 +149,13 @@ export function BotChatRowEnd({
         >
           <ChevronDown className={cn('size-3.5', !fold.open && '-rotate-90')} />
         </button>
-      ) : null}
+      ) : (
+        <span
+          aria-hidden="true"
+          data-bot-tree-disclosure=""
+          className={BOT_TREE_DISCLOSURE_CLASS}
+        />
+      )}
     </span>
   )
 }

@@ -6,12 +6,14 @@ export type BotsRevealRequest = {
   target: SidebarBotsRevealTarget
   nonce: number
   beginRename: boolean
+  scrollOnly?: boolean
 }
 
 export type BotsRevealContextValue = {
   request: BotsRevealRequest | null
   /** The bot's rows under it are final for this request: its chat read answered, or nothing lists there. */
   settle: (nonce: number) => void
+  scrollToChat?: (entryKey: string, chatId: string) => void
 }
 
 const BotsRevealContext = createContext<BotsRevealContextValue>({
@@ -25,6 +27,12 @@ export const BotsRevealProvider = BotsRevealContext.Provider
 export function useBotsRevealRequest(entryKey: string): BotsRevealRequest | null {
   const { request } = useContext(BotsRevealContext)
   return request?.target.entryKey === entryKey ? request : null
+}
+
+const ignoreChatScroll = (): void => {}
+
+export function useBotsSidebarChatScroll(): (entryKey: string, chatId: string) => void {
+  return useContext(BotsRevealContext).scrollToChat ?? ignoreChatScroll
 }
 
 /** Tells the section this bot's rows are final once `settled` holds for the live request naming it. */

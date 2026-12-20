@@ -38,9 +38,7 @@ function OfflineHeader({ bot }: { bot: Bot }): React.JSX.Element {
   const now = useBotNow(bot)
   const needsYou = useBotNeedsYouCount(bot, now)
   const picture = useBotPictureSetting(bot, (updates) => updateBotReporting(bot, updates))
-  return (
-    <BotPanelHeader bot={bot} now={{ needsYou, working: now.working }} picture={picture} offline />
-  )
+  return <BotPanelHeader bot={bot} needsYou={needsYou} picture={picture} offline />
 }
 
 export default function BotChatsPanel(): React.JSX.Element | null {

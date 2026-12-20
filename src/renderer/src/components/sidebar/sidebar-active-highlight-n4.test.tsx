@@ -18,6 +18,7 @@ import {
 } from '@/store/slices/ui/conversation-associated-tabs'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import { emptyChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import {
   ConversationIdSchema,
@@ -86,7 +87,7 @@ const SIDE_CHAT: BotChatTreeChat = {
   title: 'test',
   origin: 'side',
   live: 'idle',
-  lastActiveAt: 150,
+  lastActiveAt: 0,
   unread: false,
   closed: false,
   tab: true,
@@ -209,6 +210,9 @@ beforeEach(() => {
         if (method === 'bots.chatTree') {
           return { ok: true, result: { chats: [HOME_CHAT, SIDE_CHAT], workspaceChats: {} } }
         }
+        if (method === 'bots.chats.group.list') {
+          return { ok: true, result: emptyChatTopics() }
+        }
         if (method === 'bots.list') {
           return { ok: true, result: { bots: [] } }
         }
@@ -227,7 +231,7 @@ afterEach(() => {
 })
 
 describe('Option N4 globally unified left-sidebar active highlight', () => {
-  it('highlights active BotSidebarChatRow with N4 + dot and keeps expanded parent BotSidebarRow quiet, while highlighting parent when collapsed or directly active', async () => {
+  it('highlights the active chat and yields to the bot row when directly active or collapsed', async () => {
     setBotFrontChatTab(HOME_CHAT.chatId)
 
     const { container, rerender } = render(
@@ -251,11 +255,11 @@ describe('Option N4 globally unified left-sidebar active highlight', () => {
       '[data-bot-sidebar-chat="chat-side-n4"]'
     )!
 
-    // Active child chat owns the N4 highlight + trailing glow dot, never bare bg-sidebar-accent.
+    // The highlight identifies the active chat, leaving its trailing column for chat status.
     expect(activeChatRow.getAttribute('data-sidebar-active-row')).toBe('true')
     expect(activeChatRow.getAttribute('aria-current')).toBe('true')
     expect(activeChatRow.className).not.toContain('bg-sidebar-accent')
-    expect(activeChatRow.querySelector('[data-sidebar-active-dot="true"]')).not.toBeNull()
+    expect(activeChatRow.querySelector('[data-sidebar-active-dot="true"]')).toBeNull()
 
     // Inactive child chat has neither active highlight nor dot.
     expect(inactiveChatRow.getAttribute('data-sidebar-active-row')).toBeNull()
@@ -273,7 +277,7 @@ describe('Option N4 globally unified left-sidebar active highlight', () => {
     expect(parentBotTitle.className).toContain('font-semibold')
     expect(parentBotTitle.className).toContain('text-sidebar-foreground')
 
-    // When directly active with no highlighted child chat tab, parent Bot row gets N4 + dot.
+    // When directly active with no highlighted child chat tab, the bot row owns the highlight.
     act(() => {
       setBotFrontChatTab(null)
     })
@@ -286,9 +290,9 @@ describe('Option N4 globally unified left-sidebar active highlight', () => {
     )
     expect(parentRow.getAttribute('data-sidebar-active-row')).toBe('true')
     expect(parentRow.getAttribute('data-worktree-card-active')).toBeNull()
-    expect(parentRow.querySelector('[data-sidebar-active-dot="true"]')).not.toBeNull()
+    expect(parentRow.querySelector('[data-sidebar-active-dot="true"]')).toBeNull()
 
-    // When collapsed while a child chat tab is in front, parent Bot row owns N4 + dot.
+    // When collapsed while a child chat tab is in front, the highlight returns to the bot row.
     act(() => {
       setBotFrontChatTab(HOME_CHAT.chatId)
       const groupKey = getLineageGroupKey(folderWorkspaceKey(BOT_HOME.id))
@@ -307,10 +311,10 @@ describe('Option N4 globally unified left-sidebar active highlight', () => {
     })
     expect(parentRow.getAttribute('data-sidebar-active-row')).toBe('true')
     expect(parentRow.getAttribute('data-worktree-card-active')).toBeNull()
-    expect(parentRow.querySelector('[data-sidebar-active-dot="true"]')).not.toBeNull()
+    expect(parentRow.querySelector('[data-sidebar-active-dot="true"]')).toBeNull()
   })
 
-  it('applies N4 + dot to active BotGroupSidebarEntry rooms and keeps expanded parent BotGroupRow quiet', () => {
+  it('highlights the active bot group room and yields to the parent when collapsed', () => {
     const { container, rerender } = render(
       <TooltipProvider>
         <BotGroupSidebarEntry
@@ -333,7 +337,7 @@ describe('Option N4 globally unified left-sidebar active highlight', () => {
     )!
     expect(threadRow.getAttribute('data-sidebar-active-row')).toBe('true')
     expect(threadRow.className).not.toContain('bg-sidebar-accent')
-    expect(threadRow.querySelector('[data-sidebar-active-dot="true"]')).not.toBeNull()
+    expect(threadRow.querySelector('[data-sidebar-active-dot="true"]')).toBeNull()
     expect(parentRow.getAttribute('data-sidebar-active-row')).toBeNull()
     expect(parentRow.getAttribute('data-worktree-card-active')).toBeNull()
     expect(parentRow.querySelector('[data-sidebar-active-dot="true"]')).toBeNull()

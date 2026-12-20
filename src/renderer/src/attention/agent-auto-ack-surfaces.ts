@@ -13,8 +13,13 @@ import type { AutoAckTabTarget } from './agent-auto-ack-targets'
 import { readWebChatMark } from '@/store/slices/agent-status/structured-sessions/chat-read-mark-aliases'
 import {
   emitAgentSubjectReads,
+  sameStructuredReadTarget,
+  type StructuredSubjectRead,
   type AgentSubjectRead
 } from '@/attention/agent-subject-read-actions'
+
+import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { readBotBackgroundSessionTabs } from '@/components/bots/bot-background-sessions'
 
 type StoreSnapshot = ReturnType<typeof useAppStore.getState>
 
@@ -35,6 +40,28 @@ export function readAgentAttentionTurnRecords(state: StoreSnapshot): AgentAttent
   }
 }
 
+/** A transcript event may arrive before its capture rebinding, but its shown tab must still own it. */
+export function isViewedStructuredRead(
+  state: StoreSnapshot,
+  target: AutoAckTabTarget,
+  view: StructuredSubjectRead
+): boolean {
+  if (
+    target.surfaceKind !== 'structured' ||
+    target.sessionId !== view.sessionId ||
+    !target.worktreeId
+  ) {
+    return false
+  }
+  const tab =
+    state.unifiedTabsByWorktree[target.worktreeId]?.find(({ id }) => id === target.tabId) ??
+    readBotBackgroundSessionTabs().find(
+      ({ id, worktreeId }) => id === target.tabId && worktreeId === target.worktreeId
+    )
+  const owner = tab ? structuredAgentSessionTargetForTab(state, tab) : null
+  return owner !== null && sameStructuredReadTarget(owner, view.target)
+}
+
 /** Acknowledge the one subject a viewed target shows, leaving hidden siblings' attention alone. */
 export function acknowledgeViewedAutoAckTarget(
   state: StoreSnapshot,
@@ -51,10 +78,9 @@ export function acknowledgeViewedAutoAckTarget(
     readWebChatMark(state, 'manuallyUnreadTurnsByPaneKey', subjectKey, turn ?? undefined) !==
       undefined
   const toAck = protectedTurn ? [] : computeAgentAcknowledgementTargets(records, subjectKey)
-  const viewedUnreadSubjectKey = resolveViewedUnreadSubjectKey(
-    state.unreadAgentCompletionPanes,
-    subjectKey
-  )
+  const viewedUnreadSubjectKey = protectedTurn
+    ? null
+    : resolveViewedUnreadSubjectKey(state.unreadAgentCompletionPanes, subjectKey)
   const readViewed = options?.readViewed && subjectKey !== null && !protectedTurn
   if (toAck.length === 0 && !viewedUnreadSubjectKey && !readViewed) {
     return

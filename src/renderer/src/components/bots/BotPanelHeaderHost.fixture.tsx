@@ -57,7 +57,7 @@ type Row = {
   label: string
   bot: Bot
   quiet?: BotQuietFacts
-  counts?: { needsYou: number; working: number }
+  needsYou?: number
   offline?: boolean
   /** The Items filter the real header shows once the bot has items. */
   filter?: boolean
@@ -117,7 +117,7 @@ function scene(width: number, rows: Row[], groups = false) {
             <PanelFrame width={width}>
               <BotPanelHeader
                 bot={row.bot}
-                now={row.counts ?? { needsYou: 0, working: 0 }}
+                needsYou={row.needsYou ?? 0}
                 quiet={row.quiet ?? NEXT}
                 picture={noPicture}
                 offline={row.offline}
@@ -137,10 +137,9 @@ const STATES = (width: number): Row[] => [
   {
     label: `${width} px · Work Mac, running`,
     bot: on(M4),
-    quiet: RUNNING,
-    counts: { needsYou: 0, working: 1 }
+    quiet: RUNNING
   },
-  { label: `${width} px · Work Mac, needs you`, bot: on(M4), counts: { needsYou: 2, working: 0 } },
+  { label: `${width} px · Work Mac, needs you`, bot: on(M4), needsYou: 2 },
   { label: `${width} px · Work Mac, no schedule`, bot: on(M4), quiet: NOTHING },
   { label: `${width} px · Work Mac, paused`, bot: on(M4, { paused: true }) },
   { label: `${width} px · Work Mac, disconnected`, bot: on(M4), offline: true },

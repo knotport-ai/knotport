@@ -12,13 +12,22 @@ import { chatTreeRead } from './use-bot-chat-tree'
 import { useBotUsageLimitStopIndex } from './use-bot-usage-limit-stops'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import type { Bot } from '../../../../shared/bot-types'
-import { CHAT_TREE_CAPS, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import {
+  CHAT_TREE_CAPS,
+  chatRunningCount,
+  type BotChatTreeChat
+} from '../../../../shared/bots/bot-chat-tree'
 import {
   CHATS_TAB_FIRST_WORKERS,
   chatsTabWorkers
 } from '../../../../shared/bots/bot-chat-tree-view'
 import { shownRowCount } from '../../../../shared/list-overflow'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../shared/connectors/external-conversation-link'
+import {
+  BotChatGroupActivity,
+  chatNeedsYou,
+  useChatGroupActivityLabel
+} from './BotChatGroupActivity'
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, FOLD_TOGGLE_CLASS, MENU_TAKES_PLACE } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
@@ -106,6 +115,13 @@ export function BotChatTreeGroup({
       openWorkspaceChatRow(bot, chat, workspaceId)
     }
   }
+  const stop = stopIndex.bySession.get(chat.chatId)
+  const activity = {
+    needsYou: Number(chatNeedsYou(chat) || Boolean(stop && !stop.auto)),
+    unread: Number(chat.unread || Boolean(chat.unseen)),
+    running: Number(chat.live === 'replying' || chatRunningCount(chat) > 0)
+  }
+  const attentionLabel = useChatGroupActivityLabel(activity)
   const menuProps = {
     bot,
     chat,
@@ -119,9 +135,7 @@ export function BotChatTreeGroup({
         <div className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent">
           <button
             type="button"
-            aria-label={[label, chat.unread ? t('bots.chats.unread', 'Unread') : null]
-              .filter(Boolean)
-              .join(' · ')}
+            aria-label={[label, attentionLabel].filter(Boolean).join(' · ')}
             className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={pressRow}
             // A held key repeats its click; it must not open the chat again and again.
@@ -135,7 +149,7 @@ export function BotChatTreeGroup({
           <span className="relative flex h-5 w-4 shrink-0 items-center justify-center">
             <BotChatStatusSlot
               chat={chat}
-              stop={stopIndex.bySession.get(chat.chatId) ?? null}
+              stop={stop ?? null}
               className={cn(
                 'h-5 w-4',
                 // Hidden exactly while the chevron over it shows: on hover, or while it has focus.
@@ -192,14 +206,22 @@ export function BotChatTreeGroup({
               {!renaming ? <BotChatRestoreButton bot={bot} chat={chat} /> : null}
               {/* The ⋯ takes the time's place on hover, flush to the same edge, so nothing moves. */}
               <span className="group/chat-end relative flex h-5 min-w-6 shrink-0 items-center justify-end">
-                {chat.lastActiveAt > 0 ? (
+                {attentionLabel || chat.lastActiveAt > 0 ? (
                   <span
                     className={cn(
                       'text-2xs text-muted-foreground tabular-nums',
                       botChatHasMenu(chat) && MENU_TAKES_PLACE
                     )}
                   >
-                    {formatUiShortTimeAgo(chat.lastActiveAt, intlLocale)}
+                    {attentionLabel ? (
+                      <BotChatGroupActivity
+                        activity={activity}
+                        label={attentionLabel}
+                        count="never"
+                      />
+                    ) : (
+                      formatUiShortTimeAgo(chat.lastActiveAt, intlLocale)
+                    )}
                   </span>
                 ) : null}
                 <BotChatMoreButton

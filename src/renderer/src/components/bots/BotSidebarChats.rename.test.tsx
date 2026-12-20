@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -35,12 +35,15 @@ const BOT: Bot = {
   updatedAt: 1
 }
 
+const NOW = 1_800_000_000_000
+const RECENT = NOW - 60_000
+
 const HOME_CHAT: BotChatTreeChat = {
   chatId: 'chat-home',
   title: 'Home Chat',
   origin: 'home',
   live: 'idle',
-  lastActiveAt: 100,
+  lastActiveAt: RECENT,
   unread: false,
   closed: false,
   tab: true,
@@ -57,7 +60,7 @@ const TOPIC_CHAT: BotChatTreeChat = {
   title: 'test',
   origin: 'side',
   live: 'idle',
-  lastActiveAt: 200,
+  lastActiveAt: RECENT + 1,
   unread: false,
   closed: false,
   tab: true,
@@ -85,6 +88,7 @@ function makeTree(chats: BotChatTreeChat[]): BotChatTree {
 let rpcCalls: { method: string; params: unknown }[] = []
 
 beforeEach(() => {
+  vi.spyOn(Date, 'now').mockReturnValue(NOW)
   rpcCalls = []
   const localStatus = {
     runtimeId: 'rt-local',
@@ -130,6 +134,7 @@ afterEach(async () => {
   })
   useAppStore.setState(useAppStore.getInitialState(), true)
   Reflect.deleteProperty(window, 'api')
+  vi.restoreAllMocks()
 })
 
 function renderSidebarChats(chats: BotChatTreeChat[]) {
@@ -227,7 +232,7 @@ describe('BotSidebarChats Rename chat', () => {
       { ...TOPIC_CHAT, chatId: 'other-topic', title: 'Open side chat' }
     ])
     const home = container.querySelector('[data-bot-sidebar-chat="chat-home"]')
-    const history = screen.getByRole('button', { name: 'History' })
+    const history = screen.getByRole('button', { name: 'History · 1 running' })
     expect(home?.parentElement?.nextElementSibling).toBe(history)
     expect(history.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByText('Preview sign-in')).toBeNull()

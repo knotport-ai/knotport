@@ -78,8 +78,12 @@ function wireChat(
   if (viewer.person === 'owner' && !viewer.teammateReads) {
     return row
   }
-  const { tab: _hostTab, unseen: _ownerSeen, ...theirs } = row
-  return { ...theirs, unread: false }
+  const { tab: _hostTab, unseen: _ownerSeen, replyHistory, ...theirs } = row
+  if (!replyHistory) {
+    return { ...theirs, unread: false }
+  }
+  const { seenThrough: _ownerReplies, ...history } = replyHistory
+  return { ...theirs, replyHistory: history, unread: false }
 }
 
 /** A Home not made yet, the owner's or a teammate's, by its host id. */

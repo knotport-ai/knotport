@@ -5,7 +5,6 @@ import {
 } from './agent-auto-ack-targets'
 import {
   captureAgentSubjectReads,
-  sameStructuredReadTarget,
   type AgentSubjectRead,
   type StructuredSubjectRead
 } from '@/attention/agent-subject-read-actions'
@@ -19,6 +18,7 @@ import type { AppState } from '@/store/types'
 import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
 import {
   acknowledgeViewedAutoAckTarget,
+  isViewedStructuredRead,
   readAgentAttentionTurnRecords,
   surfaceForAutoAckTarget
 } from './agent-auto-ack-surfaces'
@@ -161,21 +161,20 @@ export function startOnScreenAttentionScan(
       ...targets.map((target) => `${target.worktreeId}:${target.tabId}`)
     ].join('\n')
     const arrived = screenKey !== lastReadScreenKey
-    const reads =
-      options?.reads ??
-      captureAgentSubjectReads(
-        targets.flatMap((target) => {
-          const key = surfaceForAutoAckTarget(s, target).resolveViewedSubjectKey(target.tabId)
-          return key ? [key] : []
-        })
-      ).map((read) => {
-        const view = options?.view
-        return view &&
-          read.structured?.sessionId === view.sessionId &&
-          sameStructuredReadTarget(read.structured.target, view.target)
-          ? { ...read, structured: view }
-          : read
-      })
+    const readVisible = arrived || options?.force === true
+    const pendingReads = options?.reads ?? pendingPresenceReads
+    const reads = targets.flatMap((target) => {
+      const subjectKey = surfaceForAutoAckTarget(s, target).resolveViewedSubjectKey(target.tabId)
+      if (!subjectKey) {
+        return []
+      }
+      const view = options?.view
+      const pending = pendingReads?.find((read) => read.subjectKey === subjectKey)?.structured
+      const direct = view && isViewedStructuredRead(s, target, view) ? view : pending
+      return direct && isViewedStructuredRead(s, target, direct)
+        ? [{ subjectKey, structured: direct }]
+        : captureAgentSubjectReads([subjectKey])
+    })
     if (!options?.presenceConfirmed && !isPresenceConfirmed()) {
       const records = readAgentAttentionTurnRecords(s)
       const hasAttention =
@@ -190,7 +189,7 @@ export function startOnScreenAttentionScan(
           )
           return (
             computeAgentAcknowledgementTargets(records, subjectKey).length > 0 ||
-            (options?.force &&
+            ((readVisible || pendingReads !== undefined) &&
               reads.some((read) => read.subjectKey === subjectKey && read.structured))
           )
         })
@@ -231,7 +230,7 @@ export function startOnScreenAttentionScan(
       // Reread after each acknowledgement: synchronous store re-entry may already have handled later targets.
       acknowledgeViewedAutoAckTarget(store.getState(), target, {
         reads,
-        readViewed: options?.force
+        readViewed: readVisible
       })
     }
     store
@@ -250,8 +249,9 @@ export function startOnScreenAttentionScan(
       env.viewReporter?.renewPresence()
       // Only parked presence checks need input rescans; otherwise views/store writes already cover the screen.
       if (pendingPresenceReads !== undefined) {
+        const reads = pendingPresenceReads
         pendingPresenceReads = undefined
-        maybeAck({ force: true, presenceConfirmed: true })
+        maybeAck({ force: true, presenceConfirmed: true, reads })
       }
     }
   )

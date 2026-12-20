@@ -105,7 +105,7 @@ export function BotChatTaskRow({
   )
   const status = sidebar ? botItemStatusName(TASK_ITEM_STATUS[task.state.kind], t) : null
   const detail = ended ? chatTaskRunText(t, ended.reason) : state
-  const unseen = useUnreadTaskMail(bot, task.uid, sidebar ? task.mailEvent : undefined)
+  const unseen = useUnreadTaskMail(bot, task.uid, sidebar ? task.ownerEvent : undefined)
   const update = unseen ? t('bots.activity.newUpdate', 'New update') : null
   const label = [
     update,

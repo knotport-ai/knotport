@@ -28851,6 +28851,7 @@
       "title": "채팅",
       "searchRetry": "다시 시도하세요",
       "showMoreWorkers_other": "워커 {{count}}개 더 보기",
+      "groupUnreadCount": "읽지 않음 {{count}}개",
       "runningCount": "{{count}}개 실행 중",
       "showMoreCount": "{{count}}개 더 보기",
       "workers": "워커",

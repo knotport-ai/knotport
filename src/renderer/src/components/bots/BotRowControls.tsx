@@ -53,20 +53,24 @@ export function BotRowFoldToggle({
   organize,
   botName,
   fold,
-  working
+  working,
+  priority
 }: {
   organize?: React.ReactNode
   botName: string
   fold: BotRowFold
   /** The bot itself is working: the row's working mark sits here, on the strip. */
   working: boolean
+  /** A supplied slot owns the row status, even when idle. */
+  priority?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const statusId = useId()
   const { folded, counts } = fold
   const live = folded ? botFoldLiveStatus(counts) : null
   // One mark: a folded workspace's ask outranks the bot's own work, which outranks the rest.
-  const mark = live === 'permission' ? live : working ? 'working' : live
+  const mark =
+    priority === undefined ? (live === 'permission' ? live : working ? 'working' : live) : null
   const label = folded
     ? t('bots.chats.unfold', 'Unfold {{name}}', { name: botName })
     : t('bots.chats.fold', 'Fold {{name}}', { name: botName })
@@ -87,6 +91,7 @@ export function BotRowFoldToggle({
           {organize}
         </span>
       ) : null}
+      {priority}
       <button
         type="button"
         className={cn(FOLD_TOGGLE_CLASS, 'size-[22px] rounded-md hover:bg-foreground/10')}

@@ -1,12 +1,17 @@
 import { useAppStore } from '@/store'
 import {
   BOTS_GROUP_KEY,
-  GROUPS_GROUP_KEY
+  GROUPS_GROUP_KEY,
+  getLineageGroupKey,
+  getWorktreeLineageGroupKey
 } from '../../../../shared/sidebar-list/sections/group-keys'
 import { readBotsEnabled } from '@/lib/bot-catalog'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
 import { botSidebarHostShown } from '../../../../shared/bots/bot-sidebar-host-filter'
 import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import type { SidebarBotsRevealTarget } from '../../../../shared/sidebar-list/sidebar-reveal-target'
+import { wantedDepth } from './bots-sidebar-reveal-dom'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 type RevealableEntry = { kind: 'bot' | 'group'; paused: boolean; hostId: ExecutionHostId }
@@ -14,6 +19,27 @@ type RevealableEntry = { kind: 'bot' | 'group'; paused: boolean; hostId: Executi
 /** The sidebar section that lists a row of this kind: the key it folds under, which also names its list. */
 export function botSidebarSectionKey(kind: 'bot' | 'group'): string {
   return kind === 'group' ? GROUPS_GROUP_KEY : BOTS_GROUP_KEY
+}
+
+export function unfoldBotsSidebarPath(
+  kind: 'bot' | 'group',
+  target: SidebarBotsRevealTarget,
+  homeId: string | undefined
+): void {
+  const store = useAppStore.getState()
+  const keys = [botSidebarSectionKey(kind)]
+  const depth = wantedDepth(target)
+  if (depth > 1 && homeId) {
+    keys.push(getLineageGroupKey(folderWorkspaceKey(homeId)))
+  }
+  if (depth === 3) {
+    keys.push(...(target.worker?.ancestors ?? []).map(getWorktreeLineageGroupKey))
+  }
+  for (const key of keys) {
+    if (store.collapsedGroups.has(key)) {
+      store.toggleCollapsedGroup(key)
+    }
+  }
 }
 
 const READY_DEADLINE_MS = 500
