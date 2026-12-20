@@ -30,6 +30,7 @@ import { runtimeBotWork, type BotWorkRuntime } from '../bots/bot-work-runtime'
 import type { WorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
 import { BotsDbWorkerClient } from '../bots/db-worker/bots-db-worker-client'
+import type { MemorySearchHit, MemorySearchOptions } from '../bots/memory/memory-index'
 import { profileAccountUserId } from '../knotport-profiles/profile-account-user-id'
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import { KnotportRuntimeWithBotTeamShare } from './knotport-runtime-bot-team-share'
@@ -209,6 +210,22 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
 
   /** The runtime's one bots DB worker: every bot store's SQL runs in it, off this thread. */
   private readonly botsDb = new BotsDbWorkerClient()
+
+  /** Disposable per-bot SQLite FTS5 memory search running inside bots-db-worker. */
+  async searchBotMemoryIndex(
+    botId: string,
+    folder: string,
+    query: string,
+    options?: MemorySearchOptions
+  ): Promise<MemorySearchHit[]> {
+    const dbPath = join(getProfileUserDataPath(), 'bot-memory-index', `${botId}.sqlite`)
+    await this.botsDb.call('memory', dbPath, 'sync', [folder])
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: botsDb memory.search returns MemorySearchHit[] serialized across the worker channel.
+    return (await this.botsDb.call('memory', dbPath, 'search', [
+      query,
+      options
+    ])) as MemorySearchHit[]
+  }
 
   /** Which worker each bot conversation's code work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)

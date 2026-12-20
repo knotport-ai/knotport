@@ -31,7 +31,7 @@ import {
 } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
 import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
-import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
+import { botTidyUp } from '../../../../../shared/bot-memory/views'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { BotHome } from '../../settings/bots/bot-home-files'

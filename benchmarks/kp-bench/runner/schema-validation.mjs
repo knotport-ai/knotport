@@ -206,7 +206,7 @@ export function validateTaskFile(
   const taskDir = path.dirname(taskFilePath)
   if (task && typeof task === 'object') {
     const trackDir = path.basename(path.dirname(taskDir))
-    if (task.track && trackDir && /^[ABCD][0-9]?$/.test(trackDir) && trackDir !== task.track) {
+    if (task.track && trackDir && /^[ABCDM][0-9]?$/.test(trackDir) && trackDir !== task.track) {
       errors.push(`Task track "${task.track}" does not match parent track directory "${trackDir}"`)
     }
 

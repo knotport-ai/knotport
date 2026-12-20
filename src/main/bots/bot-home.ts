@@ -3,7 +3,7 @@ import { realpath, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { BOT_MEMORY_SEED_INTRO } from '../../shared/bot-memory-lines'
+import { BOT_MEMORY_SEED_INTRO } from '../../shared/bot-memory/ledger'
 import type { Bot } from '../../shared/bot-types'
 import { starterSoul } from '../../shared/bot-soul'
 import { normalizeRuntimePathForComparison } from '../../shared/file-access/cross-platform-path'

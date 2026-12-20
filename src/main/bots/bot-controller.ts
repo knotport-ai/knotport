@@ -28,7 +28,7 @@ import { botOfferCreation } from './bot-offer-creation'
 import { defaultBotCreation } from './default-bot-creation'
 import { assertBotOwnsHome, botHomeFolder, writeBotHome } from './bot-home'
 import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
-import { type BotMemoryRecord, hostBotMemoryRecord } from './bot-memory-record'
+import { BotMemoryLedgerStore } from './memory/ledger-store'
 import { stampBotLinkOwners } from '../../shared/bot-link-owners'
 import { botForManualPicture, readBotHomePicture, writeBotAvatarImage } from './bot-avatar-revision'
 import { allocateBotHome, makeBotsHome } from './bot-home-workspace'
@@ -45,8 +45,8 @@ export class BotController {
   // One change at a time: two creates must never write the same home folder.
   private tail: Promise<unknown> = Promise.resolve()
 
-  /** Each bot's MEMORY.md as Knotport last recorded it: turn ends restore against it, Forget edits it. */
-  readonly memory: BotMemoryRecord
+  /** Each bot's append-only memory ledger store (`memory/ledger.jsonl`). */
+  readonly memory: BotMemoryLedgerStore
   /** The bots' generated faces drawn as Slack icons, kept in Knotport's app data. */
   readonly slackIcons: BotSlackIcons
 
@@ -57,7 +57,7 @@ export class BotController {
   readonly defaults: ReturnType<typeof defaultBotCreation>
 
   constructor(private readonly deps: BotControllerDependencies) {
-    this.memory = hostBotMemoryRecord(deps.filesystem)
+    this.memory = new BotMemoryLedgerStore()
     this.slackIcons = botSlackIconsOf(this, deps, (work) => this.serialize(work))
     this.defaults = defaultBotCreation(
       deps,

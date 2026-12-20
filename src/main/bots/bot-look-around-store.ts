@@ -1,6 +1,6 @@
 // Each bot's look-around record on its host: runs, suggestions and the owner's Start and Dismiss.
 // One file beside the profile, separate from the bot record, so a suggestion never rewrites a bot.
-import { BotTidyUpSummarySchema } from '../../shared/bots/bot-tidy-up'
+import { BotTidyUpSummarySchema } from '../../shared/bot-memory/views'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'

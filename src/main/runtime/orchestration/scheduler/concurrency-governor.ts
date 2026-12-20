@@ -15,7 +15,10 @@ export function hostSlotBounds(threads: number, memoryMiB: number, override = 0)
   return { minSlots: Math.min(2, maxSlots), maxSlots }
 }
 
-function classify(sample: ResourceTelemetrySnapshot | undefined, now: number): Signal {
+export function classifyResourceTelemetry(
+  sample: ResourceTelemetrySnapshot | undefined,
+  now: number
+): Signal {
   if (
     !sample ||
     sample.stale ||
@@ -160,7 +163,7 @@ export class ConcurrencyGovernor {
   }
 
   private evaluate(now: number, queueDepth: number) {
-    const { state, reason, batteryOnly } = classify(this.latest, now)
+    const { state, reason, batteryOnly } = classifyResourceTelemetry(this.latest, now)
     const { minSlots, maxSlots } = this.config
     const { cadence, rise, fall, cooldown } = this.timing
     const current = this.status.effectiveLimit

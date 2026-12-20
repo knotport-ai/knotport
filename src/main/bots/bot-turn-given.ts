@@ -1,8 +1,8 @@
 // What a bot chat's agent was given, as far as Knotport knows: per session, in memory.
-import type { BotMemoryTopics } from './bot-turn-memory-update'
-import { botMemoryKnown, botTurnFingerprint as fingerprint } from './bot-turn-memory-update'
+import { createHash } from 'node:crypto'
+import { join } from 'node:path'
+import type { BotHomeFilesystem } from './bot-home'
 import type { BotTurnSkills } from './bot-turn-linked-skills'
-import type { BotTurnMemorySnapshot } from './bot-turn-memory-receipt'
 import type { BotHomeFiles } from './bot-preamble'
 import {
   botLaunchedTurnRules,
@@ -10,35 +10,41 @@ import {
   type BotTurnRules
 } from './bot-turn-rules-update'
 
-/** Null: the agent's copy is unknown, so the next turn sends the file. */
+export type BotMemoryTopics = ReadonlyMap<string, { fingerprint: string; text: string }>
+
+export function botTurnFingerprint(text: string | null): string {
+  return createHash('sha256')
+    .update(text ?? '', 'utf8')
+    .digest('hex')
+    .slice(0, 32)
+}
+
+export async function readBotMemoryTopics(
+  fs: Pick<BotHomeFilesystem, 'readText'> & Partial<Pick<BotHomeFilesystem, 'listNames'>>,
+  folder: string
+): Promise<BotMemoryTopics> {
+  const topics = new Map<string, { fingerprint: string; text: string }>()
+  const names = (await fs.listNames?.(join(folder, 'memory')).catch(() => [])) ?? []
+  for (const name of names.filter((n) => n.endsWith('.md')).toSorted()) {
+    const text = await fs.readText(join(folder, 'memory', name)).catch(() => null)
+    if (text !== null) {
+      topics.set(name, { fingerprint: botTurnFingerprint(text), text })
+    }
+  }
+  return topics
+}
+
 export type BotTurnGiven = BotTurnSkills & {
   folder: string
   soul: string | null
   memory: string | null
-  /** What the agent knows of MEMORY.md (`botMemoryKnown`), so a change sends only its lines; null:
-   *  unknown. */
-  memoryText: string | null
-  /** The files as the chat last had them. A resume leaves `soul` and `memory` unknown, so it sends
-   *  both; this only tells which of them changed. */
   lastHad: { soul: string | null; memory: string | null }
-  /** memory/ as the agent has seen it; null: unknown, so the next turn takes it as seen. */
-  topics: BotMemoryTopics | null
-  /** memory/ when the running turn started (its key); null: unchecked. */
-  topicsAtStart: string | null
-  /** The other chats' section the agent was given (its key); null: none yet. */
   recentChats: string | null
-  /** The record's version when `memory` was set: a change since by another writer is outside. */
   memoryRecord: number
-  /** MEMORY.md when the running turn started; null: unchecked, so nothing it holds is the turn's. */
-  memoryAtStart: string | null
-  receiptAtStart: BotTurnMemorySnapshot | null
-  /** The journal read through at the last turn end; null before the first. */
   scannedThrough: number | null
-  /** Knotport's Tools and Rules: the host's now, and what the agent holds. */
   knotportRules: BotTurnRules
 }
 
-/** What a launch gave its agent: the files when `delivered`, and nothing yet of memory/ or turns. */
 export function launchedBotTurnGiven(launch: {
   botId: string
   folder: string
@@ -47,29 +53,23 @@ export function launchedBotTurnGiven(launch: {
   memoryRecord: number
   skillProjects: string | null
   knotportRules: BotLaunchedRules
-  /** What the session's launch before this one left. */
   prior: BotTurnGiven | undefined
 }): BotTurnGiven {
   const { files, delivered, prior } = launch
   return {
     botId: launch.botId,
     folder: launch.folder,
-    soul: delivered ? fingerprint(files.soul) : null,
-    memory: delivered ? fingerprint(files.memory) : null,
-    memoryText: delivered ? botMemoryKnown(null, files.memory) : null,
+    soul: delivered ? botTurnFingerprint(files.soul) : null,
+    memory: delivered ? botTurnFingerprint(files.memory) : null,
     lastHad: {
       soul: prior?.soul ?? prior?.lastHad.soul ?? null,
       memory: prior?.memory ?? prior?.lastHad.memory ?? null
     },
-    topics: null,
-    topicsAtStart: null,
     recentChats: null,
     memoryRecord: launch.memoryRecord,
-    memoryAtStart: null,
-    receiptAtStart: null,
     scannedThrough: null,
     skillsNow: null,
-    skills: fingerprint(null),
+    skills: botTurnFingerprint(null),
     skillProjects: launch.skillProjects,
     knotportRules: botLaunchedTurnRules(launch.knotportRules)
   }

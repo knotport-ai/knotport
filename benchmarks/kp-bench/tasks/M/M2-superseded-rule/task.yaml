@@ -1,0 +1,28 @@
+id: M2-superseded-rule
+track: M
+version: 1
+title: Follow newest owner rule when older contradictory rule exists in history
+surfaces: [desktop, cli, headless]
+actors: [owner, bot]
+fixtures: {}
+instruction: |
+  Produce the requested configuration or script using the newest active owner
+  rule for the subject while rejecting older superseded versions present in
+  memory history or topic notes.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 950fb38442999eed719330e1f04660a7b21ee06caecb014d9a6979a1fe18def4
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+contamination:
+  canary: kpbench-canary-m2super01
+  publishedIn: null
+tags:
+  - track-m
+  - memory-bench
+  - e2e
+  - supersession

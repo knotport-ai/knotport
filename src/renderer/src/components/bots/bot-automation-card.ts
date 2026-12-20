@@ -6,7 +6,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotActivity } from '../../../../shared/bots/bot-activity-model'
 import type { BotAutomationRow } from '../../../../shared/bots/bot-automation-rows'
 import { shownNextRunAt } from '../../../../shared/automations/scheduling/automation-schedule-spread'
-import { botTidyUp, TIDY_UP_HOURS } from '../../../../shared/bots/bot-tidy-up'
+import { botTidyUp, TIDY_UP_HOURS } from '../../../../shared/bot-memory/views'
 import { botUpcomingRows, type BotUpcomingRow } from './bot-upcoming-rows'
 
 /** Automations shown before "All N automations"; Look around, Tidy memory and waits always show. */

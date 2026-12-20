@@ -2,7 +2,7 @@
 // closes, with its PRs by number (no cached state, which goes stale), taken from Items. No model writes it and
 // no bot needs to, so finished work stays findable after status leaves MEMORY.md.
 import { join } from 'node:path'
-import { botMemoryDate } from '../../shared/bot-memory-lines'
+import { botMemoryDate } from '../../shared/bot-memory/ledger'
 import { actsForOwner, type BotRequestAsker, distinctAskers } from '../../shared/bots/bot-acts-for'
 import type { BotItem } from '../../shared/bots/bot-items'
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'

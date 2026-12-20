@@ -6,7 +6,7 @@ import { type BotHomeFilesystem, botHomeFolder, localBotHomeFilesystem } from '.
 import type { BotItemClose } from './bot-items-reads'
 import type { BotItemsHost } from './bot-items-runtime'
 import type { BotItemRecord } from './bot-items-schema'
-import type { BotMemoryRecord } from './bot-memory-record'
+import type { BotMemoryLedgerStore } from './memory/ledger-store'
 import {
   appendJournalLines,
   journalCloseLabel,
@@ -160,7 +160,7 @@ export async function readClosedSince<
 /** The host's Items notice, which also journals each bot's closed items on its memory queue. */
 export function journaledItemsNotice(
   runtime: {
-    bots: { list: () => readonly Bot[]; memory: Pick<BotMemoryRecord, 'after'> }
+    bots: { list: () => readonly Bot[]; memory: Pick<BotMemoryLedgerStore, 'serialize'> }
     botItems: Pick<BotItemsHost, 'store' | 'views'>
   },
   notify: (scope: BotChangeScope) => void
@@ -176,11 +176,7 @@ export function journaledItemsNotice(
         written
       ),
     folder: (bot) => botHomeFolder(bot),
-    serialize: (botId, step) =>
-      runtime.bots.memory.after(botId, async () => {
-        await step()
-        return undefined
-      }),
+    serialize: (botId, step) => runtime.bots.memory.serialize(botId, step),
     fs: localBotHomeFilesystem,
     now: Date.now
   })

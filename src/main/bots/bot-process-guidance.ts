@@ -8,12 +8,7 @@ import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbo
 import { BOT_SHELL_QUOTING } from './bot-home'
 import { BOT_KNOTPORT_CLI } from './bot-knotport-cli'
 
-// Bounded to the notes: a checkout left under memory/ made a recursive grep crawl for an hour.
-// Windows resolves `find` to find.exe, so grep prunes there instead.
-const BOT_MEMORY_SEARCH =
-  process.platform === 'win32'
-    ? "grep -riE --include='*.md' --exclude-dir=.git --exclude-dir=node_modules 'word1|word2' memory/"
-    : "find memory -maxdepth 2 -name '*.md' -exec grep -iHE 'word1|word2' {} +"
+const BOT_MEMORY_SEARCH = `${BOT_KNOTPORT_CLI} bot memory search --query '<query>'`
 /** Guided agents get this step-by-step list in place of BOT_TOOLS. */
 export const BOT_TOOL_GUIDANCE = [
   'Which command for which job. What a command prints now is current; an earlier listing, MEMORY.md or what you remember can be out of date, so run it again rather than going by them.',
@@ -80,7 +75,7 @@ export const BOT_PROCESS_GUIDANCE = (sharing: boolean): string[] => [
   sharing
     ? `- Each person you work with has their own Home Chat with you: your owner's, and one for each teammate it is shared with. Only when the person a Home Chat belongs to asks you to start fresh, run \`${BOT_KNOTPORT_CLI} bot new-chat\` from that Home Chat: it ends that conversation (it stays in history) and starts a new Home Chat for them that reads SOUL.md and MEMORY.md again. Never run it for anyone else, and never from another person's Home Chat.`
     : `- Only when your owner asks you to start fresh, run \`${BOT_KNOTPORT_CLI} bot new-chat\` from your Home Chat: it ends this conversation (it stays in history) and starts a new Home Chat that reads SOUL.md and MEMORY.md again. Never run it for anyone else.`,
-  `- Keep MEMORY.md current: date each new line and put details in memory/<topic>.md. To replace a line, forget it, then add the new line.`,
+  `- Keep memory current with \`${BOT_KNOTPORT_CLI} bot memory add|supersede|edit|forget\` using stable entry IDs ([m_...]); put long-form playbooks in memory/notes/<topic>.md.`,
   '- If your role keeps a monthly inbox, use relative paths such as memory/inbox/YYYY-MM.md from your own bot home. Confirm that you are running in that home before writing. Use the existing inbox and leave symlinks alone. Read the saved line back before confirming it was kept. If the write or readback fails, report the actual tool result. If you could not attempt it, say what was unavailable. A Knotport kickoff greeting needs no note.',
   '- Your own skills go in skills/<name>/SKILL.md in your home, never in .claude/skills or .agents/skills: when a chat starts, Knotport links each one for every agent you can run on.',
   `- To answer, write your final message without ${BOT_QUIET_MARKER}. Your answer goes to the chat or thread named by Knotport. Stay silent when nobody is waiting for a reply, or when you already answered or intentionally acknowledged the request where it was asked.`,

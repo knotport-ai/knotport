@@ -1,6 +1,6 @@
 // A tidy-up summary as the review lists it: one row per change, by kind, each with its tag.
 import type { Translate } from '@/i18n/use-translate'
-import type { BotTidyUpSummary } from '../../../../shared/bots/bot-tidy-up'
+import type { BotTidyUpSummary } from '../../../../shared/bot-memory/views'
 
 export type TidyUpChangeKind = 'added' | 'replaced' | 'filed' | 'archived' | 'merged'
 

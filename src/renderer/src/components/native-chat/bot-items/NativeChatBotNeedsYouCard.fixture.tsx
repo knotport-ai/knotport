@@ -12,7 +12,7 @@ import {
   TIDY_UP_NOTE_PRESENTATION,
   tidyUpNoteText,
   type BotTidyUpNote
-} from '../../../../../shared/bots/bot-tidy-up'
+} from '../../../../../shared/bot-memory/views'
 import type {
   NativeChatMessage,
   NativeChatTextBlock

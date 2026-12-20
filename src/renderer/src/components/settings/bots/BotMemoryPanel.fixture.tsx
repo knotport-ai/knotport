@@ -1,5 +1,5 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import type { BotMemoryHistoryView } from '../../../../../shared/bots/bot-memory-history'
+import type { BotMemoryHistoryView } from '../../../../../shared/bot-memory/views'
 import { BotMemoryPanel } from './BotMemoryPanel'
 
 const MEMORY = [
@@ -44,7 +44,7 @@ const ROWS: BotMemoryHistoryView[] = [
   {
     id: 'r3',
     at: at(0, 8, 30),
-    by: { kind: 'kept', sessionId: 's2' },
+    by: { kind: 'owner' },
     chat: 'Slack #eng',
     change: { added: [line('- 2026-11-01 Times in Eastern')], removed: [] },
     undoable: true

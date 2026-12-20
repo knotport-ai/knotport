@@ -1,4 +1,4 @@
-import { TIDY_UP_EVERY_CHOICES } from '../bots/bot-tidy-up'
+import { TIDY_UP_EVERY_CHOICES } from '../bot-memory/views'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { BOT_IMPORT_REPLY_MAX, BotImportFromSchema } from '../bots/bot-import'

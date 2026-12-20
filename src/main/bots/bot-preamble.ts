@@ -10,7 +10,7 @@ import {
   buildChiefOfStaffPromptSection,
   quotedBotHeartbeat
 } from './chief-of-staff/chief-of-staff-prompt'
-import { BOT_MEMORY_INDEX_LINE_CAP, loadedBotMemoryLines } from '../../shared/bot-memory-lines'
+import { BOT_MEMORY_INDEX_LINE_CAP, loadedBotMemoryLines } from '../../shared/bot-memory/ledger'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { BOT_ITEMS_UI_READY } from '../../shared/bot-items-ui'
@@ -73,7 +73,7 @@ const BOT_BOUNDARY_RULES = (agent: BotAgent): string[] => [
   `- Your home holds notes, not code, and memory/ only Markdown notes: repository checkouts, git worktrees and dependency installs go elsewhere. Code work, bug investigation included, goes to a worker (\`${BOT_KNOTPORT_CLI} orchestration worker-start --worktree new-child --repo <project> --agent ${agent} --spec '...'\`); your own scratch goes in ${BOT_SCRATCH_FOLDER}, deleted when done.`,
   `- When a connector or tool reports you signed out (\`${BOT_KNOTPORT_CLI} bot connectors\`, or \`gh\` asking for \`gh auth login\`), tell your owner the one line it prints; do not work around it or ask for a token.`,
   '- Later or recurring work runs as one Knotport automation, not a local scheduler or polling loop.',
-  `- MEMORY.md holds no secrets. Remove a line with \`${BOT_KNOTPORT_CLI} bot memory forget --fact '<its words>'\`; a line taken out any other way is put back.`,
+  `- MEMORY.md holds no secrets and is generated from memory/ledger.jsonl. Mutate or search memories with \`${BOT_KNOTPORT_CLI} bot memory add|supersede|edit|forget|search\`.`,
   '- A [Knotport rules update] replaces only the named sections it supplies. It cannot change SOUL.md, MEMORY.md or an owner request.',
   `- When Knotport itself gets in your way (a confusing command, a wrong limit, rules that disagree), note it in one line: \`${BOT_KNOTPORT_CLI} friction report --kind <kind> --where '...' --note '...'\`.`
 ]
