@@ -5,9 +5,14 @@ import { useAppStore } from '@/store'
 import { emitAgentSubjectReads } from '@/attention/agent-subject-read-actions'
 import { structuredAttentionReadObservation } from '@/components/native-chat/session/attention/structured-attention-read-observation'
 import { EMPTY_STRUCTURED_AGENT_SESSION } from '../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
+import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import { countBotReplies } from '../../../../shared/bots/bot-unread-replies'
+import {
+  botReplyReceiptKey,
+  countBotReplies,
+  unreadBotChat
+} from '../../../../shared/bots/bot-unread-replies'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { useBotReplyReceipts } from './use-bot-reply-receipts'
 
@@ -47,7 +52,7 @@ function tree(sequence: number): BotChatTreeChat[] {
     }
   ]
 }
-function observe(n: number): void {
+function observe(n: number, newer?: 'running' | 'waiting' | 'failed'): void {
   const observedCursor = { epoch: 'epoch', sequence: 717 }
   const observation = structuredAttentionReadObservation({
     ...EMPTY_STRUCTURED_AGENT_SESSION,
@@ -66,7 +71,20 @@ function observe(n: number): void {
           outcome: 'success',
           completedAt: n * 10
         }
-      }
+      },
+      {
+        itemId: 'shown-answer',
+        revision: 3,
+        sequence: 701,
+        observedAt: n * 10,
+        turnScope: { kind: 'turn', turnItemId: 'journal-turn' },
+        body: {
+          kind: 'message',
+          role: 'assistant',
+          blocks: [{ type: 'text', text: 'Visible answer' }]
+        }
+      },
+      ...(newer ? laterTurn(newer, n) : [])
     ]
   })
   expect(observation.observedTurnId).toBe(`reply-${n}`)
@@ -80,6 +98,42 @@ function observe(n: number): void {
     ]
   )
 }
+function laterTurn(newer: 'running' | 'waiting' | 'failed', n: number): AgentJournalRenderItem[] {
+  return [
+    {
+      itemId: 'next-turn',
+      revision: 1,
+      sequence: 702,
+      observedAt: n * 10 + 5,
+      body:
+        newer === 'failed'
+          ? { kind: 'turn', turnId: 'next', state: 'completed', outcome: 'failure' }
+          : { kind: 'turn', turnId: 'next', state: 'running' }
+    },
+    ...(newer === 'waiting'
+      ? [
+          {
+            itemId: 'ask',
+            revision: 1,
+            sequence: 703,
+            observedAt: n * 10 + 6,
+            body: {
+              kind: 'question',
+              question: 'Choose layout',
+              options: [],
+              resolution: {
+                state: 'pending',
+                selectedOptionId: null,
+                resolvedBy: null,
+                resolvedAt: null
+              }
+            }
+          } satisfies AgentJournalRenderItem
+        ]
+      : [])
+  ]
+}
+
 function mount(sequence: number) {
   return renderHook(
     ({ chats }) => countBotReplies(bot.hostId, chats, useBotReplyReceipts(bot, chats)),
@@ -137,4 +191,45 @@ it('does not clear a newer legacy completion with an earlier observed timestamp'
   expect(result.current).toBe(1)
   act(() => observe(2))
   expect(result.current).toBe(0)
+})
+
+it.each(['running', 'waiting', 'failed'] as const)(
+  'reads a visible reply under a newer %s turn while leaving a sibling unread',
+  (newer) => {
+    const first = tree(1)[0]!
+    const siblingPane = chatPaneKey('sibling')
+    const sibling = {
+      ...first,
+      chatId: 'sibling',
+      replyHistory: { paneKey: siblingPane, turns: [{ id: 'sibling-reply', at: 14 }], sequence: 1 }
+    }
+    const chats = [first, sibling]
+    const { result } = renderHook(() => useBotReplyReceipts(bot, chats))
+    expect(countBotReplies(bot.hostId, chats, result.current)).toBe(2)
+    act(() => observe(1, newer))
+    expect(unreadBotChat(first, result.current[botReplyReceiptKey(bot.hostId, paneKey)])).toBe(0)
+    expect(countBotReplies(bot.hostId, chats, result.current)).toBe(1)
+  }
+)
+
+it('retains the observed date until a legacy ended turn arrives', () => {
+  const dated = { ...tree(1)[0]!, replyHistory: undefined, turnDone: { paneKey, at: 10 } }
+  const first: BotChatTreeChat[] = [{ ...dated, turnDone: undefined }]
+  const { result, rerender } = renderHook(
+    ({ chats }) => countBotReplies(bot.hostId, chats, useBotReplyReceipts(bot, chats)),
+    { initialProps: { chats: first } }
+  )
+  act(() => observe(1, 'running'))
+  expect(result.current).toBe(1)
+  rerender({ chats: [dated] })
+  expect(result.current).toBe(0)
+  rerender({ chats: [{ ...dated, turnDone: { paneKey, at: 20 } }] })
+  expect(result.current).toBe(1)
+  rerender({ chats: [{ ...dated, turnDone: { paneKey: chatPaneKey('successor'), at: 10 } }] })
+  expect(result.current).toBe(1)
+})
+
+it('does not infer a current host position from a legacy date alone', () => {
+  const newest = tree(1)[0]!
+  expect(unreadBotChat(newest, { sequence: 0, at: 10000 })).toBe(1)
 })

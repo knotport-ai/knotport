@@ -2,11 +2,10 @@
 // title on one line; what it asks in the hover card. The row body opens where it was asked; hover or focus shows the same action
 // named. Asks have no checkbox, age or status menu: answering happens where they were asked.
 import { createContext, memo, useContext, useId } from 'react'
-import { CircleAlert, Shield, UserPlus } from 'lucide-react'
+import { CircleAlert, CircleHelp, Shield, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import type { BotAutomationRow } from '../../../../shared/bots/bot-automation-rows'
 import type { BotOnHost } from '@/lib/bot-hosts'
 import { openBotAutomation } from './bot-automation-open'
@@ -29,7 +28,7 @@ function NeedGlyph({ kind }: { kind: NeedKind }): React.JSX.Element {
     case 'approval':
       return <Shield className={cn(GLYPH, 'text-agent-question')} />
     case 'question':
-      return <AgentQuestionIcon className={GLYPH} />
+      return <CircleHelp aria-hidden className={cn(GLYPH, 'text-agent-question')} />
     case 'sign-in':
       return <CircleAlert className={cn(GLYPH, 'text-destructive')} />
     case 'access':

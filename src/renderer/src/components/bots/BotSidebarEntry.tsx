@@ -34,6 +34,9 @@ import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualif
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { BotSidebarList } from './BotSidebarList'
 import { matchesFilter } from './BotTopicRows'
+import { summarizeChatGroupActivity } from './BotChatGroupActivity'
+import { replyPane } from '../../../../shared/bots/bot-unread-replies'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { useBotSidebarTopics } from './use-bot-sidebar-topics'
 import { useBotsRevealRequest, useBotsSidebarChatScroll } from './bots-sidebar-reveal-context'
 import { matchesBotChatSession, openBotRowFromSidebar } from './open-bot-row-from-sidebar'
@@ -150,7 +153,7 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
   const singleSession = isBotSingleSession(bot)
   const listsChildren = !singleSession && botListsUnderRow({ folded, hostDown: offline })
   const showChildren = useSidebarFoldPresence(listsChildren)
-  const chatTree = useBotOwnChatTree(showChildren ? bot : null)
+  const chatTree = useBotOwnChatTree(showChildren || !offline ? bot : null)
   const frontTab = useBotHomeFrontTab(home.id)
   const inactive = useBotChatInactiveOptions(showChildren ? bot : null, frontTab)
   const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
@@ -168,6 +171,19 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
   const reveal = useBotsRevealRequest(entryKey)
   const scrollToChat = useBotsSidebarChatScroll()
   const others = useBotOthersWorkScope(bot)
+  const chatActivity = useMemo(
+    () =>
+      summarizeChatGroupActivity(
+        listedChats
+          .filter(
+            (chat) =>
+              !others.hasPane(replyPane(chat)) &&
+              !others.hasPane(chatPaneKey(chat.liveSessionId ?? chat.chatId))
+          )
+          .map((chat) => ({ chat }))
+      ),
+    [listedChats, others]
+  )
   const frontChat =
     frontTab && (!frontTab.executionHostId || frontTab.executionHostId === bot.hostId)
       ? listedChats.find((chat) => matchesBotChatSession(chat, frontTab.entityId))
@@ -197,6 +213,7 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
             home={home}
             isActive={isActive}
             hasActiveChild={hasActiveVisibleChild}
+            chatActivity={chatActivity}
             onOpen={onOpen}
             onOpenRow={
               offline || singleSession || bot.paused

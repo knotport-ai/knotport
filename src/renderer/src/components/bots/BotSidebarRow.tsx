@@ -44,6 +44,8 @@ export type BotSidebarRowProps = {
   /** Its chat, worker or run stopped on a usage limit while the row is quiet: the corner's tooltip. */
   stopTip?: UsageLimitStopBadgeTip | null
   unreadCount?: number
+  /** A summary means the bot shows attention at the trailing edge. */
+  attentionLabel?: string
   isUnread: boolean
   isActive: boolean
   /** True when an expanded child row under this parent owns the active highlight. */
@@ -130,6 +132,7 @@ export function BotSidebarRow({
   status,
   stopTip = null,
   unreadCount = 0,
+  attentionLabel,
   isUnread,
   isActive,
   hasActiveChild = false,
@@ -158,7 +161,8 @@ export function BotSidebarRow({
   const showRowActive = isActive && !hasActiveChild
   const titleActive = isActive || hasActiveChild
   // Working shows once, at the row's end, where every working row shows it.
-  const badgeStatus = status === 'working' ? null : status
+  const showAvatarMarks = attentionLabel === undefined
+  const badgeStatus = !showAvatarMarks || status === 'working' ? null : status
   const badge = {
     status: badgeStatus,
     sleeping: useBotAvatarBadgeSleeping(workspaceId, badgeStatus),
@@ -173,6 +177,8 @@ export function BotSidebarRow({
           data-sidebar-active-row={showRowActive ? 'true' : undefined}
           aria-current={showRowActive ? 'true' : undefined}
           aria-expanded={expanded}
+          aria-description={attentionLabel || undefined}
+          title={attentionLabel || undefined}
           data-project-group-header-drag-handle={dragHandle ? '' : undefined}
           className={cn(
             BOT_SIDEBAR_ROW_CLASS_NAME,
@@ -201,9 +207,9 @@ export function BotSidebarRow({
               the opposite corner. */}
           <BotSidebarRowPicture
             picture={avatar}
-            pictureStyle={botAvatarBadgeCutout(badge)}
-            mark={<BotAvatarStatusBadge {...badge} />}
-            unreadCount={unreadCount}
+            pictureStyle={showAvatarMarks ? botAvatarBadgeCutout(badge) : undefined}
+            mark={showAvatarMarks ? <BotAvatarStatusBadge {...badge} /> : null}
+            unreadCount={showAvatarMarks ? unreadCount : 0}
           />
           {/* Opens on pointer rest like Activity's cards, so sweeping across rows doesn't flash them.
               The trigger runs to the row's end, fold toggle included, so the card always opens past
@@ -271,10 +277,11 @@ export function BotSidebarRow({
                   </div>
                   {line}
                 </div>
-                {showRowActive && !renaming ? (
+                {showAvatarMarks && showRowActive && !renaming ? (
                   <SidebarActiveDot className={cn('self-center', trailing ? 'mr-0.5' : 'mr-1.5')} />
                 ) : null}
-                {trailing ?? (status === 'working' ? <BotRowWorkingMark /> : null)}
+                {trailing ??
+                  (showAvatarMarks && status === 'working' ? <BotRowWorkingMark /> : null)}
               </div>
             }
           >

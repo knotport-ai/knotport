@@ -373,11 +373,8 @@ it('aligns every sidebar tree nesting level on the shared 18px icon+gap grid acr
     expect(row.firstElementChild?.classList.contains('size-3')).toBe(true)
   }
 
-  // Replying spinner badge sits absolutely inside the 12px slot so active/replying and idle rows
-  // keep identical horizontal box geometry.
-  expect(replyingRow.querySelector('[data-agent-spinner]')?.parentElement?.className).toContain(
-    'absolute'
-  )
+  expect(replyingRow.firstElementChild?.querySelector('[data-agent-spinner]')).toBeNull()
+  expect(replyingRow.querySelector('[data-chat-trailing] [data-agent-spinner]')).toBeTruthy()
   // Worker rows under a chat step in by the same 18px (pl-4.5) as folder and History children.
   expect(workersContainer.classList.contains(BOT_TREE_STEP_CLASS)).toBe(true)
 })
@@ -518,7 +515,7 @@ it('rolls up running chats, workers, needs-you and unread only while collapsed',
   const views = [
     { chat: { ...chats[0]!, live: 'replying' } },
     { chat: { ...chats[1]!, live: 'needs-you', running: [child], runningTotal: 1 } },
-    { chat: { ...chats[2]!, unread: true } },
+    { chat: { ...chats[2]!, unread: true, live: 'replying' } },
     { chat: { ...chats[3]!, live: 'replying' } }
   ] satisfies { chat: BotChatTreeChat }[]
   const makeRows = (closed: boolean) => (
@@ -541,9 +538,9 @@ it('rolls up running chats, workers, needs-you and unread only while collapsed',
   const knotport = screen.getByRole('button', { name: 'Knotport · 2 · 1 needs you · 2 running' })
   const status = knotport.querySelector('[data-bot-chat-group-activity]')
   expect(status?.getAttribute('title')).toBe('1 needs you · 2 running')
-  expect(status?.firstElementChild?.querySelector('.bg-agent-question')).toBeTruthy()
-  expect(status?.querySelector('[data-agent-spinner]')).toBeTruthy()
-  expect(status?.textContent).toBe('12')
+  expect(status?.querySelector('.lucide-circle-question-mark')).toBeTruthy()
+  expect(status?.querySelector('[data-agent-spinner]')).toBeNull()
+  expect(status?.textContent).toBe('')
   expect(knotport.firstElementChild?.matches('svg.lucide-folder')).toBe(true)
   expect(status?.parentElement?.className).toContain('group-hover/bot-topic:w-0')
   expect(knotport.querySelector('[data-topic-actions]')?.className).toContain(
@@ -553,8 +550,8 @@ it('rolls up running chats, workers, needs-you and unread only while collapsed',
   const looseRow = screen.getByRole('button', { name: 'Ungrouped · 1 · 1 running' })
   expect(looseRow.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('')
   expect(looseRow.querySelector('[data-agent-spinner]')).toBeTruthy()
-  const unread = screen.getByRole('button', { name: 'Road Trips · 1 · 1 unread' })
-  expect(unread.querySelector('.bg-unread')).toBeTruthy()
+  const unread = screen.getByRole('button', { name: 'Road Trips · 1 · 1 running · 1 unread' })
+  expect(unread.querySelector('.bg-unread-badge')).toBeTruthy()
   expect(unread.querySelector('[data-agent-spinner]')).toBeNull()
 
   rerender(makeRows(false))
@@ -575,11 +572,11 @@ it('shows worker-only and attention activity on collapsed History', () => {
       Older chat
     </BotSidebarHomeHistory>
   )
-  const row = screen.getByRole('button', { name: 'History · 1 needs you · 1 running' })
-  expect(row.querySelector('.bg-agent-question')).toBeTruthy()
-  expect(row.querySelector('[data-agent-spinner]')).toBeTruthy()
-  expect(row.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('11')
-  expect(row.querySelector('.bg-unread')).toBeNull()
+  const row = screen.getByRole('button', { name: 'History · 1 needs you · 1 running · 1 unread' })
+  expect(row.querySelector('.lucide-circle-question-mark')).toBeTruthy()
+  expect(row.querySelector('[data-agent-spinner]')).toBeNull()
+  expect(row.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('')
+  expect(row.querySelector('.bg-unread-badge')).toBeNull()
   rerender(
     <BotSidebarHomeHistory open activity={activity} onToggle={() => {}}>
       Older chat
@@ -588,4 +585,24 @@ it('shows worker-only and attention activity on collapsed History', () => {
   expect(
     screen.getByRole('button', { name: 'History' }).querySelector('[data-bot-chat-group-activity]')
   ).toBeNull()
+})
+
+it('opens History’s hover menu without unfolding the row', async () => {
+  const toggle = vi.fn()
+  const showAll = vi.fn()
+  render(
+    <BotSidebarHomeHistory open={false} onToggle={toggle} onShowAll={showAll}>
+      Older chat
+    </BotSidebarHomeHistory>
+  )
+  const row = screen.getByRole('button', { name: 'History' })
+  fireEvent.pointerDown(within(row).getByRole('button', { name: 'Group actions for History' }), {
+    button: 0,
+    ctrlKey: false,
+    pointerType: 'mouse'
+  })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'All chats' }))
+  expect(showAll).toHaveBeenCalledOnce()
+  expect(toggle).not.toHaveBeenCalled()
+  expect(row.getAttribute('aria-expanded')).toBe('false')
 })

@@ -74,7 +74,10 @@ export function useBotReplyReceipts(
   const receipts = useMemo(() => decode(stored), [stored])
   // A read can arrive before the first tree or between two coalesced host reads.
   // Keep it scoped to this viewer and bot and retry on each fresh tree.
-  const buffer = useRef<{ key: string; byPane: Map<string, Set<string>> } | null>(null)
+  const buffer = useRef<{
+    key: string
+    byPane: Map<string, Map<string, number | undefined>>
+  } | null>(null)
   useEffect(() => {
     if (!hostId || !folder) {
       return
@@ -111,13 +114,19 @@ export function useBotReplyReceipts(
       }
       listeners.forEach((notify) => notify())
     }
-    const reconcile = (pane: string, ids: Set<string>): void => {
+    const reconcile = (pane: string, ids: Map<string, number | undefined>): void => {
       const chat = byPane.get(pane)
       if (!chat?.replyHistory) {
+        if (chat?.turnDone) {
+          const at = Math.max(0, ...[...ids.values()].map((observedAt) => observedAt ?? 0))
+          if (at > 0) {
+            commit(pane, { sequence: 0, at })
+          }
+        }
         return
       }
       let newest: BotReplyReceipt | undefined
-      for (const id of ids) {
+      for (const id of ids.keys()) {
         const observed = observedBotReply(chat, id)
         if (!observed) {
           continue
@@ -156,16 +165,15 @@ export function useBotReplyReceipts(
                 continue
               }
             }
-            if (chat?.turnDone && !chat.replyHistory && structured.observedTurnAt !== undefined) {
-              // Older hosts expose only a timestamp. Never use the cached head as evidence.
-              commit(subjectKey, { sequence: 0, at: structured.observedTurnAt })
-            }
-            const ids = pending.byPane.get(subjectKey) ?? new Set<string>()
-            ids.add(structured.observedTurnId)
+            const ids = pending.byPane.get(subjectKey) ?? new Map<string, number | undefined>()
+            ids.set(
+              structured.observedTurnId,
+              structured.observedTurnAt ?? ids.get(structured.observedTurnId)
+            )
             pending.byPane.set(subjectKey, ids)
             // Bound observations for sessions outside this bot and turns no longer retained.
             if (ids.size > 32) {
-              ids.delete(ids.values().next().value!)
+              ids.delete(ids.keys().next().value!)
             }
             if (pending.byPane.size > 256) {
               pending.byPane.delete(pending.byPane.keys().next().value!)
@@ -195,7 +203,7 @@ export function useBotReplyReceipts(
         }
         commit(subjectKey, {
           sequence: chat.replyHistory?.sequence ?? chat.replyHistory?.turns.length ?? 0,
-          at: Math.max(Date.now(), chat.turnDone?.at ?? 0, chat.replyHistory?.turns.at(-1)?.at ?? 0)
+          at: chat.replyHistory?.turns.at(-1)?.at ?? chat.turnDone?.at ?? 0
         })
       }
     })

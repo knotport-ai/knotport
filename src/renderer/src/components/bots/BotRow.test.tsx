@@ -342,21 +342,22 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     return container
   }
 
-  it('draws a 28px avatar with the unread count on its corner, capped at 99+, and no trailing pill', () => {
+  it('draws the exact unread count in the trailing slot and leaves the avatar clean', () => {
     useMessageCounts.setState({
       rows: new Map([[botSidebarEntryKey(bot), 128]]),
       messages: new Map()
     })
     const container = renderBot(bot)
-    const badge = container.querySelector('[data-avatar-unread-badge]')!
-    expect(badge.textContent).toBe('99+')
-    expect(badge.getAttribute('aria-label')).toBe('128 unread messages')
-    expect(badge.parentElement!.querySelector('[aria-hidden]')?.className).toContain('size-7')
-    expect(container.querySelector('[data-unread-message-pill]')).toBeNull()
+    const badge = container.querySelector('[data-bot-chat-group-activity="unread"]')!
+    expect(badge.textContent).toBe('128')
+    expect(
+      container.querySelector('[data-worktree-card-surface]')?.getAttribute('aria-description')
+    ).toBe('128 unread')
+    expect(container.querySelector('[data-avatar-unread-badge], [style*="mask"]')).toBeNull()
     expect(screen.getByText('Ada').className).toContain('font-bold')
   })
 
-  it('leaves an unread row on the plain sidebar: only the title and the corner count change', () => {
+  it('leaves an unread row on the plain sidebar: only the title and the trailing count change', () => {
     const rowOf = (container: HTMLElement): HTMLElement =>
       container.querySelector<HTMLElement>('[data-worktree-card-surface]')!
     const read = rowOf(renderBot(bot))
@@ -365,7 +366,7 @@ describe('BotRow picture and narrow-sidebar relief', () => {
       messages: new Map()
     })
     const unread = rowOf(renderBot(bot))
-    expect(unread.querySelector('[data-avatar-unread-badge]')?.textContent).toBe('3')
+    expect(unread.querySelector('[data-bot-chat-group-activity="unread"]')?.textContent).toBe('3')
     expect(unread.className).toBe(read.className)
     expect(unread.className).not.toMatch(/(^|\s)bg-/)
     expect(unread.style.background).toBe('')

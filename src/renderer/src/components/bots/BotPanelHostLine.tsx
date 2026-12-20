@@ -22,14 +22,15 @@ export function BotPanelHostLine({
   offline: boolean
   title?: string
   children: (compact: boolean) => React.ReactNode
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const host = useBotHostLabel(hostId)
   const down = useBotHostDown(hostId)
   if (!host) {
-    return (
+    const status = children(false)
+    return status == null ? null : (
       <div className={`truncate ${LINE}`} title={title}>
-        {children(false)}
+        {status}
       </div>
     )
   }

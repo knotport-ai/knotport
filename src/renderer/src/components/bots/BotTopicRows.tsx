@@ -1,12 +1,6 @@
 import { useState } from 'react'
-import { ChevronDown, Ellipsis, Folder, FolderOpen } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Folder, FolderOpen } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { cn } from '@/lib/class-names'
@@ -30,17 +24,12 @@ import { archiveBotChatGroup } from './bot-chat-group-archive-actions'
 import { TopicGroupMenuItems, type TopicPosition } from './BotTopicGroupMenu'
 
 import {
-  BotChatGroupActivity,
   chatNeedsYou,
   summarizeChatGroupActivity,
   useChatGroupActivityLabel
 } from './BotChatGroupActivity'
 
-const IDLE_TRAIL_SWAP =
-  'group-hover/bot-topic:w-0 group-hover/bot-topic:overflow-hidden group-hover/bot-topic:opacity-0 group-hover/bot-topic:pointer-events-none group-has-[[data-topic-actions]:focus-within]/topic-end:w-0 group-has-[[data-topic-actions]:focus-within]/topic-end:overflow-hidden group-has-[[data-topic-actions]:focus-within]/topic-end:opacity-0 group-has-[[data-state=open]]/topic-end:w-0 group-has-[[data-state=open]]/topic-end:overflow-hidden group-has-[[data-state=open]]/topic-end:opacity-0'
-
-const HOVER_ACTIONS_SWAP =
-  'inline-flex w-0 overflow-hidden opacity-0 pointer-events-none group-hover/bot-topic:w-auto group-hover/bot-topic:overflow-visible group-hover/bot-topic:opacity-100 group-hover/bot-topic:pointer-events-auto focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 focus-within:pointer-events-auto has-[[data-state=open]]:w-auto has-[[data-state=open]]:overflow-visible has-[[data-state=open]]:opacity-100 has-[[data-state=open]]:pointer-events-auto'
+import { BotFolderRowEnd } from './BotFolderRowEnd'
 
 function TopicHeading({
   bot,
@@ -136,48 +125,13 @@ function TopicHeading({
       <span className="min-w-0 truncate leading-6 font-medium">{title}</span>
       <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">{count}</span>
       <span className="flex-1" />
-      <span className="group/topic-end flex shrink-0 items-center">
-        {activity && activityLabel ? (
-          <span className={cn('flex items-center', hasMenu && IDLE_TRAIL_SWAP)}>
-            <BotChatGroupActivity activity={activity} label={activityLabel} />
-          </span>
-        ) : null}
-        {hasMenu ? (
-          <span data-topic-actions="" className={HOVER_ACTIONS_SWAP}>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon-xs"
-                  variant="ghost-on-accent"
-                  aria-label={t('bots.topics.actions', 'Group actions for {{name}}', {
-                    name: title
-                  })}
-                  className="relative"
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
-                >
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              {/* React bubbles portal events to the row, which would fold it on a menu pick. */}
-              <DropdownMenuContent
-                density="sidebar"
-                align="end"
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => event.stopPropagation()}
-              >
-                <TopicGroupMenuItems {...menuProps} kind="dropdown" />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
-        ) : null}
-        <span
-          aria-hidden="true"
-          className="ml-1 flex size-4 shrink-0 items-center justify-center text-muted-foreground"
-        >
-          <ChevronDown className={cn('size-3.5', !expanded && '-rotate-90')} />
-        </span>
-      </span>
+      <BotFolderRowEnd
+        title={title}
+        expanded={expanded}
+        activity={activity}
+        label={activityLabel}
+        menu={hasMenu ? <TopicGroupMenuItems {...menuProps} kind="dropdown" /> : null}
+      />
     </div>
   )
   if (!hasMenu) {

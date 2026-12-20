@@ -31,7 +31,7 @@ export function observedBotReply(chat: Turn, turnId: string): BotReplyReceipt | 
 }
 
 // The host retains only the newest IDs. A stored sequence stays exact after its ID
-// rolls off the tail. Timestamps bridge legacy hosts and reads ahead of a pending refresh.
+// rolls off the tail. Only a legacy dated completion uses the observed timestamp.
 export function unreadBotChat(chat: Turn, receipt?: BotReplyReceipt): number {
   const history = chat.replyHistory
   if (!history) {
@@ -41,14 +41,7 @@ export function unreadBotChat(chat: Turn, receipt?: BotReplyReceipt): number {
   if (!receipt) {
     return sequence
   }
-  // A sequence outranks timestamps: two replies can share a millisecond, and host clocks can differ.
-  if (history.sequence !== undefined && receipt.sequence > 0) {
-    return Math.max(0, sequence - receipt.sequence)
-  }
-  const tail = history.turns
-  const covered = tail.findLastIndex((turn) => turn.at <= receipt.at)
-  const inferred = covered === -1 ? 0 : sequence - tail.length + covered + 1
-  return Math.max(0, sequence - Math.max(receipt.sequence, inferred))
+  return Math.max(0, sequence - receipt.sequence)
 }
 
 export function countBotReplies(

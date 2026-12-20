@@ -91,13 +91,21 @@ function BotNowLine({
   quiet: BotQuietFacts
   needsYou: number
   offline: boolean
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   // Paused and an asking chat's words still come first; its count is the Items tab's.
   const rowLine = useBotRowLine(bot, home, needsYou)
-  const { line, now } = rowLine
+  const { now } = rowLine
+  const line = rowLine.line
   // A running automation is live work: its line beats another session's stop.
   const limit = quiet.running === null ? rowLine.limit : null
+  if (needsYou > 0 && !offline && !bot.paused) {
+    return (
+      <BotPanelHostLine hostId={bot.hostId} offline={offline}>
+        {() => null}
+      </BotPanelHostLine>
+    )
+  }
   if (line || limit) {
     return (
       <BotPanelHostLine
@@ -177,14 +185,7 @@ export function BotPanelHeader({
           <BotNowLine bot={bot} home={home} quiet={quiet} needsYou={needsYou} offline={offline} />
         ) : (
           <BotPanelHostLine hostId={bot.hostId} offline={offline}>
-            {() =>
-              !offline && !bot.paused && needsYou > 0
-                ? t('bots.panel.needYou', '{{count}} need you', {
-                    count: needsYou,
-                    defaultValue_one: '{{count}} needs you'
-                  })
-                : null
-            }
+            {() => null}
           </BotPanelHostLine>
         )}
       </div>

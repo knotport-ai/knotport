@@ -4,6 +4,8 @@ import { isActionableStructuredAgentSessionPrompt } from '../../../../../../shar
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 
+import { structuredVisibleReply } from './structured-visible-reply'
+
 type ReadObservation = { observationKey: string; observedTurnId?: string; observedTurnAt?: number }
 const observations = new WeakMap<StructuredAgentSessionState, ReadObservation>()
 type ObservedInputs = Pick<
@@ -41,19 +43,20 @@ export function structuredAttentionReadObservation(
     state.fence ?? undefined
   )
   const request = projection.latestRequest
+  const reply = structuredVisibleReply(state.items)
   const observationKey = JSON.stringify([
     state.cursor?.epoch,
     // The host's answer where it gives one: a prompt an agent that ended raised waits on no one.
     projection.pendingPromptIds.filter((itemId) =>
       isActionableStructuredAgentSessionPrompt(itemId, state.actionablePromptIds)
     ),
+    reply?.observedTurnId,
+    reply?.observedTurnAt,
     request?.turnState !== 'running' ? [request?.kind, request?.id, request?.outcome] : null
   ])
   const observation: ReadObservation = {
     observationKey,
-    ...(request?.kind === 'turn' && request.turnState !== 'running' && request.outcome === 'success'
-      ? { observedTurnId: request.id, observedTurnAt: request.settledAt }
-      : {})
+    ...reply
   }
   observations.set(state, observation)
   const { submissions, fence, actionablePromptIds } = state

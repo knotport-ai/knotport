@@ -1,5 +1,5 @@
 import React, { Suspense, useRef, useState } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { CircleHelp, MoreHorizontal } from 'lucide-react'
 import type {
   ActivityBarPosition,
   ActiveRightSidebarTab
@@ -265,7 +265,19 @@ export function ActivityBarButton({
         <>
           <Icon size={14} className="shrink-0" />
           <span className="min-w-0 truncate">{item.title}</span>
-          {item.count ? <ActivityCount count={item.count} /> : null}
+          {item.count ? (
+            item.id === 'bot-activity' ? (
+              <span
+                aria-hidden="true"
+                className="flex shrink-0 items-center gap-1 text-2xs text-agent-question tabular-nums"
+              >
+                <CircleHelp size={12} />
+                {item.count}
+              </span>
+            ) : (
+              <ActivityCount count={item.count} />
+            )
+          ) : null}
         </>
       ) : isPill ? (
         <Icon size={14} />

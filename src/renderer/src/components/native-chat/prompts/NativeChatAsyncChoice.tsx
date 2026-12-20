@@ -1,4 +1,4 @@
-import { ChevronDown, MessageCircleQuestionMark, Pencil } from 'lucide-react'
+import { ChevronDown, CircleHelp, Pencil } from 'lucide-react'
 import { type RefObject, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -104,7 +104,7 @@ export function NativeChatAsyncChoice({
             <div data-native-chat-dock-content className="px-4 pt-3.5 pb-3.5 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <div className="flex min-w-[min(20ch,100%)] flex-1 items-start gap-2">
-                  <MessageCircleQuestionMark
+                  <CircleHelp
                     aria-hidden
                     className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                   />

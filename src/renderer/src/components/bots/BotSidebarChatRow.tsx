@@ -4,7 +4,7 @@ import { BotSidebarChatWorkers } from './BotSidebarChatWorkers'
 import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useBotChatInlineRename } from '@/lib/agent-session/naming/knotport-chat-rename'
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
@@ -12,13 +12,9 @@ import { useAppStore } from '@/store'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import type { Bot } from '../../../../shared/bot-types'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
-import { chatTaskCountsText } from '../../../../shared/bots/bot-chat-tasks'
-import { chatFoldSummary } from '../../../../shared/bots/bot-chat-tree'
+import { chatRunningCount } from '../../../../shared/bots/bot-chat-tree'
 import { chatSessionFailure, chatTaskRunText } from '../../../../shared/bots/bot-chat-task-run'
-import type {
-  BotSidebarChatTrailing,
-  BotSidebarChatView
-} from '../../../../shared/bots/bot-sidebar-tree'
+import type { BotSidebarChatView } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
 import { ListeningStatus } from '../listening/ListeningStatus'
@@ -32,24 +28,17 @@ import {
   botChatHasMenu,
   openBotRowMenuFromKeyboard
 } from './BotChatRowMenu'
-import { BotChatTaskSummary, BotSidebarChatBody } from './BotChatTaskRows'
+import { BotSidebarChatBody } from './BotChatTaskRows'
 import { openBotSession, openWorkspaceChatRow } from './bot-session-open'
 import { chatTreeRead } from './use-bot-chat-tree'
 import { useChatTaskRuns } from './use-chat-task-runs'
 
-function trailingText(
-  t: Translate,
-  trailing: BotSidebarChatTrailing | null,
-  locale: string
-): string | null {
-  return !trailing
-    ? null
-    : trailing.kind === 'tasks'
-      ? chatTaskCountsText(t, trailing.counts)
-      : trailing.kind === 'summary'
-        ? chatFoldSummary(t, trailing.counts)
-        : formatUiShortTimeAgo(trailing.at, locale)
-}
+import {
+  BotChatGroupActivity,
+  chatNeedsYou,
+  useChatGroupActivityLabel
+} from './BotChatGroupActivity'
+import { usageLimitStopTip } from './BotUsageLimitMark'
 
 type BotSidebarChatProps = {
   bot: Bot
@@ -118,11 +107,17 @@ export const BotSidebarChat = memo(function BotSidebarChat({
     onCommitted: () => chatTreeRead.request({ hostId: bot.hostId, id: bot.id })
   })
   const label = useBotChatLabel(chat, title)
-  const trailing = trailingText(t, view.trailing, intlLocale)
   const { chatFacts } = useChatTaskRuns(bot, chat)
   const failure = chatSessionFailure(chatFacts)
   const failureText = failure && chat.live === 'idle' ? chatTaskRunText(t, failure) : null
   const stop = chatFacts?.usageLimit ? { ...chatFacts.usageLimit, agent: chatFacts.agent } : null
+  const activity = {
+    needsYou: Number(chatNeedsYou(chat) || (stop !== null && !stop.auto)),
+    unread: Math.max(unheard ?? 0, Number(chat.unread || Boolean(chat.unseen))),
+    running: Number(chat.live === 'replying' || chatRunningCount(chat) > 0)
+  }
+  const attentionLabel = useChatGroupActivityLabel(activity)
+  const age = chat.lastActiveAt > 0 ? formatUiShortTimeAgo(chat.lastActiveAt, intlLocale) : null
   // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
   // its chat is already in front, it flashes that chat's pane so the press visibly lands.
   const pressRow = (event: { detail: number; repeat?: boolean }): void => {
@@ -166,7 +161,8 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           data-home-chat-tasks={chat.origin === 'home' ? '' : undefined}
           data-sidebar-interactive-row=""
           data-sidebar-active-row={active ? 'true' : undefined}
-          aria-label={[label, failureText, trailing].filter(Boolean).join(' · ')}
+          aria-label={[label, failureText, attentionLabel || age].filter(Boolean).join(' · ')}
+          title={stop ? usageLimitStopTip(t, stop) : undefined}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}
           tabIndex={0}
@@ -198,13 +194,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           {listening ? (
             <ListeningStatus session={listening} />
           ) : (
-            <BotChatStatusSlot
-              chat={chat}
-              active={active}
-              unread={chat.unread}
-              stop={stop}
-              failure={failureText}
-            />
+            <BotChatStatusSlot chat={chat} active={active} stop={stop} failure={failureText} />
           )}
           <WorktreeTitleInlineRename
             displayName={title}
@@ -219,18 +209,14 @@ export const BotSidebarChat = memo(function BotSidebarChat({
             beginEditing={beginRename}
             onBeginEditingConsumed={consumeBeginRename}
           />
-          {unheard ? (
-            <span className="size-1.5 shrink-0 rounded-full bg-current" title={String(unheard)} />
-          ) : null}
           <BotChatRowEnd
             text={
-              view.trailing?.kind === 'tasks' ? (
-                <BotChatTaskSummary counts={view.trailing.counts} />
+              attentionLabel ? (
+                <BotChatGroupActivity activity={activity} label={attentionLabel} count="never" />
               ) : (
-                trailing
+                age
               )
             }
-            active={active && !renaming}
             pinned={pinned && !renaming}
             fold={
               foldable

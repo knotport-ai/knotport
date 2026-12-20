@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('shows the Needs you count beyond the picture and uses the shared icon on a question', () => {
+it('leaves the Needs you count to navigation and uses a circled question on the ask', () => {
   const bot = makeTestBot()
   vi.stubGlobal('api', { runtime: { call: () => new Promise(() => {}) } })
   useAppStore.setState({
@@ -39,12 +39,12 @@ it('shows the Needs you count beyond the picture and uses the shared icon on a q
   const pictureButton = screen.getByRole('button', { name: 'Edit bot picture' })
   const avatarContent = () => [...pictureButton.children].map((child) => child.tagName)
   expect(avatarContent()).toEqual(['SPAN', 'SPAN'])
-  expect(screen.getByText('1 needs you')).toBeTruthy()
+  expect(screen.queryByText('1 needs you')).toBeNull()
   expect(
     screen
       .getByText('Choose the layout')
       .closest('[role="listitem"]')
-      ?.querySelector('svg.lucide-message-circle-question-mark')
+      ?.querySelector('svg.lucide-circle-question-mark')
   ).toBeTruthy()
   expect(
     screen
@@ -60,5 +60,5 @@ it('shows the Needs you count beyond the picture and uses the shared icon on a q
   act(() => useAppStore.setState({ folderWorkspaces: [] }))
   rerender(panel(1))
   expect(avatarContent()).toEqual(['SPAN', 'SPAN'])
-  expect(screen.getByText('1 needs you')).toBeTruthy()
+  expect(screen.queryByText('1 needs you')).toBeNull()
 })

@@ -1,3 +1,4 @@
+import { CircleHelp } from 'lucide-react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -26,9 +27,9 @@ export function summarizeChatGroupActivity(members: readonly { chat: BotChatTree
   return { needsYou, running, unread }
 }
 
-type Activity = ReturnType<typeof summarizeChatGroupActivity>
+export type BotRowActivity = { needsYou: number; running: number; unread: number }
 
-export function useChatGroupActivityLabel(activity: Activity | undefined): string {
+export function useChatGroupActivityLabel(activity: BotRowActivity | undefined): string {
   const t = useTranslate()
   if (!activity) {
     return ''
@@ -37,9 +38,7 @@ export function useChatGroupActivityLabel(activity: Activity | undefined): strin
   return [
     needsYou ? t('bots.chats.needsYouCount', '{{count}} needs you', { count: needsYou }) : '',
     running ? t('bots.chats.runningCount', '{{count}} running', { count: running }) : '',
-    unread && !needsYou && !running
-      ? t('bots.chats.groupUnreadCount', '{{count}} unread', { count: unread })
-      : ''
+    unread ? t('bots.chats.groupUnreadCount', '{{count}} unread', { count: unread }) : ''
   ]
     .filter(Boolean)
     .join(' · ')
@@ -47,33 +46,34 @@ export function useChatGroupActivityLabel(activity: Activity | undefined): strin
 
 export function BotChatGroupActivity({
   activity,
-  label
+  label,
+  count = 'multiple'
 }: {
-  activity: Activity
+  activity: BotRowActivity
   label: string
-}): React.JSX.Element {
-  const { needsYou, running } = activity
-  const showRunningCount = running > 1 || (running > 0 && needsYou > 0)
+  count?: 'always' | 'multiple' | 'never'
+}): React.JSX.Element | null {
+  const { needsYou, unread, running } = activity
+  const kind = needsYou ? 'needs-you' : unread ? 'unread' : running ? 'running' : null
+  if (!kind) {
+    return null
+  }
+  const amount = needsYou || unread || running
   return (
     <span
       aria-hidden="true"
       title={label}
-      data-bot-chat-group-activity=""
+      data-bot-chat-group-activity={kind}
       className="inline-flex shrink-0 items-center gap-1 text-3xs text-muted-foreground tabular-nums"
     >
-      {needsYou > 0 ? (
-        <span className="inline-flex items-center gap-1">
-          <span className="size-1.5 shrink-0 rounded-full bg-agent-question" />
-          {needsYou > 1 || running > 0 ? needsYou : null}
-        </span>
-      ) : null}
-      {running > 0 ? (
-        <span className="inline-flex items-center gap-1">
-          <AgentWorkingSpinner quiet />
-          {showRunningCount ? running : null}
-        </span>
-      ) : null}
-      {!needsYou && !running ? <span className="size-1.5 shrink-0 rounded-full bg-unread" /> : null}
+      {kind === 'needs-you' ? (
+        <CircleHelp className="size-3 shrink-0 text-agent-question" />
+      ) : kind === 'unread' ? (
+        <span className="size-1.5 shrink-0 rounded-full bg-unread-badge" />
+      ) : (
+        <AgentWorkingSpinner quiet />
+      )}
+      {count === 'always' || (count === 'multiple' && amount > 1) ? amount : null}
     </span>
   )
 }

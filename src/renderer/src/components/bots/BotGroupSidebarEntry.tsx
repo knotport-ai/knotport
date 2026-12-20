@@ -10,7 +10,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
-import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
+import { BotChatGroupActivity, useChatGroupActivityLabel } from './BotChatGroupActivity'
 import { useTranslate } from '@/i18n/use-translate'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import { deleteBotGroupThread, openBotGroup, renameBotGroupThread } from '@/lib/bot-group-catalog'
@@ -237,6 +237,12 @@ export function BotGroupRoomRow({
   const t = useTranslate()
   const [beginRename, setBeginRename] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const activity = {
+    needsYou: Number(mark.live === 'needs-you'),
+    unread: Number(mark.unread),
+    running: Number(mark.live === 'replying')
+  }
+  const attentionLabel = useChatGroupActivityLabel(activity)
   const skipFocusRestoreRef = useRef(false)
   const mainRoom = t('sidebar.groups.mainRoom', 'Main room')
   const kind = room.threadId ? t('sidebar.groups.thread', 'Thread') : mainRoom
@@ -323,7 +329,9 @@ export function BotGroupRoomRow({
           {title}
         </span>
       )}
-      {active && !renaming ? <SidebarActiveDot /> : null}
+      {attentionLabel && !renaming ? (
+        <BotChatGroupActivity activity={activity} label={attentionLabel} />
+      ) : null}
     </div>
   )
   if (!threadId) {

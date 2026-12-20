@@ -27,6 +27,7 @@ import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
 import { BotSidebarHomeHistory } from './BotSidebarHomeHistory'
+import { openBotChats } from './open-bot-chats'
 import { summarizeChatGroupActivity } from './BotChatGroupActivity'
 import { VirtualBotChatRows } from './VirtualBotChatRows'
 import {
@@ -270,6 +271,7 @@ export function BotSidebarChats({
                   <BotSidebarHomeHistory
                     activity={showHistory ? undefined : summarizeChatGroupActivity(history)}
                     open={showHistory}
+                    onShowAll={() => openBotChats(bot)}
                     onToggle={() => setShowHistory((open) => !open)}
                   >
                     {showHistory ? history.map((archive) => chatRow(archive, false)) : null}

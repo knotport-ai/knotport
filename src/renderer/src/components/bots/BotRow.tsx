@@ -27,7 +27,12 @@ import { BotRowMenuFooter, BotRowMenuItems } from './BotRowContextMenu'
 import { BotRowNewChatMenuItem } from './BotRowNewChatMenuItem'
 import { BotSidebarRow } from './BotSidebarRow'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
-import { usageLimitStopBadgeTip } from './BotUsageLimitMark'
+import {
+  BotChatGroupActivity,
+  useChatGroupActivityLabel,
+  type BotRowActivity
+} from './BotChatGroupActivity'
+import { usageLimitStopTip } from './BotUsageLimitMark'
 import { BotUpNextCount } from './BotUpNextCount'
 import { revealBotUpNext } from './bot-up-next-reveal'
 import { setBotPurpose } from './bot-purpose-cache'
@@ -52,6 +57,7 @@ type BotRowProps = {
   home: FolderWorkspace
   isActive: boolean
   hasActiveChild?: boolean
+  chatActivity?: Pick<BotRowActivity, 'needsYou' | 'running'>
   onOpen: () => void
   onOpenRow?: () => void
   /** The fold toggle for a bot with workspaces. */
@@ -67,6 +73,7 @@ export function BotRow({
   home,
   isActive,
   hasActiveChild = false,
+  chatActivity,
   onOpen,
   onOpenRow,
   fold = null,
@@ -142,6 +149,37 @@ export function BotRow({
   const pinnedAtTop = isBotPinnedAtTop(bot)
   const singleSession = isBotSingleSession(bot)
   const faceWorking = !offline && botFaceWorking(status, fold?.counts ?? null)
+  const attention = {
+    needsYou:
+      offline || bot.paused
+        ? 0
+        : Math.max(
+            details.needsYouCount,
+            chatActivity?.needsYou ?? 0,
+            fold?.counts.permission ?? 0,
+            Number(status === 'permission' || Boolean(limit && !limit.stop.auto))
+          ),
+    unread: unreadCount,
+    running:
+      offline || bot.paused
+        ? 0
+        : Math.max(
+            details.activeTaskCount,
+            chatActivity?.running ?? 0,
+            fold?.counts.working ?? 0,
+            Number(faceWorking)
+          )
+  }
+  const attentionLabel = useChatGroupActivityLabel(attention)
+  const priority = attentionLabel ? (
+    <BotChatGroupActivity
+      activity={attention}
+      label={attentionLabel}
+      count={attention.needsYou || attention.unread ? 'always' : 'never'}
+    />
+  ) : null
+  const shownLine =
+    line?.kind === 'needYouElsewhere' || line?.kind === 'permissionNeeded' ? null : line
   return (
     <>
       <BotSidebarRow
@@ -159,8 +197,7 @@ export function BotRow({
         workspaceId={workspaceId}
         hostId={bot.hostId}
         status={offline ? null : status}
-        // The badge alone says it: its tip names the limit and when it resumes.
-        stopTip={!offline && limit ? usageLimitStopBadgeTip(t, limit.stop, now, intlLocale) : null}
+        attentionLabel={attentionLabel}
         unreadCount={unreadCount}
         isUnread={isUnread}
         isActive={isActive || opening}
@@ -179,12 +216,14 @@ export function BotRow({
             throw new Error(botErrorMessage(error))
           }
         }}
-        age={age}
+        age={attentionLabel ? null : age}
         line={
           // Time by the name, Up next count under it; both end where the fold strip starts.
-          line || description || fold || upNextNew > 0 || hostPill || offline ? (
+          shownLine || limit || description || upNextNew > 0 || hostPill || offline ? (
             <BotRowLineView
-              line={line}
+              line={shownLine}
+              limit={limit}
+              title={limit ? usageLimitStopTip(t, limit.stop) : undefined}
               fallback={description}
               unread={isUnread}
               now={now}
@@ -211,9 +250,12 @@ export function BotRow({
               organize={<BotOrganizeMenu bot={bot} />}
               botName={bot.name}
               fold={fold}
-              working={!offline && status === 'working'}
+              working={false}
+              priority={priority}
             />
-          ) : null
+          ) : (
+            priority
+          )
         }
         onPointerOn={setPointerOn}
         hoverDetails={(keyboardFocus) => (

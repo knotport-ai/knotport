@@ -35,12 +35,14 @@ const BOT: Bot = {
   updatedAt: 1
 }
 
+const RECENT = Date.now() - 60_000
+
 const HOME_CHAT: BotChatTreeChat = {
   chatId: 'chat-home',
   title: 'Home Chat',
   origin: 'home',
   live: 'idle',
-  lastActiveAt: 100,
+  lastActiveAt: RECENT,
   unread: false,
   closed: false,
   tab: true,
@@ -57,7 +59,7 @@ const TOPIC_CHAT: BotChatTreeChat = {
   title: 'test',
   origin: 'side',
   live: 'idle',
-  lastActiveAt: 200,
+  lastActiveAt: RECENT + 1,
   unread: false,
   closed: false,
   tab: true,
@@ -227,7 +229,7 @@ describe('BotSidebarChats Rename chat', () => {
       { ...TOPIC_CHAT, chatId: 'other-topic', title: 'Open side chat' }
     ])
     const home = container.querySelector('[data-bot-sidebar-chat="chat-home"]')
-    const history = screen.getByRole('button', { name: 'History' })
+    const history = screen.getByRole('button', { name: 'History · 1 running' })
     expect(home?.parentElement?.nextElementSibling).toBe(history)
     expect(history.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByText('Preview sign-in')).toBeNull()
