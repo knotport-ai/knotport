@@ -83,7 +83,7 @@ export function ConversationBotRow({
           onClick={onToggleExpanded}
           className="-my-1 -ml-1 flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-md py-1 pl-1 text-left outline-none focus-visible:bg-accent/60"
         >
-          <span className={cn('flex shrink-0', shared ? null : 'opacity-50 grayscale')}>
+          <span className="flex shrink-0">
             {renderDirectBotAvatar(localBot, resolveRemoteBotAvatarSrc(member, localBot), name)}
           </span>
           <span

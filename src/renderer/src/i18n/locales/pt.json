@@ -31605,7 +31605,9 @@
       "lastSeenAgo": "Visto {{when}}",
       "lastSeenToday": "Visto hoje às {{time}}",
       "lastSeenYesterday": "Visto ontem às {{time}}",
-      "lastSeenOn": "Visto em {{date}}"
+      "lastSeenOn": "Visto em {{date}}",
+      "offline": "Offline",
+      "offlineLastSeen": "Offline · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "Enviar arquivo privado",

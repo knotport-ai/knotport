@@ -210,6 +210,7 @@
   --color-terminal-pane-title-on-light-separator: var(--terminal-pane-title-on-light-separator);
   --color-ai-action-accent: var(--ai-action-accent);
   --color-status-success: var(--status-success);
+  --color-presence-online: var(--presence-online);
   --color-status-success-background: var(--status-success-background);
   --color-status-success-border: var(--status-success-border);
   --color-status-warning: var(--status-warning);
@@ -943,6 +944,7 @@
   --unread-badge: #dc2626;
   --unread-badge-foreground: #fff;
   --status-success: #147638;
+  --presence-online: #22c55e;
   --status-success-background: color-mix(in srgb, var(--status-success) 10%, transparent);
   --status-success-border: color-mix(in srgb, var(--status-success) 25%, transparent);
   /* Needs-attention states use yellow, separate from errors and working states. */
@@ -1021,6 +1023,7 @@
   --unread-badge: #de2a2a;
   --unread-badge-foreground: #fff;
   --status-success: #86efac;
+  --presence-online: #34d399;
   --status-success-background: color-mix(in srgb, var(--status-success) 10%, transparent);
   --status-success-border: color-mix(in srgb, var(--status-success) 25%, transparent);
   --status-warning: #eab308;

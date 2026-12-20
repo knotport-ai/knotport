@@ -60,7 +60,6 @@ export function SharedBotRequestRow({
           picture={
             <SharedBotRequestAvatar request={request} className="size-8 rounded-md text-sm" />
           }
-          pictureClassName="opacity-60"
           pictureStyle={INVITE_MARK_CUTOUT}
           mark={
             <span className="absolute right-[3px] bottom-[3px] flex size-0 items-center justify-center">

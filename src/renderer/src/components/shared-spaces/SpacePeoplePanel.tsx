@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { CarriedBotAvatar } from '../bots/BotAvatar'
-import { PersonAvatar } from '../people/PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from '../people/PersonAvatar'
 import type { GroupBotMemberView } from '../../../../shared/conversations/chat-view'
 import type { SpaceInvite, SpaceMember, SpaceSummary } from './shared-spaces-model'
 import { canManageMembers, inviteIsOpen } from './shared-spaces-model'
@@ -28,6 +28,21 @@ export function memberDetail(
 
 export function displayNameOf(member: SpaceMember, t: ReturnType<typeof useTranslate>): string {
   return member.displayName?.trim() || t('sharedSpaces.unnamedPerson', 'Knotport user')
+}
+
+export function memberTitle(
+  member: SpaceMember,
+  viewerAccountId: string | null,
+  presence: SpaceMemberPresence | undefined,
+  t: ReturnType<typeof useTranslate>
+): React.JSX.Element {
+  const online = member.accountId !== viewerAccountId && presence?.(member.accountId) === 'online'
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5">
+      <span className="min-w-0 truncate">{displayNameOf(member, t)}</span>
+      <OnlinePresenceDot online={online} />
+    </span>
+  )
 }
 
 export function SpaceMemberAvatar({ member }: { member: SpaceMember }): React.JSX.Element {
@@ -81,7 +96,7 @@ export function SpacePeoplePanel({
           <SpaceRow
             key={member.accountId}
             leading={<SpaceMemberAvatar member={member} />}
-            title={displayNameOf(member, t)}
+            title={memberTitle(member, viewerAccountId, presence, t)}
             detail={memberDetail(member, viewerAccountId, presence, t)}
           />
         ))}

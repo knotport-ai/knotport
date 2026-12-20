@@ -51,34 +51,52 @@ describe('PersonSidebarRow', () => {
     expect(pictureOf(row).className).not.toContain('size-[22px]')
   })
 
-  it('shows an online person in colour with a plain name, and no corner dot', () => {
+  it('shows an online person with a full-color avatar and an inline green dot beside the name', () => {
     const row = renderRow({ presence: { kind: 'online' } })
+    const picture = pictureOf(row)
+    const name = nameOf(row)
+    const dot = row.querySelector<HTMLElement>('[data-person-online]')!
+
     expect(row.getAttribute('data-person-presence')).toBe('online')
-    expect(pictureOf(row).className).not.toContain('grayscale')
-    expect(nameOf(row).className).toContain('text-foreground')
-    expect(nameOf(row).className).not.toContain('font-bold')
-    expect(nameOf(row).textContent).toBe(`${base.name}, Online`)
-    expect(row.querySelector('[data-person-online]')).toBeNull()
+    expect(picture.className).not.toContain('grayscale')
+    expect(picture.className).not.toContain('opacity-')
+    expect(picture.parentElement?.querySelector('[data-person-online]')).toBeNull()
+    expect(picture.parentElement?.style.maskImage).toBe('')
+
+    expect(dot).toBeTruthy()
+    expect(dot.getAttribute('role')).toBe('img')
+    expect(dot.getAttribute('aria-label')).toBe('Online')
+    expect(dot.className).toContain('bg-presence-online')
+    expect(dot.className).toContain('size-1.5')
+    expect(dot.previousElementSibling).toBe(name)
+
+    expect(name.className).toContain('text-foreground')
+    expect(name.className).not.toContain('font-bold')
+    expect(name.textContent).toBe(base.name)
     expect(row.querySelector('[data-avatar-unread-badge]')).toBeNull()
   })
 
-  it('greys an offline person and quiets a read name, keeping the last-seen tooltip', () => {
+  it('keeps an offline person avatar full-color with zero dot, keeping the last-seen tooltip and sr text', () => {
     const row = renderRow({ presence: { kind: 'offline', lastSeenAt: NOW - 3 * HOUR } })
+    const picture = pictureOf(row)
+    const name = nameOf(row)
+
     expect(row.getAttribute('data-person-presence')).toBe('offline')
-    expect(pictureOf(row).className).toContain('grayscale')
-    expect(pictureOf(row).className).toContain('opacity-60')
-    expect(nameOf(row).className).toContain('text-foreground/65')
-    expect(nameOf(row).className).not.toContain('font-bold')
-    expect(nameOf(row).textContent).toContain('Last seen')
+    expect(picture.className).not.toContain('grayscale')
+    expect(picture.className).not.toContain('opacity-')
+    expect(row.querySelector('[data-person-online]')).toBeNull()
+    expect(name.className).toContain('text-foreground')
+    expect(name.className).not.toContain('font-bold')
+    expect(name.textContent).toContain('Last seen')
     expect(row.getAttribute('title')).toContain('Last seen')
   })
 
-  it('keeps an offline person grey but names them in bold beside the red count', () => {
+  it('keeps an unread offline person avatar full-color and names them in bold beside the red count', () => {
     const row = renderRow({ presence: { kind: 'offline', lastSeenAt: NOW - 3 * HOUR } }, 3)
-    expect(pictureOf(row).className).toContain('grayscale')
+    expect(pictureOf(row).className).not.toContain('grayscale')
+    expect(pictureOf(row).className).not.toContain('opacity-')
     expect(nameOf(row).className).toContain('font-bold')
     expect(nameOf(row).className).toContain('text-foreground')
-    expect(nameOf(row).className).not.toContain('text-foreground/65')
     const badge = row.querySelector('[data-avatar-unread-badge]')!
     expect(badge.textContent).toBe('3')
     expect(badge.getAttribute('aria-label')).toBe('3 unread messages')

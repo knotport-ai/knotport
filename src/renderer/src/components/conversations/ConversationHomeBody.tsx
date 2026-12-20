@@ -72,6 +72,7 @@ export function ConversationHomeBody({
   boundSessionIds = EMPTY_SESSION_IDS,
   accountId,
   title,
+  titleMark,
   subtitle,
   avatar,
   memberBots,
@@ -87,6 +88,7 @@ export function ConversationHomeBody({
   boundSessionIds?: readonly string[]
   accountId: AccountId
   title: string
+  titleMark?: React.ReactNode
   subtitle: string
   avatar: React.ReactNode
   memberBots: readonly Bot[]
@@ -307,6 +309,7 @@ export function ConversationHomeBody({
           <ConversationHomeHeader
             avatar={avatar}
             title={title}
+            titleMark={titleMark}
             subtitle={subtitle}
             totalNeedsYou={totalNeedsYou}
             showFilterButton={showFilterButton}

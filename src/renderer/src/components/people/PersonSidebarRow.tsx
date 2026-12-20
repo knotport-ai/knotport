@@ -24,7 +24,7 @@ import {
 import { useConversationSidebarTree } from '../conversations/use-conversation-sidebar-tree'
 import { preloadContactChatPage } from '../conversations/conversation-page-preload'
 import { getChatClientStore } from './chat-client-store'
-import { PersonAvatar } from './PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from './PersonAvatar'
 import { contactDisplayName, type ContactView } from './people-view-model'
 import { presenceLine } from './presence-line'
 
@@ -89,7 +89,7 @@ export function PersonSidebarRow({
       : previewBody
     : null
   const presence = presenceLine(contact.presence, now, locale, t)
-  // Online shows as the picture in colour alone—never "Online" text; offline shows relative presence or handle.
+  // Online shows an inline green dot beside the name; offline leaves the row quiet and keeps last-seen in hover/sr text.
   const online = contact.presence.kind === 'online'
   const fallbackText = presence && !presence.online ? presence.text : contact.handle
   const preview = previewLine ?? formatSingleLineSidebarPreview(fallbackText, displayName)
@@ -172,38 +172,35 @@ export function PersonSidebarRow({
       }}
       onPointerLeave={() => setPointerOn(false)}
     >
-      {/* Presence is the picture itself: in colour while online, grey while away. */}
+      {/* Avatars stay full-color and unadorned whether online or offline. */}
       <BotSidebarRowPicture
         picture={
           <PersonAvatar
             face={contact.face}
             name={contact.name}
             moving={pointerOn && !menuOpen}
-            className={cn(
-              SIDEBAR_ROW_PICTURE_CLASS_NAME,
-              'text-xs',
-              !online && 'opacity-60 grayscale'
-            )}
+            className={cn(SIDEBAR_ROW_PICTURE_CLASS_NAME, 'text-xs')}
           />
         }
         unreadCount={unread}
       />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span
-          className={cn(
-            'min-w-0 flex-1 truncate text-[13px] leading-5',
-            hasUnread
-              ? 'font-bold text-foreground'
-              : titleActive
-                ? 'font-semibold text-sidebar-foreground'
-                : online
-                  ? 'font-normal text-foreground'
-                  : 'font-normal text-foreground/65'
-          )}
-        >
-          {displayName}
-          {/* The picture's colour says it to the eye; the row's name says it to a screen reader. */}
-          {presence ? <span className="sr-only">, {presence.text}</span> : null}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span
+            className={cn(
+              'min-w-0 truncate text-[13px] leading-5',
+              hasUnread
+                ? 'font-bold text-foreground'
+                : titleActive
+                  ? 'font-semibold text-sidebar-foreground'
+                  : 'font-normal text-foreground'
+            )}
+          >
+            {displayName}
+            {/* Offline presence stays quiet visually while still announced to screen readers. */}
+            {presence && !online ? <span className="sr-only">, {presence.text}</span> : null}
+          </span>
+          <OnlinePresenceDot online={online} tooltip />
         </span>
         {pinned ? <SidebarPinnedIndicator /> : null}
         {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}

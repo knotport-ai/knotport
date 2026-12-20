@@ -30704,7 +30704,9 @@
       "lastSeenAgo": "{{when}}上線",
       "lastSeenToday": "今天 {{time}} 上線",
       "lastSeenYesterday": "昨天 {{time}} 上線",
-      "lastSeenOn": "{{date}} 上線"
+      "lastSeenOn": "{{date}} 上線",
+      "offline": "離線",
+      "offlineLastSeen": "離線 · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "傳送私密檔案",

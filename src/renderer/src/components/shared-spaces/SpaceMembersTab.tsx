@@ -8,8 +8,8 @@ import { expiryLabel, inviteStatusLabel, roleAccessLabel, roleLabel } from './sh
 import type { SpaceDetail } from './use-space-detail'
 import {
   botMemberDetail,
-  displayNameOf,
   memberDetail,
+  memberTitle,
   SpaceMemberAvatar,
   type SpaceMemberPresence
 } from './SpacePeoplePanel'
@@ -52,7 +52,7 @@ export function SpaceMembersTab({
           <SpaceRow
             key={member.accountId}
             leading={<SpaceMemberAvatar member={member} />}
-            title={displayNameOf(member, t)}
+            title={memberTitle(member, viewerAccountId, presence, t)}
             detail={memberDetail(member, viewerAccountId, presence, t)}
             trailing={
               <span className="text-settings-detail text-muted-foreground">

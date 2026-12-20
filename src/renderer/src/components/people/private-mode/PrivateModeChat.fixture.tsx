@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { FIXTURE_NOW, fixtureContacts } from '../../../component-fixtures/fixture-people'
-import { PersonAvatar } from '../PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from '../PersonAvatar'
 import { PrivateModeChatPane } from './PrivateModeChatPane'
 import { PrivateModeHeaderControl } from './PrivateModeHeaderControl'
 import { PrivateSafetyNumberDialog } from './PrivateSafetyNumberDialog'
@@ -153,16 +153,13 @@ function PrivateChatFixtureShell({
       <div className="flex shrink-0 items-center gap-2.5 border-b border-border/50 px-4 py-2">
         <PersonAvatar face={PEER.face} name={PEER.name} className="size-7 text-xs" />
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold leading-tight text-chat-foreground-strong">
-            {PEER.name}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 truncate text-sm font-semibold leading-tight text-chat-foreground-strong">
+              {PEER.name}
+            </span>
+            <OnlinePresenceDot online />
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span
-              className="size-1.5 shrink-0 rounded-full bg-workspace-status-review"
-              aria-hidden
-            />
-            <span>Online</span>
-          </div>
+          <div className="text-xs text-muted-foreground">Online</div>
         </div>
         <div className="ml-auto flex items-center gap-1">
           <PrivateModeHeaderControl

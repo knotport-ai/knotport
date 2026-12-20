@@ -68,7 +68,7 @@ function RowShell({
         useContext(TeamShareRowsInset) ? 'pr-2.5 pl-3' : 'px-6'
       )}
     >
-      <span className={cn('flex shrink-0', muted && 'opacity-50')}>{avatar}</span>
+      <span className="flex shrink-0">{avatar}</span>
       <div className="min-w-0 flex-1">
         <div
           className={cn(

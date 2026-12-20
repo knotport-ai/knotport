@@ -31033,7 +31033,9 @@
       "lastSeenAgo": "{{when}} 접속",
       "lastSeenToday": "오늘 {{time}} 접속",
       "lastSeenYesterday": "어제 {{time}} 접속",
-      "lastSeenOn": "{{date}} 접속"
+      "lastSeenOn": "{{date}} 접속",
+      "offline": "오프라인",
+      "offlineLastSeen": "오프라인 · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "비공개 파일 보내기",

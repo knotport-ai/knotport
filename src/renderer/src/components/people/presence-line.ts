@@ -62,3 +62,20 @@ export function presenceLine(
   })()
   return { text, online: false }
 }
+
+/** Calm secondary offline status line (`Offline · Last seen ...`) for chat headers and details. */
+export function offlinePresenceLine(
+  presence: Presence,
+  now: number,
+  locale: string,
+  t: Translate
+): string | null {
+  if (presence.kind !== 'offline') {
+    return null
+  }
+  const line = presenceLine(presence, now, locale, t)
+  if (!line) {
+    return t('people.presence.offline', 'Offline')
+  }
+  return t('people.presence.offlineLastSeen', 'Offline · {{lastSeen}}', { lastSeen: line.text })
+}
