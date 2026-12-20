@@ -1,4 +1,4 @@
-// Settings' Schedule: Memory upkeep for every agent, Look around for one that can run it, and their pages.
+// Settings' Schedule: Dream for every agent, Look around for one that can run it, and their pages.
 import { useState, type ReactNode } from 'react'
 import {
   botLookAround,
@@ -48,7 +48,7 @@ export function useBotScheduleSettings(
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const { bot, reads, activity } = settings.routeBot
   const { banner, locked, page, setPage, save } = context
-  // A page drilled into from Look around or Memory upkeep; its Back returns there.
+  // A page drilled into from Look around or Dream; its Back returns there.
   const [lookPage, setLookPage] = useState<LookAroundPage | null>(null)
   const [tidyPage, setTidyPage] = useState<TidyUpPage | null>(null)
   const ours = page === 'look-around' || page === 'tidy-up'
@@ -99,7 +99,7 @@ export function useBotScheduleSettings(
       group: 'schedule',
       node: (
         <DrillRow
-          label={t('bots.tidyUp.title', 'Memory upkeep')}
+          label={t('bots.tidyUp.title', 'Dream')}
           value={tidyUpLine(botTidyUp(bot), tidyUp.view?.last?.at, t, intlLocale)}
           detail
           onPress={() => setPage('tidy-up')}
@@ -126,10 +126,7 @@ export function useBotScheduleSettings(
             />
           ) : (
             <>
-              <SheetHeader
-                title={t('bots.tidyUp.title', 'Memory upkeep')}
-                onBack={backToSettings}
-              />
+              <SheetHeader title={t('bots.tidyUp.title', 'Dream')} onBack={backToSettings} />
               {banner}
               <MobileTidyUpSection
                 bot={bot}

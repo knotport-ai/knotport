@@ -20,6 +20,7 @@ import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
+import { tickBotDream } from './memory/dream-runtime'
 
 const runners = new WeakMap<object, BotLookAroundRunner>()
 const continuedLookWatches = new WeakSet<object>()
@@ -115,7 +116,7 @@ function watchContinuedLooksOnce(runtime: KnotportRuntimeService): void {
     })
 }
 
-/** Looks, tidy-ups and usage-limit waits ride the host's automation scheduler: its minute tick,
+/** Looks, Dream and usage-limit waits ride the host's automation scheduler: its minute tick,
  *  while it runs. */
 export function bindLookAroundToAutomations(
   service: Pick<AutomationService, 'onTick'>,
@@ -130,10 +131,14 @@ export function bindLookAroundToAutomations(
   const hasEnabledBots = (): boolean => runtime.bots.enabled() && runtime.bots.list().length > 0
   // Deferred so a failure here, even building a runner, never stops the scheduler's own tick.
   service.onTick = () => {
-    if (runners.has(runtime) || hasEnabledBots()) {
+    const enabled = hasEnabledBots()
+    if (runners.has(runtime) || enabled) {
       void Promise.resolve()
         .then(() => runtimeLookAroundRunner(runtime).tick())
         .catch((error: unknown) => console.warn('[bots] look-around tick failed', error))
+    }
+    if (enabled) {
+      void tickBotDream(runtime).catch(() => console.warn('[bots] Dream tick failed'))
     }
     // A usage-limit wait whose reset passed with no continue scheduled ends on this minute.
     void Promise.resolve()

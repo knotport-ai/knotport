@@ -31,7 +31,7 @@ export function noticeLineText(
       count: notice.tidyUp.changes,
       defaultValue_one: '{{count}} change'
     })
-    return `${t('chat.tidyUp.tidiedMemory', 'Tidied memory')} · ${changes}`
+    return `${t('chat.tidyUp.tidiedMemory', 'Dream')} · ${changes}`
   }
   if (notice.knotportStop) {
     const say = nativeChatKnotportStopSay(t)

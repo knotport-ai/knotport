@@ -17,7 +17,7 @@ export type TidyUpChangeRow = {
 function tag(kind: TidyUpChangeKind, t: Translate): string {
   switch (kind) {
     case 'added':
-      return t('settings.bots.tidyUp.tagAdded', 'Added')
+      return t('settings.bots.tidyUp.tagAdded', 'Learned')
     case 'replaced':
       return t('settings.bots.tidyUp.tagReplaced', 'Replaced')
     case 'filed':
@@ -96,7 +96,7 @@ export function tidyUpKindCounts(run: BotTidyUpSummary, t: Translate): string[] 
   const filed = run.filed.reduce((sum, { count }) => sum + count, 0)
   return [
     run.learned.length > 0 &&
-      t('settings.bots.tidyUp.countAdded', '{{value}} added', { value: run.learned.length }),
+      t('settings.bots.tidyUp.countAdded', '{{value}} learned', { value: run.learned.length }),
     run.replaced.length > 0 &&
       t('settings.bots.tidyUp.countReplaced', '{{value}} replaced', {
         value: run.replaced.length

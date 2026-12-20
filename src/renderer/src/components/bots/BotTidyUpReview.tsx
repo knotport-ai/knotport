@@ -143,7 +143,7 @@ export function BotTidyUpReview({
   onUndo: () => void
   /** Absent where History is already on screen. */
   onOpenHistory?: () => void
-  side?: 'top' | 'bottom'
+  side?: 'top' | 'bottom' | 'left'
 }): React.JSX.Element {
   const t = useTranslate()
   const titleId = useId()
@@ -151,11 +151,11 @@ export function BotTidyUpReview({
   const [opened, setOpened] = useState<ReadonlySet<number>>(() => new Set())
   const rows = tidyUpChangeRows(run, t)
   const count = tidyUpChangeCount(run)
-  // A nightly run reads as last night's; one from Tidy now during the day doesn't.
+  // A nightly run reads as last night's; one from Run now during the day doesn't.
   const title =
-    new Date(run.at).getHours() < 9
-      ? t('settings.bots.tidyUp.reviewTitleNight', 'Last night’s tidy-up')
-      : t('settings.bots.tidyUp.reviewTitle', 'Last tidy-up')
+    (run.trigger === 'night' || run.trigger === undefined) && new Date(run.at).getHours() < 9
+      ? t('settings.bots.tidyUp.reviewTitleNight', 'Last night’s Dream')
+      : t('settings.bots.tidyUp.reviewTitle', 'Latest Dream')
   const changes = t('settings.bots.tidyUp.changes', '{{count}} changes', {
     count,
     defaultValue_one: '{{count}} change'
@@ -225,28 +225,25 @@ export function BotTidyUpReview({
         <p className="px-3.5 pb-3 text-settings-detail text-muted-foreground">
           {t(
             'settings.bots.tidyUp.nothingChanged',
-            'Nothing changed. The new chats had nothing worth keeping and memory was already tidy.'
+            'Dream found no new lessons or memory changes.'
           )}
         </p>
       )}
       <div className="mt-0.5 flex min-h-9 items-center justify-between gap-3 px-3.5 pt-0.5 pb-1.5">
         {run.undone ? (
           <p className="text-settings-caption text-muted-foreground">
-            {t('settings.bots.tidyUp.undoneShort', 'MEMORY.md is back as it was before.')}
+            {t('settings.bots.tidyUp.undoneShort', 'This Dream run’s memory changes were undone.')}
           </p>
         ) : canUndo ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <button type="button" className={TEXT_ACTION} onClick={onUndo}>
                 <Undo2 aria-hidden className="size-3.5" />
-                {t('settings.bots.tidyUp.undoAll', 'Undo tidy-up')}
+                {t('settings.bots.tidyUp.undoAll', 'Undo Dream')}
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-64">
-              {t(
-                'settings.bots.tidyUp.undoNote',
-                'Undo puts MEMORY.md back as it was before this tidy-up, all at once. The copies in topic files and the archive stay.'
-              )}
+              {t('settings.bots.tidyUp.undoNote', 'Reverts this Dream run’s changes to memory.')}
             </TooltipContent>
           </Tooltip>
         ) : (

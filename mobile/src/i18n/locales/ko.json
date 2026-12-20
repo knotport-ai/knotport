@@ -6336,7 +6336,7 @@
       "needsSignIn": "로그인 필요"
     },
     "memoryHistory": {
-      "tidyUp": "정리"
+      "tidyUp": "Dream"
     },
     "link": {
       "updateKnotport": "Knotport 업데이트",
@@ -7391,36 +7391,36 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "이미 정리하는 중입니다.",
+      "nowRunning": "Dream이 이미 실행 중입니다.",
       "nowBusy": "채팅이 아직 작업 중입니다. 끝나면 다시 시도하세요.",
-      "nowFailed": "정리를 시작하지 못했습니다. 다시 시도하세요.",
-      "undoSuperseded": "이 정리 이후 메모리가 바뀌어 그대로 두었습니다.",
-      "undoFailed": "정리를 실행 취소하지 못했습니다.",
+      "nowFailed": "Dream을 시작할 수 없습니다. 다시 시도하세요.",
+      "undoSuperseded": "이번 Dream 실행 후 메모리가 변경되었습니다.",
+      "undoFailed": "이번 Dream 실행을 취소할 수 없습니다.",
       "everyNight": "매일 밤",
       "everyWeek": "일주일에 한 번",
-      "title": "메모리 관리",
-      "on": "밤사이 메모리 정리",
-      "turnedOff": "정리가 10회 연속 실패해 꺼졌습니다.",
+      "title": "Dream",
+      "on": "밤에 Dream 실행",
+      "turnedOff": "실패가 반복되어 Dream을 일시 중지했습니다.",
       "every": "빈도",
-      "lastTidied": "마지막 정리",
+      "lastTidied": "마지막 실행",
       "never": "아직 없음",
-      "tidying": "정리 중…",
-      "now": "지금 정리",
+      "tidying": "Dream 실행 중…",
+      "now": "지금 실행",
       "merged_other": "반복된 {{count}}줄 병합",
       "replaced": "대체됨으로 표시: {{fact}}",
       "filed_other": "{{count}}줄을 memory/{{topic}}.md에 정리",
       "moved_other": "오래된 {{count}}줄을 보관 파일로 이동",
       "readChats_other": "채팅 {{count}}개 읽음",
       "took": "{{value}}분 소요",
-      "learned": "채팅에서 배운 것",
-      "tidied": "정리한 내용",
+      "learned": "배운 교훈",
+      "tidied": "메모리 변경",
       "undone": "실행 취소됨",
-      "undoAll": "이 정리 실행 취소",
-      "summaryTitle": "마지막 정리",
-      "undoStale": "그 뒤로 더 새로운 정리가 실행되었습니다. 실행 취소하기 전에 검토하세요.",
-      "backToTidyUp": "메모리 관리로 돌아가기",
-      "footerShort": "메모리 파일만 변경합니다. 에이전트 요금제 사용량이 듭니다.",
-      "undoNoteShort": "MEMORY.md를 이 정리 전 상태로 되돌립니다."
+      "undoAll": "Dream 실행 취소",
+      "summaryTitle": "최근 Dream",
+      "undoStale": "취소하기 전에 최근 Dream 실행을 검토하세요.",
+      "backToTidyUp": "Dream으로 돌아가기",
+      "footerShort": "최근 작업에서 교훈을 얻고 메모리를 정리합니다.",
+      "undoNoteShort": "이번 Dream 실행에서 변경된 메모리를 되돌립니다."
     },
     "items": {
       "chat": {
@@ -8334,7 +8334,7 @@
       "lookInterrupted": "마지막 둘러보기 중에 Knotport가 중지되었습니다.",
       "lookCouldNotStart": "마지막 둘러보기를 시작하지 못했습니다.",
       "lookAsleep": "이 컴퓨터가 잠자기 상태여서 마지막 둘러보기를 놓쳤습니다.",
-      "tidyUpUnfinished": "마지막 정리가 끝나지 않았습니다.",
+      "tidyUpUnfinished": "마지막 Dream 실행이 끝나지 않았습니다.",
       "tidyUpTimedOut": "마지막 정리가 {{minutes}}분 후 중지되었습니다.",
       "tidyUpCouldNotStart": "마지막 정리를 시작하지 못했습니다.",
       "tidyUpAsleep": "이 컴퓨터가 잠자기 상태여서 마지막 정리를 놓쳤습니다.",
@@ -8698,7 +8698,7 @@
       "lastLooked": "마지막 둘러보기 {{when}}",
       "today": "오늘",
       "yesterday": "어제",
-      "lastTidied": "마지막 정리 {{when}}",
+      "lastTidied": "마지막 실행 {{when}}",
       "yesterdayAt": "어제 {{time}}"
     },
     "whoCanAsk": {

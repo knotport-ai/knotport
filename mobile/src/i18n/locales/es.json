@@ -6687,21 +6687,21 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "Ya está limpiando.",
+      "nowRunning": "Dream ya está en ejecución.",
       "nowBusy": "Un chat sigue trabajando. Inténtalo de nuevo cuando termine.",
-      "nowFailed": "No se pudo iniciar una limpieza. Inténtalo de nuevo.",
-      "undoSuperseded": "La memoria cambió desde esta limpieza, así que se dejó como está.",
-      "undoFailed": "No se pudo deshacer la limpieza.",
+      "nowFailed": "No se pudo iniciar Dream. Inténtalo de nuevo.",
+      "undoSuperseded": "La memoria cambió después de esta ejecución de Dream.",
+      "undoFailed": "No se pudo deshacer esta ejecución de Dream.",
       "everyNight": "Cada noche",
       "everyWeek": "Una vez por semana",
-      "title": "Mantenimiento de la memoria",
-      "on": "Limpiar la memoria por la noche",
-      "turnedOff": "Se desactivó tras fallar 10 limpiezas seguidas.",
+      "title": "Dream",
+      "on": "Ejecutar Dream por la noche",
+      "turnedOff": "Dream se pausó tras varios fallos.",
       "every": "Frecuencia",
-      "lastTidied": "Última limpieza",
+      "lastTidied": "Última ejecución",
       "never": "Aún no",
-      "tidying": "Limpiando…",
-      "now": "Limpiar ahora",
+      "tidying": "Dream en curso…",
+      "now": "Ejecutar ahora",
       "merged_one": "{{count}} línea repetida fusionada",
       "merged_many": "{{count}} líneas repetidas fusionadas",
       "merged_other": "{{count}} líneas repetidas fusionadas",
@@ -6716,15 +6716,15 @@
       "readChats_many": "{{count}} chats leídos",
       "readChats_other": "{{count}} chats leídos",
       "took": "tardó {{value}} min",
-      "learned": "Aprendido de los chats",
-      "tidied": "Cambios de la limpieza",
+      "learned": "Lecciones aprendidas",
+      "tidied": "Cambios en la memoria",
       "undone": "Deshecha",
-      "undoAll": "Deshacer esta limpieza",
-      "summaryTitle": "Última limpieza",
-      "undoStale": "Desde entonces se ejecutó una limpieza más reciente. Revísala antes de deshacer.",
-      "backToTidyUp": "Volver a Mantenimiento de la memoria",
-      "footerShort": "Solo cambia los archivos de memoria. Usa tu plan del agente.",
-      "undoNoteShort": "Devuelve MEMORY.md a como estaba antes de esta limpieza."
+      "undoAll": "Deshacer Dream",
+      "summaryTitle": "Última ejecución de Dream",
+      "undoStale": "Revisa la última ejecución de Dream antes de deshacerla.",
+      "backToTidyUp": "Volver a Dream",
+      "footerShort": "Extrae lecciones del trabajo reciente y organiza la memoria.",
+      "undoNoteShort": "Revierte los cambios de memoria de esta ejecución de Dream."
     },
     "items": {
       "chat": {
@@ -7617,7 +7617,7 @@
       "lookInterrupted": "Knotport se detuvo durante la última revisión.",
       "lookCouldNotStart": "La última revisión no pudo empezar.",
       "lookAsleep": "La última revisión se perdió porque este equipo estaba en reposo.",
-      "tidyUpUnfinished": "La última limpieza no terminó.",
+      "tidyUpUnfinished": "La última ejecución de Dream no terminó.",
       "tidyUpTimedOut": "La última limpieza se detuvo tras {{minutes}} min.",
       "tidyUpCouldNotStart": "La última limpieza no pudo empezar.",
       "tidyUpAsleep": "La última limpieza se perdió porque este equipo estaba en reposo.",
@@ -7982,7 +7982,7 @@
       "yesterdayAt": "ayer, {{time}}",
       "today": "hoy",
       "yesterday": "ayer",
-      "lastTidied": "última ordenación {{when}}"
+      "lastTidied": "última ejecución {{when}}"
     },
     "whoCanAsk": {
       "cap": "El máximo aquí es de {{count}} personas.",
@@ -8487,7 +8487,7 @@
       "needsSignIn": "Necesita iniciar sesión"
     },
     "memoryHistory": {
-      "tidyUp": "Limpieza"
+      "tidyUp": "Dream"
     },
     "list": {
       "updateKnotportOn": "Actualiza Knotport en {{host}}",

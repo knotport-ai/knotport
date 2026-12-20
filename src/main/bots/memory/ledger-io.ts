@@ -3,13 +3,14 @@ import { createHash, randomBytes } from 'node:crypto'
 import * as fs from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import * as L from '../../../shared/bot-memory/ledger'
+import { renderDreamFiles } from './dream-files'
 
 export const LEDGER_REL_PATH = join('memory', 'ledger.jsonl')
 const META_REL = join('memory', '.render-meta.json')
 const BACKUP_REL = join('memory', 'legacy-backup', 'MEMORY.md.bak')
 const B32 = '0123456789abcdefghjkmnpqrstvwxyz'
 const ALLOW =
-  /^(?:MEMORY\.md|memory\/(?:ledger\.jsonl|\.render-meta\.json|(?:notes|journal|legacy-backup)\/.+))$/
+  /^(?:MEMORY\.md|memory\/(?:ledger\.jsonl|archive\.md|_dream-lessons\.md|\.render-meta\.json|(?:notes|journal|legacy-backup)\/.+))$/
 type Opt = string | null
 export type MemoryCaller = { authority: L.MemoryAuthority; source: Opt; sessionId?: string }
 export type EntryWriteInput = Partial<Omit<L.EntryFields, 'text'>> & {
@@ -108,7 +109,11 @@ export function writeMat(dir: string, state: L.FoldedLedger, todayIso?: string, 
     const title = /^#\s+(.+)$/m.exec(fs.readFileSync(join(nDir, n), 'utf8'))?.[1]?.trim()
     return { path: `memory/notes/${n}`, title: title ?? n.slice(0, -3) }
   })
-  const r = L.renderMemoryMarkdown(state, { todayIso, notes, pinOwnerRules: pin })
+  const options = { todayIso, notes, pinOwnerRules: pin }
+  const r =
+    state.dreamThrough === undefined
+      ? L.renderMemoryMarkdown(state, options)
+      : renderDreamFiles(dir, state, options, atomicWriteUtf8)
   atomicWriteUtf8(dir, join(dir, 'MEMORY.md'), r.markdown)
   const meta = JSON.stringify({ lastSeq: state.lastSeq, lastRenderedSha: sha256Hex(r.markdown) })
   atomicWriteUtf8(dir, join(dir, META_REL), `${meta}\n`)
@@ -120,6 +125,21 @@ export function diskChanged(dir: string): Opt {
     return sha256Hex(disk) === meta.lastRenderedSha ? null : disk
   } catch {
     return null
+  }
+}
+
+export function repairMaterializedMemory(dir: string, state: L.FoldedLedger): void {
+  if (state.dreamThrough === undefined) {
+    return
+  }
+  let lastSeq: unknown
+  try {
+    lastSeq = JSON.parse(fs.readFileSync(join(dir, META_REL), 'utf8')).lastSeq
+  } catch {
+    // A temporary file or a missing marker does not supersede the committed ledger.
+  }
+  if (lastSeq !== state.lastSeq) {
+    writeMat(dir, state)
   }
 }
 export function mkEntryBody(

@@ -9,7 +9,7 @@ import { shownNextRunAt } from '../../../../shared/automations/scheduling/automa
 import { botTidyUp, TIDY_UP_HOURS } from '../../../../shared/bot-memory/views'
 import { botUpcomingRows, type BotUpcomingRow } from './bot-upcoming-rows'
 
-/** Automations shown before "All N automations"; Look around, Tidy memory and waits always show. */
+/** Automations shown before "All N automations"; Look around, Dream and waits always show. */
 export const AUTOMATION_CARD_CAP = 5
 
 /** What a row says of its newest run; null says nothing. */
@@ -21,7 +21,7 @@ export type BotAutomationCardRow = BotUpcomingRow & {
   /** Its next run, only while still ahead (a past one is never "next"); set whether on or off, so a
    *  flipped switch alone never re-ranks the row. */
   nextAt: number | null
-  /** Next is an exact time, not a window (Tidy memory runs some time overnight). */
+  /** Next is an exact time, not a window (Dream runs some time overnight). */
   exactNext: boolean
   mark: BotRunMark | null
   /** Its newest run as the switch can't change it (`failed` clears while paused): the card re-ranks

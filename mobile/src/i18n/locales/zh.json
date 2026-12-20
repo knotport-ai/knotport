@@ -6863,36 +6863,36 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "已在整理中",
+      "nowRunning": "Dream 已在运行。",
       "nowBusy": "仍有聊天在进行中。请在其完成后重试",
-      "nowFailed": "无法开始整理。请重试",
-      "undoSuperseded": "此次整理之后记忆已有变化，因此保持原样",
-      "undoFailed": "无法撤销此次整理",
+      "nowFailed": "无法启动 Dream。请重试。",
+      "undoSuperseded": "本次 Dream 结束后，记忆已发生更改。",
+      "undoFailed": "无法撤销本次 Dream。",
       "everyNight": "每晚",
       "everyWeek": "每周一次",
-      "title": "记忆维护",
-      "on": "夜间整理记忆",
-      "turnedOff": "连续 10 次整理失败后已关闭",
+      "title": "Dream",
+      "on": "夜间运行 Dream",
+      "turnedOff": "Dream 因多次失败而暂停。",
       "every": "频率",
-      "lastTidied": "上次整理",
+      "lastTidied": "上次运行",
       "never": "尚未整理",
-      "tidying": "正在整理…",
-      "now": "立即整理",
+      "tidying": "Dream 运行中…",
+      "now": "立即运行",
       "merged_other": "合并了 {{count}} 行重复内容",
       "replaced": "标记为已替换：{{fact}}",
       "filed_other": "已将 {{count}} 行归入 memory/{{topic}}.md",
       "moved_other": "已将 {{count}} 行旧内容移至归档",
       "readChats_other": "读取了 {{count}} 个聊天",
       "took": "用时 {{value}} 分钟",
-      "learned": "从聊天中学到的",
-      "tidied": "已整理",
+      "learned": "学到的经验",
+      "tidied": "记忆更改",
       "undone": "已撤销",
-      "undoAll": "撤销这次整理",
-      "summaryTitle": "上次整理",
-      "undoStale": "此后又运行了一次更新的整理。请先查看再撤销",
-      "backToTidyUp": "返回记忆维护",
-      "footerShort": "只会更改记忆文件。会消耗你的智能体套餐额度",
-      "undoNoteShort": "将 MEMORY.md 恢复到这次整理之前的状态"
+      "undoAll": "撤销 Dream",
+      "summaryTitle": "上次 Dream",
+      "undoStale": "撤销前请查看最近一次 Dream。",
+      "backToTidyUp": "返回 Dream",
+      "footerShort": "从近期工作中吸取经验并整理记忆。",
+      "undoNoteShort": "撤销本次 Dream 对记忆的更改。"
     },
     "search": {
       "pausedMatches_one": "{{count}} 个已暂停的匹配项",
@@ -7973,7 +7973,7 @@
       "lookInterrupted": "上次巡视期间 Knotport 停止了",
       "lookCouldNotStart": "上次巡视无法开始",
       "lookAsleep": "这台电脑处于睡眠状态，错过了上次巡视",
-      "tidyUpUnfinished": "上次整理没有完成",
+      "tidyUpUnfinished": "上次 Dream 未完成。",
       "tidyUpTimedOut": "上次整理在 {{minutes}} 分钟后被停止",
       "tidyUpCouldNotStart": "上次整理无法开始",
       "tidyUpAsleep": "这台电脑处于睡眠状态，错过了上次整理",
@@ -8236,7 +8236,7 @@
       "yesterdayAt": "昨天 {{time}}",
       "today": "今天",
       "yesterday": "昨天",
-      "lastTidied": "上次整理：{{when}}"
+      "lastTidied": "上次运行：{{when}}"
     },
     "memory": {
       "source": "来自 {{source}}",
@@ -8650,7 +8650,7 @@
       "needsSignIn": "需要登录"
     },
     "memoryHistory": {
-      "tidyUp": "整理"
+      "tidyUp": "Dream"
     },
     "speaking": {
       "joinIn": "可随时加入",

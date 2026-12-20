@@ -6,6 +6,14 @@ import { type BotTidyUpSummary, TIDY_UP_HOURS } from '../../../shared/bot-memory
 import type { ResourceTelemetrySnapshot } from '../../../shared/orchestration/resource-telemetry'
 import { classifyResourceTelemetry } from '../../runtime/orchestration/scheduler/concurrency-governor'
 import * as S from './ledger-store'
+import { readDreamReferences } from './dream-files'
+import {
+  collectDreamCandidates,
+  planDreamLessons,
+  type DreamAssessment,
+  type DreamCandidate,
+  type DreamSignal
+} from './dream-lessons'
 
 export const CONSOLIDATION_IDLE_MS = 1_200_000
 export type ConsolidationState = Partial<
@@ -189,4 +197,80 @@ export async function runBotMemoryConsolidation(
   const plan = { ops, skipped: val.skipped, noteAppends: val.noteAppends, summary }
   const [committed, dryRun] = [seq !== null, Boolean(i.dryRun)]
   return { committed, dryRun, seq, runId, plan, summary, replySha256, state }
+}
+
+/** Learn and compact as a single ledger event. Empty checkpoints do not create History diffs. */
+export async function runDreamConsolidation(input: {
+  botId: string
+  folder: string
+  store: S.BotMemoryLedgerStore
+  through: number
+  firstFrom: number
+  trigger: 'manual' | 'night'
+  gather: (window: { since: number; through: number }) => Promise<{
+    signals: DreamSignal[]
+    chats: number
+    items: number
+  }>
+  assess?: (
+    candidates: readonly DreamCandidate[],
+    memory: readonly L.MemoryEntry[]
+  ) => Promise<DreamAssessment[]>
+  mayCommit?: () => boolean
+}) {
+  const { botId, folder, store, trigger, through } = input
+  const started = Date.now()
+  const state = await store.ensureReady(botId, folder)
+  const references = readDreamReferences(folder)
+  const since = state.dreamThrough ?? input.firstFrom
+  const { signals, chats, items } =
+    through > since ? await input.gather({ since, through }) : { signals: [], chats: 0, items: 0 }
+  const fresh = signals.filter(({ at }) => at > since && at <= through)
+  const det = planDeterministicHygiene(state.active, L.botMemoryDate(new Date(through)))
+  const removed = new Set(
+    det.ops.flatMap((o) => (o.op === 'merge' ? [o.dropId] : o.op === 'archive' ? [o.targetId] : []))
+  )
+  const active = state.active.filter((e) => !removed.has(e.id))
+  const candidates = collectDreamCandidates(fresh)
+  const assessments =
+    candidates.length && input.assess ? await input.assess(candidates, active) : []
+  const learned = planDreamLessons(candidates, active, references, assessments)
+  const ops = [...det.ops, ...learned]
+  if (input.mayCommit?.() === false) {
+    S.failMemory('tidy_now_paused', 'tidy_now_paused')
+  }
+  const runId = S.generateMemoryId()
+  const seq =
+    through > since || ops.length
+      ? (
+          await store.commitConsolidation(
+            botId,
+            folder,
+            {
+              runId,
+              trigger,
+              ops,
+              basedOn: state.lastSeq,
+              dream: { through: Math.max(since, through), chats, items }
+            },
+            { authority: 'bot', source: `dream:${runId}` }
+          )
+        ).seq
+      : null
+  const texts = new Map([...state.entries.values()].map((e) => [e.id, e.text]))
+  learned.forEach((o) => texts.set(o.entry.id, o.entry.text))
+  const replaced = learned.flatMap((o) => o.replaces.flatMap((id) => texts.get(id) ?? []))
+  const summary: BotTidyUpSummary = {
+    at: started,
+    trigger,
+    tookMs: Date.now() - started,
+    chats,
+    rowId: ops.length && seq !== null ? String(seq) : null,
+    learned: learned.map((o) => o.entry.text),
+    replaced,
+    filed: [],
+    moved: det.ops.filter((o) => o.op === 'archive').length,
+    merged: det.ops.filter((o) => o.op === 'merge').length
+  }
+  return { committed: summary.rowId !== null, seq: summary.rowId === null ? null : seq, summary }
 }

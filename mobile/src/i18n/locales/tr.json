@@ -7393,24 +7393,24 @@
       }
     },
     "tidyUp": {
-      "title": "Bellek bakımı",
+      "title": "Dream",
       "never": "Henüz toparlanmadı",
-      "backToTidyUp": "Bellek bakımına dön",
-      "footerShort": "Yalnızca hafıza dosyalarını değiştirir. Ajan planınızı kullanır.",
-      "undoNoteShort": "MEMORY.md dosyasını bu temizlikten önceki hâline geri getirir.",
-      "nowRunning": "Hafıza zaten düzenleniyor.",
+      "backToTidyUp": "Dream’e dön",
+      "footerShort": "Son çalışmalardan ders çıkarır ve belleği düzenler.",
+      "undoNoteShort": "Bu Dream çalışmasının bellek değişikliklerini geri alır.",
+      "nowRunning": "Dream zaten çalışıyor.",
       "nowBusy": "Bir sohbet hâlâ çalışıyor. Bitince yeniden deneyin.",
-      "nowFailed": "Hafıza temizliği başlatılamadı. Yeniden deneyin.",
-      "undoSuperseded": "Bu temizlikten sonra hafıza değiştiği için olduğu gibi bırakıldı.",
-      "undoFailed": "Hafıza temizliği geri alınamadı.",
+      "nowFailed": "Dream başlatılamadı. Tekrar deneyin.",
+      "undoSuperseded": "Bu Dream çalışmasından sonra bellek değişti.",
+      "undoFailed": "Bu Dream çalışması geri alınamadı.",
       "everyNight": "Her gece",
       "everyWeek": "Haftada bir",
-      "on": "Belleği gece düzenle",
-      "turnedOff": "Düzenleme art arda 10 kez başarısız olduğu için kapatıldı.",
+      "on": "Dream’i gece çalıştır",
+      "turnedOff": "Tekrarlanan hatalardan sonra Dream duraklatıldı.",
       "every": "Ne sıklıkla",
-      "lastTidied": "Son temizlik",
-      "tidying": "Hafıza düzenleniyor…",
-      "now": "Şimdi temizle",
+      "lastTidied": "Son çalışma",
+      "tidying": "Dream çalışıyor…",
+      "now": "Şimdi çalıştır",
       "merged_one": "Tekrarlanan {{count}} satır birleştirildi",
       "merged_other": "Tekrarlanan {{count}} satır birleştirildi",
       "replaced": "Değiştirildi olarak işaretlendi: {{fact}}",
@@ -7421,12 +7421,12 @@
       "readChats_one": "{{count}} sohbet okundu",
       "readChats_other": "{{count}} sohbet okundu",
       "took": "{{value}} dk sürdü",
-      "learned": "Sohbetlerden öğrenilenler",
-      "tidied": "Düzenlendi",
+      "learned": "Öğrenilen dersler",
+      "tidied": "Bellek değişiklikleri",
       "undone": "Geri alındı",
-      "undoAll": "Bu hafıza temizliğini geri al",
-      "summaryTitle": "Son hafıza temizliği",
-      "undoStale": "Arada daha yeni bir temizlik yapıldı. Geri almadan önce onu inceleyin."
+      "undoAll": "Dream’i geri al",
+      "summaryTitle": "Son Dream çalışması",
+      "undoStale": "Geri almadan önce en son Dream çalışmasını inceleyin."
     },
     "search": {
       "pausedMatches_one": "{{count}} duraklatılmış eşleşme",
@@ -8179,7 +8179,7 @@
       "lookInterrupted": "Son göz atma sırasında Knotport durdu.",
       "lookCouldNotStart": "Son göz atma başlatılamadı.",
       "lookAsleep": "Bu bilgisayar uykudayken son göz atma kaçırıldı.",
-      "tidyUpUnfinished": "Son toparlama tamamlanmadı.",
+      "tidyUpUnfinished": "Son Dream çalışması tamamlanmadı.",
       "tidyUpTimedOut": "Son toparlama {{minutes}} dk sonra durduruldu.",
       "tidyUpCouldNotStart": "Son toparlama başlatılamadı.",
       "tidyUpAsleep": "Bu bilgisayar uykudayken son toparlama kaçırıldı.",
@@ -8543,7 +8543,7 @@
       "lastLooked": "son göz atma {{when}}",
       "today": "bugün",
       "yesterday": "dün",
-      "lastTidied": "son toparlama {{when}}",
+      "lastTidied": "son çalışma {{when}}",
       "yesterdayAt": "dün, {{time}}"
     },
     "activity": {
@@ -8674,7 +8674,7 @@
       "needsSignIn": "Oturum açılması gerekiyor"
     },
     "memoryHistory": {
-      "tidyUp": "Hafıza temizliği"
+      "tidyUp": "Dream"
     },
     "speaking": {
       "joinIn": "Katılabilir",

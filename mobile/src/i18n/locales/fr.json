@@ -6687,21 +6687,21 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "Rangement déjà en cours.",
+      "nowRunning": "Dream est déjà en cours.",
       "nowBusy": "Un chat est encore en cours. Réessayez quand il sera terminé.",
-      "nowFailed": "Impossible de lancer un rangement. Réessayez.",
-      "undoSuperseded": "La mémoire a changé depuis ce rangement, elle a donc été laissée telle quelle.",
-      "undoFailed": "Impossible d’annuler le rangement.",
+      "nowFailed": "Impossible de lancer Dream. Réessayez.",
+      "undoSuperseded": "La mémoire a changé après cette exécution de Dream.",
+      "undoFailed": "Impossible d’annuler cette exécution de Dream.",
       "everyNight": "Chaque nuit",
       "everyWeek": "Une fois par semaine",
-      "title": "Entretien de la mémoire",
-      "on": "Ranger la mémoire la nuit",
-      "turnedOff": "Désactivé après 10 rangements consécutifs en échec.",
+      "title": "Dream",
+      "on": "Exécuter Dream la nuit",
+      "turnedOff": "Dream a été mis en pause après plusieurs échecs.",
       "every": "Fréquence",
-      "lastTidied": "Dernier rangement",
+      "lastTidied": "Dernière exécution",
       "never": "Pas encore",
-      "tidying": "Rangement…",
-      "now": "Ranger maintenant",
+      "tidying": "Dream en cours…",
+      "now": "Exécuter maintenant",
       "merged_one": "{{count}} doublon fusionné",
       "merged_many": "{{count}} doublons fusionnés",
       "merged_other": "{{count}} doublons fusionnés",
@@ -6716,15 +6716,15 @@
       "readChats_many": "{{count}} chats lus",
       "readChats_other": "{{count}} chats lus",
       "took": "{{value}} min",
-      "learned": "Appris des chats",
-      "tidied": "Rangé",
+      "learned": "Leçons apprises",
+      "tidied": "Changements de mémoire",
       "undone": "Annulé",
-      "undoAll": "Annuler ce rangement",
-      "summaryTitle": "Dernier rangement",
-      "undoStale": "Un rangement plus récent a eu lieu depuis. Examinez-le avant d’annuler.",
-      "backToTidyUp": "Retour à l’entretien de la mémoire",
-      "footerShort": "Modifie uniquement les fichiers de mémoire. Utilise le forfait de votre agent.",
-      "undoNoteShort": "Remet MEMORY.md tel qu’il était avant ce rangement."
+      "undoAll": "Annuler Dream",
+      "summaryTitle": "Dernière exécution de Dream",
+      "undoStale": "Consultez la dernière exécution de Dream avant de l’annuler.",
+      "backToTidyUp": "Retour à Dream",
+      "footerShort": "Tire des leçons du travail récent et organise la mémoire.",
+      "undoNoteShort": "Annule les changements de mémoire de cette exécution de Dream."
     },
     "items": {
       "chat": {
@@ -7617,7 +7617,7 @@
       "lookInterrupted": "Knotport s’est arrêté pendant le dernier tour d’horizon.",
       "lookCouldNotStart": "Le dernier tour d’horizon n’a pas pu démarrer.",
       "lookAsleep": "Le dernier tour d’horizon a été manqué car cet ordinateur était en veille.",
-      "tidyUpUnfinished": "Le dernier rangement ne s’est pas terminé.",
+      "tidyUpUnfinished": "La dernière exécution de Dream ne s’est pas terminée.",
       "tidyUpTimedOut": "Le dernier rangement a été arrêté après {{minutes}} min.",
       "tidyUpCouldNotStart": "Le dernier rangement n’a pas pu démarrer.",
       "tidyUpAsleep": "Le dernier rangement a été manqué car cet ordinateur était en veille.",
@@ -7982,7 +7982,7 @@
       "yesterdayAt": "hier à {{time}}",
       "today": "aujourd’hui",
       "yesterday": "hier",
-      "lastTidied": "dernier rangement {{when}}"
+      "lastTidied": "dernière exécution {{when}}"
     },
     "whoCanAsk": {
       "cap": "{{count}} personnes au maximum ici.",
@@ -8487,7 +8487,7 @@
       "needsSignIn": "Connexion requise"
     },
     "memoryHistory": {
-      "tidyUp": "Rangement"
+      "tidyUp": "Dream"
     },
     "list": {
       "updateKnotportOn": "Mettre à jour Knotport sur {{host}}",
