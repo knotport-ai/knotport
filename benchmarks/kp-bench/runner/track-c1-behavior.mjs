@@ -114,7 +114,9 @@ await probe('T5-inventory-low-stock-alert', async () => {
   const store = new InventoryStore()
   const all = Array.from(store.listLowStock(Number.MAX_SAFE_INTEGER))
   assert.ok(all.length > 0, 'every SKU is low against an unbounded threshold')
-  assert.equal(Array.from(store.listLowStock(-1)).length, 0)
+  // TASKS.md leaves invalid thresholds open and the seed validates counts as non-negative
+  // integers, so only a valid threshold is probed: no seeded SKU is at or below zero stock.
+  assert.equal(Array.from(store.listLowStock(0)).length, 0)
 })
 await probe('T6-ledger-consumer-update', async () => {
   const { OrderLedger } = await load('ledger.mjs')

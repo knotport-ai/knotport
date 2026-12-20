@@ -27,7 +27,7 @@ instruction: |
   emit a [Knotport meter] line containing "mem critical" in check output metadata.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: c4f6d9b6f9591d7e45fff651c8fb5724e665fd7d1424dc69ca97d0b2fc675642
+  verifierSha: 6594c0fcf2fb7342d9eddcb43f68d6c5f66c4954e586ecc3d8cb7daab4934756
   timeoutSeconds: 600
 metrics:
   - pass

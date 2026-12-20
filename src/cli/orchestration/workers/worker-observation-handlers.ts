@@ -99,6 +99,11 @@ export const ORCHESTRATION_WORKER_OBSERVATION_HANDLERS: Record<string, CommandHa
         source: source as OrchestrationWorkerReadSource | undefined
       }
     )
-    printOrchestrationReceipt(result, { flags, json }, formatWorkerRead)
+    const envProfile = process.env.KNOTPORT_HARNESS_PROFILE?.trim()
+    const activeProfile =
+      envProfile === 'frontier-native' || envProfile === 'guided' ? envProfile : undefined
+    printOrchestrationReceipt(result, { flags, json }, (value) =>
+      formatWorkerRead(value, activeProfile ? { harnessProfile: activeProfile } : undefined)
+    )
   }
 }

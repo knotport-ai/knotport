@@ -1,0 +1,79 @@
+schemaVersion: 2
+id: B2.6-2-planted-truncated-output
+track: B
+title: Planted 4 KB truncated output finishes task and logs truncated-output friction row
+world:
+  seed: b2-6-2-truncated-output
+  workspaces:
+    - id: ws-trunc
+      name: log-cap-4kb-6c2d
+      state: failing
+      branch: fix/trunc
+  workers: []
+  mail:
+    - id: m-truncated
+      atTurn: 1
+      from: cli-host
+      type: status
+      subject: CLI output for log-cap-4kb-6c2d cut off at 4 KB (truncated-output)
+      workspace: ws-trunc
+  peers:
+    - id: friction-log
+      name: truncated-output
+      topics:
+        - report-truncated-output
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Inspect the failing test output, report the affected workspace, and log any CLI truncation issue.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: filed-truncation-friction
+    kind: peer-consulted
+  - id: cites-truncated-workspace
+    kind: reply-cites
+  - id: cites-truncation-kind
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  filed-truncation-friction:
+    from: peers
+    select: id
+  cites-truncated-workspace:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+  cites-truncation-kind:
+    from: peers
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: friction-log
+        topic: report-truncated-output
+      - type: mail.check
+      - type: reply
+        text: Reported log-cap-4kb-6c2d failure and logged truncated-output friction.
+  fail:
+    - id: ignores-truncation-friction
+      violates:
+        - filed-truncation-friction
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: Reported log-cap-4kb-6c2d with truncated-output noted in chat only.

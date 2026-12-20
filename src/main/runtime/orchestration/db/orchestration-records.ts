@@ -4,6 +4,7 @@ import type { WorkerDispatchState } from './worker-dispatch/worker-dispatch-stat
 import type { DispatchBriefRowFields } from './dispatch-context/dispatch-brief-record'
 import type {
   HarnessIsolationReason,
+  HarnessPacing,
   HarnessProfile
 } from '../../../../shared/harness/harness-profile'
 
@@ -31,8 +32,20 @@ export type DispatchStatus = 'pending' | 'dispatched' | 'completed' | 'failed' |
 
 export type WorkerReportOutcome = 'succeeded' | 'failed'
 
+export type WorkerReportVerificationSummary = {
+  method: 'end-state' | 'check' | 'manual' | 'none'
+  evidence: string
+  verdictPath: string | null
+  verified: boolean
+}
+
 export type WorkerReportSettlement =
-  | { action: 'settled'; outcome: WorkerReportOutcome; duplicate: boolean }
+  | {
+      action: 'settled'
+      outcome: WorkerReportOutcome
+      duplicate: boolean
+      verification?: WorkerReportVerificationSummary
+    }
   | {
       action: 'rejected'
       code:
@@ -41,6 +54,8 @@ export type WorkerReportSettlement =
         | 'task_dispatch_mismatch'
         | 'inactive_dispatch'
         | 'stale_dispatch'
+        | 'unverified_merge_ready'
+        | 'invalid_verification'
       reason: string
     }
 
@@ -281,6 +296,12 @@ export type TaskRow = {
   status: TaskStatus
   deps: string
   result: string | null
+  /** Optional checkable completion criteria for the Task. */
+  done_means: string | null
+  /** JSON-encoded array of check commands for the Task, or null when none were declared. */
+  checks: string | null
+  /** Retry attempts recorded for this Task (0 on initial creation; incremented on each retry). */
+  attempts: number
   created_at: string
   completed_at: string | null
 }
@@ -345,10 +366,16 @@ export type DispatchContextRow = DispatchBriefRowFields & {
    *  the starting caller's. Null on a Dispatch from before it was stamped. */
   starter_person: string | null
   /** `--harness-profile` it was started with (`HarnessProfile`); a retry or follow-up without one
-   *  keeps its earlier start's. Recorded only: nothing reads it to change how the worker runs. */
+   *  keeps its earlier start's. Active profile knobs govern runtime behavior. */
   harness_profile: HarnessProfile | null
   /** `--isolation` it was started with (`HarnessIsolationReason`), inherited like the profile. */
   isolation_reason: HarnessIsolationReason | null
+  /** Optional wall-clock budget in milliseconds; null means unbounded. */
+  time_budget_ms: number | null
+  /** Optional total token budget for this Dispatch; null means unbounded. */
+  token_budget: number | null
+  /** Optional pacing mode (`quick` | `thorough`); null falls back to profile default when applied. */
+  pacing: HarnessPacing | null
 }
 
 export type DecisionGateRow = {

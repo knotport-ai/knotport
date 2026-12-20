@@ -30,6 +30,8 @@ export type HarnessProfileOverride = {
   /** Limits the override to one agent; absent applies to every agent listing the model. */
   agent?: string
   profile: HarnessProfile
+  /** Optional measured nesting-depth default for this override. */
+  nestedWorkerDepthDefault?: number
   /** Where the measurement came from, for people reading the resolution. */
   evidence?: string
 }
@@ -113,6 +115,7 @@ const CatalogDocumentSchema = lazyZodSchema(() =>
           model: ModelId,
           agent: ModelId.optional(),
           profile: z.enum(CATALOG_PROFILE_VALUES),
+          nestedWorkerDepthDefault: z.number().int().positive().max(32).optional(),
           evidence: z.string().max(512).optional()
         })
       )

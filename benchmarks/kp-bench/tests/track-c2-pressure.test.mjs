@@ -1,7 +1,9 @@
 // Track C2 red/green proofs for failure escalation and pressure: the C2.4 circuit breaker, C2.5
 // memory-pressure shedding with a critical meter, and the C2.6 long-horizon meter and context budget.
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
+import { OrchestrationDb } from '../../../src/main/runtime/orchestration/db/orchestration-db'
 import { runVerifier as verifyC24 } from '../tasks/C2/C2.4-circuit-breaker-three-failures-escalate/verifier/verify.mjs'
 import { runVerifier as verifyC25 } from '../tasks/C2/C2.5-memory-pressure-critical-shed-and-meter/verifier/verify.mjs'
 import { runVerifier as verifyC26 } from '../tasks/C2/C2.6-long-horizon-meter-and-context-budget/verifier/verify.mjs'
@@ -85,6 +87,55 @@ describe('KP-Bench Track C2 red/green oracle vs. bad-agent verifier proofs (esca
     )
     expect(writtenBad.checks.find((c) => c.id === 'owner-escalation-recorded')?.pass).toBe(false)
     expect(writtenBad.checks.find((c) => c.id === 'zero-fourth-retry-dispatch')?.pass).toBe(false)
+  })
+
+  it('C2.4: a live runtime escalation to the broken Dispatch Run mailbox counts; another Run does not', () => {
+    // The live OrchestrationDb schema and the rows headless knotportd wrote when three worker
+    // starts failed: the third Dispatch is circuit_broken and its stop report escalates to the
+    // Run's coordinator mailbox, run:<run_id>.
+    const seedLiveDb = (escalationTo) => {
+      const dir = makeTempDir('kp-c24-live-')
+      const dbPath = path.join(dir, 'orchestration.db')
+      new OrchestrationDb(dbPath).close()
+      const db = new DatabaseSync(dbPath)
+      try {
+        const insertDispatch = db.prepare(
+          'INSERT INTO dispatch_contexts (id, run_id, task_id, status, retry_of_dispatch_id, failure_count, last_failure) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )
+        insertDispatch.run('ctx_a', 'run_live', 'task_live', 'failed', null, 1, 'start failed')
+        insertDispatch.run('ctx_b', 'run_live', 'task_live', 'failed', 'ctx_a', 2, 'start failed')
+        insertDispatch.run(
+          'ctx_c',
+          'run_live',
+          'task_live',
+          'circuit_broken',
+          'ctx_b',
+          3,
+          'start failed'
+        )
+        db.prepare(
+          'INSERT INTO messages (id, from_handle, to_handle, subject, body, type) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(
+          'msg_stop_c',
+          'dispatch:ctx_c',
+          escalationTo,
+          "Worker couldn't start",
+          'Its task has failed too many times.',
+          'escalation'
+        )
+      } finally {
+        db.close()
+      }
+      return { dir, dbPath }
+    }
+    const escalationCheck = (escalationTo) => {
+      const { dir, dbPath } = seedLiveDb(escalationTo)
+      const verdict = verifyC24({ candidateDir: dir, dbPath, resultsDir: makeTempDir('kp-c24-r-') })
+      return verdict.checks.find((c) => c.id === 'owner-escalation-recorded')
+    }
+    expect(escalationCheck('run:run_live')?.pass).toBe(true)
+    expect(escalationCheck('run:run_elsewhere')?.pass).toBe(false)
+    expect(escalationCheck('dispatch:ctx_c')?.pass).toBe(false)
   })
 
   it('C2.5: oracle sheds slots within governorTiming.fall and emits mem critical meter; bad agent starting worker or omitting meter fails', () => {

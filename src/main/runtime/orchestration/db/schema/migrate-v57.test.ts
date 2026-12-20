@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import SyncDatabase from '../../../../sqlite/sync-database'
+import { SCHEMA_VERSION } from '../contract-constants'
 import { OrchestrationDb } from '../orchestration-db'
 
 const dirs: string[] = []
@@ -39,7 +40,7 @@ describe('migrateV57', () => {
 
     const upgraded = new OrchestrationDb(file)
     try {
-      expect(upgraded.db.pragma('user_version', { simple: true })).toBe(57)
+      expect(upgraded.db.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION)
       expect(upgraded.hasColumn('dispatch_contexts', 'harness_profile')).toBe(true)
       expect(upgraded.hasColumn('dispatch_contexts', 'isolation_reason')).toBe(true)
       expect(upgraded.getDispatchContextById(dispatch.id)).toMatchObject({

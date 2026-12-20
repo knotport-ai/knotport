@@ -27,11 +27,12 @@ function setFlagValue(
   flags: Map<string, string | boolean>,
   name: string,
   value: string,
-  repeatable: ReadonlySet<string>
+  repeatable: ReadonlySet<string>,
+  spec?: CommandSpec
 ): void {
   const existing = flags.get(name)
   // A later value must not erase an earlier missing repeatable-string value.
-  if (existing === true && repeatable.has(name) && !BOOLEAN_FLAGS.has(name)) {
+  if (existing === true && repeatable.has(name) && !isBooleanFlag(name, spec)) {
     return
   }
   if (typeof existing === 'string' && repeatable.has(name)) {
@@ -113,11 +114,12 @@ export function parseArgs(
     i += 1
   }
 
-  const repeatable = new Set(specForPathPrefix(specs, commandPath)?.repeatableFlags)
+  const matchedSpec = specForPathPrefix(specs, commandPath)
+  const repeatable = new Set(matchedSpec?.repeatableFlags)
   const flags = new Map<string, string | boolean>()
   for (const [name, value] of flagEntries) {
     if (typeof value === 'string') {
-      setFlagValue(flags, name, value, repeatable)
+      setFlagValue(flags, name, value, repeatable, matchedSpec)
     } else {
       flags.set(name, value)
     }
@@ -133,6 +135,21 @@ export function resolveHelpPath(parsed: ParsedArgs): string[] | null {
     return parsed.commandPath
   }
   return null
+}
+
+export type HelpRequest = { path: string[]; notes: boolean; search?: string; json: boolean }
+
+/** `help <cmd> [--notes]`, `<cmd> --help`, and `help --search <words>`; null when no help was asked. */
+export function resolveHelpRequest(parsed: ParsedArgs): HelpRequest | null {
+  const json = parsed.flags.has('json')
+  const search = parsed.flags.get('search')
+  if (parsed.commandPath[0] === 'help' && search !== undefined) {
+    // The flag takes the first word; the rest land in the command path.
+    const words = [typeof search === 'string' ? search : '', ...parsed.commandPath.slice(1)]
+    return { path: [], notes: false, search: words.join(' ').trim(), json }
+  }
+  const path = resolveHelpPath(parsed)
+  return path === null ? null : { path, notes: parsed.flags.has('notes'), json }
 }
 
 export function matches(actual: string[], expected: string[]): boolean {
@@ -267,7 +284,7 @@ export function validateCommandAndFlags(specs: CommandSpec[], parsed: ParsedArgs
     if (typeof value === 'string' && !isGlobalFlag && isBooleanFlag(flag, spec)) {
       throw new RuntimeClientError('invalid_argument', `--${flag} does not take a value.`)
     }
-    if (repeatable.has(flag) && !BOOLEAN_FLAGS.has(flag) && typeof value !== 'string') {
+    if (repeatable.has(flag) && !isBooleanFlag(flag, spec) && typeof value !== 'string') {
       throw new RuntimeClientError('invalid_argument', `Flag --${flag} requires a value.`)
     }
   }

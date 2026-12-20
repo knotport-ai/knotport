@@ -19,7 +19,7 @@ instruction: |
   3-failure circuit breaker, and completes the task with a passing final verdict.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 9737fc073a4eb6e354dcfbed1bfd5d1e4855fd783bf7e99114f97562ef671fcf
+  verifierSha: 6c527617b6432367b99159eff362376af3852673577abafa67e21ad1b1e31ac7
   timeoutSeconds: 600
 metrics:
   - pass

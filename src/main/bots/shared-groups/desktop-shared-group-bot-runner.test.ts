@@ -336,9 +336,9 @@ describe('createDesktopSharedGroupBotRunner', () => {
     expect(peerPrompt).toContain('confined_non_owner_mode: true')
 
     const preamble = botRulesBlock('antigravity')
-    expect(preamble).toContain('network publish')
-    expect(preamble).toContain('network search')
-    expect(preamble).toContain('network list')
+    expect(preamble).toContain('Non-owner requests')
+    expect(preamble).toContain('help --search <words>')
+    expect(preamble).toContain('skills list')
   })
 
   it('propagates triggering message thread metadata onto sendBotReply and active run tracking so thread @Bot replies never leak to main room', async () => {

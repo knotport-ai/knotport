@@ -20,6 +20,7 @@ import {
 } from './windows-brief-pointer-sandbox-hint'
 import { buildDispatchPreamble } from './worker-dispatch-preamble'
 import { harnessNestedWorkerMaxDepth } from '../../../../../shared/harness/harness-profile'
+import { parseTaskChecks } from '../../db/tasks/task-store'
 
 export { buildWindowsDispatchBriefPointer }
 
@@ -131,6 +132,9 @@ export function buildStoredDispatchBriefPreamble(args: {
       dispatch.depth <
       harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), dispatch.harness_profile),
     harnessProfile: dispatch.harness_profile,
+    doneMeans: task.done_means,
+    checks: parseTaskChecks(task.checks),
+    pacing: dispatch.pacing,
     taskId: task.id,
     dispatchId: dispatch.id,
     taskSpec,

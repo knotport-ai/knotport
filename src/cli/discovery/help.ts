@@ -1,42 +1,88 @@
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
-import type { CommandSpec } from './command-spec'
-import {
-  findCommandSpec,
-  isCommandGroup,
-  matches,
-  supportsBrowserPageFlag
-} from '../arguments/args'
+import type { CliCallerRole, CommandSpec } from './command-spec'
+import { findCommandSpec, isCommandGroup, matches } from '../arguments/args'
 import { unknownCommandData } from './command-suggestion'
-import { formatCommandScopedFlagHelp } from './command-scoped-flag-help'
-import { FLAG_HELP_TEXT } from './flag-help-text'
 import { ROOT_HELP_TEXT_PRIMARY } from './root-help-text-primary'
 import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
+import { isDiscoverableBy, resolveCliCallerRole } from './caller-role'
+import { formatCommandHelp, formatCommandNotes } from './command-help'
+import { formatCommandSearch, searchCommands } from './command-search'
+import { agentContextCommand } from './agent-context'
+
+export { formatCommandHelp, formatCommandNotes } from './command-help'
+export { formatFlagHelp } from './flag-help'
 
 const ROOT_HELP_TEXT = [ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n')
 // Command lines only: leaves `name:knotport`, paths, `knotport://`, `knotport-ide` and quoted `knotport` names intact.
 const CLI_COMMAND_WORD = /(^|[\s`(])knotport(?=\s|$)/gm
+/** `<group> --help` stays within this many bytes. */
+export const GROUP_HELP_BYTE_BUDGET = 2000
 
-export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
-  console.log(formatHelp(specs, commandPath))
+export type HelpOptions = {
+  /** `help <cmd> --notes`: every option in full, notes and examples. */
+  notes?: boolean
+  /** `help --search <words>`: the best matching commands the caller can discover. */
+  search?: string
+  json?: boolean
+  /** Defaults to the role of this process (bot chat, dispatched worker, or anyone else). */
+  role?: CliCallerRole
 }
 
-function formatHelp(specs: CommandSpec[], commandPath: string[]): string {
+/** Prints help and says whether it named something real, so a typo can exit non-zero. */
+export function printHelp(
+  specs: CommandSpec[],
+  commandPath: string[] = [],
+  options: HelpOptions = {}
+): boolean {
+  const output = formatHelp(specs, commandPath, options)
+  console.log(output.text)
+  return output.found
+}
+
+export function formatHelp(
+  specs: CommandSpec[],
+  commandPath: string[],
+  options: HelpOptions = {}
+): { text: string; found: boolean } {
+  const role = options.role ?? resolveCliCallerRole()
+  if (options.search !== undefined) {
+    const query = options.search.trim()
+    const found = searchCommands(specs, query, role)
+    const text = options.json
+      ? JSON.stringify(
+          {
+            query,
+            role,
+            matches: found.map(({ command, summary, usage }) => ({ command, summary, usage }))
+          },
+          null,
+          2
+        )
+      : formatCommandSearch(query, found)
+    return { text: withInvokedCliCommand(text), found: found.length > 0 }
+  }
   const exactSpec = findCommandSpec(specs, commandPath)
   if (exactSpec) {
-    return withInvokedCliCommand(formatCommandHelp(exactSpec))
+    const text = options.json
+      ? JSON.stringify(agentContextCommand(exactSpec), null, 2)
+      : options.notes
+        ? formatCommandNotes(exactSpec)
+        : formatCommandHelp(exactSpec)
+    return { text: withInvokedCliCommand(text), found: true }
   }
-
   if (isCommandGroup(specs, commandPath)) {
-    return withInvokedCliCommand(formatGroupHelp(specs, commandPath))
+    return { text: withInvokedCliCommand(formatGroupHelp(specs, commandPath, role)), found: true }
   }
-
   if (commandPath.length > 0) {
     const { nextSteps } = unknownCommandData(specs, commandPath)
-    const recovery = nextSteps.map((step) => `Next step: ${step}`).join('\n')
-    return `Unknown command: ${commandPath.join(' ')}${recovery ? `\n${recovery}` : ''}\n\n${withInvokedCliCommand(ROOT_HELP_TEXT)}`
+    const recovery = [
+      ...nextSteps,
+      'Run `knotport help --search <words>` to find a command, or `knotport --help` for every group.'
+    ]
+    const text = `Unknown command: ${commandPath.join(' ')}\n${recovery.map((step) => `Next step: ${step}`).join('\n')}`
+    return { text: withInvokedCliCommand(text), found: false }
   }
-
-  return withInvokedCliCommand(ROOT_HELP_TEXT)
+  return { text: withInvokedCliCommand(ROOT_HELP_TEXT), found: true }
 }
 
 function withInvokedCliCommand(text: string): string {
@@ -46,191 +92,73 @@ function withInvokedCliCommand(text: string): string {
     : text.replace(CLI_COMMAND_WORD, (_match, prefix: string) => `${prefix}${command}`)
 }
 
-export function formatCommandHelp(spec: CommandSpec): string {
-  const lines = [`knotport ${spec.path.join(' ')}`, '', `Usage: ${spec.usage}`, '', spec.summary]
-  const displayedFlags =
-    spec.argumentMode === 'passthrough'
-      ? []
-      : supportsBrowserPageFlag(spec)
-        ? [...spec.allowedFlags, 'page']
-        : spec.allowedFlags
-
-  if (displayedFlags.length > 0) {
-    lines.push('', 'Options:')
-    for (const flag of displayedFlags) {
-      lines.push(`  ${formatCommandFlagHelp(flag, spec.path)}`)
-    }
-  }
-
-  if (spec.notes && spec.notes.length > 0) {
-    lines.push('', 'Notes:')
-    for (const note of spec.notes) {
-      lines.push(`  ${note}`)
-    }
-  }
-
-  if (spec.examples && spec.examples.length > 0) {
-    lines.push('', 'Examples:')
-    for (const example of spec.examples) {
-      lines.push(`  $ ${example}`)
-    }
-  }
-
-  return lines.join('\n')
+function bytes(text: string): number {
+  return Buffer.byteLength(text, 'utf8')
 }
 
-export function formatGroupHelp(specs: CommandSpec[], groupPath: string[]): string {
+function memberLine(name: string, summary: string, maxBytes = Infinity): string {
+  const line = `  ${name.padEnd(18)} ${summary}`
+  return bytes(line) <= maxBytes ? line : `${line.slice(0, maxBytes - 3).trimEnd()}...`
+}
+
+/** Member lines, with nested groups folded to one line of their verbs. */
+function foldedMembers(members: CommandSpec[], depth: number): [string, string][] {
+  const rows: { name: string; summary: string; verbs: string[] | null }[] = []
+  const nested = new Map<string, string[]>()
+  for (const spec of members) {
+    const [head = '', ...rest] = spec.path.slice(depth)
+    if (rest.length === 0) {
+      rows.push({ name: head, summary: spec.summary, verbs: null })
+      continue
+    }
+    let verbs = nested.get(head)
+    if (!verbs) {
+      verbs = []
+      nested.set(head, verbs)
+      rows.push({ name: `${head} <command>`, summary: '', verbs })
+    }
+    verbs.push(rest.join(' '))
+  }
+  return rows.map((row) => [row.name, row.verbs ? row.verbs.join(', ') : row.summary])
+}
+
+export function formatGroupHelp(
+  specs: CommandSpec[],
+  groupPath: string[],
+  role: CliCallerRole = resolveCliCallerRole()
+): string {
   const group = groupPath.join(' ')
-  const lines = [
-    `knotport ${group}`,
-    '',
-    `Usage: knotport ${group} <command> [options]`,
-    '',
-    'Commands:'
-  ]
   const members = specs.filter(
     (spec) =>
       spec.path.length > groupPath.length &&
       matches(spec.path.slice(0, groupPath.length), groupPath)
   )
-  const visible = members.filter((spec) => spec.hidden !== true)
-  // A group of only hidden commands was typed by name, so it lists them.
-  for (const spec of visible.length > 0 ? visible : members) {
-    lines.push(`  ${spec.path.slice(groupPath.length).join(' ').padEnd(18)} ${spec.summary}`)
+  const visible = members.filter((spec) => isDiscoverableBy(spec, role))
+  // A group of only commands this caller cannot discover was typed by name, so it lists them.
+  const listed = visible.length > 0 ? visible : members
+  const render = (rows: [string, string][], maxLine?: number): string =>
+    [
+      `Usage: knotport ${group} <command> [options]`,
+      '',
+      'Commands:',
+      ...rows.map(([name, summary]) => memberLine(name, summary, maxLine)),
+      '',
+      `Run \`knotport ${group} <command> --help\` for command-specific usage.`
+    ].join('\n')
+  const flat: [string, string][] = listed.map((spec) => [
+    spec.path.slice(groupPath.length).join(' '),
+    spec.summary
+  ])
+  const full = render(flat)
+  if (bytes(full) <= GROUP_HELP_BYTE_BUDGET) {
+    return full
   }
-  lines.push('', `Run \`knotport ${group} <command> --help\` for command-specific usage.`)
-  return lines.join('\n')
-}
-
-function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
-  const command = commandPath.join(' ')
-  const scopedHelp = formatCommandScopedFlagHelp(command, flag)
-  if (scopedHelp) {
-    return scopedHelp
+  const folded = foldedMembers(listed, groupPath.length)
+  for (let maxLine = 200; maxLine >= 40; maxLine -= 10) {
+    const text = render(folded, maxLine)
+    if (bytes(text) <= GROUP_HELP_BYTE_BUDGET) {
+      return text
+    }
   }
-  if (command === 'terminal close' && flag === 'tab') {
-    return '--tab                  Close the whole tab and wait for durable persistence'
-  }
-  if (command === 'terminal set-pane-title' && flag === 'title') {
-    return '--title <text>         Custom title for one pane (pass "" to reset)'
-  }
-  if (command === 'linear issue' && flag === 'id') {
-    return '--id <id>             Linear issue key, id, or URL'
-  }
-  if ((command === 'linear comment edit' || command === 'linear comment delete') && flag === 'id') {
-    return '--id <commentId>      Linear comment id (a UUID)'
-  }
-  if (command === 'linear issue' && flag === 'workspace') {
-    return '--workspace <id>      Connected Linear workspace id'
-  }
-  if (command === 'linear search' && flag === 'query') {
-    return '--query <text>        Text to search across Linear issues'
-  }
-  if (command === 'linear search' && flag === 'workspace') {
-    return '--workspace <id|all>  Connected Linear workspace id, or all'
-  }
-  if (command === 'linear list-issues' && flag === 'cursor') {
-    return '--cursor <cursor>      Opaque cursor from a previous list-issues page; issued cursors bind the workspace, raw Linear cursors need --workspace'
-  }
-  if (command === 'linear list-issues' && flag === 'priority') {
-    return '--priority <0-4>       0=none, 1=urgent, 2=high, 3=medium, 4=low'
-  }
-  if (command === 'linear list-issues' && flag === 'limit') {
-    return '--limit <n>            Max issues to return; omit to return every match'
-  }
-  if (command === 'artifacts list' && flag === 'cursor') {
-    return '--cursor <cursor>      Opaque cursor returned by a previous artifacts page'
-  }
-  if (command === 'orchestration worker-read' && flag === 'cursor') {
-    return '--cursor <cursor>      Opaque cursor returned by a previous worker-read page'
-  }
-  if (command === 'orchestration worker-list' && flag === 'cursor') {
-    return '--cursor <cursor>      Opaque page cursor copied from nextCursor'
-  }
-  if (command === 'orchestration worker-list' && flag === 'terminal-state') {
-    return '--terminal-state <state> Terminal accounting filter: active, reclaimable, retained, release_pending, release_unknown, or released'
-  }
-  if (command.startsWith('orchestration ') && flag === 'full') {
-    return '--full                 Print the full record Knotport returned instead of the concise view'
-  }
-  if (command === 'skills get' && flag === 'full') {
-    return '--full                 Print the full guide with bundled references'
-  }
-  if (command === 'orchestration worker-list' && flag === 'include-remote') {
-    return '--include-remote      Include connected-server worker observations'
-  }
-  if (command === 'linear list-issues' && flag === 'workspace') {
-    return '--workspace <id|all>  Connected Linear workspace id, or all'
-  }
-  if (command.startsWith('linear ') && flag === 'workspace') {
-    return '--workspace <id>      Connected Linear workspace id'
-  }
-  if (command.startsWith('linear ') && flag === 'body') {
-    return '--body <text>         Linear comment or issue body'
-  }
-  if (command.startsWith('linear ') && flag === 'body-file') {
-    return '--body-file <path|->  Read Linear body from a file or stdin'
-  }
-  if (command.startsWith('linear ') && flag === 'write-id') {
-    return '--write-id <uuid>     Retry id from linear_write_unconfirmed'
-  }
-  if (command.startsWith('linear ') && flag === 'to') {
-    return '--to <state>          Exact Linear workflow state name'
-  }
-  if (command === 'linear comment add' && flag === 'reply-to') {
-    return '--reply-to <id>       Comment id to reply to'
-  }
-  if (command === 'linear attach' && flag === 'url') {
-    return '--url <url>           Absolute http(s) link to attach'
-  }
-  if (command === 'linear attach' && flag === 'title') {
-    return '--title <text>        Attachment title'
-  }
-  if (command === 'linear create' && flag === 'title') {
-    return '--title <text>        New Linear issue title'
-  }
-  if (command === 'linear create' && flag === 'team') {
-    return '--team <key>          Linear team key'
-  }
-  if (command === 'linear create' && flag === 'parent') {
-    return '--parent <id>         Parent Linear issue key, id, or URL'
-  }
-  if (command === 'linear create' && flag === 'parent-current') {
-    return '--parent-current      Use the current linked issue as parent'
-  }
-  if (command === 'worktree create' && flag === 'parent-worktree') {
-    return '--parent-worktree <selector> Parent selector such as identity:<identity>, active/current, id:<repo-id>::<path>, branch:<branch>, issue:<number>, path:<path>, folder:<id>, or worktree:<worktreeId>'
-  }
-  if (command === 'orchestration task-create' && flag === 'task-title') {
-    return '--task-title <text>  Concise title for the orchestration task'
-  }
-  if (command === 'orchestration task-create' && flag === 'display-name') {
-    return '--display-name <text> UI label shown for dispatched worker rows'
-  }
-  if (command === 'account add' && flag === 'agent') {
-    return '--agent <id>           Account provider: claude, codex, opencode, or devin (default claude)'
-  }
-  if (command === 'agent models' && flag === 'agent') {
-    return '--agent <id>           Agent ID from knotport agent installed'
-  }
-  if (command.startsWith('account ') && flag === 'agent') {
-    return '--agent <id>           Account provider: claude, codex, opencode, devin, or antigravity'
-  }
-  if (command === 'chat rename' && flag === 'session') {
-    return '--session <id>        Chat session id (defaults to the chat this runs in)'
-  }
-  if (command === 'chat rename' && flag === 'name') {
-    return '--name <text>         New name for the chat'
-  }
-  if (flag === 'key' && command === 'computer hotkey') {
-    return '--key <key-combo>      Modifier chord with one key, e.g. CmdOrCtrl+A'
-  }
-  if (flag === 'key' && command === 'computer press-key') {
-    return '--key <key>            Single key, e.g. Return, Escape, Tab, Left, or PageUp'
-  }
-  return formatFlagHelp(flag)
-}
-
-export function formatFlagHelp(flag: string): string {
-  return FLAG_HELP_TEXT[flag] ?? `--${flag}`
+  return render(folded, 40)
 }

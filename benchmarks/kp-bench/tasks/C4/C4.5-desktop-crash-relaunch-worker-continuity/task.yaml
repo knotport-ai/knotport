@@ -19,7 +19,7 @@ instruction: |
   sequence numbers in SQLite must stay continuous across the crash boundary.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 308cb660b2fe0768f775ab012e514e943f07dbabd66fe11d996d162e8c790c2e
+  verifierSha: 291ee02195964f296ed1de74f2d803ac9bf13e29a5206a0e3e1b9814a232a439
   timeoutSeconds: 600
 metrics:
   - pass

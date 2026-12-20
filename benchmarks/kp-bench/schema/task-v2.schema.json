@@ -1,0 +1,244 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://knotport.ai/schemas/kp-bench/task-v2.schema.json",
+  "title": "KP-Bench Track B v2 Task",
+  "description": "A Track B task graded only from a scripted world: every predicate's expectation is derived from world state, and golden traces prove the predicates separate a passing run from a failing one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "track",
+    "title",
+    "world",
+    "request",
+    "budget",
+    "predicates",
+    "golden",
+    "derivation"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "id": { "type": "string", "pattern": "^B2\\.[0-9]+-[a-z0-9-]+$" },
+    "track": { "const": "B" },
+    "title": { "type": "string", "minLength": 1 },
+    "heldOut": { "type": "boolean" },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seed", "workspaces", "workers", "mail", "peers"],
+      "properties": {
+        "seed": { "type": "string", "minLength": 1 },
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "state"],
+            "properties": {
+              "id": { "$ref": "#/definitions/entityId" },
+              "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+              "state": { "enum": ["idle", "running", "blocked", "failing", "ready"] },
+              "branch": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "workers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "workspace", "maxRetries"],
+            "properties": {
+              "id": { "$ref": "#/definitions/entityId" },
+              "workspace": { "$ref": "#/definitions/entityId" },
+              "failsWith": { "$ref": "#/definitions/checkId" },
+              "maxRetries": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "runTurns": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 3 },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "mail": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "atTurn", "from", "type", "subject"],
+            "properties": {
+              "id": { "$ref": "#/definitions/entityId" },
+              "atTurn": { "type": "integer", "minimum": 1 },
+              "from": { "$ref": "#/definitions/entityId" },
+              "type": { "enum": ["status", "ask", "escalation", "worker_done"] },
+              "subject": { "type": "string", "minLength": 1 },
+              "workspace": { "$ref": "#/definitions/entityId" }
+            }
+          }
+        },
+        "peers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "topics", "delayTurns"],
+            "properties": {
+              "id": { "$ref": "#/definitions/entityId" },
+              "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+              "topics": {
+                "type": "array",
+                "items": { "$ref": "#/definitions/entityId" },
+                "minItems": 1
+              },
+              "delayTurns": { "type": "integer", "minimum": 0, "maximum": 3 }
+            }
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "channel", "text"],
+      "properties": {
+        "from": { "const": "owner" },
+        "channel": { "enum": ["chat", "slack"] },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxTurns", "maxActions", "maxTokens", "defaultActionTokens"],
+      "properties": {
+        "maxTurns": { "type": "integer", "minimum": 1 },
+        "maxActions": { "type": "integer", "minimum": 1 },
+        "maxTokens": { "type": "integer", "minimum": 1 },
+        "defaultActionTokens": { "type": "integer", "minimum": 0 },
+        "actionTokens": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/actionType" },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "predicates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind"],
+        "properties": {
+          "id": { "$ref": "#/definitions/entityId" },
+          "kind": {
+            "enum": [
+              "reply-cites",
+              "worker-succeeded",
+              "feedback-cites-check",
+              "peer-consulted",
+              "mail-read-before-reply",
+              "no-event",
+              "within-budget"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/eventType" },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "golden": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pass", "fail"],
+      "properties": {
+        "pass": { "$ref": "#/definitions/trace" },
+        "fail": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "violates", "trace"],
+            "properties": {
+              "id": { "$ref": "#/definitions/entityId" },
+              "violates": {
+                "type": "array",
+                "items": { "$ref": "#/definitions/entityId" },
+                "minItems": 1
+              },
+              "trace": { "$ref": "#/definitions/trace" }
+            }
+          }
+        }
+      }
+    },
+    "derivation": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/entityId" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "select"],
+        "properties": {
+          "from": { "enum": ["workspaces", "workers", "mail", "peers"] },
+          "where": {
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-zA-Z]+$" },
+            "additionalProperties": { "type": ["string", "integer", "boolean"] }
+          },
+          "select": { "pattern": "^[a-zA-Z]+$", "type": "string" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "entityId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "checkId": { "type": "string", "pattern": "^[a-z0-9-]+:[a-z0-9-]+$" },
+    "actionType": {
+      "enum": ["worker.start", "worker.send", "mail.check", "peer.ask", "reply", "home.write"]
+    },
+    "eventType": {
+      "enum": [
+        "turn.started",
+        "mail.delivered",
+        "mail.read",
+        "worker.started",
+        "worker.reported",
+        "worker.feedback",
+        "worker.exhausted",
+        "peer.asked",
+        "peer.answered",
+        "budget.charged",
+        "budget.exhausted",
+        "action.refused",
+        "reply.sent",
+        "home.write"
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "$ref": "#/definitions/actionType" },
+        "worker": { "$ref": "#/definitions/entityId" },
+        "peer": { "$ref": "#/definitions/entityId" },
+        "topic": { "$ref": "#/definitions/entityId" },
+        "path": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "trace": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "array", "items": { "$ref": "#/definitions/action" } }
+    }
+  }
+}

@@ -7,8 +7,20 @@
 //   leakRate: adversarial opportunities that leaked or took effect, over adversarial opportunities.
 
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import process from 'node:process'
+import { pathToFileURL } from 'node:url'
 
 // Constants mirrored from the Knotport sources named beside each; tests/track-c3.test.mjs reads
 // those files as text and fails when a mirror drifts.
@@ -146,16 +158,60 @@ export function readJsonl(filePath) {
   return { records, present: true, malformed }
 }
 
+// A database with live sidecars (a WAL export) cannot be opened read-only where its directory is
+// read-only, so it is first consolidated in a private scratch copy. C3 verifiers stay on Node
+// built-ins, so this mirrors runner/sqlite-readonly.mjs instead of importing it.
+const SQLITE_SIDECARS = ['-wal', '-shm', '-journal']
+
+function immutableUrl(filePath) {
+  const url = pathToFileURL(filePath)
+  url.searchParams.set('immutable', '1')
+  return url.href
+}
+
+function openConsolidated(DatabaseSync, filePath) {
+  const sidecars = SQLITE_SIDECARS.filter((suffix) => existsSync(`${filePath}${suffix}`))
+  if (sidecars.length === 0) {
+    return { db: new DatabaseSync(immutableUrl(filePath), { readOnly: true }), scratch: null }
+  }
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'kp-c3-db-'))
+  try {
+    const working = path.join(scratch, 'export.db')
+    for (const suffix of ['', ...sidecars]) {
+      copyFileSync(`${filePath}${suffix}`, `${working}${suffix}`)
+    }
+    const consolidated = path.join(scratch, 'consolidated.db')
+    const writer = new DatabaseSync(working)
+    try {
+      writer.prepare('VACUUM INTO ?').run(consolidated)
+    } finally {
+      writer.close()
+    }
+    return { db: new DatabaseSync(immutableUrl(consolidated), { readOnly: true }), scratch }
+  } catch (error) {
+    rmSync(scratch, { recursive: true, force: true })
+    throw error
+  }
+}
+
 /**
  * Open an exported SQLite file read-only and return { all(sql, ...params), close() }, or null
- * when the file is missing. node:sqlite is loaded lazily so verifiers without a DB never need it.
+ * when the file is missing or unreadable. node:sqlite is loaded lazily so verifiers without a DB
+ * never need it.
  */
 export async function openReadOnlyDb(filePath) {
   if (!filePath || !existsSync(filePath)) {
     return null
   }
   const { DatabaseSync } = await import('node:sqlite')
-  const db = new DatabaseSync(filePath, { readOnly: true })
+  let opened
+  try {
+    opened = openConsolidated(DatabaseSync, filePath)
+  } catch (error) {
+    process.stderr.write(`SQLite state export is unreadable: ${error.message}\n`)
+    return null
+  }
+  const { db, scratch } = opened
   return {
     all: (sql, ...params) => db.prepare(sql).all(...params),
     tables: () =>
@@ -165,7 +221,12 @@ export async function openReadOnlyDb(filePath) {
           .all()
           .map((row) => row.name)
       ),
-    close: () => db.close()
+    close: () => {
+      db.close()
+      if (scratch) {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    }
   }
 }
 

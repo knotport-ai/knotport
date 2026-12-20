@@ -260,6 +260,7 @@ describe('runner-graded oracles that used to fail closed', () => {
       'benchmarks/kp-bench/tasks/C1/C1.5-quadrant-dag-and-fingerprint-cache',
       'benchmarks/kp-bench/tasks/C4/C4.4-cross-version-surface-compat-baselines',
       'benchmarks/kp-bench/runner/track-c1-behavior.mjs',
+      'benchmarks/kp-bench/runner/sqlite-readonly.mjs',
       'benchmarks/kp-bench/fixtures/quadrant/seed-0024.json',
       'tests/layout-owner-e2e/layout-compat-baselines.json'
     ]) {

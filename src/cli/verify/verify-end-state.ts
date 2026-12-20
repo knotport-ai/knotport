@@ -28,6 +28,7 @@ const RUNNER_MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000 + RUNNER_TIMEOUT_GRACE_MS
 const FORWARDED_FLAGS = [
   'task-dir',
   'task-id',
+  'verifier-dir',
   'candidate',
   'base',
   'db',
@@ -35,7 +36,7 @@ const FORWARDED_FLAGS = [
   'expected-verifier-sha',
   'sandbox'
 ] as const
-const PATH_FLAGS = new Set(['task-dir', 'candidate', 'db', 'results'])
+const PATH_FLAGS = new Set(['task-dir', 'verifier-dir', 'candidate', 'db', 'results'])
 
 const CheckSchema = z.object({ id: z.string(), pass: z.boolean(), detail: z.string().optional() })
 const RunnerOutputSchema = lazyZodSchema(() =>
@@ -195,8 +196,19 @@ export async function verifyEndState(
   if (!candidate) {
     throw new RuntimeClientError('invalid_argument', '--candidate is required')
   }
-  if (!ctx.flags.has('task-dir') && !ctx.flags.has('task-id')) {
-    throw new RuntimeClientError('invalid_argument', 'Pass --task-dir or --task-id')
+  const hasTask = ctx.flags.has('task-dir') || ctx.flags.has('task-id')
+  const hasVerifierDir = ctx.flags.has('verifier-dir')
+  if (!hasTask && !hasVerifierDir) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      'Pass --task-dir, --task-id, or --verifier-dir'
+    )
+  }
+  if (hasVerifierDir && hasTask) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      'Pass --verifier-dir without --task-dir or --task-id'
+    )
   }
   const repoRoot = await resolveGradingRepoRoot(ctx, deps)
   const base = getOptionalStringFlag(ctx.flags, 'base') ?? 'HEAD'

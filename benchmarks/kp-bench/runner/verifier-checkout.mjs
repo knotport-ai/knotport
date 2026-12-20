@@ -3,6 +3,7 @@
 // so edits a candidate makes to its own checkout can never reach the grader.
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -19,6 +20,7 @@ import path from 'node:path'
 import { parse as parseYaml } from 'yaml'
 
 export const TASK_SPEC_NAMES = ['task.yaml', 'task.yml', 'task.json']
+export const VERIFIER_ENTRY_NAMES = ['verify.mjs', 'index.mjs']
 const SCRIPT_EXTENSIONS = new Set(['.mjs', '.js', '.cjs'])
 const RELATIVE_IMPORT_PATTERNS = [
   /\b(?:import|export)\s[^'"`;]*?\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/g,
@@ -115,22 +117,90 @@ function parseTaskText(fileName, raw) {
   return fileName.endsWith('.json') ? JSON.parse(raw) : parseYaml(raw)
 }
 
+function realpathWithExistingAncestor(targetPath) {
+  const absolute = path.resolve(targetPath)
+  const suffix = []
+  let cursor = absolute
+  while (!existsSync(cursor)) {
+    const parent = path.dirname(cursor)
+    if (parent === cursor) {
+      return absolute
+    }
+    suffix.unshift(path.basename(cursor))
+    cursor = parent
+  }
+  return suffix.length === 0 ? realpathSync(cursor) : path.join(realpathSync(cursor), ...suffix)
+}
+
 /**
- * Convert a caller-supplied task directory into a repo-relative POSIX path, refusing anything
- * outside the repository.
+ * Convert a caller-supplied path into a repo-relative POSIX path, refusing anything outside the
+ * repository. Relative inputs are normalized lexically without touching the working tree so a
+ * candidate cannot redirect base-ref lookups with a working-tree symlink.
  */
-export function toRepoRelativePath(repoRoot, targetPath) {
-  const absolute = path.resolve(repoRoot, targetPath)
-  const resolved = existsSync(absolute) ? realpathSync(absolute) : absolute
+export function toRepoRelativePath(
+  repoRoot,
+  targetPath,
+  { code = 'task_outside_repo', label = 'Task directory' } = {}
+) {
+  if (typeof targetPath !== 'string' || targetPath.trim().length === 0) {
+    throw new VerifierRefusalError(code, `${label} must be inside the repository: ${targetPath}`, {
+      repoRoot,
+      targetPath
+    })
+  }
+  if (!path.isAbsolute(targetPath)) {
+    const normalized = path.posix
+      .normalize(targetPath.replaceAll('\\', '/'))
+      .replace(/^\.\//, '')
+      .replace(/\/+$/, '')
+    if (
+      normalized === '' ||
+      normalized === '.' ||
+      normalized === '..' ||
+      normalized.startsWith('../') ||
+      normalized.startsWith('/')
+    ) {
+      throw new VerifierRefusalError(
+        code,
+        `${label} must be inside the repository: ${targetPath}`,
+        { repoRoot, taskDir: targetPath }
+      )
+    }
+    return normalized
+  }
+  const resolved = realpathWithExistingAncestor(targetPath)
   const relative = path.relative(repoRoot, resolved)
   if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new VerifierRefusalError(
-      'task_outside_repo',
-      `Task directory must be inside the repository: ${targetPath}`,
-      { repoRoot, taskDir: targetPath }
-    )
+    throw new VerifierRefusalError(code, `${label} must be inside the repository: ${targetPath}`, {
+      repoRoot,
+      taskDir: targetPath
+    })
   }
   return relative.split(path.sep).join('/')
+}
+
+/**
+ * Locate the executable entry script inside a repo-relative verifier directory at the base commit.
+ */
+export function resolveVerifierEntryAtBase(repoRoot, commit, verifierRel) {
+  if (baseObjectType(repoRoot, commit, verifierRel) !== 'tree') {
+    throw new VerifierRefusalError(
+      'verifier_missing',
+      `No verifier directory at base: ${verifierRel}`,
+      { verifierDir: verifierRel, baseCommit: commit }
+    )
+  }
+  for (const name of VERIFIER_ENTRY_NAMES) {
+    const entryRel = path.posix.join(verifierRel, name)
+    if (baseObjectType(repoRoot, commit, entryRel) === 'blob') {
+      return entryRel
+    }
+  }
+  throw new VerifierRefusalError(
+    'verifier_missing',
+    `No verifier entry script (${VERIFIER_ENTRY_NAMES.join(', ')}) at ${commit}:${verifierRel}`,
+    { verifierDir: verifierRel, baseCommit: commit }
+  )
 }
 
 /**
@@ -264,44 +334,99 @@ function relativeImportsOf(source) {
  * Shared helpers (for example runner/track-d-verdict.mjs) therefore also come from the base
  * commit; nothing is loaded from the working tree.
  */
+const EXEC_SCRIPTS_PATTERN =
+  /^\s*export\s+const\s+EXEC_SCRIPTS\s*=\s*Object\.freeze\(\s*\[([^\]]*)\]\s*\)/m
+
+/**
+ * Repo-relative scripts a verifier runs as child processes, declared as
+ * `export const EXEC_SCRIPTS = Object.freeze(['path/from/repo/root.mjs'])`. They are graded from
+ * the base ref like imports, so a candidate can never swap the script a verifier executes.
+ */
+export function declaredExecScripts(source) {
+  const match = EXEC_SCRIPTS_PATTERN.exec(source)
+  if (!match) {
+    return []
+  }
+  return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(([, raw]) => {
+    const normalized = path.posix.normalize(raw)
+    if (path.posix.isAbsolute(normalized) || normalized.startsWith('../')) {
+      throw new VerifierRefusalError(
+        'verifier_invalid',
+        `EXEC_SCRIPTS entries must be repo-relative paths: ${raw}`,
+        { script: raw }
+      )
+    }
+    return normalized
+  })
+}
+
+/**
+ * Copy every module a verifier needs from the base commit: relative imports, followed
+ * transitively, plus declared EXEC_SCRIPTS and their own imports.
+ */
 export function collectSupportModules(repoRoot, commit, entries, destRoot) {
   const known = new Set(entries.map((entry) => entry.path))
   const queue = entries.map((entry) => entry.path)
   const support = []
+  const add = (resolved, { required }) => {
+    if (known.has(resolved)) {
+      return
+    }
+    known.add(resolved)
+    const [entry] =
+      baseObjectType(repoRoot, commit, resolved) === 'blob'
+        ? listBaseFiles(repoRoot, commit, resolved)
+        : []
+    if (!entry) {
+      if (required) {
+        throw new VerifierRefusalError(
+          'verifier_missing',
+          `Declared verifier script is missing at base: ${resolved}`,
+          { script: resolved, commit }
+        )
+      }
+      return
+    }
+    writeBaseFiles(repoRoot, [entry], destRoot)
+    support.push(entry.path)
+    queue.push(entry.path)
+    if (support.length > MAX_SUPPORT_FILES) {
+      throw new VerifierRefusalError(
+        'verifier_support_too_large',
+        `Verifier imports more than ${MAX_SUPPORT_FILES} support modules`,
+        {}
+      )
+    }
+  }
   while (queue.length > 0) {
     const current = queue.shift()
     if (!SCRIPT_EXTENSIONS.has(path.posix.extname(current))) {
       continue
     }
     const source = readFileSync(path.join(destRoot, ...current.split('/')), 'utf8')
+    for (const script of declaredExecScripts(source)) {
+      add(script, { required: true })
+    }
     for (const specifier of relativeImportsOf(source)) {
       const resolved = path.posix.normalize(
         path.posix.join(path.posix.dirname(current), specifier.split(/[?#]/)[0])
       )
-      if (resolved.startsWith('../') || known.has(resolved)) {
-        continue
-      }
-      known.add(resolved)
-      if (baseObjectType(repoRoot, commit, resolved) !== 'blob') {
-        continue
-      }
-      const [entry] = listBaseFiles(repoRoot, commit, resolved)
-      if (!entry) {
-        continue
-      }
-      writeBaseFiles(repoRoot, [entry], destRoot)
-      support.push(entry.path)
-      queue.push(entry.path)
-      if (support.length > MAX_SUPPORT_FILES) {
-        throw new VerifierRefusalError(
-          'verifier_support_too_large',
-          `Verifier imports more than ${MAX_SUPPORT_FILES} support modules`,
-          {}
-        )
+      if (!resolved.startsWith('../')) {
+        add(resolved, { required: false })
       }
     }
   }
   return support.toSorted()
+}
+
+/** SHA-256 over the base-ref bytes of every support module and executed script. */
+export function computeSupportClosureSha(destRoot, supportPaths) {
+  const hash = createHash('sha256')
+  for (const relative of [...supportPaths].toSorted()) {
+    const content = readFileSync(path.join(destRoot, ...relative.split('/')))
+    hash.update(`${relative}\0${createHash('sha256').update(content).digest('hex')}\n`)
+  }
+  return hash.digest('hex')
 }
 
 /**
@@ -343,6 +468,43 @@ export function makeTreeReadOnly(root) {
 
 function makeTreeWritable(root) {
   walkTree(root, (entry, stat) => chmodSync(entry, (stat.mode | 0o200) & 0o7777))
+}
+
+/**
+ * Materialize any repo-relative directory (such as a verifier or exporter tree) strictly from
+ * the pinned base commit into destRoot, including transitive support modules and EXEC_SCRIPTS.
+ */
+export function checkoutBaseTree(
+  repoRoot,
+  commit,
+  relPath,
+  destRoot,
+  { graderRoot = null, readOnly = true } = {}
+) {
+  if (baseObjectType(repoRoot, commit, relPath) !== 'tree') {
+    throw new VerifierRefusalError('verifier_missing', `No tree at base: ${relPath}`, {
+      relPath,
+      baseCommit: commit
+    })
+  }
+  const gitTreeSha = runGit(repoRoot, ['rev-parse', `${commit}:${relPath}`]).trim()
+  const entries = listBaseFiles(repoRoot, commit, relPath)
+  if (entries.length === 0) {
+    throw new VerifierRefusalError('verifier_missing', `Base directory is empty: ${relPath}`, {
+      relPath,
+      baseCommit: commit
+    })
+  }
+  writeBaseFiles(repoRoot, entries, destRoot)
+  const supportModules = collectSupportModules(repoRoot, commit, entries, destRoot)
+  const supportClosureSha = computeSupportClosureSha(destRoot, supportModules)
+  if (graderRoot) {
+    linkGradingNodeModules(graderRoot, destRoot)
+  }
+  if (readOnly) {
+    makeTreeReadOnly(destRoot)
+  }
+  return { entries, gitTreeSha, supportModules, supportClosureSha }
 }
 
 /**

@@ -7,6 +7,8 @@ import { BOT_ITEM_MAIL_SENDER } from '../../bots/bot-item-mail-sender'
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../orchestration-rpc-contract'
 import { escapeTerminalControlCharacters } from '../../terminal/output/terminal-control-character-escape'
 import { renderMeterLine, UNKNOWN_METER_INPUT, withMeterLine } from '../../harness/meter'
+import { harnessProfileKnobs, type HarnessProfile } from '../../harness/harness-profile'
+import { capToolOutputWithCursor } from '../../tool-output-limits'
 
 export type OrchestrationMessageSummary = {
   id: string
@@ -78,13 +80,25 @@ export function isLegacyReadOnlyMessage(
 
 export function formatOrchestrationCheckText(
   result: OrchestrationCheckOutput,
-  checkedTerminal: string
+  checkedTerminal: string,
+  options?: {
+    harnessProfile?: HarnessProfile | null
+    cursor?: string | null
+  }
 ): string {
   const prepared = prepareOrchestrationCheckOutput(
     result,
     checkedTerminal,
     result.formatted !== undefined
   )
+  const cap = (text: string): string =>
+    options?.harnessProfile !== undefined
+      ? capToolOutputWithCursor(text, {
+          maxChars: harnessProfileKnobs(options.harnessProfile).toolOutputMaxChars,
+          cursor: options.cursor,
+          hint: 'Read fewer messages at once or pass --json.'
+        })
+      : text
   const compatibilityActive = Boolean(
     prepared.legacyCompatibility && !prepared.legacyCompatibility.readOnly
   )
@@ -101,7 +115,9 @@ export function formatOrchestrationCheckText(
       ? formatUnacknowledgedDeliveryNotice(prepared.deliveryId)
       : '')
   if (prepared.formatted) {
-    return `${legacyHeader}${prepared.deliveryId ? `Delivery ${prepared.deliveryId}\n` : ''}${prepared.formatted}${deliveryNotice}`
+    return cap(
+      `${legacyHeader}${prepared.deliveryId ? `Delivery ${prepared.deliveryId}\n` : ''}${prepared.formatted}${deliveryNotice}`
+    )
   }
   if (prepared.count === 0) {
     if (prepared.timedOut) {
@@ -123,7 +139,7 @@ export function formatOrchestrationCheckText(
     compatibilityActive
   )
   const output = prepared.deliveryId ? `Delivery ${prepared.deliveryId}\n${rendered}` : rendered
-  return `${legacyHeader}${output}${deliveryNotice}`
+  return cap(`${legacyHeader}${output}${deliveryNotice}`)
 }
 
 /** Every check's text ends with the Live Resource Meter; a host that sent none reads as unknown. */

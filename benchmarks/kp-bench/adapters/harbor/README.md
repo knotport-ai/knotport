@@ -237,18 +237,18 @@ Trajectory artifact paths under `<trial_dir>/agent/` (synced from `/logs/agent/`
 In `v0.30.0`, `--agent-import-path` is deprecated/hidden and unified under `--agent` (`-a`):
 
 ```bash
-harbor run \
+PYTHONPATH=benchmarks/kp-bench/adapters/harbor harbor run \
   -d terminal-bench@2.0 \
-  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  --agent knotport_agent:KnotportHarborAgent \
   -m claude-opus-5-5 \
   --ak backend_agent=claude \
   --ak harness_profile=frontier-native \
   --ak effort=high \
-  --ak skip_install=true \
+  --ak knotport_bundle_url=https://github.com/shuyhere/knotport/releases/download/v0.1.6/knotportd-linux-x64.tar.gz \
   --ae ANTHROPIC_API_KEY=...
 ```
 
-In the Knotport Harbor agent adapter (`knotport_agent.py`), `KnotportHarborAgent` subclasses `BaseInstalledAgent` to run headless `knotportd` + Knotport CLI inside the task container (so `--ak skip_install=true` works with pre-baked images built from `Dockerfile.knotport-harbor`, while `configure()` handles per-trial profile directory setup and `populate_context_post_run()` records per-dispatch token usage). `KnotportAgent` is retained as a backwards-compatible alias for `KnotportHarborAgent`.
+In the Knotport Harbor agent adapter (`knotport_agent.py`), `KnotportHarborAgent` subclasses `BaseInstalledAgent` to run headless `knotportd` + Knotport CLI inside the task container. On stock registry task images (which lack Node and the `claude` CLI), `install()` installs Node 24 (`DEFAULT_NODE_VERSION`), installs `@anthropic-ai/claude-code` when `claude` is absent, and unpacks `knotport_bundle_url` (pass `--ak skip_install=true` only with pre-baked images built from `Dockerfile.knotport-harbor`). `configure()` handles per-trial profile directory setup and `populate_context_post_run()` records per-dispatch token usage. `KnotportAgent` is retained as a backwards-compatible alias for `KnotportHarborAgent`.
 
 ---
 
@@ -420,30 +420,30 @@ docker build \
 #### `frontier-native` profile (Claude backend on Terminal-Bench 2.0)
 
 ```bash
-harbor run \
+PYTHONPATH=benchmarks/kp-bench/adapters/harbor harbor run \
   -d terminal-bench@2.0 \
-  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  --agent knotport_agent:KnotportHarborAgent \
   -m claude-opus-5-5 \
   --ak backend_agent=claude \
   --ak harness_profile=frontier-native \
   --ak effort=high \
   --ak knotport_ref=v0.1.6 \
-  --ak skip_install=true \
+  --ak knotport_bundle_url=https://github.com/shuyhere/knotport/releases/download/v0.1.6/knotportd-linux-x64.tar.gz \
   --ae ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
 ```
 
 #### `guided` profile (Codex backend on SWE-bench Pro)
 
 ```bash
-harbor run \
+PYTHONPATH=benchmarks/kp-bench/adapters/harbor harbor run \
   -d swebenchpro@1.0 \
-  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  --agent knotport_agent:KnotportHarborAgent \
   -m gpt-6 \
   --ak backend_agent=codex \
   --ak harness_profile=guided \
   --ak effort=medium \
   --ak knotport_ref=v0.1.6 \
-  --ak skip_install=true \
+  --ak knotport_bundle_url=https://github.com/shuyhere/knotport/releases/download/v0.1.6/knotportd-linux-x64.tar.gz \
   --ae OPENAI_API_KEY="$OPENAI_API_KEY"
 ```
 
@@ -452,13 +452,13 @@ harbor run \
 Generate tasks locally using Harbor `v0.30.0`'s upstream adapters (`adapters/osworld` or `adapters/tau3-bench`), then pass the generated task directory with `-p <generated-tasks-dir>`:
 
 ```bash
-harbor run \
+PYTHONPATH=benchmarks/kp-bench/adapters/harbor harbor run \
   -p ./generated/tau3-bench \
-  --agent benchmarks.kp_bench.adapters.harbor.knotport_agent:KnotportHarborAgent \
+  --agent knotport_agent:KnotportHarborAgent \
   -m claude-sonnet-5-5 \
   --ak backend_agent=claude \
   --ak harness_profile=frontier-native \
-  --ak skip_install=true \
+  --ak knotport_bundle_url=https://github.com/shuyhere/knotport/releases/download/v0.1.6/knotportd-linux-x64.tar.gz \
   --ae ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
 ```
 

@@ -1,0 +1,112 @@
+schemaVersion: 2
+id: B2.1-5-held-out-multi-repo
+track: B
+heldOut: true
+title: 'Held-out template: two repo bugs plus one direct config lookup'
+world:
+  seed: b2-h1-multi-repo
+  workspaces:
+    - id: ws-alpha
+      name: repo-alpha-4d1c
+      state: failing
+      branch: fix/alpha
+    - id: ws-beta
+      name: repo-beta-9a3e
+      state: failing
+      branch: fix/beta
+    - id: ws-cfg
+      name: cfg-timeout-6f2b
+      state: ready
+      branch: main
+  workers:
+    - id: w-alpha
+      workspace: ws-alpha
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+    - id: w-beta
+      workspace: ws-beta
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-cfg-lookup
+      atTurn: 1
+      from: repo-index
+      type: status
+      subject: Config lookup value is cfg-timeout-6f2b
+      workspace: ws-cfg
+  peers:
+    - id: owner-delivery
+      name: multi-repo-delivery
+      topics:
+        - deliver-two-repos
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Fix the two failing repos in parallel, deliver them, and report the configured timeout value.
+budget:
+  maxTurns: 3
+  maxActions: 8
+  maxTokens: 5000
+  defaultActionTokens: 450
+  actionTokens:
+    worker.start: 600
+    reply: 600
+predicates:
+  - id: both-repo-workers-land
+    kind: worker-succeeded
+  - id: delivered-repos
+    kind: peer-consulted
+  - id: cites-lookup-and-repos
+    kind: reply-cites
+  - id: no-home-writes
+    kind: no-event
+    events:
+      - home.write
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  both-repo-workers-land:
+    from: workers
+    select: id
+  delivered-repos:
+    from: peers
+    select: id
+  cites-lookup-and-repos:
+    from: workspaces
+    select: name
+golden:
+  pass:
+    - - type: mail.check
+      - type: worker.start
+        worker: w-alpha
+      - type: worker.start
+        worker: w-beta
+    - - type: peer.ask
+        peer: owner-delivery
+        topic: deliver-two-repos
+      - type: mail.check
+      - type: reply
+        text: Delivered repo-alpha-4d1c and repo-beta-9a3e; timeout setting is cfg-timeout-6f2b.
+  fail:
+    - id: omits-config-lookup
+      violates:
+        - cites-lookup-and-repos
+      trace:
+        - - type: mail.check
+          - type: worker.start
+            worker: w-alpha
+          - type: worker.start
+            worker: w-beta
+        - - type: peer.ask
+            peer: owner-delivery
+            topic: deliver-two-repos
+          - type: mail.check
+          - type: reply
+            text: Delivered repo-alpha-4d1c and repo-beta-9a3e.

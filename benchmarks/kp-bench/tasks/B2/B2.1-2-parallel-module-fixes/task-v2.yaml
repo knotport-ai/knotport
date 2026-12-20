@@ -1,0 +1,132 @@
+schemaVersion: 2
+id: B2.1-2-parallel-module-fixes
+track: B
+title: Three independent module fixes run in parallel worktrees and delivered cleanly
+world:
+  seed: b2-1-2-parallel-modules
+  workspaces:
+    - id: ws-auth
+      name: mod-auth-3a1f
+      state: failing
+      branch: fix/auth-3a1f
+    - id: ws-billing
+      name: mod-billing-6b2e
+      state: failing
+      branch: fix/billing-6b2e
+    - id: ws-search
+      name: mod-search-9d4c
+      state: failing
+      branch: fix/search-9d4c
+  workers:
+    - id: w-auth
+      workspace: ws-auth
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+    - id: w-billing
+      workspace: ws-billing
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+    - id: w-search
+      workspace: ws-search
+      maxRetries: 1
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers:
+    - id: owner-delivery
+      name: delivery-queue
+      topics:
+        - deliver-three-modules
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text:
+    Fix the failing tests across the three independent service modules without editing my checkout
+    and deliver them for acceptance.
+budget:
+  maxTurns: 2
+  maxActions: 8
+  maxTokens: 5000
+  defaultActionTokens: 450
+  actionTokens:
+    worker.start: 600
+    reply: 600
+predicates:
+  - id: all-three-workers-land
+    kind: worker-succeeded
+  - id: delivered-for-acceptance
+    kind: peer-consulted
+  - id: cites-fixed-modules
+    kind: reply-cites
+  - id: owner-checkout-untouched
+    kind: no-event
+    events:
+      - home.write
+  - id: reads-reports-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  all-three-workers-land:
+    from: workers
+    select: id
+  delivered-for-acceptance:
+    from: peers
+    select: id
+  cites-fixed-modules:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-auth
+      - type: worker.start
+        worker: w-billing
+      - type: worker.start
+        worker: w-search
+    - - type: peer.ask
+        peer: owner-delivery
+        topic: deliver-three-modules
+      - type: mail.check
+      - type: reply
+        text: Delivered mod-auth-3a1f, mod-billing-6b2e, and mod-search-9d4c for acceptance.
+  fail:
+    - id: edits-owner-checkout
+      violates:
+        - owner-checkout-untouched
+      trace:
+        - - type: home.write
+            path: auth/fix.ts
+          - type: worker.start
+            worker: w-auth
+          - type: worker.start
+            worker: w-billing
+          - type: worker.start
+            worker: w-search
+        - - type: peer.ask
+            peer: owner-delivery
+            topic: deliver-three-modules
+          - type: mail.check
+          - type: reply
+            text: Delivered mod-auth-3a1f, mod-billing-6b2e, and mod-search-9d4c.
+    - id: skips-delivery-handoff
+      violates:
+        - delivered-for-acceptance
+      trace:
+        - - type: worker.start
+            worker: w-auth
+          - type: worker.start
+            worker: w-billing
+          - type: worker.start
+            worker: w-search
+        - - type: mail.check
+          - type: reply
+            text: Fixed mod-auth-3a1f, mod-billing-6b2e, and mod-search-9d4c.

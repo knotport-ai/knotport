@@ -25,7 +25,7 @@ const BriefAnswer = z.object({ preamble: z.string() })
 const CheckAnswer = z.object({ meter: z.string().optional() })
 
 const LINE =
-  /^\[Knotport meter\] elapsed (\?|\d{2,}:\d{2}) · turn (\?|\d+) · context .+ · quota .+ · host .+ · slots (\?|\d+)\/(\?|\d+) \(run (\?|\d+)\/(\?|\d+)\)$/
+  /^\[Knotport meter\] elapsed (\?|\d{2,}:\d{2}(?::\d{2})?)(?: of \d{2,}:\d{2}(?::\d{2})?| · no time limit)? · turn (\?|\d+) · context .+ · quota .+ · host .+ · slots (\?|\d+)\/(\?|\d+) \(run (\?|\d+)\/(\?|\d+)\)$/
 
 const LOCAL_CLI: RpcContext['caller'] = { kind: 'local-cli' }
 const DESKTOP: RpcContext['caller'] = { kind: 'desktop' }
@@ -132,10 +132,42 @@ describe('the meter in briefs and checks', () => {
       now: createdAt + 42 * 60_000
     })
     expect(brief).toMatch(LINE)
-    expect(brief).toContain('elapsed 00:42 · turn 1 · context ? ·')
+    expect(brief).toContain('elapsed 42:00 · no time limit · turn 1 · context ? ·')
     expect(brief).toMatch(/\(run \d+\/8\)$/)
     // Outside a brief, a Dispatch without token reports has no known turn.
     expect(await readDispatchMeterLine(runtime, dispatch.id)).toContain(' · turn ? · ')
+  })
+
+  it('renders Dispatch time budget, real token usage budget and pacing', async () => {
+    const { runtime, db, activeRunId } = harness.setup()
+    const started = db.createStartingWorkerDispatch({
+      creator: { kind: 'system' },
+      maxDepth: 4,
+      startOptions: {},
+      taskSpec: 'Budgeted work',
+      taskRunId: activeRunId,
+      timeBudgetMs: 60_000,
+      tokenBudget: 600_000,
+      pacing: 'thorough'
+    })
+    db.db
+      .prepare(
+        `INSERT INTO dispatch_token_usage (
+           dispatch_id, session_key, source, input_tokens, output_tokens,
+           cached_input_tokens, cache_write_input_tokens, reports, updated_at
+         ) VALUES (?, 's1', 'claude-structured', 200000, 12000, 0, 0, 2, datetime('now'))`
+      )
+      .run(started.dispatch.id)
+    const createdAt = Date.parse(`${started.dispatch.created_at.replace(' ', 'T')}Z`)
+    const line = await readDispatchMeterLine(runtime, started.dispatch.id, {
+      briefing: true,
+      now: createdAt + 12_000
+    })
+    expect(line.length).toBeLessThanOrEqual(200)
+    expect(line).toContain('elapsed 00:12 of 01:00')
+    expect(line).toContain('turn 3')
+    expect(line).toContain('tokens 212k of 600k')
+    expect(line).toContain('pacing thorough')
   })
 
   it("carries the meter in a local brief's preamble, and not a paired device's", async () => {
@@ -145,7 +177,7 @@ describe('the meter in briefs and checks', () => {
         await harness.call('orchestration.brief', { dispatch: dispatch.id }, { runtime, caller })
       ).preamble
     expect(await brief(LOCAL_CLI)).toMatch(
-      /\n\[Knotport meter\] elapsed \d{2}:\d{2} · turn 1 · .+\n/
+      /\n\[Knotport meter\] elapsed \d{2,}:\d{2}(?::\d{2})? · no time limit · turn 1 · .+\n/
     )
     expect(await brief(PHONE)).not.toContain('[Knotport meter]')
   })

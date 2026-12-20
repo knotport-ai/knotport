@@ -5,7 +5,7 @@ import {
   isCommandGroup,
   normalizeCommandPositionals,
   parseArgs,
-  resolveHelpPath,
+  resolveHelpRequest,
   validateCommandAndFlags
 } from './arguments/args'
 import { specPaths } from './discovery/command-spec'
@@ -18,9 +18,11 @@ import {
 import { fetchSshTargetSummaries, listSshTargets } from './hosts/host-selector-alternatives'
 import { describeRemoteServerSelection } from './hosts/remote-server-selection'
 import { reportCliError } from './output/cli-error'
+import { suppressExperimentalWarnings } from './output/node-warning-filter'
 import { RuntimeClientError } from './runtime/connection/types'
 import { cliErrorExitCode } from './output/cli-exit-code'
 import { printHelp } from './discovery/help'
+import { commandErrorFacts } from './discovery/command-error-facts'
 import type { RuntimeClient } from './runtime/client'
 import { COMMAND_SPECS } from './specs'
 import { resolveOrchestrationCliExecutable } from './orchestration/recovery/orchestration-recovery-command'
@@ -83,14 +85,10 @@ export async function runCliMain(
     COMMAND_SPECS,
     parseArgs(commandArgv, COMMAND_PATHS, COMMAND_SPECS)
   )
-  const helpPath = resolveHelpPath(parsed)
-  if (helpPath !== null) {
-    printHelp(COMMAND_SPECS, helpPath)
-    if (
-      helpPath.length > 0 &&
-      !findCommandSpec(COMMAND_SPECS, helpPath) &&
-      !isCommandGroup(COMMAND_SPECS, helpPath)
-    ) {
+  const help = resolveHelpRequest(parsed)
+  if (help !== null) {
+    // A typo or a search with no match exits non-zero, like an unknown command.
+    if (!printHelp(COMMAND_SPECS, help.path, help)) {
       process.exitCode = 1
     }
     return
@@ -221,6 +219,7 @@ export async function runCliMain(
     const hostFlag = parsed.flags.get('host')
     reportCliError(error, json, {
       commandPath: parsed.commandPath,
+      ...commandErrorFacts(COMMAND_SPECS, parsed.commandPath),
       ...(typeof worktreeSelector === 'string' ? { worktreeSelector } : {}),
       ...(typeof repoSelector === 'string' ? { repoSelector } : {}),
       remoteServerSelected:
@@ -239,6 +238,7 @@ export async function runCliMain(
 }
 
 export function runCliExecutable(argv: string[], cwd: string): Promise<void> {
+  suppressExperimentalWarnings()
   return runCliMain(argv, cwd, (commandPath) => {
     // Serve supervises a local host; claude-teams supervises its agent child and stays on the worker default.
     if (commandPath[0] !== 'serve') {

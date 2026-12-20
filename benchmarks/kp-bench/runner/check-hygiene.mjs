@@ -21,12 +21,16 @@
  * `.example` / `.invalid` test domains) are explicitly allowlisted.
  */
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { checkServedCommands } from './served-commands.mjs'
 
 const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
+export const HELD_OUT_MANIFEST_RELATIVE = 'tasks/B2/held-out-manifest.json'
+const CANARY_FORMAT_PATTERN = /^KPBENCH-V2-CANARY-H[1-6]-[0-9A-F]{8}$/
 
 const BINARY_EXTENSIONS = new Set([
   '.bin',
@@ -272,6 +276,131 @@ export function scanDirectoryForHygiene({
   }
 }
 
+/** Return any registered held-out canary strings present in `text`. */
+export function scanTextForCanaries(text, canaries = []) {
+  const haystack = String(text ?? '')
+  return canaries.filter(
+    (canary) => typeof canary === 'string' && canary.length > 0 && haystack.includes(canary)
+  )
+}
+
+/**
+ * Verify held-out template hashes and confirm no held-out contamination canary
+ * leaks anywhere else under `rootDir`.
+ */
+export function checkHeldOutCanaries({ rootDir = BENCH_ROOT } = {}) {
+  const resolvedRoot = path.resolve(rootDir)
+  const manifestPath = path.join(resolvedRoot, HELD_OUT_MANIFEST_RELATIVE)
+  if (!existsSync(manifestPath)) {
+    return { ok: true, canariesChecked: 0, findings: [] }
+  }
+
+  const findings = []
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const templates = Array.isArray(manifest?.templates) ? manifest.templates : []
+  const seenCanaries = new Set()
+  const canaries = []
+
+  for (const template of templates) {
+    const canary = template?.canary
+    if (typeof canary !== 'string' || !CANARY_FORMAT_PATTERN.test(canary)) {
+      findings.push({
+        file: HELD_OUT_MANIFEST_RELATIVE,
+        line: 1,
+        rule: 'held-out-canary',
+        description: 'Held-out canary must match KPBENCH-V2-CANARY-H<1-6>-<8-HEX>',
+        match: String(canary ?? '')
+      })
+    } else if (seenCanaries.has(canary)) {
+      findings.push({
+        file: HELD_OUT_MANIFEST_RELATIVE,
+        line: 1,
+        rule: 'held-out-canary',
+        description: 'Duplicate held-out contamination canary',
+        match: canary
+      })
+    } else {
+      seenCanaries.add(canary)
+      canaries.push(canary)
+    }
+
+    const templateRel = String(template?.relativePath ?? '')
+    const templateAbs = path.join(resolvedRoot, templateRel)
+    if (!templateRel || !existsSync(templateAbs)) {
+      findings.push({
+        file: HELD_OUT_MANIFEST_RELATIVE,
+        line: 1,
+        rule: 'held-out-template-integrity',
+        description: 'Referenced held-out template file is missing',
+        match: templateRel || String(template?.taskId ?? '')
+      })
+      continue
+    }
+    const content = readFileSync(templateAbs, 'utf8')
+    const actualSha = createHash('sha256').update(content).digest('hex')
+    if (actualSha !== template.templateSha256) {
+      findings.push({
+        file: templateRel,
+        line: 1,
+        rule: 'held-out-template-integrity',
+        description: 'Held-out template SHA-256 does not match held-out-manifest.json',
+        match: actualSha
+      })
+    }
+    if (!/^\s*heldOut:\s*true\s*$/m.test(content)) {
+      findings.push({
+        file: templateRel,
+        line: 1,
+        rule: 'held-out-template-integrity',
+        description: 'Held-out template must declare heldOut: true',
+        match: templateRel
+      })
+    }
+  }
+
+  if (canaries.length > 0) {
+    function scan(currentDir, relativePrefix) {
+      const dirents = readdirSync(currentDir, { withFileTypes: true }).toSorted((left, right) =>
+        left.name.localeCompare(right.name)
+      )
+      for (const dirent of dirents) {
+        if (dirent.isDirectory()) {
+          if (SKIP_DIRS.has(dirent.name)) {
+            continue
+          }
+          scan(
+            path.join(currentDir, dirent.name),
+            relativePrefix ? `${relativePrefix}/${dirent.name}` : dirent.name
+          )
+          continue
+        }
+        if (!dirent.isFile() || BINARY_EXTENSIONS.has(path.extname(dirent.name).toLowerCase())) {
+          continue
+        }
+        const relativePath = relativePrefix ? `${relativePrefix}/${dirent.name}` : dirent.name
+        if (relativePath === HELD_OUT_MANIFEST_RELATIVE) {
+          continue
+        }
+        const lines = readFileSync(path.join(currentDir, dirent.name), 'utf8').split(/\r?\n/)
+        lines.forEach((line, lineIndex) => {
+          for (const hit of scanTextForCanaries(line, canaries)) {
+            findings.push({
+              file: relativePath,
+              line: lineIndex + 1,
+              rule: 'held-out-canary',
+              description: 'Held-out contamination canary leaked outside held-out-manifest.json',
+              match: hit
+            })
+          }
+        })
+      }
+    }
+    scan(resolvedRoot, '')
+  }
+
+  return { ok: findings.length === 0, canariesChecked: canaries.length, findings }
+}
+
 function parseCliArgs(argv) {
   const flags = new Map()
   for (let index = 0; index < argv.length; index += 1) {
@@ -306,12 +435,33 @@ export function main(argv = process.argv.slice(2), env = process.env) {
 
   const rootDir = flags.has('root') ? path.resolve(flags.get('root')) : BENCH_ROOT
   const denylist = loadDenylist(flags.get('denylist') ?? env.KP_BENCH_HYGIENE_DENYLIST)
-  const report = scanDirectoryForHygiene({ rootDir, denylist })
+  const scanned = scanDirectoryForHygiene({ rootDir, denylist })
+  const canaryCheck = checkHeldOutCanaries({ rootDir })
+  // The bench's own gate also holds the served preambles to what the stand-in host answers.
+  const served = rootDir === BENCH_ROOT ? checkServedCommands() : null
+  const findings = [...scanned.findings, ...canaryCheck.findings, ...(served?.findings ?? [])]
+  const report = {
+    ...scanned,
+    ok: findings.length === 0,
+    findingCount: findings.length,
+    findings,
+    ...(canaryCheck.canariesChecked > 0 ? { canariesChecked: canaryCheck.canariesChecked } : {}),
+    ...(served ? { servedCommands: served.commandsMentioned.length } : {})
+  }
 
   if (flags.get('json') === 'true') {
     console.log(JSON.stringify(report, null, 2))
   } else if (report.ok) {
-    console.log(`KP-Bench hygiene gate passed: ${report.filesScanned} file(s) scanned, 0 findings.`)
+    const canaries =
+      canaryCheck.canariesChecked > 0
+        ? `, ${canaryCheck.canariesChecked} held-out canary/canaries checked`
+        : ''
+    const commands = served
+      ? `, ${served.commandsMentioned.length} served command(s) cross-checked`
+      : ''
+    console.log(
+      `KP-Bench hygiene gate passed: ${report.filesScanned} file(s) scanned${canaries}${commands}, 0 findings.`
+    )
   } else {
     console.error(
       `KP-Bench hygiene gate FAILED: ${report.findingCount} finding(s) across ${report.filesScanned} file(s):`

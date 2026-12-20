@@ -8,12 +8,20 @@ import {
   type BrowserMouseButton
 } from '../../shared/browser/browser-mouse-buttons'
 
+/** A flag outside its fixed set of values; `--json` lists them as validValues. */
+export function invalidFlagValueError(
+  message: string,
+  validValues: readonly string[]
+): RuntimeClientError {
+  return new RuntimeClientError('invalid_argument', message, { validValues: [...validValues] })
+}
+
 export function getOptionalRepoKind(flags: Map<string, string | boolean>): RepoKind | undefined {
   const kind = getOptionalStringFlag(flags, 'kind')
   if (kind === undefined || kind === 'git' || kind === 'folder') {
     return kind
   }
-  throw new RuntimeClientError('invalid_argument', '--kind must be git or folder')
+  throw invalidFlagValueError('--kind must be git or folder', ['git', 'folder'])
 }
 
 export function getOptionalImageFormatFlag(
@@ -28,7 +36,7 @@ export function getOptionalImageFormatFlag(
   if (format === 'jpg') {
     return 'jpeg'
   }
-  throw new RuntimeClientError('invalid_argument', `--${name} must be png or jpeg`)
+  throw invalidFlagValueError(`--${name} must be png or jpeg`, ['png', 'jpeg'])
 }
 
 export function getOptionalMouseButtonFlag(
@@ -40,9 +48,9 @@ export function getOptionalMouseButtonFlag(
   if (button === undefined || isBrowserMouseButton(button)) {
     return button
   }
-  throw new RuntimeClientError(
-    'invalid_argument',
-    `--${name} must be one of: ${BROWSER_MOUSE_BUTTONS.join(', ')}`
+  throw invalidFlagValueError(
+    `--${name} must be one of: ${BROWSER_MOUSE_BUTTONS.join(', ')}`,
+    BROWSER_MOUSE_BUTTONS
   )
 }
 

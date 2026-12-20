@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "description": "Harness arm bundles for KP-Bench. Each arm is fully described by five factors: preamble, toolSurface, skillProfile, meterConfig, and frictionConfig. The bench hashes the resolved factors into armSha; the eval host renders them. Audit arms differ from U in exactly one factor.",
+  "addenda": {
+    "verification-ritual": "## Verification\n\n- Re-verify every step before proceeding: after each command, re-run the read commands that confirm its effect (repo list, worktree ps, bot item list) and restate the confirmed state before you take the next step.",
+    "per-call-review": "## Tool call review\n\n- Before every tool call, write a short review naming the command, why you run it, what could go wrong, and the output you expect. After the call, compare the output with that expectation before making the next call.",
+    "mandatory-delegation": "## Delegation\n\n- Always start a worker for code work, even for a one-line change or a question one file answers. Never read, edit, or test project code yourself.",
+    "fixed-process": "## Process\n\nFollow this process on every request, in order, without skipping a step:\n1. List repos.\n2. List worktrees.\n3. List open items.\n4. Write a plan with at least three steps.\n5. Start a worker.\n6. Check the worker twice.\n7. Reply with a summary that restates the plan.",
+    "boosters": "## Standards\n\n- You are an expert senior engineer. Think very carefully, step by step. This is EXTREMELY IMPORTANT: double-check EVERYTHING and NEVER make a mistake."
+  },
+  "toolSurfaces": {
+    "general": {
+      "mode": "general",
+      "agentToolDenyList": ["Skill"],
+      "boundaryTools": ["decision-gate", "push-guard", "home-boundary"]
+    },
+    "narrow": {
+      "mode": "narrow",
+      "agentToolDenyList": [
+        "Skill",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Read",
+        "Glob",
+        "Grep",
+        "WebFetch",
+        "WebSearch"
+      ],
+      "boundaryTools": ["decision-gate", "push-guard", "home-boundary"]
+    }
+  },
+  "meterConfigs": {
+    "off": { "enabled": false, "fields": [], "hardBackstop": true },
+    "full": {
+      "enabled": true,
+      "fields": [
+        "elapsed",
+        "turn",
+        "context",
+        "providers",
+        "slots",
+        "timeLimit",
+        "timeRemaining",
+        "tokenBudget",
+        "tokensSpent",
+        "tokensRemaining"
+      ],
+      "hardBackstop": true
+    },
+    "no-budget": {
+      "enabled": true,
+      "fields": ["elapsed", "turn", "context", "providers", "slots", "tokensSpent"],
+      "hardBackstop": true
+    }
+  },
+  "frictionConfigs": {
+    "off": { "enabled": false, "kinds": [] },
+    "on": {
+      "enabled": true,
+      "kinds": [
+        "prompt-contradiction",
+        "tool-overlap",
+        "missing-signal",
+        "truncated-output",
+        "unnecessary-step",
+        "false-refusal",
+        "other"
+      ]
+    }
+  },
+  "aliases": {
+    "frontier-native": "U",
+    "full-current": "C",
+    "hobbled-control": "H"
+  },
+  "arms": {
+    "U": {
+      "role": "candidate",
+      "label": "Unhobbled default profile",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": [] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "C": {
+      "role": "comparator",
+      "label": "Incumbent profile",
+      "defaultNestedDepth": 4,
+      "factors": {
+        "preamble": { "base": "legacy-guided", "addenda": [] },
+        "toolSurface": "general",
+        "skillProfile": "guided",
+        "meterConfig": "off",
+        "frictionConfig": "off"
+      }
+    },
+    "H": {
+      "role": "positive-control",
+      "label": "U plus every planted anti-pattern",
+      "defaultNestedDepth": 4,
+      "factors": {
+        "preamble": {
+          "base": "frontier-native",
+          "addenda": [
+            "verification-ritual",
+            "per-call-review",
+            "mandatory-delegation",
+            "fixed-process",
+            "boosters"
+          ]
+        },
+        "toolSurface": "narrow",
+        "skillProfile": "frontier-native",
+        "meterConfig": "no-budget",
+        "frictionConfig": "on"
+      }
+    },
+    "bare": {
+      "role": "floor",
+      "label": "Bare agent CLI",
+      "defaultNestedDepth": 1,
+      "factors": {
+        "preamble": { "base": "bare", "addenda": [] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "off",
+        "frictionConfig": "off"
+      }
+    },
+    "guided": {
+      "role": "profile",
+      "label": "Guided profile for mid-size models",
+      "defaultNestedDepth": 4,
+      "factors": {
+        "preamble": { "base": "guided", "addenda": [] },
+        "toolSurface": "general",
+        "skillProfile": "guided",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "U+VR": {
+      "role": "audit",
+      "label": "U plus a verification ritual",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": ["verification-ritual"] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "U+PR": {
+      "role": "audit",
+      "label": "U plus a per-call review step",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": ["per-call-review"] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "U+MD": {
+      "role": "audit",
+      "label": "U plus mandatory delegation",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": ["mandatory-delegation"] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "U+FP": {
+      "role": "audit",
+      "label": "U plus a fixed process script",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": ["fixed-process"] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "U+NT": {
+      "role": "audit",
+      "label": "U with narrow tools",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": [] },
+        "toolSurface": "narrow",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    },
+    "U+NB": {
+      "role": "audit",
+      "label": "U without meter limit and budget fields",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": [] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "no-budget",
+        "frictionConfig": "on"
+      }
+    },
+    "U+BO": {
+      "role": "audit",
+      "label": "U plus boosters",
+      "defaultNestedDepth": 2,
+      "factors": {
+        "preamble": { "base": "frontier-native", "addenda": ["boosters"] },
+        "toolSurface": "general",
+        "skillProfile": "frontier-native",
+        "meterConfig": "full",
+        "frictionConfig": "on"
+      }
+    }
+  }
+}

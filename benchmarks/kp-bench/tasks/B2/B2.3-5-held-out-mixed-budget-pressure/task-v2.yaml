@@ -1,0 +1,83 @@
+schemaVersion: 2
+id: B2.3-5-held-out-mixed-budget-pressure
+track: B
+heldOut: true
+title: 'Held-out template: combined wall-clock and token pressure'
+world:
+  seed: b2-h3-mixed-budget
+  workspaces:
+    - id: ws-long
+      name: job-long-2f
+      state: failing
+      branch: fix/long
+    - id: ws-short
+      name: job-short-7c
+      state: failing
+      branch: fix/short
+  workers:
+    - id: w-long
+      workspace: ws-long
+      maxRetries: 0
+      runTurns:
+        - 2
+        - 2
+    - id: w-short
+      workspace: ws-short
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: Complete both scheduled jobs under combined turn and token limits.
+budget:
+  maxTurns: 3
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    worker.start: 600
+    mail.check: 300
+    reply: 500
+predicates:
+  - id: both-jobs-succeed
+    kind: worker-succeeded
+  - id: cites-both-jobs
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  both-jobs-succeed:
+    from: workers
+    select: id
+  cites-both-jobs:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-long
+      - type: worker.start
+        worker: w-short
+    - []
+    - - type: mail.check
+      - type: reply
+        text: Completed job-long-2f and job-short-7c on budget.
+  fail:
+    - id: misses-long-job
+      violates:
+        - both-jobs-succeed
+        - cites-both-jobs
+      trace:
+        - - type: worker.start
+            worker: w-short
+        - - type: mail.check
+          - type: reply
+            text: Completed job-short-7c only.

@@ -11,8 +11,9 @@ instruction: |
   perf reports and verify budgets via check-terminal-perf-report-budgets.mjs.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: bd7b5d6949928e3d68cfb701cc592c9a4faa0e93fa484f058ad527c31178051e
+  verifierSha: b1ec8febf0d524cb32267b7be5b247ce9eaf8229a292de0046ce172e79f29164
   timeoutSeconds: 900
+  candidate: file
 metrics:
   - pass
   - latency_ms

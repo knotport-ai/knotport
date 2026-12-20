@@ -299,6 +299,15 @@ describe('knotport skills get --profile', () => {
         expect(() => validateGuideProfileMarkers(reference.markdown, refPath)).not.toThrow()
       }
 
+      for (const card of guide.cards) {
+        const cardPath = resolve(REPO_ROOT, 'skill-guides', guide.name, 'cards', `${card.name}.md`)
+        const cardSource = readFileSync(cardPath, 'utf8').replace(/\r\n/g, '\n')
+        expect(card.topic).toBe(guide.name)
+        expect(card.markdown).toBe(cardSource)
+        expect(card.bytes).toBe(Buffer.byteLength(cardSource, 'utf8'))
+        expect(card.bytes).toBeLessThanOrEqual(2500)
+      }
+
       const stubPath = resolve(REPO_ROOT, 'skills', guide.name, 'SKILL.md')
       const stub = readFileSync(stubPath, 'utf8').replace(/\r\n/g, '\n')
       const guideFrontmatter = /^---[ \t]*\n[\s\S]*?\n---[ \t]*\n/.exec(source)?.[0]
@@ -306,5 +315,154 @@ describe('knotport skills get --profile', () => {
       expect(guideFrontmatter).toBeTruthy()
       expect(stubFrontmatter).toBe(guideFrontmatter)
     }
+  })
+})
+
+describe('knotport skills list and skills get --card', () => {
+  const EXPECTED_CARDS: readonly { topic: string; name: string }[] = [
+    { topic: 'knotport-orchestration', name: 'ask-and-reply' },
+    { topic: 'knotport-orchestration', name: 'pick-up-results' },
+    { topic: 'knotport-orchestration', name: 'place-remote' },
+    { topic: 'knotport-orchestration', name: 'start-a-worker' },
+    { topic: 'knotport-orchestration', name: 'teardown' },
+    { topic: 'knotport-cli', name: 'deliver-to-owner' },
+    { topic: 'knotport-cli', name: 'report-status' }
+  ]
+
+  it('lists all seven intent cards with summaries and exact byte counts <= 2500 in skills list --json', async () => {
+    const result = await runSkillsCli(['skills', 'list', '--json'])
+    expect(result.exitCode).toBeUndefined()
+    const payload: {
+      topics: {
+        name: string
+        description: string
+        cards: { name: string; summary: string; bytes: number }[]
+      }[]
+    } = JSON.parse(result.stdout)
+
+    const listedCards = payload.topics.flatMap((topic) =>
+      topic.cards.map((card) => ({ topic: topic.name, ...card }))
+    )
+    expect(listedCards).toHaveLength(EXPECTED_CARDS.length)
+
+    for (const expected of EXPECTED_CARDS) {
+      const entry = listedCards.find(
+        (card) => card.topic === expected.topic && card.name === expected.name
+      )
+      expect(entry, `${expected.topic}/${expected.name}`).toBeDefined()
+      const diskPath = resolve(
+        REPO_ROOT,
+        'skill-guides',
+        expected.topic,
+        'cards',
+        `${expected.name}.md`
+      )
+      const expectedBytes = Buffer.byteLength(
+        readFileSync(diskPath, 'utf8').replace(/\r\n/g, '\n'),
+        'utf8'
+      )
+      expect(entry?.summary.length).toBeGreaterThan(10)
+      expect(entry?.bytes).toBe(expectedBytes)
+      expect(entry?.bytes).toBeLessThanOrEqual(2500)
+    }
+
+    const textResult = await runSkillsCli(['skills', 'list'])
+    expect(textResult.exitCode).toBeUndefined()
+    expect(textResult.stdout).toContain('card start-a-worker (')
+    expect(textResult.stdout).toContain('card deliver-to-owner (')
+    expect(textResult.stdout.trimEnd().split('\n').at(-1)).toBe(
+      'Fetch a card: knotport skills get <topic> --card <name>'
+    )
+  })
+
+  it('accepts skills show and positional card arguments cleanly', async () => {
+    const diskPath = resolve(
+      REPO_ROOT,
+      'skill-guides',
+      'knotport-orchestration',
+      'cards',
+      'start-a-worker.md'
+    )
+    const expectedMarkdown = readFileSync(diskPath, 'utf8').replace(/\r\n/g, '\n')
+
+    for (const argv of [
+      ['skills', 'show', 'knotport-orchestration', '--card', 'start-a-worker'],
+      ['skills', 'show', 'knotport-orchestration', 'start-a-worker'],
+      ['skills', 'get', 'knotport-orchestration', 'start-a-worker']
+    ]) {
+      const result = await runSkillsCli(argv)
+      expect(result.exitCode, argv.join(' ')).toBeUndefined()
+      expect(result.stdout, argv.join(' ')).toBe(expectedMarkdown)
+    }
+  })
+
+  it('round-trips exact verbatim bytes for every bundled skill card', async () => {
+    for (const { topic, name } of EXPECTED_CARDS) {
+      const diskPath = resolve(REPO_ROOT, 'skill-guides', topic, 'cards', `${name}.md`)
+      const expectedMarkdown = readFileSync(diskPath, 'utf8').replace(/\r\n/g, '\n')
+      const expectedBytes = Buffer.byteLength(expectedMarkdown, 'utf8')
+
+      const bare = await runSkillsCli(['skills', 'get', topic, '--card', name])
+      expect(bare.exitCode).toBeUndefined()
+      expect(bare.stdout).toBe(expectedMarkdown)
+      expect(Buffer.byteLength(bare.stdout, 'utf8')).toBe(expectedBytes)
+      expect(expectedBytes).toBeLessThanOrEqual(2500)
+
+      const pathQualified = await runSkillsCli([
+        'skills',
+        'get',
+        topic,
+        '--card',
+        `cards/${name}.md`
+      ])
+      expect(pathQualified.exitCode).toBeUndefined()
+      expect(pathQualified.stdout).toBe(expectedMarkdown)
+
+      const asJson = await runSkillsCli(['skills', 'get', topic, '--card', name, '--json'])
+      expect(asJson.exitCode).toBeUndefined()
+      expect(JSON.parse(asJson.stdout)).toMatchObject({
+        name: topic,
+        card: name,
+        topic,
+        bytes: expectedBytes,
+        markdown: expectedMarkdown
+      })
+    }
+  })
+
+  it('returns clear errors for unknown cards, topics without cards, and invalid flag combinations', async () => {
+    const unknown = await runSkillsCli([
+      'skills',
+      'get',
+      'knotport-orchestration',
+      '--card',
+      'does-not-exist'
+    ])
+    expect(unknown.exitCode).toBe(1)
+    expect(unknown.stderr).toContain('Unknown card "does-not-exist" for knotport-orchestration.')
+    expect(unknown.stderr).toContain('start-a-worker')
+    expect(unknown.stderr).toContain('pick-up-results')
+    expect(unknown.stderr).toContain('place-remote')
+    expect(unknown.stderr).toContain('ask-and-reply')
+    expect(unknown.stderr).toContain('teardown')
+
+    const noCards = await runSkillsCli(['skills', 'get', 'listening-copilot', '--card', 'anything'])
+    expect(noCards.exitCode).toBe(1)
+    expect(noCards.stderr).toContain('Guide "listening-copilot" has no bundled cards.')
+
+    const missingValue = await runSkillsCli(['skills', 'get', 'knotport-orchestration', '--card'])
+    expect(missingValue.exitCode).toBe(1)
+    expect(missingValue.stderr).toContain('Missing required --card')
+
+    const conflictFull = await runSkillsCli([
+      'skills',
+      'get',
+      'knotport-orchestration',
+      '--card',
+      'start-a-worker',
+      '--full'
+    ])
+    expect(conflictFull.exitCode).toBe(1)
+    expect(conflictFull.stderr).toContain('Use --card alone')
   })
 })

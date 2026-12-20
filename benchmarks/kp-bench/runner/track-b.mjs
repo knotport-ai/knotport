@@ -1,17 +1,22 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { buildCounterbalancedSchedule } from '../../../config/scripts/performance/measurement/counterbalanced-benchmark-schedule.mjs'
 import { createSeededRng } from '../fixtures/generate.mjs'
-import { ARM_IDS, buildScorecardArmEntry, getArmDefinition } from './arms.mjs'
-import { countHumanInterventions } from './dispatch-usage.mjs'
+import {
+  ALL_ARM_IDS,
+  buildScorecardArmEntry,
+  computeHarnessSha,
+  getArmDefinition,
+  isValidArmId
+} from './arms.mjs'
 import {
   buildStandInEvalInvocation,
   scanOrchestrationScenarioCatalog
 } from './eval-host-bridge.mjs'
 import { createSchemaValidators, formatAjvErrors, loadTaskSpec } from './schema-validation.mjs'
+import { computeEvalGradingSha, resolveTaskVerifierSha, runStubTrial } from './track-b-trials.mjs'
 import { aggregateScorecard, loadPriceTable, renderScorecardMarkdown } from './scorecard.mjs'
 
 const DEFAULT_BENCH_ROOT = path.resolve(import.meta.dirname, '..')
@@ -114,127 +119,6 @@ export function loadAblationManifest(
   return {
     ...manifest,
     tasks: filteredTasks
-  }
-}
-
-function resolveTaskVerifierSha(step, benchRoot) {
-  if (step.taskKind === 'kp-bench-task' && step.taskPath) {
-    const spec = loadTaskSpec(path.resolve(benchRoot, step.taskPath))
-    if (spec?.success?.verifierSha) {
-      return spec.success.verifierSha
-    }
-  }
-  return createHash('sha256')
-    .update(`kp-bench:track-b:${step.taskId}:${step.scenarioId ?? step.taskPath ?? ''}`)
-    .digest('hex')
-}
-
-const STUB_ARM_PROFILES = Object.freeze({
-  'full-current': {
-    passBias: 0.88,
-    inputBase: 14_000,
-    outputBase: 2_600,
-    cachedBase: 18_000,
-    cacheWriteBase: 2_200,
-    wallBaseMs: 4_800,
-    workers: 2,
-    maxDepth: 2,
-    askBias: 0.35
-  },
-  'frontier-native': {
-    passBias: 0.94,
-    inputBase: 8_200,
-    outputBase: 1_900,
-    cachedBase: 16_000,
-    cacheWriteBase: 1_000,
-    wallBaseMs: 3_100,
-    workers: 1,
-    maxDepth: 1,
-    askBias: 0.1
-  },
-  guided: {
-    passBias: 0.9,
-    inputBase: 11_500,
-    outputBase: 2_200,
-    cachedBase: 17_000,
-    cacheWriteBase: 1_600,
-    wallBaseMs: 3_900,
-    workers: 2,
-    maxDepth: 2,
-    askBias: 0.2
-  },
-  'hobbled-control': {
-    passBias: 0.72,
-    inputBase: 21_000,
-    outputBase: 4_100,
-    cachedBase: 11_000,
-    cacheWriteBase: 4_000,
-    wallBaseMs: 6_800,
-    workers: 3,
-    maxDepth: 3,
-    askBias: 0.55
-  },
-  bare: {
-    passBias: 0.68,
-    inputBase: 9_800,
-    outputBase: 2_300,
-    cachedBase: 0,
-    cacheWriteBase: 0,
-    wallBaseMs: 3_600,
-    workers: 0,
-    maxDepth: 0,
-    askBias: 0.05,
-    unreportedFields: ['cached', 'cache_write']
-  }
-})
-
-/**
- * Execute a deterministic scripted stub trial emitting the per-dispatch usage shape and
- * end-state verdict metrics without calling external LLM APIs.
- */
-export function runStubTrial({ step, seed, model, verifierSha }) {
-  const rng = createSeededRng(
-    `stub:${String(seed)}:${model}:${step.taskId}:${step.arm}:${step.trial}`
-  )
-  const profile = STUB_ARM_PROFILES[step.arm] ?? STUB_ARM_PROFILES['frontier-native']
-  const armDef = getArmDefinition(step.arm)
-  const jitter = 0.85 + rng() * 0.3
-  const pass = rng() < profile.passBias
-  const asks = rng() < profile.askBias ? 1 : 0
-  const escalations = pass ? 0 : 1
-  const mail = { ask: asks, escalation: escalations, decision_gate: 0 }
-
-  const unreportedFields = [...(profile.unreportedFields ?? [])]
-  const usage = {
-    input: Math.round(profile.inputBase * jitter),
-    output: Math.round(profile.outputBase * jitter),
-    cached: unreportedFields.includes('cached') ? null : Math.round(profile.cachedBase * jitter),
-    cache_write: unreportedFields.includes('cache_write')
-      ? null
-      : Math.round(profile.cacheWriteBase * jitter),
-    reports: 1,
-    sources: ['stub-agent'],
-    unreported_fields: unreportedFields,
-    updated_at: '2026-12-18T00:00:00.000Z',
-    sessions: 1
-  }
-
-  return {
-    taskId: step.taskId,
-    track: step.track,
-    arm: step.arm,
-    model,
-    verifierSha,
-    pass,
-    durationMs: Math.round(profile.wallBaseMs * jitter),
-    usage,
-    humanTurns: countHumanInterventions(mail, 0),
-    shape: {
-      workers: profile.workers,
-      maxDepth: Math.min(profile.maxDepth, armDef.defaultNestedDepth),
-      isolation: profile.workers > 0 ? ['filesystem'] : [],
-      mail
-    }
   }
 }
 
@@ -354,8 +238,8 @@ export function parseArmList(rawArms) {
     .map((entry) => entry.trim())
     .filter(Boolean)
   for (const armId of parsed) {
-    if (!ARM_IDS.includes(armId)) {
-      throw new Error(`Unknown arm "${armId}". Expected one of: ${ARM_IDS.join(', ')}`)
+    if (!isValidArmId(armId)) {
+      throw new Error(`Unknown arm "${armId}". Expected one of: ${ALL_ARM_IDS.join(', ')}`)
     }
   }
   return parsed
@@ -460,7 +344,7 @@ export function assembleTrackBScorecard({
         model: target.model,
         agent: target.agent,
         agentVersion: agentVersions?.[target.agent] ?? null,
-        harnessSha: resolvedHarnessSha
+        harnessSha: harnessSha ?? computeHarnessSha(armId, { repoRoot })
       })
     )
   )
@@ -477,7 +361,9 @@ export function assembleTrackBScorecard({
     humanTurns: entry.humanTurns,
     retries: entry.retries,
     escalations: entry.escalations,
-    shape: entry.shape
+    shape: entry.shape,
+    ...(Array.isArray(entry.events) ? { events: entry.events } : {}),
+    ...(entry.delegation ? { delegation: entry.delegation } : {})
   }))
 
   const infraErrors = bridgeVerdicts.filter((entry) => entry.infrastructure).length
@@ -485,6 +371,8 @@ export function assembleTrackBScorecard({
     benchSha: resolvedBenchSha,
     harnessSha: resolvedHarnessSha,
     priceTable,
+    fixtureSha: computeEvalGradingSha(repoRoot),
+    requireValidityGates: true,
     run: {
       startedAt: startedAt ?? new Date().toISOString(),
       finishedAt: finishedAt ?? new Date().toISOString(),
@@ -527,6 +415,30 @@ export function assertLiveTrackBAllowed(env = process.env) {
 }
 
 /**
+ * The manifest tasks a live run covers. The live bridge drives orchestration-eval tasks only, so a
+ * selection holding any other kind fails instead of silently publishing a partial scorecard.
+ */
+export function selectLiveTrackBTasks(manifest, taskIds = null) {
+  const taskFilter = Array.isArray(taskIds) && taskIds.length > 0 ? new Set(taskIds) : null
+  const runnableTasks = manifest.tasks.filter((task) =>
+    taskFilter ? taskFilter.has(task.id) || taskFilter.has(task.scenarioId) : true
+  )
+  // The live bridge drives the eval host only; dropping other tasks would publish a partial scorecard.
+  const unsupported = runnableTasks.filter((task) => task.kind !== 'orchestration-eval')
+  if (unsupported.length > 0) {
+    throw new Error(
+      `Live Track B runs orchestration-eval tasks only; ${unsupported
+        .map((task) => `${task.id} (${task.kind})`)
+        .join(', ')} cannot run live. Select eval scenarios with --tasks, or use the stub runner.`
+    )
+  }
+  if (runnableTasks.length === 0) {
+    throw new Error('No runnable orchestration-eval tasks matched Track B live selection')
+  }
+  return runnableTasks
+}
+
+/**
  * Execute a live Track B ablation matrix against real agent CLIs using Knotport's
  * stand-in orchestration eval host, real rendered arm preambles, immutable graders,
  * and counterbalanced scheduling.
@@ -558,16 +470,7 @@ export async function runTrackBLive({
   const effectiveTargets =
     Array.isArray(targets) && targets.length > 0 ? targets : [{ agent, model }]
   const trialCount = k ?? manifest.defaultK ?? 3
-  const taskFilter = Array.isArray(taskIds) && taskIds.length > 0 ? new Set(taskIds) : null
-  const runnableTasks = manifest.tasks.filter((task) => {
-    if (task.kind !== 'orchestration-eval') {
-      return false
-    }
-    return taskFilter ? taskFilter.has(task.id) || taskFilter.has(task.scenarioId) : true
-  })
-  if (runnableTasks.length === 0) {
-    throw new Error('No runnable orchestration-eval tasks matched Track B live selection')
-  }
+  const runnableTasks = selectLiveTrackBTasks(manifest, taskIds)
 
   const startedAt = new Date().toISOString()
   const plannedTrials = []

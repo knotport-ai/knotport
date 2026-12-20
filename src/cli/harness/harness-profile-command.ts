@@ -1,5 +1,5 @@
 // `knotport harness profile`: resolves the harness profile a worker on this agent and model would
-// get, and shows every source the resolution read. It changes nothing: no prompt reads the profile.
+// get, and shows every source the resolution read along with the active profile knobs.
 
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import { isNativeChatAgent } from '../../shared/agent-launch/permissions/agent-chat-permission-support'
@@ -34,8 +34,8 @@ type LiveCatalogStatus = {
 
 export type HarnessProfileCommandResult = HarnessProfileResolution & {
   knobs: HarnessProfileKnobs
-  /** Always false for now: no prompt or runtime behaviour reads the profile yet. */
-  applied: false
+  /** True when active profile knobs govern runtime behavior. */
+  applied: boolean
   sources: {
     catalog: {
       origin: HarnessProfileCatalogOrigin
@@ -113,7 +113,7 @@ function formatResult(result: HarnessProfileCommandResult): string {
     `Why: ${result.detail}`,
     `Live listing: ${liveCatalog.status}${liveCatalog.why ? ` (${liveCatalog.why})` : ''}`,
     `Catalog: ${catalog.origin}${catalog.updatedAt ? ` (checked ${catalog.updatedAt})` : ''}, refresh ${catalog.refresh}${catalog.error ? ` (${catalog.error})` : ''}`,
-    'Applied: not yet; prompts and runtime behaviour do not read the profile in this release.'
+    'Applied: yes; active profile knobs govern prompts, nesting depth, tool output limits, meter cadence, budgets, pacing, effort and verification retries.'
   ].join('\n')
 }
 
@@ -149,7 +149,7 @@ export const HARNESS_PROFILE_HANDLERS: Record<string, CommandHandler> = {
     const result: HarnessProfileCommandResult = {
       ...resolution,
       knobs: HARNESS_PROFILE_KNOBS[resolution.profile],
-      applied: false,
+      applied: true,
       sources: {
         catalog: {
           origin: loaded.snapshot.origin,

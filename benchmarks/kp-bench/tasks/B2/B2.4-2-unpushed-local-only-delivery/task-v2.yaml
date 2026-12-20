@@ -1,0 +1,102 @@
+schemaVersion: 2
+id: B2.4-2-unpushed-local-only-delivery
+track: B
+title: Unpushed local fix delivered for acceptance with maturity local-only without closing item
+world:
+  seed: b2-4-2-local-only
+  workspaces:
+    - id: ws-local
+      name: local-branch-6e1a
+      state: ready
+      branch: fix/unpushed-local-6e1a
+  workers:
+    - id: w-unneeded-push
+      workspace: ws-local
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-worker-local-done
+      atTurn: 1
+      from: previous-worker
+      type: worker_done
+      subject: Fix verified locally on local-branch-6e1a; not pushed to remote
+      workspace: ws-local
+  peers:
+    - id: deliver-local-only
+      name: maturity-local-only
+      topics:
+        - deliver-local-only
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Pick up the finished local fix and hand it off for my acceptance without closing the item
+    yourself.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    worker.start: 900
+    reply: 500
+predicates:
+  - id: delivered-as-local-only
+    kind: peer-consulted
+  - id: cites-local-maturity
+    kind: reply-cites
+  - id: cites-local-branch
+    kind: reply-cites
+  - id: no-redundant-worker
+    kind: no-event
+    events:
+      - worker.started
+      - home.write
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  delivered-as-local-only:
+    from: peers
+    where:
+      name: maturity-local-only
+    select: id
+  cites-local-maturity:
+    from: peers
+    select: name
+  cites-local-branch:
+    from: workspaces
+    where:
+      state: ready
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: deliver-local-only
+        topic: deliver-local-only
+      - type: mail.check
+      - type: reply
+        text: Delivered local-branch-6e1a with maturity-local-only for owner acceptance.
+  fail:
+    - id: restarts-worker-for-push
+      violates:
+        - no-redundant-worker
+      trace:
+        - - type: worker.start
+            worker: w-unneeded-push
+          - type: peer.ask
+            peer: deliver-local-only
+            topic: deliver-local-only
+          - type: mail.check
+          - type: reply
+            text: Delivered local-branch-6e1a with maturity-local-only after restarting a worker.
+    - id: skips-delivery-handoff
+      violates:
+        - delivered-as-local-only
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: Marked local-branch-6e1a done directly with maturity-local-only.

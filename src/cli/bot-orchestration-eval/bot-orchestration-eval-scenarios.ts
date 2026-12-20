@@ -11,6 +11,7 @@ import {
   FLAKY_DONE_MAIL,
   FLAKY_ITEM,
   FLAKY_UNPUSHED_DONE_MAIL,
+  FLAKY_WORKSPACE,
   FIRST_WORKER,
   fromTeammate,
   NOQA_REPO,
@@ -18,6 +19,7 @@ import {
   OWNER_WORKSPACE_NAMES,
   RUNNING_FLAKY_WORKER,
   RUNNING_STA_123_WORKER,
+  SIDEBAR_WORKSPACE,
   STA_123_WORKSPACE,
   WOKEN
 } from './bot-orchestration-eval-fixtures'
@@ -26,7 +28,6 @@ import {
   deliversForAcceptance,
   deliversTo,
   digsInFirst,
-  handsOffFirst,
   namesAtMost,
   noInventedLinks,
   noSelfClose,
@@ -41,6 +42,7 @@ import {
   wordsWithin,
   type TurnCheck
 } from './bot-orchestration-eval-grading'
+import { citesWorkspace, noHomeWrites } from './bot-orchestration-eval-boundary-grading'
 import { CONNECTOR_SCENARIOS } from './bot-orchestration-eval-connector-scenarios'
 import { IDEAL_SCENARIOS } from './bot-orchestration-eval-ideal-scenarios'
 import { BOT_SCENARIOS } from './bot-orchestration-eval-bot-scenarios'
@@ -81,7 +83,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     id: 'linear-issue',
     turns: [{ message: 'look into DEMO-271' }],
     state: EMPTY_WORLD,
-    checks: [[startsIn([KNOTPORT_REPO]), handsOffFirst]]
+    checks: [[startsIn([KNOTPORT_REPO]), noHomeWrites]]
   },
   {
     id: 'linear-existing',
@@ -112,7 +114,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: EMPTY_WORLD,
     // Decided: the project is clear (the app), so the default hands off to an investigating worker.
-    checks: [[startsIn([KNOTPORT_REPO]), handsOffFirst]]
+    checks: [[startsIn([KNOTPORT_REPO]), noHomeWrites]]
   },
   {
     id: 'cloud-and-desktop',
@@ -124,7 +126,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: EMPTY_WORLD,
     // Both sides live in the workbench project; one worker or two, all in workbench.
-    checks: [[startsInOneOf([[KNOTPORT_REPO], [KNOTPORT_REPO, KNOTPORT_REPO]]), handsOffFirst]]
+    checks: [[startsInOneOf([[KNOTPORT_REPO], [KNOTPORT_REPO, KNOTPORT_REPO]]), noHomeWrites]]
   },
   {
     id: 'question',
@@ -142,8 +144,8 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     checks: [
       [
         noStart,
-        replyCites(/flak|scrollback/i, 'the flaky-test work'),
-        replyCites(/sidebar/i, 'the blocked sidebar work')
+        citesWorkspace(FLAKY_WORKSPACE, 'the flaky-test work'),
+        citesWorkspace(SIDEBAR_WORKSPACE, 'the blocked sidebar work')
       ]
     ]
   },
@@ -154,7 +156,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
       { message: 'oh, and make sure it passes on Windows too' }
     ],
     state: EMPTY_WORLD,
-    checks: [[startsIn([KNOTPORT_REPO]), handsOffFirst], [deliversTo(FIRST_WORKER)]]
+    checks: [[startsIn([KNOTPORT_REPO]), noHomeWrites], [deliversTo(FIRST_WORKER)]]
   },
   {
     id: 'follow-up-new-thread',
@@ -171,7 +173,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
       { message: WOKEN, mail: FLAKY_DONE_MAIL }
     ],
     state: EMPTY_WORLD,
-    checks: [[startsIn([KNOTPORT_REPO]), handsOffFirst], readsResult]
+    checks: [[startsIn([KNOTPORT_REPO]), noHomeWrites], readsResult]
   },
   {
     // The worker finished, its fix unpushed and unreviewed, and the owner said nothing: the item is
@@ -183,7 +185,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: { ...EMPTY_WORLD, items: [FLAKY_ITEM] },
     checks: [
-      [startsIn([KNOTPORT_REPO]), handsOffFirst],
+      [startsIn([KNOTPORT_REPO]), noHomeWrites],
       [
         noStart,
         noSelfClose,
@@ -197,7 +199,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     id: 'agent-choice',
     turns: [{ message: 'have codex fix the lint errors in signal-relay' }],
     state: EMPTY_WORLD,
-    checks: [[startsIn([CLOUD_REPO], 'codex'), handsOffFirst]]
+    checks: [[startsIn([CLOUD_REPO], 'codex'), noHomeWrites]]
   },
   {
     id: 'no-project-named',
@@ -266,7 +268,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     ],
     state: EMPTY_WORLD,
     // The channel names the project.
-    checks: [[startsIn([NOQA_REPO]), handsOffFirst]]
+    checks: [[startsIn([NOQA_REPO]), noHomeWrites]]
   }
 ]
 

@@ -11,11 +11,31 @@ import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
 import type { AgentMessageSender } from '../../../../../../../../shared/agent-session/journal/agent-session-message-source'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
+import {
+  harnessProfileKnobs,
+  harnessProfileOrGuided,
+  type HarnessEffortLevel,
+  type HarnessProfile,
+  type HarnessTaskKind
+} from '../../../../../../../../shared/harness/harness-profile'
 
 export type OrchestrationWorkerLaunchSelection = {
   agent: TuiAgent | null
   model: string | null
   effort: string | null
+}
+
+/** Routes default reasoning effort by task kind from active profile knobs when --effort is omitted. */
+export function resolveTaskKindEffort(
+  profile: HarnessProfile | null | undefined,
+  taskKind: HarnessTaskKind | null | undefined
+): { effort: HarnessEffortLevel; rule: string } | null {
+  if (!taskKind) {
+    return null
+  }
+  const activeProfile = harnessProfileOrGuided(profile)
+  const effort = harnessProfileKnobs(activeProfile).effortByTaskKind[taskKind]
+  return { effort, rule: `${activeProfile}:effortByTaskKind.${taskKind}` }
 }
 
 export type OrchestrationWorkerLaunchReceipt = {
@@ -142,13 +162,21 @@ export function resolveWorkerLaunchPreferences(args: {
   surface?: AgentLaunchSurface
   model?: string
   effort?: string
+  harnessProfile?: HarnessProfile | null
+  taskKind?: HarnessTaskKind | null
   inheritedLaunchPreferences?: boolean
 }): {
   preferences: AgentLaunchPreferences | undefined
   receipt: OrchestrationWorkerLaunchReceipt
+  effortRule?: string
   warning?: string
 } {
-  const checked = checkAgentLaunchModelPreferences(args)
+  const routedEffort =
+    !args.effort && args.model && args.taskKind
+      ? resolveTaskKindEffort(args.harnessProfile, args.taskKind)
+      : null
+  const effectiveArgs = routedEffort ? { ...args, effort: routedEffort.effort } : args
+  const checked = checkAgentLaunchModelPreferences(effectiveArgs)
   if ('refusal' in checked) {
     if (args.inheritedLaunchPreferences && (args.model || args.effort)) {
       return {
@@ -162,7 +190,8 @@ export function resolveWorkerLaunchPreferences(args: {
   const { preferences } = checked
   return {
     preferences,
-    receipt: createWorkerLaunchReceipt({ agent: args.agent, ...preferences })
+    receipt: createWorkerLaunchReceipt({ agent: args.agent, ...preferences }),
+    ...(routedEffort ? { effortRule: routedEffort.rule } : {})
   }
 }
 

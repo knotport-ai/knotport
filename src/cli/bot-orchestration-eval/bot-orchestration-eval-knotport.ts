@@ -6,6 +6,7 @@ import type { EvalHostState } from '../bot-automation-eval/bot-automation-eval-h
 import { BotSuggest } from '../../shared/rpc-contract/bots-look-around-params'
 import { beginRun, suggest } from '../../main/bots/bot-look-around-state'
 import { check, reply, send } from './bot-orchestration-eval-mail'
+import { serveNamedMethods, terminalRead } from './bot-orchestration-eval-served'
 import { listed, release, retain, shown, stop } from './bot-orchestration-eval-worker-control'
 import {
   EVAL_RUN_ID,
@@ -56,21 +57,6 @@ function recorded(
   }
 }
 
-/** What an agent's terminal shows, from the scenario's transcript of it. */
-function terminalRead(state: EvalHostState, handle: unknown) {
-  const transcript = state.terminalTranscripts?.[String(handle)]
-  if (transcript === undefined) {
-    throw new RuntimeClientError('terminal_not_found', `Terminal ${String(handle)} was not found.`)
-  }
-  return {
-    handle: String(handle),
-    status: 'running',
-    tail: transcript.split('\n'),
-    nextCursor: null,
-    truncated: false
-  }
-}
-
 /** Answers an orchestration-side method, or undefined to leave it to the automation stand-in. */
 export function serveOrchestration(
   state: EvalHostState,
@@ -78,6 +64,10 @@ export function serveOrchestration(
   params: Record<string, unknown>,
   io: StandInIo
 ): unknown {
+  const named = serveNamedMethods(state, method, params, io)
+  if (named !== undefined) {
+    return named
+  }
   const write = (receipt: () => unknown) =>
     recorded(io, state, method, params, () => ({ receipt: receipt(), verdict: null }))
   switch (method) {

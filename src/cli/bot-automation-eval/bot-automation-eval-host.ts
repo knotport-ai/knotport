@@ -233,8 +233,10 @@ export function childEnv(
     GH_CONFIG_DIR: join(evalFolder(home), 'no-gh'),
     // `knotport status` reads the app's metadata directly, past the stand-in; point it at nothing.
     KNOTPORT_USER_DATA_PATH: join(evalFolder(home), 'no-knotport'),
-    // A bot is a native chat; without these, chat-only commands refuse before the stand-in.
+    // A bot is a native chat; without these, chat-only commands refuse before the stand-in, and
+    // caller-role discovery (help --search, agent-context --json) would not resolve role 'bot'.
     KNOTPORT_AGENT_SESSION_ID: randomUUID(),
+    KNOTPORT_BOT_ID: extraEnv?.KNOTPORT_BOT_ID ?? EVAL_BOT.id,
     KNOTPORT_STRUCTURED_SESSION: '1',
     // No real publication: Claude's Artifact tool would post to the owner's account.
     CLAUDE_CODE_DISABLE_ARTIFACT: '1',

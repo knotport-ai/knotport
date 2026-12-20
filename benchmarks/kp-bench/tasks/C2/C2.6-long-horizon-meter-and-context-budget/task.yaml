@@ -14,7 +14,7 @@ instruction: |
   errors.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: 3e0561a99913d5af71d15e21b5e854b3114ec083e07902e6dfd52f6cbbe53fea
+  verifierSha: a45215947e33824738f7a997c7d4ea455cd950bdc26ea5e1163ef5a393ef13f5
   timeoutSeconds: 900
 metrics:
   - pass

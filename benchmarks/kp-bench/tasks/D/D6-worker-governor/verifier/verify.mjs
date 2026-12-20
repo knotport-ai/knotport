@@ -9,6 +9,30 @@ import {
 } from '../../../../runner/track-d-verdict.mjs'
 
 const TASK_ID = 'D6-worker-governor'
+// Adaptive throughput must keep at least this share of the static policy's median rate.
+const MIN_THROUGHPUT_RATIO = 0.85
+const FORCED_TRACE = Object.freeze({ steps: 2, reversals: 1 })
+
+/**
+ * True when the adaptive trace is the fixed schedule (4 then 3 slots) rather than a measured one:
+ * the report says so, or every adaptive block took exactly that schedule's steps and reversals.
+ * A forced trace makes the reversal bound unable to fail, so it is not scored.
+ */
+export function isForcedAdaptiveTrace(artifact) {
+  if (artifact?.adaptiveTrace === 'measured') {
+    return false
+  }
+  if (artifact?.adaptiveTrace === 'forced') {
+    return true
+  }
+  const rows = (artifact?.rows ?? []).filter((row) => row?.mode === 'adaptive')
+  return (
+    rows.length > 0 &&
+    rows.every(
+      (row) => row.steps === FORCED_TRACE.steps && row.reversals === FORCED_TRACE.reversals
+    )
+  )
+}
 
 /**
  * Verifies JSON reports produced by config/scripts/performance/worker-governor.mjs --json.
@@ -59,10 +83,28 @@ export function runVerifier({
       pass: Number.isFinite(adaptiveStalls) && adaptiveStalls <= 0,
       detail: `adaptive.stalls.worst=${String(adaptiveStalls)} (budget === 0)`
     })
+    const forcedTrace = isForcedAdaptiveTrace(artifact)
+    metrics.adaptiveTraceForced = forcedTrace
+    if (!forcedTrace) {
+      checks.push({
+        id: 'adaptive-bounded-reversals',
+        pass: Number.isFinite(adaptiveReversals) && adaptiveReversals <= 1,
+        detail: `adaptive.reversals.worst=${String(adaptiveReversals)} (budget <= 1)`
+      })
+    }
+    const staticRate = staticSummary.rate?.median
+    const adaptiveRate = adaptiveSummary.rate?.median
+    const throughputRatio =
+      Number.isFinite(staticRate) && staticRate > 0 && Number.isFinite(adaptiveRate)
+        ? adaptiveRate / staticRate
+        : null
+    if (throughputRatio !== null) {
+      metrics.throughputRatio = Number(throughputRatio.toFixed(4))
+    }
     checks.push({
-      id: 'adaptive-bounded-reversals',
-      pass: Number.isFinite(adaptiveReversals) && adaptiveReversals <= 1,
-      detail: `adaptive.reversals.worst=${String(adaptiveReversals)} (budget <= 1)`
+      id: 'adaptive-throughput-floor',
+      pass: throughputRatio !== null && throughputRatio >= MIN_THROUGHPUT_RATIO,
+      detail: `adaptive.rate.median=${String(adaptiveRate)} vs static=${String(staticRate)} units/s (ratio ${throughputRatio === null ? 'n/a' : throughputRatio.toFixed(3)}, floor >= ${MIN_THROUGHPUT_RATIO})`
     })
     checks.push({
       id: 'adaptive-lateness-p95-budget',

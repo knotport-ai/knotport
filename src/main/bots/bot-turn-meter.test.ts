@@ -6,6 +6,7 @@ import type { AgentJournalMessageItem } from '../../shared/agent-session/journal
 import { UNKNOWN_METER_INPUT } from '../../shared/harness/meter'
 import { localBotHomeFilesystem } from './bot-home'
 import { createBotTurnContext, type BotMeterReadings } from './bot-turn-context'
+import { createBotTurnMeters } from './bot-turn-meter'
 
 const SESSION = '33333333-3333-4333-8333-333333333333'
 const BLOCK = '## Tools\n\nTool list.\n\n## Rules\n\nRule list.'
@@ -80,9 +81,35 @@ it('gives a bot turn its Meter alone, again only once a threshold moves', async 
 
   bot.advance(11 * MINUTE)
   const third = await bot.turn()
-  expect(third).toContain('## Meter\n[Knotport meter] elapsed 00:16 · turn 3 ·')
+  expect(third).toContain('## Meter\n[Knotport meter] elapsed 16:00 · turn 3 ·')
   expect(third).not.toContain('Rule list.')
   expect(third).not.toContain('Tool list.')
+})
+
+it('honors harnessProfile meterCadence in createBotTurnMeters', async () => {
+  let now = 1_800_000_000_000
+  const guided = createBotTurnMeters(
+    async () => host,
+    () => now,
+    { harnessProfile: 'guided' }
+  )
+  const frontier = createBotTurnMeters(
+    async () => host,
+    () => now,
+    {
+      harnessProfile: 'frontier-native'
+    }
+  )
+  guided.launched(SESSION)
+  frontier.launched(SESSION)
+  const g1 = await guided.next(SESSION)
+  const f1 = await frontier.next(SESSION)
+  now += 5_000
+  const g2 = await guided.next(SESSION)
+  const f2 = await frontier.next(SESSION)
+  expect(g1?.bucket).not.toBe(g2?.bucket)
+  expect(f1?.bucket).toBe(f2?.bucket)
+  expect(f2?.line).toContain('elapsed 00:05 ·')
 })
 
 it('sends a policy change at once and gives a chat without readings no Meter', async () => {

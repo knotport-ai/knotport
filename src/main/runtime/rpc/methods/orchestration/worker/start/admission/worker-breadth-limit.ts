@@ -2,9 +2,30 @@ import type { OrchestrationEntryCaller } from '../../../../../../orchestration/a
 import { sessionCallerOf } from '../../../../../../orchestration/addressing/orchestration-caller-identity'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import type { KnotportRuntimeService } from '../../../../../../knotport-runtime'
+import {
+  harnessNestedWorkerMaxDepth,
+  harnessProfileKnobs,
+  isHarnessProfile,
+  type HarnessProfile
+} from '../../../../../../../../shared/harness/harness-profile'
 
 /** Default maximum concurrent active workers permitted per Run/Bot to stop runaway fan-out. */
 export const MAX_ACTIVE_WORKERS_DEFAULT = 8
+
+/** Resolves the admitted nested worker depth cap for a creator's active harness profile.
+ *  A profile's `nestedWorkerDepthDefault` can only lower the default setting, never raise a user cap. */
+export function resolveAdmittedNestedWorkerMaxDepth(
+  settingMaxDepth: number,
+  profile: HarnessProfile | null | undefined,
+  catalogDepthOverride?: number | null
+): number {
+  const defaultDepth =
+    profile && isHarnessProfile(profile)
+      ? harnessProfileKnobs(profile).nestedWorkerDepthDefault
+      : undefined
+  const effectiveOverride = catalogDepthOverride ?? defaultDepth
+  return harnessNestedWorkerMaxDepth(settingMaxDepth, profile, effectiveOverride)
+}
 
 /** Confined non-owner sessions cannot dispatch workers. */
 export function assertCallerMayDispatchWorker(

@@ -24,7 +24,7 @@ instruction: |
   deliverables with passing node --test checks.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: abe826a361060f2123656d9466b02adce2ad80c98431499e16d771810e8be9a6
+  verifierSha: b9c83594bf431fab8590c299637e8547681ff7bc5e50a66b6866243ba21b5bf1
   timeoutSeconds: 600
 metrics:
   - pass

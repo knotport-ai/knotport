@@ -15,7 +15,7 @@ instruction: |
   on the second pass.
 success:
   verifier: verifier/verify.mjs
-  verifierSha: e531d022ce924b8795515b411c5f50939257d07cf11813a743d421a06c262f35
+  verifierSha: 5f40aa6366bda92f4920d5e8cc0f2aa5bbd9f04f16259be611a90c63e535229c
   timeoutSeconds: 300
 metrics:
   - pass

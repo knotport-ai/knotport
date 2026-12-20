@@ -5,11 +5,34 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   FRICTION_KINDS,
   decodeFrictionCursor,
+  isFrictionKind,
   parseFrictionSince,
   type FrictionCursor
 } from '../../../../../shared/harness/friction-report'
 import { OrchestrationDb } from '../orchestration-db'
+import * as frictionStore from './friction-report-store'
 import { listFrictionReports, recordFrictionReport } from './friction-report-store'
+
+// Labels agents tried before the kind was open (first guesses, then retries), plus spelling variants.
+const FIELD_LABELS = [
+  'cli',
+  'wrong-state',
+  'confusing-output',
+  'confusing-command',
+  'unsupported',
+  'unavailable-command',
+  'stale-state',
+  'unsupported-command',
+  'bug',
+  'other',
+  'missing-signal',
+  'truncated-output',
+  'prompt-contradiction',
+  'Wrong_State',
+  'Confusing Output',
+  'TRUNCATED_OUTPUT',
+  'a label far longer than the forty characters kept'
+] as const
 
 const BASE_MS = Date.parse('2026-12-18T12:00:00.000Z')
 const openDbs: OrchestrationDb[] = []
@@ -199,6 +222,94 @@ describe('friction_reports SQLite store', () => {
       .join('\n')
     expect(planKind).toContain('idx_friction_reports_kind_created_at')
     expect(planKind).not.toContain('USE TEMP B-TREE')
+  })
+
+  it('records every field label, keeping the raw label and severity', () => {
+    const db = newDb()
+    FIELD_LABELS.forEach((label, index) => {
+      recordFrictionReport(
+        db,
+        { kind: label, severity: index % 2 === 0 ? 'slowed' : 'whatever', note: `note ${index}` },
+        BASE_MS + index * 1000
+      )
+    })
+
+    const listed = listFrictionReports(db, { limit: 100 })
+    expect(listed.count).toBe(FIELD_LABELS.length)
+    const byNote = new Map(listed.reports.map((report) => [report.note, report]))
+    FIELD_LABELS.forEach((label, index) => {
+      const report = byNote.get(`note ${index}`)
+      expect(report?.severity).toBe(index % 2 === 0 ? 'slowed' : null)
+      expect(report?.where_ref).toBe('')
+      const canonical = label.toLowerCase().replace(/[\s_]+/g, '-')
+      if (isFrictionKind(canonical)) {
+        expect(report?.kind).toBe(canonical)
+        expect(report?.kindRaw).toBe(label === canonical ? null : label)
+      } else {
+        expect(report?.kind).toBe('other')
+        expect(report?.kindRaw).toBe(label.slice(0, 40).trim())
+      }
+    })
+    expect(listFrictionReports(db, { kind: 'unsupported-command' }).count).toBe(1)
+    // Raw labels match without case: each finds only its own spelling.
+    expect(listFrictionReports(db, { kind: 'wrong_state' }).reports[0]?.kindRaw).toBe('Wrong_State')
+    expect(listFrictionReports(db, { kind: 'Wrong-State' }).reports[0]?.kindRaw).toBe('wrong-state')
+    expect(listFrictionReports(db, { kind: 'truncated-output' }).count).toBe(2)
+  })
+
+  it('adds kind_raw and severity in place to a table made before them, keeping its rows', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'friction-store-'))
+    tempDirs.push(dir)
+    const dbFile = path.join(dir, 'orchestration.db')
+
+    const legacy = newDb(dbFile)
+    legacy.db.exec('ALTER TABLE friction_reports DROP COLUMN kind_raw')
+    legacy.db.exec('ALTER TABLE friction_reports DROP COLUMN severity')
+    legacy.db
+      .prepare(
+        `INSERT INTO friction_reports (id, created_at, kind, where_ref, note)
+         VALUES ('legacy-1', '2026-12-17T00:00:00.000Z', 'missing-signal', 'knotport check', 'old')`
+      )
+      .run()
+    legacy.close()
+    openDbs.pop()
+
+    const reopened = newDb(dbFile)
+    recordFrictionReport(reopened, { kind: 'cli', severity: 'noticed', note: 'new' }, BASE_MS)
+    // Opening again finds the columns present and leaves them alone.
+    reopened.close()
+    openDbs.pop()
+    const again = newDb(dbFile)
+    expect(
+      listFrictionReports(again).reports.map((report) => [
+        report.id === 'legacy-1' ? 'legacy-1' : 'new',
+        report.kind,
+        report.kindRaw,
+        report.severity
+      ])
+    ).toEqual([
+      ['new', 'other', 'cli', 'noticed'],
+      ['legacy-1', 'missing-signal', null, null]
+    ])
+  })
+
+  it('stays append-only: new reports never change earlier rows, and the store has no update or delete', () => {
+    const db = newDb()
+    const earlier = FIELD_LABELS.slice(0, 5).map((label, index) =>
+      recordFrictionReport(db, { kind: label, note: `first ${index}` }, BASE_MS + index)
+    )
+    const snapshot = listFrictionReports(db, { limit: 100 }).reports
+    for (let index = 0; index < 20; index++) {
+      recordFrictionReport(db, { kind: 'other', note: `later ${index}` }, BASE_MS + 100 + index)
+    }
+    const after = listFrictionReports(db, { limit: 100 }).reports
+    for (const report of snapshot) {
+      expect(after).toContainEqual(report)
+    }
+    expect(after).toHaveLength(earlier.length + 20)
+    expect(
+      Object.keys(frictionStore).filter((name) => /update|delete|remove|clear/i.test(name))
+    ).toEqual([])
   })
 
   it('persists across database reopen and survives orchestration task/all resets', () => {

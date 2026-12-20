@@ -3,15 +3,12 @@
 // committed at a pinned base ref, after checking the verifier against its pinned SHA, and writes a
 // schema-valid verdict.json. The candidate's own copy of the verifier is never executed.
 
-import { execFileSync } from 'node:child_process'
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
-  statSync,
   writeFileSync
 } from 'node:fs'
 import os from 'node:os'
@@ -27,6 +24,7 @@ import {
   VerifierRefusalError,
   baseObjectType,
   collectSupportModules,
+  computeSupportClosureSha,
   findTaskDirById,
   linkGradingNodeModules,
   listBaseFiles,
@@ -35,6 +33,7 @@ import {
   removeSandbox,
   resolveBaseCommit,
   resolveRepoRoot,
+  resolveVerifierEntryAtBase,
   runGit,
   toRepoRelativePath,
   writeBaseFiles
@@ -46,6 +45,13 @@ import {
   runIsolatedProcess,
   wrapWithGuard
 } from './verifier-exec.mjs'
+import {
+  assertCandidateKind,
+  describeCandidateRef,
+  resolveCandidate,
+  stageCandidate,
+  stageReadOnlyDatabase
+} from './verify-inputs.mjs'
 
 export { VerifierRefusalError } from './verifier-checkout.mjs'
 
@@ -53,6 +59,7 @@ const BENCH_ROOT = path.resolve(import.meta.dirname, '..')
 // The checkout this runner was loaded from: its node_modules is the only package tree verifiers see.
 const GRADER_ROOT = path.resolve(BENCH_ROOT, '..', '..')
 const DEFAULT_TASKS_REL = 'benchmarks/kp-bench/tasks'
+const DEFAULT_VERIFIER_DIR_TIMEOUT_SECONDS = 120
 const SHA_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 const STDERR_DETAIL_CHARS = 2000
 
@@ -62,19 +69,6 @@ let cachedValidators = null
 function validators() {
   cachedValidators ??= createSchemaValidators(path.join(BENCH_ROOT, 'schema'))
   return cachedValidators
-}
-
-function requireDirectory(label, value) {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new VerifierRefusalError('invalid_argument', `${label} is required`, {})
-  }
-  const resolved = path.resolve(value)
-  if (!existsSync(resolved) || !statSync(resolved).isDirectory()) {
-    throw new VerifierRefusalError('invalid_argument', `${label} is not a directory: ${value}`, {
-      [label]: value
-    })
-  }
-  return realpathSync(resolved)
 }
 
 function isInside(parent, child) {
@@ -101,7 +95,56 @@ function resolveTaskLocation(repoRoot, commit, { taskDir, taskId, tasksDir }) {
     const tasksRel = tasksDir ? toRepoRelativePath(repoRoot, tasksDir) : DEFAULT_TASKS_REL
     return findTaskDirById(repoRoot, commit, tasksRel, taskId)
   }
-  throw new VerifierRefusalError('invalid_argument', 'Pass --task-dir or --task-id', {})
+  throw new VerifierRefusalError(
+    'invalid_argument',
+    'Pass --task-dir, --task-id, or --verifier-dir',
+    {}
+  )
+}
+
+function resolveGradingTarget(repoRoot, baseCommit, options, candidate) {
+  if (options.verifierDir) {
+    if (options.taskDir || options.taskId) {
+      throw new VerifierRefusalError(
+        'invalid_argument',
+        'Pass --verifier-dir without --task-dir or --task-id',
+        { verifierDir: options.verifierDir }
+      )
+    }
+    const verifierRel = toRepoRelativePath(repoRoot, options.verifierDir, {
+      code: 'verifier_outside_repo',
+      label: 'Verifier directory'
+    })
+    const entryRel = resolveVerifierEntryAtBase(repoRoot, baseCommit, verifierRel)
+    return {
+      taskId: `verifier-dir:${verifierRel}`,
+      taskRel: null,
+      verifierRel,
+      entryRel,
+      taskPin: null,
+      timeoutSeconds: DEFAULT_VERIFIER_DIR_TIMEOUT_SECONDS
+    }
+  }
+  const taskRel = resolveTaskLocation(repoRoot, baseCommit, options)
+  const { task, specRel } = readTaskSpecAtBase(repoRoot, baseCommit, taskRel)
+  validateTaskAtBase(task, specRel)
+  assertCandidateKind(candidate, task.success.candidate)
+  const { entryRel, verifierRel } = resolveVerifierPaths(taskRel, task)
+  if (baseObjectType(repoRoot, baseCommit, verifierRel) !== 'tree') {
+    throw new VerifierRefusalError(
+      'verifier_missing',
+      `No verifier directory at base: ${verifierRel}`,
+      { verifierDir: verifierRel, baseCommit }
+    )
+  }
+  return {
+    taskId: task.id,
+    taskRel,
+    verifierRel,
+    entryRel,
+    taskPin: task.success.verifierSha,
+    timeoutSeconds: task.success.timeoutSeconds
+  }
 }
 
 function validateTaskAtBase(task, specRel) {
@@ -155,32 +198,6 @@ export function checkVerifierPins(pins, actual) {
       { mismatches, gitTreeSha: actual.gitTreeSha, directorySha: actual.directorySha }
     )
   }
-}
-
-function describeCandidateRef(candidatePath) {
-  try {
-    return execFileSync('git', ['-C', candidatePath, 'rev-parse', 'HEAD'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore']
-    }).trim()
-  } catch {
-    return 'WORKTREE'
-  }
-}
-
-function stageReadOnlyDatabase(dbPath, inputsDir) {
-  const source = path.resolve(dbPath)
-  if (!existsSync(source) || !statSync(source).isFile()) {
-    throw new VerifierRefusalError('invalid_argument', `--db is not a file: ${dbPath}`, { dbPath })
-  }
-  mkdirSync(inputsDir, { recursive: true })
-  const target = path.join(inputsDir, path.basename(source))
-  for (const suffix of ['', '-wal']) {
-    if (existsSync(`${source}${suffix}`)) {
-      copyFileSync(`${source}${suffix}`, `${target}${suffix}`)
-    }
-  }
-  return target
 }
 
 function failingCheck(id, detail) {
@@ -282,34 +299,24 @@ function materializeVerifier(repoRoot, commit, verifierRel, treeRoot) {
  */
 export async function runEndStateVerifier(options) {
   const startedAt = Date.now()
-  const candidatePath = requireDirectory('candidate', options.candidatePath)
-  refuseGraderInsideCandidate(candidatePath)
+  const candidate = resolveCandidate(options.candidatePath)
+  const candidatePath = candidate.path
+  if (candidate.kind === 'directory') {
+    refuseGraderInsideCandidate(candidatePath)
+  }
   const repoRoot = resolveRepoRoot(path.resolve(options.repoRoot ?? process.cwd()))
   const baseRef = options.baseRef ?? 'HEAD'
   const baseCommit = resolveBaseCommit(repoRoot, baseRef)
-  const taskRel = resolveTaskLocation(repoRoot, baseCommit, options)
-  const { task, specRel } = readTaskSpecAtBase(repoRoot, baseCommit, taskRel)
-  validateTaskAtBase(task, specRel)
-  const { entryRel, verifierRel } = resolveVerifierPaths(taskRel, task)
-  if (baseObjectType(repoRoot, baseCommit, verifierRel) !== 'tree') {
-    throw new VerifierRefusalError(
-      'verifier_missing',
-      `No verifier directory at base: ${verifierRel}`,
-      {
-        verifierDir: verifierRel,
-        baseCommit
-      }
-    )
-  }
+  const target = resolveGradingTarget(repoRoot, baseCommit, options, candidate)
+  const { taskId, taskRel, verifierRel, entryRel, taskPin, timeoutSeconds } = target
   const gitTreeSha = runGit(repoRoot, ['rev-parse', `${baseCommit}:${verifierRel}`]).trim()
   const pins = [
     ...(options.expectedVerifierSha
       ? [{ source: 'expected', sha: options.expectedVerifierSha }]
       : []),
-    { source: 'task', sha: task.success.verifierSha }
+    ...(taskPin ? [{ source: 'task', sha: taskPin }] : [])
   ]
   const driver = resolveSandboxDriver(options.sandbox ?? 'auto', options.env ?? process.env)
-  const timeoutSeconds = task.success.timeoutSeconds
   const timeoutMs = options.timeoutMs ?? timeoutSeconds * 1000
   const tempParent = options.tempDir ?? (driver.kind === 'guard' ? '/tmp' : os.tmpdir())
   const sandboxRoot = realpathSync(mkdtempSync(path.join(tempParent, 'kp-bench-verify-')))
@@ -321,6 +328,7 @@ export async function runEndStateVerifier(options) {
     ).treeSha256
     checkVerifierPins(pins, { gitTreeSha, directorySha })
     const supportModules = collectSupportModules(repoRoot, baseCommit, verifierEntries, treeRoot)
+    const supportClosureSha = computeSupportClosureSha(treeRoot, supportModules)
     linkGradingNodeModules(GRADER_ROOT, treeRoot)
     makeTreeReadOnly(treeRoot)
 
@@ -336,13 +344,17 @@ export async function runEndStateVerifier(options) {
     if (dbPath) {
       makeTreeReadOnly(path.dirname(dbPath))
     }
-    const candidateRef = options.candidateRef ?? describeCandidateRef(candidatePath)
+    const gradedCandidate = stageCandidate(candidate, sandboxRoot)
+    if (gradedCandidate !== candidatePath) {
+      makeTreeReadOnly(path.dirname(gradedCandidate))
+    }
+    const candidateRef = options.candidateRef ?? describeCandidateRef(candidate)
     const env = buildVerifierEnv(options.env ?? process.env, { homeDir, tmpDir })
     const node = resolveNodeProgram()
     const verifierArgs = [
       path.join(treeRoot, ...entryRel.split('/')),
       '--candidate',
-      candidatePath,
+      gradedCandidate,
       '--results',
       resultsDir,
       '--base-ref',
@@ -357,7 +369,13 @@ export async function runEndStateVerifier(options) {
             program: node,
             args: verifierArgs,
             cwd: sandboxRoot,
-            readableRoots: [sandboxRoot, candidatePath, repoRoot, GRADER_ROOT, path.dirname(node)],
+            readableRoots: [
+              sandboxRoot,
+              gradedCandidate,
+              repoRoot,
+              GRADER_ROOT,
+              path.dirname(node)
+            ],
             homeDir,
             envAllowlist: Object.keys(env)
           })
@@ -366,14 +384,14 @@ export async function runEndStateVerifier(options) {
     const { raw, error: readError } = run.timedOut
       ? { raw: null, error: null }
       : readVerifierVerdict(resultsDir)
-    const verifierSha = options.expectedVerifierSha ?? task.success.verifierSha
+    const verifierSha = options.expectedVerifierSha ?? taskPin ?? directorySha
     const { status, verdict } = finalizeVerdict({
       run,
       raw,
       readError,
       timeoutSeconds,
       stamp: {
-        taskId: task.id,
+        taskId,
         baseRef: baseCommit,
         candidateRef,
         verifierSha,
@@ -385,16 +403,18 @@ export async function runEndStateVerifier(options) {
       status,
       verdict,
       verdictPath,
-      taskId: task.id,
+      taskId,
       taskDir: taskRel,
       baseRef,
       baseCommit,
       candidatePath,
+      candidateKind: candidate.kind,
       verifierDir: verifierRel,
       verifierSha,
       verifierGitTreeSha: gitTreeSha,
       verifierDirectorySha: directorySha,
       supportModules,
+      supportClosureSha,
       sandbox: driver.kind,
       exitCode: run.code,
       timedOut: run.timedOut
@@ -429,6 +449,7 @@ const VALUE_FLAGS = new Set([
   'task-dir',
   'task-id',
   'tasks-dir',
+  'verifier-dir',
   'candidate',
   'candidate-ref',
   'base',
@@ -474,6 +495,7 @@ export function parseVerifyArgs(argv) {
       taskDir: flags.get('task-dir'),
       taskId: flags.get('task-id'),
       tasksDir: flags.get('tasks-dir'),
+      verifierDir: flags.get('verifier-dir'),
       candidatePath: flags.get('candidate'),
       candidateRef: flags.get('candidate-ref'),
       baseRef: flags.get('base'),

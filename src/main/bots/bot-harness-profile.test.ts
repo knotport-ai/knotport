@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
-import { BOT_HARNESS_PROFILE_ENV, botSessionHarnessProfile } from './bot-harness-profile'
+import {
+  BOT_HARNESS_PROFILE_ENV,
+  botSessionHarnessProfile,
+  resolveBotSessionHarnessProfile
+} from './bot-harness-profile'
 import { botRulesSections } from './bot-preamble'
 import { botSessionInstructions } from './bot-session-instructions'
 import type { BotTurnContext } from './bot-turn-context'
@@ -63,7 +67,8 @@ describe('bot session harness profile', () => {
     expect(block).toBe(frontier.block)
     expect(preamble).toContain(frontier.tools)
     expect(preamble).toContain(frontier.rules)
-    expect(preamble).not.toContain(botRulesSections('claude', 'guided').tools)
+    expect(preamble).not.toContain(botRulesSections('claude', 'guided').rules)
+    expect(preamble).not.toContain(botRulesSections('claude', 'guided').block)
   })
 
   it('resolves again when a failover relaunches the chat on another provider', async () => {
@@ -74,6 +79,37 @@ describe('bot session harness profile', () => {
     expect(relaunched.preamble).toContain(botRulesSections('codex', 'frontier-native').rules)
     vi.stubEnv(BOT_HARNESS_PROFILE_ENV, '')
     expect((await launch('codex')).block).toBe(botRulesSections('codex', 'guided').block)
+  })
+
+  it('resolves per model via resolveHarnessProfile while keeping explicit env override intact', () => {
+    const liveCatalog = {
+      agent: 'claude',
+      origin: 'probe' as const,
+      fetchedAt: Date.UTC(2026, 11, 18, 9, 0, 0),
+      models: [
+        { id: 'frontier-model', efforts: [{ value: 'medium' }, { value: 'high' }] },
+        { id: 'small-model', efforts: [] }
+      ]
+    }
+    const resolved = resolveBotSessionHarnessProfile(
+      {},
+      { agent: 'claude', model: 'frontier-model', liveCatalog }
+    )
+    expect(resolved).toMatchObject({
+      profile: 'frontier-native',
+      reason: 'live-catalog-capability',
+      model: 'frontier-model'
+    })
+    expect(
+      botSessionHarnessProfile({}, { agent: 'claude', model: 'small-model', liveCatalog })
+    ).toBe('guided')
+    // Explicit env override still wins over live model classification.
+    expect(
+      botSessionHarnessProfile(
+        { [BOT_HARNESS_PROFILE_ENV]: 'guided' },
+        { agent: 'claude', model: 'frontier-model', liveCatalog }
+      )
+    ).toBe('guided')
   })
 
   it('lets a caller pin the profile explicitly', async () => {

@@ -79,6 +79,35 @@ export async function cloneCheckout(source: string, dest: string): Promise<void>
   }
 }
 
+/** A one-commit repository standing in for a fixture project no real checkout backs. */
+export async function placeholderCheckout(dest: string, displayName: string): Promise<void> {
+  await git(['init', '--quiet', '--initial-branch', 'main', dest])
+  await writeFile(
+    join(dest, 'README.md'),
+    `# ${displayName}\n\nFixture project for the benchmark.\n`
+  )
+  await git(['-C', dest, 'add', 'README.md'])
+  const identity = ['-c', 'user.name=Owner', '-c', 'user.email=owner@example.invalid']
+  await git(['-C', dest, ...identity, 'commit', '--quiet', '-m', `Start ${displayName}`])
+}
+
+/**
+ * Every fixture project gets a repository at its path: a clone of the configured checkout for
+ * its display name, or a placeholder. A bot can then look at a project before deciding, and an
+ * in-place edit shows up as a changed checkout.
+ */
+export async function materializeCheckouts(
+  repos: readonly { displayName: string; path: string }[],
+  sources: Readonly<Record<string, string | undefined>>
+): Promise<void> {
+  for (const repo of repos) {
+    const source = sources[repo.displayName]
+    await (source
+      ? cloneCheckout(source, repo.path)
+      : placeholderCheckout(repo.path, repo.displayName))
+  }
+}
+
 /** HEAD, every ref (stash included) and the working tree; throws when git cannot say. */
 export async function checkoutSnapshot(dir: string): Promise<string> {
   const [head, refs, tree] = await Promise.all([

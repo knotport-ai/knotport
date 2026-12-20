@@ -5,12 +5,21 @@ export type BundledSkillGuideReference = {
   markdown: string
 }
 
+export type BundledSkillGuideCard = {
+  name: string
+  topic: string
+  summary: string
+  bytes: number
+  markdown: string
+}
+
 export type BundledSkillGuide = {
   name: string
   description: string
   markdown: string
   aliases: readonly string[]
   references: readonly BundledSkillGuideReference[]
+  cards: readonly BundledSkillGuideCard[]
 }
 
 function canonicalGuides(guides: readonly BundledSkillGuide[]): BundledSkillGuide[] {

@@ -127,9 +127,12 @@ export async function startWorker(
     const placed = receipt && typeof receipt === 'object' ? { ...receipt, mode } : receipt
     return withLink(withRun(withKeepOpenDefault(runtime, params.worktree, placed)))
   }
+  const effectiveTimeBudgetMs =
+    params.timeBudgetMs ?? (params.timeoutMs !== undefined ? params.timeoutMs : undefined)
   const receipt = await startLocalWorker({
     params: {
       ...linkedParams,
+      ...(effectiveTimeBudgetMs !== undefined ? { timeBudgetMs: effectiveTimeBudgetMs } : {}),
       timeoutMs: resolveWorkerStartReadinessTimeoutMs(params.timeoutMs)
     },
     runtime,

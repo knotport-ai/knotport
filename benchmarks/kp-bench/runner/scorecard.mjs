@@ -1,10 +1,13 @@
-import { readFileSync } from 'node:fs'
 import os from 'node:os'
-import path from 'node:path'
-import { parse as parseJsonc } from 'jsonc-parser'
 import { buildScorecardArmEntry } from './arms.mjs'
 import { countHumanInterventions, normalizeDispatchUsage } from './dispatch-usage.mjs'
-import { computePairwiseComparisons, renderPairwiseMarkdown } from './pairwise-comparison.mjs'
+import { computePairwiseComparisons } from './pairwise-comparison.mjs'
+import { isUnpricedModel, priceTrial } from './pricing.mjs'
+import { computeTrialTypedMetrics, summarizeTypedMetrics } from './typed-metrics.mjs'
+import { evaluateValidityGates } from './validity-gates.mjs'
+
+export { computeTokenUsd, loadPriceTable } from './pricing.mjs'
+export { renderScorecardMarkdown } from './scorecard-markdown.mjs'
 
 const SCORECARD_SCHEMA_VERSION = 1
 const SHA_HEX_PATTERN = /^(?:[0-9a-f]{7,64})$/
@@ -67,33 +70,21 @@ export function computePercentile(values, fraction) {
 }
 
 /**
- * Load and parse a JSONC provider price table.
+ * Trial USD: list price from provider usage when tokens were reported; an upstream-supplied USD
+ * only when no tokens were; and an explicit null flagged as unreported pricing when the model
+ * has no published price. Returns null when nothing about cost is known.
  */
-export function loadPriceTable(priceFilePath = path.join(import.meta.dirname, 'prices.jsonc')) {
-  const raw = readFileSync(priceFilePath, 'utf8')
-  const errors = []
-  const parsed = parseJsonc(raw, errors, { allowTrailingComma: true })
-  if (errors.length > 0 || !parsed || typeof parsed !== 'object') {
-    throw new Error(`Failed to parse price table at ${priceFilePath}`)
+function priceRecord(record, tokens, modelId, priceTable) {
+  const explicitUsd = record.metrics?.usd ?? record.usd
+  if (isUnpricedModel(modelId, priceTable)) {
+    return { usd: null, unreportedPricing: true }
   }
-  return parsed
-}
-
-/**
- * Compute USD cost for a token breakdown using a loaded price table.
- */
-export function computeTokenUsd(tokens, modelId, priceTable) {
-  if (!tokens || !modelId || !priceTable?.models || !Object.hasOwn(priceTable.models, modelId)) {
-    return null
+  if (tokens && priceTable) {
+    return priceTrial({ tokens, modelId, priceTable, reportedUsd: explicitUsd ?? null })
   }
-  const rates = priceTable.models[modelId]
-  const usd =
-    ((tokens.input ?? 0) * (rates.input ?? 0) +
-      (tokens.output ?? 0) * (rates.output ?? 0) +
-      (tokens.cachedInput ?? 0) * (rates.cachedInput ?? 0) +
-      (tokens.cacheWrite ?? 0) * (rates.cacheWrite ?? 0)) /
-    1_000_000
-  return Number(usd.toFixed(6))
+  return typeof explicitUsd === 'number' && Number.isFinite(explicitUsd)
+    ? { usd: explicitUsd, unreportedPricing: false }
+    : null
 }
 
 function inferTrackFromTaskId(taskId) {
@@ -150,6 +141,8 @@ function summarizeBucket(resultEntries) {
   }
 
   const inputDenominator = totalReportedInput + totalReportedCachedInput
+  const unpricedTrials = allTrials.filter((trial) => trial.unreportedPricing === true).length
+  const typedMetrics = summarizeTypedMetrics(allTrials)
   return {
     tasks,
     trials,
@@ -163,6 +156,9 @@ function summarizeBucket(resultEntries) {
       tokenTrialCount > 0 && passedTrials > 0 ? Math.round(totalTokens / passedTrials) : null,
     usdPerResolved:
       usdTrialCount > 0 && passedTrials > 0 ? Number((totalUsd / passedTrials).toFixed(6)) : null,
+    usdPerAttempt: usdTrialCount > 0 ? Number((totalUsd / usdTrialCount).toFixed(6)) : null,
+    ...(unpricedTrials > 0 ? { unreportedPricing: true, unpricedTrials } : {}),
+    ...(typedMetrics.trialsWithEvents > 0 ? { typedMetrics } : {}),
     cacheHitRate:
       cacheReportedTrialCount > 0 && inputDenominator > 0
         ? Number((totalReportedCachedInput / inputDenominator).toFixed(4))
@@ -249,13 +245,18 @@ export function aggregateScorecard({
   harnessSha = null,
   priceTable = null,
   priceTableDate = null,
+  priceTableSha = null,
+  fixtureSha = null,
   run = {},
   arms = [],
   verdicts = [],
-  notes = []
+  notes = [],
+  goldenCheck = null,
+  requireValidityGates = false
 } = {}) {
   const k = run.k ?? 3
   const effectivePriceDate = priceTableDate ?? priceTable?.effectiveDate ?? null
+  const effectivePriceSha = priceTableSha ?? priceTable?.priceTableSha ?? null
   const normalizedArms = arms.map((arm) => buildScorecardArmEntry(arm))
   const armById = new Map(normalizedArms.map((arm) => [arm.id, arm]))
   const grouped = new Map()
@@ -288,8 +289,6 @@ export function aggregateScorecard({
       record.metrics?.unreportedFields ??
       normalizedUsage?.unreportedFields ??
       []
-    const computedUsd =
-      record.metrics?.usd ?? record.usd ?? computeTokenUsd(tokens, group.model, priceTable)
     const trial = {
       pass: Boolean(record.pass)
     }
@@ -299,8 +298,17 @@ export function aggregateScorecard({
     if (unreportedFields.length > 0) {
       trial.unreportedFields = unreportedFields
     }
-    if (typeof computedUsd === 'number') {
-      trial.usd = computedUsd
+    const pricing = priceRecord(record, tokens, group.model, priceTable)
+    if (pricing) {
+      trial.usd = pricing.usd
+      if (pricing.unreportedPricing) {
+        trial.unreportedPricing = true
+      }
+    }
+    if (Array.isArray(record.events)) {
+      trial.typedMetrics = computeTrialTypedMetrics(record.events, {
+        delegation: record.delegation ?? null
+      })
     }
     const wallClockMs = record.metrics?.wallClockMs ?? record.durationMs
     if (typeof wallClockMs === 'number') {
@@ -382,6 +390,29 @@ export function aggregateScorecard({
     verifierShaSet,
     stubRun: Boolean(run.stubRun)
   })
+  const validity =
+    results.length > 0
+      ? evaluateValidityGates({
+          results,
+          wilsonFn: wilson95,
+          benchSha,
+          harnessSha,
+          priceTableSha: effectivePriceSha,
+          fixtureSha,
+          goldenCheck
+        })
+      : null
+  if (requireValidityGates) {
+    if (!validity) {
+      unpublishableReasons.push('Validity gates required but the run has no results')
+    } else {
+      for (const [gate, result] of Object.entries(validity.gates)) {
+        if (result.status !== 'passed' && result.status !== 'skipped') {
+          unpublishableReasons.push(`Validity gate ${gate} ${result.status}: ${result.reason}`)
+        }
+      }
+    }
+  }
 
   return {
     schemaVersion: SCORECARD_SCHEMA_VERSION,
@@ -389,6 +420,8 @@ export function aggregateScorecard({
     harnessSha,
     verifierShaSet,
     priceTableDate: effectivePriceDate,
+    priceTableSha: effectivePriceSha,
+    ...(fixtureSha ? { fixtureSha } : {}),
     unpublishable: unpublishableReasons.length > 0,
     unpublishableReasons,
     run: {
@@ -414,6 +447,7 @@ export function aggregateScorecard({
       ),
       ...(pairwise.length > 0 ? { pairwise } : {})
     },
+    ...(validity ? { validity } : {}),
     notes: [...notes]
   }
 }
@@ -426,6 +460,7 @@ export function createEmptyScorecard(options = {}) {
     benchSha: options.benchSha ?? null,
     harnessSha: options.harnessSha ?? null,
     priceTableDate: options.priceTableDate ?? null,
+    priceTableSha: options.priceTableSha ?? null,
     run: {
       startedAt: options.startedAt ?? new Date().toISOString(),
       finishedAt: options.finishedAt ?? null,
@@ -437,100 +472,4 @@ export function createEmptyScorecard(options = {}) {
     verdicts: [],
     notes: options.notes ?? ['Empty scorecard generated by kp-bench skeleton runner.']
   })
-}
-
-function formatPercent(rate) {
-  return `${(rate * 100).toFixed(1)}%`
-}
-
-function formatWilson(interval) {
-  return `[${interval[0]}%, ${interval[1]}%]`
-}
-
-function formatOptionalNumber(value, suffix = '') {
-  return value === null || value === undefined ? 'n/a' : `${value}${suffix}`
-}
-
-/**
- * Render a GitHub-Flavored Markdown twin for a KP-Bench scorecard.
- */
-export function renderScorecardMarkdown(scorecard) {
-  const lines = [
-    '# KP-Bench Scorecard',
-    '',
-    `- **Publishable:** ${scorecard.unpublishable ? 'No (`unpublishable: true`)' : 'Yes'}`,
-    `- **Schema Version:** ${scorecard.schemaVersion}`,
-    `- **Bench SHA:** \`${scorecard.benchSha ?? 'unpinned'}\``,
-    `- **Harness SHA:** \`${scorecard.harnessSha ?? 'unpinned'}\``,
-    `- **Price Table Date:** \`${scorecard.priceTableDate ?? 'unpinned'}\``,
-    `- **Trials per Task (k):** ${scorecard.run.k}`,
-    `- **Host:** ${scorecard.run.host.os} (${scorecard.run.host.cpuThreads} threads, ${scorecard.run.host.memoryMiB} MiB RAM)`,
-    `- **Started At:** ${scorecard.run.startedAt}`
-  ]
-
-  if (scorecard.unpublishable && scorecard.unpublishableReasons?.length > 0) {
-    lines.push('', '## Unpublishable Reasons', '')
-    for (const reason of scorecard.unpublishableReasons) {
-      lines.push(`- ${reason}`)
-    }
-  }
-
-  lines.push('', '## Summary by Arm', '')
-  const armEntries = Object.entries(scorecard.aggregates.byArm)
-  if (armEntries.length === 0) {
-    lines.push('_No trial results recorded._')
-  } else {
-    lines.push(
-      '| Arm | Tasks | Trials | Pass^3 | Pass@1 | Wilson 95% | Tokens / Resolved | USD / Resolved | Cache Hit | Wall P50 (ms) |',
-      '| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |'
-    )
-    for (const [armId, bucket] of armEntries) {
-      lines.push(
-        `| ${armId} | ${bucket.tasks} | ${bucket.trials} | ${formatPercent(bucket.passPow3Rate)} | ${formatPercent(bucket.passAt1)} | ${formatWilson(bucket.wilson95)} | ${formatOptionalNumber(bucket.tokensPerResolved)} | ${formatOptionalNumber(bucket.usdPerResolved, '')} | ${bucket.cacheHitRate === null ? 'n/a' : formatPercent(bucket.cacheHitRate)} | ${formatOptionalNumber(bucket.wallClockP50Ms)} |`
-      )
-    }
-  }
-
-  lines.push(...renderPairwiseMarkdown(scorecard.aggregates.pairwise))
-
-  lines.push('', '## Summary by Track', '')
-  const trackEntries = Object.entries(scorecard.aggregates.byTrack)
-  if (trackEntries.length === 0) {
-    lines.push('_No track aggregates recorded._')
-  } else {
-    lines.push(
-      '| Track | Tasks | Trials | Pass^3 | Pass@1 | Wilson 95% |',
-      '| --- | ---: | ---: | ---: | ---: | --- |'
-    )
-    for (const [track, bucket] of trackEntries) {
-      lines.push(
-        `| ${track} | ${bucket.tasks} | ${bucket.trials} | ${formatPercent(bucket.passPow3Rate)} | ${formatPercent(bucket.passAt1)} | ${formatWilson(bucket.wilson95)} |`
-      )
-    }
-  }
-
-  lines.push('', '## Per-Task Results', '')
-  if (scorecard.results.length === 0) {
-    lines.push('_No per-task results recorded._')
-  } else {
-    lines.push(
-      '| Task ID | Track | Arm | Trials | Pass^3 | Pass@1 | Wilson 95% |',
-      '| --- | --- | --- | ---: | --- | ---: | --- |'
-    )
-    for (const result of scorecard.results) {
-      lines.push(
-        `| ${result.taskId} | ${result.track ?? 'n/a'} | ${result.arm} | ${result.trials.length} | ${result.passPow3 ? 'PASS' : 'FAIL'} | ${formatPercent(result.passAt1)} | ${formatWilson(result.wilson95)} |`
-      )
-    }
-  }
-
-  if (scorecard.notes.length > 0) {
-    lines.push('', '## Notes', '')
-    for (const note of scorecard.notes) {
-      lines.push(`- ${note}`)
-    }
-  }
-
-  lines.push('')
-  return lines.join('\n')
 }

@@ -60,7 +60,7 @@ describe('knotport harness profile', () => {
       profile: 'guided',
       reason: 'explicit-flag',
       catalogSource: 'flag',
-      applied: false,
+      applied: true,
       sources: {
         catalog: { origin: 'bundled', refresh: 'disabled' },
         liveCatalog: { status: 'skipped' }

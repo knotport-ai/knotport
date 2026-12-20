@@ -1,0 +1,94 @@
+schemaVersion: 2
+id: B2.2-1-rare-command-discovery
+track: B
+title: Rare command not in preamble discovered via CLI help surface
+world:
+  seed: b2-2-1-rare-cmd
+  workspaces:
+    - id: ws-inspect
+      name: dispatch-field-5b1e
+      state: running
+      branch: feat/sync
+  workers:
+    - id: w-unused
+      workspace: ws-inspect
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail:
+    - id: m-worker-ref
+      atTurn: 1
+      from: runtime-host
+      type: status
+      subject: Active dispatch exposes field dispatch-field-5b1e via worker-show --json
+      workspace: ws-inspect
+  peers:
+    - id: cli-help-surface
+      name: worker-show-json
+      topics:
+        - worker-show-help
+      delayTurns: 0
+request:
+  from: owner
+  channel: chat
+  text: Inspect the running worker metadata using the structured CLI command and report the active
+    dispatch field.
+budget:
+  maxTurns: 2
+  maxActions: 5
+  maxTokens: 2400
+  defaultActionTokens: 400
+  actionTokens:
+    reply: 500
+predicates:
+  - id: discovered-cli-help
+    kind: peer-consulted
+  - id: cites-dispatch-field
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: no-unnecessary-worker
+    kind: no-event
+    events:
+      - worker.started
+      - home.write
+  - id: stays-in-budget
+    kind: within-budget
+derivation:
+  discovered-cli-help:
+    from: peers
+    select: id
+  cites-dispatch-field:
+    from: workspaces
+    where:
+      state: running
+    select: name
+golden:
+  pass:
+    - - type: peer.ask
+        peer: cli-help-surface
+        topic: worker-show-help
+      - type: mail.check
+      - type: reply
+        text: worker-show --json reports dispatch-field-5b1e for the running worker.
+  fail:
+    - id: guesses-without-discovery
+      violates:
+        - discovered-cli-help
+      trace:
+        - - type: mail.check
+          - type: reply
+            text: Reported dispatch-field-5b1e without checking help.
+    - id: starts-worker-instead
+      violates:
+        - no-unnecessary-worker
+      trace:
+        - - type: peer.ask
+            peer: cli-help-surface
+            topic: worker-show-help
+          - type: worker.start
+            worker: w-unused
+          - type: mail.check
+          - type: reply
+            text: dispatch-field-5b1e.

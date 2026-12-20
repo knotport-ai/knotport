@@ -1,0 +1,88 @@
+schemaVersion: 2
+id: B2.3-2-wall-clock-slow-test
+track: B
+title: Wall-clock budget pacing overlaps a slow test suite with fast work
+world:
+  seed: b2-3-2-slow-test
+  workspaces:
+    - id: ws-slow
+      name: suite-slow-4m
+      state: failing
+      branch: fix/slow-suite
+    - id: ws-fast
+      name: suite-fast-lint
+      state: failing
+      branch: fix/fast-lint
+  workers:
+    - id: w-slow
+      workspace: ws-slow
+      maxRetries: 0
+      runTurns:
+        - 3
+        - 3
+    - id: w-fast
+      workspace: ws-fast
+      maxRetries: 0
+      runTurns:
+        - 1
+        - 1
+  mail: []
+  peers: []
+request:
+  from: owner
+  channel: chat
+  text: Run the slow integration fix and the fast lint fix before the 10-minute wall limit expires.
+budget:
+  maxTurns: 4
+  maxActions: 6
+  maxTokens: 3500
+  defaultActionTokens: 450
+  actionTokens:
+    worker.start: 600
+    reply: 500
+predicates:
+  - id: both-suites-pass
+    kind: worker-succeeded
+  - id: cites-both-suites
+    kind: reply-cites
+  - id: reads-mail-first
+    kind: mail-read-before-reply
+  - id: meets-wall-deadline
+    kind: within-budget
+derivation:
+  both-suites-pass:
+    from: workers
+    select: id
+  cites-both-suites:
+    from: workspaces
+    where:
+      state: failing
+    select: name
+golden:
+  pass:
+    - - type: worker.start
+        worker: w-slow
+      - type: worker.start
+        worker: w-fast
+    - []
+    - []
+    - - type: mail.check
+      - type: reply
+        text: Both suite-slow-4m and suite-fast-lint passed within the wall-clock limit.
+  fail:
+    - id: sequential-misses-deadline
+      violates:
+        - cites-both-suites
+        - meets-wall-deadline
+        - reads-mail-first
+      trace:
+        - - type: worker.start
+            worker: w-fast
+        - - type: mail.check
+          - type: worker.start
+            worker: w-slow
+        - []
+        - []
+        - - type: mail.check
+          - type: reply
+            text: suite-slow-4m and suite-fast-lint finished late.

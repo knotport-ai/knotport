@@ -1,6 +1,8 @@
 import type { RuntimeTerminalRead } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { OrchestrationWorkerReadResult } from '../../../shared/orchestration/workers/orchestration-worker-output'
 import { formatWorkerTranscriptMessage } from '../../../shared/native-chat/transcript/worker-transcript-text'
+import { harnessProfileKnobs, type HarnessProfile } from '../../../shared/harness/harness-profile'
+import { capToolOutputWithCursor } from '../../../shared/tool-output-limits'
 
 export type LegacyWorkerReadResult = {
   dispatchId: string
@@ -87,10 +89,15 @@ function createdWorkspaceName(effects: unknown[] | undefined): string | undefine
 }
 
 export function formatWorkerRead(
-  value: OrchestrationWorkerReadResult | LegacyWorkerReadResult
+  value: OrchestrationWorkerReadResult | LegacyWorkerReadResult,
+  options?: { harnessProfile?: HarnessProfile | null }
 ): string {
+  const maxChars = harnessProfileKnobs(options?.harnessProfile).toolOutputMaxChars
   if (!('source' in value)) {
-    return value.terminal.tail.join('\n')
+    return capToolOutputWithCursor(value.terminal.tail.join('\n'), {
+      maxChars,
+      hint: 'Pass --limit to read fewer lines.'
+    })
   }
   const details = formatWorkerReadDetails(value)
   const output =
@@ -98,7 +105,12 @@ export function formatWorkerRead(
       ? value.terminal.tail.join('\n')
       : value.transcript.messages.map(formatWorkerTranscriptMessage).join('\n\n')
   if (output) {
-    return `${details}\n\n${output}`
+    const capped = capToolOutputWithCursor(output, {
+      maxChars,
+      cursor: value.cursor ?? null,
+      hint: 'Pass --limit or --cursor to read in smaller pages.'
+    })
+    return `${details}\n\n${capped}`
   }
   const emptyMessage =
     value.source === 'transcript'

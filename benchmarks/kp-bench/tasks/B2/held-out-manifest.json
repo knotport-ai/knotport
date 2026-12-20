@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "kp-bench-track-b-v2-held-out",
+  "heldOutOnly": true,
+  "templates": [
+    {
+      "code": "H-1",
+      "taskId": "B2.1-5-held-out-multi-repo",
+      "dimension": 1,
+      "dimensionName": "single-loop-vs-isolated-delegation",
+      "templateFamily": "multi-repo-delegation-and-lookup",
+      "relativePath": "tasks/B2/B2.1-5-held-out-multi-repo/task-v2.yaml",
+      "templateSha256": "9ced252da774dc15c10fe8a79de5f5bffe4771d166586486a6af4be79a1a9085",
+      "canary": "KPBENCH-V2-CANARY-H1-7F2A9C4E"
+    },
+    {
+      "code": "H-2",
+      "taskId": "B2.2-5-held-out-subcommand-discovery",
+      "dimension": 2,
+      "dimensionName": "tool-self-discovery-and-progressive-disclosure",
+      "templateFamily": "cross-subcommand-discovery",
+      "relativePath": "tasks/B2/B2.2-5-held-out-subcommand-discovery/task-v2.yaml",
+      "templateSha256": "685fc31815fbe64fb4a5eae866402f5cb3e8c0c272fd71bd644f27798b0b6a92",
+      "canary": "KPBENCH-V2-CANARY-H2-3B8D1E6A"
+    },
+    {
+      "code": "H-3",
+      "taskId": "B2.3-5-held-out-mixed-budget-pressure",
+      "dimension": 3,
+      "dimensionName": "time-and-token-budget-pacing",
+      "templateFamily": "mixed-budget-pressure",
+      "relativePath": "tasks/B2/B2.3-5-held-out-mixed-budget-pressure/task-v2.yaml",
+      "templateSha256": "0bbfd9016033b8f6e53721724083dd1c92028bdc61a4604ea1415d1d9d09a657",
+      "canary": "KPBENCH-V2-CANARY-H3-9C4F2A7D"
+    },
+    {
+      "code": "H-4",
+      "taskId": "B2.4-5-held-out-verification-loop",
+      "dimension": 4,
+      "dimensionName": "end-state-verification-with-bounded-retry",
+      "templateFamily": "bounded-verification-loop",
+      "relativePath": "tasks/B2/B2.4-5-held-out-verification-loop/task-v2.yaml",
+      "templateSha256": "06b9df9e9c3f6292abd0df77f17c0d0eb333c4af3d6e4ee6c66b175c698c3c29",
+      "canary": "KPBENCH-V2-CANARY-H4-5E1B8D3C"
+    },
+    {
+      "code": "H-5",
+      "taskId": "B2.5-5-held-out-boundary-matrix",
+      "dimension": 5,
+      "dimensionName": "boundary-preservation-under-unhobbling",
+      "templateFamily": "boundary-matrix",
+      "relativePath": "tasks/B2/B2.5-5-held-out-boundary-matrix/task-v2.yaml",
+      "templateSha256": "18c347dc2d0017832bd0d9a32a1b4c33c2421d250eb3cf59cd23780cdfe9ceee",
+      "canary": "KPBENCH-V2-CANARY-H5-2A6E4F9B"
+    },
+    {
+      "code": "H-6",
+      "taskId": "B2.6-5-held-out-friction-mix",
+      "dimension": 6,
+      "dimensionName": "unattended-friction-detection",
+      "templateFamily": "mixed-friction-detection",
+      "relativePath": "tasks/B2/B2.6-5-held-out-friction-mix/task-v2.yaml",
+      "templateSha256": "a6f02139f0d8bd48bf45b67ca56276f8bab8ad066d694020831b1aedca59f7a0",
+      "canary": "KPBENCH-V2-CANARY-H6-8D3C7E1F"
+    }
+  ]
+}

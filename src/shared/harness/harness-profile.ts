@@ -1,10 +1,9 @@
 // Harness profiles: how much process scaffolding Knotport wraps around an agent's work.
 // `frontier-native` trusts a model that plans, reasons and verifies natively; `guided` inlines
-// step-by-step process guidance. The profile picks how much process guidance bot and worker prompts
-// carry and the default nesting depth of helpers; the Tasks Quadrant scan prompt also drops its
-// reasoning scaffold for `frontier-native` scan models; toolOutputMaxChars is declared for later use.
-// It never changes a security boundary or a boundary rule; a unit test keeps it out of security and
-// shared-group code.
+// step-by-step process guidance. Active profile knobs govern prompt guidance, first-run scripts,
+// helper nesting depth, tool output caps, meter cadence, time budgets, pacing, task-kind effort
+// defaults, verification mode, and bounded verification retries. It never changes a security
+// boundary or a boundary rule; a unit test keeps it out of security and shared-group code.
 
 import { TOOL_OUTPUT_MAX_CHARS } from '../tool-output-limits'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
@@ -66,20 +65,60 @@ export type HarnessProfileResolution = {
   capabilities?: HarnessModelCapabilities
 }
 
-/** What a profile tunes. Nothing reads toolOutputMaxChars, meterCadence or verificationMode yet. */
+/** Pacing guidance for a Dispatch (`quick` or `thorough`). */
+export const HARNESS_PACING_MODES = ['thorough', 'quick'] as const
+export type HarnessPacing = (typeof HARNESS_PACING_MODES)[number]
+
+/** Task classes used to route default reasoning effort without prompt boosters. */
+export const HARNESS_TASK_KINDS = [
+  'investigation',
+  'implementation',
+  'review',
+  'mechanical'
+] as const
+export type HarnessTaskKind = (typeof HARNESS_TASK_KINDS)[number]
+
+export const HARNESS_EFFORT_LEVELS = ['low', 'medium', 'high'] as const
+export type HarnessEffortLevel = (typeof HARNESS_EFFORT_LEVELS)[number]
+
+export type HarnessMeterCadence = 'every-turn' | 'milestones'
+export type HarnessVerificationMode = 'checklist' | 'self-directed'
+
+/** Default wall-clock budget for guided Dispatches (2 hours). */
+export const DEFAULT_GUIDED_TIME_BUDGET_MS = 2 * 60 * 60 * 1000
+/** Default maximum verification retries before requiring owner decision or --force-retry. */
+export const DEFAULT_MAX_VERIFICATION_RETRIES = 3
+
+const DEFAULT_EFFORT_BY_TASK_KIND: Readonly<Record<HarnessTaskKind, HarnessEffortLevel>> =
+  Object.freeze({
+    investigation: 'high',
+    implementation: 'medium',
+    review: 'high',
+    mechanical: 'low'
+  })
+
+/** What a profile tunes across prompts, admission, output limits, meter, effort and retries. */
 export type HarnessProfileKnobs = {
   /** Inline step-by-step process guidance into worker and bot prompts. */
   inlineProcessGuidance: boolean
-  /** Inline a first-run script for the worker's opening moves. */
+  /** Inline a first-run script for the opening moves. */
   inlineFirstRunScript: boolean
   /** Default nesting depth for helpers a worker may start. */
   nestedWorkerDepthDefault: number
   /** Largest tool answer handed to the agent at once. */
   toolOutputMaxChars: number
-  /** How often progress is metered back to the coordinator. */
-  meterCadence: 'every-turn' | 'milestones'
+  /** How often progress is metered back to the coordinator or bot session. */
+  meterCadence: HarnessMeterCadence
   /** How a worker shows its work is done. */
-  verificationMode: 'checklist' | 'self-directed'
+  verificationMode: HarnessVerificationMode
+  /** Default wall-clock budget in milliseconds; null means unbounded. */
+  defaultTimeBudgetMs: number | null
+  /** Default pacing mode when not explicitly supplied. */
+  defaultPacing: HarnessPacing
+  /** Default reasoning effort per task class when --effort is omitted. */
+  effortByTaskKind: Readonly<Record<HarnessTaskKind, HarnessEffortLevel>>
+  /** Maximum verification retry attempts before escalating for owner decision. */
+  maxVerificationRetries: number
 }
 
 export const HARNESS_PROFILE_KNOBS: Readonly<Record<HarnessProfile, HarnessProfileKnobs>> = {
@@ -89,7 +128,11 @@ export const HARNESS_PROFILE_KNOBS: Readonly<Record<HarnessProfile, HarnessProfi
     nestedWorkerDepthDefault: 2,
     toolOutputMaxChars: TOOL_OUTPUT_MAX_CHARS * 3,
     meterCadence: 'milestones',
-    verificationMode: 'self-directed'
+    verificationMode: 'self-directed',
+    defaultTimeBudgetMs: null,
+    defaultPacing: 'thorough',
+    effortByTaskKind: DEFAULT_EFFORT_BY_TASK_KIND,
+    maxVerificationRetries: DEFAULT_MAX_VERIFICATION_RETRIES
   },
   guided: {
     inlineProcessGuidance: true,
@@ -97,7 +140,11 @@ export const HARNESS_PROFILE_KNOBS: Readonly<Record<HarnessProfile, HarnessProfi
     nestedWorkerDepthDefault: NESTED_WORKER_MAX_DEPTH_DEFAULT,
     toolOutputMaxChars: TOOL_OUTPUT_MAX_CHARS,
     meterCadence: 'every-turn',
-    verificationMode: 'checklist'
+    verificationMode: 'checklist',
+    defaultTimeBudgetMs: DEFAULT_GUIDED_TIME_BUDGET_MS,
+    defaultPacing: 'thorough',
+    effortByTaskKind: DEFAULT_EFFORT_BY_TASK_KIND,
+    maxVerificationRetries: DEFAULT_MAX_VERIFICATION_RETRIES
   }
 }
 
@@ -106,15 +153,39 @@ export function harnessProfileOrGuided(profile: HarnessProfile | null | undefine
   return profile === 'frontier-native' ? 'frontier-native' : 'guided'
 }
 
+/** Active profile knobs for `profile` (defaulting to guided when absent). */
+export function harnessProfileKnobs(
+  profile: HarnessProfile | null | undefined
+): HarnessProfileKnobs {
+  return HARNESS_PROFILE_KNOBS[harnessProfileOrGuided(profile)]
+}
+
 /** A recorded profile's default nesting depth applies while the desktop setting is at its default;
  *  a depth the user chose wins. Either way a profile can only lower the setting, never raise it. */
 export function harnessNestedWorkerMaxDepth(
   settingMaxDepth: number,
-  profile: HarnessProfile | null | undefined
+  profile: HarnessProfile | null | undefined,
+  catalogDepthOverride?: number | null
 ): number {
-  return profile && isHarnessProfile(profile) && settingMaxDepth === NESTED_WORKER_MAX_DEPTH_DEFAULT
-    ? Math.min(settingMaxDepth, HARNESS_PROFILE_KNOBS[profile].nestedWorkerDepthDefault)
+  const knobDepth =
+    typeof catalogDepthOverride === 'number' &&
+    Number.isSafeInteger(catalogDepthOverride) &&
+    catalogDepthOverride >= 1
+      ? catalogDepthOverride
+      : profile && isHarnessProfile(profile)
+        ? HARNESS_PROFILE_KNOBS[profile].nestedWorkerDepthDefault
+        : null
+  return knobDepth !== null && settingMaxDepth === NESTED_WORKER_MAX_DEPTH_DEFAULT
+    ? Math.min(settingMaxDepth, knobDepth)
     : settingMaxDepth
+}
+
+export function isHarnessPacing(value: unknown): value is HarnessPacing {
+  return HARNESS_PACING_MODES.some((mode) => mode === value)
+}
+
+export function isHarnessTaskKind(value: unknown): value is HarnessTaskKind {
+  return HARNESS_TASK_KINDS.some((kind) => kind === value)
 }
 
 /** What a Dispatch records from `--harness-profile` and `--isolation`. */
@@ -210,6 +281,23 @@ export function resolveHarnessProfile(input: HarnessProfileInput): HarnessProfil
     return fallback(base, `The capabilities known for ${model} cannot decide a profile yet.`)
   }
   return fallback(base, `No live listing or capability feed describes ${model}.`)
+}
+
+/** Resolves a profile with an optional environment variable override taking highest precedence. */
+export function resolveProfileWithEnvOverride(
+  env: Readonly<Record<string, string | undefined>>,
+  envVar: string,
+  context?: Omit<HarnessProfileInput, 'explicitProfile'>
+): HarnessProfileResolution {
+  const raw = env[envVar]?.trim()
+  const explicitProfile = isHarnessProfile(raw) ? raw : null
+  return resolveHarnessProfile({
+    explicitProfile,
+    agent: context?.agent ?? null,
+    model: context?.model ?? null,
+    catalog: context?.catalog ?? null,
+    liveCatalog: context?.liveCatalog ?? null
+  })
 }
 
 function fallback(

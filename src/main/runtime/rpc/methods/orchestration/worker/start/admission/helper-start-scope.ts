@@ -9,6 +9,17 @@ import {
   type CustodyReaders
 } from '../../../../../../orchestration/db/worker-terminal/worker-custody-read'
 import type { WorkerFollowUp } from '../../follow-up/worker-follow-up-placement'
+import {
+  harnessNestedWorkerMaxDepth,
+  harnessProfileKnobs,
+  isHarnessProfile,
+  type HarnessProfile
+} from '../../../../../../../../shared/harness/harness-profile'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../../../../shared/orchestration/workers/nested-worker-depth'
 export type HelperDispatch = Pick<
   DispatchContextRow,
   | 'id'
@@ -17,10 +28,30 @@ export type HelperDispatch = Pick<
   | 'follow_up_of_dispatch_id'
   | 'process_incarnation'
   | 'host_scope'
->
+> & {
+  depth?: number
+  harness_profile?: HarnessProfile | null
+}
 export type HelperReaders<D extends HelperDispatch> = CustodyReaders & {
   dispatch: (id: string) => D | undefined
   taskDispatch: (id: string) => Pick<DispatchContextRow, 'creator_dispatch_id'> | undefined
+}
+
+/** Resolves the helper nesting cap for a worker creator using its active profile knob. */
+export function resolveHelperStartMaxDepth(
+  settingMaxDepth: number,
+  creatorProfile: HarnessProfile | null | undefined,
+  catalogDepthOverride?: number | null
+): number {
+  const knobDepth =
+    creatorProfile && isHarnessProfile(creatorProfile)
+      ? harnessProfileKnobs(creatorProfile).nestedWorkerDepthDefault
+      : undefined
+  return harnessNestedWorkerMaxDepth(
+    settingMaxDepth,
+    creatorProfile,
+    catalogDepthOverride ?? knobDepth
+  )
 }
 
 /** Incremental reach and completed roots are scratch for one caller/Run invocation. */
@@ -93,6 +124,7 @@ export function createHelperStartScope<D extends HelperDispatch>(
     task: Pick<TaskRow, 'id'> | undefined
     params: { on?: string; terminal?: string }
     followUp?: Pick<WorkerFollowUp, 'of' | 'addressed' | 'custodian'>
+    settingMaxDepth?: number
   }): OrchestrationAdmission<void> => {
     if (args.params.on || args.params.terminal) {
       // Remote reports reach the Run home mailbox, so a helper there could not report to its creator.
@@ -103,6 +135,28 @@ export function createHelperStartScope<D extends HelperDispatch>(
           'A worker starts helpers in a new agent on this host; omit --on and --terminal. No effects were applied.',
           { effectsApplied: false }
         )
+      }
+    }
+    if (args.settingMaxDepth !== undefined && typeof creator.depth === 'number') {
+      const effectiveMaxDepth = resolveHelperStartMaxDepth(
+        args.settingMaxDepth,
+        creator.harness_profile
+      )
+      const childDepth = creator.depth + 1
+      if (childDepth > effectiveMaxDepth) {
+        return {
+          kind: 'refused',
+          error: new OrchestrationError(
+            NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+            nestedWorkerDepthExceededMessage(childDepth, effectiveMaxDepth),
+            {
+              effectsApplied: false,
+              depth: childDepth,
+              maxDepth: effectiveMaxDepth,
+              nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS]
+            }
+          )
+        }
       }
     }
     if (args.task && read.taskDispatch(args.task.id)?.creator_dispatch_id !== creator.id) {

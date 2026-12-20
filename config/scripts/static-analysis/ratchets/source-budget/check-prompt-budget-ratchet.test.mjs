@@ -10,9 +10,14 @@ import {
 import {
   BASELINE_PATH,
   HEADER,
+  RENDERED_BYTES_BASELINE_PATH,
+  RENDERED_BYTES_HEADER,
+  SKILL_CARD_MAX_BYTES,
   collectPromptBudgets,
   collectPromptSectionLines,
+  collectRenderedPromptBytes,
   countLines,
+  lintSkillCards,
   main
 } from './check-prompt-budget-ratchet.mjs'
 
@@ -134,6 +139,9 @@ describe('prompt-budget ratchet', () => {
         'const BOT_BOUNDARY_RULES = (): string[] => [',
         "  '- rule one'",
         ']',
+        'export function buildBotPreamble(input: { harnessProfile?: string | null }): string {',
+        "  return input.harnessProfile === 'frontier-native' ? 'short preamble' : 'guided preamble text'",
+        '}',
         ''
       ].join('\n')
     )
@@ -150,6 +158,21 @@ describe('prompt-budget ratchet', () => {
       'skill-guides/knotport-cli/references/bots.md',
       ['# Bots', '', 'Detail 1', 'Detail 2', ''].join('\n')
     )
+    writeRepoFile(
+      'skill-guides/knotport-cli/cards/sample.md',
+      [
+        '---',
+        'name: sample',
+        'topic: knotport-cli',
+        'summary: Sample intent card.',
+        '---',
+        '',
+        '# Sample card',
+        '',
+        'Actionable guidance.',
+        ''
+      ].join('\n')
+    )
 
     const git = (...args) =>
       execFileSync(
@@ -162,21 +185,49 @@ describe('prompt-budget ratchet', () => {
     git('add', '.')
     git('commit', '-qm', 'init')
 
-    const initial = collectPromptBudgets(root)
-    writeRepoFile(BASELINE_PATH, formatCountBaseline(initial, HEADER))
-    git('add', BASELINE_PATH)
-    git('commit', '-qm', 'add baseline')
+    const initialLines = collectPromptBudgets(root)
+    const initialBytes = collectRenderedPromptBytes(root)
+    writeRepoFile(BASELINE_PATH, formatCountBaseline(initialLines, HEADER))
+    writeRepoFile(
+      RENDERED_BYTES_BASELINE_PATH,
+      formatCountBaseline(initialBytes, RENDERED_BYTES_HEADER)
+    )
+    git('add', BASELINE_PATH, RENDERED_BYTES_BASELINE_PATH)
+    git('commit', '-qm', 'add baselines')
 
     return { root, writeRepoFile }
   }
 
-  it('passes cleanly at the current repository baseline', () => {
+  it('passes cleanly at the current repository baseline and tracks all rendered artifacts', () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect(main(REPO_ROOT)).toBe(0)
     expect(errorSpy).not.toHaveBeenCalled()
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('prompt-budget ratchet OK'))
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('prompt-rendered-bytes ratchet OK'))
+
+    const rendered = collectRenderedPromptBytes(REPO_ROOT)
+    for (const key of [
+      'rendered:bot-preamble:frontier-native',
+      'rendered:bot-preamble:guided',
+      'rendered:worker-dispatch-preamble:frontier-native',
+      'rendered:worker-dispatch-preamble:guided',
+      'rendered:worker-protocol:frontier-native',
+      'rendered:worker-protocol:guided',
+      'skill-guides/knotport-cli.md',
+      'skill-guides/knotport-orchestration.md',
+      'skill-guides/knotport-orchestration/cards/start-a-worker.md',
+      'skill-guides/knotport-orchestration/cards/pick-up-results.md',
+      'skill-guides/knotport-orchestration/cards/place-remote.md',
+      'skill-guides/knotport-orchestration/cards/ask-and-reply.md',
+      'skill-guides/knotport-orchestration/cards/teardown.md',
+      'skill-guides/knotport-cli/cards/deliver-to-owner.md',
+      'skill-guides/knotport-cli/cards/report-status.md'
+    ]) {
+      expect(rendered.get(key), key).toBeGreaterThan(0)
+    }
+    expect(lintSkillCards(REPO_ROOT)).toEqual([])
   })
 
   it('fails with a clear diagnostic when a tracked skill guide grows above baseline', () => {
@@ -207,6 +258,9 @@ describe('prompt-budget ratchet', () => {
         'const BOT_BOUNDARY_RULES = (): string[] => [',
         "  '- rule one'",
         ']',
+        'export function buildBotPreamble(input: { harnessProfile?: string | null }): string {',
+        "  return input.harnessProfile === 'frontier-native' ? 'short preamble' : 'guided preamble text'",
+        '}',
         ''
       ].join('\n')
     )
@@ -252,5 +306,142 @@ describe('prompt-budget ratchet', () => {
     errorSpy.mockClear()
     expect(main(root)).toBe(0)
     expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('fails when rendered preamble bytes grow even when source line counts stay unchanged', () => {
+    const { root, writeRepoFile } = createFixtureRepo()
+    writeRepoFile(
+      'src/main/bots/bot-preamble.ts',
+      [
+        '// comment line 1',
+        '// comment line 2',
+        'const BOT_TOOLS = [',
+        "  '- tool one',",
+        "  '- tool two'",
+        ']',
+        'const BOT_BOUNDARY_RULES = (): string[] => [',
+        "  '- rule one'",
+        ']',
+        'export function buildBotPreamble(input: { harnessProfile?: string | null }): string {',
+        "  return input.harnessProfile === 'frontier-native' ? 'much longer frontier preamble text' : 'guided preamble text'",
+        '}',
+        ''
+      ].join('\n')
+    )
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(main(root)).toBe(1)
+
+    const output = errorSpy.mock.calls.flat().join('\n')
+    expect(output).toContain('rendered:bot-preamble:frontier-native:')
+    expect(output).toContain('byte(s), baseline allows')
+  })
+
+  it('enforces the 2500-byte hard ceiling on skill cards and rejects ALL-CAPS boosters', () => {
+    const { root, writeRepoFile } = createFixtureRepo()
+    writeRepoFile(
+      'skill-guides/knotport-cli/cards/sample.md',
+      [
+        '---',
+        'name: sample',
+        'topic: knotport-cli',
+        'summary: Oversized card.',
+        '---',
+        '',
+        'x'.repeat(SKILL_CARD_MAX_BYTES),
+        ''
+      ].join('\n')
+    )
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(main(root)).toBe(1)
+    expect(errorSpy.mock.calls.flat().join('\n')).toContain(
+      `exceeds the ${SKILL_CARD_MAX_BYTES}-byte skill card ceiling.`
+    )
+    // --update must also refuse to record a baseline for a card over the hard cap.
+    expect(main(root, '--update')).toBe(1)
+
+    errorSpy.mockClear()
+    writeRepoFile(
+      'skill-guides/knotport-cli/cards/sample.md',
+      [
+        '---',
+        'name: sample',
+        'topic: knotport-cli',
+        'summary: Boosted card.',
+        '---',
+        '',
+        'CRITICAL: NEVER skip this step.',
+        ''
+      ].join('\n')
+    )
+
+    expect(main(root)).toBe(1)
+    const boosterOutput = errorSpy.mock.calls.flat().join('\n')
+    expect(boosterOutput).toContain('forbidden ALL-CAPS booster(s)')
+    expect(boosterOutput).toContain('"CRITICAL"')
+    expect(boosterOutput).toContain('"NEVER"')
+    expect(main(root, '--update')).toBe(1)
+  })
+
+  it('prunes rendered byte baselines when artifacts shrink and supports --update', () => {
+    const { root, writeRepoFile } = createFixtureRepo()
+    writeRepoFile(
+      'skill-guides/knotport-cli/cards/sample.md',
+      [
+        '---',
+        'name: sample',
+        'topic: knotport-cli',
+        'summary: Short.',
+        '---',
+        '',
+        'Brief.',
+        ''
+      ].join('\n')
+    )
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(main(root, '--prune')).toBe(0)
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringContaining('prompt-rendered-bytes baseline pruned')
+    )
+
+    const prunedBytes = parseCountBaseline(
+      readFileSync(path.join(root, RENDERED_BYTES_BASELINE_PATH), 'utf8')
+    )
+    const expectedShortBytes = Buffer.byteLength(
+      [
+        '---',
+        'name: sample',
+        'topic: knotport-cli',
+        'summary: Short.',
+        '---',
+        '',
+        'Brief.',
+        ''
+      ].join('\n'),
+      'utf8'
+    )
+    expect(prunedBytes.get('skill-guides/knotport-cli/cards/sample.md')).toBe(expectedShortBytes)
+    expect(main(root)).toBe(0)
+    expect(errorSpy).not.toHaveBeenCalled()
+
+    writeRepoFile(
+      'skill-guides/knotport-cli/cards/sample.md',
+      [
+        '---',
+        'name: sample',
+        'topic: knotport-cli',
+        'summary: Slightly longer.',
+        '---',
+        '',
+        'Brief updated note.',
+        ''
+      ].join('\n')
+    )
+    expect(main(root, '--update')).toBe(0)
+    expect(main(root)).toBe(0)
   })
 })
