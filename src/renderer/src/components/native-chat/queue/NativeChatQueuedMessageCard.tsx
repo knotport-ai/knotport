@@ -296,7 +296,14 @@ export function NativeChatQueuedMessageCard({
         {/* Each glyph's own box spacing (an icon button's 5px, the image count's padding) sets the even
             rhythm. A 1px seam separates every target, the hover-revealed tools included: at a fractional x
             the browser hit-tests a point up to 1px left of a box, so flush targets each lose a sliver. */}
-        <div className={cn('relative flex shrink-0 items-center gap-px', QUEUED_ROW_INSET_VAR)}>
+        <div
+          className={cn(
+            'relative flex shrink-0 items-center gap-px',
+            QUEUED_ROW_INSET_VAR,
+            // Keep the send button's height while the host holds this card for handover.
+            card.hold === 'sending' && 'min-h-[24px]'
+          )}
+        >
           {toolCount > 0 ? (
             <div
               className={cn(

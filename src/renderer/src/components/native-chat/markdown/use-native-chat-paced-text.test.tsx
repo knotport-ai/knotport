@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { NativeChatPacedMarkdown } from './NativeChatPacedMarkdown'
 import { useNativeChatPacedText } from './use-native-chat-paced-text'
 import {
   NativeChatHeldTextSessionContext,
@@ -403,4 +404,19 @@ it("withdraws its chat's live text while a reply shows only its saves, until the
   expect(interest.shown()).toBe(false)
   rerender({ streaming: false })
   expect(interest.shown()).toBe(true)
+})
+
+it('reserves the first line while a new streaming reply waits for its reveal clock', async () => {
+  const { reveals } = createNativeChatReplyRevealTracker()
+  reveals.begun.add('reply')
+  const page = render(
+    <NativeChatReplyRevealsContext value={reveals}>
+      <NativeChatPacedMarkdown rowKey="reply" content="Ready" streaming variant="document" />
+    </NativeChatReplyRevealsContext>
+  )
+  const body = page.container.querySelector('.native-chat-markdown')!
+  expect(body.textContent).toBe('')
+  expect(body.classList.contains('min-h-lh')).toBe(true)
+  await waitFor(() => expect(body.textContent).toBe('Ready'))
+  expect(body.classList.contains('min-h-lh')).toBe(false)
 })

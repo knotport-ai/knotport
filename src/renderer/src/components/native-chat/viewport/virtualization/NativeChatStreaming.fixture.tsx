@@ -1,3 +1,4 @@
+import { appendSendHistory, fixtureSend, sendDecision } from './native-chat-send-fixture'
 import { fixtureReconnectStorm } from './native-chat-reconnect-fixture'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { defineFixture } from '@/component-fixtures/component-fixture'
@@ -54,7 +55,7 @@ const tab = makeStructuredChatTab({
 
 // Drive the full workspace with synthetic journal and queue data. The attached web viewer
 // only hydrates history, so use the desktop subscription path for streaming revisions.
-function setup() {
+function setup(send = false) {
   const now = Date.now()
   Reflect.set(window.api, 'app', { ...window.api.app, attachedDesktop: false })
   Reflect.set(window.api.people, 'nearby', undefined)
@@ -115,6 +116,9 @@ function setup() {
       i
     )
   }
+  if (send) {
+    appendSendHistory(items, now)
+  }
   const tail = items.at(-1)!
   const report = [
     'The release notes now cover the new keyboard shortcuts and the sidebar fixes.',
@@ -147,13 +151,18 @@ function setup() {
     hasOlder: false,
     hasNewer: false,
     hostNow: now,
-    working: true
+    working: !send
+  }
+  if (send) {
+    page.queuedMessages = []
   }
   const preflight = { git: { installed: true }, gh: { installed: true, authenticated: true } }
   Reflect.set(window.api.preflight, 'check', async () => preflight)
   useAppStore.setState({ preflightStatus: preflight })
   stubBots([bot], undefined, {
     results: {
+      'bots.tidyUp.get': { tidyUp: null },
+      'bots.items.owner.show': sendDecision,
       'agentSession.history': { ok: true, page },
       'agentSession.hold': {},
       'bots.activity': {
@@ -166,7 +175,7 @@ function setup() {
       'pairedServerAsks.list': { cards: [] }
     }
   })
-  const connect = fixtureReconnectStorm(page)
+  const connect = send ? fixtureSend(page) : fixtureReconnectStorm(page)
   Reflect.set(window.api, 'runtime', {
     ...window.api.runtime,
     getStatus: async () => createCompatibleRuntimeStatusResponse('fixture').result,
@@ -216,26 +225,30 @@ function setup() {
   })
 }
 
-export const long = defineFixture({
-  width: 1240,
-  setup,
-  store: {
-    ...botPanelPage(true, 'working'),
-    workspaceSessionReady: true,
-    persistedUIReady: true,
-    activeView: 'terminal',
-    activeWorktreeId: workspaceId,
-    sidebarOpen: true,
-    rightSidebarOpen: true,
-    folderWorkspaces: [makeFolderWorkspace({ id: bot.folderWorkspaceId, name: bot.name })],
-    unifiedTabsByWorktree: { [workspaceId]: [tab] },
-    groupsByWorktree: {
-      [workspaceId]: [
-        { id: groupId, worktreeId: workspaceId, activeTabId: tabId, tabOrder: [tabId] }
-      ]
+function streamingFixture(send: boolean) {
+  return defineFixture({
+    width: 1240,
+    setup: () => setup(send),
+    store: {
+      ...botPanelPage(true, send ? null : 'working'),
+      workspaceSessionReady: true,
+      persistedUIReady: true,
+      activeView: 'terminal',
+      activeWorktreeId: workspaceId,
+      sidebarOpen: true,
+      rightSidebarOpen: true,
+      folderWorkspaces: [makeFolderWorkspace({ id: bot.folderWorkspaceId, name: bot.name })],
+      unifiedTabsByWorktree: { [workspaceId]: [tab] },
+      groupsByWorktree: {
+        [workspaceId]: [
+          { id: groupId, worktreeId: workspaceId, activeTabId: tabId, tabOrder: [tabId] }
+        ]
+      },
+      activeGroupIdByWorktree: { [workspaceId]: groupId },
+      layoutByWorktree: { [workspaceId]: { type: 'leaf', groupId } }
     },
-    activeGroupIdByWorktree: { [workspaceId]: groupId },
-    layoutByWorktree: { [workspaceId]: { type: 'leaf', groupId } }
-  },
-  render: () => <Workspace />
-})
+    render: () => <Workspace />
+  })
+}
+export const long = streamingFixture(false)
+export const sending = streamingFixture(true)

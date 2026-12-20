@@ -236,6 +236,30 @@ it('keeps only the chip geometry while rechecking a focused transcript link', as
   expect(open).toHaveBeenCalledTimes(1)
 })
 
+it('keeps the verified glyph mounted without a clickable task while refreshing', async () => {
+  const task = { ...verified.links['7'], status: 'done' }
+  const read = Promise.withResolvers<typeof verified>()
+  vi.spyOn(rpc, 'callRuntimeRpc')
+    .mockResolvedValueOnce({ links: { '7': task } })
+    .mockReturnValueOnce(read.promise)
+  const open = vi.spyOn(items, 'openBotItemNumber').mockResolvedValue('opened')
+  const page = render(transcript())
+  const link = await page.findByRole('link')
+  const glyph = link.querySelector('[data-bot-item-status="done"]')
+  expect(glyph).not.toBeNull()
+  link.focus()
+  act(refresh)
+  expect(page.queryByRole('link')).toBeNull()
+  expect(link.getAttributeNames()).toEqual(['class'])
+  expect(document.activeElement).not.toBe(link)
+  expect(link.firstElementChild).toBe(glyph)
+  fireEvent.click(link)
+  fireEvent.keyDown(link, { key: 'Enter' })
+  expect(open).not.toHaveBeenCalled()
+  read.resolve({ links: { '7': task } })
+  expect((await page.findByRole('link')).firstElementChild).toBe(glyph)
+})
+
 it.each(['missing', 'error'])(
   'drops the chip on %s and ignores an older successful read',
   async (outcome) => {
