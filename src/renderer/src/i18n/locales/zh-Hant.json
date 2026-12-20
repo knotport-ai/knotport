@@ -30681,7 +30681,10 @@
       "editUnavailable": "訊息已變更或已無法編輯。",
       "editFailed": "儲存失敗。已保留修改內容。",
       "edited": "（已編輯）",
-      "editedAt": "編輯於 {{time}}"
+      "editedAt": "編輯於 {{time}}",
+      "botSyncSigningKeyUnavailable": "無法解鎖此電腦的簽章金鑰以進行雲端同步。",
+      "botLocalReadyCloudSyncPaused": "本機機器人已就緒，重新連線後將自動同步雲端共享。",
+      "botLocalReadySigningKey": "本機機器人已就緒，遠端共享需要存取簽章金鑰。"
     },
     "error": {
       "off": "請先登入 Knotport。",

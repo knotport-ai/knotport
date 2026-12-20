@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
 import { OwnerCommandSigningKeyError } from '../../security/owner-command-signer-storage'
-import { directoryFailure, isBlockedFailure } from './bot-directory-status'
+import { directoryFailure, isBlockedFailure, shouldAutoRetryFailure } from './bot-directory-status'
 
 const request = (status: number, code?: string) =>
   new ChatRequestError(status, code, null, false, null)
@@ -42,9 +42,23 @@ it.each([
     'server_error'
   ],
   [
-    'a signing key that is not ready',
-    new OwnerCommandSigningKeyError('The installation signing key is not ready'),
-    'unknown'
+    'a signing key error',
+    new OwnerCommandSigningKeyError('The installation signing key is not ready', {
+      code: 'unseal_failed'
+    }),
+    'signing_key_unavailable'
+  ],
+  [
+    'a safeStorage decryptString keychain error',
+    new Error('Error while decrypting the ciphertext provided to safeStorage.decryptString'),
+    'signing_key_unavailable'
+  ],
+  [
+    'a wrapped keychain error in cause',
+    new Error('Key load failed', {
+      cause: new Error('macOS Keychain item could not be decrypted')
+    }),
+    'signing_key_unavailable'
   ],
   ['an unrelated error', new Error('boom'), 'unknown']
 ] as const)('classifies %s', (_label, error, expected) => {
@@ -58,7 +72,17 @@ it('separates failures that need a prerequisite event from those worth retrying 
   expect(isBlockedFailure('auth', null)).toBe(true)
   expect(isBlockedFailure('host_mismatch', null)).toBe(true)
   expect(isBlockedFailure('activation_required', null)).toBe(true)
+  expect(isBlockedFailure('signing_key_unavailable', null)).toBe(true)
   expect(isBlockedFailure('sync_disabled', null)).toBe(true)
   expect(isBlockedFailure(null, 'account')).toBe(true)
   expect(isBlockedFailure(null, null)).toBe(false)
+})
+
+it('stops blind automatic retry loops on unrecoverable local signing-key and disabled errors', () => {
+  expect(shouldAutoRetryFailure('signing_key_unavailable')).toBe(false)
+  expect(shouldAutoRetryFailure('sync_disabled')).toBe(false)
+  expect(shouldAutoRetryFailure('network')).toBe(true)
+  expect(shouldAutoRetryFailure('server_error')).toBe(true)
+  expect(shouldAutoRetryFailure('unknown')).toBe(true)
+  expect(shouldAutoRetryFailure('auth')).toBe(true)
 })

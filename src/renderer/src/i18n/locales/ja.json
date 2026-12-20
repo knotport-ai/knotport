@@ -30240,7 +30240,10 @@
       "botSyncRetrying": "ボットをまだ同期できていません。再試行中…",
       "retry": "再試行",
       "placeholder": "{{name}}にメッセージ",
-      "send": "メッセージを送信"
+      "send": "メッセージを送信",
+      "botSyncSigningKeyUnavailable": "クラウド同期用にこのコンピューターの署名キーをロック解除できませんでした。",
+      "botLocalReadyCloudSyncPaused": "ローカルボットは利用できます。クラウド共有は再接続後に同期されます。",
+      "botLocalReadySigningKey": "ローカルボットは利用できます。リモート共有には署名キーへのアクセスが必要です。"
     },
     "error": {
       "off": "この操作には Knotport へのサインインが必要です。",

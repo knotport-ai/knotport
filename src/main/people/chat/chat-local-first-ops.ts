@@ -1,6 +1,18 @@
 // Local-first non-blocking SQLite reads with deduplicated background server catch-up
 // for conversation message history and delegations.
-import type { ChatResult, ConversationId } from '../../../shared/conversations/chat-view'
+import { randomUUID } from 'node:crypto'
+import type {
+  BotId,
+  ChatResult,
+  ClientMessageId,
+  ConversationId,
+  DirectConversationView,
+  EditMessageArgs,
+  MessageView,
+  ServerMessageId
+} from '../../../shared/conversations/chat-view'
+import type { AccountId } from '../../../shared/conversations/people'
+import { projectDeletedMessageView } from './chat-store-projectors'
 import type { DelegationView } from '../../../shared/conversations/delegation-wire'
 import { shared } from '../people-run'
 import type { WithSyncAuth } from '../people-service'
@@ -169,4 +181,128 @@ export async function listDelegationsLocalFirst(
     }).catch(() => undefined)
   }
   return { ok: true, value: local }
+}
+
+export async function readLocalRecentMessagesOp(
+  session: ActiveChatSession | null,
+  isCurrent: () => boolean,
+  conversationId: ConversationId,
+  limit = 20
+): Promise<MessageView[]> {
+  if (!session) {
+    return []
+  }
+  await session.store.ready()
+  if (!isCurrent()) {
+    return []
+  }
+  const page = session.store.getGroupView(conversationId)
+    ? await session.store.readGroupHistoryPage(conversationId, { limit })
+    : await session.store.readHistoryPage(conversationId, { limit })
+  return page?.view.messages ?? []
+}
+
+export async function resolveTriggerClientMessageIdOp(
+  session: ActiveChatSession | null,
+  isCurrent: () => boolean,
+  conversationId: ConversationId,
+  serverMessageId: ServerMessageId
+): Promise<ClientMessageId | null> {
+  const messages = await readLocalRecentMessagesOp(session, isCurrent, conversationId, 30)
+  return messages.find((m) => m.serverId === serverMessageId)?.clientId ?? null
+}
+
+export async function enqueueLocalBotReplyOp(
+  session: ActiveChatSession,
+  isCurrent: () => boolean,
+  args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    clientId: ClientMessageId
+    senderBotId: BotId
+    body: string
+    metadata?: Record<string, unknown>
+  }
+): Promise<ChatResult<MessageView>> {
+  await session.store.ready()
+  if (!isCurrent() || (args.expectedAccountId && args.expectedAccountId !== session.accountId)) {
+    return CHAT_OFF_RESULT
+  }
+  if (!session.store.hasConversation(args.conversationId)) {
+    return { ok: false, error: { kind: 'not-found' } }
+  }
+  const value = await session.outbox.enqueue({
+    conversationId: args.conversationId,
+    clientId: args.clientId,
+    body: args.body,
+    senderKind: 'bot',
+    senderBotId: args.senderBotId,
+    kind: 'bot_reply',
+    metadata: args.metadata
+  })
+  return { ok: true, value }
+}
+
+export async function openDirectConversationOp(
+  ctx: {
+    session: ActiveChatSession
+    client: ChatSyncClient
+    cb: ChatSessionRunnerCallbacks
+  },
+  peerAccountId: AccountId
+): Promise<ChatResult<DirectConversationView>> {
+  const { session: s, client, cb } = ctx
+  await s.store.ready()
+  if (!cb.isCurrent(s)) {
+    return CHAT_OFF_RESULT
+  }
+  const existing = s.store.getConversationByPeer(peerAccountId)
+  if (existing) {
+    return { ok: true, value: existing }
+  }
+  const opId = randomUUID()
+  return shared(s.opens, peerAccountId, async () => {
+    const opened = await callChatApi(s, s.withAuth, cb, (auth) =>
+      client.openDirectConversation(auth, { clientOperationId: opId, peerAccountId })
+    )
+    if (!cb.isCurrent(s)) {
+      return CHAT_OFF_RESULT
+    }
+    if (!opened.ok) {
+      return opened
+    }
+    const view = await s.store.upsertConversation(opened.value)
+    if (!cb.isCurrent(s)) {
+      return CHAT_OFF_RESULT
+    }
+    if (!view) {
+      return { ok: false, error: { kind: 'not-found' } }
+    }
+    cb.emit([view.id])
+    s.receipts.flush()
+    return { ok: true, value: view }
+  })
+}
+
+export async function changeMessageOp(
+  ctx: {
+    session: ActiveChatSession
+    client: ChatSyncClient
+    cb: ChatSessionRunnerCallbacks
+  },
+  args: EditMessageArgs | Pick<EditMessageArgs, 'conversationId' | 'messageId'>
+): Promise<ChatResult<void>> {
+  const { session: s, client, cb } = ctx
+  const res = await callChatApi(s, s.withAuth, cb, (auth) =>
+    'body' in args ? client.editMessage(auth, args) : client.deleteMessage(auth, args)
+  )
+  if (!res.ok || !cb.isCurrent(s)) {
+    return res.ok ? CHAT_OFF_RESULT : res
+  }
+  const stored = await s.store.acknowledgeSentMessage(res.value)
+  const view = res.value.deleted_at ? projectDeletedMessageView(res.value) : stored
+  if (cb.isCurrent(s) && view) {
+    cb.emit([args.conversationId], [view])
+  }
+  return { ok: true, value: undefined }
 }

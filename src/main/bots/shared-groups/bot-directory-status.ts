@@ -5,12 +5,27 @@ import type {
 } from '../../../shared/conversations/bot-host-wire'
 import { recordCompletedSpan } from '../../observability/tracer'
 import { KnotportCloudRequestError } from '../../knotport-profiles/cloud-auth/profile-cloud-request-error'
+import { OwnerCommandSigningKeyError } from '../../security/owner-command-signer-storage'
 
 // Undici and Node socket errors: `fetch failed` wraps the real code in `cause`.
 const NETWORK_MESSAGE =
   /fetch failed|failed to fetch|network|net::ERR_|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EPIPE|EHOSTUNREACH|ENETUNREACH|ENETDOWN|socket hang up|other side closed|UND_ERR_|\bterminated\b/i
 const NETWORK_ERROR_NAMES = new Set(['TimeoutError', 'AbortError'])
+const SIGNING_KEY_OR_KEYCHAIN_MESSAGE =
+  /safeStorage|decryptString|encryptString|os_crypt|keychain|secret\s*store/i
 const MAX_CAUSE_DEPTH = 4
+const SAFE_TRACE_ERROR_NAMES = new Set([
+  'OwnerCommandSigningKeyError',
+  'ChatRequestError',
+  'KnotportCloudRequestError',
+  'ZodError',
+  'TypeError',
+  'SyntaxError',
+  'RangeError',
+  'AbortError',
+  'TimeoutError',
+  'Error'
+])
 
 function isNetworkError(error: unknown, depth = 0): boolean {
   if (!(error instanceof Error) || depth > MAX_CAUSE_DEPTH) {
@@ -24,6 +39,29 @@ function isNetworkError(error: unknown, depth = 0): boolean {
     return true
   }
   return isNetworkError(error.cause, depth + 1)
+}
+
+function isSigningKeyOrKeychainError(error: unknown, depth = 0): boolean {
+  if (!(error instanceof Error) || depth > MAX_CAUSE_DEPTH) {
+    return false
+  }
+  if (
+    error instanceof OwnerCommandSigningKeyError ||
+    error.name === 'OwnerCommandSigningKeyError'
+  ) {
+    return true
+  }
+  if (SIGNING_KEY_OR_KEYCHAIN_MESSAGE.test(error.message)) {
+    return true
+  }
+  return isSigningKeyOrKeychainError(error.cause, depth + 1)
+}
+
+function sanitizedTraceErrorName(error: unknown): string | undefined {
+  if (!(error instanceof Error)) {
+    return undefined
+  }
+  return SAFE_TRACE_ERROR_NAMES.has(error.name) ? error.name : 'Error'
 }
 
 export function directoryFailure(error: unknown): BotDirectoryFailure {
@@ -53,6 +91,9 @@ export function directoryFailure(error: unknown): BotDirectoryFailure {
       return 'server_error'
     }
   }
+  if (isSigningKeyOrKeychainError(error)) {
+    return 'signing_key_unavailable'
+  }
   if (isNetworkError(error)) {
     return 'network'
   }
@@ -64,8 +105,8 @@ export function directoryFailure(error: unknown): BotDirectoryFailure {
 }
 
 /**
- * A blocked failure needs a prerequisite event (sign-in, host switch, account change) before a
- * retry can succeed. Everything else is transient: a fast automatic retry is the right response.
+ * A blocked failure needs a prerequisite event (sign-in, host switch, account change, or local
+ * signing-key recovery) before a retry can succeed. Everything else is transient.
  */
 export function isBlockedFailure(
   failure: BotDirectoryFailure | null,
@@ -76,14 +117,20 @@ export function isBlockedFailure(
     failure === 'auth' ||
     failure === 'host_mismatch' ||
     failure === 'activation_required' ||
+    failure === 'signing_key_unavailable' ||
     failure === 'sync_disabled'
   )
+}
+
+/** Unrecoverable local failures must not spin in blind 60-second automatic retry loops. */
+export function shouldAutoRetryFailure(failure: BotDirectoryFailure | null): boolean {
+  return failure !== 'signing_key_unavailable' && failure !== 'sync_disabled'
 }
 
 /** Healthy registrations renew inside the server's 40 second host lease. */
 export const DIRECTORY_KEEPALIVE_MS = 25_000
 const MAX_BLOCKED_RETRY_MS = 120_000
-// Startup races (signing key, bot store, first token refresh) resolve within seconds.
+// Startup races (bot store, first token refresh) resolve within seconds.
 export const DIRECTORY_RETRY_MS = 2_000
 const MAX_RETRY_MS = 60_000
 
@@ -134,6 +181,16 @@ export function traceDirectorySync(
   retryInMs?: number | null
 ): void {
   const status = error instanceof KnotportCloudRequestError ? error.statusCode : undefined
+  const errorName = sanitizedTraceErrorName(error)
+  const errorCode =
+    error instanceof OwnerCommandSigningKeyError && error.code ? error.code : undefined
+  if (state === 'failed' && failure === 'signing_key_unavailable') {
+    console.warn('[bot-directory-sync] Local signing key unavailable; pausing automatic retries', {
+      failure,
+      ...(errorName ? { errorName } : {}),
+      ...(errorCode ? { errorCode } : {})
+    })
+  }
   recordCompletedSpan({
     name: 'people.botDirectory.sync',
     durationMs: 0,
@@ -144,6 +201,8 @@ export function traceDirectorySync(
       skippedCount: Math.max(0, localCount - registeredCount),
       accountMatch,
       ...(failure ? { failure } : {}),
+      ...(errorName ? { errorName } : {}),
+      ...(errorCode ? { errorCode } : {}),
       ...(status && Number.isInteger(status) && status >= 100 && status <= 599 ? { status } : {}),
       ...(typeof retryInMs === 'number' ? { retryInMs } : {})
     }

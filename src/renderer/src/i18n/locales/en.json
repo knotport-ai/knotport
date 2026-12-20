@@ -28992,7 +28992,10 @@
       "editUnavailable": "This message changed or can no longer be edited.",
       "editFailed": "Could not save. Your edit is still here.",
       "edited": "(edited)",
-      "editedAt": "Edited {{time}}"
+      "editedAt": "Edited {{time}}",
+      "botSyncSigningKeyUnavailable": "Couldn’t unlock this computer’s signing key for cloud sync.",
+      "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
+      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access."
     },
     "error": {
       "cantAccept": "This request can no longer be accepted.",

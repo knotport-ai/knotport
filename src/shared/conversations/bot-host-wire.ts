@@ -29,6 +29,7 @@ export type BotDirectoryFailure =
   | 'auth'
   | 'host_mismatch'
   | 'activation_required'
+  | 'signing_key_unavailable'
   | 'server_error'
   | 'sync_disabled'
   | 'unknown'
