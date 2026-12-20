@@ -20,6 +20,10 @@ import { usePhonePairingSession } from './use-phone-pairing-session'
 
 export const PHONE_PAIRING_POPOVER_ID = 'knotport-phone-pairing-popover'
 
+const TAB_TRIGGER_CLASS =
+  'min-w-0 transition-[background-color,color,box-shadow] duration-150 motion-reduce:transition-none'
+const TAB_CONTENT_CLASS = 'scrollbar-sleek min-h-0 overflow-y-auto overscroll-contain'
+
 function isPhonePairingPopoverTab(value: string): value is PhonePairingPopoverTab {
   return value === 'pair' || value === 'paired'
 }
@@ -45,8 +49,8 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
   const count = paired.devices.length
 
   return (
-    <div className="p-3">
-      <div className="flex h-6 items-center gap-2">
+    <div className="flex h-full flex-col p-3">
+      <div className="flex h-6 shrink-0 items-center gap-2">
         <KnotportKnotMark className="size-4 text-popover-foreground" />
         <h2 id={titleId} className="text-[13px] font-semibold tracking-[-0.005em]">
           {t('components.mobile.popover.title', 'Pair phone')}
@@ -79,22 +83,22 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
             setPhonePairingPopoverTab(value)
           }
         }}
-        className="mt-2.5 block"
+        className="mt-2.5 min-h-0 flex-1 gap-0"
       >
         <TabsList
           variant="tonal"
           size="segmented"
-          className="grid w-full grid-cols-2"
+          className="grid w-full shrink-0 grid-cols-2"
           aria-label={t('components.mobile.popover.title', 'Pair phone')}
         >
-          <TabsTrigger value="pair">
+          <TabsTrigger value="pair" className={TAB_TRIGGER_CLASS}>
             {t('components.mobile.popover.pairTab', 'Pair device')}
           </TabsTrigger>
-          <TabsTrigger value="paired">
+          <TabsTrigger value="paired" className={TAB_TRIGGER_CLASS}>
             {t('components.mobile.popover.pairedTab', 'Paired ({{count}})', { count })}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="pair">
+        <TabsContent value="pair" className={TAB_CONTENT_CLASS}>
           {showingInstall ? (
             <PhoneInstallAppView onBack={() => setInstallRequest(null)} />
           ) : (
@@ -110,7 +114,7 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
             />
           )}
         </TabsContent>
-        <TabsContent value="paired">
+        <TabsContent value="paired" className={TAB_CONTENT_CLASS}>
           <PhonePairedDevicesTab
             devices={paired.devices}
             loaded={paired.loaded}
@@ -147,7 +151,8 @@ export function PhonePairingPopoverContent(): React.JSX.Element {
       wheelScroll
       aria-labelledby={titleId}
       data-phone-pairing-popover=""
-      className="max-h-[var(--radix-popover-content-available-height)] w-[380px]"
+      // Reserve the shell's height so end alignment cannot move the header as the active panel changes.
+      className="h-[432px] max-h-[var(--radix-popover-content-available-height)] w-[380px] overflow-hidden"
     >
       <PhonePairingPopoverBody titleId={titleId} />
     </PopoverContent>
