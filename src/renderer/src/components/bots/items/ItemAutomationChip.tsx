@@ -1,6 +1,6 @@
 // A live automation linked to an item, by its label; its card says what it waits for, until when, and
 // cancels a wait still waiting, as the chat's and panel's wait rows do.
-import { Hourglass } from 'lucide-react'
+import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -85,7 +85,7 @@ export function ItemAutomationChip({
         >
           <PopoverTrigger asChild>
             <ChipButton
-              icon={<Hourglass className="size-3.5 text-muted-foreground" />}
+              icon={<BotItemStatusGlyph status="waiting" />}
               label={label}
               tooltip={false}
             />
@@ -141,7 +141,7 @@ function ItemAutomationCard({
     <div className="flex flex-col gap-1">
       <p className="flex items-start gap-1.5 text-foreground">
         <span className="flex h-4 shrink-0 items-center">
-          <Hourglass className="size-3 text-agent-working" />
+          <BotItemStatusGlyph status="waiting" />
         </span>
         <span className="min-w-0 font-medium">{label}</span>
       </p>

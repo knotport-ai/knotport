@@ -32,7 +32,7 @@ export function BotItemWaitingGroups({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col">
       {groups.map(({ group, rows }) => {
         const label = botItemWaitGroupName(group, t)
         const open = expanded.has(group)
@@ -50,7 +50,6 @@ export function BotItemWaitingGroups({
             count={rows.length}
             hidden={cap.hiddenCount}
             compact={compact}
-            itemStatus={compact}
             waiting={{ category: group, label, expanded: open, disabled: windowProps.disabled }}
             onShowMore={() => onToggle(group)}
           >

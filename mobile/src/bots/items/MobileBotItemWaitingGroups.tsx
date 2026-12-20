@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { View } from 'react-native'
+import { Text, View } from 'react-native'
 import { BOT_ITEM_GROUP_ROWS } from '../../../../src/shared/bots/bot-item-groups'
 import type { BotItem } from '../../../../src/shared/bots/bot-items'
 import {
@@ -9,13 +9,10 @@ import {
   type BotItemWaitGroup
 } from '../../../../src/shared/bots/bot-item-wait-reason'
 import { shownRowCount } from '../../../../src/shared/list-overflow'
-import {
-  ListGroup,
-  ListRow,
-  LIST_LEADING_INSET,
-  SectionHeader
-} from '../../components/list/ListGroup'
+import { ListGroup, ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { spacing } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 
 export function MobileBotItemWaitingGroups({
   items,
@@ -27,6 +24,7 @@ export function MobileBotItemWaitingGroups({
   renderItem: (item: BotItem) => ReactNode
 }) {
   const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
   const waitingGroups = useMemo(() => groupByBotItemWait(items, botItemWaitOf), [items])
   const [expandedWaiting, setExpandedWaiting] = useState<ReadonlySet<BotItemWaitGroup>>(new Set())
   return folded ? null : (
@@ -36,7 +34,10 @@ export function MobileBotItemWaitingGroups({
         const cap = shownRowCount(rows.length, BOT_ITEM_GROUP_ROWS)
         return (
           <View key={group}>
-            <SectionHeader title={botItemWaitGroupName(group, t)} count={rows.length} />
+            <View style={styles.caption} accessibilityRole="header">
+              <Text style={styles.title}>{botItemWaitGroupName(group, t)}</Text>
+              <Text style={styles.count}>{rows.length}</Text>
+            </View>
             <ListGroup separatorInset={LIST_LEADING_INSET}>
               {rows.slice(0, expanded ? rows.length : cap).map(renderItem)}
               {cap < rows.length ? (
@@ -67,3 +68,14 @@ export function MobileBotItemWaitingGroups({
     </>
   )
 }
+
+const stylesSheet = themedStyleSheet((colors) => ({
+  caption: {
+    flexDirection: 'row',
+    gap: spacing.xsm,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 3
+  },
+  title: { fontSize: 11, fontWeight: '500', color: colors.textSecondary },
+  count: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] }
+}))

@@ -35,7 +35,7 @@ export function BotPanelSectionHeader({
         <button
           type="button"
           // Its name is the header as shown, so a folded count is read with it ("Planned 3, collapsed").
-          aria-labelledby={summary ? `${titleId} ${summaryId}` : titleId}
+          aria-labelledby={summary != null ? `${titleId} ${summaryId}` : titleId}
           aria-expanded={fold.open}
           aria-controls={bodyId}
           className="peer absolute inset-0 rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -50,11 +50,11 @@ export function BotPanelSectionHeader({
       ) : null}
       <h3
         id={titleId}
-        className="pointer-events-none min-w-0 truncate text-xs font-semibold text-muted-foreground/80 select-none"
+        className="pointer-events-none min-w-0 truncate text-[13px]/5 font-semibold text-foreground select-none"
       >
         {title}
       </h3>
-      {summary ? (
+      {summary != null ? (
         <span
           id={summaryId}
           className="pointer-events-none shrink-0 text-xs text-muted-foreground tabular-nums"

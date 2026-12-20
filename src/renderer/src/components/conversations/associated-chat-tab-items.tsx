@@ -93,7 +93,7 @@ function AssociatedTabStatusMark({
     )
   }
   if (status === 'needs_you') {
-    return <BotItemStatusIcon status="needs_you" className="size-[7px] shrink-0" />
+    return <BotItemStatusIcon status="needs_you" className="size-2 shrink-0" />
   }
   if (status === 'done') {
     return <BotItemStatusIcon status="done" className="size-[8.5px] shrink-0" />

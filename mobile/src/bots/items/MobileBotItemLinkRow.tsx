@@ -10,7 +10,6 @@ import {
   GitPullRequest,
   GitPullRequestClosed,
   GitPullRequestDraft,
-  Hourglass,
   Link2,
   X
 } from 'lucide-react-native'
@@ -29,6 +28,7 @@ import { openExternalLink } from '../../platform/external-links/external-link'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { MobileBotItemStatusIcon } from './MobileBotItemStatusIcon'
 import { prStateColor } from '../../worktree/row-presentation/WorktreeMetaGlyphs'
 import { MobileConnectorLogo } from '../MobileConnectorSourceIcon'
 import { botWorkerStateWord, MobileBotWorkerRow } from '../MobileBotWorkerRow'
@@ -263,7 +263,7 @@ export function MobileBotItemLinkRow({
         <ListRow
           title={title}
           subtitle={line}
-          leading={<Hourglass size={ICON} color={colors.textMuted} />}
+          leading={<MobileBotItemStatusIcon status="waiting" size={ICON} />}
         />
       )
     }

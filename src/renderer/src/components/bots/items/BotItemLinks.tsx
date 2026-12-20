@@ -1,7 +1,8 @@
 // An item's links, one row layout for all: workers as the Chats tab draws them, then PRs and issues with
 // live state, other links, files. Every link opens on click or Enter: web links as the workspace card's
 // linked PR does (the link setting's popover or browser), files in Knotport's editor, only from the bot's folder.
-import { FileText, GitPullRequest, Hourglass, Link2 } from 'lucide-react'
+import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { FileText, GitPullRequest, Link2 } from 'lucide-react'
 import { useContext, useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -266,7 +267,7 @@ function AutomationRow({
   const note = t('bots.items.link.automationOn', 'Will wake the agent for this item')
   return (
     <LinkRow
-      icon={<Hourglass className="size-3.5 text-muted-foreground" />}
+      icon={<BotItemStatusGlyph status="waiting" />}
       titleLines={wrapTitle ? 2 : 1}
       title={itemAutomationLabel(row, facts, t)}
       detail={

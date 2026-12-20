@@ -3,6 +3,7 @@ import { AlertCircle, Bot as BotIcon, CheckCircle2, Clock3, Github } from 'lucid
 import { getCheckStatusTone, ReviewStateIcon } from '@/components/github/review-state-presentation'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { BotItemOwnerActionLine } from '@/components/bots/items/BotItemOwnerAction'
 import {
   botItemOwnerActionLabel,
@@ -55,6 +56,7 @@ export function KnotportCardHead({ card }: { card: TaskBoardCard }): React.JSX.E
       <span className="min-w-0 truncate text-2xs font-medium text-foreground">
         {source.bot.name}
       </span>
+      <BotItemStatusGlyph status={source.item.status} />
       <span className="shrink-0 font-mono text-2xs text-muted-foreground">{card.item.ref}</span>
       <span className="flex-1" />
       {card.agent === 'working' ? <AgentTile /> : null}

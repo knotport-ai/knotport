@@ -359,7 +359,6 @@ export function BotNeedsYouSection({
               count={groupRows.filter((row) => !('stopped' in row)).length}
               hidden={fold.hidden}
               compact={compact}
-              itemStatus={compact && groupRows.some((row) => 'item' in row)}
               onShowMore={() => showMore(group)}
             >
               {fold.ordered.map((row) => {

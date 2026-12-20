@@ -119,6 +119,10 @@ const GENERIC_VERIFY_PROMPT = new RegExp(
   'i'
 )
 
+export function isGenericBotItemVerifyPrompt(text: string): boolean {
+  return GENERIC_VERIFY_PROMPT.test(text.trim())
+}
+
 /** Classifies an owner-action request and resolves its concrete check or actual question. */
 export function resolveBotItemOwnerAction(input: BotItemOwnerActionInput): BotItemOwnerAction {
   const decisions = input.decisions ?? []
@@ -160,7 +164,7 @@ export function resolveBotItemOwnerAction(input: BotItemOwnerActionInput): BotIt
   let detail = firstPrompt || contextGist || textGist
   if (intent === 'verify') {
     const pick =
-      firstPrompt && !GENERIC_VERIFY_PROMPT.test(firstPrompt.trim())
+      firstPrompt && !isGenericBotItemVerifyPrompt(firstPrompt)
         ? firstPrompt
         : contextGist || firstPrompt || textGist
     detail = cleanDetail(pick)

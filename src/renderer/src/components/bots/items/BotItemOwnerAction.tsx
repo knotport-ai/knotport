@@ -10,6 +10,7 @@ import {
   botItemOwnerActionLabel,
   resolveBotItemOwnerActionFromQuestion
 } from '../../../../../shared/bots/bot-item-owner-action'
+import { botItemOwnerActionRow } from '../../../../../shared/bots/bot-item-owner-action-row'
 import { BotItemDeliveryMark } from './BotItemDeliveryMark'
 
 export function BotItemOwnerActionLine({
@@ -17,18 +18,17 @@ export function BotItemOwnerActionLine({
 }: {
   question: NonNullable<BotItem['question']>
 }): React.JSX.Element | null {
-  const ownerAction = resolveBotItemOwnerActionFromQuestion(question)
-  const line = question.decisions?.[0]?.line
-  if (!ownerAction.detail) {
+  const { detail, intent, line } = botItemOwnerActionRow(question)
+  if (!detail) {
     return null
   }
   return (
     <span
-      data-bot-item-owner-action={ownerAction.intent ?? 'legacy'}
+      data-bot-item-owner-action={intent ?? 'legacy'}
       className="block truncate text-xs leading-4 text-muted-foreground"
     >
       {line !== undefined ? `${line + 1}. ` : null}
-      {ownerAction.detail}
+      {detail}
     </span>
   )
 }

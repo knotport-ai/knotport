@@ -1,27 +1,59 @@
 import type { BotItemStatus } from './bot-items'
 
-export type BotItemStatusGlyphKind = BotItemStatus | 'snoozed'
+export type BotItemStatusGlyphKind = BotItemStatus | 'snoozed' | 'stale'
 
-type Geometry = {
-  ring?: { r: number; cy?: number; faded?: true; dashed?: true }
+type Glyph = {
+  color: { light: string; dark: string }
+  ring?: 'solid' | 'dashed'
   paths?: readonly string[]
 }
 
-export const BOT_ITEM_GLYPH_GEOMETRY: Record<
-  Exclude<BotItemStatusGlyphKind, 'needs_you'>,
-  Geometry
-> = {
-  planned: { ring: { r: 8.3, dashed: true } },
-  working: { ring: { r: 8.3, faded: true }, paths: ['M12 3.7a8.3 8.3 0 1 1-5.87 14.17'] },
-  waiting: {
+const MUTED = { light: '#64748B', dark: '#94A3B8' }
+
+export const BOT_ITEM_GLYPH_VIEW_BOX = '0 0 14 14'
+export const BOT_ITEM_GLYPH_RING = { cx: 7, cy: 7, r: 5.25 }
+export const BOT_ITEM_GLYPH_DASH = '2 2.12'
+
+export function botItemGlyphStrokeWidth(size: number): number {
+  // Keep the full-size marks at 1.5 px and let compact marks scale with their geometry.
+  return (1.5 * 14) / Math.max(size, 14)
+}
+
+export function botItemRowGlyph(
+  status: BotItemStatus,
+  snoozed: boolean,
+  stale: boolean
+): BotItemStatusGlyphKind {
+  return snoozed ? 'snoozed' : stale ? 'stale' : status
+}
+
+export const BOT_ITEM_GLYPHS: Record<BotItemStatusGlyphKind, Glyph> = {
+  needs_you: {
+    color: { light: '#A95105', dark: '#FDBA74' },
     paths: [
-      'M5.3 3.7h13.4M5.3 20.3h13.4M6.8 3.7v2.2c0 2.5 3.1 4.3 5.2 6.1-2.1 1.8-5.2 3.6-5.2 6.1v2.2M17.2 3.7v2.2c0 2.5-3.1 4.3-5.2 6.1 2.1 1.8 5.2 3.6 5.2 6.1v2.2'
+      'M4.6 7V3.5a1 1 0 0 1 2 0v2.8-3.8a1 1 0 0 1 2 0v3.8-2.8a1 1 0 0 1 2 0v3.3-1.7a1 1 0 0 1 2 0v3.3a4.3 4.3 0 0 1-4.3 4.3h-.8a4.2 4.2 0 0 1-3-1.3L2 8.8a1.1 1.1 0 0 1 1.6-1.5l1 1'
     ]
   },
-  done: { ring: { r: 8.3 }, paths: ['m7.8 12.1 2.9 2.9 5.5-6.1'] },
-  canceled: { ring: { r: 8.3 }, paths: ['M6.2 17.8 17.8 6.2'] },
+  working: {
+    color: { light: '#2563EB', dark: '#60A5FA' },
+    paths: ['M7 1.75a5.25 5.25 0 1 1-5.25 5.25']
+  },
+  waiting: {
+    color: { light: '#526592', dark: '#A5B4D3' },
+    ring: 'solid',
+    paths: ['M5.65 4.85v4.3m2.7-4.3v4.3']
+  },
+  planned: { color: MUTED, ring: 'dashed' },
+  done: {
+    color: { light: '#15803D', dark: '#4ADE80' },
+    ring: 'solid',
+    paths: ['m4.45 7.05 1.75 1.75 3.35-3.6']
+  },
+  canceled: { color: MUTED, ring: 'solid', paths: ['m3.3 10.7 7.4-7.4'] },
   snoozed: {
-    ring: { r: 6.8, cy: 13.4 },
-    paths: ['m3.4 6.4 3.2-3.2m10.8 0 3.2 3.2M12 9.6v4l2.9 1.8']
-  }
+    color: { light: '#7C3AED', dark: '#C4B5FD' },
+    ring: 'solid',
+    paths: ['M7 4.1V7l1.75 1.15']
+  },
+  stale: { color: MUTED, ring: 'dashed', paths: ['M5.45 7h3.1'] }
 }

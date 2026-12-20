@@ -37,7 +37,7 @@ import {
   BotLinkedRepoPickerPopover,
   formatLinkedRepoRemoteHostTag
 } from './BotLinkedRepoPickerPopover'
-import { BotPanelSection } from './BotPanelSection'
+import { BotPanelSection, BotPanelSectionHeader } from './BotPanelSection'
 import { useBotPanelFold } from './use-bot-panel-fold'
 
 async function runThenSettle(run: () => Promise<void>, settle: () => void): Promise<void> {
@@ -190,14 +190,12 @@ export function BotLinkedReposSection({
   if (count === 0) {
     return (
       <section data-bot-linked-repos="" className="flex flex-col">
-        <div className="group/section relative flex h-7 min-w-0 items-center gap-1 pr-2 pl-2">
-          <h3 className="min-w-0 truncate text-xs font-semibold text-muted-foreground/80 select-none">
-            {t('bots.repositories.title', 'Repositories')}
-          </h3>
-          {linkPopover ? (
-            <span className="ml-auto flex shrink-0 items-center">{linkPopover}</span>
-          ) : null}
-        </div>
+        <BotPanelSectionHeader
+          title={t('bots.repositories.title', 'Repositories')}
+          summary={count}
+          actions={linkPopover}
+          actionsShown
+        />
       </section>
     )
   }

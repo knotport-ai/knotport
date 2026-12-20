@@ -154,7 +154,6 @@ src/components/bots/google/GoogleAccountSettings.tsx outline-2 c6ba481ec7d4
 src/components/bots/hand-to-bot/HandToBotFlow.tsx border f77ff46047a7
 src/components/bots/items/BotItemCommentBox.tsx border c28e5fde6e97
 src/components/bots/items/BotItemQuickReplyRows.tsx border aa1eca36a10b
-src/components/bots/items/BotItemStatusIcon.tsx border-[1.5px] c4abb5afa1a2
 src/components/bots/people/BotPeoplePanel.tsx ring-2 3c7d7e80a61d
 src/components/bots/team-share/BotTeamShareAddField.tsx border 84d4d01bb99a
 src/components/browser-pane/annotate/MarkupOverlay.tsx border 8a7d101e9df7

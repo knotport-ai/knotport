@@ -214,7 +214,7 @@ describe('BotChatActivityStatus', () => {
     ).toEqual(['working', 'running'])
     // No Needs you count, peach segment or hand mark in the header.
     expect(pill.querySelector('[data-bot-chat-activity-dot="needs-you"]')).toBeNull()
-    expect(pill.querySelector('svg.lucide-hand')).toBeNull()
+    expect(pill.querySelector('svg[data-bot-item-status="needs_you"]')).toBeNull()
     expect(pill.textContent).not.toMatch(/needs you|waiting/i)
 
     const rows = view.open()

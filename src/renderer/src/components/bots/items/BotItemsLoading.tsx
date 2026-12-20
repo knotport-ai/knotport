@@ -1,5 +1,5 @@
 // The Items list while its first read is out: a section header and five rows drawn as quiet bars at the
-// real header's and rows' geometry (status dot, #number, title, age), so the first header and rows land where
+// real header's and rows' geometry (status icon, #number, title, age), so the first header and rows land where
 // the loaded list's do.
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -37,14 +37,14 @@ export function BotItemsLoading({
         <span className={cn(BAR, 'h-2 w-16')} />
       </div>
       {TITLE_WIDTHS.map((width) => (
-        // BotItemRow's geometry: px-2 py-1 around a 20 px line, the status slot w-4, then gap-2.
-        <div key={width} aria-hidden className="flex items-center gap-2 px-2 py-1">
+        // BotItemRow's geometry: px-2 py-1 around a 20 px line, the status slot w-4, then gap-0.5.
+        <div key={width} aria-hidden className="flex items-center gap-0.5 px-2 py-1">
           <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-            <span className={cn(BAR, 'size-2 rounded-full')} />
+            <span className={cn(BAR, 'size-3.5 rounded-full')} />
           </span>
           <span className="flex min-w-0 flex-1 items-center">
             {/* BotItemNumberColumn's width at three digits, so titles start where #123's do. */}
-            <span className="flex h-5 min-w-[calc(4ch+0.375rem)] shrink-0 items-center pr-1.5 text-[13px] tabular-nums">
+            <span className="flex h-5 min-w-[calc(3ch+0.375rem)] shrink-0 items-center pr-1.5 text-[13px] tabular-nums">
               <span className={cn(BAR, 'h-2.5 w-7')} />
             </span>
             <span className="flex min-w-0 flex-1 items-center gap-2">

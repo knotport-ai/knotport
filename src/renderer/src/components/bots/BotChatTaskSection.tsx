@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { shownRowCount } from '../../../../shared/list-overflow'
+import { BotItemSubgroupHeading } from './BotItemSubgroupHeading'
 import { BotChatPaging } from './BotChatRowControls'
 
 /** Rows a section shows before its own "Show N more". */
@@ -59,15 +60,13 @@ export function BotChatTaskSection({
       className="flex flex-col"
     >
       {hideHeading ? null : (
-        <div
+        <BotItemSubgroupHeading
           data-chat-task-section={id}
-          className="flex h-5 min-w-0 items-end gap-1 pr-2 pl-5.5 text-2xs select-none in-data-home-chat-tasks:text-xs/4"
-        >
-          <span id={nameId} className="truncate font-semibold text-muted-foreground/80">
-            {name}
-          </span>
-          <span className="tabular-nums text-muted-foreground">{rows.length}</span>
-        </div>
+          name={name}
+          nameId={nameId}
+          count={rows.length}
+          className="pl-5.5"
+        />
       )}
       {shown}
       {paging}

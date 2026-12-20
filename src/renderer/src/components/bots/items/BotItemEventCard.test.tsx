@@ -15,13 +15,14 @@ const render = (event: ReactElement) => renderIn(event, { wrapper: TooltipProvid
 
 describe('Bot item status events', () => {
   it.each([
-    ['planned', 'circle[stroke-dasharray="5.1 3.592"]', 'Planned'],
-    ['working', 'circle[stroke-opacity="0.28"]', 'In progress'],
-    ['waiting', 'path[d^="M5.3 3.7h13.4"]', 'Waiting'],
-    ['needs_you', 'svg.lucide-hand', 'Needs you'],
-    ['done', 'path[d="m7.8 12.1 2.9 2.9 5.5-6.1"]', 'marked this done'],
-    ['canceled', 'path[d="M6.2 17.8 17.8 6.2"]', 'canceled this']
-  ])('uses the approved %s mark in the rail and inline for saved moves', (to, shape, label) => {
+    ['planned', 'Planned'],
+    ['working', 'In progress'],
+    ['waiting', 'Waiting'],
+    ['needs_you', 'Needs you'],
+    ['done', 'marked this done'],
+    ['canceled', 'canceled this']
+  ])('uses the shared %s mark in the rail and inline for saved moves', (to, label) => {
+    const shape = `svg[data-bot-item-status="${to}"]`
     for (const actor of [{ kind: 'knotport', why: 'saved system event' }, { kind: 'owner' }]) {
       const event = BotItemEventSchema.parse({ id: 'e17', actor, kind: 'status', at, data: { to } })
       const { container, unmount } = render(
@@ -52,7 +53,7 @@ describe('Bot item status events', () => {
     })
     const { container } = render(<BotItemEventCard bot={bot} item={item} event={event} />)
     const [rail, body] = container.firstElementChild!.children
-    expect(rail.querySelector('circle[cy="13.4"][r="6.8"]')).not.toBeNull()
+    expect(rail.querySelector('svg[data-bot-item-status="snoozed"]')).not.toBeNull()
     expect(body.textContent).toContain('snoozed this')
   })
 

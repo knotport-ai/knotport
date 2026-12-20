@@ -1,15 +1,5 @@
 import { View } from 'react-native'
-import {
-  AlarmClock,
-  AlarmClockOff,
-  Hourglass,
-  CircleCheck,
-  CircleX,
-  Link,
-  Pencil,
-  Play,
-  Plus
-} from 'lucide-react-native'
+import { AlarmClockOff, CircleCheck, CircleX, Link, Pencil, Play, Plus } from 'lucide-react-native'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { agentTypeToIconAgent } from '../../../../src/shared/agent-status/presentation/agent-type-icon-agent'
@@ -55,14 +45,14 @@ export function MobileBotItemActivityIcon({ entry, size }: { entry: LineEntry; s
     case 'linked':
       return <Link size={size} color={colors.textMuted} />
     case 'wait_ended':
-      return <Hourglass size={size} color={colors.textMuted} />
+      return <MobileBotItemStatusIcon status="waiting" size={size} />
     case 'snoozed':
-      return <AlarmClock size={size} color={colors.textMuted} />
+      return <MobileBotItemStatusIcon status="snoozed" size={size} />
     case 'unsnoozed':
       return <AlarmClockOff size={size} color={colors.textMuted} />
     case 'status': {
       const status = BOT_ITEM_STATUSES.find((value) => value === event.data.to)
-      return status ? <MobileBotItemStatusIcon status={status} /> : null
+      return status ? <MobileBotItemStatusIcon status={status} size={size} /> : null
     }
     case 'commented':
       return null

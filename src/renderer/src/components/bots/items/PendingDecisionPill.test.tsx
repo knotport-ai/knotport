@@ -139,11 +139,10 @@ it('moves one neutral pill out of the transcript and into the composer', async (
     expect(pill.classList.contains(name)).toBe(true)
   }
   expect(pill.className).not.toMatch(/bg-agent-question|(?:^|\s)w-full|rounded-lg/)
-  const dot = pill.firstElementChild!
-  expect(dot.getAttribute('aria-hidden')).toBe('true')
-  expect(dot.className).toContain('size-1.5')
-  expect(dot.className).toContain('bg-(--bot-activity-pill-needs-dot)')
-  expect(pill.querySelector('svg.lucide-hand')).toBeNull()
+  const glyph = pill.querySelector('svg[data-bot-item-status="needs_you"]')
+  expect(glyph).toBe(pill.firstElementChild)
+  expect(glyph?.getAttribute('aria-hidden')).toBe('true')
+  expect(glyph?.getAttribute('fill')).toBe('none')
   expect(pill.querySelector('[aria-live="polite"]')!.textContent).toBe('2 needs you')
 })
 
@@ -290,18 +289,18 @@ it("counts the chat's own Needs you items and the other bots' asks as one list, 
       .map((group) => group.querySelector('[data-needs-you-group]')!.textContent)
   ).toEqual(['Decide2', 'Verify1'])
   expect(rowsOf(within(list).getByRole('group', { name: 'Decide' }))).toEqual([
-    'Pick the release channel',
-    'Push cover branchSpecialist'
+    `#${DECIDE.number}Pick the release channel`,
+    `#${ask!.origin.number}Push cover branchSpecialist`
   ])
   expect(rowsOf(within(list).getByRole('group', { name: 'Verify' }))).toEqual([
-    'Onboarding copy refreshReady for your acceptance'
+    `#${ACCEPT.number}Onboarding copy refreshReady for your acceptance`
   ])
   expect(within(list).queryByText('Busy elsewhere')).toBeNull()
-  // 13px rows under 12px headings, on the borderless glass the other chat popovers use.
+  // 13px rows under 11px headings, on the borderless glass the other chat popovers use.
   const row = within(list).getAllByRole('button')[0]!
   expect(row.className).toContain('text-[13px]')
   expect(row.className).not.toMatch(/(?:^|\s)(?:border|ring|shadow)(?:\s|$)/)
-  expect(list.querySelector('[data-needs-you-group]')!.className).toContain('text-xs')
+  expect(list.querySelector('[data-needs-you-group]')!.className).toContain('text-[11px]')
 })
 
 it("opens a lone own item straight in its bot's Items panel", async () => {

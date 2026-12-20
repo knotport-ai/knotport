@@ -339,7 +339,7 @@ function ItemEntryRow({
           title={bot.name}
           timestamp={item.lastActivityAt}
           line={item.title}
-          contextIcon={<BotItemStatusGlyph status="needs_you" stale={entry.gone} />}
+          contextIcon={<BotItemStatusGlyph status="needs_you" neutral={entry.gone} />}
           context={`${formatBotItemNumber(item.number)} · ${status}`}
           badge={entry.todo && !entry.gone ? t('activityInbox.toDo', 'To do') : undefined}
           selected={selected}
