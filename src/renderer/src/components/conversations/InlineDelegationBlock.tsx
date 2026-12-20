@@ -24,6 +24,7 @@ import {
   StagedChatDocuments
 } from './files/ChatDocumentAttachments'
 import { useChatDocuments } from './files/use-chat-documents'
+import { NativeChatAgentMessageBody } from '../native-chat/messages/rows/NativeChatAgentMessageBody'
 import { NativeChatAgentMessageRow } from '../native-chat/messages/rows/NativeChatAgentMessageRow'
 import {
   BotReceiverSlot,
@@ -183,7 +184,7 @@ export function InlineDelegationBlock({
           hasDetails ? (
             <div className="flex flex-col gap-1.5 text-sm text-chat-foreground">
               {delegation.details.trim() ? (
-                <p className="whitespace-pre-wrap leading-relaxed">{delegation.details}</p>
+                <NativeChatAgentMessageBody content={delegation.details} />
               ) : null}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-chat-foreground-faint">
                 <span className="inline-flex items-center gap-1">
@@ -275,16 +276,16 @@ export function InlineDelegationBlock({
         {delegation.state === 'asked_back' && delegation.questionText ? (
           <div
             data-delegation-question=""
-            className="flex flex-col gap-1.5 rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-sm"
+            className="flex flex-col gap-1.5 rounded-md bg-muted/35 px-3 py-2 text-sm"
           >
             <div className="flex items-start gap-1.5 text-chat-foreground">
               <MessageSquare
                 className="mt-0.5 size-3.5 shrink-0 text-chat-foreground-faint"
                 aria-hidden
               />
-              <p className="min-w-0 flex-1 whitespace-pre-wrap leading-relaxed">
-                {delegation.questionText}
-              </p>
+              <div className="min-w-0 flex-1">
+                <NativeChatAgentMessageBody content={delegation.questionText} />
+              </div>
             </div>
             {isSender && actions?.onAnswer ? (
               <form
@@ -325,7 +326,7 @@ export function InlineDelegationBlock({
             className="flex flex-col gap-1 text-sm leading-relaxed text-chat-foreground"
           >
             {delegation.resultText ? (
-              <p className="whitespace-pre-wrap">{delegation.resultText}</p>
+              <NativeChatAgentMessageBody content={delegation.resultText} />
             ) : null}
             {delegation.resultAttachmentIds.length > 0 ? (
               <div className="flex flex-wrap gap-1.5 pt-0.5">

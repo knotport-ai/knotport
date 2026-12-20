@@ -36,9 +36,8 @@ import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-me
 import { AgentMessageAvatar } from './AgentMessageAvatar'
 import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
-import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
+import { NativeChatAgentMessageBody } from './NativeChatAgentMessageBody'
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
-import { NativeChatCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
 import {
@@ -297,13 +296,11 @@ function SingleAgentMessageCard({
               structured={textAttachmentContent !== undefined}
               runtimeContext={runtimeContext}
               renderText={() => (
-                <NativeChatMarkdown
+                <NativeChatAgentMessageBody
                   rowKey={message.id}
-                  data-native-chat-find-entry={message.id}
+                  findEntry={message.id}
                   content={text}
-                  variant="activity"
-                  className="text-xs leading-normal"
-                  renderCodeBlock={NativeChatCodeBlock}
+                  renderImages
                 />
               )}
             />
@@ -347,13 +344,11 @@ function MergedAgentMessage({
         <NativeChatMessageTimestamp timestamp={message.timestamp} />
       </p>
       {text.trim() ? (
-        <NativeChatMarkdown
+        <NativeChatAgentMessageBody
           rowKey={message.id}
-          data-native-chat-find-entry={message.id}
+          findEntry={message.id}
           content={text}
-          variant="activity"
-          className="text-xs leading-normal"
-          renderCodeBlock={NativeChatCodeBlock}
+          renderImages
         />
       ) : null}
     </>

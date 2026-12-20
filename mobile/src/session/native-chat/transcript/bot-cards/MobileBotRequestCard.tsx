@@ -24,6 +24,8 @@ import {
   MobileNativeChatEventName,
   MobileNativeChatEventRow
 } from '../messages/MobileNativeChatEventRow'
+import { useNativeChatProseText } from '../../preferences/native-chat-text-settings'
+import { MobileNativeChatMarkdown } from '../message-content/MobileNativeChatMarkdown'
 import { scaledType } from '../messages/mobile-native-chat-message-styles'
 import { mobileBotRequestSay } from './mobile-bot-card-copy'
 import { useMobileBotCardHost } from './mobile-bot-card-host'
@@ -131,6 +133,11 @@ export function MobileSentSessionRequest({
   )
 }
 
+function RequestAnswer({ content, fontScale }: { content: string; fontScale: number }) {
+  const prose = useNativeChatProseText(fontScale)
+  return <MobileNativeChatMarkdown content={content} rangeSelectable {...prose} />
+}
+
 type RequestRowProps = {
   card: BotRequestCard
   cardId: string
@@ -183,9 +190,7 @@ function ClientAskRequestRow({
       fontScale={fontScale}
       details={
         view.answer ? (
-          <Text selectable style={[styles.answer, text]}>
-            {view.answer}
-          </Text>
+          <RequestAnswer content={view.answer} fontScale={fontScale} />
         ) : card.subject ? (
           <Text style={[styles.subject, text]}>{card.subject}</Text>
         ) : null
@@ -281,9 +286,7 @@ function HostBotRequestRow({
       details={
         view.sent ? (
           view.answer ? (
-            <Text selectable style={[styles.answer, answer]}>
-              {view.answer}
-            </Text>
+            <RequestAnswer content={view.answer} fontScale={fontScale} />
           ) : null
         ) : (
           <>

@@ -201,7 +201,6 @@ src/components/conversations/ConversationHomeAssociatedTabsSection.tsx border 54
 src/components/conversations/ConversationPageSkeleton.tsx border 3ff9f9266063
 src/components/conversations/DelegateDialog.tsx border 11767c0ec96e
 src/components/conversations/DelegationPanelRows.tsx border 5fd729b78ae3
-src/components/conversations/InlineDelegationBlock.tsx border 894108936177
 src/components/conversations/message-actions/ConversationSelectionBar.tsx border 65854e372837
 src/components/conversations/message-actions/ReportMessageDialog.tsx border 520d9c7cc54c
 src/components/conversations/message-actions/ReportMessageDialog.tsx border a4b22e3d2970
