@@ -1,15 +1,15 @@
-// One row of the Items tab: its status glyph (a check circle while selecting), number and title, the
+// One row of the Items tab: its status glyph, number and title, the
 // bot's question under a Needs you row, the unseen dot and its age (a snoozed row's wake time); and the
 // floating bar while rows are checked.
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
-import { Circle, CircleCheck, CircleHelp, X } from 'lucide-react-native'
+import { Circle, CircleCheck, X } from 'lucide-react-native'
 import {
   botItemActivityAt,
   formatBotItemNumber,
-  isBotItemLive,
   type BotItem
 } from '../../../../src/shared/bots/bot-items'
+import { botItemRowGlyph } from '../../../../src/shared/bots/bot-item-status-glyphs'
 import { botItemStatusName } from '../../../../src/shared/bots/bot-item-status-name'
 import { botItemQuestionLine } from '../../../../src/shared/bots/bot-item-ask'
 import { botItemWaitLine, botItemWaitOf } from '../../../../src/shared/bots/bot-item-wait-reason'
@@ -41,7 +41,7 @@ export function MobileBotItemRow({
 }: {
   item: BotItem
   stale: boolean
-  /** In the Snoozed group: grey like Stale, its wake time where the age goes. */
+  /** In the Snoozed group: its wake time goes in the age column. */
   snoozed?: boolean
   unseen: boolean
   /** Selecting: whether this row is checked; null otherwise. */
@@ -62,8 +62,7 @@ export function MobileBotItemRow({
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const anchor = useRef<HostInstance>(null)
   const asking = !stale && !snoozed && item.status === 'needs_you'
-  // Only Needs you and Waiting have a second line, the bot's question or what it waits on; In
-  // progress's spinner is its live signal.
+  // Needs you and Waiting have a second line: the bot's question or what it waits on.
   const wait =
     item.status === 'waiting'
       ? botItemWaitLine(botItemWaitOf(item), t, (at) => formatPhoneSnoozeTime(at, now, intlLocale))
@@ -84,28 +83,17 @@ export function MobileBotItemRow({
             <MobileBotItemOwnerLine owner={owner} line={detail} lines={answers ? 3 : 1} />
           ) : undefined
         }
-        leading={
-          checked === null ? (
-            asking ? (
-              // Needs you's own glyph, as its other asks draw theirs.
-              <CircleHelp size={17} strokeWidth={2.1} color={colors.agentQuestion} />
-            ) : (
-              <MobileBotItemStatusIcon
-                status={item.status}
-                live={isBotItemLive(item)}
-                stale={stale || snoozed}
-              />
-            )
-          ) : (
-            <Check
-              size={18}
-              color={checked ? colors.textPrimary : colors.textMuted}
-              strokeWidth={2}
-            />
-          )
-        }
+        leading={<MobileBotItemStatusIcon status={botItemRowGlyph(item.status, snoozed, stale)} />}
+        checked={checked ?? undefined}
         accessory={
           <View style={styles.trailing}>
+            {checked === null ? null : (
+              <Check
+                size={18}
+                color={checked ? colors.textPrimary : colors.textMuted}
+                strokeWidth={2}
+              />
+            )}
             {unseen ? <View style={styles.unseen} /> : null}
             <Text style={styles.age}>
               {snoozed && item.snoozedUntil !== null

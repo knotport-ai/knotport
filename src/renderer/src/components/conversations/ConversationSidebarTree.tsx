@@ -57,7 +57,7 @@ export function ConversationStatusSummaryBadges({
           data-conversation-status-needs-you={String(counts.needsYou)}
           className="inline-flex items-center gap-0.5"
         >
-          <BotItemStatusIcon status="needs_you" className="size-[7px]" />
+          <BotItemStatusIcon status="needs_you" className="size-2" />
           {counts.needsYou}
         </span>
       ) : null}
@@ -140,7 +140,7 @@ function ChildStatusGlyph({
   if (status === 'needs_you') {
     return (
       <span aria-hidden className="inline-flex size-3 shrink-0 items-center justify-center">
-        <BotItemStatusIcon status="needs_you" className="size-[7px]" />
+        <BotItemStatusIcon status="needs_you" className="size-2" />
       </span>
     )
   }

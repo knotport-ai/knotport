@@ -2,7 +2,7 @@
 // row copy and their inline chips strictly to the live request object; async questions offer Skip.
 import { useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { CircleHelp, Shield } from 'lucide-react-native'
+import { Shield } from 'lucide-react-native'
 import { formatBotItemNumber } from '../../../../src/shared/bots/bot-items'
 import { ListRow } from '../../components/list/ListGroup'
 import { useOptionalHostProtocolGates } from '../../components/host-connection/host-protocol-gates-context'
@@ -11,6 +11,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { structuredAgentSessionHostSupport } from '../../session/native-chat/agent-session/mobile-structured-agent-session-host-support'
 import { useMobileStructuredAsyncQuestions } from '../../session/native-chat/agent-session/use-mobile-structured-async-questions'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { MobileBotItemStatusIcon } from './MobileBotItemStatusIcon'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 import { MobileBotTextButton } from '../MobileBotTextButton'
@@ -105,7 +106,7 @@ function AskRowShell({
         approval ? (
           <Shield {...NEED_GLYPH} color={colors.agentQuestion} />
         ) : (
-          <CircleHelp {...NEED_GLYPH} color={colors.agentQuestion} />
+          <MobileBotItemStatusIcon status="decide" />
         )
       }
       accessory={

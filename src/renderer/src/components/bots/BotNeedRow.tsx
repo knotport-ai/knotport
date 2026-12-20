@@ -2,13 +2,14 @@
 // title on one line; what it asks in the hover card. The row body opens where it was asked; hover or focus shows the same action
 // named. Asks have no checkbox, age or status menu: answering happens where they were asked.
 import { createContext, memo, useContext, useId } from 'react'
-import { CircleAlert, CircleHelp, Shield, UserPlus } from 'lucide-react'
+import { CircleAlert, Shield, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotAutomationRow } from '../../../../shared/bots/bot-automation-rows'
 import type { BotOnHost } from '@/lib/bot-hosts'
 import { openBotAutomation } from './bot-automation-open'
+import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 import { BotItemNumberColumn } from './items/BotItemNumberColumn'
 import { BotRowHoverCard } from './BotPanelRow'
 import { BOT_ITEM_ROW_HOVER_ACTIONS } from './items/bot-item-row-hover-actions'
@@ -28,7 +29,7 @@ function NeedGlyph({ kind }: { kind: NeedKind }): React.JSX.Element {
     case 'approval':
       return <Shield className={cn(GLYPH, 'text-agent-question')} />
     case 'question':
-      return <CircleHelp aria-hidden className={cn(GLYPH, 'text-agent-question')} />
+      return <BotItemStatusGlyph status="decide" />
     case 'sign-in':
       return <CircleAlert className={cn(GLYPH, 'text-destructive')} />
     case 'access':
@@ -119,7 +120,7 @@ export function NeedRow({
   return (
     <div
       role="listitem"
-      className="group/item relative flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent"
+      className="group/item relative flex min-w-0 items-start gap-0.5 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent"
     >
       <span className="flex h-5 w-4 shrink-0 items-center justify-center">
         <NeedGlyph kind={kind} />

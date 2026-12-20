@@ -18,6 +18,10 @@ import {
   type BotItemLinkHome
 } from '@/components/bots/items/bot-item-link-resolution'
 import { NativeChatHeldTextSessionContext } from './native-chat-reply-reveals'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
+import { useTranslate } from '@/i18n/use-translate'
+import { BOT_ITEM_STATUSES } from '../../../../../shared/bots/bot-items'
+import { botItemStatusName } from '../../../../../shared/bots/bot-item-status-name'
 import { openBotItemNumber } from '@/components/bots/items/bot-item-open'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { openBotHome, useBots, useBotsEnabled } from '@/lib/bot-catalog'
@@ -90,6 +94,7 @@ export function createNativeChatItemLinkExtension(
 ): Pick<CommentMarkdownExtension, 'remarkPlugins' | 'sanitizeAttributes' | 'components'> {
   const Span: ElementType = span ?? 'span'
   function ItemLink({ number, children }: { number: number; children: React.ReactNode }) {
+    const t = useTranslate()
     const inTranscript = useContext(NativeChatTranscriptTaskLinks)
     const contextHome = useContext(BotItemLinkHomeContext)
     const workspaceId = useAppStore((state) => state.activeWorktreeId)
@@ -116,6 +121,9 @@ export function createNativeChatItemLinkExtension(
     if (!home || !resolved) {
       return <>{children}</>
     }
+    const status = inTranscript
+      ? BOT_ITEM_STATUSES.find((value) => value === resolved.status)
+      : null
     const crossBot = !home.group && resolved.ownerBotId !== home.bot.id
     const open = (): void => {
       if (isCurrent()) {
@@ -126,6 +134,7 @@ export function createNativeChatItemLinkExtension(
       <a
         role="link"
         tabIndex={0}
+        aria-description={status ? botItemStatusName(status, t) : undefined}
         data-cross-bot-task-link={crossBot ? resolved.ownerBotId : undefined}
         title={crossBot ? `${resolved.ownerBotName} #${resolved.number}` : undefined}
         className={
@@ -138,6 +147,7 @@ export function createNativeChatItemLinkExtension(
           }
         }}
       >
+        {status ? <BotItemStatusGlyph status={status} /> : null}
         {label}
       </a>
     )

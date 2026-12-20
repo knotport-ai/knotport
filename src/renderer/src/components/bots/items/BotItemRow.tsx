@@ -15,6 +15,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { botItemActivityAt, type BotItem } from '../../../../../shared/bots/bot-items'
+import { botItemRowGlyph } from '../../../../../shared/bots/bot-item-status-glyphs'
 import { botItemWaitLine, botItemWaitOf } from '../../../../../shared/bots/bot-item-wait-reason'
 import type { Bot } from '../../../../../shared/bot-types'
 import { BotRowHoverCard } from '../BotPanelRow'
@@ -39,7 +40,7 @@ type BotItemRowProps = {
   item: BotItem
   compact?: boolean
   stale: boolean
-  /** In the Snoozed group: grey like Stale, its wake time where the age goes. */
+  /** In the Snoozed group: its wake time goes in the age column. */
   snoozed?: boolean
   snoozing: BotItemSnoozing
   unseen: boolean
@@ -135,33 +136,10 @@ function BotItemRowView({
       data-bot-item={item.number}
       className={cn(
         'group/item relative flex min-w-0 items-start rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
-        compact ? 'gap-0.5' : 'gap-2',
+        'gap-1',
         selected && 'bg-accent'
       )}
     >
-      <span className="group/check flex h-5 w-4 shrink-0 items-center justify-center">
-        {compact ? null : (
-          <span className={cn('flex', checkbox ? 'hidden' : 'group-hover/check:hidden')}>
-            <BotItemStatusGlyph status={snoozed ? 'snoozed' : item.status} stale={stale} />
-          </span>
-        )}
-        <Checkbox
-          tabIndex={tabbable ? undefined : -1}
-          aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
-          checked={selected}
-          className={cn(
-            'size-3.5',
-            !checkbox &&
-              (compact
-                ? 'hidden group-hover/item:flex group-has-[:focus-visible]/item:flex'
-                : 'hidden group-hover/check:flex')
-          )}
-          onClick={(event) => {
-            event.preventDefault()
-            onSelect(item, !selected, event.shiftKey)
-          }}
-        />
-      </span>
       {face ? <BotItemRowFace bot={face} /> : null}
       <div className="relative min-w-0 flex-1">
         <BotRowHoverCard
@@ -195,7 +173,10 @@ function BotItemRowView({
             onClick={() => onAction(item, { kind: 'open' })}
           >
             <span className="flex min-w-0 items-start">
-              <BotItemNumberColumn number={item.number} compact={compact} />
+              <span className="mr-0.5 flex h-5 w-4 shrink-0 items-center justify-center">
+                <BotItemStatusGlyph status={botItemRowGlyph(item.status, snoozed, stale)} />
+              </span>
+              <BotItemNumberColumn number={item.number} />
               <span
                 className={cn(
                   'min-w-0 flex-1',
@@ -331,6 +312,19 @@ function BotItemRowView({
           </span>
         )}
       </div>
+      <Checkbox
+        tabIndex={tabbable ? undefined : -1}
+        aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
+        checked={selected}
+        className={cn(
+          'mt-0.5 size-3.5 shrink-0',
+          !checkbox && 'hidden group-hover/item:flex group-has-[:focus-visible]/item:flex'
+        )}
+        onClick={(event) => {
+          event.preventDefault()
+          onSelect(item, !selected, event.shiftKey)
+        }}
+      />
       {workerChanges.hasDiff ? (
         <BotItemDiffChip
           label={viewChangedLabel}

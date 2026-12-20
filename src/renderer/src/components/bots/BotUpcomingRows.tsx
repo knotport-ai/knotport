@@ -3,16 +3,7 @@
 // Pause/Resume, Run now and the row's other commands show on hover or focus. Folded, only trouble stays.
 import { useLayoutEffect, useState } from 'react'
 import { botTarget } from '@/lib/bot-hosts'
-import {
-  ArrowUpRight,
-  CalendarClock,
-  CirclePlay,
-  Hourglass,
-  Moon,
-  Settings,
-  Trash2,
-  Zap
-} from 'lucide-react'
+import { ArrowUpRight, CalendarClock, CirclePlay, Moon, Settings, Trash2, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -58,6 +49,7 @@ import {
   PauseResumeButton,
   updateBotReporting
 } from './bot-automation-row-controls'
+import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 
 const HOUR = { hour: 'numeric' } as const
 
@@ -296,7 +288,7 @@ function WaitRow({
   return (
     <BotPanelRow
       rowKey={`wait:${row.key}`}
-      icon={<Hourglass className={ICON} />}
+      icon={<BotItemStatusGlyph status="waiting" />}
       title={automation.name}
       card={
         automation.once ? { state: null, facts: [{ text: waitRowDetail(automation.once) }] } : null

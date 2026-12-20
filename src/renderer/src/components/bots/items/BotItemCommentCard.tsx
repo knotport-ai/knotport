@@ -63,7 +63,7 @@ function NeedsYouTag({
     <span
       data-owner-action-intent={intent ?? 'legacy'}
       data-owner-action-delivery={delivery ? 'true' : undefined}
-      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-agent-question/6 px-1.5 py-px text-2xs font-medium leading-4 text-agent-question-text not-dark:in-data-[item-activity-tone=owner-action]:[--agent-question-text:var(--color-orange-800)]"
+      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-px text-2xs font-medium leading-4 text-agent-question-text not-dark:in-data-[item-activity-tone=owner-action]:[--agent-question-text:var(--color-orange-800)]"
     >
       <BotItemStatusGlyph status="needs_you" />
       {label}

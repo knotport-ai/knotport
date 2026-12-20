@@ -11,11 +11,7 @@ import {
   BOTS_ITEM_COMMENT_ATTACHMENTS_RUNTIME_CAPABILITY
 } from '../../../../src/shared/bot-runtime-capabilities'
 import { botItemAttachmentTarget } from '../../../../src/shared/agent-session/agent-session-attachments'
-import {
-  isBotItemLive,
-  isBotItemSnoozed,
-  type BotItem
-} from '../../../../src/shared/bots/bot-items'
+import { isBotItemSnoozed, type BotItem } from '../../../../src/shared/bots/bot-items'
 import { botItemStatusName } from '../../../../src/shared/bots/bot-item-status-name'
 import { isBotItemReplyingTo } from '../../../../src/shared/bots/bot-item-replying'
 import type { BotChatTreeWorker } from '../../../../src/shared/bots/bot-chat-tree'
@@ -252,7 +248,7 @@ export function MobileBotItemPage({
                     : {})}
                   accessory={
                     <View style={styles.value}>
-                      <MobileBotItemStatusIcon status={item.status} live={isBotItemLive(item)} />
+                      <MobileBotItemStatusIcon status={item.status} size={16} />
                       <Text style={styles.valueText}>{botItemStatusName(item.status, t)}</Text>
                     </View>
                   }
@@ -264,11 +260,14 @@ export function MobileBotItemPage({
                   <ListRow
                     title={t('bots.items.field.snoozed', 'Snoozed')}
                     accessory={
-                      <Text style={styles.valueText}>
-                        {t('bots.items.snooze.rowUntil', 'until {{when}}', {
-                          when: formatPhoneSnoozeTime(item.snoozedUntil, now, intlLocale)
-                        })}
-                      </Text>
+                      <View style={styles.value}>
+                        <MobileBotItemStatusIcon status="snoozed" size={16} />
+                        <Text style={styles.valueText}>
+                          {t('bots.items.snooze.rowUntil', 'until {{when}}', {
+                            when: formatPhoneSnoozeTime(item.snoozedUntil, now, intlLocale)
+                          })}
+                        </Text>
+                      </View>
                     }
                     picker
                     disabled={!online || view.failed}

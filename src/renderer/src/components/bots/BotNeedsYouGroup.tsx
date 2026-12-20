@@ -18,7 +18,7 @@ import { useApprovalReports } from './use-approval-reports'
 import { needsYouFooterKey } from './use-needs-you-focus'
 import type { BotNeedView } from './use-bot-now'
 import type { BotItemWaitGroup } from '../../../../shared/bots/bot-item-wait-reason'
-import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
+import { BotItemSubgroupHeading } from './BotItemSubgroupHeading'
 
 type NeedsYouRow =
   | { key: string; approval: boolean; need: BotNeedView }
@@ -133,7 +133,6 @@ export function NeedsYouGroup({
   count,
   hidden,
   compact,
-  itemStatus,
   waiting,
   onShowMore,
   children
@@ -141,7 +140,6 @@ export function NeedsYouGroup({
   count: number
   hidden: number
   compact: boolean
-  itemStatus: boolean
   onShowMore: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -151,20 +149,13 @@ export function NeedsYouGroup({
   const showingMore = waiting?.expanded === true
   return (
     <>
-      <div
+      <BotItemSubgroupHeading
         data-needs-you-group={group}
         data-wait-group={waiting?.category}
-        className={cn(
-          'flex h-6 min-w-0 gap-1.5 pr-2 text-2xs select-none',
-          compact ? 'mt-2 items-center pl-2 first:mt-0' : 'items-end gap-1 pb-0.5 pl-8'
-        )}
-      >
-        {itemStatus ? <BotItemStatusGlyph status={waiting ? 'waiting' : 'needs_you'} /> : null}
-        <span id={nameId} className="truncate font-semibold text-muted-foreground/80">
-          {waiting ? waiting.label : botItemOwnerActionGroupName(group, t)}
-        </span>
-        {count > 0 ? <span className="tabular-nums text-muted-foreground">{count}</span> : null}
-      </div>
+        name={waiting ? waiting.label : botItemOwnerActionGroupName(group, t)}
+        nameId={nameId}
+        count={count}
+      />
       <div
         id={rowsId}
         role={waiting ? undefined : 'list'}
@@ -186,7 +177,7 @@ export function NeedsYouGroup({
             onClick={onShowMore}
             className={cn(
               'py-0.5 pr-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-              compact ? 'inline-flex h-6 items-center gap-1 rounded-sm pl-2' : 'pl-8'
+              compact ? 'inline-flex h-6 items-center gap-1 rounded-sm pl-2' : 'pl-2'
             )}
           >
             {showingMore

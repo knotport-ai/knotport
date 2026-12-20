@@ -14,12 +14,13 @@ import {
 } from '../../../../../shared/bots/bot-item-owner-action'
 import { ComposerFloatSlotContext } from '../../native-chat/composer/editor/composer-float-slot'
 import { WORKER_DOCK_SURFACE_CLASS } from '../../native-chat/tools/tasks/dock/chat-status-chip'
+import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
 import { openBotItem } from './bot-item-open'
 import type { ChatNeedsYouEntry } from './chat-needs-you'
 import { openSharedTask } from './SharedTaskLink'
 
-/** The static amber mark of something waiting on the owner: no glow, no pulse. */
-const NEEDS_YOU_DOT_CLASS = 'size-1.5 shrink-0 rounded-full bg-(--bot-activity-pill-needs-dot)'
+import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { BotItemSubgroupHeading } from '../BotItemSubgroupHeading'
 
 async function openEntry(entry: ChatNeedsYouEntry): Promise<boolean> {
   if (entry.open.kind === 'item') {
@@ -69,7 +70,7 @@ export function PendingDecisionPill({
       )}
       onClick={single ? () => void review(single) : undefined}
     >
-      <span aria-hidden className={NEEDS_YOU_DOT_CLASS} />
+      <BotItemStatusGlyph status="needs_you" size="compact" />
       <span className="truncate" aria-live="polite">
         {label}
       </span>
@@ -135,15 +136,12 @@ function NeedsYouGroup({
   const nameId = useId()
   return (
     <div role="group" aria-labelledby={nameId} className="flex flex-col">
-      <div
+      <BotItemSubgroupHeading
         data-needs-you-group={group}
-        className="flex h-6 min-w-0 items-end gap-1 px-2 pb-0.5 text-xs select-none"
-      >
-        <span id={nameId} className="truncate font-medium text-muted-foreground">
-          {botItemOwnerActionGroupName(group, t)}
-        </span>
-        <span className="tabular-nums text-muted-foreground/70">{rows.length}</span>
-      </div>
+        name={botItemOwnerActionGroupName(group, t)}
+        nameId={nameId}
+        count={rows.length}
+      />
       {rows.map((entry) => {
         const tag = failed.has(entry.ask)
           ? t('sharedTask.unavailable', 'Task unavailable')
@@ -158,10 +156,11 @@ function NeedsYouGroup({
             className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-accent focus-visible:bg-accent"
             onClick={() => onOpen(entry)}
           >
-            <span aria-hidden className={NEEDS_YOU_DOT_CLASS} />
-            <span className="min-w-0 flex-1 truncate text-foreground">
-              {entry.title || `#${entry.number}`}
+            <BotItemStatusGlyph status="needs_you" />
+            <span className="shrink-0 tabular-nums text-muted-foreground">
+              {formatBotItemNumber(entry.number)}
             </span>
+            <span className="min-w-0 flex-1 truncate text-foreground">{entry.title}</span>
             {tag ? (
               <span className="max-w-[55%] shrink-0 truncate text-xs text-muted-foreground">
                 {tag}

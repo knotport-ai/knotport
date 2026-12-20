@@ -248,6 +248,7 @@ export function BotUpcomingSection({
       <BotPanelSection
         ref={section}
         title={t('bots.automations.title', 'Automations')}
+        summary={ordered.length}
         fold={fold}
         folded={foldedRows.map((row) => item(row, true))}
         actionsShown={newShown}
