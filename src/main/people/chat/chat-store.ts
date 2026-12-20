@@ -11,6 +11,7 @@ import type {
   DirectConversationView,
   GroupConversationView,
   MessageFailureReason,
+  MessageMentionView,
   MessageView
 } from '../../../shared/conversations/chat-view'
 import type {
@@ -184,12 +185,13 @@ export class ChatStore {
     return this.tx(() => outboxOps.enqueueOutboxMessageInDb(this.db, this.accountId, args))
   }
 
-  markOutboxSending(id: ClientMessageId) {
-    return this.tx(() => outboxOps.markOutboxSendingInDb(this.db, id))
+  markOutboxSending(id: ClientMessageId, mentions?: readonly MessageMentionView[]) {
+    return this.tx(() => outboxOps.markOutboxSendingInDb(this.db, id, mentions))
   }
-  acknowledgeSentMessage(s: MessageSnapshot) {
-    return this.tx(() => outboxOps.acknowledgeSentMessageInDb(this.db, this.accountId, s))
-  }
+  keepOutboxBotReplyLocally = (id: ClientMessageId) =>
+    this.tx(() => outboxOps.keepOutboxBotReplyLocallyInDb(this.db, id))
+  acknowledgeSentMessage = (s: MessageSnapshot) =>
+    this.tx(() => outboxOps.acknowledgeSentMessageInDb(this.db, this.accountId, s))
   recordOutboxRetry(id: ClientMessageId, attempts: number, nextAt: number, lastError: string) {
     return this.tx(() => outboxOps.recordOutboxRetryInDb(this.db, id, attempts, nextAt, lastError))
   }

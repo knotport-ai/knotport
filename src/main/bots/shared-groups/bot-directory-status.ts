@@ -71,6 +71,7 @@ export function directoryFailure(error: unknown): BotDirectoryFailure {
         return 'host_mismatch'
       case 'BOT_REPRESENTATION_CHANGED':
       case 'BOT_HOST_ACTIVATION_REQUIRED':
+      case 'BOT_HOST_SIGN_IN_REQUIRED':
         return 'activation_required'
       case 'BOT_OWNERSHIP_FORBIDDEN':
         return 'auth'

@@ -10,6 +10,7 @@ import type { AccountId } from '../../../shared/conversations/people'
 import type { ChatService } from '../../people/chat/chat-service'
 import type { OwnerMessageEnqueuedEvent } from '../../people/chat/chat-service-agent-runs'
 import { listPermittedPeerBotsInConversation } from './desktop-shared-group-bot-context'
+import { isLocalOwnerMentionBot } from './local-owner-mention-bot'
 import type { SharedGroupBotRunner } from './shared-group-bot-runner'
 import { sanitizeStepLabel } from './step-label-sanitizer'
 import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
@@ -186,24 +187,15 @@ export async function handleDesktopOwnerMentionEnqueued(args: {
     return
   }
   const botMembers = group?.botMembers ?? direct?.botMembers ?? []
-  const peerOwnedBotIds = new Set<string>(
-    botMembers
-      .filter((bm) => bm.membershipState === 'active' && bm.ownerAccountId !== event.accountId)
-      .map((bm) => bm.botId)
-  )
   const localBots = listBots()
   const mentionedLocalBotIds = [
     ...new Set(
-      event.mentions.flatMap((mention) => {
-        if (mention.kind !== 'bot' || peerOwnedBotIds.has(mention.botId)) {
-          return []
-        }
-        const local = localBots.find(
-          (bot) =>
-            bot.id === mention.botId && !bot.paused && (!bot.hostId || bot.hostId === 'local')
-        )
-        return local ? [mention.botId] : []
-      })
+      event.mentions.flatMap((mention) =>
+        mention.kind === 'bot' &&
+        isLocalOwnerMentionBot(mention.botId, event.accountId, localBots, botMembers)
+          ? [mention.botId]
+          : []
+      )
     )
   ]
   if (mentionedLocalBotIds.length === 0) {

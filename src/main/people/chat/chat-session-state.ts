@@ -1,4 +1,5 @@
 import type { AccountId } from '../../../shared/conversations/people'
+import type { Bot } from '../../../shared/bot-types'
 import type {
   ChatError,
   ChatResult,
@@ -58,6 +59,7 @@ export type ChatSessionRunnerPorts = {
   client: ChatSyncClient
   withAuth: WithSyncAuth
   openStore: (accountId: AccountId) => ChatStoreSession
+  listLocalOwnerMentionBots?: () => readonly Bot[]
   socketFactory?: ChatRealtimeSocketFactory
   pollMs?: number
   now?: () => number

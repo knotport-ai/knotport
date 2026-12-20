@@ -226,10 +226,21 @@ export class BotHostRegistration extends SignedBotHostWindow {
     const signer = this.signer()
     await signer.ensurePersisted()
     const hostKeyId = signer.getOrCreateBotHostKeyId()
-    const challenge = await this.routes.requestBotHostChallenge(auth, {
-      operation,
-      host_key_id: hostKeyId
-    })
+    const challenge = await this.routes
+      .requestBotHostChallenge(auth, { operation, host_key_id: hostKeyId })
+      .catch((error: unknown) => {
+        if (
+          operation === 'sync' &&
+          error instanceof ChatRequestError &&
+          error.statusCode === 403 &&
+          error.errorCode === 'BOT_HOST_MISMATCH'
+        ) {
+          // A challenge refusal means the current cloud sign-in cannot prove this installation
+          // key. A fresh verified sign-in can bind it, including after local key recovery.
+          throw new ChatRequestError(403, 'BOT_HOST_SIGN_IN_REQUIRED', null, false, null)
+        }
+        throw error
+      })
     this.signedEndpointSeen = true
     if (!this.matchesChallenge(challenge, auth, accountId, hostKeyId)) {
       throw new Error('The bot host challenge does not match this installation or cloud session')

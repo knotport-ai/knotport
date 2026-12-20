@@ -205,6 +205,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
           id: message.senderId,
           ...(personFace.kind === 'generated' ? { seed: personFace.seed } : { url: personFace.src })
         }
+    const ownerBadge = isBot ? formatBotOwnerBadge({ isOwnOwner: isOwnBot, ownerName, t }) : null
     return (
       <ContactChatMessageRow
         message={message}
@@ -212,7 +213,11 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
         isGroup
         showHeader={slot.showHeader}
         person={{ name: senderName, face: personFace }}
-        senderBadge={isBot ? formatBotOwnerBadge({ isOwnOwner: isOwnBot, ownerName, t }) : null}
+        senderBadge={
+          ownerBadge && message.state === 'local'
+            ? `${ownerBadge} · ${t('people.chat.stateLocal', 'Local only')}`
+            : ownerBadge
+        }
         customAvatar={
           isBot ? (
             localBot ? (
