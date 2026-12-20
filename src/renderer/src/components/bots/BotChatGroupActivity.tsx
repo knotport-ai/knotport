@@ -1,6 +1,7 @@
 import { CircleHelp } from 'lucide-react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import {
   chatRunningCount,
   chatWaitingCount,
@@ -47,11 +48,13 @@ export function useChatGroupActivityLabel(activity: BotRowActivity | undefined):
 export function BotChatGroupActivity({
   activity,
   label,
-  count = 'multiple'
+  count = 'multiple',
+  countPosition = 'after'
 }: {
   activity: BotRowActivity
   label: string
   count?: 'always' | 'multiple' | 'never'
+  countPosition?: 'before' | 'after'
 }): React.JSX.Element | null {
   const { needsYou, unread, running } = activity
   const kind = needsYou ? 'needs-you' : unread ? 'unread' : running ? 'running' : null
@@ -64,15 +67,23 @@ export function BotChatGroupActivity({
       aria-hidden="true"
       title={label}
       data-bot-chat-group-activity={kind}
-      className="inline-flex shrink-0 items-center gap-1 text-3xs text-muted-foreground tabular-nums"
-    >
-      {kind === 'needs-you' ? (
-        <CircleHelp className="size-3 shrink-0 text-agent-question" />
-      ) : kind === 'unread' ? (
-        <span className="size-1.5 shrink-0 rounded-full bg-unread-badge" />
-      ) : (
-        <AgentWorkingSpinner quiet />
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 text-3xs text-muted-foreground tabular-nums',
+        countPosition === 'before' && 'flex-row-reverse'
       )}
+    >
+      <span
+        data-bot-chat-activity-glyph=""
+        className="flex size-3 shrink-0 items-center justify-center"
+      >
+        {kind === 'needs-you' ? (
+          <CircleHelp className="size-3 shrink-0 text-agent-question" />
+        ) : kind === 'unread' ? (
+          <span className="size-1.5 shrink-0 rounded-full bg-unread-badge" />
+        ) : (
+          <AgentWorkingSpinner quiet />
+        )}
+      </span>
       {count === 'always' || (count === 'multiple' && amount > 1) ? amount : null}
     </span>
   )

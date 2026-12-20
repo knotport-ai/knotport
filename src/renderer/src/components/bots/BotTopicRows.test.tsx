@@ -478,7 +478,7 @@ it('leaves an archived group out of the sidebar and moves groups past it', async
   )
 })
 
-it('omits empty chevron gutter on plain rows and collapses hover actions while idle', () => {
+it('reserves disclosure space on leaf rows and collapses hover actions while idle', () => {
   const end = (fold: Parameters<typeof BotChatRowEnd>[0]['fold']): HTMLElement => {
     const { container } = render(
       <BotChatRowEnd
@@ -496,12 +496,11 @@ it('omits empty chevron gutter on plain rows and collapses hover actions while i
   }
   const plain = end(null)
   const folding = end({ open: true, name: 'kpdev', onToggle: () => {} })
-  // Plain rows do not reserve an empty 16px chevron spacer, aligning time cleanly to the right edge.
-  expect(plain.querySelector('button[aria-label^="Fold"]')).toBeNull()
-  expect(plain.lastElementChild?.hasAttribute('data-chat-actions')).toBe(true)
-  expect(plain.lastElementChild?.classList.contains('w-0')).toBe(true)
-  expect(plain.lastElementChild?.classList.contains('overflow-hidden')).toBe(true)
-  // Folding rows keep their fold chevron at the end.
+  expect(plain.lastElementChild?.matches('span[data-bot-tree-disclosure][aria-hidden]')).toBe(true)
+  expect(plain.lastElementChild?.classList.contains('size-4')).toBe(true)
+  const actions = plain.querySelector('[data-chat-actions]')
+  expect(actions?.classList.contains('w-0')).toBe(true)
+  expect(actions?.classList.contains('overflow-hidden')).toBe(true)
   expect(folding.lastElementChild?.getAttribute('aria-label')).toBe('Fold kpdev')
   expect(folding.lastElementChild?.classList.contains('size-4')).toBe(true)
   expect(within(plain).getByText('Pin')).toBeTruthy()

@@ -152,7 +152,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
         onOpen={() => pressRow({ detail: 1 })}
         onRename={requestRename}
       >
-        {/* Its label names the slot's kind and state; pr-0.5 puts the chevron on the bot chevron's edge. */}
+        {/* The trailing inset matches topic rows so their disclosure controls line up. */}
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
@@ -210,12 +210,11 @@ export const BotSidebarChat = memo(function BotSidebarChat({
             onBeginEditingConsumed={consumeBeginRename}
           />
           <BotChatRowEnd
-            text={
+            text={age}
+            status={
               attentionLabel ? (
                 <BotChatGroupActivity activity={activity} label={attentionLabel} count="never" />
-              ) : (
-                age
-              )
+              ) : null
             }
             pinned={pinned && !renaming}
             fold={

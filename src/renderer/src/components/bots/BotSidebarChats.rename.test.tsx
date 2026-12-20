@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -35,7 +35,8 @@ const BOT: Bot = {
   updatedAt: 1
 }
 
-const RECENT = Date.now() - 60_000
+const NOW = 1_800_000_000_000
+const RECENT = NOW - 60_000
 
 const HOME_CHAT: BotChatTreeChat = {
   chatId: 'chat-home',
@@ -87,6 +88,7 @@ function makeTree(chats: BotChatTreeChat[]): BotChatTree {
 let rpcCalls: { method: string; params: unknown }[] = []
 
 beforeEach(() => {
+  vi.spyOn(Date, 'now').mockReturnValue(NOW)
   rpcCalls = []
   const localStatus = {
     runtimeId: 'rt-local',
@@ -132,6 +134,7 @@ afterEach(async () => {
   })
   useAppStore.setState(useAppStore.getInitialState(), true)
   Reflect.deleteProperty(window, 'api')
+  vi.restoreAllMocks()
 })
 
 function renderSidebarChats(chats: BotChatTreeChat[]) {

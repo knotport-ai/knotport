@@ -259,6 +259,31 @@ it('isolates the fold chevron and the second click of a double-click from routin
   expect(opens.session).toHaveBeenCalledOnce()
 })
 
+it.each([
+  { live: 'needs-you', unread: true, indicator: 'needs-you' },
+  { live: 'replying', unread: true, indicator: 'unread' },
+  { live: 'replying', unread: false, indicator: 'running' }
+] as const)(
+  'keeps Home disclosure with a $indicator indicator',
+  async ({ live, unread, indicator }) => {
+    const child = worker('home-worker', 'running')
+    renderEntry([{ ...homeChat, live, unread, running: [child], runningTotal: 1 }, named])
+    const disclose = await screen.findByRole('button', { name: 'Unfold Home Chat' })
+    const row = disclose.closest('[data-bot-sidebar-chat]')
+    const status = row?.querySelector(`[data-bot-chat-group-activity="${indicator}"]`)
+    expect(status).toBeTruthy()
+    expect(status?.closest('[data-bot-tree-disclosure]')).toBeNull()
+    expect(disclose).toBe(row?.querySelector('[data-bot-tree-disclosure]'))
+
+    fireEvent.click(disclose)
+    expect(await screen.findByRole('button', { name: 'Fold Home Chat' })).toBe(disclose)
+    expect(await screen.findByText(child.title)).toBeTruthy()
+    expect(disclose.getAttribute('aria-expanded')).toBe('true')
+    expect(row?.querySelector(`[data-bot-chat-group-activity="${indicator}"]`)).toBe(status)
+    expect(opens.homeTab).not.toHaveBeenCalled()
+  }
+)
+
 it('opens a running terminal automation through its run row', async () => {
   const run = chat(
     'run',

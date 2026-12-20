@@ -8,6 +8,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { BotChatGroupActivity, type BotRowActivity } from './BotChatGroupActivity'
+import { BOT_TREE_DISCLOSURE_CLASS } from './BotChatRowControls'
 
 const IDLE_TRAIL_SWAP =
   'group-hover/bot-topic:w-0 group-hover/bot-topic:overflow-hidden group-hover/bot-topic:opacity-0 group-hover/bot-topic:pointer-events-none group-has-[[data-topic-actions]:focus-within]/topic-end:w-0 group-has-[[data-topic-actions]:focus-within]/topic-end:overflow-hidden group-has-[[data-topic-actions]:focus-within]/topic-end:opacity-0 group-has-[[data-state=open]]/topic-end:w-0 group-has-[[data-state=open]]/topic-end:overflow-hidden group-has-[[data-state=open]]/topic-end:opacity-0'
@@ -33,7 +34,7 @@ export function BotFolderRowEnd({
     <span className="group/topic-end flex shrink-0 items-center">
       {activity && label ? (
         <span className={cn('flex items-center', Boolean(menu) && IDLE_TRAIL_SWAP)}>
-          <BotChatGroupActivity activity={activity} label={label} />
+          <BotChatGroupActivity activity={activity} label={label} countPosition="before" />
         </span>
       ) : null}
       {menu ? (
@@ -64,7 +65,8 @@ export function BotFolderRowEnd({
       ) : null}
       <span
         aria-hidden
-        className="ml-1 flex size-4 shrink-0 items-center justify-center text-muted-foreground"
+        data-bot-tree-disclosure=""
+        className={cn(BOT_TREE_DISCLOSURE_CLASS, 'text-muted-foreground')}
       >
         <ChevronDown className={cn('size-3.5', !expanded && '-rotate-90')} />
       </span>
