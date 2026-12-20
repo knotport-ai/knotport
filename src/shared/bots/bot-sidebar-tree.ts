@@ -63,7 +63,7 @@ export type BotSidebarChatView<T> = {
   lines: T[]
   /** Bot-initiated runs under this chat not represented by a workspace card in `lines`. */
   workers: BotChatTreeWorker[]
-  /** The rows above the paging control when more pages are open. This includes an active line past the cap. */
+  /** The rows that stay visible when extra pages close, including an active line past the cap. */
   firstPage?: { lines: T[]; workers: BotChatTreeWorker[] }
   paging: BotSidebarWorkerPaging | null
   /** "Show more" steps taken; above 0, "Show fewer" applies. */

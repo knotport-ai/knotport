@@ -4,7 +4,7 @@ import { shownRowCount } from '../../../../shared/list-overflow'
 import { BotChatPaging } from './BotChatRowControls'
 
 /** Rows a section shows before its own "Show N more". */
-const SECTION_ROWS = 3
+export const CHAT_TASK_SECTION_ROWS = 3
 
 export function BotChatTaskSection({
   id,
@@ -24,7 +24,7 @@ export function BotChatTaskSection({
   if (rows.length === 0) {
     return null
   }
-  const limit = shownRowCount(rows.length, SECTION_ROWS)
+  const limit = hideHeading ? rows.length : shownRowCount(rows.length, CHAT_TASK_SECTION_ROWS)
   const shown = open ? rows : rows.slice(0, limit)
   const folded = rows.length - shown.length
   const paging = (
@@ -41,7 +41,6 @@ export function BotChatTaskSection({
       }
       onFewer={open && limit < rows.length ? () => setOpen(false) : null}
       className="py-0.5 pl-5.5 in-data-home-chat-tasks:text-xs/4"
-      contextLabel={hideHeading ? name : null}
     />
   )
   if (!name) {

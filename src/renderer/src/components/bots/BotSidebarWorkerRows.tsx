@@ -16,6 +16,9 @@ import { botChatTreeWorkerOpen } from './BotChatTreeWorkerRow'
 const ROW =
   'flex h-5.5 min-w-0 items-center gap-1.5 rounded-md pr-2 text-xs leading-4 text-muted-foreground'
 
+// Offset the compact card's margin, border and inset so its title shares the worker label column.
+export const BOT_SIDEBAR_WORKTREE_ROWS_CLASS = '-ml-1.75 flex flex-col'
+
 function SidebarWorkerStatusGlyph({ worker }: { worker: BotChatTreeWorker }): React.JSX.Element {
   if (botChatTreeWorkerIsWorking(worker)) {
     return (
