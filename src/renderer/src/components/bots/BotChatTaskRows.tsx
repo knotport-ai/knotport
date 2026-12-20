@@ -308,7 +308,7 @@ export function BotChatTaskSummary({ counts }: { counts: ChatTaskCounts }): Reac
         {marks.map(([status, count]) =>
           count > 0 ? (
             <span key={status} className="inline-flex items-center gap-0.5">
-              <BotItemStatusGlyph status={status} />
+              <BotItemStatusGlyph status={status} size="compact" />
               {count}
             </span>
           ) : null

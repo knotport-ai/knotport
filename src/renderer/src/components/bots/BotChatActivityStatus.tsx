@@ -50,7 +50,9 @@ function StatusCountSegment({
           data-bot-chat-activity-dot={segment.kind}
           className={segment.kind === 'running' ? CHAT_STATUS_CHIP_DOT_CLASS : 'inline-flex'}
         >
-          {segment.kind === 'working' ? <BotItemStatusGlyph status="working" /> : null}
+          {segment.kind === 'working' ? (
+            <BotItemStatusGlyph status="working" size="compact" />
+          ) : null}
         </span>
       </span>
       <span

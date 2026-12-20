@@ -1,16 +1,6 @@
 import { useRef, useState } from 'react'
 import { Text, View, type HostInstance } from 'react-native'
-import {
-  Clock,
-  History,
-  Hourglass,
-  MessageSquare,
-  Pencil,
-  Play,
-  Plus,
-  Trash2,
-  Zap
-} from 'lucide-react-native'
+import { Clock, History, MessageSquare, Pencil, Play, Plus, Trash2, Zap } from 'lucide-react-native'
 import { hasAutomationSchedule } from '../../../src/shared/automation-event-triggers'
 import { useNow } from '../hooks/use-now'
 import { intlLocaleFor } from '../i18n/ui-intl-locale'
@@ -30,6 +20,7 @@ import { useBotAutomations } from './use-bot-automations'
 import { optionStylesSheet } from './mobile-bot-option-styles'
 import type { PresentAutomationSheet } from '../automations/AutomationSheets'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { MobileBotItemStatusIcon } from './items/MobileBotItemStatusIcon'
 import { useThemedStyles } from '../theme/themed-styles'
 
 /** What an automation's ⋯ menu can do besides Run now and Delete; each is absent where it can't. */
@@ -168,7 +159,6 @@ function WaitRow(props: {
   disabled: boolean
   onCancel: () => void
 }) {
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const { automation } = props.row
@@ -177,7 +167,7 @@ function WaitRow(props: {
     <ListRow
       emphasis="content"
       title={automation.name}
-      leading={<Hourglass {...KIND_GLYPH} color={colors.textSecondary} />}
+      leading={<MobileBotItemStatusIcon status="waiting" size={KIND_GLYPH.size} />}
       subtitle={
         by === undefined
           ? t('bots.waits.noDeadline', 'No deadline')

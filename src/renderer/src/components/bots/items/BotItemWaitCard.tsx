@@ -1,12 +1,11 @@
 // What a Waiting item waits on, in Activity where the move to Waiting is: the Needs you card's calm
 // sibling, on the comment card's surface with no tag and nothing to answer. It names who moved it there;
-// when that move is on a page not loaded yet, its tile is the Waiting glyph. Once the item moves on, that
+// when that move is on a page not loaded yet, the Waiting glyph leads. Once the item moves on, that
 // move reads as a plain event again.
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem, BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { botItemActorName } from '../../../../../shared/bots/bot-item-actor-name'
-import { BotAvatarTile } from '../BotAvatar'
 import { useContext } from 'react'
 import { BotItemActivityCard, BotItemDirectory, BotItemActorAvatar } from './BotItemActivityCard'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
@@ -37,11 +36,9 @@ export function BotItemWaitCard({
         event ? (
           <BotItemActorAvatar bot={bot} actor={event.actor} name={name} />
         ) : (
-          <BotAvatarTile
-            src={null}
-            fallback={<BotItemStatusGlyph status="waiting" />}
-            className="size-5 rounded"
-          />
+          <span className="flex size-5 shrink-0 items-center justify-center">
+            <BotItemStatusGlyph status="waiting" />
+          </span>
         )
       }
       name={name}

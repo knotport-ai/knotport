@@ -83,6 +83,10 @@ it.each(['Enter', 'click'])(
     const link = getByRole('link', { name: 'Header copy' })
     expect(link.tabIndex).toBe(0)
     expect(link.className).toContain('align-baseline')
+    expect(link.getAttribute('aria-description')).toBe('In progress')
+    expect(
+      link.firstElementChild?.matches('svg[data-bot-item-status="working"][fill="none"]')
+    ).toBe(true)
     expect(getByText('Header copy').classList.contains('truncate')).toBe(true)
     if (action === 'Enter') {
       fireEvent.keyDown(link, { key: action })

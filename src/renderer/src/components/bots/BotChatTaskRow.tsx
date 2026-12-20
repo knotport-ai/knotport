@@ -9,6 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
+import { formatBotItemNumber } from '../../../../shared/bots/bot-items'
 import { botItemStatusName } from '../../../../shared/bots/bot-item-status-name'
 import { botItemWaitLine, botItemWaitReason } from '../../../../shared/bots/bot-item-wait-reason'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
@@ -135,8 +136,11 @@ export function BotChatTaskRow({
   )
   const content = (
     <>
-      <span className="flex size-3 shrink-0 items-center justify-center">
+      <span className="flex size-3.5 shrink-0 items-center justify-center">
         <BotItemStatusGlyph status={TASK_ITEM_STATUS[task.state.kind]} />
+      </span>
+      <span aria-hidden className="shrink-0 tabular-nums text-muted-foreground">
+        {formatBotItemNumber(task.number)}
       </span>
       <span className="min-w-0 truncate text-foreground">{task.title}</span>
       {!sidebar ? (

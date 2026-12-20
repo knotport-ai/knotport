@@ -196,17 +196,19 @@ describe('BotChatTaskRows', () => {
     )
 
     expect(
-      screen.getByRole('button', { name: /^Approve deploy/ }).querySelector('.lucide-hand')
+      screen
+        .getByRole('button', { name: /^Approve deploy/ })
+        .querySelector('svg[data-bot-item-status="needs_you"]')
     ).not.toBeNull()
     expect(
       screen
         .getByRole('button', { name: /^Fix server webhook/ })
-        .querySelector('circle[stroke-opacity="0.28"]')
+        .querySelector('svg[data-bot-item-status="working"]')
     ).not.toBeNull()
     expect(
       screen
         .getByRole('button', { name: /^Wait for DNS propagation/ })
-        .querySelector('path[d^="M5.3 3.7h13.4"]')
+        .querySelector('svg[data-bot-item-status="waiting"]')
     ).not.toBeNull()
 
     // Working task shows an unmistakable live generating spinner never hidden by container queries.
@@ -337,8 +339,8 @@ describe('BotChatTaskRows', () => {
     act(() => markTaskMailRead(BOT, CHAT.tasks![0]!.uid, 12))
     expect(screen.getAllByTitle('New update')).toHaveLength(1)
     const row = screen.getByRole('button', { name: /^Approve deploy/ })
-    expect(row.querySelector('.lucide-hand')).not.toBeNull()
-    expect(row.textContent).toBe('Approve deploy')
+    expect(row.querySelector('svg[data-bot-item-status="needs_you"]')).not.toBeNull()
+    expect(row.textContent).toBe('#1Approve deploy')
     expect(row.getAttribute('aria-label')).not.toMatch(/Unanswered/i)
     rerender(view(17))
     expect(screen.getAllByTitle('New update')).toHaveLength(2)

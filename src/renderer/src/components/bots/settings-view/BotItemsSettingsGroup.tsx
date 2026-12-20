@@ -1,5 +1,5 @@
 // Bot settings: how long an untouched item waits before the Items tab moves it to Stale.
-import { Hourglass } from 'lucide-react'
+import { BotItemStatusGlyph } from '../items/BotItemStatusGlyph'
 import {
   Select,
   SelectContent,
@@ -49,7 +49,7 @@ function BotItemsStaleRow({
       : t('bots.settingsView.itemsStale.days', '{{days}} days', { days: choice })
   return (
     <SettingsInsetRow
-      icon={<Hourglass />}
+      icon={<BotItemStatusGlyph status="stale" size="menu" />}
       title={title}
       end={
         <Select

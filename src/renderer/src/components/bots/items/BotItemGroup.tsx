@@ -183,19 +183,17 @@ export function BotItemGroup({
       <BotPanelSectionHeader
         title={botItemGroupName(id, t)}
         fold={{ open, onOpenChange: setOpen }}
-        // Open, the rows count themselves; folded, nothing else says what it hides.
+        // Always show the count so open and folded sections have the same hierarchy.
         summary={
-          open && !compact ? null : (
-            <>
-              {count}
-              {fresh.length > 0 ? (
-                <span className="text-foreground">
-                  {' · '}
-                  {t('bots.items.group.new', '{{count}} new', { count: fresh.length })}
-                </span>
-              ) : null}
-            </>
-          )
+          <>
+            {count}
+            {!open && fresh.length > 0 ? (
+              <span className="text-foreground">
+                {' · '}
+                {t('bots.items.group.new', '{{count}} new', { count: fresh.length })}
+              </span>
+            ) : null}
+          </>
         }
         actions={
           onCancelAll && items.length > 0 ? (
@@ -250,7 +248,7 @@ export function BotItemGroup({
       >
         <div className="flex min-h-0 flex-col overflow-hidden">
           {bodyMounted && needsYou ? (
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col">
               {approvalBot && connectorApprovals.length > 0 ? (
                 <SharedTaskRequests pendingFor={approvalBot.id} />
               ) : null}

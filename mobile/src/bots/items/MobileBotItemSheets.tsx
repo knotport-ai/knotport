@@ -60,7 +60,7 @@ function statusActions(
   return botItemPickerStatuses(waiting).map((status) => ({
     id: status,
     label: botItemStatusName(status, t),
-    renderIcon: () => <MobileBotItemStatusIcon status={status} size={12} />,
+    renderIcon: () => <MobileBotItemStatusIcon status={status} size={16} />,
     checked: status === current,
     // Waiting opens its note sheet once this one has gone.
     closeBeforePress: status === 'waiting',

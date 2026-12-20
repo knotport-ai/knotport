@@ -1,7 +1,8 @@
 // The bot row hover card's Needs you part: what each ask is, in a line, and one way to answer them.
 // A bare "4 need you" says neither what nor where, so the card names them and opens the bot's Needs you.
 import React from 'react'
-import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lucide-react'
+import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
+import { ArrowRight, CircleAlert, Inbox, Shield, UserPlus } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
@@ -22,7 +23,7 @@ const GLYPH = 'size-3 shrink-0 stroke-[2.25]'
 type Ask = { key: string; icon: React.ReactNode; title: string; detail: string }
 
 function askOf(need: BotNeedView, bot: Bot, t: Translate): Ask {
-  const question = <CircleHelp aria-hidden className={cn(GLYPH, 'text-agent-question')} />
+  const question = <BotItemStatusGlyph status="needs_you" />
   const answer = t('bots.hover.asksQuestion', 'Waiting for your answer')
   switch (need.kind) {
     case 'chat':
