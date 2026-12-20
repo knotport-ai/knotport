@@ -6,7 +6,6 @@ import type {
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { COPILOT_AIC_BUCKET_NAME } from '../../../../../shared/agent-usage/rate-limits/copilot-usage-buckets'
 import { CURSOR_MODELS_BUCKET_NAME } from '../../../../../shared/agent-usage/rate-limits/cursor-usage-buckets'
-import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { getUsageHeadlineSection, providerPrimaryMaxUsed } from './usage-headline-sections'
 
 const NOW = Date.UTC(2026, 11, 19, 10, 0, 0)
@@ -57,23 +56,22 @@ function provider(
 }
 
 describe('getUsageHeadlineSection overall total selection', () => {
-  it('aggregates Antigravity weekly model-family pools and ignores maxed-out 5h sub-buckets', () => {
+  it('selects the Gemini weekly bucket by ID even when another pool comes first', () => {
     const antigravity = provider('antigravity', {
-      // Derived rollups matching parseAntigravityUsageEnvelope output.
-      session: win(100, 300, 4 * HOUR + 11 * MIN),
-      weekly: win(36, 10_080, 5 * DAY + 3 * HOUR),
+      session: win(2, 300, 4 * HOUR + 11 * MIN),
+      weekly: win(100, 10_080, 5 * DAY + 19 * HOUR),
       buckets: [
-        bucket('Gemini models', 24, 10_080, 5 * DAY + 10 * HOUR, {
-          id: 'gemini-weekly',
-          group: 'Gemini models'
-        }),
-        bucket('Claude/GPT models · Weekly', 36, 10_080, 5 * DAY + 3 * HOUR, {
+        bucket('Claude/GPT models', 100, 10_080, 5 * DAY + 19 * HOUR, {
           id: '3p-weekly',
           group: 'Claude/GPT models'
         }),
-        bucket('Claude/GPT models · 5h', 100, 300, 4 * HOUR + 11 * MIN, {
-          id: '3p-5h',
-          group: 'Claude/GPT models'
+        bucket('Gemini models · Weekly', 60, 10_080, DAY + HOUR, {
+          id: 'gemini-weekly',
+          group: 'Gemini models'
+        }),
+        bucket('Gemini models · 5h', 2, 300, 4 * HOUR + 11 * MIN, {
+          id: 'gemini-5h',
+          group: 'Gemini models'
         })
       ]
     })
@@ -81,57 +79,48 @@ describe('getUsageHeadlineSection overall total selection', () => {
     const primary = getUsageHeadlineSection(antigravity, undefined, 'primary')
     const all = getUsageHeadlineSection(antigravity, undefined, 'all')
 
-    expect(primary).not.toBeNull()
-    expect(primary?.isAggregate).toBe(true)
-    expect(primary?.window.usedPercent).toBe(30)
-    expect(primary?.window.windowMinutes).toBe(10_080)
-    expect(primary?.window.resetsAt).toBe(NOW + 5 * DAY + 3 * HOUR)
-    // Plain overall window (not a single model group), so Compact never renders truncated "Clau...".
-    expect(isGroupedUsagePool(primary!.window)).toBe(false)
-    expect(all?.window).toEqual(primary?.window)
-    expect(providerPrimaryMaxUsed(antigravity)).toBe(30)
+    expect(primary?.label).toBe('Gemini · Weekly')
+    expect(primary?.window).toBe(antigravity.buckets?.[1])
+    expect(all?.window).toBe(primary?.window)
+    expect(providerPrimaryMaxUsed(antigravity)).toBe(60)
   })
 
-  it('keeps Antigravity on its weekly pool when another group only has a maxed-out 5h bucket', () => {
+  it('recognizes the Gemini weekly pool in older Antigravity snapshots without IDs', () => {
     const antigravity = provider('antigravity', {
       session: win(100, 300, 4 * HOUR + 11 * MIN),
       weekly: win(20, 10_080, 3 * DAY + 19 * HOUR),
       buckets: [
-        bucket('Gemini models', 20, 10_080, 3 * DAY + 19 * HOUR, {
-          id: 'gemini-weekly',
-          group: 'Gemini models'
-        }),
         bucket('Claude/GPT models', 100, 300, 4 * HOUR + 11 * MIN, {
-          id: '3p-5h',
           group: 'Claude/GPT models'
+        }),
+        bucket('Gemini models', 20, 10_080, 3 * DAY + 19 * HOUR, {
+          group: 'Gemini models'
         })
       ]
     })
 
     const headline = getUsageHeadlineSection(antigravity, undefined, 'primary')
-    expect(headline?.isAggregate).toBe(true)
-    expect(headline?.window.usedPercent).toBe(20)
-    expect(headline?.window.resetsAt).toBe(NOW + 3 * DAY + 19 * HOUR)
-    expect(isGroupedUsagePool(headline!.window)).toBe(false)
+    expect(headline?.window).toBe(antigravity.buckets?.[1])
   })
 
-  it('reserves 100% on Antigravity aggregate for full exhaustion across every overall pool', () => {
-    const partial = provider('antigravity', {
+  it('uses the first available Antigravity bucket when Gemini weekly is missing', () => {
+    const antigravity = provider('antigravity', {
+      weekly: win(100, 10_080, 5 * DAY + 19 * HOUR),
       buckets: [
-        bucket('Gemini models', 99, 10_080, 5 * DAY, { group: 'Gemini models' }),
-        bucket('Claude/GPT models', 100, 10_080, 4 * DAY, { group: 'Claude/GPT models' })
-      ]
-    })
-    const exhausted = provider('antigravity', {
-      buckets: [
-        bucket('Gemini models', 100, 10_080, 5 * DAY, { group: 'Gemini models' }),
-        bucket('Claude/GPT models', 100, 10_080, 4 * DAY, { group: 'Claude/GPT models' })
+        bucket('Gemini models', 2, 300, 4 * HOUR + 11 * MIN, {
+          id: 'gemini-5h',
+          group: 'Gemini models'
+        }),
+        bucket('Claude/GPT models', 100, 10_080, 5 * DAY + 19 * HOUR, {
+          id: '3p-weekly',
+          group: 'Claude/GPT models'
+        })
       ]
     })
 
-    expect(getUsageHeadlineSection(partial)?.window.usedPercent).toBe(99)
-    expect(getUsageHeadlineSection(exhausted)?.window.usedPercent).toBe(100)
-    expect(getUsageHeadlineSection(exhausted)?.window.resetsAt).toBe(NOW + 4 * DAY)
+    const headline = getUsageHeadlineSection(antigravity)
+    expect(headline?.label).toBe('Gemini · 5h')
+    expect(headline?.window).toBe(antigravity.buckets?.[0])
   })
 
   it('selects overall weekly quota over maxed-out 5h session and scoped Fable on Claude', () => {

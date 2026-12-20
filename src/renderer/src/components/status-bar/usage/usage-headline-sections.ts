@@ -69,7 +69,7 @@ function getWindowSectionLabel(
 export type UsageSection = {
   label: string
   window: RateLimitWindow
-  /** True when the window aggregates multiple overall buckets (e.g. Antigravity weekly pools). */
+  /** True when the window aggregates multiple overall buckets. */
   isAggregate?: boolean
 }
 
@@ -138,8 +138,8 @@ function isValidResetTimestamp(value: number | null | undefined): value is numbe
 }
 
 /**
- * Compute an overall total summary across a grouped-pool provider's broadest quota buckets
- * (e.g. Antigravity's weekly Gemini + Claude/GPT pools), ignoring shorter local sub-windows (5h).
+ * Compute an overall total summary across a grouped-pool provider's broadest quota buckets,
+ * ignoring shorter local sub-windows (5h).
  * Because providers report only per-pool fractions (no shared denominator), pools are combined
  * as an equal-weight mean; 100% is reserved for full exhaustion across every overall pool.
  */
@@ -241,9 +241,9 @@ function selectUngroupedBucketHeadline(
 }
 
 /**
- * Provider's overall / primary total quota for Compact roster rows, bottom status bar chips,
- * and account switcher gauges. Short local windows (e.g. 5h) and single-model sub-buckets
- * never override the provider's overall weekly/monthly total.
+ * Primary quota for Compact roster rows, bottom status bar chips, and account switcher gauges.
+ * Antigravity uses Gemini weekly or the first reported bucket. Other providers prefer the
+ * broadest overall window.
  */
 export function getUsageHeadlineSection(
   p: ProviderRateLimits,
@@ -279,6 +279,25 @@ export function getUsageHeadlineSection(
     }
   }
   if (p.buckets && p.buckets.length > 0) {
+    if (p.provider === 'antigravity') {
+      // The group and duration also identify Gemini weekly in older snapshots without IDs.
+      const chosen =
+        p.buckets.find((bucket) => bucket.id === 'gemini-weekly') ??
+        p.buckets.find(
+          (bucket) =>
+            bucket.windowMinutes === WEEKLY_WINDOW_MINUTES &&
+            /^Gemini(?: models)?(?: · Weekly)?$/i.test(bucket.group ?? bucket.name)
+        ) ??
+        p.buckets[0]
+      return {
+        label: getWindowSectionLabel(
+          { kind: 'bucket', name: chosen.name, window: chosen },
+          createPoolGroupLabelIndex(p.buckets),
+          t
+        ),
+        window: chosen
+      }
+    }
     const maxBucketMinutes = p.buckets.reduce(
       (max, bucket) => Math.max(max, bucket.windowMinutes),
       0
@@ -291,7 +310,7 @@ export function getUsageHeadlineSection(
     ) {
       return overallTimeWindow
     }
-    if (p.provider === 'antigravity' || p.buckets.some(isGroupedUsagePool)) {
+    if (p.buckets.some(isGroupedUsagePool)) {
       return aggregateOverallBuckets(p.buckets, t)
     }
     return selectUngroupedBucketHeadline(p, p.buckets, t)
