@@ -20,15 +20,77 @@
   padding: 0;
   border-radius: 28px;
   box-shadow: 0 5px 25px color-mix(in srgb, black 11%, transparent);
-  transition: none;
 }
 
 .dark .native-chat-composer-capsule[data-composer-voice-active] {
   box-shadow: 0 5px 25px color-mix(in srgb, black 36%, transparent);
 }
 
+[data-composer-field]:has([data-composer-voice-shell]) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-composer-voice-shell] {
+  position: relative;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    border-color 160ms ease,
+    border-radius 260ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+
+.native-chat-composer-capsule[data-composer-voice-moving]:not(
+    [data-composer-voice-active]
+  ):focus-within {
+  border-color: var(--chat-composer-rim);
+  box-shadow: var(--chat-composer-shadow);
+}
+
+.native-chat-composer-capsule.people-composer[data-composer-voice-moving]:focus-within {
+  box-shadow: var(--chat-composer-shadow);
+}
+
+.composer-holiday {
+  transition: opacity 160ms ease;
+}
+
+[data-composer-voice-active] + [data-composer-holiday],
+[data-composer-voice-moving] + [data-composer-holiday] {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .voice-recording-rail {
   animation: voice-composer-enter 190ms var(--voice-compose-ease) both;
+}
+
+[data-composer-voice-moving]:not([data-composer-voice-active])
+  .voice-recording-draft:not([hidden]) {
+  animation: voice-draft-resume 180ms var(--voice-compose-ease, ease-out) 52ms both;
+}
+
+@keyframes voice-draft-resume {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+[data-voice-rail-exiting] {
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+  animation: voice-rail-exit 170ms ease-out both;
+}
+
+@keyframes voice-rail-exit {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 .voice-recording-draft:not([hidden]) {
@@ -136,7 +198,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-voice-rail-exiting] {
+    display: none;
+  }
+
+  [data-composer-voice-shell],
+  .composer-holiday {
+    transition: none;
+  }
+
   .voice-recording-rail,
+  [data-composer-voice-moving] .voice-recording-draft:not([hidden]),
   .voice-recording-draft:not([hidden]),
   .voice-recording-spinner {
     animation: none;

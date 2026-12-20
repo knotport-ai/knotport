@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 const BAR_WIDTH = 3.5
 const BAR_SPACING = 7
@@ -9,10 +9,14 @@ const HISTORY_SIZE = 64
 export function useLiveVoiceWaveform(
   live: boolean,
   readLevel: () => number | null,
-  settledSamples: readonly number[]
+  settledSamples: readonly number[],
+  frozen = false
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (frozen) {
+      return
+    }
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) {
@@ -118,10 +122,18 @@ export function useLiveVoiceWaveform(
       resize.disconnect()
       theme.disconnect()
       motion.removeEventListener('change', syncMotion)
-      canvas.width = 0
-      canvas.height = 0
     }
-  }, [live, readLevel, settledSamples])
+  }, [frozen, live, readLevel, settledSamples])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    return () => {
+      if (canvas) {
+        canvas.width = 0
+        canvas.height = 0
+      }
+    }
+  }, [])
 
   return canvasRef
 }

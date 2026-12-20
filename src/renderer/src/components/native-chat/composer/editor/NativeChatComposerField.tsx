@@ -93,6 +93,7 @@ export function NativeChatComposerField({
   launchPrompt,
   workspaceFooter,
   voiceRecordingRail,
+  voiceRecordingActive = false,
   sideChat,
   ...controls
 }: NativeChatComposerFieldProps): React.JSX.Element {
@@ -237,7 +238,7 @@ export function NativeChatComposerField({
 
   return (
     <NativeChatComposerColumn docked={docked} launch={launch}>
-      {!resend.editor && !voiceRecordingRail && (
+      {!resend.editor && !voiceRecordingActive && (
         <NativeChatComposerMenus
           autocomplete={autocomplete}
           mention={mentionFiles}
@@ -281,7 +282,7 @@ export function NativeChatComposerField({
         editing={Boolean(editSession)}
         joined={joinedCard !== null}
         glowing={glowing}
-        voiceActive={Boolean(voiceRecordingRail) && !resend.editor}
+        voiceActive={voiceRecordingActive && !resend.editor}
       >
         <NativeChatComposerNotices
           notices={notices.filter((notice) => notice.signIn)}
@@ -310,10 +311,10 @@ export function NativeChatComposerField({
           ) : null}
           {voiceRecordingRail}
           <div
-            hidden={Boolean(voiceRecordingRail)}
+            hidden={voiceRecordingActive}
             className={cn(
               'voice-recording-draft group/suggestion relative',
-              voiceRecordingRail && 'hidden'
+              voiceRecordingActive && 'hidden'
             )}
           >
             <NativeChatPromptEditor
@@ -368,7 +369,7 @@ export function NativeChatComposerField({
         <div
           className={cn(
             'voice-recording-draft flex-wrap items-center gap-2',
-            voiceRecordingRail && !resend.editor ? 'hidden' : 'flex',
+            voiceRecordingActive && !resend.editor ? 'hidden' : 'flex',
             launch || editSession ? 'pt-0.5' : COMPOSER_TOOLBAR_ROW_OFFSET,
             // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
             launch &&

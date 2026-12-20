@@ -249,6 +249,7 @@ export function NativeChatUserMessageRow({
       // Read by the context menu: only rows showing the hover copy or rewind offer them there.
       data-native-chat-message-id={markdown ? message.id : undefined}
       data-native-chat-resend-target={editing ? '' : undefined}
+      data-voice-note-row={message.voice ? '' : undefined}
       data-native-chat-message-author={from ? undefined : 'user'}
       // Read by the context menu, so it offers Reply only where the row's own Reply shows.
       data-native-chat-reply-unavailable={from || replyable ? undefined : ''}
@@ -326,9 +327,10 @@ export function NativeChatUserMessageRow({
           canResend={replyable && !message.voice}
           {...(rewind ? { rewind: { itemId: message.id, surface: rewind } } : {})}
           endsRow={
-            slackMirrorPostLine(slackPost) === null &&
-            deliveryNotice?.text === undefined &&
-            !deliveryNotice?.detail
+            Boolean(message.voice) ||
+            (slackMirrorPostLine(slackPost) === null &&
+              deliveryNotice?.text === undefined &&
+              !deliveryNotice?.detail)
           }
         />
       ) : null}

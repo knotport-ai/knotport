@@ -190,16 +190,14 @@ export function PrivateModeComposer({
                 notice={attachmentNotice}
               />
             ) : null}
-            {isVoiceRailActive ? (
-              <VoiceRecordingRail
-                state={voiceRecorder.state}
-                readLevel={voiceRecorder.readLevel}
-                onCancel={voiceRecorder.cancel}
-                onTranscribe={handleVoiceTranscribe}
-                onSend={onSendVoice ? handleSendVoice : undefined}
-                onRetry={() => void voiceRecorder.start()}
-              />
-            ) : null}
+            <VoiceRecordingRail
+              state={voiceRecorder.state}
+              readLevel={voiceRecorder.readLevel}
+              onCancel={voiceRecorder.cancel}
+              onTranscribe={handleVoiceTranscribe}
+              onSend={onSendVoice ? handleSendVoice : undefined}
+              onRetry={() => void voiceRecorder.start()}
+            />
             <div
               hidden={isVoiceRailActive}
               className={cn('voice-recording-draft', isVoiceRailActive && 'hidden')}

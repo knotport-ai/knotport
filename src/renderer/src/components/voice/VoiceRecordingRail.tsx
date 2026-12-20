@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentProps } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { AlertCircle, ArrowUp, Loader2, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -19,21 +19,25 @@ export type VoiceRecordingRailProps = {
 }
 
 export function VoiceRecordingRail({
-  state,
+  state: recording,
   readLevel,
   onCancel,
   onTranscribe,
   onSend,
   onRetry
-}: VoiceRecordingRailProps): React.JSX.Element {
+}: VoiceRecordingRailProps): React.JSX.Element | null {
   const t = useTranslate()
+  const exiting = recording.phase === 'idle'
+  const state = recording.departing ?? recording
   const railRef = useRef<HTMLDivElement>(null)
   const discardRef = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
-    discardRef.current?.focus()
-  }, [])
+    if (!exiting) {
+      discardRef.current?.focus({ preventScroll: true })
+    }
+  }, [exiting])
   const isRecording = state.phase === 'recording'
-  const busy = state.phase === 'stopping' || state.phase === 'transcribing'
+  const busy = exiting || state.phase === 'stopping' || state.phase === 'transcribing'
   const isTranscribing = state.phase === 'transcribing'
   useLayoutEffect(() => {
     const focused = document.activeElement
@@ -59,9 +63,15 @@ export function VoiceRecordingRail({
     : t('voice.recordingRail.transcribe', 'Transcribe')
   const send = t('voice.recordingRail.sendVoice', 'Send voice message')
 
+  if (exiting && !recording.departing) {
+    return null
+  }
   return (
     <div
       ref={railRef}
+      inert={exiting}
+      aria-hidden={exiting || undefined}
+      data-voice-rail-exiting={exiting ? '' : undefined}
       role="region"
       aria-label={t('voice.recordingRail.regionLabel', 'Voice recording')}
       data-voice-recording-rail=""
@@ -116,7 +126,8 @@ export function VoiceRecordingRail({
           <div className="flex min-w-0 flex-1 justify-end">
             <div className="voice-recording-meter relative h-7 w-full max-w-[296px]">
               <RecordingWaveform
-                live={isRecording}
+                live={isRecording && !exiting}
+                frozen={busy}
                 readLevel={readLevel}
                 samples={state.waveformSamples}
               />
@@ -172,22 +183,45 @@ export function VoiceRecordingRail({
 function RecordingAction({
   label,
   className,
+  onClick,
   ...props
 }: ComponentProps<'button'> & { label: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const pressed = useRef(false)
+  const dismiss = (): void => {
+    pressed.current = true
+    setOpen(false)
+  }
   return (
     <TooltipProvider delayDuration={300}>
-      <Tooltip>
+      <Tooltip
+        open={open && !props.disabled}
+        onOpenChange={(next) => setOpen(next && !pressed.current)}
+      >
         <TooltipTrigger asChild>
           <button
             type="button"
             aria-label={label}
             className={cn('voice-recording-control', className)}
             {...props}
+            onPointerDown={dismiss}
+            onPointerLeave={() => {
+              pressed.current = false
+            }}
+            onBlur={() => {
+              pressed.current = false
+            }}
+            onClick={(event) => {
+              dismiss()
+              onClick?.(event)
+            }}
           />
         </TooltipTrigger>
-        <TooltipContent variant="borderless" sideOffset={7}>
-          {label}
-        </TooltipContent>
+        {open && !props.disabled ? (
+          <TooltipContent variant="borderless" sideOffset={7}>
+            {label}
+          </TooltipContent>
+        ) : null}
       </Tooltip>
     </TooltipProvider>
   )
@@ -195,14 +229,16 @@ function RecordingAction({
 
 function RecordingWaveform({
   live,
+  frozen,
   readLevel,
   samples
 }: {
   live: boolean
+  frozen: boolean
   readLevel: () => number | null
   samples: readonly number[]
 }): React.JSX.Element {
-  const ref = useLiveVoiceWaveform(live, readLevel, samples)
+  const ref = useLiveVoiceWaveform(live, readLevel, samples, frozen)
   return (
     <canvas ref={ref} aria-hidden="true" className="voice-recording-waveform block h-full w-full" />
   )

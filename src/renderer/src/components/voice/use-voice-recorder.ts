@@ -31,6 +31,7 @@ export type VoiceRecorderState = {
   durationMs: number
   waveformSamples: readonly number[]
   error: string | null
+  departing?: VoiceRecorderState
 }
 
 const INITIAL_STATE: VoiceRecorderState = {
@@ -83,9 +84,14 @@ export function useVoiceRecorder({
 
   const commit = useCallback(
     (next: VoiceRecorderState | ((current: VoiceRecorderState) => VoiceRecorderState)) => {
+      const previous = stateRef.current
       const value = typeof next === 'function' ? next(stateRef.current) : next
       stateRef.current = value
-      setState(value)
+      setState(
+        value.phase === 'idle' && previous.phase !== 'idle'
+          ? { ...value, departing: previous }
+          : value
+      )
     },
     []
   )
@@ -282,11 +288,7 @@ export function useVoiceRecorder({
           commit(INITIAL_STATE)
           return result.text
         }
-        commit({
-          ...stateRef.current,
-          phase: 'transcription-error',
-          error: result.message
-        })
+        commit({ ...stateRef.current, phase: 'transcription-error', error: result.message })
         return null
       } catch (error) {
         if (generation === generationRef.current) {

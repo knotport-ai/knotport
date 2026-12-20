@@ -1,5 +1,6 @@
 import type { ChatVoiceAttachment } from '../../../../shared/conversations/chat-attachments'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import { markVoiceMessageForEntrance } from './use-voice-message-entrance'
 import { translate } from '@/i18n/i18n'
 import { buildVoiceAttachmentFromBlob } from './voice-recorder-format'
 import { transcribeAudioBlob } from './voice-transcription'
@@ -24,6 +25,7 @@ export async function prepareVoiceMessage(
     return { error: built.error }
   }
   if (!delivery) {
+    markVoiceMessageForEntrance(built.attachment.id)
     return { attachment: built.attachment }
   }
 
@@ -40,6 +42,7 @@ export async function prepareVoiceMessage(
       return { error: translate('voice.noAudio', 'Voice message audio is unavailable.') }
     }
     const attachment = { ...built.attachment, waveform: [...built.attachment.waveform], transcript }
+    markVoiceMessageForEntrance(attachment.id)
     if (await delivery.send(attachment)) {
       return { attachment }
     }

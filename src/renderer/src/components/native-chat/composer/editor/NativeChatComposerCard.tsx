@@ -1,3 +1,4 @@
+import { useComposedRefs } from 'radix-ui/internal'
 import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
 import { ComposerFloatLine, ComposerMenuPresence } from './composer-float-slot'
 import type { ReactNode, Ref } from 'react'
@@ -6,6 +7,7 @@ import {
   NATIVE_CHAT_DOCK_GUTTER
 } from '../../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
+import { useVoiceComposerHeight } from '../../../voice/use-voice-composer-height'
 
 /** Shared vertical outer padding for docked composer columns (main chat, DM, group, and item pane). */
 export const COMPOSER_DOCK_VERTICAL_PADDING = 'pt-2 pb-4'
@@ -59,7 +61,7 @@ export function NativeChatComposerCard({
   editing = false,
   joined = false,
   glowing = false,
-  voiceActive = false,
+  voiceActive,
   className,
   onDragOver,
   onDragLeave,
@@ -83,13 +85,16 @@ export function NativeChatComposerCard({
   children: ReactNode
 }): React.JSX.Element {
   const docked = !launch && !editing
+  const cardRef = useVoiceComposerHeight(voiceActive)
+  const composedRef = useComposedRefs(ref, cardRef)
   return (
     <>
       {docked && !joined && <ComposerFloatLine />}
       {popover !== undefined && <div data-composer-popover-slot="">{popover}</div>}
       <div
-        ref={ref}
+        ref={composedRef}
         data-native-chat-dock-pinned={launch ? undefined : ''}
+        data-composer-voice-shell={voiceActive !== undefined ? '' : undefined}
         data-composer-voice-active={voiceActive ? '' : undefined}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
@@ -116,7 +121,7 @@ export function NativeChatComposerCard({
         {children}
       </div>
       {/* The holiday decorations hang from the card's bottom edge, clear of everything above it. */}
-      {docked && !voiceActive && <ComposerHolidayDecoration />}
+      {docked && <ComposerHolidayDecoration />}
     </>
   )
 }

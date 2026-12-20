@@ -67,20 +67,18 @@ export function useNativeChatZeroConfigVoice(
 
   return {
     ...nativeChatDictationFieldProps(dictation),
-    voiceRecordingRail:
-      phase !== 'idle' ? (
-        <VoiceRecordingRail
-          state={voiceRecorder.state}
-          readLevel={voiceRecorder.readLevel}
-          onCancel={voiceRecorder.cancel}
-          onTranscribe={() => transcribeIntoDraft()}
-          onSend={
-            submission?.transport && !submission.transport.pendingCreationId
-              ? finishVoice
-              : undefined
-          }
-          onRetry={phase === 'voice-send-error' ? finishVoice : () => void voiceRecorder.start()}
-        />
-      ) : undefined
+    voiceRecordingActive: phase !== 'idle',
+    voiceRecordingRail: (
+      <VoiceRecordingRail
+        state={voiceRecorder.state}
+        readLevel={voiceRecorder.readLevel}
+        onCancel={voiceRecorder.cancel}
+        onTranscribe={() => transcribeIntoDraft()}
+        onSend={
+          submission?.transport && !submission.transport.pendingCreationId ? finishVoice : undefined
+        }
+        onRetry={phase === 'voice-send-error' ? finishVoice : () => void voiceRecorder.start()}
+      />
+    )
   }
 }

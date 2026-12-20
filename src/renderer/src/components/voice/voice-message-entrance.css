@@ -1,0 +1,46 @@
+.voice-message-entrance {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-rows: 1fr;
+}
+
+.voice-message-entrance-content {
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-voice-message-enter] {
+    animation: voice-message-space var(--voice-entry-duration) cubic-bezier(0.33, 0, 0.4, 1)
+      var(--voice-entry-delay) both;
+  }
+
+  [data-voice-message-enter] > .voice-message-entrance-content {
+    overflow: clip;
+    animation: voice-message-reveal 230ms ease-out var(--voice-entry-delay) both;
+  }
+
+  /* A stationary pointer must not expose actions as a new message moves underneath it.
+     The absolute metadata strip takes no space in either delivery state. */
+  [data-voice-note-row]:has([data-voice-message-enter]) [data-message-hover-actions],
+  [data-voice-note-row]:has([data-voice-message-enter]) [data-native-chat-user-hover-actions],
+  [data-voice-note-awaiting-pointer] [data-message-hover-actions]:not(:focus-within),
+  [data-voice-note-awaiting-pointer] [data-native-chat-user-hover-actions]:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@keyframes voice-message-space {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes voice-message-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
