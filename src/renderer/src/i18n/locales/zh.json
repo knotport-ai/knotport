@@ -9812,8 +9812,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "搜索设置",
-          "60f8a673a7": "返回应用",
-          "progressComplete": "已完成 {{value0}}/{{value1}}"
+          "60f8a673a7": "返回应用"
         },
         "ShortcutFilterRail": {
           "8a1e78c14b": "快捷键状态筛选条件",
@@ -31946,6 +31945,47 @@
         "name": "在Knotport Network发布与交易",
         "description": "通过 knotport://<handle>/<slug> 发布 Bot 或群组资源，配置 5 级可见性与所有者审批结算卡片，让其他节点与智能体直接发现并协商。"
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "选择配色模式和应用图标，并开启系统通知。",
+        "theme": "在“外观”中选择浅色、深色或跟随系统。",
+        "icon": "选择要在程序坞中显示的应用图标。",
+        "notifications": "允许 Knotport 发送系统通知。"
+      },
+      "defaultAgent": {
+        "summary": "选择用于开始新聊天的智能体。",
+        "agent": "选择你常用的聊天智能体。",
+        "permissions": "检查智能体是否可以不经确认就执行操作。"
+      },
+      "profilePeople": {
+        "summary": "设置他人能在你的个人资料卡上看到的内容，并邀请他们聊天。",
+        "card": "使用本地智能体文件创建个人资料卡。",
+        "invite": "分享你的邀请链接，或开始一对一聊天。"
+      },
+      "connectorsPermissions": {
+        "summary": "连接 Gmail、GitHub、Linear 或 Slack 等工具，并设置 Bot 的访问权限。",
+        "connect": "在“集成”中连接你的工具。",
+        "access": "为每个 Bot 选择关闭、读取、写入前询问或自动写入。"
+      },
+      "botsItems": {
+        "summary": "与 Bot 聊天、跟踪事项，并在后台委派任务。",
+        "chat": "打开一个 Bot 开始聊天。",
+        "track": "使用 Bot 的事项跟踪工作并委派后台任务。"
+      },
+      "groupsDelegation": {
+        "summary": "让联系人和 Bot 参与同一个聊天。",
+        "invite": "邀请联系人和 Bot 加入群组。",
+        "mention": "输入 @ 提及已邀请的 Bot，并使用交接卡委派任务。",
+        "handoff": "右键点击消息以交接或转发。"
+      },
+      "ucpNetwork": {
+        "summary": "发布 Bot 或群组资源，并控制谁可以找到它们。",
+        "resource": "选择要发布的 Bot 或群组资源。",
+        "visibility": "设置其可见范围，并在 Knotport Network 中查看收到的请求。"
+      },
+      "openAppearance": "打开外观设置",
+      "openAgents": "打开智能体设置"
     },
     "settingsNav": {
       "ariaLabel": "快速上手，已完成 {{value0}} / {{value1}} 项。打开指南。",

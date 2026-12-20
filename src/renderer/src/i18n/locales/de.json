@@ -10547,8 +10547,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "Einstellungen suchen",
-          "60f8a673a7": "Zur App zurückkehren",
-          "progressComplete": "{{value0}}/{{value1}} abgeschlossen"
+          "60f8a673a7": "Zur App zurückkehren"
         },
         "ShortcutFilterRail": {
           "8a1e78c14b": "Statusfilter für Tastenkürzel",
@@ -31075,6 +31074,47 @@
         "name": "Publish & negotiate on Knotport Network",
         "description": "Publish Bot or Group artifacts under knotport://<handle>/<slug> with 5-level visibility and owner_approval checkout cards so other nodes and agents can discover and negotiate directly."
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "Wähle einen Farbmodus und ein App-Symbol und aktiviere Systembenachrichtigungen.",
+        "theme": "Wähle unter Darstellung Hell, Dunkel oder System.",
+        "icon": "Wähle das App-Symbol, das im Dock erscheinen soll.",
+        "notifications": "Erlaube Systembenachrichtigungen für Knotport."
+      },
+      "defaultAgent": {
+        "summary": "Wähle, welcher Agent neue Chats startet.",
+        "agent": "Wähle deinen bevorzugten Chat-Agenten.",
+        "permissions": "Prüfe, ob der Agent ohne vorherige Zustimmung handeln darf."
+      },
+      "profilePeople": {
+        "summary": "Lege fest, was andere auf deiner Profilkarte sehen, und lade sie zum Chat ein.",
+        "card": "Erstelle deine Profilkarte aus lokalen Agentendateien.",
+        "invite": "Teile deinen Einladungslink oder starte einen privaten Chat zu zweit."
+      },
+      "connectorsPermissions": {
+        "summary": "Verbinde Tools wie Gmail, GitHub, Linear oder Slack und lege den Bot-Zugriff fest.",
+        "connect": "Verbinde deine Tools unter Integrationen.",
+        "access": "Wähle pro Bot Aus, Lesen, Vor dem Schreiben fragen oder Automatisch schreiben."
+      },
+      "botsItems": {
+        "summary": "Chatte mit Bots, verfolge Einträge und delegiere Aufgaben im Hintergrund.",
+        "chat": "Öffne einen Bot, um einen Chat zu starten.",
+        "track": "Verfolge die Arbeit und delegiere Hintergrundaufgaben über die Einträge des Bots."
+      },
+      "groupsDelegation": {
+        "summary": "Bringe Personen und Bots in einem gemeinsamen Chat zusammen.",
+        "invite": "Lade Personen und Bots in eine Gruppe ein.",
+        "mention": "Erwähne mit @ einen eingeladenen Bot und delegiere die Aufgabe mit einer Übergabekarte.",
+        "handoff": "Klicke mit der rechten Maustaste auf eine Nachricht, um sie zu übergeben oder weiterzuleiten."
+      },
+      "ucpNetwork": {
+        "summary": "Veröffentliche Bot- oder Gruppenressourcen und lege fest, wer sie finden kann.",
+        "resource": "Wähle eine Bot- oder Gruppenressource zum Veröffentlichen.",
+        "visibility": "Lege die Sichtbarkeit fest und prüfe eingehende Anfragen im Knotport Network."
+      },
+      "openAppearance": "Darstellung öffnen",
+      "openAgents": "Agenten öffnen"
     },
     "settingsNav": {
       "ariaLabel": "Quick tips, {{value0}} of {{value1}} done. Show guide.",

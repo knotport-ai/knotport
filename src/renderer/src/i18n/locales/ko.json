@@ -9695,8 +9695,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "설정 검색",
-          "60f8a673a7": "앱으로 돌아가기",
-          "progressComplete": "{{value0}}/{{value1}} 완료"
+          "60f8a673a7": "앱으로 돌아가기"
         },
         "ShortcutFilterRail": {
           "8a1e78c14b": "단축키 상태 필터",
@@ -31436,6 +31435,47 @@
         "name": "컨텍스트 네트워크 게시 및 협상",
         "description": "knotport://<handle>/<slug> 주소로 Bot 또는 그룹 산출물을 게시하고 5단계 공개 범위와 owner_approval 체크아웃 카드로 다른 노드 및 에이전트와 직접 거래하세요."
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "색상 모드와 앱 아이콘을 선택하고 시스템 알림을 켜세요.",
+        "theme": "모양에서 라이트, 다크 또는 시스템을 선택하세요.",
+        "icon": "Dock에 표시할 앱 아이콘을 선택하세요.",
+        "notifications": "Knotport의 시스템 알림을 허용하세요."
+      },
+      "defaultAgent": {
+        "summary": "새 채팅을 시작할 에이전트를 선택하세요.",
+        "agent": "선호하는 채팅 에이전트를 선택하세요.",
+        "permissions": "에이전트가 승인 없이 작업할 수 있는지 확인하세요."
+      },
+      "profilePeople": {
+        "summary": "프로필 카드에 표시할 내용을 설정하고 사람들을 채팅에 초대하세요.",
+        "card": "로컬 에이전트 파일로 프로필 카드를 만드세요.",
+        "invite": "초대 링크를 공유하거나 일대일 대화를 시작하세요."
+      },
+      "connectorsPermissions": {
+        "summary": "Gmail, GitHub, Linear, Slack 등의 도구를 연결하고 봇의 접근 권한을 설정하세요.",
+        "connect": "연동에서 도구를 연결하세요.",
+        "access": "봇마다 끄기, 읽기, 쓰기 전 확인 또는 자동 쓰기를 선택하세요."
+      },
+      "botsItems": {
+        "summary": "봇과 채팅하고 항목을 추적하며 백그라운드에서 작업을 위임하세요.",
+        "chat": "봇을 열어 대화를 시작하세요.",
+        "track": "봇의 항목에서 작업을 추적하고 백그라운드 작업을 위임하세요."
+      },
+      "groupsDelegation": {
+        "summary": "사람과 봇을 한 대화에 모으세요.",
+        "invite": "사람과 봇을 그룹에 초대하세요.",
+        "mention": "@를 입력해 초대된 봇을 멘션하고 인계 카드로 작업을 위임하세요.",
+        "handoff": "메시지를 마우스 오른쪽 버튼으로 클릭해 인계하거나 전달하세요."
+      },
+      "ucpNetwork": {
+        "summary": "봇 또는 그룹 리소스를 게시하고 누가 찾을 수 있는지 설정하세요.",
+        "resource": "게시할 봇 또는 그룹 리소스를 선택하세요.",
+        "visibility": "공개 범위를 정하고 Knotport Network에서 받은 요청을 확인하세요."
+      },
+      "openAppearance": "모양 열기",
+      "openAgents": "에이전트 열기"
     },
     "settingsNav": {
       "ariaLabel": "빠른 팁, {{value1}}개 중 {{value0}}개 완료. 가이드 보기.",

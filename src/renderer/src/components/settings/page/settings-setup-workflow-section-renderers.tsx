@@ -70,7 +70,6 @@ export function renderSetupGuideSettingsSection(
         'Learn the essentials of Knotport step by step.'
       )}
       searchEntries={navigation.getSectionSearchEntries('setup-guide')}
-      bodyClassName="overflow-hidden"
     >
       {view.isSectionMounted('setup-guide') ? <SettingsSetupGuidePane /> : null}
     </SettingsSection>
