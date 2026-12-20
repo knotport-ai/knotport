@@ -6,12 +6,12 @@ import { FileText, History, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import {
   BOT_MEMORY_INDEX_LINE_CAP,
   type BotMemoryFact,
+  botMemoryFactHasWords,
   botMemorySourceLink,
   countBotMemoryLines,
   findBotMemoryFact,
   parseBotMemoryFacts
-} from '../../../../src/shared/bot-memory-lines'
-import { botMemoryFactHasWords } from '../../../../src/shared/bot-memory-quick-add'
+} from '../../../../src/shared/bot-memory/ledger'
 import { TextField } from '../../components/composer-input/TextField'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import {
@@ -47,7 +47,7 @@ export type MemoryActions = {
 function saveBotMemory(
   actions: MemoryActions,
   t: ReturnType<typeof useMobileTranslation>,
-  params: { botId: string; text: string; fact?: string }
+  params: { botId: string; text: string; id?: string; fact?: string }
 ): Promise<boolean> {
   return actions.run(async (client) => {
     const { alreadyInMemory } = interpretBotMemoryEdit(
@@ -103,7 +103,7 @@ export function MobileBotMemoryEditPage(props: {
     const saved = await saveBotMemory(actions, t, {
       botId,
       text: draft,
-      ...(now ? { fact: now.text } : {})
+      ...(now ? { ...(now.id ? { id: now.id } : {}), fact: now.text } : {})
     })
     if (saved) {
       props.onClose()
@@ -222,7 +222,7 @@ function Facts(
       botMemoryForget.interpret(
         await botMemoryForget.request(
           client,
-          { botId, fact: fact.text },
+          { botId, ...(fact.id ? { id: fact.id } : {}), fact: fact.text },
           { failWhenDisconnected: true }
         )
       )
@@ -277,7 +277,7 @@ function Facts(
         {facts.map((fact) => (
           <SwipeRowActions
             // A moved or changed fact remounts closed, so an open swipe never acts on another fact.
-            key={`${fact.line}:${fact.date ?? ''}:${fact.text}`}
+            key={`${fact.id ?? ''}:${fact.line}:${fact.date ?? ''}:${fact.text}`}
             enabled={!locked}
             trailing={[
               {

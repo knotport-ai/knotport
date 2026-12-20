@@ -5,7 +5,7 @@ import {
   lookAroundSupported,
   type BotLookAround
 } from '../../../src/shared/bots/bot-look-around'
-import { botTidyUp, type BotTidyUp } from '../../../src/shared/bots/bot-tidy-up'
+import { botTidyUp, type BotTidyUp } from '../../../src/shared/bot-memory/views'
 import { tidyUpSupported } from '../../../src/shared/bot-types'
 import type { BotUpdateParams } from '../../../src/shared/rpc-contract/bots-params'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
