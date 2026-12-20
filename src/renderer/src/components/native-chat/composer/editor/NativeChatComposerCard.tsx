@@ -59,6 +59,7 @@ export function NativeChatComposerCard({
   editing = false,
   joined = false,
   glowing = false,
+  voiceActive = false,
   className,
   onDragOver,
   onDragLeave,
@@ -71,6 +72,7 @@ export function NativeChatComposerCard({
   editing?: boolean
   joined?: boolean
   glowing?: boolean
+  voiceActive?: boolean
   className?: string
   onDragOver?: React.DragEventHandler<HTMLDivElement>
   onDragLeave?: React.DragEventHandler<HTMLDivElement>
@@ -88,16 +90,19 @@ export function NativeChatComposerCard({
       <div
         ref={ref}
         data-native-chat-dock-pinned={launch ? undefined : ''}
+        data-composer-voice-active={voiceActive ? '' : undefined}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
           'group/composer border',
-          editing
-            ? 'rounded-xl p-1.5'
-            : launch
-              ? `${COMPOSER_CARD_RADIUS} p-1.5`
-              : `${COMPOSER_CARD_RADIUS} ${COMPOSER_CARD_PADDING}`,
+          voiceActive
+            ? COMPOSER_CARD_RADIUS
+            : editing
+              ? 'rounded-xl p-1.5'
+              : launch
+                ? `${COMPOSER_CARD_RADIUS} p-1.5`
+                : `${COMPOSER_CARD_RADIUS} ${COMPOSER_CARD_PADDING}`,
           joined && 'rounded-t-none',
           !launch && 'native-chat-composer-card',
           launch
@@ -111,7 +116,7 @@ export function NativeChatComposerCard({
         {children}
       </div>
       {/* The holiday decorations hang from the card's bottom edge, clear of everything above it. */}
-      {docked && <ComposerHolidayDecoration />}
+      {docked && !voiceActive && <ComposerHolidayDecoration />}
     </>
   )
 }

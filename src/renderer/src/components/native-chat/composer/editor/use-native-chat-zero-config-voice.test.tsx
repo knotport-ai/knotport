@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useRef } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -22,10 +23,11 @@ const recorder = vi.hoisted(() => {
   }
   return {
     state,
+    readLevel: () => null,
     start: vi.fn(async () => true),
     cancel: vi.fn(),
     finishForVoiceMessage: vi.fn(async () => null),
-    finishForTranscription: vi.fn(async () => null)
+    finishForTranscription: vi.fn<() => Promise<string | null>>(async () => null)
   }
 })
 
@@ -37,7 +39,11 @@ function setPhase(phase: VoiceRecorderPhase, error: string | null = null): void 
 
 function Composer() {
   const ref = useRef<NativeChatComposerInput>(null)
-  const voice = useNativeChatZeroConfigVoice(false, '', ref, vi.fn(), vi.fn())
+  const voice = useNativeChatZeroConfigVoice(false, ref, {
+    draft: '',
+    setDraft: vi.fn(),
+    setCaret: vi.fn()
+  })
   return (
     <TooltipProvider>
       {voice.voiceRecordingRail}
@@ -76,7 +82,8 @@ describe('zero-config voice in the Native Chat composer', () => {
   it('shows Stop only while recording, and Stop transcribes', () => {
     setPhase('recording')
     render(<Composer />)
-    fireEvent.click(screen.getByRole('button', { name: 'Stop dictation' }))
+    const pill = screen.getByRole('region', { name: 'Voice recording' })
+    fireEvent.click(within(pill).getByRole('button', { name: 'Stop dictation' }))
     expect(recorder.finishForTranscription).toHaveBeenCalledTimes(1)
     expect(recorder.start).not.toHaveBeenCalled()
   })
@@ -125,4 +132,33 @@ describe('zero-config voice in the Native Chat composer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start dictation' }))
     expect(recorder.start).toHaveBeenCalledTimes(1)
   })
+})
+
+it('submits after the transcript lands even if the recorder returns to idle first', async () => {
+  const send = vi.fn()
+  setPhase('recording')
+  recorder.finishForTranscription.mockResolvedValueOnce('Review the release.')
+  function Probe() {
+    const ref = useRef<NativeChatComposerInput>(null)
+    const [draft, setDraft] = useState('Quick note.')
+    const [, rerender] = useState(0)
+    const publishDraft = (value: string): void => {
+      flushSync(() => {
+        setPhase('idle')
+        rerender((renderCount) => renderCount + 1)
+      })
+      setDraft(value)
+    }
+    const voice = useNativeChatZeroConfigVoice(
+      false,
+      ref,
+      { draft, setDraft: publishDraft, setCaret: vi.fn() },
+      { send: () => send(draft) }
+    )
+    return voice.voiceRecordingRail
+  }
+  render(<Probe />)
+  fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+  await waitFor(() => expect(send).toHaveBeenCalledWith('Quick note. Review the release.'))
+  expect(send).toHaveBeenCalledTimes(1)
 })

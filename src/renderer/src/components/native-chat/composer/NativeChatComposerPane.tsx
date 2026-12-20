@@ -200,7 +200,6 @@ export const NativeChatComposerPane = forwardRef<
     setNotice
   })
 
-  const voice = useNativeChatZeroConfigVoice(disabled, draft, textareaRef, setDraft, setCaret)
   // What option commands and PTY sends share to reach, and read, the agent's input line.
   const ptyCommandTarget = {
     agent,
@@ -306,6 +305,11 @@ export const NativeChatComposerPane = forwardRef<
       setNotice,
       submission: { ...submission, goalActive: goalMode.active }
     })
+
+  const voice = useNativeChatZeroConfigVoice(disabled, textareaRef, initialDraft, {
+    draftScopeKey,
+    send: sendButton.sendButtonDisabled ? undefined : send
+  })
 
   const interrupt = useNativeChatComposerInterrupt({
     inert: inputOwnedByCard,

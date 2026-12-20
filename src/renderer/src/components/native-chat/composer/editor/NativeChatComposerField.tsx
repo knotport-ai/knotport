@@ -237,7 +237,7 @@ export function NativeChatComposerField({
 
   return (
     <NativeChatComposerColumn docked={docked} launch={launch}>
-      {!resend.editor && (
+      {!resend.editor && !voiceRecordingRail && (
         <NativeChatComposerMenus
           autocomplete={autocomplete}
           mention={mentionFiles}
@@ -281,6 +281,7 @@ export function NativeChatComposerField({
         editing={Boolean(editSession)}
         joined={joinedCard !== null}
         glowing={glowing}
+        voiceActive={Boolean(voiceRecordingRail) && !resend.editor}
       >
         <NativeChatComposerNotices
           notices={notices.filter((notice) => notice.signIn)}
@@ -307,8 +308,14 @@ export function NativeChatComposerField({
               ))}
             </div>
           ) : null}
-          <div className="group/suggestion relative">
-            {voiceRecordingRail ? <div className="mb-1.5">{voiceRecordingRail}</div> : null}
+          {voiceRecordingRail}
+          <div
+            hidden={Boolean(voiceRecordingRail)}
+            className={cn(
+              'voice-recording-draft group/suggestion relative',
+              voiceRecordingRail && 'hidden'
+            )}
+          >
             <NativeChatPromptEditor
               scopeKey={draftScopeKey}
               positionTarget={positionTarget}
@@ -360,7 +367,8 @@ export function NativeChatComposerField({
         </div>
         <div
           className={cn(
-            'flex flex-wrap items-center gap-2',
+            'flex-wrap items-center gap-2',
+            voiceRecordingRail && !resend.editor ? 'hidden' : 'flex',
             launch || editSession ? 'pt-0.5' : COMPOSER_TOOLBAR_ROW_OFFSET,
             // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
             launch &&

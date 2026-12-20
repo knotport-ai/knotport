@@ -110,10 +110,14 @@ export function UnifiedGroupComposer({
   onSubmit: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const voiceRecorder = useVoiceRecorder({ disabled: isClosed })
+  const edit = useMessageEdit()
+  const voiceRecorder = useVoiceRecorder({
+    disabled: isClosed || Boolean(edit?.target),
+    scopeKey: group.id,
+    draftRef: inputRef
+  })
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
-  const edit = useMessageEdit()
 
   const handleVoiceTranscribe = (): void => {
     void voiceRecorder.finishForTranscription(voiceLocale).then((text) => {
@@ -122,7 +126,6 @@ export function UnifiedGroupComposer({
       }
       const next = appendVoiceTranscript(draft, text)
       onDraftChange(next, next.length)
-      requestAnimationFrame(() => inputRef.current?.focus())
     })
   }
 
@@ -141,6 +144,7 @@ export function UnifiedGroupComposer({
       >
         {aboveComposer}
         <NativeChatComposerCard
+          voiceActive={isVoiceRailActive && !edit?.target}
           popover={
             mentionOpen && !edit?.target ? (
               <UnifiedGroupMentionPicker
@@ -199,18 +203,19 @@ export function UnifiedGroupComposer({
               notice={imageNotice}
             />
             {isVoiceRailActive ? (
-              <div className="p-0.5">
-                <VoiceRecordingRail
-                  state={voiceRecorder.state}
-                  allowVoiceMessage={Boolean(onSendVoice)}
-                  onCancel={voiceRecorder.cancel}
-                  onTranscribe={handleVoiceTranscribe}
-                  onSendVoice={onSendVoice ? handleSendVoice : undefined}
-                  onRetry={() => void voiceRecorder.start()}
-                />
-              </div>
+              <VoiceRecordingRail
+                state={voiceRecorder.state}
+                readLevel={voiceRecorder.readLevel}
+                onCancel={voiceRecorder.cancel}
+                onTranscribe={handleVoiceTranscribe}
+                onSend={onSendVoice ? handleSendVoice : undefined}
+                onRetry={() => void voiceRecorder.start()}
+              />
             ) : null}
-            <div className={cn(isVoiceRailActive && 'hidden')}>
+            <div
+              hidden={isVoiceRailActive}
+              className={cn('voice-recording-draft', isVoiceRailActive && 'hidden')}
+            >
               <MentionHighlightTextarea
                 textareaRef={inputRef}
                 rows={1}

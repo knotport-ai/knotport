@@ -461,6 +461,70 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
     expect(metadata?.attachments?.[0]?.name).toBe('b.png')
   })
 
+  it.each(['People', 'Group'])(
+    'uses the live capsule and restores the %s draft on discard',
+    async (surface) => {
+      const track = { stop: vi.fn() }
+      const devices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia: async () => ({ getTracks: () => [track] }) }
+      })
+      class Recorder extends EventTarget {
+        state = 'inactive'
+        start(): void {
+          this.state = 'recording'
+        }
+        stop(): void {
+          this.state = 'inactive'
+        }
+      }
+      vi.stubGlobal('MediaRecorder', Recorder)
+      try {
+        if (surface === 'People') {
+          renderDirectComposer()
+        } else {
+          render(
+            <TooltipProvider>
+              <UnifiedGroupChatView
+                group={GROUP}
+                accountId={ME_ID}
+                messages={[]}
+                localBots={[]}
+                initialDraft="Group draft"
+                onSend={vi.fn()}
+                onRetry={vi.fn()}
+                onDiscard={vi.fn()}
+                onManageMembers={vi.fn()}
+              />
+            </TooltipProvider>
+          )
+        }
+        const editor = screen.getByRole('textbox')
+        const previousDraft =
+          editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent
+        fireEvent.click(screen.getByRole('button', { name: 'Start dictation' }))
+        const pill = await screen.findByRole('region', { name: 'Voice recording' })
+        expect(pill.querySelector('canvas')).toBeInstanceOf(HTMLCanvasElement)
+        expect(pill.closest('[data-composer-voice-active]')).not.toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Discard recording' }))
+        expect(screen.queryByRole('region', { name: 'Voice recording' })).toBeNull()
+        expect(screen.getByRole('textbox')).toBe(editor)
+        expect(editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent).toBe(
+          previousDraft
+        )
+        expect(track.stop).toHaveBeenCalledTimes(1)
+      } finally {
+        vi.unstubAllGlobals()
+        if (devices) {
+          Object.defineProperty(navigator, 'mediaDevices', devices)
+        } else {
+          Reflect.deleteProperty(navigator, 'mediaDevices')
+        }
+      }
+    }
+  )
+
   it('supports multi-file input, voice mic button, and inline @mention highlight in Private Mode composer', () => {
     const onFilesSelected = vi.fn()
     const { container } = render(

@@ -51,7 +51,11 @@ export function useNativeChatDictation(
   const legacyDictationConfigured =
     voiceSettings?.enabled === true && Boolean(voiceSettings?.sttModel?.trim())
   const zeroConfigAvailable = isZeroConfigVoiceAvailable()
-  const usesZeroConfigRecorder = !legacyDictationConfigured && zeroConfigAvailable
+  // Click recording uses the shared pill. Explicit hold-to-dictate keeps streaming into the field.
+  const usesSharedRecorder =
+    Boolean(options?.onZeroConfigStart) && voiceSettings?.dictationMode !== 'hold'
+  const usesZeroConfigRecorder =
+    zeroConfigAvailable && (!legacyDictationConfigured || usesSharedRecorder)
   const isDictating =
     Boolean(options?.zeroConfigActive) ||
     dictationPressed ||

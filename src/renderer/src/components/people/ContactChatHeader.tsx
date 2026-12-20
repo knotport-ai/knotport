@@ -116,10 +116,14 @@ export function ContactChatComposer({
 }): React.JSX.Element {
   const t = useTranslate()
   const personName = contactDisplayName(person)
-  const voiceRecorder = useVoiceRecorder({ disabled: peerUnavailable })
+  const edit = useMessageEdit()
+  const voiceRecorder = useVoiceRecorder({
+    disabled: peerUnavailable || Boolean(edit?.target),
+    scopeKey: person.id,
+    draftRef: inputRef
+  })
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
-  const edit = useMessageEdit()
 
   const handleVoiceTranscribe = (): void => {
     void voiceRecorder.finishForTranscription(voiceLocale).then((text) => {
@@ -133,7 +137,6 @@ export function ContactChatComposer({
       const next = appendVoiceTranscript(input.value, text)
       writeNativeChatComposerText(input, next, next.length)
       onChange(input)
-      input.focus()
     })
   }
 
@@ -152,6 +155,7 @@ export function ContactChatComposer({
       >
         {aboveComposer}
         <NativeChatComposerCard
+          voiceActive={isVoiceRailActive && !edit?.target}
           popover={composerPopover ?? null}
           onDragOver={edit?.target ? undefined : onDragOver}
           onDragLeave={edit?.target ? undefined : onDragLeave}
@@ -221,18 +225,19 @@ export function ContactChatComposer({
             ) : null}
             <StagedChatDocuments documents={documents} />
             {isVoiceRailActive ? (
-              <div className="p-0.5">
-                <VoiceRecordingRail
-                  state={voiceRecorder.state}
-                  allowVoiceMessage={Boolean(onSendVoice)}
-                  onCancel={voiceRecorder.cancel}
-                  onTranscribe={handleVoiceTranscribe}
-                  onSendVoice={onSendVoice ? handleSendVoice : undefined}
-                  onRetry={() => void voiceRecorder.start()}
-                />
-              </div>
+              <VoiceRecordingRail
+                state={voiceRecorder.state}
+                readLevel={voiceRecorder.readLevel}
+                onCancel={voiceRecorder.cancel}
+                onTranscribe={handleVoiceTranscribe}
+                onSend={onSendVoice ? handleSendVoice : undefined}
+                onRetry={() => void voiceRecorder.start()}
+              />
             ) : null}
-            <div className={cn(isVoiceRailActive && 'hidden')}>
+            <div
+              hidden={isVoiceRailActive}
+              className={cn('voice-recording-draft', isVoiceRailActive && 'hidden')}
+            >
               <NativeChatPromptEditor
                 inputRef={inputRef}
                 initialValue={initialValue}
