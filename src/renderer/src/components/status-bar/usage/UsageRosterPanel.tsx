@@ -70,6 +70,8 @@ export function UsageRow({
     : undefined
   const compactContext =
     hasUsage && !showDetails ? renderUsageRosterCompactContext(p, display, t) : null
+  const showPoolBelowName = p.provider === 'antigravity' && compactContext !== null
+  const inlineContext = showPoolBelowName ? null : compactContext
 
   const identity = (
     <span className="flex min-w-0 items-center gap-2">
@@ -85,11 +87,11 @@ export function UsageRow({
           <span className="sr-only">{limit}</span>
         </span>
       ) : null}
-      {plan || compactContext ? (
+      {plan || inlineContext ? (
         <span className={cn('min-w-0 truncate text-muted-foreground', STATUS_POPOVER_META_TEXT)}>
           {plan}
-          {plan && compactContext ? <span aria-hidden> · </span> : null}
-          {compactContext}
+          {plan && inlineContext ? <span aria-hidden> · </span> : null}
+          {inlineContext}
         </span>
       ) : null}
     </span>
@@ -141,7 +143,22 @@ export function UsageRow({
         <div className="flex min-h-4 items-center">{identity}</div>
       ) : (
         <div className={cn(USAGE_ROSTER_GRID, 'min-h-4')}>
-          {identity}
+          {showPoolBelowName ? (
+            <span className="min-w-0 py-0.5">
+              {identity}
+              <span
+                className={cn(
+                  'block truncate text-muted-foreground',
+                  USAGE_ROSTER_NAME_INDENT,
+                  STATUS_POPOVER_META_TEXT
+                )}
+              >
+                {compactContext}
+              </span>
+            </span>
+          ) : (
+            identity
+          )}
           <UsageRosterRowSummary p={p} display={display} now={now} />
         </div>
       )}

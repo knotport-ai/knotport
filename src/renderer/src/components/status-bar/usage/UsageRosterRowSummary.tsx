@@ -15,7 +15,7 @@ import { UsageMeterCells, UsageResetCell } from './usage-roster-metrics'
 import { STATUS_POPOVER_META_TEXT, STATUS_POPOVER_ROW_TEXT } from '../popover/status-popover-parts'
 
 /**
- * Context a Compact row shows after the plan: the pool its headline measures ("Gemini") and a nearly
+ * Context a Compact row shows after the plan: the pool its headline measures and a nearly
  * spent Fable/MCP window ("Fable 95%"). Null when there is neither.
  */
 export function renderUsageRosterCompactContext(
@@ -24,7 +24,11 @@ export function renderUsageRosterCompactContext(
   t: Translate
 ): React.ReactNode {
   const headline = getUsageHeadlineSection(p, t)
-  const poolLabel = headline ? formatSummaryPoolGroupLabel(p, headline.window) : null
+  const poolLabel = headline
+    ? p.provider === 'antigravity' && p.buckets?.length
+      ? headline.label
+      : formatSummaryPoolGroupLabel(p, headline.window)
+    : null
   const scoped = headline ? getUrgentScopedSection(p, t) : null
   if (!poolLabel && !scoped) {
     return null
