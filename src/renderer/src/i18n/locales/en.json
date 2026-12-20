@@ -10388,8 +10388,7 @@
         "SettingsSidebar": {
           "60f8a673a7": "Back to app",
           "dbceaa8840": "Search settings",
-          "e0900f83e7": "SSH",
-          "progressComplete": "{{value0}}/{{value1}} complete"
+          "e0900f83e7": "SSH"
         },
         "ShortcutCommandBlock": {
           "01481b964c": "Add shortcut for {{value0}}",
@@ -34551,6 +34550,47 @@
         "name": "Publish & negotiate on Knotport Network",
         "description": "Publish Bot or Group resources under knotport://<handle>/<slug> with 5-level visibility and owner-approval checkout cards so other nodes and agents can discover and negotiate directly."
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "Choose a color mode and app icon, and turn on system notifications.",
+        "theme": "Choose Light, Dark, or System in Appearance.",
+        "icon": "Pick the app icon you want to see in the Dock.",
+        "notifications": "Allow system notifications for Knotport."
+      },
+      "defaultAgent": {
+        "summary": "Pick which agent starts new chats.",
+        "agent": "Choose your preferred Chat agent.",
+        "permissions": "Review whether the agent can operate without asking for approval."
+      },
+      "profilePeople": {
+        "summary": "Set up what people see on your Profile Card and invite them to chat.",
+        "card": "Build your Profile Card from your local agent files.",
+        "invite": "Share your invite link or start a one-to-one conversation."
+      },
+      "connectorsPermissions": {
+        "summary": "Connect tools like Gmail, GitHub, Linear, or Slack and scope Bot access.",
+        "connect": "Connect your tools under Integrations.",
+        "access": "Choose Off, Read, Ask on write, or Auto write for each Bot."
+      },
+      "botsItems": {
+        "summary": "Chat with Bots, track Items, and delegate tasks in the background.",
+        "chat": "Open a Bot to start a conversation.",
+        "track": "Use its Items to track work and delegate background tasks."
+      },
+      "groupsDelegation": {
+        "summary": "Bring People and Bots into a shared conversation.",
+        "invite": "Invite People and Bots to a Group.",
+        "mention": "Type @ to mention an invited Bot and delegate with a handoff card.",
+        "handoff": "Right-click a message to hand it off or forward it."
+      },
+      "ucpNetwork": {
+        "summary": "Publish Bot or Group resources and control who can find them.",
+        "resource": "Choose a Bot or Group resource to publish.",
+        "visibility": "Set its visibility and review incoming requests on Knotport Network."
+      },
+      "openAppearance": "Open Appearance",
+      "openAgents": "Open Agents"
     },
     "settingsNav": {
       "ariaLabel": "Quick tips, {{value0}} of {{value1}} done. Show guide.",

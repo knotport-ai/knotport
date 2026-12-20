@@ -10559,8 +10559,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "Ayarlarda ara",
-          "60f8a673a7": "Uygulamaya dön",
-          "progressComplete": "{{value0}}/{{value1}} tamamlandı"
+          "60f8a673a7": "Uygulamaya dön"
         },
         "ShortcutFilterRail": {
           "8a1e78c14b": "Kısayol durumu filtreleri",
@@ -31506,6 +31505,47 @@
         "name": "Publish & negotiate on Knotport Network",
         "description": "Publish Bot or Group artifacts under knotport://<handle>/<slug> with 5-level visibility and owner_approval checkout cards so other nodes and agents can discover and negotiate directly."
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "Bir renk modu ve uygulama simgesi seçin, ardından sistem bildirimlerini açın.",
+        "theme": "Görünüm bölümünde Açık, Koyu veya Sistem modunu seçin.",
+        "icon": "Dock’ta görmek istediğiniz uygulama simgesini seçin.",
+        "notifications": "Knotport için sistem bildirimlerine izin verin."
+      },
+      "defaultAgent": {
+        "summary": "Yeni sohbetleri hangi ajanın başlatacağını seçin.",
+        "agent": "Tercih ettiğiniz sohbet ajanını seçin.",
+        "permissions": "Ajanın onay istemeden işlem yapıp yapamayacağını kontrol edin."
+      },
+      "profilePeople": {
+        "summary": "Profil kartınızda nelerin görüneceğini ayarlayın ve kişileri sohbete davet edin.",
+        "card": "Yerel ajan dosyalarınızdan profil kartınızı oluşturun.",
+        "invite": "Davet bağlantınızı paylaşın veya bire bir sohbet başlatın."
+      },
+      "connectorsPermissions": {
+        "summary": "Gmail, GitHub, Linear veya Slack gibi araçları bağlayın ve botların erişimini belirleyin.",
+        "connect": "Araçlarınızı Entegrasyonlar bölümünden bağlayın.",
+        "access": "Her bot için Kapalı, Oku, Yazmadan önce sor veya Otomatik yaz seçeneklerinden birini seçin."
+      },
+      "botsItems": {
+        "summary": "Botlarla sohbet edin, öğeleri takip edin ve görevleri arka planda devredin.",
+        "chat": "Sohbet başlatmak için bir bot açın.",
+        "track": "İşi takip etmek ve arka plan görevlerini devretmek için botun öğelerini kullanın."
+      },
+      "groupsDelegation": {
+        "summary": "Kişileri ve botları ortak bir sohbette buluşturun.",
+        "invite": "Kişileri ve botları bir gruba davet edin.",
+        "mention": "Davet edilen bir botu @ ile etiketleyin ve görevi bir devir kartıyla aktarın.",
+        "handoff": "Bir mesajı devretmek veya iletmek için sağ tıklayın."
+      },
+      "ucpNetwork": {
+        "summary": "Bot veya grup kaynaklarını yayımlayın ve bunları kimlerin bulabileceğini belirleyin.",
+        "resource": "Yayımlamak için bir bot veya grup kaynağı seçin.",
+        "visibility": "Görünürlüğü ayarlayın ve Knotport Network’te gelen istekleri inceleyin."
+      },
+      "openAppearance": "Görünümü aç",
+      "openAgents": "Ajanları aç"
     },
     "settingsNav": {
       "ariaLabel": "Quick tips, {{value0}} of {{value1}} done. Show guide.",

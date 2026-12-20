@@ -1,14 +1,12 @@
-import React, { useState } from 'react'
-import { AtSign, Forward, Plus, Users } from 'lucide-react'
-import { LazyBotGroupMembersDialog } from '@/components/bots/lazy-bot-dialogs'
-import { Button } from '@/components/ui/button'
+import type React from 'react'
+import { AtSign, Forward, Users } from 'lucide-react'
+import { SetupGuideNewGroupButton } from './SetupGuideNewGroupButton'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotGroups } from '@/lib/bot-group-list'
 
 export function GroupsDelegationStepPanel(): React.JSX.Element {
   const t = useTranslate()
   const groups = useBotGroups()
-  const [newGroupOpen, setNewGroupOpen] = useState(false)
 
   return (
     <div className="max-w-3xl space-y-5">
@@ -58,10 +56,7 @@ export function GroupsDelegationStepPanel(): React.JSX.Element {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={() => setNewGroupOpen(true)}>
-          <Plus className="size-3.5" />
-          {t('quickTips.groups.newGroupButton', 'New Group')}
-        </Button>
+        <SetupGuideNewGroupButton />
         {groups.length > 0 ? (
           <span className="text-2xs text-muted-foreground tabular-nums">
             {groups.length === 1
@@ -72,8 +67,6 @@ export function GroupsDelegationStepPanel(): React.JSX.Element {
           </span>
         ) : null}
       </div>
-
-      {newGroupOpen ? <LazyBotGroupMembersDialog onClose={() => setNewGroupOpen(false)} /> : null}
     </div>
   )
 }

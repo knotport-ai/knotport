@@ -1,6 +1,7 @@
 import App from '../App'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { useAppStore } from '@/store'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../../shared/knotport-profiles/constants'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../shared/mcp-servers/mcp-servers-capability'
 
@@ -8,7 +9,38 @@ export const navigation = defineFixture({
   setup: () => {
     const params = new URLSearchParams(window.location.search)
     const theme = params.get('theme') === 'light' ? 'light' : 'dark'
-    const settings = { ...getDefaultSettings('/home/fixture'), theme } as const
+    const defaults = getDefaultSettings('/home/fixture')
+    const quickTips = params.has('quick-tips')
+    const settings: GlobalSettings = {
+      ...defaults,
+      theme,
+      ...(quickTips && {
+        defaultTuiAgent: 'blank',
+        notifications: { ...defaults.notifications, enabled: true, agentTaskComplete: true }
+      })
+    }
+    if (quickTips) {
+      // The browser bridge treats unknown methods as RPCs; a desktop subscription returns cleanup.
+      Reflect.set(
+        window.api,
+        'linear',
+        new Proxy(window.api.linear, {
+          get: (target, key) =>
+            key === 'onLinkedIssueUpdated' ? () => () => {} : Reflect.get(target, key)
+        })
+      )
+      window.api.profileCard.getLocalProfileCard = async () => ({
+        displayName: 'Ada Moss',
+        headline: '',
+        bio: '',
+        focusAreas: [],
+        workingStyle: [],
+        cardDesign: 'work',
+        cardIcon: null,
+        sources: [],
+        updatedAt: 0
+      })
+    }
     // The App uses the fixture's browser bridge. Supply only synthetic preferences and menu IPC.
     const pending = params.has('pending')
     const preferences = pending
@@ -58,15 +90,17 @@ export const navigation = defineFixture({
       liveLeafCount: 0,
       capabilities: [MCP_SERVERS_RUNTIME_CAPABILITY]
     })
-    window.api.runtime.call = (request) =>
-      request.method === 'bots.list'
-        ? Promise.resolve({
-            id: 'fixture-bots',
-            ok: true,
-            result: { bots: [] },
-            _meta: { runtimeId: 'fixture' }
-          })
+    window.api.runtime.call = (request) => {
+      const result =
+        request.method === 'bots.list'
+          ? { bots: [] }
+          : quickTips && request.method === 'contextAdapters.listConnections'
+            ? { connections: [{ status: 'connected' }] }
+            : null
+      return result
+        ? Promise.resolve({ id: request.method, ok: true, result, _meta: { runtimeId: 'fixture' } })
         : runtimeCall(request)
+    }
     window.api.settings.get = () => preferences
     window.api.ui.onOpenSettings = (callback) => {
       window.addEventListener('fixture-open-settings', callback)

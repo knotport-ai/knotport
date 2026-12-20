@@ -10621,8 +10621,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "搜尋設定",
-          "60f8a673a7": "返回應用程式",
-          "progressComplete": "已完成 {{value0}}/{{value1}}"
+          "60f8a673a7": "返回應用程式"
         },
         "ShortcutFilterRail": {
           "8a1e78c14b": "快速鍵狀態篩選條件",
@@ -31263,6 +31262,47 @@
         "name": "於Knotport Network發佈與協商",
         "description": "透過 knotport://<handle>/<slug> 發佈 Bot 或群組資源，搭配 5 級可見性與擁有者核准結帳卡片，讓其他節點與代理程式直接探索與協商。"
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "選擇配色模式和應用程式圖示，並開啟系統通知。",
+        "theme": "在「外觀」中選擇淺色、深色或跟隨系統。",
+        "icon": "選擇要在 Dock 中顯示的應用程式圖示。",
+        "notifications": "允許 Knotport 傳送系統通知。"
+      },
+      "defaultAgent": {
+        "summary": "選擇用於開始新聊天的代理程式。",
+        "agent": "選擇你偏好的聊天代理程式。",
+        "permissions": "檢查代理程式是否可以不經確認就執行操作。"
+      },
+      "profilePeople": {
+        "summary": "設定他人能在你的個人資料卡上看到的內容，並邀請他們聊天。",
+        "card": "使用本機代理程式檔案建立個人資料卡。",
+        "invite": "分享你的邀請連結，或開始一對一聊天。"
+      },
+      "connectorsPermissions": {
+        "summary": "連接 Gmail、GitHub、Linear 或 Slack 等工具，並設定 Bot 的存取權限。",
+        "connect": "在「整合」中連接你的工具。",
+        "access": "為每個 Bot 選擇關閉、讀取、寫入前詢問或自動寫入。"
+      },
+      "botsItems": {
+        "summary": "與 Bot 聊天、追蹤事項，並在背景委派任務。",
+        "chat": "開啟一個 Bot 開始聊天。",
+        "track": "使用 Bot 的事項追蹤工作並委派背景任務。"
+      },
+      "groupsDelegation": {
+        "summary": "讓聯絡人和 Bot 參與同一個聊天。",
+        "invite": "邀請聯絡人和 Bot 加入群組。",
+        "mention": "輸入 @ 提及已邀請的 Bot，並使用交接卡委派任務。",
+        "handoff": "按一下訊息的右鍵來交接或轉寄。"
+      },
+      "ucpNetwork": {
+        "summary": "發佈 Bot 或群組資源，並控制誰可以找到它們。",
+        "resource": "選擇要發佈的 Bot 或群組資源。",
+        "visibility": "設定其可見範圍，並在 Knotport Network 中查看收到的請求。"
+      },
+      "openAppearance": "開啟外觀設定",
+      "openAgents": "開啟代理程式設定"
     },
     "settingsNav": {
       "ariaLabel": "快速上手，已完成 {{value0}} / {{value1}} 項。開啟指南。",

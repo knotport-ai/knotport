@@ -10058,8 +10058,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "Pesquisar configurações",
-          "60f8a673a7": "Voltar ao app",
-          "progressComplete": "{{value0}}/{{value1}} concluído"
+          "60f8a673a7": "Voltar ao app"
         },
         "computer": {
           "use": {
@@ -32008,6 +32007,47 @@
         "name": "Publish & negotiate on Knotport Network",
         "description": "Publish Bot or Group artifacts under knotport://<handle>/<slug> with 5-level visibility and owner_approval checkout cards so other nodes and agents can discover and negotiate directly."
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "Escolha um modo de cor e um ícone para o app e ative as notificações do sistema.",
+        "theme": "Em Aparência, escolha Claro, Escuro ou Sistema.",
+        "icon": "Escolha o ícone que deseja ver no Dock.",
+        "notifications": "Permita as notificações do sistema para o Knotport."
+      },
+      "defaultAgent": {
+        "summary": "Escolha qual agente inicia novos chats.",
+        "agent": "Escolha seu agente de chat preferido.",
+        "permissions": "Confira se o agente pode agir sem solicitar aprovação."
+      },
+      "profilePeople": {
+        "summary": "Configure o que as pessoas veem no seu cartão de perfil e convide-as para conversar.",
+        "card": "Crie seu cartão de perfil a partir dos arquivos locais dos seus agentes.",
+        "invite": "Compartilhe seu link de convite ou inicie uma conversa individual."
+      },
+      "connectorsPermissions": {
+        "summary": "Conecte ferramentas como Gmail, GitHub, Linear ou Slack e defina o acesso dos bots.",
+        "connect": "Conecte suas ferramentas em Integrações.",
+        "access": "Para cada bot, escolha Desativado, Leitura, Perguntar ao gravar ou Gravação automática."
+      },
+      "botsItems": {
+        "summary": "Converse com bots, acompanhe itens e delegue tarefas em segundo plano.",
+        "chat": "Abra um bot para iniciar uma conversa.",
+        "track": "Use os itens do bot para acompanhar o trabalho e delegar tarefas em segundo plano."
+      },
+      "groupsDelegation": {
+        "summary": "Reúna pessoas e bots em uma conversa compartilhada.",
+        "invite": "Convide pessoas e bots para um grupo.",
+        "mention": "Digite @ para mencionar um bot convidado e delegue com um cartão de transferência.",
+        "handoff": "Clique com o botão direito em uma mensagem para transferi-la ou encaminhá-la."
+      },
+      "ucpNetwork": {
+        "summary": "Publique recursos de bots ou grupos e controle quem pode encontrá-los.",
+        "resource": "Escolha um recurso de bot ou grupo para publicar.",
+        "visibility": "Defina a visibilidade e analise as solicitações recebidas na Knotport Network."
+      },
+      "openAppearance": "Abrir Aparência",
+      "openAgents": "Abrir Agentes"
     },
     "settingsNav": {
       "ariaLabel": "Quick tips, {{value0}} of {{value1}} done. Show guide.",

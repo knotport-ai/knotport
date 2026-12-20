@@ -9620,8 +9620,7 @@
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
           "dbceaa8840": "設定を検索",
-          "60f8a673a7": "アプリに戻る",
-          "progressComplete": "{{value0}}/{{value1}} 完了"
+          "60f8a673a7": "アプリに戻る"
         },
         "ShortcutFilterRail": {
           "8a1e78c14b": "ショートカットステータスフィルター",
@@ -30666,6 +30665,47 @@
         "name": "コンテキストネットワークでの公開と交渉",
         "description": "knotport://<handle>/<slug> で Bot やグループのリソースを公開し、5 段階の公開範囲と owner_approval チェックアウトカードで他のノードや Agent と直接やり取りできます。"
       }
+    },
+    "settingsList": {
+      "permissionsAppearance": {
+        "summary": "カラーモードとアプリアイコンを選び、システム通知を有効にします。",
+        "theme": "「外観」でライト、ダーク、またはシステムを選びます。",
+        "icon": "Dock に表示するアプリアイコンを選びます。",
+        "notifications": "Knotport のシステム通知を許可します。"
+      },
+      "defaultAgent": {
+        "summary": "新しいチャットを開始するAgentを選びます。",
+        "agent": "チャットで使いたいAgentを選びます。",
+        "permissions": "Agentが承認を求めずに操作できるか確認します。"
+      },
+      "profilePeople": {
+        "summary": "プロフィールカードに表示する内容を設定し、相手をチャットに招待します。",
+        "card": "ローカルのAgentファイルからプロフィールカードを作成します。",
+        "invite": "招待リンクを共有するか、1 対 1 のチャットを開始します。"
+      },
+      "connectorsPermissions": {
+        "summary": "Gmail、GitHub、Linear、Slack などを接続し、Bot のアクセス範囲を設定します。",
+        "connect": "「連携」でツールを接続します。",
+        "access": "Bot ごとに、オフ、読み取り、書き込み時に確認、自動書き込みを選びます。"
+      },
+      "botsItems": {
+        "summary": "Bot とチャットし、項目を追跡して、バックグラウンドでタスクを委任します。",
+        "chat": "Bot を開いてチャットを開始します。",
+        "track": "Bot の項目で作業を追跡し、バックグラウンドのタスクを委任します。"
+      },
+      "groupsDelegation": {
+        "summary": "人と Bot が同じチャットで会話できるようにします。",
+        "invite": "人と Bot をグループに招待します。",
+        "mention": "@ で招待済みの Bot にメンションし、引き継ぎカードでタスクを委任します。",
+        "handoff": "メッセージを右クリックして引き継ぎまたは転送します。"
+      },
+      "ucpNetwork": {
+        "summary": "Bot やグループのリソースを公開し、見つけられる相手を設定します。",
+        "resource": "公開する Bot またはグループのリソースを選びます。",
+        "visibility": "公開範囲を設定し、Knotport Network で届いたリクエストを確認します。"
+      },
+      "openAppearance": "「外観」を開く",
+      "openAgents": "「Agent」を開く"
     },
     "settingsNav": {
       "ariaLabel": "クイックヒント、{{value1}} 件中 {{value0}} 件完了。ガイドを表示。",
