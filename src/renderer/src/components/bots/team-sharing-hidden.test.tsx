@@ -192,7 +192,7 @@ it('shows main copy-link UI, hides Hide shared agents, makes zero Linked account
 
   function HeaderWithRealPicture({ target }: { target: Bot }) {
     const picture = useBotPictureSetting(target, async () => null)
-    return <BotPanelHeader bot={target} now={{ needsYou: 0, working: 0 }} picture={picture} />
+    return <BotPanelHeader bot={target} needsYou={0} picture={picture} />
   }
 
   render(

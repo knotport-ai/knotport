@@ -1,9 +1,7 @@
 // The top of a bot's Activity tab: its picture (edited in place), name, what it is doing now or does next,
 // and its settings.
-import { useMemo } from 'react'
 import { Copy, MoreHorizontal, Pause, Play, Settings, Share2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,7 +18,6 @@ import { updateBot } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
 import type { Bot } from '../../../../shared/bot-types'
-import type { BotNow } from '../../../../shared/bots/bot-now'
 import { lookedDay } from '../../../../shared/bots/bot-look-around'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
@@ -33,12 +30,7 @@ import { BotShareFlow } from './sharing/BotShareFlow'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
 import { useBotPanelSharing } from './team-share/use-bot-panel-sharing'
 import { formatWaitTime } from './bot-wait-copy'
-import { useBotStatusWorkerWorkspaces } from './use-bot-worker-statuses'
-import { useBotUsageLimitStops } from './use-bot-usage-limit-stops'
-import { UsageLimitStopMark } from './BotUsageLimitMark'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-
-type BotNowCounts = Pick<BotNow, 'needsYou' | 'working'>
+import { usageLimitStopTip } from './BotUsageLimitMark'
 
 /** What the bot runs next, for the header's Idle line. */
 export type BotNextRun = { name: string; at: number }
@@ -100,14 +92,19 @@ function BotNowLine({
   needsYou: number
   offline: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   // Paused and an asking chat's words still come first; its count is the Items tab's.
   const rowLine = useBotRowLine(bot, home, needsYou)
   const { line, now } = rowLine
-  // A running automation is live work: its line beats another session's stop, as its mark does.
+  // A running automation is live work: its line beats another session's stop.
   const limit = quiet.running === null ? rowLine.limit : null
   if (line || limit) {
     return (
-      <BotPanelHostLine hostId={bot.hostId} offline={offline}>
+      <BotPanelHostLine
+        hostId={bot.hostId}
+        offline={offline}
+        title={limit ? usageLimitStopTip(t, limit.stop) : undefined}
+      >
         {() => <BotRowLineText line={line} limit={limit} now={now} />}
       </BotPanelHostLine>
     )
@@ -132,25 +129,9 @@ function BotNowLine({
 
 const NOTHING_RUNS: BotQuietFacts = { running: null, next: null }
 
-/** The picture's corner while nothing waits or runs: the stopped mark when a chat, worker or run is
- *  held at its usage limit, else Idle, so a stopped bot never reads as fine. */
-function QuietMark({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JSX.Element {
-  const statusWorkers = useBotStatusWorkerWorkspaces(bot, home)
-  const workspaces = useMemo(
-    () => [folderWorkspaceKey(home.id), ...statusWorkers.map((worktree) => worktree.id)],
-    [home.id, statusWorkers]
-  )
-  const [stop] = useBotUsageLimitStops(bot, workspaces)
-  return stop ? (
-    <UsageLimitStopMark stop={stop} className="size-2.5" />
-  ) : (
-    <AgentStateDot state="idle" title={null} />
-  )
-}
-
 export function BotPanelHeader({
   bot,
-  now,
+  needsYou,
   quiet = NOTHING_RUNS,
   picture,
   offline = false,
@@ -158,7 +139,7 @@ export function BotPanelHeader({
   filter = null
 }: {
   bot: Bot
-  now: BotNowCounts
+  needsYou: number
   /** Its automations' running and next, said while nothing else is. */
   quiet?: BotQuietFacts
   picture: ReturnType<typeof useBotPictureSetting>
@@ -181,8 +162,6 @@ export function BotPanelHeader({
     setBotSettingsPlace('panel', { botId: bot.id, page: null })
     setRightSidebarTab('bot-activity')
   }
-  // Running work is already said on the line under the name, so the picture's corner stays empty.
-  const working = now.needsYou === 0 && (now.working > 0 || quiet.running !== null)
   return (
     <div className="flex items-center gap-2.5 px-2 pb-1 pt-1 @max-[284px]:gap-1.5">
       <BotPictureButton
@@ -191,31 +170,21 @@ export function BotPanelHeader({
         avatarClassName="size-9 rounded-[9px] text-base"
         className="rounded-[9px]"
         disabled={offline || readOnly}
-      >
-        {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
-        {bot.paused || offline || working ? null : (
-          <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
-            {now.needsYou > 0 || !home ? (
-              <AgentStateDot state={now.needsYou > 0 ? 'waiting' : 'idle'} title={null} />
-            ) : (
-              <QuietMark bot={bot} home={home} />
-            )}
-          </span>
-        )}
-      </BotPictureButton>
+      />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold leading-5">{bot.name}</div>
         {home ? (
-          <BotNowLine
-            bot={bot}
-            home={home}
-            quiet={quiet}
-            needsYou={now.needsYou}
-            offline={offline}
-          />
+          <BotNowLine bot={bot} home={home} quiet={quiet} needsYou={needsYou} offline={offline} />
         ) : (
           <BotPanelHostLine hostId={bot.hostId} offline={offline}>
-            {() => null}
+            {() =>
+              !offline && !bot.paused && needsYou > 0
+                ? t('bots.panel.needYou', '{{count}} need you', {
+                    count: needsYou,
+                    defaultValue_one: '{{count}} needs you'
+                  })
+                : null
+            }
           </BotPanelHostLine>
         )}
       </div>
