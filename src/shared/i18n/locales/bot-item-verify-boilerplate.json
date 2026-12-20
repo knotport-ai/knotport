@@ -1,0 +1,51 @@
+{
+  "de": ["Diese Lieferung annehmen?", "Bereit zur Prüfung", "Bereit zur Abnahme", "Prüfen"],
+  "en": [
+    "Ready for verification",
+    "Ready for your acceptance",
+    "Verify",
+    "Please verify",
+    "Please review",
+    "Please check",
+    "Verify this",
+    "Ready for review"
+  ],
+  "es": [
+    "¿Aceptar esta entrega?",
+    "Listo para verificación",
+    "Listo para tu aceptación",
+    "Verificar"
+  ],
+  "fr": [
+    "Accepter cette livraison ?",
+    "Prêt pour vérification",
+    "Prêt pour votre validation",
+    "Vérifier"
+  ],
+  "ja": ["この納品を受け入れますか？", "確認待ち", "受け入れ待ち", "確認"],
+  "ko": ["이 결과물을 수락하시겠습니까?", "확인 대기", "수락 대기", "확인"],
+  "pt": [
+    "Aceitar esta entrega?",
+    "Pronto para verificação",
+    "Pronto para sua aceitação",
+    "Verificar"
+  ],
+  "ru": ["Принять эту поставку?", "Готово к проверке", "Готово к приёмке", "Проверить"],
+  "tr": ["Bu teslimatı kabul et?", "Doğrulamaya hazır", "Kabulünüze hazır", "Doğrula"],
+  "zh": [
+    "接受这次交付吗？",
+    "待你验收",
+    "待你接受交付",
+    "验收",
+    "是否接受此次交付？",
+    "验收这次交付吗？"
+  ],
+  "zh-Hant": [
+    "接受這次交付嗎？",
+    "待你驗收",
+    "待你接受交付",
+    "驗收",
+    "是否接受此次交付？",
+    "驗收這次交付嗎？"
+  ]
+}

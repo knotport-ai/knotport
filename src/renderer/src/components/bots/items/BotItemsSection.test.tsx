@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { afterEach, expect, it, vi } from 'vitest'
+import { botItemAskText, botItemQuestionView } from '../../../../../shared/bots/bot-item-ask'
+import { botItemDeliveryAsk } from '../../../../../shared/bots/bot-item-delivery'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../../shared/bot-types'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
@@ -252,4 +254,34 @@ it('retains row and hover actions when a task is selected', () => {
   expect(row.querySelector('[aria-label="Done"]')).toBeTruthy()
   expect(row.querySelector('[aria-label="Snooze"]')).toBeTruthy()
   expect(row.querySelector('[aria-label="Cancel"]')).toBeTruthy()
+})
+
+it('omits the default delivery subtitle under Verify and shows the custom check', () => {
+  const defaultAsk = botItemDeliveryAsk('The export is ready.')
+  const customAsk = botItemDeliveryAsk(
+    'The export is ready.',
+    'Does the CSV include archived rows?'
+  )
+  const items = [defaultAsk, customAsk].map((ask, i) =>
+    makeTestBotItem(21 + i, {
+      status: 'needs_you',
+      question: botItemQuestionView(`e${21 + i}`, { ask, text: botItemAskText(ask) }),
+      lastActivityAt: NOW
+    })
+  )
+  const { container } = render(<Section asks={NO_ASKS} items={items} />, {
+    wrapper: TooltipProvider
+  })
+  const group = screen.getByRole('list', { name: 'Verify' })
+  const defaultRow = container.querySelector('[data-bot-item="21"]')
+  const customRow = container.querySelector('[data-bot-item="22"]')
+  expect(group.contains(defaultRow)).toBe(true)
+  expect(group.contains(customRow)).toBe(true)
+  expect(defaultRow?.querySelector('[data-bot-item-open]')?.textContent).not.toContain(
+    'Accept this delivery?'
+  )
+  expect(defaultRow?.querySelector('[data-bot-item-owner-action]')).toBeNull()
+  expect(customRow?.querySelector('[data-bot-item-owner-action]')?.textContent).toBe(
+    'Does the CSV include archived rows?'
+  )
 })

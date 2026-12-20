@@ -11,6 +11,7 @@ import {
 } from '../../../../src/shared/bots/bot-items'
 import { botItemRowGlyph } from '../../../../src/shared/bots/bot-item-status-glyphs'
 import { botItemStatusName } from '../../../../src/shared/bots/bot-item-status-name'
+import { botItemOwnerActionRow } from '../../../../src/shared/bots/bot-item-owner-action-row'
 import { botItemQuestionLine } from '../../../../src/shared/bots/bot-item-ask'
 import { botItemWaitLine, botItemWaitOf } from '../../../../src/shared/bots/bot-item-wait-reason'
 import { ListRow } from '../../components/list/ListGroup'
@@ -127,12 +128,20 @@ export function MobileBotItemRow({
 
 /** What a Needs you item asks: its one question, or how many when it asks several. */
 function itemQuestionLine(item: BotItem, t: Translate): string | undefined {
-  const decisions = item.question?.decisions ?? []
+  const question = item.question
+  if (!question) {
+    return undefined
+  }
+  const decisions = question.decisions ?? []
   if (decisions.length > 1) {
     return t('bots.needs.questions', '{{count}} questions', { count: decisions.length })
   }
-  const text = decisions[0]?.question ?? item.question?.text
-  return text ? botItemQuestionLine(text) : undefined
+  const action = botItemOwnerActionRow(question)
+  if (action.intent === 'verify' || action.delivery) {
+    return action.detail || undefined
+  }
+  const text = decisions[0]?.question ?? question.text
+  return botItemQuestionLine(text) || undefined
 }
 
 /** A row's age in an agent's lists (items, asks, chats): meta, muted, in the trailing slot. */
