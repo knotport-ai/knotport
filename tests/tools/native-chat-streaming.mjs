@@ -36,11 +36,8 @@ try {
     )
     const root = page.locator('[data-native-chat-root][data-native-chat-working=true]')
     await root.getByText('I am checking the changes.', { exact: true }).waitFor()
-    const expanded = root.locator('[data-native-chat-queue] [aria-expanded=true]').first()
-    if (await expanded.isVisible()) {
-      await expanded.click()
-    }
-    await root.getByText('1 queued', { exact: true }).waitFor()
+    // A one-message queue stays inline and has no collapsed count.
+    await root.locator('[data-native-chat-queue] [data-queued-message-id="next"]').waitFor()
     if (process.argv.includes('--storm')) {
       await checkReconnect(root, theme)
       if (shots && shots !== '--storm') {
@@ -87,7 +84,10 @@ try {
           continue
         }
         visible++
-        if (!queue.checkVisibility() || !queue.innerText.includes('1 queued')) {
+        if (
+          !queue.checkVisibility() ||
+          !queue.querySelector('[data-queued-message-id="next"]')?.checkVisibility()
+        ) {
           missingQueue++
         }
         if (
