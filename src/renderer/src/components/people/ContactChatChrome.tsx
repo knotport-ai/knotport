@@ -1,8 +1,10 @@
 import { CloudOff, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useNow } from '@/lib/window-activity/use-now'
 import { NativeChatSettingsButton } from '../native-chat/appearance/NativeChatSettingsButton'
 import { contactDisplayName, type ContactView } from './people-view-model'
+import { offlinePresenceLine } from './presence-line'
 const HEADER_STYLE: React.CSSProperties & Record<'--knotport-pane-title-bg', string> = {
   '--knotport-pane-title-bg': 'var(--chat-canvas)'
 }
@@ -15,7 +17,8 @@ export function ContactChatHeader({
   peerPrivateActive = false,
   onSwitchToPrivate,
   privateModeControl,
-  privateCopilotControl
+  privateCopilotControl,
+  now
 }: {
   person: ContactView
   light: boolean
@@ -25,9 +28,13 @@ export function ContactChatHeader({
   onSwitchToPrivate?: () => void
   privateModeControl?: React.ReactNode
   privateCopilotControl?: React.ReactNode
+  now?: number
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const liveNow = useNow(60_000, now === undefined && person.presence.kind === 'offline')
   const personName = contactDisplayName(person)
+  const offlineStatus = offlinePresenceLine(person.presence, now ?? liveNow, locale, t)
   const showIncomingPrivateBanner = peerPrivateActive && !privateModeActive
   return (
     <div className="relative z-20 shrink-0" data-contact-chat-header-wrapper="">
@@ -71,6 +78,13 @@ export function ContactChatHeader({
               <span className="truncate font-medium text-foreground/75">
                 {t('people.chat.peerUnavailableShort', 'Unavailable')}
               </span>
+            </div>
+          ) : offlineStatus && !privateModeActive ? (
+            <div
+              data-contact-chat-presence="offline"
+              className="pointer-events-auto mr-auto flex min-w-0 items-center rounded-lg bg-chat-canvas/85 px-2 py-0.5 text-2xs text-muted-foreground backdrop-blur-sm"
+            >
+              <span className="truncate">{offlineStatus}</span>
             </div>
           ) : null}
           <div

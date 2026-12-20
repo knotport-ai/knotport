@@ -212,8 +212,7 @@ export function UnifiedGroupRow({
             className={cn(
               WORKTREE_CARD_SURFACE_CLASS_NAME,
               SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
-              'group/row flex min-w-0 items-center py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
-              isClosed && 'opacity-75'
+              'group/row flex min-w-0 items-center py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring/50'
             )}
           >
             <BotSidebarRowPicture
@@ -237,7 +236,9 @@ export function UnifiedGroupRow({
                         ? 'font-bold text-foreground'
                         : titleActive
                           ? 'font-semibold text-sidebar-foreground'
-                          : 'text-foreground'
+                          : isClosed
+                            ? 'text-muted-foreground'
+                            : 'text-foreground'
                     )}
                   >
                     {group.title}

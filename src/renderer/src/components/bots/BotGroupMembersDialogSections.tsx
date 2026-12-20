@@ -14,7 +14,7 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { ContactView } from '../people/people-view-model'
-import { PersonAvatar } from '../people/PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from '../people/PersonAvatar'
 import { BotAvatarTile } from './BotAvatar'
 import {
   BotGroupMosaic,
@@ -108,8 +108,11 @@ export function UnifiedGroupPeoplePicker({
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none disabled:opacity-50"
             >
               <PersonAvatar face={contact.face} name={contact.name} className="size-6 text-2xs" />
-              <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
-                {contact.name}
+              <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                <span className="min-w-0 truncate text-[13px] font-medium text-foreground">
+                  {contact.name}
+                </span>
+                <OnlinePresenceDot online={contact.presence.kind === 'online'} />
               </span>
               {existingMember?.role === 'owner' || existingMember?.role === 'admin' ? (
                 <span className="rounded bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">

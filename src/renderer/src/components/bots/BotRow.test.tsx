@@ -399,4 +399,13 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     expect(row.className).toContain('@container/bot-row')
     expect(row.className).toContain('group/bot-row')
   })
+
+  it('keeps a paused bot avatar full-color and full-opacity without dimming the row container', () => {
+    const container = renderBot({ ...bot, paused: true })
+    const row = container.querySelector<HTMLElement>('[data-worktree-card-surface]')!
+    const title = container.querySelector<HTMLElement>('[data-worktree-title-inline-rename]')!
+    expect(row.className).not.toContain('opacity-60')
+    expect(row.className).not.toContain('grayscale')
+    expect(title.className).toContain('text-muted-foreground')
+  })
 })

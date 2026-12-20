@@ -539,4 +539,39 @@ describe('People compact context menu and Contact Details popup card', () => {
     })
     expect(screen.getByText('No profile card yet')).toBeTruthy()
   })
+
+  it('renders clean full-color avatars with zero corner dots and places the inline green dot beside online names', () => {
+    const { source } = createMockSource({ initialContact: BASE_CONTACT })
+    const { unmount } = renderHarness(source, true)
+
+    const onlineHeader = document.querySelector<HTMLElement>('[data-contact-details-header]')!
+    const onlineImgWrapper = onlineHeader.querySelector('img')!.parentElement!
+    expect(onlineImgWrapper.className).not.toContain('grayscale')
+    expect(onlineImgWrapper.className).not.toContain('opacity-')
+    expect(onlineImgWrapper.style.maskImage).toBe('')
+    const onlineDot = onlineHeader.querySelector<HTMLElement>('[data-person-online]')!
+    expect(onlineDot).toBeTruthy()
+    expect(onlineImgWrapper.contains(onlineDot)).toBe(false)
+    expect(onlineHeader.querySelector('[data-contact-header-lines]')?.contains(onlineDot)).toBe(
+      true
+    )
+
+    unmount()
+
+    const offlineContact: ContactView = {
+      ...BASE_CONTACT,
+      presence: { kind: 'offline', lastSeenAt: Date.parse('2026-12-08T09:00:00Z') }
+    }
+    const { source: offlineSource } = createMockSource({ initialContact: offlineContact })
+    renderHarness(offlineSource, true)
+
+    const offlineHeader = document.querySelector<HTMLElement>('[data-contact-details-header]')!
+    const offlineImgWrapper = offlineHeader.querySelector('img')!.parentElement!
+    expect(offlineImgWrapper.className).not.toContain('grayscale')
+    expect(offlineImgWrapper.className).not.toContain('opacity-')
+    expect(offlineHeader.querySelector('[data-person-online]')).toBeNull()
+    expect(offlineHeader.querySelector('[data-contact-header-meta-row]')?.textContent).toContain(
+      'Offline · Last seen'
+    )
+  })
 })

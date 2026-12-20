@@ -29015,6 +29015,8 @@
       "lastSeenRecently": "Last seen recently",
       "lastSeenToday": "Last seen today at {{time}}",
       "lastSeenYesterday": "Last seen yesterday at {{time}}",
+      "offline": "Offline",
+      "offlineLastSeen": "Offline · {{lastSeen}}",
       "online": "Online"
     },
     "privateMode": {

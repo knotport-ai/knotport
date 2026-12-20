@@ -150,7 +150,7 @@ function BotResultPicture({ bot, home }: { bot: Bot; home: FolderWorkspace }): R
     sleeping: useBotAvatarBadgeSleeping(folderWorkspaceKey(home.id), status)
   }
   return (
-    <span className={cn('relative mr-2 shrink-0', (bot.paused || offline) && 'opacity-60')}>
+    <span className="relative mr-2 shrink-0">
       <BotAvatar
         bot={bot}
         className="size-8 rounded-md text-sm"

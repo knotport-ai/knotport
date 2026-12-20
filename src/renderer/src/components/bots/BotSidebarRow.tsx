@@ -179,8 +179,7 @@ export function BotSidebarRow({
             // A size container: the fold strip slims down in a narrow sidebar. Queries measure the
             // row's content box, 33px narrower than the sidebar (the list's padding and scrollbar
             // gutter, the card's margin, border and padding), so under 227px is a sidebar under 260px.
-            'group/bot-row @container/bot-row',
-            dimmed && 'opacity-60'
+            'group/bot-row @container/bot-row'
           )}
           onClick={onOpen}
           onPointerEnter={onPointerOn && (() => onPointerOn(true))}
@@ -236,7 +235,9 @@ export function BotSidebarRow({
                         'text-[13px] leading-5',
                         unreadCount > 0
                           ? 'font-bold text-foreground'
-                          : titleActive && 'font-semibold text-sidebar-foreground'
+                          : dimmed
+                            ? 'text-muted-foreground'
+                            : titleActive && 'font-semibold text-sidebar-foreground'
                       )}
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {

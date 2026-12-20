@@ -109,6 +109,7 @@ export function ConversationHomeAssociatedTabsSection({
 export function ConversationHomeHeader({
   avatar,
   title,
+  titleMark,
   subtitle,
   totalNeedsYou,
   showFilterButton,
@@ -123,6 +124,7 @@ export function ConversationHomeHeader({
 }: {
   avatar: React.ReactNode
   title: string
+  titleMark?: React.ReactNode
   subtitle: string
   totalNeedsYou: number
   showFilterButton: boolean
@@ -141,8 +143,11 @@ export function ConversationHomeHeader({
       <div className="flex min-w-0 items-center gap-2.5">
         {avatar}
         <div className="min-w-0">
-          <div className="truncate text-[13px] font-semibold leading-4.5 text-foreground">
-            {title}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 truncate text-[13px] font-semibold leading-4.5 text-foreground">
+              {title}
+            </span>
+            {titleMark}
           </div>
           <div className="truncate text-[11px] leading-4 text-muted-foreground">
             {totalNeedsYou > 0
