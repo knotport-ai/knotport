@@ -33,6 +33,7 @@ export type ChatTabItem = {
   associated?: boolean
   /** True for conversation discussion/topic thread tabs (shows Rename thread / Delete thread). */
   thread?: boolean
+  workspaceOpenable?: boolean
   statusBadge?: React.ReactNode
 }
 
@@ -115,7 +116,8 @@ export function ChatTabStrip({
           tabs.length > 0 && 'pr-tab-strip-gap'
         )}
       >
-        {tabs.map(({ id, name, icon, color, associated, thread, statusBadge }) => {
+        {tabs.map((tab) => {
+          const { id, name, icon, color, associated, thread, statusBadge } = tab
           const active = id === selected
           const isRenaming = renamingId === id
           const tabColorAttrs = getTabColorAttributes(color)
@@ -278,7 +280,7 @@ export function ChatTabStrip({
                       : t('conversations.tab.rename', 'Rename')}
                   </ContextMenuItem>
                 ) : null}
-                {associated && !thread && onSplitTab ? (
+                {associated && !thread && tab.workspaceOpenable !== false && onSplitTab ? (
                   <ContextMenuItem onSelect={() => onSplitTab(id)}>
                     <Columns2 className="size-3.5" />
                     {t('conversations.associatedTab.openInWorkspace', 'Open in workspace')}

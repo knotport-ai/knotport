@@ -44,12 +44,9 @@ export function openWorkspaceEditorItem(
   }
   const fixedTabId =
     contentType === 'git-graph' && !crossWorkspace ? `${worktreeId}::git-graph` : undefined
-  const file =
-    contentType === 'editor' ? state.openFiles.find((entry) => entry.id === fileId) : undefined
-  const placement =
-    requestedSplit || (file?.language === 'markdown' && selection === 'focus' && !isPreview)
-      ? workspaceToolPlacement(state, worktreeId, targetGroupId, requestedSplit)
-      : { targetGroupId }
+  const placement = requestedSplit
+    ? workspaceToolPlacement(state, worktreeId, targetGroupId, requestedSplit)
+    : { targetGroupId }
   const split = placement.split
   const resolvedGroupId = split
     ? undefined

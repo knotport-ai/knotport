@@ -129,7 +129,11 @@ export function FileExplorerRowContextMenu({
     if (!activeWorktreeId) {
       return
     }
-    const result = openFileInBrowserTab({ filePath: node.path, worktreeId: activeWorktreeId })
+    const result = openFileInBrowserTab({
+      filePath: node.path,
+      worktreeId: activeWorktreeId,
+      linkContext: { linkIntent: null, placement: 'tab' }
+    })
     if (result.status === 'unsupported') {
       toast.error(result.message)
     }

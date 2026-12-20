@@ -1,4 +1,5 @@
 import type { HttpLinkDestination } from '@/lib/browser/navigation/http-link-destinations'
+import type { EditorOpenLinkIntent } from '@/store/slices/editor/types/editor-open-link-intent'
 import type { ExplicitFileOpenDestination, FileOpenFailure } from './terminal-file-open-failure'
 
 /** How openDetectedFilePath opens one detected path: its owner, gesture and destination. */
@@ -20,6 +21,7 @@ export type TerminalFileOpenDeps = {
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */
   sourceTabId?: string | null
+  placement?: EditorOpenLinkIntent['placement']
   /** "Open in new tab": pins the source tab's group at activation, or refuses. */
   openInSourceGroup?: boolean
   /** Opt-in menu request; the legacy flag remains editor-only. */

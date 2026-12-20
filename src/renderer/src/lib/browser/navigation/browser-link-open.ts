@@ -73,7 +73,12 @@ export async function openLocalBrowserLink(params: {
     return { status: 'superseded' }
   }
   const state = useAppStore.getState()
-  const selection = selectBrowserLinkDestination(state, destination, context.linkIntent)
+  const selection = selectBrowserLinkDestination(
+    state,
+    destination,
+    context.linkIntent,
+    context.placement
+  )
   if (selection.status === 'refused') {
     return selection
   }

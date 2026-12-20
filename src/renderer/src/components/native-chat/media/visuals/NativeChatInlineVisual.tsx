@@ -48,7 +48,7 @@ function openNativeChatVisualFile(owner: NativeChatVisualOwner, path: string): v
   const plan = openFileInBrowserTab({
     filePath: path,
     worktreeId: owner.worktreeId,
-    ...(owner.tabId ? { linkContext: { linkIntent, isCurrentRequest } } : {})
+    linkContext: { linkIntent, isCurrentRequest, placement: 'tab' }
   })
   if (plan.status === 'unsupported') {
     toast.error(plan.message)

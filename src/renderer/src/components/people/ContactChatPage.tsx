@@ -57,7 +57,8 @@ export default function ContactChatPage(): React.JSX.Element | null {
     // Contacts come from the server; hold the pane until the first read instead of leaving it blank.
     return target && snapshot.kind === 'loading' ? <ConversationPageSkeleton /> : null
   }
-  if (activeAssociatedTab) {
+  const activeFileTab = activeAssociatedTab?.source === 'file' ? activeAssociatedTab : null
+  if (activeAssociatedTab && !activeFileTab) {
     return (
       <ConversationAssociatedTabPane
         tab={activeAssociatedTab}
@@ -67,16 +68,26 @@ export default function ContactChatPage(): React.JSX.Element | null {
   }
   const chatKey = JSON.stringify(['contact', target.accountId, target.personId])
   return (
-    <PaneCard
-      key={chatKey}
-      {...tabGroupPaneFrameAttributes(false)}
-      cardRef={paneCardRef}
-      data-conversation-pane-key={paneKey ?? undefined}
-      role="tabpanel"
-      aria-labelledby={chatTabId(person.id)}
-      id={chatTabPanelId(person.id)}
-    >
-      <ContactChat key={chatKey} chatKey={chatKey} accountId={target.accountId} person={person} />
-    </PaneCard>
+    <>
+      <PaneCard
+        key={chatKey}
+        className={activeFileTab ? 'invisible absolute inset-0' : undefined}
+        inert={activeFileTab !== null}
+        {...tabGroupPaneFrameAttributes(false)}
+        cardRef={paneCardRef}
+        data-conversation-pane-key={paneKey ?? undefined}
+        role="tabpanel"
+        aria-labelledby={chatTabId(person.id)}
+        id={chatTabPanelId(person.id)}
+      >
+        <ContactChat key={chatKey} chatKey={chatKey} accountId={target.accountId} person={person} />
+      </PaneCard>
+      {activeFileTab && (
+        <ConversationAssociatedTabPane
+          tab={activeFileTab}
+          originTitle={contactDisplayName(person)}
+        />
+      )}
+    </>
   )
 }

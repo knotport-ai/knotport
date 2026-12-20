@@ -19,18 +19,13 @@ export function captureEditorOpenLinkIntent(
   state: Pick<AppState, 'unifiedTabsByWorktree'>,
   workspaceId: string,
   sourceTabId: string | null | undefined,
-  options?: { explicitSourceGroup?: boolean }
+  options?: Parameters<typeof captureLinkOpenIntent>[3]
 ): EditorOpenLinkIntent | null {
   const captured = captureLinkOpenIntent(state, workspaceId, sourceTabId, options)
   if (!captured) {
     return null
   }
-  return {
-    workspaceId: captured.workspaceId,
-    sourceTabId: captured.sourceTabId,
-    hostId: captured.hostId,
-    ...(captured.targetGroupId ? { targetGroupId: captured.targetGroupId } : {})
-  }
+  return captured
 }
 
 export function getGroupActiveTab(group: TabGroup, tabsById: Map<string, Tab>): Tab | null {
@@ -128,7 +123,7 @@ export type EditorLinkOpenPlacement =
   | { kind: 'default' }
   | { kind: 'refused' }
 
-/** Honor/refuse explicit captured targets; automatic links rank around source’s current group. */
+/** Honor explicit targets and follow the source tab's live group for ordinary chat file opens. */
 export function resolveEditorLinkOpenPlacement(
   state: LinkPlacementState,
   worktreeId: string,
@@ -150,7 +145,20 @@ export function resolveEditorLinkOpenPlacement(
   const tabs = state.unifiedTabsByWorktree?.[worktreeId] ?? []
   const source = tabs.find((tab) => tab.id === intent.sourceTabId)
   // Why: a closed or re-hosted source falls back to defaults, never to its stale initial group.
-  if (!layout || !source || (source.executionHostId ?? null) !== intent.hostId) {
+  if (!source || (source.executionHostId ?? null) !== intent.hostId) {
+    return { kind: 'default' }
+  }
+  const contentType = editorTabContentTypeForMode(mode)
+  if (intent.placement === 'tab') {
+    const liveGroups = liveLayoutGroupIds(state, worktreeId)
+    const matches = (tab: Tab): boolean =>
+      tab.entityId === fileId && tab.contentType === contentType && liveGroups.has(tab.groupId)
+    const existing =
+      tabs.find((tab) => tab.groupId === source.groupId && matches(tab)) ?? tabs.find(matches)
+    const groupId = existing?.groupId ?? source.groupId
+    return liveGroups.has(groupId) ? { kind: 'group', groupId } : { kind: 'default' }
+  }
+  if (!layout) {
     return { kind: 'default' }
   }
   const groupId = pickAdjacentEditorOpenGroupId({
@@ -159,15 +167,12 @@ export function resolveEditorLinkOpenPlacement(
     tabs,
     sourceGroupId: source.groupId,
     fileId,
-    contentType: editorTabContentTypeForMode(mode)
+    contentType
   })
   if (
     groupId === source.groupId &&
     !tabs.some(
-      (tab) =>
-        tab.groupId === groupId &&
-        tab.entityId === fileId &&
-        tab.contentType === editorTabContentTypeForMode(mode)
+      (tab) => tab.groupId === groupId && tab.entityId === fileId && tab.contentType === contentType
     )
   ) {
     const placement = resolveLinkOpenSidePlacement({

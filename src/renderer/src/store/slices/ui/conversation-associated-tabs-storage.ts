@@ -54,7 +54,13 @@ export function persistAssociatedTabs(
   byKey: Record<string, readonly ConversationAssociatedTab[]>
 ): void {
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(byKey))
+    const persistent = Object.fromEntries(
+      Object.entries(byKey).flatMap(([key, tabs]) => {
+        const saved = tabs.filter((tab) => tab.source !== 'file')
+        return saved.length > 0 ? [[key, saved]] : []
+      })
+    )
+    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(persistent))
   } catch {
     // Ignore storage quota or sandbox restrictions.
   }

@@ -24,24 +24,24 @@ import {
 import '@/store/slices/editor/tabs/editor-open-target-group'
 import { canOpenLinkInSourceGroup } from '@/lib/links/placement/link-open-intent'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import type { FileOpenFailure } from './terminal-file-open-failure'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { Translate } from '@/i18n/use-translate'
+import type { TerminalFileOpenDeps } from './terminal-file-open-deps'
 
-export type TerminalFileLinkActionDeps = {
-  worktreeId: string
-  worktreePath: string
-  runtimeEnvironmentId?: string | null
-  wslDistro?: string | null
-  /** The paired-server terminal that printed the link; lets its host grant a file outside workspaces. */
-  terminalHandle?: string | null
-  /** Chat files belong to their host even when this computer has the same path. */
-  hostFileOnly?: boolean
-  onOpenFailure?: (failure: FileOpenFailure) => void
-  /** The tab that owns the link; editor opens place themselves relative to its group. */
-  sourceTabId?: string | null
-  /** Chat menus leave out "Open in new tab"; Open file already places the file beside the chat. */
+export type TerminalFileLinkActionDeps = Pick<
+  TerminalFileOpenDeps,
+  | 'worktreeId'
+  | 'worktreePath'
+  | 'runtimeEnvironmentId'
+  | 'wslDistro'
+  | 'terminalHandle'
+  | 'hostFileOnly'
+  | 'onOpenFailure'
+  | 'sourceTabId'
+  | 'placement'
+> & {
+  /** Chat menus leave out "Open in new tab"; Open file already uses the chat's tab strip. */
   omitOpenInNewTab?: boolean
 }
 
