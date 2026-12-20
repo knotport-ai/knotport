@@ -63,7 +63,13 @@ export const BotChatsOwn = lazyZodSchema(() =>
 
 /** Chats the owner opened on a client without a reveal (their tab already open); their bot threads stop being new. */
 export const BotChatsSeen = lazyZodSchema(() =>
-  z.object({ sessionIds: z.array(z.string().min(1)).max(100) })
+  z.object({
+    sessionIds: z.array(z.string().min(1)).max(100),
+    replies: z
+      .array(z.object({ sessionId: z.string().min(1), turnId: z.string().min(1).max(1024) }))
+      .max(100)
+      .optional()
+  })
 )
 
 /** The bot's Chat: open it (created on first use), or reset it to a new conversation. */

@@ -12,20 +12,16 @@ import { revealElementInScrollContainer } from '@/components/sidebar/worktree-li
 import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-target-state'
 import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import {
-  getLineageGroupKey,
-  getWorktreeLineageGroupKey
-} from '../../../../shared/sidebar-list/sections/group-keys'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import {
   botWorkerLineRowKey,
-  sidebarRevealTargetKey
+  sidebarRevealTargetKey,
+  type SidebarBotsRevealTarget
 } from '../../../../shared/sidebar-list/sidebar-reveal-target'
 import { findBotsRevealElement, wantedDepth } from './bots-sidebar-reveal-dom'
 import { startBotsRevealGlow, type BotsRevealGlow } from './bots-sidebar-reveal-glow'
 import type { BotsRevealContextValue, BotsRevealRequest } from './bots-sidebar-reveal-context'
 import { seekDistantBotSidebarRow } from './bot-sidebar-virtual-scroll'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
-import { botSidebarSectionKey } from './reveal-bot-sidebar-row'
+import { unfoldBotsSidebarPath } from './reveal-bot-sidebar-row'
 
 /** Long enough for a paired server's chat read; past it, the bot row stands as the reveal. */
 export const BOTS_REVEAL_MAX_WAIT_MS = 10_000
@@ -149,7 +145,7 @@ export function useBotsSidebarReveal(
           return
         }
       }
-      if (entry.revealedDepth > 0) {
+      if (entry.revealedDepth > 0 || entry.request.scrollOnly) {
         return
       }
       const revealRow = (): void => {
@@ -181,7 +177,7 @@ export function useBotsSidebarReveal(
   const settle = useCallback(
     (nonce: number) => {
       const entry = live.current
-      if (!entry || entry.request.nonce !== nonce || entry.settled) {
+      if (!entry || entry.request.scrollOnly || entry.request.nonce !== nonce || entry.settled) {
         return
       }
       entry.settled = true
@@ -201,6 +197,50 @@ export function useBotsSidebarReveal(
     [attempt, finish]
   )
 
+  const startReveal = useCallback(
+    (
+      target: SidebarBotsRevealTarget,
+      detail?: ScrollToCurrentWorkspaceRevealRequestDetail,
+      scrollOnly = false
+    ) => {
+      const wanted = wantedDepth(target)
+      stop(live.current)
+      const next: BotsRevealRequest = {
+        target,
+        nonce: ++nonceRef.current,
+        scrollOnly,
+        beginRename:
+          (detail as { beginRename?: boolean } | undefined)?.beginRename === true &&
+          target.worker !== undefined
+      }
+      const entry: LiveRequest = {
+        request: next,
+        revealedDepth: 0,
+        revealedElement: null,
+        glow: !scrollOnly && detail?.highlight !== false,
+        settled: wanted === 1,
+        sought: false,
+        frames: [],
+        timers: []
+      }
+      live.current = entry
+      entry.timers.push(
+        window.setTimeout(() => {
+          attempt(entry, true)
+          finish(entry)
+        }, BOTS_REVEAL_MAX_WAIT_MS)
+      )
+      setRequest(next)
+    },
+    [attempt, finish, stop]
+  )
+  const scrollToChat = useCallback(
+    (entryKey: string, chatId: string): void => {
+      startReveal({ section: 'bots', entryKey, chatId, hostDown: false }, undefined, true)
+    },
+    [startReveal]
+  )
+
   useEffect(() => {
     const onRequest = (event: Event): void => {
       const detail =
@@ -218,58 +258,16 @@ export function useBotsSidebarReveal(
         return
       }
       beforeRevealRef.current()
-      const store = useAppStore.getState()
-      const toUnfold = new Set<string>([botSidebarSectionKey(kind)])
-      const wanted = wantedDepth(target)
-      const homeId =
-        entriesRef.current.find((candidate) => candidate.id === target.entryKey)?.home.id ?? null
-      if (wanted > 1 && homeId) {
-        toUnfold.add(getLineageGroupKey(folderWorkspaceKey(homeId)))
-      }
-      if (wanted === 3) {
-        for (const ancestor of target.worker?.ancestors ?? []) {
-          toUnfold.add(getWorktreeLineageGroupKey(ancestor))
-        }
-      }
-      for (const key of toUnfold) {
-        if (store.collapsedGroups.has(key)) {
-          store.toggleCollapsedGroup(key)
-        }
-      }
-      stop(live.current)
-      nonceRef.current += 1
-      const next: BotsRevealRequest = {
-        target,
-        nonce: nonceRef.current,
-        beginRename:
-          (detail as { beginRename?: boolean } | undefined)?.beginRename === true &&
-          target.worker !== undefined
-      }
-      const entry: LiveRequest = {
-        request: next,
-        revealedDepth: 0,
-        revealedElement: null,
-        glow: detail?.highlight !== false,
-        // Nothing lists under a down host's row, and a bot-only target needs nothing below it.
-        settled: wanted === 1,
-        sought: false,
-        frames: [],
-        timers: []
-      }
-      live.current = entry
-      entry.timers.push(
-        window.setTimeout(() => {
-          attempt(entry, true)
-          finish(entry)
-        }, BOTS_REVEAL_MAX_WAIT_MS)
-      )
-      setRequest(next)
+      const homeId = entriesRef.current.find((candidate) => candidate.id === target.entryKey)?.home
+        .id
+      unfoldBotsSidebarPath(kind, target, homeId)
+      startReveal(target, detail)
     }
     window.addEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onRequest)
     return () => {
       window.removeEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onRequest)
     }
-  }, [attempt, finish, stop, kind])
+  }, [kind, startReveal])
 
   useEffect(() => {
     const entry = live.current
@@ -299,7 +297,7 @@ export function useBotsSidebarReveal(
 
   // What is in front moved (another workspace, tab or view): the request is stale; drop it.
   useEffect(() => {
-    if (!request) {
+    if (!request || request.scrollOnly) {
       return
     }
     const key = sidebarRevealTargetKey(request.target)
@@ -323,5 +321,8 @@ export function useBotsSidebarReveal(
     [stop]
   )
 
-  return useMemo(() => ({ request, settle, cancel }), [request, settle, cancel])
+  return useMemo(
+    () => ({ request, settle, cancel, scrollToChat }),
+    [request, settle, cancel, scrollToChat]
+  )
 }

@@ -278,7 +278,7 @@ function BotActivityTab({
       <BotPanelStickyHeader>
         <BotPanelHeader
           bot={bot}
-          now={{ needsYou, working: now.working }}
+          needsYou={needsYou}
           quiet={quiet}
           picture={picture}
           offline={offline}

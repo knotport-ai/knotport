@@ -28264,6 +28264,7 @@
       "title": "聊天",
       "searchRetry": "重試",
       "showMoreWorkers_other": "再顯示 {{count}} 個工作者",
+      "groupUnreadCount": "{{count}} 項未讀",
       "runningCount": "{{count}} 個執行中",
       "showMoreCount": "再顯示 {{count}} 個",
       "workers": "工作者",

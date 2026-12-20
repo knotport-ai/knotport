@@ -15,6 +15,14 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
       `SELECT i.uid, i.number, i.chat_id, ${ITEM_DISPLAY_STATUS} AS status, i.title, i.question_event,
           (SELECT MAX(e.id) FROM item_events e WHERE e.item_uid=i.uid
             AND json_extract(e.data, '$.botMailId') IS NOT NULL) AS mail_event,
+          (SELECT MAX(e.id) FROM item_events e WHERE e.item_uid=i.uid
+            AND json_extract(e.actor, '$.kind') = 'bot'
+            AND (e.kind = 'commented' OR
+              (e.kind = 'status' AND json_extract(e.data, '$.to') = 'needs_you'))
+            AND e.id > COALESCE((SELECT MAX(CAST(substr(json_extract(a.data, '$.answers'), 2) AS INTEGER))
+              FROM item_events a WHERE a.item_uid=i.uid AND a.kind = 'commented'
+              AND json_extract(a.actor, '$.kind') = 'owner'
+              AND json_extract(a.actor, '$.person') IS NULL), 0)) AS owner_event,
           (SELECT json_array_length(e.data, '$.ask.questions') FROM item_events e
             WHERE e.id = i.question_event) AS questions,
           (SELECT e.data FROM item_events e
@@ -86,6 +94,7 @@ export function readBotChatActivityItems(db: SyncDatabase, botId: string, now: n
       status,
       title: text(row, 'title'),
       ...(row.mail_event ? { mailEvent: Number(row.mail_event) } : {}),
+      ...(row.owner_event ? { ownerEvent: Number(row.owner_event) } : {}),
       ...(status === 'needs_you' && event
         ? {
             askId: botItemEventId(event),

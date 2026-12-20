@@ -24,9 +24,17 @@ export type BotChatTreeChat = {
   lastActiveAt: number
   /** Filled by each client from its own acks against `turnDone`; the host can't know them. */
   unread: boolean
+  /** Local explicit unread protection, projected by the viewing renderer. */
+  manuallyUnread?: boolean
   /** The chat's finished turn still showing: its status row's pane key and when it finished. */
   turnDone?: { paneKey: string; at: number }
-  replyHistory?: { paneKey: string; sequence?: number; turns: { id: string; at: number }[] }
+  replyHistory?: {
+    paneKey: string
+    sequence?: number
+    baseline?: number
+    seenThrough?: number
+    turns: { id: string; at: number }[]
+  }
   closed: boolean
   closedAt?: number
   /** When this viewer's Home was replaced. Absent on older hosts and on other chats. */

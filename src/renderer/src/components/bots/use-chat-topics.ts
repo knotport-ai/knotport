@@ -23,8 +23,12 @@ const topics = createBotHostRead<ChatTopics>(
   }
 )
 
+export function useChatTopicsRead(bot: Bot | null): ChatTopics | null {
+  return useBotHostRead(topics, bot, undefined, undefined, false)
+}
+
 export function useChatTopics(bot: Bot | null): ChatTopics {
-  return useBotHostRead(topics, bot, undefined, undefined, false) ?? empty
+  return useChatTopicsRead(bot) ?? empty
 }
 
 /** The viewer's chat archive on the bot's host; null until read, and from an older host, which keeps
@@ -72,5 +76,8 @@ export const TopicContext = createContext<{
   data: ChatTopics
   filter: ChatFilter
   setFilter: (value: ChatFilter) => void
+  ungroupedClosed?: boolean
+  toggleUngrouped?: () => void
+  setGroupCollapsed?: (id: string, collapsed: boolean) => void
 }>({ data: empty, filter: 'all', setFilter: () => {} })
 export const useSidebarTopics = () => useContext(TopicContext)

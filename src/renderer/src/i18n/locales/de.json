@@ -28271,6 +28271,7 @@
       "searchRetry": "Erneut versuchen",
       "showMoreWorkers_one": "{{count}} weiteren Worker anzeigen",
       "showMoreWorkers_other": "{{count}} weitere Worker anzeigen",
+      "groupUnreadCount": "{{count}} ungelesen",
       "runningCount": "{{count}} laufend",
       "showMoreCount": "{{count}} weitere anzeigen",
       "workers": "Worker",

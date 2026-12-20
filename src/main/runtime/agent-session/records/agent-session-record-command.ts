@@ -94,6 +94,7 @@ export type AgentSessionRecordCommand =
   | { kind: 'cancel-continue'; cut: UsageLimitContinueIdentity }
   | { kind: 'skip-async-questions'; itemId: string }
   | { kind: 'last-turn'; lastTurn?: AgentSessionLastTurn }
+  | { kind: 'read-bot-reply'; turnId: string }
   | { kind: 'rewind'; fence: number; rewind: AgentSessionRewindRecord }
   | { kind: 'sleep'; now: number; fence: number }
   | {
@@ -204,6 +205,19 @@ export function applyAgentSessionRecordCommand(
     case 'skip-async-questions':
       next = { ...record, asyncQuestionsSkippedThrough: command.itemId }
       break
+    case 'read-bot-reply': {
+      next = record
+      const lastTurn = record.lastTurn
+      const replies = lastTurn?.replies
+      const index = replies?.findIndex((reply) => reply.id === command.turnId) ?? -1
+      if (lastTurn && replies && index >= 0) {
+        const seen = (lastTurn.replySequence ?? replies.length) - replies.length + index + 1
+        if (seen > (lastTurn.replySeenThrough ?? 0)) {
+          next = { ...record, lastTurn: { ...lastTurn, replySeenThrough: seen } }
+        }
+      }
+      break
+    }
     case 'last-turn': {
       const { lastTurn: previous, ...rest } = record
       next = command.lastTurn

@@ -12,6 +12,10 @@ export type AgentSessionLastTurn = {
   replies?: ReplyTurn[]
   /** Monotonic position of the last reply, including IDs evicted from the tail. */
   replySequence?: number
+  /** Latest reply acknowledged by the owner on any of their devices. */
+  replySeenThrough?: number
+  /** Replies already present when this record first gained shared read tracking. */
+  replyBaseline?: number
   state: 'open' | 'settled'
   outcome?: AgentTurnOutcome
   /** With a `failure` outcome: what failed, as an `AgentSessionFailureKind`; read it through
@@ -44,6 +48,14 @@ export function isAgentSessionLastTurn(value: unknown): value is AgentSessionLas
       (typeof value.replySequence === 'number' &&
         Number.isSafeInteger(value.replySequence) &&
         value.replySequence >= 0)) &&
+    (!('replyBaseline' in value) ||
+      (typeof value.replyBaseline === 'number' &&
+        Number.isSafeInteger(value.replyBaseline) &&
+        value.replyBaseline >= 0)) &&
+    (!('replySeenThrough' in value) ||
+      (typeof value.replySeenThrough === 'number' &&
+        Number.isSafeInteger(value.replySeenThrough) &&
+        value.replySeenThrough >= 0)) &&
     (!('replyId' in value) || typeof value.replyId === 'string') &&
     (!('replies' in value) ||
       (Array.isArray(value.replies) &&
@@ -71,16 +83,22 @@ export function withReplyHistory(
   const { replyId, at } = turn
   const replies = previous?.replies ?? []
   const sequence = previous?.replySequence ?? replies.length
+  const latest = {
+    ...turn,
+    ...(previous?.replySeenThrough ? { replySeenThrough: previous.replySeenThrough } : {}),
+    ...(previous?.replyBaseline === undefined ? {} : { replyBaseline: previous.replyBaseline })
+  }
   if (
     !replyId ||
     (replies.length === REPLY_HISTORY_LIMIT && at < replies[0]!.at) ||
     replies.some((entry) => entry.id === replyId)
   ) {
-    return replies.length ? { ...turn, replies, replySequence: sequence } : turn
+    return replies.length ? { ...latest, replies, replySequence: sequence } : latest
   }
   return {
-    ...turn,
+    ...latest,
     replySequence: sequence + 1,
+    replyBaseline: previous?.replyBaseline ?? sequence,
     replies: [...replies, { id: replyId, at }].slice(-REPLY_HISTORY_LIMIT)
   }
 }

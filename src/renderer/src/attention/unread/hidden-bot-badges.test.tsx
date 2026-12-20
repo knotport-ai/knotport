@@ -52,6 +52,7 @@ vi.mock('@/components/bots/bot-read-authority', () => ({
           lastActiveAt: 10,
           unread: false,
           replyHistory: {
+            baseline: 0,
             paneKey: 'side-pane',
             sequence: data.sequence,
             turns: Array.from({ length: data.sequence }, (_, i) => ({ id: String(i), at: 100 + i }))

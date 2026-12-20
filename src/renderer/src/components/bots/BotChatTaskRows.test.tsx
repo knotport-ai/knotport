@@ -14,8 +14,17 @@ import type { BotSidebarTaskView } from '../../../../shared/bots/bot-sidebar-tre
 import type { Worktree } from '../../../../shared/worktree/types'
 import { BotChatTaskRows } from './BotChatTaskRows'
 
+import { BotItemView } from './items/BotItemView'
 import { markTaskMailRead } from './items/bot-task-mail-read'
-afterEach(cleanup)
+import { useAppStore } from '@/store'
+import { markBotItemEntriesRead } from '@/components/activity/inbox/activity-inbox-bot-item-reads'
+import { makeTestBotItem } from '../../../../shared/bots/bot-item.test-fixture'
+import { botItemActivityMarkKey } from '../../../../shared/bots/bot-item-activity-marks'
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  useAppStore.setState({ botItemActivityMarks: {} })
+})
 const sidebar = { lineageChildrenByParentIdentity: new Map(), notes: new Map(), onOpen: () => {} }
 
 const CHAT: BotChatTreeChat = {
@@ -119,7 +128,12 @@ describe('BotChatTaskRows', () => {
           bot={BOT}
           chat={CHAT}
           tasks={[
-            { task: { ...task, mailEvent }, workers: [HEADLESS_WORKER], lines: [], attention: true }
+            {
+              task: { ...task, ownerEvent: mailEvent },
+              workers: [HEADLESS_WORKER],
+              lines: [],
+              attention: true
+            }
           ]}
           onOpenChat={() => {}}
         />
@@ -283,7 +297,7 @@ describe('BotChatTaskRows', () => {
     const home = vi.spyOn(catalog, 'openBotHomeTab').mockResolvedValue(true)
     const open = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
     try {
-      const task = { ...CHAT.tasks![1]!, mailEvent: 80 }
+      const task = { ...CHAT.tasks![1]!, ownerEvent: 80 }
       render(
         <TooltipProvider>
           <BotChatTaskRows
@@ -310,8 +324,8 @@ describe('BotChatTaskRows', () => {
           chat={{
             ...CHAT,
             tasks: [
-              { ...CHAT.tasks![0]!, mailEvent: event },
-              { ...CHAT.tasks![1]!, mailEvent: 15 }
+              { ...CHAT.tasks![0]!, ownerEvent: event },
+              { ...CHAT.tasks![1]!, ownerEvent: 15 }
             ]
           }}
           onOpenChat={() => {}}
@@ -330,3 +344,70 @@ describe('BotChatTaskRows', () => {
     expect(screen.getAllByTitle('New update')).toHaveLength(2)
   })
 })
+
+it.each(['item detail', 'Activity Inbox', 'host event', 'another window'] as const)(
+  'clears the exact sidebar task from %s even with a sibling update',
+  (surface) => {
+    const [first, second] = CHAT.tasks!
+    const uid = first!.uid
+    const item = makeTestBotItem(1, {
+      uid,
+      owner: { botId: BOT.id, name: BOT.name },
+      othersLastEventId: 'e12'
+    })
+    const view = (detail: boolean) => (
+      <TooltipProvider>
+        <BotChatTaskRows
+          sidebar={sidebar}
+          bot={BOT}
+          chat={{
+            ...CHAT,
+            tasks: [
+              { ...first!, ownerEvent: 12 },
+              { ...second!, ownerEvent: 15 }
+            ]
+          }}
+          onOpenChat={() => {}}
+        />
+        {detail ? <BotItemView bot={BOT} uid={uid} listed={item} /> : null}
+      </TooltipProvider>
+    )
+    const { rerender } = render(view(false))
+    expect(screen.getAllByTitle('New update')).toHaveLength(2)
+    act(() => {
+      switch (surface) {
+        case 'item detail':
+          rerender(view(true))
+          break
+        case 'Activity Inbox':
+          markBotItemEntriesRead(
+            [
+              {
+                kind: 'item',
+                key: 'activity',
+                at: 12,
+                bot: BOT,
+                read: true,
+                item: makeTestBotItem(1, { uid, othersLastEventId: 'e12' })
+              }
+            ],
+            new Map()
+          )
+          break
+        case 'host event':
+          useAppStore.getState().applyBotItemActivityMarks({
+            [botItemActivityMarkKey(BOT.hostId, BOT.id, uid)]: { seen: 12 }
+          })
+          break
+        case 'another window': {
+          const key = `task-mail-read:${hosts.botRefKey(BOT)}:${uid}`
+          localStorage.setItem(key, '12')
+          window.dispatchEvent(new StorageEvent('storage', { key, newValue: '12' }))
+          break
+        }
+      }
+    })
+    expect(screen.getAllByTitle('New update')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /New update.*Fix server webhook/ })).toBeTruthy()
+  }
+)

@@ -26,6 +26,7 @@ import {
 export type ChatTask = {
   uid: string
   mailEvent?: number
+  ownerEvent?: number
   number: number
   title: string
   state: ChatTaskState
@@ -106,6 +107,7 @@ export function chatTasksOf(input: {
       return {
         uid: item.uid,
         ...(item.mailEvent ? { mailEvent: item.mailEvent } : {}),
+        ...(item.ownerEvent ? { ownerEvent: item.ownerEvent } : {}),
         number: item.number,
         title: item.title,
         state: taskState(item, workers, input.asks),

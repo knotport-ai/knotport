@@ -1,12 +1,5 @@
 // A bot chat's row glyphs, the same in the Activity panel and the sidebar; never the bot's picture.
 import { CalendarClock, House, MessageSquare } from 'lucide-react'
-import {
-  combineCutouts,
-  GLYPH_UNREAD_DOT_CUTOUT,
-  GlyphUnreadDot
-} from '@/attention/unread/AvatarUnreadBadge'
-import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -77,19 +70,9 @@ export function useBotChatLabel(
   return [title, kind === title ? null : kind, state].filter(Boolean).join(' · ')
 }
 
-// A 1 px gap around the 7 px corner badge, which sits 3 px past the icon's edge (as BotAgentAvatar's chip).
-const BADGE_CUTOUT: React.CSSProperties = {
-  maskImage:
-    'radial-gradient(circle at calc(100% - 0.5px) calc(100% - 0.5px), transparent 4.5px, #000 5px)'
-}
-
-/** A chat's glyph slot: its icon always, with a corner badge while live: the spinner while the bot
- *  replies there, the waiting dot while it waits on the owner; an unread chat's dot sits on the
- *  opposite corner. The tooltip names the kind of chat. */
 export function BotChatStatusSlot({
   chat,
   active = false,
-  unread = false,
   className,
   iconClassName = 'size-3',
   stop = null,
@@ -99,13 +82,11 @@ export function BotChatStatusSlot({
 }: {
   chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf'>
   active?: boolean
-  /** Unread, which its row's title also says: the dot alone marks it, never a count. */
-  unread?: boolean
   className?: string
   iconClassName?: string
-  /** Stopped on its usage limit while quiet: the corner shows the stopped mark. */
+  /** Stopped on its usage limit while quiet: the tooltip explains the stopped state. */
   stop?: Pick<BotUsageLimitStop, 'at' | 'auto' | 'agent'> | null
-  /** Its last turn failed, while quiet: the corner shows the error dot and the tooltip says why. */
+  /** Its last turn failed, while quiet: the tooltip says why. */
   failure?: string | null
   /** Drawn and named instead of the origin's, for a row that is not a bot's chat (a group's room). */
   glyph?: { icon: React.ComponentType<{ className?: string }>; kind: string }
@@ -131,36 +112,13 @@ export function BotChatStatusSlot({
         className={cn('relative flex size-3 shrink-0 items-center justify-center', className)}
         onClick={onClick}
       >
-        <span className={cn('relative shrink-0', iconClassName)}>
-          <span
-            className="block size-full"
-            style={combineCutouts(
-              state ? BADGE_CUTOUT : undefined,
-              unread ? GLYPH_UNREAD_DOT_CUTOUT : undefined
-            )}
-          >
-            <Icon
-              className={cn(
-                'block size-full',
-                active ? 'stroke-[2.1] text-sidebar-foreground' : 'text-muted-foreground'
-              )}
-            />
-          </span>
-          {unread ? <GlyphUnreadDot /> : null}
-          {state ? (
-            <span className="absolute -right-[3px] -bottom-[3px] flex size-[7px]">
-              {stopped ? (
-                <GaugeMaxIcon className="size-[8px] text-status-warning" strokeWidth={3} />
-              ) : failed ? (
-                <span className="block size-[7px] rounded-full bg-destructive" />
-              ) : chat.live === 'replying' ? (
-                <AgentWorkingSpinner quiet className="size-[7px]" />
-              ) : (
-                <span className="block size-[7px] rounded-full bg-agent-question" />
-              )}
-            </span>
-          ) : null}
-        </span>
+        <Icon
+          className={cn(
+            'block size-full shrink-0',
+            active ? 'stroke-[2.1] text-sidebar-foreground' : 'text-muted-foreground',
+            iconClassName
+          )}
+        />
       </span>
     </StateIndicatorTooltip>
   )

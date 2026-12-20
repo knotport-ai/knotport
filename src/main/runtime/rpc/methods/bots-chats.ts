@@ -73,8 +73,8 @@ const BOT_CHATS_SEEN_METHOD = defineMethod({
   name: 'bots.chats.seen',
   ...notShared('workspace'),
   params: BotChatsSeen,
-  handler: (params, context) => {
-    observeBotChatsSeen(context, params.sessionIds)
+  handler: async (params, context) => {
+    await observeBotChatsSeen(context, params.sessionIds, params.replies)
     return { ok: true as const }
   }
 })

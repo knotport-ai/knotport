@@ -10,6 +10,7 @@ import { findLinkForSession } from '../../external-conversations/external-conver
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { RpcContext } from '../rpc/core'
+import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
 import { gatewayNetworkEnabled } from './gateway-switches'
 
 export type BotChatRuntime = Pick<KnotportRuntimeService, 'getOrchestrationDb'> & {
@@ -112,9 +113,34 @@ export function observeGatewayDesktopChatOpen(
   }
 }
 
-export function observeBotChatsSeen(context: RpcContext, ids: readonly string[]): void {
+/** Only a retained reply the reader names can move the owner's shared receipt. */
+async function observeBotRepliesSeen(
+  context: RpcContext,
+  replies: readonly { sessionId: string; turnId: string }[]
+): Promise<void> {
+  const { callerScope, runtime } = context
+  const host = getStructuredAgentSessionHost()
+  if (!host || !ownsHostReadMarks(callerScope)) {
+    return
+  }
+  for (const { sessionId, turnId } of replies) {
+    // The serialized command checks the retained ID after any reply write already queued.
+    if (localBotChat(runtime, sessionId)) {
+      await host.deps.store.updateRecord(sessionId, { kind: 'read-bot-reply', turnId })
+    }
+  }
+}
+
+export async function observeBotChatsSeen(
+  context: RpcContext,
+  ids: readonly string[],
+  replies?: readonly { sessionId: string; turnId: string }[]
+): Promise<void> {
   for (const id of ids) {
     context.runtime.markBotThreadSeen(id, context.callerScope)
     observeGatewayDesktopChatOpen(context, id)
+  }
+  if (replies?.length) {
+    await observeBotRepliesSeen(context, replies)
   }
 }

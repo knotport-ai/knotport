@@ -5,6 +5,7 @@ import { useAppStore } from '@/store/index'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { readBots } from '@/lib/bot-catalog-snapshot'
+import { emptyChatTopics } from '../../../../shared/bots/bot-chat-topics'
 import TabBar from '../tab-bar/TabBar'
 import { TabBarAgentPickerEntry } from '../tab-bar/create-entry/TabBarAgentPickerEntry'
 import BotChatsPanel from './BotChatsPanel'
@@ -39,6 +40,9 @@ describe('workspace-scoped agent resolution', () => {
       }
       if (request.method === 'bots.groups.list') {
         return { ok: true, result: { groups: [] } }
+      }
+      if (request.method === 'bots.chats.group.list') {
+        return { ok: true, result: emptyChatTopics() }
       }
       if (request.method === 'bots.chatTree' || request.method === 'bots.chats.search') {
         const chats = [
@@ -78,6 +82,9 @@ describe('workspace-scoped agent resolution', () => {
         })
         if (request.method === 'status.get') {
           return { ok: true, result: VIEW_ENV_STATUS }
+        }
+        if (request.method === 'bots.chats.group.list') {
+          return { ok: true, result: emptyChatTopics() }
         }
         if (request.method === 'session.tabs.list') {
           return { ok: true, result: { tabs: [], tabGroups: [] } }
@@ -231,12 +238,12 @@ describe('workspace-scoped agent resolution', () => {
         </TooltipProvider>
       )
       // History defaults to the viewer. Search under Everyone to reach Maya's open chats.
+      expect(chatsPanel.queryByRole('button', { name: /Unopened side chat/i })).toBeNull()
       fireEvent.pointerDown(await chatsPanel.findByRole('button', { name: /Filter by person/ }), {
         button: 0,
         pointerType: 'mouse'
       })
       fireEvent.click(await chatsPanel.findByRole('menuitem', { name: 'Everyone' }))
-      expect(chatsPanel.queryByRole('button', { name: /Unopened side chat/i })).toBeNull()
       fireEvent.change(chatsPanel.getByRole('textbox'), { target: { value: 'Maya' } })
       const unopenedButton = await chatsPanel.findByRole('button', { name: /Unopened side chat/i })
       const envCountBeforePanel = envCalls.length

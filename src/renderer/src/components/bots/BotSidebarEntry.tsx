@@ -1,4 +1,4 @@
-import { TopicContext, useChatTopics, type ChatFilter } from './use-chat-topics'
+import { TopicContext } from './use-chat-topics'
 import React, { memo, useEffect, useMemo, useState } from 'react'
 import { shallow } from 'zustand/shallow'
 import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
@@ -15,14 +15,17 @@ import {
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { countLiveBotWorkspaces } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { BotRow } from './BotRow'
-import { botSidebarListedChats } from '../../../../shared/bots/bot-sidebar-chat-groups'
+import {
+  botSidebarListedChats,
+  isOrdinaryBotChat
+} from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotHomeFrontTab } from './use-bot-sidebar-older-chats'
 import { useBotChatInactiveOptions } from './use-bot-inactive-history'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotHostOffline } from '@/lib/bot-host-views'
-import { useBotStatusWorkers } from '@/lib/bot-own-work'
+import { useBotOthersWorkScope, useBotStatusWorkers } from '@/lib/bot-own-work'
 import { useBotWorkspaceOrder } from './use-bot-workspace-order'
 import { selectIsSleepingWorktree } from '@/components/sidebar/workspace-actions/sleep/use-worktree-sleep-state'
 import { useBotWorkerWorkspaces, useLiveWorkspaceStatuses } from './use-bot-worker-statuses'
@@ -30,6 +33,13 @@ import { observeBotActiveLine } from './bot-auto-unfold-memory'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { BotSidebarList } from './BotSidebarList'
+import { matchesFilter } from './BotTopicRows'
+import { summarizeChatGroupActivity } from './BotChatGroupActivity'
+import { replyPane } from '../../../../shared/bots/bot-unread-replies'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
+import { useBotSidebarTopics } from './use-bot-sidebar-topics'
+import { useBotsRevealRequest, useBotsSidebarChatScroll } from './bots-sidebar-reveal-context'
+import { matchesBotChatSession, openBotRowFromSidebar } from './open-bot-row-from-sidebar'
 import {
   BotSidebarDragFrame,
   BotSidebarChildRows,
@@ -141,54 +151,95 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
     }
   }, [activeLineId, groupKey, listedOnlyHere, toggleCollapsedGroup])
   const singleSession = isBotSingleSession(bot)
-  const data = useChatTopics(singleSession || offline ? null : bot)
-  const [filter, setFilter] = useState<ChatFilter>('all')
-  const topics = useMemo(() => ({ data, filter, setFilter }), [data, filter])
   const listsChildren = !singleSession && botListsUnderRow({ folded, hostDown: offline })
   const showChildren = useSidebarFoldPresence(listsChildren)
-  const chatTree = useBotOwnChatTree(showChildren ? bot : null)
+  const chatTree = useBotOwnChatTree(showChildren || !offline ? bot : null)
   const frontTab = useBotHomeFrontTab(home.id)
   const inactive = useBotChatInactiveOptions(showChildren ? bot : null, frontTab)
   const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
-  const hasActiveVisibleChild = useMemo(() => {
-    if (!listsChildren) {
-      return false
-    }
-    if (activeLine !== undefined) {
-      return true
-    }
-    if (
-      !frontTab ||
-      (frontTab.executionHostId && frontTab.executionHostId !== bot.hostId) ||
-      chatTree.state === 'loading' ||
-      chatTree.chats.length === 0
-    ) {
-      return false
-    }
-    const pinnedSet = pinnedBotChatIds.length > 0 ? new Set(pinnedBotChatIds) : undefined
-    return botSidebarListedChats(chatTree.chats, pinnedSet, false, 'desktop', inactive).some(
-      (chat) => chat.chatId === frontTab.entityId || chat.liveSessionId === frontTab.entityId
-    )
-  }, [
-    bot.hostId,
-    listsChildren,
-    activeLine,
-    frontTab,
-    chatTree.state,
-    chatTree.chats,
-    pinnedBotChatIds,
-    inactive
-  ])
+  const listedChats = useMemo(
+    () =>
+      botSidebarListedChats(chatTree.chats, new Set(pinnedBotChatIds), false, 'desktop', inactive),
+    [chatTree.chats, pinnedBotChatIds, inactive]
+  )
+  const topics = useBotSidebarTopics(
+    singleSession || offline ? null : bot,
+    listedChats,
+    listsChildren && chatTree.state === 'ready'
+  )
+  const entryKey = botSidebarEntryKey(bot)
+  const reveal = useBotsRevealRequest(entryKey)
+  const scrollToChat = useBotsSidebarChatScroll()
+  const others = useBotOthersWorkScope(bot)
+  const chatActivity = useMemo(
+    () =>
+      summarizeChatGroupActivity(
+        listedChats
+          .filter(
+            (chat) =>
+              !others.hasPane(replyPane(chat)) &&
+              !others.hasPane(chatPaneKey(chat.liveSessionId ?? chat.chatId))
+          )
+          .map((chat) => ({ chat }))
+      ),
+    [listedChats, others]
+  )
+  const frontChat =
+    frontTab && (!frontTab.executionHostId || frontTab.executionHostId === bot.hostId)
+      ? listedChats.find((chat) => matchesBotChatSession(chat, frontTab.entityId))
+      : undefined
+  const groupId =
+    frontChat && isOrdinaryBotChat(frontChat) ? topics.place(frontChat.chatId) : undefined
+  const revealed = reveal && !reveal.scrollOnly && frontChat?.chatId === reveal.target.chatId
+  const groupClosed =
+    groupId === null
+      ? topics.ungroupedClosed
+      : topics.data.groups.some((group) => group.id === groupId && group.collapsed)
+  const hasActiveVisibleChild =
+    listsChildren &&
+    (activeLine !== undefined ||
+      Boolean(
+        frontChat &&
+        (revealed ||
+          (matchesFilter(frontChat, topics.filter, pinnedBotChatIds) &&
+            (topics.data.viewMode !== 'topic' || !groupClosed)))
+      ))
   return (
     <TopicContext.Provider value={topics}>
-      <BotSidebarDragFrame id={botSidebarEntryKey(bot)} drag={frameDrag}>
-        <div data-bot-fold-key={`bot:${botSidebarEntryKey(bot)}`}>
+      <BotSidebarDragFrame id={entryKey} drag={frameDrag}>
+        <div data-bot-fold-key={`bot:${entryKey}`}>
           <BotRow
             bot={bot}
             home={home}
             isActive={isActive}
             hasActiveChild={hasActiveVisibleChild}
+            chatActivity={chatActivity}
             onOpen={onOpen}
+            onOpenRow={
+              offline || singleSession || bot.paused
+                ? undefined
+                : () =>
+                    openBotRowFromSidebar({
+                      bot,
+                      home,
+                      chats: chatTree.chats,
+                      topics: topics.read,
+                      others,
+                      onOpened: onOpen,
+                      revealChat: (chat) => {
+                        if (folded) {
+                          toggleBot()
+                        }
+                        if (!matchesFilter(chat, topics.filter, pinnedBotChatIds)) {
+                          topics.setFilter('all')
+                        }
+                        topics.expandChat(chat)
+                        if (chat.chatId) {
+                          scrollToChat(entryKey, chat.chatId)
+                        }
+                      }
+                    })
+            }
             dragHandle={drag !== undefined && !offline}
             beginRename={beginRename}
             onBeginRenameConsumed={onBeginRenameConsumed}

@@ -117,6 +117,7 @@ const taskSchema = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
     mailEvent: salvagedOptional('mailEvent', z.number()),
+    ownerEvent: salvagedOptional('ownerEvent', z.number()),
     number: z.number(),
     title: z.string(),
     state: z.discriminatedUnion('kind', [
@@ -203,6 +204,8 @@ const chatSchema = lazyZodSchema(() =>
       z.object({
         paneKey: z.string(),
         sequence: z.number().int().nonnegative().optional(),
+        baseline: z.number().int().nonnegative().optional(),
+        seenThrough: z.number().int().nonnegative().optional(),
         turns: z.array(z.object({ id: z.string(), at: z.number() }))
       })
     ),
