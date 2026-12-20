@@ -6,7 +6,8 @@ import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { BotAppBrandLogo } from '../apps/BotAppBrandLogo'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
-import { BotConnectorDetails, BotConnectorRowFrame } from '../BotConnectorRow'
+import { BotConnectorRowFrame } from '../BotConnectorRow'
+import { ConnectorFacts } from '../BotConnectorManagement'
 import type { BotConnectorTitle } from '../bot-connector-titles'
 import { botErrorMessage } from '../bot-presentation'
 import {
@@ -28,10 +29,10 @@ import {
   botGoogleSettingUp
 } from '../../../../../shared/google/google-bot-connect-state'
 import type { GoogleAccountView } from '../../../../../shared/google/google-connect-types'
-import { STATUS_DOT_CLASSES } from '../bot-connector-row-parts'
 import { GoogleAccountsPopover } from './GoogleAccountsChoice'
 import { GoogleSignInWaiting } from './GoogleSignInWaiting'
-import { useGoogleSignIn } from './use-google-sign-in'
+import { useGoogleSignIn, useGoogleSignInOpens } from './use-google-sign-in'
+import { GoogleAddServiceDialog } from './GoogleAddServiceDialog'
 
 /**
  * Settings › Bots › Connectors › Google, once Google is added to the bot (Add a connector). It lets
@@ -53,8 +54,10 @@ export function BotGoogleCard({
   const confirm = useConfirmationDialog()
   const host = useBotHostLabel(bot.hostId)
   const signIn = useGoogleSignIn(botTarget(bot), bot)
+  const signInOpens = useGoogleSignInOpens(botTarget(bot))
   const setupRun = useGoogleSetupRun(bot)
   const [choosing, setChoosing] = useState(false)
+  const [addingFor, setAddingFor] = useState<GoogleAccountView | null>(null)
   if (bot.google && (view.status === 'failed' || view.status === 'update-server')) {
     const retry = (): void => {
       void refreshGoogle(botTarget(bot))
@@ -73,6 +76,7 @@ export function BotGoogleCard({
           tone: 'attention'
         }}
         fix={{ label: t('bots.google.retryRead', 'Try again'), onClick: retry }}
+        detail={{}}
       >
         {view.status === 'failed' ? (
           <p role="alert" className="text-xs text-muted-foreground">
@@ -163,6 +167,19 @@ export function BotGoogleCard({
       await setBotGoogle(bot, false).catch((error: unknown) => toast.error(botErrorMessage(error)))
     }
   }
+  const accountsLabel = t('bots.connector.google.chosenAccounts', 'Accounts chosen for this bot')
+  const removalNote = t(
+    'bots.connector.google.removalScope',
+    'Removing Google here clears this bot’s account choices. The accounts stay signed in on the host, and Context access is managed separately.'
+  )
+  const signInNotice =
+    signIn.state.kind === 'waiting' ? (
+      <GoogleSignInWaiting state={signIn.state} onCancel={signIn.cancel} />
+    ) : signIn.state.kind === 'failed' ? (
+      <p role="alert" className="text-sm text-destructive">
+        {signIn.state.error}
+      </p>
+    ) : null
   return (
     <BotConnectorRowFrame
       icon={null}
@@ -174,7 +191,7 @@ export function BotGoogleCard({
           <>
             {accounts.map((account) => account.email).join(', ')}
             {ready.length ? (
-              <span className="block truncate @min-[480px]/settings-view:inline">
+              <span className="block @min-[480px]/settings-view:inline">
                 <span className="hidden @min-[480px]/settings-view:inline"> · </span>
                 {ready.join(' · ')}
               </span>
@@ -193,7 +210,12 @@ export function BotGoogleCard({
             ? { label: t('bots.google.row.signedOut', 'Signed out by Google'), tone: 'attention' }
             : face && issue
               ? { label: `${googleServiceLabel(issue.service)} · ${face.label}`, tone: 'attention' }
-              : null
+              : connected
+                ? null
+                : {
+                    label: t('bots.contextAccess.status.disconnected', 'Disconnected'),
+                    tone: 'neutral'
+                  }
       }
       fix={
         settingUp
@@ -202,6 +224,7 @@ export function BotGoogleCard({
             ? {
                 label: t('bots.google.bot.chooseAccounts', 'Choose accounts…'),
                 opensRow: true,
+                listOnly: true,
                 onClick: () => setChoosing(true)
               }
             : !connected
@@ -219,7 +242,7 @@ export function BotGoogleCard({
         ...(connected || chooseExisting
           ? {
               accounts: {
-                label: t('bots.google.bot.chooseAccounts', 'Choose accounts…'),
+                label: t('bots.connector.google.manageAccounts', 'Manage accounts…'),
                 // After the menu has closed, so its focus return can't close the popover.
                 onClick: () => requestAnimationFrame(() => setChoosing(true))
               }
@@ -244,62 +267,108 @@ export function BotGoogleCard({
           />
         ) : null
       }}
-    >
-      {signIn.state.kind === 'waiting' ? (
-        <GoogleSignInWaiting state={signIn.state} onCancel={signIn.cancel} />
-      ) : signIn.state.kind === 'failed' ? (
-        <p role="alert" className="text-sm text-destructive">
-          {signIn.state.error}
-        </p>
-      ) : null}
-      <BotConnectorDetails
-        rows={[
-          ...(accounts.length > 0
-            ? [
+      detail={{
+        connection: (
+          <>
+            <ConnectorFacts
+              rows={[
                 {
-                  label:
-                    accounts.length > 1
-                      ? t('bots.google.bot.accounts', 'Accounts')
-                      : t('bots.google.bot.account', 'Account'),
-                  value: accounts.map((account) => (
-                    <span key={account.email} className="block">
-                      <span className="block truncate">{account.email}</span>
-                      {account.status !== 'connected' ? (
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span className={STATUS_DOT_CLASSES.attention} aria-hidden />
-                          {t('bots.google.row.signedOut', 'Signed out by Google')}
-                          {' · '}
-                          <Button
-                            variant="link"
-                            size="inlineText"
-                            onClick={() => reconnect(account)}
-                          >
-                            {t('bots.google.reconnect', 'Reconnect')}
-                          </Button>
+                  label: accountsLabel,
+                  value: accounts.length
+                    ? accounts.map((account) => (
+                        <span key={account.email} className="block">
+                          {account.email}
+                          {account.status !== 'connected' && account !== signedOut ? (
+                            <Button
+                              variant="link"
+                              size="inlineText"
+                              className="ml-1"
+                              onClick={() => reconnect(account)}
+                            >
+                              {t('bots.google.reconnect', 'Reconnect')}
+                            </Button>
+                          ) : null}
                         </span>
-                      ) : null}
-                    </span>
-                  ))
+                      ))
+                    : t('bots.connector.google.noAccounts', 'No accounts selected')
                 }
-              ]
-            : []),
-          {
-            label: t('bots.google.bot.uses', 'What it can use'),
-            value:
-              ready.length > 0
-                ? new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(ready)
-                : t('bots.google.bot.nothingYet', 'Nothing yet. Connect Google first.')
-          },
-          {
-            label: t('bots.google.bot.who', 'Who can use it'),
-            value: t(
-              'bots.google.bot.whoNote',
-              'Anyone who can ask {{name}} can have it read and send your email, calendar and files.',
-              { name: bot.name }
-            )
-          }
-        ]}
-      />
+              ]}
+            />
+            {signInNotice}
+          </>
+        ),
+        access: (
+          <>
+            <ConnectorFacts
+              rows={[
+                {
+                  label: t('bots.connector.google.services', 'Authorized Google services'),
+                  value: ready.length
+                    ? new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(ready)
+                    : t('bots.google.bot.nothingYet', 'Nothing yet. Connect Google first.')
+                },
+                {
+                  label: t('bots.contextAccess.heading', 'Context access'),
+                  value: t(
+                    'bots.connector.google.contextScope',
+                    'Personal Gmail access follows the separate Context access policy in the connector list.'
+                  )
+                },
+                {
+                  label: t('bots.google.bot.who', 'Who can use it'),
+                  value: t(
+                    'bots.google.bot.whoNote',
+                    'Anyone who can ask {{name}} can have it read and send your email, calendar and files.',
+                    { name: bot.name }
+                  )
+                }
+              ]}
+            />
+            <p className="text-xs leading-5 text-muted-foreground">
+              {t(
+                'bots.connector.google.serviceScope',
+                'Account selection controls which accounts this bot uses. Google sign-in controls the services available on each account, including the Files grant for Drive, Docs and Sheets.'
+              )}
+            </p>
+            {signInOpens
+              ? accounts
+                  .filter((account) => account.status === 'connected')
+                  .map((account) => (
+                    <Button
+                      key={account.email}
+                      variant="outline"
+                      size="xs"
+                      className="h-auto min-h-6 max-w-full justify-self-start text-left whitespace-normal [overflow-wrap:anywhere]"
+                      onClick={() => setAddingFor(account)}
+                    >
+                      {t('bots.connector.google.addServiceFor', 'Add a service for {{email}}…', {
+                        email: account.email
+                      })}
+                    </Button>
+                  ))
+              : null}
+          </>
+        ),
+        actions: <p className="text-xs leading-5 text-muted-foreground">{removalNote}</p>
+      }}
+    >
+      {addingFor ? (
+        <GoogleAddServiceDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) {
+              setAddingFor(null)
+            }
+          }}
+          have={googleSignInChoices(addingFor)}
+          projectId={googleAccountApp(addingFor, view.google.client)?.projectId ?? undefined}
+          account={addingFor.email}
+          onSignIn={(choices) => {
+            setAddingFor(null)
+            void signIn.connect(choices, addingFor.email)
+          }}
+        />
+      ) : null}
     </BotConnectorRowFrame>
   )
 }

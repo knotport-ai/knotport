@@ -232,7 +232,7 @@ export function CustomAppStep({
         <div className={FORM_BODY}>
           <BotAppStepHeading
             logo={urlLogo('lg')}
-            title={t('bots.apps.custom.title', 'Add an app by URL')}
+            title={t('bots.connector.management.addMcpServer', 'Add MCP server')}
             line={t('bots.apps.custom.line', 'Any MCP server {{bot}} should use', {
               bot: bot.name
             })}

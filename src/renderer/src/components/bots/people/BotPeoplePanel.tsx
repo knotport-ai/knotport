@@ -30,7 +30,7 @@ import {
   type TeamSharePerson
 } from '../team-share/bot-team-share-people'
 import { PersonRow, WaitingPersonRow } from './BotPersonRow'
-import { BotConnectorList } from '@/components/settings/bots/BotConnectorsSection'
+import { BotConnectorList } from '@/components/settings/bots/BotConnectorList'
 import {
   useCanViewOwner,
   useCanViewTeammates,

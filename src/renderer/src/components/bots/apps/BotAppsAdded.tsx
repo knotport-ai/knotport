@@ -17,7 +17,7 @@ export type BotAddedSources = {
   byUrl: readonly BotToolApp[]
   webhooks: boolean
   /** The bot's Composio sign-ins: the app and who it signed in as. */
-  composio: readonly { slug: string; name: string; line: string }[]
+  composio: readonly { slug: string; name: string; line: string; entryKey?: string }[]
 }
 
 type AddedApp = {
@@ -27,6 +27,7 @@ type AddedApp = {
   logo: (size: 'sm' | 'catalog') => React.ReactNode
   direct?: DirectRow
   viaComposio?: boolean
+  entryKey?: string
 }
 
 /** Every route the bot has, in name order. */
@@ -48,6 +49,7 @@ function useAddedApps({ direct, byUrl, webhooks, composio }: BotAddedSources): A
       const initial = Array.from(name.trim())[0]?.toLocaleUpperCase()
       return {
         key: `tool:${tool.name}`,
+        entryKey: `app:${tool.name}`,
         name,
         line: botToolSubtitle(tool),
         logo: (size) => (
@@ -69,6 +71,7 @@ function useAddedApps({ direct, byUrl, webhooks, composio }: BotAddedSources): A
       ? [
           {
             key: 'webhooks',
+            entryKey: 'webhooks',
             name: webhooksName,
             line: t('bots.apps.webhooks.line', 'Events from any tool or script'),
             logo: (size: 'sm' | 'catalog') => (
@@ -82,6 +85,7 @@ function useAddedApps({ direct, byUrl, webhooks, composio }: BotAddedSources): A
       : []),
     ...composio.map((app): AddedApp => ({
       key: `composio:${app.slug}`,
+      entryKey: app.entryKey,
       name: app.name,
       line: app.line,
       logo: (size) => <BotAppLogo slug={app.slug} size={size} />,
@@ -167,7 +171,7 @@ export function BotAppsAddedList({
   sources: BotAddedSources
   query: string
   renderDirect: (row: DirectRow) => React.ReactNode
-  onManage: () => void
+  onManage: (entryKey?: string) => void
   empty: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -191,7 +195,7 @@ export function BotAppsAddedList({
               name={app.name}
               tag={app.viaComposio ? t('bots.apps.viaComposio', 'via Composio') : undefined}
               line={app.line}
-              action={<ManageButton name={app.name} onClick={onManage} />}
+              action={<ManageButton name={app.name} onClick={() => onManage(app.entryKey)} />}
             />
           )
         )}

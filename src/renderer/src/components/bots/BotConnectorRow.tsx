@@ -26,6 +26,7 @@ import {
   type BotConnectorStatus
 } from './bot-connector-row-parts'
 import { BotConnectorPageRow } from './BotConnectorPageRow'
+import type { BotConnectorManagementContent } from './BotConnectorManagement'
 
 export {
   ConnectorStatus,
@@ -107,26 +108,6 @@ function BotConnectorFoldRow(props: BotConnectorRowFrameProps): React.JSX.Elemen
   )
 }
 
-/** An open row's label and value lines, e.g. Uses and Who can use it. */
-export function BotConnectorDetails({
-  rows
-}: {
-  rows: readonly { label: string; value: React.ReactNode }[]
-}): React.JSX.Element {
-  return (
-    <BotConnectorSection>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-xs leading-5">
-        {rows.map((row) => (
-          <React.Fragment key={row.label}>
-            <dt className="text-muted-foreground">{row.label}</dt>
-            <dd className="min-w-0 text-foreground">{row.value}</dd>
-          </React.Fragment>
-        ))}
-      </dl>
-    </BotConnectorSection>
-  )
-}
-
 /** Settings › Bots › Connectors: one connector as a row that opens to how to ask it, its people and actions. */
 export function BotConnectorRow(props: {
   bot: Bot
@@ -153,12 +134,30 @@ export function BotConnectorRow(props: {
   remove?: BotConnectorActions['remove']
   /** In place of How to ask and Who can ask: a connector's own body (Slack's). */
   body?: React.ReactNode
+  detail?: BotConnectorManagementContent
+  accessReady?: boolean
   /** Dialogs the row opens. */
   children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const { bot, add, link, remove, people } = props
   const requests = useWhoCanAskRequests(bot, people)
+  const rowKey = useContext(BotConnectorRowKey)
+  const page = useContext(BotConnectorPageShown)
+  const paged = rowKey !== null && page !== undefined
+  const access =
+    props.accessReady === false
+      ? null
+      : (props.body ?? (
+          <>
+            <BotConnectorSection title={t('bots.connector.howToAsk', 'How to ask')}>
+              <p className="mb-3 text-xs leading-5 text-muted-foreground">
+                <BotHowToAsk text={props.howToAsk} />
+              </p>
+            </BotConnectorSection>
+            <BotWhoCanAskList bot={bot} service={people} />
+          </>
+        ))
   return (
     <BotConnectorRowFrame
       icon={null}
@@ -169,8 +168,18 @@ export function BotConnectorRow(props: {
       checking={props.checking}
       fix={props.fix}
       defaultOpen={props.defaultOpen}
+      detail={{
+        ...props.detail,
+        access:
+          props.detail?.access || access ? (
+            <>
+              {props.detail?.access}
+              {access}
+            </>
+          ) : null
+      }}
       notice={
-        requests.length > 0 ? (
+        props.accessReady !== false && requests.length > 0 ? (
           <span className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
             <AttentionDot />
             {t('settings.bots.connectorRequests', '{{count}} requests', {
@@ -183,17 +192,8 @@ export function BotConnectorRow(props: {
       actions={{ add, addAccount: props.addAccount, link, update: props.update, remove }}
       narrowSpans={props.body !== undefined}
     >
-      {props.lead ? <div className="mt-2">{props.lead}</div> : null}
-      {props.body ?? (
-        <>
-          <BotConnectorSection title={t('bots.connector.howToAsk', 'How to ask')}>
-            <p className="mb-4 text-xs leading-5 text-muted-foreground">
-              <BotHowToAsk text={props.howToAsk} />
-            </p>
-          </BotConnectorSection>
-          <BotWhoCanAskList bot={bot} service={people} />
-        </>
-      )}
+      {!paged && props.lead ? <div className="mt-2">{props.lead}</div> : null}
+      {!paged ? access : null}
       <BotConnectorPageSections.Provider value={false}>
         {props.children}
       </BotConnectorPageSections.Provider>

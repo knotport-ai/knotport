@@ -4,6 +4,7 @@ import React from 'react'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { ComposioConnection } from '../../../../../shared/composio/composio-apps'
 import {
@@ -11,8 +12,9 @@ import {
   composioAppName
 } from '../../../../../shared/composio/composio-curated-apps'
 import { BotToolLogo } from '../apps/BotToolAppRow'
-import { BotConnectorDetails, BotConnectorRowFrame, type BotConnectorFix } from '../BotConnectorRow'
-import { BotConnectorSection } from '../bot-connector-people'
+import { BotConnectorRowFrame, type BotConnectorFix } from '../BotConnectorRow'
+import { ConnectorFacts } from '../BotConnectorManagement'
+import { botConnectorRowKey, openBotConnectorPage } from '../bot-connector-page'
 import type { BotConnectorTitle } from '../bot-connector-titles'
 import type { ComposioProblem } from '../bot-connector-entries'
 import { botToolErrorMessage } from '../bot-tools-client'
@@ -28,11 +30,26 @@ import {
 } from './composio-client'
 
 /** A Composio problem's line and its one fix: a new key in Tools, or reading the sign-ins again. */
+export type ComposioProviderProblem = Exclude<ComposioProblem, null> | 'limit'
+
 function useComposioProblemFace(
   bot: Bot,
-  problem: Exclude<ComposioProblem, null>
+  problem: ComposioProviderProblem
 ): { status: string; fix: BotConnectorFix } {
   const t = useTranslate()
+  const limit = useComposioBot(bot).status?.limit
+  if (problem === 'limit') {
+    return {
+      status:
+        limit?.retryAt === null
+          ? t('bots.composio.planLimit', 'Composio’s plan limit reached')
+          : t('bots.composio.rateLimit', 'Composio is limiting calls for now'),
+      fix: {
+        label: t('bots.composio.checkLimit', 'Check again'),
+        onClick: () => void checkComposioLimit(bot)
+      }
+    }
+  }
   return problem === 'key'
     ? {
         status: t('bots.composio.keyRejected', 'Key not accepted'),
@@ -55,13 +72,13 @@ export function BotComposioProblemRow({
   bot,
   problem,
   title,
-  defaultOpen
+  affected
 }: {
   bot: Bot
-  problem: Exclude<ComposioProblem, null>
+  problem: ComposioProviderProblem
   /** The row's title from the bot's connector list; see botConnectorTitles. */
   title?: BotConnectorTitle
-  defaultOpen?: boolean
+  affected?: readonly { label: string; rowKey: string }[]
 }): React.JSX.Element {
   const t = useTranslate()
   const face = useComposioProblemFace(bot, problem)
@@ -70,29 +87,49 @@ export function BotComposioProblemRow({
       icon={null}
       logo={<BotToolLogo name="composio" />}
       name={title ?? t('bots.composio.toolName', 'Composio apps')}
-      description={face.status}
-      status={null}
+      description={null}
+      status={{ label: face.status, tone: 'attention' }}
       fix={face.fix}
-      actions={{}}
-      defaultOpen={defaultOpen}
+      detail={{
+        connection:
+          problem === 'limit' ? (
+            face.status
+          ) : (
+            <p className="text-xs leading-5 text-muted-foreground">
+              {problem === 'key'
+                ? t(
+                    'bots.composio.keyRejectedRow',
+                    'All of {{bot}}’s Composio apps are paused until the key is replaced. Your connections are kept at Composio.',
+                    { bot: bot.name }
+                  )
+                : t(
+                    'bots.composio.signInsUnreadNote',
+                    'Knotport couldn’t ask Composio which apps {{bot}} uses.',
+                    {
+                      bot: bot.name
+                    }
+                  )}
+            </p>
+          ),
+        access: affected?.length ? (
+          <>
+            <h4 className="text-xs font-medium">
+              {t('bots.connector.composio.affectedApps', 'Affected apps')}
+            </h4>
+            <ul className="grid justify-items-start">
+              {affected.map(({ label, rowKey }) => (
+                <li key={rowKey}>
+                  <Button variant="link" size="xs" onClick={() => openBotConnectorPage(rowKey)}>
+                    {label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : undefined
+      }}
     >
-      <BotConnectorSection>
-        <p className="text-xs leading-5 text-muted-foreground">
-          {problem === 'key'
-            ? t(
-                'bots.composio.keyRejectedRow',
-                'All of {{bot}}’s Composio apps are paused until the key is replaced. Your connections are kept at Composio.',
-                { bot: bot.name }
-              )
-            : t(
-                'bots.composio.signInsUnreadNote',
-                'Knotport couldn’t ask Composio which apps {{bot}} uses.',
-                {
-                  bot: bot.name
-                }
-              )}
-        </p>
-      </BotConnectorSection>
+      {null}
     </BotConnectorRowFrame>
   )
 }
@@ -106,8 +143,8 @@ export function BotComposioAppRow({
 }: {
   bot: Bot
   connection: ComposioConnection
-  /** The whole project's trouble, which pauses this app too. */
-  problem: ComposioProblem
+  /** A provider-level issue shown once in the connector list. */
+  problem: ComposioProviderProblem | null
   /** The row's title from the bot's connector list; see botConnectorTitles. */
   title?: BotConnectorTitle
   defaultOpen?: boolean
@@ -124,8 +161,8 @@ export function BotComposioAppRow({
     const confirmed = await confirm({
       title: t('bots.composio.disconnectTitle', 'Disconnect {{app}}?', { app: name }),
       description: t(
-        'bots.composio.disconnectNote',
-        '{{bot}} can no longer use {{app}}. You can connect it again any time.',
+        'bots.connector.composio.disconnectScope',
+        'Disconnecting revokes {{bot}}’s {{app}} sign-in at Composio. Sign-ins for other bots stay connected.',
         { bot: bot.name, app: name }
       ),
       confirmLabel: t('bots.composio.disconnect', 'Disconnect'),
@@ -136,9 +173,6 @@ export function BotComposioAppRow({
     }
   }
   const via = t('bots.composio.viaComposio', 'via Composio')
-  const problemFace = useComposioProblemFace(bot, problem ?? 'unread')
-  const limit = useComposioBot(bot).status?.limit
-  const limited = limit && !problem && working
   return (
     <BotConnectorRowFrame
       icon={null}
@@ -146,62 +180,88 @@ export function BotComposioAppRow({
       name={title ?? name}
       defaultOpen={defaultOpen}
       description={
-        problem
-          ? `${problemFace.status} · ${via}`
-          : working
-            ? connection.label
-              ? `${connection.label} · ${via}`
-              : via
-            : t('bots.composio.signedOut', 'Signed out · {{via}}', { via })
+        working
+          ? connection.label
+            ? `${connection.label} · ${via}`
+            : via
+          : t('bots.composio.signedOut', 'Signed out · {{via}}', { via })
       }
-      status={
-        limited
-          ? {
-              tone: 'attention',
-              label:
-                limit.retryAt === null
-                  ? t('bots.composio.planLimit', 'Composio’s plan limit reached')
-                  : t('bots.composio.rateLimit', 'Composio is limiting calls for now')
-            }
-          : null
-      }
+      status={null}
       fix={
-        limited
-          ? {
-              label: t('bots.composio.checkLimit', 'Check again'),
-              onClick: () => run(() => checkComposioLimit(bot))
-            }
-          : problem
-            ? problemFace.fix
-            : working
-              ? null
-              : { label: t('bots.composio.signIn', 'Sign in'), onClick: signIn }
+        problem || working ? null : { label: t('bots.composio.signIn', 'Sign in'), onClick: signIn }
       }
       actions={{
-        link: working
-          ? { label: t('bots.composio.signInAgainMenu', 'Sign in again'), onClick: signIn }
-          : null,
+        link:
+          working && !problem
+            ? { label: t('bots.composio.signInAgainMenu', 'Sign in again'), onClick: signIn }
+            : null,
         remove: {
           label: t('bots.composio.disconnectNamed', 'Disconnect {{app}}', { app: name }),
           onSelect: () => void disconnect()
         }
       }}
+      detail={{
+        status: problem
+          ? {
+              tone: 'warning',
+              label: t('bots.connector.composio.providerIssue', 'Provider needs attention')
+            }
+          : working
+            ? null
+            : {
+                tone: 'attention',
+                label: t('bots.contextAccess.status.disconnected', 'Disconnected')
+              },
+        connection: (
+          <>
+            <ConnectorFacts
+              rows={[
+                ...(connection.label
+                  ? [{ label: t('bots.google.bot.account', 'Account'), value: connection.label }]
+                  : []),
+                {
+                  label: t('bots.composio.signInLabel', 'Sign-in'),
+                  value: t('bots.composio.signInHeld', 'Held by Composio')
+                }
+              ]}
+            />
+            {problem ? (
+              <Button
+                variant="link"
+                size="xs"
+                className="justify-self-start"
+                onClick={() => openBotConnectorPage(botConnectorRowKey(bot, 'composio'))}
+              >
+                {t('bots.composio.toolName', 'Composio apps')}
+              </Button>
+            ) : null}
+          </>
+        ),
+        access: (
+          <ConnectorFacts
+            rows={[
+              ...(uses ? [{ label: t('bots.composio.uses', 'Uses'), value: uses }] : []),
+              {
+                label: t('bots.composio.people', 'People'),
+                value: t('bots.composio.peopleNote', 'Anyone who can ask {{bot}} can use it', {
+                  bot: bot.name
+                })
+              }
+            ]}
+          />
+        ),
+        actions: (
+          <p className="text-xs leading-5 text-muted-foreground">
+            {t(
+              'bots.connector.composio.disconnectScope',
+              'Disconnecting revokes {{bot}}’s {{app}} sign-in at Composio. Sign-ins for other bots stay connected.',
+              { bot: bot.name, app: name }
+            )}
+          </p>
+        )
+      }}
     >
-      <BotConnectorDetails
-        rows={[
-          ...(uses ? [{ label: t('bots.composio.uses', 'Uses'), value: uses }] : []),
-          {
-            label: t('bots.composio.people', 'People'),
-            value: t('bots.composio.peopleNote', 'Anyone who can ask {{bot}} can use it', {
-              bot: bot.name
-            })
-          },
-          {
-            label: t('bots.composio.signInLabel', 'Sign-in'),
-            value: t('bots.composio.signInHeld', 'Held by Composio')
-          }
-        ]}
-      />
+      {null}
     </BotConnectorRowFrame>
   )
 }

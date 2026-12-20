@@ -159,7 +159,7 @@ it.each([true, false])(
         </ConfirmationDialogProvider>
       </TooltipProvider>
     )
-    const trigger = await screen.findByRole('button', { name: 'Gmail permission, Read' })
+    const trigger = await screen.findByRole('button', { name: 'Bot access for Gmail, Read' })
     expect(trigger.hasAttribute('disabled')).toBe(offline)
     expect(trigger.closest('[data-page]')?.classList.contains('bg-surface-raised')).toBe(false)
     expect(Boolean(screen.queryByText('Add more'))).toBe(!offline)
@@ -171,7 +171,7 @@ it.each([true, false])(
 it('uses the shared 704 px column and dismisses menu, subpage and settings in order', async () => {
   openBotSettingsPage(empty.id, 'connectors')
   showSettings()
-  const trigger = await screen.findByRole('button', { name: 'Gmail permission, Read' })
+  const trigger = await screen.findByRole('button', { name: 'Bot access for Gmail, Read' })
   const region = screen.getByRole('region', { name: 'Connectors' })
   const column = region.closest('[data-settings-section]')?.parentElement
   expect(column?.classList.contains('max-w-[768px]')).toBe(true)

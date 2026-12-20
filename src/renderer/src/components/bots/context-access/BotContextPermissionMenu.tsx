@@ -38,7 +38,7 @@ export function BotContextPermissionMenu({
     ask_on_write: t('bots.contextAccess.menu.askOnWrite', 'Ask before making changes.'),
     auto_write: t('bots.contextAccess.menu.autoWrite', 'Make changes without asking.')
   }
-  const name = t('bots.contextAccess.permissionGroupLabel', '{{name}} permission', {
+  const name = t('bots.contextAccess.botAccessFor', 'Bot access for {{name}}', {
     name: connectorName
   })
   return (
@@ -48,7 +48,7 @@ export function BotContextPermissionMenu({
           type="button"
           aria-busy={saving}
           aria-label={`${name}, ${labels[value]}`}
-          className="inline-flex min-h-[30px] min-w-[78px] shrink-0 items-center justify-between gap-2 rounded-[9px] bg-foreground/5 px-2.5 text-settings-body font-medium hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=open]:bg-foreground/10 @max-[400px]/access:min-w-[69px] @max-[400px]/access:gap-1 @max-[400px]/access:px-2"
+          className="inline-flex min-h-[30px] max-w-full min-w-[69px] items-center justify-between gap-1 rounded-[9px] bg-foreground/5 px-2 text-left text-settings-body font-medium [overflow-wrap:anywhere] hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=open]:bg-foreground/10"
         >
           {labels[value]}
           <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />

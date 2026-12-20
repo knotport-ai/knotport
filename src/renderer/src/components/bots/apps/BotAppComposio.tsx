@@ -29,7 +29,7 @@ export type ComposioActions = {
   add: (app: ComposioPick) => void
   /** Back to a sign-in under way. */
   resume: (app: ComposioPick) => void
-  manage: () => void
+  manage: (app: ComposioPick) => void
 }
 
 const curatedPicks = (apps: readonly ComposioCuratedApp[], t: ReturnType<typeof useTranslate>) =>
@@ -71,7 +71,7 @@ function ComposioAppItem({
     action = (
       <BotAppRowButton
         aria-label={t('bots.connectors.manageNamed', 'Manage {{name}}', { name: app.name })}
-        onClick={actions.manage}
+        onClick={() => actions.manage(app)}
       >
         {t('bots.connectors.manage', 'Manage')}
       </BotAppRowButton>

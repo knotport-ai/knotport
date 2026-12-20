@@ -2,16 +2,20 @@
 // now, whichever agent the bot runs; an older one's is held by the bot's agent's CLI.
 import React, { useState } from 'react'
 import { Wrench } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botAgentLabel } from '../bot-presentation'
-import { botToolSubtitle, botToolTitle } from '../../../../../shared/bots/bot-tool-labels'
+import { botToolTitle, isBotUrlTool } from '../../../../../shared/bots/bot-tool-labels'
 import { botToolErrorMessage, removeBotTool } from '../bot-tools-client'
 import { useBotToolSignInAction } from '../bot-tool-sign-in-action'
 import { retryBotToolCheck } from '../bot-tools-revision'
-import { BotConnectorDetails, BotConnectorRowFrame, type BotConnectorFix } from '../BotConnectorRow'
+import { BotConnectorRowFrame, type BotConnectorFix } from '../BotConnectorRow'
+import { ConnectorFacts } from '../BotConnectorManagement'
+import { AddBotToolDialog } from '../AddBotToolDialog'
+import { useBotComputerLabel } from '../use-bot-host-label'
 import type { BotConnectorTitle } from '../bot-connector-titles'
 import { BotToolFinishSignIn } from '../BotToolFinishSignIn'
 import { BotToolKeyEntry, useBotToolKeyFix } from '../BotToolKeyEntry'
@@ -21,6 +25,18 @@ import type { BotToolApp } from './bot-tool-apps'
 import { botAppLogoSource } from './bot-app-logo-source'
 import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 import { botToolAppSignsIn } from '../../../../../shared/bots/bot-connector-entries'
+import type { BotOwnTool } from '../../../../../shared/bot-tools'
+
+function serverHostname(tool: BotOwnTool): string | null {
+  if (!isBotUrlTool(tool)) {
+    return null
+  }
+  try {
+    return new URL(tool.detail).hostname
+  } catch {
+    return null
+  }
+}
 
 /** A tool's or app's tile: its brand or Composio logo when one is known, else the generic tool icon. */
 export function BotToolLogo({
@@ -67,8 +83,15 @@ export function BotToolAppRow({
   const confirm = useConfirmationDialog()
   const { tool, app, problem } = entry
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
   const name = app?.name ?? botToolTitle(tool.name)
-  const line = app ? botMcpAppLine(app, t) : botToolSubtitle(tool)
+  const remote = isBotUrlTool(tool)
+  const hostname = serverHostname(tool)
+  const computer = useBotComputerLabel(bot.hostId)
+  const transport = remote
+    ? t('bots.connector.mcp.http', 'HTTP URL')
+    : t('bots.connector.mcp.command', 'Start command (stdio)')
+  const line = hostname ?? transport
   const run = (action: () => Promise<unknown>): void => {
     setBusy(true)
     void action()
@@ -83,7 +106,7 @@ export function BotToolAppRow({
         '{{bot}} can no longer use {{app}}. You can add it again any time.',
         { bot: bot.name, app: name }
       ),
-      confirmLabel: t('bots.toolApp.remove', 'Remove'),
+      confirmLabel: t('bots.connector.mcp.removeServer', 'Remove server'),
       confirmVariant: 'destructive'
     })
     if (confirmed) {
@@ -123,14 +146,25 @@ export function BotToolAppRow({
                   : line,
               fix: null
             }
+  const health =
+    face.fix || problem?.kind === 'unconfirmed' || (owned && owned.state !== 'signed-in')
+      ? {
+          label:
+            face.line === line
+              ? t('bots.connector.mcp.healthUnknown', 'Health unconfirmed')
+              : face.line,
+          tone: face.fix ? ('attention' as const) : ('neutral' as const)
+        }
+      : null
   return (
     <BotConnectorRowFrame
       icon={null}
       logo={<BotToolLogo name={tool.name} detail={tool.detail} />}
       name={title ?? name}
-      description={face.line}
-      status={null}
-      checking={!owned && !keyFix && problem?.kind === 'unconfirmed' && !problem.detail}
+      description={
+        health ? face.line : `${face.line} · ${t('bots.connectors.connectedGroup', 'Connected')}`
+      }
+      status={health?.label === face.line ? null : health}
       fix={face.fix}
       defaultOpen={defaultOpen === true || started}
       actions={{
@@ -142,50 +176,81 @@ export function BotToolAppRow({
                 onClick: signInAction.signIn
               },
         remove: {
-          label: t('bots.toolApp.removeNamed', 'Remove {{app}}', { app: name }),
+          label: t('bots.connector.mcp.removeServer', 'Remove server'),
           onSelect: () => void remove(),
           disabled: busy
         }
       }}
+      detail={{
+        status: health,
+        connection: (
+          <ConnectorFacts
+            rows={[
+              { label: t('bots.connector.mcp.transport', 'Transport'), value: transport },
+              ...(hostname
+                ? [{ label: t('bots.connector.mcp.serverHost', 'Server host'), value: hostname }]
+                : []),
+              {
+                label: t('bots.connector.mcp.executionHost', 'Runs on'),
+                value: computer ?? t('bots.connector.management.thisComputer', 'This computer')
+              },
+              {
+                label: t('bots.connector.mcp.configuration', 'Configuration'),
+                value: t('bots.connector.mcp.botConfiguration', 'Configured for this bot')
+              },
+              ...(!signsIn
+                ? []
+                : [
+                    {
+                      label: t('bots.toolApp.signInLabel', 'Sign-in'),
+                      value: owned
+                        ? t('bots.connector.management.heldByKnotport', 'Held by Knotport')
+                        : problem?.kind === 'sign-in'
+                          ? t('bots.toolApp.signInMissing', '{{agent}} isn’t signed in', {
+                              agent: botAgentLabel(bot.agent)
+                            })
+                          : t('bots.toolApp.signInHeld', 'Held by {{agent}}', {
+                              agent: botAgentLabel(bot.agent)
+                            })
+                    }
+                  ])
+            ]}
+          />
+        ),
+        access: (
+          <ConnectorFacts
+            rows={[
+              ...(app
+                ? [{ label: t('bots.toolApp.uses', 'Uses'), value: botMcpAppLine(app, t) }]
+                : []),
+              {
+                label: t('bots.toolApp.people', 'People'),
+                value: t('bots.toolApp.peopleNote', 'Anyone who can ask {{bot}} can use it', {
+                  bot: bot.name
+                })
+              }
+            ]}
+          />
+        ),
+        actions: (
+          <Button
+            variant="outline"
+            size="xs"
+            className="justify-self-start"
+            onClick={() => setEditing(true)}
+          >
+            {t('bots.connector.mcp.editServer', 'Edit server')}
+          </Button>
+        )
+      }}
     >
-      <BotConnectorDetails
-        rows={[
-          ...(app ? [{ label: t('bots.toolApp.uses', 'Uses'), value: botMcpAppLine(app, t) }] : []),
-          {
-            label: t('bots.toolApp.address', 'Address'),
-            value: <span className="font-mono break-all">{tool.detail}</span>
-          },
-          {
-            label: t('bots.toolApp.people', 'People'),
-            value: t('bots.toolApp.peopleNote', 'Anyone who can ask {{bot}} can use it', {
-              bot: bot.name
-            })
-          },
-          ...(!signsIn
-            ? []
-            : [
-                {
-                  label: t('bots.toolApp.signInLabel', 'Sign-in'),
-                  value: owned
-                    ? t('bots.toolApp.signInKnotport', 'Works with Claude and Codex')
-                    : problem?.kind === 'sign-in'
-                      ? t('bots.toolApp.signInMissing', '{{agent}} isn’t signed in', {
-                          agent: botAgentLabel(bot.agent)
-                        })
-                      : t('bots.toolApp.signInHeld', 'Held by {{agent}}', {
-                          agent: botAgentLabel(bot.agent)
-                        })
-                }
-              ])
-        ]}
-      />
+      {editing ? (
+        <AddBotToolDialog bot={bot} name={tool.name} open={editing} onOpenChange={setEditing} />
+      ) : null}
       {keyFix?.entering ? (
         <BotToolKeyEntry bot={bot} name={tool.name} onClose={keyFix.close} />
       ) : null}
       {signInAction.pasteBack ? <BotToolFinishSignIn bot={bot} name={tool.name} openAgain /> : null}
-      {!owned && !keyFix && problem?.detail ? (
-        <p className="mt-2 font-mono text-xs leading-5 text-muted-foreground">{problem.detail}</p>
-      ) : null}
     </BotConnectorRowFrame>
   )
 }

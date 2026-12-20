@@ -43,6 +43,8 @@ export type BotConnectorSources = {
 
 type BotConnectorInventory = {
   entries: BotConnectorEntry[]
+  tools?: BotToolsView
+  composioLimited?: boolean
   /** Absent rows from these services may still be configured on the host. */
   unresolved: string[]
 }
@@ -95,6 +97,8 @@ export function useBotConnectorInventory(
     }
     return {
       entries: botConnectorEntries(bot, { slack, linear, github, google, composio, tools }, t),
+      tools,
+      composioLimited: Boolean(composio.status?.limit),
       unresolved
     }
   }, [bot, slack, linear, github, google, composio, tools, t])
@@ -144,6 +148,9 @@ export function botConnectorEntries(
     }
   })
   for (const entry of entries) {
+    if (entry.kind === 'slack' && !entry.teamId) {
+      entry.needsOwner = slackCardFace(slack, undefined, null).next !== null
+    }
     if (entry.kind === 'google' && google.status === 'ready') {
       entry.needsOwner =
         accounts.length === 0 ||
@@ -152,6 +159,12 @@ export function botConnectorEntries(
             account.status !== 'connected' ||
             account.services.some((service) => service.state !== 'ready')
         )
+    }
+    if (
+      entry.kind === 'google' &&
+      (google.status === 'failed' || google.status === 'update-server')
+    ) {
+      entry.needsOwner = true
     }
     if (entry.kind === 'app' && entry.problem?.kind === 'unconfirmed' && entry.problem.detail) {
       entry.needsOwner = true
