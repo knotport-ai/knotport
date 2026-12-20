@@ -157,7 +157,8 @@ export class ChatStoreWorkerClient {
       applyHistoryPage: (conversationId, messages, hasMore, requestedBeforeSequence) =>
         call('applyHistoryPage', conversationId, messages, hasMore, requestedBeforeSequence),
       enqueueOutboxMessage: (args) => call('enqueueOutboxMessage', args),
-      markOutboxSending: (clientId) => call('markOutboxSending', clientId),
+      markOutboxSending: (clientId, mentions) => call('markOutboxSending', clientId, mentions),
+      keepOutboxBotReplyLocally: (clientId) => call('keepOutboxBotReplyLocally', clientId),
       acknowledgeSentMessage: (snapshot) => call('acknowledgeSentMessage', snapshot),
       recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
         call('recordOutboxRetry', clientId, attempts, nextAt, lastError),

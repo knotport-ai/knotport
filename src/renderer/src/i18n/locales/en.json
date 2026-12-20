@@ -28976,6 +28976,7 @@
       "stateRead": "Read",
       "stateSending": "Sending…",
       "stateSent": "Sent",
+      "stateLocal": "Local only",
       "tooLarge": "This message is too long to send.",
       "tooManyImages": "You can attach up to 10 images per message.",
       "unreadMany": "{{count}} unread messages",

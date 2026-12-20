@@ -2,6 +2,12 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BotDirectorySync } from '../bots/shared-groups/bot-directory-sync'
+import { BotHostRegistration } from '../bots/shared-groups/bot-host-registration'
+import { makeTestBot } from '../bots/bot.test-fixture'
+import { knotportCloudDeviceRegistration } from '../knotport-profiles/cloud-auth/profile-cloud-device-registration'
+import { ChatRequestError } from '../people/chat/chat-sync-client'
+import { AccountIdSchema } from '../../shared/conversations/people'
 import {
   OwnerCommandSigner,
   OwnerCommandSigningKeyError,
@@ -41,6 +47,116 @@ afterEach(async () => {
 })
 
 describe('OwnerCommandSigner undecryptable device-signing-key.enc recovery', () => {
+  it('requires a verified new sign-in to sync bots after recovering a signing key', async () => {
+    const path = join(makeTempDir('kp-recovered-host-'), 'device-signing-key.enc')
+    const oldSigner = new OwnerCommandSigner({
+      filePath: path,
+      secretStore: makePrefixedSecretStore('old:')
+    })
+    await oldSigner.ensurePersisted()
+    const recovered = new OwnerCommandSigner({
+      filePath: path,
+      secretStore: makePrefixedSecretStore('new:')
+    })
+    const account = AccountIdSchema.parse('acct_test')
+    const baseUrl = 'https://cloud.example.test'
+    let signedInKey = oldSigner.getOrCreateBotHostKeyId()
+    let activated = false
+    const applyBotHostOperation = vi.fn(async (_auth, operation) => {
+      if (operation === 'activate') {
+        activated = true
+        return {}
+      }
+      if (!activated) {
+        throw new ChatRequestError(409, 'BOT_REPRESENTATION_CHANGED', null, false, null)
+      }
+      return {
+        bots: [
+          {
+            bot_id: 'test-bot',
+            owner_account_id: account,
+            display_name: 'Test Bot',
+            avatar_descriptor: { source: 'generated', style: 'gaze-3d', seed: 'test' },
+            agent_kind: 'claude',
+            access_scope: 'participant_conversations',
+            host_online: true,
+            updated_at: '2026-01-01T00:00:00Z'
+          }
+        ],
+        refused_bot_ids: []
+      }
+    })
+    const hostRegistration = new BotHostRegistration(
+      {
+        requestBotHostChallenge: async (_, { host_key_id }) => {
+          if (host_key_id !== signedInKey) {
+            throw new ChatRequestError(403, 'BOT_HOST_MISMATCH', null, false, null)
+          }
+          return {
+            account_id: account,
+            audience: baseUrl,
+            device_id: 'confirmed_fixture_device',
+            host_key_id,
+            challenge_id: '0c058d3e-6e43-4534-842f-e17198c319b8',
+            representation_epoch: activated ? '1' : '0',
+            expires_at: '2026-01-01T00:01:00Z',
+            nonce: 'D'.repeat(43)
+          }
+        },
+        applyBotHostOperation
+      },
+      () => recovered,
+      () => Date.parse('2026-01-01T00:00:00Z')
+    )
+    const registerBots = vi.fn(async () => [])
+    const directory = new BotDirectorySync({
+      listBots: () => [makeTestBot({ id: 'test-bot' })],
+      getAccountId: () => account,
+      isSignedIn: () => true,
+      withAuth: async (callback) => ({
+        status: 'ok',
+        value: await callback({ baseUrl, accessToken: 'synthetic-session' })
+      }),
+      registerBots,
+      hostRegistration
+    })
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await directory.onSignedIn()
+      expect(directory.snapshot()).toMatchObject({
+        failure: 'activation_required',
+        blockedBy: 'sign-in',
+        registeredLocalIds: []
+      })
+      expect(applyBotHostOperation).not.toHaveBeenCalled()
+      const registration = await knotportCloudDeviceRegistration(
+        {
+          codeVerifier: 'fixture-code-verifier',
+          redirectUri: 'https://client.example.test/callback'
+        },
+        recovered
+      )
+      expect(registration?.devicePublicKey).toBe(recovered.getOrCreateDeviceSigningPublicKey())
+      signedInKey = recovered.getOrCreateBotHostKeyId()
+      directory.onSignedOut()
+      await directory.onSignedIn()
+      expect(directory.snapshot()).toMatchObject({
+        syncState: 'ready',
+        failure: null,
+        registeredLocalIds: ['test-bot']
+      })
+      expect(applyBotHostOperation.mock.calls.map(([, operation]) => operation)).toEqual([
+        'sync',
+        'activate',
+        'sync'
+      ])
+      expect(registerBots).not.toHaveBeenCalled()
+    } finally {
+      warning.mockRestore()
+      directory.dispose()
+    }
+  })
+
   it('quarantines an undecryptable key to a 0o600 .unreadable.bak backup, persists a fresh keypair, and reloads cleanly', async () => {
     const dir = makeTempDir('kp-key-recover-')
     const keyPath = join(dir, 'device-signing-key.enc')

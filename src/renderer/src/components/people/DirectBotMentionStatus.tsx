@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { readLocalBotCatalogStatus, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { refreshLocalBotsForMention } from '@/lib/bot-host-refresh'
+import { KnotportSignInButton } from '../knotport-profiles/KnotportSignInProgress'
 import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
 import { botDirectoryMessage } from './BotDirectoryNotice'
 import { isLocalUnpausedBot } from './direct-chat-bot-mention-resolve'
@@ -72,7 +73,16 @@ export function LocalFirstCloudSyncNote({
       className="flex items-center justify-between gap-2 px-2 py-1 text-2xs text-muted-foreground"
     >
       <span className="min-w-0 leading-snug">{text}</span>
-      {!retrying ? (
+      {failure === 'activation_required' ? (
+        <KnotportSignInButton
+          size="inlineText"
+          variant="link-quiet"
+          className="shrink-0"
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')}
+        </KnotportSignInButton>
+      ) : !retrying ? (
         <Button
           type="button"
           size="inlineText"

@@ -47,6 +47,7 @@ export const CHAT_STORE_MUTATING_OPS = [
   'applyHistoryPage',
   'enqueueOutboxMessage',
   'markOutboxSending',
+  'keepOutboxBotReplyLocally',
   'acknowledgeSentMessage',
   'recordOutboxRetry',
   'markOutboxTerminalFailed',
@@ -175,7 +176,11 @@ export type ChatStoreSession = {
     mentions?: readonly MessageMentionView[]
     metadata?: Record<string, unknown>
   }): Promise<MessageView>
-  markOutboxSending(clientId: ClientMessageId): Promise<ConversationId | null>
+  markOutboxSending(
+    clientId: ClientMessageId,
+    mentions?: readonly MessageMentionView[]
+  ): Promise<ConversationId | null>
+  keepOutboxBotReplyLocally(clientId: ClientMessageId): Promise<void>
   acknowledgeSentMessage(snapshot: MessageSnapshot): Promise<MessageView | null>
   recordOutboxRetry(
     clientId: ClientMessageId,
