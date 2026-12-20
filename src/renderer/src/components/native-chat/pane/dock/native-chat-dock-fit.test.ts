@@ -86,6 +86,23 @@ it('steps up one fallback at a time and back down when the pane has room again',
   expect(root.hasAttribute(NATIVE_CHAT_DOCK_FIT_ATTRIBUTE)).toBe(false)
 })
 
+it('fits the composer inside nested display:contents wrappers', () => {
+  const { root, dock } = dockOf(() => 700)
+  const composer = dock.querySelector('#composer')!
+  const outer = document.createElement('div')
+  const inner = document.createElement('div')
+  for (const wrapper of [outer, inner]) {
+    wrapper.style.display = 'contents'
+    const rects: DOMRect[] = []
+    vi.spyOn(wrapper, 'getClientRects').mockReturnValue(Object.assign(rects, { item: () => null }))
+  }
+  composer.replaceWith(outer)
+  outer.append(inner)
+  inner.append(composer)
+  expect(runNativeChatDockFit(root, dock)).toBe(0)
+  expect(root.hasAttribute(NATIVE_CHAT_DOCK_FIT_ATTRIBUTE)).toBe(false)
+})
+
 it('ends at the scrolling dock without measuring it when even the pinned parts cannot fit', () => {
   const { root, dock } = dockOf(() => 120)
   expect(runNativeChatDockFit(root, dock)).toBe(5)

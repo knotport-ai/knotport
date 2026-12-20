@@ -1,21 +1,11 @@
-/* A zero-height line on the card's top edge: it takes no room, so the transcript reaches the composer
-   exactly as it does with nothing floating. The one pill a chat floats sits centered 10px over the
-   card, inside the transcript's bottom padding. A menu open over the card (in flow under the line,
-   or portaled) takes that space, so the pill yields until it closes. */
-.composer-float-line {
-  position: relative;
-  height: 0;
-  pointer-events: none;
-}
-.composer-float-line .composer-float-slot {
-  position: absolute;
-  inset: auto 0 10px;
-  z-index: 2;
+/* The pill takes space only while visible, so it clears both the transcript and clipping docks. */
+.composer-float-slot {
   display: flex;
   justify-content: center;
-  pointer-events: none;
+  padding-bottom: 10px;
 }
+.composer-float-slot:empty,
 .composer-float-slot[data-composer-float-yield],
 .composer-float-line:has(+ [data-composer-popover-slot] > *) .composer-float-slot {
-  visibility: hidden;
+  display: none;
 }

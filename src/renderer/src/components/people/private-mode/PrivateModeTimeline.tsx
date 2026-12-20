@@ -148,7 +148,12 @@ export function PrivateModeTimeline({
       }}
       className="scrollbar-sleek relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]"
     >
-      <div className="px-4 pt-11 pb-7 sm:px-5">
+      <div
+        className={cn(
+          'px-4 pt-11 pb-2 sm:px-5',
+          orderedMessages.length > 0 && 'flex min-h-full flex-col justify-end'
+        )}
+      >
         <div
           data-private-transcript-column=""
           className="mx-auto w-full max-w-(--chat-content-max-width)"

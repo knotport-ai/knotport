@@ -129,6 +129,7 @@ function UserMessageMeta({
     <div
       // Hover-only, so find skips it.
       data-native-chat-find-skip
+      data-native-chat-user-hover-actions={endsRow ? '' : undefined}
       className={cn(
         'flex select-none items-center gap-1',
         USER_META_REVEAL,

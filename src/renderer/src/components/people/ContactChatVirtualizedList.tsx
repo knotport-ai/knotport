@@ -197,6 +197,7 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
           content = (
             <ContactChatMessageRow
               message={slot.message}
+              latest={slot.message.clientId === latestMessageKey}
               isOwn={slot.isOwn}
               showHeader={slot.showHeader}
               person={botMeta ? { name: botMeta.botName, face: person.face } : person}
