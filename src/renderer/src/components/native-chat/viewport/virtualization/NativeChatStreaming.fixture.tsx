@@ -1,3 +1,4 @@
+import { fixtureReconnectStorm } from './native-chat-reconnect-fixture'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { botPanelPage, fixtureCos } from '@/component-fixtures/fixture-bot-panel'
@@ -165,6 +166,7 @@ function setup() {
       'pairedServerAsks.list': { cards: [] }
     }
   })
+  const connect = fixtureReconnectStorm(page)
   Reflect.set(window.api, 'runtime', {
     ...window.api.runtime,
     getStatus: async () => createCompatibleRuntimeStatusResponse('fixture').result,
@@ -203,8 +205,13 @@ function setup() {
         })
       }
       window.addEventListener('fixture-stream-reply', step)
-      emit({ type: 'snapshot', sessionId, page, fence: 1, hostNow: now })
-      return { unsubscribe: () => window.removeEventListener('fixture-stream-reply', step) }
+      const disconnect = connect(emit)
+      return {
+        unsubscribe: () => {
+          disconnect()
+          window.removeEventListener('fixture-stream-reply', step)
+        }
+      }
     }
   })
 }

@@ -1,3 +1,4 @@
+import { checkReconnect } from './native-chat-reconnect.mjs'
 // Start pnpm dev:fixtures, then run node tests/tools/native-chat-streaming.mjs [baseUrl] [shotDir].
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
@@ -40,6 +41,16 @@ try {
       await expanded.click()
     }
     await root.getByText('1 queued', { exact: true }).waitFor()
+    if (process.argv.includes('--storm')) {
+      await checkReconnect(root, theme)
+      if (shots && shots !== '--storm') {
+        mkdirSync(shots, { recursive: true })
+        await page.screenshot({ path: join(shots, `${theme}-storm.png`) })
+      }
+      await page.close()
+      assert.deepEqual(errors, [])
+      continue
+    }
     const stats = await root.evaluate(async (pane) => {
       const scroller = pane.querySelector('[data-native-chat-scroll]')
       const queue = pane.querySelector('[data-native-chat-queue]')
