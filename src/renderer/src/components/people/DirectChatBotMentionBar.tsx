@@ -10,9 +10,14 @@ import type { BotMentionableByView } from '../../../../shared/conversations/chat
 import { botFaceSrc } from '../bots/bot-avatar-image'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
 import { BotDirectoryNotice } from './BotDirectoryNotice'
-import { DirectBotMentionStatus, type MentionDirectory } from './DirectBotMentionStatus'
+import {
+  DirectBotMentionStatus,
+  LocalFirstCloudSyncNote,
+  type MentionDirectory
+} from './DirectBotMentionStatus'
 import type { DirectMentionCandidate } from './use-direct-chat-bot-mentions'
 import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
+import { usePreviewBotEnrollment } from '../bots/PreviewBotPeopleAccess'
 
 function DirectMentionAvatar({
   candidate
@@ -54,6 +59,7 @@ export function DirectChatBotMentionPopover({
   onSelect: (candidate: DirectMentionCandidate) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const preview = usePreviewBotEnrollment()
   const activeIndex = Math.min(selectedIndex, candidates.length - 1)
   return (
     <div
@@ -122,11 +128,16 @@ export function DirectChatBotMentionPopover({
       {candidates.length === 0 && directoryStatus ? (
         <DirectBotMentionStatus directory={directoryStatus} query={query} />
       ) : (
-        <PreviewBotAvailabilityRows
-          query={query}
-          excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
-          retainFocus
-        />
+        <>
+          <PreviewBotAvailabilityRows
+            query={query}
+            excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
+            retainFocus
+          />
+          {!preview && directoryStatus ? (
+            <LocalFirstCloudSyncNote directory={directoryStatus} />
+          ) : null}
+        </>
       )}
     </div>
   )
@@ -266,7 +277,11 @@ export function DirectChatBotMentionOverlays({
           onDismiss={onDismissPermission}
         />
       ) : null}
-      {mentionOpen && directoryStatus && matchingBots.length > 0 ? (
+      {mentionOpen &&
+      directoryStatus &&
+      matchingBots.length > 0 &&
+      (directoryStatus.botDirectoryOff ||
+        (directoryStatus.botDirectoryBlock && directoryStatus.botDirectorySync !== 'failed')) ? (
         <BotDirectoryNotice
           off={directoryStatus.botDirectoryOff}
           blockedBy={directoryStatus.botDirectoryBlock}

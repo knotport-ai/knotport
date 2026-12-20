@@ -6,6 +6,7 @@ import {
   blockForFailure,
   directoryFailure,
   directoryRetryDelayMs,
+  shouldAutoRetryFailure,
   traceDirectorySync
 } from '../bots/shared-groups/bot-directory-status'
 import { BotIdSchema, type BotId } from '../../shared/conversations/chat-view'
@@ -86,7 +87,7 @@ export function attachedPeopleRoster({
     rosterState = state
     rosterFailure = failure
     let retryInMs: number | null = null
-    if (state === 'failed' && !disposed && current()) {
+    if (state === 'failed' && !disposed && current() && shouldAutoRetryFailure(failure)) {
       // Same policy as the primary directory: quick retries when transient, slow polls once blocked.
       retryInMs = directoryRetryDelayMs({
         failure,

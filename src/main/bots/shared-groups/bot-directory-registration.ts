@@ -12,6 +12,7 @@ import {
   blockForFailure,
   directoryFailure,
   directoryRetryDelayMs,
+  shouldAutoRetryFailure,
   traceDirectorySync
 } from './bot-directory-status'
 import { AccountIdSchema } from '../../../shared/conversations/people'
@@ -257,7 +258,12 @@ export abstract class BotDirectoryRegistrationState {
   }
 
   private willRetry(): boolean {
-    return !this.disposed && !this.deps.off && this.deps.isSignedIn()
+    return (
+      !this.disposed &&
+      !this.deps.off &&
+      this.deps.isSignedIn() &&
+      (this.state !== 'failed' || shouldAutoRetryFailure(this.failure))
+    )
   }
 
   private nextDelayMs(): number {

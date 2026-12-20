@@ -353,30 +353,52 @@ function signedHostRegistration() {
   return { registration, sync }
 }
 
-it('heals a signing key that is not ready at startup without a manual retry', async () => {
+it('classifies signing-key failures explicitly, stops blind retry loops, and recovers on explicit retry', async () => {
   vi.useFakeTimers()
-  const { registration, sync } = signedHostRegistration()
-  sync.mockRejectedValueOnce(
-    new OwnerCommandSigningKeyError('The installation signing key is not ready')
-  )
-  const { directory, states } = setup({ hostRegistration: registration, retryMs: 100 })
-  await directory.onSignedIn()
-  expect(directory.snapshot()).toMatchObject({
-    syncState: 'failed',
-    failure: 'unknown',
-    blockedBy: null,
-    registeredLocalIds: [],
-    retryAt: Date.now() + 100
-  })
-  await vi.advanceTimersByTimeAsync(100)
-  expect(directory.snapshot()).toMatchObject({
-    syncState: 'ready',
-    failure: null,
-    registeredLocalIds: [bot.id],
-    retryAt: null
-  })
-  expect(states).toEqual(['syncing', 'failed', 'syncing', 'ready'])
-  expect(sync).toHaveBeenCalledTimes(2)
+  const records: unknown[] = []
+  setActiveSink({ push: (record) => records.push(record), flush() {}, close() {} })
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    const { registration, sync } = signedHostRegistration()
+    sync.mockRejectedValueOnce(
+      new OwnerCommandSigningKeyError('Failed to unseal device signing key with secure storage', {
+        code: 'unseal_failed'
+      })
+    )
+    const { directory, states } = setup({ hostRegistration: registration, retryMs: 100 })
+    await directory.onSignedIn()
+    expect(directory.snapshot()).toMatchObject({
+      syncState: 'failed',
+      failure: 'signing_key_unavailable',
+      blockedBy: null,
+      registeredLocalIds: [],
+      retryAt: null
+    })
+    // Advancing timers must not spin in blind 60-second retry loops on local signing-key errors.
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(sync).toHaveBeenCalledTimes(1)
+    expect(records.at(-1)).toMatchObject({
+      name: 'people.botDirectory.sync',
+      attributes: {
+        state: 'failed',
+        failure: 'signing_key_unavailable',
+        errorName: 'OwnerCommandSigningKeyError',
+        errorCode: 'unseal_failed'
+      }
+    })
+    // Explicit recovery (manual retry / wake / sign-in) still heals once the key is available.
+    await directory.recover()
+    expect(directory.snapshot()).toMatchObject({
+      syncState: 'ready',
+      failure: null,
+      registeredLocalIds: [bot.id],
+      retryAt: null
+    })
+    expect(states).toEqual(['syncing', 'failed', 'syncing', 'ready'])
+    expect(sync).toHaveBeenCalledTimes(2)
+  } finally {
+    warnSpy.mockRestore()
+  }
 })
 
 it('treats a consumed host challenge as a transient server fault', async () => {

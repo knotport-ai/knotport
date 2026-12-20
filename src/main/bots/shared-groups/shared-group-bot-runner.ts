@@ -9,23 +9,23 @@ import type { Bot } from '../../../shared/bot-types'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import type {
   BotId,
-  ClientMessageId,
-  ConversationId
+  ConversationId,
+  ServerMessageId
 } from '../../../shared/conversations/chat-view'
 import type { ParsedChatSyncEvent } from '../../../shared/conversations/chat-sync-event-wire'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
-import {
-  LEASE_HEARTBEAT_MS,
-  STEP_HEARTBEAT_MIN_INTERVAL_MS,
-  type RunHeartbeatController
-} from './shared-group-bot-heartbeat'
+import { LEASE_HEARTBEAT_MS, STEP_HEARTBEAT_MIN_INTERVAL_MS } from './shared-group-bot-heartbeat'
 import { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
-import {
-  runClaimedBotTurn,
-  type ActiveClaimedRunHandle,
-  type TurnItemState
-} from './shared-group-bot-claimed-run'
+import { runClaimedBotTurn, type ActiveClaimedRunHandle } from './shared-group-bot-claimed-run'
 import { executeOfflineOwnBotTurn } from './shared-group-bot-offline'
+import {
+  claimAndSettleDuplicateCloudRunQuietly,
+  createSharedBotTurnCallbacks,
+  isDeduplicatedLocalOwnerMention,
+  LocalOwnerTurnTracker,
+  settleDuplicateCloudLeaseQuietly,
+  type LocalOwnerTurnResult
+} from './shared-group-bot-local-dedup'
 import { formatSanitizedBotFailureReply } from './non-owner-confinement-enforcement'
 import {
   declineRunDelegation,
@@ -33,7 +33,6 @@ import {
 } from './shared-group-bot-delegation-lifecycle'
 export { formatSanitizedBotFailureReply }
 import type {
-  BotTurnCallbacks,
   OfflineOwnBotTurnInput,
   SharedGroupBotRunnerDeps
 } from './shared-group-bot-runner-types'
@@ -61,6 +60,7 @@ function isSkippableClaimError(error: unknown): boolean {
 
 export class SharedGroupBotRunner {
   private readonly activeRuns = new Map<string, ActiveClaimedRunHandle>()
+  private readonly localOwnerTurns = new LocalOwnerTurnTracker()
   private readonly projector: SharedGroupBotItemProjector | null
   private disposed = false
 
@@ -73,7 +73,13 @@ export class SharedGroupBotRunner {
       return Promise.resolve()
     }
     if (event.kind === 'agent_run.queued') {
-      return this.tryClaimAndRun(event.run.run_id, event.run.bot_id)
+      return this.tryClaimAndRun(event.run.run_id, event.run.bot_id, {
+        conversationId: event.run.conversation_id,
+        triggerMessageId: event.run.trigger_message_id,
+        isOwnerMention:
+          event.run.requester_account_id === event.run.owner_account_id &&
+          event.run.trigger_kind === 'mention'
+      })
     }
     if (event.kind === 'agent_run.canceled') {
       return this.cancelActiveRun(event.canceled.run_id)
@@ -95,7 +101,12 @@ export class SharedGroupBotRunner {
       }
       for (const run of res.value) {
         if (this.findLocalBot(run.bot_id) && !this.activeRuns.has(run.run_id)) {
-          void this.tryClaimAndRun(run.run_id, run.bot_id)
+          void this.tryClaimAndRun(run.run_id, run.bot_id, {
+            conversationId: run.conversation_id,
+            triggerMessageId: run.trigger_message_id,
+            isOwnerMention:
+              run.requester_account_id === run.owner_account_id && run.trigger_kind === 'mention'
+          })
         }
       }
     } catch (error) {
@@ -103,24 +114,42 @@ export class SharedGroupBotRunner {
     }
   }
 
-  runOfflineOwnBotTurn(input: OfflineOwnBotTurnInput): Promise<{
-    clientMessageId: ClientMessageId
-    replyText: string
-    itemUid: string | null
-  }> {
+  runLocalOwnBotTurn(input: OfflineOwnBotTurnInput): Promise<LocalOwnerTurnResult> {
+    if (this.disposed) {
+      return Promise.reject(new Error('Bot runner has been disposed'))
+    }
+    const existing = this.localOwnerTurns.get(
+      input.conversationId,
+      input.triggerClientMessageId,
+      input.botId
+    )
+    if (existing) {
+      return existing
+    }
     const bot = this.findLocalBot(input.botId)
-    if (!bot) {
+    if (!bot || bot.paused) {
       return Promise.reject(new Error(`Local bot not found: ${input.botId}`))
     }
-    return executeOfflineOwnBotTurn({
+    const promise = executeOfflineOwnBotTurn({
       input,
       bot,
       deps: this.deps,
       projector: this.projector,
       ensureMemberSessionId: (convId, botId) => this.ensureMemberSessionId(convId, botId),
       makeTurnCallbacks: (botId, sessionId, itemState) =>
-        this.makeTurnCallbacks(botId, sessionId, itemState, null)
+        createSharedBotTurnCallbacks(this.projector, botId, sessionId, itemState, null)
     })
+    this.localOwnerTurns.record(
+      input.conversationId,
+      input.triggerClientMessageId,
+      input.botId,
+      promise
+    )
+    return promise
+  }
+
+  runOfflineOwnBotTurn(input: OfflineOwnBotTurnInput): Promise<LocalOwnerTurnResult> {
+    return this.runLocalOwnBotTurn(input)
   }
 
   async cancelActiveRun(runId: string): Promise<void> {
@@ -161,6 +190,7 @@ export class SharedGroupBotRunner {
       active.controller.abort()
     }
     this.activeRuns.clear()
+    this.localOwnerTurns.clear()
   }
 
   private findLocalBot(botId: BotId): Bot | undefined {
@@ -182,7 +212,15 @@ export class SharedGroupBotRunner {
     return created
   }
 
-  private async tryClaimAndRun(runId: string, botId: BotId): Promise<void> {
+  private async tryClaimAndRun(
+    runId: string,
+    botId: BotId,
+    hint?: {
+      conversationId: ConversationId
+      triggerMessageId: ServerMessageId
+      isOwnerMention: boolean
+    }
+  ): Promise<void> {
     const bot = this.findLocalBot(botId)
     const deviceId = this.deps.getDeviceId()
     if (this.disposed || this.activeRuns.has(runId) || !bot || !deviceId) {
@@ -205,6 +243,19 @@ export class SharedGroupBotRunner {
     this.activeRuns.set(runId, active)
     let claimed: ClaimedAgentRunSnapshot | null = null
     try {
+      if (
+        hint?.isOwnerMention &&
+        (await isDeduplicatedLocalOwnerMention(
+          this.localOwnerTurns,
+          this.deps,
+          hint.conversationId,
+          hint.triggerMessageId,
+          botId
+        ))
+      ) {
+        await claimAndSettleDuplicateCloudRunQuietly(this.deps, runId, deviceId)
+        return
+      }
       const claimRes = await this.deps.withAuth((auth) =>
         this.deps.api.claimAgentRun(auth, { runId, deviceId })
       )
@@ -212,6 +263,20 @@ export class SharedGroupBotRunner {
         return
       }
       claimed = claimRes.value
+      if (
+        claimed.frozen_identity.is_owner_request &&
+        claimed.trigger_kind === 'mention' &&
+        (await isDeduplicatedLocalOwnerMention(
+          this.localOwnerTurns,
+          this.deps,
+          claimed.conversation_id,
+          claimed.trigger_message_id,
+          claimed.bot_id
+        ))
+      ) {
+        await settleDuplicateCloudLeaseQuietly(this.deps, claimed.run_id, claimed.lease_token)
+        return
+      }
       active.delegationId = claimed.delegation_id ?? null
       await runClaimedBotTurn({
         active,
@@ -223,7 +288,7 @@ export class SharedGroupBotRunner {
         ensureMemberSessionId: (convId, id) => this.ensureMemberSessionId(convId, id),
         onCancel: (id) => this.cancelActiveRun(id),
         makeTurnCallbacks: (id, sessionId, itemState, hb) =>
-          this.makeTurnCallbacks(id, sessionId, itemState, hb)
+          createSharedBotTurnCallbacks(this.projector, id, sessionId, itemState, hb)
       })
     } catch (error) {
       if (isSkippableClaimError(error)) {
@@ -241,45 +306,6 @@ export class SharedGroupBotRunner {
     } finally {
       active.heartbeat?.stop()
       this.activeRuns.delete(runId)
-    }
-  }
-
-  private makeTurnCallbacks(
-    botId: BotId,
-    sessionId: string,
-    itemState: TurnItemState,
-    heartbeat: RunHeartbeatController | null
-  ): BotTurnCallbacks {
-    return {
-      onStepEvent: (event) => heartbeat?.pushEvent(event),
-      onNeedsOwnerApproval: async ({ question, context }) => {
-        heartbeat?.pushLabel('Waiting for owner approval')
-        const itemUid = await itemState.ensureItemUid()
-        if (this.projector && itemUid) {
-          await this.projector.markNeedsOwner({
-            itemUid,
-            botId,
-            sessionId,
-            question,
-            context,
-            intent: 'decision'
-          })
-        }
-      },
-      onWaiting: async ({ waitNote }) => {
-        heartbeat?.pushLabel('Checking details')
-        const itemUid = await itemState.ensureItemUid()
-        if (this.projector && itemUid) {
-          await this.projector.markWaiting({ itemUid, botId, sessionId, waitNote })
-        }
-      },
-      onResumedWorking: async () => {
-        heartbeat?.pushLabel('Working')
-        const itemUid = itemState.getItemUid()
-        if (this.projector && itemUid) {
-          await this.projector.markWorking({ itemUid, botId, sessionId })
-        }
-      }
     }
   }
 }

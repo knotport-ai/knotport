@@ -7,7 +7,6 @@ import {
   type BotId,
   type BotMentionableByView,
   type DirectConversationView,
-  type GroupBotMemberView,
   type MessageMentionView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
@@ -26,23 +25,16 @@ import {
   writeNativeChatComposerText,
   type NativeChatComposerInput
 } from '../native-chat/composer/editor/native-chat-composer-input'
+import { usePreviewBotEnrollment } from '../bots/PreviewBotPeopleAccess'
 import {
+  buildDirectMentionCandidates,
   handleBareMention,
-  mentionableDirectBotMembers,
-  registeredDirectChatBots,
-  resolveDirectMentionsForSend
+  resolveDirectMentionsForSend,
+  resolveLocalDirectMentionOwnBots,
+  type DirectMentionCandidate
 } from './direct-chat-bot-mention-resolve'
 
-export type DirectMentionCandidate = {
-  botId: string
-  name: string
-  isOwn: boolean
-  inChat: boolean
-  ownerName: string | null
-  accountHosted?: boolean
-  localBot?: Bot
-  remoteBot?: GroupBotMemberView
-}
+export type { DirectMentionCandidate }
 
 export function useDirectChatBotMentions({
   chatKey,
@@ -51,6 +43,7 @@ export function useDirectChatBotMentions({
   conversation,
   registeredLocalBotIds,
   accountHostedBots,
+  botDirectoryOff = false,
   peerUnavailable,
   inputRef,
   drafts,
@@ -62,15 +55,34 @@ export function useDirectChatBotMentions({
   conversation: DirectConversationView | null
   registeredLocalBotIds: readonly BotId[]
   accountHostedBots?: PreviewBotDirectoryInspection['accountHostedBots']
+  botDirectoryOff?: boolean
   peerUnavailable: boolean
   inputRef: React.RefObject<NativeChatComposerInput | null>
   drafts: Map<string, string>
   setHasDraftText: (has: boolean) => void
 }) {
   const listedBots = useBots()
+  const previewEnrollment = usePreviewBotEnrollment()
   const ownBots = useMemo(
-    () => registeredDirectChatBots(listedBots, registeredLocalBotIds, accountHostedBots),
-    [listedBots, registeredLocalBotIds, accountHostedBots]
+    () =>
+      resolveLocalDirectMentionOwnBots({
+        bots: listedBots,
+        conversation,
+        accountId,
+        registeredIds: registeredLocalBotIds,
+        accountHostedBots: accountHostedBots ?? previewEnrollment?.inspection?.accountHostedBots,
+        previewEnrollment: Boolean(previewEnrollment),
+        off: botDirectoryOff
+      }),
+    [
+      accountHostedBots,
+      accountId,
+      botDirectoryOff,
+      conversation,
+      listedBots,
+      previewEnrollment,
+      registeredLocalBotIds
+    ]
   )
   const [mentionTrigger, setMentionTrigger] = useState<MentionTrigger | null>(null)
   const [mentionIndex, setMentionIndex] = useState(0)
@@ -96,58 +108,30 @@ export function useDirectChatBotMentions({
     return ids
   }, [conversation?.botMembers])
 
-  const matchingBots = useMemo<DirectMentionCandidate[]>(() => {
-    if (!mentionTrigger || peerUnavailable) {
-      return []
-    }
-    const q = mentionTrigger.query.trim().toLowerCase()
-    const list: DirectMentionCandidate[] = []
-    const seen = new Set<string>()
-    // Include user's own local bots first so same-name mentions default to the sender's own bot.
-    for (const bot of ownBots) {
-      if (q !== '' && !bot.name.toLowerCase().includes(q)) {
-        continue
-      }
-      seen.add(bot.id)
-      list.push({
-        botId: bot.id,
-        name: bot.name,
-        isOwn: true,
-        inChat: invitedBotIds.has(bot.id),
-        ownerName: null,
-        accountHosted: accountHostedBots?.some((entry) => entry.botId === bot.id),
-        localBot: bot
-      })
-    }
-    for (const bm of mentionableDirectBotMembers(conversation, accountId)) {
-      const isOwn = bm.ownerAccountId === accountId
-      if (seen.has(bm.botId)) {
-        continue
-      }
-      if (q !== '' && !bm.displayName.toLowerCase().includes(q)) {
-        continue
-      }
-      seen.add(bm.botId)
-      list.push({
-        botId: bm.botId,
-        name: bm.displayName,
-        isOwn,
-        inChat: true,
-        ownerName: isOwn ? null : personName,
-        remoteBot: bm
-      })
-    }
-    return list
-  }, [
-    accountHostedBots,
-    accountId,
-    conversation,
-    invitedBotIds,
-    mentionTrigger,
-    ownBots,
-    peerUnavailable,
-    personName
-  ])
+  const matchingBots = useMemo<DirectMentionCandidate[]>(
+    () =>
+      !mentionTrigger || peerUnavailable
+        ? []
+        : buildDirectMentionCandidates({
+            query: mentionTrigger.query,
+            ownBots,
+            invitedBotIds,
+            accountHostedBots,
+            conversation,
+            accountId,
+            personName
+          }),
+    [
+      accountHostedBots,
+      accountId,
+      conversation,
+      invitedBotIds,
+      mentionTrigger,
+      ownBots,
+      peerUnavailable,
+      personName
+    ]
+  )
 
   const syncTrigger = useCallback((input: NativeChatComposerInput) => {
     trackedMentionsRef.current = reconcileTrackedMentionsOnEdit(

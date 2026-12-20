@@ -1,8 +1,8 @@
 // Direct 1:1 and unified group messaging service for the signed-in Knotport account.
-import { randomUUID } from 'node:crypto'
 import { hasMessageAttachments } from '../../../shared/conversations/chat-attachments'
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
 import type {
+  BotId,
   ChatChangedEvent,
   ChatHistoryPage,
   ChatResult,
@@ -14,14 +14,17 @@ import type {
   MessageMentionView,
   MessageView
 } from '../../../shared/conversations/chat-view'
-import { shared } from '../people-run'
 import * as groupOps from './chat-group-service-ops'
 import { ChatServiceDelegationBridge } from './chat-delegation-service-ops'
-import { loadHistoryPageLocalFirst } from './chat-local-first-ops'
+import {
+  changeMessageOp,
+  enqueueLocalBotReplyOp,
+  loadHistoryPageLocalFirst,
+  openDirectConversationOp
+} from './chat-local-first-ops'
 import { ChatServiceAgentRunBridge } from './chat-service-agent-runs'
 import { scheduleChatSessionPollIfNeeded } from './chat-session-poll'
 import {
-  callChatApi,
   CHAT_OFF_RESULT,
   CHAT_POLL_MS,
   createActiveChatSession,
@@ -31,7 +34,6 @@ import {
   type ChatSessionRunnerCallbacks
 } from './chat-session-runner'
 import { runChatSyncCycle } from './chat-session-sync'
-import { projectDeletedMessageView } from './chat-store-projectors'
 import type { ChatServicePorts } from './chat-service-ports'
 import { chatSessionSnapshot } from './chat-session-snapshot'
 
@@ -135,39 +137,10 @@ export class ChatService {
     }
   }
 
-  async open(peerAccountId: AccountId): Promise<ChatResult<DirectConversationView>> {
-    return this.withSession<DirectConversationView>(async (s) => {
-      await s.store.ready()
-      if (this.session !== s) {
-        return CHAT_OFF_RESULT
-      }
-      const existing = s.store.getConversationByPeer(peerAccountId)
-      if (existing) {
-        return { ok: true, value: existing }
-      }
-      const opId = randomUUID()
-      return shared(s.opens, peerAccountId, async () => {
-        const opened = await callChatApi(s, s.withAuth, this.cb, (auth) =>
-          this.ports.client.openDirectConversation(auth, { clientOperationId: opId, peerAccountId })
-        )
-        if (this.session !== s) {
-          return CHAT_OFF_RESULT
-        }
-        if (!opened.ok) {
-          return opened
-        }
-        const view = await s.store.upsertConversation(opened.value)
-        if (this.session !== s) {
-          return CHAT_OFF_RESULT
-        }
-        if (!view) {
-          return { ok: false, error: { kind: 'not-found' } }
-        }
-        this.emit([view.id])
-        s.receipts.flush()
-        return { ok: true, value: view }
-      })
-    })
+  open(peerAccountId: AccountId): Promise<ChatResult<DirectConversationView>> {
+    return this.withSession((session) =>
+      openDirectConversationOp({ session, client: this.ports.client, cb: this.cb }, peerAccountId)
+    )
   }
 
   history(
@@ -209,8 +182,32 @@ export class ChatService {
       }
       const { conversationId, clientId, text: body, mentions, metadata } = args
       const value = await s.outbox.enqueue({ conversationId, clientId, body, mentions, metadata })
+      if (this.session === s && mentions?.some((m) => m.kind === 'bot')) {
+        this.agentRuns.dispatchOwnerMessageEnqueued({
+          accountId: s.accountId,
+          conversationId,
+          clientMessageId: clientId,
+          body,
+          mentions,
+          metadata
+        })
+      }
       return { ok: true, value }
     })
+  }
+
+  enqueueLocalBotReply(args: {
+    expectedAccountId?: AccountId
+    conversationId: ConversationId
+    clientId: ClientMessageId
+    senderBotId: BotId
+    body: string
+    metadata?: Record<string, unknown>
+  }): Promise<ChatResult<MessageView>> {
+    if (!args.body.trim()) {
+      return Promise.resolve({ ok: false, error: { kind: 'refused', reason: 'empty' } })
+    }
+    return this.withSession((s) => enqueueLocalBotReplyOp(s, () => this.session === s, args))
   }
 
   private async withSession<T>(
@@ -248,22 +245,9 @@ export class ChatService {
   }
 
   private changeMessage(args: EditMessageArgs | MessageTarget): Promise<ChatResult<void>> {
-    return this.withSession(async (s) => {
-      const res = await callChatApi(s, s.withAuth, this.cb, (auth) =>
-        'body' in args
-          ? this.ports.client.editMessage(auth, args)
-          : this.ports.client.deleteMessage(auth, args)
-      )
-      if (!res.ok || this.session !== s) {
-        return res.ok ? CHAT_OFF_RESULT : res
-      }
-      const stored = await s.store.acknowledgeSentMessage(res.value)
-      const view = res.value.deleted_at ? projectDeletedMessageView(res.value) : stored
-      if (this.session === s && view) {
-        this.emit([args.conversationId], [view])
-      }
-      return { ok: true, value: undefined }
-    })
+    return this.withSession((session) =>
+      changeMessageOp({ session, client: this.ports.client, cb: this.cb }, args)
+    )
   }
 
   markRead(conversationId: ConversationId, sequence: number): Promise<ChatResult<void>> {

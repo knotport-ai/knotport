@@ -29,10 +29,24 @@ export type PersistedSigningKey = {
   createdAt: number
 }
 
+export type OwnerCommandSigningKeyErrorCode =
+  | 'secret_store_unavailable'
+  | 'unseal_failed'
+  | 'recovery_exhausted'
+  | 'invalid_key_file'
+  | 'key_not_ready'
+  | 'key_mismatch'
+
 export class OwnerCommandSigningKeyError extends Error {
-  constructor(message: string) {
-    super(message)
+  readonly code?: OwnerCommandSigningKeyErrorCode
+
+  constructor(
+    message: string,
+    options?: { code?: OwnerCommandSigningKeyErrorCode; cause?: unknown }
+  ) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined)
     this.name = 'OwnerCommandSigningKeyError'
+    this.code = options?.code
   }
 }
 
@@ -103,16 +117,26 @@ export function unsealSigningKey(
   if (trimmed.startsWith(SAFE_STORAGE_PREFIX)) {
     if (!store?.isEncryptionAvailable()) {
       throw new OwnerCommandSigningKeyError(
-        'Cannot unseal safeStorage-protected device signing key: SecretStore unavailable'
+        'Cannot unseal safeStorage-protected device signing key: SecretStore unavailable',
+        { code: 'secret_store_unavailable' }
       )
     }
-    serialized = store.decryptString(
-      Buffer.from(trimmed.slice(SAFE_STORAGE_PREFIX.length), 'base64')
-    )
+    try {
+      serialized = store.decryptString(
+        Buffer.from(trimmed.slice(SAFE_STORAGE_PREFIX.length), 'base64')
+      )
+    } catch (error) {
+      throw new OwnerCommandSigningKeyError(
+        'Failed to unseal device signing key with secure storage',
+        { code: 'unseal_failed', cause: error }
+      )
+    }
   } else if (trimmed.startsWith(RAW_FILE_PREFIX)) {
     serialized = Buffer.from(trimmed.slice(RAW_FILE_PREFIX.length), 'base64').toString('utf8')
   } else {
-    throw new OwnerCommandSigningKeyError('Unsupported device signing key file format')
+    throw new OwnerCommandSigningKeyError('Unsupported device signing key file format', {
+      code: 'invalid_key_file'
+    })
   }
   return decodeSigningKey(serialized)
 }
@@ -135,8 +159,18 @@ export async function unsealCanonicalSigningKey(
 }
 
 function decodeSigningKey(serialized: string): PersistedSigningKey {
-  const parsed = JSON.parse(serialized) as Partial<PersistedSigningKey>
+  let parsed: Partial<PersistedSigningKey>
+  try {
+    parsed = JSON.parse(serialized) as Partial<PersistedSigningKey>
+  } catch (error) {
+    throw new OwnerCommandSigningKeyError('Malformed persisted device signing key payload', {
+      code: 'invalid_key_file',
+      cause: error
+    })
+  }
   if (
+    !parsed ||
+    typeof parsed !== 'object' ||
     parsed.version !== 1 ||
     typeof parsed.deviceId !== 'string' ||
     !parsed.deviceId.trim() ||
@@ -144,7 +178,9 @@ function decodeSigningKey(serialized: string): PersistedSigningKey {
     typeof parsed.publicKeyHex !== 'string' ||
     typeof parsed.createdAt !== 'number'
   ) {
-    throw new OwnerCommandSigningKeyError('Malformed persisted device signing key payload')
+    throw new OwnerCommandSigningKeyError('Malformed persisted device signing key payload', {
+      code: 'invalid_key_file'
+    })
   }
   return {
     version: 1,

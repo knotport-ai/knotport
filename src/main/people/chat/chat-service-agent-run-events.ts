@@ -8,7 +8,11 @@ import type {
   EndedAgentRunView,
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
-import type { ParsedChatSyncEvent } from '../../../shared/conversations/chat-wire'
+import type {
+  AgentRunSnapshot,
+  ClaimedAgentRunSnapshot,
+  ParsedChatSyncEvent
+} from '../../../shared/conversations/chat-wire'
 
 export function parseIsoMs(iso: string | null | undefined): number | null {
   const ms = iso ? Date.parse(iso) : Number.NaN
@@ -212,4 +216,51 @@ export function reconcileActiveAgentRuns(args: {
     }
   }
   return [...changed]
+}
+
+export function snapshotMapValues<T>(
+  source: Map<ConversationId, Map<string, T>>
+): Partial<Record<ConversationId, T[]>> {
+  const result: Partial<Record<ConversationId, T[]>> = {}
+  for (const [conversationId, entries] of source) {
+    if (entries.size > 0) {
+      result[conversationId] = [...entries.values()]
+    }
+  }
+  return result
+}
+
+export function toLocalActiveRunView(
+  snapshot: ClaimedAgentRunSnapshot,
+  existing?: ActiveAgentRunView
+): ActiveAgentRunView {
+  return {
+    runId: snapshot.run_id,
+    conversationId: snapshot.conversation_id,
+    botId: snapshot.bot_id,
+    ownerAccountId: snapshot.owner_account_id,
+    state: toActiveRunState(snapshot.state),
+    startedAt:
+      parseIsoMs(snapshot.started_at) ??
+      existing?.startedAt ??
+      parseIsoMs(snapshot.created_at) ??
+      Date.now(),
+    stepLabel: snapshot.current_step_label ?? existing?.stepLabel ?? null,
+    triggerMessageId: snapshot.trigger_message_id ?? existing?.triggerMessageId ?? null,
+    threadId: existing?.threadId ?? null
+  }
+}
+
+export function toLocalEndedRunView(snapshot: AgentRunSnapshot): EndedAgentRunView {
+  const outcome =
+    snapshot.state === 'quiet' || snapshot.state === 'failed' || snapshot.state === 'canceled'
+      ? snapshot.state
+      : 'completed'
+  return {
+    runId: snapshot.run_id,
+    botId: snapshot.bot_id,
+    outcome,
+    replyMessageId: (snapshot.reply_message_id ?? null) as ServerMessageId | null,
+    triggerMessageId: snapshot.trigger_message_id ?? null
+  }
 }

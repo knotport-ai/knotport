@@ -131,6 +131,7 @@ export function ContactChat({
     conversation: chat.conversation,
     registeredLocalBotIds: chat.registeredLocalBotIds,
     accountHostedBots: chat.previewEnrollment?.inspection?.accountHostedBots,
+    botDirectoryOff: chat.botDirectoryOff,
     peerUnavailable,
     inputRef,
     drafts,
@@ -165,9 +166,7 @@ export function ContactChat({
     : !documentDark
 
   useEffect(() => {
-    const raf = requestAnimationFrame(() => {
-      inputRef.current?.focus()
-    })
+    const raf = requestAnimationFrame(() => inputRef.current?.focus())
     return () => cancelAnimationFrame(raf)
   }, [])
 

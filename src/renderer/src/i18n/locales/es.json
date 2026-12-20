@@ -31161,7 +31161,10 @@
       "botSyncRetrying": "Aún no se pudieron sincronizar los bots. Reintentando…",
       "retry": "Reintentar",
       "placeholder": "Mensaje para {{name}}",
-      "send": "Enviar mensaje"
+      "send": "Enviar mensaje",
+      "botSyncSigningKeyUnavailable": "No se pudo desbloquear la clave de firma de este equipo para la sincronización en la nube.",
+      "botLocalReadyCloudSyncPaused": "Los bots locales están listos. El uso compartido en la nube se sincronizará al reconectar.",
+      "botLocalReadySigningKey": "Los bots locales están listos. El uso compartido remoto requiere acceso a la clave de firma."
     },
     "error": {
       "off": "Inicia sesión en Knotport para hacer esto.",

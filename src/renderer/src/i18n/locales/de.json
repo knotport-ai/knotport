@@ -30649,7 +30649,10 @@
       "botSyncRetrying": "Bots konnten noch nicht synchronisiert werden. Erneuter Versuch…",
       "retry": "Erneut versuchen",
       "placeholder": "Nachricht an {{name}}",
-      "send": "Nachricht senden"
+      "send": "Nachricht senden",
+      "botSyncSigningKeyUnavailable": "Der Signierschlüssel dieses Computers konnte für die Cloud-Synchronisierung nicht entsperrt werden.",
+      "botLocalReadyCloudSyncPaused": "Lokale Bots sind bereit. Cloud-Freigabe wird nach erneuter Verbindung synchronisiert.",
+      "botLocalReadySigningKey": "Lokale Bots sind bereit. Für die Remote-Freigabe wird Zugriff auf den Signierschlüssel benötigt."
     },
     "error": {
       "off": "Melde dich bei Knotport an, um das zu tun.",

@@ -340,15 +340,15 @@ it('shows empty only after both reads succeeded, without re-registering', () => 
   expect(catalog.refresh).not.toHaveBeenCalled()
 })
 
-it('refreshes when a ready directory omits local bots', () => {
+it('shows local unpaused bots immediately even when registeredLocalBotIds is empty', () => {
   mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
   openBareMention()
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
   expect(screen.queryByText(emptyMessage)).toBeNull()
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
 })
 
-it('shows progress while a sync is in flight without requesting another one', () => {
+it('shows progress while a sync is in flight when no local bots exist', () => {
   mockDirectChatState.botDirectorySync = 'syncing'
   openBareMention()
   expect(screen.getByText('Syncing your bots…')).toBeTruthy()
@@ -356,23 +356,23 @@ it('shows progress while a sync is in flight without requesting another one', ()
   expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
 })
 
-it('requests one pass for an unstarted directory, offers retry and recovers without retyping', async () => {
+it('lists local bots immediately while offline/sync-failed and lets the user retry cloud sync', async () => {
   const id = BotIdSchema.parse('test-bot')
   mockOwnBots.value = [makeLocalBot(id, 'Test Bot')]
   mockDirectChatState.botDirectorySync = 'idle'
   openBareMention()
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
-  mockDirectChatState.botDirectorySync = 'syncing'
-  act(notifyDirectChatChange)
-  // The main process already scheduled its own retry: the picker must not add another request.
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
+  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
+
   mockDirectChatState.botDirectorySync = 'failed'
   mockDirectChatState.botDirectoryFailure = 'network'
   mockDirectChatState.botDirectoryRetryAt = Date.now() + 2_000
   act(notifyDirectChatChange)
-  expect(screen.getByText('Couldn’t sync bots. Check your connection.')).toBeTruthy()
-  expect(screen.queryByText(emptyMessage)).toBeNull()
-  expect(screen.queryByText('@Test Bot')).toBeNull()
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledOnce()
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
+  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
+  expect(
+    screen.getByText('Local bots are ready. Cloud sharing will sync once reconnected.')
+  ).toBeTruthy()
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   })
@@ -385,20 +385,32 @@ it('requests one pass for an unstarted directory, offers retry and recovers with
   expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
 })
 
-it('preserves the host block and never offers an unregistered bot', async () => {
+it('shows local bots alongside a non-blocking host note when cloud sync reports host_mismatch', async () => {
   mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
   mockDirectChatState.botDirectorySync = 'failed'
   mockDirectChatState.botDirectoryBlock = 'host'
   mockDirectChatState.botDirectoryFailure = 'host_mismatch'
   openBareMention()
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
   expect(screen.getByText(/Some bots are linked to another computer/)).toBeTruthy()
-  expect(screen.queryByText('@Test Bot')).toBeNull()
-  expect(screen.queryByText(emptyMessage)).toBeNull()
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
+  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   })
   expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(true)
+})
+
+it('shows local bots with a signing-key cloud note when signing_key_unavailable occurs', () => {
+  mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
+  mockDirectChatState.botDirectorySync = 'failed'
+  mockDirectChatState.botDirectoryFailure = 'signing_key_unavailable'
+  mockDirectChatState.botDirectoryRetryAt = null
+  openBareMention()
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
+  expect(
+    screen.getByText('Local bots are ready. Remote sharing needs signing key access.')
+  ).toBeTruthy()
+  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
 })
 
 it('shows a failed catalog read and retries just the local host', async () => {
@@ -423,92 +435,40 @@ it('loads a pending catalog without claiming there are no bots', () => {
 })
 
 it('does not attempt registration on a disabled host', () => {
+  mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
   mockDirectChatState.botDirectorySync = 'failed'
   mockDirectChatState.botDirectoryOff = true
   mockDirectChatState.botDirectoryFailure = 'sync_disabled'
   openBareMention()
   expect(screen.getByText(/This computer does not register its bots/)).toBeTruthy()
+  expect(screen.queryByText('@Test Bot')).toBeNull()
   expect(screen.queryByText(emptyMessage)).toBeNull()
   expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
 })
 
-it('never shows a failure for a directory that has not reported yet, even when the request is dropped', async () => {
+it('keeps local bots immediately visible across idle, syncing, failed, and re-login transitions', () => {
   const id = BotIdSchema.parse('test-bot')
   mockOwnBots.value = [makeLocalBot(id, 'Test Bot')]
-  // Cold start: the chat snapshot is not ready, so the bridge cannot deliver the request.
-  mockDirectChatState.refreshBotDirectory.mockResolvedValue(false)
   mockDirectChatState.botDirectorySync = 'idle'
   openBareMention()
-  await act(async () => {})
-  expect(screen.getByText('Syncing your bots…')).toBeTruthy()
-  expect(screen.queryByText('Couldn’t sync bots with People.')).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
-  // The main process finishes its own startup pass; the picker follows without any input.
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
+  expect(screen.queryByText('Syncing your bots…')).toBeNull()
+
   mockDirectChatState.botDirectorySync = 'syncing'
   act(notifyDirectChatChange)
-  expect(screen.getByText('Syncing your bots…')).toBeTruthy()
-  mockDirectChatState.registeredLocalBotIds = [id]
-  mockDirectChatState.botDirectorySync = 'ready'
-  act(notifyDirectChatChange)
   expect(screen.getByText('@Test Bot')).toBeTruthy()
-  expect(screen.queryByRole('status')).toBeNull()
-})
 
-it('shows the self-healing notice while the main process retries and recovers on its own', () => {
-  const id = BotIdSchema.parse('test-bot')
-  mockOwnBots.value = [makeLocalBot(id, 'Test Bot')]
   mockDirectChatState.botDirectorySync = 'failed'
   mockDirectChatState.botDirectoryFailure = 'unknown'
   mockDirectChatState.botDirectoryRetryAt = Date.now() + 2_000
-  openBareMention()
-  expect(screen.getByText('Couldn’t sync bots yet. Retrying…')).toBeTruthy()
-  expect(screen.queryByText('Couldn’t sync bots with People.')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
-  expect(mockDirectChatState.refreshBotDirectory).not.toHaveBeenCalled()
-  mockDirectChatState.botDirectorySync = 'syncing'
   act(notifyDirectChatChange)
+  expect(screen.getByText('@Test Bot')).toBeTruthy()
+  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
+
   mockDirectChatState.registeredLocalBotIds = [id]
   mockDirectChatState.botDirectorySync = 'ready'
   mockDirectChatState.botDirectoryFailure = null
   mockDirectChatState.botDirectoryRetryAt = null
-  act(notifyDirectChatChange)
-  expect(screen.getByText('@Test Bot')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
-})
-
-it('asks for one pass after a failure nobody is retrying, without looping on repeated snapshots', async () => {
-  mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
-  mockDirectChatState.botDirectorySync = 'failed'
-  mockDirectChatState.botDirectoryFailure = 'unknown'
-  mockDirectChatState.botDirectoryRetryAt = null
-  openBareMention()
-  expect(screen.getByText('Couldn’t sync bots with People.')).toBeTruthy()
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledOnce()
-  act(notifyDirectChatChange)
-  act(notifyDirectChatChange)
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledOnce()
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-  })
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenLastCalledWith(true)
-  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledTimes(2)
-})
-
-it('follows a re-login churn from off to ready without leaving a stale banner', () => {
-  const id = BotIdSchema.parse('test-bot')
-  mockOwnBots.value = [makeLocalBot(id, 'Test Bot')]
-  mockDirectChatState.registeredLocalBotIds = [id]
-  openBareMention()
-  expect(screen.getByText('@Test Bot')).toBeTruthy()
-  // Token refresh: People signs out and back in, so the directory passes through idle and syncing.
-  mockDirectChatState.registeredLocalBotIds = []
-  mockDirectChatState.botDirectorySync = 'idle'
-  act(notifyDirectChatChange)
-  expect(screen.getByText('Syncing your bots…')).toBeTruthy()
-  mockDirectChatState.botDirectorySync = 'syncing'
-  act(notifyDirectChatChange)
-  mockDirectChatState.registeredLocalBotIds = [id]
-  mockDirectChatState.botDirectorySync = 'ready'
   act(notifyDirectChatChange)
   expect(screen.getByText('@Test Bot')).toBeTruthy()
   expect(screen.queryByRole('status')).toBeNull()

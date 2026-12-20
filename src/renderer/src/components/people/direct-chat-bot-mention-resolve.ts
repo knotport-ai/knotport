@@ -3,6 +3,7 @@ import {
   BotIdSchema,
   type BotId,
   type DirectConversationView,
+  type GroupBotMemberView,
   type MessageMentionView
 } from '../../../../shared/conversations/chat-view'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -27,6 +28,113 @@ export function registeredDirectChatBots(
     const hosted = accountHostedBots?.find((entry) => entry.botId === bot.id)
     return hosted ? [{ ...bot, name: hosted.displayName }] : []
   })
+}
+
+export function isLocalUnpausedBot(bot: Pick<Bot, 'hostId' | 'paused'>): boolean {
+  return (!bot.hostId || bot.hostId === LOCAL_EXECUTION_HOST_ID) && !bot.paused
+}
+
+/**
+ * Local-first mention eligibility: local unpaused bots are always immediately selectable unless
+ * this host explicitly disabled bot hosting or Preview enrollment restricts admission.
+ */
+export function localFirstDirectChatBots(
+  bots: readonly Bot[],
+  options: {
+    registeredIds: readonly BotId[]
+    accountHostedBots?: PreviewBotDirectoryInspection['accountHostedBots']
+    previewEnrollment?: boolean
+    off?: boolean
+    peerOwnedBotIds?: ReadonlySet<string>
+  }
+): Bot[] {
+  if (options.off) {
+    return []
+  }
+  if (options.previewEnrollment) {
+    return registeredDirectChatBots(bots, options.registeredIds, options.accountHostedBots)
+  }
+  return bots.filter((bot) => isLocalUnpausedBot(bot) && !options.peerOwnedBotIds?.has(bot.id))
+}
+
+export function resolveLocalDirectMentionOwnBots(args: {
+  bots: readonly Bot[]
+  conversation: DirectConversationView | null
+  accountId: AccountId
+  registeredIds: readonly BotId[]
+  accountHostedBots?: PreviewBotDirectoryInspection['accountHostedBots']
+  previewEnrollment?: boolean
+  off?: boolean
+}): Bot[] {
+  const peerOwnedBotIds = new Set<string>()
+  for (const bm of args.conversation?.botMembers ?? []) {
+    if (bm.membershipState === 'active' && bm.ownerAccountId !== args.accountId) {
+      peerOwnedBotIds.add(bm.botId)
+    }
+  }
+  return localFirstDirectChatBots(args.bots, {
+    registeredIds: args.registeredIds,
+    accountHostedBots: args.accountHostedBots,
+    previewEnrollment: args.previewEnrollment,
+    off: args.off,
+    peerOwnedBotIds
+  })
+}
+
+export type DirectMentionCandidate = {
+  botId: string
+  name: string
+  isOwn: boolean
+  inChat: boolean
+  ownerName: string | null
+  accountHosted?: boolean
+  localBot?: Bot
+  remoteBot?: GroupBotMemberView
+}
+
+export function buildDirectMentionCandidates(args: {
+  query: string
+  ownBots: readonly Bot[]
+  invitedBotIds: ReadonlySet<string>
+  accountHostedBots?: PreviewBotDirectoryInspection['accountHostedBots']
+  conversation: DirectConversationView | null
+  accountId: AccountId
+  personName: string
+}): DirectMentionCandidate[] {
+  const q = args.query.trim().toLowerCase()
+  const list: DirectMentionCandidate[] = []
+  const seen = new Set<string>()
+  for (const bot of args.ownBots) {
+    if (q !== '' && !bot.name.toLowerCase().includes(q)) {
+      continue
+    }
+    seen.add(bot.id)
+    list.push({
+      botId: bot.id,
+      name: bot.name,
+      isOwn: true,
+      inChat: args.invitedBotIds.has(bot.id),
+      ownerName: null,
+      accountHosted: args.accountHostedBots?.some((entry) => entry.botId === bot.id),
+      localBot: bot
+    })
+  }
+  for (const bm of mentionableDirectBotMembers(args.conversation, args.accountId)) {
+    const isOwn = bm.ownerAccountId === args.accountId
+    if (seen.has(bm.botId) || (q !== '' && !bm.displayName.toLowerCase().includes(q))) {
+      continue
+    }
+    seen.add(bm.botId)
+    list.push({
+      botId: bm.botId,
+      name: bm.displayName,
+      isOwn,
+      inChat: true,
+      ownerName: isOwn ? null : args.personName,
+      remoteBot: bm
+    })
+  }
+  return list
 }
 
 export function handleBareMention(event: React.KeyboardEvent<HTMLDivElement>, draft: string) {
