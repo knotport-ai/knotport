@@ -13125,7 +13125,7 @@
           "notificationPlaygroundDescription": "Toast düzenini, kurtarma eylemlerini ve uzun metin sarmalamasını kontrol etmek için yalnızca geliştirmede kullanılan tetikleyiciler.",
           "devOnly": "Yalnızca geliştirme",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "Birinci taraf bulut girişinin yalnızca geliştirme için önizlemesi. Üretimde gizlidir; geliştirmede KNOTPORT_CLOUD_API_URL ve KNOTPORT_CLOUD_CLIENT_ID ayarlandığında kenar çubuğu hesap değiştiricisinde de görünür.",
+          "knotportCloudDescription": "Geliştirme sürümlerinde Knotport Cloud oturum açma işlemini önizleyin.",
           "knotportCloudStatus": "Durum",
           "knotportCloudSignOut": "Çıkış yap",
           "knotportCloudConnect": "Profili bağla",

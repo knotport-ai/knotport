@@ -13187,7 +13187,7 @@
           "notificationPlaygroundDescription": "用於檢查提示版面配置、恢復操作和長文案換行的開發專用觸發器。",
           "devOnly": "僅開發",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "僅限開發環境的第一方雲端登入預覽。在正式環境中隱藏；在開發環境中，設定 KNOTPORT_CLOUD_API_URL 和 KNOTPORT_CLOUD_CLIENT_ID 後也會出現在側邊欄帳戶切換器中。",
+          "knotportCloudDescription": "在開發版本中預覽 Knotport Cloud 登入。",
           "knotportCloudStatus": "狀態",
           "knotportCloudSignOut": "登出",
           "knotportCloudConnect": "連線設定檔",

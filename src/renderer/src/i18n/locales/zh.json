@@ -12478,7 +12478,7 @@
           "notificationPlaygroundDescription": "用于检查提示布局、恢复操作和长文案换行的开发触发器",
           "devOnly": "仅开发",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "开发环境云登录预览(生产隐藏)，配置 KNOTPORT_CLOUD_API_URL 与 KNOTPORT_CLOUD_CLIENT_ID 后可出现在账户切换器",
+          "knotportCloudDescription": "在开发版本中预览 Knotport Cloud 登录。",
           "knotportCloudStatus": "状态",
           "knotportCloudSignOut": "退出登录",
           "knotportCloudConnect": "连接配置文件",

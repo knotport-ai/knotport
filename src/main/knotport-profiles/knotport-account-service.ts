@@ -1,3 +1,4 @@
+import { supersedeCloudConnectAttempts } from './cloud-auth/profile-cloud-connect-attempts'
 import type {
   AccountDeletionPreviewResult,
   AccountDeletionStartResult
@@ -11,22 +12,14 @@ import type {
   KnotportAccountPortalSection,
   KnotportProfileAuthStatus,
   RefreshCurrentKnotportProfileAuthResult,
-  SavedKnotportAccountSummary,
   SelectKnotportProfileOrgResult,
-  SignOutCurrentKnotportProfileResult,
-  SignOutKnotportAccountResult,
-  SwitchKnotportAccountResult
+  SignOutCurrentKnotportProfileResult
 } from '../../shared/knotport-profiles/knotport-profiles'
 import { getProfileUserDataPath } from './profile-storage-paths'
 import {
   connectCurrentKnotportProfile,
   signOutCurrentKnotportProfile
 } from './cloud-auth/profile-cloud-service'
-import {
-  listSavedAccountsForActiveProfile,
-  signOutSavedKnotportAccountInProfile,
-  switchKnotportAccountInProfile
-} from './cloud-auth/profile-cloud-account-switch'
 import { openKnotportAccountPortal } from './cloud-console/account-portal-link'
 import {
   createCloudLinkedKnotportProfile,
@@ -60,8 +53,7 @@ export type KnotportAccountLifecycleHooks = {
   onSignedIn?: () => void
   /** Before sign-out touches the network, so nothing keeps running as the old account; awaited, so
    *  a last request as that account lands before its token is revoked. */
-  onPrepareAccountSwitch?: (nextAccountId: string) => Promise<void>
-  onBeforeSignOut?: (nextAccountId?: string) => void | Promise<void>
+  onBeforeSignOut?: () => void | Promise<void>
   onAfterSignOut?: () => void
 }
 
@@ -91,6 +83,7 @@ export class KnotportAccountService {
   private readonly userDataPath: () => string
   private readonly hooks: KnotportAccountLifecycleHooks
   private readonly accountBoundLinks: AccountBoundLinks | undefined
+  private signingOut: Promise<SignOutCurrentKnotportProfileResult> | undefined
   private readonly signOutListeners = new Set<() => void>()
 
   constructor(ports: KnotportAccountServicePorts) {
@@ -102,6 +95,9 @@ export class KnotportAccountService {
 
   /** Checked against the exchanged identity right before an account is committed. */
   private readonly mayCommit = (transition: CloudAccountTransition): string | null => {
+    if (this.signingOut) {
+      return 'Sign-out is in progress.'
+    }
     const links = this.accountBoundLinks
     if (!links) {
       return null
@@ -149,33 +145,6 @@ export class KnotportAccountService {
     return result
   }
 
-  connectAnotherAccount(): Promise<ConnectCurrentKnotportProfileResult> {
-    return this.connect({ prompt: 'login' })
-  }
-
-  listSavedAccounts(): Promise<SavedKnotportAccountSummary[]> {
-    return listSavedAccountsForActiveProfile(this.userDataPath())
-  }
-
-  switchKnotportAccount(userId: string): Promise<SwitchKnotportAccountResult> {
-    return switchKnotportAccountInProfile(this.userDataPath(), userId, {
-      mayCommit: this.mayCommit,
-      hooks: this.hooks
-    })
-  }
-
-  signOutKnotportAccount(userId: string): Promise<SignOutKnotportAccountResult> {
-    return signOutSavedKnotportAccountInProfile(this.userDataPath(), userId, {
-      mayCommit: this.mayCommit,
-      hooks: this.hooks,
-      notifySignOutStarted: () => {
-        for (const listener of this.signOutListeners) {
-          listener()
-        }
-      }
-    })
-  }
-
   openAccountPortal(
     section?: KnotportAccountPortalSection
   ): Promise<KnotportAccountPortalOpenResult> {
@@ -188,7 +157,7 @@ export class KnotportAccountService {
     code: KnotportCloudAuthorizationCode,
     guards: Pick<
       CloudSessionCommitGuards,
-      'signal' | 'requireSealedStorage' | 'expectedLinkEpoch'
+      'signal' | 'requireSealedStorage' | 'expectedLinkEpoch' | 'expectedUserId'
     > = {}
   ): Promise<ConnectCurrentKnotportProfileResult> {
     const result = await signInCurrentKnotportProfileWithCode(this.userDataPath(), config, code, {
@@ -260,7 +229,14 @@ export class KnotportAccountService {
     }
   }
 
-  async signOut(): Promise<SignOutCurrentKnotportProfileResult> {
+  signOut(): Promise<SignOutCurrentKnotportProfileResult> {
+    this.signingOut ??= this.finishSignOut().finally(() => {
+      this.signingOut = undefined
+    })
+    return this.signingOut
+  }
+  private async finishSignOut(): Promise<SignOutCurrentKnotportProfileResult> {
+    supersedeCloudConnectAttempts()
     for (const listener of this.signOutListeners) {
       listener()
     }

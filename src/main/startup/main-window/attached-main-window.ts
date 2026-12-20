@@ -23,28 +23,6 @@ export async function startAttachedMainWindow(connection: AttachedDesktopOwner):
     const menu =
       Menu.getApplicationMenu() ??
       Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
-    const openAnother = connection.openAnotherAccountWindow
-    if (openAnother) {
-      const addAccount = new MenuItem({
-        label: translateMain('settings.knotportAccount.addAnotherAccount', 'Add another account'),
-        click: () => {
-          try {
-            connection.requireCurrent()
-          } catch {
-            return
-          }
-          void openAnother().catch(() => {
-            if (!window.isDestroyed()) {
-              void dialog.showMessageBox(window, {
-                type: 'warning',
-                message: translateMain('startupFailure.title', 'Knotport could not start')
-              })
-            }
-          })
-        }
-      })
-      menu.items[0]?.submenu?.append(addAccount)
-    }
     const signOut = new MenuItem({
       label: translateMain('startupAttachment.signOut', 'Sign out of Knotport'),
       click: async () => {

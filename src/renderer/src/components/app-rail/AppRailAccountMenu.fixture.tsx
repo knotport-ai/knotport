@@ -107,19 +107,7 @@ export const signedOutOpen = defineFixture({
 export const setupOpen = defineFixture({
   width: 340,
   store: {
-    knotportProfileAuthStatus: ALEX,
-    savedKnotportAccounts: [
-      {
-        userId: 'u1',
-        cloudProfileId: 'c1',
-        email: 'alex@example.com',
-        displayName: 'Alex Chen',
-        knotportId: 'alexchen',
-        avatar: { source: 'generated', style: 'glass', seed: 'u1' },
-        lastActiveAt: 200,
-        isActive: true
-      }
-    ]
+    knotportProfileAuthStatus: ALEX
   },
   render: () => <RailShell height={680} milestones={SETUP} />,
   interact: openMenu

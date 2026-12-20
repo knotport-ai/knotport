@@ -5,7 +5,6 @@ import type {
   KnotportCloudSignInProgress,
   KnotportProfileAuthStatus,
   KnotportProfileSummary,
-  SavedKnotportAccountSummary,
   SwitchKnotportProfileResult,
   TransferKnotportProfileProjectArgs,
   TransferKnotportProfileProjectResult
@@ -20,7 +19,6 @@ export type KnotportProfilesSlice = KnotportProfilesAuthActions & {
   knotportProfiles: KnotportProfileSummary[]
   activeKnotportProfileId: string | null
   knotportProfileAuthStatus: KnotportProfileAuthStatus | null
-  savedKnotportAccounts: SavedKnotportAccountSummary[]
   knotportProfileSignInProgress: KnotportCloudSignInProgress | null
   knotportProfilesMultiProfileUi: boolean
   knotportProfilesLoading: boolean
@@ -42,7 +40,6 @@ export const createKnotportProfilesSlice: StateCreator<AppState, [], [], Knotpor
   knotportProfiles: [],
   activeKnotportProfileId: null,
   knotportProfileAuthStatus: null,
-  savedKnotportAccounts: [],
   knotportProfileSignInProgress: null,
   knotportProfilesMultiProfileUi: false,
   knotportProfilesLoading: false,
@@ -51,28 +48,20 @@ export const createKnotportProfilesSlice: StateCreator<AppState, [], [], Knotpor
   fetchKnotportProfiles: async () => {
     set({ knotportProfilesLoading: true })
     try {
-      const [state, authStatus, savedAccounts] = await Promise.all([
+      const before = get().knotportProfileAuthStatus
+      const [state, authStatus] = await Promise.all([
         window.api.knotportProfiles.list(),
-        window.api.knotportProfiles.authStatus(),
-        typeof window.api.knotportProfiles.listSavedAccounts === 'function'
-          ? window.api.knotportProfiles.listSavedAccounts().catch(() => null)
-          : Promise.resolve(null)
+        window.api.knotportProfiles.authStatus()
       ])
-      const existingSaved = get().savedKnotportAccounts
-      const nextSaved =
-        savedAccounts === null
-          ? existingSaved
-          : savedAccounts.length === 0 &&
-              authStatus.cloud &&
-              existingSaved.some((account) => account.userId === authStatus.cloud?.userId)
-            ? existingSaved
-            : savedAccounts
+      if (before !== get().knotportProfileAuthStatus) {
+        set({ knotportProfilesLoading: false })
+        return
+      }
       set({
         activeKnotportProfileId: state.activeProfileId,
         knotportProfiles: state.profiles,
         knotportProfilesMultiProfileUi: state.multiProfileUi,
         knotportProfileAuthStatus: authStatus,
-        savedKnotportAccounts: nextSaved,
         knotportProfilesLoading: false
       })
     } catch (err) {
@@ -83,24 +72,13 @@ export const createKnotportProfilesSlice: StateCreator<AppState, [], [], Knotpor
 
   fetchKnotportProfileAuthStatus: async () => {
     try {
-      const [authStatus, savedAccounts] = await Promise.all([
-        window.api.knotportProfiles.authStatus(),
-        typeof window.api.knotportProfiles.listSavedAccounts === 'function'
-          ? window.api.knotportProfiles.listSavedAccounts().catch(() => null)
-          : Promise.resolve(null)
-      ])
-      const existingSaved = get().savedKnotportAccounts
-      const nextSaved =
-        savedAccounts === null
-          ? existingSaved
-          : savedAccounts.length === 0 &&
-              authStatus.cloud &&
-              existingSaved.some((account) => account.userId === authStatus.cloud?.userId)
-            ? existingSaved
-            : savedAccounts
+      const before = get().knotportProfileAuthStatus
+      const authStatus = await window.api.knotportProfiles.authStatus()
+      if (before !== get().knotportProfileAuthStatus) {
+        return get().knotportProfileAuthStatus
+      }
       set({
-        knotportProfileAuthStatus: authStatus,
-        savedKnotportAccounts: nextSaved
+        knotportProfileAuthStatus: authStatus
       })
       return authStatus
     } catch (err) {

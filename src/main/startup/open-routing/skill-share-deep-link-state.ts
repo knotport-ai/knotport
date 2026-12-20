@@ -30,6 +30,10 @@ export class PendingDeepLinkState {
     return true
   }
 
+  reset(): void {
+    this.pending = null
+    this.recent = []
+  }
   consume(): string | null {
     const value = this.pending
     this.pending = null

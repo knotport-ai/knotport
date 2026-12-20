@@ -1,9 +1,6 @@
-import { useMemo } from 'react'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store'
 import { generatedAvatar } from '../../../../shared/avatars/generated-avatar'
 import type { AvatarDescriptor } from '../../../../shared/conversations/people'
-import type { SavedKnotportAccountSummary } from '../../../../shared/knotport-profiles/knotport-profiles'
 import { BotAvatarTile } from '../bots/BotAvatar'
 
 export function accountInitialOf(name: string): string {
@@ -59,65 +56,4 @@ export function AccountAvatar({
       style={style}
     />
   )
-}
-
-export function useEffectiveSavedAccounts(options?: {
-  activeHandle?: string | null
-  activeAvatar?: AvatarDescriptor
-}): SavedKnotportAccountSummary[] {
-  const saved = useAppStore((s) => s.savedKnotportAccounts)
-  const authStatus = useAppStore((s) => s.knotportProfileAuthStatus)
-  const activeHandle = options?.activeHandle?.trim().replace(/^@/, '') || undefined
-  const activeAvatar = options?.activeAvatar
-
-  return useMemo(() => {
-    const cloud = authStatus?.cloud
-    const isConnectedOrLapsed =
-      authStatus?.state === 'connected' || authStatus?.state === 'reconnect-required'
-    if (saved.length === 0) {
-      if (!cloud || !isConnectedOrLapsed) {
-        return []
-      }
-      return [
-        {
-          userId: cloud.userId,
-          cloudProfileId: cloud.cloudProfileId,
-          email: cloud.email,
-          ...(cloud.displayName ? { displayName: cloud.displayName } : {}),
-          ...(activeHandle ? { knotportId: activeHandle } : {}),
-          avatar: activeAvatar ?? { source: 'generated', style: 'glass', seed: cloud.userId },
-          lastActiveAt: cloud.linkedAt,
-          isActive: true,
-          ...(authStatus?.state === 'reconnect-required' ? { needsReconnect: true } : {})
-        }
-      ]
-    }
-
-    return saved.map((entry) => {
-      const isCurrent = Boolean(cloud && entry.userId === cloud.userId && isConnectedOrLapsed)
-      if (!isCurrent) {
-        return {
-          ...entry,
-          isActive: false,
-          avatar: entry.avatar ?? { source: 'generated', style: 'glass', seed: entry.userId }
-        }
-      }
-      const resolvedHandle =
-        activeHandle && (!/^\d{9}$/.test(activeHandle) || !entry.knotportId)
-          ? activeHandle
-          : entry.knotportId
-      return {
-        ...entry,
-        isActive: true,
-        displayName: cloud?.displayName || entry.displayName,
-        email: cloud?.email || entry.email,
-        knotportId: resolvedHandle,
-        avatar: activeAvatar ??
-          entry.avatar ?? { source: 'generated', style: 'glass', seed: entry.userId },
-        ...(authStatus?.state === 'reconnect-required'
-          ? { needsReconnect: true }
-          : { needsReconnect: undefined })
-      }
-    })
-  }, [saved, authStatus, activeHandle, activeAvatar])
 }

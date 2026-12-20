@@ -87,13 +87,10 @@ it.skipIf(process.platform !== 'darwin')(
         originalUrl,
         () => true
       )
-      const secondary = await enrolledMacDesktopWindowProfile(
-        policy,
-        browserWindow,
-        originalUrl,
-        () => true
-      )
-      expect(secondary.allowsAccount(originalSession.cloud)).toBe(false)
+      await expect(
+        enrolledMacDesktopWindowProfile(policy, browserWindow, originalUrl, () => true)
+      ).rejects.toThrow()
+      expect(allowsAccount({ ...originalSession.cloud, userId: 'other' })).toBe(false)
       expect(allowsAccount(originalSession.cloud)).toBe(true)
       const admission = profile.botWindowAdmission
       expect(admission).toBeTruthy()

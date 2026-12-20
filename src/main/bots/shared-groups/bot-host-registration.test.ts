@@ -24,7 +24,6 @@ const OUTGOING = AccountIdSchema.parse('acct_outgoing')
 const INCOMING = AccountIdSchema.parse('acct_incoming')
 const AUTH = { baseUrl: 'https://cloud.example.test', accessToken: 'synthetic-session' }
 const CHALLENGE_ID = '0c058d3e-6e43-4534-842f-e17198c319b8'
-const SWITCH_ID = '3e44c8da-f2f5-459e-9be4-a808aaec8bad'
 const EXPIRES = '2026-12-11T12:00:59Z'
 const NONCE = 'D'.repeat(43)
 
@@ -197,15 +196,14 @@ it('confirms a lost opt-in response against the rollback server using only the e
   ])
 })
 
-it('signs the switch grant and consumes it under the incoming confirmed account', async () => {
+it('signs activation with a fresh sign-in after a representation change', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'knotport-bot-host-'))
   try {
     const signer = new OwnerCommandSigner({ filePath: join(folder, 'key'), secretStore: null })
     let challenge: BotHostChallenge | null = null
-    let account = OUTGOING
+    const account = INCOMING
     const operations: { operation: BotHostOperation; payload: unknown }[] = []
     let activated = false
-    let outgoingEpoch = '0'
     const host = new BotHostRegistration(
       {
         requestBotHostChallenge: async (_, args) =>
@@ -214,17 +212,14 @@ it('signs the switch grant and consumes it under the incoming confirmed account'
             nonce: NONCE,
             audience: AUTH.baseUrl,
             account_id: account,
-            device_id: account === OUTGOING ? 'dev_outgoing' : 'dev_incoming',
+            device_id: 'dev_incoming',
             host_key_id: args.host_key_id,
-            representation_epoch: activated ? '3' : outgoingEpoch,
+            representation_epoch: activated ? '3' : '2',
             expires_at: EXPIRES
           }),
         applyBotHostOperation: async (_, operation, signed) => {
           const payload = JSON.parse(Buffer.from(signed.payload, 'base64url').toString('utf8'))
           operations.push({ operation, payload })
-          if (operation === 'prepare_switch') {
-            return { switch_grant_id: SWITCH_ID, expires_at: EXPIRES }
-          }
           if (operation === 'sync' && !activated) {
             throw new ChatRequestError(409, 'BOT_REPRESENTATION_CHANGED', null, false, null)
           }
@@ -253,20 +248,12 @@ it('signs the switch grant and consumes it under the incoming confirmed account'
       () => signer,
       () => Date.parse('2026-12-11T12:00:00Z')
     )
-    await host.prepareSwitch(AUTH, OUTGOING, INCOMING, () => true)
-    expect(operations).toEqual([])
-    expect(host.switchGrantFor(INCOMING)).toBeNull()
-    outgoingEpoch = '2'
-    await host.prepareSwitch(AUTH, OUTGOING, INCOMING, () => true)
-    account = INCOMING
     await host.sync(AUTH, INCOMING, { bots: [] }, true, () => true)
     expect(operations).toEqual([
-      { operation: 'prepare_switch', payload: { target_account_id: 'acct_incoming' } },
       { operation: 'sync', payload: { bots: [], removed_bot_ids: [] } },
-      { operation: 'activate', payload: { switch_grant_id: SWITCH_ID } },
+      { operation: 'activate', payload: {} },
       { operation: 'sync', payload: { bots: [], removed_bot_ids: [] } }
     ])
-    expect(host.switchGrantFor(INCOMING)).toBeNull()
   } finally {
     await rm(folder, { recursive: true, force: true })
   }

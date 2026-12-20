@@ -13113,7 +13113,7 @@
           "notificationPlaygroundDescription": "Auslöser nur für die Entwicklung, um das Meldungslayout, Aktionen zur Fehlerbehebung und den Zeilenumbruch langer Texte zu prüfen.",
           "devOnly": "Nur für die Entwicklung",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "Vorschau der Anmeldung beim eigenen Cloud-Dienst nur für die Entwicklung. In der Produktionsversion ausgeblendet; in der Entwicklung erscheint sie auch in der Kontoauswahl der Seitenleiste, sobald KNOTPORT_CLOUD_API_URL und KNOTPORT_CLOUD_CLIENT_ID gesetzt sind.",
+          "knotportCloudDescription": "Knotport Cloud-Anmeldung in Entwicklungsversionen testen.",
           "knotportCloudStatus": "Status",
           "knotportCloudSignOut": "Abmelden",
           "knotportCloudConnect": "Profil verbinden",

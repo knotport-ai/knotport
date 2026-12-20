@@ -8187,7 +8187,7 @@
           "notificationPlaygroundDescription": "Acionadores exclusivos para desenvolvedores verificarem o layout do toast, ações de recuperação e quebra de texto longo.",
           "devOnly": "Somente dev",
           "knotportCloud": "Knotport Cloud",
-          "knotportCloudDescription": "Pré-visualização exclusiva para desenvolvedores do login na nuvem próprio. Oculto em produção; em dev também aparece no alternador de conta da barra lateral quando KNOTPORT_CLOUD_API_URL e KNOTPORT_CLOUD_CLIENT_ID estão definidos.",
+          "knotportCloudDescription": "Teste o login no Knotport Cloud em versões de desenvolvimento.",
           "knotportCloudStatus": "Status",
           "knotportCloudSignOut": "Sair",
           "knotportCloudConnect": "Conectar perfil",

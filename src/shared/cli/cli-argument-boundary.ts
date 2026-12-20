@@ -71,7 +71,6 @@ export const CLI_BOOLEAN_FLAGS = new Set([
   'show-profile',
   'staged',
   'supervise',
-  'switch',
   'tab',
   'takeover-legacy',
   'tasks',

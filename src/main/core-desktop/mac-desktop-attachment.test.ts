@@ -16,7 +16,6 @@ import {
   signOutCloudSession,
   takeCloudSessionTicket
 } from '../knotport-profiles/cloud-session/profile-cloud-session-owner'
-import { clearAllSavedKnotportAccounts } from '../knotport-profiles/cloud-session/saved-knotport-accounts-store'
 import { ensureActiveKnotportProfile } from '../knotport-profiles/profile-index-store'
 import { RuntimeClientEventBus } from '../runtime/client/events/runtime-client-event-bus'
 import { publishHostDescriptor } from '../runtime/hosts/platform-probe/host-descriptor'
@@ -214,13 +213,11 @@ describe.skipIf(process.platform !== 'darwin')('enrolled local desktop attachmen
     let now = Date.now()
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now)
     let installationEnrolled = true
-    const accounts: { profileId: string; userDataPath: string }[] = []
     const cleanups: (() => void)[] = []
 
     function account(accountId: string) {
       const userDataPath = join(path, accountId)
       const profileId = ensureActiveKnotportProfile(userDataPath).profile.id
-      accounts.push({ profileId, userDataPath })
       const ticket = () => takeCloudSessionTicket(profileId, userDataPath)
       const read = () => readCloudSession(profileId, userDataPath)
       let exchangeNumber = 0
@@ -340,18 +337,10 @@ describe.skipIf(process.platform !== 'darwin')('enrolled local desktop attachmen
     } finally {
       cleanups.forEach((cleanup) => cleanup())
       clock.mockRestore()
-      try {
-        await Promise.all(
-          accounts.map(({ profileId, userDataPath }) =>
-            clearAllSavedKnotportAccounts(profileId, userDataPath)
-          )
-        )
-      } finally {
-        if (previousStore) {
-          setSecretStore(previousStore)
-        } else {
-          _resetSecretStoreForTests()
-        }
+      if (previousStore) {
+        setSecretStore(previousStore)
+      } else {
+        _resetSecretStoreForTests()
       }
     }
   })

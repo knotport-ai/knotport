@@ -1,3 +1,4 @@
+import { isPrimaryWindow } from './mac-desktop-installation-enrollment'
 import { lstat, unlink } from 'node:fs/promises'
 import { createConnection, createServer, type Socket } from 'node:net'
 import { dirname, join } from 'node:path'
@@ -152,7 +153,7 @@ export async function publishEnrolledMacDesktopOwner(
     }
   }
   try {
-    for (const window of windows) {
+    for (const window of windows.filter(isPrimaryWindow)) {
       const { profile, allowsAccount, isCurrent } = await enrolledMacDesktopWindowProfile(
         enrolled.policy,
         window,

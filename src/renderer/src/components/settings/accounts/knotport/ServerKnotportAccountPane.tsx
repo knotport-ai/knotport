@@ -53,7 +53,9 @@ export function ServerKnotportAccountPane({
       : accountStatusCopy(PROFILE_STATE[account.state], account.email, t)
   const canSignIn =
     cantSave === null &&
-    (account?.state === 'signed-out' || account?.state === 'reconnect-required')
+    (account?.state === 'signed-out' ||
+      account?.state === 'reconnect-required' ||
+      account?.state === 'signed-in')
   return (
     <div className="space-y-3">
       <KnotportAccountHeader

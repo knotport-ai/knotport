@@ -25,8 +25,7 @@ export type KnotportAccountServerStatus = {
   storage: KnotportAccountStorage
 }
 
-/** `switch-account` replaces a signed-in account; `sign-in` is refused while one is signed in. */
-export type KnotportAccountSignInIntent = 'sign-in' | 'switch-account'
+export type KnotportAccountSignInIntent = 'sign-in' | 'reauthenticate'
 
 export type KnotportAccountMachinePlatform = 'macos' | 'linux' | 'windows'
 

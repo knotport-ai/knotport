@@ -228,22 +228,17 @@ function setSignIn(hostId: ExecutionHostId, view: BotHostSignInView): void {
   notify()
 }
 
-/**
- * "Sign <server> in to Knotport" / "Sign <server> in again": any account; Knotport Cloud's page warns
- * before it moves the host to another one. `bot` lends its workspace for the host's page.
- * A host that is still signed in locally is re-authenticated with switch. A plain start is
- * refused while one is signed in.
- */
+/** A locally connected host can renew only its linked identity. */
 export async function startBotHostSignIn(hostId: ExecutionHostId, bot?: BotRef): Promise<void> {
   const entry = entryOf(hostId)
-  const switchAccount = entry.status?.state === 'signed-in'
+  const reauthenticate = entry.status?.state === 'signed-in'
   setSignIn(hostId, { phase: 'starting' })
   let flow: KnotportAccountSignInStatus
   try {
     flow = await callRuntimeRpc<KnotportAccountSignInStatus>(
       botHostTarget(hostId),
       'knotportAccount.signIn.start',
-      { approveInBrowser: true, switchAccount }
+      { approveInBrowser: true, reauthenticate }
     )
   } catch (error) {
     setSignIn(hostId, { phase: 'failed', error: messageOf(error) })

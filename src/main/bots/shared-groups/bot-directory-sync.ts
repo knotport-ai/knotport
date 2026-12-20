@@ -52,32 +52,7 @@ export class BotDirectorySync extends BotDirectoryRegistrationState {
     this.failures = 0
   }
 
-  async prepareSwitch(nextAccountId: string): Promise<void> {
-    const account = AccountIdSchema.safeParse(this.deps.getAccountId?.())
-    const target = AccountIdSchema.safeParse(nextAccountId)
-    const host = this.deps.hostRegistration
-    if (
-      this.disposed ||
-      this.deps.off ||
-      this.deps.preview?.hasEntries() === false ||
-      !host ||
-      !account.success ||
-      !target.success
-    ) {
-      return
-    }
-    const generation = this.accountGeneration
-    const isCurrent = () => !this.disposed && generation === this.accountGeneration
-    await this.syncChain
-    if (!isCurrent()) {
-      return
-    }
-    await this.deps.withAuth((auth) =>
-      host.prepareSwitch(auth, account.data, target.data, isCurrent)
-    )
-  }
-
-  async deactivate(nextAccountId?: string, withAuth = this.deps.withAuth): Promise<void> {
+  async deactivate(withAuth = this.deps.withAuth): Promise<void> {
     const account = AccountIdSchema.safeParse(this.deps.getAccountId?.())
     if (
       this.disposed ||
@@ -89,10 +64,7 @@ export class BotDirectorySync extends BotDirectoryRegistrationState {
       return
     }
     const host = this.deps.hostRegistration
-    const target = AccountIdSchema.safeParse(nextAccountId)
-    if (!target.success || !host.switchGrantFor(target.data)) {
-      await withAuth((auth) => host.deactivate(auth, account.data, Boolean(this.deps.preview)))
-    }
+    await withAuth((auth) => host.deactivate(auth, account.data, Boolean(this.deps.preview)))
   }
 
   /** Call when any Bot is created, edited, or deleted locally. */

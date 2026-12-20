@@ -27,8 +27,7 @@ export async function stageDesktopProcessAttachment(
   attach = false,
   confirmSignIn?: () => Promise<boolean>,
   detachSignIn?: () => Promise<void>,
-  primaryJoin = false,
-  openAnotherAccountWindow?: () => Promise<void>
+  primaryJoin = false
 ): Promise<void> {
   if (launchTaken || attachedOwner !== undefined) {
     throw new Error('The desktop launch has already been selected.')
@@ -46,7 +45,7 @@ export async function stageDesktopProcessAttachment(
     connection.close?.()
     throw new Error('The desktop launch has already started.')
   }
-  attachedOwner = { ...connection, detachSignIn, openAnotherAccountWindow }
+  attachedOwner = { ...connection, detachSignIn }
 }
 
 export function takeDesktopProcessLaunch(

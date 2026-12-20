@@ -24,11 +24,6 @@ import {
   type KnotportCloudSession,
   type KnotportCloudSessionReadResult
 } from './profile-cloud-session-store'
-import {
-  markSavedKnotportAccountNeedsReconnect,
-  removeSavedKnotportAccount,
-  syncSavedKnotportAccountSession
-} from './saved-knotport-accounts-store'
 
 export { sessionFromExchange } from './profile-cloud-session-exchange'
 
@@ -165,16 +160,6 @@ export function invalidateCloudSessionChanges(profileId: string, userDataPath: s
   owner.linkVersion++
 }
 
-export function markCloudSessionOwnerSignedIn(profileId: string, userDataPath: string): void {
-  invalidateCloudSessionChanges(profileId, userDataPath)
-  ownerOf(profileId, userDataPath).signedOut = false
-}
-
-export function markCloudSessionOwnerSignedOut(profileId: string, userDataPath: string): void {
-  invalidateCloudSessionChanges(profileId, userDataPath)
-  ownerOf(profileId, userDataPath).signedOut = true
-}
-
 export function signOutCloudSession(profileId: string, userDataPath: string): void {
   invalidateCloudSessionChanges(profileId, userDataPath)
   ownerOf(profileId, userDataPath).signedOut = true
@@ -201,15 +186,9 @@ export function signOutRevokedCloudSession(
   if (current.status === 'unreadable') {
     return false
   }
-  const failedUserId = failed.identity?.userId
   signOutCloudSession(profileId, userDataPath)
   if (accountDeleted) {
-    if (failedUserId) {
-      void removeSavedKnotportAccount(profileId, userDataPath, failedUserId)
-    }
     unlinkKnotportProfileFromCloud(profileId, userDataPath)
-  } else if (failedUserId) {
-    void markSavedKnotportAccountNeedsReconnect(profileId, userDataPath, failedUserId)
   }
   return true
 }
@@ -228,6 +207,7 @@ export function commitCloudSessionRotation(
   if (
     owner.generation !== ticket.generation ||
     current.status !== 'found' ||
+    (current.session.identity && current.session.identity.userId !== rotated.cloud.userId) ||
     current.session.refreshToken !== spent.refreshToken
   ) {
     return null
@@ -248,15 +228,6 @@ export function commitCloudSessionRotation(
     spentOnFailure: true,
     requireSealed: current.session.botWindowAdmission !== undefined
   })
-  if (next.identity?.userId && !next.botWindowAdmission) {
-    void syncSavedKnotportAccountSession(
-      profileId,
-      userDataPath,
-      next.identity.userId,
-      next,
-      linkUnmoved ? rotated.cloud : undefined
-    )
-  }
   if (linkUnmoved) {
     try {
       relink(owner, profileId, userDataPath, rotated.cloud)
@@ -288,7 +259,14 @@ function commitServerReply(
   const linkMoved =
     owner.linkVersion !== ticket.linkVersion &&
     !(acceptsSameOrg && reply.cloud && isSameOrgAsLink(profileId, userDataPath, reply.cloud))
-  if (owner.generation !== ticket.generation || current.status !== 'found' || linkMoved) {
+  if (
+    owner.generation !== ticket.generation ||
+    current.status !== 'found' ||
+    linkMoved ||
+    (current.session.identity &&
+      reply.cloud &&
+      current.session.identity.userId !== reply.cloud.userId)
+  ) {
     return null
   }
   const updatedSession = {
@@ -297,15 +275,6 @@ function commitServerReply(
     capabilities: reply.capabilities
   }
   saveKnotportCloudSession(profileId, userDataPath, updatedSession)
-  if (updatedSession.identity?.userId) {
-    void syncSavedKnotportAccountSession(
-      profileId,
-      userDataPath,
-      updatedSession.identity.userId,
-      updatedSession,
-      reply.cloud
-    )
-  }
   return reply.cloud
     ? relink(owner, profileId, userDataPath, reply.cloud)
     : getKnotportProfileListState(userDataPath)

@@ -13,6 +13,7 @@ import { ensureOwnedPrivateDirAsync } from '../daemon/endpoint/publication/daemo
 import { OPEN_ENROLLED_WINDOW_ARG, RUN_ENROLLED_OWNER_ARG } from './desktop-process-launch'
 import { stageEnrolledMacDesktopWindow } from './mac-desktop-enrolled-launch'
 import {
+  isPrimaryWindow,
   readMacDesktopInstallationEnrollment,
   type MacDesktopInstallationEnrollment
 } from './mac-desktop-installation-enrollment'
@@ -190,10 +191,12 @@ async function prepareEnrolledDesktop(
     }
     return
   }
-  const candidates = windows.filter(
-    ({ executable, secondarySignIn }) =>
-      executable === process.execPath && Boolean(secondarySignIn) === macSecondaryWindow
-  )
+  const candidates = windows
+    .filter(isPrimaryWindow)
+    .filter(
+      ({ executable, secondarySignIn }) =>
+        executable === process.execPath && Boolean(secondarySignIn) === macSecondaryWindow
+    )
   const selected = windowStart
     ? args.length === 2 &&
       candidates.find(({ slot }) => args[1] === `--knotport-window-slot=${slot}`)
@@ -226,9 +229,6 @@ async function prepareEnrolledDesktop(
     throw attachmentUnavailable()
   }
   const primaryJoin = 'primaryJoin' in selected ? selected.primaryJoin : undefined
-  const another = primaryJoin
-    ? candidates.find((window) => 'browserApproved' in window && !window.primaryJoin)
-    : undefined
   const target = {
     release: original.release,
     verifier: selected.verifier,
@@ -239,22 +239,6 @@ async function prepareEnrolledDesktop(
   const connect = () =>
     stageEnrolledMacDesktopWindow({
       primaryJoin,
-      openAnotherAccountWindow: another
-        ? async () => {
-            if (
-              isBackgroundLaunch() ||
-              !(await verifyFixedRelease(another, macFixedAcceptance)) ||
-              !(await enrollment.verify())
-            ) {
-              throw attachmentUnavailable()
-            }
-            await startFixedProcess(
-              another.executable,
-              [OPEN_ENROLLED_WINDOW_ARG, `--knotport-window-slot=${another.slot}`],
-              false
-            )
-          }
-        : undefined,
       confirmSignIn: macSecondaryWindow
         ? async () => {
             if (isBackgroundLaunch()) {

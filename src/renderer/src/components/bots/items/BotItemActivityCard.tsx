@@ -1,7 +1,7 @@
 // One row of an item's Activity, for every kind (comments, answers, status moves, worker reports): a card
 // whose header is a 20 px avatar, the author's name (or an event's sentence, which starts with it) and
 // the time, and whose body starts flush at the card's padding, in the avatar's column.
-import { createContext, forwardRef, useContext, useEffect, useMemo } from 'react'
+import { createContext, forwardRef, useContext, useMemo } from 'react'
 import { UserRound } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -24,35 +24,20 @@ const OwnFacesContext = createContext<OwnFaces | null>(null)
 
 function useSignedInOwnerAvatar(): { src: string | null; fallbackSrc: string | undefined } {
   const authStatus = useAppStore((s) => s.knotportProfileAuthStatus)
-  const savedAccounts = useAppStore((s) => s.savedKnotportAccounts)
   const isConnectedOrLapsed =
     authStatus?.state === 'connected' || authStatus?.state === 'reconnect-required'
   const cloud = isConnectedOrLapsed ? authStatus?.cloud : undefined
-  const activeSaved = useMemo(
-    () => (cloud ? (savedAccounts.find((entry) => entry.userId === cloud.userId) ?? null) : null),
-    [savedAccounts, cloud]
-  )
-  useEffect(() => {
-    if (
-      authStatus?.state === 'connected' &&
-      savedAccounts.length === 0 &&
-      typeof window !== 'undefined' &&
-      typeof window.api?.knotportProfiles?.listSavedAccounts === 'function'
-    ) {
-      void useAppStore.getState().fetchSavedKnotportAccounts()
-    }
-  }, [authStatus?.state, savedAccounts.length])
   return useMemo(() => {
     if (!cloud) {
       return { src: null, fallbackSrc: undefined }
     }
-    const src = resolveAccountAvatarSrc(activeSaved?.avatar, cloud.userId)
+    const src = resolveAccountAvatarSrc(cloud?.self?.avatar, cloud.userId)
     const fallbackSrc =
-      activeSaved?.avatar?.source === 'uploaded'
+      cloud?.self?.avatar?.source === 'uploaded'
         ? (resolveAccountAvatarSrc(undefined, cloud.userId) ?? undefined)
         : undefined
     return { src, fallbackSrc }
-  }, [activeSaved?.avatar, cloud])
+  }, [cloud])
 }
 
 /** The signed-in user's real account avatar (uploaded photo or deterministic glass face), falling back to the generic placeholder when signed out. */

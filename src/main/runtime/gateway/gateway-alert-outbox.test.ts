@@ -28,9 +28,9 @@ it('keeps one signed intent through repair, repeated source signals and restart'
       occurredAt: now
     } as const
     const cursor = store.snapshot().cursor
-    store.recordInformation(attention)
-    store.recordInformation(attention)
-    const first = store.alerts.pending(now)
+    store.recordInformation(attention, 'owner')
+    store.recordInformation(attention, 'owner')
+    const first = store.alerts.pending(now, 'owner')
     expect(first).toHaveLength(1)
     const [{ intent }] = first
     expect(store.eventsAfter(cursor)).toMatchObject([{ event: { eventId: intent.eventId } }])
@@ -56,11 +56,14 @@ it('keeps one signed intent through repair, repeated source signals and restart'
 
     store.close()
     store = new GatewayShadowStore(path, 1, true)
-    expect(store.alerts.pending(now)).toEqual(first)
+    expect(store.alerts.pending(now, 'owner')).toEqual(first)
     expect(gatewayAlertSigner(secret).sign(intent)).toEqual(signed)
-    store.alerts.acknowledge(intent.eventId)
-    store.recordInformation(attention)
-    expect(store.alerts.pending(now)).toEqual([])
+    expect(store.alerts.pending(now, 'other')).toEqual([])
+    store.alerts.acknowledge(intent.eventId, 'other')
+    expect(store.alerts.pending(now, 'owner')).toEqual(first)
+    store.alerts.acknowledge(intent.eventId, 'owner')
+    store.recordInformation(attention, 'owner')
+    expect(store.alerts.pending(now, 'owner')).toEqual([])
   } finally {
     store.close()
     rmSync(root, { recursive: true, force: true })
@@ -84,16 +87,34 @@ it('keeps resolved, terminal-only and expired decisions out of alert delivery', 
       expiresAt: now + 300,
       target: { kind: 'worker', dispatchId: 'dispatch', promptId: 'prompt' }
     }
-    store.reconcile('orchestration', [{ kind: 'attention', attention }])
-    expect(store.alerts.pending(now)).toHaveLength(1)
-    expect(store.alerts.pending(now + 300)).toEqual([])
+    store.reconcile('orchestration', [{ kind: 'attention', attention }], 'owner')
+    expect(store.alerts.pending(now, 'owner')).toHaveLength(1)
+    expect(store.alerts.pending(now + 300, 'owner')).toEqual([])
     store.reconcile('orchestration', [
       { kind: 'attention', attention: { ...attention, id: 'terminal', status: 'unavailable' } },
       { kind: 'attention', attention: { ...attention, id: 'resolved', status: 'resolved' } }
     ])
-    expect(store.alerts.pending(now)).toEqual([])
+    expect(store.alerts.pending(now, 'owner')).toEqual([])
   } finally {
     store.close()
     vi.useRealTimers()
+  }
+})
+
+it('holds legacy alerts with an unknown owner even when another user signs in', () => {
+  const store = new GatewayShadowStore(':memory:', undefined, true)
+  try {
+    const at = Date.now()
+    store.recordInformation({
+      kind: 'information',
+      id: 'unknown',
+      outcome: 'completed',
+      summary: 'Fixture',
+      occurredAt: at
+    })
+    expect(store.alerts.pending(at, 'A')).toEqual([])
+    expect(store.alerts.pending(at, 'B')).toEqual([])
+  } finally {
+    store.close()
   }
 })

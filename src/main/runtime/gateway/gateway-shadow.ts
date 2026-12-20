@@ -19,8 +19,12 @@ export type GatewayShadowReader = {
 type Awaitable<T> = T | Promise<T>
 
 type GatewayShadowPersistence = {
-  reconcile: (scope: GatewayShadowScope, facts: readonly GatewayFact[]) => Awaitable<void>
-  recordInformation: (attention: GatewayInformation) => Awaitable<void>
+  reconcile: (
+    scope: GatewayShadowScope,
+    facts: readonly GatewayFact[],
+    audience: string | null
+  ) => Awaitable<void>
+  recordInformation: (attention: GatewayInformation, audience: string | null) => Awaitable<void>
   snapshot: () => Awaitable<GatewaySnapshot>
   eventsAfter: (after: GatewayCursor) => Awaitable<GatewayEventFrame[]>
   close: () => void
@@ -33,17 +37,21 @@ export class GatewayShadow implements GatewayShadowReader {
   private refreshRequested = false
   private refreshJob: Promise<void> | undefined
   private readonly stopSignal = new AbortController()
-  private readonly news = new Map<string, GatewayInformation>()
+  private readonly news = new Map<
+    string,
+    { attention: GatewayInformation; audience: string | null }
+  >()
 
   constructor(
     private readonly store: GatewayShadowPersistence,
     private readonly sources: Readonly<Record<GatewayShadowScope, SourceReader>>,
-    private readonly onError: () => void
+    private readonly onError: () => void,
+    private readonly audience: () => string | null = () => null
   ) {}
 
   recordInformation(attention: GatewayInformation): void {
     if (!this.stopped && this.news.size < 256 && !this.news.has(attention.id)) {
-      this.news.set(attention.id, attention)
+      this.news.set(attention.id, { attention, audience: this.audience() })
     }
   }
 
@@ -73,12 +81,13 @@ export class GatewayShadow implements GatewayShadowReader {
         return
       }
       try {
+        const audience = this.audience()
         const facts = await this.sources[scope]()
         if (this.stopped) {
           return
         }
-        if (facts !== null) {
-          await this.store.reconcile(scope, facts)
+        if (facts !== null && audience === this.audience()) {
+          await this.store.reconcile(scope, facts, audience)
         }
       } catch {
         this.onError()
@@ -87,12 +96,12 @@ export class GatewayShadow implements GatewayShadowReader {
   }
 
   private async flushInformation(): Promise<void> {
-    for (const [id, attention] of this.news) {
+    for (const [id, { attention, audience }] of this.news) {
       if (this.stopped) {
         return
       }
       try {
-        await this.store.recordInformation(attention)
+        await this.store.recordInformation(attention, audience)
         this.news.delete(id)
       } catch {
         this.onError()
