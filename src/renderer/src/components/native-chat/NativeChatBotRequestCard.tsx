@@ -24,6 +24,7 @@ import {
   type BotRequestCardSay
 } from '../../../../shared/bots/bot-request-card-view'
 import type { BotCardCopyValues } from '../../../../shared/native-chat/bot-cards/bot-card-copy'
+import { NativeChatAgentMessageBody } from './messages/rows/NativeChatAgentMessageBody'
 import { NativeChatEventRow } from './messages/events/NativeChatEventRow'
 import { NativeChatClientAskRequestCard } from './NativeChatClientAskRequestCard'
 import { NATIVE_CHAT_INLINE_NAME } from './messages/events/native-chat-inline-chip'
@@ -171,7 +172,7 @@ function KnownBotRequestCard({
       details={
         view.sent ? (
           view.answer && !hasListeningReceipt ? (
-            <p className="whitespace-pre-wrap">{view.answer}</p>
+            <NativeChatAgentMessageBody rowKey={cardId} content={view.answer} />
           ) : null
         ) : (
           <>

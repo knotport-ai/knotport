@@ -29,6 +29,7 @@ import {
   NATIVE_CHAT_INLINE_CHIP,
   NATIVE_CHAT_ROW_SHARE
 } from '../messages/events/native-chat-inline-chip'
+import { NativeChatAgentMessageBody } from '../messages/rows/NativeChatAgentMessageBody'
 import { NativeChatUserBubble } from '../messages/rows/NativeChatUserBubble'
 import { NativeChatUserMessageBody } from '../messages/rows/NativeChatUserMessageBody'
 import { useBotItemChipPreview } from './bot-item-chip-preview'
@@ -283,21 +284,19 @@ function QuietLine({
   return (
     <div
       className={cn(opens && 'cursor-pointer')}
-      onClick={
-        opens
-          ? (event) => {
-              if (!(event.target instanceof Element && event.target.closest('button'))) {
-                openChipItem(opens)
-              }
-            }
-          : undefined
-      }
+      onClick={({ target }) => {
+        if (opens && !(target instanceof Element && target.closest('button, a, [role="link"]'))) {
+          openChipItem(opens)
+        }
+      }}
     >
       <NativeChatEventRow
         icon={<ListTodo className="size-3.5" aria-hidden />}
         label={lineLabel(line, ownerLabel)}
         timestamp={at}
-        details={cut ? <p className="whitespace-pre-wrap">{line.detail}</p> : undefined}
+        details={
+          cut && line.detail ? <NativeChatAgentMessageBody content={line.detail} /> : undefined
+        }
       >
         <LineWords
           line={line}
