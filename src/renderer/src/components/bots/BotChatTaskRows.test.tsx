@@ -69,6 +69,44 @@ const TASK_VIEWS: BotSidebarTaskView<Worktree>[] = [
 ]
 
 describe('BotChatTaskRows', () => {
+  it('shares a sidebar footer after every visible task group', () => {
+    const tasks = [
+      ...TASK_VIEWS.slice(0, 2).flatMap((view) =>
+        Array.from({ length: 5 }, (_, index) => ({
+          ...view,
+          task: {
+            ...view.task,
+            uid: `${view.task.uid}-${index}`,
+            title: `${view.task.title} ${index + 1}`
+          }
+        }))
+      ),
+      TASK_VIEWS[2]!
+    ]
+    render(
+      <TooltipProvider>
+        <BotChatTaskRows
+          sidebar={sidebar}
+          bot={BOT}
+          chat={CHAT}
+          tasks={tasks}
+          onOpenChat={() => {}}
+        />
+      </TooltipProvider>
+    )
+    const last = screen.getByText('Wait for DNS propagation')
+    const more = screen.getByRole('button', { name: 'Show 4 more' })
+    expect(last.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText('Fix server webhook 4')).toBeNull()
+    fireEvent.click(more)
+    const fewer = screen.getByRole('button', { name: 'Show fewer' })
+    expect(last.compareDocumentPosition(fewer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(fewer.parentElement?.classList.contains('pl-5.5')).toBe(true)
+    expect(screen.getByText('Fix server webhook 5')).toBeTruthy()
+    fireEvent.click(fewer)
+    expect(screen.queryByText('Fix server webhook 4')).toBeNull()
+  })
+
   it('keeps shortcuts independent from the title, disclosure and unread state', async () => {
     const open = vi.spyOn(workers, 'openOrchestrationWorker').mockImplementation(() => {})
     const jump = vi.spyOn(actions, 'openBotSidebarTask').mockResolvedValue(undefined)

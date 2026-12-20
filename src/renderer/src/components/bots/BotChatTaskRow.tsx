@@ -26,7 +26,7 @@ import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
 import { BotTaskDestinationButton } from './BotTaskDestinationButton'
 import { BotSidebarTaskActions } from './BotSidebarTaskActions'
 import { BotChatTaskRunMark } from './BotChatTaskRunMark'
-import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
+import { BOT_SIDEBAR_WORKTREE_ROWS_CLASS, BotSidebarWorkerRows } from './BotSidebarWorkerRows'
 import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 import { openBotItem } from './items/bot-item-open'
 import { formatWaitTime } from './bot-wait-copy'
@@ -255,7 +255,7 @@ export function BotChatTaskRow({
           {showWorkers && sidebar ? (
             <div className="ml-9 flex flex-col gap-0.5 pt-0.5">
               {lines.length > 0 ? (
-                <div className="-ml-1 flex flex-col">
+                <div className={BOT_SIDEBAR_WORKTREE_ROWS_CLASS}>
                   <AttachedWorktreeCards
                     roots={[...lines]}
                     lineageChildrenByParentIdentity={sidebar.lineageChildrenByParentIdentity}

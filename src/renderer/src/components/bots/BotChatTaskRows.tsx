@@ -27,12 +27,13 @@ import {
 } from '../../../../shared/bots/bot-chat-tasks'
 import type { BotSidebarTaskView } from '../../../../shared/bots/bot-sidebar-tree'
 import type { BotItemStatus } from '../../../../shared/bots/bot-items'
+import { shownRowCount } from '../../../../shared/list-overflow'
 import { BotChatActivityLine, ChatCounterpartFace } from './BotChatActivityLine'
 import { NegotiationLine } from './BotChatNegotiationLine'
 import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
 import { BotChatPaging } from './BotChatRowControls'
 import { BotChatTaskRow, type TaskLinesContext } from './BotChatTaskRow'
-import { BotChatTaskSection } from './BotChatTaskSection'
+import { BotChatTaskSection, CHAT_TASK_SECTION_ROWS } from './BotChatTaskSection'
 import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 import { useChatTaskRuns } from './use-chat-task-runs'
 
@@ -167,9 +168,15 @@ export function BotChatTaskRows({
   if (total === 0 && !pending.length) {
     return null
   }
-  // Chats with only working tasks share a cap. Otherwise each task section pages independently.
-  const hidden = headed || all ? 0 : Math.max(0, total - ROWS_SHOWN)
-  let room = hidden > 0 ? ROWS_SHOWN : total
+  // The sidebar hides the status headings, so its task groups share a footer.
+  const sharedPaging = !headed || sidebar !== undefined
+  const limit = headed
+    ? blocks.reduce(
+        (sum, block) => sum + shownRowCount(block.rows.length, CHAT_TASK_SECTION_ROWS),
+        0
+      )
+    : ROWS_SHOWN
+  const hidden = sharedPaging && !all ? Math.max(0, total - limit) : 0
   return (
     <div
       data-home-chat-tasks={sidebar && chat.origin === 'home' ? '' : undefined}
@@ -208,16 +215,19 @@ export function BotChatTaskRows({
               key={block.key}
               id={block.key}
               name={block.name}
-              rows={block.rows}
+              rows={
+                sidebar && hidden > 0
+                  ? block.rows.slice(0, shownRowCount(block.rows.length, CHAT_TASK_SECTION_ROWS))
+                  : block.rows
+              }
               hideHeading={sidebar !== undefined}
             />
           )
         }
-        const shown = block.rows.slice(0, room)
-        room -= shown.length
+        const shown = hidden > 0 ? block.rows.slice(0, limit) : block.rows
         return shown.length > 0 ? <Fragment key={block.key}>{shown}</Fragment> : null
       })}
-      {headed ? null : (
+      {sharedPaging ? (
         <BotChatPaging
           more={
             hidden > 0
@@ -231,10 +241,10 @@ export function BotChatTaskRows({
                 ]
               : []
           }
-          onFewer={all && total > ROWS_SHOWN ? () => setAll(false) : null}
+          onFewer={all && total > limit ? () => setAll(false) : null}
           className="py-0.5 pl-5.5 in-data-home-chat-tasks:text-xs/4"
         />
-      )}
+      ) : null}
     </div>
   )
 }

@@ -158,16 +158,14 @@ export function BotChatPaging({
   more,
   onFewer,
   fixed = false,
-  className,
-  contextLabel
+  className
 }: {
   more: readonly { label: string; onClick: () => void }[]
   /** Set once a step is open. */
   onFewer: (() => void) | null
-  /** A single anchored disclosure. Its additional rows animate below the control. */
+  /** Retain the primary button and its focus while its adjacent rows animate. */
   fixed?: boolean
   className?: string
-  contextLabel?: string | null
 }): React.JSX.Element | null {
   const t = useTranslate()
   const primary = useRef<HTMLButtonElement>(null)
@@ -190,7 +188,6 @@ export function BotChatPaging({
           <button
             type="button"
             ref={fixed && index === 0 ? primary : undefined}
-            aria-label={contextLabel ? `${link.label} · ${contextLabel}` : undefined}
             aria-expanded={fixed && index === 0 ? Boolean(onFewer) : undefined}
             className={cn(
               'cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
