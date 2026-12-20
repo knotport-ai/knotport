@@ -364,7 +364,6 @@ it('aligns every sidebar tree nesting level on the shared 18px icon+gap grid acr
   const replyingRow = container.querySelector<HTMLElement>('[data-bot-sidebar-chat="active-chat"]')!
   const idleRow = container.querySelector<HTMLElement>('[data-bot-sidebar-chat="idle-chat"]')!
   const workerRow = container.querySelector<HTMLElement>('[data-bot-sidebar-worker="run-1"]')!
-  const workersContainer = workerRow.parentElement!.parentElement!
 
   // Every tree row shares identical leading padding, gap, and 12px icon slot width.
   for (const row of [topicRow, historyRow, replyingRow, idleRow, workerRow]) {
@@ -376,7 +375,7 @@ it('aligns every sidebar tree nesting level on the shared 18px icon+gap grid acr
   expect(replyingRow.firstElementChild?.querySelector('[data-agent-spinner]')).toBeNull()
   expect(replyingRow.querySelector('[data-chat-trailing] [data-agent-spinner]')).toBeTruthy()
   // Worker rows under a chat step in by the same 18px (pl-4.5) as folder and History children.
-  expect(workersContainer.classList.contains(BOT_TREE_STEP_CLASS)).toBe(true)
+  expect(workerRow.closest(`.${CSS.escape(BOT_TREE_STEP_CLASS)}`)).toBeTruthy()
 })
 
 it('falls back to archiving the chats alone on a host that keeps no group archive', async () => {
@@ -537,7 +536,11 @@ it('rolls up running chats, workers, needs-you and unread only while collapsed',
   const knotport = screen.getByRole('button', { name: 'Knotport · 2 · 1 needs you · 2 running' })
   const status = knotport.querySelector('[data-bot-chat-group-activity]')
   expect(status?.getAttribute('title')).toBe('1 needs you · 2 running')
-  expect(status?.querySelector('svg.lucide-hand[fill="none"][stroke="currentColor"]')).toBeTruthy()
+  expect(
+    status?.querySelector(
+      'svg[data-bot-item-status="needs_you"][fill="none"][stroke="currentColor"]'
+    )
+  ).toBeTruthy()
   expect(status?.querySelector('[data-agent-spinner]')).toBeNull()
   expect(status?.textContent).toBe('')
   expect(knotport.firstElementChild?.matches('svg.lucide-folder')).toBe(true)
@@ -572,7 +575,7 @@ it('shows worker-only and attention activity on collapsed History', () => {
     </BotSidebarHomeHistory>
   )
   const row = screen.getByRole('button', { name: 'History · 1 needs you · 1 running · 1 unread' })
-  expect(row.querySelector('svg.lucide-hand[fill="none"]')).toBeTruthy()
+  expect(row.querySelector('svg[data-bot-item-status="needs_you"][fill="none"]')).toBeTruthy()
   expect(row.querySelector('[data-agent-spinner]')).toBeNull()
   expect(row.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('')
   expect(row.querySelector('.bg-unread-badge')).toBeNull()
