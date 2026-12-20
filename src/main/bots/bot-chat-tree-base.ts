@@ -9,7 +9,7 @@ import { defaultAgentChatLabel } from '../../shared/agent-session/conversation-n
 
 import type { Bot } from '../../shared/bot-types'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
-import type { BotChatOrigin, BotChatTreeChat } from '../../shared/bots/bot-chat-tree'
+import type { BotChatOrigin } from '../../shared/bots/bot-chat-tree'
 import { HOME_CHAT_TITLE } from '../../shared/bots/bot-chat-tree-model'
 import { botHomeRoots, type BotHomeOf } from '../../shared/bots/bot-home-of'
 
@@ -43,40 +43,14 @@ import {
 import { BotDispatchPlacement } from './bot-chat-dispatches'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
 import { terminalRunChatId } from './bot-chat-tree-rows'
+import type { BotChatBaseChat } from './bot-chat-base-projection'
+export type { BotChatBaseChat } from './bot-chat-base-projection'
 
 // As the chat tabs name an unnamed chat; a host string, like the tab titles it stands beside.
 const NEW_CHAT_TITLE = 'New chat'
 
 import { botChatInputsKey, type BotChatInputs } from './bot-chat-tree-inputs'
 export { type BotChatInputs, readBotChatInputs, botChatInputsKey } from './bot-chat-tree-inputs'
-/** A chat as its records say it, before live status, tabs and read state. */
-// `liveSessionId`: the lineage's live session, when a /clear moved the chat past its own.
-export type BotChatBaseChat = Pick<
-  BotChatTreeChat,
-  | 'chatId'
-  | 'origin'
-  | 'originLabel'
-  | 'lastActiveAt'
-  | 'preview'
-  | 'replyHistory'
-  | 'liveSessionId'
-  | 'closed'
-  | 'formerHomeAt'
-> & {
-  /** The owner's Home Chat: owner-only work (extras, handed workspaces) binds to it alone. */
-  home: boolean
-  /** Whose Home Chat it is, the owner's or a teammate's; absent for any other chat. Host-internal:
-   *  each viewer's projection decides how it shows. */
-  whoseHome?: BotHomeOf
-  whoseFormerHome?: BotHomeOf
-  /** Its own name, else its origin's, else the provider's default; a tab's title wins over it. */
-  title: string
-  /** The pane whose status is this chat's: its lineage's live session. */
-  paneKey: string
-  /** A side chat nobody has written in yet; it lists only while its tab is open. */
-  empty: boolean
-}
-
 export type BotChatBaseContext = { db: OrchestrationDb; backgroundRuns: BotBackgroundRuns }
 
 /** A built base, with what it takes to change one chat or one Dispatch in place. */
@@ -170,7 +144,7 @@ function botChatBaseChatOfRow(
           )
         : undefined))
   const turn = (live ?? record).lastTurn
-  const replies = turn?.replies
+  const replies = turn?.replies ?? []
   const paneKey = chatPaneKey(live?.sessionId ?? row.id)
   const preview = botChatPreviewText(row.lastSaid ?? row.lastAsked ?? '')
   return {
@@ -198,11 +172,13 @@ function botChatBaseChatOfRow(
     lastActiveAt: row.lastActivityAt,
     ...(preview ? { preview } : {}),
     paneKey,
-    ...(replies?.length
-      ? {
-          replyHistory: { paneKey, sequence: turn?.replySequence ?? replies.length, turns: replies }
-        }
-      : {}),
+    replyHistory: {
+      paneKey,
+      sequence: turn?.replySequence ?? replies.length,
+      baseline: turn?.replyBaseline ?? turn?.replySequence ?? replies.length,
+      ...(turn?.replySeenThrough ? { seenThrough: turn.replySeenThrough } : {}),
+      turns: replies
+    },
     ...(live && live.sessionId !== row.id ? { liveSessionId: live.sessionId } : {}),
     closed,
     empty:

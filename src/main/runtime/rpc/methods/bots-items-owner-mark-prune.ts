@@ -1,8 +1,9 @@
 // The host's side of Activity's mark prunes (`bots.items.owner.mark` `prune`): a device names items whose marks it
 // thinks no longer decide anything, and the host drops only what its own items say no longer does.
-import { isBotItemSnoozed } from '../../../../shared/bots/bot-items'
+import { isBotItemSnoozed, isOpenBotItemStatus } from '../../../../shared/bots/bot-items'
 import {
   prunedBotItemActivityMark,
+  sameBotItemActivityMark,
   type BotItemActivityMark
 } from '../../../../shared/bots/bot-item-activity-marks'
 import type { BotItemsRemote } from '../../../bots/bot-items-ops'
@@ -153,12 +154,15 @@ export function prunedBotItemActivityMarks(
         : null,
       null
     )
-    if (pruned === marks[uid]) {
+    const seen = marks[uid]?.seen
+    // A task may still be on the sidebar after it leaves Needs you.
+    const kept = pruned ?? (item && seen && isOpenBotItemStatus(item.status) ? { seen } : null)
+    if (sameBotItemActivityMark(kept ?? undefined, marks[uid])) {
       continue
     }
     next ??= { ...marks }
-    if (pruned) {
-      next[uid] = pruned
+    if (kept) {
+      next[uid] = kept
     } else {
       delete next[uid]
     }

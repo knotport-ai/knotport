@@ -162,8 +162,15 @@ export class BotItemsTables {
            updated_at = ?, others_last_event_id = CASE WHEN ? THEN ? ELSE others_last_event_id END
          WHERE uid = ?`
       )
-      // The owner's unseen mark, kept on the row: any event the owner didn't make.
-      .run(id, now, now, Number(botItemAuthorViewer(actor) !== BOT_ITEM_OWNER_VIEWER), id, uid)
+      // Peer mail is retained in history. It does not notify the item's human owner.
+      .run(
+        id,
+        now,
+        now,
+        Number(botItemAuthorViewer(actor) !== BOT_ITEM_OWNER_VIEWER && !data.botMailId),
+        id,
+        uid
+      )
     return id
   }
 

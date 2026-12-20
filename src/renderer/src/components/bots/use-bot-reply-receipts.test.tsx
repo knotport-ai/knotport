@@ -2,7 +2,18 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { emitAgentSubjectReads } from '@/attention/agent-subject-read-actions'
+import { createActivityInboxSelection } from '@/components/activity/inbox/activity-inbox-selection'
+import { useActivityInboxActions } from '@/components/activity/inbox/use-activity-inbox-actions'
+import type { ActivityInboxEntry } from '@/components/activity/inbox/activity-inbox-entries'
+import { createActivityThreadActions } from '@/components/activity/thread-list/activity-thread-actions'
+import {
+  makeTerminalTab,
+  makeWorktree
+} from '@/components/activity/threads/activity-thread-projection.test-fixture'
+import {
+  emitAgentSubjectReads,
+  registerAgentSubjectReadCapture
+} from '@/attention/agent-subject-read-actions'
 import { structuredAttentionReadObservation } from '@/components/native-chat/session/attention/structured-attention-read-observation'
 import { EMPTY_STRUCTURED_AGENT_SESSION } from '../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -42,7 +53,7 @@ function tree(sequence: number): BotChatTreeChat[] {
       live: 'idle',
       lastActiveAt: sequence * 10,
       unread: true,
-      replyHistory: { paneKey, sequence, turns },
+      replyHistory: { paneKey, sequence, baseline: 0, turns },
       running: [],
       runningTotal: 0,
       finished: [],
@@ -201,7 +212,12 @@ it.each(['running', 'waiting', 'failed'] as const)(
     const sibling = {
       ...first,
       chatId: 'sibling',
-      replyHistory: { paneKey: siblingPane, turns: [{ id: 'sibling-reply', at: 14 }], sequence: 1 }
+      replyHistory: {
+        paneKey: siblingPane,
+        baseline: 0,
+        turns: [{ id: 'sibling-reply', at: 14 }],
+        sequence: 1
+      }
     }
     const chats = [first, sibling]
     const { result } = renderHook(() => useBotReplyReceipts(bot, chats))
@@ -232,4 +248,96 @@ it('retains the observed date until a legacy ended turn arrives', () => {
 it('does not infer a current host position from a legacy date alone', () => {
   const newest = tree(1)[0]!
   expect(unreadBotChat(newest, { sequence: 0, at: 10000 })).toBe(1)
+})
+
+it('clears both projections from a host receipt without clearing a newer reply', () => {
+  const { result, rerender } = mount(2)
+  expect(result.current).toBe(2)
+  const first = tree(2)[0]!
+  const read = { ...first, replyHistory: { ...first.replyHistory!, seenThrough: 2 } }
+  rerender({ chats: [read] })
+  expect(unreadBotChat(read)).toBe(0)
+  expect(result.current).toBe(0)
+  const next = tree(3)[0]!
+  rerender({ chats: [{ ...next, replyHistory: { ...next.replyHistory!, seenThrough: 2 } }] })
+  expect(result.current).toBe(1)
+})
+it('adopts a receipt from another window through the storage event', () => {
+  const { result } = mount(1)
+  expect(result.current).toBe(1)
+  const key = JSON.stringify(['bot-reply-reads', undefined, bot.hostId, bot.id])
+  const newValue = JSON.stringify({
+    [botReplyReceiptKey(bot.hostId, paneKey)]: { sequence: 1, at: 10 }
+  })
+  act(() => {
+    localStorage.setItem(key, newValue)
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
+  })
+  expect(result.current).toBe(0)
+})
+
+it('clears a running chat and its bot rollup when opened from Activity Inbox', () => {
+  const chat = { ...tree(1)[0]!, live: 'replying' as const }
+  const worktree = makeWorktree('bot-home', 'test', 'bot-home')
+  const entry: ActivityInboxEntry = {
+    kind: 'agent',
+    key: 'running',
+    at: 10,
+    ask: false,
+    read: false,
+    bot,
+    thread: {
+      paneKey,
+      paneTitle: chat.title,
+      worktree,
+      repo: null,
+      tab: makeTerminalTab('tab', worktree.id, chat.title),
+      agentType: 'codex',
+      currentAgentState: 'working',
+      currentAgentEntry: null,
+      responsePreview: 'Earlier answer',
+      latestTimestamp: 10,
+      latestEvent: null,
+      events: [],
+      unread: true
+    }
+  }
+  const stop = registerAgentSubjectReadCapture(paneKey, () => ({
+    sessionId,
+    target: { kind: 'local' },
+    observedCursor: { epoch: 'epoch', sequence: 15 },
+    observedTurnId: 'reply-1',
+    observedTurnAt: 10,
+    observationKey: 'reply-1'
+  }))
+  const threadActions = createActivityThreadActions({
+    acknowledgeAgents: useAppStore.getState().acknowledgeAgents,
+    unacknowledgeAgents: useAppStore.getState().unacknowledgeAgents,
+    getMarkAllReadThreads: () => [entry.thread]
+  })
+  try {
+    const { result } = renderHook(() => ({
+      receipts: useBotReplyReceipts(bot, [chat]),
+      inbox: useActivityInboxActions({
+        entries: [entry],
+        shownEntries: [entry],
+        unreadItemRows: [],
+        itemsByBot: new Map(),
+        threadActions,
+        selection: createActivityInboxSelection(),
+        keepListed: () => {},
+        openedKey: null,
+        setOpened: () => {},
+        setPopoverItem: () => {}
+      })
+    }))
+    expect(countBotReplies(bot.hostId, [chat], result.current.receipts)).toBe(1)
+    act(() => result.current.inbox.openEntry(entry))
+    expect(
+      unreadBotChat(chat, result.current.receipts[botReplyReceiptKey(bot.hostId, paneKey)])
+    ).toBe(0)
+    expect(countBotReplies(bot.hostId, [chat], result.current.receipts)).toBe(0)
+  } finally {
+    stop()
+  }
 })

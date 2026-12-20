@@ -9,10 +9,11 @@ import {
   type BotItemShowRead,
   type BotItemsListRead
 } from '../../../../src/shared/bots/bot-item-schema'
-import type {
-  BotItem,
-  BotItemCommentSkill,
-  BotItemStatus
+import {
+  parseBotItemEventId,
+  type BotItem,
+  type BotItemCommentSkill,
+  type BotItemStatus
 } from '../../../../src/shared/bots/bot-items'
 import { botItemStatusFields } from '../../../../src/shared/bots/bot-item-status-fields'
 import { readHostMethodReply } from '../../host-screen/sidebar-feed/host-sidebar-feed-operations'
@@ -51,6 +52,28 @@ const itemsOpened = bindDeferredRpcOperation(
     read: rpcResultVariant('bot-items-opened', z.unknown())
   })
 )
+
+const itemsMark = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'bots.items.owner.mark',
+    method: 'bots.items.owner.mark',
+    acceptance: 'success-result-or-skip',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('bot-item-marked', z.unknown())
+  })
+)
+
+export function markBotItemRead(client: RpcClient, item: BotItem): void {
+  const seen = parseBotItemEventId(item.othersLastEventId) ?? 0
+  if (seen > 0) {
+    void itemsMark
+      .request(client, {
+        botId: item.owner.botId,
+        marks: { [item.uid]: { seen } }
+      })
+      .catch(() => {})
+  }
+}
 
 const itemComment = bindDeferredRpcOperation(
   defineRpcOperation({

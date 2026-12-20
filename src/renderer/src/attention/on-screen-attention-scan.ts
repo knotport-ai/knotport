@@ -161,6 +161,7 @@ export function startOnScreenAttentionScan(
       ...targets.map((target) => `${target.worktreeId}:${target.tabId}`)
     ].join('\n')
     const arrived = screenKey !== lastReadScreenKey
+    const readVisible = arrived || options?.force === true
     const pendingReads = options?.reads ?? pendingPresenceReads
     const reads = targets.flatMap((target) => {
       const subjectKey = surfaceForAutoAckTarget(s, target).resolveViewedSubjectKey(target.tabId)
@@ -188,7 +189,7 @@ export function startOnScreenAttentionScan(
           )
           return (
             computeAgentAcknowledgementTargets(records, subjectKey).length > 0 ||
-            ((options?.force || pendingReads !== undefined) &&
+            ((readVisible || pendingReads !== undefined) &&
               reads.some((read) => read.subjectKey === subjectKey && read.structured))
           )
         })
@@ -229,7 +230,7 @@ export function startOnScreenAttentionScan(
       // Reread after each acknowledgement: synchronous store re-entry may already have handled later targets.
       acknowledgeViewedAutoAckTarget(store.getState(), target, {
         reads,
-        readViewed: options?.force
+        readViewed: readVisible
       })
     }
     store

@@ -4,7 +4,7 @@ import { isActionableStructuredAgentSessionPrompt } from '../../../../../../shar
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 
-import { structuredVisibleReply } from './structured-visible-reply'
+import { structuredVisibleReply } from '../../../../../../shared/agent-session/requests/structured-visible-reply'
 
 type ReadObservation = { observationKey: string; observedTurnId?: string; observedTurnAt?: number }
 const observations = new WeakMap<StructuredAgentSessionState, ReadObservation>()

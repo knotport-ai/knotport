@@ -9,7 +9,7 @@ import { selectFocusedTab } from '@/lib/focused-chat-workers'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { Bot } from '../../../../../shared/bot-types'
-import { markTaskMailRead } from './bot-task-mail-read'
+import { acknowledgeBotItem } from './bot-task-mail-read'
 import {
   parseBotItemEventId,
   type BotItem,
@@ -100,15 +100,14 @@ export function BotItemBody({
   const notes = useBotItemStatusNotes((_items, to, note) => setStatus(to, note))
   const pending = useBotItemPendingComments(viewBot, item.uid, view.events, item)
   const [activityMounted, setActivityMounted] = useState(false)
+  const othersLast = parseBotItemEventId(item.othersLastEventId) ?? 0
+  const owner = item.owner.botId
+  const hostId = bot.hostId
   useEffect(() => {
-    if (!activityMounted || !view.eventsRead) {
-      return
+    if (!deleted) {
+      acknowledgeBotItem({ id: owner, hostId }, item.uid, othersLast)
     }
-    const latest = view.events.findLast((event) => typeof event.data.botMailId === 'string')
-    if (latest) {
-      markTaskMailRead(bot, item.uid, parseBotItemEventId(latest.id) ?? 0)
-    }
-  }, [activityMounted, view.eventsRead, view.events, bot, item.uid])
+  }, [deleted, owner, hostId, item.uid, othersLast])
   // Queue one interruptible mount so store updates cannot keep Activity waiting in a new lane.
   useEffect(() => {
     startTransition(() => setActivityMounted(true))

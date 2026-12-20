@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
+import { startOnScreenAttentionScan } from '@/attention/on-screen-attention-scan'
+import { registerAgentSubjectReadCapture } from '@/attention/agent-subject-read-actions'
 import { useAppStore } from '@/store'
 import type * as botCatalog from '@/lib/bot-catalog'
 import type * as botSessionOpen from './bot-session-open'
@@ -62,6 +64,8 @@ function renderEntry(chats: ReturnType<typeof chat>[], folded = false) {
       id: entityId,
       entityId,
       contentType: 'agent-session',
+      agentSessionAgent: 'codex',
+      executionHostId: 'local',
       groupId: 'chat-group',
       worktreeId: key,
       label: entityId,
@@ -310,4 +314,44 @@ it('keeps the explicit Home action on the workspace path while a side chat runs'
   fireEvent.click(await screen.findByRole('button', { name: 'Open Builder’s Home' }))
   expect(opens.home).toHaveBeenCalledWith(bot)
   expect(opens.session).not.toHaveBeenCalled()
+})
+
+it('clears the visible reply when the bot row opens a running chat under Policy A', async () => {
+  const pane = chatPaneKey(named.chatId)
+  const { container, press, start } = renderEntry([
+    homeChat,
+    {
+      ...named,
+      live: 'replying',
+      replyHistory: { paneKey: pane, baseline: 0, sequence: 1, turns: [{ id: 'earlier', at: 30 }] }
+    }
+  ])
+  const row = () => container.querySelector(`[data-bot-sidebar-chat="${named.chatId}"]`)
+  await screen.findByRole('button', { name: /Knotport.*1/ })
+  fireEvent.click(screen.getByRole('button', { name: /Knotport.*1/ }))
+  await waitFor(() => expect(row()?.getAttribute('aria-label')).toMatch(/unread/i))
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const stopCapture = registerAgentSubjectReadCapture(pane, () => ({
+    target: { kind: 'local' },
+    sessionId: named.chatId,
+    observedCursor: { epoch: 'journal', sequence: 15 },
+    observedTurnId: 'earlier',
+    observedTurnAt: 30,
+    observationKey: 'earlier'
+  }))
+  const stop = startOnScreenAttentionScan(useAppStore, {
+    readDesktopAway: null,
+    subscribeStructuredViews: () => () => {},
+    subscribePresenceSignals: () => () => {}
+  })
+  try {
+    start(named.chatId)
+    press()
+    expect(opens.session).toHaveBeenCalled()
+    await waitFor(() => expect(row()?.getAttribute('aria-label')).not.toMatch(/unread/i))
+  } finally {
+    stop()
+    stopCapture()
+    focus.mockRestore()
+  }
 })

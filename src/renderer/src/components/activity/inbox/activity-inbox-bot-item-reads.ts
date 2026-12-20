@@ -1,6 +1,7 @@
 // Bot items in the inbox: which are listed (every Needs you item you haven't cleared), which are read, and the
 // writes behind reading or re-marking them. Per-item marks sync through the bot's host to paired devices; the bot's
 // seen cursor on its host also advances once every listed item of that bot is read.
+import { markTaskMailRead } from '@/components/bots/items/bot-task-mail-read'
 import { useAppStore } from '@/store'
 import { botRefKey } from '@/lib/bot-hosts'
 import { markBotItemsSeen, readBotItemsSeen } from '@/lib/bot-items-seen'
@@ -219,6 +220,9 @@ export function markBotItemEntriesRead(
     return
   }
   const marks = applyItemMarks(news, readBotItemMarkPatch)
+  for (const { bot, item } of news) {
+    markTaskMailRead(bot, item.uid, botItemOthersLast(item))
+  }
   const bots = new Map(news.map((entry) => [botRefKey(entry.bot), entry.bot]))
   advanceBotItemCursors(itemsByBot, bots.values(), marks)
 }

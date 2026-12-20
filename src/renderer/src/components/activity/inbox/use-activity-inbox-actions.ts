@@ -96,23 +96,20 @@ export function useActivityInboxActions(inputs: Inputs) {
     ref.current.shownEntries.find((entry) => entry.key === key)
 
   // Opening a row marks only that row read: an agent through its acknowledgement, a bot item through its own mark.
-  const openEntry = useCallback(
-    (entry: ActivityInboxEntry) => {
-      const { setOpened, setPopoverItem, threadActions, keepListed } = ref.current
-      setOpened(entry)
-      if (entry.kind !== 'item') {
-        setPopoverItem(null)
-      }
-      // Read or not: an item answered in its popover must not leave the list and take the popover with it.
-      keepListed(keptListedOnOpen(entry))
-      if (entry.kind === 'agent') {
-        threadActions.markThreadsRead([entry.thread])
-      } else if (entry.kind === 'item') {
-        markRead([entry])
-      }
-    },
-    [markRead]
-  )
+  const openEntry = useCallback((entry: ActivityInboxEntry) => {
+    const { setOpened, setPopoverItem, threadActions, keepListed, itemsByBot } = ref.current
+    setOpened(entry)
+    if (entry.kind !== 'item') {
+      setPopoverItem(null)
+    }
+    // Read or not: an item answered in its popover must not leave the list and take the popover with it.
+    keepListed(keptListedOnOpen(entry))
+    if (entry.kind === 'agent') {
+      threadActions.markThreadsRead([entry.thread])
+    } else if (entry.kind === 'item') {
+      markBotItemEntriesRead([entry], itemsByBot)
+    }
+  }, [])
 
   const toggleRead = useCallback(
     (entry: ActivityInboxEntry) =>

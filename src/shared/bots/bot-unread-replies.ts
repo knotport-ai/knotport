@@ -1,7 +1,10 @@
 import { isBotGroupMemberSession } from './bot-group'
 import type { BotChatTreeChat } from './bot-chat-tree'
 
-type Turn = Pick<BotChatTreeChat, 'chatId' | 'turnDone' | 'unread' | 'replyHistory'>
+type Turn = Pick<
+  BotChatTreeChat,
+  'chatId' | 'turnDone' | 'unread' | 'replyHistory' | 'unseen' | 'manuallyUnread'
+>
 
 export type BotReplyReceipt = { sequence: number; at: number }
 export type BotReplyReceipts = Readonly<Record<string, BotReplyReceipt>>
@@ -34,14 +37,19 @@ export function observedBotReply(chat: Turn, turnId: string): BotReplyReceipt | 
 // rolls off the tail. Only a legacy dated completion uses the observed timestamp.
 export function unreadBotChat(chat: Turn, receipt?: BotReplyReceipt): number {
   const history = chat.replyHistory
+  const minimum = Number(Boolean(chat.manuallyUnread || (chat.unseen && !receipt)))
   if (!history) {
-    return Number(chat.unread && (!chat.turnDone || chat.turnDone.at > (receipt?.at ?? 0)))
+    return Math.max(
+      minimum,
+      Number(chat.unread && (!chat.turnDone || chat.turnDone.at > (receipt?.at ?? 0)))
+    )
   }
   const sequence = history.sequence ?? history.turns.length
-  if (!receipt) {
-    return sequence
-  }
-  return Math.max(0, sequence - receipt.sequence)
+  const baseline = history.baseline ?? receipt?.sequence ?? sequence
+  return Math.max(
+    minimum,
+    sequence - Math.max(baseline, receipt?.sequence ?? 0, history.seenThrough ?? 0)
+  )
 }
 
 export function countBotReplies(

@@ -140,3 +140,16 @@ it('retains a direct read while presence reports away and uses it on trusted inp
   input()
   expect(read).toHaveBeenCalledWith(main)
 })
+
+it('acknowledges the captured visible reply when selecting an already-open running tab', () => {
+  const { read } = setup()
+  unsubscribes.push(registerAgentSubjectReadCapture(chatPaneKey(hidden), () => view(hidden)))
+  expect(read).not.toHaveBeenCalled()
+  const groups = useAppStore.getState().groupsByWorktree[home]!
+  useAppStore.setState({
+    groupsByWorktree: {
+      [home]: [{ ...groups[0]!, activeTabId: chatTab(hidden).id }, groups[1]!]
+    }
+  })
+  expect(read.mock.calls).toEqual([[hidden]])
+})

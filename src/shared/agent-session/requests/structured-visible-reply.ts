@@ -1,16 +1,16 @@
-import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
-import { agentSessionTranscriptRows } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
+import type { AgentJournalRenderItem } from '../journal/agent-session-journal-types'
+import { agentSessionTranscriptRows } from '../conversation-context/agent-session-context-clear'
 import {
   rootAssistantProse,
   structuredAgentSessionRequestFromItem
-} from '../../../../../../shared/agent-session/requests/structured-agent-session-latest-request'
+} from './structured-agent-session-latest-request'
 import {
   commandTurnsOf,
   isStructuredAgentSessionCommandRow
-} from '../../../../../../shared/agent-session/requests/structured-agent-session-command-entry'
-import { readAgentJournalTurn } from '../../../../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
-import { isRootAgentJournalItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-producer'
-import { isQuietBotResult } from '../../../../../../shared/bot-quiet-result'
+} from './structured-agent-session-command-entry'
+import { readAgentJournalTurn } from '../lifecycle/records/agent-session-turn-record'
+import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
+import { isQuietBotResult } from '../../bot-quiet-result'
 
 /** A reply needs both a successful turn and its visible, non-quiet answer in this context. */
 export function structuredVisibleReply(items: readonly AgentJournalRenderItem[]) {
