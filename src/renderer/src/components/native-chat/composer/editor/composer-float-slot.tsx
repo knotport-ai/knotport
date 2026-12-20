@@ -10,10 +10,8 @@ import {
 } from 'react'
 import './composer-float-slot.css'
 
-// A chat can float one pill just above its composer card: the "2 needs you" pill. The card
-// mounts a zero-height line on its top edge; whatever owns the pill's data (the transcript) portals
-// the pill into it, so the pill floats over the transcript's end and adds no height. A composer menu
-// takes that space while it is open, so the pill yields until it closes.
+// The transcript portals its Needs you pill into the line above the composer card.
+// The line takes space only when the pill is visible and yields to open composer menus.
 
 export type ComposerFloatSlot = {
   /** The slot on the card's top edge, or null while no docked composer shows one. */
@@ -57,7 +55,7 @@ export function ComposerMenuPresence({ children }: { children: ReactNode }): Rea
   )
 }
 
-/** The zero-height line on the card's top edge that holds the chat's floating pill. */
+/** The line above the card that holds the chat's floating pill. */
 export function ComposerFloatLine(): React.JSX.Element {
   const attach = useContext(ComposerFloatSlotContext)?.attach
   const menuOpen = useContext(ComposerMenuOpenContext)
@@ -69,6 +67,7 @@ export function ComposerFloatLine(): React.JSX.Element {
         ref={slot}
         className="composer-float-slot"
         data-composer-float-slot=""
+        data-native-chat-dock-content=""
         data-composer-float-yield={menuOpen ? '' : undefined}
       />
     </div>

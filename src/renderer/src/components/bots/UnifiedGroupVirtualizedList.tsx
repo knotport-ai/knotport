@@ -209,6 +209,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
     return (
       <ContactChatMessageRow
         message={message}
+        latest={message.clientId === latestMessageKey}
         isOwn={slot.isOwn}
         isGroup
         showHeader={slot.showHeader}

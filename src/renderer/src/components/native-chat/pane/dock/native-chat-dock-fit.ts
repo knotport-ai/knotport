@@ -23,8 +23,6 @@ const QUEUE_SELECTOR = '[data-native-chat-queue]'
 const QUESTION_CARD_SELECTOR = '[data-native-chat-question-card]'
 const COMPOSER_FIELD_SELECTOR = '[data-composer-field]'
 export const NATIVE_CHAT_DOCK_ITEM_SELECTOR = `:scope > :not(${CONTENTS_SELECTOR}), :scope > ${CONTENTS_SELECTOR}:not([hidden]) > *`
-// The subagent portal can nest the question's wrapper under a boxless anchor.
-const FIT_ITEM_SELECTOR = `${NATIVE_CHAT_DOCK_ITEM_SELECTOR}, :scope > .contents ${CONTENTS_SELECTOR}:not([hidden]) > *`
 export const NATIVE_CHAT_DOCK_OBSERVED_SELECTOR =
   '[data-native-chat-dock-pinned], [data-native-chat-dock-content]'
 export const NATIVE_CHAT_DOCK_INVALIDATE_EVENT = 'native-chat-dock-invalidate'
@@ -59,13 +57,23 @@ function clipsPinnedContent(element: Element): boolean {
   return overflowY !== 'auto' && overflowY !== 'scroll'
 }
 
+/** Selection and prompt wrappers can be boxless, including when nested. Measure their flex items. */
+function renderedDockItems(container: Element): Element[] {
+  return Array.from(container.children).flatMap((child) => {
+    if (isRendered(child)) {
+      return [child]
+    }
+    return getComputedStyle(child).display === 'contents' ? renderedDockItems(child) : []
+  })
+}
+
 /** Every in-flow item ends inside the dock, and no item was flexed down far enough to clip a pinned part. */
 export function nativeChatDockFits(dock: HTMLElement, allowCardScroll: boolean): boolean {
   const box = dock.getBoundingClientRect()
   // A display:contents wrapper keeps a collapsed prompt mounted; the card itself owns the flex box.
-  const items = new Set(dock.querySelectorAll(FIT_ITEM_SELECTOR))
+  const items = new Set(renderedDockItems(dock))
   for (const item of items) {
-    if (isRendered(item) && item.getBoundingClientRect().bottom > box.bottom + SLACK) {
+    if (item.getBoundingClientRect().bottom > box.bottom + SLACK) {
       return false
     }
   }
