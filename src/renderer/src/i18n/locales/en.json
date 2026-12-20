@@ -34644,14 +34644,7 @@
       "cancel": "Cancel",
       "transcribing": "Transcribing…",
       "retry": "Try again",
-      "genericError": "Could not complete voice recording.",
-      "languageAuto": "Auto",
-      "languageZh": "中文",
-      "languageEn": "En",
-      "languageTooltipAuto": "Voice language: Auto (中/En)",
-      "languageTooltipZh": "Voice language: 中文",
-      "languageTooltipEn": "Voice language: English",
-      "languageTooltipCustom": "Voice language: {{language}}"
+      "genericError": "Could not complete voice recording."
     },
     "bubble": {
       "voiceMessage": "Voice message",

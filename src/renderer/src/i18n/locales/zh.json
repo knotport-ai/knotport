@@ -32133,14 +32133,7 @@
       "cancel": "取消",
       "transcribing": "正在转文字…",
       "retry": "重试",
-      "genericError": "无法完成语音录制。",
-      "languageAuto": "自动",
-      "languageZh": "中文",
-      "languageEn": "En",
-      "languageTooltipAuto": "语音识别语言：自动（中/En）",
-      "languageTooltipZh": "语音识别语言：中文",
-      "languageTooltipEn": "语音识别语言：English",
-      "languageTooltipCustom": "语音识别语言：{{language}}"
+      "genericError": "无法完成语音录制。"
     },
     "bubble": {
       "voiceMessage": "语音消息",

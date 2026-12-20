@@ -31446,14 +31446,7 @@
       "cancel": "取消",
       "transcribing": "正在轉文字…",
       "retry": "重試",
-      "genericError": "無法完成語音錄製。",
-      "languageAuto": "自動",
-      "languageZh": "中文",
-      "languageEn": "En",
-      "languageTooltipAuto": "語音辨識語言：自動（中/En）",
-      "languageTooltipZh": "語音辨識語言：中文",
-      "languageTooltipEn": "語音辨識語言：English",
-      "languageTooltipCustom": "語音辨識語言：{{language}}"
+      "genericError": "無法完成語音錄製。"
     },
     "bubble": {
       "voiceMessage": "語音訊息",

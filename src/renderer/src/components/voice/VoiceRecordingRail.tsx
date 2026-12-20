@@ -1,12 +1,10 @@
 import { useLayoutEffect, useRef, type ComponentProps } from 'react'
-import uiLanguageLabels from '../../../../shared/i18n/locales/ui-language-labels.json'
-import { AlertCircle, ArrowUp, Loader2, RotateCcw, Square, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowUp, Loader2, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatVoiceDuration } from './voice-transcription'
-import { useVoiceLanguage, voiceLanguagePillKind } from './use-voice-language'
 import { useLiveVoiceWaveform } from './use-live-voice-waveform'
 import './voice-recording-rail.css'
 import type { VoiceRecorderState } from './use-voice-recorder'
@@ -34,32 +32,6 @@ export function VoiceRecordingRail({
   useLayoutEffect(() => {
     discardRef.current?.focus()
   }, [])
-  const { language: activeLanguage, cycleLanguage: handleCycleLanguage } = useVoiceLanguage()
-  const langKind = voiceLanguagePillKind(activeLanguage)
-  const languageShortLabel =
-    langKind === 'auto'
-      ? t('voice.recordingRail.languageAuto', 'Auto')
-      : langKind === 'zh'
-        ? t('voice.recordingRail.languageZh', uiLanguageLabels.voiceDefaults.chineseLanguageLabel)
-        : langKind === 'en'
-          ? t('voice.recordingRail.languageEn', 'En')
-          : activeLanguage.slice(0, 2).replace(/^[a-z]/, (ch) => ch.toUpperCase())
-  const languageTooltip =
-    langKind === 'auto'
-      ? t(
-          'voice.recordingRail.languageTooltipAuto',
-          uiLanguageLabels.voiceDefaults.autoLanguageTooltip
-        )
-      : langKind === 'zh'
-        ? t(
-            'voice.recordingRail.languageTooltipZh',
-            uiLanguageLabels.voiceDefaults.chineseLanguageTooltip
-          )
-        : langKind === 'en'
-          ? t('voice.recordingRail.languageTooltipEn', 'Voice language: English')
-          : t('voice.recordingRail.languageTooltipCustom', 'Voice language: {{language}}', {
-              language: activeLanguage
-            })
   const isRecording = state.phase === 'recording'
   const busy = state.phase === 'stopping' || state.phase === 'transcribing'
   const isTranscribing = state.phase === 'transcribing'
@@ -137,22 +109,10 @@ export function VoiceRecordingRail({
         <>
           <span
             data-voice-duration=""
-            className="min-w-[3ch] shrink-0 text-[13px] tabular-nums text-muted-foreground"
+            className="ml-0.5 min-w-[3ch] shrink-0 text-[13px] tabular-nums text-muted-foreground"
           >
             {formatVoiceDuration(state.durationMs)}
           </span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleCycleLanguage}
-            aria-label={languageTooltip}
-            title={languageTooltip}
-            data-voice-language-pill=""
-            data-voice-language={activeLanguage}
-            className="shrink-0 rounded-full px-1.5 py-1 text-2xs text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-          >
-            {languageShortLabel}
-          </button>
           <div className="flex min-w-0 flex-1 justify-end">
             <div className="voice-recording-meter relative h-7 w-full max-w-[296px]">
               <RecordingWaveform
@@ -185,7 +145,12 @@ export function VoiceRecordingRail({
             onClick={onTranscribe}
             data-voice-rail-transcribe=""
           >
-            <Square className="size-3.5 fill-current" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="text-sm leading-none font-[650] tracking-[-0.035em]"
+            >
+              Aa
+            </span>
           </RecordingAction>
           {onSend ? (
             <RecordingAction
