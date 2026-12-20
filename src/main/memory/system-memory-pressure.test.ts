@@ -26,4 +26,38 @@ describe('readSystemMemoryLevel', () => {
       })
     ).toBe('none')
   })
+
+  it('honors KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL only when KNOTPORT_E2E_HEADLESS is 1', () => {
+    const prevHeadless = process.env.KNOTPORT_E2E_HEADLESS
+    const prevLevel = process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL
+    try {
+      process.env.KNOTPORT_E2E_HEADLESS = '0'
+      process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL = 'critical'
+      expect(readSystemMemoryLevel('darwin', () => ({ free: 4_000 * MIB, fileBacked: 0 }))).toBe(
+        'none'
+      )
+
+      process.env.KNOTPORT_E2E_HEADLESS = '1'
+      process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL = 'moderate'
+      expect(readSystemMemoryLevel('darwin', () => ({ free: 4_000 * MIB, fileBacked: 0 }))).toBe(
+        'moderate'
+      )
+
+      process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL = 'critical'
+      expect(readSystemMemoryLevel('darwin', () => ({ free: 4_000 * MIB, fileBacked: 0 }))).toBe(
+        'critical'
+      )
+    } finally {
+      if (prevHeadless === undefined) {
+        delete process.env.KNOTPORT_E2E_HEADLESS
+      } else {
+        process.env.KNOTPORT_E2E_HEADLESS = prevHeadless
+      }
+      if (prevLevel === undefined) {
+        delete process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL
+      } else {
+        process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL = prevLevel
+      }
+    }
+  })
 })

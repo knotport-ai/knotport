@@ -77,6 +77,9 @@ export function readBrowserMemoryPageDiscardProtection(
   if (page?.claim.held) {
     return { ...protection, protection: 'protected', reason: 'held' }
   }
+  if (getBrowserPageIdleDiscard().isPagePinned(pageId)) {
+    return { ...protection, protection: 'protected', reason: 'pinned' }
+  }
   try {
     if (guest.debugger.isAttached()) {
       return { ...protection, protection: 'protected', reason: 'debugger' }

@@ -31,6 +31,7 @@ import {
   useBrowserAgentDrivesAnyPage
 } from '../../browser-pane/agent-cursor/browser-agent-activity-state'
 import { useBrowserPagesHaveHeldPrompt } from '../../browser-pane/page-prompts/browser-page-prompt-held-state'
+import { useAnyBrowserPageFreed } from '../../browser-pane/host-guest/retention/browser-freed-pages'
 import { useAppStore } from '@/store/index'
 
 const LazyBrowserTabContextMenu = lazyWithRetry(
@@ -96,16 +97,19 @@ export default function BrowserTab({
   const agentDriving = useBrowserAgentDrivesAnyPage(tabPageIds)
   const controllerHost = useBrowserAgentControllerHost(tabPageIds)
   const hasPendingPrompt = useBrowserPagesHaveHeldPrompt(tabPageIds)
+  const isSleeping = useAnyBrowserPageFreed(tabPageIds) && !isActive
   const agentDrivingLabel = controllerHost
     ? t('browserTab.controlledByHost', 'Controlled by {{host}}', { host: controllerHost })
     : t('browserTab.agentDriving', 'An agent is using this page')
   const pendingPromptLabel = t('browserTab.pendingPrompt', 'Page is waiting for a response')
+  const sleepingLabel = t('browserTab.sleepingToSaveMemory', 'Sleeping to save memory')
   const leadingIcon: TabLeadingIconSpec = {
     kind: 'browser',
     faviconUrl: tab.faviconUrl,
     loading: tab.loading && !tab.loadError && !isBlankBrowserUrl(tab.url),
     agentDriving,
-    agentDrivingLabel
+    agentDrivingLabel,
+    sleeping: isSleeping
   }
   // Keep dragged tabs anchored; only the insertion bar moves.
   const { attributes, listeners, setNodeRef } = useSortable({
@@ -143,6 +147,7 @@ export default function BrowserTab({
       data-tab-id={tab.id}
       data-active={isActive ? 'true' : 'false'}
       data-pinned={isPinned ? 'true' : 'false'}
+      data-sleeping={isSleeping ? 'true' : 'false'}
       {...attributes}
       {...listeners}
       {...tabColorAttrs}
@@ -172,7 +177,9 @@ export default function BrowserTab({
     >
       {/* Keep browser identity distinct on inactive tabs too; muted icons look disabled. */}
       <TabLeadingIcon spec={leadingIcon} isActive={isActive} />
-      <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1`}>{tabLabel}</span>
+      <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1${isSleeping ? ' opacity-65' : ''}`}>
+        {tabLabel}
+      </span>
       {hasPendingPrompt && (
         <span
           data-browser-tab-prompt-badge=""
@@ -233,7 +240,8 @@ export default function BrowserTab({
           ) : (
             <TabHoverCard
               title={tabLabel}
-              showWhenUnclipped={controllerHost !== null || hasPendingPrompt}
+              description={isSleeping ? sleepingLabel : undefined}
+              showWhenUnclipped={controllerHost !== null || hasPendingPrompt || isSleeping}
               icon={<BrowserFavicon faviconUrl={tab.faviconUrl} className="size-4" />}
               programName={
                 hasPendingPrompt

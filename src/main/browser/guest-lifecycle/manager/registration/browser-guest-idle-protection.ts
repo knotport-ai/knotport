@@ -59,7 +59,9 @@ export function readBrowserGuestIdleProtection(
   let url: string
   try {
     url = guest.getURL()
-    if (guest.isBeingCaptured()) {
+    // Chromium inherits the embedder BrowserWindow's capturer count (e.g. paintWhenInitiallyHidden
+    // on a hidden/headless host window); only a guest-specific capturer should protect the page.
+    if (guest.isBeingCaptured() && !guest.hostWebContents?.isBeingCaptured()) {
       return result('capture')
     }
   } catch {

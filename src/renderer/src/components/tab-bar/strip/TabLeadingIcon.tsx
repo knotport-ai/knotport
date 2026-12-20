@@ -28,6 +28,7 @@ export type TabLeadingIconSpec =
       loading: boolean
       agentDriving: boolean
       agentDrivingLabel: string
+      sleeping?: boolean
     }
   | {
       kind: 'editor'
@@ -93,6 +94,21 @@ export function TabLeadingIcon({
             fallbackClassName="text-blue-500"
           />
           <AgentCursorGlyph className="pointer-events-none absolute inset-0 size-3" />
+        </span>
+      )
+    }
+    if (spec.sleeping) {
+      return (
+        <span data-browser-tab-sleeping-icon="" className="relative mr-1 size-3 shrink-0">
+          <BrowserFavicon
+            faviconUrl={spec.faviconUrl}
+            className="size-3 opacity-45"
+            fallbackClassName="text-blue-500"
+          />
+          <span
+            className="pointer-events-none absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-muted-foreground/75"
+            aria-hidden
+          />
         </span>
       )
     }

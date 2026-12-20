@@ -1,4 +1,5 @@
 import type { BrowserClientRetainedRendererPage } from './browser-client-page-retained-state'
+import { clearBrowserPageFreed, markBrowserPageFreed } from '../retention/browser-freed-pages'
 
 // Pages this window handed to Memory Saver; their guest loss is a free, not a failure.
 const discards = new Map<string, { pending: boolean }>()
@@ -15,6 +16,7 @@ export function beginBrowserClientPageDiscard(browserPageId: string): (freed: bo
     if (discards.get(browserPageId) === discard) {
       if (freed) {
         discard.pending = false
+        markBrowserPageFreed(browserPageId)
       } else {
         discards.delete(browserPageId)
       }
@@ -32,6 +34,7 @@ export function isBrowserClientPageDiscardPending(browserPageId: string): boolea
 
 export function noteBrowserClientPageMounted(browserPageId: string): void {
   discards.delete(browserPageId)
+  clearBrowserPageFreed(browserPageId)
 }
 
 /** Kept on every retirement: main can also re-park a page this window never freed, as after a failed reopen. */

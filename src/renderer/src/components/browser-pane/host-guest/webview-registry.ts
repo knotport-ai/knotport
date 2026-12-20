@@ -1,6 +1,8 @@
 import type { BrowserGuestIdleDiscardToken } from '../../../../../shared/browser/guest-lifecycle/browser-guest-discard-protection'
 import { clearLiveBrowserUrl } from '../describe-page/live-browser-url-registry'
 import { retireBrowserGuestMetadata } from './metadata/browser-guest-metadata-cache'
+import { markBrowserPageFreed } from './retention/browser-freed-pages'
+import { registerBrowserGuestMemoryProfile } from './retention/browser-guest-memory-profile'
 import { releaseBrowserPageMount } from './retention/browser-page-mount-admission'
 import { requestBrowserGuestDiscard } from './browser-guest-page-retention'
 import {
@@ -112,6 +114,8 @@ export function getBrowserWebviewMemoryProfile(): BrowserWebviewMemoryProfile {
     registeredBrowserGuestCount: registeredWebContentsIds.size
   }
 }
+
+registerBrowserGuestMemoryProfile(() => webviewRegistry.size)
 
 function applyWebviewsDragPassthrough(passthrough: boolean): void {
   for (const webview of webviewRegistry.values()) {
@@ -318,6 +322,7 @@ export async function discardPersistentWebview(
     registeredWebContentsIds.delete(browserTabId)
     clearLiveBrowserUrl(browserTabId)
     releaseBrowserPageMount(browserTabId)
+    markBrowserPageFreed(browserTabId)
     webview.dispatchEvent(new Event(BROWSER_GUEST_DISCARDED))
   }
   void window.api.browser

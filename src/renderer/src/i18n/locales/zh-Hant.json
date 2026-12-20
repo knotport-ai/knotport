@@ -762,6 +762,9 @@
         "blockedFromOrigin": "{{origin}} 嘗試開啟 Knotport 在此不支援的彈出視窗。",
         "blockedFromSite": "某個網站嘗試開啟 Knotport 在此不支援的彈出視窗。"
       }
+    },
+    "wakePlaceholder": {
+      "waking": "正在喚醒…"
     }
   },
   "editor": {
@@ -1345,7 +1348,10 @@
           "idle": "閒置",
           "sleep": "休眠",
           "performance": "效能"
-        }
+        },
+        "maxHiddenTabsLabel": "保留背景分頁數量",
+        "maxHiddenTabsDescription": "在較早的分頁休眠前，記憶體中最多保留的未檢視分頁數量。設為 0 表示不限制。",
+        "tabsSuffix": "個分頁"
       },
       "sessionHost": {
         "sshDetail": "此 SSH 主機的頁面會在這台電腦上開啟。"
@@ -25820,7 +25826,8 @@
   "browserTab": {
     "agentDriving": "代理程式正在使用此網頁",
     "controlledByHost": "由 {{host}} 控制",
-    "pendingPrompt": "頁面正在等待回應"
+    "pendingPrompt": "頁面正在等待回應",
+    "sleepingToSaveMemory": "已休眠以節省記憶體"
   },
   "nativeChat": {
     "linkedMessageMissing": "找不到該訊息。",
@@ -31368,6 +31375,9 @@
       "keptOn": "儲存在 {{computer}}",
       "hiddenFromPerson": "{{name}} 看不到",
       "hiddenFromMembers": "其他成員看不到"
+    },
+    "jump": {
+      "messageNotLoaded": "在已載入的歷史記錄中找不到該訊息。"
     }
   },
   "cmdJ": {

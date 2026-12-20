@@ -3,6 +3,7 @@ import {
   type BrowserMemorySaverGlobalSettings
 } from '../../../shared/browser/guest-lifecycle/browser-memory-saver'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import { applyBrowserMemorySaverE2EPolicy } from './browser-memory-saver-e2e-overrides'
 import { getBrowserPageIdleDiscard } from './browser-page-idle-discard'
 
 export type BrowserMemorySaverSettingsSource = {
@@ -15,10 +16,16 @@ let stopMemorySaverSync: (() => void) | undefined
 export function syncBrowserMemorySaverPolicy(store: BrowserMemorySaverSettingsSource): void {
   stopMemorySaverSync?.()
   const apply = (): void =>
-    getBrowserPageIdleDiscard().configure(readBrowserMemorySaverPolicy(store.getSettings()))
+    getBrowserPageIdleDiscard().configure(
+      applyBrowserMemorySaverE2EPolicy(readBrowserMemorySaverPolicy(store.getSettings()))
+    )
   apply()
   stopMemorySaverSync = store.onSettingsChanged?.((updates) => {
-    if ('browserGuestWorktreeRetentionBudget' in updates || 'browserMemorySaverHours' in updates) {
+    if (
+      'browserGuestWorktreeRetentionBudget' in updates ||
+      'browserMemorySaverHours' in updates ||
+      'browserMemorySaverMaxHiddenLive' in updates
+    ) {
       apply()
     }
   })

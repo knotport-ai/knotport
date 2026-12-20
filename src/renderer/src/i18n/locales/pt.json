@@ -1737,6 +1737,9 @@
         "blockedFromOrigin": "{{origin}} tentou abrir um pop-up que o Knotport não suporta aqui.",
         "blockedFromSite": "Um site tentou abrir um pop-up que o Knotport não suporta aqui."
       }
+    },
+    "wakePlaceholder": {
+      "waking": "Reativando…"
     }
   },
   "settings": {
@@ -2061,7 +2064,10 @@
           "idle": "idle",
           "sleep": "suspender",
           "performance": "desempenho"
-        }
+        },
+        "maxHiddenTabsLabel": "Manter abas em segundo plano",
+        "maxHiddenTabsDescription": "Número máximo de abas não visualizadas mantidas na memória antes de suspender as mais antigas. Defina 0 para sem limite.",
+        "tabsSuffix": "abas"
       },
       "sessionHost": {
         "sshDetail": "As páginas deste host SSH abrem neste computador."
@@ -26333,7 +26339,8 @@
   "browserTab": {
     "agentDriving": "Um agente está usando esta página",
     "controlledByHost": "Controlada por {{host}}",
-    "pendingPrompt": "A página aguarda uma resposta"
+    "pendingPrompt": "A página aguarda uma resposta",
+    "sleepingToSaveMemory": "Suspensa para economizar memória"
   },
   "quitAndStopAllSessions": {
     "title": "Sair Completamente",
@@ -32049,6 +32056,9 @@
       "keptOn": "Salvo em {{computer}}",
       "hiddenFromPerson": "Não visível para {{name}}",
       "hiddenFromMembers": "Não visível para outros membros"
+    },
+    "jump": {
+      "messageNotLoaded": "Não foi possível localizar a mensagem no histórico carregado."
     }
   }
 }

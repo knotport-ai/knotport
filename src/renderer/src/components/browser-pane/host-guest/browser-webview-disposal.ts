@@ -1,5 +1,6 @@
 import { retireBrowserGuestMetadata } from './metadata/browser-guest-metadata-cache'
 import { clearLiveBrowserUrl } from '../describe-page/live-browser-url-registry'
+import { clearBrowserPageFreed } from './retention/browser-freed-pages'
 import { clearPrefetchedBrowserPageAttach } from './lifecycle/browser-page-deferred-attach'
 import { clearGuestAnnotationViewportBridgeState } from '../annotate/viewport/guest-annotation-viewport-bridge'
 import {
@@ -68,6 +69,7 @@ function removePersistentWebview(
 }
 
 export function closePersistentBrowserPage(browserTabId: string): Promise<void> {
+  clearBrowserPageFreed(browserTabId)
   return removePersistentWebview(browserTabId, { preserveViewport: false, replacement: false })
 }
 

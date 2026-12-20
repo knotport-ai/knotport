@@ -39,7 +39,8 @@ export function registerBrowserGuestDiscardHandlers(): void {
       isWorkspaceDocPageId(report.browserPageId) ||
       typeof report.webContentsId !== 'number' ||
       !Number.isSafeInteger(report.generation) ||
-      (report.visible !== null && typeof report.visible !== 'boolean')
+      (report.visible !== null && typeof report.visible !== 'boolean') ||
+      (report.pinned !== undefined && typeof report.pinned !== 'boolean')
     ) {
       return
     }

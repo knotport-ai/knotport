@@ -478,6 +478,9 @@
         "blockedFromOrigin": "{{origin}} a tenté d’ouvrir une fenêtre contextuelle qu’Knotport ne prend pas en charge ici.",
         "blockedFromSite": "Un site a tenté d’ouvrir une fenêtre contextuelle qu’Knotport ne prend pas en charge ici."
       }
+    },
+    "wakePlaceholder": {
+      "waking": "Réveil…"
     }
   },
   "githubChecks": {
@@ -923,7 +926,10 @@
           "idle": "inactif",
           "sleep": "veille",
           "performance": "performances"
-        }
+        },
+        "maxHiddenTabsLabel": "Conserver les onglets en arrière-plan",
+        "maxHiddenTabsDescription": "Nombre maximal d'onglets non consultés conservés en mémoire avant la mise en veille des plus anciens. Définissez 0 pour aucune limite.",
+        "tabsSuffix": "onglets"
       },
       "sessionHost": {
         "sshDetail": "Les pages de cet hôte SSH s’ouvrent sur cet ordinateur."
@@ -26323,7 +26329,8 @@
   "browserTab": {
     "agentDriving": "Un agent utilise cette page",
     "controlledByHost": "Contrôlé par {{host}}",
-    "pendingPrompt": "La page attend une réponse"
+    "pendingPrompt": "La page attend une réponse",
+    "sleepingToSaveMemory": "En veille pour économiser la mémoire"
   },
   "quitAndStopAllSessions": {
     "title": "Quitter complètement",
@@ -31618,6 +31625,9 @@
       "keptOn": "Enregistré sur {{computer}}",
       "hiddenFromPerson": "Invisible pour {{name}}",
       "hiddenFromMembers": "Invisible pour les autres membres"
+    },
+    "jump": {
+      "messageNotLoaded": "Impossible de trouver le message dans l'historique chargé."
     }
   }
 }

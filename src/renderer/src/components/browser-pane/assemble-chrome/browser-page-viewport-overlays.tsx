@@ -27,6 +27,7 @@ import { openSshRoutedUrlInSystemBrowser } from '@/lib/workspace-ports/forwarded
 import type { BrowserLoadFailureAutoRetry } from '../navigate/browser-load-failure-auto-retry'
 import BrowserFind from './find/BrowserFind'
 import { BrowserNewTabPage } from '../new-tab/BrowserNewTabPage'
+import { BrowserPageWakePlaceholder } from './BrowserPageWakePlaceholder'
 import { BrowserGuestAnnotateOverlays } from '../annotate/browser-guest-annotate-overlays'
 import { BrowserPasswordFillDropdown } from '../passwords/BrowserPasswordFillDropdown'
 import type { MarkupModeController } from '../annotate/capture/useMarkupMode'
@@ -159,6 +160,12 @@ export function BrowserPageViewportOverlays({
           }}
         />
       ) : null}
+      <BrowserPageWakePlaceholder
+        browserTab={browserTab}
+        isActive={isActive}
+        isBlankTab={isBlankTab}
+        showFailureOverlay={showFailureOverlay}
+      />
       {isBlankTab ? (
         <BrowserNewTabPage
           worktreeId={worktreeId}

@@ -23446,6 +23446,9 @@
       "mobile-m": "Mobile M — 375 × 667",
       "mobile-s": "Mobile S — 320 × 568",
       "tablet": "Tablet — 768 × 1024"
+    },
+    "wakePlaceholder": {
+      "waking": "Waking…"
     }
   },
   "browserExtensions": {
@@ -23500,7 +23503,8 @@
   "browserTab": {
     "agentDriving": "An agent is using this page",
     "controlledByHost": "Controlled by {{host}}",
-    "pendingPrompt": "Page is waiting for a response"
+    "pendingPrompt": "Page is waiting for a response",
+    "sleepingToSaveMemory": "Sleeping to save memory"
   },
   "chats": {
     "delete": {
@@ -27607,6 +27611,9 @@
       "keptOn": "Kept on {{computer}}",
       "hiddenFromPerson": "Not visible to {{name}}",
       "hiddenFromMembers": "Not visible to other members"
+    },
+    "jump": {
+      "messageNotLoaded": "Message could not be located in loaded history."
     }
   },
   "crashReport": {
@@ -30663,7 +30670,10 @@
         },
         "title": "Memory Saver",
         "unviewedForDescription": "How long a tab goes unviewed before it's freed.",
-        "unviewedForLabel": "Unviewed for"
+        "unviewedForLabel": "Unviewed for",
+        "maxHiddenTabsLabel": "Keep background tabs",
+        "maxHiddenTabsDescription": "Maximum unviewed tabs kept in memory before older tabs sleep. Set to 0 for no limit.",
+        "tabsSuffix": "tabs"
       },
       "passwords": {
         "account": "{{username}} on {{site}}",

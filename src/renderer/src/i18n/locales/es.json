@@ -511,7 +511,10 @@
           "idle": "inactivo",
           "sleep": "suspender",
           "performance": "rendimiento"
-        }
+        },
+        "maxHiddenTabsLabel": "Mantener pestañas en segundo plano",
+        "maxHiddenTabsDescription": "Número máximo de pestañas sin ver en memoria antes de suspender las más antiguas. Usa 0 para no poner límite.",
+        "tabsSuffix": "pestañas"
       },
       "sessionHost": {
         "sshDetail": "Las páginas de este host SSH se abren en este equipo."
@@ -24064,6 +24067,9 @@
         "blockedFromOrigin": "{{origin}} intentó abrir una ventana emergente que Knotport no admite aquí.",
         "blockedFromSite": "Un sitio intentó abrir una ventana emergente que Knotport no admite aquí."
       }
+    },
+    "wakePlaceholder": {
+      "waking": "Reactivando…"
     }
   },
   "runtimeRpc": {
@@ -26334,7 +26340,8 @@
   "browserTab": {
     "agentDriving": "Un agente está usando esta página",
     "controlledByHost": "Controlada por {{host}}",
-    "pendingPrompt": "La página espera una respuesta"
+    "pendingPrompt": "La página espera una respuesta",
+    "sleepingToSaveMemory": "Suspendida para ahorrar memoria"
   },
   "quitAndStopAllSessions": {
     "title": "Salir por completo",
@@ -31628,6 +31635,9 @@
       "keptOn": "Guardado en {{computer}}",
       "hiddenFromPerson": "No visible para {{name}}",
       "hiddenFromMembers": "No visible para otros miembros"
+    },
+    "jump": {
+      "messageNotLoaded": "No se pudo encontrar el mensaje en el historial cargado."
     }
   }
 }

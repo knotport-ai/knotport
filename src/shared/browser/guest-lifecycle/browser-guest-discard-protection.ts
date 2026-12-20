@@ -23,6 +23,7 @@ export type BrowserGuestDiscardProtection = {
     | 'url'
     | 'notifications'
     | 'background-activity'
+    | 'pinned'
 }
 
 export type BrowserGuestDiscardProtectionChange = BrowserGuestDiscardProtection & {
@@ -73,6 +74,7 @@ export type BrowserGuestVisibilityReport = {
   webContentsId: number
   generation: number
   visible: boolean | null
+  pinned?: boolean
 }
 export type BrowserGuestIdleDiscardRequest = BrowserGuestVisibilityReport & {
   policyToken: BrowserGuestIdleDiscardToken

@@ -27,6 +27,12 @@ export function readSystemMemoryLevel(
   platform: NodeJS.Platform = process.platform,
   read: () => MemoryInfo = () => process.getSystemMemoryInfo()
 ): SystemMemoryLevel {
+  if (process.env.KNOTPORT_E2E_HEADLESS === '1') {
+    const override = process.env.KNOTPORT_E2E_SYSTEM_MEMORY_LEVEL
+    if (override === 'none' || override === 'moderate' || override === 'critical') {
+      return override
+    }
+  }
   const thresholds = THRESHOLDS_KB[platform]
   if (!thresholds) {
     return 'none'

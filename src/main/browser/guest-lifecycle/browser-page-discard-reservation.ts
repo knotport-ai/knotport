@@ -11,17 +11,21 @@ import {
 export function canReserveBrowserPageDiscard(pageId: string, guest: Electron.WebContents): boolean {
   const page = pages.get(pageId)
   return Boolean(
-    page && !page.discardAbort && canAttemptBrowserGuestUnload(guest) && isDiscardable(page, guest)
+    page &&
+    !page.discardAbort &&
+    canAttemptBrowserGuestUnload(guest) &&
+    isDiscardable(pageId, page, guest)
   )
 }
 
-function isDiscardable(page: Page, guest: Electron.WebContents): boolean {
+function isDiscardable(pageId: string, page: Page, guest: Electron.WebContents): boolean {
   return !(
     page.guest !== guest ||
     page.claim.held ||
     page.claim.operations ||
     page.restoring ||
     page.retired.size ||
+    getBrowserPageIdleDiscard().isPagePinned(pageId) ||
     !canFreeBrowserGuest(guest)
   )
 }
@@ -66,7 +70,8 @@ export async function reserveBrowserPageDiscard(
   try {
     const outcome = await attemptBrowserGuestUnload(guest, {
       signal: abortController.signal,
-      canClose: () => pages.get(pageId) === page && isDiscardable(page, guest) && admitted(),
+      canClose: () =>
+        pages.get(pageId) === page && isDiscardable(pageId, page, guest) && admitted(),
       onDestroyed: () => {
         if (pages.get(pageId) !== page || page.guest !== guest) {
           return
