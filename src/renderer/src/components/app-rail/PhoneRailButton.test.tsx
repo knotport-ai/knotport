@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../shared/knotport-profiles/constants'
@@ -14,6 +14,7 @@ import { getCmdJQuickActions } from '@/components/cmd-j/quick-actions'
 import type { CmdJQuickActionContext } from '@/components/cmd-j/quick-action-context'
 import { sanitizeHydratedActiveView } from '@/store/slices/ui/ui-slice-hydration-sanitizers'
 import { showDesktopPairingNotificationToast } from '@/components/mobile/pairing/DesktopPairingNotificationToast'
+import { replacePairedMobileDevices } from '@/components/mobile/paired-mobile-devices'
 import { registerSettingsAndSidebarIpcBridge } from '@/hooks/app-commands/settings-sidebar-ipc-bridge'
 import {
   getPhonePairingPopoverState,
@@ -123,6 +124,7 @@ function stubMobileApi(mobile: Record<string, unknown>): void {
 beforeEach(() => {
   stubMobileApi({ canPair: true })
   setPhonePairingPopoverOpen(false)
+  replacePairedMobileDevices([])
   useAppStore.setState({
     activeView: 'terminal',
     openSettingsPage,
@@ -161,12 +163,34 @@ it('puts Phone in the bottom cluster right above the account button, never in th
   expect(ids).not.toContain('mobile')
   expect(ids.slice(-2)).toEqual(['phone', 'account'])
   const phone = screen.getByRole('button', { name: 'Pair phone' })
-  // Same 28px rail tile and 15px / 1.75 monochrome icon as its neighbors.
+  // Keep the standard hit box and hover wash with the custom artwork.
   expect(phone.classList.contains('size-7')).toBe(true)
-  const icon = phone.querySelector('svg')
-  expect(icon?.getAttribute('width')).toBe('15')
-  expect(icon?.getAttribute('stroke-width')).toBe('1.75')
+  expect(phone.classList.contains('hover:bg-worktree-sidebar-foreground/6')).toBe(true)
+  expect([...phone.classList].some((token) => token.startsWith('bg-'))).toBe(false)
+  const icon = phone.querySelector('[data-phone-rail-icon]')
+  expect(icon?.getAttribute('width')).toBe('24')
+  expect(icon?.getAttribute('height')).toBe('24')
+  expect(icon?.getAttribute('fill')).toBe('none')
+  expect(icon?.getAttribute('aria-hidden')).toBe('true')
   expect(phone.getAttribute('aria-expanded')).toBe('false')
+})
+
+it('shows the paired indicator only while a saved phone is present', () => {
+  renderRail()
+  const phone = screen.getByRole('button', { name: 'Pair phone' })
+  expect(phone.querySelector('[data-phone-paired-indicator]')).toBeNull()
+
+  act(() =>
+    replacePairedMobileDevices([
+      { deviceId: 'saved-phone', name: 'Saved phone', pairedAt: 1, lastSeenAt: 0 }
+    ])
+  )
+  expect(phone.querySelector('[data-phone-paired-indicator]')?.getAttribute('fill')).toBe(
+    'var(--status-success)'
+  )
+
+  act(() => replacePairedMobileDevices([]))
+  expect(phone.querySelector('[data-phone-paired-indicator]')).toBeNull()
 })
 
 it('keeps Phone out of the folded More menu', async () => {
@@ -209,6 +233,7 @@ it('toggles the anchored popover from the rail button and marks the tile active'
   })
   expect(getPhonePairingPopoverState().open).toBe(false)
   expect(useAppStore.getState().activeView).toBe('terminal')
+  await waitFor(() => expect(document.activeElement).toBe(phone))
 })
 
 it('honors the Mobile setting yet still anchors an explicit open', async () => {
