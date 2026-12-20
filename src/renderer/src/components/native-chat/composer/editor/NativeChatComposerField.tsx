@@ -367,7 +367,7 @@ export function NativeChatComposerField({
         </div>
         <div
           className={cn(
-            'flex-wrap items-center gap-2',
+            'voice-recording-draft flex-wrap items-center gap-2',
             voiceRecordingRail && !resend.editor ? 'hidden' : 'flex',
             launch || editSession ? 'pt-0.5' : COMPOSER_TOOLBAR_ROW_OFFSET,
             // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.

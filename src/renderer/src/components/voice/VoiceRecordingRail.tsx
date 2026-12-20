@@ -29,6 +29,7 @@ export function VoiceRecordingRail({
   onRetry
 }: VoiceRecordingRailProps): React.JSX.Element {
   const t = useTranslate()
+  const railRef = useRef<HTMLDivElement>(null)
   const discardRef = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     discardRef.current?.focus()
@@ -62,6 +63,17 @@ export function VoiceRecordingRail({
   const isRecording = state.phase === 'recording'
   const busy = state.phase === 'stopping' || state.phase === 'transcribing'
   const isTranscribing = state.phase === 'transcribing'
+  useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (
+      busy &&
+      focused instanceof HTMLButtonElement &&
+      focused.disabled &&
+      railRef.current?.contains(focused)
+    ) {
+      discardRef.current?.focus({ preventScroll: true })
+    }
+  }, [busy])
   const retry = state.phase === 'transcription-error' ? onTranscribe : onRetry
   const isError = state.phase === 'error' || state.phase === 'transcription-error'
   const discard = isError
@@ -76,6 +88,7 @@ export function VoiceRecordingRail({
 
   return (
     <div
+      ref={railRef}
       role="region"
       aria-label={t('voice.recordingRail.regionLabel', 'Voice recording')}
       data-voice-recording-rail=""
@@ -142,28 +155,31 @@ export function VoiceRecordingRail({
           >
             {languageShortLabel}
           </button>
-          <div className="flex min-w-0 flex-1 items-center justify-end">
-            {isTranscribing ? (
-              <span
-                role="status"
-                data-voice-transcribing-status=""
-                className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
-              >
-                <Loader2
-                  className="size-3 shrink-0 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-                <span className="truncate">
-                  {t('voice.recordingRail.transcribing', 'Transcribing…')}
-                </span>
-              </span>
-            ) : (
+          <div className="flex min-w-0 flex-1 justify-end">
+            <div className="voice-recording-meter relative h-7 w-full max-w-[296px]">
               <RecordingWaveform
                 live={isRecording}
                 readLevel={readLevel}
                 samples={state.waveformSamples}
               />
-            )}
+              <span
+                role="status"
+                data-voice-transcribing-status=""
+                className="voice-recording-status pointer-events-none absolute inset-0 flex items-center justify-end gap-2 pr-1 text-xs font-medium text-foreground"
+              >
+                {isTranscribing && (
+                  <>
+                    <Loader2
+                      className="voice-recording-spinner size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {t('voice.recordingRail.transcribing', 'Transcribing…')}
+                    </span>
+                  </>
+                )}
+              </span>
+            </div>
           </div>
           <button
             type="button"
@@ -206,10 +222,6 @@ function RecordingWaveform({
 }): React.JSX.Element {
   const ref = useLiveVoiceWaveform(live, readLevel, samples)
   return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
-      className="voice-recording-waveform h-7 w-full max-w-[296px]"
-    />
+    <canvas ref={ref} aria-hidden="true" className="voice-recording-waveform block h-full w-full" />
   )
 }
