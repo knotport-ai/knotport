@@ -140,6 +140,11 @@ export function createAcpModelCatalogProbe(
           // Chats send this identity, and some servers list models only to clients they allowlist.
           const connectionOptions = { clientInfo: acpClientInfo(spec) }
           const run = { label: spec.agent, signal: gate.signal, timeoutMs: null }
+          const runCommandListing = (args: readonly string[]) =>
+            (deps.runListing ?? runAgentModelCatalogListing)(
+              { command, args: [...prefixArgs, ...args], cwd: workspace || cwd, env, envToDelete },
+              { site: `${spec.agent}-model-catalog-probe`, signal: gate.signal, timeoutMs: null }
+            )
           // The isolated listing flag applies only after the built-in launcher supplied its own
           // disposable store and never to a configured command or a provider connection pool.
           const inspection = async (isolated = false) =>
@@ -158,17 +163,7 @@ export function createAcpModelCatalogProbe(
               ? selectedModels?.[0]
               : undefined
           if (listing.kind === 'command') {
-            const stdout = await (deps.runListing ?? runAgentModelCatalogListing)(
-              {
-                command,
-                args: [...prefixArgs, ...listing.args],
-                cwd: workspace || cwd,
-                env,
-                envToDelete
-              },
-              { site: `${spec.agent}-model-catalog-probe`, signal: gate.signal, timeoutMs: null }
-            )
-            models = listing.parse(stdout)
+            models = listing.parse(await runCommandListing(listing.args))
           } else if (listing.kind === 'session') {
             // Remove disposable session storage after the process closes.
             const folderArgs = listing.argsInSessionFolder
@@ -241,18 +236,22 @@ export function createAcpModelCatalogProbe(
                 })
               }
             }
-            let result: Awaited<ReturnType<typeof listInSession>>
-            try {
-              result = await listInSession(launchedModel)
-            } catch (error) {
+            const result = await listInSession(launchedModel).catch(async (error: unknown) => {
               // OMP exits before ACP on a model it cannot start (a stale `:level` id); list without it.
               if (launchedModel === undefined || !(error instanceof AcpAgentExitedError)) {
                 throw error
               }
               assertStructuredAgentResolutionCurrent(operation)
-              result = { ...(await listInSession(undefined)), attemptedModels: [launchedModel] }
-            }
-            models = result.models
+              return { ...(await listInSession(undefined)), attemptedModels: [launchedModel] }
+            })
+            models =
+              (await listing.supplementModels?.({
+                models: result.models,
+                antigravityChatAuth,
+                runAgent: runCommandListing
+              })) ?? result.models
+            gate.signal?.throwIfAborted()
+            assertStructuredAgentResolutionCurrent(operation)
             attemptedModels = result.attemptedModels
           } else {
             const sandbox = await inspection()

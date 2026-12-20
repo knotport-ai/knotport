@@ -1,8 +1,10 @@
+import { join } from 'node:path'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { GEMINI_ACP_DIALECT } from '../acp/acp-dialects/gemini-dialect'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverGeminiInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
+import { parseGeminiModelListing } from './gemini-model-listing'
 import {
   resumeInvocationFromOptions,
   type StructuredAgentSessionHistory
@@ -53,10 +55,14 @@ export const GEMINI_LAUNCH_SPEC: AcpLaunchSpec = {
   // 0.68.0 finishes replaying a loaded session before answering session/load; earlier releases
   // keep replaying after it, so old history could mix into the next turn.
   minimumVersions: ['0.68.0'],
-  // Only a signed-in session lists models, and Gemini cannot delete a listing session.
+  modelConfigFiles: ({ env, homePath }) => [
+    join(env.GEMINI_CLI_HOME || homePath, '.gemini', 'settings.json')
+  ],
   modelDiscovery: {
-    kind: 'unavailable',
-    reason: 'Gemini lists its models only inside a signed-in session'
+    kind: 'command',
+    args: ['models', '--output-format', 'json'],
+    parse: parseGeminiModelListing,
+    listingNamesConfiguredModel: false
   },
   instructions: deliverGeminiInstructions,
   instructionsInWorkspace: true,

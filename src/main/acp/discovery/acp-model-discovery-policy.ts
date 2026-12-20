@@ -45,6 +45,12 @@ export type AcpSessionModelDiscovery = {
   inPrivateFolder?: true
   /** Starting the agent is heavy, so it lists only when a picker asks, never in warm-up. */
   listsOnDemand?: true
+  /** A provider's separate listing may fill in gaps in the disposable session's model menu. */
+  supplementModels?(input: {
+    models: AgentSessionModelOption[]
+    antigravityChatAuth: AntigravityChatAuthConfig | undefined
+    runAgent: (args: readonly string[]) => Promise<string>
+  }): Promise<AgentSessionModelOption[]>
   /** Removes a listing session, after its process exits, from an agent that can't delete sessions
    *  over ACP. */
   discardSession?(session: AcpListingSession): Promise<void>
