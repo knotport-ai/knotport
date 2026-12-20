@@ -17,6 +17,7 @@ import {
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { openLinkedFileInEditor } from '@/components/terminal-pane/links/files/terminal-file-link-editor-open'
+import { captureEditorOpenLinkIntent } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import {
   isPathInsideWorktree,
@@ -86,6 +87,12 @@ export async function openBotItemFile(path: string, context: BotItemFileContext)
       ? context.runtimeContext
       : { ...context.runtimeContext, worktreeId, worktreePath }
   const isCurrent = beginLinkOpenRequest()
+  const linkIntent = captureEditorOpenLinkIntent(
+    useAppStore.getState(),
+    context.fileLinkContext.worktreeId,
+    context.fileLinkContext.sourceTabId,
+    { placement: 'tab' }
+  )
   let stat: Awaited<ReturnType<typeof statUserOpenedPath>>
   try {
     // The chat opener's own check: a symlink in the folder that resolves out of it escapes.
@@ -123,7 +130,7 @@ export async function openBotItemFile(path: string, context: BotItemFileContext)
       worktreeId,
       runtimeEnvironmentId
     },
-    null,
+    linkIntent,
     { line: null, column: null },
     isCurrent
   )

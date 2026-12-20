@@ -51,6 +51,7 @@ export type BrowserOpenOutcome =
 
 export type BrowserLinkOpenContext = {
   linkIntent: LinkOpenIntent | null
+  placement?: LinkOpenIntent['placement']
   isCurrentRequest?: () => boolean
   canReveal?: () => boolean
   onBeforeReveal?: () => void
@@ -198,7 +199,8 @@ export function currentBrowserLinkMatch(
 export function selectBrowserLinkDestination(
   state: AppState,
   destination: BrowserLinkDestination,
-  intent: LinkOpenIntent | null
+  intent: LinkOpenIntent | null,
+  placement = intent?.placement
 ):
   | { status: 'ready'; groupId?: string; split?: TabSplitTarget; match: BrowserOpenResult | null }
   | { status: 'refused' } {
@@ -220,14 +222,12 @@ export function selectBrowserLinkDestination(
   if (intent?.targetGroupId && !reusePage) {
     return { status: 'ready', groupId: intent.targetGroupId, match: null }
   }
-  const workspaces = new Map(
-    (state.browserTabsByWorktree[worktreeId] ?? []).map((tab) => [tab.id, tab])
-  )
+  const browserTabs = state.browserTabsByWorktree[worktreeId] ?? []
+  const workspaces = new Map(browserTabs.map((tab) => [tab.id, tab]))
   const tabs = state.unifiedTabsByWorktree[worktreeId] ?? []
-  const tabsById = new Map<string, Tab>()
+  const tabsById = new Map(tabs.map((tab) => [tab.id, tab]))
   const wrappersByWorkspace = new Map<string, Tab | null>()
   for (const tab of tabs) {
-    tabsById.set(tab.id, tab)
     if (tab.contentType === 'browser') {
       wrappersByWorkspace.set(tab.entityId, wrappersByWorkspace.has(tab.entityId) ? null : tab)
     }
@@ -277,7 +277,7 @@ export function selectBrowserLinkDestination(
       (focusedGroupId && matchingGroups.has(focusedGroupId) ? focusedGroupId : undefined) ??
       [...liveGroups].find((id) => matchingGroups.has(id))
   }
-  if (!groupId) {
+  if (!groupId && placement !== 'tab') {
     groupId = findVisibleBrowserLinkTarget(
       state,
       worktreeId,
@@ -298,12 +298,12 @@ export function selectBrowserLinkDestination(
         : focusedGroupId && liveGroups.has(focusedGroupId)
           ? focusedGroupId
           : [...liveGroups][0]
-    const placement = resolveLinkOpenSidePlacement({
-      layout: state.layoutByWorktree[worktreeId],
-      groups,
-      sourceGroupId
-    })
-    return { status: 'ready', ...placement, match: null }
+    const layout = state.layoutByWorktree[worktreeId]
+    const target =
+      placement === 'tab'
+        ? { groupId: sourceGroupId }
+        : resolveLinkOpenSidePlacement({ layout, groups, sourceGroupId })
+    return { status: 'ready', ...target, match: null }
   }
   const group = groups.find((item) => item.id === groupId)
   for (const id of group ? [group.activeTabId, ...group.tabOrder] : []) {

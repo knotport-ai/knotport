@@ -64,29 +64,37 @@ export default function UnifiedGroupChatPage(): React.JSX.Element | null {
   if (!target || !accountMatches) {
     return null
   }
-  if (activeAssociatedTab && group) {
+  const activeFileTab = activeAssociatedTab?.source === 'file' ? activeAssociatedTab : null
+  if (activeAssociatedTab && !activeFileTab && group) {
     return <ConversationAssociatedTabPane tab={activeAssociatedTab} originTitle={group.title} />
   }
   const chatKey = JSON.stringify(['group', target.accountId, target.conversationId])
   return (
-    <PaneCard
-      key={chatKey}
-      {...tabGroupPaneFrameAttributes(false)}
-      cardRef={paneCardRef}
-      data-conversation-pane-key={paneKey ?? undefined}
-      role="tabpanel"
-      aria-labelledby={chatTabId(target.conversationId)}
-      id={chatTabPanelId(target.conversationId)}
-      data-unified-group-chat={target.conversationId}
-    >
-      <UnifiedGroupChatRoom
+    <>
+      <PaneCard
         key={chatKey}
-        draftKey={chatKey}
-        accountId={target.accountId}
-        conversationId={target.conversationId}
-        initialGroup={group ?? null}
-      />
-    </PaneCard>
+        className={activeFileTab ? 'invisible absolute inset-0' : undefined}
+        inert={activeFileTab !== null}
+        {...tabGroupPaneFrameAttributes(false)}
+        cardRef={paneCardRef}
+        data-conversation-pane-key={paneKey ?? undefined}
+        role="tabpanel"
+        aria-labelledby={chatTabId(target.conversationId)}
+        id={chatTabPanelId(target.conversationId)}
+        data-unified-group-chat={target.conversationId}
+      >
+        <UnifiedGroupChatRoom
+          key={chatKey}
+          draftKey={chatKey}
+          accountId={target.accountId}
+          conversationId={target.conversationId}
+          initialGroup={group ?? null}
+        />
+      </PaneCard>
+      {activeFileTab && group && (
+        <ConversationAssociatedTabPane tab={activeFileTab} originTitle={group.title} />
+      )}
+    </>
   )
 }
 

@@ -64,13 +64,16 @@ export function openDetectedFilePath(
     useAppStore.getState(),
     deps.worktreeId,
     deps.sourceTabId,
-    { explicitSourceGroup: explicitGroupRequest }
+    { explicitSourceGroup: explicitGroupRequest, placement: deps.placement }
   )
   const refuseExplicitNonEditorRoute = (): boolean =>
     refuseOpenInGroupRequest(mappedFilePath, explicitGroupRequest, isCurrentRequest)
   const explicitBrowser = deps.explicitDestination === 'knotport-browser'
   const explicitEditor = deps.explicitDestination === 'editor'
-  const linkContext = deps.sourceTabId ? { linkIntent, isCurrentRequest } : undefined
+  const linkContext =
+    deps.sourceTabId || deps.placement
+      ? { linkIntent, isCurrentRequest, placement: deps.placement }
+      : undefined
   const reportBrowserOpenFailure = (): void => {
     if (isCurrentRequest()) {
       deps.onBrowserOpenFailure?.()

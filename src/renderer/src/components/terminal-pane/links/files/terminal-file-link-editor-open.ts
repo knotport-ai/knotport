@@ -37,7 +37,7 @@ function isOpenedEditorViewCurrent(worktreeId: string, opened: EditorOpenResult)
   )
 }
 
-/** Opens a resolved link target beside its source, then reveals its line in exactly that view. */
+/** Opens a resolved link target and reveals its line in exactly that view. */
 export function openLinkedFileInEditor(
   file: Omit<OpenFile, 'id' | 'isDirty' | 'language' | 'mode'>,
   intent: EditorOpenLinkIntent | null,

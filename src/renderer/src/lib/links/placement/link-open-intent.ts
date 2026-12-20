@@ -30,7 +30,7 @@ export function captureLinkOpenIntent(
   state: LinkSourceState,
   workspaceId: string,
   sourceTabId: string | null | undefined,
-  options?: { explicitSourceGroup?: boolean }
+  options?: { explicitSourceGroup?: boolean; placement?: LinkOpenIntent['placement'] }
 ): LinkOpenIntent | null {
   if (!sourceTabId) {
     return null
@@ -43,6 +43,7 @@ export function captureLinkOpenIntent(
     sourceTabId: tab.id,
     workspaceId,
     hostId: tab.executionHostId ?? null,
+    ...(options?.placement ? { placement: options.placement } : {}),
     initialGroupId: tab.groupId,
     ...(options?.explicitSourceGroup ? { targetGroupId: tab.groupId } : {})
   }

@@ -96,7 +96,7 @@ export function createMarkdownPreviewActions(
           ['edit']
         )
       const id = `markdown-preview::${sourceFileId}`
-      // A link open lands where an editor open of the same link would: beside its source, never over it.
+      // A link preview follows the same placement policy as opening its source file.
       const linkIntent = options?.linkIntent
       const placement = linkIntent
         ? resolveEditorLinkOpenPlacement(

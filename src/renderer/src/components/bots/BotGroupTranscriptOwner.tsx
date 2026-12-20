@@ -21,7 +21,7 @@ type GroupFileContext = {
 type FileOwner = { id: string; folderWorkspaceId: string }
 
 /** Keyed by owner id: each member bot's folder, and the room's own home for owner messages, all on
- *  the room's host. Paths resolve in the writer's folder; every open lands in the room's home, beside the chat. */
+ *  the room's host. Paths resolve in the writer's folder and open in the room's chat tab group. */
 export function useBotGroupFileContexts(
   bots: readonly FileOwner[],
   room: (FileOwner & BotOnHost) | undefined,

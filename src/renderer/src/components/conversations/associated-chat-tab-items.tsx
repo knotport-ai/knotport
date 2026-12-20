@@ -110,6 +110,7 @@ export function buildAssociatedChatTabItems(
     id: toAssociatedTabStripId(tab.id),
     name: tab.title,
     associated: true,
+    workspaceOpenable: tab.source !== 'file',
     icon: <AssociatedTabIcon tab={tab} bots={bots} />,
     statusBadge: <AssociatedTabStatusMark status={statuses.get(tab.id)} />
   }))

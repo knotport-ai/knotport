@@ -52,7 +52,7 @@ export type ConversationAssociatedTab = {
   botId: string | null
   botHostId: ExecutionHostId | null
   botName: string | null
-  source: 'new-chat' | 'handoff' | 'tool'
+  source: 'new-chat' | 'handoff' | 'tool' | 'file'
   inheritedContext: boolean
   createdAt: number
   updatedAt: number
@@ -146,10 +146,14 @@ export function createConversationAssociatedTabsSlice(
                   ...state.activeAssociatedTabByConversation,
                   [key]: resolvedId
                 },
-                activeConversationThreadByKey: {
-                  ...state.activeConversationThreadByKey,
-                  [key]: null
-                }
+                ...(tab.source === 'file'
+                  ? {}
+                  : {
+                      activeConversationThreadByKey: {
+                        ...state.activeConversationThreadByKey,
+                        [key]: null
+                      }
+                    })
               }
             : {})
         }
@@ -163,17 +167,13 @@ export function createConversationAssociatedTabsSlice(
         } as const
         if (!isConversationOriginActive(state, origin)) {
           openConversationOriginChat(state, origin)
+          set((current) => ({
+            activeAssociatedTabByConversation: {
+              ...current.activeAssociatedTabByConversation,
+              [key]: resolvedId
+            }
+          }))
         }
-        set((current) => ({
-          activeAssociatedTabByConversation: {
-            ...current.activeAssociatedTabByConversation,
-            [key]: resolvedId
-          },
-          activeConversationThreadByKey: {
-            ...current.activeConversationThreadByKey,
-            [key]: null
-          }
-        }))
       }
     },
     selectConversationAssociatedTab: (origin, associatedTabId) => {
@@ -204,15 +204,22 @@ export function createConversationAssociatedTabsSlice(
       if (!isOriginActive) {
         openConversationOriginChat(state, origin)
       }
+      const isFile = state.conversationAssociatedTabsByKey[key]?.some(
+        (entry) => entry.id === associatedTabId && entry.source === 'file'
+      )
       set((current) => ({
         activeAssociatedTabByConversation: {
           ...current.activeAssociatedTabByConversation,
           [key]: associatedTabId
         },
-        activeConversationThreadByKey: {
-          ...current.activeConversationThreadByKey,
-          [key]: null
-        }
+        ...(isFile
+          ? {}
+          : {
+              activeConversationThreadByKey: {
+                ...current.activeConversationThreadByKey,
+                [key]: null
+              }
+            })
       }))
     },
     renameConversationAssociatedTab: (originKey, associatedTabId, title) => {
@@ -239,6 +246,9 @@ export function createConversationAssociatedTabsSlice(
       })
     },
     closeConversationAssociatedTab: (originKey, associatedTabId) => {
+      const closing = get().conversationAssociatedTabsByKey[originKey]?.find(
+        (tab) => tab.id === associatedTabId
+      )
       set((state) => {
         const existing = state.conversationAssociatedTabsByKey[originKey]
         if (!existing) {
@@ -260,7 +270,7 @@ export function createConversationAssociatedTabsSlice(
         let nextActive = currentActive
         if (currentActive === associatedTabId) {
           const adjacent = nextList[Math.min(index, nextList.length - 1)]
-          nextActive = adjacent ? adjacent.id : null
+          nextActive = closing?.source === 'file' ? null : (adjacent?.id ?? null)
         }
         return {
           conversationAssociatedTabsByKey: nextByKey,
@@ -270,6 +280,9 @@ export function createConversationAssociatedTabsSlice(
           }
         }
       })
+      if (closing?.source === 'file' && closing.tabId) {
+        get().closeFile(closing.tabId, { captureRecentlyClosed: false })
+      }
     },
     toggleConversationSidebarExpanded: (originKey, next) => {
       set((state) => {
