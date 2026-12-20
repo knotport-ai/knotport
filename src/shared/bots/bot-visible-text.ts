@@ -8,3 +8,24 @@ export function visibleBotText(text: string): string {
   const words = quietBotResultText(text)
   return internal.test(words) ? '' : words
 }
+
+/** Use structured sender data first. Old journals can also contain flattened mail without a sender. */
+export function isInternalJournalMessage(
+  body: {
+    role?: unknown
+    from?: unknown
+    agentStart?: unknown
+    orchestration?: unknown
+  },
+  text: string
+): boolean {
+  if (body.role !== 'user' && body.role !== 'assistant') {
+    return false
+  }
+  return (
+    body.agentStart === true ||
+    body.orchestration !== undefined ||
+    body.from !== undefined ||
+    (internal.test(text) && !visibleBotText(text))
+  )
+}

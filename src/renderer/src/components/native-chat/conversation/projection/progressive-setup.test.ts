@@ -41,3 +41,28 @@ it('keeps one anchor per run within each host transcript across history loads an
   ])
   expect(transcript).toHaveLength(10)
 })
+
+it('excludes internal envelopes from the conversation and its Find rows', () => {
+  const row = (text: string): NativeChatMessage => ({
+    id: text,
+    timestamp: 0,
+    source: 'transcript',
+    role: 'user',
+    blocks: [{ type: 'text', text }]
+  })
+  const project = createNativeChatConversationProjection()
+  const human = row('Prepare a report.')
+  const reply = { ...row('Report ready.'), role: 'assistant' as const }
+  expect(
+    project(
+      [
+        human,
+        row('Rejected worker_done: missing verdictPath'),
+        row('item-mail [Payload: {}]'),
+        row('NO_REPLY'),
+        reply
+      ],
+      false
+    )
+  ).toEqual([human, reply])
+})

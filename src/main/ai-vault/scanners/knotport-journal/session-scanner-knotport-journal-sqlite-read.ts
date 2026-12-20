@@ -1,3 +1,4 @@
+import { isInternalJournalMessage } from '../../../../shared/bots/bot-visible-text'
 import { existsSync } from 'node:fs'
 import {
   isAiVaultAgent,
@@ -105,6 +106,9 @@ function decodeStoredJournalMessage(
     if (suffix) {
       texts[0] = `${texts[0]}${suffix}`
     }
+  }
+  if (isInternalJournalMessage(body, texts.join('\n'))) {
+    return null
   }
   const blocks: DecodedSessionBlock[] = texts
     .filter((text) => text.length > 0)

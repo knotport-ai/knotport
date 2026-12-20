@@ -1,3 +1,4 @@
+import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import type SyncDatabase from '../../sqlite/sync-database'
 import {
   SESSION_SEARCH_SNIPPET_MARK_CLOSE,
@@ -50,13 +51,13 @@ export function sessionSearchSnippet(
     // A purge can leave orphaned messages between reads; require a live session.
     const row = db
       .prepare(
-        `SELECT ${select} FROM messages_fts
+        `SELECT ${select}, user_text, assistant_text FROM messages_fts
          JOIN messages m ON m.id = messages_fts.rowid
          JOIN sessions s ON s.id = m.session_row_id
          WHERE messages_fts MATCH ? AND messages_fts.rowid IN (SELECT ?)`
       )
       .get(scopedExpression(scope, routeExpression(plan, route)), rowid)
-    if (!isSnippetRow(row)) {
+    if (!isSnippetRow(row) || !visibleSearchRow(row)) {
       return EMPTY_SNIPPET
     }
     const index = columns.findIndex(
@@ -70,6 +71,12 @@ export function sessionSearchSnippet(
   } catch {
     return EMPTY_SNIPPET
   }
+}
+
+// An older index can still serve results while its journal files are being refreshed.
+function visibleSearchRow(row: Record<string, string>): boolean {
+  const text = row.user_text || row.assistant_text
+  return !text || visibleBotText(text) !== ''
 }
 
 function isSnippetRow(value: unknown): value is Record<string, string> {

@@ -133,6 +133,8 @@ const FILES_REPAIR_SQL =
     '1 = 1',
     '*#knotport-journal:*'
   ) +
+  // Rebuild journal entries indexed before sender provenance was checked.
+  sessionFilesRepairSql('journal_visible_messages_v1', '1 = 1', '*#knotport-journal:*') +
   // One-shot text task runs indexed before search skipped them; the reread drops them. Match the
   // first user message, not the title: agents such as OpenCode store a generated title.
   sessionFilesRepairSql(
