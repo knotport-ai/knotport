@@ -3,6 +3,7 @@ import { unreadMessageLabel } from '../../../../shared/notifications/unread-mess
 // opening URLs and files, Finder, file dialogs, notifications, the Dock badge, window commands and
 // knotport:// links. A remote browser client never installs these.
 import type { PreloadApi } from '../../../../preload/api-types'
+import { isPlainMailto } from '../../../../shared/shell/opening/plain-mailto'
 import { parseSkillShareId } from '../../../../shared/skills/sharing/skill-share-link'
 import { isPluginInstallLinkArgument } from '../../../../shared/plugins/catalog/plugin-install-link'
 import type { CliInstallStatus } from '../../../../shared/cli/cli-install-types'
@@ -110,7 +111,7 @@ export function createTauriDesktopShellOverrides(): {
     },
     shell: {
       openUrl: async (url) => {
-        if (isWebUrl(url)) {
+        if (isWebUrl(url) || isPlainMailto(url)) {
           await tauriNativeShell.openUrl(url)
         }
       },

@@ -10,6 +10,7 @@ import type {
   MessageView
 } from '../../../../shared/conversations/chat-view'
 import { NativeChatMessageTimestamp } from '../native-chat/messages/rows/NativeChatMessageTimestamp'
+import { renderPeopleLinks } from './people-message-links'
 import { splitMessageBodyWithMentions, type MentionLabelHint } from './message-mention-segments'
 
 /** Unified Bot owner attribution badge shared by Group chat, 1:1 DM, and Private Mode. */
@@ -31,17 +32,11 @@ export function formatBotOwnerBadge(args: {
 export function renderHighlightedMessageBody(
   body: string,
   mentions: MessageView['mentions'],
-  peerName: string,
-  mentionHints?: readonly MentionLabelHint[]
+  mentionHints: readonly MentionLabelHint[]
 ): React.ReactNode {
-  const combinedHints: MentionLabelHint[] = mentionHints
-    ? [...mentionHints]
-    : peerName
-      ? [{ kind: 'person', label: peerName }]
-      : []
-  const segments = splitMessageBodyWithMentions(body, mentions, combinedHints)
+  const segments = splitMessageBodyWithMentions(body, mentions, mentionHints)
   if (segments.length === 1 && segments[0]?.kind === 'text') {
-    return body
+    return renderPeopleLinks(body)
   }
   return segments.map((segment, index) =>
     segment.kind === 'mention' ? (
@@ -53,7 +48,7 @@ export function renderHighlightedMessageBody(
         {segment.text}
       </span>
     ) : (
-      <span key={index}>{segment.text}</span>
+      renderPeopleLinks(segment.text)
     )
   )
 }
@@ -156,8 +151,8 @@ export function ContactChatHoverActions({
         data-message-hover-actions=""
         className={
           align === 'left'
-            ? 'pointer-events-none absolute top-full left-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
-            : 'pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
+            ? 'pointer-events-none absolute top-full left-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
+            : 'pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
         }
       >
         <div className="flex items-center gap-0.5 rounded-lg bg-popover px-1 py-0.5 shadow-[0_3px_16px_rgb(0_0_0/0.10)] dark:bg-muted dark:shadow-lg">

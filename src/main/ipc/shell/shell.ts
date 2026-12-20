@@ -1,3 +1,4 @@
+import { isPlainMailto } from '../../../shared/shell/opening/plain-mailto'
 import { ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { posix, win32 } from 'node:path'
@@ -176,7 +177,7 @@ export function registerShellHandlers(
       return
     }
 
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:' && !isPlainMailto(rawUrl)) {
       return
     }
 
