@@ -57,7 +57,7 @@ export type NativeChatSurfaceArgs = {
   isVisible: boolean
   isFocusedGroup: boolean
   composerRef: RefObject<NativeChatComposerHandle | null>
-  /** A question card's answer field while it replaces the composer. */
+  /** The question card's own answer field. */
   questionAnswerInputRef?: RefObject<HTMLInputElement | HTMLTextAreaElement | null>
   transcriptRef: RefObject<NativeChatSurfaceTranscript | null>
   fileLinkContext: NativeChatFileLinkContext | null

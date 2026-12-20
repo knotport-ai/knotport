@@ -27,6 +27,8 @@ export type NativeChatQuestionCardDraft = {
 }
 
 export type NativeChatQuestionCardProps = {
+  /** The chat composer below owns comments. Only this card submits answers. */
+  stacked?: boolean
   prompt: AskPrompt
   /** Whether the snapshotted answer is still being delivered to the agent. */
   isSubmitting?: boolean
@@ -46,7 +48,7 @@ export type NativeChatQuestionCardProps = {
   onCollapse?: () => void
   /** Take focus when the card takes the input region; number keys pick while it holds. */
   shouldFocus?: boolean
-  /** Paste target while the card replaces the composer. */
+  /** Paste target for a custom answer. */
   answerInputRef?: RefObject<HTMLTextAreaElement | null>
   /** Another surface's own look for the card (an item page's open question). */
   look?: NativeChatQuestionCardLook

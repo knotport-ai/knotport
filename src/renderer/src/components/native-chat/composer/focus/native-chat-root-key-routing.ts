@@ -18,6 +18,14 @@ export function routeNativeChatRootKeyToInput(
   composer: NativeChatComposerHandle | null,
   questionAnswerInput: HTMLInputElement | HTMLTextAreaElement | null
 ): void {
+  // Let a focused question handle its own digit shortcuts before routing typing to chat.
+  if (
+    /^[1-9]$/.test(event.key) &&
+    event.target instanceof Element &&
+    event.target.closest('[data-native-chat-question-card]')
+  ) {
+    return
+  }
   // A focused transcript or code box owns Space paging; typing elsewhere still reaches the composer.
   if (
     event.key === ' ' &&

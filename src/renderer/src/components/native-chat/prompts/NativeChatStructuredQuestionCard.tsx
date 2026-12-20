@@ -70,6 +70,7 @@ function StructuredQuestionCard({
   const card = structuredQuestionCard(questions)
   return (
     <NativeChatQuestionCard
+      stacked
       prompt={card.prompt}
       memoryKey={memoryKey}
       allowOther={card.allowOther}

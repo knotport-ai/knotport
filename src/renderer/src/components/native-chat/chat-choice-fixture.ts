@@ -1,3 +1,5 @@
+import type { StructuredAgentSessionSendMutation } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
+import type { AgentSessionQueuedMessage } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { connectorOfferBody } from '../../../../shared/bots/bot-connector-offer'
@@ -104,6 +106,8 @@ export function chatChoiceFixture(
     resolvedAt: Date.now(),
     resolvedBy: 'fixture'
   }
+  let sequence = items.length
+  const queuedMessages: AgentSessionQueuedMessage[] = []
   const result = {
     ok: true,
     replayed: false,
@@ -112,6 +116,39 @@ export function chatChoiceFixture(
     value: { itemId: last.itemId, revision: 2, resolution }
   }
   return {
+    comment: ({
+      body,
+      delivery,
+      envelope,
+      steerIntoTurnItemId
+    }: StructuredAgentSessionSendMutation) => {
+      if (delivery !== 'queue-if-active' || steerIntoTurnItemId) {
+        throw new Error('A pending question must keep the comment in the host queue.')
+      }
+      const clientMessageId = envelope.clientOperationId
+      const queued = {
+        messageId: clientMessageId,
+        position: queuedMessages.length,
+        state: 'waiting' as const
+      }
+      queuedMessages.push({ ...queued, body, waitsForAgent: true })
+      const cursor = { epoch, sequence: ++sequence }
+      const event = {
+        type: 'batch',
+        sessionId,
+        hostNow: Date.now(),
+        fence: 1,
+        queuedMessages: [...queuedMessages],
+        batch: { cursor, items: [], removedItemIds: [], submissions: [] }
+      }
+      for (const receive of listeners) {
+        receive({ id: 'fixture', ok: true, result: event, _meta: { runtimeId: 'fixture' } })
+      }
+      return {
+        ok: true,
+        result: { ok: true, replayed: false, fence: 1, cursor, value: { clientMessageId, queued } }
+      }
+    },
     listen: (receive: (message: unknown) => void) => {
       listeners.add(receive)
       return () => listeners.delete(receive)
@@ -126,7 +163,12 @@ export function chatChoiceFixture(
         sessionId,
         hostNow: Date.now(),
         fence: 1,
-        batch: { cursor: result.cursor, items: [], removedItemIds: [last.itemId], submissions: [] }
+        batch: {
+          cursor: { epoch, sequence: ++sequence },
+          items: [],
+          removedItemIds: [last.itemId],
+          submissions: []
+        }
       }
       for (const receive of listeners) {
         receive({ id: 'fixture', ok: true, result: event, _meta: { runtimeId: 'fixture' } })

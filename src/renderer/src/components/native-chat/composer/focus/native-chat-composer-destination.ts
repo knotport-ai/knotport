@@ -93,7 +93,7 @@ export function nativeChatPrimaryComposer(
 ): { scopeKey: string; handle: NativeChatComposerHandle } | null {
   for (const entry of (root ? descendants.get(root) : undefined) ?? []) {
     const handle = entry.handle.current
-    // Not while a question card hides it: Reply then does nothing.
+    // A hidden input cannot receive a reply.
     if (entry.primary && entry.scopeKey && handle && !entry.root.closest('[hidden], [inert]')) {
       return { scopeKey: entry.scopeKey, handle }
     }

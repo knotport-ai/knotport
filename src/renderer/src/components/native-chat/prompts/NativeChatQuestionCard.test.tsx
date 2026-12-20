@@ -64,6 +64,27 @@ const tabsOrSpaces: AskPrompt = {
 }
 
 describe('NativeChatQuestionCard', () => {
+  it('keeps composer focus when a stacked choice advances and keeps custom text on the card', () => {
+    vi.useFakeTimers()
+    const prompt = { questions: [...tabsOrSpaces.questions, ...tabsOrSpaces.questions] }
+    renderCard({ prompt, stacked: true, shouldFocus: false })
+    const field = document.createElement('div')
+    field.dataset.composerField = ''
+    const input = document.createElement('textarea')
+    field.append(input)
+    container.append(field)
+    input.value = 'My comment'
+    input.focus()
+    renderCard({ prompt, stacked: true })
+    expect(document.activeElement).toBe(input)
+    act(() => optionRows()[0]!.click())
+    act(() => vi.runAllTimers())
+    expect(card().textContent).toContain('2 of 2')
+    expect(document.activeElement).toBe(input)
+    expect(input.value).toBe('My comment')
+    expect(card().querySelector('textarea')?.placeholder).toBe('Other…')
+    field.remove()
+  })
   it('shows the question once in the band and omits its header, count, and arrows for one step', () => {
     renderCard({ prompt: tabsOrSpaces })
 

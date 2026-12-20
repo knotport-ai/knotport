@@ -36,7 +36,7 @@ async function park(page: Page, selector: string, reading: boolean) {
 
 /** Observe a surviving message, including intermediate frames. Overscan can change
  * the absolute scroll offset without moving any text on the screen. */
-async function stable(page: Page, selector: string, action: () => Promise<void>) {
+async function stable(page: Page, selector: string, action: () => Promise<void>, tolerance = 1) {
   const box = page.locator(selector).first()
   const probe = await box.evaluateHandle((el, query) => {
     const bounds = el.getBoundingClientRect()
@@ -67,7 +67,7 @@ async function stable(page: Page, selector: string, action: () => Promise<void>)
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
       )
   )
-  expect(await probe.evaluate((stop) => stop())).toBeLessThanOrEqual(1)
+  expect(await probe.evaluate((stop) => stop())).toBeLessThanOrEqual(tolerance)
   await probe.dispose()
 }
 
@@ -110,30 +110,76 @@ for (const theme of ['light', 'dark'] as const) {
           await expect(page.locator('[data-bot-decision]')).toContainText('Your decision')
         })
       }
+      await page.setViewportSize({ width: 1360, height: 760 })
       await load('choice')
       await park(page, chat, reading)
-      await stable(page, chat, async () => {
-        await button('Collapse').click()
-        await page.locator('[data-native-chat-prompt-strip] button').click()
-        await pick('Thursday morning')
-        await pick('Desktop')
-        await pick('Mobile')
-        const other = page.getByPlaceholder('Type your answer')
-        await other.fill(
-          'Include the desktop and mobile builds.\nAdd a second review.\nCheck sign-in.\nCheck export.'
-        )
-        await other.clear()
-        await pick('Next')
-        await pick('10% of accounts')
-        await expect(page.locator('[data-native-chat-question-card]')).toHaveCount(0)
-        await expect(page.locator('[data-composer-field]')).toBeVisible()
-      })
+      await stable(
+        page,
+        chat,
+        async () => {
+          const composer = page.locator('[data-composer-field] [contenteditable=true]')
+          const question = page.locator('.native-chat-question-card-surface')
+          await expect(composer).toBeEditable()
+          const comment = 'Please confirm the rollback owner first.'
+          await composer.fill(comment)
+          await button('Collapse').click()
+          await expect(composer).toBeVisible()
+          await expect(composer).toHaveText(comment)
+          await page.locator('[data-native-chat-prompt-strip] button').click()
+          await composer.press('Enter')
+          await expect(page.locator('[data-native-chat-queue]')).toContainText(comment)
+          await expect(composer).toHaveText('')
+          await expect(question).toContainText('When should the rollout begin?')
+          const boxes = await page
+            .locator(
+              '.native-chat-question-card-surface,[data-native-chat-queue] [aria-label="Queued messages"],[data-composer-field] .native-chat-composer-capsule'
+            )
+            .evaluateAll((nodes) =>
+              nodes.map((node) => {
+                const { left, right, top, bottom } = node.getBoundingClientRect()
+                return { left, right, top, bottom }
+              })
+            )
+          expect(boxes).toHaveLength(3)
+          const [card, queue, field] = boxes
+          expect(card!.top).toBeGreaterThan(0)
+          expect(field!.bottom).toBeLessThanOrEqual(760)
+          expect(card!.bottom).toBeLessThan(queue!.top)
+          expect(queue!.bottom).toBeLessThan(field!.top)
+          for (const box of boxes) {
+            expect([box.left, box.right]).toEqual([field!.left, field!.right])
+          }
+          expect(await question.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+          await pick('Thursday morning')
+          await pick('Desktop')
+          await pick('Mobile')
+          await composer.fill('2nd note')
+          await expect(question.locator('[aria-pressed=true]')).toHaveCount(2)
+          const other = page.getByPlaceholder('Other…')
+          await other.fill(
+            'Include the desktop and mobile builds.\nAdd a second review.\nCheck sign-in.\nCheck export.'
+          )
+          await other.clear()
+          await pick('Next')
+          await pick('10% of accounts')
+          await expect(page.locator('[data-native-chat-question-card]')).toHaveCount(0)
+          await expect(composer).toHaveText('2nd note')
+          await expect(page.locator('[data-native-chat-queue]')).toContainText(comment)
+        },
+        0
+      )
       await load('choice&skip')
       await park(page, chat, reading)
-      await stable(page, chat, async () => {
-        await pick('Skip')
-        await expect(page.getByText('Desktop', { exact: true })).toBeVisible()
-      })
+      await stable(
+        page,
+        chat,
+        async () => {
+          await pick('Skip')
+          await expect(page.getByText('Desktop', { exact: true })).toBeVisible()
+        },
+        0
+      )
+      await page.setViewportSize({ width: 1440, height: 920 })
       for (const choice of ['Allow', 'Deny', 'Allow always']) {
         await load('choice&approval')
         await park(page, chat, reading)

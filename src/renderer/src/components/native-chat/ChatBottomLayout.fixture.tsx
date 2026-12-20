@@ -1,3 +1,4 @@
+import type { StructuredAgentSessionSendMutation } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { ChatWorkspaceFixture } from './ChatWorkspaceFixture'
 import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import { botItemQuestionView } from '../../../../shared/bots/bot-item-ask'
@@ -267,8 +268,13 @@ function setup(): void {
       'bots.items.owner.sharedRequests': requests
     }
   })
+  const runtime = window.api.runtime
   Reflect.set(window.api, 'runtime', {
-    ...window.api.runtime,
+    ...runtime,
+    call: async (request: { method: string; params: StructuredAgentSessionSendMutation }) =>
+      params.has('choice') && request.method === 'agentSession.send'
+        ? choice.comment(request.params)
+        : runtime.call(request),
     getStatus: async () => choice.results['status.get'],
     subscribe: async ({ method }: { method: string }, receive: (response: unknown) => void) => {
       if (method === 'agentSession.subscribe') {

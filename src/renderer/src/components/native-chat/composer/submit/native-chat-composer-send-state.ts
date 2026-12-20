@@ -1,3 +1,5 @@
+import { agentSessionWriteNoticeText } from '../../messages/notices/agent-session-write-notice-text'
+import type { NativeChatComposerProps } from '../native-chat-composer-types'
 import type { NativeChatFollowUpBehavior } from '../../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import type { NativeChatComposerImageAttachment } from '../../attachments/chips/native-chat-image-attachment'
 import type { NativeChatStructuredComposerTransport } from './native-chat-structured-composer-transport'
@@ -9,6 +11,40 @@ import {
 } from '../../../../../../shared/agent-session/view/structured-agent-session-composer'
 import type { Translate } from '../../../../i18n/use-translate'
 import { translate } from '@/i18n/i18n'
+
+// A selector can own terminal writes while the composer still owns an editable draft.
+export function nativeChatComposerAvailability({
+  structuredTransport,
+  canSend,
+  unavailableHint,
+  targetPtyId,
+  inputOwnedByCard,
+  draftOnly
+}: Pick<
+  NativeChatComposerProps,
+  | 'structuredTransport'
+  | 'canSend'
+  | 'unavailableHint'
+  | 'targetPtyId'
+  | 'inputOwnedByCard'
+  | 'draftOnly'
+>) {
+  const hasPty = !!structuredTransport || targetPtyId !== null
+  const disabled =
+    canSend === false ||
+    !hasPty ||
+    (structuredTransport ? unavailableHint !== undefined : !!inputOwnedByCard && !draftOnly)
+  return {
+    inputOwnedByCard: !!inputOwnedByCard || !!draftOnly,
+    hasPty,
+    disabled,
+    attachDisabled:
+      disabled ||
+      !!draftOnly ||
+      (structuredTransport?.runtime === 'remote' && structuredTransport.sessionPending === true),
+    placeholderHint: draftOnly ? agentSessionWriteNoticeText(['promptPending']) : unavailableHint
+  }
+}
 
 export type NativeChatComposerSendState = {
   /** Why Send is disabled, when the user can do something about it. */
@@ -61,6 +97,7 @@ export function nativeChatComposerSendState(
     goalMode?: boolean
     /** A picked bot chat that can't take the message, or isn't checked yet: Send waits. */
     mentionHold?: boolean
+    draftOnly?: boolean
     /** The draft is a side question and a fork from this chat is opening: Send waits on it. */
     sideChatOpening?: boolean
     /** The draft is the side question whose Send is opening that fork: Send shows it going out. */
@@ -77,6 +114,7 @@ export function nativeChatComposerSendState(
     input.disabled ||
     transport?.sendOut === true ||
     imageBlock.holdsSend ||
+    input.draftOnly === true ||
     input.mentionHold === true ||
     sideChatHold
   const hostHold = transport?.sendBlockedReason !== undefined
@@ -118,6 +156,7 @@ export function nativeChatComposerSendState(
       (sideChatHold
         ? (t ?? translate)('components.native-chat.fork.pending', 'Forking this chat…')
         : null) ??
+      (input.draftOnly ? agentSessionWriteNoticeText(['answerFirst']) : null) ??
       imageBlock.reason ??
       (hostHold && !runsWhileHostHolds ? transport?.sendBlockedReason : null) ??
       null,

@@ -21,8 +21,7 @@ import type { NativeChatApprovalDeclineReply } from './use-native-chat-approval-
 type PromptResponse = ReturnType<typeof useStructuredPromptResponseHold>
 type PromptItem = Parameters<PromptResponse['holds']>[0]
 
-/** The chat's own open prompt above the message box: an approval stacked over it, or a question card
- *  in its place. Callers key it by prompt revision, so a new question arrives expanded. */
+/** The chat's own prompt above the message box, keyed by revision so new questions open expanded. */
 export function NativeChatStructuredPromptCard({
   prompt,
   promptResponse,
@@ -68,7 +67,6 @@ export function NativeChatStructuredPromptCard({
   }
   if (prompt?.body.kind === 'question') {
     const questions = agentSessionPromptQuestions(prompt.body)
-    // Collapsing only frees transcript room; the composer stays away while the agent waits on the answer.
     return (
       <>
         <div
@@ -92,10 +90,9 @@ export function NativeChatStructuredPromptCard({
             collapsed={collapsed}
           />
         </div>
-        {/* No composer follows the strip, so it keeps the card's bottom gutter. */}
         {collapsed ? <NativeChatDockDetachedCardSlot card={joined} /> : null}
         {collapsed ? (
-          <div className="shrink-0 bg-chat-pane pb-4">
+          <div className="shrink-0 bg-chat-pane">
             <NativeChatPromptStrip
               card={{ kind: 'question', prompt: structuredQuestionCard(questions).prompt }}
               onExpand={() => setCollapsed(false)}

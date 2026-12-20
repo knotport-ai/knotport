@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { useId, type RefObject } from 'react'
 import { Check, Pencil } from 'lucide-react'
@@ -13,13 +14,14 @@ const LINE_BREAKS = /[\r\n\u2028\u2029]/g
 
 /** The typed answer, filled like the option tiles; focus never changes its height, so the card holds still. */
 export function NativeChatQuestionAnswerField({
+  compact = false,
   step,
   multiline,
   value,
   chosen,
   disabled,
   takesFocus,
-  placeholder,
+  placeholder: hint,
   inputRef,
   onChange,
   onPointerChoose,
@@ -28,6 +30,7 @@ export function NativeChatQuestionAnswerField({
   onAttachStart
 }: {
   /** The card's question index: each question's answer has its own hidden-character notice. */
+  compact?: boolean
   step: number
   multiline: boolean
   value: string
@@ -36,7 +39,7 @@ export function NativeChatQuestionAnswerField({
   disabled: boolean
   /** The card has no options, so opening it focuses this field. */
   takesFocus: boolean
-  placeholder: string
+  placeholder?: string
   inputRef?: RefObject<HTMLTextAreaElement | null>
   onChange: (value: string) => void
   onPointerChoose: () => void
@@ -45,6 +48,12 @@ export function NativeChatQuestionAnswerField({
   /** A pick's delayed advance must not send before the chosen files arrive. */
   onAttachStart?: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
+  const placeholder =
+    hint ??
+    (compact
+      ? t('bots.items.ask.other', 'Other…')
+      : t('components.native-chat.question.otherPlaceholder', 'Type your answer'))
   const scopeKey = `${useId()}:${step}`
   const notice = useNativeChatHiddenCharactersNotice(scopeKey, value)
   // Pasted or dropped text loses hidden characters as the composer's does; Enter submits, so a
@@ -66,6 +75,7 @@ export function NativeChatQuestionAnswerField({
       <div
         className={cn(
           'mx-3.5 mt-2 flex shrink-0 gap-2.5 rounded-[10px] bg-foreground/5 px-3 py-2 outline-offset-2 outline-foreground/45 has-[textarea:focus-visible]:outline-[1.5px] has-[textarea:focus-visible]:outline-solid',
+          compact && 'mt-0 bg-transparent py-1 hover:bg-foreground/5 focus-within:bg-foreground/5',
           multiline ? 'items-start' : 'items-center'
         )}
       >
@@ -96,7 +106,10 @@ export function NativeChatQuestionAnswerField({
             onClick={onPointerChoose}
             onPaste={attach?.paste}
             placeholder={placeholder}
-            className="scrollbar-sleek max-h-[12lh] min-h-16 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent [field-sizing:content] text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-default disabled:opacity-50"
+            className={cn(
+              'scrollbar-sleek max-h-[12lh] min-h-16 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent [field-sizing:content] text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-default disabled:opacity-50',
+              compact && 'min-h-[1lh] max-h-[4lh]'
+            )}
           />
         ) : (
           <ImeTextarea

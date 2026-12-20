@@ -86,7 +86,9 @@ export type NativeChatComposerProps = {
   optimisticSendOutcome?: NativeChatOptimisticSendOutcome
   /** Remove an optimistic echo when its delayed submit is canceled. */
   onOptimisticSendCanceled?: (pendingId: string) => void
-  /** A prompt card owns the input region; the composer stays mounted but hidden. */
+  /** A terminal selector owns writes, but the owner can still edit a draft. */
+  draftOnly?: boolean
+  /** A prompt card owns the terminal input channel. */
   inputOwnedByCard?: boolean
   /** Record non-turn commands; output holds the host’s response when the agent never saw it. */
   onSlashCommand?: (command: string, output?: string) => void
