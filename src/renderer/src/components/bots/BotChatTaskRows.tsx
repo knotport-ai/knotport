@@ -232,7 +232,7 @@ export function BotChatTaskRows({
               : []
           }
           onFewer={all && total > ROWS_SHOWN ? () => setAll(false) : null}
-          className="py-0.5 pl-6 in-data-home-chat-tasks:text-xs/4"
+          className="py-0.5 pl-5.5 in-data-home-chat-tasks:text-xs/4"
         />
       )}
     </div>
@@ -271,7 +271,6 @@ export function BotSidebarChatBody({
           tasks={tasks}
           onOpenChat={onOpenChat}
           sidebar={sidebar}
-          className="pl-1.5"
         />
       ) : null}
       {line ? (
