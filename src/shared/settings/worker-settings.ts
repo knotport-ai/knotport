@@ -1,5 +1,5 @@
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { z } from 'zod'
+import * as z from 'zod'
 import { MAX_CONCURRENT_WORKERS_PER_AGENT_DEFAULT } from '../orchestration/workers/worker-agent-concurrency'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 
