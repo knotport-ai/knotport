@@ -130,14 +130,14 @@ export function ListeningStatus({ session }: { session: ActiveListening }): Reac
           aria-label={label}
           title={evaluationLabel(session.stage) ?? label}
           data-hearing={phase}
-          className="flex size-3.5 shrink-0 items-center justify-center"
+          className="flex size-3 shrink-0 items-center justify-center"
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
           {paused ? (
-            <Pause className="size-3.5" />
+            <Pause className="size-3" />
           ) : phase === 'starting' ? (
-            <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
+            <LoaderCircle className="size-3 motion-safe:animate-spin" />
           ) : (
             <Waveform run={session.run} />
           )}
