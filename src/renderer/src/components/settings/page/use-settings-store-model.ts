@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { KnotportHooks } from '../../../../../shared/workspace-setup/knotport-yaml-hook-types'
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
 import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/app-lifecycle/appearance/app-font-family'
+import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
 import { useAppStore } from '../../../store/index'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { usePluginFontFamilies } from '@/store/plugins/appearance/plugin-fonts'
@@ -50,9 +51,12 @@ import {
   projectRemovalTargets
 } from '@/components/sidebar/workspace-actions/deletion/removal-unsaved-files'
 
+// Render startup defaults only in Settings while the host's preferences are being read.
+const initialSettings = getDefaultSettings('~')
+
 export function useSettingsStoreModel() {
   const hookSettingsGroups = useSupportedGroupHookSettings()
-  const settings = useAppStore((s) => s.settings)
+  const settings = useAppStore((s) => s.settings) ?? initialSettings
   const keybindings = useAppStore((s) => s.keybindings)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const updateSettingsOrThrow = useAppStore((s) => s.updateSettingsOrThrow)

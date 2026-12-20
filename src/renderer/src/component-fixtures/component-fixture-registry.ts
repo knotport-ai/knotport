@@ -5,7 +5,10 @@ import {
 } from './component-fixture'
 
 // Lazy-load fixtures so one screenshot does not transform every component graph.
-const fixtureModuleLoaders = import.meta.glob<ComponentFixtureModule>('../**/*.fixture.tsx')
+const fixtureModuleLoaders =
+  import.meta.env.MODE === 'settings-navigation'
+    ? import.meta.glob<ComponentFixtureModule>('../app-shell/AppSettingsNavigation.fixture.tsx')
+    : import.meta.glob<ComponentFixtureModule>('../**/*.fixture.tsx')
 
 export type ComponentFixtureEntry = {
   id: string

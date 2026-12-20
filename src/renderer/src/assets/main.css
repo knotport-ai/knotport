@@ -4388,22 +4388,6 @@ html.native-shell .app-layout {
   }
 }
 
-@keyframes settings-shell-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.settings-view-shell {
-  animation: settings-shell-enter 180ms ease-out;
-}
-
 /* A capped list flush with its card's rounded corner keeps the square thumb out of the curve,
    directly in the card or inside a setting's wrapper row (search can leave that row alone). */
 [data-settings-group-body]
