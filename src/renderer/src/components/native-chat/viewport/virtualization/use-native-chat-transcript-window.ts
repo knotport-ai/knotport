@@ -2,7 +2,7 @@
 
 import { stageBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
+import { elementScroll, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import {
   NATIVE_CHAT_ROW_GAP_PX,
@@ -105,6 +105,15 @@ export function useNativeChatTranscriptWindow({
   const virtualizer = useVirtualizer({
     count: slots.length,
     getScrollElement: () => scrollRef.current,
+    // The fitted dock can briefly take the entire pane. A zero height bypasses the
+    // range extractor (including the live tail), leaving only spacers on restore.
+    // Keep the last measured window until the scroller has room again.
+    observeElementRect: (instance, notify) =>
+      observeElementRect(instance, (rect) => {
+        if (rect.height > 0) {
+          notify(rect)
+        }
+      }),
     estimateSize,
     getItemKey,
     initialMeasurementsCache,
