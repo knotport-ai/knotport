@@ -117,6 +117,8 @@
   --color-brand-mark-foreground: var(--brand-mark-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-connector-action: var(--connector-action);
+  --color-connector-action-foreground: var(--connector-action-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -390,6 +392,8 @@
   --knotport-security-card-foreground: #0a0a0a;
   --knotport-security-popover: #fff;
   --knotport-security-popover-foreground: #0a0a0a;
+  --connector-action: #0960c5;
+  --connector-action-foreground: #ffffff;
   --knotport-security-primary: #171717;
   --knotport-security-primary-foreground: #fafafa;
   --knotport-security-secondary: #f5f5f5;
@@ -687,6 +691,8 @@
   --knotport-security-card-foreground: #f0f0f0;
   --knotport-security-popover: #171717;
   --knotport-security-popover-foreground: #f0f0f0;
+  --connector-action: #91c5ff;
+  --connector-action-foreground: #122d50;
   --knotport-security-primary: #e5e5e5;
   --knotport-security-primary-foreground: #171717;
   --knotport-security-secondary: #262626;

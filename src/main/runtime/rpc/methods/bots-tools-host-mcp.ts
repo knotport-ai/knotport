@@ -1,3 +1,4 @@
+import { readMcpHostList } from '../../../mcp-servers/mcp-host-list'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 // bots.tools.setHostMcpServers: whether a bot's sessions also take its host's MCP server list. The
 // choice lives on the bot's record, which the bot can't write (its home folder it can), and only a
@@ -21,10 +22,35 @@ export const BOT_TOOLS_HOST_MCP_METHODS = [
       if (!context.caller || isAgentRpcCaller(context.caller)) {
         throw new InvalidArgumentError('Change which servers a bot gets in Knotport.')
       }
+      const target = targetBot(params, context)
+      const name = params.serverName
+      if (params.serverId) {
+        const server = (await readMcpHostList()).servers.find((s) => s.id === params.serverId)
+        if (!server || server.name !== name) {
+          throw new InvalidArgumentError(
+            'The MCP server changed. Review its settings and try again.'
+          )
+        }
+      }
       let changed = false
-      const bot = await context.runtime.bots.update(targetBot(params, context).id, (current) => {
-        changed = (current.hostMcpServers === true) !== params.enabled
-        return { hostMcpServers: params.enabled ? true : undefined }
+      const bot = await context.runtime.bots.update(target.id, (current) => {
+        if (name && params.serverId) {
+          // A single-server grant never turns on the host-wide switch.
+          if (
+            current.allowedMcpServers?.includes(name) ||
+            (!current.allowedMcpServers && current.hostMcpServers)
+          ) {
+            return {}
+          }
+          if ((current.allowedMcpServers?.length ?? 0) >= 100) {
+            throw new InvalidArgumentError('The bot has reached its MCP server limit.')
+          }
+          changed = true
+          return { allowedMcpServers: [...(current.allowedMcpServers ?? []), name] }
+        }
+        changed =
+          !!current.allowedMcpServers || (current.hostMcpServers === true) !== params.enabled
+        return { hostMcpServers: params.enabled ? true : undefined, allowedMcpServers: undefined }
       })
       // A tools change: the bot's running chats relaunch with it on their next turn.
       if (changed) {
@@ -34,7 +60,11 @@ export const BOT_TOOLS_HOST_MCP_METHODS = [
           await botToolRelay.revokeHostMcp(bot.id, home)
         }
       }
-      return { hostMcpServers: bot.hostMcpServers === true }
+      return {
+        hostMcpServers: bot.allowedMcpServers
+          ? bot.allowedMcpServers.length > 0
+          : bot.hostMcpServers === true
+      }
     }
   })
 ]

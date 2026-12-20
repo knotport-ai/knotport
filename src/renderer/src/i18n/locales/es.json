@@ -1,4 +1,18 @@
 {
+  "connectorConsent": {
+    "subtitle": "Conector",
+    "connect": "Conectar",
+    "summary": "Knotport puede usar {{service}} para {{bot}}.",
+    "unlock": "Qué permite",
+    "control": "Tú controlas el acceso",
+    "disconnect": "Desconecta el bot cuando quieras en Conectores.",
+    "review": "Revisa los cambios",
+    "check": "Comprueba qué comparte o cambia el bot en tu cuenta.",
+    "tools": "Gestiona el acceso a las aplicaciones en Herramientas del bot.",
+    "mcp": "Permite al bot usar las herramientas y la sesión de este servidor MCP administrado.",
+    "restart": "Revisa Servidores MCP en Ajustes y vuelve a conectar en /mcp o reinicia el chat.",
+    "progress": "{{ready}} de {{total}} conectores listos"
+  },
   "claudeUsage": {
     "accountError": "Cuenta no disponible",
     "accountHint": "Revisa la cuenta de Claude seleccionada en Configuración.",

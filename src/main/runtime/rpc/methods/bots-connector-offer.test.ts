@@ -4,6 +4,7 @@ import type { RpcContext } from '../core'
 const state = vi.hoisted(
   (): {
     links: { link: Record<string, unknown> }[]
+    body?: unknown
     appended: number
     written: boolean
     conversationTurn: boolean
@@ -46,7 +47,8 @@ vi.mock('../../../google/google-card-reach', () => ({ noWindowAnswersGoogleCards
 vi.mock('../../../native-chat/agent-session-wire/host/structured-agent-session-registry', () => ({
   getStructuredAgentSessionHost: () => ({
     captureAgentStartDestination: async (sessionId: string) => ({ sessionId }),
-    appendAgentStart: async () => {
+    appendAgentStart: async (_destination: unknown, item: { body: unknown }) => {
+      state.body = item.body
       state.appended += 1
       return state.written
     }
@@ -121,6 +123,38 @@ describe('bots.connector.offer', () => {
     state.cloud = 'ok'
     state.github = null
     state.githubEnabled = true
+  })
+
+  it('binds the continuation to the asking chat with a distinct host ID on every post', async () => {
+    const continuation = {
+      continuationLabel: 'Plan',
+      continuationPrompt: 'Plan the launch',
+      requiredConnectorIds: ['slack', 'linear'] as const
+    }
+    const post = () =>
+      BOT_CONNECTOR_OFFER_METHOD.handler(
+        {
+          callerSessionId: 'chat-1',
+          source: 'slack',
+          continuation: {
+            ...continuation,
+            requiredConnectorIds: [...continuation.requiredConnectorIds]
+          }
+        },
+        context
+      )
+    await post()
+    const previous = state.body
+    expect(previous).toMatchObject({
+      kind: 'status',
+      text: expect.stringContaining('Plan the launch'),
+      connectorOfferGroup: {
+        botId: BOT.id,
+        group: { ...continuation, sessionId: 'chat-1', offerGroupId: expect.any(String) }
+      }
+    })
+    await post()
+    expect(state.body).not.toEqual(previous)
   })
 
   it('tells a bot answering a Slack thread that the card is only in Knotport, and what to write there', async () => {
@@ -206,4 +240,18 @@ describe('bots.connector.offer', () => {
     state.written = false
     expect(await offer()).toEqual({ offered: false, message: CONNECTOR_OFFER_NOT_SHOWN })
   })
+})
+
+vi.mock('../../../mcp-servers/mcp-host-list', () => ({
+  readMcpHostList: async () => ({ servers: [{ id: 'known' }] })
+}))
+it('only offers a managed MCP server from this host', async () => {
+  state.written = true
+  const offerMcp = (serverId: string) =>
+    BOT_CONNECTOR_OFFER_METHOD.handler(
+      { callerSessionId: 'chat-1', source: 'mcp', serverId },
+      context
+    )
+  await expect(offerMcp('unknown')).rejects.toThrow('managed MCP server')
+  await expect(offerMcp('known')).resolves.toMatchObject({ offered: true })
 })

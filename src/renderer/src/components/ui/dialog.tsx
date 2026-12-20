@@ -50,20 +50,22 @@ function DialogOverlay({
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
   /** `dark` hides the app behind full-window media; `none` leaves it to a surface that covers the
    *  whole window itself. */
-  scrim?: 'default' | 'dark' | 'soft' | 'none'
+  scrim?: 'default' | 'dark' | 'soft' | 'none' | 'consent'
 }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
         'fixed inset-0 z-50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
-        scrim === 'dark'
-          ? 'bg-black/80'
-          : scrim === 'soft'
-            ? 'bg-black/25 dark:bg-black/50'
-            : scrim === 'none'
-              ? 'bg-transparent'
-              : 'bg-black/55',
+        scrim === 'consent'
+          ? 'bg-black/12 dark:bg-black/30'
+          : scrim === 'dark'
+            ? 'bg-black/80'
+            : scrim === 'soft'
+              ? 'bg-black/25 dark:bg-black/50'
+              : scrim === 'none'
+                ? 'bg-transparent'
+                : 'bg-black/55',
         className
       )}
       {...props}
@@ -79,7 +81,8 @@ const dialogContentVariants = cva('', {
   variants: {
     density: {
       default: '',
-      compact: 'gap-3.5 p-4'
+      compact: 'gap-3.5 p-4',
+      consent: 'gap-6 rounded-[28px] p-7 shadow-2xl sm:max-w-[474px]'
     },
     surface: {
       default: '',
@@ -189,13 +192,15 @@ function DialogContent({
       <DialogOverlay
         className={overlayClassName}
         scrim={
-          surface === 'media' || surface === 'media-gallery'
-            ? 'dark'
-            : surface === 'media-canvas'
-              ? 'none'
-              : surface === 'message-sheet' || surface === 'message-drawer'
-                ? 'soft'
-                : 'default'
+          density === 'consent'
+            ? 'consent'
+            : surface === 'media' || surface === 'media-gallery'
+              ? 'dark'
+              : surface === 'media-canvas'
+                ? 'none'
+                : surface === 'message-sheet' || surface === 'message-drawer'
+                  ? 'soft'
+                  : 'default'
         }
       />
       <DialogPrimitive.Content

@@ -1,4 +1,5 @@
 // A new bot's Chat from Knotport's kickoff: its first screen, Stop's hold, and sends on the owner's behalf.
+import { submitConnectorContinuation } from './connector-continuation-send'
 import { createContext, useLayoutEffect, useMemo, useRef } from 'react'
 import type { Bot } from '../../../../shared/bot-types'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
@@ -17,7 +18,7 @@ export type NativeChatBotKickoffView = {
   /** The owner hasn't written since the latest kickoff. */
   live: boolean
   /** Sends as the owner; resolves false when the chat refused it. */
-  send: (text: string) => Promise<boolean>
+  send: (text: string, mode?: 'continuation') => Promise<boolean>
   /** Why the chat holds sends now, if it does. */
   sendBlockedReason: () => string | undefined
   /** The bot whose Chat it is. */
@@ -104,13 +105,15 @@ export function useNativeChatBotKickoffView(
       sessionId,
       firstScreen,
       firstKickoffId,
-      send: (text) =>
-        Promise.resolve()
-          .then(() => latestTransport.current.send(text, []))
-          .then(
-            (sent) => sent !== false,
-            () => false
-          ),
+      send: (text, mode) =>
+        mode === 'continuation'
+          ? submitConnectorContinuation(latestTransport.current, text)
+          : Promise.resolve()
+              .then(() => latestTransport.current.send(text, []))
+              .then(
+                (sent) => sent !== false,
+                () => false
+              ),
       sendBlockedReason: () => latestTransport.current.sendBlockedReason
     }),
     [live, bot, sessionId, firstScreen, firstKickoffId]

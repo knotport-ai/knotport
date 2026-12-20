@@ -1,4 +1,18 @@
 {
+  "connectorConsent": {
+    "subtitle": "Bağlayıcı",
+    "connect": "Bağlan",
+    "summary": "Knotport, {{bot}} için {{service}} hizmetini kullanabilir.",
+    "unlock": "Neler yapabilirsiniz",
+    "control": "Erişim sizin denetiminizde",
+    "disconnect": "Bağlayıcılar bölümünden bu botun bağlantısını istediğiniz zaman kesin.",
+    "review": "Değişiklikleri inceleyin",
+    "check": "Botun hesabınızda neler paylaştığını veya değiştirdiğini kontrol edin.",
+    "tools": "Uygulama erişimini botun Araçlar bölümünden yönetin.",
+    "mcp": "Botun bu yönetilen MCP sunucusunun araçlarını ve oturumunu kullanmasına izin verin.",
+    "restart": "Ayarlarda MCP Sunucularını kontrol edin, ardından /mcp ile yeniden bağlanın veya sohbeti yeniden başlatın.",
+    "progress": "{{total}} bağlayıcıdan {{ready}} tanesi hazır"
+  },
   "claudeUsage": {
     "accountError": "Hesap kullanılamıyor",
     "accountHint": "Ayarlar bölümünde seçili Claude hesabını kontrol edin.",
