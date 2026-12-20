@@ -19956,7 +19956,94 @@
       "actions": "{{name}} actions",
       "howToAsk": "How to ask",
       "removeFrom": "Remove from {{place}}…",
-      "titleSeparator": " · "
+      "titleSeparator": " · ",
+      "apple": {
+        "calendars": "Calendars",
+        "granted": "Connected for this session",
+        "macPermission": "Mac permission",
+        "notGranted": "Not granted",
+        "openSettings": "Open System Settings",
+        "personal": "Personal · This Mac · Ask before changes",
+        "reminderLists": "Reminder lists",
+        "remindersWriteOnly": "Write-only access cannot read reminders.",
+        "sessionNote": "Disconnecting this bot or restarting the app clears its session grant. macOS keeps the Mac permission.",
+        "statusFailed": "Could not check Mac permission",
+        "writeOnly": "Write only"
+      },
+      "composio": {
+        "affectedApps": "Affected apps",
+        "disconnectScope": "Disconnecting revokes {{bot}}’s {{app}} sign-in at Composio. Sign-ins for other bots stay connected.",
+        "providerIssue": "Provider needs attention"
+      },
+      "github": {
+        "allRepositories": "All repositories",
+        "cli": "GitHub CLI (gh)",
+        "cliMissing": "Unavailable on the bot’s host",
+        "cliSignedIn": "Signed in on the bot’s host",
+        "cliUnknown": "Status unavailable",
+        "linkedAccount": "Linked GitHub account",
+        "manageInstallation": "Manage on GitHub",
+        "noRepositories": "No repositories selected",
+        "refreshStatus": "Refresh GitHub status",
+        "repositoryScope": "Repository access"
+      },
+      "google": {
+        "addServiceFor": "Add a service for {{email}}…",
+        "chosenAccounts": "Accounts chosen for this bot",
+        "contextScope": "Personal Gmail access follows the separate Context access policy in the connector list.",
+        "manageAccounts": "Manage accounts…",
+        "noAccounts": "No accounts selected",
+        "openConnection": "Open Google connection",
+        "removalScope": "Removing Google here clears this bot’s account choices. The accounts stay signed in on the host, and Context access is managed separately.",
+        "serviceScope": "Account selection controls which accounts this bot uses. Google sign-in controls the services available on each account, including the Files grant for Drive, Docs and Sheets.",
+        "services": "Authorized Google services"
+      },
+      "linear": {
+        "authorization": "Workspace authorization",
+        "workspace": "Workspace"
+      },
+      "management": {
+        "access": "Access",
+        "accessUnavailable": "Access settings are unavailable for this connection.",
+        "actions": "Actions",
+        "actionsAfterSetup": "More actions are available once the connection is ready.",
+        "addConnector": "Add connector",
+        "addMcpServer": "Add MCP server",
+        "addPerson": "Add person",
+        "authorized": "Authorized",
+        "browseComposio": "Browse Composio apps",
+        "connection": "Connection",
+        "disconnectBot": "Disconnect this bot",
+        "heldByKnotport": "Held by Knotport",
+        "installation": "App installation",
+        "installed": "Installed",
+        "thisComputer": "This computer"
+      },
+      "mcp": {
+        "botConfiguration": "Configured for this bot",
+        "command": "Start command (stdio)",
+        "configuration": "Configuration",
+        "editServer": "Edit server",
+        "executionHost": "Runs on",
+        "heading": "MCP servers",
+        "healthUnknown": "Health unconfirmed",
+        "http": "HTTP URL",
+        "inheritedAccess": "The bot’s runtime loads this configuration when it starts a session.",
+        "inheritedActions": "To make changes, edit the configuration where this server is defined.",
+        "inheritedAgent": "Inherited from {{agent}}",
+        "inheritedHost": "Inherited from the bot’s host",
+        "inheritedPlugin": "Inherited from a {{agent}} plugin",
+        "removeServer": "Remove server",
+        "serverHost": "Server host",
+        "transport": "Transport"
+      },
+      "slack": {
+        "channelScope": "Manage which channels the app can join in Slack.",
+        "postingIdentity": "Posting identity"
+      },
+      "webhooks": {
+        "hookActions": "Actions for this hook"
+      }
     },
     "connectorBrowser": {
       "defaultBrowser": "Default",
@@ -22967,7 +23054,11 @@
         "read": "Search and read only.",
         "askOnWrite": "Ask before making changes.",
         "autoWrite": "Make changes without asking."
-      }
+      },
+      "accountStatus": "Account status",
+      "botAccess": "Bot access",
+      "botAccessFor": "Bot access for {{name}}",
+      "sharedMode": "Bot access applies to all accounts listed here."
     },
     "chiefOfStaff": {
       "roleHint": "Ask me to create a bot, delegate a task, or summarize what needs your decision.",

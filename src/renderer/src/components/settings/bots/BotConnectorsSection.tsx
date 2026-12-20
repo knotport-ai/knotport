@@ -3,23 +3,21 @@ import {
   useAppleConnectorEntries
 } from '@/components/bots/apple/BotAppleConnectorRow'
 import { appleReady } from '../../../../../shared/bots/apple-events'
-import { cn } from '@/lib/class-names'
-import React from 'react'
-import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
+import React, { useLayoutEffect, useRef } from 'react'
+import { BotConnectorList } from './BotConnectorList'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { ComposioIcon } from '@/components/icons/ComposioIcon'
 import { Server, Plus } from 'lucide-react'
 import { AddConnectorButton } from '@/components/bots/AddConnectorButton'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
 import { BotToolAppRow } from '@/components/bots/apps/BotToolAppRow'
-import {
-  type BotConnectorEntry,
-  useBotConnectorInventory
-} from '@/components/bots/bot-connector-entries'
+import { BotInheritedMcpRow } from '@/components/bots/apps/BotInheritedMcpRow'
+import { useBotConnectorInventory } from '@/components/bots/bot-connector-entries'
 import { ACCOUNT_CONNECTORS, useBotConnectorAvailable } from '@/components/bots/bot-connectors'
 import {
   BotComposioAppRow,
-  BotComposioProblemRow
+  BotComposioProblemRow,
+  type ComposioProviderProblem
 } from '@/components/bots/composio/BotComposioAppRow'
 import { useWebhooksConnector } from '@/components/bots/webhooks/use-webhooks-connector'
 import { Button } from '@/components/ui/button'
@@ -40,30 +38,41 @@ import {
 } from '@/components/bots/bot-connector-page'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
+import { desktopConnectorEntries, type DesktopConnectorEntry } from './bot-connector-list-entries'
 
 /** One connector's row in the list, which opens its own page in the list's place. */
 function BotConnectorEntryRow({
   bot,
-  entry
+  entry,
+  providerProblem
 }: {
   bot: Bot
-  entry: BotConnectorEntry
+  entry: DesktopConnectorEntry
+  providerProblem?: ComposioProviderProblem
 }): React.JSX.Element {
   const rowKey = botConnectorRowKey(bot, entry.key)
   return (
     <BotConnectorRowKey.Provider value={rowKey}>
-      <BotConnectorEntryCard bot={bot} entry={entry} />
+      <BotConnectorEntryCard bot={bot} entry={entry} providerProblem={providerProblem} />
     </BotConnectorRowKey.Provider>
   )
 }
 
 function BotConnectorEntryCard({
   bot,
-  entry
+  entry,
+  providerProblem
 }: {
   bot: Bot
-  entry: BotConnectorEntry
+  entry: DesktopConnectorEntry
+  providerProblem?: ComposioProviderProblem
 }): React.JSX.Element | null {
+  if (entry.kind === 'inherited-mcp') {
+    return <BotInheritedMcpRow bot={bot} tool={entry.tool} />
+  }
+  if (entry.kind === 'composio-provider') {
+    return <BotComposioProblemRow bot={bot} problem={entry.problem} affected={entry.affected} />
+  }
   const { title } = entry
   switch (entry.kind) {
     case 'slack':
@@ -81,7 +90,7 @@ function BotConnectorEntryCard({
         <BotComposioAppRow
           bot={bot}
           connection={entry.connection}
-          problem={entry.problem}
+          problem={entry.problem ?? providerProblem ?? null}
           title={title}
         />
       )
@@ -137,72 +146,6 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
   )
 }
 
-/** A list built like Connectors: its title with Add, then its rows on an open list; a row's page
- *  (`page`) takes the list's place, so the title steps aside and the card goes flat. */
-export function BotConnectorList({
-  title,
-  onAdd,
-  page = null,
-  settingsPage = false,
-  openList = false,
-  notices,
-  children
-}: {
-  title: string
-  onAdd: (() => void) | null
-  settingsPage?: boolean
-  page?: string | null
-  openList?: boolean
-  /** Between the title and the card. */
-  notices?: React.ReactNode
-  children: React.ReactNode
-}): React.JSX.Element {
-  const t = useTranslate()
-  const add = onAdd ? (
-    <Button variant="ghost" size="xs" onClick={onAdd}>
-      <Plus />
-      {t('bots.connectors.add', 'Add')}
-    </Button>
-  ) : null
-  return (
-    <>
-      {page === null ? (
-        <>
-          {settingsPage ? (
-            <SettingsGroupHeader
-              title={title}
-              action={add}
-              className="items-center border-b border-settings-divider pb-2 [&_h3]:text-sm"
-            />
-          ) : (
-            <div
-              className={cn(
-                'flex items-center justify-between gap-2',
-                openList ? 'mx-3 border-b border-settings-divider pb-2' : 'pr-1 pb-1 pl-3.25'
-              )}
-            >
-              <h3 className="text-sm font-semibold">{title}</h3>
-              {add}
-            </div>
-          )}
-          {notices}
-        </>
-      ) : null}
-      {/* The same rows either way, so a page and its dialogs keep their state. */}
-      <div
-        data-page={page !== null}
-        className={cn(
-          !settingsPage && 'px-1 data-[page=true]:px-0',
-          settingsPage && page === null && '-mx-2',
-          !openList && page === null && 'rounded-xl bg-surface-raised py-1 shadow-surface-raised'
-        )}
-      >
-        {children}
-      </div>
-    </>
-  )
-}
-
 /**
  * The bot's connectors, one row per workspace, org or app, with Add in the list's header: the
  * bot page's Connectors tab and the Connectors page of its settings.
@@ -221,34 +164,60 @@ export function BotConnectorsSection({
   const webhooks = useWebhooksConnector(bot)
   const offline = useBotHostOffline(bot.hostId)
   const inventory = useBotConnectorInventory(bot, 'apps')
-  const inventoryEntries = inventory.entries.filter(
-    (entry) => entry.kind !== 'webhooks' || webhooks === 'added'
-  )
+  const inventoryEntries = desktopConnectorEntries(bot, inventory, webhooks === 'added')
+  const providerProblem = inventoryEntries.find(
+    (entry) => entry.kind === 'composio-provider'
+  )?.problem
   const appleEntries = useAppleConnectorEntries(bot, !readOnly && !offline)
   const entries = [...inventoryEntries, ...appleEntries]
-  const page = useBotConnectorPage(
-    bot,
-    entries.filter((entry) => entry.kind !== 'apple' || appleReady(entry.status)),
-    webhooks === null ? [...inventory.unresolved, 'webhooks'] : inventory.unresolved
-  )
+  const page = useBotConnectorPage(bot, entries, [
+    ...inventory.unresolved,
+    ...(webhooks === null ? ['webhooks'] : []),
+    ...(inventory.tools?.status === 'ready' ? [] : ['inherited-mcp'])
+  ])
+  const listRef = useRef<HTMLElement>(null)
+  const listScrollTop = useRef(0)
+  const wasOnPage = useRef(false)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    let scroll = list?.parentElement
+    while (scroll && !/auto|scroll/.test(getComputedStyle(scroll).overflowY)) {
+      scroll = scroll.parentElement
+    }
+    if (!scroll) {
+      return
+    }
+    if (page) {
+      scroll.scrollTop = 0
+      wasOnPage.current = true
+      return
+    }
+    if (wasOnPage.current) {
+      scroll.scrollTop = listScrollTop.current
+      list?.querySelector<HTMLElement>('[data-connector-heading]')?.focus({ preventScroll: true })
+      wasOnPage.current = false
+    }
+    const remember = (): void => {
+      listScrollTop.current = scroll.scrollTop
+    }
+    remember()
+    scroll.addEventListener('scroll', remember)
+    return () => scroll.removeEventListener('scroll', remember)
+  }, [page])
   // Keyed by host and bot too, so showing another bot gives each of its rows a fresh mount.
   // A flat keyed list preserves mounted dialogs and focus even when a fix moves a row.
   const rows: React.ReactNode[] = []
   const labels = {
     attention: t('bots.connectors.attention', 'Needs attention'),
     connected: t('bots.connectors.connectedGroup', 'Connected'),
-    tools: t('bots.connectors.toolsGroup', 'Tools (MCP)'),
+    tools: t('bots.connector.mcp.heading', 'MCP servers'),
     local: t('bots.connectors.localGroup', 'On this Mac')
   }
   const groups = connectorGroups(entries)
-  const firstGroup = groups[0]?.group
   for (const { group, entries: members } of groups) {
-    if (page === null && group !== firstGroup) {
+    if (page === null) {
       rows.push(
-        <h4
-          key={group}
-          className={group === 'local' ? localCaption : settingsPage ? settingsCaption : caption}
-        >
+        <h4 key={group} className={connectorGroupHeading}>
           {labels[group]}
         </h4>
       )
@@ -259,7 +228,12 @@ export function BotConnectorsSection({
         entry.kind === 'apple' ? (
           <BotAppleConnectorRow key={rowKey} rowKey={rowKey} bot={bot} entry={entry} page={page} />
         ) : (
-          <BotConnectorEntryRow key={rowKey} bot={bot} entry={entry} />
+          <BotConnectorEntryRow
+            key={rowKey}
+            bot={bot}
+            entry={entry}
+            providerProblem={providerProblem}
+          />
         )
       )
     }
@@ -280,84 +254,85 @@ export function BotConnectorsSection({
   return (
     <AddConnectorButton
       bot={bot}
-      trigger={(open, shortcut) =>
-        entries.length === 0 ? (
-          <section className="flex flex-col gap-0.5">
-            {offline ? <OfflineNotice /> : null}
-            <BotConnectorsHostNotice bot={bot} />
-            <BotContextAccessSection
-              bot={bot}
-              readOnly={readOnly || offline}
-              settingsPage={settingsPage}
-            />
-            <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
-          </section>
-        ) : (
-          <section className="flex flex-col gap-0.5" onKeyDown={onKeyDown}>
-            <BotConnectorList
-              openList
-              settingsPage={settingsPage}
-              title={firstGroup ? labels[firstGroup] : t('settings.bots.connectors', 'Connectors')}
-              onAdd={readOnly ? null : open}
-              page={page}
-              notices={
-                <>
-                  {offline ? <OfflineNotice /> : null}
-                  <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
-                  <BotConnectorsHostNotice bot={bot} />
-                </>
-              }
-            >
-              <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
-              {page === null ? (
-                <div className={settingsPage ? 'mx-2' : undefined}>
-                  <BotContextAccessSection
-                    bot={bot}
-                    readOnly={readOnly || offline}
-                    settingsPage={settingsPage}
-                  />
-                </div>
-              ) : null}
-              {page === null && !readOnly && !offline ? (
-                <div className="mx-2 mt-8">
-                  <h4 className="border-b border-settings-divider pb-2.5 text-sm font-semibold">
-                    {t('bots.connectors.addMore', 'Add more')}
-                  </h4>
-                  <button type="button" className={addRow} onClick={() => shortcut('composio')}>
-                    <ComposioIcon className="size-5 text-status-warning-text" />
-                    {t('bots.composio.toolName', 'Composio apps')}
-                    <Plus className="ml-auto size-4 text-muted-foreground" />
-                  </button>
-                  <button type="button" className={addRow} onClick={() => shortcut('custom')}>
-                    <Server className="size-5 text-theme-accent" />
-                    {t('bots.connectors.customServer', 'Custom MCP server')}
-                    <Plus className="ml-auto size-4 text-muted-foreground" />
-                  </button>
-                </div>
-              ) : null}
-            </BotConnectorList>
-          </section>
-        )
-      }
+      trigger={(open, shortcut) => (
+        <section ref={listRef} className="flex min-w-0 flex-col gap-0.5" onKeyDown={onKeyDown}>
+          <BotConnectorList
+            openList
+            connectors
+            settingsPage={settingsPage}
+            title={t('settings.bots.connectors', 'Connectors')}
+            onAdd={readOnly || offline ? null : open}
+            page={page}
+            notices={
+              <>
+                {offline ? <OfflineNotice /> : null}
+                <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
+                <BotConnectorsHostNotice bot={bot} />
+              </>
+            }
+          >
+            <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
+            {entries.length === 0 ? <NoConnectors bot={bot} onAdd={null} /> : null}
+            <div hidden={page !== null} className={settingsPage ? 'mx-2' : undefined}>
+              <BotContextAccessSection
+                bot={bot}
+                readOnly={readOnly || offline}
+                settingsPage={settingsPage}
+                googleRowKey={
+                  inventoryEntries.some((entry) => entry.kind === 'google')
+                    ? botConnectorRowKey(bot, 'google')
+                    : undefined
+                }
+              />
+            </div>
+            {page === null && !readOnly && !offline ? (
+              <div>
+                <h4 className={connectorGroupHeading}>
+                  {t('bots.connectors.addMore', 'Add more')}
+                </h4>
+                <button type="button" className={addRow} onClick={() => shortcut('composio')}>
+                  <ComposioIcon className="size-5 text-status-warning-text" />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {t('bots.connector.management.browseComposio', 'Browse Composio apps')}
+                  </span>
+                  <Plus className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+                <button type="button" className={addRow} onClick={() => shortcut('custom')}>
+                  <Server className="size-5 text-theme-accent" />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {t('bots.connector.management.addMcpServer', 'Add MCP server')}
+                  </span>
+                  <Plus className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              </div>
+            ) : null}
+          </BotConnectorList>
+        </section>
+      )}
     />
   )
 }
 
 const addRow =
-  'flex min-h-[46px] w-full items-center gap-3 text-left text-sm font-medium hover:bg-accent/40 focus-visible:bg-accent/60 [&+button]:border-t [&+button]:border-settings-divider'
-const settingsCaption =
-  'mx-2 mt-6 mb-1 border-b border-settings-divider pb-2 text-settings-heading font-semibold'
-const caption =
-  'mx-2 mt-3 mb-1 border-t border-border/70 pt-4 text-xs font-medium text-muted-foreground first:mt-1 first:border-0 first:pt-1'
-const localCaption = 'mx-2 mt-6 border-b border-settings-divider pb-2.5 text-sm font-semibold'
+  'flex min-h-[52px] w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-medium hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring'
+const connectorGroupHeading =
+  'mx-2 mt-5 border-b border-settings-divider pb-2 text-sm font-semibold first:mt-3'
 
-type ConnectorEntry = BotConnectorEntry | ReturnType<typeof useAppleConnectorEntries>[number]
+type ConnectorEntry = DesktopConnectorEntry | ReturnType<typeof useAppleConnectorEntries>[number]
 
 function connectorGroup(entry: ConnectorEntry) {
   if (entry.kind === 'apple') {
-    return appleReady(entry.status) ? 'connected' : 'local'
+    return entry.failed
+      ? 'attention'
+      : entry.status && appleReady(entry.status)
+        ? 'connected'
+        : 'local'
   }
-  return entry.needsOwner ? 'attention' : entry.kind === 'app' ? 'tools' : 'connected'
+  return entry.needsOwner
+    ? 'attention'
+    : entry.kind === 'app' || entry.kind === 'inherited-mcp'
+      ? 'tools'
+      : 'connected'
 }
 
 export function connectorGroups(entries: readonly ConnectorEntry[]) {

@@ -6,7 +6,6 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { ConnectorBotSlackState } from '../../../../../shared/connector-bot-slack-contract'
 import { BotHowToAsk, HOW_TO_ASK_ESCAPED } from '../BotHowToAsk'
 import { BotWhoCanAskInsetList } from '../BotWhoCanAskInsetList'
-import { useBotConnectorPaged } from '../bot-connector-page'
 import { BotConnectorSection } from '../bot-connector-people'
 import { BotSlackPostAs } from './BotSlackPostAs'
 import { useSlackWhoCanAsk } from './use-slack-who-can-ask'
@@ -23,11 +22,11 @@ export function BotSlackSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const people = useSlackWhoCanAsk(bot, slack.teamId)
-  // On the connector's own page each part is a captioned card; the dialog reads as one block.
-  const paged = useBotConnectorPaged()
   return (
-    <div>
-      <BotConnectorSection title={paged ? t('bots.connector.howToAsk', 'How to ask') : undefined}>
+    <div className={setupState ? undefined : 'space-y-3'}>
+      <BotConnectorSection
+        title={setupState ? undefined : t('bots.connector.howToAsk', 'How to ask')}
+      >
         <p className="mb-3 text-xs leading-5 text-muted-foreground">
           <BotHowToAsk
             text={t(
@@ -42,14 +41,21 @@ export function BotSlackSection({
         </p>
       </BotConnectorSection>
       <BotWhoCanAskInsetList bot={bot} service={people} />
-      <BotConnectorSection>
-        <BotSlackPostAs
-          bot={bot}
-          slack={slack}
-          setupState={setupState}
-          className={paged ? undefined : 'mt-3 px-3'}
-        />
-      </BotConnectorSection>
+      {slack.postAs ? (
+        <div>
+          {!setupState ? (
+            <h4 className="mb-1 text-xs font-semibold text-muted-foreground">
+              {t('bots.connector.slack.postingIdentity', 'Posting identity')}
+            </h4>
+          ) : null}
+          <BotSlackPostAs
+            bot={bot}
+            slack={slack}
+            setupState={setupState}
+            className={setupState ? 'mt-3 px-3' : undefined}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

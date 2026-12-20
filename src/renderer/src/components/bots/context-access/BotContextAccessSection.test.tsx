@@ -28,7 +28,9 @@ it('keeps the narrow panel control compact and commits only on keyboard confirma
       <BotContextAccessCard rows={rows} onChangeMode={save} />
     </div>
   )
-  const trigger = screen.getByRole('button', { name: 'Gmail permission, Read' })
+  const trigger = screen.getByRole('button', { name: 'Bot access for Gmail, Read' })
+  expect(screen.getByText('Account status')).toBeTruthy()
+  expect(screen.getByText('Bot access')).toBeTruthy()
   expect(screen.queryByRole('radio')).toBeNull()
   expect(screen.queryByText('Search and read only.')).toBeNull()
   fireEvent.keyDown(trigger, { key: ' ' })
@@ -71,7 +73,7 @@ it('disables pending permissions and restores the last saved mode on failure', a
     .mockResolvedValueOnce({ permissions: [{ connectorId: 'gmail', mode: 'read' }] })
     .mockReturnValueOnce(pending.promise)
   render(<BotContextAccessSection bot={empty} settingsPage />)
-  const trigger = await screen.findByRole('button', { name: 'Gmail permission, Read' })
+  const trigger = await screen.findByRole('button', { name: 'Bot access for Gmail, Read' })
   fireEvent.pointerDown(trigger, { button: 0 })
   fireEvent.click(await screen.findByRole('menuitemradio', { name: /Auto write/ }))
   expect(rpc).toHaveBeenLastCalledWith(empty, 'contextAdapters.setBotPermission', {

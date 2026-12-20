@@ -21,6 +21,7 @@ import { linearHowToAsk, linearWorkspaceLabel } from './bot-linear-copy'
 import { BotLinearSetupDialog } from './BotLinearSetupDialog'
 import { useLinearWhoCanAsk } from './use-linear-who-can-ask'
 import type { BotWhoCanAskService } from '../BotWhoCanAskList'
+import { ConnectorFacts } from '../BotConnectorManagement'
 import { linearCardFace, type LinearCardFace } from './bot-linear-card-face'
 
 export { linearCardFace }
@@ -54,6 +55,10 @@ export function BotLinearCard({
   const confirm = useConfirmationDialog()
   const { view, face, people } = useLinearCard(bot, linear)
   const [setupOpen, setSetupOpen] = useState(false)
+  const workspace =
+    view.status === 'ready'
+      ? view.linear.workspaces.find((entry) => entry.workspaceId === linear.workspaceId)
+      : undefined
   // Another workspace, through the same setup as Add connector.
   const addAccess = useConnectorSetup(bot)
 
@@ -102,6 +107,35 @@ export function BotLinearCard({
       bot={bot}
       howToAsk={linearHowToAsk(bot)}
       people={people}
+      accessReady={workspace?.installed === true}
+      detail={{
+        connection:
+          view.status === 'ready' ? (
+            <ConnectorFacts
+              rows={[
+                {
+                  label: t('bots.connector.linear.workspace', 'Workspace'),
+                  value: linearWorkspaceLabel(
+                    linear.workspaceName,
+                    workspace?.urlKey ?? linear.urlKey
+                  )
+                },
+                {
+                  label: t('bots.connector.linear.authorization', 'Workspace authorization'),
+                  value: face.linked
+                    ? t('bots.connector.management.authorized', 'Authorized')
+                    : t('settings.bots.linearStatus.unlinked', 'Not linked')
+                },
+                {
+                  label: t('bots.connector.management.installation', 'App installation'),
+                  value: workspace?.installed
+                    ? t('bots.connector.management.installed', 'Installed')
+                    : t('settings.bots.slackStatus.notInstalled', 'Not installed')
+                }
+              ]}
+            />
+          ) : undefined
+      }}
       defaultOpen={defaultOpen}
       add={{ label: connectorAddAccessLabel('linear'), onClick: () => addAccess.start('linear') }}
       remove={{

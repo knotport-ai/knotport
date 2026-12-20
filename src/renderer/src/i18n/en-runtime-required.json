@@ -1772,11 +1772,14 @@
       "card": {
         "connect": "Connect {{app}}",
         "connectTitle": "Connect {{app}}"
-      }
+      },
+      "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time."
     },
     "connectors": {
+      "customServer": "Custom MCP server",
       "needYou_one": "{{count}} needs you",
-      "needYou_other": "{{count}} need you"
+      "needYou_other": "{{count}} need you",
+      "toolsGroup": "Tools (MCP)"
     },
     "failures": {
       "attachmentExpired": "{{names}}: this attachment expired. Attach it again.",
@@ -1875,6 +1878,9 @@
       "toolValuesUnmoved": "A tool still holds its saved values. Reopen the bot’s tools to move them."
     },
     "github": {
+      "connection": {
+        "refresh": "Refresh"
+      },
       "pill": {
         "addedRepositories_one": "Added {{count}} repository",
         "addedRepositories_other": "Added {{count}} repositories"
@@ -1887,7 +1893,11 @@
       }
     },
     "google": {
-      "account": "Google · {{email}}"
+      "account": "Google · {{email}}",
+      "bot": {
+        "accounts": "Accounts",
+        "uses": "What it can use"
+      }
     },
     "groups": {
       "botsCount_one": "{{count}} bot",
@@ -2492,6 +2502,11 @@
         "watches": "Your Knotport workspaces and their pull requests"
       }
     },
+    "toolApp": {
+      "address": "Address",
+      "remove": "Remove",
+      "signInKnotport": "Works with Claude and Codex"
+    },
     "topics": {
       "archiveGroupDone_one": "Moved {{count}} chat to History › Archived.",
       "archiveGroupDone_other": "Moved {{count}} chats to History › Archived.",
@@ -2515,6 +2530,7 @@
       "hookCount": "{{count}} hooks",
       "hookCount_one": "{{count}} hook",
       "hookCount_other": "{{count}} hooks",
+      "howToCall": "How to call",
       "rotate": {
         "stopCancels": "For a leaked key. {{count}} waiting calls it let in are cancelled.",
         "stopCancels_one": "For a leaked key. {{count}} waiting call it let in is cancelled.",

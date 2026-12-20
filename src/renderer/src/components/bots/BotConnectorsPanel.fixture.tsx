@@ -283,29 +283,20 @@ export const googlePageSetupLeftOpen = defineFixture({
   interact: () => openRow('Google')
 })
 
-const openPageMenu = async (row: string, name: string): Promise<void> => {
-  await openRow(row)
-  const trigger = [...document.querySelectorAll<HTMLElement>('button')].find(
-    (button) => button.getAttribute('aria-label') === `${name} actions`
-  )
-  trigger?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-  await settle(200)
-}
-
-/** The Google page's menu: choose its accounts, or remove Google. */
+/** The Google page's account and removal actions. */
 export const googlePageMenu = defineFixture({
   width: 420,
   setup: () => fresh({ linearLinked: true, composio: false }),
   render: () => <Panel bot={base} />,
-  interact: () => openPageMenu('Google', 'Google')
+  interact: () => openRow('Google')
 })
 
-/** The GitHub page's menu: add an org, another login, or read again what the logins reach. */
+/** The GitHub page's actions for installation, accounts and status. */
 export const gitHubPageMenu = defineFixture({
   width: 420,
   setup: () => fresh({ linearLinked: true, composio: false }),
   render: () => <Panel bot={base} />,
-  interact: () => openPageMenu('GitHub · knotport-ai', 'GitHub · knotport-ai')
+  interact: () => openRow('GitHub · knotport-ai')
 })
 
 /** Add to <bot>, Google signed in here: Add continues to which accounts the bot may use. */
@@ -320,16 +311,14 @@ export const googleAccountsStep = defineFixture({
   }
 })
 
-/** Choose accounts… on the Google page: the same list in a popover on ⋯, then Save. */
+/** Manage accounts opens the account picker from the Google page. */
 export const googleChooseAccounts = defineFixture({
   width: 420,
   setup: () => fresh({ linearLinked: true, composio: false }),
   render: () => <Panel bot={base} />,
   interact: async () => {
-    await openPageMenu('Google', 'Google')
-    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-      .find((item) => item.textContent?.trim() === 'Choose accounts…')
-      ?.click()
+    await openRow('Google')
+    await clickWhenShown(named('Manage accounts…'))
     await settle(400)
   }
 })

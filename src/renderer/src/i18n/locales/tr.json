@@ -30059,7 +30059,94 @@
       "howToAsk": "Nasıl istekte bulunulur?",
       "titleSeparator": " · ",
       "removeFrom": "{{place}} konumundan kaldır…",
-      "actions": "{{name}} işlemleri"
+      "actions": "{{name}} işlemleri",
+      "apple": {
+        "calendars": "Takvimler",
+        "granted": "Bu oturum için bağlı",
+        "macPermission": "Mac izni",
+        "notGranted": "Verilmedi",
+        "openSettings": "Sistem Ayarları'nı Aç",
+        "personal": "Kişisel · Bu Mac · Değişikliklerden önce sor",
+        "reminderLists": "Anımsatıcı listeleri",
+        "remindersWriteOnly": "Yalnızca yazma izniyle anımsatıcılar okunamaz.",
+        "sessionNote": "Bu botun bağlantısı kesilince veya uygulama yeniden başlatılınca oturum izni kaldırılır. macOS izni korunur.",
+        "statusFailed": "Mac izni kontrol edilemedi",
+        "writeOnly": "Yalnızca yazma"
+      },
+      "composio": {
+        "affectedApps": "Etkilenen uygulamalar",
+        "disconnectScope": "Bağlantı kesilince {{bot}} için {{app}} oturumu Composio’da iptal edilir. Diğer botların oturumları açık kalır.",
+        "providerIssue": "Sağlayıcıya müdahale gerekiyor"
+      },
+      "github": {
+        "allRepositories": "Tüm repository'ler",
+        "cli": "GitHub CLI (gh)",
+        "cliMissing": "Botun ana makinesinde kullanılamıyor",
+        "cliSignedIn": "Botun ana makinesinde oturum açık",
+        "cliUnknown": "Durum bilgisi kullanılamıyor",
+        "linkedAccount": "Bağlı GitHub hesabı",
+        "manageInstallation": "GitHub’da yönet",
+        "noRepositories": "Depo seçilmedi",
+        "refreshStatus": "GitHub durumunu yenile",
+        "repositoryScope": "Depo erişimi"
+      },
+      "google": {
+        "addServiceFor": "{{email}} için hizmet ekle…",
+        "chosenAccounts": "Bu bot için seçilen hesaplar",
+        "contextScope": "Kişisel Gmail erişimi, bağlayıcı listesindeki ayrı bağlam erişimi ilkesine tabidir.",
+        "manageAccounts": "Hesapları Yönet…",
+        "noAccounts": "Hesap seçilmedi",
+        "openConnection": "Google bağlantısını aç",
+        "removalScope": "Google’ı buradan kaldırmak bu botun hesap seçimlerini temizler. Ana makinedeki oturumlar açık kalır ve bağlam erişimi ayrı yönetilir.",
+        "serviceScope": "Hesap seçimi botun kullanacağı hesapları belirler. Google’da oturum açarken Drive, Dokümanlar ve E-Tablolar için Dosyalar izni dahil her hesabın kullanabileceği hizmetler belirlenir.",
+        "services": "Yetkilendirilen Google hizmetleri"
+      },
+      "linear": {
+        "authorization": "Çalışma alanı yetkilendirmesi",
+        "workspace": "Çalışma alanı"
+      },
+      "management": {
+        "access": "Erişim",
+        "accessUnavailable": "Bu bağlantı için erişim ayarları kullanılamıyor.",
+        "actions": "İşlemler",
+        "actionsAfterSetup": "Bağlantı hazır olduğunda diğer işlemler kullanılabilir.",
+        "addConnector": "Bağlayıcı ekle",
+        "addMcpServer": "MCP sunucusu ekle",
+        "addPerson": "Kişi ekle",
+        "authorized": "Yetkilendirildi",
+        "browseComposio": "Composio uygulamalarına göz at",
+        "connection": "Bağlantı",
+        "disconnectBot": "Bu botun bağlantısını kes",
+        "heldByKnotport": "Knotport tarafından yönetiliyor",
+        "installation": "Uygulama kurulumu",
+        "installed": "Kuruldu",
+        "thisComputer": "Bu bilgisayar"
+      },
+      "mcp": {
+        "botConfiguration": "Bu bot için yapılandırıldı",
+        "command": "Başlatma komutu (stdio)",
+        "configuration": "Yapılandırma",
+        "editServer": "Sunucuyu düzenle",
+        "executionHost": "Çalıştığı konum",
+        "heading": "MCP sunucuları",
+        "healthUnknown": "Durum doğrulanmadı",
+        "http": "HTTP URL’si",
+        "inheritedAccess": "Botun çalışma ortamı oturum başlatırken bu yapılandırmayı yükler.",
+        "inheritedActions": "Değişiklik yapmak için bu sunucunun tanımlandığı yerdeki yapılandırmayı düzenleyin.",
+        "inheritedAgent": "{{agent}} üzerinden devralındı",
+        "inheritedHost": "Botun ana makinesinden devralındı",
+        "inheritedPlugin": "Bir {{agent}} eklentisinden devralındı",
+        "removeServer": "Sunucuyu Kaldır",
+        "serverHost": "Sunucu ana makinesi",
+        "transport": "Aktarım yöntemi"
+      },
+      "slack": {
+        "channelScope": "Uygulamanın katılabileceği kanalları Slack’te yönetin.",
+        "postingIdentity": "Gönderim kimliği"
+      },
+      "webhooks": {
+        "hookActions": "Bu webhook’un işlemleri"
+      }
     },
     "firstScreen": {
       "namesMore": "{{names}} ve {{count}} tane daha",
@@ -30457,7 +30544,11 @@
         "read": "Yalnızca ara ve oku.",
         "askOnWrite": "Değişiklik yapmadan önce sor.",
         "autoWrite": "Sormadan değiştir."
-      }
+      },
+      "accountStatus": "Hesap durumu",
+      "botAccess": "Bot erişimi",
+      "botAccessFor": "{{name}} için bot erişimi",
+      "sharedMode": "Bot erişimi burada listelenen tüm hesaplar için geçerlidir."
     },
     "cloudBadge": "Bulut",
     "openaiDots": {

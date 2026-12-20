@@ -77,10 +77,10 @@ export function AddConnectorDialog({
                 setStep(null)
               }
             }}
-            onManage={() => {
+            onManage={(entryKey) => {
               onOpenChange(false)
               setStep(null)
-              manageConnectors(bot)
+              manageConnectors(bot, entryKey)
             }}
             onAdd={(connector) =>
               connector === 'google' && googleSignedIn ? setGoogleStep(true) : onAdd(connector)

@@ -67,11 +67,13 @@ export function WebhookHookRow({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((value) => !value)}
-            className="block text-left text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+            className="block text-left text-sm font-medium [overflow-wrap:anywhere] outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
           >
             {summary.automationName}
           </button>
-          <p className="truncate text-xs text-muted-foreground">{hookCaption(summary, now)}</p>
+          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            {hookCaption(summary, now)}
+          </p>
         </div>
         <ConnectorStatus label={status.label} tone={status.tone} checking={false} />
         <ChevronDown
@@ -102,6 +104,7 @@ function HookDetail({
   const t = useTranslate()
   const [secretOpen, setSecretOpen] = useState(false)
   const [rotateOpen, setRotateOpen] = useState(false)
+  const actionsHeading = useId()
   const keyScope = useWebhookKeyScope(target, summary)
   const actions = useWebhookActions(target, summary, bot.name)
   const { ready: hostReady, line: hostLine } = webhookHostState(
@@ -183,40 +186,53 @@ function HookDetail({
         botName={bot.name}
         resultsTo={summary.resultsTo}
       />
-      <div className="mt-3 -ml-1.5 flex flex-wrap items-center gap-0.5">
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={!hostReady || actions.busy || summary.state !== 'live'}
-          onClick={actions.sendSample}
-        >
-          {t('bots.webhooks.sample.send', 'Send a sample call')}
-        </Button>
-        <Button variant="ghost" size="xs" disabled={!hostReady} onClick={() => setRotateOpen(true)}>
-          {t('bots.webhooks.rotate.open', 'Rotate key…')}
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={!hostReady || actions.busy || summary.state === 'orphaned'}
-          onClick={() => actions.setPaused(summary.state !== 'paused')}
-        >
-          {summary.state === 'paused'
-            ? t('bots.webhooks.resume', 'Resume')
-            : t('bots.webhooks.pause', 'Pause')}
-        </Button>
-        <span className="-mr-1.5 ml-auto">
+      <section
+        aria-labelledby={actionsHeading}
+        className="mt-3 border-t border-settings-divider pt-2"
+      >
+        <h5 id={actionsHeading} className="text-xs font-medium">
+          {t('bots.connector.webhooks.hookActions', 'Actions for this hook')}
+        </h5>
+        <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
           <Button
             variant="ghost"
             size="xs"
-            disabled={!hostReady || actions.busy}
-            onClick={actions.remove}
+            disabled={!hostReady || actions.busy || summary.state !== 'live'}
+            onClick={actions.sendSample}
           >
-            <Trash2 />
-            {t('bots.webhooks.delete.open', 'Delete hook…')}
+            {t('bots.webhooks.sample.send', 'Send a sample call')}
           </Button>
-        </span>
-      </div>
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={!hostReady}
+            onClick={() => setRotateOpen(true)}
+          >
+            {t('bots.webhooks.rotate.open', 'Rotate key…')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={!hostReady || actions.busy || summary.state === 'orphaned'}
+            onClick={() => actions.setPaused(summary.state !== 'paused')}
+          >
+            {summary.state === 'paused'
+              ? t('bots.webhooks.resume', 'Resume')
+              : t('bots.webhooks.pause', 'Pause')}
+          </Button>
+          <span className="-mr-1.5 ml-auto">
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={!hostReady || actions.busy}
+              onClick={actions.remove}
+            >
+              <Trash2 />
+              {t('bots.webhooks.delete.open', 'Delete hook…')}
+            </Button>
+          </span>
+        </div>
+      </section>
       <WebhookSecretDialog
         target={target}
         summary={summary}

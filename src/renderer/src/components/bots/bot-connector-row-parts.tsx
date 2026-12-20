@@ -23,6 +23,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { botConnectorTitleSeparator, type BotConnectorTitle } from './bot-connector-titles'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import type { BotConnectorManagementContent } from './BotConnectorManagement'
 
 /** A connector's one next step when it needs the owner, shown in place of its status. */
 export type BotConnectorFix = {
@@ -60,11 +61,20 @@ export function ConnectorStatus(props: {
   label: string
   tone: BotConnectorStatusTone
   checking: boolean
+  wrap?: boolean
 }): React.JSX.Element {
   if (props.checking) {
     return <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground" />
   }
-  return <StatusBadge tone={STATUS_BADGE_TONE[props.tone]}>{props.label}</StatusBadge>
+  return (
+    <StatusBadge
+      tone={STATUS_BADGE_TONE[props.tone]}
+      wrap={props.wrap}
+      className={props.wrap ? 'max-w-full' : undefined}
+    >
+      {props.label}
+    </StatusBadge>
+  )
 }
 
 /** A row's ⋯ menu: adding access first, then the connector's own page, Remove (or Disconnect) last. */
@@ -238,6 +248,7 @@ export type BotConnectorRowFrameProps = {
   /** Between the status and the chevron. */
   trailing?: React.ReactNode
   actions?: BotConnectorActions
+  detail?: BotConnectorManagementContent
   /** A popover a menu item opens, anchored to ⋯. */
   menuPopover?: BotConnectorMenuPopover
   /** Open on first mount, and again whenever it turns true (e.g. once a row needs the owner); closing is the owner's. */

@@ -28746,7 +28746,94 @@
       "howToAsk": "如何提問",
       "titleSeparator": " · ",
       "removeFrom": "從 {{place}} 移除…",
-      "actions": "{{name}} 操作"
+      "actions": "{{name}} 操作",
+      "apple": {
+        "calendars": "行事曆",
+        "granted": "已為此工作階段連線",
+        "macPermission": "Mac 權限",
+        "notGranted": "未授予",
+        "openSettings": "開啟系統設定",
+        "personal": "個人 · 此 Mac · 變更前詢問",
+        "reminderLists": "提醒事項列表",
+        "remindersWriteOnly": "僅寫入權限無法讀取提醒事項。",
+        "sessionNote": "中斷此機器人或重新啟動應用程式會清除工作階段授權。macOS 會保留 Mac 權限。",
+        "statusFailed": "無法檢查 Mac 權限",
+        "writeOnly": "僅寫入"
+      },
+      "composio": {
+        "affectedApps": "受影響的應用程式",
+        "disconnectScope": "中斷連線會在 Composio 撤銷 {{bot}} 對 {{app}} 的登入。其他機器人的登入仍維持連線。",
+        "providerIssue": "服務供應商需要處理"
+      },
+      "github": {
+        "allRepositories": "所有存放庫",
+        "cli": "GitHub CLI（gh）",
+        "cliMissing": "在機器人主機上無法使用",
+        "cliSignedIn": "已在機器人主機上登入",
+        "cliUnknown": "無法取得狀態",
+        "linkedAccount": "已連結的 GitHub 帳號",
+        "manageInstallation": "在 GitHub 上管理",
+        "noRepositories": "未選取任何儲存庫",
+        "refreshStatus": "重新整理 GitHub 狀態",
+        "repositoryScope": "儲存庫存取權"
+      },
+      "google": {
+        "addServiceFor": "為 {{email}} 新增服務…",
+        "chosenAccounts": "為此機器人選取的帳號",
+        "contextScope": "個人 Gmail 的存取遵循連接器清單中獨立的內容存取政策。",
+        "manageAccounts": "管理帳戶…",
+        "noAccounts": "未選取帳號",
+        "openConnection": "開啟 Google 連線",
+        "removalScope": "在此移除 Google 會清除此機器人的帳號選擇。帳號仍在主機上登入，內容存取另行管理。",
+        "serviceScope": "帳號選擇決定此機器人使用哪些帳號。Google 登入決定各帳號可用的服務，包括涵蓋雲端硬碟、文件和試算表的檔案權限。",
+        "services": "已授權的 Google 服務"
+      },
+      "linear": {
+        "authorization": "工作區授權",
+        "workspace": "工作區"
+      },
+      "management": {
+        "access": "存取",
+        "accessUnavailable": "此連線的存取設定無法使用。",
+        "actions": "操作",
+        "actionsAfterSetup": "連線就緒後可使用更多操作。",
+        "addConnector": "新增連接器",
+        "addMcpServer": "新增 MCP 伺服器",
+        "addPerson": "新增人員",
+        "authorized": "已授權",
+        "browseComposio": "瀏覽 Composio 應用程式",
+        "connection": "連線方式",
+        "disconnectBot": "中斷此機器人",
+        "heldByKnotport": "由 Knotport 管理",
+        "installation": "應用程式安裝",
+        "installed": "已安裝",
+        "thisComputer": "這台電腦"
+      },
+      "mcp": {
+        "botConfiguration": "為此機器人設定",
+        "command": "啟動指令（stdio）",
+        "configuration": "設定",
+        "editServer": "編輯伺服器",
+        "executionHost": "執行位置",
+        "heading": "MCP 伺服器",
+        "healthUnknown": "運作狀態未確認",
+        "http": "HTTP 網址",
+        "inheritedAccess": "機器人執行階段會在啟動工作階段時載入此設定。",
+        "inheritedActions": "如需變更，請編輯定義此伺服器的設定。",
+        "inheritedAgent": "繼承自 {{agent}}",
+        "inheritedHost": "繼承自機器人主機",
+        "inheritedPlugin": "繼承自 {{agent}} 外掛程式",
+        "removeServer": "刪除伺服器",
+        "serverHost": "伺服器主機",
+        "transport": "傳輸方式"
+      },
+      "slack": {
+        "channelScope": "在 Slack 中管理此應用程式可加入的頻道。",
+        "postingIdentity": "發文身分"
+      },
+      "webhooks": {
+        "hookActions": "此 Webhook 的操作"
+      }
     },
     "webhooks": {
       "hookCount": "{{count}} 個 Hook",
@@ -30057,7 +30144,11 @@
         "read": "僅允許搜尋和讀取。",
         "askOnWrite": "變更前先徵得你的同意。",
         "autoWrite": "無需詢問即可變更。"
-      }
+      },
+      "accountStatus": "帳號狀態",
+      "botAccess": "機器人存取權",
+      "botAccessFor": "機器人對 {{name}} 的存取權",
+      "sharedMode": "機器人存取權適用於此處列出的所有帳號。"
     },
     "chiefOfStaff": {
       "roleHint": "試試讓我建立 Bot、分派任務，或彙整需要你決定的事項。",

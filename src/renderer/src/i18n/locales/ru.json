@@ -30684,7 +30684,94 @@
       "howToAsk": "Как обратиться",
       "titleSeparator": " · ",
       "removeFrom": "Удалить из {{place}}…",
-      "actions": "Действия: {{name}}"
+      "actions": "Действия: {{name}}",
+      "apple": {
+        "calendars": "Календари",
+        "granted": "Подключено на время сеанса",
+        "macPermission": "Разрешение macOS",
+        "notGranted": "Не предоставлен",
+        "openSettings": "Открыть системные настройки",
+        "personal": "Личное · Этот Mac · Спросить перед изменениями",
+        "reminderLists": "Списки напоминаний",
+        "remindersWriteOnly": "Доступ только для записи не позволяет читать напоминания.",
+        "sessionNote": "Отключение бота или перезапуск приложения сбрасывает доступ на сеанс. Разрешение macOS сохраняется.",
+        "statusFailed": "Не удалось проверить разрешение macOS",
+        "writeOnly": "Только запись"
+      },
+      "composio": {
+        "affectedApps": "Затронутые приложения",
+        "disconnectScope": "При отключении вход {{bot}} в {{app}} через Composio отзывается. Входы других ботов сохраняются.",
+        "providerIssue": "Требуется действие у поставщика"
+      },
+      "github": {
+        "allRepositories": "Все репозитории",
+        "cli": "GitHub CLI (gh)",
+        "cliMissing": "Недоступно на хосте бота",
+        "cliSignedIn": "Вход выполнен на хосте бота",
+        "cliUnknown": "Статус недоступен",
+        "linkedAccount": "Связанный аккаунт GitHub",
+        "manageInstallation": "Управление на GitHub",
+        "noRepositories": "Репозитории не выбраны",
+        "refreshStatus": "Обновить статус GitHub",
+        "repositoryScope": "Доступ к репозиториям"
+      },
+      "google": {
+        "addServiceFor": "Добавить сервис для {{email}}…",
+        "chosenAccounts": "Аккаунты, выбранные для бота",
+        "contextScope": "Доступ к личному Gmail определяется отдельной политикой доступа к контексту в списке коннекторов.",
+        "manageAccounts": "Управление учётными записями…",
+        "noAccounts": "Аккаунты не выбраны",
+        "openConnection": "Открыть подключение Google",
+        "removalScope": "Удаление Google здесь сбрасывает выбор аккаунтов для бота. Вход на хосте сохраняется, а доступ к контексту управляется отдельно.",
+        "serviceScope": "Выбор аккаунтов определяет, какие аккаунты использует бот. При входе в Google задаются доступные сервисы каждого аккаунта, включая разрешение «Файлы» для Диска, Документов и Таблиц.",
+        "services": "Разрешённые сервисы Google"
+      },
+      "linear": {
+        "authorization": "Авторизация в рабочем пространстве",
+        "workspace": "Рабочее пространство"
+      },
+      "management": {
+        "access": "Доступ",
+        "accessUnavailable": "Настройки доступа для этого подключения недоступны.",
+        "actions": "Действия",
+        "actionsAfterSetup": "Дополнительные действия станут доступны после подключения.",
+        "addConnector": "Добавить коннектор",
+        "addMcpServer": "Добавить MCP-сервер",
+        "addPerson": "Добавить участника",
+        "authorized": "Авторизовано",
+        "browseComposio": "Обзор приложений Composio",
+        "connection": "Подключение",
+        "disconnectBot": "Отключить этого бота",
+        "heldByKnotport": "Хранится в Knotport",
+        "installation": "Установка приложения",
+        "installed": "Установлено",
+        "thisComputer": "Этот компьютер"
+      },
+      "mcp": {
+        "botConfiguration": "Настроено для бота",
+        "command": "Команда запуска (stdio)",
+        "configuration": "Конфигурация",
+        "editServer": "Изменить сервер",
+        "executionHost": "Выполняется на",
+        "heading": "MCP-серверы",
+        "healthUnknown": "Состояние не проверено",
+        "http": "HTTP-адрес",
+        "inheritedAccess": "Среда выполнения бота загружает конфигурацию при запуске сеанса.",
+        "inheritedActions": "Чтобы внести изменения, отредактируйте конфигурацию, в которой определён сервер.",
+        "inheritedAgent": "Унаследовано от {{agent}}",
+        "inheritedHost": "Унаследовано от хоста бота",
+        "inheritedPlugin": "Унаследовано от плагина {{agent}}",
+        "removeServer": "Удалить сервер",
+        "serverHost": "Хост сервера",
+        "transport": "Транспорт"
+      },
+      "slack": {
+        "channelScope": "Управляйте в Slack тем, к каким каналам может присоединяться приложение.",
+        "postingIdentity": "Имя отправителя"
+      },
+      "webhooks": {
+        "hookActions": "Действия для этого вебхука"
+      }
     },
     "settingsView": {
       "pathCopied": "Путь скопирован",
@@ -31863,7 +31950,11 @@
         "read": "Только поиск и чтение.",
         "askOnWrite": "Спрашивать перед изменениями.",
         "autoWrite": "Изменять без подтверждения."
-      }
+      },
+      "accountStatus": "Статус аккаунта",
+      "botAccess": "Доступ бота",
+      "botAccessFor": "Доступ бота к {{name}}",
+      "sharedMode": "Доступ бота применяется ко всем аккаунтам в этом списке."
     },
     "cloudBadge": "Облако",
     "openaiDots": {

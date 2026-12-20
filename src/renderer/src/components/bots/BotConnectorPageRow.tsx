@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useLayoutEffect, useRef } from 'react'
+import React, { useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,12 +12,14 @@ import {
 } from './bot-connector-page'
 import {
   BotConnectorMenu,
+  ConnectorStatus,
   RowFixOrStatus,
   RowName,
   STATUS_DOT_CLASSES,
   type BotConnectorRowFrameProps
 } from './bot-connector-row-parts'
 import { botConnectorTitleText } from './bot-connector-titles'
+import { BotConnectorManagement } from './BotConnectorManagement'
 
 /** A connector list's row, or its own page while that shows; its dialogs stay mounted either way. */
 export function BotConnectorPageRow({
@@ -45,21 +47,24 @@ export function BotConnectorPageRow({
   const t = useTranslate()
   const setPageTitle = useContext(BotConnectorPageTitle)
   const shown = page === rowKey
+  const management = props.detail !== undefined
   const open = (): void => openBotConnectorPage(rowKey)
   const openRow = onOpen === undefined ? open : onOpen
   const interactive = openRow !== null || renderTrigger !== undefined
   const rowButton = useRef<HTMLButtonElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
+  const subtitleId = useId()
+  const statusId = useId()
   const wasShown = useRef(false)
   useEffect(() => {
     // Into the page: focus Back. Back to the list: focus the row that opened it.
     if (shown && !wasShown.current) {
       backButton.current?.focus({ preventScroll: true })
     } else if (!shown && wasShown.current && page === null) {
-      rowButton.current?.focus()
+      rowButton.current?.focus({ preventScroll: management })
     }
     wasShown.current = shown
-  }, [shown, page])
+  }, [shown, page, management])
   // Continue an explicitly started sign-in when the owner is still on the list.
   const defaultOpen = props.defaultOpen ?? false
   const sawDefaultOpen = useRef(defaultOpen)
@@ -71,6 +76,7 @@ export function BotConnectorPageRow({
   }, [defaultOpen, page, rowKey])
   const { actions, name } = props
   const nameText = typeof name === 'string' ? name : botConnectorTitleText(name)
+  const detailStatus = props.detail?.status ?? (props.status?.listOnly ? null : props.status)
   // Only a resolved, visible row takes over the heading. The list stays navigable while loading.
   useLayoutEffect(() => {
     if (!shown || !setPageTitle) {
@@ -83,13 +89,21 @@ export function BotConnectorPageRow({
     <button
       ref={rowButton}
       type="button"
+      aria-describedby={
+        [props.description && subtitleId, props.status && statusId].filter(Boolean).join(' ') ||
+        undefined
+      }
       onClick={openRow ?? undefined}
       className={cn(
         'flex max-w-full min-w-0 text-left text-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring',
         emphasized ? 'font-semibold' : 'font-medium'
       )}
     >
-      <RowName name={name} />
+      {props.detail ? (
+        <span className="[overflow-wrap:anywhere]">{nameText}</span>
+      ) : (
+        <RowName name={name} />
+      )}
     </button>
   )
   return (
@@ -118,7 +132,7 @@ export function BotConnectorPageRow({
           <div className="flex items-start gap-3 pt-3 pb-1">
             <span className="shrink-0 *:size-10!">
               {props.logo ?? (
-                <span className="flex items-center justify-center rounded-lg bg-muted">
+                <span className="flex items-center justify-center rounded-lg bg-muted [&_img]:size-6">
                   {props.icon}
                 </span>
               )}
@@ -129,16 +143,33 @@ export function BotConnectorPageRow({
                   {nameText}
                 </h2>
               ) : null}
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">{props.description}</p>
+              {props.detail ? (
+                <ConnectorStatus
+                  label={
+                    detailStatus
+                      ? detailStatus.label
+                      : props.checking
+                        ? ''
+                        : t('bots.connectors.connectedGroup', 'Connected')
+                  }
+                  tone={detailStatus ? detailStatus.tone : props.checking ? 'neutral' : 'connected'}
+                  checking={props.checking === true}
+                  wrap
+                />
+              ) : (
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{props.description}</p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
               {props.notice}
-              <RowFixOrStatus
-                props={props.status?.listOnly ? { ...props, status: null } : props}
-                onOpen={open}
-              />
+              {!props.detail ? (
+                <RowFixOrStatus
+                  props={props.status?.listOnly ? { ...props, status: null } : props}
+                  onOpen={open}
+                />
+              ) : null}
               {props.trailing}
-              {actions ? (
+              {actions && !props.detail ? (
                 <BotConnectorMenu
                   name={nameText}
                   actions={actions}
@@ -182,7 +213,7 @@ export function BotConnectorPageRow({
             )}
             {/* Keep the identity and the problem visible together. */}
             {props.description ? (
-              <div className="text-xs text-badge-neutral [overflow-wrap:anywhere]">
+              <div id={subtitleId} className="text-xs text-badge-neutral [overflow-wrap:anywhere]">
                 {props.fix && !props.status ? (
                   <span
                     className={cn('mr-1.5 inline-block align-middle', STATUS_DOT_CLASSES.attention)}
@@ -193,7 +224,10 @@ export function BotConnectorPageRow({
               </div>
             ) : null}
             {props.status ? (
-              <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <p
+                id={statusId}
+                className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+              >
                 <span className={STATUS_DOT_CLASSES[props.status.tone]} aria-hidden />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{props.status.label}</span>
               </p>
@@ -205,6 +239,7 @@ export function BotConnectorPageRow({
               size="xs"
               className="relative h-auto max-w-[42%] whitespace-normal [overflow-wrap:anywhere]"
               disabled={props.fix.disabled}
+              aria-label={interactive ? undefined : `${props.fix.label} · ${nameText}`}
               onClick={() => {
                 if (props.fix?.opensRow || props.fix?.listOnly) {
                   openRow?.()
@@ -231,7 +266,8 @@ export function BotConnectorPageRow({
       )}
       <div hidden={!shown} className={shown ? 'flex flex-col' : undefined}>
         <BotConnectorRowKey.Provider value={null}>
-          <BotConnectorPageSections.Provider value={true}>
+          <BotConnectorPageSections.Provider value={!props.detail}>
+            {shown && props.detail ? <BotConnectorManagement props={props} /> : null}
             {props.children}
           </BotConnectorPageSections.Provider>
         </BotConnectorRowKey.Provider>
