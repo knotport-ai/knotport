@@ -63,13 +63,11 @@ export async function runAvatarMutationRequest(args: {
   optimisticAvatar?: AvatarDescriptor | null
   setIsUpdatingAvatar: (busy: boolean) => void
   setAvatarDraft: (avatar: AvatarDescriptor | null) => void
-  setAvatarError: (error: string | null) => void
   onProfileRefreshed?: (profile: PeopleAccountProfile) => void
   onApplied: (profile: PeopleAccountProfile) => void
   t: Translate
 }): Promise<void> {
   args.setIsUpdatingAvatar(true)
-  args.setAvatarError(null)
   if (args.optimisticAvatar !== undefined) {
     args.setAvatarDraft(args.optimisticAvatar)
   }
@@ -83,7 +81,7 @@ export async function runAvatarMutationRequest(args: {
       const latest = await fetchLatestAccountProfile()
       if (latest && !latest.ok) {
         args.setAvatarDraft(null)
-        args.setAvatarError(formatProfileUpdateError(latest.error, args.t).message)
+        toast.error(formatProfileUpdateError(latest.error, args.t).message)
         return
       }
       if (latest?.ok) {
@@ -110,7 +108,7 @@ export async function runAvatarMutationRequest(args: {
 
     if (!result.ok) {
       args.setAvatarDraft(null)
-      args.setAvatarError(formatProfileUpdateError(result.error, args.t).message)
+      toast.error(formatProfileUpdateError(result.error, args.t).message)
       return
     }
     args.onApplied(result.value)
@@ -118,7 +116,7 @@ export async function runAvatarMutationRequest(args: {
     toast.success(args.t('settings.knotportAccount.avatarUpdated', 'Avatar updated'))
   } catch (error) {
     args.setAvatarDraft(null)
-    args.setAvatarError(
+    toast.error(
       error instanceof Error && error.message
         ? error.message
         : args.t('settings.knotportAccount.avatarUploadFailed', 'Could not update avatar.')

@@ -1,8 +1,12 @@
 import { useId } from 'react'
-import { Check, Loader2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
-import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
+import {
+  SettingsRow,
+  SettingsSaveFeedback
+} from '@/components/settings/form-controls/SettingsFormControls'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -30,7 +34,6 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
     draft,
     errors,
     avatarDraft,
-    avatarError,
     isUpdatingAvatar,
     isSaving,
     justSaved,
@@ -91,7 +94,7 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
         'Choose how contacts and teammates see you.'
       )}
     >
-      <div data-settings-row="" className="space-y-2 py-4">
+      <div data-settings-row="" className="py-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3.5">
             <EditableProfileAvatar
@@ -129,39 +132,29 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
               </div>
             </div>
           </div>
-          {currentAvatar.source === 'uploaded' ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              data-remove-avatar=""
-              disabled={isUpdatingAvatar || isSaving}
-              onClick={() => void handleRemoveUploadedAvatar()}
-            >
-              {t('settings.knotportAccount.removeAvatar', 'Remove photo')}
-            </Button>
-          ) : null}
+          {/* Reserve the localized action even before upload so a narrow row wraps only once. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-remove-avatar=""
+            className={currentAvatar.source === 'uploaded' ? undefined : 'invisible'}
+            disabled={currentAvatar.source !== 'uploaded' || isUpdatingAvatar || isSaving}
+            onClick={() => void handleRemoveUploadedAvatar()}
+          >
+            {t('settings.knotportAccount.removeAvatar', 'Remove photo')}
+          </Button>
         </div>
-        {isUpdatingAvatar ? (
-          <span className="sr-only" aria-live="polite">
-            {t('settings.knotportAccount.savingAvatar', 'Saving avatar…')}
-          </span>
-        ) : null}
-        {avatarError ? (
-          <p role="alert" className="text-xs text-destructive">
-            {avatarError}
-          </p>
-        ) : null}
+        <span className="sr-only" role="status">
+          {isUpdatingAvatar ? t('settings.knotportAccount.savingAvatar', 'Saving avatar…') : ''}
+        </span>
       </div>
 
       <SettingsRow
         label={t('settings.knotportAccount.displayNameLabel', 'Display name')}
         htmlFor={fieldId('display-name')}
-        description={
-          errors.displayName ? (
-            <span className="text-destructive">{errors.displayName}</span>
-          ) : undefined
-        }
+        reserveDescription
+        error={errors.displayName}
         control={
           <Input
             id={fieldId('display-name')}
@@ -183,13 +176,8 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.handleLabel', 'Knotport ID')}
         htmlFor={fieldId('knotport-id')}
-        description={
-          errors.knotportId ? (
-            <span className="text-destructive">{errors.knotportId}</span>
-          ) : (
-            handleDescription
-          )
-        }
+        error={errors.knotportId}
+        description={handleDescription}
         control={
           <div className="relative flex w-64 max-w-full items-center">
             <span
@@ -229,13 +217,11 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
         label={t('settings.knotportAccount.aboutLabel', 'About')}
         htmlFor={fieldId('about')}
         alignTop
-        description={
-          errors.about ? (
-            <span className="text-destructive">{errors.about}</span>
-          ) : (
-            t('settings.knotportAccount.aboutDescription', 'Shown on your contact profile card.')
-          )
-        }
+        error={errors.about}
+        description={t(
+          'settings.knotportAccount.aboutDescription',
+          'Shown on your contact profile card.'
+        )}
         control={
           <Textarea
             id={fieldId('about')}
@@ -253,9 +239,8 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.websiteLabel', 'Website')}
         htmlFor={fieldId('website')}
-        description={
-          errors.website ? <span className="text-destructive">{errors.website}</span> : undefined
-        }
+        reserveDescription
+        error={errors.website}
         control={
           <Input
             id={fieldId('website')}
@@ -279,9 +264,8 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.locationLabel', 'Location')}
         htmlFor={fieldId('location')}
-        description={
-          errors.location ? <span className="text-destructive">{errors.location}</span> : undefined
-        }
+        reserveDescription
+        error={errors.location}
         control={
           <Input
             id={fieldId('location')}
@@ -303,15 +287,10 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.timeZoneLabel', 'Time zone')}
         htmlFor={fieldId('time-zone')}
-        description={
-          errors.timeZone ? (
-            <span className="text-destructive">{errors.timeZone}</span>
-          ) : (
-            t('settings.knotportAccount.timeZoneDescription', 'Local time zone: {{tz}}', {
-              tz: systemTimeZone
-            })
-          )
-        }
+        error={errors.timeZone}
+        description={t('settings.knotportAccount.timeZoneDescription', 'Local time zone: {{tz}}', {
+          tz: systemTimeZone
+        })}
         control={
           <div className="flex w-64 max-w-full items-center gap-1.5">
             <Input
@@ -345,20 +324,16 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
 
       <SettingsRow
         label={t('settings.knotportAccount.saveChangesRowTitle', 'Profile changes')}
+        error={errors.form}
         description={
-          errors.form ? (
-            <span className="text-destructive">{errors.form}</span>
-          ) : justSaved && !isDirty ? (
-            <span className="inline-flex items-center gap-1 text-foreground/80">
-              <Check className="size-3.5 text-status-success" />
-              {t('settings.knotportAccount.changesSavedInline', 'All changes saved.')}
-            </span>
-          ) : (
-            t(
+          <SettingsSaveFeedback
+            saved={justSaved && !isDirty}
+            confirmation={t('settings.knotportAccount.changesSavedInline', 'All changes saved.')}
+            hint={t(
               'settings.knotportAccount.saveChangesHint',
               'Update your public profile on all Knotport devices.'
-            )
-          )
+            )}
+          />
         }
         control={
           <Button
@@ -368,10 +343,12 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
             disabled={isSaving || !isDirty}
             onClick={() => void handleSave()}
           >
-            {isSaving ? <Loader2 className="animate-spin" /> : null}
-            {isSaving
-              ? t('settings.knotportAccount.savingChanges', 'Saving…')
-              : t('settings.knotportAccount.saveChanges', 'Save changes')}
+            <BusyButtonLabel
+              busy={isSaving}
+              busyLabel={t('settings.knotportAccount.savingChanges', 'Saving…')}
+            >
+              {t('settings.knotportAccount.saveChanges', 'Save changes')}
+            </BusyButtonLabel>
           </Button>
         }
       />

@@ -7,7 +7,12 @@ import {
 // Lazy-load fixtures so one screenshot does not transform every component graph.
 const fixtureModuleLoaders =
   import.meta.env.MODE === 'settings-navigation'
-    ? import.meta.glob<ComponentFixtureModule>('../app-shell/AppSettingsNavigation.fixture.tsx')
+    ? import.meta.glob<ComponentFixtureModule>([
+        '../app-shell/AppSettingsNavigation.fixture.tsx',
+        '../components/settings/accounts/knotport/KnotportAccountSettingsPane.fixture.tsx',
+        '../components/bots/BotSidebarDisclosure.fixture.tsx',
+        '../components/bots/AppleConnectors.fixture.tsx'
+      ])
     : import.meta.glob<ComponentFixtureModule>('../**/*.fixture.tsx')
 
 export type ComponentFixtureEntry = {

@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner'
 import { installSharedBotHostCatalog } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { stubBots } from '@/component-fixtures/fixture-bots'
 import '@/app-shell/stage/stage.css'
@@ -59,6 +60,16 @@ function answerAuthStatus(status: KnotportProfileAuthStatus) {
     })
     Reflect.set(window.api, 'people', {
       ...window.api.people,
+      nearby: {
+        snapshot: async () => ({
+          revision: 0,
+          state: 'off',
+          expiresAt: null,
+          rows: [],
+          requests: []
+        }),
+        onChanged: () => () => {}
+      },
       accountProfile: async () => ({
         ok: true,
         value: {
@@ -192,13 +203,14 @@ function AccountSettingsShell(): React.JSX.Element {
     <FixturePeople snapshot={readySnapshot(fixtureContacts(5))}>
       <ConfirmationDialogProvider>
         <LinkRoutingPreferenceDialogProvider>
-          <div className="app-layout" style={{ height: '100vh' }}>
+          <div className="app-layout -m-4" style={{ height: '100vh' }}>
             <StageContext value={stage}>
               <AppWorkspaceShell
                 layout={{ ...chrome, rightSidebarOpen: stage.rightSidebarOpen }}
                 floatingWorkspace={floatingWorkspace}
               />
             </StageContext>
+            <Toaster closeButton />
           </div>
         </LinkRoutingPreferenceDialogProvider>
       </ConfirmationDialogProvider>

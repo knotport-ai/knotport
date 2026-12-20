@@ -1,7 +1,11 @@
 import { useId } from 'react'
-import { AlertCircle, Check, FolderSearch, Loader2, RefreshCw, RotateCcw } from 'lucide-react'
-import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
+import { AlertCircle, FolderSearch, RefreshCw, RotateCcw } from 'lucide-react'
+import {
+  SettingsRow,
+  SettingsSaveFeedback
+} from '@/components/settings/form-controls/SettingsFormControls'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -45,16 +49,17 @@ export function KnotportProfileCardSection(): React.JSX.Element {
             disabled={editor.isScanning || editor.isBuilding}
             onClick={() => void editor.handleScan()}
           >
-            {editor.isScanning ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <FolderSearch className="size-3.5" />
-            )}
-            {editor.isScanning
-              ? t('settings.profileCard.scanningButton', 'Scanning…')
-              : editor.sources === null
-                ? t('settings.profileCard.scanButton', 'Scan local agent files')
-                : t('settings.profileCard.rescanButton', 'Rescan local files')}
+            <BusyButtonLabel
+              busy={editor.isScanning}
+              busyLabel={t('settings.profileCard.scanningButton', 'Scanning…')}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <FolderSearch className="size-3.5" />{' '}
+                {editor.sources === null
+                  ? t('settings.profileCard.scanButton', 'Scan local agent files')
+                  : t('settings.profileCard.rescanButton', 'Rescan local files')}
+              </span>
+            </BusyButtonLabel>
           </Button>
           <Button
             type="button"
@@ -63,16 +68,17 @@ export function KnotportProfileCardSection(): React.JSX.Element {
             disabled={buildDisabled}
             onClick={() => void editor.handleBuildWithAgent()}
           >
-            {editor.isBuilding ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3.5" />
-            )}
-            {editor.isBuilding
-              ? t('settings.profileCard.syncingFromMdShort', 'Syncing…')
-              : editor.sources !== null && editor.selectedIds.size > 0
-                ? t('settings.profileCard.syncSelectedMdButton', 'Sync selected .md')
-                : t('settings.profileCard.syncFromMdButton', 'Sync from .md')}
+            <BusyButtonLabel
+              busy={editor.isBuilding}
+              busyLabel={t('settings.profileCard.syncingFromMdShort', 'Syncing…')}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <RefreshCw className="size-3.5" />{' '}
+                {editor.sources !== null && editor.selectedIds.size > 0
+                  ? t('settings.profileCard.syncSelectedMdButton', 'Sync selected .md')
+                  : t('settings.profileCard.syncFromMdButton', 'Sync from .md')}
+              </span>
+            </BusyButtonLabel>
           </Button>
         </div>
       }
@@ -241,17 +247,14 @@ export function KnotportProfileCardSection(): React.JSX.Element {
       <SettingsRow
         label={t('settings.profileCard.actionsRowTitle', 'Profile content')}
         description={
-          editor.justSaved && !editor.isDirty ? (
-            <span className="inline-flex items-center gap-1 text-foreground/80">
-              <Check className="size-3.5 text-status-success" />
-              {t('settings.profileCard.savedInline', 'Profile content saved locally.')}
-            </span>
-          ) : (
-            t(
+          <SettingsSaveFeedback
+            saved={editor.justSaved && !editor.isDirty}
+            confirmation={t('settings.profileCard.savedInline', 'Profile content saved locally.')}
+            hint={t(
               'settings.profileCard.actionsRowDescription',
               'Stored locally in your Knotport profile.'
-            )
-          )
+            )}
+          />
         }
         control={
           <div className="flex flex-wrap items-center gap-2">
@@ -275,8 +278,9 @@ export function KnotportProfileCardSection(): React.JSX.Element {
               disabled={editor.isSaving || editor.isBuilding || !editor.isDirty}
               onClick={() => void editor.handleSaveManual()}
             >
-              {editor.isSaving ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              {t('settings.profileCard.saveButton', 'Save details')}
+              <BusyButtonLabel busy={editor.isSaving}>
+                {t('settings.profileCard.saveButton', 'Save details')}
+              </BusyButtonLabel>
             </Button>
           </div>
         }

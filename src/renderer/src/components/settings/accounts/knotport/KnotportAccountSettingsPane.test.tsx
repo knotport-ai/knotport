@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { toast } from 'sonner'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FixturePeople, fixtureContacts, readySnapshot } from '@/component-fixtures/fixture-people'
@@ -68,6 +69,7 @@ function makeAccountProfile(overrides?: {
 }
 
 beforeEach(() => {
+  vi.spyOn(toast, 'error').mockReturnValue('avatar-error')
   accountProfile.mockReset()
   updateAccountProfile.mockReset()
   revokeAccountSession.mockReset()
@@ -360,6 +362,33 @@ describe('KnotportAccountSettingsPane profile editor and security', () => {
     )
   })
 
+  it('updates the same live region without adding siblings during avatar saves', async () => {
+    useAppStore.setState({ knotportProfileAuthStatus: CONNECTED_AUTH })
+    const request = Promise.withResolvers<ReturnType<typeof makeAccountProfile>>()
+    updateAccountProfile.mockImplementationOnce(async () => ({
+      ok: true,
+      value: await request.promise
+    }))
+    render(
+      <TooltipProvider>
+        <FixturePeople snapshot={readySnapshot(fixtureContacts(1))}>
+          <KnotportAccountSettingsPane />
+        </FixturePeople>
+      </TooltipProvider>
+    )
+    const button = await screen.findByRole('button', { name: 'Randomize avatar' })
+    const row = button.closest('[data-settings-row]')!
+    const status = row.querySelector('[role=status]')
+    expect(status?.textContent).toBe('')
+    const children = Array.from(row.children)
+    fireEvent.click(button)
+    await waitFor(() => expect(status?.textContent).toContain('Saving avatar'))
+    expect(Array.from(row.children)).toEqual(children)
+    request.resolve(makeAccountProfile())
+    await waitFor(() => expect(status?.textContent).toBe(''))
+    expect(row.querySelector('[role=status]')).toBe(status)
+  })
+
   it('uploads a cropped custom avatar, syncs it to the local store, and removes it on request', async () => {
     const uploadedDataUrl =
       'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='
@@ -605,13 +634,15 @@ describe('KnotportAccountSettingsPane profile editor and security', () => {
       })
 
     fireEvent.click(screen.getByRole('button', { name: 'Randomize avatar' }))
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Avatar changed on another device. Refresh and try again.'
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Avatar changed on another device. Refresh and try again.'
+      )
     )
     expect(updateAccountProfile).toHaveBeenCalledTimes(4)
   })
 
-  it('shows inline errors for unsupported avatar files and failed avatar uploads', async () => {
+  it('toasts errors for unsupported avatar files and failed avatar uploads', async () => {
     act(() => {
       useAppStore.setState({
         knotportProfileAuthStatus: CONNECTED_AUTH
@@ -632,15 +663,15 @@ describe('KnotportAccountSettingsPane profile editor and security', () => {
     const fileInput = document.querySelector<HTMLInputElement>('[data-avatar-file-input]')
     expect(fileInput).not.toBeNull()
 
-    // Unsupported MIME type shows inline error without hitting the API.
+    // Unsupported MIME type shows a toast without hitting the API.
     const badFile = new File(['gif-bytes'], 'anim.gif', { type: 'image/gif' })
     fireEvent.change(fileInput!, { target: { files: [badFile] } })
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Choose a PNG, JPEG, or WebP image.'
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Choose a PNG, JPEG, or WebP image.')
     )
     expect(updateAccountProfile).not.toHaveBeenCalled()
 
-    // Server rejection shows inline error and leaves the saved avatar unchanged.
+    // Server rejection shows a toast and leaves the saved avatar unchanged.
     const uploadedDataUrl = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4'
     vi.spyOn(avatarFileHelper, 'fileToAvatarDataUrl').mockResolvedValue(uploadedDataUrl)
     updateAccountProfile.mockResolvedValueOnce({
@@ -655,7 +686,7 @@ describe('KnotportAccountSettingsPane profile editor and security', () => {
 
     const goodFile = new File(['png-bytes'], 'photo.png', { type: 'image/png' })
     fireEvent.change(fileInput!, { target: { files: [goodFile] } })
-    expect((await screen.findByRole('alert')).textContent).toContain('Avatar image is too large.')
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Avatar image is too large.'))
     const active = useAppStore.getState().knotportProfileAuthStatus?.cloud?.self
     expect(active?.avatar).toEqual({ source: 'generated', style: 'glass', seed: 'seed-ada-1' })
   })

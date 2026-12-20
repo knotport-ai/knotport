@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { randomGlassAvatarSeed } from '@/components/knotport-profiles/AccountAvatar'
 import { usePeople } from '@/components/people/use-people'
@@ -52,7 +53,6 @@ export function useKnotportProfileEditor() {
     buildProfileDraft(null, cloud, readyPeople?.myHandle ?? self?.knotportId ?? null)
   )
   const [avatarDraft, setAvatarDraft] = useState<AvatarDescriptor | null>(null)
-  const [avatarError, setAvatarError] = useState<string | null>(null)
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
@@ -70,7 +70,6 @@ export function useKnotportProfileEditor() {
       setBaseline(nextDraft)
       setDraft(nextDraft)
       setAvatarDraft(null)
-      setAvatarError(null)
       setErrors({})
     },
     [cloud, setSyncedProfile]
@@ -92,7 +91,6 @@ export function useKnotportProfileEditor() {
     setBaseline(initial)
     setDraft(initial)
     setAvatarDraft(null)
-    setAvatarError(null)
     setErrors({})
     setJustSaved(false)
     if (typeof window.api?.people?.accountProfile === 'function') {
@@ -146,7 +144,6 @@ export function useKnotportProfileEditor() {
       optimisticAvatar: optimistic,
       setIsUpdatingAvatar,
       setAvatarDraft,
-      setAvatarError,
       onProfileRefreshed: setSyncedProfile,
       onApplied: (updated) => {
         setSyncedProfile(updated)
@@ -160,13 +157,12 @@ export function useKnotportProfileEditor() {
     if (!cloud || isUpdatingAvatar || isSaving) {
       return
     }
-    setAvatarError(null)
     setIsUpdatingAvatar(true)
     let uploadedAsset: string
     try {
       uploadedAsset = await fileToAvatarDataUrl(file)
     } catch (error) {
-      setAvatarError(formatAvatarFileError(error, t))
+      toast.error(formatAvatarFileError(error, t))
       setIsUpdatingAvatar(false)
       return
     }
@@ -186,7 +182,6 @@ export function useKnotportProfileEditor() {
       optimisticAvatar: optimistic,
       setIsUpdatingAvatar,
       setAvatarDraft,
-      setAvatarError,
       onProfileRefreshed: setSyncedProfile,
       onApplied: (updated) => {
         setSyncedProfile(updated)
@@ -211,7 +206,6 @@ export function useKnotportProfileEditor() {
       expectedVersion: profileRef.current?.avatar.version,
       setIsUpdatingAvatar,
       setAvatarDraft,
-      setAvatarError,
       onProfileRefreshed: setSyncedProfile,
       onApplied: (updated) => {
         setSyncedProfile(updated)
@@ -255,7 +249,6 @@ export function useKnotportProfileEditor() {
     draft,
     errors,
     avatarDraft,
-    avatarError,
     isUpdatingAvatar,
     isSaving,
     justSaved,

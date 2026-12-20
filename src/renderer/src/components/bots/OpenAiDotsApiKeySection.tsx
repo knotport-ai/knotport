@@ -1,7 +1,8 @@
 // Masked API key status and entry section for OpenAiDotsFields.
 import React, { useId, useState } from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -208,8 +209,9 @@ export function OpenAiDotsApiKeySection({
             onClick={() => void handleSaveKey()}
             className="h-8 shrink-0 px-2.5 text-xs"
           >
-            {savingKey ? <Loader2 className="size-3.5 animate-spin" /> : null}
-            {t('bots.openaiDots.saveKey', 'Save key')}
+            <BusyButtonLabel busy={savingKey}>
+              {t('bots.openaiDots.saveKey', 'Save key')}
+            </BusyButtonLabel>
           </Button>
         ) : null}
         {hasRemovableKey ? (
