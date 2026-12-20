@@ -336,6 +336,7 @@ export function ContactChatTranscriptMessages({
             ) : (
               <ContactChatMessageRow
                 message={message}
+                latest={message.clientId === latestMessageKey}
                 isOwn={isOwn}
                 showHeader={showHeader}
                 person={botMeta ? { name: botMeta.botName, face: person.face } : person}

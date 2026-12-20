@@ -1,6 +1,7 @@
 // In-memory mock ChatApi and live-message pusher for the Track B long-chat benchmark fixture.
 import type { ChatApi } from '../../../../preload/api/chat/chat-api'
 import type {
+  ActiveAgentRunView,
   BotId,
   ChatChangedEvent,
   ChatSnapshot,
@@ -22,10 +23,30 @@ import {
   type BenchChatDataset
 } from './conversation-transcript-memory-bench-data'
 
+type LiveMessageContent = Pick<
+  MessageView,
+  | 'body'
+  | 'senderId'
+  | 'senderKind'
+  | 'senderBotId'
+  | 'kind'
+  | 'state'
+  | 'serverId'
+  | 'serverSeq'
+  | 'metadata'
+>
+
 export function createBenchChatApi(datasets: BenchChatDataset[]): {
   api: ChatApi
-  pushLiveMessage: (mode: 'direct' | 'group', chatIndex: number, text?: string) => MessageView
+  setAgentRuns: (conversationId: ConversationId, runs: ActiveAgentRunView[]) => void
+  pushLiveMessage: (
+    mode: 'direct' | 'group',
+    chatIndex: number,
+    content?: string | LiveMessageContent
+  ) => MessageView
 } {
+  const activeAgentRunsByConversation: Partial<Record<ConversationId, ActiveAgentRunView[]>> = {}
+  let revision = 1
   const listeners = new Set<(event: ChatChangedEvent) => void>()
   const buildSnapshot = (): ChatSnapshot => {
     const conversationsByPeer: Record<string, DirectConversationView> = {}
@@ -37,7 +58,8 @@ export function createBenchChatApi(datasets: BenchChatDataset[]): {
       accountId: BENCH_ME_ID,
       reachable: true,
       realtimeConnected: true,
-      revision: 1,
+      revision,
+      activeAgentRunsByConversation: { ...activeAgentRunsByConversation },
       conversationsByPeer,
       groups: datasets.map((item) => item.groupConversation),
       botDirectory: {
@@ -156,15 +178,33 @@ export function createBenchChatApi(datasets: BenchChatDataset[]): {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: fixture benchmark stub implements every ChatApi method invoked by ContactChat and UnifiedGroupChat.
   const api = apiStub as unknown as ChatApi
 
+  const publish = (convId: ConversationId, pushedMessages?: MessageView[]): void => {
+    revision += 1
+    const event: ChatChangedEvent = {
+      snapshot: buildSnapshot(),
+      touchedConversationIds: [convId],
+      // As with IPC, event payloads and history reads have independent object identities.
+      pushedMessages: structuredClone(pushedMessages)
+    }
+    for (const listener of listeners) {
+      listener(event)
+    }
+  }
+
+  const setAgentRuns = (conversationId: ConversationId, runs: ActiveAgentRunView[]): void => {
+    activeAgentRunsByConversation[conversationId] = runs
+    publish(conversationId)
+  }
+
   const pushLiveMessage = (
     mode: 'direct' | 'group',
     chatIndex: number,
-    text?: string
+    content?: string | LiveMessageContent
   ): MessageView => {
     const item = datasets[chatIndex]!
     const list = mode === 'direct' ? item.directMessages : item.groupMessages
     const convId = mode === 'direct' ? item.directConversation.id : item.groupConversation.id
-    const nextSeq = (list.at(-1)?.serverSeq ?? 0) + 1
+    const nextSeq = list.length + 1
     const msg: MessageView = {
       clientId: ClientMessageIdSchema.parse(
         makeBenchUuid(mode === 'direct' ? '550e3000' : '550e4000', chatIndex, nextSeq)
@@ -178,41 +218,39 @@ export function createBenchChatApi(datasets: BenchChatDataset[]): {
       senderKind: 'person',
       senderBotId: null,
       kind: 'text',
-      body: text ?? `Live incoming update #${nextSeq} verifying zero-drift tail follow.`,
+      body:
+        typeof content === 'string'
+          ? content
+          : `Live incoming update #${nextSeq} verifying zero-drift tail follow.`,
       createdAt: new Date(FIXTURE_NOW + nextSeq * 1000).toISOString(),
       state: 'read',
-      failureReason: null
+      failureReason: null,
+      ...(typeof content === 'object' ? content : {})
     }
     list.push(msg)
     if (mode === 'direct') {
       item.directConversation = {
         ...item.directConversation,
-        latestSequence: nextSeq,
-        readSequence: nextSeq,
-        deliveredSequence: nextSeq,
+        latestSequence: msg.serverSeq ?? item.directConversation.latestSequence,
+        readSequence: msg.serverSeq ?? item.directConversation.readSequence,
+        deliveredSequence: msg.serverSeq ?? item.directConversation.deliveredSequence,
         lastMessage: msg,
         updatedAt: msg.createdAt
       }
     } else {
       item.groupConversation = {
         ...item.groupConversation,
-        latestSequence: nextSeq,
-        readSequence: nextSeq,
-        deliveredSequence: nextSeq,
+        latestSequence: msg.serverSeq ?? item.groupConversation.latestSequence,
+        readSequence: msg.serverSeq ?? item.groupConversation.readSequence,
+        deliveredSequence: msg.serverSeq ?? item.groupConversation.deliveredSequence,
         lastMessage: msg,
         updatedAt: msg.createdAt
       }
     }
-    const event: ChatChangedEvent = {
-      snapshot: buildSnapshot(),
-      touchedConversationIds: [convId],
-      pushedMessages: [msg]
-    }
-    for (const listener of listeners) {
-      listener(event)
-    }
+    delete activeAgentRunsByConversation[convId]
+    publish(convId, [msg])
     return msg
   }
 
-  return { api, pushLiveMessage }
+  return { api, setAgentRuns, pushLiveMessage }
 }

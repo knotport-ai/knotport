@@ -113,6 +113,22 @@
   );
 }
 
+/* Tail toolbars open above their rows so hidden controls cannot extend the scroll end. */
+[data-message-transcript-tail] [data-message-hover-actions] {
+  top: auto;
+  bottom: 100%;
+  padding-block: 0 calc(var(--spacing) * 0.5);
+}
+
+@media (hover: hover) {
+  .native-chat-compact-transcript
+    [data-native-chat-transcript-tail]
+    [data-native-chat-user-hover-actions] {
+    top: auto;
+    bottom: 100%;
+  }
+}
+
 /* Keep docked composer chrome on the app's fixed 4px spacing grid so left chat composers align
    with side-by-side right-pane composers (such as BotItemCommentBox) and holiday decorations across
    every chat text size, while the prompt editor itself still follows --chat-font-size. */

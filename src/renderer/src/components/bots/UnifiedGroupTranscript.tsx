@@ -226,7 +226,12 @@ export function UnifiedGroupTranscript({
         }}
         className="scrollbar-sleek h-full overflow-x-hidden overflow-y-auto [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]"
       >
-        <div className={cn('pt-10 pb-7', rail.visible ? 'px-11' : 'px-4 sm:px-5')}>
+        <div
+          className={cn(
+            'flex min-h-full flex-col justify-end pt-10 pb-2',
+            rail.visible ? 'px-11' : 'px-4 sm:px-5'
+          )}
+        >
           <div
             data-group-transcript-column=""
             data-native-chat-transcript-column=""

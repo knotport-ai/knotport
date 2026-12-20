@@ -62,11 +62,6 @@ export const CHAT_MESSAGE_SENDER_NAME_CLASS =
 export const CHAT_MESSAGE_BADGE_CLASS =
   'inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground'
 
-function parseTimestampMs(iso: string): number | null {
-  const ms = Date.parse(iso)
-  return Number.isFinite(ms) ? ms : null
-}
-
 function ContactChatMessageRowView({
   message,
   isOwn,
@@ -83,6 +78,7 @@ function ContactChatMessageRowView({
   selectionMode = false,
   selected = false,
   virtualized = false,
+  latest = false,
   onToggleSelect,
   onJumpToMessage,
   onOpenDiscussionThread,
@@ -111,6 +107,7 @@ function ContactChatMessageRowView({
   selectionMode?: boolean
   selected?: boolean
   virtualized?: boolean
+  latest?: boolean
   onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
@@ -121,7 +118,8 @@ function ContactChatMessageRowView({
 }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   const edit = useMessageEdit()
-  const timestamp = parseTimestampMs(message.createdAt)
+  const createdAtMs = Date.parse(message.createdAt)
+  const timestamp = Number.isFinite(createdAtMs) ? createdAtMs : null
   const selectable = selectionMode && messageSelectionFields(message).selectable
   const selectionProps = selectable
     ? {
@@ -135,6 +133,7 @@ function ContactChatMessageRowView({
         }
       }
     : {}
+  const rowProps = { ...selectionProps, 'data-message-transcript-tail': latest ? '' : undefined }
   const forwarded = parseForwardedMessage(message.body, message.metadata)
   const quote = extractMessageQuote(message.metadata)
   const imageAttachments = extractMessageImageAttachments(message.metadata)
@@ -190,7 +189,7 @@ function ContactChatMessageRowView({
         data-native-chat-reply-unavailable=""
         data-message-highlighted={highlighted ? 'true' : undefined}
         data-message-selected={selectionMode && selected ? 'true' : undefined}
-        {...selectionProps}
+        {...rowProps}
         className={cn(
           'group/msg',
           CHAT_MESSAGE_ROW_CLASS,
@@ -313,7 +312,7 @@ function ContactChatMessageRowView({
       data-message-state={message.state}
       data-message-highlighted={highlighted ? 'true' : undefined}
       data-message-selected={selectionMode && selected ? 'true' : undefined}
-      {...selectionProps}
+      {...rowProps}
       className={cn(
         'group/msg flex items-start',
         MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,

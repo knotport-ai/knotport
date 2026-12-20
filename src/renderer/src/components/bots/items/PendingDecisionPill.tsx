@@ -1,7 +1,5 @@
-// A bot chat's one Needs you entry: a pill floated just over the composer card, the same raised
-// chip the worker dock draws, so it adds no height under the transcript. It counts everything the chat
-// waits on the owner for; one item opens straight into the Items panel, more open a list over the
-// pill to pick from. Without a composer slot (a chat with no docked composer) it sits in flow.
+// A bot chat's Needs you pill sits above the composer card. One item opens straight into
+// the Items panel, while several open a list. A chat without a composer shows it below the transcript.
 import { ChevronRight } from 'lucide-react'
 import { useContext, useId, useState } from 'react'
 import { createPortal } from 'react-dom'

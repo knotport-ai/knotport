@@ -126,11 +126,11 @@ function slotOf(container: HTMLElement): HTMLElement {
   return container.querySelector<HTMLElement>('[data-composer-float-line] > .composer-float-slot')!
 }
 
-it('floats one neutral pill over the composer card, adding nothing under the transcript', async () => {
+it('moves one neutral pill out of the transcript and into the composer', async () => {
   serveViews(pendingViews(2))
   const { container, findByRole, getByTestId } = render(<Chat />)
   const pill = await findByRole('button', { name: '2 needs you Review' })
-  // In the slot on the card's top edge, not a row of its own under the transcript.
+  // The pill belongs to the composer slot, which keeps its room outside the transcript.
   expect(getByTestId('transcript-end').childElementCount).toBe(0)
   expect(slotOf(container).contains(pill)).toBe(true)
   expect(pill.getAttribute('data-decision-needed-pill')).toBe('')
@@ -198,12 +198,9 @@ it('keeps the slot on the card next to an in-flow list, which hides it while ope
     join(import.meta.dirname, '../../native-chat/composer/editor/composer-float-slot.css'),
     'utf8'
   )
-  // 10px over the card, centered, and hidden under either kind of menu.
-  expect(css).toMatch(/\.composer-float-line \{[^}]*height: 0;/)
-  expect(css).toMatch(/\.composer-float-line \.composer-float-slot \{[^}]*inset: auto 0 10px;/)
-  expect(css).toMatch(/\.composer-float-line \.composer-float-slot \{[^}]*justify-content: center;/)
+  expect(css).toMatch(/\.composer-float-slot \{[^}]*padding-bottom: 10px;/)
   expect(css).toMatch(
-    /\.composer-float-slot\[data-composer-float-yield\],\s*\.composer-float-line:has\(\+ \[data-composer-popover-slot\] > \*\) \.composer-float-slot \{\s*visibility: hidden;/
+    /\.composer-float-slot:empty,\s*\.composer-float-slot\[data-composer-float-yield\],\s*\.composer-float-line:has\(\+ \[data-composer-popover-slot\] > \*\) \.composer-float-slot \{\s*display: none;/
   )
 })
 

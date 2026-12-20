@@ -102,6 +102,9 @@ export function NativeChatTranscriptItems({
                       <div
                         data-index={item.index}
                         data-native-chat-row-key={rowKeys[item.index]}
+                        data-native-chat-transcript-tail={
+                          item.index === slots.length - 1 ? '' : undefined
+                        }
                         data-native-chat-message-id={
                           slot.kind === 'message' ? slot.message.id : undefined
                         }
