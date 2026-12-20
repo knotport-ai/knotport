@@ -151,8 +151,8 @@ export function ContactChatHoverActions({
         data-message-hover-actions=""
         className={
           align === 'left'
-            ? 'pointer-events-none absolute top-full left-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
-            : 'pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100'
+            ? 'pointer-events-none absolute top-full left-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
+            : 'pointer-events-none absolute top-full right-0 z-10 flex w-max max-w-full items-center pt-0.5 opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
         }
       >
         <div className="flex items-center gap-0.5 rounded-lg bg-popover px-1 py-0.5 shadow-[0_3px_16px_rgb(0_0_0/0.10)] dark:bg-muted dark:shadow-lg">

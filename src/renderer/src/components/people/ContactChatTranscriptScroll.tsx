@@ -1,3 +1,4 @@
+import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
 import { Loader2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
@@ -394,9 +395,9 @@ export function ContactChatTranscriptScroll({
   )
   // Floats over the transcript's positioned box, whose bottom edge meets the composer.
   return (
-    <>
+    <NativeChatLinkPeekProvider fileLinkContext={null}>
       {scroller}
       <NativeChatJumpToLatest visible={jump.showJump} onJump={jump.jumpToLatest} />
-    </>
+    </NativeChatLinkPeekProvider>
   )
 }

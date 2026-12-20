@@ -1,3 +1,4 @@
+import { NativeChatLinkPeek } from '../native-chat/links/previews/NativeChatLinkPeek'
 import { defaultUrlTransform } from 'react-markdown'
 import { routeNativeChatHref } from '../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { isPlainMailto } from '../../../../shared/shell/opening/plain-mailto'
@@ -103,18 +104,19 @@ export function renderPeopleLinks(text: string): React.ReactNode {
       nodes.push(text.slice(cursor, match.index))
     }
     nodes.push(
-      <a
-        key={match.index}
-        data-people-link=""
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="cursor-pointer text-(--chat-link) underline decoration-current/40 underline-offset-[0.25em] [overflow-wrap:anywhere] hover:decoration-current"
-        onClick={(event) => handleMarkdownAnchorClick(event, href, openPeopleLink)}
-        onAuxClick={(event) => handleMarkdownAnchorAuxClick(event, href, openPeopleLink)}
-      >
-        {label ?? destination}
-      </a>
+      <NativeChatLinkPeek key={match.index} href={href}>
+        <a
+          data-people-link=""
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="cursor-pointer text-(--chat-link) underline decoration-current/40 underline-offset-[0.25em] [overflow-wrap:anywhere] hover:decoration-current"
+          onClick={(event) => handleMarkdownAnchorClick(event, href, openPeopleLink)}
+          onAuxClick={(event) => handleMarkdownAnchorAuxClick(event, href, openPeopleLink)}
+        >
+          {label ?? destination}
+        </a>
+      </NativeChatLinkPeek>
     )
     cursor = starts.lastIndex
   }
