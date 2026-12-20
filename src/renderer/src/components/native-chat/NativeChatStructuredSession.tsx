@@ -219,6 +219,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     sessionActive,
     hostSendGate,
     hostNotice: botServerDown ? null : hostNotice,
+    botChat: !!chatBot,
     kickoffSignIn: bot.signInOwed
   })
   const canAnswer = composerShown && !install.unavailableHint && !transport.sendBlockedReason

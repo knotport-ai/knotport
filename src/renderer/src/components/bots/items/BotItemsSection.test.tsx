@@ -21,13 +21,25 @@ const BOT: Bot = {
   notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
   members: [],
   slack: null,
-  chatSessionId: null,
+  chatSessionId: 'home',
   linear: null,
   github: null,
   createdAt: 1,
   updatedAt: 1
 }
 
+const question = vi.hoisted(() => ({ prompt: '', awaited: '' }))
+vi.mock('../use-bot-session-prompt', () => ({
+  useBotSessionPrompt: () => ({
+    prompt: question.prompt ? { body: { kind: 'question', question: question.prompt } } : null
+  })
+}))
+vi.mock('../../native-chat/prompts/use-structured-agent-session-async-question-skip', () => ({
+  useStructuredAgentSessionAsyncQuestionSkip: () => ({
+    awaiting: question.awaited ? { text: question.awaited, itemId: 'ask' } : undefined,
+    save: vi.fn()
+  })
+}))
 vi.mock('./use-bot-items', () => ({
   useBotChatItems: () => ({ read: null, failed: false, retry: vi.fn(), readMore: vi.fn() }),
   readMoreBotItems: vi.fn()
@@ -134,3 +146,25 @@ it('lists a group of six rows whole rather than behind "Show 1 more"', () => {
   render(<InProgress count={7} />, { wrapper: TooltipProvider })
   expect(screen.getByRole('button', { name: 'Show 2 more' })).toBeTruthy()
 })
+
+it.each([
+  ['Choose   the\nrelease date?', 'Older question?', 'Choose the release date?'],
+  ['', '  Where\n should it ship? ', 'Where should it ship?'],
+  ['   ', 'Where should it ship?', 'Where should it ship?'],
+  ['', '   ', 'Your chat with Reviewer']
+])(
+  'uses the pending Home question in Decide with a fallback for empty text',
+  (prompt, awaited, title) => {
+    question.prompt = prompt
+    question.awaited = awaited
+    const view = render(<Section asks={{ ...NO_ASKS, needs: [{ kind: 'chat', key: 'chat' }] }} />, {
+      wrapper: TooltipProvider
+    })
+    expect(screen.getByText('Decide')).toBeTruthy()
+    expect(screen.getByRole('button', { name: `Open: ${title}` })).toBeTruthy()
+    expect(view.container.querySelector('[data-need-key="chat"] svg')).toBeTruthy()
+    if (!prompt && awaited) {
+      expect(screen.getByRole('button', { name: `Skip: ${title}` })).toBeTruthy()
+    }
+  }
+)

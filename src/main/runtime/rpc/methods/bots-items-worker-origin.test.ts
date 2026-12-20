@@ -1,9 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BotItemsStore } from '../../../bots/bot-items-store'
-import { checkedWorkerOrigin } from './bots-items-worker-origin'
+import { checkedWorkerOrigin, withBotItemReminder } from './bots-items-worker-origin'
 
 vi.mock('./bots-items-caller', () => ({
-  itemsWriter: (sessionId: string) => ({ bot: { id: sessionId } })
+  itemsAccess: () => ({ kind: 'everyone' }),
+  itemsWriter: (sessionId: string) => {
+    if (sessionId === 'ordinary') {
+      throw new Error('Not a bot chat')
+    }
+    return {
+      bot: { id: sessionId },
+      source: { kind: sessionId === 'shared' ? 'chat' : sessionId },
+      actsForAccounts: sessionId === 'shared' ? ['account'] : null
+    }
+  }
 }))
 
 describe('worker-start --item', () => {
@@ -64,4 +74,23 @@ describe('worker-start --item', () => {
     )
     store.dispose()
   })
+})
+
+it('advises only eligible unlinked bot chats on successful local starts', () => {
+  const ready = { state: 'ready', dispatchId: 'ctx_local' }
+  function start(sessionId: string, terminalHandle: string | null = null) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the writer and access checks are stubbed above.
+    const ctx = { orchestrationCaller: { sessionId, terminalHandle } } as unknown as Parameters<
+      typeof withBotItemReminder
+    >[1]
+    return withBotItemReminder(ready, ctx)
+  }
+  expect(start('home')).toMatchObject({
+    itemReminder: expect.stringContaining('bot item link <n> dispatch:ctx_local')
+  })
+  expect(start('chat')).toMatchObject({ itemReminder: expect.stringContaining('--item <n>') })
+  for (const excluded of ['automation', 'thread', 'shared', 'ordinary']) {
+    expect(start(excluded)).toBe(ready)
+  }
+  expect(start('home', 'nested-worker')).toBe(ready)
 })

@@ -29044,6 +29044,7 @@
       "openRun": "Abrir ejecución",
       "permission": "Se necesita permiso",
       "runSignIn": "No se pudo ejecutar por falta de inicio de sesión.",
+      "trackingFailed": "Se perdió la conexión. No se guardó el cambio. Al volver a conectarte, pide al bot que revise los elementos existentes antes de reintentar.",
       "waiting": "Esperándote",
       "signIn": "{{name}} necesita que inicies sesión.",
       "signInAgain": "{{name}} necesita que inicies sesión de nuevo.",

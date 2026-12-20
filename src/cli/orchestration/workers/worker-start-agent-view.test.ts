@@ -17,3 +17,17 @@ it.each([
     expect(failure.exitCode ?? 1).toBe(live ? 0 : 1)
   }
 })
+
+it('keeps the item reminder in the default agent view alongside the existing next action', () => {
+  const value = {
+    state: 'ready',
+    taskId: 'task_1',
+    dispatchId: 'ctx_local',
+    itemReminder: 'Attach with --item <n>',
+    next: 'Wait for results'
+  }
+  const fields = WORKER_START_VIEW.fields(value)
+  expect(fields.itemReminder).toBe(value.itemReminder)
+  expect(fields.next).toBe(value.next)
+  expect(WORKER_START_VIEW.text?.(fields, value)).toContain(value.itemReminder)
+})

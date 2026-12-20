@@ -64,6 +64,19 @@ export function applyJournalDomainSubmission(
       : input.queuedMessageId === undefined
         ? null
         : journalDomainQueueRow(db, target, input.queuedMessageId))
+  // A follow-up can outlive its target while queued. Retire only a proven terminal
+  // binding, in this epoch and transaction. Never bind it to a different live turn.
+  if (
+    selected?.card.ownerBotId &&
+    selected.card.steerIntoTurnItemId &&
+    db
+      .prepare(`SELECT 1 FROM journal_items WHERE session_id=? AND epoch=? AND item_id=?
+      AND kind='turn' AND lifecycle_state IN ('completed','interrupted')`)
+      .get(...prefix, selected.card.steerIntoTurnItemId)
+  ) {
+    selected.card = { ...selected.card, deliveryMode: 'queue' }
+    delete selected.card.steerIntoTurnItemId
+  }
   const claims = claimAgentSessionAttachmentsInTransaction(db, {
     stateDirectory,
     sessionId: target.sessionId,

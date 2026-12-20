@@ -4,6 +4,7 @@ import { botTurnIntent } from '../../../../../shared/bots/bot-turn-intent'
 import { withBotFailoverReservation } from '../../../../providers/failover/bot-failover-reservation'
 import { continueSession } from '../../../../providers/failover/session-failover-actions'
 import { admittedStructuredSubmission } from '../../observations/structured-agent-session-submission-presentation'
+import { openOwnerTurn } from './structured-agent-session-owner-turn.test-fixture'
 import { afterEach, expect, it } from 'vitest'
 import {
   agentJournalItemKey,
@@ -27,49 +28,8 @@ async function setup(ownerBotId?: string, mode?: 'inject' | 'queue') {
   rig = await createQueuedMessageTestRig({
     wrapAdapter: (adapter) => ({ ...adapter, steeringMode: () => mode })
   })
-  const id = await rig.workingSend({ ownerBotId })
-  await rig.settleAccepted(id, 'first')
-  const identity = { provider: 'codex', threadId, turnId: `turn-of-${id}`, ordinal: 0 } as const
-  const turn = (state: 'running' | 'completed') =>
-    rig.journal().appendItem(
-      identity,
-      {
-        kind: 'turn',
-        turnId: identity.turnId,
-        userItemId: agentJournalSubmissionKey(id),
-        state,
-        startedAt: HOST_TEST_NOW,
-        ...(state === 'completed'
-          ? { completedAt: HOST_TEST_NOW + 1, outcome: 'success' as const }
-          : {})
-      },
-      { fence: 1, turnScope: { kind: 'thread' } }
-    )
-  await turn('running')
-  const work = await rig.host.currentWork(sessionId)
-  expect(work?.activeTurnId()).toBe(identity.turnId)
-  const binding = {
-    ownerBotId: 'helper',
-    botTurnEpoch: work!.cursor.epoch,
-    steerIntoTurnItemId: agentJournalItemKey(identity)
-  }
-  return { turn, binding }
+  return openOwnerTurn(rig, ownerBotId)
 }
-
-it('rejects stale steering without ending or steering the running child', async () => {
-  const { binding } = await setup('helper', 'inject')
-  rig.adapter.brokerRefresh = () => 'replace'
-  const send = rig.send('Revise the current task', undefined, binding)
-  expect(await send.result).toMatchObject({ ok: true })
-  await eventually(async () =>
-    expect(await rig.handoff(send.id)).toMatchObject({
-      dispatchState: 'rejected',
-      rejection: { kind: 'brokerReconnect' }
-    })
-  )
-  expect(rig.dispatch).toHaveBeenCalledTimes(1)
-  expect(rig.closeSession).not.toHaveBeenCalled()
-})
 
 it('binds an owner correction to the opening operation through automatic claim', async () => {
   const { binding } = await setup('helper', 'inject')

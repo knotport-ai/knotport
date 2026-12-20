@@ -1,3 +1,4 @@
+import { BrokerQueueWaits } from './structured-agent-session-broker-queue-waits'
 import { randomUUID } from 'node:crypto'
 import { createStructuredAgentSessionOperationId } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import type {
@@ -37,6 +38,7 @@ export type QueuedMessageDrainDeps = {
   wakeDelivery: (sessionId: string) => void
   /** The daemon still holds this chat's agent from the last run; its attach writes and wakes the drain. */
   keptAgentPending?: (sessionId: string) => Promise<boolean>
+  brokerBusy?: (sessionId: string) => Promise<boolean>
   submissionReceipt?: (sessionId: string) => JournalOperationReceipt
   queuedAgentMessageOwed?: StructuredAgentSessionHostDeps['queuedAgentMessageOwed']
   onMessageAdmitted?: StructuredAgentSessionHostDeps['onMessageAdmitted']
@@ -64,6 +66,7 @@ const PICK_SETTLE_ATTEMPTS = 4
 
 export class StructuredAgentSessionQueuedMessageDrain {
   private readonly scheduled = new Set<string>()
+  private readonly waits = new BrokerQueueWaits()
   private disposed = false
 
   constructor(private readonly deps: QueuedMessageDrainDeps) {}
@@ -71,6 +74,7 @@ export class StructuredAgentSessionQueuedMessageDrain {
   /** Quit checks disposal before the step and append so cards remain recoverable without new handoffs. */
   dispose(): void {
     this.disposed = true
+    this.waits.dispose()
   }
 
   schedule(sessionId: string): void {
@@ -264,6 +268,11 @@ export class StructuredAgentSessionQueuedMessageDrain {
       if (switched || this.deps.getRecord(sessionId)?.pendingProviderSwitch) {
         return
       }
+    }
+    this.waits.clear(sessionId)
+    if (await this.deps.brokerBusy?.(sessionId)) {
+      this.waits.park(sessionId, () => this.schedule(sessionId))
+      return
     }
     const fence = this.deps.conversationFence(sessionId)
     // A guarded host claims only the card its guard passed, asked within the claim's lane.

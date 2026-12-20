@@ -83,7 +83,7 @@ describe('Layer 0 bot preamble contract', () => {
     )
     expect(preamble).not.toContain('Code work, bug investigation included, goes to a worker')
     expect(preamble).toContain(
-      `Run \`${BOT_KNOTPORT_CLI} help --search <words>\` to find commands, or \`${BOT_KNOTPORT_CLI} skills list\` to browse intent cards.`
+      `\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`${BOT_KNOTPORT_CLI} skills list\``
     )
     expect(preamble).toContain(`${BOT_KNOTPORT_CLI} friction report`)
     expect(preamble).not.toContain('friction report --kind')

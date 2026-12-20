@@ -72,6 +72,7 @@ type WorkerStartFields = {
   nextCommands?: string[]
   keptOpen?: true
   linkedItem?: WorkerStartReceipt['linkedItem']
+  itemReminder?: string
   questionNotLinked?: string
   reminder?: string
   terminals?: string
@@ -110,6 +111,7 @@ export const WORKER_START_VIEW: OrchestrationAgentView<WorkerStartAgentReceipt, 
         nextCommands: value.state === 'ready' || unobserved ? undefined : value.nextCommands,
         keptOpen: value.keptOpen,
         linkedItem: value.linkedItem,
+        itemReminder: value.itemReminder,
         readyBy: value.readyBy,
         blockedReason: value.blockedReason,
         screen: value.screen,

@@ -7,7 +7,8 @@ import { assertBotItemLinkRoom } from '../../../bots/bot-items-input'
 import { lineageAncestors } from '../../../bots/bot-item-dispatch-facts'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import type { RpcContext } from '../core'
-import { itemsWriter } from './bots-items-caller'
+import { isBackgroundSharedBotSession } from '../../../../shared/bots/bot-group'
+import { itemsAccess, itemsWriter } from './bots-items-caller'
 import { resolveItem } from './bots-items-write-support'
 
 export const BOT_ITEM_ORIGIN_PREFIX = 'bot-item:'
@@ -56,5 +57,45 @@ export async function checkedWorkerOrigin(
       title: item.title,
       chatTitle: context.runtime.botItems.owningChat(item).title
     }
+  }
+}
+
+/** A successful local start is never retried because its optional tracking advice failed. */
+export function withBotItemReminder(receipt: unknown, ctx: RpcContext): unknown {
+  const session = sessionCallerOf(ctx.orchestrationCaller)
+  if (
+    !session ||
+    session.terminalHandle ||
+    ctx.pairedDeviceId ||
+    ctx.callerScope?.kind === 'bot-share' ||
+    isBackgroundSharedBotSession(session.sessionId) ||
+    !receipt ||
+    typeof receipt !== 'object' ||
+    !('state' in receipt) ||
+    (receipt.state !== 'ready' && receipt.state !== 'starting') ||
+    !('dispatchId' in receipt) ||
+    typeof receipt.dispatchId !== 'string'
+  ) {
+    return receipt
+  }
+  try {
+    const writer = itemsWriter(session.sessionId, ctx)
+    if (
+      writer.peopleOrigin ||
+      writer.bot.remoteBot ||
+      writer.bot.shareViewer ||
+      writer.actsForAccounts ||
+      itemsAccess(ctx).kind !== 'everyone' ||
+      !['home', 'chat'].includes(writer.source.kind)
+    ) {
+      return receipt
+    }
+    return {
+      ...receipt,
+      itemReminder: `This worker has no item. Reuse a matching item from knotport bot item list or create one with knotport bot item add --title '...' --status in-progress. Attach this worker with knotport bot item link <n> dispatch:${receipt.dispatchId}. Start future workers with --item <n>.`
+    }
+  } catch {
+    // Non-bot, worker and background sessions cannot write items.
+    return receipt
   }
 }

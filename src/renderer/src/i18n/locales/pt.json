@@ -29157,6 +29157,7 @@
       "openRun": "Abrir execução",
       "permission": "Permissão necessária",
       "runSignIn": "Não pôde ser executado até você entrar.",
+      "trackingFailed": "A conexão caiu. A alteração não foi salva. Ao reconectar, peça ao bot para conferir os itens existentes antes de tentar novamente.",
       "waiting": "Aguardando você",
       "signIn": "{{name}} precisa que você entre.",
       "signInAgain": "{{name}} precisa que você entre de novo.",
