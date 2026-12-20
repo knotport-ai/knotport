@@ -93,6 +93,7 @@ export function NativeChatComposerField({
   launchPrompt,
   workspaceFooter,
   voiceRecordingRail,
+  voiceRecordingActive = false,
   sideChat,
   ...controls
 }: NativeChatComposerFieldProps): React.JSX.Element {
@@ -237,7 +238,7 @@ export function NativeChatComposerField({
 
   return (
     <NativeChatComposerColumn docked={docked} launch={launch}>
-      {!resend.editor && (
+      {!resend.editor && !voiceRecordingActive && (
         <NativeChatComposerMenus
           autocomplete={autocomplete}
           mention={mentionFiles}
@@ -281,6 +282,7 @@ export function NativeChatComposerField({
         editing={Boolean(editSession)}
         joined={joinedCard !== null}
         glowing={glowing}
+        voiceActive={voiceRecordingActive && !resend.editor}
       >
         <NativeChatComposerNotices
           notices={notices.filter((notice) => notice.signIn)}
@@ -307,8 +309,12 @@ export function NativeChatComposerField({
               ))}
             </div>
           ) : null}
-          <div className="group/suggestion relative">
-            {voiceRecordingRail ? <div className="mb-1.5">{voiceRecordingRail}</div> : null}
+          {voiceRecordingRail}
+          <div
+            inert={voiceRecordingActive}
+            aria-hidden={voiceRecordingActive || undefined}
+            className="voice-recording-draft group/suggestion relative"
+          >
             <NativeChatPromptEditor
               scopeKey={draftScopeKey}
               positionTarget={positionTarget}
@@ -359,8 +365,10 @@ export function NativeChatComposerField({
           </div>
         </div>
         <div
+          inert={voiceRecordingActive && !resend.editor}
+          aria-hidden={(voiceRecordingActive && !resend.editor) || undefined}
           className={cn(
-            'flex flex-wrap items-center gap-2',
+            'voice-recording-draft flex flex-wrap items-center gap-2',
             launch || editSession ? 'pt-0.5' : COMPOSER_TOOLBAR_ROW_OFFSET,
             // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
             launch &&

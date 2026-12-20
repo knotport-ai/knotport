@@ -1,3 +1,4 @@
+import { VoiceMessageBubble } from '@/components/voice/VoiceMessageBubble'
 import { QueuedMessageImageCount } from '@/components/native-chat/queue/NativeChatQueuedMessageImageCount'
 import {
   NativeChatReplyQuoteChip,
@@ -257,7 +258,9 @@ export function NativeChatQueuedMessageCard({
           style={toolStyle}
         >
           {sender}
-          {expanded ? (
+          {card.voice ? (
+            <VoiceMessageBubble key={card.voice.id} messageId={card.messageId} voice={card.voice} />
+          ) : expanded ? (
             <QueuedMessageFullText id={textId} text={line} quote={replyQuote} />
           ) : (
             <>

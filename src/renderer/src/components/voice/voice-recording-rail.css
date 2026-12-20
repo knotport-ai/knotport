@@ -1,0 +1,185 @@
+[data-composer-voice-shell] {
+  --voice-waveform: #0a66c2;
+  --voice-send: #b5dafe;
+  --voice-send-hover: #9dcfff;
+  --voice-send-foreground: #102338;
+}
+
+.dark [data-composer-voice-shell] {
+  --voice-waveform: #60a5fa;
+  --voice-send: #224b74;
+  --voice-send-hover: #2c5d8e;
+  --voice-send-foreground: #e0efff;
+}
+
+[data-composer-field]:has([data-composer-voice-shell]) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-composer-voice-shell] {
+  --chat-composer-rim-focus: var(--chat-composer-rim);
+  --chat-composer-shadow-focus: var(--chat-composer-shadow);
+  position: relative;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.composer-holiday {
+  transition: opacity 160ms ease;
+}
+
+[data-composer-voice-active] + [data-composer-holiday] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The inactive draft stays in flow and defines the shell while the rail overlays it. */
+.voice-recording-draft {
+  transition: opacity 170ms ease-in-out;
+}
+
+.voice-recording-draft[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.voice-recording-rail {
+  position: absolute;
+  inset: 0;
+  animation: voice-rail-enter 170ms ease-in-out both;
+}
+
+[data-voice-rail-exiting] {
+  pointer-events: none;
+  animation: voice-rail-exit 170ms ease-in-out both;
+}
+
+@keyframes voice-rail-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes voice-rail-exit {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.voice-recording-waveform {
+  color: var(--voice-waveform, #0a66c2);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 10px,
+    black calc(100% - 24px),
+    transparent
+  );
+}
+
+.voice-recording-waveform,
+.voice-recording-status {
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.voice-recording-status {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+[data-voice-phase='transcribing'] .voice-recording-waveform {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+[data-voice-phase='transcribing'] .voice-recording-status {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.voice-recording-spinner {
+  color: var(--voice-waveform);
+  animation: voice-transcribing-spin 1100ms linear infinite;
+}
+
+@keyframes voice-transcribing-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.voice-recording-control {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100%;
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--foreground);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.voice-recording-control:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.voice-recording-control:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.voice-recording-control:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.voice-recording-control:disabled {
+  opacity: 0.4;
+}
+
+.voice-recording-send {
+  background-color: var(--voice-send);
+  color: var(--voice-send-foreground);
+}
+
+.voice-recording-send:hover:not(:disabled) {
+  background-color: var(--voice-send-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-rail-exiting] {
+    display: none;
+  }
+
+  [data-composer-voice-shell],
+  .composer-holiday,
+  .voice-recording-draft {
+    transition: none;
+  }
+
+  .voice-recording-rail,
+  .voice-recording-spinner {
+    animation: none;
+  }
+
+  .voice-recording-control,
+  .voice-recording-status,
+  .voice-recording-waveform {
+    transform: none;
+    transition: none;
+  }
+
+  .voice-recording-control:active:not(:disabled),
+  [data-voice-phase='transcribing'] .voice-recording-waveform,
+  [data-voice-phase='transcribing'] .voice-recording-status {
+    transform: none;
+  }
+}

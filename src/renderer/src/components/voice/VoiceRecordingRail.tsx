@@ -1,74 +1,77 @@
-import uiLanguageLabels from '../../../../shared/i18n/locales/ui-language-labels.json'
-// Option V1 Unified Recording Rail with Cancel, Transcribe, and optional Send voice exits.
-import { AlertCircle, ArrowUp, Loader2, RotateCcw, X } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { AlertCircle, ArrowUp, Loader2, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
 import { formatVoiceDuration } from './voice-transcription'
-import { useVoiceLanguage, voiceLanguagePillKind } from './use-voice-language'
-import { VoiceWaveform } from './VoiceWaveform'
+import { useLiveVoiceWaveform } from './use-live-voice-waveform'
+import './voice-recording-rail.css'
 import type { VoiceRecorderState } from './use-voice-recorder'
 
 export type VoiceRecordingRailProps = {
   state: VoiceRecorderState
-  allowVoiceMessage?: boolean
-  language?: string
-  onCycleLanguage?: () => void
+  readLevel: () => number | null
   onCancel: () => void
   onTranscribe: () => void
-  onSendVoice?: () => void
+  onSend?: () => void
   onRetry?: () => void
-  className?: string
 }
 
 export function VoiceRecordingRail({
-  state,
-  allowVoiceMessage = true,
-  language: languageOverride,
-  onCycleLanguage,
+  state: recording,
+  readLevel,
   onCancel,
   onTranscribe,
-  onSendVoice,
-  onRetry,
-  className
-}: VoiceRecordingRailProps): React.JSX.Element {
+  onSend,
+  onRetry
+}: VoiceRecordingRailProps): React.JSX.Element | null {
   const t = useTranslate()
-  const persistedLanguage = useVoiceLanguage()
-  const activeLanguage = languageOverride ?? persistedLanguage.language
-  const handleCycleLanguage = onCycleLanguage ?? persistedLanguage.cycleLanguage
-  const langKind = voiceLanguagePillKind(activeLanguage)
-  const languageShortLabel =
-    langKind === 'auto'
-      ? t('voice.recordingRail.languageAuto', 'Auto')
-      : langKind === 'zh'
-        ? t('voice.recordingRail.languageZh', uiLanguageLabels.voiceDefaults.chineseLanguageLabel)
-        : langKind === 'en'
-          ? t('voice.recordingRail.languageEn', 'En')
-          : activeLanguage.slice(0, 2).replace(/^[a-z]/, (ch) => ch.toUpperCase())
-  const languageTooltip =
-    langKind === 'auto'
-      ? t(
-          'voice.recordingRail.languageTooltipAuto',
-          uiLanguageLabels.voiceDefaults.autoLanguageTooltip
-        )
-      : langKind === 'zh'
-        ? t(
-            'voice.recordingRail.languageTooltipZh',
-            uiLanguageLabels.voiceDefaults.chineseLanguageTooltip
-          )
-        : langKind === 'en'
-          ? t('voice.recordingRail.languageTooltipEn', 'Voice language: English')
-          : t('voice.recordingRail.languageTooltipCustom', 'Voice language: {{language}}', {
-              language: activeLanguage
-            })
+  const exiting = recording.phase === 'idle'
+  const state = recording.departing ?? recording
+  const railRef = useRef<HTMLDivElement>(null)
+  const discardRef = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (!exiting) {
+      discardRef.current?.focus({ preventScroll: true })
+    }
+  }, [exiting])
   const isRecording = state.phase === 'recording'
+  const busy = exiting || state.phase === 'stopping' || state.phase === 'transcribing'
   const isTranscribing = state.phase === 'transcribing'
+  useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (
+      busy &&
+      focused instanceof HTMLButtonElement &&
+      focused.disabled &&
+      railRef.current?.contains(focused)
+    ) {
+      discardRef.current?.focus({ preventScroll: true })
+    }
+  }, [busy])
   const retry = state.phase === 'transcription-error' ? onTranscribe : onRetry
-  const isError = state.phase === 'error' || state.phase === 'transcription-error'
-  const showSendVoice = allowVoiceMessage && Boolean(onSendVoice)
+  const isError =
+    state.phase === 'error' ||
+    state.phase === 'transcription-error' ||
+    state.phase === 'voice-send-error'
+  const discard = isError
+    ? t('voice.recordingRail.cancel', 'Cancel')
+    : t('auto.components.dictation.DictationPillFailure.discard', 'Discard recording')
+  const stop = isRecording
+    ? t('voice.recordingRail.stopAndTranscribe', 'Stop and transcribe')
+    : t('voice.recordingRail.transcribe', 'Transcribe')
+  const send = t('voice.recordingRail.sendVoice', 'Send voice message')
 
+  if (exiting && !recording.departing) {
+    return null
+  }
   return (
     <div
+      ref={railRef}
+      inert={exiting}
+      aria-hidden={exiting || undefined}
+      data-voice-rail-exiting={exiting ? '' : undefined}
       role="region"
       aria-label={t('voice.recordingRail.regionLabel', 'Voice recording')}
       data-voice-recording-rail=""
@@ -80,14 +83,18 @@ export function VoiceRecordingRail({
           onCancel()
         }
       }}
-      className={cn(
-        'flex min-h-11 items-center justify-between gap-2.5 rounded-lg bg-muted/60 px-2.5 py-1.5',
-        className
-      )}
+      className="voice-recording-rail flex min-h-14 items-center gap-2 px-3 py-1.5"
     >
+      <RecordingAction
+        ref={discardRef}
+        label={discard}
+        onClick={onCancel}
+        data-voice-rail-cancel=""
+      >
+        <Trash2 className="size-[17px]" aria-hidden="true" />
+      </RecordingAction>
       {isError ? (
         <>
-          {/* The error says what to do next, so it wraps instead of truncating. */}
           <div className="flex min-w-0 flex-1 items-start gap-2 text-xs text-destructive">
             <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 break-words" role="alert">
@@ -95,133 +102,144 @@ export function VoiceRecordingRail({
                 t('voice.recordingRail.genericError', 'Could not complete voice recording.')}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {retry ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={retry}
-                data-voice-rail-retry=""
-              >
-                <RotateCcw className="size-3" aria-hidden="true" />
-                <span>{t('voice.recordingRail.retry', 'Try again')}</span>
-              </Button>
-            ) : null}
+          {retry ? (
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t('voice.recordingRail.cancel', 'Cancel')}
-              onClick={onCancel}
-              data-voice-rail-cancel=""
+              variant="secondary"
+              size="xs"
+              onClick={retry}
+              data-voice-rail-retry=""
             >
-              <X className="size-3.5" aria-hidden="true" />
+              <RotateCcw className="size-3" aria-hidden="true" />
+              <span>{t('voice.recordingRail.retry', 'Try again')}</span>
             </Button>
-          </div>
+          ) : null}
         </>
       ) : (
         <>
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {isTranscribing ? (
-              <Loader2
-                className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
-                aria-hidden="true"
+          <span
+            data-voice-duration=""
+            className="ml-0.5 min-w-[3ch] shrink-0 text-[13px] tabular-nums text-muted-foreground"
+          >
+            {formatVoiceDuration(state.durationMs)}
+          </span>
+          <div className="flex min-w-0 flex-1 justify-end">
+            <div className="voice-recording-meter relative h-7 w-full max-w-[296px]">
+              <RecordingWaveform
+                live={isRecording && !exiting}
+                frozen={busy}
+                readLevel={readLevel}
+                samples={state.waveformSamples}
               />
-            ) : (
-              <span
-                data-voice-record-dot=""
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full bg-destructive animate-pulse motion-reduce:animate-none"
-              />
-            )}
-            <span
-              data-voice-duration=""
-              className="shrink-0 text-xs font-medium tabular-nums text-foreground"
-            >
-              {formatVoiceDuration(state.durationMs)}
-            </span>
-            {isTranscribing ? (
               <span
                 role="status"
                 data-voice-transcribing-status=""
-                className="truncate text-xs text-muted-foreground"
+                className="voice-recording-status pointer-events-none absolute inset-0 flex items-center justify-end gap-2 pr-1 text-xs font-medium text-foreground"
               >
-                {t('voice.recordingRail.transcribing', 'Transcribing…')}
+                {isTranscribing && (
+                  <>
+                    <Loader2
+                      className="voice-recording-spinner size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {t('voice.recordingRail.transcribing', 'Transcribing…')}
+                    </span>
+                  </>
+                )}
               </span>
-            ) : (
-              <VoiceWaveform
-                samples={state.waveformSamples}
-                live={isRecording}
-                count={28}
-                className="flex-1 w-auto max-w-[240px]"
-              />
-            )}
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              disabled={isTranscribing}
-              onClick={handleCycleLanguage}
-              aria-label={languageTooltip}
-              title={languageTooltip}
-              data-voice-language-pill=""
-              data-voice-language={activeLanguage}
-              className="inline-flex h-6 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/70 px-2 text-2xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+          <RecordingAction
+            label={stop}
+            disabled={busy}
+            onClick={onTranscribe}
+            data-voice-rail-transcribe=""
+          >
+            <span
+              aria-hidden="true"
+              className="text-sm leading-none font-[650] tracking-[-0.035em]"
             >
-              {languageShortLabel}
-            </button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t('voice.recordingRail.cancel', 'Cancel')}
-              title={t('voice.recordingRail.cancel', 'Cancel')}
-              onClick={onCancel}
-              data-voice-rail-cancel=""
+              Aa
+            </span>
+          </RecordingAction>
+          {onSend ? (
+            <RecordingAction
+              className="voice-recording-send"
+              label={send}
+              disabled={busy}
+              onClick={onSend}
+              data-voice-rail-send=""
             >
-              <X className="size-3.5" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant={showSendVoice ? 'secondary' : 'default'}
-              size="xs"
-              disabled={isTranscribing}
-              onClick={onTranscribe}
-              data-voice-rail-transcribe=""
-            >
-              {isTranscribing ? (
-                <Loader2
-                  className="size-3 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              ) : (
-                <span aria-hidden="true" className="font-semibold tracking-tight">
-                  Aa
-                </span>
-              )}
-              <span>
-                {isTranscribing
-                  ? t('voice.recordingRail.transcribing', 'Transcribing…')
-                  : t('voice.recordingRail.transcribe', 'Transcribe')}
-              </span>
-            </Button>
-            {showSendVoice ? (
-              <Button
-                type="button"
-                variant="default"
-                size="xs"
-                disabled={isTranscribing}
-                onClick={onSendVoice}
-                data-voice-rail-send=""
-              >
-                <ArrowUp className="size-3.5" aria-hidden="true" />
-                <span>{t('voice.recordingRail.sendVoice', 'Send voice')}</span>
-              </Button>
-            ) : null}
-          </div>
+              <ArrowUp className="size-[18px]" aria-hidden="true" />
+            </RecordingAction>
+          ) : null}
         </>
       )}
     </div>
+  )
+}
+
+function RecordingAction({
+  label,
+  className,
+  onClick,
+  ...props
+}: ComponentProps<'button'> & { label: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const pressed = useRef(false)
+  const dismiss = (): void => {
+    pressed.current = true
+    setOpen(false)
+  }
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip
+        open={open && !props.disabled}
+        onOpenChange={(next) => setOpen(next && !pressed.current)}
+      >
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className={cn('voice-recording-control', className)}
+            {...props}
+            onPointerDown={dismiss}
+            onPointerLeave={() => {
+              pressed.current = false
+            }}
+            onBlur={() => {
+              pressed.current = false
+            }}
+            onClick={(event) => {
+              dismiss()
+              onClick?.(event)
+            }}
+          />
+        </TooltipTrigger>
+        {open && !props.disabled ? (
+          <TooltipContent variant="borderless" sideOffset={7}>
+            {label}
+          </TooltipContent>
+        ) : null}
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
+function RecordingWaveform({
+  live,
+  frozen,
+  readLevel,
+  samples
+}: {
+  live: boolean
+  frozen: boolean
+  readLevel: () => number | null
+  samples: readonly number[]
+}): React.JSX.Element {
+  const ref = useLiveVoiceWaveform(live, readLevel, samples, frozen)
+  return (
+    <canvas ref={ref} aria-hidden="true" className="voice-recording-waveform block h-full w-full" />
   )
 }

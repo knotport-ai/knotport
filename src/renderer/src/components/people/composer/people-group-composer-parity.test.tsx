@@ -22,7 +22,10 @@ import { PrivateModeComposer } from '../private-mode/PrivateModeComposer'
 import { useChatComposerImages } from './use-chat-composer-images'
 import { useRef, useState } from 'react'
 import type { NativeChatComposerInput } from '../../native-chat/composer/editor/native-chat-composer-input'
-import { buildMessageAttachmentsMetadata } from '../../../../../shared/conversations/chat-attachments'
+import {
+  attachVoiceToMetadata,
+  buildMessageAttachmentsMetadata
+} from '../../../../../shared/conversations/chat-attachments'
 
 const ME_ID = AccountIdSchema.parse('acct_self')
 const PEER_ID = AccountIdSchema.parse('acct_peer')
@@ -255,6 +258,7 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
               )
               composerImages.clearImages()
             }}
+            onSendVoice={(clip) => onSend('', attachVoiceToMetadata(undefined, clip))}
             onMention={() => {}}
           />
         </TooltipProvider>
@@ -460,6 +464,106 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
     expect(metadata?.attachments?.length).toBe(1)
     expect(metadata?.attachments?.[0]?.name).toBe('b.png')
   })
+
+  it.each(['People', 'Group'])(
+    'restores the %s draft on discard and sends a playable voice message',
+    async (surface) => {
+      const track = { stop: vi.fn() }
+      const devices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia: async () => ({ getTracks: () => [track] }) }
+      })
+      class Recorder extends EventTarget {
+        state = 'inactive'
+        start(): void {
+          this.state = 'recording'
+        }
+        stop(): void {
+          this.state = 'inactive'
+          this.dispatchEvent(
+            Object.assign(new Event('dataavailable'), {
+              data: new Blob(['voice sample'], { type: 'audio/webm' })
+            })
+          )
+          this.dispatchEvent(new Event('stop'))
+        }
+      }
+      vi.stubGlobal('MediaRecorder', Recorder)
+      let now = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
+      try {
+        const groupSend = vi.fn()
+        const direct = surface === 'People' ? renderDirectComposer() : null
+        const view =
+          direct ??
+          render(
+            <TooltipProvider>
+              <UnifiedGroupChatView
+                group={GROUP}
+                accountId={ME_ID}
+                messages={[]}
+                localBots={[]}
+                initialDraft="Group draft"
+                onSend={groupSend}
+                onRetry={vi.fn()}
+                onDiscard={vi.fn()}
+                onManageMembers={vi.fn()}
+              />
+            </TooltipProvider>
+          )
+        const editor = screen.getByRole('textbox')
+        const previousDraft =
+          editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent
+        fireEvent.click(screen.getByRole('button', { name: 'Start dictation' }))
+        const pill = await screen.findByRole('region', { name: 'Voice recording' })
+        expect(pill.querySelector('canvas')).toBeInstanceOf(HTMLCanvasElement)
+        expect(pill.closest('[data-composer-voice-active]')).not.toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Discard recording' }))
+        expect(screen.queryByRole('region', { name: 'Voice recording' })).toBeNull()
+        expect(screen.getByRole('textbox')).toBe(editor)
+        expect(editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent).toBe(
+          previousDraft
+        )
+        expect(track.stop).toHaveBeenCalledTimes(1)
+        fireEvent.click(screen.getByRole('button', { name: 'Start dictation' }))
+        const sendVoice = await screen.findByRole('button', { name: 'Send voice message' })
+        now = 900
+        fireEvent.click(sendVoice)
+        const getMetadata = (): MessageView['metadata'] =>
+          direct ? direct.onSend.mock.calls[0]?.[1] : groupSend.mock.calls[0]?.[2]
+        await waitFor(() =>
+          expect(getMetadata()).toEqual({
+            attachments: [expect.objectContaining({ kind: 'voice', durationMs: 900 })]
+          })
+        )
+        expect(track.stop).toHaveBeenCalledTimes(2)
+        view.rerender(
+          <TooltipProvider>
+            <ContactChatMessageRow
+              message={{ ...sent(), body: '', metadata: getMetadata() }}
+              isOwn
+              showHeader
+              person={PERSON}
+              onRetry={vi.fn()}
+              onDiscard={vi.fn()}
+            />
+          </TooltipProvider>
+        )
+        expect(screen.getByRole('button', { name: 'Play voice message' })).toBeTruthy()
+        expect(view.container.querySelector('audio')?.getAttribute('src')).toMatch(
+          /^data:audio\/webm;base64,/
+        )
+      } finally {
+        vi.unstubAllGlobals()
+        if (devices) {
+          Object.defineProperty(navigator, 'mediaDevices', devices)
+        } else {
+          Reflect.deleteProperty(navigator, 'mediaDevices')
+        }
+      }
+    }
+  )
 
   it('supports multi-file input, voice mic button, and inline @mention highlight in Private Mode composer', () => {
     const onFilesSelected = vi.fn()

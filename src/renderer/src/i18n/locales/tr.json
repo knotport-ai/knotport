@@ -31602,5 +31602,12 @@
     "jump": {
       "messageNotLoaded": "Mesaj yüklenen geçmişte bulunamadı."
     }
+  },
+  "voice": {
+    "sendVoiceFailed": "Sesli mesaj gönderilemedi. Tekrar deneyin.",
+    "recordingRail": {
+      "sendVoice": "Sesli mesaj gönder",
+      "stopAndTranscribe": "Durdur ve yazıya dök"
+    }
   }
 }

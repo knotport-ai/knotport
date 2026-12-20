@@ -1,3 +1,5 @@
+import { voiceMessageIsEntering } from '@/components/voice/use-voice-message-entrance'
+import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatProseToMarkdown } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-prose'
 // Keep estimates arithmetic over cached metrics; per-measurement block scans would traverse the whole transcript.
 
@@ -258,4 +260,17 @@ export function estimateNativeChatRowHeight(
   }
   height += Math.max(0, partCount - 1) * NATIVE_CHAT_ROW_GAP_PX
   return Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, height))
+}
+
+export function estimatedNativeChatVirtualRowHeight(
+  slot: NativeChatTranscriptSlot | undefined
+): number {
+  if (
+    slot?.kind === 'message' &&
+    slot.message.voice &&
+    voiceMessageIsEntering(slot.message.voice.id)
+  ) {
+    return 1
+  }
+  return slot?.estimatedHeight ?? 48
 }

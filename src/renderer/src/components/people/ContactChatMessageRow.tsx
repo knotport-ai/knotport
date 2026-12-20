@@ -177,6 +177,7 @@ function ContactChatMessageRowView({
   if (!isOwn) {
     return (
       <div
+        data-voice-note-row={voiceAttachments.length ? '' : undefined}
         data-contact-message={message.clientId}
         data-message-author="peer"
         data-native-chat-message-id={message.clientId}
@@ -301,6 +302,7 @@ function ContactChatMessageRowView({
 
   return (
     <div
+      data-voice-note-row={voiceAttachments.length ? '' : undefined}
       data-contact-message={message.clientId}
       data-people-edit-target={edit?.target?.clientId === message.clientId ? '' : undefined}
       data-message-author="me"

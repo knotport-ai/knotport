@@ -30762,5 +30762,12 @@
     "jump": {
       "messageNotLoaded": "読み込み済みの履歴内でメッセージが見つかりませんでした。"
     }
+  },
+  "voice": {
+    "sendVoiceFailed": "音声メッセージを送信できませんでした。もう一度お試しください。",
+    "recordingRail": {
+      "sendVoice": "音声メッセージを送信",
+      "stopAndTranscribe": "停止して文字起こし"
+    }
   }
 }

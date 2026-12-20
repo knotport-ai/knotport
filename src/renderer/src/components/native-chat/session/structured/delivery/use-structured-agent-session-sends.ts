@@ -137,6 +137,7 @@ export function useStructuredAgentSessionSends(args: {
         onCreated: request?.onCreated,
         text,
         attachments,
+        ...(request?.voice ? { voice: request.voice } : {}),
         ...(request?.prepareAttachments ? { prepareAttachments: request.prepareAttachments } : {}),
         ...(request?.callerKeepsText ? { callerKeepsText: request.callerKeepsText } : {}),
         ...(request?.replyCustody ? { replyCustody: request.replyCustody } : {}),

@@ -55,8 +55,9 @@ export function formatVoiceMicrophoneError(error: unknown): string {
 
 export function createVoiceAnalyserMeter(stream: MediaStream): {
   context: AudioContext
-  sampleLevel: () => number
+  sampleLevel: () => number | null
 } | null {
+  let context: AudioContext | undefined
   try {
     const AudioCtx =
       window.AudioContext ??
@@ -64,7 +65,8 @@ export function createVoiceAnalyserMeter(stream: MediaStream): {
     if (!AudioCtx) {
       return null
     }
-    const context = new AudioCtx()
+    context = new AudioCtx()
+    const audio = context
     if (context.state === 'suspended') {
       void context.resume().catch(() => undefined)
     }
@@ -77,24 +79,55 @@ export function createVoiceAnalyserMeter(stream: MediaStream): {
     return {
       context,
       sampleLevel: () => {
+        if (audio.state !== 'running') {
+          return null
+        }
         analyser.getByteTimeDomainData(buf)
         let sumSquares = 0
         for (let i = 0; i < buf.length; i += 1) {
           const centered = (buf[i]! - 128) / 128
           sumSquares += centered * centered
         }
-        return Math.max(0.12, Math.min(1, Math.sqrt(sumSquares / buf.length) * 3.4))
+        return Math.sqrt(sumSquares / buf.length)
       }
     }
   } catch {
+    void context?.close().catch(() => undefined)
     return null
   }
 }
 
-export function stopMediaRecorderForBlob(
-  recorder: MediaRecorder,
-  chunks: readonly Blob[]
-): Promise<Blob> {
+export function startVoiceMediaRecorder(stream: MediaStream) {
+  const mimeType = pickVoiceRecorderMimeType()
+  const recorder = new MediaRecorder(stream, {
+    ...(mimeType ? { mimeType } : {}),
+    audioBitsPerSecond: VOICE_BITS_PER_SECOND
+  })
+  const chunks: Blob[] = []
+  const collect = (event: BlobEvent): void => {
+    if (event.data?.size) {
+      chunks.push(event.data)
+    }
+  }
+  recorder.start(200)
+  recorder.addEventListener('dataavailable', collect)
+  const removeListener = (): void => recorder.removeEventListener('dataavailable', collect)
+  return {
+    finish: () => stopMediaRecorderForBlob(recorder, chunks).finally(removeListener),
+    discard: () => {
+      removeListener()
+      if (recorder.state !== 'inactive') {
+        try {
+          recorder.stop()
+        } catch {
+          // The recorder may already have stopped after losing its input.
+        }
+      }
+    }
+  }
+}
+
+function stopMediaRecorderForBlob(recorder: MediaRecorder, chunks: readonly Blob[]): Promise<Blob> {
   const mimeType = recorder.mimeType || 'audio/webm'
   return new Promise<Blob>((resolve) => {
     if (recorder.state === 'inactive') {
@@ -113,48 +146,6 @@ export function stopMediaRecorderForBlob(
       resolve(new Blob([...chunks], { type: mimeType }))
     }
   })
-}
-
-export function startVoiceWaveformSampler(options: {
-  maxDurationMs: number
-  isActive: () => boolean
-  onSample: () => void
-  onMaxDuration: () => void
-}): () => void {
-  let rafId: number | null = null
-  let maxTimerId: number | null = window.setTimeout(() => {
-    maxTimerId = null
-    if (options.isActive()) {
-      options.onMaxDuration()
-    }
-  }, options.maxDurationMs)
-  let lastSampledAt = performance.now()
-  const tick = (now: number): void => {
-    if (!options.isActive()) {
-      rafId = null
-      return
-    }
-    if (now - lastSampledAt >= VOICE_SAMPLE_INTERVAL_MS) {
-      lastSampledAt = now
-      options.onSample()
-      if (!options.isActive()) {
-        rafId = null
-        return
-      }
-    }
-    rafId = window.requestAnimationFrame(tick)
-  }
-  rafId = window.requestAnimationFrame(tick)
-  return () => {
-    if (rafId !== null) {
-      window.cancelAnimationFrame(rafId)
-      rafId = null
-    }
-    if (maxTimerId !== null) {
-      window.clearTimeout(maxTimerId)
-      maxTimerId = null
-    }
-  }
 }
 
 export async function buildVoiceAttachmentFromBlob(params: {
