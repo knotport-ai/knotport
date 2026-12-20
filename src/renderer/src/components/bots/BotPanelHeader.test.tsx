@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('leaves the Needs you count to navigation and uses a circled question on the ask', () => {
+it('leaves the Needs you count to navigation and uses the shared Needs you glyph on the ask', () => {
   const bot = makeTestBot()
   vi.stubGlobal('api', { runtime: { call: () => new Promise(() => {}) } })
   useAppStore.setState({
@@ -44,7 +44,7 @@ it('leaves the Needs you count to navigation and uses a circled question on the 
     screen
       .getByText('Choose the layout')
       .closest('[role="listitem"]')
-      ?.querySelector('svg.lucide-circle-question-mark')
+      ?.querySelector('svg[data-bot-item-status="needs_you"][aria-hidden="true"]')
   ).toBeTruthy()
   expect(
     screen
