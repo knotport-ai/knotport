@@ -1,4 +1,3 @@
-import { useComposedRefs } from 'radix-ui/internal'
 import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
 import { ComposerFloatLine, ComposerMenuPresence } from './composer-float-slot'
 import type { ReactNode, Ref } from 'react'
@@ -7,7 +6,6 @@ import {
   NATIVE_CHAT_DOCK_GUTTER
 } from '../../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
-import { useVoiceComposerHeight } from '../../../voice/use-voice-composer-height'
 
 /** Shared vertical outer padding for docked composer columns (main chat, DM, group, and item pane). */
 export const COMPOSER_DOCK_VERTICAL_PADDING = 'pt-2 pb-4'
@@ -85,14 +83,12 @@ export function NativeChatComposerCard({
   children: ReactNode
 }): React.JSX.Element {
   const docked = !launch && !editing
-  const cardRef = useVoiceComposerHeight(voiceActive)
-  const composedRef = useComposedRefs(ref, cardRef)
   return (
     <>
       {docked && !joined && <ComposerFloatLine />}
       {popover !== undefined && <div data-composer-popover-slot="">{popover}</div>}
       <div
-        ref={composedRef}
+        ref={ref}
         data-native-chat-dock-pinned={launch ? undefined : ''}
         data-composer-voice-shell={voiceActive !== undefined ? '' : undefined}
         data-composer-voice-active={voiceActive ? '' : undefined}
@@ -101,13 +97,11 @@ export function NativeChatComposerCard({
         onDrop={onDrop}
         className={cn(
           'group/composer border',
-          voiceActive
-            ? COMPOSER_CARD_RADIUS
-            : editing
-              ? 'rounded-xl p-1.5'
-              : launch
-                ? `${COMPOSER_CARD_RADIUS} p-1.5`
-                : `${COMPOSER_CARD_RADIUS} ${COMPOSER_CARD_PADDING}`,
+          editing
+            ? 'rounded-xl p-1.5'
+            : launch
+              ? `${COMPOSER_CARD_RADIUS} p-1.5`
+              : `${COMPOSER_CARD_RADIUS} ${COMPOSER_CARD_PADDING}`,
           joined && 'rounded-t-none',
           !launch && 'native-chat-composer-card',
           launch

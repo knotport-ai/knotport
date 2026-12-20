@@ -233,8 +233,9 @@ export function ContactChatComposer({
               onRetry={() => void voiceRecorder.start()}
             />
             <div
-              hidden={isVoiceRailActive}
-              className={cn('voice-recording-draft', isVoiceRailActive && 'hidden')}
+              inert={isVoiceRailActive}
+              aria-hidden={isVoiceRailActive || undefined}
+              className="voice-recording-draft"
             >
               <NativeChatPromptEditor
                 inputRef={inputRef}

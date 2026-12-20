@@ -311,11 +311,9 @@ export function NativeChatComposerField({
           ) : null}
           {voiceRecordingRail}
           <div
-            hidden={voiceRecordingActive}
-            className={cn(
-              'voice-recording-draft group/suggestion relative',
-              voiceRecordingActive && 'hidden'
-            )}
+            inert={voiceRecordingActive}
+            aria-hidden={voiceRecordingActive || undefined}
+            className="voice-recording-draft group/suggestion relative"
           >
             <NativeChatPromptEditor
               scopeKey={draftScopeKey}
@@ -367,9 +365,10 @@ export function NativeChatComposerField({
           </div>
         </div>
         <div
+          inert={voiceRecordingActive && !resend.editor}
+          aria-hidden={(voiceRecordingActive && !resend.editor) || undefined}
           className={cn(
-            'voice-recording-draft flex-wrap items-center gap-2',
-            voiceRecordingActive && !resend.editor ? 'hidden' : 'flex',
+            'voice-recording-draft flex flex-wrap items-center gap-2',
             launch || editSession ? 'pt-0.5' : COMPOSER_TOOLBAR_ROW_OFFSET,
             // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
             launch &&
