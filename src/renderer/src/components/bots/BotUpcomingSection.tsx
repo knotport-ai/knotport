@@ -1,4 +1,4 @@
-// Automations in a bot's Activity panel: Tidy memory, Look around, automations and waits, failed first,
+// Automations in a bot's Activity panel: Dream, Look around, automations and waits, failed first,
 // then running, then soonest; paused ones last. Five automations show, then "All N automations", which
 // opens the Automations page filtered to this bot. Folded, the rows
 // in trouble stay listed under the header. An automation's Delete confirms here and keeps focus near it.
@@ -74,7 +74,7 @@ export function BotUpcomingSection({
   /** The card keys of automations deleted here and hidden, so the rest keep their places. */
   hiddenKeys: ReadonlySet<string>
   upNext: UpNextState | undefined
-  /** It has automations or waits of its own, beyond Tidy memory and Look around. */
+  /** It has automations or waits of its own, beyond Dream and Look around. */
   hasAutomations: boolean
   /** Automations whose sign-in stop Needs you lists. */
   hasConnectorNeed: boolean

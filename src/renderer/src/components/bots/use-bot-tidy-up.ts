@@ -1,4 +1,4 @@
-// A bot's Tidy-up as its host has it: the setting, the last run's summary, Tidy now and Undo.
+// A bot's Tidy-up as its host has it: the setting, the last run's summary, Run now and Undo.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOT_VIEW_KINDS } from '../../../../shared/bots/bot-change-scope'
 import { toast } from 'sonner'
@@ -14,7 +14,7 @@ const READ_RETRY_MS = 2_000
 function tidyNowRefusalText(error: unknown): string {
   const code = error instanceof Error ? error.message : ''
   if (code.includes('tidy_now_running')) {
-    return translate('settings.bots.tidyUp.nowRunning', 'Already tidying.')
+    return translate('settings.bots.tidyUp.nowRunning', 'Dream is already running.')
   }
   if (code.includes('tidy_now_busy')) {
     return translate(
@@ -23,9 +23,9 @@ function tidyNowRefusalText(error: unknown): string {
     )
   }
   if (code.includes('tidy_now_paused')) {
-    return translate('settings.bots.tidyUp.nowPaused', 'Turn the bot on to tidy its memory.')
+    return translate('settings.bots.tidyUp.nowPaused', 'Turn the bot on to run Dream.')
   }
-  return translate('settings.bots.tidyUp.nowFailed', 'Could not start a tidy-up. Try again.')
+  return translate('settings.bots.tidyUp.nowFailed', 'Could not start Dream. Try again.')
 }
 
 export type BotTidyUpControls = {
@@ -98,7 +98,7 @@ export function useBotTidyUp(bot: BotRef): BotTidyUpControls {
       const stillShown = (): boolean =>
         shown.current.hostId === hostId && shown.current.botId === botId
       try {
-        const { undone, tidyUp } = await callBotRpc<{ undone: boolean; tidyUp: BotTidyUpView }>(
+        const { undone, tidyUp } = await callBotRpc<{ undone: boolean; tidyUp?: BotTidyUpView }>(
           { hostId },
           'bots.tidyUp.undo',
           { botId, rowId }
@@ -107,14 +107,15 @@ export function useBotTidyUp(bot: BotRef): BotTidyUpControls {
           return
         }
         // Newer than any read still out: none of them may replace it.
-        reads.current += 1
-        setView(tidyUp)
+        if (tidyUp) {
+          reads.current += 1
+          setView(tidyUp)
+        } else {
+          await load()
+        }
         if (!undone) {
           toast.message(
-            translate(
-              'settings.bots.tidyUp.undoSuperseded',
-              'Memory changed since this tidy-up, so it was left as it is.'
-            )
+            translate('settings.bots.tidyUp.undoSuperseded', 'Memory changed after this Dream run.')
           )
         }
       } catch (error) {
@@ -125,12 +126,14 @@ export function useBotTidyUp(bot: BotRef): BotTidyUpControls {
           toast.message(
             translate(
               'settings.bots.tidyUp.undoStale',
-              'A newer tidy-up ran since. Review it before undoing.'
+              'Review the latest Dream run before undoing.'
             )
           )
         } else {
           console.error('Failed to undo a tidy-up:', error)
-          toast.error(translate('settings.bots.tidyUp.undoFailed', 'Could not undo the tidy-up.'))
+          toast.error(
+            translate('settings.bots.tidyUp.undoFailed', 'Could not undo this Dream run.')
+          )
         }
         await load()
       }

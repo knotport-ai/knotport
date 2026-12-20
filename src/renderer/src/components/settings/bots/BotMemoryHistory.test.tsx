@@ -18,8 +18,8 @@ const row = (id: string, by: BotMemoryHistoryView['by']): BotMemoryHistoryView =
   chat: null
 })
 
-it('says "line" for a tidy-up that changed one line', () => {
-  expect(botMemoryHistorySummary(translate, row('t1', { kind: 'tidy-up' }))).toBe('Tidied 1 line')
+it('uses the singular for a Dream run recorded under the legacy history kind', () => {
+  expect(botMemoryHistorySummary(translate, row('t1', { kind: 'tidy-up' }))).toBe('Changed 1 line')
 })
 
 it('shows the Undo it made even when the file reads back byte for byte the same', async () => {

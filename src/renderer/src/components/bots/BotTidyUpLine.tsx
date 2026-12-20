@@ -38,7 +38,7 @@ export function BotTidyUpLine({ note }: { note: BotTidyUpNote }): React.JSX.Elem
   })
   return (
     <p className="min-w-0 max-w-full text-xs leading-[1.42] text-chat-foreground-faint">
-      {t('components.native-chat.tidyUp.tidiedMemory', 'Tidied memory')}
+      {t('components.native-chat.tidyUp.tidiedMemory', 'Dream')}
       {' · '}
       {note.changes > 0 ? (
         <Popover open={reviewing} onOpenChange={setReviewing}>

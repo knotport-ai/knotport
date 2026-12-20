@@ -1,4 +1,4 @@
-// The desktop's Memory upkeep on the phone: Tidy-up's switch, How often, Tidy now, and the last
+// The desktop's Dream on the phone: Tidy-up's switch, How often, Run now, and the last
 // run's changes with Undo, which reverts the whole run (its one History row).
 import type { ReactNode } from 'react'
 import {
@@ -46,13 +46,13 @@ export function MobileTidyUpSection(props: {
   return (
     <SettingsSection
       first
-      footer={t('bots.tidyUp.footerShort', 'Changes memory files only. Uses your agent plan.')}
+      footer={t('bots.tidyUp.footerShort', 'Learns lessons from recent work and organizes memory.')}
     >
       <SwitchRow
-        label={t('bots.tidyUp.on', 'Tidy memory overnight')}
+        label={t('bots.tidyUp.on', 'Run Dream overnight')}
         detail={
           props.view?.turnedOff
-            ? t('bots.tidyUp.turnedOff', 'Turned off after 10 tidy-ups in a row failed.')
+            ? t('bots.tidyUp.turnedOff', 'Dream was paused after repeated failures.')
             : undefined
         }
         value={setting.on}
@@ -70,7 +70,7 @@ export function MobileTidyUpSection(props: {
             />,
             <ListRow
               key="last"
-              title={t('bots.tidyUp.lastTidied', 'Last tidied')}
+              title={t('bots.tidyUp.lastTidied', 'Last run')}
               value={last ? lookedWhen(last.at, t, intlLocale) : t('bots.tidyUp.never', 'Not yet')}
               navigates={last !== null}
               onPress={last ? () => props.onOpen('summary') : undefined}
@@ -79,8 +79,8 @@ export function MobileTidyUpSection(props: {
               key="now"
               title={
                 props.view?.running
-                  ? t('bots.tidyUp.tidying', 'Tidying…')
-                  : t('bots.tidyUp.now', 'Tidy now')
+                  ? t('bots.tidyUp.tidying', 'Dreaming…')
+                  : t('bots.tidyUp.now', 'Run now')
               }
               accent
               disabled={props.disabled || props.view?.running === true || props.bot.paused}
@@ -149,19 +149,14 @@ function Summary(props: { run: Run; busy: boolean; onUndo: (rowId: string) => vo
           t('bots.tidyUp.took', 'took {{value}} min', { value: minutes })
         ].join(' · ')}
       </SettingsNote>
-      <SummaryGroup title={t('bots.tidyUp.learned', 'Learned from chats')} lines={run.learned} />
-      <SummaryGroup title={t('bots.tidyUp.tidied', 'Tidied')} lines={tidied} />
+      <SummaryGroup title={t('bots.tidyUp.learned', 'Lessons learned')} lines={run.learned} />
+      <SummaryGroup title={t('bots.tidyUp.tidied', 'Memory changes')} lines={tidied} />
       <SettingsSection
-        footer={t(
-          'bots.tidyUp.undoNoteShort',
-          'Puts MEMORY.md back as it was before this tidy-up.'
-        )}
+        footer={t('bots.tidyUp.undoNoteShort', 'Reverts this Dream run’s changes to memory.')}
       >
         <ListRow
           title={
-            run.undone
-              ? t('bots.tidyUp.undone', 'Undone')
-              : t('bots.tidyUp.undoAll', 'Undo this tidy-up')
+            run.undone ? t('bots.tidyUp.undone', 'Undone') : t('bots.tidyUp.undoAll', 'Undo Dream')
           }
           accent={!run.undone}
           disabled={!run.undone && (run.rowId === null || props.busy)}
@@ -173,7 +168,7 @@ function Summary(props: { run: Run; busy: boolean; onUndo: (rowId: string) => vo
   )
 }
 
-/** How often, or the last run's changes, drilled into from Memory upkeep. */
+/** How often, or the last run's changes, drilled into from Dream. */
 export function MobileTidyUpPage(props: {
   page: TidyUpPage
   bot: SheetBot
@@ -198,10 +193,10 @@ export function MobileTidyUpPage(props: {
         title={
           props.page === 'every'
             ? t('bots.tidyUp.every', 'How often')
-            : t('bots.tidyUp.summaryTitle', 'Last tidy-up')
+            : t('bots.tidyUp.summaryTitle', 'Latest Dream')
         }
         onBack={{
-          label: t('bots.tidyUp.backToTidyUp', 'Back to Memory upkeep'),
+          label: t('bots.tidyUp.backToTidyUp', 'Back to Dream'),
           onPress: props.onBack
         }}
       />

@@ -113,7 +113,7 @@ function ScheduleGroup({
   const lookAround = botLookAround(bot)
   const tidyUp = botTidyUp(bot)
   const lookAroundTitle = t('settings.bots.lookAround.title', 'Look around')
-  const tidyUpTitle = t('settings.bots.tidyUp.title', 'Memory upkeep')
+  const tidyUpTitle = t('settings.bots.tidyUp.title', 'Dream')
   return (
     <SettingsInsetGroup title={t('bots.settingsView.schedule', 'Schedule')}>
       {lookAroundSupported(bot.agent) ? (

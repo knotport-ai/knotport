@@ -6516,21 +6516,21 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "Räumt bereits auf.",
+      "nowRunning": "Dream läuft bereits.",
       "nowBusy": "Ein Chat arbeitet noch. Versuche es erneut, wenn er fertig ist.",
-      "nowFailed": "Das Aufräumen konnte nicht gestartet werden. Versuche es erneut.",
-      "undoSuperseded": "Das Gedächtnis hat sich seit diesem Aufräumen geändert und blieb deshalb unverändert.",
-      "undoFailed": "Das Aufräumen konnte nicht rückgängig gemacht werden.",
+      "nowFailed": "Dream konnte nicht gestartet werden. Versuche es erneut.",
+      "undoSuperseded": "Das Gedächtnis wurde nach diesem Dream-Lauf geändert.",
+      "undoFailed": "Dieser Dream-Lauf konnte nicht rückgängig gemacht werden.",
       "everyNight": "Jede Nacht",
       "everyWeek": "Einmal pro Woche",
-      "title": "Gedächtnispflege",
-      "on": "Gedächtnis nachts aufräumen",
-      "turnedOff": "Ausgeschaltet, nachdem 10 Aufräumvorgänge in Folge fehlgeschlagen sind.",
+      "title": "Dream",
+      "on": "Dream nachts ausführen",
+      "turnedOff": "Dream wurde nach wiederholten Fehlern pausiert.",
       "every": "Wie oft",
-      "lastTidied": "Zuletzt aufgeräumt",
+      "lastTidied": "Letzter Lauf",
       "never": "Noch nicht",
-      "tidying": "Wird aufgeräumt…",
-      "now": "Jetzt aufräumen",
+      "tidying": "Dream läuft…",
+      "now": "Jetzt ausführen",
       "merged_one": "{{count}} wiederholte Zeile zusammengeführt",
       "merged_other": "{{count}} wiederholte Zeilen zusammengeführt",
       "replaced": "Als ersetzt markiert: {{fact}}",
@@ -6541,15 +6541,15 @@
       "readChats_one": "{{count}} Chat gelesen",
       "readChats_other": "{{count}} Chats gelesen",
       "took": "dauerte {{value}} min",
-      "learned": "Aus Chats gelernt",
-      "tidied": "Aufgeräumt",
+      "learned": "Erkenntnisse",
+      "tidied": "Gedächtnisänderungen",
       "undone": "Rückgängig gemacht",
-      "undoAll": "Dieses Aufräumen rückgängig machen",
-      "summaryTitle": "Letztes Aufräumen",
-      "undoStale": "Seitdem wurde erneut aufgeräumt. Prüfe den neueren Vorgang, bevor du das Aufräumen rückgängig machst.",
-      "backToTidyUp": "Zurück zur Gedächtnispflege",
-      "footerShort": "Ändert nur Gedächtnisdateien. Nutzt den Tarif deines Agenten.",
-      "undoNoteShort": "Setzt MEMORY.md auf den Stand vor diesem Aufräumen zurück."
+      "undoAll": "Dream rückgängig machen",
+      "summaryTitle": "Letzter Dream-Lauf",
+      "undoStale": "Prüfe vor dem Rückgängigmachen den letzten Dream-Lauf.",
+      "backToTidyUp": "Zurück zu Dream",
+      "footerShort": "Lernt aus der letzten Arbeit und ordnet das Gedächtnis.",
+      "undoNoteShort": "Macht die Gedächtnisänderungen dieses Dream-Laufs rückgängig."
     },
     "items": {
       "chat": {
@@ -7432,7 +7432,7 @@
       "lookInterrupted": "Knotport wurde während des letzten Umsehens beendet.",
       "lookCouldNotStart": "Das letzte Umsehen konnte nicht starten.",
       "lookAsleep": "Das letzte Umsehen wurde verpasst, weil dieser Computer im Ruhezustand war.",
-      "tidyUpUnfinished": "Das letzte Aufräumen wurde nicht beendet.",
+      "tidyUpUnfinished": "Der letzte Dream-Lauf wurde nicht beendet.",
       "tidyUpTimedOut": "Das letzte Aufräumen wurde nach {{minutes}} Min. gestoppt.",
       "tidyUpCouldNotStart": "Das letzte Aufräumen konnte nicht starten.",
       "tidyUpAsleep": "Das letzte Aufräumen wurde verpasst, weil dieser Computer im Ruhezustand war.",
@@ -7797,7 +7797,7 @@
       "yesterdayAt": "gestern {{time}}",
       "today": "heute",
       "yesterday": "gestern",
-      "lastTidied": "zuletzt aufgeräumt {{when}}"
+      "lastTidied": "zuletzt ausgeführt {{when}}"
     },
     "whoCanAsk": {
       "cap": "Hier sind höchstens {{count}} Personen möglich.",
@@ -8300,7 +8300,7 @@
       "needsSignIn": "Anmeldung erforderlich"
     },
     "memoryHistory": {
-      "tidyUp": "Aufräumen"
+      "tidyUp": "Dream"
     },
     "list": {
       "updateKnotportOn": "Knotport auf {{host}} aktualisieren",

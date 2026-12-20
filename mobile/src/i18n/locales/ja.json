@@ -6495,36 +6495,36 @@
       }
     },
     "tidyUp": {
-      "nowRunning": "すでに整理中です。",
+      "nowRunning": "Dream はすでに実行中です。",
       "nowBusy": "チャットがまだ作業中です。完了してからもう一度お試しください。",
-      "nowFailed": "整理を開始できませんでした。もう一度お試しください。",
-      "undoSuperseded": "この整理の後にメモリーが変更されたため、そのままにしました。",
-      "undoFailed": "整理を元に戻せませんでした。",
+      "nowFailed": "Dream を開始できませんでした。もう一度お試しください。",
+      "undoSuperseded": "この Dream の実行後にメモリが変更されました。",
+      "undoFailed": "この Dream の実行を取り消せませんでした。",
       "everyNight": "毎晩",
       "everyWeek": "週 1 回",
-      "title": "メモリーのメンテナンス",
-      "on": "夜間にメモリーを整理",
-      "turnedOff": "整理が 10 回連続で失敗したため、オフにしました。",
+      "title": "Dream",
+      "on": "夜間に Dream を実行",
+      "turnedOff": "失敗が続いたため Dream を一時停止しました。",
       "every": "頻度",
-      "lastTidied": "前回の整理",
+      "lastTidied": "前回の実行",
       "never": "まだ",
-      "tidying": "整理中…",
-      "now": "今すぐ整理",
+      "tidying": "Dream を実行中…",
+      "now": "今すぐ実行",
       "merged_other": "重複していた {{count}} 行をまとめました",
       "replaced": "置き換え済みにしました: {{fact}}",
       "filed_other": "{{count}} 行を memory/{{topic}}.md に整理しました",
       "moved_other": "古い {{count}} 行をアーカイブに移動しました",
       "readChats_other": "{{count}} 件のチャットを読み取り",
       "took": "{{value}} 分かかりました",
-      "learned": "チャットから学んだこと",
-      "tidied": "整理済み",
+      "learned": "学んだ教訓",
+      "tidied": "メモリの変更",
       "undone": "元に戻しました",
-      "undoAll": "この整理を元に戻す",
-      "summaryTitle": "前回の整理",
-      "undoStale": "この整理の後に別の整理が実行されました。元に戻す前に、そちらを確認してください。",
-      "backToTidyUp": "メモリーのメンテナンスに戻る",
-      "footerShort": "メモリーファイルのみを変更します。Agent のプランを使います。",
-      "undoNoteShort": "MEMORY.md をこの整理の前の状態に戻します。"
+      "undoAll": "Dream を取り消す",
+      "summaryTitle": "前回の Dream",
+      "undoStale": "取り消す前に、最新の Dream の実行を確認してください。",
+      "backToTidyUp": "Dream に戻る",
+      "footerShort": "最近の作業から教訓を学び、メモリを整理します。",
+      "undoNoteShort": "この Dream の実行によるメモリの変更を元に戻します。"
     },
     "items": {
       "chat": {
@@ -7400,7 +7400,7 @@
       "lookInterrupted": "前回の見回り中に Knotport が停止しました。",
       "lookCouldNotStart": "前回の見回りを開始できませんでした。",
       "lookAsleep": "このコンピューターがスリープ中だったため、前回の見回りは実行されませんでした。",
-      "tidyUpUnfinished": "前回の整理は完了しませんでした。",
+      "tidyUpUnfinished": "前回の Dream は完了しませんでした。",
       "tidyUpTimedOut": "前回の整理は {{minutes}} 分後に停止されました。",
       "tidyUpCouldNotStart": "前回の整理を開始できませんでした。",
       "tidyUpAsleep": "このコンピューターがスリープ中だったため、前回の整理は実行されませんでした。",
@@ -7765,7 +7765,7 @@
       "yesterdayAt": "昨日 {{time}}",
       "today": "今日",
       "yesterday": "昨日",
-      "lastTidied": "最後の整理 {{when}}"
+      "lastTidied": "前回の実行：{{when}}"
     },
     "whoCanAsk": {
       "cap": "ここでは最大 {{count}} 人までです。",
@@ -8266,7 +8266,7 @@
       "needsSignIn": "サインインが必要"
     },
     "memoryHistory": {
-      "tidyUp": "整理"
+      "tidyUp": "Dream"
     },
     "list": {
       "updateKnotportOn": "{{host}} の Knotport を更新",

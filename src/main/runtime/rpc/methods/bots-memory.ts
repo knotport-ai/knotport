@@ -6,6 +6,7 @@ import * as P from '../../../../shared/rpc-contract/bots-params'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { botRunFailure } from '../../../bots/bot-run-failure-code'
 import { runBotMemoryConsolidation } from '../../../bots/memory/consolidator'
+import { dreamRunning, runBotDream } from '../../../bots/memory/dream-runtime'
 import {
   BotMemoryError,
   type BotMemoryLedgerStore,
@@ -111,44 +112,47 @@ export const BOT_MEMORY_METHODS = [
     const ok = Number.isInteger(seq) && seq >= 1
     return { undone: ok ? (await mem.revert(bot.id, dir, seq, OWN)).reverted : false }
   }),
-  rpc('bots.tidyUp.get', LA.BotTidyUpAct, ({ c, bot, mem }) => {
+  rpc('bots.tidyUp.get', LA.BotTidyUpAct, async ({ c, bot, dir, mem }) => {
     const s = c.runtime.lookAround.get(bot.id).tidyUp
-    const run = s?.runs?.at(-1)
-    const error = run?.endedAt !== undefined ? (run.error ?? null) : null
-    const [{ on, every }, last] = [botTidyUp(bot), s?.last ?? null]
-    const undone = last?.rowId != null && mem.undoneKnown(bot.id, last.rowId) === true
-    const extra = error ? { failure: botRunFailure(error) } : {}
-    return {
-      tidyUp: {
-        setting: { on, every },
-        last: last ? { ...last, undone } : null,
-        running: false,
-        turnedOff: null,
-        error,
-        ...extra
-      }
+    const last = s?.last ?? null
+    if (last?.rowId != null && mem.undoneKnown(bot.id, last.rowId) === undefined) {
+      await mem.ensureReady(bot.id, dir)
     }
+    return { tidyUp: dreamView(c, bot, mem) }
   }),
-  rpc('bots.tidyUp.now', LA.BotTidyUpAct, async ({ c, bot, dir, mem }) => {
-    const o = { botId: bot.id, folder: dir, store: mem, trigger: 'manual' as const }
-    const { committed, seq, summary } = await runBotMemoryConsolidation(o)
-    if (committed) {
-      c.runtime.lookAround.update(bot.id, (cur) => ({
-        state: { ...cur, tidyUp: { ...(cur.tidyUp ?? { runs: [] }), last: summary } },
-        result: undefined
-      }))
-      c.runtime.notifyBotsChanged({ botIds: [bot.id], kinds: ['lookAround'] })
-    }
-    return { started: true, committed, seq, summary }
-  }),
+  rpc('bots.tidyUp.now', LA.BotTidyUpAct, async ({ c, bot }) => ({
+    started: true,
+    ...(await runBotDream(c.runtime, bot, 'manual'))
+  })),
   rpc('bots.tidyUp.undo', LA.BotTidyUpUndo, async ({ p, c, bot, dir, mem }) => {
-    const seq = Number.parseInt(p.rowId ?? '', 10)
+    const seq = Number(p.rowId)
     const ok =
       c.runtime.lookAround.get(bot.id).tidyUp?.last?.rowId === p.rowId &&
       Number.isInteger(seq) &&
       seq >= 1
     const res = ok ? await mem.revert(bot.id, dir, seq, OWN) : fail('tidy_up_stale')
     c.runtime.notifyBotsChanged({ botIds: [bot.id], kinds: ['lookAround'] })
-    return { undone: res.reverted }
+    return { undone: res.reverted, tidyUp: dreamView(c, bot, mem) }
   })
 ]
+
+function dreamView(
+  c: RpcContext,
+  bot: ReturnType<typeof namedOrCallerBot>['bot'],
+  mem: BotMemoryLedgerStore
+) {
+  const s = c.runtime.lookAround.get(bot.id).tidyUp
+  const run = s?.runs?.at(-1)
+  const error = run?.endedAt !== undefined ? (run.error ?? null) : null
+  const [{ on, every }, last] = [botTidyUp(bot), s?.last ?? null]
+  const undone = last?.rowId != null && mem.undoneKnown(bot.id, last.rowId) === true
+  const extra = error ? { failure: botRunFailure(error) } : {}
+  return {
+    setting: { on, every },
+    last: last ? { ...last, undone } : null,
+    running: dreamRunning(c.runtime, bot.id),
+    turnedOff: s?.turnedOff ?? null,
+    error,
+    ...extra
+  }
+}

@@ -68,6 +68,8 @@ const BotLookSchema = lazyZodSchema(() =>
         through: z.number().optional(),
         firstFrom: z.number().optional(),
         checkedAt: z.number().optional(),
+        lastScheduledAt: z.number().optional(),
+        turnedOff: z.string().optional(),
         last: BotTidyUpSummarySchema.optional().catch(undefined),
         offeredAt: z.number().optional()
       })

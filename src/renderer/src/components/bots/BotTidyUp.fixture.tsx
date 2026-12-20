@@ -74,7 +74,7 @@ function OpenReview({ run }: { run: NonNullable<BotTidyUpView['last']> }): React
       <Popover open>
         <PopoverTrigger asChild>
           <button type="button" className="underline underline-offset-2">
-            Tidied memory
+            Dream
           </button>
         </PopoverTrigger>
         <BotTidyUpReview run={run} onUndo={() => {}} onOpenHistory={() => {}} />
@@ -103,7 +103,17 @@ export const summarySmall = defineFixture({
   width: 640,
   render: () => (
     <OpenReview
-      run={{ ...TYPICAL, learned: TYPICAL.learned.slice(0, 2), replaced: [], filed: [] }}
+      run={{
+        ...TYPICAL,
+        learned: [
+          'Always verify the rollback procedure before marking a release ready.',
+          'Capture text-heavy walkthroughs at native display resolution.',
+          'Check keyboard navigation after changing a settings panel.'
+        ],
+        replaced: [],
+        filed: [],
+        moved: 0
+      }}
     />
   )
 })

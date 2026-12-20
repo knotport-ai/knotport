@@ -6,7 +6,7 @@ import { redactSecretLike } from '../crash-reporting/crash-report-redaction'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { type BotMemoryLine, type LedgerEvent, parseBotMemoryFacts } from './ledger'
 
-export const BOT_MEMORY_ARCHIVE = 'archive'
+export const BOT_MEMORY_ARCHIVE = 'archive.md'
 export const BOT_MEMORY_UPDATED_NOTE = 'Memory updated'
 export const TIDY_UP_EVERY_CHOICES = ['night', 'week'] as const
 export type TidyUpEvery = (typeof TIDY_UP_EVERY_CHOICES)[number]
@@ -38,7 +38,14 @@ export const BotTidyUpSummarySchema = lazyZodSchema(() => {
   const [s, n, sa] = [z.string(), z.number(), z.array(z.string())]
   const filed = z.array(z.object({ topic: s, count: n }))
   const base = { at: n, tookMs: n, chats: n, rowId: s.nullable(), learned: sa, replaced: sa }
-  return z.object({ ...base, filed, moved: n, merged: n, skipped: sa.optional() })
+  return z.object({
+    ...base,
+    filed,
+    moved: n,
+    merged: n,
+    skipped: sa.optional(),
+    trigger: z.enum(['manual', 'night']).optional()
+  })
 })
 export type BotTidyUpSummary = z.infer<typeof BotTidyUpSummarySchema>
 export const tidyUpChangeCount = (s: BotTidyUpSummary) => {
@@ -53,7 +60,7 @@ export type BotTidyUpView = Record<'turnedOff' | 'error', string | null> & {
   failure?: unknown
 }
 export type BotTidyUpNote = { botId: string; changes: number }
-export const tidyUpNoteText = (n: BotTidyUpNote) => `Tidied memory · ${n.changes} changes`
+export const tidyUpNoteText = (n: BotTidyUpNote) => `Dream · ${n.changes} changes`
 export const tidyUpNoteOf = (body: AgentJournalItemBody): BotTidyUpNote | null => {
   const v = 'tidyUp' in body && typeof body.tidyUp === 'object' ? body.tidyUp : null
   const ok = v && 'botId' in v && 'changes' in v
@@ -87,7 +94,14 @@ const authorOf = (ev: LedgerEvent): BotMemoryAuthor =>
         : { kind: 'chat', sessionId: ev.source ?? '', source: ev.source }
 export function ledgerEventsToHistoryRows(events: readonly LedgerEvent[]): BotMemoryHistoryRow[] {
   const byId = new Map<string, string>()
+  const reverted = new Set<number>()
+  for (const event of events.toReversed()) {
+    if (event.op === 'revert' && !reverted.has(event.seq)) {
+      reverted.add(event.targetSeq)
+    }
+  }
   return events
+    .filter((ev) => ev.op !== 'consolidate' || ev.ops.length > 0)
     .map((ev): BotMemoryHistoryRow => {
       const [added, removed]: [BotMemoryLine[], BotMemoryLine[]] = [[], []]
       const drop = (id: string) => removed.push(ln(id, byId.get(id) ?? id))
@@ -107,11 +121,15 @@ export function ledgerEventsToHistoryRows(events: readonly LedgerEvent[]): BotMe
             drop(o.oldId)
             put(o.newId, o.newText)
           } else if (o.op === 'promote-to-note') {
-            added.push(ln(o.targetId, o.pointerText))
+            drop(o.targetId)
+            put(o.targetId, o.pointerText)
+          } else if (o.op === 'learn') {
+            o.replaces.forEach(drop)
+            put(o.entry.id, o.entry.text)
           }
         }
       }
-      const undoable = ev.op !== 'forget' || !ev.purged
+      const undoable = !reverted.has(ev.seq) && (ev.op !== 'forget' || !ev.purged)
       return {
         id: String(ev.seq),
         at: Date.parse(ev.at) || 0,
@@ -137,8 +155,8 @@ export function botMemoryHistorySummary(t: BotChatTranslate, row: BotMemoryHisto
   const [a, r] = [row.change.added.length, row.change.removed.length]
   const f = (e: BotMemoryLine) => parseBotMemoryFacts(e.line)[0]?.text ?? e.line.trim()
   if (row.by.kind === 'tidy-up') {
-    const o = { count: a + r, defaultValue_one: 'Tidied {{count}} line' }
-    return t(`${H}.tidied`, 'Tidied {{count}} lines', o)
+    const o = { count: a + r, defaultValue_one: 'Changed {{count}} line' }
+    return t(`${H}.tidied`, 'Changed {{count}} lines', o)
   }
   if (a === 1 && r <= 1) {
     const [k, w] = r ? ['edited', 'Edited'] : ['added', 'Added']
@@ -162,7 +180,7 @@ export function botMemoryHistoryAuthor(t: BotChatTranslate, row: BotMemoryHistor
     owner: tr('owner', 'You, in Settings'),
     bot: tr('bot', 'Forget, from {{chat}}', { chat: ch }),
     undo: tr('undo', 'Undo'),
-    'tidy-up': tr('tidyUp', 'Tidy-up · Undo puts back all of its MEMORY.md changes')
+    'tidy-up': tr('tidyUp', 'Dream · Undo reverts this run’s memory changes')
   }
   const chatSrc =
     b.kind === 'chat' && b.source

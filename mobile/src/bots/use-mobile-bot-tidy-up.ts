@@ -6,7 +6,7 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { tidyUpGet, tidyUpNow, tidyUpUndo } from './bot-tidy-up-operations'
 
-/** The host's Tidy-up for this bot, with Tidy now and Undo. */
+/** The host's Tidy-up for this bot, with Run now and Undo. */
 export function useMobileBotTidyUp(
   client: RpcClient | null,
   botId: string,
@@ -54,10 +54,10 @@ export function useMobileBotTidyUp(
         const code = error instanceof Error ? error.message : ''
         showToast(
           code.includes('tidy_now_running')
-            ? t('bots.tidyUp.nowRunning', 'Already tidying.')
+            ? t('bots.tidyUp.nowRunning', 'Dream is already running.')
             : code.includes('tidy_now_busy')
               ? t('bots.tidyUp.nowBusy', 'A chat is still working. Try again when it’s done.')
-              : t('bots.tidyUp.nowFailed', 'Could not start a tidy-up. Try again.'),
+              : t('bots.tidyUp.nowFailed', 'Could not start Dream. Try again.'),
           1800
         )
       }
@@ -69,20 +69,14 @@ export function useMobileBotTidyUp(
           await tidyUpUndo.request(rpc, { botId, rowId }, { failWhenDisconnected: true })
         )
         if (!reply.undone) {
-          showToast(
-            t(
-              'bots.tidyUp.undoSuperseded',
-              'Memory changed since this tidy-up, so it was left as it is.'
-            ),
-            1800
-          )
+          showToast(t('bots.tidyUp.undoSuperseded', 'Memory changed after this Dream run.'), 1800)
         }
       },
       (error) =>
         showToast(
           error instanceof Error && error.message.includes('tidy_up_stale')
-            ? t('bots.tidyUp.undoStale', 'A newer tidy-up ran since. Review it before undoing.')
-            : t('bots.tidyUp.undoFailed', 'Could not undo the tidy-up.'),
+            ? t('bots.tidyUp.undoStale', 'Review the latest Dream run before undoing.')
+            : t('bots.tidyUp.undoFailed', 'Could not undo this Dream run.'),
           1800
         )
     )
