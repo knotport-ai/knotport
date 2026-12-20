@@ -78,6 +78,7 @@ export const TopicContext = createContext<{
   setFilter: (value: ChatFilter) => void
   ungroupedClosed?: boolean
   toggleUngrouped?: () => void
+  expandUngrouped?: () => void
   setGroupCollapsed?: (id: string, collapsed: boolean) => void
 }>({ data: empty, filter: 'all', setFilter: () => {} })
 export const useSidebarTopics = () => useContext(TopicContext)

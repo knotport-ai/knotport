@@ -27071,6 +27071,9 @@
       "mentionOwnChats": "自分のほかのチャット",
       "mentionLabelChat": "メンションされたボット: {{name}}、チャット"
     },
+    "newChat": {
+      "action": "新しいチャット"
+    },
     "newChatWithAgent": "{{name}} との新規チャット · {{agent}}",
     "newHomeChat": {
       "action": "新規ホームチャット",

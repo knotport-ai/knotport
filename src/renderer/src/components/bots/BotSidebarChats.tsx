@@ -228,7 +228,8 @@ export function BotSidebarChats({
   // open menu) instead of mounting again under another parent.
   // The owner's own chats with the older ones folded after them, the bot's groups, then the
   // negotiations under their header, so neither the toggle nor a group reads as a negotiation.
-  const { data, filter, ungroupedClosed, toggleUngrouped, setGroupCollapsed } = useSidebarTopics()
+  const { data, filter, ungroupedClosed, toggleUngrouped, expandUngrouped, setGroupCollapsed } =
+    useSidebarTopics()
   const [localUngroupedClosed, setLocalUngroupedClosed] = useState(false)
   // The ordinary chats the sidebar lists, whatever the filter: one of an archived group brings it back.
   const archiveScope = useMemo(
@@ -258,7 +259,10 @@ export function BotSidebarChats({
           ungroupedClosed ?? localUngroupedClosed,
           toggleUngrouped ?? (() => setLocalUngroupedClosed((closed) => !closed)),
           archiveScope,
-          setGroupCollapsed
+          {
+            setGroupCollapsed,
+            expandUngrouped: expandUngrouped ?? (() => setLocalUngroupedClosed(false))
+          }
         )
       : filter !== 'all'
         ? botSidebarRowsBySide(visible, row, rooms)

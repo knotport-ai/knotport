@@ -30853,6 +30853,9 @@
       "mentionOwnChats": "Seus outros chats",
       "mentionLabelChat": "Bot mencionado: {{name}}, chat"
     },
+    "newChat": {
+      "action": "Novo chat"
+    },
     "newChatWithAgent": "Novo chat com {{name}} · {{agent}}",
     "newHomeChat": {
       "action": "Novo Home Chat",

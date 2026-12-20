@@ -84,6 +84,7 @@ vi.mock('@/i18n/i18n', () => ({
 }))
 vi.mock('@/lib/agent-session/open/bot-link-item-target', () => ({ targetBotChatLatest: vi.fn() }))
 vi.mock('@/lib/focused-chat-workers', () => ({ selectFocusedChatTab: mocks.shownChat }))
+vi.mock('./use-bot-inactive-history', () => ({ markBotChatOpened: vi.fn() }))
 vi.mock('@/components/native-chat/composer/focus/native-chat-composer-focus-intent', () => ({
   captureNativeChatComposerFocusIntent: () => ({
     request: mocks.focusComposer,
