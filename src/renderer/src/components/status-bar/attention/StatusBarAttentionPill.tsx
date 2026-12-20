@@ -5,9 +5,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { agentCliUpdateHostTarget } from '@/store/slices/runtime-host-updates/agent-cli-updates'
-import { agentCliUpdateStartable } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
-import { runAgentCliUpdateRow, type AgentCliUpdateGroup } from '../updates/AgentCliUpdateList'
+import {
+  isStartableCliUpdateRow,
+  runAgentCliUpdateRow,
+  type AgentCliUpdateGroup
+} from '../updates/AgentCliUpdateList'
 import {
   summarizeAttention,
   type AttentionHeadline,
@@ -317,7 +320,7 @@ function OpenablePill({
         aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
         tone="status"
         // Keep the popover mounted under the dialog for focus restoration.
-        className={`w-80 max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
+        className={`${input.cliGroups.length > 0 ? 'w-92' : 'w-80'} max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
       >
         {/* Why a wrapper: the popover owns its own styling; the scroll box lives inside it. */}
         <div className="max-h-[min(32rem,calc(var(--radix-popover-content-available-height)-1rem))] overflow-y-auto scrollbar-sleek">
@@ -391,7 +394,7 @@ export function attentionHandlers(
     onUpdateAllClis: () => {
       cliGroups
         .flatMap((group) => group.rows)
-        .filter(agentCliUpdateStartable)
+        .filter(isStartableCliUpdateRow)
         .forEach(runAgentCliUpdateRow)
     }
   }
