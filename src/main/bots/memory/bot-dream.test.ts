@@ -10,6 +10,7 @@ import { BOT_MEMORY_INDEX_LINE_CAP, BOT_MEMORY_MAX_BYTES } from '../../../shared
 import { botTidyUp } from '../../../shared/bot-memory/views'
 import { BotLookAroundStore } from '../bot-look-around-store'
 import { runDreamConsolidation } from './consolidator'
+import { dreamCandidate } from './dream-lessons'
 import { dreamDue } from './dream-runtime'
 import { dreamChatSignals, dreamItemSignal } from './dream-sources'
 import { BotMemoryLedgerStore } from './ledger-store'
@@ -60,6 +61,14 @@ afterEach(() => {
 })
 
 describe('Dream', () => {
+  it.each([
+    ['From now on, capture text-heavy walkthroughs.', 'Capture text-heavy walkthroughs.'],
+    ['Lesson learned: check keyboard navigation.', 'Check keyboard navigation.'],
+    ['Remember: iOS requires a simulator check.', 'iOS requires a simulator check.'],
+    ['\u8bb0\u4f4f\u68c0\u67e5\u952e\u76d8\u5bfc\u822a', '\u68c0\u67e5\u952e\u76d8\u5bfc\u822a']
+  ])('keeps sentence case when extracting %s', (text, expected) => {
+    expect(dreamCandidate({ text, evidence: 'chat', at: start })?.text).toBe(expected)
+  })
   it('learns from a recent owner correction and completed item, then checkpoints the window across restarts and undo', async () => {
     const options = setup()
     const signals = dreamChatSignals(
@@ -87,8 +96,8 @@ describe('Dream', () => {
       gather: async () => ({ signals, chats: 1, items: 1 })
     })
     expect(first.summary.learned).toEqual([
-      'verify native dependencies separately.',
-      'check the output at native resolution.'
+      'Verify native dependencies separately.',
+      'Check the output at native resolution.'
     ])
     const restarted = new BotMemoryLedgerStore()
     await restarted.revert('bot', options.folder, first.seq!, owner)
@@ -128,7 +137,7 @@ describe('Dream', () => {
     })
     expect(run.summary.replaced).toEqual([old.entry.text])
     const state = await options.store.ensureReady('bot', options.folder)
-    expect(state.active.map((e) => e.text)).toEqual(['never use tabs for indentation.'])
+    expect(state.active.map((e) => e.text)).toEqual(['Never use tabs for indentation.'])
     expect(state.entries.get(old.entry.id)?.supersededBy).toBe(state.active[0]?.id)
     const archive = join(options.folder, 'memory', 'archive.md')
     expect(fs.readFileSync(archive, 'utf8')).toContain('Replaced by')
@@ -137,13 +146,13 @@ describe('Dream', () => {
       index.sync(options.folder)
       const hits = index.search('tabs indentation')
       expect(
-        hits.some(({ body }) => body.includes(state.active[0]?.text ?? 'never use tabs'))
+        hits.some(({ body }) => body.includes(state.active[0]?.text ?? 'Never use tabs'))
       ).toBe(true)
     } finally {
       index.dispose()
     }
     expect((await options.store.history('bot', options.folder))[0]?.change).toMatchObject({
-      added: [{ line: expect.stringContaining('never use tabs') }],
+      added: [{ line: expect.stringContaining('Never use tabs') }],
       removed: [{ line: expect.stringContaining('Always use tabs') }]
     })
     await options.store.revert('bot', options.folder, run.seq!, owner)
@@ -239,7 +248,7 @@ describe('Dream', () => {
         items: 0
       })
     })
-    expect(run.summary.learned).toContain('retest on mobile 2026-12-20.')
+    expect(run.summary.learned).toContain('Retest on mobile 2026-12-20.')
     const md = fs.readFileSync(join(options.folder, 'MEMORY.md'))
     expect(md.length).toBeLessThanOrEqual(BOT_MEMORY_MAX_BYTES)
     expect(md.toString().trimEnd().split('\n').length).toBeLessThanOrEqual(

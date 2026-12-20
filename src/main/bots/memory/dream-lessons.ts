@@ -64,7 +64,14 @@ export function dreamCandidate(signal: DreamSignal) {
     return null
   }
   const date = botMemoryDate(new Date(signal.at))
-  return { text, date, kind: PREF.test(text) ? ('preference' as const) : ('lesson' as const) }
+  const sentence = text.replace(/^[a-z](?=[a-z]*(?:['’][a-z]+)?(?:[\s,.!:;]|$))/, (first) =>
+    first.toUpperCase()
+  )
+  return {
+    text: sentence,
+    date,
+    kind: PREF.test(text) ? ('preference' as const) : ('lesson' as const)
+  }
 }
 
 const BASE = /^(?:(?:rule|prefers|lesson|decided)(?:\s*\([^)]*\))?\s*:\s*)?(?:please\s+)?/i
