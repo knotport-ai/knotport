@@ -1,3 +1,4 @@
+import type * as RuntimeModule from '../../../mcp-servers/mcp-host-list'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -117,5 +118,25 @@ describe('bots.tools.setHostMcpServers', () => {
     await cliWithLaunchTools(asCodexCli(postDisableHome), [])
     expect(botToolRelay.kept.of(existing.token)?.folders.host).toBeUndefined()
     expect(botToolRelay.kept.isHostRevoked(liveBot.id)).toBe(true)
+  })
+})
+
+vi.mock('../../../mcp-servers/mcp-host-list', async (importOriginal) => ({
+  ...(await importOriginal<typeof RuntimeModule>()),
+  readMcpHostList: async () => ({ servers: [{ id: 'one', name: 'Notes' }] })
+}))
+it('grants only the reviewed server without enabling the full list', async () => {
+  const { context, update } = contextFor(
+    { kind: 'desktop' },
+    { ...BOT, allowedMcpServers: ['Mail'] }
+  )
+  const params = { botId: BOT.id, enabled: true, serverId: 'one', serverName: 'Notes' }
+  await expect(
+    setHostMcpServers!.handler({ ...params, serverName: 'Other' }, context)
+  ).rejects.toThrow('changed')
+  await setHostMcpServers!.handler(params, context)
+  expect(await update.mock.results[0]?.value).toMatchObject({
+    allowedMcpServers: ['Mail', 'Notes'],
+    hostMcpServers: undefined
   })
 })

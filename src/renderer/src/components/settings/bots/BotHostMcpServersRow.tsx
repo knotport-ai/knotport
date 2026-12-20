@@ -49,7 +49,11 @@ function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
   }
 
   // Only servers enabled for this bot's agent AND enabled outside specific workspaces (later === true).
-  const agentAllowed = list.servers.filter((server) => !server.agentsOff.includes(agentId))
+  const agentAllowed = list.servers.filter(
+    (server) =>
+      !server.agentsOff.includes(agentId) &&
+      (!bot.allowedMcpServers || bot.allowedMcpServers.includes(server.name))
+  )
   const names = agentAllowed
     .filter((server) => isMcpServerOnInWorkspace(server.workspaces, null))
     .map((server) => mcpServerTitle(server.name))
@@ -114,7 +118,7 @@ export function BotHostMcpServersRow({
         {t('settings.bots.tools.hostMcpManage', 'Manage')}
       </Button>
       <Switch
-        checked={enabled}
+        checked={bot.allowedMcpServers ? bot.allowedMcpServers.length > 0 : enabled}
         disabled={saving}
         pending={saving ? 'saving' : undefined}
         aria-label={title}

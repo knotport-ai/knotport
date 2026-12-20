@@ -1768,6 +1768,12 @@
     "chiefOfStaff": {
       "sidebarDescription": "Keeps track of your bots, tasks, sessions, and connected tools."
     },
+    "composio": {
+      "card": {
+        "connect": "Connect {{app}}",
+        "connectTitle": "Connect {{app}}"
+      }
+    },
     "connectors": {
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you"
@@ -1879,6 +1885,9 @@
         "repoCount_one": "{{count}} repo",
         "repoCount_other": "{{count}} repos"
       }
+    },
+    "google": {
+      "account": "Google · {{email}}"
     },
     "groups": {
       "botsCount_one": "{{count}} bot",
@@ -2955,6 +2964,10 @@
         "earlierMessages": "{{count}} earlier messages in the thread",
         "earlierMessages_one": "{{count}} earlier message in the thread",
         "earlierMessages_other": "{{count}} earlier messages in the thread"
+      },
+      "connectorOffer": {
+        "connectedIn": "Connected in {{places}}",
+        "heading": "Connect a service"
       },
       "failureWords": {
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",

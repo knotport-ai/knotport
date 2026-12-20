@@ -26,6 +26,9 @@ export function connectorOfferOpenLine(
   if (offer.source === 'google' && kind.googleAnotherAccount) {
     return 'Open Knotport to add another Google account.'
   }
+  if (offer.source === 'mcp') {
+    return 'Open Knotport to connect the MCP server.'
+  }
   if (offer.addAccess && offer.source !== 'google') {
     return `Open Knotport to add ${addAccessWhat(offer.source)}.`
   }

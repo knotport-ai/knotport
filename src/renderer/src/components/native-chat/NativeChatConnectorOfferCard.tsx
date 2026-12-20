@@ -1,7 +1,11 @@
-// The Connect card a bot asks for with `knotport bot connectors --offer`: connects in one click, and reads
+// The Connect card a bot asks for with `knotport bot connectors --offer`: connects after consent, and reads
 // Connected however the connector got added, with the action that adds access to it.
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
+import { CompactConnectorCard } from './ConnectorConsentDialog'
+import { NativeChatMcpOfferCard } from './NativeChatMcpOfferCard'
+import { ConnectorOfferGroup } from './ConnectorOfferGroup'
+import { BOTS_CONNECTOR_GROUP_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
+import { botHostTakes } from '../bots/bot-host-capability'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCardBot } from '@/lib/bot-catalog'
@@ -18,12 +22,8 @@ import type {
   LinkedOfferSource
 } from '../../../../shared/bots/bot-connector-offer'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import {
-  NativeChatCardActions,
-  NativeChatCardFrame,
-  NativeChatCardStatus
-} from './NativeChatCardFrame'
-import { NativeChatOfferActions, useNativeChatOffer } from './NativeChatOfferActions'
+import { NativeChatCardFrame, NativeChatCardStatus } from './NativeChatCardFrame'
+import { useNativeChatOffer } from './NativeChatOfferActions'
 import { NativeChatGoogleOfferCard } from './NativeChatGoogleOfferCard'
 import { notReaching, ServerSignInOffer, SignInOffer } from './NativeChatSignInOffer'
 import { KnotportCloudSignInLine, knotportCloudSignInReason } from '../bots/knotport-cloud-sign-in'
@@ -34,7 +34,7 @@ import { GhSignedOutLine, useGhSignedOutHost } from '../bots/github/GhSignedOutL
 
 type OfferProps = {
   bot: Bot
-  offer: ConnectorOffer & { source: ConnectorOfferSource }
+  offer: ConnectorOffer & { source: LinkedOfferSource }
   messageId: string
   /** Why a connected source's events still don't reach the bot (its host's sign-in), and its fix. */
   pause?: React.ReactNode
@@ -116,47 +116,25 @@ function OfferCard({
   const paused = connected && pause != null
   const footnote = offerFootnote(offer.source)
   const addsWorkspace = offer.workspace !== undefined && connectorAdded(bot, offer.source)
-  const actionLabel = addsWorkspace
-    ? offer.source === 'github'
-      ? t('components.native-chat.connectorOffer.addOrg', 'Add org')
-      : t('components.native-chat.connectorOffer.addWorkspace', 'Add workspace')
-    : t('components.native-chat.connectorOffer.connectService', 'Connect {{service}}', {
-        service: label
-      })
-  const footer = connected ? (
-    // Connected still adds access: GitHub repositories or organizations, or another workspace.
-    offer.source === 'google' ? undefined : (
-      <NativeChatCardActions>
-        <Button type="button" variant="outline" size="sm" onClick={() => setup.start(offer.source)}>
-          {connectorAddAccessLabel(offer.source)}
-        </Button>
-      </NativeChatCardActions>
-    )
-  ) : (
-    <NativeChatOfferActions offer={answering}>
-      <Button
-        type="button"
-        size="sm"
-        onClick={() => setup.start(offer.source, { workspace: offer.workspace })}
-      >
-        {actionLabel}
-      </Button>
-    </NativeChatOfferActions>
-  )
+  const actionLabel = connected
+    ? connectorAddAccessLabel(offer.source)
+    : addsWorkspace
+      ? offer.source === 'github'
+        ? t('components.native-chat.connectorOffer.addOrg', 'Add org')
+        : t('components.native-chat.connectorOffer.addWorkspace', 'Add workspace')
+      : undefined
   return (
-    <NativeChatCardFrame
-      connector
-      receipt={
-        connected && !paused && !note && !offer.addAccess
-          ? [label, offer.workspace ?? names.join(', ')].filter(Boolean).join(' · ')
-          : undefined
+    <CompactConnectorCard
+      botName={bot.name}
+      service={label}
+      detail={offer.workspace ?? (connected ? names.join(', ') : undefined)}
+      icon={<BotAppBrandLogo app={connector ?? { id: offer.source }} size="lg" />}
+      unlocks={
+        <>
+          {connectorDescription(offer.source)}
+          {footnote && <p className="mt-1">{footnote}</p>}
+        </>
       }
-      avatar={
-        <span className="mt-0.5">
-          <BotAppBrandLogo app={connector ?? { id: offer.source }} />
-        </span>
-      }
-      heading={t('components.native-chat.connectorOffer.heading', 'Connect a service')}
       status={
         paused ? (
           <NativeChatCardStatus tone="warning">
@@ -168,28 +146,15 @@ function OfferCard({
           </NativeChatCardStatus>
         ) : null
       }
-      title={offer.workspace ? `${label} · ${offer.workspace}` : label}
-      footer={footer}
+      answering={connected ? undefined : answering}
+      action={{
+        ...(actionLabel ? { label: actionLabel } : {}),
+        run: () => setup.start(offer.source, connected ? undefined : { workspace: offer.workspace })
+      }}
     >
-      {paused ? (
-        <div className="mt-0.5">{pause}</div>
-      ) : connected ? (
-        (note ??
-        (names.length > 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {t('components.native-chat.connectorOffer.connectedIn', 'Connected in {{places}}', {
-              places: names.join(', ')
-            })}
-          </p>
-        ) : null))
-      ) : (
-        <>
-          <p className="mt-0.5">{connectorDescription(offer.source)}</p>
-          {footnote ? <p className="mt-0.5 text-xs text-muted-foreground">{footnote}</p> : null}
-        </>
-      )}
+      {paused ? pause : connected ? note : null}
       {setup.dialogs}
-    </NativeChatCardFrame>
+    </CompactConnectorCard>
   )
 }
 
@@ -236,8 +201,6 @@ function SourceOffer(props: OfferProps): React.JSX.Element {
       return <SlackOffer {...props} />
     case 'github':
       return <GitHubOffer {...props} />
-    case 'google':
-      return <NativeChatGoogleOfferCard bot={props.bot} messageId={props.messageId} />
     case 'linear':
       return (
         <OfferCard
@@ -251,10 +214,14 @@ function SourceOffer(props: OfferProps): React.JSX.Element {
 export function NativeChatConnectorOfferCard({
   offer,
   messageId,
+  grouped = false,
+  onMcpReady,
   fallback
 }: {
   offer: ConnectorOffer
   messageId: string
+  grouped?: boolean
+  onMcpReady?: ((ready: boolean) => void) | undefined
   /** The host's line, for a bot this window doesn't list. */
   fallback: string
 }): React.JSX.Element | null {
@@ -265,6 +232,45 @@ export function NativeChatConnectorOfferCard({
       return null
     }
     return <p className="text-sm text-chat-foreground-faint">{fallback}</p>
+  }
+  if (
+    (offer.group || offer.source === 'mcp') &&
+    !botHostTakes(bot, BOTS_CONNECTOR_GROUP_RUNTIME_CAPABILITY)
+  ) {
+    return <p>{fallback}</p>
+  }
+
+  if (offer.group) {
+    return (
+      <ConnectorOfferGroup
+        bot={bot}
+        group={offer.group}
+        offer={offer}
+        renderCard={(entry, report) => (
+          <NativeChatConnectorOfferCard
+            offer={entry}
+            grouped
+            onMcpReady={report}
+            messageId={`${messageId}.${entry.source}`}
+            fallback={fallback}
+          />
+        )}
+        fallback={fallback}
+      />
+    )
+  }
+  if (offer.source === 'mcp') {
+    return offer.serverId ? (
+      <NativeChatMcpOfferCard
+        bot={bot}
+        serverId={offer.serverId}
+        onReady={onMcpReady}
+        fallback={fallback}
+        messageId={messageId}
+      />
+    ) : (
+      <p>{fallback}</p>
+    )
   }
   if (offer.signIn || offer.source === 'webhook') {
     // Sign in here signs in only this desktop; another host's bot keeps the host's own line.
@@ -281,7 +287,7 @@ export function NativeChatConnectorOfferCard({
   const source = offer.source
   // Google's events come from the host's own Google sign-in, not through Knotport Cloud.
   if (source === 'google') {
-    return <NativeChatGoogleOfferCard bot={bot} messageId={messageId} />
+    return <NativeChatGoogleOfferCard bot={bot} messageId={messageId} grouped={grouped} />
   }
   const props = { bot, offer: { ...offer, source }, messageId }
   return bot.hostId === LOCAL_EXECUTION_HOST_ID ? (

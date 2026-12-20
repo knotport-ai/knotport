@@ -32,7 +32,7 @@ type ConnectorCardOffer = ConnectorOffer & { source: ConnectorOfferSource }
 
 /** A card for a connector; a sign-in or webhook offer is painted as its plain text line. */
 export function isConnectorCardOffer(offer: ConnectorOffer): offer is ConnectorCardOffer {
-  return !offer.signIn && offer.source !== 'webhook'
+  return !offer.group && !offer.signIn && offer.source !== 'mcp' && offer.source !== 'webhook'
 }
 
 /** As the desktop's card: an offer naming a workspace is connected once the bot is in that one. The

@@ -1,4 +1,18 @@
 {
+  "connectorConsent": {
+    "subtitle": "コネクタ",
+    "connect": "接続",
+    "summary": "Knotport は {{bot}} のために {{service}} を利用できます。",
+    "unlock": "できること",
+    "control": "アクセスを管理",
+    "disconnect": "「コネクタ」でいつでもこのボットの接続を解除できます。",
+    "review": "変更を確認",
+    "check": "ボットがアカウントで共有または変更した内容を確認してください。",
+    "tools": "ボットの「ツール」でいつでもアプリへのアクセスを管理できます。",
+    "mcp": "この管理対象 MCP サーバーのツールとログイン情報の利用をボットに許可します。",
+    "restart": "設定の「MCP サーバー」を確認し、/mcp で再接続するかチャットを再起動してください。",
+    "progress": "コネクタ {{total}} 件中 {{ready}} 件が準備完了"
+  },
   "claudeUsage": {
     "accountError": "アカウント利用不可",
     "accountHint": "設定で選択中の Claude アカウントを確認してください。",

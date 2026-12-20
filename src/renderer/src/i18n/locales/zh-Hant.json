@@ -1,4 +1,18 @@
 {
+  "connectorConsent": {
+    "subtitle": "連接器",
+    "connect": "連接",
+    "summary": "Knotport 可以為 {{bot}} 使用 {{service}}。",
+    "unlock": "可用功能",
+    "control": "由你控制存取權限",
+    "disconnect": "隨時在「連接器」中中斷此機器人的連線。",
+    "review": "檢查變更",
+    "check": "檢查機器人在你帳號中分享或變更的內容。",
+    "tools": "隨時在機器人的「工具」中管理應用程式存取權限。",
+    "mcp": "允許此機器人使用該受管 MCP 伺服器的工具和登入工作階段。",
+    "restart": "在設定中檢查 MCP 伺服器，然後在 /mcp 中重新連線或重新啟動聊天。",
+    "progress": "{{total}} 個連接器中有 {{ready}} 個已就緒"
+  },
   "claudeUsage": {
     "accountError": "帳號無法使用",
     "accountHint": "請在設定中檢查所選的 Claude 帳號。",
