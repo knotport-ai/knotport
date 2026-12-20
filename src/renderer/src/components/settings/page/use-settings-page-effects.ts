@@ -47,7 +47,6 @@ export function useSettingsPageEffects(
     setSshHostAddIntentSignal,
     setPendingNavRequestTick,
     setVoiceModelStatesLoading,
-    settings,
     settingsNavigationTarget,
     showDesktopOnlySettings
   } = model
@@ -78,7 +77,9 @@ export function useSettingsPageEffects(
   }, [activeSectionId, settingsHostKey, setMcpServerSubPage])
 
   useEffect(() => {
-    fetchSettings()
+    fetchSettings({
+      deferOwnerWorktreeVisibilityDefaults: useAppStore.getState().settings === null
+    })
     fetchKeybindings()
   }, [fetchKeybindings, fetchSettings])
 
@@ -188,7 +189,7 @@ export function useSettingsPageEffects(
   }, [keybindings, searchInputRef])
 
   useEffect(() => {
-    if (!settings || !settingsNavigationTarget) {
+    if (!settingsNavigationTarget) {
       return
     }
 
@@ -278,7 +279,6 @@ export function useSettingsPageEffects(
     setMcpServerSubPage,
     settingsHostScope.target,
     setSshHostAddIntentSignal,
-    settings,
     settingsNavigationTarget
   ])
 }

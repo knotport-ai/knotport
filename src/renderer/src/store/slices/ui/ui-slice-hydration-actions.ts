@@ -98,6 +98,10 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
         const statusBarItemsWithGrok = hydrateStatusBarItems(ui)
         const web = isWebClientLocation()
         const hydratedThreads = hydrateConversationThreadsFromPersistedUI(ui, s)
+        const restoredView =
+          source === 'startup' ? sanitizeHydratedActiveView(ui.activeView) : s.activeView
+        const keepOpenSettings =
+          source === 'startup' && s.activeView === 'settings' && restoredView !== 'settings'
         const hydrated = {
           // Why: persisted widths may be stale/corrupt/hand-edited; clamp during hydration so invalid values can't break layout.
           sidebarWidth: sanitizePersistedSidebarWidth(
@@ -234,8 +238,11 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             source !== 'sync'
               ? normalizeWorkspaceCleanupBrowseState(ui.workspaceCleanup?.browse)
               : s.workspaceCleanupBrowse,
-          // Why: restore only on startup; on 'sync' broadcasts it would clobber the window's current per-window view.
-          activeView: source === 'sync' ? s.activeView : sanitizeHydratedActiveView(ui.activeView),
+          // A Settings command can arrive before startup resolves. Restore the Back destination in that case.
+          activeView: keepOpenSettings ? 'settings' : restoredView,
+          previousViewBeforeSettings: keepOpenSettings
+            ? restoredView
+            : s.previousViewBeforeSettings,
           ...hydratedThreads,
           persistedUIReady: true
         }

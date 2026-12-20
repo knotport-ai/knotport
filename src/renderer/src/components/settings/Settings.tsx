@@ -5,11 +5,7 @@ import { useSettingsNavigationModel } from './navigation/use-settings-navigation
 import { useSettingsTerminalModel } from './page/use-settings-terminal-model'
 import { useSettingsRepoScrollEffects } from './navigation/use-settings-repo-scroll-effects'
 import { buildSettingsViewModel, useSettingsNavigationActions } from './page/settings-view-model'
-import { renderSettingsLoading, renderSettingsPage } from './page/settings-page-renderer'
-import type {
-  LoadedSettingsStoreModel,
-  SettingsRenderContext
-} from './page/settings-render-context'
+import { renderSettingsPage } from './page/settings-page-renderer'
 import { useTranslate } from '../../i18n/use-translate'
 
 function Settings(): React.JSX.Element {
@@ -22,20 +18,8 @@ function Settings(): React.JSX.Element {
   useSettingsRepoScrollEffects(model, interactions, navigation, terminal)
   const actions = useSettingsNavigationActions(model, interactions)
 
-  if (!model.settings) {
-    return renderSettingsLoading(interactions, t)
-  }
-
   const view = buildSettingsViewModel(model, navigation, t)
-  const context: SettingsRenderContext = {
-    model: model as LoadedSettingsStoreModel,
-    interactions,
-    navigation,
-    terminal,
-    actions,
-    view
-  }
-  return renderSettingsPage(context, t)
+  return renderSettingsPage({ model, interactions, navigation, terminal, actions, view }, t)
 }
 
 export default Settings

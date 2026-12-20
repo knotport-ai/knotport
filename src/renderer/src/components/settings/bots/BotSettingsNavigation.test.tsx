@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
+import {
+  getDefaultSettings,
+  getDefaultUIState
+} from '../../../../../shared/knotport-profiles/constants'
 import { installWebPreloadApi } from '@/web/web-preload-api'
 import { useAppStore } from '@/store'
 import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
@@ -43,6 +46,29 @@ function showSettings() {
     </TooltipProvider>
   )
 }
+
+it('renders General before preferences arrive and updates it in place when they do', () => {
+  useAppStore.setState({ settings: null })
+  useAppStore.getState().openSettingsPage()
+  showSettings()
+
+  const back = screen.getByRole('button', { name: 'Back to app' })
+  const previewTabs = screen.getByRole('switch', { name: 'Preview tabs' })
+  expect(screen.getByRole('heading', { name: 'General' })).toBeTruthy()
+  expect(previewTabs.getAttribute('aria-checked')).toBe('true')
+  expect(useAppStore.getState().settings).toBeNull()
+
+  act(() => {
+    useAppStore.setState({
+      settings: { ...getDefaultSettings('/test'), editorPreviewTabsEnabled: false }
+    })
+  })
+
+  expect(screen.getByRole('button', { name: 'Back to app' })).toBe(back)
+  expect(screen.getByRole('switch', { name: 'Preview tabs' })).toBe(previewTabs)
+  expect(previewTabs.getAttribute('aria-checked')).toBe('false')
+})
+
 it('keeps the sidebar exit and removes the redundant global close button', async () => {
   useAppStore.getState().openSettingsPage()
   showSettings()
@@ -50,6 +76,17 @@ it('keeps the sidebar exit and removes the redundant global close button', async
   expect(screen.queryByRole('button', { name: 'Close settings' })).toBeNull()
   fireEvent.click(back)
   await waitFor(() => expect(useAppStore.getState().activeView).toBe('terminal'))
+})
+
+it('keeps Settings open when startup restores its Back destination', () => {
+  useAppStore.getState().openSettingsPage()
+  useAppStore
+    .getState()
+    .hydratePersistedUI({ ...getDefaultUIState(), activeView: 'activity' }, 'startup')
+  expect(useAppStore.getState().activeView).toBe('settings')
+
+  useAppStore.getState().closeSettingsPage()
+  expect(useAppStore.getState().activeView).toBe('activity')
 })
 it('requires a second Escape to leave Shortcuts', async () => {
   useAppStore.getState().openSettingsPage()

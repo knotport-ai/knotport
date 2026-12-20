@@ -14,6 +14,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
+import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
@@ -38,7 +39,6 @@ import type { FloatingWorkspacePanelState } from '../components/floating-termina
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
 const AutomationsPage = lazy(() => import('../components/automations/AutomationsPage'))
-const Settings = lazy(() => import('../components/settings/Settings'))
 const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
 const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage'))
 const Terminal = lazy(() => import('../components/terminal/workbench/Terminal'))
