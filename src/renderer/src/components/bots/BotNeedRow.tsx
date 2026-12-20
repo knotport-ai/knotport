@@ -29,7 +29,7 @@ function NeedGlyph({ kind }: { kind: NeedKind }): React.JSX.Element {
     case 'approval':
       return <Shield className={cn(GLYPH, 'text-agent-question')} />
     case 'question':
-      return <BotItemStatusGlyph status="decide" />
+      return <BotItemStatusGlyph status="needs_you" />
     case 'sign-in':
       return <CircleAlert className={cn(GLYPH, 'text-destructive')} />
     case 'access':

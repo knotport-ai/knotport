@@ -170,7 +170,7 @@ it.each([
     expect(screen.getByText('Decide')).toBeTruthy()
     expect(screen.getByRole('button', { name: `Open: ${title}` })).toBeTruthy()
     expect(
-      view.container.querySelector('[data-need-key="chat"] [data-bot-item-status="decide"]')
+      view.container.querySelector('[data-need-key="chat"] [data-bot-item-status="needs_you"]')
     ).toBeTruthy()
     expect(view.container.querySelector('[data-needs-you-group="decision"] svg')).toBeNull()
     if (!prompt && awaited) {
@@ -179,7 +179,7 @@ it.each([
   }
 )
 
-it('places every compact task glyph before its number, directly below a caption without an icon', () => {
+it('uses the same hand for the live question and numbered owner-action rows below icon-free captions', () => {
   const items = [
     makeTestBotItem(11, {
       status: 'needs_you',
@@ -197,9 +197,19 @@ it('places every compact task glyph before its number, directly below a caption 
       lastActivityAt: NOW
     })
   ]
-  const { container } = render(<Section asks={NO_ASKS} items={items} />, {
-    wrapper: TooltipProvider
-  })
+  question.prompt = 'Should I notify the release team?'
+  question.awaited = ''
+  const { container } = render(
+    <Section asks={{ ...NO_ASKS, needs: [{ kind: 'chat', key: 'chat' }] }} items={items} />,
+    { wrapper: TooltipProvider }
+  )
+  const liveGlyph = container.querySelector('[data-need-key="chat"] svg')
+  expect(
+    screen.getByRole('button', { name: 'Open: Should I notify the release team?' })
+  ).toBeTruthy()
+  expect(liveGlyph?.getAttribute('data-bot-item-status')).toBe('needs_you')
+  expect(liveGlyph?.getAttribute('fill')).toBe('none')
+  expect(liveGlyph?.querySelector('circle')).toBeNull()
   for (const [label, number, status] of [
     ['Decide', 11, 'needs_you'],
     ['Verify', 12, 'needs_you'],
@@ -213,6 +223,9 @@ it('places every compact task glyph before its number, directly below a caption 
     expect(heading.nextElementSibling?.contains(row)).toBe(true)
     const icon = row?.querySelector(`svg[data-bot-item-status="${status}"]`)
     expect(icon?.parentElement?.nextElementSibling?.textContent).toBe(`#${number}`)
+    if (status === 'needs_you') {
+      expect(icon?.outerHTML).toBe(liveGlyph?.outerHTML)
+    }
   }
 })
 

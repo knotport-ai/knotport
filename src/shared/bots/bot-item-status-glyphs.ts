@@ -1,6 +1,6 @@
 import type { BotItemStatus } from './bot-items'
 
-export type BotItemStatusGlyphKind = BotItemStatus | 'snoozed' | 'stale' | 'decide'
+export type BotItemStatusGlyphKind = BotItemStatus | 'snoozed' | 'stale'
 
 type Glyph = {
   color: { light: string; dark: string }
@@ -9,7 +9,6 @@ type Glyph = {
 }
 
 const MUTED = { light: '#64748B', dark: '#94A3B8' }
-const AMBER = { light: '#A95105', dark: '#FDBA74' }
 
 export const BOT_ITEM_GLYPH_VIEW_BOX = '0 0 14 14'
 export const BOT_ITEM_GLYPH_RING = { cx: 7, cy: 7, r: 5.25 }
@@ -30,15 +29,10 @@ export function botItemRowGlyph(
 
 export const BOT_ITEM_GLYPHS: Record<BotItemStatusGlyphKind, Glyph> = {
   needs_you: {
-    color: AMBER,
+    color: { light: '#A95105', dark: '#FDBA74' },
     paths: [
       'M4.6 7V3.5a1 1 0 0 1 2 0v2.8-3.8a1 1 0 0 1 2 0v3.8-2.8a1 1 0 0 1 2 0v3.3-1.7a1 1 0 0 1 2 0v3.3a4.3 4.3 0 0 1-4.3 4.3h-.8a4.2 4.2 0 0 1-3-1.3L2 8.8a1.1 1.1 0 0 1 1.6-1.5l1 1'
     ]
-  },
-  decide: {
-    color: AMBER,
-    ring: 'solid',
-    paths: ['M5.5 5.35a1.55 1.55 0 1 1 2.4 1.3c-.62.4-.9.74-.9 1.35M7 10.25h.01']
   },
   working: {
     color: { light: '#2563EB', dark: '#60A5FA' },

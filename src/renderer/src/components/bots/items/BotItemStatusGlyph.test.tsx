@@ -20,8 +20,7 @@ const STATUSES = [
   'done',
   'canceled',
   'snoozed',
-  'stale',
-  'decide'
+  'stale'
 ] as const
 
 it.each(STATUSES)('renders shared %s strokes for rows, menus and summaries', (status) => {

@@ -23,7 +23,7 @@ const GLYPH = 'size-3 shrink-0 stroke-[2.25]'
 type Ask = { key: string; icon: React.ReactNode; title: string; detail: string }
 
 function askOf(need: BotNeedView, bot: Bot, t: Translate): Ask {
-  const question = <BotItemStatusGlyph status="decide" />
+  const question = <BotItemStatusGlyph status="needs_you" />
   const answer = t('bots.hover.asksQuestion', 'Waiting for your answer')
   switch (need.kind) {
     case 'chat':

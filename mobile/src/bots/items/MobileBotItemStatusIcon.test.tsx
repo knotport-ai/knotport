@@ -22,8 +22,7 @@ const STATUSES = [
   'done',
   'canceled',
   'snoozed',
-  'stale',
-  'decide'
+  'stale'
 ] as const
 
 let renderer: ReactTestRenderer

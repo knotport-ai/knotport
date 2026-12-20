@@ -106,7 +106,7 @@ function AskRowShell({
         approval ? (
           <Shield {...NEED_GLYPH} color={colors.agentQuestion} />
         ) : (
-          <MobileBotItemStatusIcon status="decide" />
+          <MobileBotItemStatusIcon status="needs_you" />
         )
       }
       accessory={
