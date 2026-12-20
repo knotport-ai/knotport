@@ -173,6 +173,31 @@ describe('ContactChatHeader layout and Private mode controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify safety key' }))
     expect(onOpenSafety).toHaveBeenCalledTimes(1)
   })
+
+  it('shows calm secondary Offline · Last seen text when peer is offline and hides it when online', () => {
+    const now = Date.parse('2026-12-08T12:00:00Z')
+    const offlinePerson: ContactView = {
+      ...PERSON,
+      presence: { kind: 'offline', lastSeenAt: now - 3 * 60 * 60_000 }
+    }
+    const { container, rerender } = render(
+      <TooltipProvider>
+        <ContactChatHeader person={offlinePerson} light peerUnavailable={false} now={now} />
+      </TooltipProvider>
+    )
+
+    const offlinePill = container.querySelector('[data-contact-chat-presence="offline"]')
+    expect(offlinePill).toBeTruthy()
+    expect(offlinePill?.textContent).toContain('Offline · Last seen')
+    expect(container.querySelector('[data-person-online]')).toBeNull()
+
+    rerender(
+      <TooltipProvider>
+        <ContactChatHeader person={PERSON} light peerUnavailable={false} now={now} />
+      </TooltipProvider>
+    )
+    expect(container.querySelector('[data-contact-chat-presence="offline"]')).toBeNull()
+  })
 })
 
 describe('usePrivateModeChat 2-way sync and live presence', () => {

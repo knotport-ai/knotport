@@ -31382,7 +31382,9 @@
       "lastSeenAgo": "{{when}}在线",
       "lastSeenToday": "今天 {{time}} 在线",
       "lastSeenYesterday": "昨天 {{time}} 在线",
-      "lastSeenOn": "{{date}} 在线"
+      "lastSeenOn": "{{date}} 在线",
+      "offline": "离线",
+      "offlineLastSeen": "离线 · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "发送私密文件",

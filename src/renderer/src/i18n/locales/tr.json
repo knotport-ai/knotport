@@ -31103,7 +31103,9 @@
       "lastSeenAgo": "Son görülme: {{when}}",
       "lastSeenToday": "Son görülme: bugün {{time}}",
       "lastSeenYesterday": "Son görülme: dün {{time}}",
-      "lastSeenOn": "Son görülme: {{date}}"
+      "lastSeenOn": "Son görülme: {{date}}",
+      "offline": "Çevrimdışı",
+      "offlineLastSeen": "Çevrimdışı · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "Gizli dosya gönder",

@@ -19,7 +19,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ConnectorAvatar } from '@/components/ConnectorAvatar'
 import { RowAgeColumn } from '@/components/ui/row-age-column'
-import { cn } from '@/lib/class-names'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import type { BotTeamShareList } from '../team-share/use-bot-team-share-list'
 import { teamSharePersonName, type TeamSharePerson } from '../team-share/bot-team-share-people'
@@ -127,15 +126,7 @@ export function PersonRow({
       muted={muted}
       emphasized={fresh}
       icon={null}
-      logo={
-        avatar ?? (
-          <ConnectorAvatar
-            avatarUrl={null}
-            name={name}
-            className={cn('size-8 text-xs', muted && 'opacity-50')}
-          />
-        )
-      }
+      logo={avatar ?? <ConnectorAvatar avatarUrl={null} name={name} className="size-8 text-xs" />}
       name={name}
       description={description}
       status={status}

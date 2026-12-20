@@ -31174,7 +31174,9 @@
       "lastSeenAgo": "Vu {{when}}",
       "lastSeenToday": "Vu aujourd’hui à {{time}}",
       "lastSeenYesterday": "Vu hier à {{time}}",
-      "lastSeenOn": "Vu le {{date}}"
+      "lastSeenOn": "Vu le {{date}}",
+      "offline": "Hors ligne",
+      "offlineLastSeen": "Hors ligne · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "Envoyer un fichier privé",

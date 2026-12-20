@@ -203,9 +203,13 @@ it.each(['dark', 'light'])(
       const badge = row.querySelector('[data-avatar-unread-badge]')
       expect(badge?.textContent).toBe('99+')
       expect(badge?.getAttribute('aria-label')).toBe('105 unread messages')
-      // Presence is the picture's colour, never a corner dot or a trailing pill.
+      // Online presence sits inline beside the name, never as a corner dot on the avatar.
       expect(row.getAttribute('data-person-presence')).toBe('online')
-      expect(row.querySelector('[data-person-online]')).toBeNull()
+      const onlineDot = row.querySelector('[data-person-online]')
+      expect(onlineDot).not.toBeNull()
+      expect(row.querySelector('img')?.parentElement?.parentElement?.contains(onlineDot)).toBe(
+        false
+      )
       expect(row.querySelector('[data-unread-message-pill]')).toBeNull()
       expect(row.querySelector('.truncate.font-bold')).not.toBeNull()
     }

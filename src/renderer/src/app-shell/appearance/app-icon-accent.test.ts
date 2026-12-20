@@ -246,6 +246,7 @@ describe('app icon accents: semantic colors never follow the icon', () => {
     '--badge-error',
     '--badge-info',
     '--status-success',
+    '--presence-online',
     '--status-warning',
     '--status-warning-text',
     '--agent-question',

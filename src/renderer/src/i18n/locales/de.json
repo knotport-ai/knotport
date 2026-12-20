@@ -30672,7 +30672,9 @@
       "lastSeenAgo": "Zuletzt online {{when}}",
       "lastSeenToday": "Zuletzt online heute um {{time}}",
       "lastSeenYesterday": "Zuletzt online gestern um {{time}}",
-      "lastSeenOn": "Zuletzt online am {{date}}"
+      "lastSeenOn": "Zuletzt online am {{date}}",
+      "offline": "Offline",
+      "offlineLastSeen": "Offline · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "Private Datei senden",

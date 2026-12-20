@@ -1,9 +1,9 @@
 import { Check, Copy, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { PersonAvatar, PRESENCE_MARK_CUTOUT, PresenceMark } from './PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from './PersonAvatar'
 import { contactDisplayName, type ContactView } from './people-view-model'
-import { presenceLine } from './presence-line'
+import { offlinePresenceLine, presenceLine } from './presence-line'
 
 function formatConnectedSince(timestamp: number, locale: string): string {
   try {
@@ -32,35 +32,34 @@ export function ContactDetailsHeader({
   const locale = useIntlLocale()
   const displayName = contactDisplayName(contact)
   const hasDistinctRemark = Boolean(contact.remark && contact.remark.trim() !== contact.name.trim())
+  const online = contact.presence.kind === 'online'
   const presence = presenceLine(contact.presence, now, locale, t)
+  const presenceStatusText = online
+    ? presence?.text
+    : offlinePresenceLine(contact.presence, now, locale, t)
   const connectedLabel = contact.connectedAt
     ? t('people.details.contactsSince', 'Contacts since {{date}}', {
         date: formatConnectedSince(contact.connectedAt, locale)
       })
     : null
-  const metaParts = [presence?.text, connectedLabel].filter(Boolean)
+  const metaParts = [presenceStatusText, connectedLabel].filter(Boolean)
   const inlineAccountInMeta = !contact.handle && hasDistinctRemark && metaParts.length > 0
   const showStandaloneAccountLine = !contact.handle && hasDistinctRemark && metaParts.length === 0
 
   return (
     <div data-contact-details-header="" className="flex items-start gap-2.5 px-3.5 pt-3 pb-2.5">
-      <span className="relative mt-0.5 shrink-0">
-        <span
-          className="flex"
-          style={contact.presence.kind === 'online' ? PRESENCE_MARK_CUTOUT : undefined}
-        >
-          <PersonAvatar
-            face={contact.face}
-            name={contact.name}
-            className="size-10 rounded-[7px] text-sm"
-          />
-        </span>
-        <PresenceMark presence={contact.presence} />
-      </span>
+      <PersonAvatar
+        face={contact.face}
+        name={contact.name}
+        className="mt-0.5 size-10 shrink-0 rounded-[7px] text-sm"
+      />
 
       <div data-contact-header-lines="" className="min-w-0 flex-1">
-        <div className="h-5 truncate text-[13px] font-semibold leading-5 text-foreground">
-          {displayName}
+        <div className="flex h-5 min-w-0 items-center gap-1.5">
+          <span className="min-w-0 truncate text-[13px] font-semibold leading-5 text-foreground">
+            {displayName}
+          </span>
+          <OnlinePresenceDot online={online} tooltip />
         </div>
         {contact.handle ? (
           <div

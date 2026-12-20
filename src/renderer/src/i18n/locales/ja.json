@@ -30263,7 +30263,9 @@
       "lastSeenAgo": "{{when}}にオンライン",
       "lastSeenToday": "今日 {{time}} にオンライン",
       "lastSeenYesterday": "昨日 {{time}} にオンライン",
-      "lastSeenOn": "{{date}} にオンライン"
+      "lastSeenOn": "{{date}} にオンライン",
+      "offline": "オフライン",
+      "offlineLastSeen": "オフライン · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "プライベートファイルを送信",

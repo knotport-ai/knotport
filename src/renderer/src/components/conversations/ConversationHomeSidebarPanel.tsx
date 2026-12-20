@@ -1,7 +1,8 @@
 // Right sidebar `Home` panel router for People 1:1 DMs and unified Group chats.
 import { useMemo, useSyncExternalStore } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
+import { useNow } from '@/lib/window-activity/use-now'
 import { useAppStore } from '@/store'
 import type {
   ConversationId,
@@ -12,7 +13,8 @@ import { BotGroupMosaic, groupMosaicBots, groupMosaicPeople } from '../bots/BotG
 import { useUnifiedGroups } from '../bots/use-unified-groups'
 import { getChatClientStore } from '../people/chat-client-store'
 import { contactDisplayName, type ContactView } from '../people/people-view-model'
-import { PersonAvatar } from '../people/PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from '../people/PersonAvatar'
+import { offlinePresenceLine } from '../people/presence-line'
 import { usePeople } from '../people/use-people'
 import { ConversationHomeBody } from './ConversationHomeBody'
 
@@ -52,11 +54,13 @@ function ContactHomeSidebar({
   personId: AccountId
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
   const { snapshot: peopleSnapshot } = usePeople()
   const person: ContactView | undefined =
     peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === accountId
       ? peopleSnapshot.contacts.find((c) => c.id === personId)
       : undefined
+  const now = useNow(60_000, person?.presence.kind === 'offline')
   const chatStore = getChatClientStore()
   const chatSnapshot = useSyncExternalStore(chatStore.subscribe, chatStore.getSnapshot)
   const conversation =
@@ -78,9 +82,10 @@ function ContactHomeSidebar({
   }, [allBots, conversation?.botMembers])
 
   const displayName = person ? contactDisplayName(person) : personId
-  const fallbackSubtitle = person?.handle
-    ? person.handle
-    : t('people.chat.directMessage', 'Direct message')
+  const offlineSubtitle = person ? offlinePresenceLine(person.presence, now, locale, t) : null
+  const fallbackSubtitle =
+    offlineSubtitle ??
+    (person?.handle ? person.handle : t('people.chat.directMessage', 'Direct message'))
   const tabScopeKey = `contact:${accountId}:${personId}`
 
   return (
@@ -92,6 +97,7 @@ function ContactHomeSidebar({
       boundSessionIds={boundSessionIds}
       accountId={accountId}
       title={displayName}
+      titleMark={person ? <OnlinePresenceDot online={person.presence.kind === 'online'} /> : null}
       subtitle={fallbackSubtitle}
       avatar={
         person ? (

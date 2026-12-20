@@ -5,7 +5,8 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 import type { GroupBotMemberView } from '../../../../shared/conversations/chat-view'
-import { PersonAvatar } from '../people/PersonAvatar'
+import { OnlinePresenceDot, PersonAvatar } from '../people/PersonAvatar'
+import { usePeople } from '../people/use-people'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
 import { groupBotAvatarSrc, groupBotFaceSrc, personFaceOf } from './BotGroupMosaic'
 import type { UnifiedGroupMentionCandidate } from './unified-group-mentions'
@@ -30,9 +31,18 @@ export function UnifiedGroupMentionPicker({
   onPick: (candidate: UnifiedGroupMentionCandidate) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const { snapshot: peopleSnapshot } = usePeople()
   if (useMentionComposition()) {
     return null
   }
+  const onlinePersonIds =
+    peopleSnapshot.kind === 'ready'
+      ? new Set(
+          peopleSnapshot.contacts
+            .filter((contact) => contact.presence.kind === 'online')
+            .map((contact) => contact.id)
+        )
+      : null
   return (
     <>
       {candidates.length === 0 ? (
@@ -104,7 +114,6 @@ export function UnifiedGroupMentionPicker({
                 className={cn(
                   'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors',
                   selected && !candidate.disabled && 'bg-accent text-accent-foreground',
-                  candidate.dimmed && 'opacity-55',
                   candidate.disabled && 'cursor-not-allowed'
                 )}
               >
@@ -130,11 +139,20 @@ export function UnifiedGroupMentionPicker({
                     <Users className="size-3.5" />
                   </span>
                 )}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium text-foreground">
-                    {candidate.kind === 'everyone'
-                      ? t('bots.groups.mentionEveryone', '@everyone')
-                      : `@${candidate.name}`}
+                <span
+                  className={cn('flex min-w-0 flex-1 flex-col', candidate.dimmed && 'opacity-55')}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="min-w-0 truncate font-medium text-foreground">
+                      {candidate.kind === 'everyone'
+                        ? t('bots.groups.mentionEveryone', '@everyone')
+                        : `@${candidate.name}`}
+                    </span>
+                    {candidate.kind === 'person' ? (
+                      <OnlinePresenceDot
+                        online={Boolean(onlinePersonIds?.has(candidate.accountId))}
+                      />
+                    ) : null}
                   </span>
                   {note ? (
                     <span className="truncate text-2xs text-muted-foreground">{note}</span>

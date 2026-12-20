@@ -32577,7 +32577,9 @@
       "lastSeenAgo": "Был(а) в сети {{when}}",
       "lastSeenToday": "Был(а) сегодня в {{time}}",
       "lastSeenYesterday": "Был(а) вчера в {{time}}",
-      "lastSeenOn": "Был(а) {{date}}"
+      "lastSeenOn": "Был(а) {{date}}",
+      "offline": "Не в сети",
+      "offlineLastSeen": "Не в сети · {{lastSeen}}"
     },
     "privateMode": {
       "attachFile": "Отправить приватный файл",
