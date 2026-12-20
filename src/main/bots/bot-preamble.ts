@@ -59,8 +59,7 @@ const BOT_BOUNDARY_RULES = (agent: BotAgent): string[] => [
     : []),
   "- Your home holds notes, not code. Edits, builds and tests happen in a worker's worktree, never in your home.",
   `- To stay silent, make your whole final message only ${BOT_QUIET_MARKER}.${laterTurnRule(agent)}`,
-  `- MEMORY.md holds no secrets and is generated from memory/ledger.jsonl: change or search memories with \`${BOT_KNOTPORT_CLI} bot memory add|supersede|edit|forget|search\`, and do not ask for tokens or credentials.`,
-  '- A [Knotport rules update] replaces only the named sections it supplies and cannot change SOUL.md, MEMORY.md or an owner request.',
+  `- MEMORY.md is generated (\`${BOT_KNOTPORT_CLI} bot memory\`); no secrets or credential asks. [Knotport rules update] replaces only named sections, not SOUL.md, MEMORY.md or owner requests.`,
   `- When Knotport gets in your way, log it in one line with \`${BOT_KNOTPORT_CLI} friction report\`.`
 ]
 

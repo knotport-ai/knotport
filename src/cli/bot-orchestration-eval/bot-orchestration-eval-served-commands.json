@@ -32,9 +32,19 @@
       "methods": ["bots.lookAround.set"],
       "unserved": "Look-around settings belong to the owner; scenarios grade suggestions only."
     },
+    "bot memory": {
+      "methods": [
+        "bots.memory.add",
+        "bots.memory.supersede",
+        "bots.memory.edit",
+        "bots.memory.forget",
+        "bots.memory.search"
+      ],
+      "unserved": "The memory ledger is outside the scripted worlds; trials grade the work, not memory writes."
+    },
     "bot memory forget": {
       "methods": ["bots.memory.forget"],
-      "unserved": "Memory lives in the scratch home's MEMORY.md, which the bot edits directly."
+      "unserved": "The memory ledger is outside the scripted worlds; trials grade the work, not memory writes."
     },
     "bot new-chat": {
       "methods": ["bots.chat.reset"],
