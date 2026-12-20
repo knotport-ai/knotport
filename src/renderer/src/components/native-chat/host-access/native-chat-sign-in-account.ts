@@ -17,7 +17,7 @@ type Submission = Pick<AgentJournalSubmission, 'dispatchState' | 'rejection' | '
 /** The chat's current failure: the newer of its latest unresolved failure line and its latest
  *  send, when that send was refused. A send that went through after the line, or a successful turn
  *  after either, leaves none. */
-function currentFailure(
+export function nativeChatCurrentFailure(
   items: readonly AgentJournalRenderItem[],
   submissions: readonly Submission[]
 ): AgentSessionFailureFact | undefined {
@@ -64,7 +64,7 @@ export function nativeChatSignInAccount(input: {
   if (launchAccount !== undefined) {
     return launchAccount
   }
-  const current = currentFailure(input.items, input.submissions ?? [])
+  const current = nativeChatCurrentFailure(input.items, input.submissions ?? [])
   return (current?.kind === 'notSignedIn' ? current.account : undefined) ?? input.kickoff?.account
 }
 

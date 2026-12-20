@@ -104,7 +104,8 @@ export function NativeChatQueuedMessageCard({
   editor,
   editAttachTo,
   editDisabled = false,
-  drag
+  drag,
+  inline = false
 }: {
   card: QueuedMessageCard
   /** The chat's worktree, whose host its sender is found on; null shows the sender unlinked. */
@@ -132,6 +133,7 @@ export function NativeChatQueuedMessageCard({
   /** Another card in this pane is being edited. */
   editDisabled?: boolean
   drag?: QueuedMessageDragPresentation
+  inline?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const caption = queuedMessageCardCaption(card, agentName, statedFailures, t)
@@ -220,21 +222,27 @@ export function NativeChatQueuedMessageCard({
         />
       ) : null}
       <div className={cn('flex gap-1', expanded ? 'items-start' : 'items-center')}>
-        <span className="relative flex size-3.5 shrink-0 items-center justify-center">
-          {attention && !drag?.grip ? (
-            <AlertCircle className="size-3.5 text-destructive" aria-hidden />
-          ) : (
-            <ListEnd
-              className={cn(
-                'size-3.5 text-muted-foreground',
-                drag?.grip &&
-                  'group-hover/queued:opacity-0 group-has-[:focus-visible]/queued:opacity-0 [@media(hover:none)]:opacity-0'
-              )}
-              aria-hidden
-            />
-          )}
-          {drag?.grip}
-        </span>
+        {inline ? (
+          <span className="mr-1 shrink-0 font-medium text-muted-foreground">
+            {t('components.native-chat.queuedMessages.queued', 'Queued')}
+          </span>
+        ) : (
+          <span className="relative flex size-3.5 shrink-0 items-center justify-center">
+            {attention && !drag?.grip ? (
+              <AlertCircle className="size-3.5 text-destructive" aria-hidden />
+            ) : (
+              <ListEnd
+                className={cn(
+                  'size-3.5 text-muted-foreground',
+                  drag?.grip &&
+                    'group-hover/queued:opacity-0 group-has-[:focus-visible]/queued:opacity-0 [@media(hover:none)]:opacity-0'
+                )}
+                aria-hidden
+              />
+            )}
+            {drag?.grip}
+          </span>
+        )}
         <div
           className={cn(
             'min-w-0 flex-1',

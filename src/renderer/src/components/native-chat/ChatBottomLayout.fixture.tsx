@@ -43,6 +43,9 @@ const noop = (): void => {}
 
 function setup(): void {
   const params = new URLSearchParams(window.location.search)
+  if (params.has('unsigned')) {
+    Reflect.set(window.api, 'app', { ...window.api.app, attachedDesktop: false })
+  }
   const count = params.has('long') ? 190 : 4
   const epoch = 'fixture-epoch'
   const cursor = (sequence: number) => ({ epoch, sequence })
@@ -104,6 +107,22 @@ function setup(): void {
     results: {
       'agentSession.history': { ok: true, page },
       'agentSession.hold': {},
+      ...(params.has('unsigned')
+        ? {
+            'agentSession.send': {
+              ok: false,
+              refusal: {
+                code: 'agent_session_operation_invalid',
+                message: 'Sign in first.',
+                details: { reason: 'notSignedIn', account: 'system' }
+              }
+            },
+            'agentSession.modelCatalog': {
+              origin: 'unknown',
+              unavailable: { reason: 'notSignedIn', account: 'system' }
+            }
+          }
+        : {}),
       'agentSession.release': {},
       'pairedServerAsks.list': { cards: [] },
       'bots.chats.group.list': emptyChatTopics(),

@@ -71,6 +71,7 @@ export function useNativeChatAvailabilityNotice(input: {
   setup?: NativeChatHostSetup | null
   unavailable: AgentSessionUnavailable | null | undefined
   agent: AgentType
+  signInRequested?: boolean
   /** The WSL distro the chat's host runs in, to say where the agent is missing. */
   wslDistro?: string | null
   launchFailure: AgentSessionWriteRefusal | null
@@ -88,6 +89,7 @@ export function useNativeChatAvailabilityNotice(input: {
     : unavailable.reason === 'notSignedIn'
       ? `notSignedIn:${unavailable.account ?? ''}`
       : unavailable.reason
+  const requestedSignIn = unavailable?.reason === 'notSignedIn' && input.signInRequested
   const [dismissal, setDismissal] = useState({ key, dismissed: false })
   if (dismissal.key !== key) {
     setDismissal({ key, dismissed: false })
@@ -108,9 +110,10 @@ export function useNativeChatAvailabilityNotice(input: {
   const launchWords = input.launchFailure && agentSessionRefusalReasonWords(input.launchFailure)
   const launchReason = launchWords && 'fact' in launchWords ? launchWords.fact : null
   if (
-    launchReason === unavailable.reason ||
-    rowReason === unavailable.reason ||
-    sendReason === unavailable.reason
+    !requestedSignIn &&
+    (launchReason === unavailable.reason ||
+      rowReason === unavailable.reason ||
+      sendReason === unavailable.reason)
   ) {
     return null
   }
@@ -124,7 +127,9 @@ export function useNativeChatAvailabilityNotice(input: {
     },
     t
   )
-  // No dismiss: it clears once signed in or once a send says why it wasn't sent.
+  if (unavailable.reason === 'notSignedIn' && !input.signInRequested) {
+    return null
+  }
   if (signIn) {
     return {
       key: 'availability',

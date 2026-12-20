@@ -1,3 +1,4 @@
+import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AgentLaunchSetupPanel } from '../../../../agent/AgentLaunchSetupPanel'
@@ -40,6 +41,7 @@ export function NativeChatHarnessOtherAgentSetupPane({
   helperText,
   footerSlot,
   onCommit,
+  onProviderPicked,
   onClose
 }: {
   entry: AgentPickerEntry
@@ -54,6 +56,7 @@ export function NativeChatHarnessOtherAgentSetupPane({
     options: Record<string, string> | undefined,
     modelLabel?: string
   ) => Promise<boolean>
+  onProviderPicked?: NativeChatHarnessSwitchControl['onProviderPicked']
   onClose: () => void
 }): React.JSX.Element | null {
   const seed = useMemo(() => pendingDraftForEntry(entry, pendingSwitch), [entry, pendingSwitch])
@@ -82,6 +85,11 @@ export function NativeChatHarnessOtherAgentSetupPane({
   const commitDraft = (draft: AgentPickerDraft, close: boolean): void => {
     const chatDraft: AgentPickerDraft = { ...draft, surface: 'chat' }
     if (!setup.accept(chatDraft, !close)) {
+      return
+    }
+    onProviderPicked?.(entry.agent, entry.catalog.unavailable)
+    if (entry.catalog.unavailable?.reason === 'notSignedIn') {
+      onClose()
       return
     }
     const committedEffective = agentPickerEffectiveChoices(entry, chatDraft)

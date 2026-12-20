@@ -43,8 +43,8 @@ export function NativeChatQuestionOption({
         compact
           ? 'min-w-0 rounded-[4px] text-foreground outline-muted-foreground first:text-[#365e85] dark:first:text-[#9abdda] last:[&>button]:pr-px'
           : selected
-            ? 'bg-accent text-accent-foreground ring-[1.5px] ring-inset ring-foreground/45'
-            : 'bg-foreground/5 text-foreground has-[>button:hover]:bg-foreground/8'
+            ? 'bg-primary/10 text-foreground'
+            : 'text-foreground has-[>button:hover]:bg-foreground/5'
       )}
     >
       <button
@@ -74,7 +74,7 @@ export function NativeChatQuestionOption({
           'flex w-full px-3 text-left focus-visible:outline-none disabled:pointer-events-none',
           compact
             ? 'items-center gap-1 rounded-[4px] px-2 py-1.5 text-xs leading-4 font-medium underline-offset-4 enabled:hover:underline aria-pressed:underline disabled:opacity-50'
-            : 'items-start gap-2.5 rounded-[10px] py-2.5'
+            : 'items-start gap-2.5 rounded-[10px] py-1.5'
         )}
       >
         <span
@@ -83,8 +83,8 @@ export function NativeChatQuestionOption({
             compact
               ? 'h-4.5 w-[13px] font-normal text-muted-foreground tabular-nums'
               : selected
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-chat-composer-surface ring-1 ring-inset ring-question-option-border'
+                ? 'text-primary'
+                : 'text-muted-foreground tabular-nums'
           )}
         >
           {selected ? <Check className="size-3.5" strokeWidth={3} /> : badge}

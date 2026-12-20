@@ -1,3 +1,4 @@
+import { NATIVE_CHAT_DOCK_COLUMN, NATIVE_CHAT_DOCK_GUTTER } from './native-chat-dock-column'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
@@ -50,9 +51,11 @@ export function NativeChatDockDetachedCardSlot({
 }): React.JSX.Element | null {
   return card === null ? null : (
     <div className={cn('shrink-0 bg-chat-pane', className)}>
-      <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 sm:px-4">
-        <div className="[&_[data-native-chat-joined-card]]:rounded-lg [&_[data-native-chat-joined-card]]:border-b">
-          {card}
+      <div className={cn(NATIVE_CHAT_DOCK_GUTTER, 'pt-2')}>
+        <div className={NATIVE_CHAT_DOCK_COLUMN}>
+          <div className="[&_[data-native-chat-joined-card]]:rounded-lg [&_[data-native-chat-joined-card]]:border-b">
+            {card}
+          </div>
         </div>
       </div>
     </div>

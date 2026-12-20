@@ -40,7 +40,9 @@ export function ConversationSelectionBar({
   onCancel,
   onClear,
   onHandoff,
-  shareable = true
+  shareable = true,
+  gutterClassName = 'px-4',
+  surfaceClassName
 }: {
   selectedCount: number
   onCopy: () => void
@@ -50,15 +52,20 @@ export function ConversationSelectionBar({
   onClear: () => void
   onHandoff: () => void
   shareable?: boolean
+  gutterClassName?: string
+  surfaceClassName?: string
 }) {
   const t = useTranslate()
   const disabled = selectedCount === 0
   return (
     <div
       data-conversation-selection-bar=""
-      className="shrink-0 px-4 pt-3 pb-6 motion-safe:animate-in motion-safe:fade-in"
+      className={cn(
+        gutterClassName,
+        'shrink-0 pt-3 pb-6 motion-safe:animate-in motion-safe:fade-in'
+      )}
     >
-      <div className="message-selection">
+      <div className={cn('message-selection', surfaceClassName)}>
         <strong
           aria-live="polite"
           data-selection-count={selectedCount}

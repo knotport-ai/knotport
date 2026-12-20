@@ -261,8 +261,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     subagentRoster: transportState.subagentRoster,
     messages,
     status: transportEnabled ? state.status : 'ready',
-    /** Last send-return reason; failed reads use readRefusal, never raw read error text. */
-    error: sends.error,
+    ...sends.returned,
     /** The refusal the failed read met, while `status` is `error`. */
     readRefusal: transportEnabled ? state.readRefusal : undefined,
     railOutline: transportEnabled ? railOutline : null,

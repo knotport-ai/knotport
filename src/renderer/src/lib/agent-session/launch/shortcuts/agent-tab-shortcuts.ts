@@ -1,3 +1,5 @@
+import { readHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
+import { resolveChatProgramContext, agentChoiceOpensAsChat } from '../inventory/host-chat-program'
 import { isBotAgent } from '../../../../../../shared/bot-types'
 import { availableDefaultAgent } from '../../../../../../shared/bots/provider-failover'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
@@ -77,6 +79,9 @@ export function resolveDefaultAgentForWorkspace(args: {
   disabledTuiAgents: readonly TuiAgent[] | null | undefined
   chatIn?: { store: AgentLaunchRouteStore; workspace: ProspectiveWorkspace }
 }): TuiAgent | null {
+  if (args.defaultTuiAgent === 'blank') {
+    return null
+  }
   const { chatIn } = args
   const chosenUsable = (agent: TuiAgent): boolean =>
     !!chatIn &&
@@ -105,24 +110,60 @@ export function availableWorkspaceAgent(
   detected: readonly TuiAgent[] | null | undefined,
   disabled: readonly TuiAgent[] | null | undefined
 ): TuiAgent | null {
+  const withAccount = preferSignedInChatAgent(preferred, store, workspace, detected, disabled)
   if (
-    !preferred ||
-    !isBotAgent(preferred) ||
+    !withAccount ||
+    !isBotAgent(withAccount) ||
     !store.rateLimits ||
     !detected ||
     resolveAgentLaunchOwner(store, workspace).executionHostId !== LOCAL_EXECUTION_HOST_ID
   ) {
-    return preferred
+    return withAccount
   }
   const ready = detected.filter(isBotAgent).filter((agent) => isTuiAgentEnabled(agent, disabled))
   return (
     availableDefaultAgent(
-      preferred,
+      withAccount,
       ready,
       store.rateLimits,
       !store.settings ||
         !('autoSwitchProviderOnLimit' in store.settings) ||
         store.settings.autoSwitchProviderOnLimit !== false
+    ) ?? withAccount
+  )
+}
+
+function preferSignedInChatAgent(
+  preferred: TuiAgent | null,
+  store: AgentLaunchRouteStore,
+  workspace: ProspectiveWorkspace,
+  detected: readonly TuiAgent[] | null | undefined,
+  disabled: readonly TuiAgent[] | null | undefined
+): TuiAgent | null {
+  if (!detected || (preferred && !agentChoiceOpensAsChat(store, preferred, workspace, detected))) {
+    return preferred
+  }
+  const { target } = resolveChatProgramContext(store, workspace)
+  if (!target) {
+    return preferred
+  }
+  const verified = (agent: TuiAgent): boolean => {
+    const catalog = readHostModelCatalogSnapshot(target, agent, {
+      newLaunch: true,
+      worktree: workspace.worktreeId ? `id:${workspace.worktreeId}` : undefined,
+      seedsModel: true
+    })
+    return catalog?.origin !== 'unknown' && catalog?.verified === true && !catalog.unavailable
+  }
+  if (preferred && verified(preferred)) {
+    return preferred
+  }
+  return (
+    detected.find(
+      (agent) =>
+        isTuiAgentEnabled(agent, disabled) &&
+        verified(agent) &&
+        agentChoiceOpensAsChat(store, agent, workspace, detected)
     ) ?? preferred
   )
 }

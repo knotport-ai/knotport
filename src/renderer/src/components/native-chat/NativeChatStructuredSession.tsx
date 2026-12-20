@@ -1,3 +1,4 @@
+import { useNativeChatSignInIntent } from './messages/notices/use-native-chat-sign-in-intent'
 import { NativeSelectionDock, botMessageSource } from '../forward-message/NativeMessageSelection'
 import { NativeChatStructuredSurface } from './composer/resend/NativeChatStructuredSurface'
 import { ListeningStrip } from '../listening/ListeningStrip'
@@ -92,6 +93,10 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   )
   const { optionPickerRequest, setOptionPickerRequest, transcriptResetCount } =
     useNativeChatSessionSwapState(props.sessionId, controller.epoch, controller.contextClear.clears)
+  const signInIntent = useNativeChatSignInIntent(props.sessionId, activeAgent)
+  const openModelPicker = (): void => {
+    setOptionPickerRequest({ id: 'model', consume: () => setOptionPickerRequest(null) })
+  }
   const historyPhase = structuredChatHistoryPhase(provisionalLaunch, controller)
   const hostOutage = useNativeChatHostOutage(props.target)
   const hostNotice = useNativeChatHostOutageNotice(hostOutage)
@@ -187,7 +192,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     hostPendingSwitch: hostExecution.pendingSwitch,
     onError: reportComposerError,
     reveal: submits,
-    sendBlockedReason: hostSendGate.sendBlockedReason ?? install.sendBlockedReason
+    sendBlockedReason: hostSendGate.sendBlockedReason ?? install.sendBlockedReason,
+    onSendAttempt: signInIntent.attemptSend,
+    onProviderPicked: signInIntent.pickProvider
   })
   const continuation = useNativeChatInterruptedContinuation({
     ...controller,
@@ -220,7 +227,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     hostSendGate,
     hostNotice: botServerDown ? null : hostNotice,
     botChat: !!chatBot,
-    kickoffSignIn: bot.signInOwed
+    kickoffSignIn: bot.signInOwed,
+    signInIntent,
+    openModelPicker
   })
   const canAnswer = composerShown && !install.unavailableHint && !transport.sendBlockedReason
   const usageDock = {
