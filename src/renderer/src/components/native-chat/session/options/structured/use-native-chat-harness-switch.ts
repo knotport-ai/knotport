@@ -1,3 +1,4 @@
+import type { AgentSessionUnavailable } from '../../../../../../../shared/agent-session/failures/agent-session-availability'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -54,6 +55,7 @@ export type NativeChatHarnessSwitchControl = {
   /** Set only while the pick names another agent than the chat runs. */
   pickedTargetSelection?: StructuredAgentSessionTargetSelection
   targetModelLabel?: string
+  onProviderPicked?: (agent: string, unavailable?: AgentSessionUnavailable) => void
 }
 
 export function useNativeChatHarnessSwitch(args: {

@@ -1,6 +1,10 @@
 import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
 import { ComposerFloatLine, ComposerMenuPresence } from './composer-float-slot'
 import type { ReactNode, Ref } from 'react'
+import {
+  NATIVE_CHAT_DOCK_COLUMN,
+  NATIVE_CHAT_DOCK_GUTTER
+} from '../../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
 
 /** Shared vertical outer padding for docked composer columns (main chat, DM, group, and item pane). */
@@ -34,15 +38,12 @@ export function NativeChatComposerColumn({
       >
         <div
           className={
-            docked ? `native-chat-composer-gutter ${COMPOSER_DOCK_VERTICAL_PADDING}` : undefined
+            docked ? cn(NATIVE_CHAT_DOCK_GUTTER, COMPOSER_DOCK_VERTICAL_PADDING) : undefined
           }
         >
           <div
             // Isolated, so the holiday snow under the card can fall behind the context row's text.
-            className={cn(
-              'relative isolate w-full',
-              docked && 'mx-auto max-w-(--chat-content-max-width)'
-            )}
+            className={cn('relative isolate w-full', docked && NATIVE_CHAT_DOCK_COLUMN)}
           >
             {children}
           </div>

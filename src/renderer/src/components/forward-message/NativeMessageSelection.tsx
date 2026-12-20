@@ -10,6 +10,10 @@ import {
   ConversationSelectionBar,
   MessageSelectCheckbox
 } from '@/components/conversations/message-actions/ConversationSelectionBar'
+import {
+  NATIVE_CHAT_DOCK_COLUMN,
+  NATIVE_CHAT_DOCK_GUTTER
+} from '../native-chat/pane/dock/native-chat-dock-column'
 import { useMessageSelection } from './use-message-selection'
 import { nativeImage } from './native-batch-images'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -150,6 +154,8 @@ export function NativeSelectionDock({ children }: { children: ReactNode }) {
     <>
       {selection?.mode && (
         <ConversationSelectionBar
+          gutterClassName={NATIVE_CHAT_DOCK_GUTTER}
+          surfaceClassName={NATIVE_CHAT_DOCK_COLUMN}
           selectedCount={selection.selectedIds.size}
           onCopy={selection.copy}
           onForward={selection.forward}

@@ -148,13 +148,11 @@
   --text-2xs--line-height: calc(1 / 0.6875);
 }
 
-.native-chat-composer-gutter {
-  --composer-gutter: calc(var(--spacing) * 3);
-  padding-inline: clamp(
-    0px,
-    calc((100cqi - var(--composer-atomic-width) - 2px - var(--spacing) * 3) / 2),
-    var(--composer-gutter)
-  );
+/* Every dock surface leaves room outside the content cap. On very narrow panes the
+   gutter yields to the composer's atomic toolbar width and rim. */
+.native-chat-dock-gutter {
+  --chat-dock-gutter: 0.75rem;
+  padding-inline: clamp(0px, calc((100% - 3.25rem - 2px) / 2), var(--chat-dock-gutter));
 }
 
 .native-chat-composer-card {
@@ -163,8 +161,8 @@
 }
 
 @media (width >= 40rem) {
-  .native-chat-composer-gutter {
-    --composer-gutter: calc(var(--spacing) * 4);
+  .native-chat-dock-gutter {
+    --chat-dock-gutter: 1rem;
   }
 }
 

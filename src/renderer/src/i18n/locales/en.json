@@ -25415,7 +25415,8 @@
         "signsInAgy": "Signs agy in with Google in your browser",
         "signsInClaudeAccount": "Signs in this Claude account",
         "signsInCodexAccount": "Signs in this Codex account",
-        "thenSlashCommand": "Sign in, then type {{slashCommand}}."
+        "thenSlashCommand": "Sign in, then type {{slashCommand}}.",
+        "switchModel": "Switch model"
       },
       "slackMirror": {
         "channel": "Also posts to {{channel}} thread",

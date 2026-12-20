@@ -1,10 +1,11 @@
+import { NATIVE_CHAT_DOCK_COLUMN } from '../pane/dock/native-chat-dock-column'
 import { ChevronDown, CircleHelp, Pencil } from 'lucide-react'
 import { type RefObject, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { asyncQuestionPresentation } from '../../../../../shared/native-chat/input/questions/async-question-presentation'
 import type { AskQuestion } from '../../../../../shared/native-chat/input/questions/native-chat-ask-types'
-import { usePromptCardColumn } from './NativeChatPromptCollapse'
+import { usePromptCardGutter } from './NativeChatPromptCollapse'
 import { useAsyncChoiceReply } from './use-async-choice-reply'
 import { NativeChatQuestionOption } from './NativeChatQuestionOption'
 import { NativeChatQuestionText } from './NativeChatQuestionText'
@@ -38,7 +39,7 @@ export function NativeChatAsyncChoice({
   onReview: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const column = usePromptCardColumn('px-3 sm:px-4')
+  const gutter = usePromptCardGutter()
   const { title, summary, details } = asyncQuestionPresentation(question)
   const [expanded, setExpanded] = useState(false)
   const reply = useAsyncChoiceReply(composerScope, question)
@@ -79,9 +80,9 @@ export function NativeChatAsyncChoice({
       aria-label={question.question}
       aria-busy={blocked}
       tabIndex={-1}
-      className="relative flex min-h-0 shrink flex-col outline-none"
+      className={cn(gutter, 'relative flex min-h-0 shrink flex-col pt-2 outline-none')}
     >
-      <div className={cn(column, 'flex min-h-0 flex-col')}>
+      <div className={cn(NATIVE_CHAT_DOCK_COLUMN, 'flex min-h-0 flex-col')}>
         <ul
           ref={panel}
           aria-live="polite"

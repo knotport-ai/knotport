@@ -1,9 +1,10 @@
+import { NATIVE_CHAT_DOCK_COLUMN } from '../pane/dock/native-chat-dock-column'
 import type { AskPrompt } from '../../../../../shared/native-chat/input/questions/native-chat-ask-types'
 import { nativeChatQuestionOptionLabel } from '../../../../../shared/native-chat/input/questions/native-chat-question-option-label'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { usePromptCardColumn } from './NativeChatPromptCollapse'
+import { usePromptCardGutter } from './NativeChatPromptCollapse'
 import { NativeChatQuestionText } from './NativeChatQuestionText'
 
 function occurrenceEntries<T>(
@@ -28,11 +29,16 @@ export function NativeChatTerminalQuestionCard({
   onAnswerInTerminal?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const column = usePromptCardColumn('px-3 pb-4 sm:px-4')
+  const gutter = usePromptCardGutter()
   const hasQuestions = prompt.questions.length > 0
   return (
-    <div className="flex min-h-0 max-h-[60%] shrink flex-col bg-chat-pane [[data-native-chat-dock-fit~=dock]_[data-native-chat-dock]_&]:shrink-0 [[data-native-chat-dock-fit~=transcript]_[data-native-chat-dock]_&]:max-h-none">
-      <div className={cn(column, 'flex min-h-0 flex-col')}>
+    <div
+      className={cn(
+        gutter,
+        'flex min-h-0 max-h-[60%] shrink flex-col bg-chat-pane pt-2 pb-4 [[data-native-chat-dock-fit~=dock]_[data-native-chat-dock]_&]:shrink-0 [[data-native-chat-dock-fit~=transcript]_[data-native-chat-dock]_&]:max-h-none'
+      )}
+    >
+      <div className={cn(NATIVE_CHAT_DOCK_COLUMN, 'flex min-h-0 flex-col')}>
         <div
           data-native-chat-dock-clip
           className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-input bg-card p-3 shadow-xs"

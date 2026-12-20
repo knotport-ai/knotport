@@ -66,7 +66,7 @@ export function useNativeChatInstallSlot(
       : undefined
   return {
     slot,
-    signIn,
+    signIn: signIn?.prompt === 'signedOut' ? null : signIn,
     sendBlockedReason: unavailableHint ?? installSlotSendBlockedReason(slot, agentLabel, t),
     unavailableHint,
     antigravityAuth: antigravity ? { host: props.target, ownLogin } : null

@@ -1,6 +1,10 @@
 import { AlertCircle, EyeOff, Paperclip, ServerOff, Smartphone, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  NATIVE_CHAT_DOCK_COLUMN,
+  NATIVE_CHAT_DOCK_GUTTER
+} from '../../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
 import { NativeChatCopyButton } from '../../messages/actions/NativeChatCopyButton'
 import { NativeChatActionButton } from './NativeChatActionButton'
@@ -52,12 +56,8 @@ export function NativeChatPromptSlotNotices({
   notices: readonly NativeChatComposerNotice[]
 }): React.JSX.Element {
   return (
-    <div
-      className={cn(
-        notices.length > 0 && 'mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 sm:px-4'
-      )}
-    >
-      <NativeChatComposerNotices notices={notices} />
+    <div className={cn(notices.length > 0 && [NATIVE_CHAT_DOCK_GUTTER, 'pt-2'])}>
+      <NativeChatComposerNotices notices={notices} className={NATIVE_CHAT_DOCK_COLUMN} />
     </div>
   )
 }
@@ -89,7 +89,23 @@ function NoticeRow({
   if (notice.signIn) {
     return (
       <li data-notice-kind={notice.kind} className={cn(!inline && 'px-2.5 py-1.5')}>
-        <NativeChatSignInRow view={notice.signIn} sentence={notice.text} surface="composer" />
+        <NativeChatSignInRow view={notice.signIn} sentence={notice.text} surface="composer">
+          {notice.action ? <NoticeAction {...notice.action} /> : null}
+          {notice.onDismiss ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('components.native-chat.notices.dismiss', 'Dismiss')}
+              onClick={() => {
+                notice.onDismiss?.()
+                onDismissed?.()
+              }}
+            >
+              <X />
+            </Button>
+          ) : null}
+        </NativeChatSignInRow>
         {notice.signInDetails ? (
           <div className="pt-1">
             <NativeChatDetailsDisclosure

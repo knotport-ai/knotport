@@ -218,7 +218,7 @@ it('preserves expanded sortable rows and moves focus off a row before reducing t
   act(() => screen.getAllByRole('button', { name: 'Send' })[5]!.focus())
   await act(async () => view.rerender(pane(true)))
   expect(screen.getAllByRole('listitem')).toHaveLength(3)
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Queued' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: /^\d+ queued$/i }))
 })
 
 // Hidden at rest: the row's tools fade in only on hover or keyboard focus (CSS the test DOM does not run).
@@ -432,4 +432,29 @@ it('keeps every control in a queued row a 24px target', () => {
       expect([...target.classList].some((name) => /^w-\d/.test(name))).toBe(false)
     }
   }
+})
+
+it('keeps one queued message inline even after a multi-message queue is folded', () => {
+  const queue = controller([card(1), card(2)])
+  renderQueue(queue)
+  const toggle = screen.getByRole('button', { name: '2 queued' })
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
+  rerender(
+    <TooltipProvider>
+      <div data-native-chat-root="" data-native-chat-dock-fit="queue">
+        <NativeChatQueuedMessageList
+          controller={{ ...queue, cards: [card(1)] }}
+          chatWorktreeId={null}
+        />
+      </div>
+    </TooltipProvider>
+  )
+  const list = screen.getByRole('list', { name: 'Queued messages' })
+  expect(within(list).getByText('Queued message 1')).toBeTruthy()
+  expect(within(list).getByText('Queued', { exact: true })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '1 queued' })).toBeNull()
+  fireEvent.click(within(list).getByRole('button', { name: 'Edit message' }))
+  expect(queue.edit).toHaveBeenCalledWith('m1')
 })

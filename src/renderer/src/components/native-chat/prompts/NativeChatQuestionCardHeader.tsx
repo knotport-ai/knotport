@@ -1,5 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, CircleHelp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CONFIRM_LABEL } from './NativeChatQuestionConfirmButton'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { AskPrompt } from '../../../../../shared/native-chat/input/questions/native-chat-ask-types'
 import { NativeChatPromptCollapseToggle } from './NativeChatPromptCollapse'
@@ -36,7 +37,8 @@ export function NativeChatQuestionCardHeader({
   cancelDisabled,
   onGoTo,
   onCollapse,
-  onCancel
+  onCancel,
+  onSkip
 }: {
   steps: readonly NativeChatQuestionStep[]
   index: number
@@ -47,6 +49,7 @@ export function NativeChatQuestionCardHeader({
   onCollapse?: () => void
   /** Without it (nothing to dismiss) there is no ×. */
   onCancel?: () => void
+  onSkip?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const total = steps.length
@@ -55,7 +58,7 @@ export function NativeChatQuestionCardHeader({
     <div
       data-native-chat-dock-pinned
       // Its icon buttons take the options' focus outline, not the shared ring.
-      className="flex min-h-9 shrink-0 flex-wrap items-start gap-1.5 bg-primary/9 py-2 pr-1.5 pl-3.5 text-xs text-foreground [&_button:focus-visible]:ring-0 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-foreground/45 [&_button:focus-visible]:outline-solid"
+      className="flex min-h-9 shrink-0 flex-wrap items-start gap-1.5 pt-2.5 pr-2.5 pb-1.5 pl-3.5 text-xs text-foreground [&_button:focus-visible]:ring-0 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-foreground/45 [&_button:focus-visible]:outline-solid"
     >
       <CircleHelp aria-hidden className="mt-0.75 size-3.5 shrink-0 text-primary" />
       {/* The question gets the room it needs: capping it (and fading the overflow) hid the reason it was asked. */}
@@ -100,6 +103,18 @@ export function NativeChatQuestionCardHeader({
               <ChevronRight />
             </StepButton>
           </>
+        ) : null}
+        {onSkip ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="text-muted-foreground"
+            disabled={disabled || cancelDisabled}
+            onClick={onSkip}
+          >
+            {CONFIRM_LABEL.skip()}
+          </Button>
         ) : null}
         {onCollapse ? (
           <NativeChatPromptCollapseToggle expanded disabled={disabled} onToggle={onCollapse} />

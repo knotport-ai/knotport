@@ -21,6 +21,7 @@ import {
 import {
   getStructuredAgentSessionPendingSends,
   getStructuredAgentSessionSendNotice,
+  getStructuredAgentSessionSendSignIn,
   structuredAgentSessionSendsHeld,
   subscribeToStructuredAgentSessionPendingSends
 } from './structured-agent-session-pending-sends'
@@ -82,6 +83,9 @@ export function useStructuredAgentSessionSends(args: {
   )
   const notice = useSyncExternalStore(subscribe, () =>
     getStructuredAgentSessionSendNotice(sessionId)
+  )
+  const signIn = useSyncExternalStore(subscribe, () =>
+    getStructuredAgentSessionSendSignIn(sessionId)
   )
   const held = useSyncExternalStore(subscribe, () => structuredAgentSessionSendsHeld(sessionId))
 
@@ -184,7 +188,7 @@ export function useStructuredAgentSessionSends(args: {
     /** A write such as a /clear keeps every send out meanwhile. */
     held,
     /** Why the last message came back to the composer, until the next send. */
-    error: notice,
+    returned: { error: notice, sendSignIn: signIn },
     send,
     stopSends: () => stopStructuredAgentSessionSends(sessionId)
   }
