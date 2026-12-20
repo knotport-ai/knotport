@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +14,15 @@ vi.mock('../native-chat/agent-model-catalog/agent-model-catalog-store', () => ({
 }))
 vi.mock('./agent-cli-latest-release', () => ({ latestAgentCliRelease: async () => '2.0.0' }))
 vi.mock('./agent-cli-model-requirements', () => ({ readModelsNeedingCliUpdate: async () => [] }))
+vi.mock('../agent-launch/preflight/agent-cli-version-probe', () => ({
+  readAgentCliVersion: async ({ program }: { program: string }) => {
+    try {
+      return { version: readFileSync(join(program, '..', 'version'), 'utf8').trim() }
+    } catch {
+      return { version: '1.0.0' }
+    }
+  }
+}))
 
 import { runAgentCliUpdate } from './agent-cli-update-service'
 
@@ -47,7 +56,7 @@ afterEach(() => {
  */
 async function runFakeUpdater(
   body: string,
-  { realPath, releaseAfterSeconds }: { realPath?: string; releaseAfterSeconds?: number } = {}
+  { manager, releaseAfterSeconds }: { manager?: 'npm' | 'brew'; releaseAfterSeconds?: number } = {}
 ) {
   dir = mkdtempSync(join(tmpdir(), 'agent-cli-update-timeout-'))
   const program = join(dir, 'claude')
@@ -55,16 +64,31 @@ async function runFakeUpdater(
     program,
     [
       '#!/bin/sh',
-      `if [ "$1" = "--version" ]; then cat '${join(dir, 'version')}' 2>/dev/null || echo "1.0.0"; exit 0; fi`,
       // A child that keeps the updater's output open for good.
       `sleep 100000 & echo "$$ $!" > '${join(dir, 'pids')}'`,
       body
     ].join('\n')
   )
   chmodSync(program, 0o755)
+  let realPath = program
+  if (manager) {
+    const install =
+      manager === 'brew'
+        ? 'Caskroom/claude-code/1.0.0'
+        : 'lib/node_modules/@anthropic-ai/claude-code'
+    mkdirSync(join(dir, 'bin'))
+    mkdirSync(join(dir, install), { recursive: true })
+    realPath = join(dir, install, 'claude')
+    const executable = join(dir, 'bin', manager)
+    writeFileSync(
+      executable,
+      `#!/bin/sh\nprintf '%s\\n' "$@" > '${join(dir, 'args')}'\necho "\${HOMEBREW_NO_SUDO:-}" > '${join(dir, 'no-sudo')}'\nexec '${program}' "$@"\n`,
+      { mode: 0o755 }
+    )
+  }
   findOwnAgentCli.mockResolvedValue({
     program,
-    realPath: realPath ?? program,
+    realPath,
     env: { PATH: process.env.PATH ?? '' },
     command: 'claude',
     version: { prefixArgs: [], env: { PATH: process.env.PATH ?? '' } }
@@ -85,7 +109,7 @@ async function runFakeUpdater(
       }
       expect(settled).toBe(true)
     },
-    { timeout: 25_000, interval: 5 }
+    { timeout: 25_000, interval: 15 }
   )
   const [updater, child] = readFileSync(join(dir, 'pids'), 'utf8').trim().split(' ').map(Number)
   return { result: await run, seconds, updater, child }
@@ -126,12 +150,34 @@ describe('runAgentCliUpdate', () => {
           'echo "2.0.0" > "${0%/*}/version"'
         ].join('\n'),
         {
-          realPath: '/usr/local/lib/node_modules/@anthropic-ai/claude-code/cli.js',
+          manager: 'npm',
           releaseAfterSeconds: 4 * 60
         }
       )
       expect(result).toEqual({ ok: true })
       expect(seconds).toBeGreaterThan(4 * 60)
+      expect(readFileSync(join(dir, 'args'), 'utf8').trim().split('\n')).toEqual([
+        'install',
+        '-g',
+        '--prefix',
+        dir,
+        '--no-audit',
+        '--no-fund',
+        '@anthropic-ai/claude-code@2.0.0'
+      ])
+    },
+    30_000
+  )
+
+  it.skipIf(process.platform === 'win32')(
+    'runs the owning Homebrew cask updater without sudo',
+    async () => {
+      const { result } = await runFakeUpdater('kill $!; echo "2.0.0" > "${0%/*}/version"', {
+        manager: 'brew'
+      })
+      expect(result).toEqual({ ok: true })
+      expect(readFileSync(join(dir, 'args'), 'utf8')).toBe('upgrade\n--cask\nclaude-code\n')
+      expect(readFileSync(join(dir, 'no-sudo'), 'utf8').trim()).toBe('1')
     },
     30_000
   )

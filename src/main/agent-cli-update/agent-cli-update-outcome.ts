@@ -76,7 +76,7 @@ async function reinstallBrokenNpmCli(
     await input
       .install({
         program: install.npm,
-        args: ['install', '-g', `${install.pkg}@${target}`],
+        args: ['install', '-g', '--prefix', install.prefix, `${install.pkg}@${target}`],
         cwd: homedir(),
         env: input.env,
         idleStop: false

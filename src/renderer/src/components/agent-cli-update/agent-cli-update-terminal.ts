@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import type { Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -99,4 +100,25 @@ export async function runAgentCliUpdateInTerminal(
     )
     return false
   }
+}
+
+/** For a CLI Knotport can't update itself: the user runs its command in a terminal. Resolves whether it copied. */
+export function copyAgentCliUpdateCommand(
+  command: string,
+  t: Translate,
+  // Off when the button itself shows that it copied.
+  { announce = true }: { announce?: boolean } = {}
+): Promise<boolean> {
+  return window.api.ui.writeClipboardText(command).then(
+    () => {
+      if (announce) {
+        toast.success(t('agentCliUpdate.commandCopied', 'Command copied'))
+      }
+      return true
+    },
+    () => {
+      toast.error(t('agentCliUpdate.commandNotCopied', 'Could not copy the command'))
+      return false
+    }
+  )
 }

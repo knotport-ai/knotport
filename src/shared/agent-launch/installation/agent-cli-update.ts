@@ -57,7 +57,7 @@ export type AgentCliUpdate = {
 export type AgentCliUpdateRunResult =
   | { ok: true }
   /** `command` is set once Knotport ran one; absent when nothing ran or the host predates it. */
-  | { ok: false; output: string; command?: string }
+  | { ok: false; output: string; command?: string; fallbackCommand?: string }
 
 /** `agentCliUpdate.check`'s answer; `current` (absent from older hosts) names agents read at their latest release. */
 export type AgentCliUpdateCheckResult = {

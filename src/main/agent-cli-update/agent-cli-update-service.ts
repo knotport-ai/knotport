@@ -23,11 +23,11 @@ import { latestAgentCliRelease } from './agent-cli-latest-release'
 import { readModelsNeedingCliUpdate } from './agent-cli-model-requirements'
 import {
   agentCliUpdateDefinition,
-  homebrewReleaseSource,
   isNpmInstall,
   npmGlobalInstall,
   type AgentCliUpdatePlan
 } from './agent-cli-update-agents'
+import { resolveAgentCliUpdatePlan, managedReleaseSource } from './agent-cli-managed-update'
 import { agentCliUpdateEnvironment, agentCliUpdateOutcome } from './agent-cli-update-outcome'
 import { checkThroughGate, updateThroughGate } from './agent-cli-update-gate'
 import { runAgentCliUpdater, type UpdaterRun } from './agent-cli-updater-process'
@@ -101,30 +101,21 @@ async function installedVersion(
   return version
 }
 
-function updatePlan(
-  agent: AgentCliUpdateAgent,
-  cli: OwnAgentCli,
-  version: string,
-  latest?: string | null
-) {
-  return agentCliUpdateDefinition(agent).plan(version, cli.realPath, {
-    program: cli.program,
-    latest
-  })
-}
-
 function planCommand(cli: OwnAgentCli, plan: AgentCliUpdatePlan): string {
-  return plan.runnable ? [cli.command, ...plan.args].join(' ') : plan.command
+  return plan.runnable
+    ? (plan.manager?.command ?? [cli.command, ...plan.args].join(' '))
+    : plan.command
 }
 
-// A Homebrew keg upgrades only to its own cask or formula version, so that is its latest.
+// A managed install follows its installed package's release channel.
 function latestRelease(
   agent: AgentCliUpdateAgent,
   installed: string,
   cli: OwnAgentCli
 ): Promise<string | null> {
   return latestAgentCliRelease(
-    homebrewReleaseSource(cli.realPath) ?? agentCliUpdateDefinition(agent).latest(installed)
+    managedReleaseSource(agent, installed, cli.realPath) ??
+      agentCliUpdateDefinition(agent).latest(installed)
   )
 }
 
@@ -159,7 +150,7 @@ async function readAgentCliUpdate(
     return release
   }
   const { version, latest } = release
-  const plan = updatePlan(agent, cli, version, latest)
+  const plan = await resolveAgentCliUpdatePlan(agent, cli, version, latest)
   const models = await readModelsNeedingCliUpdate(agent, version, latest)
   return {
     agent,
@@ -250,29 +241,40 @@ async function updateAgentCli(
     return { ok: false, output: `No ${agent} command of your own was found on this computer.` }
   }
   const version = await installedVersion(agent, cli)
+  const managed = managedReleaseSource(agent, version ?? '', cli.realPath)
   const latestBefore =
-    version && agentCliUpdateDefinition(agent).planNeedsLatest
+    version && (managed || agentCliUpdateDefinition(agent).planNeedsLatest)
       ? await latestRelease(agent, version, cli)
       : null
+  if (managed && version && latestBefore && compareAppVersions(version, latestBefore) >= 0) {
+    return { ok: true }
+  }
   // An unread version compares equal to every gate, so the agent's own update still runs.
-  const plan = updatePlan(agent, cli, version ?? '', latestBefore)
+  const plan = await resolveAgentCliUpdatePlan(agent, cli, version ?? '', latestBefore)
   if (!plan.runnable) {
-    return { ok: false, output: `Run this to update:\n${plan.command}` }
+    return {
+      ok: false,
+      output: `Run this to update:\n${plan.command}`,
+      fallbackCommand: plan.command
+    }
   }
   const command = planCommand(cli, plan)
   const npmInstall = await npmGlobalInstall(cli.realPath)
-  const env = agentCliUpdateEnvironment(agent, cli, npmInstall?.npm ?? null)
+  const env = {
+    ...agentCliUpdateEnvironment(agent, cli, npmInstall?.npm ?? null),
+    ...plan.manager?.env
+  }
   let result: UpdaterRun
   const release = await installers.acquire(0)
   try {
     result = await runAgentCliUpdater({
-      program: cli.program,
+      program: plan.manager?.program ?? cli.program,
       args: plan.args,
       cwd: homedir(),
       env,
       // npm prints nothing while it downloads, and its install can outlast the idle stop; killing it
       // mid-install leaves the CLI it replaced without the binary it needs.
-      idleStop: !isNpmInstall(cli.realPath)
+      idleStop: !plan.manager && !isNpmInstall(cli.realPath)
     })
   } catch (error) {
     return { ok: false, output: error instanceof Error ? error.message : String(error), command }

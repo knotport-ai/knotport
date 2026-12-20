@@ -589,6 +589,7 @@
     "unreadAfterUpdate": "Knotport could not read the version of {{location}} after the update.",
     "update": "Update",
     "updateAll": "Update all",
+    "updated": "Updated",
     "updating": "Updating…",
     "versions": "{{installed}} → {{latest}}"
   },

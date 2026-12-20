@@ -285,11 +285,12 @@ export function skillUpdateNotice(run: SkillUpdateRun, t: Translate): AttentionU
 
 /** The CLI list renders its own rows; the pill only needs how many updates wait and whether one failed. */
 export function agentCliUpdatesFact(
-  rows: readonly AgentCliUpdateHostRow[]
+  rows: readonly Pick<AgentCliUpdateHostRow, 'run' | 'updated'>[]
 ): AttentionUpdateFact | null {
-  if (rows.length === 0) {
+  const pending = rows.filter((row) => !row.updated)
+  if (pending.length === 0) {
     return null
   }
-  const failed = rows.filter((row) => row.run?.phase === 'failed').length
-  return { attention: failed > 0, count: rows.length, attentionCount: failed }
+  const failed = pending.filter((row) => row.run?.phase === 'failed').length
+  return { attention: failed > 0, count: pending.length, attentionCount: failed }
 }

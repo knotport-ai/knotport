@@ -5,9 +5,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { agentCliUpdateHostTarget } from '@/store/slices/runtime-host-updates/agent-cli-updates'
-import { agentCliUpdateStartable } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
-import { runAgentCliUpdateRow, type AgentCliUpdateGroup } from '../updates/AgentCliUpdateList'
+import {
+  isStartableCliUpdateRow,
+  runAgentCliUpdateRow,
+  type AgentCliUpdateGroup
+} from '../updates/AgentCliUpdateList'
 import {
   summarizeAttention,
   type AttentionHeadline,
@@ -23,7 +26,9 @@ import { useStatusBarAttention, type AttentionHost } from './use-status-bar-atte
 import { openAttentionUpdate } from './attention-open-update'
 import type { RestartContinueAdmission } from '../../native-chat-recovery/offers/native-chat-restart-action-turn'
 
-function headlineIcon(headline: AttentionHeadline): React.ReactNode {
+type PillHeadline = AttentionHeadline | { kind: 'cli-updated'; count: number }
+
+function headlineIcon(headline: PillHeadline): React.ReactNode {
   switch (headline.kind) {
     case 'resume':
       return <RotateCcw className="size-3" />
@@ -32,19 +37,20 @@ function headlineIcon(headline: AttentionHeadline): React.ReactNode {
     case 'failed':
       return <AlertCircle className="size-3 text-status-warning-text" />
     case 'resumed':
+    case 'cli-updated':
       return <CheckCircle2 className="size-3 text-status-success" />
     case 'updates':
       return <Download className="size-3" />
   }
 }
 
-function headlineLabel(headline: AttentionHeadline): string {
+function headlineLabel(headline: PillHeadline): string {
   return headline.kind === 'resuming'
     ? `${headline.done}/${headline.total}`
     : String(headline.count)
 }
 
-function headlineAria(headline: AttentionHeadline, t: Translate): string {
+function headlineAria(headline: PillHeadline, t: Translate): string {
   switch (headline.kind) {
     case 'resume':
       return t(
@@ -88,6 +94,8 @@ function headlineAria(headline: AttentionHeadline, t: Translate): string {
       )
     case 'updates':
       return updatesAria(headline.count, headline.attention, t)
+    case 'cli-updated':
+      return t('agentCliUpdate.updated', 'Updated')
   }
 }
 
@@ -117,7 +125,7 @@ function updatesAria(count: number, attention: number, t: Translate): string {
 
 /** The pill's spoken name. The dot on an agent count means other items wait; on updates it
  *  means some of those updates need the person, which the updates wording already says. */
-function attentionPillAria(headline: AttentionHeadline, dot: boolean, t: Translate): string {
+function attentionPillAria(headline: PillHeadline, dot: boolean, t: Translate): string {
   const label = headlineAria(headline, t)
   return dot && headline.kind !== 'updates'
     ? t('statusBar.attention.ariaWithMore', '{{headline}}, more waiting', {
@@ -169,17 +177,22 @@ function keepFocusInside(content: HTMLElement | null, last: HTMLElement | null):
 
 function OpenablePill({
   input,
-  headline,
+  pending,
   dot,
   handlers
 }: {
   input: StatusBarAttentionInput
-  headline: AttentionHeadline
+  pending: AttentionHeadline | null
   dot: boolean
   handlers: StatusBarAttentionHandlers
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const completed = input.cliGroups
+    .flatMap((group) => group.rows)
+    .filter((row) => row.updated).length
+  const headline: PillHeadline | null =
+    pending ?? (open && completed > 0 ? { kind: 'cli-updated', count: completed } : null)
   const [tooltipOpen, setTooltipOpen] = useState(false)
   // Computers that refused a Resume or Retry while this popover was open.
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(NO_BUSY)
@@ -207,6 +220,9 @@ function OpenablePill({
   const setPopoverOpen = (next: boolean): void => {
     setOpen(next)
     setRefused(NO_BUSY)
+    if (completed > 0) {
+      useAppStore.getState().dismissCompletedAgentCliUpdates()
+    }
     if (next) {
       // The popover owns focus now; an earlier hover or focus must not reopen the tooltip.
       setTooltipOpen(false)
@@ -244,9 +260,12 @@ function OpenablePill({
     onUpdateCli: handlers.onUpdateCli,
     onUpdateAllClis: handlers.onUpdateAllClis
   }
+  if (!headline) {
+    return null
+  }
   const aria = attentionPillAria(headline, dot, t)
   const tooltip =
-    headline.kind === 'updates'
+    headline.kind === 'updates' || headline.kind === 'cli-updated'
       ? t('statusBar.attention.updates', 'Updates')
       : t('statusBar.attention.agents', 'Agents')
   return (
@@ -317,7 +336,7 @@ function OpenablePill({
         aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
         tone="status"
         // Keep the popover mounted under the dialog for focus restoration.
-        className={`w-80 max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
+        className={`${input.cliGroups.length > 0 ? 'w-92' : 'w-80'} max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
       >
         {/* Why a wrapper: the popover owns its own styling; the scroll box lives inside it. */}
         <div className="max-h-[min(32rem,calc(var(--radix-popover-content-available-height)-1rem))] overflow-y-auto scrollbar-sleek">
@@ -348,8 +367,8 @@ export function StatusBarAttentionPillPresenter({
     input.hosts.map((host) => host.summary),
     input.cliFact ? [...input.notices, input.cliFact] : input.notices
   )
-  return headline ? (
-    <OpenablePill input={input} headline={headline} dot={dot} handlers={handlers} />
+  return headline || input.cliGroups.some((group) => group.rows.some((row) => row.updated)) ? (
+    <OpenablePill input={input} pending={headline} dot={dot} handlers={handlers} />
   ) : null
 }
 
@@ -391,7 +410,7 @@ export function attentionHandlers(
     onUpdateAllClis: () => {
       cliGroups
         .flatMap((group) => group.rows)
-        .filter(agentCliUpdateStartable)
+        .filter(isStartableCliUpdateRow)
         .forEach(runAgentCliUpdateRow)
     }
   }
