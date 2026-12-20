@@ -65,8 +65,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     write,
     admit,
     capturePresentation,
-    providerVisible,
-    switchedAgent
+    providerVisible
   } = transport
   const {
     conversationCommands,
@@ -107,6 +106,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
   const stopControlInput = { sessionId, target, transportState, hostStopping, mutate }
   const stopControl = useStructuredAgentSessionStop(stopControlInput)
   const prompts = pendingStructuredSessionPrompts(transportState)
+  const questionPending = prompts.some(({ body }) => body.kind === 'question')
   const isWorking = transportState.isWorking || transportState.queueSendsNext
   // Resolved per send, so a send's alternate flips the setting before the queue's own rules.
   const supportsBinding =
@@ -141,7 +141,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     queuedMessageIds,
     queue,
     historyLoaded: transportEnabled && state.status === 'ready',
-    isWorking: transportState.isWorking,
+    isWorking: transportState.isWorking || questionPending,
     stopping: stopControl.stopping,
     sendSelection: useStructuredAgentSessionSendOptions(args, sendSource)
   })
@@ -181,7 +181,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     live: {
       chat: transportState.transcript,
       sends: sends.pending,
-      isWorking,
+      isWorking: isWorking || questionPending,
       held: held.messages,
       hasOlder: transportEnabled && state.hasOlder,
       loadingOlder: transportEnabled && loadingOlder,
@@ -209,7 +209,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     enabled: queueCapability === 'supported' && transportState.fence !== null,
     batchCurrent: readCurrent && !conversationBusy,
     hasPendingPrompt: prompts.length > 0,
-    isWorking,
+    isWorking: isWorking || questionPending,
     steerInterrupts: sessionSupport.steerInterrupts,
     stopping: stopControl.stopping,
     transcriptShown: messages.length > 0,
@@ -323,6 +323,6 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     contextUsage: usage,
     /** Whether this session takes images, by its options report; undefined until it answers. */
     ...sessionSupport,
-    hasSwitchedAgent: sessionSupport.hasSwitchedAgent === true || switchedAgent
+    hasSwitchedAgent: sessionSupport.hasSwitchedAgent === true || transport.switchedAgent
   }
 }

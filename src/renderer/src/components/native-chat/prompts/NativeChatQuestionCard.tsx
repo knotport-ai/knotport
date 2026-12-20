@@ -38,6 +38,7 @@ export type { NativeChatQuestionCardProps } from './NativeChatQuestionCardParts'
 /** Single-select advances after a pick; multi-select confirms explicitly, and multi-question prompts retain earlier answers. */
 export function NativeChatQuestionCard({
   prompt,
+  stacked = false,
   isSubmitting = false,
   isCancelling = false,
   onAnswer,
@@ -98,9 +99,6 @@ export function NativeChatQuestionCard({
     [attachments, index, takesFiles]
   )
   const showsPreviews = askQuestionShowsPreviews(q)
-  const answerPlaceholder =
-    freeTextInput?.placeholder ??
-    t('components.native-chat.question.otherPlaceholder', 'Type your answer')
   const attachedPaths = (qi: number): string[] =>
     (attachments?.list(qi) ?? []).flatMap(({ path }) => (path ? [path] : []))
 
@@ -286,6 +284,7 @@ export function NativeChatQuestionCard({
       // The card opens focused but must not look picked or ringed; options draw their own focus.
       className={cn(
         'flex min-h-0 shrink flex-col bg-chat-pane pt-2 pb-4 outline-none [[data-native-chat-dock-fit~=dock]_[data-native-chat-dock]_&]:shrink-0',
+        stacked && 'pb-0 [&_[data-native-chat-question-option]]:py-1',
         gutter,
         look?.frameClassName
       )}
@@ -310,13 +309,12 @@ export function NativeChatQuestionCard({
           className={cn(
             'native-chat-question-card-surface scrollbar-sleek relative z-[1] flex min-h-0 flex-col overflow-y-auto rounded-[22px] bg-chat-canvas bg-[linear-gradient(var(--color-chat-composer-surface),var(--color-chat-composer-surface))]',
             joinedAbove !== null ? 'rounded-t-none' : 'shadow-sm',
+            stacked && 'rounded-2xl bg-foreground/[0.035] bg-none shadow-none',
             look?.surfaceClassName
           )}
         >
           <NativeChatQuestionCardHeader
-            steps={prompt.questions.map((_, i) => ({
-              answered: answeredAt(i)
-            }))}
+            steps={prompt.questions.map((_, i) => ({ answered: answeredAt(i) }))}
             index={index}
             question={
               look?.renderQuestion ? (
@@ -367,13 +365,14 @@ export function NativeChatQuestionCard({
             ) : null}
             {questionAllowsOther ? (
               <NativeChatQuestionAnswerField
+                compact={stacked && q.options.length > 0}
                 step={index}
                 multiline={freeTextInput?.multiline === true}
                 value={otherText[index] ?? ''}
                 chosen={currentTypedAnswerChosen}
                 disabled={isSubmitting}
                 takesFocus={q.options.length === 0}
-                placeholder={answerPlaceholder}
+                placeholder={freeTextInput?.placeholder}
                 inputRef={answerInputRef}
                 onChange={(value) => form.setOther(index, value)}
                 onPointerChoose={() => {

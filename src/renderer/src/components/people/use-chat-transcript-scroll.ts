@@ -1,3 +1,4 @@
+import { useTranscriptInteractionAnchor } from '../native-chat/viewport/scroll/use-transcript-interaction-anchor'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
@@ -92,6 +93,7 @@ export function useChatTranscriptResize(
 ): void {
   const virtualized = options?.virtualized ?? false
   const scrollToEnd = options?.scrollToEnd
+  const { preserve } = useTranscriptInteractionAnchor(scrollRef)
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     const content = scroller?.firstElementChild
@@ -105,6 +107,7 @@ export function useChatTranscriptResize(
       // Guard against hidden 0x0 resize events (PR #220 Invariant 3).
       if (
         scrollRef.current !== scroller ||
+        preserve() ||
         !stickToBottomRef.current ||
         scroller.clientHeight <= 0 ||
         scroller.clientWidth <= 0
@@ -123,7 +126,7 @@ export function useChatTranscriptResize(
     observer.observe(scroller)
     observer.observe(content)
     return () => observer.disconnect()
-  }, [scrollRef, scrollToEnd, stickToBottomRef, virtualized])
+  }, [preserve, scrollRef, scrollToEnd, stickToBottomRef, virtualized])
 }
 
 /** Jump to latest for People and Group transcripts: each scroll decides whether the reader still

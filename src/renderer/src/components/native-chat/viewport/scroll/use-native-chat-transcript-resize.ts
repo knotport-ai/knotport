@@ -8,6 +8,7 @@ export function useNativeChatTranscriptResize({
   contentRef,
   isVisibleRef,
   isAlignPending,
+  preserve,
   observeResize,
   restoreScrollOffset,
   followingRef,
@@ -19,6 +20,7 @@ export function useNativeChatTranscriptResize({
   isVisibleRef: RefObject<boolean>
   isAlignPending: () => boolean
   restoreScrollOffset: (offset: number) => void
+  preserve?: () => boolean
   observeResize: (geometry: ScrollGeometry) => void
   followingRef: RefObject<boolean>
   scrollToEndWhenMeasurable: () => void
@@ -72,7 +74,10 @@ export function useNativeChatTranscriptResize({
         return
       }
       observeResize(geometryOf(element))
-      // Growth, an opened row included, keeps a following reader at the end.
+      if (!followingRef.current && preserve?.()) {
+        syncScrollState()
+        return
+      }
       if (followingRef.current) {
         release()
         scrollToEndWhenMeasurable()
@@ -110,6 +115,7 @@ export function useNativeChatTranscriptResize({
     syncScrollState,
     isVisibleRef,
     isAlignPending,
+    preserve,
     observeResize,
     restoreScrollOffset,
     followingRef

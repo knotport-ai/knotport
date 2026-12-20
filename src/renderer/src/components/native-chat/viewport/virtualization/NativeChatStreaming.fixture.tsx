@@ -13,28 +13,8 @@ import type {
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { structuredAgentSessionTabId } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { AppWorkspaceShell } from '@/app-shell/AppWorkspaceShell'
-import { useAppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
-import { useFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
-import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
-import { LinkRoutingPreferenceDialogProvider } from '@/components/link-actions/link-routing-preference-dialog'
-import { Toaster } from '@/components/ui/sonner'
+import { ChatWorkspaceFixture } from '../../ChatWorkspaceFixture'
 import { useAppStore } from '@/store'
-
-function Workspace() {
-  const layout = useAppChromeLayout()
-  const floatingWorkspace = useFloatingWorkspacePanel()
-  return (
-    <div className="app-layout fixed inset-0">
-      <ConfirmationDialogProvider>
-        <LinkRoutingPreferenceDialogProvider>
-          <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
-        </LinkRoutingPreferenceDialogProvider>
-      </ConfirmationDialogProvider>
-      <Toaster closeButton />
-    </div>
-  )
-}
 
 const bot = { ...fixtureCos, name: 'Atlas', agent: 'codex' as const, chatSessionId: 'chat-cos' }
 const sessionId = bot.chatSessionId
@@ -247,7 +227,7 @@ function streamingFixture(send: boolean) {
       activeGroupIdByWorktree: { [workspaceId]: groupId },
       layoutByWorktree: { [workspaceId]: { type: 'leaf', groupId } }
     },
-    render: () => <Workspace />
+    render: () => <ChatWorkspaceFixture />
   })
 }
 export const long = streamingFixture(false)

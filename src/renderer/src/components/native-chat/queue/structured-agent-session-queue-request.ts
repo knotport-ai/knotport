@@ -23,6 +23,14 @@ export function structuredAgentSessionSendQueues(
   queue: StructuredAgentSessionQueueDelivery,
   alternate?: boolean
 ): boolean {
+  // A comment cannot steer the running turn out from under its unanswered question.
+  if (
+    queue.prompts.some(
+      ({ body }) => body.kind === 'question' && body.resolution.state === 'pending'
+    )
+  ) {
+    return queue.capability === 'supported'
+  }
   const followUpsQueue = queue.botChat
     ? !queue.steerIntoTurnItemId || queue.stopping
     : structuredAgentSessionFollowUpsQueue(queue.followUpsQueue, {

@@ -14,7 +14,10 @@ import { NativeChatComposerRoomProvider } from '../NativeChatComposerRoomProvide
 import { NativeChatComposerDetails } from './controls/NativeChatComposerDetails'
 import { NativeChatComposerField } from './editor/NativeChatComposerField'
 import { useNativeChatComposerAttachments } from '../attachments/chips/use-native-chat-composer-attachments'
-import { nativeChatComposerSendState } from './submit/native-chat-composer-send-state'
+import {
+  nativeChatComposerAvailability,
+  nativeChatComposerSendState
+} from './submit/native-chat-composer-send-state'
 import { useNativeChatSteerChordPreview } from './controls/use-native-chat-steer-chord-preview'
 import { useNativeChatComposerHandle } from './editor/use-native-chat-composer-handle'
 import { useNativeChatFileDrops } from '../attachments/intake/use-native-chat-file-drops'
@@ -34,8 +37,8 @@ import type * as C from './native-chat-composer-types'
 export const NativeChatComposerPane = forwardRef<
   C.NativeChatComposerHandle,
   C.NativeChatComposerProps
->(function NativeChatComposerPane(
-  {
+>(function NativeChatComposerPane(props, ref): React.JSX.Element {
+  const {
     terminalTabId,
     room,
     showStarterPrompts,
@@ -45,7 +48,6 @@ export const NativeChatComposerPane = forwardRef<
     targetPtyId,
     agent,
     canSend = true,
-    unavailableHint,
     isWorking = false,
     isStopping = false,
     afterStop,
@@ -62,14 +64,12 @@ export const NativeChatComposerPane = forwardRef<
     structuredTransport,
     steerHead,
     recallSource,
-    inputOwnedByCard = false,
+    draftOnly = false,
     notices: chatNotices,
     workspacePending: pending = false,
     hideWorkspaceDetails,
     launchPrompt
-  },
-  ref
-): React.JSX.Element {
+  } = props
   // Own drafts and attachments by pane/conversation so reconnect PTY replacement and UI mode changes cannot discard unsent input.
   const imeEnterGesture = useImeEnterGestureOwnership()
   const { draft, setDraft, flushDraftAppends } = useNativeChatDraft(
@@ -93,20 +93,14 @@ export const NativeChatComposerPane = forwardRef<
     inputRef: textareaRef,
     scopeKey: draftScopeKey
   })
+  const { hasPty, disabled, attachDisabled, placeholderHint, inputOwnedByCard } =
+    nativeChatComposerAvailability(props)
   const { cancelPendingSends, trackPendingSend } = useNativeChatSendLifecycle(
     terminalTabId,
     targetPtyId,
     onOptimisticSendCanceled,
     { inputOwnedByCard, onPendingSendRetired: optimisticSendOutcome?.reject }
   )
-
-  // Why inputOwnedByCard: the hidden field can still hold keyboard focus for a frame.
-  const [hasPty, disabled] = structuredTransport
-    ? [true, !canSend || unavailableHint !== undefined]
-    : [targetPtyId !== null, targetPtyId === null || !canSend || inputOwnedByCard]
-  const attachDisabled =
-    disabled ||
-    (structuredTransport?.runtime === 'remote' && structuredTransport.sessionPending === true)
 
   const { picker, knotportCommands, sideChat, sideChatOpening, sideChatSent } =
     useNativeChatComposerCommandPicker({
@@ -117,7 +111,7 @@ export const NativeChatComposerPane = forwardRef<
       draft,
       caret,
       recalledFromHistory: recall.active,
-      disabled,
+      disabled: disabled || draftOnly,
       isComposing: imeEnterGesture.isComposing,
       room,
       structuredTransport,
@@ -132,8 +126,8 @@ export const NativeChatComposerPane = forwardRef<
     notices
   })
   const resolveTarget = useCallback(
-    () => (targetPtyId ? { ptyId: targetPtyId } : null),
-    [targetPtyId]
+    () => (targetPtyId && !inputOwnedByCard ? { ptyId: targetPtyId } : null),
+    [targetPtyId, inputOwnedByCard]
   )
 
   const attachments = useNativeChatComposerAttachments({
@@ -192,7 +186,7 @@ export const NativeChatComposerPane = forwardRef<
     captureExternalPaths: fileDrops.captureExternalPaths,
     pastedLocalFiles: fileDrops.pastedLocalFiles,
     beginPendingImageAttachment: attachments.beginPendingImageAttachment,
-    // Settles into the scope cache, which outlives a composer a prompt card unmounted.
+    // Pending chips settle into the scope cache even if the composer unmounts.
     resolvePendingImageAttachment: attachments.pendingChips.resolve,
     revealPendingImageAttachment: attachments.revealPendingImageAttachment,
     dropPendingImageAttachment: attachments.dropPendingImageAttachment,
@@ -203,7 +197,7 @@ export const NativeChatComposerPane = forwardRef<
   // What option commands and PTY sends share to reach, and read, the agent's input line.
   const ptyCommandTarget = {
     agent,
-    disabled,
+    disabled: disabled || draftOnly,
     resolveTarget,
     onSlashCommand,
     onSubmitted,
@@ -261,7 +255,7 @@ export const NativeChatComposerPane = forwardRef<
     caret,
     imageAttachments,
     disabled,
-    held: mentions.sendHeld,
+    held: mentions.sendHeld || draftOnly,
     sendPty,
     sendStructured,
     submitEmpty: launchPrompt?.onEmptySubmit,
@@ -280,10 +274,11 @@ export const NativeChatComposerPane = forwardRef<
     structuredTransport,
     editSession,
     isWorking,
-    canStop: hasPty && onStop !== undefined,
+    canStop: !draftOnly && hasPty && onStop !== undefined,
     knotportCommand: !pending && !launchPrompt && knotportCommands.matchesDraft(draft),
     goalMode: goalMode.active,
     mentionHold: mentions.sendHeld,
+    draftOnly,
     sideChatOpening: !pending && !launchPrompt && sideChatOpening(draft),
     sideChatSent: !pending && !launchPrompt && sideChatSent(draft)
   })
@@ -306,7 +301,7 @@ export const NativeChatComposerPane = forwardRef<
       submission: { ...submission, goalActive: goalMode.active }
     })
 
-  const voice = useNativeChatZeroConfigVoice(disabled, textareaRef, initialDraft, {
+  const voice = useNativeChatZeroConfigVoice(disabled || draftOnly, textareaRef, initialDraft, {
     draftScopeKey,
     transport: structuredTransport
   })
@@ -377,7 +372,7 @@ export const NativeChatComposerPane = forwardRef<
           disabled={disabled}
           hasPty={hasPty}
           canSend={canSend}
-          placeholderHint={unavailableHint}
+          placeholderHint={placeholderHint}
           idleHint={afterStop ? undefined : mentions.hint}
           autocomplete={mentions.autocomplete}
           mentionFiles={mentions.listed}

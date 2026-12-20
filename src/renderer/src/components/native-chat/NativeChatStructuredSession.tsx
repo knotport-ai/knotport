@@ -144,10 +144,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const pageBot = useBotForWorkspace(ownerWorktreeId ?? null)
   const botServerDown = pageBot !== null && hostOutage !== null && hostOutage.kind !== 'stopped'
   const subagents = useStructuredNativeChatSubagents({ ...activeProps, paneKey, controller })
-  // A question takes the message box's place; an approval waits above it, so typing goes on.
-  const promptHoldsComposer = prompt !== null && prompt.body.kind !== 'approval'
-  const composerShown =
-    (!promptHoldsComposer || promptsUnanswerable) && readFailure?.final !== true && !botServerDown
+  const composerShown = readFailure?.final !== true && !botServerDown
   const showStarterPrompts =
     props.isVisible &&
     viewState.kind === 'empty' &&
@@ -333,7 +330,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
                 {subagents.dock}
                 <NativeChatPairedServerAskStack bot={chatBot} sessionId={props.sessionId} />
-                {promptHoldsComposer ? null : (
+                {composerShown && (
                   <NativeChatStructuredComposerTabStrips
                     runtimeContext={imageRuntimeContext}
                     threadGoal={controller.threadGoal}
