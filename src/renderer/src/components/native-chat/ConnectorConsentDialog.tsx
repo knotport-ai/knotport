@@ -19,6 +19,7 @@ type ConsentDetails = {
   detail?: string | undefined
   unlocks: ReactNode
   review?: string
+  reviewTitle?: string
   control?: string
 }
 
@@ -30,6 +31,7 @@ export function ConnectorConsentDialog({
   unlocks,
   control,
   review,
+  reviewTitle,
   onContinue
 }: ConsentDetails & { onContinue: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -43,7 +45,7 @@ export function ConnectorConsentDialog({
     },
     {
       Icon: Eye,
-      title: t('connectorConsent.review', 'Review changes'),
+      title: reviewTitle ?? t('connectorConsent.review', 'Review changes'),
       body:
         review ??
         t('connectorConsent.check', 'Check what the bot shares or changes in your account.')

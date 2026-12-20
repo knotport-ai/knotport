@@ -1,4 +1,5 @@
 // @protected-copy scope=file
+import { ContactRound, FolderClosed } from 'lucide-react'
 import calendarIcon from '@/assets/connector-brands/apple-calendar.svg'
 import remindersIcon from '@/assets/connector-brands/apple-reminders.svg'
 import type { Translate } from '@/i18n/use-translate'
@@ -11,6 +12,10 @@ export function AppleIcon({
   source: AppleSource
   className?: string
 }) {
+  if (source === 'selected-folders' || source === 'apple-contacts') {
+    const Icon = source === 'selected-folders' ? FolderClosed : ContactRound
+    return <Icon aria-hidden className={className} />
+  }
   return (
     <img
       src={source === 'apple-calendar' ? calendarIcon : remindersIcon}
@@ -38,19 +43,52 @@ export function appleStatusText(state: AppleAuthorization, t: Translate) {
   }
 }
 
+export function isAppleReadOnly(source: AppleSource) {
+  return source === 'selected-folders' || source === 'apple-contacts'
+}
+
+export function appleCapabilities(source: AppleSource, t: Translate) {
+  switch (source) {
+    case 'apple-calendar':
+      return t('apple.events', 'Read events and create or update events you approve.')
+    case 'apple-reminders':
+      return t('apple.tasks', 'Read reminders and create, edit or complete reminders you approve.')
+    case 'apple-contacts':
+      return t(
+        'apple.contactLookup',
+        'Look up specific contacts by name, email address, or phone number.'
+      )
+    case 'selected-folders':
+      return t(
+        'apple.folderRead',
+        'List entries, view file details, and read UTF-8 text in the folders you select.'
+      )
+  }
+}
+
+export function appleFolderStatus(status: { folders?: { available: boolean }[] }, t: Translate) {
+  if (status.folders?.some((folder) => folder.available)) {
+    return t('apple.foldersSelected', 'Folders selected')
+  }
+  return status.folders?.length
+    ? t('apple.foldersUnavailable', 'Selected folders unavailable')
+    : t('apple.noFolders', 'No folders selected')
+}
+
 export function appleConsentDetails(source: AppleSource, t: Translate) {
-  const service =
-    source === 'apple-calendar'
-      ? t('apple.calendar', 'Apple Calendar')
-      : t('apple.reminders', 'Apple Reminders')
+  const service = {
+    'apple-calendar': () => t('apple.calendar', 'Apple Calendar'),
+    'apple-reminders': () => t('apple.reminders', 'Apple Reminders'),
+    'apple-contacts': () => t('apple.contacts', 'Apple Contacts'),
+    'selected-folders': () => t('apple.folders', 'Selected Folders')
+  }[source]()
+  const readOnly = isAppleReadOnly(source)
   return {
     service,
     icon: <AppleIcon source={source} />,
     unlocks: (
       <>
-        {source === 'apple-calendar'
-          ? t('apple.events', 'Read events and create or update events you approve.')
-          : t('apple.tasks', 'Read reminders and create, edit or complete reminders you approve.')}
+        {appleCapabilities(source, t)}
         <p className="mt-1">
           {t(
             'apple.model',
@@ -59,10 +97,33 @@ export function appleConsentDetails(source: AppleSource, t: Translate) {
         </p>
       </>
     ),
-    control: t(
-      'apple.control',
-      'Disconnect this bot in Connectors or revoke Full Access in System Settings.'
-    ),
-    review: t('apple.review', 'Review each change on your Mac before it is saved.')
+    control:
+      source === 'selected-folders'
+        ? t(
+            'apple.folderControl',
+            'Remove a folder or disconnect this bot at any time in Connectors.'
+          )
+        : source === 'apple-contacts'
+          ? t(
+              'apple.contactsControl',
+              'Disconnect this bot in Connectors or revoke Contacts permission in System Settings.'
+            )
+          : t(
+              'apple.control',
+              'Disconnect this bot in Connectors or revoke Full Access in System Settings.'
+            ),
+    ...(readOnly && { reviewTitle: t('apple.readOnly', 'Read-only access') }),
+    review:
+      source === 'selected-folders'
+        ? t(
+            'apple.folderConsent',
+            'You choose which folders this bot can read in your private chats during this app session.'
+          )
+        : source === 'apple-contacts'
+          ? t(
+              'apple.contactsConsent',
+              'Only private owner chats can use Contacts during this app session. Each search returns up to 25 matches.'
+            )
+          : t('apple.review', 'Review each change on your Mac before it is saved.')
   }
 }

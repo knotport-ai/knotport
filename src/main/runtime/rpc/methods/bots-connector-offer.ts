@@ -1,4 +1,4 @@
-import { isAppleSource } from '../../../../shared/bots/apple-events'
+import { AppleStatusSchema, isAppleSource } from '../../../../shared/bots/apple-events'
 import { appleCaller } from './bots-apple'
 // `knotport bot connectors --offer`: a bot that needs Slack, Linear, GitHub, Google or MCP asks Knotport to put a
 // Connect card in its chat, instead of telling its owner where to click.
@@ -142,8 +142,19 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
     const { runtime, pairedDeviceId } = context
     runtime.bots.assertEnabled()
     const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
-    if (isAppleSource(source) || continuation?.requiredConnectorIds.some(isAppleSource)) {
-      await appleCaller(context, callerSessionId)
+    const appleSources = [
+      ...new Set([source, ...(continuation?.requiredConnectorIds ?? [])])
+    ].filter(isAppleSource)
+    if (appleSources.length) {
+      const { run, validate } = await appleCaller(context, callerSessionId)
+      for (const appleSource of appleSources) {
+        const state = AppleStatusSchema.parse(
+          await run({ botId: bot.id, botName: bot.name, source: appleSource }, validate)
+        )
+        if (state.authorization === 'unsupported') {
+          throw new InvalidArgumentError('This connector is unavailable on the Mac.')
+        }
+      }
     }
     const group = continuation
       ? { ...continuation, offerGroupId: randomUUID(), sessionId: callerSessionId }

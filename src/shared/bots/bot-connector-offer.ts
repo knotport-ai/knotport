@@ -28,7 +28,9 @@ export const CONNECTOR_OFFER_NAMES: Record<ConnectorOfferSource | 'mcp' | AppleS
   google: 'Google',
   mcp: 'MCP',
   'apple-calendar': 'Apple Calendar',
-  'apple-reminders': 'Apple Reminders'
+  'apple-reminders': 'Apple Reminders',
+  'apple-contacts': 'Apple Contacts',
+  'selected-folders': 'Selected Folders'
 }
 
 /** What `--offer` takes: the connectors, and webhooks, which are offered only as Sign in. */
@@ -49,7 +51,7 @@ export const ConnectorContinuationSchema = lazyZodSchema(() =>
     requiredConnectorIds: z
       .array(z.enum([...CONNECTOR_OFFER_SOURCES, ...APPLE_SOURCES, 'mcp']))
       .min(1)
-      .max(7)
+      .max(CONNECTOR_OFFER_SOURCES.length + APPLE_SOURCES.length + 1)
       .refine((ids) => new Set(ids).size === ids.length)
   })
 )

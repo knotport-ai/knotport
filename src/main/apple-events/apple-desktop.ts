@@ -19,46 +19,48 @@ import {
 } from '../../shared/bots/apple-events'
 import { translateMain as t } from '../i18n/main-i18n'
 import { AppleBroker, authorization, supportsEventKit, type AppleNative } from './apple-broker'
+import { SelectedFolders } from './selected-folders'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { eligibleAppleBot, installAppleRoute } from './apple-route'
 import { isTrustedUIRenderer, isTrustedUIRendererMainFrame } from '../ipc/ui'
 
 const requireNative = createRequire(import.meta.url)
-let perform: ((input: string) => Promise<string>) | undefined
-function nativeApi(): AppleNative | undefined {
-  if (!supportsEventKit(process.platform, release()) || !app.isPackaged) {
-    return
-  }
+type AddonRead = (input: unknown) => Promise<unknown>
+function loadAddon(name: string): AddonRead | undefined {
   try {
-    if (!perform) {
-      const addon: unknown = requireNative(join(process.resourcesPath, 'knotport_eventkit.node'))
-      if (
-        !addon ||
-        typeof addon !== 'object' ||
-        !('perform' in addon) ||
-        typeof addon.perform !== 'function'
-      ) {
-        return
-      }
-      const invoke = addon.perform
-      perform = async (input) => z.string().parse(await invoke(input))
+    const addon: unknown = requireNative(join(process.resourcesPath, name))
+    if (
+      !addon ||
+      typeof addon !== 'object' ||
+      !('perform' in addon) ||
+      typeof addon.perform !== 'function'
+    ) {
+      return
+    }
+    const invoke = addon.perform
+    return async (input) => {
+      const raw: unknown = JSON.parse(z.string().parse(await invoke(JSON.stringify(input))))
+      return raw && typeof raw === 'object' && 'value' in raw ? raw.value : undefined
     }
   } catch {
-    return
+    return undefined
   }
-  const run = perform
-  const read = async (input: unknown) => {
-    const raw: unknown = JSON.parse(await run(JSON.stringify(input)))
-    if (!raw || typeof raw !== 'object' || !('value' in raw)) {
-      throw new Error('EventKit could not complete this operation.')
-    }
-    return raw.value
-  }
+}
+
+function nativeApi(eventKit: AddonRead | undefined, localRead: AddonRead | undefined): AppleNative {
+  const bridge = (entity: string) => (entity === 'contacts' ? localRead : eventKit)
   return {
-    getAuthorizationStatus: async (entity) => authorization(await read({ kind: 'status', entity })),
-    requestFullAccess: async (entity) => authorization(await read({ kind: 'request', entity })),
-    perform: (entity, operation, approved) =>
-      read({ kind: 'operation', entity, operation, approved })
+    getAuthorizationStatus: async (entity) =>
+      authorization(await bridge(entity)?.({ kind: 'status', entity })),
+    requestFullAccess: async (entity) =>
+      authorization(await bridge(entity)?.({ kind: 'request', entity })),
+    perform: async (entity, operation, approved) => {
+      const value = await bridge(entity)?.({ kind: 'operation', entity, operation, approved })
+      if (value === undefined) {
+        throw new Error('The Mac could not complete this operation.')
+      }
+      return value
+    }
   }
 }
 
@@ -128,26 +130,52 @@ function reviewText(job: AppleJob, preview: unknown) {
 }
 
 export function desktopAppleBroker(attached?: WebContents): AppleBroker | undefined {
-  const native = nativeApi()
-  if (!native) {
+  if (!supportsEventKit(process.platform, release()) || !app.isPackaged) {
     return
   }
+  const eventKit = loadAddon('knotport_eventkit.node')
+  const localRead = loadAddon('knotport_local_read.node')
+  if (!eventKit && !localRead) {
+    return
+  }
+  const settingsPane = {
+    calendar: 'Privacy_Calendars',
+    reminders: 'Privacy_Reminders',
+    contacts: 'Privacy_Contacts'
+  } as const
+  const focusedOwnerWindow = () => {
+    const window = BrowserWindow.getFocusedWindow()
+    return window?.isVisible() &&
+      (attached ? window.webContents === attached : isTrustedUIRenderer(window.webContents))
+      ? window
+      : undefined
+  }
   return new AppleBroker({
-    native,
+    native: nativeApi(eventKit, localRead),
     receipts: join(app.getPath('userData'), 'apple-write-receipts'),
+    ...(localRead && {
+      folders: new SelectedFolders(app.getPath('home'), (request) =>
+        localRead({ entity: 'folders', ...request })
+      ),
+      pickFolder: async () => {
+        const window = focusedOwnerWindow()
+        if (!window) {
+          return
+        }
+        const picked = await dialog.showOpenDialog(window, {
+          title: t('apple.selectFolder', 'Select a folder for read-only access'),
+          properties: ['openDirectory', 'dontAddToRecent']
+        })
+        return picked.canceled || window.isDestroyed() ? undefined : picked.filePaths[0]
+      }
+    }),
     settings: (entity) =>
       shell.openExternal(
-        entity === 'calendar'
-          ? 'x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars'
-          : 'x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders'
+        `x-apple.systempreferences:com.apple.preference.security?${settingsPane[entity]}`
       ),
     review: async (job, preview) => {
-      const window = BrowserWindow.getFocusedWindow()
-      if (
-        !window ||
-        !window.isVisible() ||
-        (attached ? window.webContents !== attached : !isTrustedUIRenderer(window.webContents))
-      ) {
+      const window = focusedOwnerWindow()
+      if (!window) {
         return false
       }
       const { response } = await dialog.showMessageBox(window, {
@@ -178,7 +206,7 @@ export async function appleAccess(
     !sender.isDestroyed() &&
     sender.isFocused() &&
     BrowserWindow.getFocusedWindow()?.webContents === sender
-  return broker.access(request, foreground)
+  return broker.access(request, foreground, current)
 }
 
 export function installDesktopAppleAccess(runtime: KnotportRuntimeService) {

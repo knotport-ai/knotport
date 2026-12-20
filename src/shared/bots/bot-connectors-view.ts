@@ -223,8 +223,14 @@ export function botConnectorServices(
 function serviceLines(service: BotConnectorService, botName: string): string[] {
   const name = CONNECTOR_OFFER_NAMES[service.source]
   if (isAppleSource(service.source)) {
+    const operation = {
+      'apple-calendar': 'listCalendars',
+      'apple-reminders': 'listReminderLists',
+      'apple-contacts': `searchContacts --input '{"by":"name","query":"Ada Lovelace"}'`,
+      'selected-folders': 'listFolders'
+    }[service.source]
     return [
-      `${name}: ${service.signedIn ? 'Connected.' : service.gap} Use ${service.tool} ${service.source === 'apple-calendar' ? 'listCalendars' : 'listReminderLists'}.`
+      `${name}: ${service.signedIn ? 'Connected.' : service.gap} Use ${service.tool} ${operation}.`
     ]
   }
   const as = service.actsAs === 'owner' ? 'as your owner' : `as ${botName}`

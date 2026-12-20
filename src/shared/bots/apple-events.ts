@@ -1,30 +1,64 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const APPLE_SOURCES = ['apple-calendar', 'apple-reminders'] as const
+import {
+  APPLE_FOLDER_LIMIT,
+  AppleFolderId,
+  AppleFolderSummary,
+  appleReadOperations,
+  appleReadResult
+} from './apple-local-read'
+
+export const APPLE_SOURCES = [
+  'apple-calendar',
+  'apple-reminders',
+  'apple-contacts',
+  'selected-folders'
+] as const
 export type AppleSource = (typeof APPLE_SOURCES)[number]
 export function isAppleSource(id: string): id is AppleSource {
-  return id === 'apple-calendar' || id === 'apple-reminders'
+  return APPLE_SOURCES.some((source) => source === id)
 }
 export const AppleAuthorizationSchema = lazyZodSchema(() =>
   z.enum(['notDetermined', 'fullAccess', 'writeOnly', 'denied', 'restricted', 'unsupported'])
 )
 export type AppleAuthorization = z.infer<typeof AppleAuthorizationSchema>
 export const AppleStatusSchema = lazyZodSchema(() =>
-  z.strictObject({ authorization: AppleAuthorizationSchema, granted: z.boolean() })
+  z.strictObject({
+    authorization: AppleAuthorizationSchema,
+    granted: z.boolean(),
+    folders: z.array(AppleFolderSummary).max(APPLE_FOLDER_LIMIT).optional()
+  })
 )
 export type AppleStatus = z.infer<typeof AppleStatusSchema>
 export const unsupportedApple: AppleStatus = { authorization: 'unsupported', granted: false }
 export function appleReady(state: AppleStatus): boolean {
-  return state.granted && state.authorization === 'fullAccess'
+  return (
+    state.granted &&
+    state.authorization === 'fullAccess' &&
+    (!state.folders || state.folders.some((folder) => folder.available))
+  )
 }
 
 export const AppleAccess = lazyZodSchema(() =>
-  z.strictObject({
-    botId: z.string().min(1).max(256),
-    source: z.enum(APPLE_SOURCES),
-    action: z.enum(['status', 'connect', 'disconnect', 'settings'])
-  })
+  z.union([
+    z.strictObject({
+      botId: z.string().min(1).max(256),
+      source: z.enum(APPLE_SOURCES),
+      action: z.enum(['status', 'connect', 'disconnect', 'settings'])
+    }),
+    z.strictObject({
+      botId: z.string().min(1).max(256),
+      source: z.literal('selected-folders'),
+      action: z.literal('addFolder')
+    }),
+    z.strictObject({
+      botId: z.string().min(1).max(256),
+      source: z.literal('selected-folders'),
+      action: z.literal('removeFolder'),
+      folderId: AppleFolderId
+    })
+  ])
 )
 export type AppleAccessRequest = z.infer<typeof AppleAccess>
 
@@ -81,7 +115,8 @@ export const AppleOperation = lazyZodSchema(() => {
       z.strictObject({ action: z.literal('updateEvent'), ...event, id, occurrenceStart: date }),
       z.strictObject({ action: z.literal('createReminder'), ...reminder }),
       z.strictObject({ action: z.literal('updateReminder'), ...reminder, id }),
-      z.strictObject({ action: z.literal('completeReminder'), ...write, id })
+      z.strictObject({ action: z.literal('completeReminder'), ...write, id }),
+      ...appleReadOperations()
     ])
     .refine(
       (op) =>
@@ -96,7 +131,26 @@ export const BotAppleOperation = lazyZodSchema(() =>
   z.strictObject({ callerSessionId: z.string().min(1), operation: AppleOperation })
 )
 export function appleSourceOf(op: AppleOperationInput): AppleSource {
-  return op.action.includes('Reminder') ? 'apple-reminders' : 'apple-calendar'
+  switch (op.action) {
+    case 'searchContacts':
+      return 'apple-contacts'
+    case 'listFolders':
+    case 'listFolderEntries':
+    case 'readFolderMetadata':
+    case 'readFolderText':
+      return 'selected-folders'
+    case 'listReminderLists':
+    case 'listReminders':
+    case 'createReminder':
+    case 'updateReminder':
+    case 'completeReminder':
+      return 'apple-reminders'
+    case 'listCalendars':
+    case 'listEvents':
+    case 'createEvent':
+    case 'updateEvent':
+      return 'apple-calendar'
+  }
 }
 export const AppleJobSchema = lazyZodSchema(() =>
   z
@@ -154,6 +208,9 @@ export function appleResult(op: AppleOperationInput, value: unknown) {
         rows.every((row) => row.calendarId === op.calendarId && row.completed === op.completed)
       )
       .parse(value)
+  }
+  if (!('idempotencyKey' in op)) {
+    return appleReadResult(op, value)
   }
   const row = appleSourceOf(op) === 'apple-calendar' ? EventRow : ReminderRow
   return z.union([row, z.strictObject({ alreadyApplied: z.literal(true) })]).parse(value)

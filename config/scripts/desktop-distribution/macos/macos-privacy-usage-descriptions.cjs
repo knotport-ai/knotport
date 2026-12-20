@@ -8,6 +8,8 @@ const MACOS_PRIVACY_USAGE_DESCRIPTIONS = {
     'Knotport lets bots you connect read calendar events and create or update events you approve.',
   NSRemindersFullAccessUsageDescription:
     'Knotport lets bots you connect read reminders and create, update or complete reminders you approve.',
+  NSContactsUsageDescription:
+    'Knotport lets bots you connect look up specific contacts by name, email address, or phone number.',
   NSMicrophoneUsageDescription:
     'Knotport uses the microphone for voice input or when included in Listening Copilot.',
   NSAudioCaptureUsageDescription:

@@ -120,19 +120,25 @@ export async function appleServices(
   }
   try {
     const { run, validate } = await appleCaller(ctx, sessionId)
-    return await Promise.all(
-      APPLE_SOURCES.map(async (source) => {
+    const services = await Promise.allSettled(
+      APPLE_SOURCES.map(async (source): Promise<BotConnectorService | null> => {
         const status = await run({ botId: bot.id, botName: bot.name, source }, validate)
         const state = AppleStatusSchema.parse(status)
+        if (state.authorization === 'unsupported') {
+          return null
+        }
         return {
           source,
           tool: 'knotport bot connectors --apple',
-          actsAs: 'bot' as const,
+          actsAs: 'bot',
           signedIn: appleReady(state),
           wakes: false,
           ...(!appleReady(state) ? { gap: `Run knotport bot connectors --offer ${source}.` } : {})
         }
       })
+    )
+    return services.flatMap((service) =>
+      service.status === 'fulfilled' && service.value ? [service.value] : []
     )
   } catch {
     return []
