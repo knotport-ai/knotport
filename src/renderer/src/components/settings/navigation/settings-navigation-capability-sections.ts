@@ -8,7 +8,6 @@ import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrat
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
 import { getKnotportAccountSettingsSearchEntries } from '@/components/settings/accounts/knotport/knotport-account-settings-search'
-import { KnotportLogoSettingsIcon } from '@/components/settings/page/knotport-logo-settings-icon'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration/orchestration-search'
 import { getVoicePaneSearchEntries } from '@/components/settings/voice/voice-pane-search'
 import { getWorkspaceCleanupSettingsSearchEntries } from '@/components/settings/workspace-cleanup/workspace-cleanup-settings-search'
@@ -20,6 +19,7 @@ import {
   Bot,
   BrushCleaning,
   CircleUserRound,
+  ListChecks,
   Mic,
   MousePointerClick,
   Network,
@@ -178,7 +178,7 @@ export function buildSetupSettingsSections(
         'quickTips.modal.subtitle',
         'Step-by-step guide to getting the most out of Knotport.'
       ),
-      icon: KnotportLogoSettingsIcon,
+      icon: ListChecks,
       searchEntries: [
         {
           title: t('quickTips.settingsNav.label', 'Quick tips'),

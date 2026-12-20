@@ -17,16 +17,12 @@ import { BotsItemsStepPanel } from '../../setup-guide/steps/BotsItemsStepPanel'
 import { GroupsDelegationStepPanel } from '../../setup-guide/steps/GroupsDelegationStepPanel'
 import { UcpNetworkStepPanel } from '../../setup-guide/steps/UcpNetworkStepPanel'
 
-type FeatureWallSetupChecklistLayout = 'modal' | 'embedded'
-
 type FeatureWallSetupChecklistProps = {
   activeStep: FeatureWallSetupStep | null
   progress: FeatureWallSetupProgress
   onSelectStep: (id: FeatureWallSetupStepId) => void
   onOrchestrationSkillInstalledChange: (installed: boolean) => void
   onCliSkillInstalledChange: (installed: boolean) => void
-  /** Modal keeps a compact rail; embedded (settings pane) gets more column breathing room. */
-  layout?: FeatureWallSetupChecklistLayout
 }
 
 function SetupStepRow(props: {
@@ -144,28 +140,15 @@ export function FeatureWallSetupChecklist(
   props: FeatureWallSetupChecklistProps
 ): React.JSX.Element {
   const t = useTranslate()
-  const { activeStep, progress, onSelectStep, layout = 'modal' } = props
-  const isEmbedded = layout === 'embedded'
+  const { activeStep, progress, onSelectStep } = props
   const activeDone = activeStep ? progress.stepDone[activeStep.id] : false
   const essentialsSteps = getFeatureWallSetupStepsForSection('essentials')
   const workflowsSteps = getFeatureWallSetupStepsForSection('workflows')
   const panelFades = useScrollEdgeFades<HTMLDivElement>()
 
   return (
-    <div
-      className={cn(
-        'grid h-full min-h-0',
-        isEmbedded
-          ? 'grid-rows-[auto_minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(15rem,17rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-16'
-          : 'grid-rows-[auto_minmax(0,1fr)] gap-5 md:grid-cols-[minmax(210px,270px)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]'
-      )}
-    >
-      <div
-        className={cn(
-          'scrollbar-sleek min-h-0 space-y-5 overflow-y-auto',
-          isEmbedded ? 'pr-4' : 'max-h-[min(18rem,40vh)] pr-1 md:max-h-none'
-        )}
-      >
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-5 md:grid-cols-[minmax(210px,270px)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+      <div className="scrollbar-sleek max-h-[min(18rem,40vh)] min-h-0 space-y-5 overflow-y-auto pr-1 md:max-h-none">
         <SetupSection
           title={t('quickTips.sections.essentials', 'Essentials')}
           steps={essentialsSteps}
@@ -184,21 +167,14 @@ export function FeatureWallSetupChecklist(
         />
       </div>
 
-      <section
-        className={cn(
-          'flex min-h-0 flex-col',
-          isEmbedded
-            ? 'pt-10 lg:border-l lg:border-border/50 lg:pl-14 lg:pt-0'
-            : 'border-t border-border pt-5 md:border-l md:border-t-0 md:pl-7 md:pt-0'
-        )}
-      >
+      <section className="flex min-h-0 flex-col border-t border-border pt-5 md:border-l md:border-t-0 md:pl-7 md:pt-0">
         {/* Scrolls inside the bordered column so the edge fades leave the divider whole. */}
         <div
           ref={panelFades.ref}
           className={cn('scrollbar-sleek min-h-0 flex-1 overflow-y-auto', panelFades.className)}
         >
           {activeStep ? (
-            <div className={cn('flex h-full flex-col', isEmbedded ? 'gap-4' : 'gap-3')}>
+            <div className="flex h-full flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
                 <h3 className="min-w-0 text-sm font-semibold text-foreground">
                   {getLocalizedFeatureWallSetupChecklistCopy(activeStep).name}
@@ -211,14 +187,12 @@ export function FeatureWallSetupChecklist(
                   </span>
                 ) : null}
               </div>
-              <div
-                className={cn('grid items-start gap-5', isEmbedded ? 'max-w-none' : 'max-w-3xl')}
-              >
+              <div className="grid max-w-3xl items-start gap-5">
                 <div className="min-w-0">
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {getLocalizedFeatureWallSetupChecklistCopy(activeStep).description}
                   </p>
-                  <div className={cn('min-w-0', isEmbedded ? 'mt-6' : 'mt-5')}>
+                  <div className="mt-5 min-w-0">
                     <SelectedStepAction {...props} />
                   </div>
                 </div>

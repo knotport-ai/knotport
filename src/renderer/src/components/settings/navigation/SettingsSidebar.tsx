@@ -165,10 +165,8 @@ export function SettingsSidebar({
     [leftSidebarStyle]
   )
   const setupActive = activeSectionId === 'setup-guide'
-  // Hiding the app-sidebar prompt must not remove Settings’ stable checklist entry.
-  const showSetupGuideTopRow =
-    setupGuideProgress.ready && setupGuideProgress.doneCount < setupGuideProgress.total
-  const showOnboardingHairline = !isSearching && showSetupGuideTopRow && isListScrolled
+  // Keep the tips reachable while progress loads and after the last one is complete.
+  const showOnboardingHairline = !isSearching && isListScrolled
   const showSearchHairline = isListScrolled && !showOnboardingHairline
   useEffect(() => {
     if (isSearching) {
@@ -179,7 +177,7 @@ export function SettingsSidebar({
       scrollActiveSettingsNavItemIntoView(navScrollRef.current)
     )
     return () => cancelAnimationFrame(frameId)
-  }, [activeSectionId, revealRequestTick, isSearching, showSetupGuideTopRow])
+  }, [activeSectionId, revealRequestTick, isSearching])
   const navItemClassName = (isActive: boolean): string =>
     cn(
       'flex min-h-7 w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-sm outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50',
@@ -250,7 +248,7 @@ export function SettingsSidebar({
         />
       ) : null}
 
-      {!isSearching && showSetupGuideTopRow ? (
+      {!isSearching ? (
         <div
           className={cn(
             'border-b px-3 pb-2 transition-colors',
