@@ -15,9 +15,15 @@ import {
 } from '../../../../shared/bots/bot-chat-topics'
 import type { ChatGroupEdit } from '../../../../shared/rpc-contract/bot-chat-topic-params'
 import { BOT_TREE_STEP_CLASS, BotChatRowEnd } from './BotChatRowControls'
+import { BotSidebarChat } from './BotSidebarChatRow'
+import { BotSidebarChatWorkers } from './BotSidebarChatWorkers'
 import { BotSidebarHomeHistory } from './BotSidebarHomeHistory'
 import { topicRows } from './BotTopicRows'
 import { TopicContext, useChatTopics } from './use-chat-topics'
+import { buildBotSidebarTree } from '../../../../shared/bots/bot-sidebar-tree'
+import type { Worktree } from '../../../../shared/worktree/types'
+import { worker } from './bot-sidebar-entry-fixture'
+import { SIDEBAR_TREE_INDENT } from '@/components/sidebar/worktree-list/rows/indentation'
 
 const bot = makeTestBot()
 const chat = (chatId: string, title: string): BotChatTreeChat => ({
@@ -291,6 +297,88 @@ it('draws one full-row hover pill on the chat rows’ grid, with children one tr
   expect(container.querySelector('[role="group"]')!.classList.contains(BOT_TREE_STEP_CLASS)).toBe(
     true
   )
+})
+
+it('aligns every sidebar tree nesting level on the shared 18px icon+gap grid across active, replying, idle, History, and worker rows', async () => {
+  // 4px (pl-1) + 12px (size-3 icon) + 6px (gap-1.5) = 22px label offset;
+  // stepping in by 18px (pl-4.5 === SIDEBAR_TREE_INDENT) lands child icons at 18 + 4 = 22px.
+  expect(BOT_TREE_STEP_CLASS).toBe('pl-4.5')
+  expect(SIDEBAR_TREE_INDENT).toBe(18)
+
+  const topicRow = await showTree()
+  const replyingChat = {
+    ...chat('active-chat', 'Research memory'),
+    live: 'replying' as const,
+    running: [worker('run-1', 'running')],
+    runningTotal: 1
+  }
+  const idleChat = chat('idle-chat', 'Greeting')
+  const tree = buildBotSidebarTree<Worktree>({
+    chats: [replyingChat, idleChat],
+    workspaces: [],
+    workspaceChats: {},
+    foldOf: () => 'open',
+    stepsOf: () => 0,
+    activeLineId: null
+  })
+  const { container } = render(
+    <TooltipProvider>
+      <BotSidebarHomeHistory open onToggle={() => {}}>
+        <span>Archived Home</span>
+      </BotSidebarHomeHistory>
+      <BotSidebarChat
+        bot={bot}
+        view={tree.chats[0]!}
+        folded={false}
+        hiding={false}
+        onOlderFocus={() => {}}
+        notes={new Map()}
+        lineageChildrenByParentIdentity={new Map()}
+        onStep={() => {}}
+        onOpen={() => {}}
+      />
+      <BotSidebarChat
+        bot={bot}
+        view={tree.chats[1]!}
+        folded={false}
+        hiding={false}
+        onOlderFocus={() => {}}
+        notes={new Map()}
+        lineageChildrenByParentIdentity={new Map()}
+        onStep={() => {}}
+        onOpen={() => {}}
+      />
+      <BotSidebarChatWorkers
+        bot={bot}
+        view={tree.chats[0]!}
+        lineageChildrenByParentIdentity={new Map()}
+        notes={new Map()}
+        onOpen={() => {}}
+        onStep={() => {}}
+      />
+    </TooltipProvider>
+  )
+
+  const historyRow = container.querySelector<HTMLElement>('[data-bot-home-history]')!
+  const replyingRow = container.querySelector<HTMLElement>('[data-bot-sidebar-chat="active-chat"]')!
+  const idleRow = container.querySelector<HTMLElement>('[data-bot-sidebar-chat="idle-chat"]')!
+  const workerRow = container.querySelector<HTMLElement>('[data-bot-sidebar-worker="run-1"]')!
+  const workersContainer = workerRow.parentElement!.parentElement!
+
+  // Every tree row shares identical leading padding, gap, and 12px icon slot width.
+  for (const row of [topicRow, historyRow, replyingRow, idleRow, workerRow]) {
+    expect(row.classList.contains('pl-1')).toBe(true)
+    expect(row.classList.contains('gap-1.5')).toBe(true)
+    expect(row.firstElementChild?.classList.contains('size-3')).toBe(true)
+  }
+
+  // Replying spinner badge sits absolutely inside the 12px slot so active/replying and idle rows
+  // keep identical horizontal box geometry.
+  expect(replyingRow.querySelector('[data-agent-spinner]')?.parentElement?.className).toContain(
+    'absolute'
+  )
+  // Worker rows under a chat step in by the same 18px (pl-4.5) as folder and History children.
+  expect(workersContainer.classList.contains(BOT_TREE_STEP_CLASS)).toBe(true)
 })
 
 it('falls back to archiving the chats alone on a host that keeps no group archive', async () => {

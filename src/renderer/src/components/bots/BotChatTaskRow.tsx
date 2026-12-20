@@ -135,7 +135,9 @@ export function BotChatTaskRow({
   )
   const content = (
     <>
-      <BotItemStatusGlyph status={TASK_ITEM_STATUS[task.state.kind]} />
+      <span className="flex size-3 shrink-0 items-center justify-center">
+        <BotItemStatusGlyph status={TASK_ITEM_STATUS[task.state.kind]} />
+      </span>
       <span className="min-w-0 truncate text-foreground">{task.title}</span>
       {!sidebar ? (
         <span className="min-w-0 flex-1 basis-0 truncate text-right text-2xs in-data-home-chat-tasks:text-xs/4 @max-[13rem]/tasks:hidden">
@@ -251,16 +253,18 @@ export function BotChatTaskRow({
       {foldable || showWorkers ? (
         <SidebarFoldBody open={foldable && open}>
           {showWorkers && sidebar ? (
-            <div className="ml-7 flex flex-col gap-0.5 pt-0.5">
+            <div className="ml-9 flex flex-col gap-0.5 pt-0.5">
               {lines.length > 0 ? (
-                <AttachedWorktreeCards
-                  roots={[...lines]}
-                  lineageChildrenByParentIdentity={sidebar.lineageChildrenByParentIdentity}
-                  compactLine
-                  lineOwnerHostId={bot.hostId}
-                  lineNotes={sidebar.notes}
-                  onOpen={sidebar.onOpen}
-                />
+                <div className="-ml-1 flex flex-col">
+                  <AttachedWorktreeCards
+                    roots={[...lines]}
+                    lineageChildrenByParentIdentity={sidebar.lineageChildrenByParentIdentity}
+                    compactLine
+                    lineOwnerHostId={bot.hostId}
+                    lineNotes={sidebar.notes}
+                    onOpen={sidebar.onOpen}
+                  />
+                </div>
               ) : null}
               <BotSidebarWorkerRows bot={bot} workers={workers} onOpen={sidebar.onOpen} />
             </div>

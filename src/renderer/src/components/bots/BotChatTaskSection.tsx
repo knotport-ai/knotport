@@ -40,7 +40,7 @@ export function BotChatTaskSection({
           : []
       }
       onFewer={open && limit < rows.length ? () => setOpen(false) : null}
-      className="py-0.5 pl-6 in-data-home-chat-tasks:text-xs/4"
+      className="py-0.5 pl-5.5 in-data-home-chat-tasks:text-xs/4"
       contextLabel={hideHeading ? name : null}
     />
   )

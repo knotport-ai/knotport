@@ -57,9 +57,10 @@ export function useBotChatPress(
 export const FOLD_TOGGLE_CLASS =
   'flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
-/** One step of the bot tree: a nested level's icon sits 24px right of its parent's, the step a chat's
- *  task rows already take under it, so folder, chat and task icons stand on one even staircase. */
-export const BOT_TREE_STEP_CLASS = 'pl-6'
+/** One step of the bot sidebar tree: every tree row uses `pl-1` (4px) + `size-3` (12px) icon +
+ *  `gap-1.5` (6px), so stepping in by `pl-4.5` (18px, matching `SIDEBAR_TREE_INDENT`) lands each
+ *  nested row's leading icon flush with its parent row's label left edge. */
+export const BOT_TREE_STEP_CLASS = 'pl-4.5'
 
 /** Hides what a row's ⋯ replaces, on exactly the hover, focus and open that show the ⋯. The ⋯ and
  *  the hidden text sit in one `group/chat-end`. */

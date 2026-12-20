@@ -8,7 +8,8 @@ import {
   type BotSidebarChatView
 } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { BotChatPaging } from './BotChatRowControls'
+import { cn } from '@/lib/class-names'
+import { BOT_TREE_STEP_CLASS, BotChatPaging } from './BotChatRowControls'
 import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
 
 type Page = Pick<BotSidebarChatView<Worktree>, 'lines' | 'workers'>
@@ -46,14 +47,16 @@ export function BotSidebarChatWorkers({
   const rows = ({ lines, workers }: Page) => (
     <>
       {lines.length > 0 ? (
-        <AttachedWorktreeCards
-          roots={lines}
-          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-          compactLine
-          lineOwnerHostId={bot.hostId}
-          lineNotes={notes}
-          onOpen={onOpen}
-        />
+        <div className="-ml-1 flex flex-col">
+          <AttachedWorktreeCards
+            roots={lines}
+            lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+            compactLine
+            lineOwnerHostId={bot.hostId}
+            lineNotes={notes}
+            onOpen={onOpen}
+          />
+        </div>
       ) : null}
       <BotSidebarWorkerRows bot={bot} workers={workers} onOpen={onOpen} />
     </>
@@ -63,13 +66,13 @@ export function BotSidebarChatWorkers({
     onStep(chat.chatId, 0)
   }
   return (
-    <div className="ml-2.5 flex flex-col gap-0.5">
+    <div className={cn('flex flex-col gap-0.5', BOT_TREE_STEP_CLASS)}>
       {rows(firstPage ?? view)}
       {paging || expanded ? (
         <div className="flex flex-col">
           <BotChatPaging
             fixed
-            className="pr-2 pb-1 pl-3"
+            className="pr-2 pb-1 pl-1"
             more={
               paging
                 ? [

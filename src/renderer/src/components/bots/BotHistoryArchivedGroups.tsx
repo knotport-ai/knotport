@@ -14,7 +14,6 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import type { ChatTopic } from '../../../../shared/bots/bot-chat-topics'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 import { restoreBotChatGroup } from './bot-chat-group-archive-actions'
 
 export type BotHistoryArchivedGroup = { group: ChatTopic; hits: { chat: BotChatTreeChat }[] }
@@ -99,7 +98,9 @@ function ArchivedGroupRow({
         </ContextMenuContent>
       </ContextMenu>
       {foldable && open ? (
-        <div role="group" aria-label={group.name} className={cn('min-w-0', BOT_TREE_STEP_CLASS)}>
+        // Panel group rows use `pl-2` + `w-4` icon + `gap-1` + `pl-1` (32px label start), while
+        // child `BotChatTreeGroup` rows start their icon at `pl-2` (8px), so `pl-6` (24px) aligns them.
+        <div role="group" aria-label={group.name} className="min-w-0 pl-6">
           {hits.map(({ chat }) => renderChat(chat))}
         </div>
       ) : null}
