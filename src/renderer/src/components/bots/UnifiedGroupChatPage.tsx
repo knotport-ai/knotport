@@ -16,11 +16,12 @@ import { chatTabId, chatTabPanelId } from '../tab-bar/strip/ChatTabStrip'
 import { PaneCard } from '../tab-group/panel/PaneCard'
 import { tabGroupPaneFrameAttributes } from '../tab-group/panel/tab-group-frame'
 import { LazyBotGroupMembersDialog } from './lazy-bot-dialogs'
+import { createBoundedDraftsMap } from '../people/contact-chat-drafts-lru'
 import { UnifiedGroupChatView } from './UnifiedGroupChat'
 import { useUnifiedGroupChat } from './use-unified-group-chat'
 import { useUnifiedGroups } from './use-unified-groups'
 
-const groupDrafts = new Map<string, string>()
+const groupDrafts = createBoundedDraftsMap()
 
 export default function UnifiedGroupChatPage(): React.JSX.Element | null {
   const target = useAppStore((s) => s.activeGroupChat)
@@ -169,6 +170,11 @@ function UnifiedGroupChatRoom({
         activeRuns={activeRuns}
         endedRuns={endedRuns}
         delegations={delegations}
+        hasMore={chat.hasMore}
+        loadingEarlier={chat.loadingEarlier}
+        onLoadEarlier={chat.loadEarlier}
+        hasOlderLoaded={chat.hasOlderLoaded}
+        onTrimOlderHistory={chat.trimOlderHistory}
         onSend={(text, mentions, metadata) => {
           void chat.send(text, mentions, metadata)
         }}

@@ -2,38 +2,37 @@
 // with Today/date dividers, human & bot message rows, system event lines,
 // pixel-aligned live working/offline status, and invitation-aware `@` composer.
 import { MessageEditProvider } from '../people/message-edit'
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { ConversationModelFindContext } from '@/lib/list-interaction/chat-transcript-window'
 import { useUnifiedGroupDraft } from './use-unified-group-draft'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
-import type { Bot } from '../../../../shared/bot-types'
-import type { PrivateCopilotConversationSnapshot } from '../../../../shared/conversations/private-copilot'
-import type {
-  ClientMessageId,
-  EndedAgentRunView,
-  GroupConversationView,
-  MessageMentionView,
-  MessageView
-} from '../../../../shared/conversations/chat-view'
+import type { EndedAgentRunView } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
-import type { AccountId } from '../../../../shared/conversations/people'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { ConversationPinnedBar } from '../conversations/message-actions/ConversationPinnedBar'
 import { ConversationSelectionBar } from '../conversations/message-actions/ConversationSelectionBar'
 import { ThreadAnchorContextQuote } from '../conversations/message-actions/ThreadAnchorContextQuote'
 import { useUnifiedGroupContextMenu } from '../forward-message/use-conversation-message-context-menu'
-import { useThreadScopedRuns, useUnifiedGroupMessageFlow } from './use-unified-group-message-flow'
+import {
+  useThreadScopedRuns,
+  useUnifiedGroupMessageFlow,
+  type UnifiedGroupChatViewProps
+} from './use-unified-group-message-flow'
 import { NATIVE_CHAT_APPEARANCE_ROOT_CLASS } from '../native-chat/appearance/native-chat-appearance-style'
 import { useNativeChatFontSize } from '../native-chat/appearance/use-native-chat-font-size'
 import { useNativeChatStoreAppearanceStyle } from '../native-chat/appearance/use-native-chat-store-appearance-style'
+import { NativeChatFindBar } from '../native-chat/viewport/find/NativeChatFindBar'
 import { ChatDevicePendingReviewNotice } from '../people/PeopleDevicePendingReviewNotice'
+import { ConversationReturnToEndTrim } from '../people/ConversationReturnToEndTrim'
+import {
+  useConversationTranscriptBridge,
+  useUnifiedGroupFind
+} from '../people/use-conversation-transcript-bridge'
 import { SharedBotApprovalStack } from '../people/SharedBotApprovalCard'
 import { openBotSession } from './bot-session-open'
 import { PrivateCopilotHeaderToggle } from '../conversations/private-copilot/PrivateCopilotHeaderToggle'
-import {
-  PrivateCopilotTray,
-  type PrivateCopilotTrayActionOverrides
-} from '../conversations/private-copilot/PrivateCopilotTray'
+import { PrivateCopilotTray } from '../conversations/private-copilot/PrivateCopilotTray'
 import { usePrivateCopilotConversation } from '../conversations/private-copilot/private-copilot-client-store'
 import { usePrivateCopilotTrayState } from '../conversations/private-copilot/use-private-copilot-tray-state'
 import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
@@ -68,38 +67,32 @@ export function UnifiedGroupChatView({
   initialDraft = '',
   onDraftChange,
   nowMs,
+  hasMore = false,
+  loadingEarlier = false,
+  onLoadEarlier,
+  hasOlderLoaded = false,
+  onTrimOlderHistory,
   privateCopilotOverride,
   privateCopilotInitialOpen = false,
   privateCopilotInitialShowAll = false,
   privateCopilotActions
-}: {
-  group: GroupConversationView
-  accountId: AccountId
-  messages: readonly MessageView[]
-  localBots: readonly Bot[]
-  activeRuns?: readonly UnifiedGroupAgentRunView[]
-  endedRuns?: readonly EndedAgentRunView[]
-  delegations?: readonly DelegationView[]
-  onSend: (
-    text: string,
-    mentions?: MessageMentionView[],
-    metadata?: Record<string, unknown>
-  ) => void
-  onRetry: (clientId: ClientMessageId) => void
-  onDiscard: (clientId: ClientMessageId) => void
-  onManageMembers: () => void
-  initialDraft?: string
-  onDraftChange?: (draft: string) => void
-  nowMs?: number
-  privateCopilotOverride?: PrivateCopilotConversationSnapshot | null
-  privateCopilotInitialOpen?: boolean
-  privateCopilotInitialShowAll?: boolean
-  privateCopilotActions?: PrivateCopilotTrayActionOverrides
-}): React.JSX.Element {
+}: UnifiedGroupChatViewProps): React.JSX.Element {
   const appearanceStyle = useNativeChatStoreAppearanceStyle()
   const rootRef = useRef<HTMLDivElement>(null)
   useNativeChatFontSize(true, rootRef)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const revealRef = useRef<
+    (
+      messageId: string,
+      options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
+    ) => void
+  >(() => {})
+  const revealMessage = useCallback(
+    (messageId: string, options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }) =>
+      revealRef.current(messageId, options),
+    []
+  )
+  const find = useUnifiedGroupFind(group.id, rootRef, inputRef)
   const activePeople = group.members.filter((m) => m.membershipState === 'active')
   const activeBots = group.botMembers.filter((b) => b.membershipState === 'active')
   const isClosed = group.closedAt !== null
@@ -118,9 +111,14 @@ export function UnifiedGroupChatView({
     localBots,
     isClosed,
     rootRef,
+    onRevealMessage: revealMessage,
     inputRef,
     onDiscard
   })
+  const bridge = useConversationTranscriptBridge(visibleMessages)
+  useEffect(() => {
+    revealRef.current = bridge.revealMessage
+  }, [bridge.revealMessage])
 
   const activeThreadId = activeThread?.id ?? null
   const liveRuns = useThreadScopedRuns(activeRuns, activeThreadId, messages)
@@ -196,171 +194,190 @@ export function UnifiedGroupChatView({
       input={inputRef}
       disabled={isClosed || interactions.selectionMode}
     >
-      <div
-        ref={rootRef}
-        data-native-chat-root="true"
-        tabIndex={-1}
-        style={appearanceStyle}
-        data-native-chat-scheme={appearanceStyle.colorScheme}
-        onContextMenuCapture={contextMenu.onContextMenuCapture}
-        onPointerDownCapture={contextMenu.onPointerDownCapture}
-        className={cn(
-          NATIVE_CHAT_APPEARANCE_ROOT_CLASS,
-          'relative flex h-full min-h-0 flex-col text-chat-foreground focus:outline-none'
-        )}
-      >
-        <ConversationPinnedBar
-          pinnedMessages={interactions.pinnedMessages}
-          onJumpToMessage={interactions.jumpToMessage}
-          onUnpin={interactions.unpin}
-        />
-
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <UnifiedGroupHeader
-            activePeopleCount={activePeople.length}
-            activeBotsCount={activeBots.length}
-            isClosed={isClosed}
-            privateCopilotControl={
-              !isClosed ? (
-                <PrivateCopilotHeaderToggle
-                  enabled={privateCopilot?.config.enabled ?? false}
-                  paused={privateCopilot?.config.paused ?? false}
-                  pendingCount={copilotTray.pendingCount}
-                  open={copilotTray.isOpen}
-                  onToggle={copilotTray.toggleFromHeader}
-                />
-              ) : null
-            }
-            onCreateThread={handleCreateThread}
-            onManageMembers={onManageMembers}
-          />
-
-          <UnifiedGroupTranscript
-            group={group}
-            accountId={accountId}
-            messages={visibleMessages}
-            localBots={localBots}
-            activeRuns={liveRuns}
-            endedRuns={finishedRuns}
-            reconcileKey={activeThread ? `${group.id}:thread:${activeThread.id}` : group.id}
-            delegations={activeThread ? NO_DELEGATIONS : delegations}
-            nowMs={nowMs}
-            highlightedMessageId={interactions.highlightedMessageId}
-            anchoredDiscussionsByMessageId={
-              activeThread ? undefined : anchoredDiscussionsByMessageId
-            }
-            topContext={
-              activeThread ? (
-                <ThreadAnchorContextQuote
-                  thread={activeThread}
-                  onJumpToAnchor={(anchorId) => {
-                    useAppStore.getState().selectConversationThread(origin, null)
-                    requestAnimationFrame(() => interactions.jumpToMessage(anchorId))
-                  }}
-                />
-              ) : null
-            }
-            selectionMode={interactions.selectionMode}
-            selectedIds={interactions.selectedIds}
-            onToggleSelect={interactions.toggleSelectMessage}
+      <ConversationReturnToEndTrim
+        hasOlderLoaded={hasOlderLoaded}
+        stickToBottomStore={bridge.stickToBottomStore}
+        findOpen={find.isOpen}
+        selectionMode={interactions.selectionMode}
+        onTrim={onTrimOlderHistory}
+      />
+      <ConversationModelFindContext.Provider value={bridge.modelFind}>
+        <div
+          ref={rootRef}
+          data-native-chat-root="true"
+          tabIndex={-1}
+          style={appearanceStyle}
+          data-native-chat-scheme={appearanceStyle.colorScheme}
+          onKeyDownCapture={find.onKeyDownCapture}
+          onContextMenuCapture={contextMenu.onContextMenuCapture}
+          onPointerDownCapture={contextMenu.onPointerDownCapture}
+          className={cn(
+            NATIVE_CHAT_APPEARANCE_ROOT_CLASS,
+            'relative flex h-full min-h-0 flex-col text-chat-foreground focus:outline-none'
+          )}
+        >
+          <ConversationPinnedBar
+            pinnedMessages={interactions.pinnedMessages}
             onJumpToMessage={interactions.jumpToMessage}
-            onOpenDiscussionThread={openDiscussionThread}
-            onRetry={onRetry}
-            onEdit={editUnsentMessage}
-            onDiscard={onDiscard}
-            onReply={(msg) => interactions.startQuote(msg.clientId)}
+            onUnpin={interactions.unpin}
           />
-        </div>
 
-        {interactions.selectionMode ? (
-          <ConversationSelectionBar {...interactions.selectionBar} />
-        ) : null}
-        <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
-          {isClosed ? (
-            <UnifiedGroupClosedFooter group={group} />
-          ) : (
-            <UnifiedGroupComposer
-              group={group}
-              localBots={localBots}
-              inputRef={inputRef}
-              fileInputRef={composerImages.fileInputRef}
-              draft={draft}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <UnifiedGroupHeader
+              activePeopleCount={activePeople.length}
+              activeBotsCount={activeBots.length}
               isClosed={isClosed}
-              canSend={canSend}
-              mentionHints={mentionHints}
-              mentionOpen={Boolean(mentionTrigger)}
-              mentionStatus={
-                directory ? (
-                  <GroupBotAvailability
-                    directory={directory}
-                    accountId={accountId}
-                    bots={localBots}
-                    empty={mentionCandidates.length === 0}
+              privateCopilotControl={
+                !isClosed ? (
+                  <PrivateCopilotHeaderToggle
+                    enabled={privateCopilot?.config.enabled ?? false}
+                    paused={privateCopilot?.config.paused ?? false}
+                    pendingCount={copilotTray.pendingCount}
+                    open={copilotTray.isOpen}
+                    onToggle={copilotTray.toggleFromHeader}
                   />
                 ) : null
               }
-              mentionCandidates={mentionCandidates}
-              activeMentionIndex={activeMentionIndex}
-              quotedMessage={interactions.quotedMessage}
-              images={composerImages.images}
-              documents={documents}
-              imageNotice={composerImages.notice}
-              isDraggingImages={composerImages.isDraggingImages}
-              aboveComposer={
-                <>
-                  <ChatDevicePendingReviewNotice />
-                  <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
-                </>
-              }
-              onClearQuote={interactions.clearQuote}
-              onHoverMentionIndex={setMentionIndex}
-              onPickMention={pickMention}
-              onDraftChange={handleDraftChange}
-              onCaretChange={setCaret}
-              onKeyDown={handleComposerKeyDown}
-              onPasteCapture={composerImages.handlePasteCapture}
-              onDragOver={composerImages.handleDragOver}
-              onDragLeave={composerImages.handleDragLeave}
-              onDrop={composerImages.handleDrop}
-              onOpenImagePicker={composerImages.openImagePicker}
-              onFileInputChange={composerImages.handleFileInputChange}
-              onRemoveImage={composerImages.removeImage}
-              onInsertAtMention={insertAtMention}
-              onSendVoice={sendVoiceMessage}
-              onSubmit={submitDraft}
+              onCreateThread={handleCreateThread}
+              onManageMembers={onManageMembers}
             />
-          )}
+
+            <UnifiedGroupTranscript
+              group={group}
+              accountId={accountId}
+              messages={visibleMessages}
+              localBots={localBots}
+              activeRuns={liveRuns}
+              endedRuns={finishedRuns}
+              reconcileKey={activeThread ? `${group.id}:thread:${activeThread.id}` : group.id}
+              delegations={activeThread ? NO_DELEGATIONS : delegations}
+              nowMs={nowMs}
+              hasMore={activeThread ? false : hasMore}
+              loadingEarlier={loadingEarlier}
+              onLoadEarlier={onLoadEarlier}
+              highlightedMessageId={interactions.highlightedMessageId}
+              activeFindMessageId={bridge.activeFindMessageId}
+              quotedMessageId={interactions.quotedMessage?.messageId ?? null}
+              findBar={find.isOpen ? <NativeChatFindBar find={find} isVisible /> : null}
+              transcriptControlRef={bridge.transcriptControlRef}
+              onHighlightMessage={interactions.highlightMessage}
+              onStickToBottomChange={bridge.setStickToBottom}
+              anchoredDiscussionsByMessageId={
+                activeThread ? undefined : anchoredDiscussionsByMessageId
+              }
+              topContext={
+                activeThread ? (
+                  <ThreadAnchorContextQuote
+                    thread={activeThread}
+                    onJumpToAnchor={(anchorId) => {
+                      useAppStore.getState().selectConversationThread(origin, null)
+                      requestAnimationFrame(() => interactions.jumpToMessage(anchorId))
+                    }}
+                  />
+                ) : null
+              }
+              selectionMode={interactions.selectionMode}
+              selectedIds={interactions.selectedIds}
+              onToggleSelect={interactions.toggleSelectMessage}
+              onJumpToMessage={interactions.jumpToMessage}
+              onOpenDiscussionThread={openDiscussionThread}
+              onRetry={onRetry}
+              onEdit={editUnsentMessage}
+              onDiscard={onDiscard}
+              onReply={(msg) => interactions.startQuote(msg.clientId)}
+            />
+          </div>
+
+          {interactions.selectionMode ? (
+            <ConversationSelectionBar {...interactions.selectionBar} />
+          ) : null}
+          <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
+            {isClosed ? (
+              <UnifiedGroupClosedFooter group={group} />
+            ) : (
+              <UnifiedGroupComposer
+                group={group}
+                localBots={localBots}
+                inputRef={inputRef}
+                fileInputRef={composerImages.fileInputRef}
+                draft={draft}
+                isClosed={isClosed}
+                canSend={canSend}
+                mentionHints={mentionHints}
+                mentionOpen={Boolean(mentionTrigger)}
+                mentionStatus={
+                  directory ? (
+                    <GroupBotAvailability
+                      directory={directory}
+                      accountId={accountId}
+                      bots={localBots}
+                      empty={mentionCandidates.length === 0}
+                    />
+                  ) : null
+                }
+                mentionCandidates={mentionCandidates}
+                activeMentionIndex={activeMentionIndex}
+                quotedMessage={interactions.quotedMessage}
+                images={composerImages.images}
+                documents={documents}
+                imageNotice={composerImages.notice}
+                isDraggingImages={composerImages.isDraggingImages}
+                aboveComposer={
+                  <>
+                    <ChatDevicePendingReviewNotice />
+                    <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
+                  </>
+                }
+                onClearQuote={interactions.clearQuote}
+                onHoverMentionIndex={setMentionIndex}
+                onPickMention={pickMention}
+                onDraftChange={handleDraftChange}
+                onCaretChange={setCaret}
+                onKeyDown={handleComposerKeyDown}
+                onPasteCapture={composerImages.handlePasteCapture}
+                onDragOver={composerImages.handleDragOver}
+                onDragLeave={composerImages.handleDragLeave}
+                onDrop={composerImages.handleDrop}
+                onOpenImagePicker={composerImages.openImagePicker}
+                onFileInputChange={composerImages.handleFileInputChange}
+                onRemoveImage={composerImages.removeImage}
+                onInsertAtMention={insertAtMention}
+                onSendVoice={sendVoiceMessage}
+                onSubmit={submitDraft}
+              />
+            )}
+          </div>
+          {!isClosed ? (
+            <PrivateCopilotTray
+              accountId={accountId}
+              conversationId={group.id}
+              snapshot={privateCopilot}
+              localBots={localBots}
+              open={copilotTray.isOpen}
+              initialShowAll={privateCopilotInitialShowAll}
+              onCollapse={copilotTray.collapse}
+              onEnabled={copilotTray.open}
+              onClose={copilotTray.resetAfterDisable}
+              onJumpToMessage={interactions.jumpToMessage}
+              onDraftReply={insertPrivateDraftReply}
+              onOpenDelegatedThread={openDelegatedThread}
+              actions={privateCopilotActions}
+            />
+          ) : null}
+          {invitation && !isClosed && mentionTrigger ? (
+            <GroupMentionInviteDialog
+              group={group}
+              accountId={accountId}
+              candidate={invitation}
+              eligible={mentionCandidates.some((item) => item.key === invitation.key)}
+              onDismiss={() => setInvitation(null)}
+              onConfirmed={pickMention}
+            />
+          ) : null}
+          {contextMenu.menu}
+          {interactions.dialogs}
         </div>
-        {!isClosed ? (
-          <PrivateCopilotTray
-            accountId={accountId}
-            conversationId={group.id}
-            snapshot={privateCopilot}
-            localBots={localBots}
-            open={copilotTray.isOpen}
-            initialShowAll={privateCopilotInitialShowAll}
-            onCollapse={copilotTray.collapse}
-            onEnabled={copilotTray.open}
-            onClose={copilotTray.resetAfterDisable}
-            onJumpToMessage={interactions.jumpToMessage}
-            onDraftReply={insertPrivateDraftReply}
-            onOpenDelegatedThread={openDelegatedThread}
-            actions={privateCopilotActions}
-          />
-        ) : null}
-        {invitation && !isClosed && mentionTrigger ? (
-          <GroupMentionInviteDialog
-            group={group}
-            accountId={accountId}
-            candidate={invitation}
-            eligible={mentionCandidates.some((item) => item.key === invitation.key)}
-            onDismiss={() => setInvitation(null)}
-            onConfirmed={pickMention}
-          />
-        ) : null}
-        {contextMenu.menu}
-        {interactions.dialogs}
-      </div>
+      </ConversationModelFindContext.Provider>
     </MessageEditProvider>
   )
 }

@@ -9,10 +9,16 @@ import type { Bot } from '../../../../shared/bot-types'
 import { extractVoiceAttachments } from '../../../../shared/conversations/chat-attachments'
 import type {
   ClientMessageId,
+  EndedAgentRunView,
   GroupConversationView,
+  MessageMentionView,
   MessageView
 } from '../../../../shared/conversations/chat-view'
+import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
+import type { PrivateCopilotConversationSnapshot } from '../../../../shared/conversations/private-copilot'
+import type { PrivateCopilotTrayActionOverrides } from '../conversations/private-copilot/PrivateCopilotTray'
+import type { UnifiedGroupAgentRunView } from './UnifiedGroupChatParts'
 import {
   extractMessageThreadId,
   filterAgentRunsForThread
@@ -23,6 +29,36 @@ import {
   type ConversationMessageSummary
 } from '../conversations/message-actions/use-conversation-message-interactions'
 import { deleteChatMessageForEveryone } from '../people/delete-chat-message'
+
+export type UnifiedGroupChatViewProps = {
+  group: GroupConversationView
+  accountId: AccountId
+  messages: readonly MessageView[]
+  localBots: readonly Bot[]
+  activeRuns?: readonly UnifiedGroupAgentRunView[]
+  endedRuns?: readonly EndedAgentRunView[]
+  delegations?: readonly DelegationView[]
+  onSend: (
+    text: string,
+    mentions?: MessageMentionView[],
+    metadata?: Record<string, unknown>
+  ) => void
+  onRetry: (clientId: ClientMessageId) => void
+  onDiscard: (clientId: ClientMessageId) => void
+  onManageMembers: () => void
+  initialDraft?: string
+  onDraftChange?: (draft: string) => void
+  nowMs?: number
+  hasMore?: boolean
+  loadingEarlier?: boolean
+  onLoadEarlier?: () => void
+  hasOlderLoaded?: boolean
+  onTrimOlderHistory?: () => void
+  privateCopilotOverride?: PrivateCopilotConversationSnapshot | null
+  privateCopilotInitialOpen?: boolean
+  privateCopilotInitialShowAll?: boolean
+  privateCopilotActions?: PrivateCopilotTrayActionOverrides
+}
 
 const NO_THREADS: readonly ConversationThread[] = []
 
@@ -43,6 +79,7 @@ export function useUnifiedGroupMessageFlow({
   localBots,
   isClosed,
   rootRef,
+  onRevealMessage,
   inputRef,
   onDiscard
 }: {
@@ -52,6 +89,10 @@ export function useUnifiedGroupMessageFlow({
   localBots: readonly Bot[]
   isClosed: boolean
   rootRef: React.RefObject<HTMLDivElement | null>
+  onRevealMessage?: (
+    messageId: string,
+    options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
+  ) => void
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   onDiscard: (clientId: ClientMessageId) => void
 }) {
@@ -116,9 +157,16 @@ export function useUnifiedGroupMessageFlow({
             ? t('bots.groups.you', 'You')
             : personMember?.displayName || msg.senderId
         const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
+        const selection = messageSelectionFields(msg)
         return {
           id: msg.clientId,
-          ...messageSelectionFields(msg),
+          conversationId: selection.conversationId,
+          timestamp: selection.timestamp,
+          encrypted: selection.encrypted,
+          selectable: selection.selectable,
+          get media() {
+            return selection.media
+          },
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
           authorName,
           isOwn,
@@ -140,6 +188,7 @@ export function useUnifiedGroupMessageFlow({
     sourceLabel: activeThread ? `${group.title} · ${activeThread.title}` : group.title,
     messages: messageSummaries,
     scrollContainerRef: rootRef,
+    onRevealMessage,
     onFocusComposer: () => inputRef.current?.focus(),
     onDiscardOutbox: (id) => {
       const found = threadScopedMessages.find((m) => m.clientId === id)

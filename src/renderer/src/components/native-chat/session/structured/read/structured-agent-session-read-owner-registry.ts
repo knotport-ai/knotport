@@ -5,6 +5,9 @@ const owners = new Map<string, StructuredAgentSessionReadOwner>()
 // Why: reopening a chat soon after its view was released paints this kept transcript at once and resumes from its
 // cursor, instead of re-reading history behind a spinner. Only the newest few are kept, so memory stays bounded.
 export const KEPT_RELEASED_READ_OWNERS = 16
+/** The newest released owners stay at the full 300-row window; older slots (5-16) stay within 4 MiB each. */
+export const FULL_WINDOW_RELEASED_READ_OWNERS = 4
+export const OLDER_RELEASED_READ_OWNER_MAX_BYTES = 4 * 1024 * 1024
 const released = new Map<string, StructuredAgentSessionReadOwner>()
 export function structuredReadOwnerKey(
   sessionId: string,
@@ -85,6 +88,18 @@ export function forgetStructuredReadOwner(
     released.delete(oldKey)
     if (owners.get(oldKey) === oldOwner) {
       owners.delete(oldKey)
+    }
+  }
+  // Keep top 4 released owners at full 300-row window; byte-cap older released slots (5-16) at 4 MiB.
+  const olderCount = released.size - FULL_WINDOW_RELEASED_READ_OWNERS
+  if (olderCount > 0) {
+    let idx = 0
+    for (const releasedOwner of released.values()) {
+      if (idx >= olderCount) {
+        break
+      }
+      releasedOwner.trimHistoryToByteBudget?.(OLDER_RELEASED_READ_OWNER_MAX_BYTES)
+      idx += 1
     }
   }
 }

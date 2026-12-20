@@ -90,7 +90,7 @@ function watchNativeChatDock(root: HTMLElement, dock: HTMLElement): () => void {
     return added
   }
   observeNew()
-  run()
+  schedule()
   // Observe newly mounted boxes and hidden toggles on display:contents wrappers (e.g. collapsed cards).
   const mutations = new MutationObserver((records) => {
     const added = observeNew()

@@ -42,6 +42,8 @@ export type StructuredAgentSessionReadOwner = {
   loadOlder: StructuredAgentSessionLoadOlder
   retainHistory: () => () => void
   trimHistory: () => void
+  /** Trims retained history to the newest own-items fitting within `maxBytes`. */
+  trimHistoryToByteBudget?: (maxBytes: number) => void
   subscribe: (listener: () => void) => () => void
   subscribeCommandsChanged: (listener: () => void) => () => void
   /** This reader's exact-command credit; openings are created only from it. */

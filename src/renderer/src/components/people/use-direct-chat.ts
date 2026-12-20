@@ -1,7 +1,7 @@
 // Renderer hook for a 1:1 People direct conversation: subscribes to `CHAT_CHANGED`, lazily opens
 // the conversation, pages message history, dispatches durable sends/retries/discards, and advances
 // the monotonic `read` cursor while the pane is visible in a focused window.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { hasMessageAttachments } from '../../../../shared/conversations/chat-attachments'
 import {
@@ -24,7 +24,11 @@ import { withLiveState } from './chat-conversation-state'
 import { shareStructure } from './chat-snapshot-sharing'
 import { useChatStoreSelection } from './use-chat-store-selection'
 import { useWindowForegroundFocused } from './use-window-foreground-focused'
-import type { DirectChatState } from './direct-chat-state'
+import {
+  mergeOlderMessagesBySeq,
+  useDirectChatReadCursor,
+  type DirectChatState
+} from './direct-chat-state'
 export { type DirectChatState } from './direct-chat-state'
 
 const EMPTY_MESSAGES: readonly MessageView[] = []
@@ -64,6 +68,10 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
   const [error, setError] = useState<string | null>(null)
   const loadingEarlierRef = useRef(false)
   const hasLoadedOlderRef = useRef(false)
+  const tailPagingRef = useRef<{ hasMore: boolean; nextBeforeSequence: number | null }>({
+    hasMore: initialCached?.hasMore ?? false,
+    nextBeforeSequence: initialCached?.nextBeforeSequence ?? null
+  })
 
   const conversation = summary ?? openedConv
   const conversationId: ConversationId | null = conversation?.id ?? null
@@ -76,6 +84,13 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
   useEffect(() => {
     hasLoadedOlderRef.current = false
   }, [conversationId])
+
+  useEffect(() => {
+    if (!conversationId) {
+      return
+    }
+    return store.retainActiveConversation?.(conversationId)
+  }, [conversationId, store])
 
   const failInitial = (msg: string): void => {
     setError(msg)
@@ -108,7 +123,7 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     }
   }, [store.api, accountId, conversationId, personId, reachable])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const api = store.api
     if (!api || !conversationId) {
       return
@@ -128,6 +143,10 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
         setOpenedConv((prev) => shareStructure(prev, res.value.conversation))
         setTailMessages((prev) => shareStructure(prev, res.value.messages))
         store.setCachedHistory(conversationId, res.value)
+        tailPagingRef.current = {
+          hasMore: res.value.hasMore,
+          nextBeforeSequence: res.value.nextBeforeSequence
+        }
         if (!hasLoadedOlderRef.current) {
           setHasMore(res.value.hasMore)
           setNextBeforeSeq(res.value.nextBeforeSequence)
@@ -140,27 +159,7 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     }
   }, [store, conversationId, convRevision])
 
-  const unreadCount = conversation?.unreadCount ?? 0
-  const latestSequence = conversation?.latestSequence ?? 0
-  const readSequence = conversation?.readSequence ?? 0
-
-  useEffect(() => {
-    const api = store.api
-    if (
-      !api ||
-      !conversationId ||
-      !windowFocused ||
-      unreadCount <= 0 ||
-      latestSequence <= readSequence
-    ) {
-      return
-    }
-    const timer = setTimeout(
-      () => void api.markRead({ conversationId, sequence: latestSequence }),
-      120
-    )
-    return () => clearTimeout(timer)
-  }, [store.api, conversationId, windowFocused, unreadCount, latestSequence, readSequence])
+  useDirectChatReadCursor(store.api, conversationId, windowFocused, conversation)
 
   const messages = useMemo(
     () =>
@@ -191,15 +190,7 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
           return
         }
         hasLoadedOlderRef.current = true
-        setOlderBySeq((prev) => {
-          const next = new Map(prev)
-          for (const msg of res.value.messages) {
-            if (msg.serverSeq !== null) {
-              next.set(msg.serverSeq, msg)
-            }
-          }
-          return next
-        })
+        setOlderBySeq((prev) => mergeOlderMessagesBySeq(prev, res.value.messages))
         setHasMore(res.value.hasMore)
         setNextBeforeSeq(res.value.nextBeforeSequence)
       })
@@ -272,6 +263,17 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     [ensureConversationId, store.api]
   )
 
+  const trimOlderHistory = useCallback(() => {
+    if (!hasLoadedOlderRef.current && olderBySeq.size === 0) {
+      return
+    }
+    hasLoadedOlderRef.current = false
+    setOlderBySeq((prev) => (prev.size === 0 ? prev : new Map()))
+    const cached = conversationId ? store.getCachedHistory(conversationId) : null
+    setHasMore(cached?.hasMore ?? tailPagingRef.current.hasMore)
+    setNextBeforeSeq(cached?.nextBeforeSequence ?? tailPagingRef.current.nextBeforeSequence)
+  }, [conversationId, olderBySeq.size, store])
+
   const retry = useCallback(
     (clientId: ClientMessageId) => void store.api?.retry({ clientId }),
     [store.api]
@@ -301,6 +303,8 @@ export function useDirectChat(accountId: AccountId, personId: AccountId): Direct
     inviteOwnBot,
     retry,
     discard,
-    loadEarlier
+    loadEarlier,
+    hasOlderLoaded: olderBySeq.size > 0,
+    trimOlderHistory
   }
 }

@@ -46,14 +46,15 @@ function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
     if (!element) {
       return
     }
-    // Drawn before the first paint, then redrawn as the card resizes.
-    setWidth(Math.round(element.getBoundingClientRect().width))
     if (typeof ResizeObserver === 'undefined') {
+      setWidth(Math.round(element.getBoundingClientRect().width))
       return
     }
+    // ResizeObserver fires after layout and before first paint without forcing synchronous layout.
     const observer = new ResizeObserver(([entry]) => {
       if (entry) {
-        setWidth(Math.round(entry.contentRect.width))
+        const next = Math.round(entry.contentRect.width)
+        setWidth((prev) => (prev === next ? prev : next))
       }
     })
     observer.observe(element)
@@ -91,12 +92,12 @@ function Snowfall(): React.JSX.Element {
         fall.style.removeProperty('--holiday-row-mask')
       }
     }
-    update()
     if (typeof ResizeObserver === 'undefined') {
+      update()
       return
     }
     // Labels move when the composer resizes, when an item appears or hides, or when its text or
-    // font changes.
+    // font changes; initial ResizeObserver delivery runs before first paint without forced layout.
     const resize = new ResizeObserver(update)
     resize.observe(snow)
     const mutation = new MutationObserver(update)
