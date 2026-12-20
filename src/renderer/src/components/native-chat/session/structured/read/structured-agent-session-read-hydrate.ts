@@ -1,3 +1,5 @@
+import { pendingReconnectTail } from '../../../../../../../shared/agent-session/view/live-read/queued-reconnect-history'
+import { mergeSubmissions } from '../../../../../../../shared/agent-session/view/structured-agent-session-item-retention'
 import type { AgentJournalRenderItem } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentProviderSessionMetadata } from '../../../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import {
@@ -64,7 +66,47 @@ export function createStructuredAgentSessionReadHydrate({
     if (shouldStop()) {
       return
     }
-    apply({ type: 'history-page', page: result.page })
+    // A cold open may land thousands of attempts after the last visible row.
+    // Advance the history anchor without accumulating retry pages or moving the live cursor.
+    let page = result.page
+    while (page.hasOlder && page.window.oldest) {
+      const pending = pendingReconnectTail(page)
+      if (!pending) {
+        break
+      }
+      const cursor = page.window.oldest
+      const older = await callStructuredAgentSession<AgentSessionHistoryResult>(
+        target,
+        'agentSession.history',
+        {
+          sessionId,
+          direction: 'before',
+          cursor,
+          limit: AGENT_SESSION_HISTORY_MAX_LIMIT
+        }
+      )
+      if (shouldStop()) {
+        return
+      }
+      if (
+        !older.ok ||
+        older.page.epoch !== page.epoch ||
+        !older.page.window.oldest ||
+        older.page.window.oldest.sequence >= cursor.sequence
+      ) {
+        break
+      }
+      const items = [...older.page.items, ...pending]
+      page = {
+        ...page,
+        items,
+        hasOlder: older.page.hasOlder,
+        window: { ...page.window, oldest: older.page.window.oldest },
+        submissions: mergeSubmissions(older.page.submissions, page.submissions, items),
+        subagentRoster: older.page.subagentRoster
+      }
+    }
+    apply({ type: 'history-page', page })
     if (shouldStop()) {
       return
     }

@@ -25,12 +25,13 @@ const message: MessageView = {
 function mountChat() {
   const scroller = document.createElement('div')
   scroller.append(document.createElement('div'))
-  const size = { content: 700, viewport: 300 }
+  const size = { content: 700, viewport: 300, width: 640 }
   let top = 0
   const scrollTo = vi.fn()
   Object.defineProperties(scroller, {
     scrollHeight: { get: () => size.content },
     clientHeight: { get: () => size.viewport },
+    clientWidth: { get: () => size.width },
     scrollTop: {
       get: () => top,
       set: (value: number) => {
@@ -123,6 +124,20 @@ describe('chat transcript following', () => {
     expect(scroller.scrollTop).toBe(573)
     unmount()
     expect(disconnect).toHaveBeenCalled()
+  })
+  it('waits for a measurable viewport before following content growth', () => {
+    const { scroller, size, resize } = mountChat()
+    size.content += 98
+    size.width = 0
+    resize()
+    expect(scroller.scrollTop).toBe(400)
+    size.width = 640
+    size.viewport = 0
+    resize()
+    expect(scroller.scrollTop).toBe(400)
+    size.viewport = 300
+    resize()
+    expect(scroller.scrollTop).toBe(498)
   })
   it('preserves reading position through resizes, replies and history loads', () => {
     const { scroller, size, resize, stickToBottomRef, prependAnchorRef, rerender } = mountChat()

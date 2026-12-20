@@ -1,5 +1,10 @@
+import type { AgentSessionJournalBatch } from '../../agent-session-wire'
+import type { AgentJournalRenderItem } from '../../journal/agent-session-journal-types'
+import { mergeLiveItems } from '../structured-agent-session-history-state'
+import { reconnectRows } from './queued-reconnect-history'
 import type { StructuredAgentSessionState } from './structured-agent-session-reducer'
 import {
+  LIVE_TRIM_SLACK_OWN_ITEMS,
   MAX_RETAINED_ITEMS,
   MAX_RETAINED_OWN_ITEMS,
   mergeSubmissions,
@@ -37,4 +42,30 @@ export function trimStructuredAgentSessionHistory(
     hasOlder: agentSessionHasOlderTranscript(items, state.hasOlder || items !== state.items),
     ...(lostTurnRow ? { unloadedTurnRevisions: (state.unloadedTurnRevisions ?? 0) + 1 } : {})
   }
+}
+
+export function mergeRetainedLiveItems(
+  state: StructuredAgentSessionState,
+  liveItems: readonly AgentJournalRenderItem[],
+  batch: AgentSessionJournalBatch,
+  journalUnchanged: boolean
+) {
+  const hidden = reconnectRows(batch.submissions)
+  const { items: merged, rescan } = journalUnchanged
+    ? { items: state.items, rescan: false }
+    : mergeLiveItems(
+        state.items,
+        hidden ? liveItems.filter((item) => !hidden.has(item.itemId)) : liveItems,
+        hidden ? [...batch.removedItemIds, ...hidden] : batch.removedItemIds
+      )
+  const items = !rescan
+    ? merged
+    : trimRetainedItems(
+        merged,
+        state.retainedOwnItemLimit,
+        state.retainedItemCap,
+        LIVE_TRIM_SLACK_OWN_ITEMS
+      )
+
+  return { items, merged }
 }
