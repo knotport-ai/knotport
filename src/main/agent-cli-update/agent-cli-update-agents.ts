@@ -1,6 +1,6 @@
 // How each agent's own CLI reports its version, where its releases are published, and how it updates.
 
-import { access } from 'node:fs/promises'
+import { access, constants } from 'node:fs/promises'
 import type { AgentCliUpdateAgent } from '../../shared/agent-launch/installation/agent-cli-update'
 import {
   compareAppVersions,
@@ -14,7 +14,11 @@ import type { AgentCliReleaseSource } from './agent-cli-latest-release'
 
 /** Runs `args` on the found CLI, or names a command the user runs themselves. */
 export type AgentCliUpdatePlan =
-  | { runnable: true; args: readonly string[] }
+  | {
+      runnable: true
+      args: readonly string[]
+      manager?: { program: string; command: string; env: Record<string, string> }
+    }
   | { runnable: false; command: string }
 
 export type AgentCliUpdatePlanContext = {
@@ -58,16 +62,10 @@ export function homebrewReleaseSource(
   return owner ? { kind: 'homebrew', keg: owner[2], cask: owner[1] === 'Caskroom' } : null
 }
 
-// Only the agent's own keg counts: a mise or Volta shim on PATH resolves into that manager's keg.
-function homebrewUpgradeCommand(keg: string, realPath: string): string | null {
-  const owner = homebrewReleaseSource(realPath)
-  return owner?.keg === keg ? `brew upgrade ${owner.cask ? '--cask ' : ''}${keg}` : null
-}
-
 /** A POSIX global npm install and the npm from its Node prefix. */
 export async function npmGlobalInstall(
   realPath: string
-): Promise<{ pkg: string; dir: string; npm: string } | null> {
+): Promise<{ pkg: string; dir: string; npm: string; prefix: string } | null> {
   const match = /^(\/.+?)\/lib\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(realPath)
   if (!match) {
     return null
@@ -75,24 +73,17 @@ export async function npmGlobalInstall(
   const [, prefix, pkg] = match
   const npm = `${prefix}/bin/npm`
   try {
-    await access(npm)
-    return { pkg, dir: `${prefix}/lib/node_modules/${pkg}`, npm }
+    await access(npm, constants.X_OK)
+    return { pkg, dir: `${prefix}/lib/node_modules/${pkg}`, npm, prefix }
   } catch {
     return null
   }
 }
 
-// The CLI's own update only prints the package manager's command for an install it owns.
-const packageManagerPlan = (command: string | null): AgentCliUpdatePlan | null =>
-  command ? { runnable: false, command } : null
-
-// Homebrew-managed casks cannot replace their own binary via `claude update`, so report the brew command.
 function claudeUpdatePlan(_installed: string, realPath: string): AgentCliUpdatePlan {
-  const command = /Microsoft[/\\]WinGet[/\\]Packages[/\\]Anthropic\.ClaudeCode_/i.test(realPath)
-    ? 'winget upgrade Anthropic.ClaudeCode'
-    : (homebrewUpgradeCommand('claude-code@latest', realPath) ??
-      homebrewUpgradeCommand('claude-code', realPath))
-  return packageManagerPlan(command) ?? { runnable: true, args: ['update'] }
+  return /Microsoft[/\\]WinGet[/\\]Packages[/\\]Anthropic\.ClaudeCode_/i.test(realPath)
+    ? { runnable: false, command: 'winget upgrade Anthropic.ClaudeCode' }
+    : { runnable: true, args: ['update'] }
 }
 
 function manualCodexUpdateCommand(realPath: string): string {
@@ -100,11 +91,7 @@ function manualCodexUpdateCommand(realPath: string): string {
   if (path.includes('/node_modules/@openai/codex/')) {
     return 'npm install -g @openai/codex@latest'
   }
-  return (
-    homebrewUpgradeCommand('codex', path) ??
-    agentSessionInstallCommand('codex', process.platform) ??
-    'codex update'
-  )
+  return agentSessionInstallCommand('codex', process.platform) ?? 'codex update'
 }
 
 // A Windows npm install resolves to its .cmd shim, not into node_modules, so it isn't recognized.
@@ -233,16 +220,15 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
   },
   kimi: {
     latest: () => npm('@moonshot-ai/kimi-code'),
-    plan: (installed, realPath) =>
-      packageManagerPlan(homebrewUpgradeCommand('kimi-code', realPath)) ??
-      (compareAppVersions(installed, KIMI_CODE_SINCE) >= 0
+    plan: (installed) =>
+      compareAppVersions(installed, KIMI_CODE_SINCE) >= 0
         ? { runnable: true, args: ['update', '--yes'] }
         : {
             runnable: false,
             command:
               agentSessionInstallCommand('kimi', process.platform) ??
               'https://moonshotai.github.io/kimi-code/'
-          })
+          }
   },
   cursor: {
     // The build hash would read as a prerelease of the date it was built on.
@@ -275,16 +261,15 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
   'qwen-code': {
     updatesOutsideLauncher: true,
     latest: () => npm('@qwen-code/qwen-code'),
-    plan: (installed, realPath) =>
-      packageManagerPlan(homebrewUpgradeCommand('qwen-code', realPath)) ??
-      (compareAppVersions(installed, QWEN_UPDATE_COMMAND_SINCE) >= 0
+    plan: (installed) =>
+      compareAppVersions(installed, QWEN_UPDATE_COMMAND_SINCE) >= 0
         ? { runnable: true, args: ['update'] }
         : {
             runnable: false,
             command:
               agentSessionInstallCommand('qwen-code', process.platform) ??
               'npm install -g @qwen-code/qwen-code@latest'
-          })
+          }
   },
   // `devin update` needs a terminal: without one it exits 130 before checking.
   devin: {
@@ -300,10 +285,6 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
     latest: () => npm('@deepseek-ai/dsh'),
     plan: (_installed, realPath) => {
       const normalized = realPath.replaceAll('\\', '/')
-      const brew = homebrewUpgradeCommand('deepseek-harness', normalized)
-      if (brew) {
-        return { runnable: false, command: brew }
-      }
       if (/\/DeepSeek Harness(?:\.app\/Contents)?\/Resources\/runtime\/cli\//i.test(normalized)) {
         return { runnable: false, command: 'https://deepseek-harness.github.io/deepseek-harness/' }
       }

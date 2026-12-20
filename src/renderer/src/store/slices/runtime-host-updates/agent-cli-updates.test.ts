@@ -201,9 +201,11 @@ describe('runAgentCliUpdate', () => {
       expect(store.getState().agentCliUpdates.get('')).toEqual({
         updates: [],
         runs: {},
-        updated: { claude: true }
+        updated: { claude: listed.updates[0] }
       })
     )
+    store.getState().dismissCompletedAgentCliUpdates()
+    expect(store.getState().agentCliUpdates.get('')?.updated).toEqual({ claude: true })
   })
 
   it('runs three updates on a host at once and queues the rest', async () => {

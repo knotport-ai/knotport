@@ -4,6 +4,7 @@ import { AgentCommandFailedDialog } from '@/components/agent-command-failure/Age
 import { useStructuredAgentSessionHostPlace } from '@/components/native-chat/pane/ownership/use-structured-agent-session-host-label'
 import { Button } from '@/components/ui/button'
 import { i18n } from '@/i18n/i18n'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { agentCliUpdateHostTarget } from '@/store/slices/runtime-host-updates/agent-cli-updates'
@@ -13,6 +14,12 @@ import {
   type AgentCliUpdateFailureRequest
 } from './agent-cli-update-failure-modal'
 import { useAgentCliUpdate } from './use-agent-cli-update'
+import {
+  copyAgentCliUpdateCommand,
+  findAgentCliUpdateWorkspace,
+  isAgentCliUpdateLink,
+  runAgentCliUpdateInTerminal
+} from './agent-cli-update-terminal'
 
 /** A failed update of the user's own CLI: the command Knotport ran, where, and its output. */
 export default function AgentCliUpdateFailedDialog(): React.JSX.Element | null {
@@ -28,6 +35,11 @@ function FailedDialog({ request }: { request: AgentCliUpdateFailureRequest }): R
   const { update, run } = useAgentCliUpdate(target, request.agent)
   const host = useStructuredAgentSessionHostPlace(target)
   const failed = run?.phase === 'failed' ? run : null
+  const fallback = failed?.fallbackCommand ?? failed?.command
+  const link = fallback && isAgentCliUpdateLink(fallback) ? fallback.trim() : null
+  const canRun = useAppStore((state) =>
+    Boolean(fallback && !link && findAgentCliUpdateWorkspace(state, request.hostKey))
+  )
   // Another window's retry or a later check can clear the failure this dialog explains.
   useEffect(() => {
     if (!failed) {
@@ -75,16 +87,47 @@ function FailedDialog({ request }: { request: AgentCliUpdateFailureRequest }): R
       error={failed?.output || t('agentCliUpdate.noOutput', 'The command printed nothing.')}
       detailsFinishedAt={failed?.finishedAt ?? null}
       action={
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            closeModal()
-            void request.tryAgain()
-          }}
-        >
-          {t('agentCliUpdate.tryAgain', 'Try again')}
-        </Button>
+        <>
+          {fallback ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void copyAgentCliUpdateCommand(fallback, t)}
+            >
+              {t('agentCliUpdate.copyCommand', 'Copy')}
+            </Button>
+          ) : null}
+          {fallback && (link || canRun) ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                closeModal()
+                if (link) {
+                  openAppHttpLink(link, { destination: 'system' })
+                } else {
+                  void runAgentCliUpdateInTerminal(request.hostKey, fallback)
+                }
+              }}
+            >
+              {link
+                ? t('agentCliUpdate.open', 'Open')
+                : t('agentCliUpdate.runInTerminal', 'Run in terminal')}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              closeModal()
+              void request.tryAgain()
+            }}
+          >
+            {t('agentCliUpdate.tryAgain', 'Try again')}
+          </Button>
+        </>
       }
     />
   )

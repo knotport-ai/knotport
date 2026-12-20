@@ -1,3 +1,4 @@
+import { copyAgentCliUpdateCommand } from './agent-cli-update-terminal'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, CircleAlert, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -6,7 +7,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { workerDockScrollFade } from '@/components/native-chat/tools/tasks/dock/worker-dock-scroll-anchor'
 import { useTranslate } from '@/i18n/use-translate'
 import { agentCliProductName } from './agent-cli-product-name'
-import { copyAgentCliUpdateCommand } from '../status-bar/updates/AgentCliUpdateList'
 import type { AgentCliUpdateAgent } from '../../../../shared/agent-launch/installation/agent-cli-update'
 
 const COPIED_MS = 1200
