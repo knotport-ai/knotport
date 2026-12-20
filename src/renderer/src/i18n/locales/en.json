@@ -19721,6 +19721,7 @@
       "rename": "Rename chat",
       "replying": "Replying…",
       "replyingState": "Replying",
+      "groupUnreadCount": "{{count}} unread",
       "runningCount": "{{count}} running",
       "sayHi": "Say hi to {{name}}",
       "searchFailed": "Couldn't search this bot's chats.",

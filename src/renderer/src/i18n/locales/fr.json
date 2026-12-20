@@ -28783,6 +28783,7 @@
       "showMoreWorkers_one": "Afficher {{count}} worker de plus",
       "showMoreWorkers_other": "Afficher {{count}} workers de plus",
       "showMoreWorkers_many": "Afficher {{count}} workers de plus",
+      "groupUnreadCount": "{{count}} non lus",
       "runningCount": "{{count}} en cours",
       "showMoreCount": "Afficher {{count}} de plus",
       "workers": "Workers",

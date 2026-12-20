@@ -29129,6 +29129,7 @@
       "showMoreWorkers_one": "Mostrar mais {{count}} worker",
       "showMoreWorkers_other": "Mostrar mais {{count}} workers",
       "showMoreWorkers_many": "Mostrar mais {{count}} workers",
+      "groupUnreadCount": "{{count}} não lidos",
       "runningCount": "{{count}} em execução",
       "showMoreCount": "Mostrar mais {{count}}",
       "workers": "Workers",

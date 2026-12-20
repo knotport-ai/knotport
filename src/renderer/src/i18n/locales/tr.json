@@ -28266,6 +28266,7 @@
       "searchFailed": "Bu botun sohbetlerinde arama yapılamadı.",
       "showMoreWorkers_one": "{{count}} çalışan daha göster",
       "showMoreWorkers_other": "{{count}} çalışan daha göster",
+      "groupUnreadCount": "{{count}} okunmamış",
       "runningCount": "{{count}} çalışıyor",
       "showMoreCount": "{{count}} tane daha göster",
       "workers": "Çalışanlar",

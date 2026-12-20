@@ -53,6 +53,7 @@ type BotRowProps = {
   isActive: boolean
   hasActiveChild?: boolean
   onOpen: () => void
+  onOpenRow?: () => void
   /** The fold toggle for a bot with workspaces. */
   fold?: BotRowFold | null
   /** The Bots section's reorder: this row is where a drag starts. */
@@ -67,6 +68,7 @@ export function BotRow({
   isActive,
   hasActiveChild = false,
   onOpen,
+  onOpenRow,
   fold = null,
   dragHandle = false,
   beginRename = false,
@@ -123,10 +125,14 @@ export function BotRow({
   }, [purposeKey, description])
   useEffect(() => () => setBotPurpose(purposeKey, null), [purposeKey])
 
-  // Opening never unfolds; only the chevron folds. A double-click's second click renames, a held key repeats.
+  // A double-click's second click belongs to rename, and a held key never advances the cycle.
   const open = (event: { detail: number; repeat?: boolean }): void => {
     if (!(event.detail > 1 || event.repeat)) {
-      openBotFromSidebar(bot, onOpen)
+      if (onOpenRow) {
+        onOpenRow()
+      } else {
+        openBotFromSidebar(bot, onOpen)
+      }
     }
   }
   const { sharing, setSharing, sharingOffered } = useBotPanelSharing()

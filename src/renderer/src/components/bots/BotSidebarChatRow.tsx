@@ -161,6 +161,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
+          data-bot-sidebar-chat-live-session={chat.liveSessionId}
           data-bot-fold-key={`chat:${bot.hostId}:${bot.id}:${chat.chatId}`}
           data-home-chat-tasks={chat.origin === 'home' ? '' : undefined}
           data-sidebar-interactive-row=""

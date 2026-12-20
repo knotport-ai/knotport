@@ -14,7 +14,7 @@ import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import type { ChatTopic, ChatTopics } from '../../../../shared/bots/bot-chat-topics'
-import { chatWaitingCount, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import {
   botChatGroupArchivePlan,
@@ -29,11 +29,25 @@ import { openBotRowMenuFromKeyboard } from './BotChatRowMenu'
 import { archiveBotChatGroup } from './bot-chat-group-archive-actions'
 import { TopicGroupMenuItems, type TopicPosition } from './BotTopicGroupMenu'
 
+import {
+  BotChatGroupActivity,
+  chatNeedsYou,
+  summarizeChatGroupActivity,
+  useChatGroupActivityLabel
+} from './BotChatGroupActivity'
+
+const IDLE_TRAIL_SWAP =
+  'group-hover/bot-topic:w-0 group-hover/bot-topic:overflow-hidden group-hover/bot-topic:opacity-0 group-hover/bot-topic:pointer-events-none group-has-[[data-topic-actions]:focus-within]/topic-end:w-0 group-has-[[data-topic-actions]:focus-within]/topic-end:overflow-hidden group-has-[[data-topic-actions]:focus-within]/topic-end:opacity-0 group-has-[[data-state=open]]/topic-end:w-0 group-has-[[data-state=open]]/topic-end:overflow-hidden group-has-[[data-state=open]]/topic-end:opacity-0'
+
+const HOVER_ACTIONS_SWAP =
+  'inline-flex w-0 overflow-hidden opacity-0 pointer-events-none group-hover/bot-topic:w-auto group-hover/bot-topic:overflow-visible group-hover/bot-topic:opacity-100 group-hover/bot-topic:pointer-events-auto focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 focus-within:pointer-events-auto has-[[data-state=open]]:w-auto has-[[data-state=open]]:overflow-visible has-[[data-state=open]]:opacity-100 has-[[data-state=open]]:pointer-events-auto'
+
 function TopicHeading({
   bot,
   group,
   position,
   count,
+  activity,
   groupArchive,
   expanded,
   toggle,
@@ -44,6 +58,7 @@ function TopicHeading({
   group?: ChatTopic
   position: TopicPosition
   count: number
+  activity?: ReturnType<typeof summarizeChatGroupActivity>
   /** Whether the host archives groups themselves; an older one only archives chats. */
   groupArchive: boolean
   expanded: boolean
@@ -56,6 +71,7 @@ function TopicHeading({
   const offline = useBotHostOffline(bot.hostId)
   const [rename, setRename] = useState(false)
   const title = group?.name ?? t('bots.topics.ungrouped', 'Ungrouped')
+  const activityLabel = useChatGroupActivityLabel(activity)
   const Icon = expanded ? FolderOpen : Folder
   const hasMenu = Boolean(group) || supportsArchive
   if (rename && group) {
@@ -88,7 +104,8 @@ function TopicHeading({
       role="button"
       tabIndex={0}
       aria-expanded={expanded}
-      aria-label={`${title} · ${count}`}
+      aria-label={[title, count, activityLabel].filter((value) => value !== '').join(' · ')}
+      title={activityLabel || undefined}
       aria-keyshortcuts={hasMenu ? 'Shift+F10' : undefined}
       data-bot-topic-row={group?.id ?? ''}
       data-sidebar-interactive-row=""
@@ -119,11 +136,14 @@ function TopicHeading({
       <span className="min-w-0 truncate leading-6 font-medium">{title}</span>
       <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">{count}</span>
       <span className="flex-1" />
-      {/* The ⋯ shows on hover, focus or while open, over a slot as wide as a chat row's time. */}
-      <span className="relative flex shrink-0 items-center gap-1">
-        <span aria-hidden="true" className="min-w-6" />
+      <span className="group/topic-end flex shrink-0 items-center">
+        {activity && activityLabel ? (
+          <span className={cn('flex items-center', hasMenu && IDLE_TRAIL_SWAP)}>
+            <BotChatGroupActivity activity={activity} label={activityLabel} />
+          </span>
+        ) : null}
         {hasMenu ? (
-          <span className="absolute top-1/2 right-5 -translate-y-1/2 opacity-0 group-hover/bot-topic:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
+          <span data-topic-actions="" className={HOVER_ACTIONS_SWAP}>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -153,7 +173,7 @@ function TopicHeading({
         ) : null}
         <span
           aria-hidden="true"
-          className="flex size-4 shrink-0 items-center justify-center text-muted-foreground"
+          className="ml-1 flex size-4 shrink-0 items-center justify-center text-muted-foreground"
         >
           <ChevronDown className={cn('size-3.5', !expanded && '-rotate-90')} />
         </span>
@@ -188,12 +208,7 @@ export function matchesFilter(chat: BotChatTreeChat, filter: ChatFilter, pins: r
   if (filter === 'unread') {
     return chat.unread || chat.unseen
   }
-  return (
-    chat.live === 'needs-you' ||
-    chatWaitingCount(chat) > 0 ||
-    chat.tasks?.some((task) => task.state.kind === 'needs-you') ||
-    Boolean(chat.requests?.length)
-  )
+  return chatNeedsYou(chat)
 }
 
 /** Everything Archive group weighs beyond the rows on screen: every chat of the bot (the ones moved
@@ -230,7 +245,9 @@ export function topicRows<V extends View>(
   revealId: string | undefined,
   ungroupedClosed: boolean,
   toggle: () => void,
-  scope?: TopicArchiveScope
+  scope?: TopicArchiveScope,
+  setGroupCollapsed: (id: string, collapsed: boolean) => void = (id, collapsed) =>
+    void editTopics(bot, { action: 'collapse', id, collapsed })
 ) {
   const listed = scope?.listed ?? new Set(views.map((v) => v.chat.chatId))
   // An archived group leaves the sidebar; its pinned or busy chats list under Ungrouped meanwhile.
@@ -271,9 +288,7 @@ export function topicRows<V extends View>(
     const expanded =
       !(group?.collapsed ?? ungroupedClosed) || members.some((v) => v.chat.chatId === revealId)
     // Folds what shows open and opens what shows folded: the write carries the state to go to.
-    const onToggle = group
-      ? () => void editTopics(bot, { action: 'collapse', id: group.id, collapsed: expanded })
-      : toggle
+    const onToggle = group ? () => setGroupCollapsed(group.id, expanded) : toggle
     return [
       <TopicHeading
         key={JSON.stringify(['topic', id])}
@@ -281,6 +296,7 @@ export function topicRows<V extends View>(
         group={group}
         position={{ index, count: shown.length }}
         count={members.length}
+        activity={expanded ? undefined : summarizeChatGroupActivity(members)}
         groupArchive={data.groupArchive === true}
         expanded={expanded}
         toggle={onToggle}

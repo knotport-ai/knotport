@@ -28168,6 +28168,7 @@
       "title": "チャット",
       "searchRetry": "再試行",
       "showMoreWorkers_other": "さらに {{count}} 件のワーカーを表示",
+      "groupUnreadCount": "未読 {{count}} 件",
       "runningCount": "実行中 {{count}} 件",
       "showMoreCount": "さらに {{count}} 件を表示",
       "workers": "ワーカー",

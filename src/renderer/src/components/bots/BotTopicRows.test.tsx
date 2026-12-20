@@ -18,6 +18,7 @@ import { BOT_TREE_STEP_CLASS, BotChatRowEnd } from './BotChatRowControls'
 import { BotSidebarChat } from './BotSidebarChatRow'
 import { BotSidebarChatWorkers } from './BotSidebarChatWorkers'
 import { BotSidebarHomeHistory } from './BotSidebarHomeHistory'
+import { summarizeChatGroupActivity } from './BotChatGroupActivity'
 import { topicRows } from './BotTopicRows'
 import { TopicContext, useChatTopics } from './use-chat-topics'
 import { buildBotSidebarTree } from '../../../../shared/bots/bot-sidebar-tree'
@@ -508,4 +509,83 @@ it('omits empty chevron gutter on plain rows and collapses hover actions while i
   expect(folding.lastElementChild?.classList.contains('size-4')).toBe(true)
   expect(within(plain).getByText('Pin')).toBeTruthy()
   expect(within(plain).getByText('More')).toBeTruthy()
+})
+
+it('rolls up running chats, workers, needs-you and unread only while collapsed', () => {
+  const topics = initialTopics()
+  topics.groups[0]!.collapsed = true
+  const child = worker('checking', 'running')
+  const views = [
+    { chat: { ...chats[0]!, live: 'replying' } },
+    { chat: { ...chats[1]!, live: 'needs-you', running: [child], runningTotal: 1 } },
+    { chat: { ...chats[2]!, unread: true } },
+    { chat: { ...chats[3]!, live: 'replying' } }
+  ] satisfies { chat: BotChatTreeChat }[]
+  const makeRows = (closed: boolean) => (
+    <TooltipProvider>
+      {topicRows(
+        bot,
+        views,
+        ({ chat: item }) => (
+          <div>{item.title}</div>
+        ),
+        topics,
+        [],
+        undefined,
+        closed,
+        () => {}
+      )}
+    </TooltipProvider>
+  )
+  const { rerender } = render(makeRows(true))
+  const knotport = screen.getByRole('button', { name: 'Knotport · 2 · 1 needs you · 2 running' })
+  const status = knotport.querySelector('[data-bot-chat-group-activity]')
+  expect(status?.getAttribute('title')).toBe('1 needs you · 2 running')
+  expect(status?.firstElementChild?.querySelector('.bg-agent-question')).toBeTruthy()
+  expect(status?.querySelector('[data-agent-spinner]')).toBeTruthy()
+  expect(status?.textContent).toBe('12')
+  expect(knotport.firstElementChild?.matches('svg.lucide-folder')).toBe(true)
+  expect(status?.parentElement?.className).toContain('group-hover/bot-topic:w-0')
+  expect(knotport.querySelector('[data-topic-actions]')?.className).toContain(
+    'group-hover/bot-topic:w-auto'
+  )
+
+  const looseRow = screen.getByRole('button', { name: 'Ungrouped · 1 · 1 running' })
+  expect(looseRow.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('')
+  expect(looseRow.querySelector('[data-agent-spinner]')).toBeTruthy()
+  const unread = screen.getByRole('button', { name: 'Road Trips · 1 · 1 unread' })
+  expect(unread.querySelector('.bg-unread')).toBeTruthy()
+  expect(unread.querySelector('[data-agent-spinner]')).toBeNull()
+
+  rerender(makeRows(false))
+  expect(
+    screen
+      .getByRole('button', { name: 'Ungrouped · 1' })
+      .querySelector('[data-bot-chat-group-activity]')
+  ).toBeNull()
+})
+
+it('shows worker-only and attention activity on collapsed History', () => {
+  const activity = summarizeChatGroupActivity([
+    { chat: { ...chats[0]!, running: [worker('working', 'running')], runningTotal: 1 } },
+    { chat: { ...chats[1]!, live: 'needs-you', unread: true } }
+  ])
+  const { rerender } = render(
+    <BotSidebarHomeHistory open={false} activity={activity} onToggle={() => {}}>
+      Older chat
+    </BotSidebarHomeHistory>
+  )
+  const row = screen.getByRole('button', { name: 'History · 1 needs you · 1 running' })
+  expect(row.querySelector('.bg-agent-question')).toBeTruthy()
+  expect(row.querySelector('[data-agent-spinner]')).toBeTruthy()
+  expect(row.querySelector('[data-bot-chat-group-activity]')?.textContent).toBe('11')
+  expect(row.querySelector('.bg-unread')).toBeNull()
+  rerender(
+    <BotSidebarHomeHistory open activity={activity} onToggle={() => {}}>
+      Older chat
+    </BotSidebarHomeHistory>
+  )
+  expect(
+    screen.getByRole('button', { name: 'History' }).querySelector('[data-bot-chat-group-activity]')
+  ).toBeNull()
 })

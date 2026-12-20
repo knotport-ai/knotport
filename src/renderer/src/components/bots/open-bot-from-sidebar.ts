@@ -11,9 +11,14 @@ import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-hos
 // Each row open; a missing Home's open still out yields to any later one.
 let rowOpenClick = 0
 
-export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
+export function beginBotSidebarOpen(): () => boolean {
   endSharedBotPendingOpen()
-  rowOpenClick += 1
+  const click = ++rowOpenClick
+  return () => rowOpenClick === click
+}
+
+export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
+  const isLatestClick = beginBotSidebarOpen()
   const home = folderWorkspaceKey(bot.folderWorkspaceId)
   // The view owner knows whether this Home is currently showing a teammate's workspace.
   if (endTeammateView(home, 'agent-row', onOpened)) {
@@ -32,11 +37,10 @@ export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
   // later click or the user going elsewhere replaced this one meanwhile.
   const start = useAppStore.getState()
   if (sharedBotHostOf(bot.hostId) && !start.getKnownWorktreeById(home, bot.hostId)) {
-    const click = rowOpenClick
     const current = (): boolean => {
       const now = useAppStore.getState()
       return (
-        click === rowOpenClick &&
+        isLatestClick() &&
         now.activeView === start.activeView &&
         (now.activeWorktreeId === start.activeWorktreeId || now.activeWorktreeId === home)
       )

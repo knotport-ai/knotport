@@ -29588,6 +29588,7 @@
       "showMoreWorkers_other": "Показать ещё {{count}} исполнителя",
       "showMoreWorkers_few": "Показать ещё {{count}} исполнителя",
       "showMoreWorkers_many": "Показать ещё {{count}} исполнителя",
+      "groupUnreadCount": "Непрочитанные: {{count}}",
       "runningCount": "Работают: {{count}}",
       "showMoreCount": "Показать ещё {{count}}",
       "workers": "Исполнители",

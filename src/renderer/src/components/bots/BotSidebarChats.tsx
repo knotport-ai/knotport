@@ -27,6 +27,7 @@ import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
 import { BotSidebarHomeHistory } from './BotSidebarHomeHistory'
+import { summarizeChatGroupActivity } from './BotChatGroupActivity'
 import { VirtualBotChatRows } from './VirtualBotChatRows'
 import {
   useBotHomeFrontTab,
@@ -132,6 +133,12 @@ export function BotSidebarChats({
   )
   // A reveal of a worker line under a folded chat opens that chat, once per request.
   const reveal = useBotsRevealRequest(botSidebarEntryKey(bot))
+  const revealChatId =
+    chats.find(
+      (chat) =>
+        chat.chatId === reveal?.target.chatId ||
+        (chat.liveSessionId && chat.liveSessionId === reveal?.target.chatId)
+    )?.chatId ?? reveal?.target.chatId
   const revealWorker = reveal?.target.hostDown ? undefined : reveal?.target.worker
   const revealLineId = revealWorker ? (revealWorker.ancestors[0]?.id ?? revealWorker.id) : null
   const revealNonce = reveal?.nonce ?? null
@@ -159,13 +166,13 @@ export function BotSidebarChats({
     () =>
       reveal && !reveal.target.hostDown
         ? {
-            chatId: reveal.target.chatId,
+            chatId: revealChatId,
             lineIds: revealWorker
               ? [revealWorker.id, ...revealWorker.ancestors.map((line) => line.id)]
               : []
           }
         : null,
-    [reveal, revealWorker]
+    [reveal, revealChatId, revealWorker]
   )
   const { recent, older } = useBotSidebarOlderChats({
     bot,
@@ -220,7 +227,8 @@ export function BotSidebarChats({
   // open menu) instead of mounting again under another parent.
   // The owner's own chats with the older ones folded after them, the bot's groups, then the
   // negotiations under their header, so neither the toggle nor a group reads as a negotiation.
-  const { data, filter } = useSidebarTopics()
+  const { data, filter, ungroupedClosed, toggleUngrouped, setGroupCollapsed } = useSidebarTopics()
+  const [localUngroupedClosed, setLocalUngroupedClosed] = useState(false)
   // The ordinary chats the sidebar lists, whatever the filter: one of an archived group brings it back.
   const archiveScope = useMemo(
     () => ({
@@ -230,10 +238,8 @@ export function BotSidebarChats({
     [chats, listed]
   )
   usePersistRevivedBotChatGroups(bot, data, archiveScope.listed, tree.state === 'ready')
-  const [ungroupedClosed, setUngroupedClosed] = useState(false)
   const visible = regularViews.filter(
-    ({ chat }) =>
-      matchesFilter(chat, filter, pinnedBotChatIds) || chat.chatId === reveal?.target.chatId
+    ({ chat }) => matchesFilter(chat, filter, pinnedBotChatIds) || chat.chatId === revealChatId
   )
   const rooms = tree.groups.length
     ? [<BotSidebarGroupRooms key={GROUPS_KEY} bot={bot} groups={tree.groups} onOpen={onOpen} />]
@@ -247,10 +253,11 @@ export function BotSidebarChats({
           row,
           data,
           rooms,
-          reveal?.target.chatId,
-          ungroupedClosed,
-          () => setUngroupedClosed(!ungroupedClosed),
-          archiveScope
+          reveal?.scrollOnly ? undefined : revealChatId,
+          ungroupedClosed ?? localUngroupedClosed,
+          toggleUngrouped ?? (() => setLocalUngroupedClosed((closed) => !closed)),
+          archiveScope,
+          setGroupCollapsed
         )
       : filter !== 'all'
         ? botSidebarRowsBySide(visible, row, rooms)
@@ -261,6 +268,7 @@ export function BotSidebarChats({
                 <Fragment key={chatView.chat.chatId}>
                   {chatRow(chatView, false)}
                   <BotSidebarHomeHistory
+                    activity={showHistory ? undefined : summarizeChatGroupActivity(history)}
                     open={showHistory}
                     onToggle={() => setShowHistory((open) => !open)}
                   >
@@ -303,9 +311,9 @@ export function BotSidebarChats({
           rows={rows}
           activeId={front?.entityId}
           revealId={
-            history.some(({ chat }) => chat.chatId === reveal?.target.chatId)
+            history.some(({ chat }) => chat.chatId === revealChatId)
               ? recent.find(({ chat }) => chat.origin === 'home')?.chat.chatId
-              : reveal?.target.chatId
+              : revealChatId
           }
         />
       ) : (
