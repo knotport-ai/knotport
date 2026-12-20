@@ -6,6 +6,7 @@ import type {
   RateLimitBucket,
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/dropdown-menu'
 import { TooltipProvider } from '../../ui/tooltip'
 import { AccountUsageGauge } from '../accounts/AccountUsageGauge'
@@ -34,32 +35,24 @@ function bucket(
   usedPercent: number,
   windowMinutes: number,
   resetsInMs: number,
-  id?: string
+  id: string
 ): RateLimitBucket {
-  return { ...win(usedPercent, windowMinutes, resetsInMs), name, group, ...(id ? { id } : {}) }
+  return { ...win(usedPercent, windowMinutes, resetsInMs), name, group, id }
 }
 
-const ANTIGRAVITY_LOCAL_5H_CAPPED: ProviderRateLimits = {
+const ANTIGRAVITY_USAGE = {
   provider: 'antigravity',
   status: 'ok',
   updatedAt: NOW,
   error: null,
-  // Mirrors parseAntigravityUsageEnvelope: session rollup is 100% because 3p-5h hit 100%.
-  session: win(100, 300, 4 * HOUR + 11 * MIN),
-  weekly: win(36, 10_080, 5 * DAY + 3 * HOUR),
+  session: win(2, 300, 4 * HOUR + 11 * MIN),
+  weekly: win(100, 10_080, 5 * DAY + 19 * HOUR),
   buckets: [
-    bucket('Gemini models', 'Gemini models', 24, 10_080, 5 * DAY + 10 * HOUR, 'gemini-weekly'),
-    bucket(
-      'Claude/GPT models · Weekly',
-      'Claude/GPT models',
-      36,
-      10_080,
-      5 * DAY + 3 * HOUR,
-      '3p-weekly'
-    ),
-    bucket('Claude/GPT models · 5h', 'Claude/GPT models', 100, 300, 4 * HOUR + 11 * MIN, '3p-5h')
+    bucket('Gemini models · Weekly', 'Gemini models', 60, 10_080, DAY + HOUR, 'gemini-weekly'),
+    bucket('Gemini models · 5h', 'Gemini models', 2, 300, 4 * HOUR + 11 * MIN, 'gemini-5h'),
+    bucket('Claude/GPT models', 'Claude/GPT models', 100, 10_080, 5 * DAY + 19 * HOUR, '3p-weekly')
   ]
-}
+} satisfies ProviderRateLimits
 
 const CODEX_5H_CAPPED: ProviderRateLimits = {
   provider: 'codex',
@@ -82,7 +75,11 @@ const CLAUDE_5H_CAPPED: ProviderRateLimits = {
   fableWeekly: win(50, 10_080, 4 * DAY + 13 * HOUR)
 }
 
-function renderRoster(providers: ProviderRateLimits[], mode: 'compact' | 'verbose') {
+function renderRoster(
+  providers: ProviderRateLimits[],
+  mode: 'compact' | 'verbose',
+  display: UsagePercentageDisplay = 'used'
+) {
   return render(
     <TooltipProvider>
       <DropdownMenu open>
@@ -90,7 +87,7 @@ function renderRoster(providers: ProviderRateLimits[], mode: 'compact' | 'verbos
         <DropdownMenuContent>
           <UsageRosterPanel
             providers={providers}
-            display="used"
+            display={display}
             statusBarUsageMode={mode}
             isRefreshing={false}
             onStatusBarUsageModeChange={() => {}}
@@ -107,29 +104,28 @@ function renderRoster(providers: ProviderRateLimits[], mode: 'compact' | 'verbos
   )
 }
 
-describe('Usage Compact, Detailed, Bottom Status Bar, and Account Gauge overall total consistency', () => {
-  it('shows overall totals in Usage Compact without local 5h sub-window hijacking across Antigravity, Claude, and Codex', () => {
-    renderRoster([ANTIGRAVITY_LOCAL_5H_CAPPED, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED], 'compact')
+describe('Usage summary consistency', () => {
+  it('shows Gemini weekly and its reset alongside Claude and Codex weekly windows in Compact', () => {
+    renderRoster([ANTIGRAVITY_USAGE, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED], 'compact')
 
     const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-usage-mode="compact"]'))
     expect(rows).toHaveLength(3)
 
-    // Sorted by overall total descending: Claude (86%) -> Codex (42%) -> Antigravity (30%).
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Claude'),
-      expect.stringContaining('Codex'),
-      expect.stringContaining('Antigravity')
+      expect.stringContaining('Antigravity'),
+      expect.stringContaining('Codex')
     ])
 
-    const [claudeRow, codexRow, agyRow] = rows
+    const [claudeRow, agyRow, codexRow] = rows
 
-    // Antigravity: overall 30% + 5d 3h, NO 100%, NO 4h 11m, NO Claude/GPT pool label, NO limit icon.
-    expect(agyRow.textContent).toContain('30%')
-    expect(agyRow.textContent).toContain('5d 3h')
+    expect(within(agyRow).getByTitle('Gemini · Weekly').textContent).toBe('Gemini · Weekly')
+    expect(within(agyRow).getByText('60%')).toBeTruthy()
+    expect(within(agyRow).getByLabelText('resets in 1d 1h').textContent).toBe('1d 1h')
+    expect(agyRow.textContent).not.toContain('80%')
     expect(agyRow.textContent).not.toContain('100%')
     expect(agyRow.textContent).not.toContain('4h 11m')
     expect(agyRow.textContent).not.toContain('Claude/GPT')
-    expect(agyRow.textContent).not.toContain('Clau')
     expect(within(agyRow).queryByText(/hit its usage limit|at limit/i)).toBeNull()
 
     // Claude: overall weekly 86% + 4d 13h, NOT 5h 100% / 2h 15m.
@@ -147,20 +143,38 @@ describe('Usage Compact, Detailed, Bottom Status Bar, and Account Gauge overall 
     expect(codexRow.textContent).not.toContain('1h 45m')
   })
 
+  it('shows 40% left for Gemini weekly with the same reset', () => {
+    renderRoster([ANTIGRAVITY_USAGE], 'compact', 'remaining')
+
+    expect(screen.getByText('40%')).toBeTruthy()
+    expect(screen.getByLabelText('resets in 1d 1h').textContent).toBe('1d 1h')
+  })
+
+  it('uses the first available pool and its reset when Gemini weekly is missing', () => {
+    const [, ...availableBuckets] = ANTIGRAVITY_USAGE.buckets
+    renderRoster([{ ...ANTIGRAVITY_USAGE, buckets: availableBuckets }], 'compact')
+
+    expect(screen.getByText('Gemini · 5h')).toBeTruthy()
+    expect(screen.getByText('2%')).toBeTruthy()
+    expect(screen.getByLabelText('resets in 4h 11m').textContent).toBe('4h 11m')
+  })
+
   it('keeps all granular 5h and per-model buckets visible in Usage Detailed', () => {
-    renderRoster([ANTIGRAVITY_LOCAL_5H_CAPPED, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED], 'verbose')
+    renderRoster([ANTIGRAVITY_USAGE, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED], 'verbose')
 
     const agyRow = Array.from(
       document.querySelectorAll<HTMLElement>('[data-usage-mode="verbose"]')
     ).find((row) => row.textContent?.includes('Antigravity'))
     expect(agyRow).toBeTruthy()
-    expect(agyRow!.textContent).toContain('Gemini wk')
-    expect(agyRow!.textContent).toContain('24%')
-    expect(agyRow!.textContent).toContain('Claude/GPT wk')
-    expect(agyRow!.textContent).toContain('36%')
-    expect(agyRow!.textContent).toContain('Claude/GPT 5h')
-    expect(agyRow!.textContent).toContain('4h 11m')
-    expect(agyRow!.textContent).toContain('100%')
+    expect(agyRow!.querySelector('[data-usage-window="Gemini · Weekly"]')?.textContent).toBe(
+      'Gemini wk1d 1h60%'
+    )
+    expect(agyRow!.querySelector('[data-usage-window="Gemini · 5h"]')?.textContent).toBe(
+      'Gemini 5h4h 11m2%'
+    )
+    expect(agyRow!.querySelector('[data-usage-window="Claude/GPT · Weekly"]')?.textContent).toBe(
+      'Claude/GPT wk5d 19h100%'
+    )
 
     const claudeRow = Array.from(
       document.querySelectorAll<HTMLElement>('[data-usage-mode="verbose"]')
@@ -179,16 +193,16 @@ describe('Usage Compact, Detailed, Bottom Status Bar, and Account Gauge overall 
     expect(codexRow!.textContent).toContain('42%')
   })
 
-  it('shows overall totals in the compact bottom status bar and account switcher gauges', () => {
+  it('shows the same reading in the compact bottom status bar and account switcher gauges', () => {
     const { container } = render(
       <TooltipProvider>
         <div data-testid="bar">
-          <ProviderSegment p={ANTIGRAVITY_LOCAL_5H_CAPPED} display="used" mode="compact" />
+          <ProviderSegment p={ANTIGRAVITY_USAGE} display="used" mode="compact" />
           <ProviderSegment p={CLAUDE_5H_CAPPED} display="used" mode="compact" />
           <ProviderSegment p={CODEX_5H_CAPPED} display="used" mode="compact" />
         </div>
         <div data-testid="gauges">
-          <AccountUsageGauge limits={ANTIGRAVITY_LOCAL_5H_CAPPED} isFetching={false} />
+          <AccountUsageGauge limits={ANTIGRAVITY_USAGE} isFetching={false} />
           <AccountUsageGauge limits={CLAUDE_5H_CAPPED} isFetching={false} />
           <AccountUsageGauge limits={CODEX_5H_CAPPED} isFetching={false} />
         </div>
@@ -196,7 +210,7 @@ describe('Usage Compact, Detailed, Bottom Status Bar, and Account Gauge overall 
     )
 
     const bar = screen.getByTestId('bar')
-    expect(bar.textContent).toContain('30%')
+    expect(within(bar).getByTitle('Antigravity Gemini · Weekly 60% used')).toBeTruthy()
     expect(bar.textContent).toContain('86%')
     expect(bar.textContent).toContain('42%')
     expect(bar.textContent).not.toContain('100%')
@@ -204,7 +218,7 @@ describe('Usage Compact, Detailed, Bottom Status Bar, and Account Gauge overall 
     expect(container.querySelector('[data-provider-at-limit="antigravity"]')).toBeNull()
 
     const gauges = screen.getByTestId('gauges')
-    expect(gauges.textContent).toContain('30%')
+    expect(within(gauges).getByRole('img', { name: 'Gemini 60% used' })).toBeTruthy()
     expect(gauges.textContent).toContain('86%')
     expect(gauges.textContent).toContain('42%')
     expect(gauges.textContent).not.toContain('100%')

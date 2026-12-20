@@ -26,7 +26,7 @@ it('shows a Copilot Free chat headline in Detailed mode when there is no AIC buc
   ).toEqual([['Chat', 10]])
 })
 
-it('uses unlabeled overall totals in compact bottom status bar even when local 5h or scoped windows hit 100%', () => {
+it('uses Gemini weekly and unlabeled Claude and Codex totals in the compact status bar', () => {
   const antigravity: ProviderRateLimits = {
     provider: 'antigravity',
     status: 'ok',
@@ -86,7 +86,7 @@ it('uses unlabeled overall totals in compact bottom status bar even when local 5
 
   expect(
     getStatusBarUsageSections(antigravity, 'compact').map((s) => [s.label, s.window.usedPercent])
-  ).toEqual([['', 30]])
+  ).toEqual([['Gemini · Weekly', 24]])
   expect(
     getStatusBarUsageSections(claude, 'compact').map((s) => [s.label, s.window.usedPercent])
   ).toEqual([['', 86]])
