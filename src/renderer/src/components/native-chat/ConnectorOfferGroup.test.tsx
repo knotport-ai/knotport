@@ -16,6 +16,7 @@ const state = vi.hoisted((): { answers: BotOfferAnswer[]; installed: boolean; fr
   installed: false,
   fresh: true
 }))
+const apple = vi.hoisted(() => ({ calendar: true, reminders: false, granted: false }))
 const bot: Bot = {
   id: 'b',
   hostId: 'local',
@@ -43,7 +44,15 @@ vi.mock('@/lib/bot-catalog', () => ({
 }))
 vi.mock('@/lib/bot-hosts', () => ({
   botTarget: () => ({ kind: 'local' }),
-  callBotRpc: async () => ({ bots: [bot], connectorStatus: 'ok' })
+  callBotRpc: async (_bot: unknown, method: string, args?: { source: string }) =>
+    method === 'bots.apple.access'
+      ? {
+          authorization: (args?.source === 'apple-calendar' ? apple.calendar : apple.reminders)
+            ? 'fullAccess'
+            : 'writeOnly',
+          granted: args?.source === 'apple-calendar' || apple.granted
+        }
+      : { bots: [bot], connectorStatus: 'ok' }
 }))
 vi.mock('../bots/bot-host-capability', () => ({ botHostTakes: () => true }))
 vi.mock('@/lib/bot-slack-state', () => ({
@@ -137,4 +146,36 @@ it('does not send into a different chat if the original view closes during verif
   active.unmount()
   await waitFor(() => expect(state.answers).toEqual([{ cardId: 'connector-continuation:group' }]))
   expect(send).not.toHaveBeenCalled()
+})
+
+it('needs both Apple grants and Full Access, rechecking on focus and before send', async () => {
+  const both: ConnectorGroup = {
+    ...group,
+    requiredConnectorIds: ['apple-calendar', 'apple-reminders']
+  }
+  render(
+    <NativeChatBotKickoffContext.Provider value={view}>
+      <ConnectorOfferGroup
+        bot={bot}
+        group={both}
+        offer={{ botId: 'b', source: 'apple-calendar', group: both }}
+        renderCard={(entry) => entry.source}
+        fallback="Fallback"
+      />
+    </NativeChatBotKickoffContext.Provider>
+  )
+  await screen.findByText('1 of 2 connectors ready')
+  apple.reminders = true
+  fireEvent.focus(window)
+  expect(screen.getByRole('button').hasAttribute('disabled')).toBe(true)
+  apple.granted = true
+  fireEvent.focus(window)
+  await waitFor(() => expect(screen.getByRole('button').hasAttribute('disabled')).toBe(false))
+  expect(send).not.toHaveBeenCalled()
+  apple.calendar = false
+  fireEvent.click(screen.getByRole('button'))
+  await waitFor(() => expect(state.answers).toEqual([{ cardId: 'connector-continuation:group' }]))
+  expect(send).not.toHaveBeenCalled()
+  fireEvent.focus(window)
+  await screen.findByText('1 of 2 connectors ready')
 })

@@ -1,6 +1,11 @@
+import type { z } from 'zod'
+import {
+  eligibleAppleBot,
+  AppleWindowRelay,
+  type AppleWindowEvent
+} from '../apple-events/apple-route'
 import { randomUUID } from 'node:crypto'
 import type { AgentSessionHistoryResult } from '../../shared/agent-session/agent-session-wire'
-import type { Bot } from '../../shared/bot-types'
 import type { OnboardingState } from '../../shared/onboarding/onboarding-state-types'
 import type {
   ExpectedRuntimeSource,
@@ -16,6 +21,7 @@ import { getRuntimeSourceStamp } from '../runtime/hosts/platform-probe/host-desc
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { AttachedPeopleEvent, AttachedPeopleWindow } from './attached-people'
 import {
+  attachedBotCard,
   attachedBotWorkspaces,
   attachedHomeSession,
   attachedWorkspaceCatalog
@@ -56,6 +62,7 @@ type DesktopOwnerStartupPreferences = {
 type DesktopOwnerWindowEvent =
   | { type: 'activityMarksChanged' }
   | { type: 'botsChanged'; kinds: ['bot'] }
+  | z.infer<typeof AppleWindowEvent>
   | AttachedPeopleEvent
 
 const unavailable = () => new Error('The original desktop window authorization is unavailable.')
@@ -95,30 +102,6 @@ export function bindDesktopOwnerWindowLease(
   )
 }
 
-function botCard(bot: Bot): Bot {
-  return {
-    id: bot.id,
-    name: bot.name,
-    hostId: bot.hostId,
-    folder: bot.folder,
-    folderWorkspaceId: bot.folderWorkspaceId,
-    agent: bot.agent,
-    avatar: bot.avatar,
-    avatarRevision: bot.avatarRevision,
-    avatarRevisionEpoch: bot.avatarRevisionEpoch,
-    paused: bot.paused,
-    createdAt: bot.createdAt,
-    updatedAt: bot.updatedAt,
-    sidebarOrder: bot.sidebarOrder,
-    chatSessionId: bot.chatSessionId,
-    notifications: { ...bot.notifications },
-    members: [],
-    slack: null,
-    linear: null,
-    github: null
-  }
-}
-
 function windowEvent(event: RuntimeClientEvent, accountId: string): DesktopOwnerWindowEvent | null {
   if (event.type === 'activityMarksChanged' && event.accountId === accountId) {
     return { type: 'activityMarksChanged' }
@@ -134,6 +117,8 @@ function windowEvent(event: RuntimeClientEvent, accountId: string): DesktopOwner
 export class DesktopOwnerWindowConnection {
   private readonly scope: DesktopOwnerWindowAuthorization
   private dispatcher: Promise<RpcDispatcher> | undefined
+  private readonly apple = new AppleWindowRelay()
+  private emitApple?: (event: z.infer<typeof AppleWindowEvent>) => void
   private revoked = false
   private people?: AttachedPeopleWindow
 
@@ -156,6 +141,7 @@ export class DesktopOwnerWindowConnection {
 
   close(): void {
     this.revoked = true
+    this.apple.close()
     this.people?.close()
   }
 
@@ -252,9 +238,19 @@ export class DesktopOwnerWindowConnection {
 
   async call(method: string, params: unknown): Promise<RuntimeRpcResponse<unknown>> {
     this.requireCurrent()
+    if (method === 'apple.attach' && this.emitApple && process.platform === 'darwin') {
+      this.apple.attach(this.runtime, this.emitApple, () => this.requireCurrent())
+      return this.response('desktop-ipc', true)
+    }
+    if (method === 'apple.eligible') {
+      return this.response('desktop-ipc', eligibleAppleBot(this.runtime, params))
+    }
+    if (method === 'apple.answer') {
+      return this.response('desktop-ipc', await this.apple.answer(params))
+    }
     if (method === 'bots.list') {
       const listing = this.runtime.bots.listing()
-      return this.response('desktop-ipc', { ...listing, bots: listing.bots.map(botCard) })
+      return this.response('desktop-ipc', { ...listing, bots: listing.bots.map(attachedBotCard) })
     }
     if (method === 'people.invoke' && this.people) {
       return this.response('desktop-ipc', await this.people.invoke(params))
@@ -308,6 +304,7 @@ export class DesktopOwnerWindowConnection {
 
   subscribe(emit: (event: DesktopOwnerWindowEvent) => void): () => void {
     this.requireCurrent()
+    this.emitApple = emit
     const stopPeople = this.people?.subscribe((event) => {
       if (this.isCurrent()) {
         emit(event)
@@ -326,6 +323,8 @@ export class DesktopOwnerWindowConnection {
       { consumesTerminalSideEffects: false }
     )
     return () => {
+      this.apple.close()
+      this.emitApple = undefined
       stopPeople?.()
       stopRuntime()
     }

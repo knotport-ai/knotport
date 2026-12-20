@@ -1,3 +1,4 @@
+import { AppleWindowEvent } from '../apple-events/apple-route'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
@@ -38,7 +39,14 @@ export const WindowRequest = lazyZodSchema(() =>
     }),
     Request.extend({
       type: z.literal('call'),
-      method: z.enum(['bots.list', 'agentSession.history', 'people.invoke']),
+      method: z.enum([
+        'bots.list',
+        'agentSession.history',
+        'people.invoke',
+        'apple.attach',
+        'apple.eligible',
+        'apple.answer'
+      ]),
       params: z.unknown().optional()
     })
   ])
@@ -48,6 +56,7 @@ export const WindowTransportEvent = lazyZodSchema(() =>
   z.strictObject({
     type: z.literal('windowEvent'),
     event: z.discriminatedUnion('type', [
+      AppleWindowEvent,
       z.strictObject({ type: z.literal('activityMarksChanged') }),
       z.strictObject({ type: z.literal('botsChanged'), kinds: z.tuple([z.literal('bot')]) }),
       z.strictObject({ type: z.literal('peopleChanged'), snapshot: z.object({}).passthrough() }),

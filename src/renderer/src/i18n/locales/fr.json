@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Calendrier Apple",
+    "reminders": "Rappels Apple",
+    "full": "Accès complet",
+    "denied": "Accès refusé",
+    "restricted": "Accès limité par macOS",
+    "writeOnly": "L’accès en écriture seule ne permet pas de lire les événements.",
+    "pending": "Autorisation non demandée",
+    "unsupported": "Nécessite l’app de bureau sur macOS 14 ou ultérieur.",
+    "failed": "Impossible de modifier l’accès. Réessayez sur votre Mac.",
+    "events": "Lire les événements et créer ou modifier ceux que vous approuvez.",
+    "tasks": "Lire les rappels et créer, modifier ou terminer ceux que vous approuvez.",
+    "model": "Les résultats sont envoyés au modèle de cette discussion, même s’il est hébergé à distance.",
+    "control": "Déconnectez ce bot dans Connecteurs ou révoquez l’accès complet dans Réglages Système.",
+    "review": "Vérifiez chaque modification sur votre Mac avant son enregistrement.",
+    "createEvent": "Créer un événement",
+    "updateEvent": "Modifier un événement",
+    "createReminder": "Créer un rappel",
+    "updateReminder": "Modifier un rappel",
+    "completeReminder": "Terminer le rappel",
+    "approve": "Approuver"
+  },
   "connectorConsent": {
     "subtitle": "Connecteur",
     "connect": "Connecter",

@@ -1,3 +1,5 @@
+import { isAppleSource } from '../../../../shared/bots/apple-events'
+import { appleCaller } from './bots-apple'
 // `knotport bot connectors --offer`: a bot that needs Slack, Linear, GitHub, Google or MCP asks Knotport to put a
 // Connect card in its chat, instead of telling its owner where to click.
 import { noWindowAnswersGoogleCards } from '../../../google/google-card-reach'
@@ -136,12 +138,13 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
   permission: 'workspace',
   share: 'not-shared',
   params: BotConnectorOffer,
-  handler: async (
-    { callerSessionId, source, workspace, serverId, continuation },
-    { runtime, pairedDeviceId }
-  ) => {
+  handler: async ({ callerSessionId, source, workspace, serverId, continuation }, context) => {
+    const { runtime, pairedDeviceId } = context
     runtime.bots.assertEnabled()
     const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
+    if (isAppleSource(source) || continuation?.requiredConnectorIds.some(isAppleSource)) {
+      await appleCaller(context, callerSessionId)
+    }
     const group = continuation
       ? { ...continuation, offerGroupId: randomUUID(), sessionId: callerSessionId }
       : undefined
@@ -181,7 +184,12 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
     }
     let answer: ReturnType<typeof connectorOfferReply>
     let kind: ConnectorOfferCardKind = {}
-    if (source === 'mcp') {
+    if (isAppleSource(source)) {
+      answer = {
+        offered: true,
+        message: 'Your owner can connect this service in Knotport on their Mac.'
+      }
+    } else if (source === 'mcp') {
       answer = {
         offered: true,
         message: 'Your owner now sees the managed MCP server in this chat.'

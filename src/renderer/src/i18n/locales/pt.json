@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Calendário da Apple",
+    "reminders": "Lembretes da Apple",
+    "full": "Acesso total",
+    "denied": "Acesso negado",
+    "restricted": "Acesso restrito pelo macOS",
+    "writeOnly": "O acesso somente para gravação não permite ler eventos.",
+    "pending": "Permissão ainda não solicitada",
+    "unsupported": "Requer o app para computador no macOS 14 ou posterior.",
+    "failed": "Não foi possível alterar o acesso. Tente novamente no Mac.",
+    "events": "Leia eventos e crie ou atualize os que você aprovar.",
+    "tasks": "Leia lembretes e crie, edite ou conclua os que você aprovar.",
+    "model": "Os resultados são enviados ao modelo da conversa, inclusive se ele for hospedado na nuvem.",
+    "control": "Desconecte o bot em Conectores ou revogue o acesso total nos Ajustes do Sistema.",
+    "review": "Revise cada alteração no Mac antes de salvá-la.",
+    "createEvent": "Criar evento",
+    "updateEvent": "Atualizar evento",
+    "createReminder": "Criar lembrete",
+    "updateReminder": "Atualizar lembrete",
+    "completeReminder": "Concluir lembrete",
+    "approve": "Aprovar alteração"
+  },
   "connectorConsent": {
     "subtitle": "Conector",
     "connect": "Conectar",

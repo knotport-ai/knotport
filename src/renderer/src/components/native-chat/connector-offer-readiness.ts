@@ -1,3 +1,5 @@
+import { readAppleAccess } from './apple-access'
+import { isAppleSource, appleReady, type AppleSource } from '../../../../shared/bots/apple-events'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { refreshBotSlack, slackTeamState, type BotSlackView } from '@/lib/bot-slack-state'
 import { refreshBotLinear, type BotLinearView } from '@/lib/bot-linear-state'
@@ -54,6 +56,7 @@ type Views = {
   linear: BotLinearView | null
   github: BotGitHubView | null
   google: GoogleHostView | null
+  apple?: Partial<Record<AppleSource, boolean>>
   mcp: boolean
 }
 export function readyCount(
@@ -69,6 +72,9 @@ export function readyCount(
     const wanted = offer.source === id ? offer.workspace?.toLowerCase() : undefined
     const matches = (name?: string | null) => !wanted || wanted === name?.toLowerCase()
     const { slack, linear, github, google } = views
+    if (isAppleSource(id)) {
+      return !bot.shareViewer && !bot.shares?.length && views.apple?.[id] === true
+    }
     if (id === 'mcp') {
       return views.mcp
     }
@@ -140,8 +146,13 @@ export async function verifyConnectorGroup(
       ids.includes('google') ? refreshGoogle(botTarget(bot), { check: true }) : null,
       offer.serverId ? mcpConnected(fresh, group.sessionId, offer.serverId) : false
     ])
+    const apple: Partial<Record<AppleSource, boolean>> = {}
+    for (const source of ids.filter(isAppleSource)) {
+      apple[source] = appleReady(await readAppleAccess(fresh, source))
+    }
     return (
       readyCount(fresh, offer, group, {
+        apple,
         cloud: connectorStatus,
         slack,
         linear,

@@ -1,4 +1,26 @@
 {
+  "apple": {
+    "calendar": "Apple Calendar",
+    "reminders": "Apple Reminders",
+    "full": "Full Access",
+    "denied": "Access denied",
+    "restricted": "Access restricted by macOS",
+    "writeOnly": "Write-only access cannot read events.",
+    "pending": "Permission not requested",
+    "unsupported": "Requires the desktop app on macOS 14 or later.",
+    "failed": "Could not change access. Try again on your Mac.",
+    "events": "Read events and create or update events you approve.",
+    "tasks": "Read reminders and create, edit or complete reminders you approve.",
+    "model": "Results go to this chat’s model, including a hosted model when you use one.",
+    "control": "Disconnect this bot in Connectors or revoke Full Access in System Settings.",
+    "review": "Review each change on your Mac before it is saved.",
+    "createEvent": "Create event",
+    "updateEvent": "Update event",
+    "createReminder": "Create reminder",
+    "updateReminder": "Update reminder",
+    "completeReminder": "Complete reminder",
+    "approve": "Approve change"
+  },
   "connectorConsent": {
     "subtitle": "Connector",
     "connect": "Connect",
