@@ -1,14 +1,16 @@
 import { useLocalDecisionWrites } from './decision-writes'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { ChatTask } from '../../../../../shared/bots/bot-chat-tasks'
 import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
+import type { BotItemStatusGlyphKind } from '../../../../../shared/bots/bot-item-status-glyphs'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
 import { useBotOwnChatTree } from '../use-bot-chat-tree'
 import { chatNeedsYouEntries, chatSharedAsks, type ChatNeedsYouEntry } from './chat-needs-you'
 import { PendingDecisionPill } from './PendingDecisionPill'
+import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import {
   decideSharedConnectorApproval,
   useSharedTaskRequests,
@@ -40,14 +42,36 @@ export function isLocalOwnerUiBot(bot: Bot): boolean {
   )
 }
 
+function connectorApprovalStatus(
+  status: string | null,
+  t: Translate
+): { glyph: BotItemStatusGlyphKind; label: string } {
+  switch (status) {
+    case null:
+      return { glyph: 'needs_you', label: botItemOwnerActionLabel('decision', t) }
+    case 'approved':
+    case 'executed':
+      return { glyph: 'done', label: t('sharedTask.approved', 'Approved') }
+    case 'rejected':
+      return { glyph: 'canceled', label: t('sharedTask.declined', 'Declined') }
+    case 'failed':
+      return { glyph: 'failed', label: t('sharedTask.approvalFailed', 'Approval failed') }
+    case 'expired':
+      return { glyph: 'stale', label: t('sharedTask.expired', 'Expired') }
+    default:
+      return { glyph: 'stale', label: t('sharedTask.resolved', 'No longer pending') }
+  }
+}
+
 function ConnectorApprovalCard({ request }: { request: WriteApprovalRequest }): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
   const [settled, setSettled] = useState<string | null>(null)
-  const expired = request.status === 'expired' || settled === 'expired'
+  const status = request.status === 'expired' ? 'expired' : settled
+  const { glyph, label } = connectorApprovalStatus(status, t)
 
   const decide = async (approve: boolean): Promise<void> => {
-    if (busy || settled || expired) {
+    if (busy || status !== null) {
       return
     }
     setBusy(true)
@@ -64,46 +88,43 @@ function ConnectorApprovalCard({ request }: { request: WriteApprovalRequest }): 
   return (
     <div
       data-connector-approval={request.id}
-      className="my-1 flex flex-wrap items-center gap-2 rounded-lg bg-status-warning-background px-2.5 py-2 text-xs"
+      className="grid grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-1.5 rounded-lg px-1.5 py-1.5 text-xs hover:bg-foreground/5 focus-within:bg-foreground/5"
     >
-      <span className="shrink-0 rounded-full bg-agent-question/10 px-1.5 py-px text-2xs font-medium text-agent-question-text">
-        {botItemOwnerActionLabel('decision', t)}
+      <span className="mt-0.5 inline-flex size-4 items-center justify-center">
+        <BotItemStatusGlyph status={glyph} label={label} />
       </span>
-      <div className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
-        <div className="font-medium text-foreground">{request.summary}</div>
-        <div className="text-2xs text-muted-foreground">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <div className="font-medium leading-4.5 text-foreground">{request.summary}</div>
+        <div className="text-2xs leading-4 text-muted-foreground">
           {request.connectorId} · {request.action}
           {request.accountId ? ` · ${request.accountId}` : ''}
         </div>
       </div>
-      {expired ? (
-        <span role="status" className="text-muted-foreground">
-          {t('sharedTask.expired', 'Expired')}
-        </span>
-      ) : settled ? (
-        <span role="status" className="text-muted-foreground">
-          {settled === 'executed'
-            ? t('sharedTask.approved', 'Approved')
-            : settled === 'rejected'
-              ? t('sharedTask.declined', 'Declined')
-              : t('sharedTask.resolved', 'No longer pending')}
-        </span>
-      ) : (
-        <div className="flex shrink-0 items-center gap-1.5">
+      <span role="status" className="sr-only">
+        {status === null ? null : label}
+      </span>
+      {status === null ? (
+        <div className="col-start-2 mt-1 flex items-center justify-end gap-1">
           <Button
             type="button"
             size="xs"
-            variant="ghost"
+            variant="ghost-muted"
             disabled={busy}
             onClick={() => void decide(false)}
           >
             {t('sharedTask.decline', 'Decline')}
           </Button>
-          <Button type="button" size="xs" disabled={busy} onClick={() => void decide(true)}>
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void decide(true)}
+          >
             {t('sharedTask.approveOnce', 'Approve once')}
           </Button>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

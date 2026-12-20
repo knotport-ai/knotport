@@ -11,6 +11,7 @@ import {
   isListedUnderActivityUnreads,
   publishActivityUnreadProjection,
   resetActivityUnreadProjectionForTest,
+  selectActivityNeedsYouCount,
   selectActivityUnreadCount,
   selectActivityUnreadEntries,
   useActivityUnreadProjection
@@ -134,6 +135,17 @@ describe('countActivityUnread', () => {
     expect(countActivityUnread(unread, 2)).toBe(10)
     expect(countActivityUnread([], 0)).toBe(0)
   })
+})
+
+it('counts live agent needs and approvals without counting completed turns or People requests', () => {
+  const unread = selectActivityUnreadEntries(EVERY_KIND)
+  expect(
+    selectActivityNeedsYouCount({
+      ...EMPTY_ACTIVITY_UNREAD_PROJECTION,
+      unread,
+      approvals: 2
+    })
+  ).toBe(7)
 })
 
 describe('useActivityUnreadProjection', () => {

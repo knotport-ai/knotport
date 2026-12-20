@@ -43,7 +43,8 @@ function renderInScroller({ isFirst = false, rowTop = 100, scrollerTop = 0 }) {
           title="Triage bot"
           timestamp={1_700_000_000_000}
           line="Windows relay drops after sleep"
-          contextIcon={<span />}
+          status="needs_you"
+          statusLabel="Needs you"
           context="#35 · Merge these two tickets?"
           actions={<button type="button">Mark as read</button>}
           selected={false}

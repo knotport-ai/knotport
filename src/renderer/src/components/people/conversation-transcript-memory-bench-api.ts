@@ -23,18 +23,21 @@ import {
   type BenchChatDataset
 } from './conversation-transcript-memory-bench-data'
 
-type LiveMessageContent = Pick<
-  MessageView,
-  | 'body'
-  | 'senderId'
-  | 'senderKind'
-  | 'senderBotId'
-  | 'kind'
-  | 'state'
-  | 'serverId'
-  | 'serverSeq'
-  | 'metadata'
->
+type LiveMessageContent = Pick<MessageView, 'body'> &
+  Partial<
+    Pick<
+      MessageView,
+      | 'senderId'
+      | 'senderKind'
+      | 'senderBotId'
+      | 'kind'
+      | 'state'
+      | 'serverId'
+      | 'serverSeq'
+      | 'mentions'
+      | 'metadata'
+    >
+  >
 
 export function createBenchChatApi(datasets: BenchChatDataset[]): {
   api: ChatApi

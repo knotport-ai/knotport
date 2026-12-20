@@ -1,5 +1,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CalendarClock, MessagesSquare } from 'lucide-react'
+import { selectUnreadMessageTotal, useMessageCounts } from '@/attention/unread/message-counts'
+import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { KnotportTasksIcon } from '@/components/icons/KnotportTasksIcon'
@@ -287,13 +289,8 @@ export function AppRail({
           <RailItem tooltip={chatLabel}>
             <AppRailButton
               itemId="workspaces"
-              icon={
-                <MessagesSquare
-                  size={APP_RAIL_ICON_SIZE}
-                  strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-                  aria-hidden
-                />
-              }
+              className="relative"
+              icon={<ChatRailIcon />}
               label={chatLabel}
               active={workspacesActive}
               // Expansion describes only the content actually in the list column.
@@ -355,5 +352,19 @@ export function AppRail({
         </div>
       </div>
     </AppRailFrame>
+  )
+}
+
+function ChatRailIcon(): React.JSX.Element {
+  const count = useMessageCounts(selectUnreadMessageTotal)
+  return (
+    <>
+      <MessagesSquare
+        size={APP_RAIL_ICON_SIZE}
+        strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
+        aria-hidden
+      />
+      <UnreadMessagePill count={count} rail />
+    </>
   )
 }

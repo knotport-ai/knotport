@@ -1,7 +1,7 @@
 // Activity with the app rail on: one flat list of notifications, unread above read, newest first in each. Read rows
 // stay, at a lighter title weight, until you clear them; Unreads hides read news but keeps to-dos and every bot
 // item still in Needs you. Never a monitor of what is running. The rows come from the window's unread projection
-// (`ActivityUnreadProjectionHost`), the same list the rail's bell counts: what it counts, this lists.
+// (`ActivityUnreadProjectionHost`). That projection also supplies the rail's count of pending agent requests.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'

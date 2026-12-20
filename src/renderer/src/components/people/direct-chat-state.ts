@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isKnotportWindowForegroundFocused } from '@/attention/knotport-window-foreground-focus'
 import type { ChatApi } from '../../../../preload/api/chat/chat-api'
 import type { BotDirectoryView } from '../../../../shared/conversations/bot-host-wire'
 import type {
@@ -24,11 +25,14 @@ export function mergeOlderMessagesBySeq(
   return next
 }
 
-export function useDirectChatReadCursor(
+export function useConversationReadCursor(
   api: ChatApi | null,
   conversationId: ConversationId | null,
-  windowFocused: boolean,
-  conversation: DirectConversationView | null
+  visibleAndFocused: boolean,
+  conversation: Pick<
+    DirectConversationView,
+    'unreadCount' | 'latestSequence' | 'readSequence'
+  > | null
 ): void {
   const unreadCount = conversation?.unreadCount ?? 0
   const latestSequence = conversation?.latestSequence ?? 0
@@ -37,18 +41,19 @@ export function useDirectChatReadCursor(
     if (
       !api ||
       !conversationId ||
-      !windowFocused ||
+      !visibleAndFocused ||
       unreadCount <= 0 ||
       latestSequence <= readSequence
     ) {
       return
     }
-    const timer = setTimeout(
-      () => void api.markRead({ conversationId, sequence: latestSequence }),
-      120
-    )
+    const timer = setTimeout(() => {
+      if (isKnotportWindowForegroundFocused()) {
+        void api.markRead({ conversationId, sequence: latestSequence }).catch(() => undefined)
+      }
+    }, 120)
     return () => clearTimeout(timer)
-  }, [api, conversationId, windowFocused, unreadCount, latestSequence, readSequence])
+  }, [api, conversationId, visibleAndFocused, unreadCount, latestSequence, readSequence])
 }
 
 export type DirectChatState = {

@@ -276,7 +276,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
       ]
     })
 
-    const { findAllByRole, getAllByRole, getByTestId } = render(
+    const { findAllByRole, getAllByRole, getByTestId, container } = render(
       <>
         <SharedTaskRequests pendingFor={null} />
         <SharedTaskRequests pendingFor={coordinatorBot.id} />
@@ -287,6 +287,12 @@ describe('SharedTaskRequests cross-surface sync', () => {
     )
     expect(await findAllByRole('button', { name: 'Approve once' })).toHaveLength(2)
     expect(getAllByRole('button', { name: 'Decline' })).toHaveLength(2)
+    for (const icon of getAllByRole('img', { name: 'Decision needed' })) {
+      expect(icon.getAttribute('data-bot-item-status')).toBe('needs_you')
+      expect(icon.querySelector('title')?.textContent).toBe('Decision needed')
+      expect(icon.querySelector('text')).toBeNull()
+    }
+    expect(container.querySelector('.bg-status-warning-background')).toBeNull()
     expect(getByTestId('chat').childElementCount).toBe(0)
   })
 

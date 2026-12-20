@@ -1,6 +1,6 @@
 import type { BotItemStatus } from './bot-items'
 
-export type BotItemStatusGlyphKind = BotItemStatus | 'snoozed' | 'stale'
+export type BotItemStatusGlyphKind = BotItemStatus | 'snoozed' | 'stale' | 'failed'
 
 type Glyph = {
   color: { light: string; dark: string }
@@ -48,6 +48,11 @@ export const BOT_ITEM_GLYPHS: Record<BotItemStatusGlyphKind, Glyph> = {
     color: { light: '#15803D', dark: '#4ADE80' },
     ring: 'solid',
     paths: ['m4.45 7.05 1.75 1.75 3.35-3.6']
+  },
+  failed: {
+    color: { light: '#B91C1C', dark: '#FCA5A5' },
+    ring: 'solid',
+    paths: ['m5 5 4 4m0-4-4 4']
   },
   canceled: { color: MUTED, ring: 'solid', paths: ['m3.3 10.7 7.4-7.4'] },
   snoozed: {
