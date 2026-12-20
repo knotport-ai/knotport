@@ -1,4 +1,3 @@
-import { CircleHelp } from 'lucide-react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
@@ -81,7 +80,8 @@ const sidePopover = (item: BotItem): React.JSX.Element => (
               title={fixtureCos.name}
               timestamp={NOW - 120_000}
               line={item.title}
-              contextIcon={<CircleHelp className="size-3" aria-hidden />}
+              status="needs_you"
+              statusLabel="Needs you"
               context="#2910 · How should I proceed on PR #418?"
               selected
               popupExpanded

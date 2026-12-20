@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useNow } from '@/lib/window-activity/use-now'
 import { cn } from '@/lib/class-names'
 import { Checkbox } from '@/components/ui/checkbox'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
+import type { BotItemStatusGlyphKind } from '../../../../../shared/bots/bot-item-status-glyphs'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale } from '@/i18n/use-translate'
 import { formatAbsoluteDate } from '../threads/activity-thread-presentation'
@@ -40,9 +42,10 @@ export function ActivityInboxRow({
   title,
   timestamp,
   line,
-  contextIcon,
+  status,
+  statusLabel,
+  statusNeutral,
   context,
-  badge,
   readState,
   readLabel,
   pick,
@@ -61,10 +64,10 @@ export function ActivityInboxRow({
   title: string
   timestamp?: number
   line: string | null
-  contextIcon: React.ReactNode
+  status: BotItemStatusGlyphKind
+  statusLabel: string
+  statusNeutral?: boolean
   context: React.ReactNode
-  /** A short tag by the time, for a row that stays until you act on it, unlike the read-or-clear rest. */
-  badge?: string
   /** News draws unread (semibold title) or read (medium title), at full colour either way, as the agent list
    *  does; to-dos pass nothing and always draw unread. */
   readState?: 'unread' | 'read'
@@ -217,6 +220,9 @@ export function ActivityInboxRow({
         className="relative flex w-full flex-col gap-1 rounded-lg px-1.5 py-1.5 text-left outline-none worktree-sidebar-card-hover focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="flex min-w-0 items-start gap-1.5">
+          <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
+            <BotItemStatusGlyph status={status} label={statusLabel} neutral={statusNeutral} />
+          </span>
           <span
             className={cn(
               'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center',
@@ -244,11 +250,6 @@ export function ActivityInboxRow({
                 {title}
               </span>
               {readLabel ? <span className="sr-only">{readLabel}</span> : null}
-              {badge ? (
-                <span className="mt-0.5 shrink-0 rounded-sm bg-status-wash px-1 text-3xs font-medium leading-4 text-badge-neutral">
-                  {badge}
-                </span>
-              ) : null}
               {timestamp === undefined ? null : (
                 <RowTime
                   timestamp={timestamp}
@@ -261,9 +262,8 @@ export function ActivityInboxRow({
                 {line}
               </span>
             ) : null}
-            <span className="flex min-w-0 items-center gap-1.5 pt-0.5 text-[10.5px] leading-3.5 text-muted-foreground/85">
-              <span className="inline-flex shrink-0 items-center">{contextIcon}</span>
-              <span className="truncate">{context}</span>
+            <span className="truncate pt-0.5 text-[10.5px] leading-3.5 text-muted-foreground/85">
+              {context}
             </span>
           </span>
         </span>
@@ -271,7 +271,7 @@ export function ActivityInboxRow({
       {footer ? (
         <div
           data-activity-inbox-row-footer=""
-          className="flex flex-wrap items-center gap-1.5 pr-1.5 pb-1.5 pl-7"
+          className="flex flex-wrap items-center gap-1.5 pr-1.5 pb-1.5 pl-12.5"
         >
           {footer}
         </div>
@@ -279,7 +279,7 @@ export function ActivityInboxRow({
       {pick ? (
         <span
           className={cn(
-            'absolute top-2 left-1.5 inline-flex size-4 items-center justify-center',
+            'absolute top-2 left-7 inline-flex size-4 items-center justify-center',
             !pick.picked && 'invisible group-data-[picking=true]/inbox:visible'
           )}
         >

@@ -1,7 +1,6 @@
 // Builds the unread Activity projection for the window and publishes it (`activity-unread-projection`). Mounted
-// once, with the inbox open or closed: the rail's bell counts what this publishes (the Dock and menu bar add
-// unread conversations to it), and the open inbox lists the very same rows, so none of them can show unread
-// the others don't.
+// once, with the inbox open or closed. The Dock and menu bar add unread conversations to this count.
+// The rail bell counts the pending agent requests listed in the inbox.
 import { recomputeOn } from '@/lib/recompute-on'
 import React, { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'

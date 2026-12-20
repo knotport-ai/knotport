@@ -2,12 +2,10 @@
 // Needs you, or an access request. Every row has one shape: avatar, who, when, what, and where.
 import React, { useSyncExternalStore } from 'react'
 import { UserPlus } from 'lucide-react'
-import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { reviewAccessRequest, type HostAccessRequest } from '@/lib/bot-access-requests'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { openBotHomePanelFromSidebar } from '@/components/bots/BotRow'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
@@ -24,7 +22,7 @@ import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import type { Bot } from '../../../../../shared/bot-types'
 import { formatBotItemNumber, type BotItem } from '../../../../../shared/bots/bot-items'
 import {
-  botItemOwnerActionGroupName,
+  botItemOwnerActionLabel,
   resolveBotItemOwnerActionFromQuestion
 } from '../../../../../shared/bots/bot-item-owner-action'
 import { formatPlainTextPreview } from '../../../../../shared/text/markdown-preview'
@@ -42,6 +40,7 @@ import {
 } from './ActivityInboxFriendRequestRow'
 import { useActivityInboxRowControls } from './ActivityInboxRowControls'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { activityAgentStatusGlyph } from './activity-inbox-status-glyph'
 
 export type ActivityInboxEntry =
   | {
@@ -234,6 +233,7 @@ function AgentEntryRow({
   const t = useTranslate()
   const { taskTitle, statusLine, workspaceLabel } = activityThreadRowCopy(thread, t)
   const where = bot ? taskTitle : workspaceLabel
+  const state = activityThreadStatusId(thread)
   const controls = useActivityInboxRowControls(entry)
   return (
     <ActivityInboxRow
@@ -244,9 +244,9 @@ function AgentEntryRow({
       title={bot ? bot.name : taskTitle}
       timestamp={thread.latestTimestamp}
       line={statusLine === null ? null : plainLine(statusLine)}
-      contextIcon={<AgentStateDot state={activityThreadStatusId(thread)} size="sm" />}
-      context={`${threadAgentStateLabel(thread, t)} · ${where}`}
-      badge={entry.todo && !entry.gone ? t('activityInbox.toDo', 'To do') : undefined}
+      status={activityAgentStatusGlyph[state]}
+      statusLabel={threadAgentStateLabel(thread, t)}
+      context={where}
       selected={selected}
       onOpen={() => {
         onOpened(entry)
@@ -288,16 +288,7 @@ function ItemEntryRow({
 }): React.JSX.Element {
   const { bot, item } = entry
   const t = useTranslate()
-  // The feed keeps its time order, so the row names its Needs you group in a word: "Decide · <question>".
   const ownerAction = item.question ? resolveBotItemOwnerActionFromQuestion(item.question) : null
-  const ownerActionText = ownerAction
-    ? [
-        ownerAction.intent ? botItemOwnerActionGroupName(ownerAction.intent, t) : '',
-        ownerAction.detail ? plainLine(ownerAction.detail) : ''
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : ''
   // Kept only because it was opened, it left Needs you (answered, snoozed or moved on): not proof of an answer.
   // Said only once a fresh read of the bot's items, from a host live now, shows it; until then (a host
   // reconnecting or offline) the row keeps its question. Only a kept row reads them.
@@ -307,10 +298,18 @@ function ItemEntryRow({
     () => entry.gone === true && readBotHostState(bot.hostId) === 'live'
   )
   const now = useNow(60_000, entry.gone === true)
-  const status =
-    entry.gone && botItemLeftNeedsYou(list, item.uid, now, hostLive)
-      ? t('activityInbox.itemNoLongerNeedsYou', 'No longer needs you')
-      : ownerActionText || t('activityInbox.itemNeedsYou', 'Needs you')
+  const leftNeedsYou = entry.gone && botItemLeftNeedsYou(list, item.uid, now, hostLive)
+  const statusLabel = leftNeedsYou
+    ? t('activityInbox.itemNoLongerNeedsYou', 'No longer needs you')
+    : ownerAction?.intent
+      ? botItemOwnerActionLabel(ownerAction.intent, t)
+      : t('activityInbox.itemNeedsYou', 'Needs you')
+  const context = [
+    formatBotItemNumber(item.number),
+    ownerAction?.detail && !leftNeedsYou ? plainLine(ownerAction.detail) : null
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const canOpenInBot = !(entry.gone && !botItemLastRead(bot, item.uid))
   const controls = useActivityInboxRowControls(entry)
   const openFullInBot = (): void => {
@@ -339,9 +338,10 @@ function ItemEntryRow({
           title={bot.name}
           timestamp={item.lastActivityAt}
           line={item.title}
-          contextIcon={<BotItemStatusGlyph status="needs_you" neutral={entry.gone} />}
-          context={`${formatBotItemNumber(item.number)} · ${status}`}
-          badge={entry.todo && !entry.gone ? t('activityInbox.toDo', 'To do') : undefined}
+          status={leftNeedsYou ? 'stale' : 'needs_you'}
+          statusLabel={statusLabel}
+          statusNeutral={entry.gone}
+          context={context}
           selected={selected}
           popupExpanded={popoverOpen}
           popupControlsId={controlsId}
@@ -385,7 +385,12 @@ function AccessEntryRow({
       title={bot?.name ?? requester}
       timestamp={request.createdAt}
       line={t('activityInbox.accessRequest', '{{name}} asked for access', { name: requester })}
-      contextIcon={<UserPlus className="size-3" aria-hidden />}
+      status={entry.gone ? 'stale' : 'needs_you'}
+      statusLabel={
+        entry.gone
+          ? t('sharedTask.resolved', 'No longer pending')
+          : t('activityInbox.accessContext', 'Access request · {{source}}', { source })
+      }
       context={
         // Kept after it was decided or expired: no time left to count.
         entry.gone ? (
@@ -402,8 +407,6 @@ function AccessEntryRow({
           </RowTimeLeft>
         )
       }
-      // A decision, not news: it stays until you decide it or it expires.
-      badge={entry.gone ? undefined : t('activityInbox.toDo', 'To do')}
       selected={selected}
       onOpen={() => {
         onOpened(entry)

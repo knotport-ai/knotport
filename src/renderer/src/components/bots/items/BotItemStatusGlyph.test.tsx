@@ -18,6 +18,7 @@ const STATUSES = [
   'waiting',
   'planned',
   'done',
+  'failed',
   'canceled',
   'snoozed',
   'stale'
@@ -76,4 +77,11 @@ it('draws Waiting as a pause ring and Working as an open arc', () => {
   expect(container.querySelector('[data-bot-item-status="working"] path')?.getAttribute('d')).toBe(
     'M7 1.75a5.25 5.25 0 1 1-5.25 5.25'
   )
+})
+
+it('names an icon-only indicator and gives it a native tooltip', () => {
+  const { getByRole } = render(<BotItemStatusGlyph status="needs_you" label="Decision needed" />)
+  const icon = getByRole('img', { name: 'Decision needed' })
+  expect(icon.querySelector('title')?.textContent).toBe('Decision needed')
+  expect(icon.querySelector('text')).toBeNull()
 })

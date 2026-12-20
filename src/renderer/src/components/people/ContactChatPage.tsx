@@ -80,7 +80,13 @@ export default function ContactChatPage(): React.JSX.Element | null {
         aria-labelledby={chatTabId(person.id)}
         id={chatTabPanelId(person.id)}
       >
-        <ContactChat key={chatKey} chatKey={chatKey} accountId={target.accountId} person={person} />
+        <ContactChat
+          key={chatKey}
+          chatKey={chatKey}
+          accountId={target.accountId}
+          person={person}
+          visible={!activeFileTab}
+        />
       </PaneCard>
       {activeFileTab && (
         <ConversationAssociatedTabPane

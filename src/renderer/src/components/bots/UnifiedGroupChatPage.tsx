@@ -89,6 +89,7 @@ export default function UnifiedGroupChatPage(): React.JSX.Element | null {
           accountId={target.accountId}
           conversationId={target.conversationId}
           initialGroup={group ?? null}
+          visible={!activeFileTab}
         />
       </PaneCard>
       {activeFileTab && group && (
@@ -102,14 +103,16 @@ function UnifiedGroupChatRoom({
   draftKey,
   accountId,
   conversationId,
-  initialGroup
+  initialGroup,
+  visible
 }: {
   draftKey: string
   accountId: AccountId
   conversationId: GroupConversationView['id']
   initialGroup: GroupConversationView | null
+  visible: boolean
 }): React.JSX.Element | null {
-  const chat = useUnifiedGroupChat(accountId, conversationId)
+  const chat = useUnifiedGroupChat(accountId, conversationId, visible)
   const localBots = useBots()
   const activeRuns = useChatAgentRuns(conversationId)
   const endedRuns = useChatEndedAgentRuns(conversationId)

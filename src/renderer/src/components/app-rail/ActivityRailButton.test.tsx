@@ -29,34 +29,29 @@ function renderBell(friend: boolean, direction: 'incoming' | 'outgoing') {
   )
 }
 
-it('includes nearby comparisons in the native bell dot', async () => {
-  renderBell(false, 'incoming')
-  expect(await screen.findByText('Requests, 1 waiting')).toBeTruthy()
-  expect(document.querySelector('.bg-activity-bell-dot')).toBeTruthy()
-})
-
-it('shows the unread Activity count and announces both kinds of pending requests', async () => {
+it('keeps the rail bell clear for friend requests, nearby comparisons and unread activity', () => {
   publishActivityUnreadProjection({ ...EMPTY_ACTIVITY_UNREAD_PROJECTION, count: 7 })
   renderBell(true, 'incoming')
-  const desc = await screen.findByText('Requests, 2 waiting')
-  const bell = screen.getByRole('button', { name: 'Activity, 7 unread' })
-  expect(bell.getAttribute('aria-describedby')).toBe(desc.id)
+  const bell = screen.getByRole('button', { name: 'Activity' })
+  expect(bell.querySelector('.bg-activity-bell-dot')).toBeNull()
+  expect(bell.querySelector('[data-unread-message-pill]')).toBeNull()
+})
+
+it('overlays a number for requests awaiting action', () => {
+  publishActivityUnreadProjection({ ...EMPTY_ACTIVITY_UNREAD_PROJECTION, count: 8, approvals: 7 })
+  renderBell(false, 'outgoing')
+  const bell = screen.getByRole('button', { name: 'Activity, 7 awaiting action' })
   const pill = bell.querySelector('[data-unread-message-pill]')
   expect(pill?.textContent).toBe('7')
-  expect(pill?.getAttribute('aria-label')).toBe('7 unread')
-  expect(bell.querySelector('.bg-activity-bell-dot')).toBeTruthy()
+  expect(pill?.getAttribute('aria-label')).toBe('7 awaiting action')
+  expect(pill?.classList.contains('absolute')).toBe(true)
+  expect(bell.querySelector('svg')?.getAttribute('class')).not.toMatch(/translate-[xy]/)
 })
 
-it('does not flag a comparison requested by the local user', async () => {
-  renderBell(false, 'outgoing')
-  await screen.findByRole('button', { name: 'Activity' })
-  expect(document.querySelector('.bg-activity-bell-dot')).toBeNull()
-  expect(document.querySelector('[data-unread-message-pill]')).toBeNull()
-})
-
-it('shows no number while the projection has nothing unread, whatever else is pending', async () => {
+it('shows no badge while agent requests are still loading', () => {
   publishActivityUnreadProjection({ ...EMPTY_ACTIVITY_UNREAD_PROJECTION, pending: true })
   renderBell(false, 'outgoing')
-  await screen.findByRole('button', { name: 'Activity' })
-  expect(document.querySelector('[data-unread-message-pill]')).toBeNull()
+  expect(
+    screen.getByRole('button', { name: 'Activity' }).querySelector('[data-unread-message-pill]')
+  ).toBeNull()
 })
