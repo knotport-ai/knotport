@@ -11,14 +11,14 @@ import {
   ListCollapse,
   type LucideIcon
 } from 'lucide-react-native'
-import type { BotMemoryHistoryView } from '../../../../src/shared/bots/bot-memory-history'
 import {
   botMemoryHistoryAuthor,
   botMemoryHistoryKind,
   botMemoryHistoryLine,
   botMemoryHistorySummary,
-  type BotMemoryHistoryKind
-} from '../../../../src/shared/bots/bot-memory-history-copy'
+  type BotMemoryHistoryKind,
+  type BotMemoryHistoryView
+} from '../../../../src/shared/bot-memory/views'
 import {
   LIST_LEADING_INSET,
   LIST_ROW_PADDING,

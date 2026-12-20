@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { MessageSquareText } from 'lucide-react-native'
-import type { BotMemoryFact } from '../../../../src/shared/bot-memory-lines'
+import type { BotMemoryFact } from '../../../../src/shared/bot-memory/ledger'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
 import { MobileMarkdown } from '../../components/markdown/MobileMarkdown'

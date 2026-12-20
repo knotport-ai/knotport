@@ -6,7 +6,7 @@ import {
   botMemoryUpdatedSummary,
   type BotMemoryUpdatedNote,
   type BotMemoryUpdatedRow
-} from '../../../../../../src/shared/bots/bot-memory-updated-note'
+} from '../../../../../../src/shared/bot-memory/views'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { spacing, typography } from '../../../../theme/mobile-theme'

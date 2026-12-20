@@ -6,7 +6,7 @@ import {
   botTidyUpLine,
   type BotSettingsLineWords
 } from '../../../src/shared/bots/bot-settings-row-lines'
-import type { BotTidyUp } from '../../../src/shared/bots/bot-tidy-up'
+import type { BotTidyUp } from '../../../src/shared/bot-memory/views'
 import {
   CONNECTOR_SOURCE_NAMES,
   CONNECTOR_SOURCES

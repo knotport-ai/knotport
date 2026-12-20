@@ -7,7 +7,7 @@ import {
   type BotTidyUp,
   type BotTidyUpView,
   type TidyUpEvery
-} from '../../../src/shared/bots/bot-tidy-up'
+} from '../../../src/shared/bot-memory/views'
 import { ListRow } from '../components/list/ListGroup'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import {
