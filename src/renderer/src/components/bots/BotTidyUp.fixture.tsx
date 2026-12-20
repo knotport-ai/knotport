@@ -1,6 +1,6 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import type { Bot } from '../../../../shared/bot-types'
-import type { BotTidyUpView } from '../../../../shared/bots/bot-tidy-up'
+import type { BotTidyUpView } from '../../../../shared/bot-memory/views'
 import { BotTidyUpSection } from '../settings/bots/BotTidyUpSection'
 import { BotTidyUpLine } from './BotTidyUpLine'
 import { BotTidyUpReview } from './BotTidyUpReview'

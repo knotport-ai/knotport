@@ -1,6 +1,6 @@
 // The linked-project skills a running bot chat should have, against the list its agent was given.
 
-import { botTurnFingerprint as fingerprint } from './bot-turn-memory-update'
+import { botTurnFingerprint as fingerprint } from './bot-turn-given'
 
 const COPY = {
   skills:

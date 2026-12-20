@@ -171,9 +171,8 @@ export function beginDesktopCoreShutdown(
   const statsFlush = core.stats?.flushAsync() ?? Promise.resolve()
   // Contacts see this host go offline now rather than when its heartbeats lapse.
   const peopleOffline = core.people?.close() ?? Promise.resolve()
-  // The connector was fenced at before-quit; its last turn ends and memory history rows land now.
+  // The connector was fenced at before-quit; memory ledger events flush atomically on append.
   const connectorTurnEndsFlush = ConnectorTurnEvents.settled()
-  const botMemoryHistoryFlush = runtime?.bots.memory.historySettled() ?? Promise.resolve()
   const browserJoins = native.retireBrowsers()
   const emulatorShutdown = runtime?.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()
   const egressProxyShutdown = shutdownEgressProxyDaemonIfRunning().catch((error) => {
@@ -271,7 +270,6 @@ export function beginDesktopCoreShutdown(
     { name: 'stats', promise: statsFlush },
     { name: 'people-offline', promise: peopleOffline },
     { name: 'connector-turn-ends', promise: connectorTurnEndsFlush },
-    { name: 'bot-memory-history', promise: botMemoryHistoryFlush },
     { name: 'state', promise: storeFlush }
   ]
 }

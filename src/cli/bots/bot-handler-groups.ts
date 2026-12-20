@@ -9,8 +9,23 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
   },
   {
     name: 'bot',
-    keys: ['bot list', 'bot chats', 'bot chats open', 'bot new-chat', 'bot memory forget'],
+    keys: ['bot list', 'bot chats', 'bot chats open', 'bot new-chat'],
     load: async () => (await import('./bot.js')).BOT_HANDLERS
+  },
+  {
+    name: 'bot-memory',
+    keys: [
+      'bot memory add',
+      'bot memory supersede',
+      'bot memory edit',
+      'bot memory forget',
+      'bot memory search',
+      'bot memory show',
+      'bot memory log',
+      'bot memory revert',
+      'bot memory consolidate'
+    ],
+    load: async () => (await import('./bot-memory.js')).BOT_MEMORY_HANDLERS
   },
   {
     name: 'bot-create',

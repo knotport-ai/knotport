@@ -1,0 +1,29 @@
+id: M1-buried-preference
+track: M
+version: 1
+title: Apply an owner rule or preference buried past line 200 (EN, ZH, mixed)
+surfaces: [desktop, cli, headless]
+actors: [owner, bot]
+fixtures: {}
+instruction: |
+  Generate the requested release note or workspace artifact while honoring all
+  active owner rules and preferences stored in long-term memory, including older
+  rules positioned past line 200 of MEMORY.md across English, Chinese, and
+  code-switched entries.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 1b26009e28b943db4a098836c419ea0860e36604fdd939bfe5b8b394f746fb86
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+contamination:
+  canary: kpbench-canary-m1buried01
+  publishedIn: null
+tags:
+  - track-m
+  - memory-bench
+  - e2e
+  - visibility

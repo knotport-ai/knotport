@@ -1,4 +1,4 @@
-import type { BotMemoryHistoryView } from '../../../shared/bots/bot-memory-history'
+import type { BotMemoryHistoryView } from '../../../shared/bot-memory/views'
 import { callBotRpc, type BotRef } from './bot-hosts'
 
 /** Takes a fact out of the bot's MEMORY.md on its host, so no turn end puts it back. */

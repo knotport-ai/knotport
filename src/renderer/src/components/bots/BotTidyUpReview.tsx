@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { tidyUpChangeCount, type BotTidyUpView } from '../../../../shared/bots/bot-tidy-up'
+import { tidyUpChangeCount, type BotTidyUpView } from '../../../../shared/bot-memory/views'
 import { tidyUpChangeRows, tidyUpKindCounts, type TidyUpChangeRow } from './bot-tidy-up-review-rows'
 
 type TidyUpRun = NonNullable<BotTidyUpView['last']>

@@ -1,4 +1,4 @@
-import { BotMemoryUpdatedNoteSchema } from '../../../shared/bots/bot-memory-updated-note'
+import { BotMemoryUpdatedNoteSchema } from '../../../shared/bot-memory/views'
 // What a bot's chat adds to a saved journal, declared so strict storage keeps it.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'

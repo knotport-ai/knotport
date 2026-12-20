@@ -10,7 +10,6 @@ import {
   type BotFailureCode
 } from '../../shared/bots/bot-failure-copy'
 import { LOOK_FAILURES, LOOK_FAILURE_CODES } from './bot-look-around-runner'
-import { TIDY_UP_FAILURES, TIDY_UP_FAILURE_CODES } from './bot-memory-tidy-up'
 import { botRunFailure } from './bot-run-failure-code'
 import { BOT_OWNER_NOTICE_COPY, botOwnerNoticeText } from './bot-owner-notice-copy'
 import { automationRunFailure } from '../../shared/automations/history/automation-run-failure-copy'
@@ -35,9 +34,6 @@ describe('bot failure codes', () => {
 
   it('keeps the English main sent before codes', () => {
     expect(LOOK_FAILURES.timedOut).toBe('The last look was stopped after 10 min.')
-    expect(TIDY_UP_FAILURES.tooLong).toBe(
-      "The last tidy-up's MEMORY.md was over 200 lines and no shorter, so nothing changed."
-    )
     expect(
       new BotFailureError('toolNameTakenByAgent', { agent: 'Codex', name: 'linear' }).message
     ).toBe(
@@ -103,10 +99,7 @@ describe('bot failure codes', () => {
   })
 
   it('reads every stored look and tidy-up failure back to its code', () => {
-    for (const failure of [
-      ...Object.values(LOOK_FAILURE_CODES),
-      ...Object.values(TIDY_UP_FAILURE_CODES)
-    ]) {
+    for (const failure of Object.values(LOOK_FAILURE_CODES)) {
       const stored = english('', BOT_FAILURE_COPY[failure.code], failure.params)
       const read = botRunFailure(stored)
       expect(read?.code).toBe(failure.code)

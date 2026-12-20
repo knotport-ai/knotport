@@ -1,5 +1,5 @@
 // What a bot's looks found, and what the owner did with it. Pure: the store persists it.
-import type { BotTidyUpState } from './bot-memory-tidy-up'
+import type { BotTidyUpSummary } from '../../shared/bot-memory/views'
 import { botRunFailure } from './bot-run-failure-code'
 import { randomUUID } from 'node:crypto'
 import { containsSecretLike } from '../../shared/crash-reporting/crash-report-redaction'
@@ -51,6 +51,11 @@ import {
   type LookAroundRun,
   type LookUsageLimit
 } from './bot-background-run-history'
+
+export type BotTidyUpState = BackgroundRuns & {
+  last?: BotTidyUpSummary
+  turnedOff?: string
+}
 
 export type BotLookState = BackgroundRuns & {
   /** When the bot first had a conversation; looks start one interval after it. */

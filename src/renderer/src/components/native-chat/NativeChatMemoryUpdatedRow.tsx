@@ -8,7 +8,7 @@ import {
   botMemoryUpdatedSummary,
   type BotMemoryUpdatedNote,
   type BotMemoryUpdatedRow
-} from '../../../../shared/bots/bot-memory-updated-note'
+} from '../../../../shared/bot-memory/views'
 
 function ReceiptRow({ row }: { row: BotMemoryUpdatedRow }): React.JSX.Element {
   const t = useTranslate()

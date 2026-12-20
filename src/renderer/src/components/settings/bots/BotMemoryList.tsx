@@ -9,12 +9,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import {
   BOT_MEMORY_INDEX_LINE_CAP,
   type BotMemoryFact,
+  botMemoryFactHasWords,
   botMemorySourceLink,
   countBotMemoryLines,
   findBotMemoryFact,
   parseBotMemoryFacts
-} from '../../../../../shared/bot-memory-lines'
-import { botMemoryFactHasWords } from '../../../../../shared/bot-memory-quick-add'
+} from '../../../../../shared/bot-memory/ledger'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { toast } from 'sonner'
 import { botErrorMessage } from '@/components/bots/bot-presentation'

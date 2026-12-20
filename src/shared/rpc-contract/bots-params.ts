@@ -1,4 +1,4 @@
-import { botTidyUp, patchTidyUp } from '../bots/bot-tidy-up'
+import { botTidyUp, patchTidyUp } from '../bot-memory/views'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
@@ -22,6 +22,7 @@ import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-pri
 import type { BotCreate, BotDelete, BotUpdate } from './bots-lifecycle-params'
 
 export * from './bots-lifecycle-params'
+export * from './bots-memory-params'
 
 /** The bot's Activity rows, as its host builds them. */
 export const BotActivityRead = lazyZodSchema(() =>
@@ -74,27 +75,6 @@ export const BotChatReset = lazyZodSchema(() =>
     botId: OptionalString,
     callerSessionId: OptionalString
   })
-)
-
-/** A fact to take out of a bot's MEMORY.md, by its words; from a bot's own chat with no botId,
- *  that bot's. */
-export const BotMemoryForget = lazyZodSchema(() =>
-  BotChatReset.extend({
-    fact: requiredString('Missing fact')
-  })
-)
-
-/** From Settings: a new fact, or `fact` (its words as they are) reworded to `text`. */
-export const BotMemoryEdit = lazyZodSchema(() =>
-  BotChat.extend({
-    fact: OptionalString,
-    text: requiredString('Missing text')
-  })
-)
-
-/** One row of a bot's memory history to undo. */
-export const BotMemoryUndo = lazyZodSchema(() =>
-  BotChat.extend({ id: requiredString('Missing change id') })
 )
 
 /** A bot's chats; from a bot's own chat with no botId, that bot's, with the calling chat marked. */

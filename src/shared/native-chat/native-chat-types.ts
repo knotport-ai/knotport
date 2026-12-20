@@ -1,4 +1,4 @@
-import type { BotTidyUpNote } from '../bots/bot-tidy-up'
+import type { BotTidyUpNote } from '../bot-memory/views'
 import type { LookAroundOffNote, TidyUpOffNote } from '../bots/bot-look-around-off-note'
 import type { TookOverNotice } from './took-over-notice'
 import type {

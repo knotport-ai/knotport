@@ -3,7 +3,7 @@ import { tidyUpSupported, type Bot } from '../../../../shared/bot-types'
 import type { BotActivity } from '../../../../shared/bots/bot-activity-model'
 import type { BotAutomationRow } from '../../../../shared/bots/bot-automation-rows'
 import { botLookAround, lookAroundSupported } from '../../../../shared/bots/bot-look-around'
-import { botTidyUp } from '../../../../shared/bots/bot-tidy-up'
+import { botTidyUp } from '../../../../shared/bot-memory/views'
 
 export type BotUpcomingRow = { key: string; on: boolean } & (
   | { kind: 'look-around' }

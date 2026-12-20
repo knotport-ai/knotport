@@ -92,6 +92,18 @@ export const DEFAULT_HYGIENE_ALLOWLIST = Object.freeze([
     rule: 'absolute-user-path',
     match: ['', 'home', 'knotport'].join('/'),
     reason: 'Container service user home path documented in Harbor Dockerfile recipe'
+  }),
+  Object.freeze({
+    file: 'tasks/M/lexicon/zh.json',
+    rule: 'cjk-text',
+    match: '*',
+    reason: 'Intentional Track M synthetic Chinese memory benchmark lexicon'
+  }),
+  Object.freeze({
+    file: 'tasks/M/lexicon/mixed.json',
+    rule: 'cjk-text',
+    match: '*',
+    reason: 'Intentional Track M synthetic bilingual code-switched memory benchmark lexicon'
   })
 ])
 
@@ -162,7 +174,10 @@ function denylistRule(terms) {
 
 function isAllowlisted(relativePath, ruleId, matchText, allowlist) {
   return allowlist.some(
-    (entry) => entry.file === relativePath && entry.rule === ruleId && entry.match === matchText
+    (entry) =>
+      entry.file === relativePath &&
+      entry.rule === ruleId &&
+      ((ruleId === 'cjk-text' && entry.match === '*') || entry.match === matchText)
   )
 }
 

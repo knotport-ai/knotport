@@ -272,6 +272,18 @@ import {
   BotTidyUpUndo,
   BotUpNextSeen
 } from './bots-look-around-params'
+import {
+  BotMemoryAdd,
+  BotMemoryConsolidate,
+  BotMemoryEdit,
+  BotMemoryForget,
+  BotMemoryLog,
+  BotMemoryRevert,
+  BotMemorySearch,
+  BotMemoryShow,
+  BotMemorySupersede,
+  BotMemoryUndo
+} from './bots-memory-params'
 import { BotGroupModelPolicyGet, BotGroupModelPolicySet } from './bots-model-policy-params'
 import {
   BotActivityRead,
@@ -283,9 +295,6 @@ import {
   BotChats,
   BotChatsOwn,
   BotChatsSeen,
-  BotMemoryEdit,
-  BotMemoryForget,
-  BotMemoryUndo,
   BotRoster,
   BotRunSendAgainParams,
   BotSessionStart,
@@ -1570,9 +1579,16 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.list': null,
   'bots.lookAround.lookNow': BotLookNow,
   'bots.lookAround.set': BotLookAroundSet,
+  'bots.memory.add': BotMemoryAdd,
+  'bots.memory.consolidate': BotMemoryConsolidate,
   'bots.memory.edit': BotMemoryEdit,
   'bots.memory.forget': BotMemoryForget,
   'bots.memory.history': BotChat,
+  'bots.memory.log': BotMemoryLog,
+  'bots.memory.revert': BotMemoryRevert,
+  'bots.memory.search': BotMemorySearch,
+  'bots.memory.show': BotMemoryShow,
+  'bots.memory.supersede': BotMemorySupersede,
   'bots.memory.undo': BotMemoryUndo,
   'bots.offer.abandon': BotRemoteOfferReservation,
   'bots.offer.answer': BotOfferAnswerParams,

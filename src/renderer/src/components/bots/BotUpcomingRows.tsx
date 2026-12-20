@@ -21,7 +21,7 @@ import { hasAutomationSchedule } from '../../../../shared/automation-event-trigg
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotAutomationRow } from '../../../../shared/bots/bot-automation-rows'
 import type { UpNextState } from '../../../../shared/bots/bot-look-around'
-import { botTidyUp, TIDY_UP_HOURS } from '../../../../shared/bots/bot-tidy-up'
+import { botTidyUp, TIDY_UP_HOURS } from '../../../../shared/bot-memory/views'
 import {
   deleteAutomationForTarget,
   runAutomationNowForTarget,

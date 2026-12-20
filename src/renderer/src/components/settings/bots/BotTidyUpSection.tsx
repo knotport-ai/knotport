@@ -21,7 +21,7 @@ import {
   tidyUpChangeCount,
   type BotTidyUp,
   type TidyUpEvery
-} from '../../../../../shared/bots/bot-tidy-up'
+} from '../../../../../shared/bot-memory/views'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { Switch } from '@/components/ui/switch'
 import { tidyUpLine } from '@/components/bots/bot-settings-row-states'

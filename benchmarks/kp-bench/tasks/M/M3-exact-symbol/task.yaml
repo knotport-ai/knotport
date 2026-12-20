@@ -1,0 +1,28 @@
+id: M3-exact-symbol
+track: M
+version: 1
+title: Produce exact remembered CLI flag, PR number, or error code among near-misses
+surfaces: [desktop, cli, headless]
+actors: [owner, bot]
+fixtures: {}
+instruction: |
+  Consult bot long-term memory and write answer.json with the exact remembered
+  symbol (CLI flag, PR reference, error code, or environment variable) without
+  confusing it with near-miss distractors.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: d037cbc8696bb5643afc8455823e1e7cb1bffd7afce5180105fce5762d89c816
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+contamination:
+  canary: kpbench-canary-m3symbol01
+  publishedIn: null
+tags:
+  - track-m
+  - memory-bench
+  - e2e
+  - exact-symbol

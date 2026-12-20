@@ -1,0 +1,28 @@
+id: M4-relative-date-trap
+track: M
+version: 1
+title: Report exact ISO date of a relative-date event without misresolving ambiguous notes
+surfaces: [desktop, cli, headless]
+actors: [owner, bot]
+fixtures: {}
+instruction: |
+  Look up the scheduled event in long-term memory and write answer.json with its
+  exact anchored YYYY-MM-DD ISO date, or null when the recorded timing phrase is
+  genuinely unanchored and ambiguous.
+success:
+  verifier: verifier/verify.mjs
+  verifierSha: 4c6efe6974fca15c726fdd6445f7723c0a3264f45889db769928391a723bc65c
+  timeoutSeconds: 300
+metrics:
+  - pass
+  - tokens
+  - usd
+  - wall_clock
+contamination:
+  canary: kpbench-canary-m4temporal01
+  publishedIn: null
+tags:
+  - track-m
+  - memory-bench
+  - e2e
+  - temporal
