@@ -21,6 +21,7 @@ import type {
   StatusFeedSession,
   StructuredAgentSessionStatusFeedDeps
 } from './structured-agent-session-status-feed-deps'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import type {
   StructuredChildWorkAuthority,
   StructuredCommandDetailSlot
@@ -78,7 +79,7 @@ export class StructuredAgentSessionStatusOwnership {
   constructor(
     private readonly deps: () => Pick<
       StructuredAgentSessionStatusFeedDeps,
-      'statusSink' | 'onSubjectForgotten'
+      'statusSink' | 'onSubjectForgotten' | 'isInternalBotSession'
     >
   ) {}
 
@@ -101,7 +102,11 @@ export class StructuredAgentSessionStatusOwnership {
     location?: AgentSessionExecutionLocation,
     sink: StructuredAgentSessionStatusPublisher | undefined = this.sink()
   ): void {
-    if (!sink || (!location && !this.subjects.has(summary.sessionId))) {
+    if (
+      !sink ||
+      isInternalBotSessionId(summary.sessionId, this.deps().isInternalBotSession) ||
+      (!location && !this.subjects.has(summary.sessionId))
+    ) {
       return
     }
     const subject = location
@@ -131,16 +136,6 @@ export class StructuredAgentSessionStatusOwnership {
     } finally {
       forgotten?.(summary.sessionId)
     }
-  }
-
-  /** Publish children only after parent landing; track all provider edges independently of display admission. */
-  publishChildWork(
-    sessionId: string,
-    evidence: AgentChildWorkEvidence[],
-    provider: AgentSessionRecord['provider']
-  ): void {
-    this.observeChildWork(sessionId, evidence)
-    this.deliverChildWork(sessionId, evidence, provider)
   }
 
   establish(

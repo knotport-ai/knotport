@@ -1,4 +1,5 @@
 import type { StructuredAgentSessionStatusState } from './structured-agent-session-status-journal-projection'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import type { HostUsageLimitCut } from '../recovery/structured-agent-session-usage-limit-chain'
 import type { AgentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type {
@@ -49,6 +50,7 @@ export type StructuredAgentSessionStatusFeedDeps = {
   quietTurnEnd?: QuietTurnEnd
   /** See `StructuredAgentSessionHostDeps.isBotHome`. */
   isBotHome?: (workspaceId: string) => boolean
+  isInternalBotSession?: (sessionId: string) => boolean
   readUsageLimitContinue?: (
     id: string,
     cut: HostUsageLimitCut | null
@@ -104,16 +106,21 @@ export function structuredAgentSessionNamingSnapshot(
   const record = sessionId === undefined ? null : deps.getConversation(sessionId)
   const records =
     sessionId === undefined ? (deps.listConversations?.() ?? []) : record ? [record] : []
-  const conversationNames = records.map((entry) => ({
-    sessionId: entry.sessionId,
-    conversationName: sanitizeChatDisplayTitle(entry.conversationName),
-    agent: entry.provider,
-    ...structuredSummaryConversationNaming(entry, deps.namingFailure?.(entry.sessionId))
-  }))
+  const conversationNames = records
+    .filter((entry) => !isInternalBotSessionId(entry.sessionId, deps.isInternalBotSession))
+    .map((entry) => ({
+      sessionId: entry.sessionId,
+      conversationName: sanitizeChatDisplayTitle(entry.conversationName),
+      agent: entry.provider,
+      ...structuredSummaryConversationNaming(entry, deps.namingFailure?.(entry.sessionId))
+    }))
   return {
     type: 'snapshot',
     sessions: [],
-    namingActiveSessionIds: deps.namingActiveSessionIds?.() ?? [],
+    namingActiveSessionIds:
+      deps
+        .namingActiveSessionIds?.()
+        .filter((id) => !isInternalBotSessionId(id, deps.isInternalBotSession)) ?? [],
     ...(conversationNames.length ? { conversationNames } : {})
   }
 }
@@ -129,7 +136,7 @@ export function notifyStructuredStatusObservers(
     deps.onAgentStarted?.(summary.sessionId)
   }
   const { reportOnly, ...observation } = options
-  if (reportOnly) {
+  if (reportOnly || isInternalBotSessionId(summary.sessionId, deps.isInternalBotSession)) {
     return
   }
   try {
@@ -148,6 +155,9 @@ export function notifyStructuredStatusPublication(
   summary: AgentSessionStatusSummary,
   state: StructuredAgentSessionStatusState
 ): void {
+  if (isInternalBotSessionId(summary.sessionId, deps.isInternalBotSession)) {
+    return
+  }
   try {
     const request = state.latestRequest
     const replyId =

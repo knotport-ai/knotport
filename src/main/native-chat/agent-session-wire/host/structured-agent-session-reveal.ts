@@ -1,6 +1,7 @@
 // Open a chat on demand without starting a child; failed journal opens retain a Retry tab.
 
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import { journalOpenRefusal } from '../../agent-session-journal/replay/journal-open-failure'
 import type {
   StructuredAgentSessionHostDeps,
@@ -8,10 +9,15 @@ import type {
 } from './structured-agent-session-host-types'
 
 export async function revealStructuredAgentSession(
-  deps: { store: Pick<StructuredAgentSessionHostDeps['store'], 'getConversation'> },
+  deps: Pick<StructuredAgentSessionHostDeps, 'isInternalBotSession'> & {
+    store: Pick<StructuredAgentSessionHostDeps['store'], 'getConversation'>
+  },
   sessionId: string,
   openConversation: (sessionId: string) => Promise<unknown>
 ): Promise<StructuredAgentSessionReveal> {
+  if (isInternalBotSessionId(sessionId, deps.isInternalBotSession)) {
+    throw agentSessionRefusalError('agent_session_identity_required', { reason: 'recordMissing' })
+  }
   const record = deps.store.getConversation(sessionId)
   if (!record) {
     throw agentSessionRefusalError('agent_session_identity_required', { reason: 'recordMissing' })

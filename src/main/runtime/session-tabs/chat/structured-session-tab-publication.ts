@@ -20,6 +20,20 @@ import { mobileChatTabId, newReopenedChatTabId } from './agent-session-tab-ident
 import { isReopenedChatTabId } from '../../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 import type { MainSessionTabRows } from '../layout/main-session-tab-rows'
 import { withMainTabOrder } from '../layout/main-session-tab-order'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
+
+function isPrivateChat(sessionId: string): boolean {
+  return isInternalBotSessionId(
+    sessionId,
+    getStructuredAgentSessionHost()?.deps?.isInternalBotSession
+  )
+}
+
+export function assertStructuredSessionTabPublic(sessionId: string): void {
+  if (isPrivateChat(sessionId)) {
+    throw new Error('Internal bot sessions have no chat tab')
+  }
+}
 
 export type StructuredSessionTabPublicationInput = {
   workspaceId: string
@@ -154,6 +168,9 @@ export function projectStructuredSessionTab(
   input: StructuredSessionRawPublicationInput,
   emit: (snapshot: RuntimeMobileSessionTabsSnapshot) => void
 ): void {
+  if (isPrivateChat(input.sessionId)) {
+    return
+  }
   const snapshotWorktreeId =
     runtime.resolveLocalStructuredSessionSnapshotWorktreeId?.(input.workspaceId) ??
     input.workspaceId

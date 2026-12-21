@@ -4,6 +4,7 @@
 import { botFailure, botFailureEnglishTable } from '../../shared/bots/bot-failure-copy'
 import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { randomUUID } from 'node:crypto'
+import { lookAroundSessionPrefix } from '../../shared/bots/bot-internal-session'
 import type { Bot } from '../../shared/bot-types'
 import { botLookAround, lookAroundSupported } from '../../shared/bots/bot-look-around'
 import type { BotTurnEnd } from './bot-run-turn-watch'
@@ -221,7 +222,7 @@ export class BotLookAroundRunner {
 
   /** `slot` is the scheduled slot it takes; Look now has none and is never held back. */
   private async run(bot: Bot, slot?: number): Promise<void> {
-    const sessionId = randomUUID()
+    const sessionId = lookAroundSessionPrefix + randomUUID()
     this.running.add(bot.id)
     let failed: boolean
     try {
@@ -334,5 +335,3 @@ export class BotLookAroundRunner {
     return failure !== undefined && !gate.deferred()
   }
 }
-
-export type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
