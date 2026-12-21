@@ -58,14 +58,16 @@ export function visibleGatewayMessageText(body: JournalMessage): string | undefi
   ) {
     return
   }
-  return visibleBotText(
-    body.blocks
-      .flatMap((block) =>
-        block?.type === 'text' && typeof block.text === 'string' ? [block.text] : []
-      )
-      .join('\n\n')
-      .trim()
-  )
+  const raw = body.blocks
+    .flatMap((block) =>
+      block?.type === 'text' && typeof block.text === 'string' ? [block.text] : []
+    )
+    .join('\n\n')
+    .trim()
+  if (!raw) {
+    return ''
+  }
+  return visibleBotText(raw) || undefined
 }
 
 function turnItemId(item: JournalItem): string | undefined {
@@ -104,8 +106,10 @@ export function visibleThreadRows(
   const rows: GatewayThreadMessage[] = []
   const questions = new Map<string, GatewayThreadMessage>()
   const turns = new Map<string, GatewayThreadMessage[]>()
+  const internalTurns = new Set<string>()
   const folded = new Set<GatewayThreadMessage>()
   const toolCounts = new Map<string, number>()
+  let pendingInternalPrompt = false
   for (const item of items) {
     if (item?.body?.kind === 'tool-call') {
       const turn = turnItemId(item)
@@ -171,6 +175,10 @@ export function visibleThreadRows(
       continue
     }
     if (body.kind === 'turn' && body.state && body.state !== 'running') {
+      if (pendingInternalPrompt) {
+        internalTurns.add(id)
+        pendingInternalPrompt = false
+      }
       const count = toolCounts.get(id)
       const summary = count ? `${count} tool ${count === 1 ? 'call' : 'calls'}` : undefined
       const duration =
@@ -194,6 +202,10 @@ export function visibleThreadRows(
       })
       continue
     }
+    if (body.kind === 'turn') {
+      pendingInternalPrompt = false
+      continue
+    }
     if (body.kind !== 'message') {
       continue
     }
@@ -201,8 +213,20 @@ export function visibleThreadRows(
     if (role !== 'user' && role !== 'assistant') {
       continue
     }
+    const turn = turnItemId(item)
     const text = visibleGatewayMessageText(body)
-    if (text === undefined || (!text && !body.mobileAttachments?.length)) {
+    if (text === undefined) {
+      if (turn) {
+        internalTurns.add(turn)
+      } else if (role === 'user') {
+        pendingInternalPrompt = true
+      }
+      continue
+    }
+    if (role === 'user') {
+      pendingInternalPrompt = false
+    }
+    if (!text && !body.mobileAttachments?.length) {
       continue
     }
     const row: GatewayThreadMessage = {
@@ -215,7 +239,6 @@ export function visibleThreadRows(
       ...(text.length > limit ? { cut: true } : {})
     }
     rows.push(row)
-    const turn = turnItemId(item)
     if (role === 'assistant' && turn) {
       turns.get(turn)?.push(row)
     }
@@ -225,7 +248,7 @@ export function visibleThreadRows(
       continue
     }
     const replies = turns.get(row.id) ?? []
-    if (!replies.length && !toolCounts.has(row.id)) {
+    if (!replies.length && (internalTurns.has(row.id) || !toolCounts.has(row.id))) {
       folded.add(row)
     }
     const progress = replies.slice(0, -1).filter((reply) => !reply.mobileAttachments?.length)

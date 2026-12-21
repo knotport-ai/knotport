@@ -310,6 +310,112 @@ it('projects shared approvals for the active member and settles all three kinds 
   expect(openDecisions(await shadow.snapshot())).toEqual([])
 })
 
+it('omits empty choices on multi-question shared approvals and refuses partial single-question answers', async () => {
+  const multiQuestion: AgentJournalRenderItem = {
+    itemId: 'multi-q',
+    sequence: 2,
+    revision: 1,
+    observedAt: 2,
+    body: {
+      kind: 'question',
+      question: 'Release setup',
+      options: [],
+      questions: [
+        {
+          id: 'q-region',
+          question: 'Which region?',
+          multiSelect: false,
+          options: [{ id: 'us', label: 'US' }]
+        },
+        {
+          id: 'q-window',
+          question: 'Which window?',
+          multiSelect: false,
+          options: [{ id: 'now', label: 'Now' }]
+        }
+      ],
+      resolution: { state: 'pending', selectedOptionId: null, resolvedBy: null, resolvedAt: null }
+    }
+  }
+  const respondToPrompt = vi.fn(async () => ({ ok: true }))
+  fixture.nativeHost.mockReturnValue({
+    deps: { store: { listHeldSessionIds: () => [], getConversation: () => ({ currentFence: 1 }) } },
+    subscribeTurnCompletions: () => () => {},
+    currentWork: async () => ({ actionablePrompts: () => [multiQuestion] }),
+    respondToPrompt
+  })
+  const { runtime, shadow, nextWake } = await start()
+  const added = nextWake()
+  recordSharedBotPendingApproval({
+    sessionId: 'shared-multi',
+    conversationId: 'conversation',
+    botId: 'bot',
+    botName: 'Sample Bot',
+    ownerAccountId: fixture.account,
+    ownerRequest: true,
+    createdAt: 2,
+    promptId: multiQuestion.itemId,
+    item: multiQuestion
+  })
+  const current = await added
+  const [decision] = openDecisions(current)
+  expect(decision?.attention).not.toHaveProperty('choices')
+  expect(decision?.attention).toMatchObject({
+    decisionType: 'question',
+    questions: [
+      expect.objectContaining({ id: 'q-region' }),
+      expect.objectContaining({ id: 'q-window' })
+    ]
+  })
+  const authority = getGatewayCommandAuthority(runtime)!
+  const pairedOwner = {
+    id: fixture.account,
+    actor: { accountId: fixture.account, deviceId: 'phone' },
+    channel: 'pairedDevice' as const,
+    isCurrentOwner: () => true
+  }
+  const refused = await authority.submit(
+    {
+      schemaVersion: 1,
+      type: 'answerDecision',
+      targetGatewayId: current.cursor.sourceGatewayId,
+      authorityEpoch: current.authorityEpoch,
+      clientOperationKey: randomUUID(),
+      expiresAt: Date.now() + 60_000,
+      attentionId: decision!.attention.id,
+      expectedRevision: decision!.revision,
+      answer: { kind: 'choice', choiceId: 'us' }
+    },
+    pairedOwner
+  )
+  expect(refused.status).toBe('refused')
+  expect(respondToPrompt).not.toHaveBeenCalled()
+
+  const applied = await authority.submit(
+    {
+      schemaVersion: 1,
+      type: 'answerDecision',
+      targetGatewayId: current.cursor.sourceGatewayId,
+      authorityEpoch: current.authorityEpoch,
+      clientOperationKey: randomUUID(),
+      expiresAt: Date.now() + 60_000,
+      attentionId: decision!.attention.id,
+      expectedRevision: decision!.revision,
+      answer: {
+        kind: 'questions',
+        answers: [
+          { questionId: 'q-region', values: ['us'] },
+          { questionId: 'q-window', values: ['now'] }
+        ]
+      }
+    },
+    pairedOwner
+  )
+  expect(applied.status).toBe('applied')
+  expect(respondToPrompt).toHaveBeenCalledOnce()
+  expect(openDecisions(await shadow.snapshot())).toEqual([])
+})
+
 it.each(['reply', 'status'] as const)(
   'clears Needs you immediately after the desktop owner %s commits',
   async (action) => {
