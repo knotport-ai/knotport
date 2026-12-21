@@ -35,7 +35,10 @@ const CANONICAL_GUIDE_NAMES = [
 
 // Aliases preserve renamed discovery stubs; append ledger entries, never remove them.
 const GUIDE_ALIASES = {
-  'knotport-computer-use': skillRenames['knotport-computer-use'] ?? [],
+  // Lookup only: an entry in bundled-skill-renames.json would also let the installer replace computer-use folders on disk.
+  'knotport-computer-use': [
+    ...new Set(['computer-use', ...(skillRenames['knotport-computer-use'] ?? [])])
+  ],
   'knotport-linear-tickets': [],
   'knotport-cli': [],
   'knotport-emulator': [],

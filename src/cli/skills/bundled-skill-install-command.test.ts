@@ -172,3 +172,16 @@ describe('bundled skill CLI partial publication', () => {
     })
   })
 })
+
+describe('bundled skill CLI former names', () => {
+  it.each(['install', 'update'] as const)(
+    'selects the current skill when %s names computer-use',
+    async (verb) => {
+      await run(verb, planFor(sharedWrite), resultFor(), [['skill', 'computer-use']])
+
+      expect(localBundledSkillInput).toHaveBeenCalledWith(
+        expect.objectContaining({ selection: expect.objectContaining({ names: [NAME] }) })
+      )
+    }
+  )
+})

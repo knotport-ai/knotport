@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { basename, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadCanonicalGuides } from './bundled-skill-guide-table'
+import { loadCanonicalGuides, requireTopic } from './bundled-skill-guide-table'
 import {
   filterGuideProfileBlocks,
   GUIDED_PROFILE_END_MARKER,
@@ -314,6 +314,58 @@ describe('knotport skills get --profile', () => {
       const stubFrontmatter = /^---[ \t]*\n[\s\S]*?\n---[ \t]*\n/.exec(stub)?.[0]
       expect(guideFrontmatter).toBeTruthy()
       expect(stubFrontmatter).toBe(guideFrontmatter)
+    }
+  })
+})
+
+describe('knotport skills get former topic names', () => {
+  const FORMER_TOPIC = 'computer-use'
+  const CURRENT_TOPIC = 'knotport-computer-use'
+
+  it('serves the current guide for the former computer-use topic', async () => {
+    for (const flags of [[], ['--full'], ['--json'], ['--profile', 'frontier-native']]) {
+      const current = await runSkillsCli(['skills', 'get', CURRENT_TOPIC, ...flags])
+      const former = await runSkillsCli(['skills', 'get', FORMER_TOPIC, ...flags])
+      expect(current.exitCode, flags.join(' ')).toBeUndefined()
+      expect(current.stdout, flags.join(' ')).toContain(`name: ${CURRENT_TOPIC}`)
+      expect(former.stderr, flags.join(' ')).toBe('')
+      expect(former, flags.join(' ')).toEqual(current)
+    }
+
+    const asJson = await runSkillsCli(['skills', 'get', FORMER_TOPIC, '--json'])
+    expect(JSON.parse(asJson.stdout)).toMatchObject({ name: CURRENT_TOPIC })
+  })
+
+  it('keeps former topics out of the topic list and rejects unknown topics', async () => {
+    const guides = await loadCanonicalGuides()
+    const topicNames = guides.map((guide) => guide.name)
+    expect(topicNames).toContain(CURRENT_TOPIC)
+    expect(topicNames).not.toContain(FORMER_TOPIC)
+
+    const list = await runSkillsCli(['skills', 'list', '--json'])
+    const listed: { topics: { name: string }[] } = JSON.parse(list.stdout)
+    expect(listed.topics.map((topic) => topic.name)).toEqual(topicNames)
+
+    const unknown = await runSkillsCli(['skills', 'get', 'does-not-exist'])
+    expect(unknown.exitCode).toBe(1)
+    expect(unknown.stdout).toBe('')
+    expect(unknown.stderr.split('\n')[0]).toBe(
+      `Unknown skill topic "does-not-exist". Available topics: ${topicNames.join(', ')}`
+    )
+  })
+
+  it('resolves the topic every installable stub requests to its own guide', async () => {
+    const guides = await loadCanonicalGuides()
+    const stubFiles = readdirSync(resolve(REPO_ROOT, 'skill-stubs')).filter((file) =>
+      file.endsWith('.md')
+    )
+    expect(stubFiles.length).toBeGreaterThan(0)
+    for (const file of stubFiles) {
+      const name = basename(file, '.md')
+      const stub = readFileSync(resolve(REPO_ROOT, 'skills', name, 'SKILL.md'), 'utf8')
+      const topic = /^KNOTPORT skills get (\S+)\r?$/m.exec(stub)?.[1]
+      expect(topic, file).toBeDefined()
+      expect(requireTopic(new Map([['topic', topic ?? '']]), guides).name, file).toBe(name)
     }
   })
 })

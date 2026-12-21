@@ -5076,7 +5076,7 @@ export const BUNDLED_SKILL_GUIDES = [
     name: "knotport-computer-use",
     description: "Drives the GUI of a local app window in the background through `knotport computer`, without bringing it forward or taking the user's keyboard and pointer where the platform allows: accessibility tree, clicks, typing, menus, dialogs, and screenshots in native apps and external browser windows (Chrome, Edge, Safari) or webviews. Prefer a programmatic path (shell, filesystem, git, HTTP, existing CLIs) whenever it can complete the task. Use only when an app window needs GUI control those cannot reach. Do not use for Knotport's embedded browser (`knotport-cli`).",
     markdown: KNOTPORT_COMPUTER_USE_MARKDOWN,
-    aliases: [],
+    aliases: ["computer-use"],
     references: [],
     cards: []
   },
