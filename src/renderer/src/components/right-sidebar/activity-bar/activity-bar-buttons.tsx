@@ -272,7 +272,7 @@ export function ActivityBarButton({
                 aria-hidden="true"
                 className="flex shrink-0 items-center gap-1 text-2xs text-agent-question-text tabular-nums"
               >
-                <BotItemStatusGlyph status="needs_you" size="menu" />
+                <BotItemStatusGlyph status="needs_you" />
                 {item.count}
               </span>
             ) : (

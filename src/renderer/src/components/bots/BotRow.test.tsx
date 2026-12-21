@@ -349,7 +349,11 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     const state = container.querySelector('[data-bot-chat-group-activity]')!
     expect(state.getAttribute('data-bot-chat-group-activity')).toBe('needs-you')
     expect(state.textContent).toBe('2')
-    expect(state.querySelector('svg.lucide-hand[fill="none"][stroke="currentColor"]')).toBeTruthy()
+    expect(
+      state.querySelector(
+        'svg[data-bot-item-status="needs_you"][fill="none"][stroke="currentColor"]'
+      )
+    ).toBeTruthy()
     expect(container.querySelector('[data-avatar-unread-badge], [data-agent-spinner]')).toBeNull()
   })
 

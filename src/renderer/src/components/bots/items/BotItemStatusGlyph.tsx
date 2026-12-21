@@ -10,9 +10,13 @@ import {
 
 const SIZES = {
   compact: { pixels: 9, className: 'size-[9px]' },
+  sidebar: { pixels: 12, className: 'size-3' },
   row: { pixels: 14, className: 'size-3.5' },
   menu: { pixels: 16, className: 'size-4' }
 } as const
+
+// Center on the hand's painted bounds and match the neighboring rings' optical height.
+const HAND_VIEW_BOX = '-0.22 -0.3 14.8 14.8'
 
 export function BotItemStatusGlyph({
   status,
@@ -38,7 +42,7 @@ export function BotItemStatusGlyph({
       data-bot-item-status={status}
       className={cn(SIZES[size].className, 'shrink-0', className)}
       style={{ color: `light-dark(${light}, ${dark})` }}
-      viewBox={BOT_ITEM_GLYPH_VIEW_BOX}
+      viewBox={status === 'needs_you' ? HAND_VIEW_BOX : BOT_ITEM_GLYPH_VIEW_BOX}
       fill="none"
       stroke="currentColor"
       strokeWidth={botItemGlyphStrokeWidth(SIZES[size].pixels)}

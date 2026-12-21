@@ -1,6 +1,7 @@
 import { AppWorkspaceShell } from '@/app-shell/AppWorkspaceShell'
 import { useAppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
 import { useReadOnScreenAttention } from '@/attention/useReadOnScreenAttention'
+import { ActivityUnreadProjectionHost } from '@/components/activity/inbox/ActivityUnreadProjectionHost'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { useFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
 import { LinkRoutingPreferenceDialogProvider } from '@/components/link-actions/link-routing-preference-dialog'
@@ -35,12 +36,14 @@ function Workspace(): React.JSX.Element {
   const layout = useAppChromeLayout()
   const floatingWorkspace = useFloatingWorkspacePanel()
   useReadOnScreenAttention()
+  const pin = new URLSearchParams(window.location.search).get('home') === 'hand-pin'
   return (
     <div className="app-layout fixed inset-0">
       <ConfirmationDialogProvider>
         <LinkRoutingPreferenceDialogProvider>
           <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
           <StatusBar floatingTerminalOpen={floatingWorkspace.open} />
+          {pin ? <ActivityUnreadProjectionHost /> : null}
         </LinkRoutingPreferenceDialogProvider>
       </ConfirmationDialogProvider>
     </div>
@@ -110,6 +113,7 @@ function setup(): void {
   const topic = params.get('topic')
   const aligning = home === 'alignment'
   const auditing = home === 'alignment-audit'
+  const pin = home === 'hand-pin'
   const asking = home !== 'unread' && home !== 'running' && !aligning
   const epoch = 'fixture-epoch'
   const cursor = (sequence: number) => ({ epoch, sequence })
@@ -251,27 +255,34 @@ function setup(): void {
     viewMode: auditing ? 'time' : 'topic',
     revision
   })
-  const tasks = topic
-    ? [
-        makeTestBotItem(1, {
-          title: 'Draft the next update',
-          status: 'needs_you',
-          owner: { botId: bot.id, name: bot.name },
-          question: {
-            eventId: 'draft-question',
-            text: 'Ready to share the draft?',
-            intent: 'decision'
-          },
-          lastActivityAt: now
-        })
-      ]
-    : []
+  const tasks =
+    topic || pin
+      ? [
+          makeTestBotItem(1, {
+            title: 'Draft the next update',
+            status: 'needs_you',
+            owner: { botId: bot.id, name: bot.name },
+            question: {
+              eventId: 'draft-question',
+              text: 'Ready to share the draft?',
+              intent: 'decision'
+            },
+            lastActivityAt: now
+          })
+        ]
+      : []
   stubBotPanel(
     { workers: [], inProgress: [], completed: [], waits: [], automations: [] },
     bot,
     chats,
     tasks
   )()
+  if (pin) {
+    useAppStore.setState(({ settings }) => ({
+      pinnedBotChatIds: ['sidebar'],
+      ...(settings && { settings: { ...settings, experimentalActivityCenter: true } })
+    }))
+  }
   publishBotNeedsYou('local', { counts: { [bot.id]: tasks.length }, at: now })
   Reflect.set(window.api.app, 'attachedDesktop', false)
   Reflect.set(window.api.people, 'nearby', undefined)
