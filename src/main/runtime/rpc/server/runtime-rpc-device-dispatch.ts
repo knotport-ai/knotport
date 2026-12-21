@@ -1,3 +1,4 @@
+import { mobileAttachmentAdmission } from './runtime-rpc-mobile-attachment-admission'
 import { pairedOwnerExecutionProof } from '../../../security/paired-owner-execution'
 import { randomUUID } from 'node:crypto'
 import type { WebSocket } from 'ws'
@@ -25,7 +26,7 @@ import { getStructuredAgentSessionHost } from '../../../native-chat/agent-sessio
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '../../../../shared/remote-runtime/remote-runtime-client-capabilities'
 import { registerSocketDeviceKey } from './runtime-rpc-device-key-registration'
-import { injectDeviceScope } from './runtime-rpc-device-scope-stamp'
+import { stampDeviceStatusReply } from './runtime-rpc-device-scope-stamp'
 import { delegatedDevicesContext } from './pairing/delegated-devices-context'
 import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
 import { RuntimeRpcBotShareDevices } from './runtime-rpc-bot-share-devices'
@@ -180,6 +181,13 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     const relayed = device.scope === 'mobile' && device.parentDeviceId !== undefined
     const caps = effectiveStagedReplyCapabilities(authenticatedSocket?.clientCapabilities, relayed)
 
+    const attachment = mobileAttachmentAdmission(
+      request.method,
+      device.view ? undefined : authenticatedSocket,
+      callerScope
+    )
+    const pairedAttachmentGrant =
+      attachment && (await attachment.grant(this.runtime, this.deviceRegistry, this.e2eeKeypair))
     // Older pairings lack scope metadata; stamp authenticated scope on status.get.
     const boundedReply = limitRuntimeRpcReplySize(
       request.id,
@@ -189,11 +197,12 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         ? device.stager(caps, relayed, abortRegistration?.signal, ws)
         : this.stagedReplies.stagerFor(caps, request.id, device.deviceId, abortRegistration?.signal)
     )
-    const replyForRequest =
-      request.method === 'status.get'
-        ? (response: string): boolean =>
-            boundedReply(injectDeviceScope(response, device.scope, device.connectionCapabilities))
-        : boundedReply
+    const replyForRequest = stampDeviceStatusReply(
+      request.method,
+      boundedReply,
+      device,
+      pairedAttachmentGrant
+    )
 
     const socketConnectionId = ws ? this.mobileSocketWiring?.getConnectionId(ws) : undefined
     const channel = openRequestBinaryChannel(
@@ -242,6 +251,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         pairedDeviceId: device.deviceId,
         pairedDeviceParentId: device.parentDeviceId,
         pairedOwnerExecution,
+        pairedAttachmentGrant,
         // Diet only mobile payloads; retain full web/desktop replies.
         clientKind: device.scope,
         callerScope,

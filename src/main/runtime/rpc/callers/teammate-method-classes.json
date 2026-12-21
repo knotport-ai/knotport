@@ -739,6 +739,7 @@
     "bots.access.list",
     "bots.access.redeem",
     "bots.apple.perform",
+    "bots.attachments.owner.readChunk",
     "bots.avatar.slackIcon.upload",
     "bots.avatar.slackIcon.wanted",
     "bots.avatar.upload",

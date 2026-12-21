@@ -1,11 +1,15 @@
 import { formatNativeChatFileReference } from '../../../../../shared/native-chat/input/composer/agent-image-paste'
-import { nativeChatTextAttachmentParts } from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import {
+  isChatAttachmentStorePath,
+  nativeChatTextAttachmentParts
+} from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import type { NativeChatComposerDraft } from './native-chat-composer-draft-storage'
 import { releaseBrowserAttachmentFiles } from '@/lib/files/drop/browser-attachment-files'
 
 export type NativeChatStagedInput = {
   text: string
   attachments?: readonly { path: string }[]
+  fileAttachments?: readonly string[]
 }
 
 type StagedFiles = {
@@ -203,12 +207,16 @@ export function captureNativeChatStagedInput(scope: string, input?: NativeChatSt
       input: T,
       session: { sessionId: string; runtimeEnvironmentId: string | null }
     ): Promise<T> => {
-      if (!files || !session.runtimeEnvironmentId) {
+      if (!files) {
         return input
       }
       const paths = inputPaths(currentFiles(files), input)
-      if (!paths.length) {
-        return input
+      const stored = paths.filter(isChatAttachmentStorePath)
+      const sources = paths.filter((path) => !isChatAttachmentStorePath(path))
+      const asFiles = (paths: readonly string[]) =>
+        paths.filter((path) => !input.attachments?.some((image) => image.path === path))
+      if (!sources.length || !session.runtimeEnvironmentId) {
+        return stored.length ? { ...input, fileAttachments: asFiles(stored) } : input
       }
       const { prepareNativeChatSessionAttachmentUpload, uploadNativeChatSessionAttachmentPaths } =
         await import('../attachments/uploads/native-chat-session-attachment-upload')
@@ -229,7 +237,7 @@ export function captureNativeChatStagedInput(scope: string, input?: NativeChatSt
       const key = JSON.stringify(prepared.target)
       const uploads = ownerFiles.uploads.get(key) ?? new Map<string, Promise<string>>()
       ownerFiles.uploads.set(key, uploads)
-      const missing = paths.filter((path) => !uploads.has(path))
+      const missing = sources.filter((path) => !uploads.has(path))
       if (missing.length) {
         const upload = uploadNativeChatSessionAttachmentPaths(missing, prepared.target)
         for (const source of missing) {
@@ -253,7 +261,7 @@ export function captureNativeChatStagedInput(scope: string, input?: NativeChatSt
         }
       }
       const uploaded = new Map(
-        await Promise.all(paths.map(async (path) => [path, await uploads.get(path)!] as const))
+        await Promise.all(sources.map(async (path) => [path, await uploads.get(path)!] as const))
       )
       const text = nativeChatTextAttachmentParts(input.text, true, (path) => uploaded.has(path))
         .map((part) =>
@@ -263,6 +271,7 @@ export function captureNativeChatStagedInput(scope: string, input?: NativeChatSt
       return {
         ...input,
         text,
+        fileAttachments: asFiles(paths).map((path) => uploaded.get(path) ?? path),
         attachments: input.attachments?.map((image) => ({
           ...image,
           path: uploaded.get(image.path) ?? image.path

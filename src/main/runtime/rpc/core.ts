@@ -1,3 +1,4 @@
+import type { PairedAttachmentGrantCheck } from '../../../shared/rpc-contract/bot-attachment-download'
 import type { MobileRelayHostsContext } from './mobile/mobile-relay-hosts-context'
 import type { PairedOwnerExecutionProof } from '../../security/paired-owner-execution'
 import type {
@@ -162,6 +163,7 @@ export type RpcContext = {
   pairedDeviceParentId?: string
   /** Host-verified key, credential revision and explicit owner grant. Not a wire field. */
   pairedOwnerExecution?: PairedOwnerExecutionProof
+  pairedAttachmentGrant?: PairedAttachmentGrantCheck
   // Host-assigned transport identity; absent means the caller could not be established.
   caller?: RpcCallerIdentity
   /** Transport-verified session capability principal for Bot/worker/automation RPC calls. */

@@ -1,3 +1,5 @@
+import { projectPairedHistory } from '../rpc/methods/bots-attachments-owner'
+import type { AgentSessionHistoryPage } from '../../../shared/agent-session/agent-session-wire'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import type { KnotportRuntimeService } from '../knotport-runtime'
@@ -27,7 +29,8 @@ const dispatchers = new WeakMap<KnotportRuntimeService, Promise<RpcDispatcher>>(
 export async function readGatewayThread(
   runtime: KnotportRuntimeService,
   conversationId: string,
-  limit: number
+  limit: number,
+  isCurrentOwner: () => boolean
 ): Promise<GatewayThread> {
   const record = readAgentSessionRecordStore()?.getRecord(conversationId)
   const bot =
@@ -86,6 +89,13 @@ export async function readGatewayThread(
   if (!Array.isArray(items) || (source !== undefined && source !== conversationId)) {
     throw new Error('The chat could not be read.')
   }
+  // The typed history route above produced these journal rows.
+  const page = await projectPairedHistory(conversationId, {
+    items: items as AgentSessionHistoryPage['items']
+  })
+  if (!isCurrentOwner()) {
+    throw gatewayGrantRefusal()
+  }
   return {
     conversationId,
     ...(observed && work
@@ -93,6 +103,6 @@ export async function readGatewayThread(
       : {}),
     running: record.lastTurn?.state === 'open',
     activityVersion: 1,
-    messages: visibleThreadRows(items)
+    messages: visibleThreadRows(page.items)
   }
 }

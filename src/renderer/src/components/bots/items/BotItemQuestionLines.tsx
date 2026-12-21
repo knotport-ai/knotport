@@ -159,7 +159,9 @@ export function BotItemQuestionLines({
                 {several ? <span className="float-left mr-1">{index + 1}.</span> : null}
                 <BotItemMarkdown text={decision.question} />
               </div>
-              {index === 0 ? attachments : null}
+              {index === 0 && attachments ? (
+                <div className={showControls ? 'mt-2 mb-3.5' : undefined}>{attachments}</div>
+              ) : null}
               {showControls && actions ? (
                 <div className={BOT_ITEM_OPEN_QUESTION_BLOCK}>
                   <BotItemQuestionStep

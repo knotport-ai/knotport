@@ -4,7 +4,7 @@
 // A pick-several question (`multi`) renders checkboxes and toggles rows on click or key 1–n until
 // Send/Next (or Enter in Other…) submits every checked option and any typed text as one reply.
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Check, CheckCheck, Star, Undo2 } from 'lucide-react'
+import { Check, CheckCheck, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
@@ -40,41 +40,6 @@ function Key({ label }: { label: string }): React.JSX.Element {
 /** Recommended first; the others keep the agent's order. */
 function orderedReplies(replies: readonly BotItemQuickReply[]): BotItemQuickReply[] {
   return [...replies.filter((reply) => reply.recommended), ...replies.filter((r) => !r.recommended)]
-}
-
-type Translate = ReturnType<typeof useTranslate>
-
-/** A delivery's replies are the host's words, shown in the owner's language; what they send stays
- *  the label the host matches. */
-function replyWords(reply: BotItemQuickReply, t: Translate): string {
-  if (reply.effect === 'accept') {
-    return t('bots.items.ask.accept', 'Accept and mark done')
-  }
-  if (reply.effect === 'request_changes') {
-    return t('bots.items.ask.requestChanges', 'Request changes')
-  }
-  return reply.label
-}
-
-function replyDetail(reply: BotItemQuickReply, t: Translate): string | undefined {
-  if (reply.effect === 'accept') {
-    return t('bots.items.ask.acceptDetail', 'Closes the item as your acceptance.')
-  }
-  if (reply.effect === 'request_changes') {
-    return t('bots.items.ask.requestChangesDetail', 'Hands it back to the bot with your notes.')
-  }
-  return reply.detail
-}
-
-/** The mark before a delivery reply's words: what picking it does to the item. */
-function EffectMark({ reply }: { reply: BotItemQuickReply }): React.JSX.Element | null {
-  if (reply.effect === 'accept') {
-    return <CheckCheck aria-hidden className="size-3.5 shrink-0 text-theme-accent" />
-  }
-  if (reply.effect === 'request_changes') {
-    return <Undo2 aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-  }
-  return null
 }
 
 export function BotItemQuickReplyRows({
@@ -125,6 +90,7 @@ export function BotItemQuickReplyRows({
   const rows = rowsRef ?? ownRows
   const field = useRef<HTMLInputElement | null>(null)
   const replies = orderedReplies(quickReplies)
+  const accept = replies.find((reply) => reply.effect === 'accept')
   const recommended = replies.find((reply) => reply.recommended) ?? null
   const suggested = t('bots.items.ask.suggested', 'Suggested')
   const otherKey = replies.length + 1
@@ -193,6 +159,7 @@ export function BotItemQuickReplyRows({
   const onPaneKey = useEffectEvent((event: KeyboardEvent): void => {
     const node = rows.current
     if (
+      accept ||
       !node ||
       // Never answer from inside review text. Outside review and reply groups,
       // the first open question retains the pane shortcut.
@@ -239,6 +206,41 @@ export function BotItemQuickReplyRows({
     return () => scope.removeEventListener('keydown', listener)
   }, [rows])
 
+  if (accept) {
+    return (
+      <div
+        role="group"
+        aria-label={question}
+        {...{ [BOT_ITEM_CHOICES_ATTRIBUTE]: '' }}
+        className="flex flex-col gap-1"
+      >
+        <button
+          type="button"
+          data-reply-effect="accept"
+          title={t('bots.items.ask.acceptDetail', 'Closes the item as your acceptance.')}
+          className={cn(
+            ROW,
+            'min-h-[36px] bg-background px-2.5 font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.08)] outline-none transition-colors hover:bg-background/90 focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-foreground/[0.12] dark:shadow-[0_1px_2px_rgba(0,0,0,0.32)] dark:hover:bg-foreground/[0.17]'
+          )}
+          onClick={() => onPick(accept, false)}
+        >
+          <CheckCheck aria-hidden className="size-4 shrink-0 text-theme-accent" />
+          {t('bots.items.ask.accept', 'Accept and mark done')}
+        </button>
+        <button
+          type="button"
+          className={cn(
+            ROW,
+            'min-h-[30px] px-2.5 text-[12px] leading-[17px] text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/65 in-data-[item-activity-tone=owner-action]:hover:text-foreground'
+          )}
+          onClick={() => onAnswerInBox('')}
+        >
+          {t('bots.items.ask.writeFeedback', 'Or write feedback below to request changes')}
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div
       ref={rows}
@@ -249,8 +251,7 @@ export function BotItemQuickReplyRows({
     >
       {replies.map((reply, index) => {
         const on = multi ? checked.has(reply.label) : reply.label === current
-        const words = replyWords(reply, t)
-        const detail = replyDetail(reply, t)
+        const { label: words, detail } = reply
         return (
           <button
             key={reply.label}
@@ -294,7 +295,6 @@ export function BotItemQuickReplyRows({
                 {on ? <Check className="size-2.5" strokeWidth={3} /> : null}
               </span>
             ) : null}
-            <EffectMark reply={reply} />
             <span className="min-w-0 flex-1 truncate text-foreground">{words}</span>
             {reply.recommended ? (
               <span title={suggested} className="flex flex-none">

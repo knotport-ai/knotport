@@ -1,3 +1,4 @@
+import { BOT_ATTACHMENTS_OWNER_READ_CHUNK } from './bots-attachments-owner'
 // `bots.items.*`: a bot's items over RPC. Reads take `--bot` (whose list) or the calling chat's or
 // run's bot; writes live in bots-items-write-methods, the owner's panel in bots-items-owner-methods.
 import {
@@ -292,6 +293,7 @@ export const BOT_ITEMS_METHODS = [
   ...BOT_ITEMS_WRITE_METHODS,
   REASSIGN,
   ...BOT_ITEMS_OWNER_METHODS,
+  BOT_ATTACHMENTS_OWNER_READ_CHUNK,
   OWNER_REASSIGN,
   LIST,
   SHOW

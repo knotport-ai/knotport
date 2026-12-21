@@ -1,3 +1,4 @@
+import { pairedAttachmentGrant } from './gateway-phone-grant'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -452,4 +453,33 @@ it('persists cancellation before delivery and closes a revoked phone stream with
   })
   await expect(rig.host.releaseHeld(box)).rejects.toMatchObject({ code: 'gateway_forbidden' })
   expect(rig.apply).not.toHaveBeenCalled()
+})
+
+it('keeps attachment grants bound to the active owner, host, and current device revision', async () => {
+  const { host, phone, makePhone, registry, grant, keypair, probe } = await fixture()
+  let account = 'fixture-owner'
+  const check = (device: typeof phone.connection.device) =>
+    pairedAttachmentGrant(
+      { registry, keypair, currentAccount: () => account, isServing: () => host.serving() },
+      device,
+      probe.gatewayId
+    )
+  const active = check(phone.connection.device)
+  expect(active()).toBeUndefined()
+  const unrelated = makePhone()
+  expect(check(unrelated.connection.device)()).toBe('forbidden')
+  expect(check(makePhone('runtime').connection.device)()).toBe('forbidden')
+
+  account = 'different-owner'
+  expect(active()).toBe('revoked')
+  account = 'fixture-owner'
+  await host.admin('gateway.admin.revoke', { schemaVersion: 1, deviceId: phone.id })
+  expect(active()).toBe('revoked')
+  await grant()
+  expect(active()).toBe('revoked')
+  const replacement = check(phone.connection.device)
+  expect(replacement()).toBeUndefined()
+  registry.removeDevice(phone.id)
+  expect(replacement()).toBe('revoked')
+  expect(check(phone.connection.device)()).toBe('revoked')
 })

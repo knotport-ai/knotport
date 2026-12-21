@@ -60,6 +60,7 @@ export const SendBodyStructure = lazyZodSchema(() =>
       kind: z.literal('message'),
       role: z.literal('user'),
       blocks: z.array(SendBlock).min(1).max(MAX_BLOCKS),
+      fileAttachments: z.array(z.string().min(1).max(4096)).max(MAX_BLOCKS).optional(),
       voice: JournalVoiceAttachment.optional(),
       inheritedContext: z
         .string()

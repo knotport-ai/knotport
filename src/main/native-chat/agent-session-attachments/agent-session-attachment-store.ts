@@ -37,10 +37,6 @@ const NOT_FOUND = 'Attachment upload was not found'
 const NOT_AN_IMAGE = 'Not an attachment image'
 const PREVIEW_TOO_LARGE = 'file_too_large'
 
-function isTooLarge(error: unknown): boolean {
-  return error instanceof Error && error.message === PREVIEW_TOO_LARGE
-}
-
 export type AgentSessionAttachmentStoreOptions = {
   hasSession: (sessionId: string) => boolean
   /** The chats whose messages claim an upload; absent where no journal holds claims. */
@@ -168,7 +164,7 @@ export class AgentSessionAttachmentStore {
         finalPath
       )
       if (upload.sessionId !== null) {
-        this.uploadedFor.remember(args.uploadId, upload.sessionId)
+        this.uploadedFor.remember(args.uploadId, upload.sessionId, upload.name)
       }
     } catch (error) {
       await this.settleFailed(args.uploadId, upload, error)
@@ -263,6 +259,8 @@ export class AgentSessionAttachmentStore {
     return readAttachmentTextChunk(this.rootDir, request, maxContentBytes)
   }
 
+  readonly matchesUpload = this.uploadedFor.matches.bind(this.uploadedFor)
+
   /** The chats whose messages claim the stored file at `filePath`, and the one it was uploaded for this
    *  launch; none for a path outside the store. */
   async claimingSessions(filePath: string): Promise<readonly string[]> {
@@ -299,7 +297,8 @@ export class AgentSessionAttachmentStore {
       })
     } catch (error) {
       // Uniform failures reveal nothing about unrelated server files.
-      throw new Error(isTooLarge(error) ? PREVIEW_TOO_LARGE : NOT_AN_IMAGE)
+      const tooLarge = error instanceof Error && error.message === PREVIEW_TOO_LARGE
+      throw new Error(tooLarge ? PREVIEW_TOO_LARGE : NOT_AN_IMAGE)
     }
     if (!read.isBinary || !read.mimeType?.startsWith('image/')) {
       throw new Error(NOT_AN_IMAGE)

@@ -1,3 +1,5 @@
+import { BOT_ATTACHMENT_READ_CHUNK } from '../../../../shared/rpc-contract/bot-attachment-download'
+import { PairedAttachmentError } from '../../../native-chat/agent-session-attachments/paired-attachment-file'
 import { BranchSwitchLandedWithWarningError } from '../../../git/worktrees/checkout/branch-switch'
 import { mapBrowserError } from './browser-error-response'
 import { ZodError } from 'zod'
@@ -46,6 +48,11 @@ function mapErrorByKind(request: RpcRequest, meta: RpcEnvelopeMeta, error: unkno
   }
   if (error instanceof ZodError) {
     return invalidArgumentResponse(request, meta, formatZodError(error))
+  }
+  if (request.method === BOT_ATTACHMENT_READ_CHUNK) {
+    const failure =
+      error instanceof PairedAttachmentError ? error : new PairedAttachmentError('not_found')
+    return errorResponse(request.id, meta, failure.code, failure.message)
   }
   if (error instanceof InvalidArgumentError) {
     return invalidArgumentResponse(request, meta, error.message)

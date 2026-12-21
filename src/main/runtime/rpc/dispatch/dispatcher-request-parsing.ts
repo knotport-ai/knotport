@@ -1,3 +1,4 @@
+import { BOT_ATTACHMENT_READ_CHUNK } from '../../../../shared/rpc-contract/bot-attachment-download'
 import { getCompiledSchema } from '../../../schema-validation/zod-schema-compilation'
 import {
   formatZodError,
@@ -19,7 +20,13 @@ export function parseRpcRequestParams(
   const result = getCompiledSchema(method.params).safeParse(request.params ?? {})
   if (!result.success) {
     return {
-      error: invalidArgumentResponse(request, meta, formatZodError(result.error))
+      error: invalidArgumentResponse(
+        request,
+        meta,
+        request.method === BOT_ATTACHMENT_READ_CHUNK
+          ? 'Use the attachment record IDs and a nonnegative byte offset.'
+          : formatZodError(result.error)
+      )
     }
   }
   return { value: result.data }
