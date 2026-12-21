@@ -12,6 +12,7 @@ import {
   type MessageView
 } from '../../../shared/conversations/chat-view'
 import type { MessageSnapshot } from '../../../shared/conversations/chat-wire'
+import { chatAttachmentPreviews } from '../../../shared/conversations/chat-attachment-preview'
 import { extractMessageThreadId } from '../../../shared/conversations/message-thread'
 import type { StoredConversationRow, StoredMessageRow } from './chat-store-schema'
 
@@ -75,6 +76,15 @@ export function projectDeletedMessageView(snapshot: MessageSnapshot): MessageVie
   }
 }
 
+/** Only what a preview reads: attachments lose their inline payloads, which can be megabytes. */
+function projectPreviewMetadata(row: StoredMessageRow): Record<string, unknown> | undefined {
+  const { attachments: _payloads, ...rest } = row.metadata
+  const kept = row.kind === 'event' || extractMessageThreadId(row.metadata) !== null ? rest : {}
+  const attachments = chatAttachmentPreviews(row.metadata)
+  const metadata = attachments.length > 0 ? { ...kept, attachments } : kept
+  return Object.keys(metadata).length > 0 ? metadata : undefined
+}
+
 function projectLastMessage(
   lastMessageRow: StoredMessageRow | null,
   conv: StoredConversationRow,
@@ -83,9 +93,7 @@ function projectLastMessage(
   if (!lastMessageRow) {
     return null
   }
-  const hasPreviewMetadata =
-    Object.keys(lastMessageRow.metadata).length > 0 &&
-    (lastMessageRow.kind === 'event' || extractMessageThreadId(lastMessageRow.metadata) !== null)
+  const metadata = projectPreviewMetadata(lastMessageRow)
   return {
     clientId: lastMessageRow.clientId,
     senderId: lastMessageRow.sender,
@@ -93,7 +101,7 @@ function projectLastMessage(
     senderBotId: lastMessageRow.senderBotId,
     kind: lastMessageRow.kind,
     body: lastMessageRow.body,
-    ...(hasPreviewMetadata ? { metadata: lastMessageRow.metadata } : {}),
+    ...(metadata ? { metadata } : {}),
     createdAt: lastMessageRow.createdAt,
     serverSeq: lastMessageRow.serverSeq,
     state: projectMessageDeliveryState(lastMessageRow, conv, viewerAccountId)

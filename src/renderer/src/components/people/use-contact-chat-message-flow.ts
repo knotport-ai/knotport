@@ -23,6 +23,7 @@ import {
   useConversationMessageInteractions,
   type ConversationMessageSummary
 } from '../conversations/message-actions/use-conversation-message-interactions'
+import { captionlessAttachmentText } from '../conversations/attachment-preview-text'
 import type { NativeChatComposerInput } from '../native-chat/composer/editor/native-chat-composer-input'
 import { deleteChatMessageForEveryone } from './delete-chat-message'
 import type { MentionLabelHint } from './message-mention-segments'
@@ -122,6 +123,7 @@ export function useContactChatMessageFlow({
             return selection.media
           },
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
+          attachmentText: captionlessAttachmentText(msg, t),
           authorName,
           isOwn,
           senderKind: isBot ? 'bot' : 'person',

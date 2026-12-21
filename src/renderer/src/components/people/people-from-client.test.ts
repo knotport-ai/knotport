@@ -111,6 +111,49 @@ describe('peopleViewOf', () => {
     })
   })
 
+  it.each([
+    ['a photo', '', [{ kind: 'image' }], 'Photo'],
+    ['several photos', '', [{ kind: 'image' }, { kind: 'image' }], '2 Photos'],
+    ['a voice message', '', [{ kind: 'voice' }], 'Voice message'],
+    ['a named file', '', [{ kind: 'file', name: 'Plan.pdf' }], 'Plan.pdf'],
+    ['a caption over its photo', 'Look at **this**', [{ kind: 'image' }], 'Look at this']
+  ])('previews %s', (_, body, attachments, text) => {
+    const view = peopleViewOf(ready({}), {
+      status: 'ready',
+      accountId: ANA.id,
+      reachable: true,
+      realtimeConnected: true,
+      revision: 1,
+      conversationsByPeer: {
+        [BEN.id]: {
+          id: ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445566'),
+          peerAccountId: BEN.id,
+          peerActive: true,
+          latestSequence: 1,
+          deliveredSequence: 1,
+          readSequence: 1,
+          peerDeliveredSequence: 1,
+          peerReadSequence: 1,
+          readOutboxSequence: 1,
+          unreadCount: 0,
+          lastMessage: {
+            clientId: ClientMessageIdSchema.parse('550e8400-e29b-41d4-a716-446655440000'),
+            senderId: BEN.id,
+            body,
+            metadata: { attachments },
+            createdAt: '2026-12-07T09:30:00Z',
+            serverSeq: 1,
+            state: 'delivered'
+          },
+          updatedAt: '2026-12-07T09:30:00Z'
+        }
+      }
+    })
+    const last = view.kind === 'ready' ? view.contacts[0]?.lastMessage : null
+    expect(last?.text).toBe(text)
+    expect(last?.attachments).toEqual(body ? undefined : attachments)
+  })
+
   it('propagates friendship date and bio summary onto ContactView', () => {
     const view = peopleViewOf(
       ready({

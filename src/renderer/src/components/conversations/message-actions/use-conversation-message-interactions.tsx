@@ -28,6 +28,8 @@ import {
 
 export type ConversationMessageSummary = BatchMessage & {
   isOwn: boolean
+  /** Localized attachment label for a message without a caption. Kept out of `body`, which is copied and forwarded. */
+  attachmentText?: string
   senderKind?: ForwardedSenderKind
   senderAvatar?: ForwardedAvatarDescriptor | null
   canDiscardOutbox?: boolean
@@ -166,7 +168,7 @@ export function useConversationMessageInteractions({
       setQuotedMessage({
         messageId: msg.id,
         authorName: sharedAuthorName(msg),
-        snippet: truncateQuoteSnippet(msg.body),
+        snippet: msg.attachmentText || truncateQuoteSnippet(msg.body),
         senderKind: msg.senderKind
       })
       onFocusComposer?.()

@@ -1,4 +1,5 @@
 // What the People section, its popovers and a person's page draw, whatever source fills it.
+import type { ChatAttachmentPreview } from '../../../../shared/conversations/chat-attachment-preview'
 import type { AccountId, ContactRequestId } from '../../../../shared/conversations/people'
 import type { MessageDeliveryState } from '../../../../shared/conversations/chat-view'
 
@@ -28,6 +29,8 @@ export type Presence =
 export type ContactLastMessageView = {
   sender: 'me' | 'peer'
   text: string
+  /** Set when `text` only labels attachments, so a row can label them in the current language. */
+  attachments?: readonly ChatAttachmentPreview[]
   createdAt: number | null
   state: MessageDeliveryState
 }

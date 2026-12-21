@@ -27860,6 +27860,18 @@
     },
     "jump": {
       "messageNotLoaded": "Message could not be located in loaded history."
+    },
+    "attachmentPreview": {
+      "photo": "Photo",
+      "photoCount": "{{count}} Photos",
+      "video": "Video",
+      "videoCount": "{{count}} Videos",
+      "voiceCount": "{{count}} Voice messages",
+      "location": "Location",
+      "file": "File",
+      "fileCount": "{{count}} Files",
+      "attachmentCount": "{{count}} Attachments",
+      "fromSender": "{{sender}}: {{text}}"
     }
   },
   "crashReport": {

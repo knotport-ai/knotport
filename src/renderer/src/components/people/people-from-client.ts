@@ -6,6 +6,7 @@ import {
   type ChatSnapshot,
   type DirectConversationView
 } from '../../../../shared/conversations/chat-view'
+import { chatAttachmentPreviews } from '../../../../shared/conversations/chat-attachment-preview'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import type {
   AccountId,
@@ -15,6 +16,7 @@ import type {
   Person,
   Presence as ClientPresence
 } from '../../../../shared/conversations/people'
+import { attachmentPreviewText } from '../conversations/attachment-preview-text'
 import type {
   ContactLastMessageView,
   ContactRequestView,
@@ -76,9 +78,12 @@ function lastMessageOf(
     return null
   }
   const parsedTime = Date.parse(conv.lastMessage.createdAt)
+  const caption = formatPlainTextPreview(conv.lastMessage.body)
+  const attachments = caption ? [] : chatAttachmentPreviews(conv.lastMessage.metadata)
   return {
     sender: conv.lastMessage.senderId === myAccountId ? 'me' : 'peer',
-    text: formatPlainTextPreview(conv.lastMessage.body),
+    text: caption || attachmentPreviewText(attachments, translate),
+    ...(attachments.length > 0 ? { attachments } : {}),
     createdAt: Number.isFinite(parsedTime) ? parsedTime : null,
     state: conv.lastMessage.state
   }

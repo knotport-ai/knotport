@@ -3,6 +3,8 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureContacts } from '@/component-fixtures/fixture-people'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { setRendererUiLanguage } from '@/i18n/i18n'
+import zh from '@/i18n/locales/zh.json'
 import type { ContactView } from './people-view-model'
 import { PersonSidebarRow } from './PersonSidebarRow'
 
@@ -121,5 +123,34 @@ describe('PersonSidebarRow', () => {
     expect(badge.getAttribute('aria-label')).toBe('128 unread messages')
     const wrapper = pictureOf(row).parentElement!
     expect(wrapper.style.maskImage).toContain('svg+xml')
+  })
+
+  it('previews a captionless attachment in the title instead of the handle, in the current language', async () => {
+    const lastMessage = {
+      sender: 'peer' as const,
+      text: 'Photo',
+      attachments: [{ kind: 'image' as const }],
+      createdAt: NOW,
+      state: 'delivered' as const
+    }
+    const presence = { kind: 'online' as const }
+    const title = (contact: Partial<ContactView>) =>
+      renderRow({ handle: '@peer_handle', presence, ...contact }).getAttribute('title')
+
+    expect(title({ lastMessage: null })).toContain('@peer_handle')
+    expect(title({ lastMessage })).toBe(`${base.name} · Online · Photo`)
+    expect(title({ lastMessage: { ...lastMessage, sender: 'me' } })).toContain('You: Photo')
+    // A file name is shown as it is, not read as Markdown.
+    const name = '1. _draft_.pdf'
+    expect(
+      title({ lastMessage: { ...lastMessage, text: name, attachments: [{ kind: 'file', name }] } })
+    ).toContain(name)
+
+    await setRendererUiLanguage('zh')
+    try {
+      expect(title({ lastMessage })).toContain(zh.conversations.attachmentPreview.photo)
+    } finally {
+      await setRendererUiLanguage('en')
+    }
   })
 })

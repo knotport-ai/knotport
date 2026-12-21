@@ -2,9 +2,15 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { setRendererUiLanguage } from '@/i18n/i18n'
+import zhHant from '@/i18n/locales/zh-Hant.json'
+import zh from '@/i18n/locales/zh.json'
 import {
+  BotIdSchema,
+  ClientMessageIdSchema,
   ConversationIdSchema,
-  type GroupConversationView
+  type GroupConversationView,
+  type LastMessagePreview
 } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import { UnifiedGroupRow } from './UnifiedGroupRow'
@@ -74,11 +80,14 @@ const GROUP: GroupConversationView = {
 
 afterEach(cleanup)
 
-function renderRow(unreadCount: number): HTMLElement {
+function renderRow(
+  unreadCount: number,
+  overrides: Partial<GroupConversationView> = {}
+): HTMLElement {
   const { container } = render(
     <TooltipProvider>
       <UnifiedGroupRow
-        group={{ ...GROUP, unreadCount }}
+        group={{ ...GROUP, unreadCount, ...overrides }}
         accountId={ME}
         localBots={[]}
         isActive={false}
@@ -116,5 +125,62 @@ describe('UnifiedGroupRow', () => {
     expect(unread.className).not.toMatch(/(^|\s)bg-/)
     expect(unread.style.background).toBe('')
     expect(unread.hasAttribute('data-sidebar-interactive-row')).toBe(true)
+  })
+
+  describe('attachment subtitle', () => {
+    const photo = { kind: 'image' }
+    const subtitle = (last: Partial<LastMessagePreview>): string => {
+      const lastMessage: LastMessagePreview = {
+        clientId: ClientMessageIdSchema.parse('550e8400-e29b-41d4-a716-446655440000'),
+        senderId: PEER,
+        senderKind: 'person',
+        kind: 'text',
+        body: '',
+        metadata: { attachments: [photo] },
+        createdAt: '2026-12-09T04:05:10Z',
+        serverSeq: 1,
+        state: 'delivered',
+        ...last
+      }
+      return renderRow(0, { lastMessage }).querySelector('.text-xs.text-muted-foreground')!
+        .textContent!
+    }
+
+    it('names the sender of a captionless attachment, and nobody for my own', () => {
+      expect(subtitle({})).toBe('Lin Qiao: Photo')
+      expect(subtitle({ senderId: ME })).toBe('Photo')
+      expect(subtitle({ metadata: { attachments: [photo, photo] } })).toBe('Lin Qiao: 2 Photos')
+      expect(subtitle({ metadata: { attachments: [{ kind: 'voice' }] } })).toBe(
+        'Lin Qiao: Voice message'
+      )
+      expect(
+        subtitle({ metadata: { attachments: [{ kind: 'document', name: 'Plan.pdf' }] } })
+      ).toBe('Lin Qiao: Plan.pdf')
+    })
+
+    it('names a bot even when it sends from my account', () => {
+      const senderBotId = BotIdSchema.parse('bot_scout')
+      expect(subtitle({ senderId: ME, senderKind: 'bot', senderBotId })).toBe('Bot: Photo')
+    })
+
+    it('keeps a caption, and the member count when there is nothing to preview', () => {
+      expect(subtitle({ body: 'Look at **this**' })).toBe('Look at this')
+      expect(subtitle({ metadata: undefined })).toBe('2 people')
+    })
+
+    it.each([
+      ['zh', zh.conversations.attachmentPreview],
+      ['zh-Hant', zhHant.conversations.attachmentPreview]
+    ] as const)('localizes the sender prefix in %s', async (language, label) => {
+      const expected = label.fromSender
+        .replace('{{sender}}', 'Lin Qiao')
+        .replace('{{text}}', label.photo)
+      await setRendererUiLanguage(language)
+      try {
+        expect(subtitle({})).toBe(expected)
+      } finally {
+        await setRendererUiLanguage('en')
+      }
+    })
   })
 })

@@ -152,6 +152,7 @@ export type LastMessagePreview = {
   senderBotId?: BotId | null
   kind?: MessageKindView
   body: string
+  /** Event and thread fields, plus `attachments` as compact `ChatAttachmentPreview` descriptors. */
   metadata?: Record<string, unknown>
   createdAt: string
   serverSeq: number | null

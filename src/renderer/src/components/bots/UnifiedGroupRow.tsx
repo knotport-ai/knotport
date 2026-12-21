@@ -41,6 +41,7 @@ import { BotSidebarRowPicture } from './BotSidebarRow'
 import { closeLeftGroupTab } from './BotGroupMembersDialogUnified'
 import { useGroupLeaveCloseConfirm } from './use-group-leave-close-confirm'
 import { formatGroupEventText } from './UnifiedGroupChatParts'
+import { formatGroupAttachmentPreview } from './unified-group-attachment-preview'
 import { formatUnifiedGroupMemberCount } from './unified-group-member-count'
 export { formatUnifiedGroupMemberCount } from './unified-group-member-count'
 
@@ -107,7 +108,8 @@ export function UnifiedGroupRow({
     group.lastMessage && !isBotInviteRequestMessage(group.lastMessage)
       ? group.lastMessage.kind === 'event' || group.lastMessage.senderKind === 'system'
         ? formatPlainTextPreview(formatGroupEventText(group.lastMessage, group, t))
-        : formatPlainTextPreview(group.lastMessage.body)
+        : formatPlainTextPreview(group.lastMessage.body) ||
+          formatGroupAttachmentPreview(group.lastMessage, { group, accountId, localBots, t })
       : ''
   const closedByName = group.closedByAccountId
     ? group.members.find((m) => m.accountId === group.closedByAccountId)?.displayName?.trim()
