@@ -14,6 +14,7 @@ import {
 import {
   WindowLeaseExpiry,
   WindowOwnerProof,
+  type WindowResumeScope,
   WINDOW_SIGN_IN_TIMEOUT_MS,
   WindowTransportEvent,
   windowWireLimits
@@ -45,12 +46,16 @@ export function createWindowSocketClient(
   channel: MacDesktopPeerChannel
 ): MacDesktopClientChannel {
   const listeners = new Set<EventSink>()
+  const closeListeners = new Set<() => void>()
   let requirePeer: (() => void) | undefined
   let expiresAt = 0
   let deadline = 0
   let opened = false
   let pendingEvents = 0
   let renew: Promise<void> | undefined
+  let renewalTimer: ReturnType<typeof setTimeout> | undefined
+  let scope: WindowResumeScope | undefined
+  let closed = false
   const peer = new JsonlRpcPeer(
     socket,
     socket,
@@ -83,9 +88,18 @@ export function createWindowSocketClient(
   }
 
   function close(): void {
+    if (closed) {
+      return
+    }
+    closed = true
+    clearTimeout(renewalTimer)
     listeners.clear()
     peer.close(attachmentUnavailable())
     channel.close()
+    for (const listener of closeListeners) {
+      listener()
+    }
+    closeListeners.clear()
   }
 
   const assertPeer = () => {
@@ -105,9 +119,21 @@ export function createWindowSocketClient(
 
   const updateExpiry = (raw: unknown, wallStart: number, monoStart: number) => {
     assertPeer()
-    expiresAt = Math.min(WindowLeaseExpiry.parse(raw).expiresAt, wallStart + 15_000)
+    const response = WindowLeaseExpiry.parse(raw)
+    scope ??= response.resume
+    expiresAt = Math.min(response.expiresAt, wallStart + 15_000)
     deadline = monoStart + expiresAt - wallStart
     requireCurrent()
+    clearTimeout(renewalTimer)
+    // Leave time to prove the current sign-in again before the short window grant expires.
+    const remaining = Math.min(expiresAt - Date.now(), deadline - performance.now())
+    renewalTimer = setTimeout(
+      () => {
+        void renewLease().catch(close)
+      },
+      Math.max(1_000, Math.floor(remaining / 2))
+    )
+    renewalTimer.unref?.()
   }
 
   async function request(
@@ -123,23 +149,28 @@ export function createWindowSocketClient(
     return reply
   }
 
+  async function renewLease(): Promise<void> {
+    requireCurrent()
+    if (!renew) {
+      const wallStart = Date.now()
+      const monoStart = performance.now()
+      renew = request('renew')
+        .then((raw) => updateExpiry(raw, wallStart, monoStart))
+        .catch((error: unknown) => {
+          close()
+          throw error
+        })
+        .finally(() => {
+          renew = undefined
+        })
+    }
+    return renew
+  }
+
   const read = async <T>(type: 'read' | 'call', params: Record<string, unknown>): Promise<T> => {
     requireCurrent()
-    if (expiresAt - Date.now() < 4_000) {
-      if (!renew) {
-        const wallStart = Date.now()
-        const monoStart = performance.now()
-        renew = request('renew')
-          .then((raw) => updateExpiry(raw, wallStart, monoStart))
-          .catch((error: unknown) => {
-            close()
-            throw error
-          })
-          .finally(() => {
-            renew = undefined
-          })
-      }
-      await renew
+    if (expiresAt - Date.now() < 4_000 || renew) {
+      await renewLease()
     }
     requireCurrent()
     const result = await request(type, params)
@@ -159,6 +190,15 @@ export function createWindowSocketClient(
       return binding
     },
     close,
+    onClose(listener) {
+      if (closed) {
+        listener()
+      } else {
+        closeListeners.add(listener)
+      }
+      return () => closeListeners.delete(listener)
+    },
+    resumeScope: () => scope,
     async proveOwner(nonce) {
       assertPeer()
       const proof = await request('prove', { nonce })
@@ -182,14 +222,19 @@ export function createWindowSocketClient(
       }
       return answer
     },
-    async openWindow(source, attach = false, signIn = false) {
+    async openWindow(source, attach = false, signIn = false, resume) {
       assertPeer()
       const wallStart = Date.now()
       const monoStart = performance.now()
       updateExpiry(
         await request(
           'open',
-          { source, ...(attach ? { attach: true } : {}), ...(signIn ? { signIn: true } : {}) },
+          {
+            source,
+            ...(attach && { attach: true }),
+            ...(signIn && { signIn: true }),
+            ...(resume && { resume })
+          },
           signIn ? { timeoutMs: WINDOW_SIGN_IN_TIMEOUT_MS } : undefined
         ),
         signIn ? Date.now() : wallStart,

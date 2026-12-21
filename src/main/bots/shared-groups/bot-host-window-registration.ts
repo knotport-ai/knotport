@@ -19,6 +19,12 @@ type WindowRepresentation = Readonly<{
 
 export type WindowRepresentationChange = 'attach' | 'detach'
 
+export class BotWindowRepresentationChangedError extends Error {
+  constructor() {
+    super('The Bot window challenge no longer matches its sign-in')
+  }
+}
+
 export class SignedBotHostWindow {
   constructor(
     protected readonly routes: BotHostRoutes,
@@ -71,7 +77,8 @@ export class SignedBotHostWindow {
     auth: SyncAuth,
     expected: WindowRepresentation & { epoch: string },
     route: { botId: BotId; enrollmentId: string },
-    isCurrent: () => boolean
+    isCurrent: () => boolean,
+    signal?: AbortSignal
   ): Promise<void> {
     const { raw } = await this.sendForWindow(
       auth,
@@ -81,7 +88,9 @@ export class SignedBotHostWindow {
         enrollment_id: route.enrollmentId,
         retire: false
       }),
-      isCurrent
+      isCurrent,
+      'sync_enrolled',
+      signal
     )
     const reply = parseBotHostEnrolledSync(raw)
     if (
@@ -98,32 +107,38 @@ export class SignedBotHostWindow {
     expected: WindowRepresentation,
     payload: string,
     isCurrent: () => boolean,
-    operation: WindowRepresentationChange | 'sync_enrolled' = 'sync_enrolled'
+    operation: WindowRepresentationChange | 'sync_enrolled' = 'sync_enrolled',
+    signal?: AbortSignal
   ) {
     const signer = this.signer()
     if (!isCurrent() || signer.canonicalBotHostKeyId() !== expected.hostKeyId) {
       throw new Error('The original Bot window authorization is unavailable')
     }
-    const challenge = await this.routes.requestBotHostChallenge(auth, {
-      operation,
-      host_key_id: expected.hostKeyId
-    })
+    signal?.throwIfAborted()
+    const challenge = await this.routes.requestBotHostChallenge(
+      auth,
+      { operation, host_key_id: expected.hostKeyId },
+      signal
+    )
+    signal?.throwIfAborted()
     if (
       !isCurrent() ||
       !this.matchesChallenge(challenge, auth, expected.accountId, expected.hostKeyId) ||
-      challenge.device_id !== expected.deviceId ||
-      (operation !== 'attach' && challenge.representation_epoch === '0') ||
-      (expected.epoch !== undefined && challenge.representation_epoch !== expected.epoch)
+      challenge.device_id !== expected.deviceId
     ) {
       throw new Error('The Bot window challenge no longer matches its sign-in')
     }
-    const raw = await this.routes.applyBotHostOperation(
-      auth,
-      operation,
-      signer.signBotHostOperation(operation, challenge, payload, {
-        canonicalOnly: true
-      })
-    )
+    if (
+      (operation !== 'attach' && challenge.representation_epoch === '0') ||
+      (expected.epoch !== undefined && challenge.representation_epoch !== expected.epoch)
+    ) {
+      throw new BotWindowRepresentationChangedError()
+    }
+    const envelope = signer.signBotHostOperation(operation, challenge, payload, {
+      canonicalOnly: true
+    })
+    const raw = await this.routes.applyBotHostOperation(auth, operation, envelope, signal)
+    signal?.throwIfAborted()
     if (!isCurrent()) {
       throw new Error('The Bot window sign-in changed during confirmation')
     }
