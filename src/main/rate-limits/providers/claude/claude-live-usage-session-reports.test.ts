@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ClaudeLiveUsageSessionReports } from './claude-live-usage-session-reports'
+import {
+  ClaudeLiveUsageSessionReports,
+  type ClaudeLiveUsageOrigin
+} from './claude-live-usage-session-reports'
 import {
   readClaudeStatusLineForm,
   readClaudeStatusLineRateLimits
@@ -28,8 +31,14 @@ describe('ClaudeLiveUsageSessionReports', () => {
     expect(counts.sessions).toBeLessThanOrEqual(64)
     expect(counts.maxResetAdopters).toBeLessThanOrEqual(64)
 
-    // Once the reset window expires, isResetWindow prunes the entry.
-    expect(reports.isResetWindow(null, 'session', low, resetsAt + 1)).toBe(false)
+    // Once the reset window expires, the next lookup prunes the entry.
+    const origin = { paneKey: null, notBefore: null }
+    expect(reports.mayPredateReset('session-500', null, 'session', low, origin, resetsAt - 1)).toBe(
+      true
+    )
+    expect(reports.mayPredateReset('session-500', null, 'session', low, origin, resetsAt + 1)).toBe(
+      false
+    )
     expect(reports.getTrackedCounts().resetWindows).toBe(0)
   })
 
@@ -90,5 +99,63 @@ describe('ClaudeLiveUsageSessionReports', () => {
 
     reports.remember(keyA, null, { session: winA, weekly: null }, now)
     expect(reports.recordReset(keyB, null, 'session', winB, now)).toBe(false)
+  })
+
+  it('bounds a status line reading by the running time of the session that obtained it', () => {
+    const read = (cost: object | undefined) =>
+      readClaudeStatusLineRateLimits(
+        readClaudeStatusLineForm({
+          payload: JSON.stringify({ cost, rate_limits: { five_hour: { used_percentage: 1 } } })
+        })!
+      )?.maxAgeMs
+    expect(read({ total_duration_ms: 45_000 })).toBe(45_000)
+    expect(read({ total_duration_ms: 0 })).toBe(0)
+    expect(read({ total_duration_ms: -1 })).toBeNull()
+    expect(read({ total_duration_ms: '45000' })).toBeNull()
+    expect(read({})).toBeNull()
+    expect(read(undefined)).toBeNull()
+  })
+
+  it('proves when a reading was obtained only from a changed report or the age of its session', () => {
+    const reports = new ClaudeLiveUsageSessionReports()
+    const now = 1_700_000_000_000
+    const minute = 60_000
+    const window = (usedPercent: number, windowMinutes: number) => ({
+      usedPercent,
+      windowMinutes,
+      resetsAt: now + 60 * minute,
+      resetDescription: null
+    })
+    const report = (session: number, weekly: number) => ({
+      session: window(session, 300),
+      weekly: window(weekly, 10080)
+    })
+    const opened = { paneKey: 'pane', notBefore: now }
+    const unaged = { paneKey: 'pane', notBefore: null }
+    const after = (
+      id: string | null,
+      session: number,
+      weekly: number,
+      origin: ClaudeLiveUsageOrigin = opened
+    ) => reports.obtainedAfter(id, null, report(session, weekly), origin)
+
+    expect(after('first', 30, 10)).toBe(now)
+    expect(after('first', 30, 10, unaged)).toBeNull()
+    expect(after(null, 30, 10)).toBeNull()
+
+    reports.remember('first', null, report(30, 10), now + minute, opened)
+    reports.remember('first', null, report(30, 10), now + 2 * minute, opened)
+    // A redraw keeps the first report's proof; a change in either window follows the last redraw.
+    expect(after('first', 30, 10)).toBe(now)
+    expect(after('first', 30, 11)).toBe(now + 2 * minute)
+    // `/clear` renames the session but its process still holds the reading it had.
+    const cleared = { paneKey: 'pane', notBefore: now + 3 * minute }
+    expect(after('cleared', 30, 10, cleared)).toBe(now)
+    expect(after('cleared', 2, 1, cleared)).toBe(now + 3 * minute)
+    expect(after('elsewhere', 30, 10, { ...cleared, paneKey: 'other' })).toBe(now + 3 * minute)
+
+    expect(reports.isObtainedAfter(now + 5_000, now)).toBe(false)
+    expect(reports.isObtainedAfter(now + 5_001, now)).toBe(true)
+    expect(reports.isObtainedAfter(null, now)).toBe(false)
   })
 })

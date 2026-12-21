@@ -25,6 +25,7 @@ import {
 } from './native-chat-usage-limit-auto-continue-setting'
 import { useUsageLimitContinueClock, useUsageLimitLocalDay } from './use-usage-limit-continue-clock'
 import { usageLimitNoticeCopyText } from './native-chat-usage-limit-copy-text'
+import { NativeChatClaudeResetHint } from './NativeChatClaudeResetHint'
 import { usageLimitRowWords, type UsageLimitPhase } from './native-chat-usage-limit-row-words'
 import {
   restoreUsageLimitFocus,
@@ -67,6 +68,8 @@ export type UsageLimitCardProps = {
   block: NativeChatTextBlock
   failure: AgentSessionFailureFact
   agentName?: string
+  /** The provider whose limit ended the turn. */
+  provider?: string
   /** The failure's diagnostic text, when it adds to the card's words. */
   detail?: string
   /** False while Continue is in flight or send is temporarily blocked; keeps card visible with controls disabled. */
@@ -82,6 +85,7 @@ export function NativeChatUsageLimitCard({
   block,
   failure,
   agentName,
+  provider,
   detail,
   actionable = true,
   closing = false,
@@ -295,6 +299,7 @@ export function NativeChatUsageLimitCard({
           ) : null}
         </div>
       </div>
+      {provider === 'claude' && phase !== 'ready' ? <NativeChatClaudeResetHint /> : null}
       <div className="flex items-center justify-end gap-1">
         {actions?.handOff ? (
           <Button

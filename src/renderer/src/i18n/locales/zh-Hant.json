@@ -65,6 +65,7 @@
     "expiredHint": "額度週期已重設，正在等待 Claude 工作階段回報新用量。",
     "guidance": "用量由執行中的 Claude 工作階段回報。重新整理只會檢查已儲存的讀數。",
     "observed": "記錄於 {{time}}",
+    "openSettings": "在 claude.ai 查看用量與免費重設",
     "previousSession": "上次 5 小時用量 · 已用 {{percent}}",
     "previousWeek": "上次每週用量 · 已用 {{percent}}",
     "reset": "重設於 {{time}}"
@@ -22506,6 +22507,7 @@
         "autoContinueSettings": "自動繼續設定",
         "hideDetails": "隱藏詳細資訊",
         "showDetails": "顯示詳細資訊",
+        "claudeResetHint": "<usage>在 claude.ai 查看用量與免費重設</usage>，或在 Claude 終端機中用 <code>/limit-reset</code> 兌換。",
         "copyError": "複製錯誤",
         "settingsMenu": "自動繼續設定…",
         "handOff": "交接給代理程式",

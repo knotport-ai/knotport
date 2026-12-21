@@ -20,6 +20,8 @@ export type ClaudeStatusLineRateLimits = {
   paneKey?: string | null
   /** Reporting Claude session (payload session_id); null when the payload omits it. */
   sessionId?: string | null
+  /** Upper bound on the reading's age in ms, as learned from the reporting session; null when unknown. */
+  maxAgeMs?: number | null
   fiveHour: ClaudeStatusLineWindow | null
   sevenDay: ClaudeStatusLineWindow | null
 }
@@ -75,6 +77,17 @@ export function readClaudeStatusLineForm(body: unknown): ClaudeStatusLineForm | 
   return typeof payload === 'object' && payload !== null ? { fields: body, payload } : null
 }
 
+// A session learns its quota from its own API responses, so a reading is never older than the session.
+// Claude carries this running time across resumes, which only loosens the bound.
+function readSessionDurationMs(payload: object): number | null {
+  const cost = 'cost' in payload ? payload.cost : undefined
+  const duration =
+    typeof cost === 'object' && cost !== null && 'total_duration_ms' in cost
+      ? finiteNumber(cost.total_duration_ms)
+      : undefined
+  return duration !== undefined && duration >= 0 ? duration : null
+}
+
 /** Null means no usable rate-limit windows. */
 export function readClaudeStatusLineRateLimits({
   fields,
@@ -99,6 +112,7 @@ export function readClaudeStatusLineRateLimits({
     configDir: configDir || null,
     paneKey: paneKey || null,
     sessionId: sessionId || null,
+    maxAgeMs: readSessionDurationMs(payload),
     fiveHour,
     sevenDay
   }
