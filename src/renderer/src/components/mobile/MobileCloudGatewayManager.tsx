@@ -1,6 +1,6 @@
-import { cloudGatewayCopy, type View } from './cloud-gateway-copy'
-import { ChevronRight, Code2, Link2, Plus, Server } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { cloudGatewayCopy, gatewayServiceDescription, type View } from './cloud-gateway-copy'
+import { Code2, Link2, Plus, Server, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { gatewayReach } from '../../../../shared/gateway/cloud-gateway-install'
@@ -14,9 +14,16 @@ import {
   DialogTitle,
   DialogTrigger
 } from '../ui/dialog'
-import { Input } from '../ui/input'
 import { MobileCloudGatewayList } from './MobileCloudGatewayList'
 import { MobileCloudGatewaySetup } from './MobileCloudGatewaySetup'
+import { MobileGatewayServiceView } from './MobileGatewayServiceView'
+import { useGatewayService } from './use-gateway-service'
+import {
+  GatewayMethodButton,
+  GatewayServiceIndicator,
+  GatewayServiceRow
+} from './MobileGatewayServiceRow'
+import { MobileCloudGatewayEntryForm } from './MobileCloudGatewayEntryForm'
 
 type GatewayLink = typeof window.api.mobile.gatewayLink
 export type MobileGatewayStatus = Extract<Awaited<ReturnType<GatewayLink>>, { ok: true }>
@@ -30,7 +37,8 @@ export function MobileCloudGatewayManager({
   busy,
   onBusyChange,
   onStatus,
-  trigger
+  trigger,
+  startAtAdd = false
 }: {
   status: MobileGatewayStatus
   busy: boolean
@@ -38,9 +46,10 @@ export function MobileCloudGatewayManager({
   onStatus: (status: MobileGatewayStatus, routeChanged: boolean) => void
   /** A compact surface (the Phone popover footer) supplies its own quiet trigger in place of the Cloud route row. */
   trigger?: React.ReactElement
+  /** Open straight on the ways to add a gateway, for a computer that has none yet. */
+  startAtAdd?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const fieldId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>({ kind: 'list' })
@@ -50,11 +59,22 @@ export function MobileCloudGatewayManager({
   const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
-    if (open && (view.kind === 'list' || view.kind === 'add' || view.kind === 'server')) {
+    if (
+      open &&
+      (view.kind === 'list' ||
+        view.kind === 'add' ||
+        view.kind === 'server' ||
+        view.kind === 'service')
+    ) {
       titleRef.current?.focus()
     }
   }, [open, view.kind])
 
+  const service = useGatewayService()
+  const serviceLabel =
+    service.host !== null && !service.official
+      ? t('components.mobile.gateways.service.name', 'Gateway service')
+      : t('components.mobile.gateways.service.knotportName', 'Knotport Gateway')
   const current = status.link
   const managed = current && !current.open ? current : null
   const hasAddress = status.publicUrl !== null
@@ -79,9 +99,12 @@ export function MobileCloudGatewayManager({
     reasonMessages,
     codeMethod,
     installMethod,
-    title,
-    description
+    title: gatewayTitle,
+    description: gatewayDescription
   } = cloudGatewayCopy(t, view, activateNew, current?.relayGatewayId)
+  const title = view.kind === 'service' ? serviceLabel : gatewayTitle
+  const description =
+    view.kind === 'service' ? gatewayServiceDescription(t, service) : gatewayDescription
 
   const go = (next: View, initialEntry = ''): void => {
     setError(null)
@@ -91,7 +114,10 @@ export function MobileCloudGatewayManager({
   }
   const goBack = (): void => {
     const fromSetup =
-      view.kind === 'code' || view.kind === 'server' || (view.kind === 'address' && !view.editing)
+      view.kind === 'code' ||
+      view.kind === 'server' ||
+      (view.kind === 'service' && service.host === null) ||
+      (view.kind === 'address' && !view.editing)
     go({ kind: fromSetup ? 'add' : 'list' })
   }
   const run: RunGatewayAction = async (
@@ -138,26 +164,14 @@ export function MobileCloudGatewayManager({
       {stateLabel}
     </span>
   )
+  const serviceIndicator = <GatewayServiceIndicator service={service} />
   const method = (
     label: string,
     detail: string,
     icon: ReactNode,
     next: View
   ): React.JSX.Element => (
-    <button
-      type="button"
-      className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring"
-      onClick={() => go(next)}
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{detail}</span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-    </button>
+    <GatewayMethodButton label={label} detail={detail} icon={icon} onChoose={() => go(next)} />
   )
 
   return (
@@ -166,7 +180,7 @@ export function MobileCloudGatewayManager({
       onOpenChange={(next) => {
         if (!busy) {
           setOpen(next)
-          go({ kind: 'list' })
+          go({ kind: next && startAtAdd ? 'add' : 'list' })
         }
       }}
     >
@@ -187,8 +201,16 @@ export function MobileCloudGatewayManager({
                   {current.relayLabel}
                 </span>
               ) : null}
-              {indicator}
+              {current || service.host === null ? indicator : null}
             </div>
+            {service.host !== null ? (
+              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="max-w-full truncate text-xs text-foreground/80">
+                  {service.official ? serviceLabel : `${serviceLabel} · ${service.host}`}
+                </span>
+                {serviceIndicator}
+              </div>
+            ) : null}
             {reachHint ? <p className="mt-1 text-xs text-muted-foreground">{reachHint}</p> : null}
           </div>
           <DialogTrigger asChild>
@@ -222,6 +244,12 @@ export function MobileCloudGatewayManager({
         ) : null}
         {view.kind === 'list' ? (
           <>
+            <GatewayServiceRow
+              service={service}
+              label={serviceLabel}
+              disabled={busy}
+              onOpen={() => go({ kind: 'service' })}
+            />
             <MobileCloudGatewayList
               status={status}
               busy={busy}
@@ -250,6 +278,17 @@ export function MobileCloudGatewayManager({
         {view.kind === 'add' ? (
           <>
             <div className="space-y-1">
+              {service.host === null
+                ? method(
+                    serviceLabel,
+                    t(
+                      'components.mobile.gateways.service.choice',
+                      'Recommended. Ready with your Knotport account, free to start, nothing to install.'
+                    ),
+                    <Sparkles className="size-4" aria-hidden="true" />,
+                    { kind: 'service' }
+                  )
+                : null}
               {method(
                 codeMethod,
                 t(
@@ -288,68 +327,34 @@ export function MobileCloudGatewayManager({
           </>
         ) : null}
         {view.kind === 'code' || view.kind === 'address' ? (
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (busy || !entry.trim()) {
-                return
-              }
-              if (view.kind === 'code') {
-                void run(
-                  { action: 'join', code: entry.trim(), activate: activateNew },
-                  t(
-                    'components.mobile.gateways.joinFailed',
-                    'Could not link to the cloud gateway. A code works once and for 10 minutes; get a new one and try again.'
-                  ),
-                  { routeChanged: activateNew, message: addedNote }
-                )
-              } else {
-                void run({ action: 'public', enabled: true, address: entry.trim() }, addressFailed)
-              }
+          <MobileCloudGatewayEntryForm
+            key={view.kind}
+            kind={view.kind}
+            entry={entry}
+            onEntryChange={setEntry}
+            busy={busy}
+            error={error}
+            activateNew={activateNew}
+            labels={{ connecting, addressLabel, addressFailed, addedNote }}
+            run={run}
+            onBack={goBack}
+          />
+        ) : null}
+        {view.kind === 'service' ? (
+          <MobileGatewayServiceView
+            onBack={goBack}
+            onChanged={(change) => {
+              go({ kind: change === 'on' ? 'service' : 'list' })
+              setNotice(
+                change === 'on'
+                  ? null
+                  : t(
+                      'components.mobile.gateways.service.removed',
+                      'This computer no longer uses the gateway service.'
+                    )
+              )
             }}
-          >
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium" htmlFor={fieldId}>
-                {view.kind === 'code'
-                  ? t('components.mobile.gateways.code', 'Link code')
-                  : addressLabel}
-              </label>
-              <Input
-                key={view.kind}
-                id={fieldId}
-                value={entry}
-                autoFocus
-                disabled={busy}
-                onChange={(event) => setEntry(event.target.value)}
-                spellCheck={false}
-                autoCapitalize="off"
-                autoComplete="off"
-                placeholder={
-                  view.kind === 'code'
-                    ? t('components.mobile.gateways.codeExample', 'knotport-gateway-link:…')
-                    : t('components.mobile.gateways.hostExample', 'gateway.example.com')
-                }
-              />
-            </div>
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <DialogFooter>
-              <Button type="button" variant="outline" disabled={busy} onClick={goBack}>
-                {t('components.mobile.gateways.design.back', 'Back')}
-              </Button>
-              <Button type="submit" disabled={busy || !entry.trim()}>
-                {busy
-                  ? connecting
-                  : view.kind === 'address' || activateNew
-                    ? t('components.mobile.gateways.design.connect', 'Connect')
-                    : t('components.mobile.gateways.management.saveGateway', 'Save gateway')}
-              </Button>
-            </DialogFooter>
-          </form>
+          />
         ) : null}
         {view.kind === 'server' ? (
           <MobileCloudGatewaySetup

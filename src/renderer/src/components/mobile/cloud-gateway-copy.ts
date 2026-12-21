@@ -1,10 +1,26 @@
 import type { GatewayLinkFailureReason } from '../../../../shared/gateway/gateway-link-v1'
 import type { Translate } from '@/i18n/use-translate'
+import type { GatewayService } from './use-gateway-service'
 
 export type View =
-  | { kind: 'list' | 'add' | 'server' | 'code' }
+  | { kind: 'list' | 'add' | 'server' | 'code' | 'service' }
   | { kind: 'address'; editing: boolean }
   | { kind: 'remove'; id: string; name: string }
+
+export function gatewayServiceDescription(t: Translate, service: GatewayService): string {
+  if (service.host === null) {
+    return t(
+      'components.mobile.gateways.service.hint',
+      'A gateway run for you by Knotport, ready with your Knotport account.'
+    )
+  }
+  return service.official
+    ? t(
+        'components.mobile.gateways.service.onHint',
+        'Phones you pair from now on reach this computer through Knotport Gateway when they are away.'
+      )
+    : service.host
+}
 
 export function cloudGatewayCopy(
   t: Translate,

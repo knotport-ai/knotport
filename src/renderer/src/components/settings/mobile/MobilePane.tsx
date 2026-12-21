@@ -12,6 +12,8 @@ import type { PairingNetworkInterface } from '../../../../../shared/remote-runti
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
 import { useGatewayManagesPairing } from '../../mobile/use-gateway-manages-pairing'
+import { usePairingQrRequest } from '../../mobile/pairing-qr-request'
+import { GatewayServiceNotice } from '../../mobile/GatewayServiceNotice'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
@@ -53,10 +55,10 @@ export function MobilePane(): React.JSX.Element {
   const [deviceCountAtQr, setDeviceCountAtQr] = useState<number | null>(null)
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
   const gatewayManaged = useGatewayManagesPairing()
+  const { request: requestQr, serviceFailure } = usePairingQrRequest()
   const settingsSearchQuery = useAppStore((state) => state.settingsSearchQuery)
   const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
   const [rotateNextQr, setRotateNextQr] = useState(false)
-  const codeCopiedResetTimerRef = useRef<number | null>(null)
   const wasSignedInRef = useRef(signedIn)
   // Invalidate late pairing responses after sign-out, mode or address changes.
   const pairingRequestIdRef = useRef(0)
@@ -126,13 +128,6 @@ export function MobilePane(): React.JSX.Element {
     }
   }, [signedIn, invalidatePairing])
 
-  const clearCodeCopiedResetTimer = useCallback((): void => {
-    if (codeCopiedResetTimerRef.current !== null) {
-      window.clearTimeout(codeCopiedResetTimerRef.current)
-      codeCopiedResetTimerRef.current = null
-    }
-  }, [])
-
   const loadDevices = useCallback(async () => {
     try {
       await refreshDevices()
@@ -185,7 +180,7 @@ export function MobilePane(): React.JSX.Element {
       setLoading(true)
       setQrError(false)
       try {
-        const result = await window.api.mobile.getPairingQR({
+        const result = await requestQr({
           ...(selectedAddress ? { address: selectedAddress } : {}),
           connectionMode: preferredMode,
           gatewayRoutes: true,
@@ -206,7 +201,6 @@ export function MobilePane(): React.JSX.Element {
             setRelayMintFailure(null)
             setEndpoint(result.endpoint)
             setDeviceCountAtQr(getPairedMobileDevicesSnapshot().length)
-            clearCodeCopiedResetTimer()
             setCodeCopied(false)
             setRotateNextQr(false)
             void loadDevices()
@@ -248,11 +242,11 @@ export function MobilePane(): React.JSX.Element {
       }
     },
     [
-      clearCodeCopiedResetTimer,
       clearQrOffer,
       connectionMode,
       loadDevices,
       mountedRef,
+      requestQr,
       rotateNextQr,
       selectedAddress
     ]
@@ -388,6 +382,11 @@ export function MobilePane(): React.JSX.Element {
           />
         ) : null}
 
+        <GatewayServiceNotice
+          failure={pairingUrl != null ? serviceFailure : null}
+          busy={loading}
+          onRetry={() => void generateQR({ rotate: true })}
+        />
         <span className="sr-only" role="status" aria-live="polite">
           {pairingUrl != null && !loading
             ? t('auto.components.settings.MobilePane.pairingCodeReady', 'Pairing code ready')
@@ -405,7 +404,6 @@ export function MobilePane(): React.JSX.Element {
           codeCopied={codeCopied}
           onQrEnlargedChange={setQrEnlarged}
           onCodeCopiedChange={setCodeCopied}
-          onClearCodeCopiedTimer={clearCodeCopiedResetTimer}
         />
 
         <WindowsFirewallNotice

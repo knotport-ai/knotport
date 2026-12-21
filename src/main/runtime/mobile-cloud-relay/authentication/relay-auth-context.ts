@@ -35,6 +35,9 @@ export async function readRelayAuthContext(
       organizationId: cloud.activeOrgId ?? ''
     },
     accessToken: session.session.accessToken,
-    relayEntitled: session.session.capabilities.flags['relay.use'] === true
+    // A gateway named for this installation decides admission when it is asked for a relay token.
+    relayEntitled:
+      session.session.capabilities.flags['relay.use'] === true ||
+      authConfig.relayGatewayConfigured === true
   }
 }

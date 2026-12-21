@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAppStore } from '@/store'
 import { useGatewayManagesPairing } from './use-gateway-manages-pairing'
+import { useGatewayService } from './use-gateway-service'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
 import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import {
@@ -18,6 +19,7 @@ export function useMobilePairingConnectionMode(): [
   const signedIn = useAppStore((s) => s.knotportProfileAuthStatus?.state === 'connected')
   const relayBlocked = useKnotportTeamFeatureBlocked(KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.mobileRelay)
   const gatewayManaged = useGatewayManagesPairing()
+  const service = useGatewayService()
   const [connectionMode, setConnectionMode] = useState<MobilePairingConnectionMode>(() =>
     resolveMobilePairingConnectionMode(savedConnectionMode, { signedIn })
   )
@@ -36,6 +38,11 @@ export function useMobilePairingConnectionMode(): [
         signedIn
       })
     )
+  }
+  // A saved gateway service decides the mode by itself: what the relay is doing at the moment must
+  // never switch it, or a failing service would mint a new code on every change of its status.
+  if (service.host !== null) {
+    return [service.usable ? 'automatic' : 'local-only', setConnectionMode]
   }
   // A code without Relay still carries the gateway's internet route.
   return [relayBlocked || gatewayManaged ? 'local-only' : connectionMode, setConnectionMode]

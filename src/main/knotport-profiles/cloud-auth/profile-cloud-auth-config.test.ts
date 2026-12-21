@@ -115,6 +115,44 @@ describe('Knotport cloud auth config read from the installed app environment', (
     })
   })
 
+  it('uses a relay gateway only when one is named, and asks that gateway for relay tokens', () => {
+    const none = getKnotportCloudAuthConfig({}, true, false)
+    const named = getKnotportCloudAuthConfig(
+      { KNOTPORT_RELAY_URL: 'https://relay.example.org' },
+      true,
+      false
+    )
+    const split = getKnotportCloudAuthConfig(
+      {
+        KNOTPORT_RELAY_URL: 'https://relay.example.org',
+        KNOTPORT_CLOUD_RELAY_TOKEN_URL: 'https://tokens.example.org/v1/desktop/auth/relay-token'
+      },
+      true,
+      false
+    )
+    const managed = getKnotportCloudAuthConfig(
+      { KNOTPORT_RELAY_URL: 'https://relay.example.org' },
+      true,
+      true
+    )
+    if (!none.configured || !named.configured || !split.configured || !managed.configured) {
+      throw new Error('expected configured builds')
+    }
+    // No gateway is built in: without a name the director stays a host that never resolves.
+    expect(none.config.relayGatewayConfigured).toBe(false)
+    expect(new URL(none.config.relayDirectorUrl).hostname).toMatch(/\.invalid$/)
+    expect(named.config).toMatchObject({
+      relayGatewayConfigured: true,
+      relayDirectorUrl: 'https://relay.example.org',
+      relayTokenEndpoint: 'https://relay.example.org/v1/desktop/auth/relay-token',
+      refreshEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/refresh`
+    })
+    expect(split.config.relayTokenEndpoint).toBe(
+      'https://tokens.example.org/v1/desktop/auth/relay-token'
+    )
+    expect(managed.config.relayGatewayConfigured).toBe(false)
+  })
+
   it('never opens a reserved placeholder host', () => {
     for (const host of ['login.cloud.knotport.invalid', 'INVALID', 'test.invalid.']) {
       expect(

@@ -16,7 +16,6 @@ type MobilePairingQrSectionProps = {
   codeCopied: boolean
   onQrEnlargedChange: (open: boolean) => void
   onCodeCopiedChange: (copied: boolean) => void
-  onClearCodeCopiedTimer: () => void
 }
 
 export function MobilePairingQrSection({
@@ -29,8 +28,7 @@ export function MobilePairingQrSection({
   qrEnlarged,
   codeCopied,
   onQrEnlargedChange,
-  onCodeCopiedChange,
-  onClearCodeCopiedTimer
+  onCodeCopiedChange
 }: MobilePairingQrSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const renderedQrSize = qrSize ?? 192
@@ -40,14 +38,12 @@ export function MobilePairingQrSection({
   const hadPairingUrlRef = useRef(pairingUrl != null)
   const codeCopiedResetTimerRef = useRef<number | null>(null)
 
-  // Clear this section’s reset timer; clearing only the parent timer leaves it active.
   const clearCodeCopiedResetTimer = useCallback(() => {
     if (codeCopiedResetTimerRef.current !== null) {
       window.clearTimeout(codeCopiedResetTimerRef.current)
       codeCopiedResetTimerRef.current = null
     }
-    onClearCodeCopiedTimer()
-  }, [onClearCodeCopiedTimer])
+  }, [])
 
   const setPairingCodeButtonRef = useCallback(
     (node: HTMLButtonElement | null) => {

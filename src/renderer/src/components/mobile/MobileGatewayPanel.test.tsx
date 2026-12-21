@@ -130,7 +130,9 @@ function renderPanel({
       gatewayLink,
       installCloudGateway,
       listNetworkInterfaces: async () => ({ interfaces }),
-      onCloudGatewayInstallStep: () => () => {}
+      onCloudGatewayInstallStep: () => () => {},
+      getRelayStatus: async () => ({ status: 'offline' as const }),
+      onRelayStatusChanged: () => () => {}
     },
     ssh: { listTargets: async () => sshTargets }
   })

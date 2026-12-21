@@ -144,7 +144,7 @@ it('opens a 380px borderless popover with the live pairing code, and Escape clos
     within(surface).getByRole('combobox', { name: 'Network address to advertise' })
   ).toBeTruthy()
   expect(within(surface).getByLabelText('Machine name')).toBeTruthy()
-  expect(await within(surface).findByText('Gateways · Direct connection')).toBeTruthy()
+  expect(await within(surface).findByText('Works on the same network')).toBeTruthy()
   expect(await within(surface).findByText('1 paired')).toBeTruthy()
 
   await act(async () => {
