@@ -22,7 +22,7 @@ export type GatewayService = {
   host: string | null
   /** The saved service is the gateway Knotport runs, not an address the person typed. */
   official: boolean
-  /** Whether a pairing code can carry the service: set up, signed in and allowed. */
+  /** Whether a pairing code can carry the service: set up, authorized and allowed. */
   usable: boolean
   state: GatewayServiceState
 }
@@ -42,12 +42,14 @@ export function useGatewayService(): GatewayService {
   const signedIn = useAppStore((s) => s.knotportProfileAuthStatus?.state === 'connected')
   const blocked = useKnotportTeamFeatureBlocked(KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.mobileRelay)
   const { status } = useMobileRelayStatus()
+  // Self-hosted custom gateways use their own operator `kgk_` key rather than Knotport Cloud sign-in.
+  const requiresCloudSignIn = official && !signedIn
   const state: GatewayServiceState = blocked
     ? 'blocked'
-    : !signedIn
+    : requiresCloudSignIn
       ? 'sign-in'
       : STATE_OF_RELAY[status]
-  return { host, official, usable: host !== null && signedIn && !blocked, state }
+  return { host, official, usable: host !== null && !requiresCloudSignIn && !blocked, state }
 }
 
 export function gatewayServiceStateLabel(state: GatewayServiceState, t: Translate): string {

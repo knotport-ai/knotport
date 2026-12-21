@@ -95,6 +95,8 @@ export type MobilePairingOfferAvailable = {
   offerExpiresAt: number | null
   /** Mode the offer actually encodes. */
   connectionMode: MobilePairingConnectionMode
+  /** Present when an automatic offer fell back to a direct or linked-gateway route because Relay could not mint. */
+  relayFailure?: MobileRelayMintFailure
 }
 
 export type MobilePairingOffer = PairingOfferUnavailable | MobilePairingOfferAvailable

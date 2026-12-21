@@ -15,7 +15,8 @@ import { RelayPhoneHelloSchema } from '../../../../shared/remote-runtime/relay/m
 import { RelayControlClient } from '../control-channel/relay-control-client'
 import {
   deriveRelayHostId,
-  exchangeRelayAuthorization,
+  exchangeGatewayKeyAuthorization,
+  relayIdentityFromToken,
   requestRelayAssignment
 } from '../director/relay-http-client'
 import { SimulatedMobileE2EEV2Peer } from './simulated-mobile-e2ee-v2-peer'
@@ -53,9 +54,9 @@ describe.skipIf(!gatewayUrl || !gatewayKey)('desktop relay client against a publ
     const relayHostId = deriveRelayHostId(keys.publicKey)
 
     // Director: token, then assignment, through the client's own strict parsers.
-    const authorization = await exchangeRelayAuthorization({
-      endpoint: `${origin}/v1/desktop/auth/relay-token`,
-      accessToken: gatewayKey as string,
+    const authorization = await exchangeGatewayKeyAuthorization({
+      gatewayOrigin: origin,
+      gatewayKey: gatewayKey as string,
       keypair,
       fetch: globalThis.fetch
     })
@@ -96,7 +97,11 @@ describe.skipIf(!gatewayUrl || !gatewayKey)('desktop relay client against a publ
       relayJwt: authorization.relayToken,
       relayHostId,
       assignmentEpoch: assignment.assignmentEpoch,
-      identity: { userId: accountId, profileId: accountId, organizationId: '' },
+      identity: relayIdentityFromToken(authorization.relayToken) ?? {
+        userId: accountId,
+        profileId: accountId,
+        organizationId: ''
+      },
       keypair,
       appVersion: 'integration-test',
       onConnectionOpen: (message) => {

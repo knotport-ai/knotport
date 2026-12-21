@@ -39,6 +39,7 @@ export type PairingOfferServer = Pick<
   createMobilePairingOffer(args: {
     address?: string | null
     connectionMode?: MobilePairingConnectionMode
+    localFallback?: boolean
     name?: string
     rotate?: boolean
     offerTtlMs?: number
@@ -57,6 +58,8 @@ export async function requestMobilePairingOffer(
   args: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    /** Transient LAN fallback after a Relay mint failure; preserves `automatic` policy on the device row. */
+    localFallback?: boolean
     /** Only clients that implement gateway routes may request an extended offer. */
     gatewayRoutes?: boolean
     rotate?: boolean
@@ -107,12 +110,22 @@ async function mintMobilePairingOffer(
   lookup: DefaultRouteInterfaceLookup,
   linked: boolean
 ): Promise<MobileOfferResult> {
-  if (linked && args.connectionMode !== 'local-only') {
-    // Relay stays the first choice; when it cannot mint, the cloud gateway still carries the phone.
+  if (linked && args.connectionMode !== 'local-only' && !args.localFallback) {
+    // Relay stays the first choice; when it cannot mint, the cloud gateway still carries the phone
+    // while surfacing why the managed gateway service was omitted.
     const relayed = await mintMobilePairingOffer(server, args, lookup, false)
-    return relayed.available
-      ? relayed
-      : mintMobilePairingOffer(server, { ...args, connectionMode: 'local-only' }, lookup, true)
+    if (relayed.available) {
+      return relayed
+    }
+    const fallback = await mintMobilePairingOffer(
+      server,
+      { ...args, connectionMode: 'local-only', localFallback: true },
+      lookup,
+      true
+    )
+    return fallback.available && relayed.relayFailure
+      ? { ...fallback, relayFailure: relayed.relayFailure }
+      : fallback
   }
   const ip = await pairingAddress(server, args.address, lookup)
   // Relay works without a direct candidate; LAN-only must refuse when none is usable.
@@ -124,6 +137,7 @@ async function mintMobilePairingOffer(
   const offer = await server.createMobilePairingOffer({
     address: ip,
     connectionMode: args.connectionMode,
+    localFallback: args.localFallback,
     // A Relay offer with no direct candidate advertises nothing a phone could dial, so it never
     // widens the listener beyond loopback for it, now or at a later launch (#36632, #53751).
     ...(ip ? {} : { exposure: 'as-bound' as const, reach: 'relay' as const }),

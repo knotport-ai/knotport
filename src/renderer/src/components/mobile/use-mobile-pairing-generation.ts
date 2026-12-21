@@ -30,6 +30,8 @@ export function useMobilePairingGeneration(params: {
   refreshAuthStatus: () => void
   /** With a saved gateway service, a code without it is still shown, along with why it was left out. */
   gatewayService?: boolean
+  /** True when the saved gateway service uses its own operator key rather than Knotport Cloud sign-in. */
+  customGatewayService?: boolean
   setServiceFailure?: (value: MobileRelayMintFailure | null) => void
 }): {
   generatePairing: (
@@ -54,6 +56,7 @@ export function useMobilePairingGeneration(params: {
     setRelayMintFailure,
     refreshAuthStatus,
     gatewayService = false,
+    customGatewayService = false,
     setServiceFailure
   } = params
 
@@ -64,7 +67,13 @@ export function useMobilePairingGeneration(params: {
       connectionModeOverride?: MobilePairingConnectionMode
     ) => {
       const preferredMode = connectionModeOverride ?? connectionMode
-      if (!canMintMobilePairingOffer({ connectionMode: preferredMode, signedIn })) {
+      if (
+        !canMintMobilePairingOffer({
+          connectionMode: preferredMode,
+          signedIn,
+          customGatewayService
+        })
+      ) {
         return
       }
       const requestId = ++pairingRequestIdRef.current
@@ -148,6 +157,7 @@ export function useMobilePairingGeneration(params: {
     },
     [
       connectionMode,
+      customGatewayService,
       gatewayService,
       setServiceFailure,
       hasGeneratedRef,

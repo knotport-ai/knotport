@@ -4,7 +4,7 @@ import type { DesktopPairingNotification } from '../../shared/remote-runtime/pai
 import type { MobileRelayStatusDetail } from '../../shared/remote-runtime/relay/mobile-relay-status'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 
-const LAZY_MOBILE_CHANNELS = [
+export const LAZY_MOBILE_CHANNELS = [
   'mobile:listNetworkInterfaces',
   'mobile:getPairingQR',
   'mobile:getRuntimePairingUrl',
@@ -19,13 +19,17 @@ const LAZY_MOBILE_CHANNELS = [
   'mobile:getWindowsFirewallStatus',
   'mobile:repairWindowsFirewall',
   'mobile:openWindowsNetworkSettings',
-  'mobile:getRelayStatus'
+  'mobile:getRelayStatus',
+  'mobile:gatewayServiceAccount',
+  'mobile:setGatewayServiceKey',
+  'mobile:hasGatewayServiceKey'
 ] as const
 
 export function registerLazyMobileHandlers(
   rpcServer: KnotportRuntimeRpcServer,
   dependencies: {
     getRelayStatus: () => MobileRelayStatusDetail
+    getGatewayServiceUrl?: () => string | null | undefined
     consumePendingUnpairedDeviceAuthFailure: (webContentsId: number) => boolean
     consumePendingPairingNotifications: (webContentsId: number) => DesktopPairingNotification[]
   }
@@ -44,6 +48,13 @@ export function registerLazyMobileHandlers(
   })
   registerLazyIpcHandleGroup(LAZY_MOBILE_CHANNELS, async (ipc) => {
     const { registerMobileHandlers } = await import('./mobile')
-    registerMobileHandlers(rpcServer, { getRelayStatus: dependencies.getRelayStatus }, ipc)
+    registerMobileHandlers(
+      rpcServer,
+      {
+        getRelayStatus: dependencies.getRelayStatus,
+        getGatewayServiceUrl: dependencies.getGatewayServiceUrl
+      },
+      ipc
+    )
   })
 }

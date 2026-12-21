@@ -8,15 +8,22 @@ type PairingQrResult = Awaited<ReturnType<GetPairingQr>>
 
 /**
  * Asks for a pairing code. When the gateway service cannot take part, the person still gets a code that
- * works on their own network and gateways, with the reason the service was left out.
+ * works on their own network and gateways, with the reason the service was left out, without permanently
+ * locking the paired phone row to `local-only`.
  */
 export async function requestPairingQr(
   request: PairingQrRequest,
   options: { withoutServiceOnFailure: boolean }
 ): Promise<{ result: PairingQrResult; serviceFailure: MobileRelayMintFailure | null }> {
   const result = await window.api.mobile.getPairingQR(request)
+  if (result.available) {
+    const omittedServiceFailure =
+      options.withoutServiceOnFailure && request?.connectionMode === 'automatic'
+        ? (result.relayFailure ?? null)
+        : null
+    return { result, serviceFailure: omittedServiceFailure }
+  }
   if (
-    result.available ||
     !options.withoutServiceOnFailure ||
     request?.connectionMode !== 'automatic' ||
     result.reason !== 'relay_mint_failed' ||
@@ -24,7 +31,11 @@ export async function requestPairingQr(
   ) {
     return { result, serviceFailure: null }
   }
-  const local = await window.api.mobile.getPairingQR({ ...request, connectionMode: 'local-only' })
+  const local = await window.api.mobile.getPairingQR({
+    ...request,
+    connectionMode: 'local-only',
+    localFallback: true
+  })
   return local.available
     ? { result: local, serviceFailure: result.relayFailure }
     : { result, serviceFailure: null }

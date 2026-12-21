@@ -27,9 +27,18 @@ export type GatewayServiceAccount = {
   suspended: boolean
 }
 
+export type GatewayServiceAccountFailureReason =
+  | 'off'
+  | 'signed-out'
+  | 'gateway-unauthorized'
+  | 'device-unconfirmed'
+  | 'forbidden'
+  | 'rate-limited'
+  | 'unreachable'
+
 export type GatewayServiceAccountResult =
   | { ok: true; account: GatewayServiceAccount }
-  | { ok: false; reason: 'off' | 'signed-out' | 'unreachable' }
+  | { ok: false; reason: GatewayServiceAccountFailureReason }
 
 const QUOTA_STATES: readonly GatewayServiceQuotaState[] = ['ok', 'soft', 'over', 'abuse']
 

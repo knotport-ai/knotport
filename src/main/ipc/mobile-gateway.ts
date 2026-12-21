@@ -1,9 +1,20 @@
+import type { IpcMainInvokeEvent } from 'electron'
+import type { GatewayServiceAccountResult } from '../../shared/gateway/gateway-service-account'
+import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { KnotportRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 
+function isWindowRenderer(event: IpcMainInvokeEvent): boolean {
+  return !event.sender.isDestroyed() && event.sender.getType() === 'window'
+}
+
 export function registerMobileGatewayHandlers(
   rpcServer: KnotportRuntimeRpcServer,
-  ipc: IpcHandleRegistrar
+  ipc: IpcHandleRegistrar,
+  options: {
+    getGatewayServiceUrl?: () => string | null | undefined
+    getUserDataPath?: () => string
+  } = {}
 ): void {
   ipc.handle(
     'mobile:setTaskAccess',
@@ -123,6 +134,52 @@ export function registerMobileGatewayHandlers(
               })
             : Promise.resolve({ ok: false })
       })
+    }
+  )
+
+  ipc.handle(
+    'mobile:gatewayServiceAccount',
+    async (event: IpcMainInvokeEvent): Promise<GatewayServiceAccountResult> => {
+      if (!isWindowRenderer(event)) {
+        return { ok: false, reason: 'off' }
+      }
+      const { readGatewayServiceAccount } =
+        await import('../runtime/gateway/gateway-service-account')
+      const userDataPath = (options.getUserDataPath ?? getProfileUserDataPath)()
+      return readGatewayServiceAccount(options.getGatewayServiceUrl?.(), userDataPath, {
+        keypair: rpcServer.getE2EEKeypair()
+      })
+    }
+  )
+
+  ipc.handle(
+    'mobile:setGatewayServiceKey',
+    async (
+      event: IpcMainInvokeEvent,
+      args?: { key?: unknown }
+    ): Promise<{ saved: boolean; hasKey: boolean }> => {
+      if (!isWindowRenderer(event) || event.senderFrame !== event.sender.mainFrame) {
+        return { saved: false, hasKey: false }
+      }
+      const rawKey = args?.key
+      if (rawKey !== null && rawKey !== undefined && typeof rawKey !== 'string') {
+        return { saved: false, hasKey: false }
+      }
+      const { saveGatewayServiceKey } = await import('../runtime/gateway/gateway-service-key-store')
+      const userDataPath = (options.getUserDataPath ?? getProfileUserDataPath)()
+      return saveGatewayServiceKey(userDataPath, rawKey ?? null)
+    }
+  )
+
+  ipc.handle(
+    'mobile:hasGatewayServiceKey',
+    async (event: IpcMainInvokeEvent): Promise<{ hasKey: boolean }> => {
+      if (!isWindowRenderer(event)) {
+        return { hasKey: false }
+      }
+      const { hasGatewayServiceKey } = await import('../runtime/gateway/gateway-service-key-store')
+      const userDataPath = (options.getUserDataPath ?? getProfileUserDataPath)()
+      return { hasKey: hasGatewayServiceKey(userDataPath) }
     }
   )
 }

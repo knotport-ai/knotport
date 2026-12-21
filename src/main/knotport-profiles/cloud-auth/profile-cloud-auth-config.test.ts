@@ -7,7 +7,8 @@ import {
   allowsPlaintextKnotportCloudSession,
   getKnotportCloudAuthConfig,
   getKnotportPushGatewayUrl,
-  isKnotportCloudDevAuthEnabled
+  isKnotportCloudDevAuthEnabled,
+  withRelayGatewayService
 } from './profile-cloud-auth-config'
 
 const DEV_OVERRIDES = {
@@ -115,17 +116,25 @@ describe('Knotport cloud auth config read from the installed app environment', (
     })
   })
 
-  it('uses a relay gateway only when one is named, and asks that gateway for relay tokens', () => {
+  it('keeps relayTokenEndpoint pinned to apiBaseUrl even when a relay or custom gateway URL is configured', () => {
     const none = getKnotportCloudAuthConfig({}, true, false)
     const named = getKnotportCloudAuthConfig(
       { KNOTPORT_RELAY_URL: 'https://relay.example.org' },
       true,
       false
     )
-    const split = getKnotportCloudAuthConfig(
+    const crossOriginTokenOverride = getKnotportCloudAuthConfig(
       {
         KNOTPORT_RELAY_URL: 'https://relay.example.org',
         KNOTPORT_CLOUD_RELAY_TOKEN_URL: 'https://tokens.example.org/v1/desktop/auth/relay-token'
+      },
+      true,
+      false
+    )
+    const sameOriginTokenOverride = getKnotportCloudAuthConfig(
+      {
+        KNOTPORT_CLOUD_API_URL: 'https://staging.example.org',
+        KNOTPORT_CLOUD_RELAY_TOKEN_URL: 'https://staging.example.org/custom/relay-token'
       },
       true,
       false
@@ -135,7 +144,13 @@ describe('Knotport cloud auth config read from the installed app environment', (
       true,
       true
     )
-    if (!none.configured || !named.configured || !split.configured || !managed.configured) {
+    if (
+      !none.configured ||
+      !named.configured ||
+      !crossOriginTokenOverride.configured ||
+      !sameOriginTokenOverride.configured ||
+      !managed.configured
+    ) {
       throw new Error('expected configured builds')
     }
     // No gateway is built in: without a name the director stays a host that never resolves.
@@ -143,14 +158,41 @@ describe('Knotport cloud auth config read from the installed app environment', (
     expect(new URL(none.config.relayDirectorUrl).hostname).toMatch(/\.invalid$/)
     expect(named.config).toMatchObject({
       relayGatewayConfigured: true,
+      relayGatewayMode: 'knotport',
       relayDirectorUrl: 'https://relay.example.org',
-      relayTokenEndpoint: 'https://relay.example.org/v1/desktop/auth/relay-token',
+      relayTokenEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/relay-token`,
       refreshEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/refresh`
     })
-    expect(split.config.relayTokenEndpoint).toBe(
-      'https://tokens.example.org/v1/desktop/auth/relay-token'
+    // Cross-origin relayTokenEndpoint overrides are rejected so accessToken never leaves apiBaseUrl.
+    expect(crossOriginTokenOverride.config.relayTokenEndpoint).toBe(
+      `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/relay-token`
+    )
+    expect(sameOriginTokenOverride.config.relayTokenEndpoint).toBe(
+      'https://staging.example.org/custom/relay-token'
     )
     expect(managed.config.relayGatewayConfigured).toBe(false)
+
+    const official = withRelayGatewayService(none.config, 'knotport', {}, true, false)
+    expect(official).toMatchObject({
+      relayDirectorUrl: 'https://relay.knotport.com',
+      relayTokenEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/relay-token`,
+      relayGatewayConfigured: true,
+      relayGatewayMode: 'knotport'
+    })
+
+    const custom = withRelayGatewayService(
+      none.config,
+      'https://custom-gateway.example.com',
+      {},
+      true,
+      false
+    )
+    expect(custom).toMatchObject({
+      relayDirectorUrl: 'https://custom-gateway.example.com',
+      relayTokenEndpoint: `${KNOTPORT_CLOUD_SERVICE_ORIGIN}/v1/desktop/auth/relay-token`,
+      relayGatewayConfigured: true,
+      relayGatewayMode: 'custom'
+    })
   })
 
   it('never opens a reserved placeholder host', () => {

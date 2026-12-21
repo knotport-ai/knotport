@@ -65,6 +65,8 @@ export type MobileHandlerDependencies = {
   firewallEnvironment?: WindowsMobileFirewallEnvironment
   openWindowsNetworkSettings?: () => Promise<void>
   getRelayStatus?: () => MobileRelayStatusDetail
+  getGatewayServiceUrl?: () => string | null | undefined
+  getUserDataPath?: () => string
   consumePendingUnpairedDeviceAuthFailure?: (webContentsId: number) => boolean
   encodePairingQr?: (pairingUrl: string) => Promise<MobilePairingQrResult>
   getDefaultRouteInterfaceNames?: DefaultRouteInterfaceLookup
@@ -101,6 +103,7 @@ export function registerMobileHandlers(
       args?: {
         address?: string
         connectionMode?: MobilePairingConnectionMode
+        localFallback?: boolean
         lanCode?: boolean
         gatewayRoutes?: boolean
         rotate?: boolean
@@ -111,6 +114,7 @@ export function registerMobileHandlers(
         {
           address: args?.address,
           connectionMode: args?.connectionMode,
+          localFallback: args?.localFallback,
           gatewayRoutes: args?.gatewayRoutes,
           rotate: args?.rotate,
           offerTtlMs: MOBILE_PAIRING_OFFER_TTL_MS
@@ -139,6 +143,7 @@ export function registerMobileHandlers(
         deviceId: offer.deviceId,
         connectionMode: offer.connectionMode,
         expiresAt: offer.offerExpiresAt,
+        ...(offer.relayFailure ? { relayFailure: offer.relayFailure } : {}),
         // The same offer, reachable by typing a short code on a phone on this network.
         ...(args?.lanCode
           ? {
@@ -206,7 +211,10 @@ export function registerMobileHandlers(
     }
   })
 
-  registerMobileGatewayHandlers(rpcServer, ipc)
+  registerMobileGatewayHandlers(rpcServer, ipc, {
+    getGatewayServiceUrl: dependencies.getGatewayServiceUrl,
+    getUserDataPath: dependencies.getUserDataPath
+  })
   ipc.handle('mobile:listRuntimeAccessGrants', () => {
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {

@@ -1,10 +1,12 @@
-import { mainSessionFetch } from '../../../network/main-session-fetch'
-import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
-import type { E2EEKeypair } from '../../rpc/server/pairing/e2ee-keypair'
 import { cancelUnreadResponseBody } from '../../../lib/unread-response-body'
-import { parseRetryAfterHeaderMs } from '../../../../shared/network/retry-after-header'
+import { mainSessionFetch } from '../../../network/main-session-fetch'
+import type { RelayRegion } from '../region-selection/relay-region-probe'
+import {
+  RelayRegionCorrectionResponseSchema,
+  type RelayRegionCorrectionRequest
+} from '../region-selection/relay-region-correction-protocol'
 import {
   RelayAssignAbortedError,
   RelayAssignRateLimitedError,
@@ -12,26 +14,27 @@ import {
   sharedRelayAssignRateGate,
   type RelayAssignRateGate
 } from './relay-assign-rate-gate'
-import type { RelayRegion } from '../region-selection/relay-region-probe'
 import {
-  RelayRegionCorrectionResponseSchema,
-  type RelayRegionCorrectionRequest
-} from '../region-selection/relay-region-correction-protocol'
+  RELAY_HTTP_REQUEST_DEADLINE_MS,
+  RelayHttpError,
+  deriveRelayHostId,
+  exchangeGatewayKeyAuthorization,
+  exchangeRelayAuthorization,
+  isAllowedRelayOrigin,
+  relayIdentityFromToken,
+  relayRetryAfterMs,
+  type RelayAuthorization
+} from './relay-token-exchange'
 
-const RELAY_HTTP_REQUEST_DEADLINE_MS = 15_000
-const RELAY_RETRY_AFTER_MAX_MS = 5 * 60_000
-
-const RelayTokenResponseSchema = lazyZodSchema(() =>
-  z
-    .object({
-      relayToken: z
-        .string()
-        .min(1)
-        .max(8 * 1024),
-      expiresAt: z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
-    })
-    .strict()
-)
+export {
+  RelayHttpError,
+  deriveRelayHostId,
+  exchangeGatewayKeyAuthorization,
+  exchangeRelayAuthorization,
+  isAllowedRelayOrigin,
+  relayIdentityFromToken,
+  type RelayAuthorization
+}
 
 const AssignmentResponseSchema = lazyZodSchema(() =>
   z
@@ -62,7 +65,6 @@ export const RELAY_ASSIGN_CAPABILITY_HEADERS = {
 // Mirror relay-contract AssignmentResponse.alternateCellUrls: at most two origins.
 const RELAY_MAX_ALTERNATE_CELL_URLS = 2
 
-export type RelayAuthorization = z.infer<typeof RelayTokenResponseSchema>
 export type RelayAssignment = Omit<
   z.infer<typeof AssignmentResponseSchema>,
   'alternateCellUrls' | 'authOrigin'
@@ -76,26 +78,12 @@ export type RelayAssignment = Omit<
   authOrigin?: string
 }
 
-export class RelayHttpError extends Error {
-  constructor(
-    readonly operation: 'token-exchange' | 'assignment',
-    readonly statusCode: number,
-    readonly retryAfterMs: number | null = null
-  ) {
-    super(`relay_${operation}_failed_${statusCode}`)
-  }
-}
-
 // Distinguish local pacing from director 429s so one refusal does not look like many.
 export class RelayAssignLocallyPacedError extends RelayHttpError {
   constructor(retryAfterMs: number) {
     super('assignment', 429, retryAfterMs)
     this.message = 'relay_assignment_locally_paced_429'
   }
-}
-
-function relayRetryAfterMs(value: string | null): number | null {
-  return parseRetryAfterHeaderMs(value, RELAY_RETRY_AFTER_MAX_MS)
 }
 
 export function shouldRetryRelayConnectionError(error: unknown): boolean {
@@ -111,23 +99,6 @@ export function shouldRetryRelayConnectionError(error: unknown): boolean {
     error.statusCode === 425 ||
     error.statusCode === 429
   )
-}
-
-export function deriveRelayHostId(publicKey: Uint8Array): string {
-  return createHash('sha256').update(publicKey).digest('base64url').slice(0, 16)
-}
-
-function isAllowedRelayOrigin(value: string): boolean {
-  try {
-    const url = new URL(value)
-    const loopback =
-      url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '[::1]'
-    return (
-      url.origin === value && (url.protocol === 'https:' || (url.protocol === 'http:' && loopback))
-    )
-  } catch {
-    return false
-  }
 }
 
 function isCanonicalHttpsOrigin(value: string): boolean {
@@ -169,35 +140,6 @@ function relayAuthOrigin(
     return undefined
   }
   return value === cellUrl || alternateCellUrls?.includes(value) ? value : undefined
-}
-
-export async function exchangeRelayAuthorization(input: {
-  endpoint: string
-  accessToken: string
-  keypair: E2EEKeypair
-  fetch?: typeof globalThis.fetch
-  requestDeadlineMs?: number
-}): Promise<RelayAuthorization> {
-  const relayHostId = deriveRelayHostId(input.keypair.publicKey)
-  const response = await (input.fetch ?? mainSessionFetch)(input.endpoint, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${input.accessToken}`,
-      'content-type': 'application/json'
-    },
-    signal: AbortSignal.timeout(input.requestDeadlineMs ?? RELAY_HTTP_REQUEST_DEADLINE_MS),
-    body: JSON.stringify({ relayHostId, hostPublicKeyB64: input.keypair.publicKeyB64 })
-  })
-  if (!response.ok) {
-    const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
-    await cancelUnreadResponseBody(response)
-    throw new RelayHttpError('token-exchange', response.status, retryAfterMs)
-  }
-  const parsed = RelayTokenResponseSchema.safeParse(await response.json())
-  if (!parsed.success) {
-    throw new RelayHttpError('token-exchange', 502)
-  }
-  return parsed.data
 }
 
 type RelayAssignmentRequest = {

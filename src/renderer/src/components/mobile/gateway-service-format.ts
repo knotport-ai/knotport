@@ -13,14 +13,13 @@ export function formatDataSize(bytes: number, locale: string): string {
   return `${number} ${gigabytes ? 'GB' : 'MB'}`
 }
 
-/** One line that says what a plan gives. */
+/** One line that says what a plan gives, omitting unenforced blob file caps. */
 export function planSummary(plan: GatewayServicePlan, locale: string, t: Translate): string {
   return t(
     'components.mobile.gateways.service.planSummary',
-    '{{data}} a month · files up to {{file}} · {{count}} computers',
+    '{{data}} a month · {{count}} computers',
     {
       data: formatDataSize(plan.monthlyBytes, locale),
-      file: formatDataSize(plan.maxFileBytes, locale),
       count: plan.maxComputers
     }
   )

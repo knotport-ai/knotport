@@ -1,5 +1,6 @@
-import { app, ipcMain, powerMonitor } from 'electron'
+import { app, powerMonitor } from 'electron'
 import { getProfileUserDataPath } from '../../knotport-profiles/profile-storage-paths'
+import { onGatewayServiceKeyChanged } from '../../runtime/gateway/gateway-service-key-store'
 import type { KnotportRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { installRelayHost } from '../../runtime/mobile-cloud-relay/relay-host-install'
 import { publishDesktopRelayStatus } from './main-process-relay-status'
@@ -24,16 +25,6 @@ export function startMainProcessRelayService(runtimeRpc: KnotportRuntimeRpcServe
       state.core.relayHost?.gatewayServiceChanged()
     }
   })
-  ipcMain.handle('mobile:gatewayServiceAccount', async (event) => {
-    if (event.sender.isDestroyed() || event.sender.getType() !== 'window') {
-      return { ok: false, reason: 'off' }
-    }
-    const { readGatewayServiceAccount } =
-      await import('../../runtime/gateway/gateway-service-account')
-    return readGatewayServiceAccount(
-      state.store?.getSettings().mobileGatewayServiceUrl,
-      getProfileUserDataPath()
-    )
-  })
+  onGatewayServiceKeyChanged(() => state.core.relayHost?.gatewayServiceChanged())
   powerMonitor.on('resume', () => state.core.relayHost?.ensureLive())
 }

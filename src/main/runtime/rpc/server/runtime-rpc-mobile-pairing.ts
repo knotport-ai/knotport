@@ -45,6 +45,8 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
   async createMobilePairingOffer(args: {
     address?: string | null
     connectionMode?: MobilePairingConnectionMode
+    /** Transient LAN fallback after a Relay mint failure: omits Relay from this offer without locking the device row to `local-only`. */
+    localFallback?: boolean
     name?: string
     rotate?: boolean
     offerTtlMs?: number
@@ -117,6 +119,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     args: {
       address?: string | null
       connectionMode?: MobilePairingConnectionMode
+      localFallback?: boolean
       name?: string
       rotate?: boolean
       offerTtlMs?: number
@@ -150,6 +153,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
 
   private createLocalMobilePairingOffer(args: {
     address?: string | null
+    localFallback?: boolean
     name?: string
     rotate?: boolean
     offerTtlMs?: number
@@ -157,6 +161,9 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     reach?: RuntimePairingReach
   }): MobilePairingOffer {
     const registry = this.deviceRegistry
+    const persistedMode: MobilePairingConnectionMode = args.localFallback
+      ? 'automatic'
+      : 'local-only'
     const pending = registry?.getPendingDevice(
       'mobile',
       args.offerTtlMs,
@@ -164,11 +171,13 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
       args.createdByDeviceId
     )
     const switchingPendingMode =
-      registry?.hasPendingMobileOfferRequiringRotation(
-        'local-only',
+      (registry?.hasPendingMobileOfferRequiringRotation(
+        persistedMode,
         pending != null,
         args.createdByDeviceId
-      ) ?? false
+      ) ??
+        false) ||
+      (args.localFallback === true && pending?.relayBinding !== undefined)
     if (
       (args.rotate || switchingPendingMode) &&
       !this.queuePendingMobileRelayRevokes(args.createdByDeviceId)
@@ -187,7 +196,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
       return direct
     }
     const createdNewPendingDevice = pending?.deviceId !== direct.deviceId
-    if (!this.storeMobilePairingConnectionMode(direct.deviceId, 'local-only')) {
+    if (!this.storeMobilePairingConnectionMode(direct.deviceId, persistedMode)) {
       if (createdNewPendingDevice) {
         this.discardPendingMobilePairingDevice(direct.deviceId)
       }

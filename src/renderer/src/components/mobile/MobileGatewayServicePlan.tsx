@@ -1,7 +1,10 @@
 import { Check, RefreshCw } from 'lucide-react'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { GatewayServiceAccount } from '../../../../shared/gateway/gateway-service-account'
+import type {
+  GatewayServiceAccount,
+  GatewayServiceAccountFailureReason
+} from '../../../../shared/gateway/gateway-service-account'
 import { KnotportSignInButton } from '../knotport-profiles/KnotportSignInProgress'
 import { Button } from '../ui/button'
 import { Progress } from '../ui/progress'
@@ -10,7 +13,7 @@ import type { GatewayServiceAccountView } from './use-gateway-service-account'
 
 function usageNotice(
   account: GatewayServiceAccount,
-  t: ReturnType<typeof useTranslate>
+  t: Translate
 ): { text: string; strong: boolean } | null {
   if (account.suspended) {
     return {
@@ -48,11 +51,49 @@ function usageNotice(
   return null
 }
 
+function failureMessage(reason: GatewayServiceAccountFailureReason, t: Translate): string {
+  switch (reason) {
+    case 'signed-out':
+      return t(
+        'components.mobile.gateways.service.planSignIn',
+        'Sign in to your Knotport account to use the gateway and see your plan.'
+      )
+    case 'gateway-unauthorized':
+      return t(
+        'components.mobile.gateways.service.planGatewayUnauthorized',
+        'The gateway rejected this computer’s credentials. Check the gateway key from your operator.'
+      )
+    case 'device-unconfirmed':
+      return t(
+        'components.mobile.gateways.service.planDeviceUnconfirmed',
+        'Confirm this computer’s sign-in on your Knotport account before using the gateway.'
+      )
+    case 'forbidden':
+      return t(
+        'components.mobile.gateways.service.planForbidden',
+        'This account isn’t allowed to use the gateway.'
+      )
+    case 'rate-limited':
+      return t(
+        'components.mobile.gateways.service.planRateLimited',
+        'The gateway is busy right now. Try again in a minute.'
+      )
+    case 'off':
+    case 'unreachable':
+      return t(
+        'components.mobile.gateways.service.planUnavailable',
+        'Your plan couldn’t be loaded. The gateway may be unreachable for a moment.'
+      )
+  }
+}
+
 /** The account's plan at the gateway service: what is used, what it allows, and what else is on offer. */
 export function MobileGatewayServicePlan({
-  view
+  view,
+  onEditCredentials
 }: {
   view: GatewayServiceAccountView
+  onEditCredentials?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -69,20 +110,16 @@ export function MobileGatewayServicePlan({
     return (
       <div className="flex items-center gap-3 rounded-lg bg-settings-control px-3 py-3">
         <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
-          {result.reason === 'signed-out'
-            ? t(
-                'components.mobile.gateways.service.planSignIn',
-                'Sign in to your Knotport account to use the gateway and see your plan.'
-              )
-            : t(
-                'components.mobile.gateways.service.planUnavailable',
-                'Your plan couldn’t be loaded. The gateway may be unreachable for a moment.'
-              )}
+          {failureMessage(result.reason, t)}
         </p>
         {result.reason === 'signed-out' ? (
           <KnotportSignInButton size="sm" onConnected={view.refresh}>
             {t('components.mobile.gateways.service.signInButton', 'Sign in')}
           </KnotportSignInButton>
+        ) : result.reason === 'gateway-unauthorized' && onEditCredentials ? (
+          <Button type="button" variant="outline" size="sm" onClick={onEditCredentials}>
+            {t('components.mobile.gateways.service.updateKey', 'Update key')}
+          </Button>
         ) : (
           <Button type="button" variant="outline" size="sm" onClick={view.refresh}>
             <RefreshCw className="size-3.5" aria-hidden />
@@ -137,7 +174,7 @@ export function MobileGatewayServicePlan({
             )}
           </p>
         </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+        <dl className="text-xs">
           <div className="flex justify-between gap-2">
             <dt className="text-muted-foreground">
               {t('components.mobile.gateways.service.computers', 'Computers')}
@@ -148,12 +185,6 @@ export function MobileGatewayServicePlan({
                 total: plan.maxComputers
               })}
             </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">
-              {t('components.mobile.gateways.service.fileLimit', 'Largest file')}
-            </dt>
-            <dd>{formatDataSize(plan.maxFileBytes, locale)}</dd>
           </div>
         </dl>
         {notice ? (
@@ -205,7 +236,7 @@ export function MobileGatewayServicePlan({
                 <p className="text-xs text-muted-foreground">
                   {t(
                     'components.mobile.gateways.service.upgradeHint',
-                    'Need more data or larger files?'
+                    'Need more data or more computers?'
                   )}
                 </p>
                 <Button

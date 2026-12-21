@@ -25,6 +25,7 @@ export const mobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    localFallback?: boolean
     lanCode?: boolean
     gatewayRoutes?: boolean
     rotate?: boolean
@@ -46,6 +47,7 @@ export const mobileApi = {
         connectionMode: MobilePairingConnectionMode
         expiresAt: number | null
         lanCode?: string
+        relayFailure?: MobileRelayMintFailure
       }
   > => ipcRenderer.invoke('mobile:getPairingQR', args),
 
@@ -147,6 +149,14 @@ export const mobileApi = {
 
   gatewayServiceAccount: (): Promise<GatewayServiceAccountResult> =>
     ipcRenderer.invoke('mobile:gatewayServiceAccount'),
+
+  setGatewayServiceKey: (args: {
+    key: string | null
+  }): Promise<{ saved: boolean; hasKey: boolean }> =>
+    ipcRenderer.invoke('mobile:setGatewayServiceKey', args),
+
+  hasGatewayServiceKey: (): Promise<{ hasKey: boolean }> =>
+    ipcRenderer.invoke('mobile:hasGatewayServiceKey'),
 
   onRelayStatusChanged: (callback: (detail: MobileRelayStatusDetail) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, detail: MobileRelayStatusDetail) =>
