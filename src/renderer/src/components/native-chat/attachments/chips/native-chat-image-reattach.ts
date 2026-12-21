@@ -25,25 +25,29 @@ export function nativeChatAttachImagesAgainReason(
 
 /** A chip still saving, or one to attach again, has no path the agent can read yet. */
 export function nativeChatImagesHoldSend(
-  attachments: readonly NativeChatComposerImageAttachment[]
+  attachments: readonly NativeChatComposerImageAttachment[],
+  takesPending = false
 ): boolean {
   return attachments.some(
-    (attachment) => attachment.pending || attachment.unavailableName !== undefined
+    (attachment) =>
+      (attachment.pending && (!takesPending || Boolean(attachment.path))) ||
+      attachment.unavailableName !== undefined
   )
 }
 
 export function nativeChatImageSendBlock(
   attachments: readonly NativeChatComposerImageAttachment[],
-  t: Translate = translate
+  t: Translate = translate,
+  takesPending = false
 ): { holdsSend: boolean; reason: string | null } {
   const converting = attachments.find(
     ({ pending, pendingName }) => pending && pendingName && isAgentConvertibleImagePath(pendingName)
   )?.pendingName
   return {
-    holdsSend: nativeChatImagesHoldSend(attachments),
+    holdsSend: nativeChatImagesHoldSend(attachments, takesPending),
     reason:
       nativeChatAttachImagesAgainReason(attachments, t) ??
-      (converting
+      (converting && !takesPending
         ? t(
             'components.native-chat.composer.conversionHoldsSend',
             'Send waits while {{name}} converts to JPEG.',

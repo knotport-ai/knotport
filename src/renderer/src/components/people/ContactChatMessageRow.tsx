@@ -3,8 +3,7 @@ import { messageSelectionFields } from '../forward-message/message-batch'
 import { memo, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import type { ClientMessageId, MessageView } from '../../../../shared/conversations/chat-view'
-import { chatDocumentAttachments } from '../../../../shared/conversations/chat-document-attachments'
-import { ChatDocumentAttachmentButton } from '../conversations/files/ChatDocumentAttachments'
+import { ChatMessageDocuments } from '../conversations/files/ChatDocumentAttachments'
 import {
   extractMessageImageAttachments,
   extractVoiceAttachments,
@@ -138,14 +137,7 @@ function ContactChatMessageRowView({
   const quote = extractMessageQuote(message.metadata)
   const imageAttachments = extractMessageImageAttachments(message.metadata)
   const voiceAttachments = extractVoiceAttachments(message.metadata)
-  const documents = chatDocumentAttachments(message.metadata).map((document) => (
-    <ChatDocumentAttachmentButton
-      key={`${document.fileId}:${document.revisionId}`}
-      spaceId={message.conversationId}
-      document={document}
-      disabled={selectionMode}
-    />
-  ))
+  const documents = <ChatMessageDocuments message={message} disabled={selectionMode} />
   const renderBody = (text: string): React.ReactNode =>
     renderHighlightedMessageBody(
       text,
@@ -298,7 +290,12 @@ function ContactChatMessageRowView({
 
   const isPending = message.state === 'queued' || message.state === 'sending'
   const isFailed = message.state === 'failed'
-  const editable = isFailed && hasBody && !forwarded && !hasMessageAttachments(message.metadata)
+  const editable =
+    isFailed &&
+    hasBody &&
+    !forwarded &&
+    !message.localDocumentNames?.length &&
+    !hasMessageAttachments(message.metadata)
 
   return (
     <div

@@ -216,30 +216,24 @@ export function NativeChatUserMessageRow({
         followUp?.waiting && 'native-chat-user-bubble-waiting'
       )}
     >
+      <NativeChatImageAttachments
+        blocks={prose}
+        runtimeContext={runtimeContext}
+        enablePreview={runtimeContext !== undefined || message.attachmentPreviews !== undefined}
+        localPreviews={message.attachmentPreviews}
+        stableOrder
+      />
+      {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
       {markdown ? (
-        <>
-          <NativeChatImageAttachments
-            blocks={prose}
-            runtimeContext={runtimeContext}
-            enablePreview={runtimeContext !== undefined}
-          />
-          {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
-          <NativeChatUserMessageBody
-            messageId={message.id}
-            markdown={shownMarkdown}
-            drawnMarkdown={drawn}
-            structuredAttachments={structuredAttachments}
-            runtimeContext={runtimeContext}
-            onRefolded={onRefolded}
-          />
-        </>
-      ) : (
-        <NativeChatImageAttachments
-          blocks={prose}
+        <NativeChatUserMessageBody
+          messageId={message.id}
+          markdown={shownMarkdown}
+          drawnMarkdown={drawn}
+          structuredAttachments={structuredAttachments}
           runtimeContext={runtimeContext}
-          enablePreview={runtimeContext !== undefined}
+          onRefolded={onRefolded}
         />
-      )}
+      ) : null}
     </NativeChatUserBubble>
   )
   return (

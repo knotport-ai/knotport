@@ -88,13 +88,17 @@ export function useScrollFollow(options: ScrollFollowOptions) {
     }
   }, [align])
 
-  const resume = useCallback(() => {
+  const resumeAfterCommit = useCallback(() => {
     clearInput.current()
     followingRef.current = true
-    align()
     sync()
     schedule()
-  }, [align, followingRef, schedule, sync])
+  }, [followingRef, schedule, sync])
+
+  const resume = useCallback(() => {
+    resumeAfterCommit()
+    align()
+  }, [align, resumeAfterCommit])
 
   const pause = useCallback(() => {
     followingRef.current = false
@@ -204,5 +208,5 @@ export function useScrollFollow(options: ScrollFollowOptions) {
     []
   )
 
-  return { showJump, align, resume, pause, sync, readerMoved, scrollByReader }
+  return { showJump, align, resume, resumeAfterCommit, pause, sync, readerMoved, scrollByReader }
 }

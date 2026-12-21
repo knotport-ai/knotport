@@ -176,12 +176,16 @@ export function NativeChatImageAttachments({
   blocks,
   runtimeContext,
   enablePreview: enablePreviewProp,
+  localPreviews,
+  stableOrder = false,
   className
 }: {
   blocks: NativeChatBlock[]
   runtimeContext?: RuntimeFileOperationArgs | null
   /** Callers without an image owner get label-only chips. */
   enablePreview?: boolean
+  localPreviews?: readonly string[]
+  stableOrder?: boolean
   className?: string
 }): React.JSX.Element | null {
   const enablePreview = enablePreviewProp ?? runtimeContext !== undefined
@@ -289,12 +293,13 @@ export function NativeChatImageAttachments({
       data-native-chat-gallery-item={gallery ? '' : undefined}
       className={cn('mb-2 flex flex-wrap gap-1.5', className)}
     >
-      {images.map((image) => {
+      {images.map((image, index) => {
         const { key } = nextImageKey(image, `-${transcriptImageIdentity(image, runtimeContext)}`)
         const remote = classifyRemoteImageRefBlock(image)
         return (
           <NativeChatImageTile
-            key={key}
+            key={stableOrder ? index : key}
+            localPreview={localPreviews?.[index]}
             block={image}
             runtimeContext={runtimeContext}
             remoteLoaded={

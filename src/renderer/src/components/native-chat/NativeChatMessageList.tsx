@@ -225,6 +225,7 @@ export function NativeChatMessageList({
     scrollRef,
     contentRef,
     itemCount: slots.length,
+    layoutRevision: deliveryNotices,
     isWorking: working,
     showsTailRow: tailRow !== null,
     isVisible,

@@ -67,3 +67,34 @@ it('projects only the streaming row while a stopped send is held, not the histor
     { type: 'text', text: `The reply${' and more'.repeat(20)}` }
   ])
 })
+
+it('changes the local outgoing tail without projecting the unchanged journal again', () => {
+  const history = Array.from({ length: 400 }, (_, i) =>
+    row(`row-${i}`, i, 'assistant', `Answer ${i}`)
+  )
+  const submissions: AgentJournalSubmission[] = []
+  let visited = 0
+  const project = createStructuredAgentSessionMessageProjection((items) => {
+    visited += items.length
+    return projectStructuredItemsToNativeChat(items)
+  })
+  const before = project(history, [], submissions)
+  const optimistic = [
+    {
+      clientMessageId: 'local',
+      body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: 'Next' }] },
+      queuedAt: 401
+    }
+  ] as const
+  const after = project(
+    history,
+    optimistic.map((entry) => ({
+      ...entry,
+      body: { ...entry.body, blocks: [...entry.body.blocks] }
+    })),
+    submissions
+  )
+  expect(after.at(-1)?.id).toBe(agentJournalSubmissionKey('local'))
+  expect(after[399]).toBe(before[399])
+  expect(visited).toBe(400)
+})

@@ -27,13 +27,22 @@ export function sendingQueuedMessageCards(
 
 /** Host-owned cards and active queue requests stay out of transcript echoes; recorded sends remain until their row arrives. */
 export function pendingSendsOutsideQueuedCards<
-  Send extends { clientMessageId: string; delivery?: 'queue-if-active'; phase?: string }
+  Send extends {
+    clientMessageId: string
+    delivery?: 'queue-if-active'
+    phase?: string
+    queuedAtSubmit?: boolean
+  }
 >(pending: readonly Send[], heldIds: readonly string[], isWorking: boolean): readonly Send[] {
   const held = new Set(heldIds)
   const next = pending.filter(
     (entry) =>
       !held.has(entry.clientMessageId) &&
-      !(isWorking && entry.delivery === 'queue-if-active' && entry.phase !== 'unconfirmed')
+      !(
+        (entry.queuedAtSubmit ?? isWorking) &&
+        entry.delivery === 'queue-if-active' &&
+        entry.phase !== 'unconfirmed'
+      )
   )
   return next.length === pending.length ? pending : next
 }
@@ -44,9 +53,6 @@ export function pendingQueueSendsOnTheirWay(
   isWorking: boolean,
   submissions: readonly AgentJournalSubmission[]
 ): StructuredAgentSessionPendingSend[] {
-  if (!isWorking) {
-    return []
-  }
   const recorded = new Set([
     ...heldIds,
     ...handedOffQueuedMessageIds(submissions),
@@ -55,6 +61,7 @@ export function pendingQueueSendsOnTheirWay(
   return pending.filter(
     (entry) =>
       entry.phase === 'sending' &&
+      (entry.queuedAtSubmit ?? isWorking) &&
       entry.delivery === 'queue-if-active' &&
       !recorded.has(entry.clientMessageId)
   )

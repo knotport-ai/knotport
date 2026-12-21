@@ -43,6 +43,7 @@ export {
 export type StructuredAgentSessionOptimisticMessage = {
   clientMessageId: string
   body: AgentJournalMessageItem
+  previewUris?: readonly string[]
   /** Null when this client did not make the send and nothing dates it. */
   queuedAt: number | null
   phase?: 'sending' | 'recorded' | 'unconfirmed'
@@ -168,6 +169,12 @@ export type StructuredAgentSessionMessageRows = {
   output: NativeChatMessage[]
   /** Rows before the held cards and optimistic echoes. */
   conversationEnd: number
+  echoStart: number
+  echoFacts: {
+    journalled: Set<string>
+    submissionsByItemId: ReadonlyMap<string, AgentJournalSubmission>
+    claimedQueuedIds: ReadonlySet<string>
+  }
   waitingForStep: boolean
   hasStoppedSends: boolean
 }
@@ -301,6 +308,8 @@ export function projectStructuredAgentSessionMessageRows(
     output,
     waitingForStep: Array.from(followUps.values()).some((row) => row.waiting),
     conversationEnd: placed.length,
+    echoStart: placed.length + held.length,
+    echoFacts: { journalled, submissionsByItemId, claimedQueuedIds },
     hasStoppedSends: stoppedBeforeStart.size > 0
   }
 }

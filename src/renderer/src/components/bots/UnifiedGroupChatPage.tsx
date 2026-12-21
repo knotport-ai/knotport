@@ -186,9 +186,7 @@ function UnifiedGroupChatRoom({
         onLoadEarlier={chat.loadEarlier}
         hasOlderLoaded={chat.hasOlderLoaded}
         onTrimOlderHistory={chat.trimOlderHistory}
-        onSend={(text, mentions, metadata) => {
-          void chat.send(text, mentions, metadata)
-        }}
+        onSend={chat.send}
         onRetry={chat.retry}
         onDiscard={chat.discard}
         onManageMembers={() => setManagingMembers(true)}

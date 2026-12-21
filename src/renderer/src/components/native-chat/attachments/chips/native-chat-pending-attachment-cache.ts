@@ -1,3 +1,9 @@
+import {
+  submittedChips,
+  settleDroppedPendingAttachments,
+  visiblePendingAttachments,
+  type CapturedAttachment
+} from './native-chat-pending-attachment-custody'
 import { stageNativeChatDraftFile } from '../../drafts/native-chat-draft-attachment-staging'
 import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import {
@@ -31,7 +37,7 @@ import {
 const EMPTY: readonly NativeChatComposerImageAttachment[] = Object.freeze([])
 const pendingCache = new Map<string, readonly NativeChatComposerImageAttachment[]>()
 const pendingOwners = new Map<string, NativeChatComposerDraftOwner>()
-const listeners = new Map<string, Set<() => void>>()
+export const pendingAttachmentListeners = new Map<string, Set<() => void>>()
 
 /** Keep snapshot identity stable until pending chips change. */
 export function nativeChatPendingAttachmentSnapshot(
@@ -58,13 +64,14 @@ function writePending(scopeKey: string, next: readonly NativeChatComposerImageAt
   for (const chip of next) {
     chipScopes.set(chip.id, scopeKey)
   }
+  settleDroppedPendingAttachments(chipScopes)
   if (next.length === 0) {
     pendingCache.delete(scopeKey)
     pendingOwners.delete(scopeKey)
   } else {
     pendingCache.set(scopeKey, next)
   }
-  listeners.get(scopeKey)?.forEach((listener) => listener())
+  pendingAttachmentListeners.get(scopeKey)?.forEach((listener) => listener())
 }
 
 export function subscribeToNativeChatPendingAttachments(
@@ -74,14 +81,14 @@ export function subscribeToNativeChatPendingAttachments(
   const destination = captureLaunchDraftDestination(scopeKey)
   scopeKey = currentDraftScope(scopeKey)
   const member = () => listener()
-  const scoped = listeners.get(scopeKey) ?? new Set()
-  listeners.set(scopeKey, scoped)
+  const scoped = pendingAttachmentListeners.get(scopeKey) ?? new Set()
+  pendingAttachmentListeners.set(scopeKey, scoped)
   scoped.add(member)
   return () => {
-    const current = listeners.get(destination?.scopeKey ?? scopeKey)
+    const current = pendingAttachmentListeners.get(destination?.scopeKey ?? scopeKey)
     current?.delete(member)
     if (current?.size === 0) {
-      listeners.delete(destination?.scopeKey ?? scopeKey)
+      pendingAttachmentListeners.delete(destination?.scopeKey ?? scopeKey)
     }
   }
 }
@@ -93,7 +100,9 @@ export function useNativeChatPendingAttachments(
     (listener: () => void) => subscribeToNativeChatPendingAttachments(scopeKey, listener),
     [scopeKey]
   )
-  return useSyncExternalStore(subscribe, () => nativeChatPendingAttachmentSnapshot(scopeKey))
+  return useSyncExternalStore(subscribe, () =>
+    visiblePendingAttachments(scopeKey, nativeChatPendingAttachmentSnapshot(scopeKey))
+  )
 }
 
 /** Keep preview URLs with the composer that minted them. */
@@ -114,12 +123,16 @@ export function addNativeChatPendingAttachment(
 
 export function takeNativeChatPendingAttachment(
   scopeKey: string,
-  id: string
+  id: string,
+  result: CapturedAttachment | null = null
 ): NativeChatComposerImageAttachment | undefined {
   scopeKey = nativeChatPendingAttachmentScope(scopeKey, id)
   const current = nativeChatPendingAttachmentSnapshot(scopeKey)
   const taken = current.find((attachment) => attachment.id === id && attachment.pending)
   if (taken) {
+    const resolve = submittedChips.get(id)
+    submittedChips.delete(id)
+    resolve?.(result)
     writePending(scopeKey, trimSettled(current.filter((attachment) => attachment !== taken)))
   }
   return taken
@@ -179,12 +192,12 @@ export function moveNativeChatPendingAttachments(from: string, to: string): void
 
 /** Only continuing setup views follow association; ordinary closing editors remain keyed. */
 export function moveLaunchPendingAttachmentListeners(from: string, to: string): void {
-  const target = listeners.get(to) ?? new Set<() => void>()
-  for (const listener of listeners.get(from) ?? []) {
+  const target = pendingAttachmentListeners.get(to) ?? new Set<() => void>()
+  for (const listener of pendingAttachmentListeners.get(from) ?? []) {
     target.add(listener)
   }
-  listeners.delete(from)
-  listeners.set(to, target)
+  pendingAttachmentListeners.delete(from)
+  pendingAttachmentListeners.set(to, target)
 }
 
 /** Persist completed images in attachment order; return false if already removed. */
@@ -201,6 +214,9 @@ export function settleNativeChatPendingAttachment(
     return false
   }
   const image = { id, path, ...(connectionId ? { connectionId } : {}) }
+  if (submittedChips.has(id)) {
+    return takeNativeChatPendingAttachment(scopeKey, id, image) !== undefined
+  }
   const before = heldAfter(scopeKey, current, index)
   appendToNativeChatComposerDraft(
     scopeKey,
@@ -238,11 +254,20 @@ export function settleNativeChatPendingAttachmentReferences(
     ? nativeChatPendingAttachmentScope(scopeKey, references[0].id)
     : scopeKey
   const owner = pendingOwners.get(scopeKey)
-  const paths = references.flatMap(({ id, path }) =>
-    takeNativeChatPendingAttachment(scopeKey, id) ? [path] : []
-  )
+  let sent = false
+  const paths = references.flatMap(({ id, path }) => {
+    const submitted = submittedChips.has(id)
+    if (!takeNativeChatPendingAttachment(scopeKey, id, { path, file: true })) {
+      return []
+    }
+    if (submitted) {
+      sent = true
+      return []
+    }
+    return [path]
+  })
   if (paths.length === 0) {
-    return false
+    return sent
   }
   for (const path of paths.filter(isChatAttachmentStorePath)) {
     stageNativeChatDraftFile(scopeKey, path)
@@ -268,11 +293,13 @@ export function clearNativeChatPendingAttachments(
   if (pending) {
     writePending(
       scopeKey,
-      keepClipboardImages
-        ? trimSettled(
-            pending.filter((chip) => !chip.pending || pendingClipboardImages.has(chip.id))
-          )
-        : []
+      trimSettled(
+        pending.filter(
+          ({ id, pending }) =>
+            submittedChips.has(id) ||
+            (keepClipboardImages && (!pending || pendingClipboardImages.has(id)))
+        )
+      )
     )
   }
 }
@@ -280,7 +307,7 @@ export function clearNativeChatPendingAttachments(
 export function dropNativeChatPendingAttachmentsWhere(
   matches: (scopeKey: string, owner: NativeChatComposerDraftOwner | undefined) => boolean
 ): void {
-  for (const scopeKey of new Set([...pendingCache.keys(), ...listeners.keys()])) {
+  for (const scopeKey of new Set([...pendingCache.keys(), ...pendingAttachmentListeners.keys()])) {
     if (matches(scopeKey, pendingOwners.get(scopeKey))) {
       writePending(scopeKey, [])
     }

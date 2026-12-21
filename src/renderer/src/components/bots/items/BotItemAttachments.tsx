@@ -7,10 +7,14 @@ import { BotItemCommentImages } from './BotItemCommentImages'
 /** A comment's images in its gallery and every other file as a link, in the order written. */
 export function BotItemAttachments({
   images,
-  paths
+  paths,
+  localPreviews,
+  localFileNames
 }: {
   images: readonly BotItemCommentImage[]
   paths: readonly string[]
+  localPreviews?: readonly string[]
+  localFileNames?: readonly string[]
 }): React.JSX.Element {
   const gallery = [...images]
   const other: string[] = []
@@ -25,8 +29,13 @@ export function BotItemAttachments({
   }
   return (
     <>
-      <BotItemCommentImages images={gallery} />
+      <BotItemCommentImages images={gallery} localPreviews={localPreviews} />
       <BotItemCommentFiles paths={other} />
+      {localFileNames?.map((name, index) => (
+        <span key={index} className="block truncate text-2xs text-muted-foreground">
+          {name}
+        </span>
+      ))}
     </>
   )
 }

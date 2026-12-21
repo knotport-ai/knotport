@@ -79,6 +79,7 @@ export function nativeChatComposerSendState(
       | Pick<
           NativeChatStructuredComposerTransport,
           | 'sendOut'
+          | 'takesPendingAttachments'
           | 'sendBlockedReason'
           | 'threadGoal'
           | 'sendFollowUp'
@@ -106,7 +107,11 @@ export function nativeChatComposerSendState(
   t?: Translate
 ): NativeChatComposerSendState {
   const { structuredTransport: transport } = input
-  const imageBlock = nativeChatImageSendBlock(input.imageAttachments, t)
+  const imageBlock = nativeChatImageSendBlock(
+    input.imageAttachments,
+    t,
+    transport?.takesPendingAttachments && input.messageDelivery && !input.editSession
+  )
   const sideChatHold = input.sideChatOpening === true && !input.editSession
   const sendPending = sideChatHold && input.sideChatSent === true
   const localHold =

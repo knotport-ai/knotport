@@ -1,3 +1,5 @@
+import type { ConversationSendPreparation } from '../use-conversation-outgoing'
+import { appendChatDocuments } from '../../../../../shared/conversations/chat-document-attachments'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -130,3 +132,19 @@ export function useChatDocuments({
 }
 
 export type ChatDocuments = ReturnType<typeof useChatDocuments>
+
+export function prepareChatDocuments(
+  documents: ChatDocuments,
+  metadata: Record<string, unknown> | undefined
+): ConversationSendPreparation | undefined {
+  if (!documents.files.length) {
+    return undefined
+  }
+  return {
+    names: documents.files.map(({ selection }) => selection.name),
+    publish: async () => {
+      const published = await documents.publish()
+      return published === null ? null : appendChatDocuments(metadata, published)
+    }
+  }
+}

@@ -230,7 +230,9 @@ export function useNativeChatComposerSubmit(args: {
       ) {
         return
       }
-      if (nativeChatImagesHoldSend(imageAttachments)) {
+      if (
+        nativeChatImagesHoldSend(imageAttachments, structuredTransport?.takesPendingAttachments)
+      ) {
         return
       }
       if (threadGoal && structuredTransport && isBareStructuredAgentSessionGoalCommand(draft)) {

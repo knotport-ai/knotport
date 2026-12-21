@@ -1,18 +1,16 @@
+import { useConversationOutgoing } from '../conversations/use-conversation-outgoing'
 // Renderer hook for a 1:1 People direct conversation: subscribes to `CHAT_CHANGED`, lazily opens
 // the conversation, pages message history, dispatches durable sends/retries/discards, and advances
 // the monotonic `read` cursor while the pane is visible in a focused window.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import { hasMessageAttachments } from '../../../../shared/conversations/chat-attachments'
-import {
-  ClientMessageIdSchema,
-  type BotId,
-  type BotMentionableByView,
-  type ClientMessageId,
-  type ConversationId,
-  type DirectConversationView,
-  type MessageMentionView,
-  type MessageView
+import type {
+  BotId,
+  BotMentionableByView,
+  ClientMessageId,
+  ConversationId,
+  DirectConversationView,
+  MessageMentionView,
+  MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -219,39 +217,40 @@ export function useDirectChat(
     return opened.value.id
   }, [store.api, accountId, conversationId, personId])
 
-  const send = useCallback(
+  const post = useCallback(
     async (
+      clientId: ClientMessageId,
       text: string,
-      mentions?: readonly MessageMentionView[],
+      mentions?: MessageMentionView[],
       metadata?: Record<string, unknown>
-    ): Promise<boolean> => {
+    ): Promise<MessageView | null> => {
       const api = store.api
-      const trimmed = text.trim()
-      const hasPayload = Boolean(trimmed) || hasMessageAttachments(metadata)
-      const targetConvId = api && hasPayload ? await ensureConversationId() : null
-      if (!api || !targetConvId) {
-        return false
+      if (!api) {
+        return null
+      }
+      const conversationId = await ensureConversationId()
+      if (!conversationId) {
+        return null
       }
       const sent = await api.send({
         expectedAccountId: accountId,
-        conversationId: targetConvId,
-        clientId: ClientMessageIdSchema.parse(createNonSecureContextUuid()),
-        text: trimmed,
+        conversationId,
+        clientId,
+        text,
         ...(mentions?.length ? { mentions } : {}),
         ...(metadata && Object.keys(metadata).length > 0 ? { metadata } : {})
       })
-      if (!sent.ok) {
-        setError(chatErrorSentence(sent.error))
-        return false
-      }
-      setError(null)
-      setTailMessages((prev) =>
-        prev.some((m) => m.clientId === sent.value.clientId) ? prev : [...prev, sent.value]
-      )
-      return true
+      setError(sent.ok ? null : chatErrorSentence(sent.error))
+      return sent.ok ? sent.value : null
     },
     [accountId, ensureConversationId, store.api]
   )
+
+  const onRecorded = useCallback((message: MessageView) => {
+    setTailMessages((prev) =>
+      prev.some((row) => row.clientId === message.clientId) ? prev : [...prev, message]
+    )
+  }, [])
 
   const inviteOwnBot = useCallback(
     async (botId: BotId, mentionableBy: BotMentionableByView): Promise<boolean> => {
@@ -287,9 +286,19 @@ export function useDirectChat(
     [store.api]
   )
 
+  const outgoing = useConversationOutgoing({
+    accountId,
+    conversationId,
+    messages,
+    post,
+    onRecorded,
+    retryRecorded: retry,
+    discardRecorded: discard
+  })
+
   return {
     conversation,
-    messages,
+    ...outgoing,
     reachable,
     registeredLocalBotIds: botDirectory?.registeredLocalIds ?? NO_REGISTERED_BOTS,
     botDirectorySync: botDirectory?.syncState ?? 'idle',
@@ -303,10 +312,7 @@ export function useDirectChat(
     loadingEarlier,
     hasMore,
     error,
-    send,
     inviteOwnBot,
-    retry,
-    discard,
     loadEarlier,
     hasOlderLoaded: olderBySeq.size > 0,
     trimOlderHistory
