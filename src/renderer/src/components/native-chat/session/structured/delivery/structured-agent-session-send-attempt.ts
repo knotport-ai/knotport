@@ -1,3 +1,4 @@
+import { CHAT_FILE_UPLOADS_CAPABILITY } from '../../../../../../../shared/rpc-contract/bot-attachment-download'
 import type { AgentJournalCursor } from '../../../../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalSubmission } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type {
@@ -158,6 +159,13 @@ export async function attemptStructuredAgentSessionSend(args: {
       return { kind: 'not-sent', parts: NOT_SENT }
     }
     fence = shared ? null : await knownFence(target, entry.sessionId)
+    if (
+      body.fileAttachments?.length &&
+      !(await structuredAgentSessionHostSupports(target, CHAT_FILE_UPLOADS_CAPABILITY))
+    ) {
+      const { fileAttachments: _files, ...compatibleBody } = body
+      body = compatibleBody
+    }
     if (
       body.skills?.length &&
       !(await structuredAgentSessionHostSupports(

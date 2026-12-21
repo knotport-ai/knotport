@@ -137,7 +137,7 @@ export class GatewayNetworkHost {
           throw invalid()
         }
         this.assertServing()
-        return this.options.thread(input.data.conversationId, input.data.limit ?? 40)
+        return this.options.thread(input.data, principal.isCurrentOwner)
       }
       case 'gateway.threads': {
         const input = GatewayThreadsRequestSchema.safeParse(params)

@@ -34,9 +34,13 @@ export type StructuredAgentSessionTargetSelection = {
   permissionMode?: string
 }
 
+export type StructuredAgentSessionSendBody = AgentJournalMessageItem & {
+  fileAttachments?: readonly string[]
+}
+
 export type StructuredAgentSessionSendMutation = StructuredAgentSessionSendControl & {
   envelope: AgentSessionMutationEnvelope
-  body: AgentJournalMessageItem
+  body: StructuredAgentSessionSendBody
 }
 
 export function agentSessionSendControlFields(
@@ -61,15 +65,25 @@ export function agentSessionSendControlFields(
 }
 
 export function agentSessionSendFields(
-  send: StructuredAgentSessionSendControl & { body: AgentJournalMessageItem }
-): StructuredAgentSessionSendControl & { body: AgentJournalMessageItem } {
-  return { body: agentSessionMessagePayload(send.body), ...agentSessionSendControlFields(send) }
+  send: StructuredAgentSessionSendControl & { body: StructuredAgentSessionSendBody }
+): StructuredAgentSessionSendControl & { body: StructuredAgentSessionSendBody } {
+  return {
+    body: {
+      ...agentSessionMessagePayload(send.body),
+      ...(send.body.fileAttachments ? { fileAttachments: send.body.fileAttachments } : {})
+    },
+    ...agentSessionSendControlFields(send)
+  }
 }
 
 /** Exclude sender metadata because the provider never receives it; preserve body hashes for legacy messages and echo matching. */
-export function agentSessionMessagePayload(body: AgentJournalMessageItem): AgentJournalMessageItem {
+export function agentSessionMessagePayload(
+  body: StructuredAgentSessionSendBody
+): AgentJournalMessageItem {
   const {
     from: _sender,
+    fileAttachments: _requestedFiles,
+    fileUploads: _admittedFiles,
     typedBy: _typedBy,
     origin: _origin,
     asker: _asker,
@@ -115,7 +129,7 @@ export function structuredAgentSessionMessageSendMutation(
     clientOperationId: string
     /** Null where the host takes no fence: a shared agent's host, which may be away. */
     expectedRuntimeFence: number | null
-    body: AgentJournalMessageItem
+    body: StructuredAgentSessionSendBody
   } & StructuredAgentSessionSendControl
 ): StructuredAgentSessionSendMutation {
   const control = agentSessionSendControlFields(message)

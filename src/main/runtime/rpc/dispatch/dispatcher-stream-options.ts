@@ -15,6 +15,7 @@ export type RpcDispatchStreamingOptions = Pick<
   | 'pairedDeviceId'
   | 'pairedDeviceParentId'
   | 'pairedOwnerExecution'
+  | 'pairedAttachmentGrant'
   | 'caller'
   | 'agentPrincipal'
   | 'agentBrokerChannel'
@@ -75,6 +76,7 @@ export function rpcContextFromTransport(
     pairedDeviceId: options?.pairedDeviceId,
     pairedDeviceParentId: options?.pairedDeviceParentId,
     pairedOwnerExecution: options?.pairedOwnerExecution,
+    pairedAttachmentGrant: options?.pairedAttachmentGrant,
     caller: resolveRpcCallerIdentity(options),
     agentPrincipal: options?.agentPrincipal,
     agentBrokerChannel: options?.agentBrokerChannel,

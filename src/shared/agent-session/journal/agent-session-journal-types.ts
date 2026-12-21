@@ -1,3 +1,4 @@
+import type { RecordedChatUpload } from '../../rpc-contract/bot-attachment-download'
 import type { JournalVoice } from '../../conversations/chat-voice-attachment-schema'
 import type { AgentJournalBotMessageFields } from './agent-journal-bot-message-fields'
 import type { AgentJournalTypedBy } from './agent-journal-typed-by'
@@ -71,6 +72,8 @@ export type AgentJournalMessageItem = {
   kind: 'message'
   role: NativeChatRole
   blocks: NativeChatBlock[]
+  /** Uploads admitted for this conversation by the execution host. */
+  fileUploads?: RecordedChatUpload[]
   /** Playable audio for a user turn. The provider receives the transcript in blocks. */
   voice?: JournalVoice
   /** Absent ⇒ an ordinary turn input. `goal` ⇒ the text was set as the thread

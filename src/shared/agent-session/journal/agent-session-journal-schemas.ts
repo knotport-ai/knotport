@@ -1,3 +1,4 @@
+import { RecordedChatUploadSchema } from '../../rpc-contract/bot-attachment-download'
 import { JournalVoiceAttachment } from '../../conversations/chat-voice-attachment-schema'
 import {
   AgentJournalProducerLinkageFields,
@@ -156,6 +157,7 @@ const MessageBody = z.object({
   kind: z.literal('message'),
   role: z.string().min(1),
   blocks: z.array(Block),
+  fileUploads: z.array(RecordedChatUploadSchema).max(64).optional(),
   voice: JournalVoiceAttachment.optional(),
   // Open like roles: a send mode a newer build writes must not turn the row malformed.
   sentAs: z.string().min(1).optional(),
@@ -316,11 +318,9 @@ export const AgentJournalKnownSchemas = {
 }
 
 /** Submission rows may only carry a user-authored message body. */
-export function isAdmissibleAgentJournalMessageBody(
+export const isAdmissibleAgentJournalMessageBody = (
   value: unknown
-): value is AgentJournalMessageItem {
-  return MessageBody.safeParse(value).success
-}
+): value is AgentJournalMessageItem => MessageBody.safeParse(value).success
 
 /** Plain text snapshots validate their unchanged block shape before entering the narrow writer. */
 export function isAdmissibleAgentJournalMessageMetadata(value: unknown): boolean {

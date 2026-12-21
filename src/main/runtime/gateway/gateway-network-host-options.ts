@@ -28,7 +28,10 @@ export type GatewayNetworkHostOptions = {
   selectSnapshot?: (snapshot: GatewaySnapshot) => GatewaySnapshot
   accountAdmin?: (method: string, params: unknown) => Promise<unknown>
   forward?: (envelope: GatewayHeldEnvelope, admit: () => boolean) => Promise<unknown>
-  thread?: (conversationId: string, limit: number) => Promise<unknown>
+  thread?: (
+    query: { conversationId: string; limit?: number },
+    isCurrentOwner: () => boolean
+  ) => Promise<unknown>
   threads?: (snapshot: GatewaySnapshot, query: GatewayThreadQuery) => unknown
   now?: () => number
 }

@@ -1,3 +1,5 @@
+import { stageNativeChatDraftFile } from '../../drafts/native-chat-draft-attachment-staging'
+import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import {
   currentDraftScope,
   captureLaunchDraftDestination,
@@ -241,6 +243,9 @@ export function settleNativeChatPendingAttachmentReferences(
   )
   if (paths.length === 0) {
     return false
+  }
+  for (const path of paths.filter(isChatAttachmentStorePath)) {
+    stageNativeChatDraftFile(scopeKey, path)
   }
   if (insertAtCaret && scopeKey === originalScope) {
     insertAtCaret(paths)

@@ -1,3 +1,17 @@
+import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { GatewayLinkRelay } from '../../gateway/gateway-link-relay'
+import { GatewayLinkStore } from '../../gateway/gateway-link-store'
+import { AgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store'
+import { setAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+import { projectPairedAttachments } from '../../../native-chat/agent-session-attachments/paired-attachment-file'
+import {
+  BOT_ATTACHMENT_DOWNLOAD_CAPABILITY,
+  BOT_ATTACHMENT_READ_CHUNK
+} from '../../../../shared/rpc-contract/bot-attachment-download'
+import type { BotItemsRemote } from '../../../bots/bot-items-ops'
+import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { gatewayLinkRuntime } from '../../gateway/gateway-link-runtime'
 import {
   refreshGatewayRoute,
@@ -79,12 +93,45 @@ async function relayCarrier(
   }
 }
 
+async function cloudCarrier(root: string, host: KnotportRuntimeService) {
+  const gatewayId = randomUUID()
+  const relay = new GatewayLinkRelay({
+    store: new GatewayLinkStore(join(root, 'cloud-link.json')),
+    descriptor: async () => ({ gatewayId, displayLabel: 'Fixture cloud' }),
+    maxPayload: 1024 * 1024,
+    now: Date.now
+  })
+  const server = createServer()
+  server.on('upgrade', (request, socket, head) => relay.handleUpgrade(request, socket, head))
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = `ws://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const close = () => {
+    relay.close()
+    server.closeAllConnections()
+    server.close()
+  }
+  try {
+    const { code } = await relay.offer(address)
+    const link = gatewayLinkRuntime(host)!
+    await link.admin('gateway.admin.linkJoin', { schemaVersion: 1, code })
+    const url = link.tunnelEndpoint()
+    if (!url) {
+      throw new Error('Fixture tunnel is unavailable')
+    }
+    return { url, close }
+  } catch (error) {
+    close()
+    throw error
+  }
+}
+
 async function socketReply(ws: WebSocket): Promise<string> {
   const [data] = await once(ws, 'message')
   return String(data)
 }
 
-it.each(['direct', 'relay'] as const)(
+it.each(['direct', 'relay', 'cloud'] as const)(
   'admits a keyed phone over the %s carrier and leaves existing permissions after revocation',
   async (carrier) => {
     vi.stubEnv('KNOTPORT_GATEWAY_SHADOW', '1')
@@ -119,6 +166,7 @@ it.each(['direct', 'relay'] as const)(
       wsPort: 0
     })
     let relay: Awaited<ReturnType<typeof relayCarrier>> | undefined
+    let cloud: Awaited<ReturnType<typeof cloudCarrier>> | undefined
     let ws: WebSocket | undefined
     try {
       await runtime.start()
@@ -127,6 +175,41 @@ it.each(['direct', 'relay'] as const)(
       onGatewayRouteChanged(host, changed)
       expect(readGatewayRoute(host)).toBeUndefined()
       const metadata = readRuntimeMetadata(root)!
+      const bot = makeTestBot()
+      vi.spyOn(host.bots, 'enabled').mockReturnValue(true)
+      vi.spyOn(host.bots, 'list').mockReturnValue([bot])
+      const attachments = new AgentSessionAttachmentStore(join(root, 'attachments'), {
+        hasSession: () => true
+      })
+      setAgentSessionAttachmentStore(attachments)
+      const bytes = Buffer.alloc(192 * 1024, 0x77)
+      const path = await attachments.storeFile('Delivery.zip', bytes)
+      const itemId = 'fixture-item'
+      const commentId = 'e42'
+      const [file] = await projectPairedAttachments(
+        attachments.rootDir,
+        ['item', itemId, commentId],
+        [path]
+      )
+      const download = { itemId, commentId, attachmentId: file!.id, offset: 0 }
+      const fixtureItem = { uid: itemId, ownerBotId: bot.id, actsForAccounts: null }
+      const attachmentRecords = {
+        get: async (uid: string) => (uid === itemId ? fixtureItem : null),
+        events: async () => [
+          {
+            id: 42,
+            itemUid: itemId,
+            kind: 'commented',
+            createdAt: 1,
+            actor: { kind: 'bot', botId: bot.id, chatId: 'fixture-chat' },
+            data: { text: 'Delivery ready.', admittedFiles: [path] }
+          }
+        ]
+      }
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this route only calls the fixture store's get and events.
+      vi.spyOn(host.botItems, 'store').mockReturnValue(
+        attachmentRecords as unknown as BotItemsRemote
+      )
       const owner = (method: string, params: unknown) =>
         sendRequest(metadata.transports.find(({ kind }) => kind !== 'websocket')!.endpoint, {
           id: 'owner-call',
@@ -152,15 +235,20 @@ it.each(['direct', 'relay'] as const)(
         })
         relay = await relayCarrier(runtime, relayHostId, phone.deviceId)
       }
+      if (carrier === 'cloud') {
+        cloud = await cloudCarrier(root, host)
+      }
       ws = new WebSocket(
-        relay?.url ?? metadata.transports.find(({ kind }) => kind === 'websocket')!.endpoint
+        cloud?.url ??
+          relay?.url ??
+          metadata.transports.find(({ kind }) => kind === 'websocket')!.endpoint
       )
       await once(ws, 'open')
       const handshake = createPairedE2EEClientHandshake({
         primitives: NODE_PAIRED_E2EE_PRIMITIVES,
         hostPublicKeyB64: keypair.publicKeyB64,
         framing: 'v2',
-        transport: carrier,
+        transport: carrier === 'relay' ? 'relay' : 'direct',
         ...(carrier === 'relay' ? { relayHostId } : {})
       })
       const exchange = (data: string) => {
@@ -188,13 +276,25 @@ it.each(['direct', 'relay'] as const)(
         ok: false,
         error: { code: 'gateway_forbidden' }
       })
+      expect(await call(BOT_ATTACHMENT_READ_CHUNK, download)).toMatchObject({
+        ok: false,
+        error: { code: 'forbidden' }
+      })
       expect(readGatewayRoute(host)).toBeUndefined()
-      expect(changed).not.toHaveBeenCalled()
+      changed.mockClear()
       expect(
         await owner('gateway.admin.grant', { schemaVersion: 1, deviceId: phone.deviceId })
       ).toMatchObject({ ok: true, result: { policy: 'owner-phone-v1' } })
       expect(readGatewayRoute(host)?.gatewayId).toBe(store.snapshot().cursor.sourceGatewayId)
       expect(changed).toHaveBeenCalledTimes(1)
+      expect(await call('status.get')).toMatchObject({
+        ok: true,
+        result: { capabilities: expect.arrayContaining([BOT_ATTACHMENT_DOWNLOAD_CAPABILITY]) }
+      })
+      expect(await call(BOT_ATTACHMENT_READ_CHUNK, download)).toMatchObject({
+        ok: true,
+        result: { offset: 0, bytes: bytes.length, data: bytes.toString('base64') }
+      })
       expect(await call('gateway.snapshot', { schemaVersion: 2 })).toMatchObject({
         ok: false,
         error: { code: 'gateway_version_unsupported' }
@@ -217,10 +317,19 @@ it.each(['direct', 'relay'] as const)(
       expect(readGatewayRoute(host)).toBeUndefined()
       expect(changed).toHaveBeenCalledTimes(2)
       expect(parse(await ended)).toMatchObject({ ok: false, error: { code: 'gateway_forbidden' } })
-      expect(await call('status.get')).toMatchObject({ ok: true })
+      expect(await call(BOT_ATTACHMENT_READ_CHUNK, download)).toMatchObject({
+        ok: false,
+        error: { code: 'forbidden' }
+      })
+      expect(await call('status.get')).toMatchObject({
+        ok: true,
+        result: { capabilities: expect.not.arrayContaining([BOT_ATTACHMENT_DOWNLOAD_CAPABILITY]) }
+      })
     } finally {
       ws?.terminate()
       await relay?.close()
+      cloud?.close()
+      setAgentSessionAttachmentStore(null)
       await runtime.stop()
       shadow.stop()
       rmSync(root, { recursive: true, force: true })

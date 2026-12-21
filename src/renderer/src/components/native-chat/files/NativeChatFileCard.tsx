@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
+import { ChatAttachmentTypeIcon } from './ChatAttachmentTypeIcon'
 import { cn } from '@/lib/class-names'
 
 /** The card's single open target; its label starts the card's accessible name and its tooltip says where it goes. */
@@ -10,7 +10,7 @@ export type NativeChatFileCardAction = {
 }
 
 /**
- * One file a chat message carries: a type badge, its name and a meta line; clicking opens it. `row` is the
+ * One file a chat message carries: a file-type icon, its name and a meta line; clicking opens it. `row` is the
  * dense turn-summary line; `card` is the two-line attachment card. Without an action it is inert.
  */
 export function NativeChatFileCard({
@@ -26,7 +26,7 @@ export function NativeChatFileCard({
   name: string
   /** The directory shown after the name in a row. */
   detail?: string
-  meta: ReactNode
+  meta?: ReactNode
   action: NativeChatFileCardAction | null
 }): React.JSX.Element {
   const row = variant === 'row'
@@ -38,7 +38,7 @@ export function NativeChatFileCard({
           row ? 'size-5 rounded' : 'size-8 rounded-md'
         )}
       >
-        <FileTypeIcon filePath={path} className={row ? 'size-3.5' : 'size-4'} />
+        <ChatAttachmentTypeIcon name={path} className={row ? 'size-3.5' : 'size-4'} />
       </span>
       {row ? (
         <>
@@ -49,8 +49,8 @@ export function NativeChatFileCard({
         </>
       ) : (
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm text-chat-foreground">{name}</span>
-          <span className="truncate text-xs">{meta}</span>
+          <span className="text-sm text-chat-foreground [overflow-wrap:anywhere]">{name}</span>
+          {meta ? <span className="truncate text-xs">{meta}</span> : null}
         </span>
       )}
     </>
@@ -59,7 +59,7 @@ export function NativeChatFileCard({
     'flex min-w-0 items-center text-left text-xs text-chat-foreground-faint',
     row
       ? 'h-6 flex-1 gap-2 rounded-md pl-1.5 pr-2'
-      : // Never wider than its column, so a long name truncates instead of overflowing a narrow chat.
+      : // Never wider than its column, so a long name wraps inside a narrow chat.
         'max-w-[min(18rem,100%)] gap-2.5 rounded-lg bg-chat-code-surface px-2.5 py-2'
   )
   if (!action) {

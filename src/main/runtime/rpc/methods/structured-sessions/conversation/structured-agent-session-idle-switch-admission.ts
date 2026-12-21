@@ -1,3 +1,5 @@
+import type { AgentSessionHistoryPage } from '../../../../../../shared/agent-session/agent-session-wire'
+import { pairedAttachmentHistory } from '../../bots-attachments-owner'
 import { AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { isKnotportSessionId } from '../../../../../../shared/agent-session/identity/knotport-session-address'
@@ -73,18 +75,20 @@ type SwitchableConversation = {
 
 /** A personal chat that switched agents names each turn's agent; its tail page says so, so the
  *  first frame does, rather than waiting for the options read. */
-export function withSwitchedAgentPage<T extends { page: object }>(
+export function withSwitchedAgentPage<T extends { page: AgentSessionHistoryPage }>(
   ctx: RpcContext,
   { direction, sessionId }: { direction: string; sessionId: string },
   host: { deps: { store: { getConversation: (id: string) => SwitchableConversation | null } } },
   result: T
-): T {
+): Promise<T> {
   const record = direction === 'tail' ? host.deps.store.getConversation(sessionId) : null
-  return record?.committedProviderSwitches?.length &&
+  const history =
+    record?.committedProviderSwitches?.length &&
     idleSwitchCallerAllowed(ctx) &&
     idleSwitchPersonalChat(ctx.runtime, record)
-    ? { ...result, page: { ...result.page, switchedAgent: true as const } }
-    : result
+      ? { ...result, page: { ...result.page, switchedAgent: true as const } }
+      : result
+  return pairedAttachmentHistory(ctx, sessionId, history)
 }
 
 /** The owner's own Bot Home, which stages a switch behind its running turn instead of refusing. */

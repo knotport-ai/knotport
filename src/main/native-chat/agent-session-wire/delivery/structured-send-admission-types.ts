@@ -1,6 +1,9 @@
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import type { StructuredAgentSessionTargetSelection } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
+import type {
+  StructuredAgentSessionSendBody,
+  StructuredAgentSessionTargetSelection
+} from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { JournalContinuationLaunch } from '../../agent-session-journal/journal-send-admission'
 import type { AgentSessionTurnContext } from '../operations/structured-agent-session-turns'
 
@@ -11,7 +14,7 @@ export type StructuredSendAdmissionParams = {
   steerIntoTurnItemId?: string
 
   envelope: { clientOperationId: string; expectedRuntimeFence?: number | null }
-  body: AgentJournalMessageItem
+  body: StructuredAgentSessionSendBody
   delivery?: 'queue-if-active'
   queuedImageCards?: boolean
   options?: Readonly<Record<string, string>>
