@@ -26,7 +26,8 @@ function bookmark(scroller: HTMLElement, offset = scroller.scrollTop) {
 export function useTranscriptInteractionAnchor(
   scrollRef: RefObject<HTMLDivElement | null>,
   key?: string,
-  visible = true
+  visible = true,
+  followingRef?: RefObject<boolean>
 ) {
   const active = useRef<{ restore: () => boolean; release: () => void } | null>(null)
   useLayoutEffect(() => {
@@ -67,6 +68,10 @@ export function useTranscriptInteractionAnchor(
       }
     }
     const restore = () => {
+      if (followingRef?.current) {
+        release()
+        return false
+      }
       const dockResized =
         offset > 0 &&
         height > 0 &&
@@ -100,6 +105,9 @@ export function useTranscriptInteractionAnchor(
     // virtualizer observes the new range, then reconcile its measured rows on resize.
     const mutations = new MutationObserver(restore)
     const capture = (event: Event) => {
+      if (followingRef?.current) {
+        return
+      }
       const target = event.target
       if (!(target instanceof Element) || target.closest(PANE) !== pane) {
         return
@@ -157,6 +165,7 @@ export function useTranscriptInteractionAnchor(
     // The browser may have clamped already, so use the last observed offset.
     const dockChanges = new MutationObserver(() => {
       if (
+        !followingRef?.current &&
         !read &&
         offset > 0 &&
         scroller.clientHeight !== height &&
@@ -202,7 +211,7 @@ export function useTranscriptInteractionAnchor(
       release()
       active.current = null
     }
-  }, [scrollRef, key, visible])
+  }, [scrollRef, key, visible, followingRef])
   const preserve = useCallback(() => active.current?.restore() ?? false, [])
   const reset = useCallback(() => active.current?.release(), [])
   return { preserve, reset }

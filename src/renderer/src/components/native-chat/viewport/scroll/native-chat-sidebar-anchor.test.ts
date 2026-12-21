@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import { useNativeChatTranscriptResize } from './use-native-chat-transcript-resize'
+import { useNativeChatReaderResize } from './use-native-chat-transcript-resize'
 
 afterEach(() => {
   cleanup()
@@ -16,16 +16,6 @@ it('holds a character across wrap and reversal, yields to reader input, and pres
   vi.useFakeTimers()
   let aligning = false
   let resize = () => {}
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(callback: () => void) {
-        resize = callback
-      }
-      observe() {}
-      disconnect() {}
-    }
-  )
   const viewport = document.createElement('div')
   const paragraph = document.createElement('p')
   const text = document.createTextNode('A long paragraph.')
@@ -48,21 +38,17 @@ it('holds a character across wrap and reversal, yields to reader input, and pres
     top += viewport.scrollTop - offset
     viewport.scrollTop = offset
   })
-  const scrollToEndWhenMeasurable = vi.fn()
   try {
-    renderHook(() =>
-      useNativeChatTranscriptResize({
+    const { result } = renderHook(() =>
+      useNativeChatReaderResize({
         scrollRef: { current: viewport },
-        contentRef: { current: paragraph },
         isVisibleRef: { current: true },
         followingRef,
         isAlignPending: () => aligning,
-        restoreScrollOffset,
-        scrollToEndWhenMeasurable,
-        observeResize: () => {},
-        syncScrollState: () => null
+        restoreScrollOffset
       })
     )
+    resize = result.current
     const toggle = useAppStore.getState().toggleSidebar
     toggle()
     width = 800
@@ -102,7 +88,6 @@ it('holds a character across wrap and reversal, yields to reader input, and pres
     toggle()
     width = 600
     resize()
-    expect(scrollToEndWhenMeasurable).toHaveBeenCalledOnce()
     expect(restoreScrollOffset).toHaveBeenCalledTimes(2)
   } finally {
     Reflect.set(document, 'caretPositionFromPoint', previous)

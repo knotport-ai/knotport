@@ -135,8 +135,6 @@ export function useNativeChatStructuredComposerSend({
         structuredTransport.onSubmitted?.()
       }
       const isCurrent = structuredTransport.capturePresentation()
-      const revealAdmitted =
-        structuredTransport.captureAdmittedReveal?.() ?? structuredTransport.onSubmitted
       if (
         mayHoldAgentReferences(submittedText) &&
         (!hostCommand ||
@@ -252,9 +250,10 @@ export function useNativeChatStructuredComposerSend({
           // Read if the message comes back: only a reply this send took, still undecided since, returns.
           ...(reply ? { replyCustody: () => replyTakenAt ?? null } : {})
         },
-        consume
+        consume,
+        structuredTransport.onSubmitted
       )
-        .then(({ accepted, error, refusedWhile, revealsTranscript }) => {
+        .then(({ accepted, error, refusedWhile }) => {
           if (!hostCommand || isCurrent()) {
             structuredTransport.onError(error, refusedWhile ? { refusedWhile } : undefined)
           }
@@ -264,11 +263,7 @@ export function useNativeChatStructuredComposerSend({
             return false
           }
           transferred = true
-          completeNativeChatStructuredUserAction(
-            agent,
-            structuredTransport,
-            revealsTranscript && (!hostCommand || isCurrent()) ? revealAdmitted : undefined
-          )
+          completeNativeChatStructuredUserAction(agent, structuredTransport, undefined)
           consume()
           return true
         })

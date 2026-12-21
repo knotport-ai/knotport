@@ -1,3 +1,4 @@
+import { useScrollFollow } from '@/lib/list-interaction/use-scroll-follow'
 import { getLinearSourceScope } from '@/store/slices/linear/linear-slice-scope'
 import '@/store/slices/linear/linear-issue-read'
 import { observeLinearIssueRead } from '@/store/slices/linear/linear-issue-read-lifecycle'
@@ -144,6 +145,13 @@ export default function LinearItemDrawer({
     }
   }, [issue?.id])
 
+  const activityScrollRef = useRef<HTMLDivElement>(null)
+  const { resume } = useScrollFollow({
+    scrollRef: activityScrollRef,
+    threadKey: issue?.id,
+    initiallyFollowing: false
+  })
+
   const handleCommentAdded = useCallback((comment: LinearLocalComment) => {
     const newComment: LinearComment = {
       id: comment.id,
@@ -181,6 +189,8 @@ export default function LinearItemDrawer({
       commentsLoading,
       comments,
       handleCommentAdded,
+      activityScrollRef,
+      onCommentSubmit: resume,
       attachedWorkspaceLabel,
       attachedWorkspace,
       handleOpenOrUseIssue,

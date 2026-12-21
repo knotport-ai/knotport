@@ -183,7 +183,10 @@ export function UnifiedGroupChatView({
     activeThread,
     interactions,
     onDiscard,
-    onSend
+    onSend: (...args) => {
+      bridge.followLatest()
+      onSend(...args)
+    }
   })
 
   return (
@@ -260,6 +263,7 @@ export function UnifiedGroupChatView({
               quotedMessageId={interactions.quotedMessage?.messageId ?? null}
               findBar={find.isOpen ? <NativeChatFindBar find={find} isVisible /> : null}
               transcriptControlRef={bridge.transcriptControlRef}
+              followLatestRef={bridge.followLatestRef}
               onHighlightMessage={interactions.highlightMessage}
               onStickToBottomChange={bridge.setStickToBottom}
               anchoredDiscussionsByMessageId={

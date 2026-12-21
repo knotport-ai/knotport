@@ -37,6 +37,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
   rail,
   scrollRef,
   onSelect,
+  onReaderScroll,
   listEnabled = true,
   initialListOpen = false,
   initialPreviewId = null
@@ -44,6 +45,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
   rail: GroupMessageRailState
   scrollRef: React.RefObject<HTMLDivElement | null>
   onSelect: (item: GroupMessageRailItem) => void
+  onReaderScroll?: (delta: number) => void
   listEnabled?: boolean
   initialListOpen?: boolean
   initialPreviewId?: string | null
@@ -225,7 +227,12 @@ export const GroupMessageRail = memo(function GroupMessageRail({
                   : event.deltaMode === WHEEL_DELTA_PAGE
                     ? element.clientHeight
                     : 1
-              element.scrollTop += event.deltaY * scale
+              const delta = event.deltaY * scale
+              if (onReaderScroll) {
+                onReaderScroll(delta)
+              } else {
+                element.scrollTop += delta
+              }
             }}
             className="group/rail absolute top-1/2 right-2.5 z-10 flex w-7 -translate-y-1/2 flex-col items-end"
           >

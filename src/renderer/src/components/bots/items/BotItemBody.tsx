@@ -114,6 +114,7 @@ export function BotItemBody({
   }, [])
   const shared = useBotItemSharedActivity(bot, item, deleted)
   const follow = useBotTranscriptFollow({
+    transcriptKey: item.uid,
     itemCount: view.events.length + pending.shown.length + shared.questions.length,
     isWorking: false,
     isVisible: true,
@@ -126,6 +127,7 @@ export function BotItemBody({
     paths = [],
     ...rest
   ) => {
+    jumpToLatest('send')
     pending.send(text, paths, view.events.at(-1)?.id ?? item.lastEventId, ...rest)
   }
   const sendLatest = useLatestHandler(sendComment)
@@ -268,12 +270,19 @@ export function BotItemBody({
                             ) : null}
                           </dl>
                           {shared.links}
-                          <section className="pb-2">
+                          <section className="pb-5">
                             <h3 className="mb-1.5 text-2xs font-semibold text-muted-foreground">
                               {t('bots.items.view.activity', 'Activity')}
                             </h3>
                             {view.hasEarlier ? (
-                              <Button variant="ghost" size="xs" onClick={view.loadEarlier}>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => {
+                                  leaveEnd()
+                                  view.loadEarlier()
+                                }}
+                              >
                                 {t('bots.items.view.showEarlier', 'Show earlier')}
                               </Button>
                             ) : null}
@@ -287,6 +296,7 @@ export function BotItemBody({
                                   mirrored={shared.questions}
                                   pending={pending}
                                   quickReplies={quickReplies}
+                                  onRevealHistory={leaveEnd}
                                 />
                               </BotItemDirectory>
                             ) : null}

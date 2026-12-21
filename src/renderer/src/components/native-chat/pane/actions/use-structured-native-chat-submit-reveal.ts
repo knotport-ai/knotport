@@ -40,6 +40,13 @@ export function useStructuredNativeChatSubmitReveal(
 } {
   const { messageListRef, revealLatest, captureRevealLatest } = useNativeChatRevealLatest()
   const { respond, queuedMessages, capturePresentation, rewind } = controller
+  const respondAndFollow = useCallback<StructuredController['respond']>(
+    (...args) => {
+      revealLatest()
+      return respond(...args)
+    },
+    [respond, revealLatest]
+  )
   const revealingRetryLaunch = useCallback(() => {
     if (startsHeld) {
       return
@@ -140,7 +147,7 @@ export function useStructuredNativeChatSubmitReveal(
     revealLatest,
     captureRevealLatest,
     retryLaunch: revealingRetryLaunch,
-    respond,
+    respond: respondAndFollow,
     queuedMessages: revealingQueue,
     rows
   }

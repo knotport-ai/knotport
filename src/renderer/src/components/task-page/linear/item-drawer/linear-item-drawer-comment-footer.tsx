@@ -27,11 +27,13 @@ export function LinearIssueCommentFooter({
   issueId,
   workspaceId,
   onCommentAdded,
+  onCommentSubmit,
   variant = 'compact',
   sourceContext
 }: {
   issueId: string
   workspaceId?: string | null
+  onCommentSubmit?: () => void
   onCommentAdded: (comment: LinearLocalComment) => void
   variant?: 'compact' | 'linear-page'
   sourceContext?: TaskSourceContext | null
@@ -74,6 +76,7 @@ export function LinearIssueCommentFooter({
       )
       return
     }
+    onCommentSubmit?.()
     submitInFlightRef.current = true
     setSubmitting(true)
     try {
@@ -115,7 +118,7 @@ export function LinearIssueCommentFooter({
         setSubmitting(false)
       }
     }
-  }, [body, issueId, onCommentAdded, providerSettings, workspaceId])
+  }, [body, issueId, onCommentAdded, onCommentSubmit, providerSettings, workspaceId])
   const canSubmitComment = hasBoundedCommentBodyText(body)
 
   const handleKeyDown = useCallback(

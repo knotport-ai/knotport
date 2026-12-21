@@ -1,6 +1,5 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { Check, Clock, Lock, Radio, ShieldCheck } from 'lucide-react'
-import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { botFaceSeed } from '../../../../../shared/bot-avatar'
@@ -199,48 +198,6 @@ export function PrivateActiveBotRuns({
       )}
     />
   )
-}
-
-export function usePrivateTimelineAutoScroll({
-  scrollRef,
-  stickToBottomRef,
-  messages,
-  fileCount,
-  activeBotRuns
-}: {
-  scrollRef: React.RefObject<HTMLDivElement | null>
-  stickToBottomRef: React.RefObject<boolean>
-  messages: readonly PrivateChatMessage[]
-  fileCount: number
-  activeBotRuns: readonly PrivateBotRunStatus[]
-}): void {
-  const lastTailKeyRef = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const scroller = scrollRef.current
-    if (!scroller) {
-      return
-    }
-    const tail = messages.at(-1)
-    const runKey = activeBotRuns.map((r) => `${r.runId}:${r.state}:${r.stepLabel ?? ''}`).join(',')
-    const tailKey = `${tail ? `${tail.messageId}:${messages.length}` : 'empty'}|${fileCount}|${runKey}`
-    const prevKey = lastTailKeyRef.current
-    lastTailKeyRef.current = tailKey
-    if (tailKey === prevKey || !stickToBottomRef.current) {
-      return
-    }
-    const isOwnHumanTail =
-      prevKey !== null &&
-      tail !== undefined &&
-      tail.senderKind !== 'bot' &&
-      !tail.botMeta &&
-      tail.direction === 'outgoing' &&
-      !prevKey.startsWith(`${tail.messageId}:`)
-    if (isOwnHumanTail && typeof scroller.scrollTo === 'function') {
-      scroller.scrollTo({ top: scroller.scrollHeight, behavior: motionSafeScrollBehavior() })
-    } else {
-      scroller.scrollTop = scroller.scrollHeight
-    }
-  }, [activeBotRuns, fileCount, messages, scrollRef, stickToBottomRef])
 }
 
 export function DeliveryStateLabel({

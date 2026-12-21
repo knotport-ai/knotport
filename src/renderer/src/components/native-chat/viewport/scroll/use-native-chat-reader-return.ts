@@ -68,20 +68,13 @@ export function useNativeChatReaderReturn(
     },
     [observeGeometry, scrollRef]
   )
-  const readerReturned = (geometry: ScrollGeometry, programmatic: boolean): boolean => {
+  const readerMovedTowardEnd = (geometry: ScrollGeometry, programmatic: boolean): boolean => {
     const start = observeGeometry(geometry, programmatic)
-    if (
-      !start ||
-      !input.current ||
-      programmatic ||
-      !followingRef.current ||
-      geometry.scrollTop <= start.scrollTop
-    ) {
-      return false
-    }
-    input.current = false
-    return true
+    return Boolean(start && input.current && !programmatic && geometry.scrollTop > start.scrollTop)
   }
+  const clearReaderInput = useCallback(() => {
+    input.current = false
+  }, [])
   const readerAtEnd = useCallback(
     (threshold?: number) => {
       const element = scrollRef.current
@@ -95,7 +88,8 @@ export function useNativeChatReaderReturn(
   const isFollowingEnd = useCallback(() => followingRef.current, [followingRef])
   return {
     recordReaderScroll,
-    readerReturned,
+    readerMovedTowardEnd,
+    clearReaderInput,
     readerAtEnd,
     isFollowingEnd,
     observeVisibility,

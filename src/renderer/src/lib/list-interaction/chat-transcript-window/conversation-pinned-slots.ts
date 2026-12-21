@@ -8,7 +8,6 @@ export type ConversationTranscriptControl = {
     messageId: string,
     options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
   ) => void
-  scrollToEnd: (behavior?: 'auto' | 'smooth') => void
   isVirtualized: () => boolean
 }
 

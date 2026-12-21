@@ -30,18 +30,20 @@ export async function submitResend(
   settle: (outcome: StructuredAgentSessionSendOutcome) => void
 ): Promise<void> {
   const { transport, agent } = session
-  const reveal = transport.captureAdmittedReveal?.() ?? transport.onSubmitted
   try {
-    const taken = await transport.send(draft.text, [], {
+    const admission = transport.send(draft.text, [], {
       callerKeepsText: true,
       onSettled: settle,
       ...(alternate ? { alternate: true } : {})
     })
-    if (!taken) {
+    if (admission !== false) {
+      transport.onSubmitted?.()
+    }
+    if (!(await admission)) {
       settle('returned')
       return
     }
-    completeNativeChatStructuredUserAction(agent, transport, reveal)
+    completeNativeChatStructuredUserAction(agent, transport, undefined)
   } catch {
     settle('unconfirmed')
   }

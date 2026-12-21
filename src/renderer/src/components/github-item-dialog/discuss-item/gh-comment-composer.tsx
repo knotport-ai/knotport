@@ -27,7 +27,8 @@ export function GHCommentComposer({
   issueNumber,
   itemType,
   prRepo,
-  onCommentAdded
+  onCommentAdded,
+  onCommentSubmit
 }: {
   className?: string
   repoPath: string
@@ -36,6 +37,7 @@ export function GHCommentComposer({
   issueNumber: number
   itemType: 'issue' | 'pr'
   prRepo?: GitHubOwnerRepo | null
+  onCommentSubmit?: () => void
   onCommentAdded: (comment: PRComment) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -61,6 +63,7 @@ export function GHCommentComposer({
       )
       return
     }
+    onCommentSubmit?.()
     setSubmitting(true)
     try {
       const result = await addIssueCommentForRepo({
@@ -110,7 +113,8 @@ export function GHCommentComposer({
     issueNumber,
     itemType,
     prRepo,
-    onCommentAdded
+    onCommentAdded,
+    onCommentSubmit
   ])
   const canSubmitComment = hasBoundedCommentBodyText(body)
 

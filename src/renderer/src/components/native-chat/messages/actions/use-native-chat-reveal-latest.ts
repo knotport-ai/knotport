@@ -1,10 +1,8 @@
 import { useCallback, useImperativeHandle, useLayoutEffect, useRef } from 'react'
-import { useAppStore } from '@/store'
-import { nativeChatScrollsToLatestOnSend } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { nativeChatSlotCopyText } from './native-chat-message-copy-text'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 export type NativeChatMessageListHandle = {
-  /** After the reader's own send, follow the latest; with that setting off, only for a reader at the end. */
+  /** After the reader's own send, follow the latest. */
   revealLatest: (readerWasAtEnd?: boolean) => void
   readerAtEnd: () => boolean
   /** Bring a find match into view, clear of the find bar; the reader stops following the latest. */
@@ -56,7 +54,6 @@ export function useNativeChatRevealLatest(): {
   return { messageListRef, revealLatest, captureRevealLatest }
 }
 
-/** Own sends follow the latest; with that setting off, only a reader who was at the end does. */
 export function useNativeChatMessageListHandle(
   ref: React.Ref<NativeChatMessageListHandle> | undefined,
   {
@@ -80,18 +77,12 @@ export function useNativeChatMessageListHandle(
   }
 ): void {
   const { beginNavigation, revealItem, returnToLive } = navigation
-  const revealLatest = useCallback(
-    (readerWasAtEnd = readerAtEnd()) => {
-      returnToLive?.()
-      onSent()
-      if (!nativeChatScrollsToLatestOnSend(useAppStore.getState().settings) && !readerWasAtEnd) {
-        return
-      }
-      beginNavigation()
-      scrollToBottom('send')
-    },
-    [beginNavigation, onSent, readerAtEnd, returnToLive, scrollToBottom]
-  )
+  const revealLatest = useCallback(() => {
+    returnToLive?.()
+    onSent()
+    beginNavigation()
+    scrollToBottom('send')
+  }, [beginNavigation, onSent, returnToLive, scrollToBottom])
   useImperativeHandle(
     ref,
     () => ({

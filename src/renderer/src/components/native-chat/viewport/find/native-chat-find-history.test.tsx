@@ -33,6 +33,7 @@ function mount(scrollHeight: number) {
   const leaveEnd = vi.fn()
   const restoreAnchor = vi.fn()
   const scrollToEnd = vi.fn()
+  let isFollowingEnd = () => false
   function Transcript() {
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const transcript = useRef<HTMLDivElement>(null)
@@ -60,12 +61,14 @@ function mount(scrollHeight: number) {
       reconcileReaderScroll: () => {},
       onLeaveEnd: leaveEnd
     })
+    isFollowingEnd = scroll.isFollowingEnd
     const setScroller = useCallback((node: HTMLDivElement | null) => {
       scrollRef.current = node
       if (node) {
         Object.defineProperties(node, {
           scrollHeight: { value: scrollHeight },
-          clientHeight: { value: 400 }
+          clientHeight: { value: 400 },
+          clientWidth: { value: 400 }
         })
         node.scrollTop = scrollHeight > 400 ? 480 : 0
       }
@@ -106,6 +109,7 @@ function mount(scrollHeight: number) {
     leaveEnd,
     restoreAnchor,
     scrollToEnd,
+    isFollowingEnd: () => isFollowingEnd(),
     view,
     find: (open: boolean, query = '') => view.rerender(tree(open, query))
   }
@@ -124,5 +128,7 @@ it('keeps a short page following through a passive open and close', () => {
   chat.find(false)
   expect(chat.restoreAnchor).not.toHaveBeenCalled()
   expect(chat.leaveEnd).not.toHaveBeenCalled()
-  expect(chat.scrollToEnd.mock.calls.length).toBeGreaterThan(1)
+  expect(chat.isFollowingEnd()).toBe(true)
+  expect(chat.scroller.scrollTop).toBe(0)
+  expect(chat.scrollToEnd).not.toHaveBeenCalled()
 })

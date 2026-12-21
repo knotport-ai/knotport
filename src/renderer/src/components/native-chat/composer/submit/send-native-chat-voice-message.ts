@@ -15,7 +15,6 @@ export async function sendNativeChatVoiceMessage(
   ) {
     return false
   }
-  const reveal = transport.captureAdmittedReveal?.() ?? transport.onSubmitted
   return new Promise<boolean>((resolve, reject) => {
     // Treat the transcript as quoted voice content even when the first spoken word starts with a slash.
     const sent = transport.send(`Voice message transcript:\n${voice.transcript}`, [], {
@@ -23,10 +22,11 @@ export async function sendNativeChatVoiceMessage(
       callerKeepsText: true,
       onSettled: (outcome) => resolve(outcome === 'recorded' || outcome === 'unconfirmed')
     })
+    if (sent !== false) {
+      transport.onSubmitted?.()
+    }
     void Promise.resolve(sent).then((accepted) => {
-      if (accepted === true) {
-        reveal?.()
-      } else if (accepted === false) {
+      if (accepted === false) {
         resolve(false)
       }
     }, reject)

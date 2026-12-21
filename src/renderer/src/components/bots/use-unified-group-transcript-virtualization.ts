@@ -163,7 +163,7 @@ export function useUnifiedGroupTranscriptVirtualization({
     suspendVirtualization: selection.suspendVirtualization
   })
 
-  const revealMessage = useConversationRevealMessage({
+  const { revealMessage, cancelReveal } = useConversationRevealMessage({
     slotIndexByMessageId,
     scrollRef,
     stickToBottomRef,
@@ -182,18 +182,12 @@ export function useUnifiedGroupTranscriptVirtualization({
     }
     transcriptControlRef.current = {
       revealMessage,
-      scrollToEnd: transcriptWindow.scrollToEnd,
       isVirtualized: () => transcriptWindow.virtualized
     }
     return () => {
       transcriptControlRef.current = null
     }
-  }, [
-    revealMessage,
-    transcriptControlRef,
-    transcriptWindow.scrollToEnd,
-    transcriptWindow.virtualized
-  ])
+  }, [revealMessage, transcriptControlRef, transcriptWindow.virtualized])
 
   const virtualizedRail = useMemo<VirtualizedGroupRailAdapter | null>(
     () =>
@@ -213,6 +207,7 @@ export function useUnifiedGroupTranscriptVirtualization({
   )
 
   return {
+    cancelReveal,
     visibleMessages,
     resolvedResetKey,
     reconciledRuns,
