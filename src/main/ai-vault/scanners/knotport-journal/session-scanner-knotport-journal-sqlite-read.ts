@@ -1,4 +1,5 @@
 import { isInternalJournalMessage } from '../../../../shared/bots/bot-visible-text'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import { existsSync } from 'node:fs'
 import {
   isAiVaultAgent,
@@ -125,7 +126,7 @@ function decodedTextParts(message: DecodedSessionMessage): string[] {
 function readKnotportJournalSessionSync(
   args: KnotportJournalReadArgs & { messages?: TranscriptMessageSink }
 ): AiVaultSession | null {
-  if (!existsSync(args.dbPath)) {
+  if (isInternalBotSessionId(args.knotportSessionId) || !existsSync(args.dbPath)) {
     return null
   }
   return readOpenCodeDatabase({

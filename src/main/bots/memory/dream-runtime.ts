@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { dreamSessionPrefix } from '../../../shared/bots/bot-internal-session'
 import { BOT_FAILURE_COPY } from '../../../shared/bots/bot-failure-copy'
 import {
   botTidyUp,
@@ -74,7 +75,7 @@ export async function runBotDream(
   }
   const startedAt = Date.now()
   const through = startedAt - 1
-  const sessionId = randomUUID()
+  const sessionId = dreamSessionPrefix + randomUUID()
   running.add(bot.id)
   active.set(runtime, running)
   const update = (change: (state: BotTidyUpState) => BotTidyUpState) =>

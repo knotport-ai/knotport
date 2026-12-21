@@ -25,6 +25,7 @@ import {
   type TerminalRowFacts
 } from './workspace-layout-beside'
 import { duplicateEditorTabAliases } from './workspace-layout-load-tabs'
+import { isInternalBotSessionId } from '../../bots/bot-internal-session'
 import type { WorkspaceLayoutLoadContext } from './workspace-layout-load-types'
 
 const ownEntry = <T>(record: Record<string, T> | undefined, key: string): T | undefined =>
@@ -128,7 +129,11 @@ export function resolveStoredWorkspaceTabs(
     : null
 
   for (const entry of unifiedEntries) {
-    if (tabIds.has(entry.id) || aliases.has(entry.id)) {
+    if (
+      (entry.contentType === 'agent-session' && isInternalBotSessionId(entry.entityId)) ||
+      tabIds.has(entry.id) ||
+      aliases.has(entry.id)
+    ) {
       continue
     }
     if (

@@ -1,5 +1,6 @@
 import {
   admitStructuredSessionTabPublication,
+  assertStructuredSessionTabPublic,
   projectStructuredSessionTab,
   type StructuredSessionRawPublicationInput
 } from './structured-session-tab-publication'
@@ -143,6 +144,7 @@ export abstract class KnotportRuntimeWithRestoreStructuredAgentSessionTabsOnce e
   /** The one chat tab write. `person` is whom it is for, always named by the writer: a teammate's
    *  in their own Home goes to their own list, any other to the host's (teammate-rules.ts, rule 4). */
   async publishStructuredAgentSessionTab(input: PersonChatTabPublication): Promise<void> {
+    assertStructuredSessionTabPublic(input.sessionId)
     input.workspaceAuthority?.check()
     if (this.publishPersonChatTab(input)) {
       return

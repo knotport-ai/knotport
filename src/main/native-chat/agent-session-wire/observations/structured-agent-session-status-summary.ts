@@ -23,6 +23,7 @@ import type {
   StructuredAgentSessionStatusFeedDeps,
   StatusPublication
 } from './structured-agent-session-status-feed-deps'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import { structuredStatusSummariesEqual } from './structured-agent-session-status-summary-equality'
 import { structuredAgentRuntimeMetadata } from '../../../runtime/agent-session/installation/structured-agent-runtime-metadata'
 import { structuredAgentSessionAwaitsAnswer } from '../../../../shared/agent-session/view/structured-agent-session-async-questions'
@@ -211,9 +212,11 @@ export function retainedStructuredStatusSummaries(
   publications: Iterable<StatusPublication>,
   deps: StructuredAgentSessionStatusFeedDeps
 ): AgentSessionStatusSummary[] {
-  return [...publications].map(
-    ({ summary }) => renamedStructuredStatusSummary(summary, deps, summary.sessionId) ?? summary
-  )
+  return [...publications]
+    .filter(({ summary }) => !isInternalBotSessionId(summary.sessionId, deps.isInternalBotSession))
+    .map(
+      ({ summary }) => renamedStructuredStatusSummary(summary, deps, summary.sessionId) ?? summary
+    )
 }
 
 export function releasedStructuredStatusSummary(

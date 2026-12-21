@@ -10,6 +10,7 @@ import {
   type BotRequestPerson
 } from './bot-acts-for'
 import { botShareUsable, type BotAccountShare, type BotShare } from './bot-team-shares'
+import { isInternalBotSessionId } from './bot-internal-session'
 
 export type BotHomeOf = 'owner' | { accountId: string }
 
@@ -81,6 +82,9 @@ export function withBotHome(
   of: BotHomeOf,
   sessionId: string
 ): Pick<Bot, 'chatSessionId'> | Pick<Bot, 'shares'> {
+  if (isInternalBotSessionId(sessionId)) {
+    throw new Error('Internal bot sessions cannot become a Home Chat')
+  }
   if (of === 'owner') {
     return { chatSessionId: sessionId }
   }

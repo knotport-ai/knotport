@@ -2,6 +2,7 @@
 // worker's tab is its Run's starter's (`starter_person`, stamped once as the Run starts). Only a
 // shared agent's Home has more than one list; everywhere else a worker's tab is the host's.
 import type { Bot } from '../../../shared/bot-types'
+import { isInternalBotSessionId } from '../../../shared/bots/bot-internal-session'
 import { botShareUsable } from '../../../shared/bots/bot-team-shares'
 import { soleTeammateOfActsFor } from '../../../shared/bots/bot-acts-for'
 import { botHomeKey, botHomeOpenable, type BotHomeOf } from '../../../shared/bots/bot-home-of'
@@ -98,7 +99,7 @@ export function chatTabPersonOf(
   bots: readonly Bot[],
   sessionId: string
 ): NewChatTabPerson {
-  return chatPersonOf(sources, bots, sessionId).tab
+  return isInternalBotSessionId(sessionId) ? 'no-one' : chatPersonOf(sources, bots, sessionId).tab
 }
 
 /** The teammate whose own tab a chat in `worktreeId` is, as the Resource Manager groups its process;
