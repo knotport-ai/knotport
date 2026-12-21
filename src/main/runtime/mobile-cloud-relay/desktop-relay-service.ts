@@ -1,4 +1,4 @@
-import type { KnotportCloudAuthConfig } from '../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
+import type { RelaySessionBrokerOptions } from './session-lifecycle/relay-session-broker-contract'
 import type { MobilePairingConnectionContext } from '../rpc/server/runtime-rpc-pairing-types'
 import type { KnotportRuntimeRpcServer } from '../rpc/server/runtime-rpc'
 import type {
@@ -13,7 +13,6 @@ import { relayIdentityKey } from './authentication/relay-auth-identity'
 import { RelayAuthCoordinator } from './authentication/relay-auth-coordinator'
 import { RelayUnavailableError } from './authentication/relay-readiness'
 import { RelaySessionBroker } from './session-lifecycle/relay-session-broker'
-import type { MobileRelayStatusPublisher } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { PairingRelay } from '../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import type {
   RelayRevokeOutbox,
@@ -24,14 +23,14 @@ import { pairingAuthorizationForContext } from './pairing/relay-pairing-authoriz
 import { deriveRelayHostId } from './director/relay-http-client'
 import { RelayDemandLedger } from './demand/relay-demand-ledger'
 import { createRelayRegionPreferenceReader } from './region-selection/relay-region-preference-reader'
-import { createRelayNetworkRoutes } from './relay-network-routes'
+import { createConfiguredRelayNetworkRoutes } from './relay-network-routes'
 
-type DesktopRelayServiceOptions = {
-  authConfig: KnotportCloudAuthConfig
+type DesktopRelayServiceOptions = Pick<
+  RelaySessionBrokerOptions,
+  'authConfig' | 'customRelay' | 'appVersion' | 'onStatus'
+> & {
   userDataPath: string
-  appVersion: string
   runtimeRpc: KnotportRuntimeRpcServer
-  onStatus: MobileRelayStatusPublisher
 }
 
 // Revive dead brokers lacking retry timers (sleep/token expiry) without requiring user Retry.
@@ -63,7 +62,7 @@ export class DesktopRelayService {
       revokeOutbox: this.revokeOutbox,
       relayHostId: deriveRelayHostId(keypair.publicKey)
     })
-    const regionPreference = createRelayRegionPreferenceReader(options)
+    const regionPreference = options.customRelay ? null : createRelayRegionPreferenceReader(options)
     this.coordinator = new RelayAuthCoordinator({
       readContext: (authOrigin) =>
         readRelayAuthContext(options.authConfig, options.userDataPath, authOrigin),
@@ -71,6 +70,7 @@ export class DesktopRelayService {
       openBroker: async ({ context, isCurrent, refreshAccessToken }) => {
         const broker = await RelaySessionBroker.connect({
           authConfig: options.authConfig,
+          customRelay: options.customRelay,
           accessToken: context.accessToken,
           identity: context.identity,
           keypair,
@@ -80,11 +80,11 @@ export class DesktopRelayService {
           refreshAccessToken,
           // A self-closed broker is neither live nor recovering, so this rebuilds it now.
           onSelfClose: () => this.ensureLive(),
-          resolvePreferredRegion: regionPreference.resolvePreferredRegion,
-          measureRegionDecision: regionPreference.measureRegionDecision,
-          onAssignedCellActive: regionPreference.noteAssignedCell,
+          resolvePreferredRegion: regionPreference?.resolvePreferredRegion,
+          measureRegionDecision: regionPreference?.measureRegionDecision,
+          onAssignedCellActive: regionPreference?.noteAssignedCell,
           onStatus: options.onStatus,
-          ...createRelayNetworkRoutes()
+          ...createConfiguredRelayNetworkRoutes(options.authConfig, options.customRelay)
         })
         void this.flushRevokeOutbox(broker)
         return broker

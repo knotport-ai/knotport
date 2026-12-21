@@ -52,6 +52,7 @@ import type { UncHostGlobalSettings } from '../file-access/unc-host'
 import type { WslDriveLegacyGitSetting } from '../remote-runtime/wsl-hosts/wsl-hosts-setting'
 import type { AutoSwitchProviderOnLimitSettings } from './auto-switch-provider-on-limit'
 import type { RequireSignedOwnerRunsSettings } from './require-signed-owner-runs'
+import type { DesktopRelayPreference } from '../remote-runtime/relay/desktop-relay-preference'
 
 type ComputerUseSettings = {
   agentComputerUseEnabled?: boolean
@@ -78,6 +79,7 @@ type MobileRailButtonSettings = {
 
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
 export type GlobalSettingsBase = AntigravityChatAuthSettings &
+  DesktopRelayPreference &
   MobileRailButtonSettings &
   UncHostGlobalSettings &
   TerminalDividerSettings &

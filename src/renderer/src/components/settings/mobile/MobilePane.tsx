@@ -11,6 +11,7 @@ import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-dev
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
+import { MobileRelaySettings } from './MobileRelaySettings'
 import { useGatewayManagesPairing } from '../../mobile/use-gateway-manages-pairing'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
@@ -417,6 +418,7 @@ export function MobilePane(): React.JSX.Element {
 
       <div id={MOBILE_SETTING_ANCHORS.gateways} data-settings-row="" className="py-4">
         <MobileGatewayPanel onChanged={invalidatePairingAddress} />
+        <MobileRelaySettings />
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">

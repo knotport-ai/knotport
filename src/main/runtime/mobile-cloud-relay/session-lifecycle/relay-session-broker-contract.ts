@@ -22,7 +22,8 @@ export type RelayAccessTokenRefresh =
   | { accessToken: null; hostCloseReason?: RelayHostCloseReason }
 
 export type RelaySessionBrokerOptions = {
-  authConfig: KnotportCloudAuthConfig
+  authConfig: KnotportCloudAuthConfig & { relayDirectorUrl: string }
+  customRelay?: boolean
   accessToken: string
   identity: RelayIdentity
   keypair: E2EEKeypair

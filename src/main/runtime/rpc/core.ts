@@ -179,6 +179,8 @@ export type RpcContext = {
   }
   // Only phones receive truncated payloads; undefined in-process callers remain unclipped.
   clientKind?: 'mobile' | 'runtime'
+  /** True only for a phone connected through an authenticated cloud relay socket. */
+  mobileRelay?: boolean
   /** What the transport proved this caller may do; absent means this host's owner. */
   callerScope?: RpcCallerScope
   // Session-tab streams re-project with .current; other readers use the request-time clientCapabilities.

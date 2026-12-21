@@ -63,6 +63,34 @@ function expectReleaseService(state: ReturnType<typeof getKnotportCloudAuthConfi
 describe('Knotport cloud auth config read from the installed app environment', () => {
   afterEach(() => installFakeAppEnvironment())
 
+  it('uses the release-configured relay origin and keeps cloud auth independent when absent', () => {
+    try {
+      vi.stubGlobal('KNOTPORT_RELAY_PRODUCTION_URL', 'https://configured.example.test/')
+      expect(getKnotportCloudAuthConfig({}, true, false)).toMatchObject({
+        configured: true,
+        config: { relayDirectorUrl: 'https://configured.example.test' }
+      })
+      expect(
+        getKnotportCloudAuthConfig(
+          {
+            KNOTPORT_RELAY_URL: 'https://operator.example.test'
+          },
+          true,
+          false
+        )
+      ).toMatchObject({
+        config: { relayDirectorUrl: 'https://operator.example.test' }
+      })
+      vi.stubGlobal('KNOTPORT_RELAY_PRODUCTION_URL', null)
+      expect(getKnotportCloudAuthConfig({}, true, false)).toMatchObject({
+        configured: true,
+        config: { relayDirectorUrl: null }
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('refuses dev auth, plaintext sessions and HTTP endpoints in a packaged host', () => {
     installFakeAppEnvironment({ isPackaged: () => true })
 

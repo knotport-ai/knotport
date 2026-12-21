@@ -1,7 +1,5 @@
-import {
-  cleanCloudServiceUrl as cleanUrl,
-  cleanCloudServiceOrigin as cleanOrigin
-} from '../../../shared/network/cloud-service-url'
+import { cleanCloudServiceUrl as cleanUrl } from '../../../shared/network/cloud-service-url'
+import { cleanDesktopRelayOrigin } from '../../../shared/remote-runtime/relay/desktop-relay-preference'
 import { KNOTPORT_CLOUD_SERVICE_ORIGIN } from '../../../shared/network/knotport-cloud-service-origin'
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -18,7 +16,7 @@ export type KnotportCloudAuthConfig = {
   logoutEndpoint: string
   relayTokenEndpoint: string
   connectorTokenEndpoint: string
-  relayDirectorUrl: string
+  relayDirectorUrl: string | null
   clientId: string
   scope: string
 }
@@ -27,6 +25,7 @@ const DEFAULT_SCOPE = 'openid profile email offline_access'
 // Only the separate local review target defines this constant. Never read it from runtime env.
 declare const KNOTPORT_BUILD_IDENTITY: 'stable' | 'rc' | null
 declare const KNOTPORT_LOCAL_REVIEW_ORIGIN: string | undefined
+declare const KNOTPORT_RELAY_PRODUCTION_URL: string | null | undefined
 
 // null means this is not a local review build; false means its origin is unusable, so it stays
 // unconfigured instead of reaching the release service.
@@ -51,7 +50,6 @@ function localReviewOrigin(): string | false | null {
 }
 
 const PRODUCTION_CLIENT_ID = 'knotport-desktop'
-const PRODUCTION_RELAY_DIRECTOR_URL = 'https://relay.cloud.knotport.invalid'
 
 // Packaged main omits NODE_ENV; use packaged status to gate development auth overrides.
 // No installed environment (a bare Node import) reads as unpackaged, as Electron's absent `app` did.
@@ -134,8 +132,10 @@ export function getKnotportCloudAuthConfig(
         cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_CONNECTOR_TOKEN_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/connector-token'),
       relayDirectorUrl:
-        cleanOrigin(effectiveEnv.KNOTPORT_RELAY_URL, allowLoopbackHttp) ??
-        PRODUCTION_RELAY_DIRECTOR_URL,
+        cleanDesktopRelayOrigin(effectiveEnv.KNOTPORT_RELAY_URL, allowLoopbackHttp) ??
+        (review === null && typeof KNOTPORT_RELAY_PRODUCTION_URL === 'string'
+          ? cleanDesktopRelayOrigin(KNOTPORT_RELAY_PRODUCTION_URL)
+          : null),
       clientId,
       scope: effectiveEnv.KNOTPORT_CLOUD_AUTH_SCOPE?.trim() || DEFAULT_SCOPE
     }
