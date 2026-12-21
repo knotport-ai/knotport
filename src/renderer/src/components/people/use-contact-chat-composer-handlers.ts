@@ -1,6 +1,6 @@
 import type { Translate } from '@/i18n/use-translate'
 // Editor draft, @mention insertion, and submit/voice handlers for 1:1 People direct chat.
-import { useCallback } from 'react'
+import { useCallback, type RefObject } from 'react'
 import {
   attachVoiceToMetadata,
   buildMessageAttachmentsMetadata,
@@ -8,11 +8,13 @@ import {
   type ChatVoiceAttachment
 } from '../../../../shared/conversations/chat-attachments'
 import type { ConversationSend } from '../conversations/use-conversation-outgoing'
+import { useChatComposerFileIntake } from '../conversations/files/use-chat-composer-file-intake'
 import {
   prepareChatDocuments,
   useChatDocuments,
   type ChatDocuments
 } from '../conversations/files/use-chat-documents'
+import { useChatComposerImages } from './composer/use-chat-composer-images'
 import type {
   ClientMessageId,
   MessageMentionView,
@@ -29,6 +31,45 @@ export function useDirectChatDocuments(
   disabled: boolean
 ) {
   return useChatDocuments({ accountId, conversationId, kind: 'direct', disabled })
+}
+
+export function useDirectChatAttachments({
+  accountId,
+  conversationId,
+  peerUnavailable,
+  privateModeEnabled,
+  selectionMode,
+  hasDraftText,
+  paneRootRef,
+  inputRef
+}: {
+  accountId: string
+  conversationId: string | undefined
+  peerUnavailable: boolean
+  privateModeEnabled: boolean
+  selectionMode: boolean
+  hasDraftText: boolean
+  paneRootRef: RefObject<HTMLElement | null>
+  inputRef: RefObject<NativeChatComposerInput | null>
+}) {
+  const composerImages = useChatComposerImages({ disabled: peerUnavailable })
+  const documents = useDirectChatDocuments(
+    accountId,
+    conversationId,
+    peerUnavailable || privateModeEnabled
+  )
+  const focusInput = useCallback(() => inputRef.current?.focus(), [inputRef])
+  const fileIntake = useChatComposerFileIntake({
+    disabled: peerUnavailable || privateModeEnabled || selectionMode,
+    paneRootRef,
+    composerImages,
+    documents,
+    focusInput
+  })
+  const canSend =
+    (hasDraftText || composerImages.images.length > 0 || documents.files.length > 0) &&
+    !peerUnavailable
+  return { composerImages, documents, fileIntake, canSend }
 }
 
 export function useContactChatComposerHandlers({
