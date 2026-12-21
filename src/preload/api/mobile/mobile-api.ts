@@ -1,3 +1,4 @@
+import type { GatewayServiceAccountResult } from '../../../shared/gateway/gateway-service-account'
 import type {
   FormerCloudGateway,
   GatewayLinkFailureReason
@@ -145,6 +146,8 @@ export type MobileApi = {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   getRelayStatus: () => Promise<MobileRelayStatusDetail>
+  /** The signed-in account's plan and usage at the gateway service saved in settings. */
+  gatewayServiceAccount?: () => Promise<GatewayServiceAccountResult>
   onRelayStatusChanged: (callback: (detail: MobileRelayStatusDetail) => void) => () => void
   /** Fires when a paired phone or runtime grant changes so open lists can refetch. */
   onDevicesChanged: (callback: () => void) => () => void

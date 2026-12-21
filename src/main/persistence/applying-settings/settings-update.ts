@@ -1,3 +1,8 @@
+import {
+  KNOTPORT_GATEWAY_SERVICE,
+  gatewayServiceOrigin,
+  isKnotportGatewayService
+} from '../../../shared/gateway/gateway-service-address'
 import { normalizeHolidayDecorations } from '../../../shared/settings/holiday-decorations'
 import { sanitizeWorkerSettings } from '../../../shared/settings/worker-settings'
 import { publishSettingsUpdate } from './settings-update-effects'
@@ -235,6 +240,13 @@ export function updateSettings(
   }
   if ('machineName' in updates) {
     sanitizedUpdates.machineName = normalizeMachineName(updates.machineName)
+  }
+  if ('mobileGatewayServiceUrl' in updates) {
+    sanitizedUpdates.mobileGatewayServiceUrl = isKnotportGatewayService(
+      updates.mobileGatewayServiceUrl
+    )
+      ? KNOTPORT_GATEWAY_SERVICE
+      : gatewayServiceOrigin(updates.mobileGatewayServiceUrl)
   }
   if ('mobilePairingCustomAddress' in updates) {
     sanitizedUpdates.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(

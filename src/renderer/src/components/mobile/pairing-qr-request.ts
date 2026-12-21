@@ -1,0 +1,53 @@
+import { useCallback, useRef, useState } from 'react'
+import { useGatewayService } from './use-gateway-service'
+import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
+
+type GetPairingQr = typeof window.api.mobile.getPairingQR
+type PairingQrRequest = Parameters<GetPairingQr>[0]
+type PairingQrResult = Awaited<ReturnType<GetPairingQr>>
+
+/**
+ * Asks for a pairing code. When the gateway service cannot take part, the person still gets a code that
+ * works on their own network and gateways, with the reason the service was left out.
+ */
+export async function requestPairingQr(
+  request: PairingQrRequest,
+  options: { withoutServiceOnFailure: boolean }
+): Promise<{ result: PairingQrResult; serviceFailure: MobileRelayMintFailure | null }> {
+  const result = await window.api.mobile.getPairingQR(request)
+  if (
+    result.available ||
+    !options.withoutServiceOnFailure ||
+    request?.connectionMode !== 'automatic' ||
+    result.reason !== 'relay_mint_failed' ||
+    !result.relayFailure
+  ) {
+    return { result, serviceFailure: null }
+  }
+  const local = await window.api.mobile.getPairingQR({ ...request, connectionMode: 'local-only' })
+  return local.available
+    ? { result: local, serviceFailure: result.relayFailure }
+    : { result, serviceFailure: null }
+}
+
+/** `requestPairingQr` for a screen that shows the reason itself: the latest request decides what is shown. */
+export function usePairingQrRequest(): {
+  request: (request: PairingQrRequest) => Promise<PairingQrResult>
+  serviceFailure: MobileRelayMintFailure | null
+} {
+  const serviceSaved = useGatewayService().host !== null
+  const [serviceFailure, setServiceFailure] = useState<MobileRelayMintFailure | null>(null)
+  const latest = useRef(0)
+  const request = useCallback(
+    async (params: PairingQrRequest): Promise<PairingQrResult> => {
+      const id = ++latest.current
+      const answer = await requestPairingQr(params, { withoutServiceOnFailure: serviceSaved })
+      if (id === latest.current) {
+        setServiceFailure(answer.serviceFailure)
+      }
+      return answer.result
+    },
+    [serviceSaved]
+  )
+  return { request, serviceFailure }
+}
