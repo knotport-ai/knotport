@@ -9,6 +9,7 @@ import {
 } from '../../../../../shared/remote-runtime/e2ee/node/e2ee-crypto'
 import {
   DesktopMobileE2EEV2Session,
+  MAX_MOBILE_E2EE_HANDSHAKE_BYTES,
   type DesktopMobileE2EEV2Context
 } from './mobile-e2ee-v2-desktop-session'
 import type { DesktopMobileE2EEV2OutboundItem as V2OutboundItem } from './mobile-e2ee-v2-desktop-outbound'
@@ -126,7 +127,7 @@ export class E2EEChannel {
 
   handleRawMessage(raw: string | Uint8Array<ArrayBufferLike>): void {
     if (this.state === 'awaiting_hello') {
-      if (typeof raw !== 'string') {
+      if (typeof raw !== 'string' || Buffer.byteLength(raw) > MAX_MOBILE_E2EE_HANDSHAKE_BYTES) {
         this.onError(4001, 'Invalid handshake message')
         return
       }
@@ -293,7 +294,7 @@ export class E2EEChannel {
             this.enqueueV2({ kind: 'binary', plaintext: response }, method, options)
         )
       },
-      onProtocolError: () => this.onError(4001, 'Invalid binary message before authentication')
+      onProtocolError: (reason) => this.onError(4001, reason)
     })
   }
 
@@ -329,6 +330,8 @@ export class E2EEChannel {
       clearTimeout(this.handshakeTimer)
       this.handshakeTimer = null
     }
+    this.sharedKey?.fill(0)
+    this.v2Session?.destroy()
     this.sharedKey = this.authenticatedDevice = this.v2Session = null
     this.messageHandler = this.binaryMessageHandler = null
     this.outbound.dispose()

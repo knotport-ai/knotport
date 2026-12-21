@@ -5,6 +5,7 @@ import {
   type WsOutboundOverflowEvidence
 } from '../../../../../shared/network/websocket/ws-outbound-backpressure-queue'
 import type { DesktopMobileE2EEV2Session } from './mobile-e2ee-v2-desktop-session'
+import type { MobileE2EELane } from '../../../../../shared/remote-runtime/e2ee/node/mobile-e2ee-v3-node-session'
 import {
   mobileE2EEBinaryPayloadAdmissionBytes,
   mobileE2EETextPayloadAdmissionBytes
@@ -15,9 +16,10 @@ import type {
   MobileE2EEOutboundSocketMemory
 } from './mobile-e2ee-outbound-memory-budget'
 
-export type DesktopMobileE2EEV2OutboundItem =
+export type DesktopMobileE2EEV2OutboundItem = (
   | { kind: 'text'; plaintext: string; byteLength?: number }
   | { kind: 'binary'; plaintext: Uint8Array<ArrayBufferLike> }
+) & { lane?: MobileE2EELane }
 
 export function desktopMobileE2EEV2OutboundItemBytes(
   item: DesktopMobileE2EEV2OutboundItem
@@ -44,10 +46,13 @@ export function createDesktopMobileE2EEV2OutboundQueue(args: {
     // Why: sealing happens only after queue admission, so counters cannot be
     // consumed by an item rejected at the bounded queue boundary.
     send: (item) => {
-      if (item.kind === 'text') {
-        args.ws.send(args.session.sealText(item.plaintext))
+      const sealed =
+        item.kind === 'text'
+          ? args.session.sealText(item.plaintext, item.lane)
+          : args.session.sealBinary(item.plaintext, item.lane)
+      if (typeof sealed === 'string') {
+        args.ws.send(sealed)
       } else {
-        const sealed = args.session.sealBinary(item.plaintext)
         args.ws.send(Buffer.from(sealed.buffer, sealed.byteOffset, sealed.byteLength), {
           binary: true
         })

@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http'
 import type WebSocket from 'ws'
 import type { RawData } from 'ws'
 import {
+  RELAY_E2EE_FRAMING_HEADER,
   RELAY_HOST_DATA_ATTACHED_HEADER,
   RELAY_HOST_DATA_E2EE_READY_FORWARDED_HEADER,
   RELAY_HOST_DATA_E2EE_READY_HEADER,
@@ -20,6 +21,7 @@ export function buildRelayDataUpgradeHeaders(args: {
   return {
     [RELAY_HOST_DATA_TICKET_HEADER]: args.connTicket,
     [RELAY_HOST_DATA_GENERATION_HEADER]: String(args.generation),
+    ...(args.preparedEarlyE2EE?.framing === 3 ? { [RELAY_E2EE_FRAMING_HEADER]: '3' } : {}),
     ...(args.preparedEarlyE2EE
       ? {
           [RELAY_HOST_DATA_E2EE_READY_HEADER]: Buffer.from(
@@ -68,6 +70,7 @@ export function attachRelayDataSocketLifecycle(args: {
       }
       finalized = true
       clearTimeout(deadline)
+      preparedEarlyE2EE?.dispose()
       if (!attached) {
         args.onDialSettled?.(openedAfterMs, false)
       }
@@ -111,6 +114,8 @@ export function attachRelayDataSocketLifecycle(args: {
         ) {
           earlyE2eeAttached = true
           preparedEarlyE2EE.attach(socket)
+        } else {
+          preparedEarlyE2EE?.dispose()
         }
       }
       args.onMessage(message, (response) => {
@@ -143,6 +148,7 @@ export function attachRelayDataSocketLifecycle(args: {
     }
     args.registerDetach(() => {
       finalized = true
+      preparedEarlyE2EE?.dispose()
       socket.off('upgrade', onUpgrade)
       socket.off('message', onMessage)
       socket.off('open', onOpen)

@@ -88,7 +88,8 @@ export async function initializeMultiplexStream(
           state.queueOrSendOutput(stream, chunk)
         }
       },
-      supportsOutputCadence ? request.outputCadence : undefined
+      supportsOutputCadence ? request.outputCadence : undefined,
+      state.mobileRelay
     ),
     unsubscribeData: () => {},
     unsubscribeResize: () => {},

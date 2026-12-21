@@ -52,6 +52,7 @@ export function createDesktopRelayServiceInstaller(
         return false
       }
       if (installed || suspended || options.isFenced()) {
+        service.stop()
         return installed !== null
       }
       installed = service
