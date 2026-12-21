@@ -1,9 +1,17 @@
 // @protected-copy scope=file
-import { ContactRound, FolderClosed } from 'lucide-react'
 import calendarIcon from '@/assets/connector-brands/apple-calendar.svg'
 import remindersIcon from '@/assets/connector-brands/apple-reminders.svg'
+import contactsIcon from '@/assets/connector-brands/apple-contacts.svg'
+import foldersIcon from '@/assets/connector-brands/selected-folders.svg'
 import type { Translate } from '@/i18n/use-translate'
 import type { AppleAuthorization, AppleSource } from '../../../../shared/bots/apple-events'
+
+const appleIcons: Record<AppleSource, string> = {
+  'apple-calendar': calendarIcon,
+  'apple-reminders': remindersIcon,
+  'apple-contacts': contactsIcon,
+  'selected-folders': foldersIcon
+}
 
 export function AppleIcon({
   source,
@@ -12,18 +20,7 @@ export function AppleIcon({
   source: AppleSource
   className?: string
 }) {
-  if (source === 'selected-folders' || source === 'apple-contacts') {
-    const Icon = source === 'selected-folders' ? FolderClosed : ContactRound
-    return <Icon aria-hidden className={className} />
-  }
-  return (
-    <img
-      src={source === 'apple-calendar' ? calendarIcon : remindersIcon}
-      alt=""
-      className={className}
-      draggable={false}
-    />
-  )
+  return <img src={appleIcons[source]} alt="" className={className} draggable={false} />
 }
 
 export function appleStatusText(state: AppleAuthorization, t: Translate) {
@@ -86,6 +83,7 @@ export function appleConsentDetails(source: AppleSource, t: Translate) {
   return {
     service,
     icon: <AppleIcon source={source} />,
+    ...(readOnly && { consentIcon: <AppleIcon source={source} className="size-12 shrink-0" /> }),
     unlocks: (
       <>
         {appleCapabilities(source, t)}

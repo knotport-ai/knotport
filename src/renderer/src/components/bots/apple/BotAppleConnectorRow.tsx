@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { FolderClosed } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   appleReady,
@@ -73,12 +72,16 @@ export function BotAppleConnectorRow({
   const [busy, setBusy] = useState(false)
   const { key: source, status, failed, retry } = entry
   const details = appleConsentDetails(source, t)
+  const readOnly = isAppleReadOnly(source)
+  const icon = <AppleIcon source={source} className="size-5 shrink-0" />
+  const logo = readOnly ? icon : undefined
   if (!status) {
     return (
       <BotConnectorPageRow
         rowKey={rowKey}
         page={page}
-        icon={<AppleIcon source={source} className="size-5 shrink-0" />}
+        icon={icon}
+        logo={logo}
         name={details.service}
         description={t('bots.connector.apple.statusFailed', 'Could not check Mac permission')}
         status={{
@@ -100,7 +103,6 @@ export function BotAppleConnectorRow({
   }
   const { authorization } = status
   const connected = appleReady(status)
-  const readOnly = isAppleReadOnly(source)
   const folders = source === 'selected-folders' ? (status.folders ?? []) : undefined
   const canConnect =
     !failed && authorization !== 'denied' && authorization !== 'restricted' && !connected
@@ -169,7 +171,8 @@ export function BotAppleConnectorRow({
       <BotConnectorPageRow
         rowKey={rowKey}
         page={page}
-        icon={<AppleIcon source={source} className="size-5 shrink-0" />}
+        icon={icon}
+        logo={logo}
         name={details.service}
         description={
           folders && !connected
@@ -261,7 +264,7 @@ export function BotAppleConnectorRow({
                 <ul className="divide-y divide-settings-divider">
                   {folders.map((folder) => (
                     <li key={folder.id} className="flex min-h-10 items-center gap-2 py-1">
-                      <FolderClosed aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                      <AppleIcon source="selected-folders" className="size-4 shrink-0" />
                       <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         <p className="text-xs font-medium">{folder.name}</p>
                         {!folder.available && (
