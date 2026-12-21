@@ -98,6 +98,7 @@ function installRuntimeRpc(
   )
   registerLazyMobileHandlers(runtimeRpc, {
     getRelayStatus: getDesktopRelayStatus,
+    getGatewayServiceUrl: () => state.store?.getSettings().mobileGatewayServiceUrl,
     consumePendingUnpairedDeviceAuthFailure: (webContentsId) => {
       if (
         !state.mainWindow ||

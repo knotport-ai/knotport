@@ -17,7 +17,7 @@ export function gatewayServiceDescription(t: Translate, service: GatewayService)
   return service.official
     ? t(
         'components.mobile.gateways.service.onHint',
-        'Phones you pair from now on reach this computer through Knotport Gateway when they are away.'
+        'Phones you pair from now on reach this computer through Knotport Gateway when away. Earlier phones stay on the same network until paired again.'
       )
     : service.host
 }

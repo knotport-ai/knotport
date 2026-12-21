@@ -10,7 +10,7 @@ import { GoogleConnect, installGoogleConnect } from '../google/google-connect'
 import { installUcpService } from '../ucp/ucp-service-slot'
 import type { BotController } from '../bots/bot-controller'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
-import type { KnotportdRelay } from './knotportd-relay'
+import type { KnotportdRelay, KnotportdRelaySettingsStore } from './knotportd-relay'
 import type { BackendServiceCleanup } from '../backend/service-composition'
 import { knotportdServedProfileId } from './knotportd-served-profile'
 import type * as KnotportdConnector from './knotportd-connector'
@@ -28,10 +28,11 @@ import { openInDefaultBrowser } from './desktop-host/open-in-default-browser'
 /** The daemon's relay host and its Knotport account, which signs the relay in and out. */
 export async function installKnotportdRelayAndAccount(
   runtime: Parameters<typeof installKnotportdKnotportAccount>[0],
-  registerCleanup: (cleanup: BackendServiceCleanup) => void
+  registerCleanup: (cleanup: BackendServiceCleanup) => void,
+  store?: KnotportdRelaySettingsStore
 ): Promise<KnotportdRelay> {
   const { createKnotportdRelay } = await import('./knotportd-relay')
-  const relay = createKnotportdRelay(registerCleanup)
+  const relay = createKnotportdRelay(registerCleanup, { store })
   installKnotportdKnotportAccount(runtime, relay, registerCleanup)
   return relay
 }

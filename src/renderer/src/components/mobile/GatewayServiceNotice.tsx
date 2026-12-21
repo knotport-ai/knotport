@@ -11,7 +11,16 @@ function reason(failure: MobileRelayMintFailure, t: Translate): string {
       'Sign in to your Knotport account again to use the gateway.'
     )
   }
-  if (failure.code === 'relay_not_entitled') {
+  if (failure.code === 'relay_director_token_exchange_401') {
+    return t(
+      'components.mobile.gateways.service.issueUnauthorized',
+      'The gateway rejected this computer’s credentials.'
+    )
+  }
+  if (
+    failure.code === 'relay_not_entitled' ||
+    failure.code === 'relay_director_token_exchange_403'
+  ) {
     return t(
       'components.mobile.gateways.service.issueNotAllowed',
       'This account can’t use the gateway.'
@@ -60,7 +69,7 @@ export function GatewayServiceNotice({
         {reason(failure, t)}{' '}
         {t(
           'components.mobile.gateways.service.issueLocalCode',
-          'This code still works on the same network.'
+          'Phones paired with this code work on the same network until paired again.'
         )}
       </p>
       <Button

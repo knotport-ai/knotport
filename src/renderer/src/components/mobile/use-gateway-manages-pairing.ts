@@ -4,9 +4,10 @@ import { gatewayServiceHost } from '../../../../shared/gateway/gateway-service-a
 import { useMobileRelayStatus } from './use-mobile-relay-status'
 
 /**
- * True when the built-in gateway decides how phones reach this computer, and Relay has nothing to
- * offer: the choice between Relay and the local network then only misleads, as one code covers both.
- * The same holds once a gateway service is saved: it is one more gateway, managed with the others.
+ * True when only the self-hosted gateway link decides how phones reach this computer and no
+ * managed or custom gateway service is configured: hiding the Relay/LAN selector avoids offering
+ * an unconfigured Relay option. Once a gateway service is saved, keep the selector available so
+ * the person can deliberately pair a phone for the same network only (`local-only`).
  */
 export function useGatewayManagesPairing(): boolean {
   const [available, setAvailable] = useState(false)
@@ -24,5 +25,5 @@ export function useGatewayManagesPairing(): boolean {
       live = false
     }
   }, [])
-  return serviceSaved || (available && status === 'offline')
+  return !serviceSaved && available && status === 'offline'
 }

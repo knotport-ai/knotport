@@ -36,6 +36,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   const [pairLoading, setPairLoading] = useState(false)
   const [serviceFailure, setServiceFailure] = useState<MobileRelayMintFailure | null>(null)
   const gatewayService = useGatewayService()
+  const customGatewayService = gatewayService.host !== null && !gatewayService.official
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
   const refreshAuthStatus = useAppStore((state) => state.fetchKnotportProfileAuthStatus)
   const updateSettings = useAppStore((s) => s.updateSettings)
@@ -84,11 +85,12 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     setRelayMintFailure,
     refreshAuthStatus,
     gatewayService: gatewayService.host !== null,
+    customGatewayService,
     setServiceFailure
   })
   useLayoutEffect(() => {
     pairingAddressChangeRef.current = ({ address, source }) => {
-      const pairingContext = { connectionMode, signedIn }
+      const pairingContext = { connectionMode, signedIn, customGatewayService }
       if (source === 'user') {
         if (canMintMobilePairingOffer(pairingContext)) {
           void generatePairing(true, address ?? '')
@@ -114,7 +116,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
         void generatePairing(true, address ?? '')
       }
     }
-  }, [connectionMode, generatePairing, pairLoading, signedIn])
+  }, [connectionMode, customGatewayService, generatePairing, pairLoading, signedIn])
 
   const changeConnectionMode = useCallback(
     (nextMode: MobilePairingConnectionMode): void => {
@@ -215,7 +217,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
 
   const beforeCustomAddressChange = useCallback(
     async (address: string): Promise<boolean> => {
-      if (!canMintMobilePairingOffer({ connectionMode, signedIn })) {
+      if (!canMintMobilePairingOffer({ connectionMode, signedIn, customGatewayService })) {
         return true
       }
       try {
@@ -225,7 +227,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
         return false
       }
     },
-    [connectionMode, signedIn]
+    [connectionMode, customGatewayService, signedIn]
   )
 
   const copyPairingLink = useCallback(async () => {
@@ -250,7 +252,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   }, [mountedRef, pairingUrl])
 
   // Auto-mint once this visit's prerequisites settle; explicit regeneration owns subsequent mints.
-  const canGenerate = canMintMobilePairingOffer({ connectionMode, signedIn })
+  const canGenerate = canMintMobilePairingOffer({ connectionMode, signedIn, customGatewayService })
   useEffect(() => {
     if (!active || hasGeneratedRef.current) {
       return

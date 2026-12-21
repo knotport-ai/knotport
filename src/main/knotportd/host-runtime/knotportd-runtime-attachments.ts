@@ -58,7 +58,7 @@ export async function attachKnotportdRuntimeServices(args: {
   installHostPRCache(store, runtime)
   const { installKnotportdEmulatorBridge } = await import('./knotportd-emulator-bridge')
   installKnotportdEmulatorBridge(runtime, registerCleanup)
-  const relay = await installKnotportdRelayAndAccount(runtime, registerCleanup)
+  const relay = await installKnotportdRelayAndAccount(runtime, registerCleanup, store)
   const { knotportdDesktopHostHooks } = await import('../desktop-host/desktop-host-hooks')
   await knotportdDesktopHostHooks()?.runtime({ store, runtime, registerCleanup })
   const { BotShareClient } = await import('../../bots/sharing/bot-share-client')

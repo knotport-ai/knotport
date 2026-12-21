@@ -1,5 +1,5 @@
 import { StaleRelayBrokerError } from './relay-session-broker-contract'
-import type { RelaySessionBrokerOptions } from './relay-session-broker-contract'
+import type { RelayIdentity, RelaySessionBrokerOptions } from './relay-session-broker-contract'
 import {
   relayStatusCellUrl,
   type MobileRelayStatus as RelayBrokerStatus
@@ -10,7 +10,7 @@ import type { RelayHostCloseReason } from '../../../../shared/remote-runtime/rel
 import type { DeviceCredentialInstallAuthorization } from '../control-channel/relay-control-requests'
 import {
   deriveRelayHostId,
-  exchangeRelayAuthorization,
+  relayIdentityFromToken,
   requestRelayAssignment,
   type RelayAuthorization,
   type RelayAssignment
@@ -19,12 +19,18 @@ import { relayIdentityKey } from '../authentication/relay-auth-identity'
 import { RelayOriginPool } from '../origin-lifecycle/relay-origin-pool'
 import { RelayRegionRefresh } from '../region-selection/relay-region-refresh'
 import { relayRenewalDelayMs } from './relay-renewal-jitter'
-import { RelayRenewalOrigin, renewRelayAuthorization } from './relay-renewal-origin'
+import {
+  RelayRenewalOrigin,
+  mintRelaySessionAuthorization,
+  relayRenewalRetryDelayMs,
+  renewRelayAuthorization
+} from './relay-renewal-origin'
 import { RelayWallClockTimer } from './relay-wall-clock-timer'
 
 export class RelaySessionBroker {
   private readonly options: RelaySessionBrokerOptions
   private readonly relayHostId: string
+  private readonly controlIdentity: RelayIdentity
   private readonly originPool: RelayOriginPool
   private readonly regionRefresh: RelayRegionRefresh | null
   private authorization: RelayAuthorization | null = null
@@ -36,10 +42,11 @@ export class RelaySessionBroker {
     this.options = options
     this.refreshTimer = new RelayWallClockTimer(options.now)
     this.relayHostId = deriveRelayHostId(options.keypair.publicKey)
+    this.controlIdentity = { ...options.identity }
     this.originPool = new RelayOriginPool({
       directorUrl: options.authConfig.relayDirectorUrl,
       relayHostId: this.relayHostId,
-      identity: options.identity,
+      identity: this.controlIdentity,
       keypair: options.keypair,
       appVersion: options.appVersion,
       mobileSocketWiring: options.mobileSocketWiring,
@@ -125,23 +132,14 @@ export class RelaySessionBroker {
   }
 
   async createPairingRelay(relayDeviceId: string): Promise<PairingRelay> {
-    const assignment = this.originPool.activeAssignment
+    const endpoint = this.endpoint
     const control = this.originPool.activeControl
-    if (!assignment || !control) {
+    if (!endpoint || !control) {
       throw new Error('relay_control_not_active')
     }
     const invite = await control.createInvite(relayDeviceId)
     this.assertCurrent()
-    return {
-      v: 1,
-      directorUrl: this.options.authConfig.relayDirectorUrl,
-      cellUrl: assignment.cellUrl,
-      assignmentEpoch: assignment.assignmentEpoch,
-      relayHostId: this.relayHostId,
-      inviteToken: invite.inviteToken,
-      inviteExpiresAt: invite.expiresAt,
-      e2eeFraming: 2
-    }
+    return { ...endpoint, inviteToken: invite.inviteToken, inviteExpiresAt: invite.expiresAt }
   }
 
   revokeDevice(relayDeviceId: string, reqId?: string): Promise<void> {
@@ -164,13 +162,12 @@ export class RelaySessionBroker {
     if (!control) {
       throw new Error('relay_control_not_active')
     }
-    const message = await control.installCredential({
+    const { type: _type, ...result } = await control.installCredential({
       relayDeviceId,
       authorization,
       ...params
     })
     this.assertCurrent()
-    const { type: _type, ...result } = message
     return result
   }
 
@@ -182,9 +179,8 @@ export class RelaySessionBroker {
     if (!control) {
       throw new Error('relay_control_not_active')
     }
-    const message = await control.credentialInstallStatus(relayDeviceId, reqId)
+    const { type: _type, ...result } = await control.credentialInstallStatus(relayDeviceId, reqId)
     this.assertCurrent()
-    const { type: _type, ...result } = message
     return result
   }
 
@@ -196,9 +192,8 @@ export class RelaySessionBroker {
     if (!control) {
       throw new Error('relay_basis_origin_not_found')
     }
-    const message = await control.confirmResume(basisConnId, reqId)
+    const { type: _type, ...result } = await control.confirmResume(basisConnId, reqId)
     this.assertCurrent()
-    const { type: _type, ...result } = message
     return result
   }
 
@@ -219,15 +214,14 @@ export class RelaySessionBroker {
   private async open(accessToken: string): Promise<void> {
     this.publishStatus('connecting')
     const [authorization, preferredRegion] = await Promise.all([
-      exchangeRelayAuthorization({
-        endpoint: this.options.authConfig.relayTokenEndpoint,
-        accessToken,
-        keypair: this.options.keypair,
-        fetch: this.options.fetch
-      }),
+      mintRelaySessionAuthorization(this.options, accessToken),
       this.options.resolvePreferredRegion?.().catch(() => undefined) ?? Promise.resolve(undefined)
     ])
     this.assertCurrent()
+    const tokenIdentity = relayIdentityFromToken(authorization.relayToken)
+    if (tokenIdentity) {
+      Object.assign(this.controlIdentity, tokenIdentity)
+    }
     const assignment = await requestRelayAssignment({
       directorUrl: this.options.authConfig.relayDirectorUrl,
       relayToken: authorization.relayToken,
@@ -269,8 +263,10 @@ export class RelaySessionBroker {
   }
 
   private async refreshAuthorization(): Promise<void> {
-    // Retries after an unanswered attempt alternate with the director's authOrigin (front door).
-    const authOrigin = this.originPool.activeAssignment?.authOrigin
+    // Standalone gateway services never delegate auth renewal to an assignment-advertised authOrigin.
+    const authOrigin = this.options.authConfig.relayGatewayMode
+      ? undefined
+      : this.originPool.activeAssignment?.authOrigin
     try {
       const via = this.renewalOrigin.next(authOrigin)
       const result = await renewRelayAuthorization(this.options, via)
@@ -286,14 +282,16 @@ export class RelaySessionBroker {
       this.scheduleRefresh()
     } catch (error) {
       this.renewalOrigin.failed(error, authOrigin)
-      const expiry = this.authorization?.expiresAt ?? 0
-      const now = (this.options.now ?? Date.now)()
-      if (!this.closed && this.options.isCurrent() && now <= expiry + 60_000) {
-        const random = this.options.random ?? Math.random
-        this.refreshTimer.schedule(
-          5_000 + Math.floor(random() * 10_001),
-          () => void this.refreshAuthorization()
-        )
+      const retryDelay =
+        !this.closed && this.options.isCurrent()
+          ? relayRenewalRetryDelayMs(
+              this.authorization?.expiresAt ?? 0,
+              (this.options.now ?? Date.now)(),
+              this.options.random ?? Math.random
+            )
+          : null
+      if (retryDelay !== null) {
+        this.refreshTimer.schedule(retryDelay, () => void this.refreshAuthorization())
         return
       }
       this.closeNow()

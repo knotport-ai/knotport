@@ -18,7 +18,8 @@ import type {
   PreparedEarlyRelayE2EE
 } from '../mobile/mobile-socket-wiring'
 
-const MAX_RELAY_MESSAGE_BYTES = 1024 * 1024
+// Match knotport-gateway's 1 MiB phone payload cap plus 64 KiB E2EE v2 envelope overhead.
+export const MAX_RELAY_MESSAGE_BYTES = 1024 * 1024 + 64 * 1024
 // Terminate normally closes next tick; cap slow teardown at 5s so dead sockets cannot block stop or quit.
 export const RELAY_SOCKET_CLOSE_TIMEOUT_MS = 5_000
 const RELAY_SOCKET_CLOSE_WAIT_CONCURRENCY = 32

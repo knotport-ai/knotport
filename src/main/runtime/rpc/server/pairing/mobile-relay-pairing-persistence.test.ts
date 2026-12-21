@@ -212,4 +212,44 @@ describe('automatic mobile Relay pairing persistence', () => {
       rmSync(userDataPath, { recursive: true, force: true })
     }
   })
+
+  it('keeps automatic policy on transient localFallback offers while preserving explicit local-only policy', async () => {
+    const userDataPath = mkdtempSync(join(tmpdir(), 'knotport-relay-fallback-policy-'))
+    const server = new KnotportRuntimeRpcServer({
+      runtime: new KnotportRuntimeService(),
+      userDataPath,
+      enableWebSocket: true,
+      wsPort: 0,
+      pinnedBindHost: '127.0.0.1'
+    })
+    await server.start()
+    try {
+      const fallback = await server.createMobilePairingOffer({
+        address: '127.0.0.1',
+        connectionMode: 'local-only',
+        localFallback: true,
+        exposure: 'as-bound'
+      })
+      expect(fallback).toMatchObject({ available: true, connectionMode: 'local-only' })
+      const fallbackDeviceId = fallback.available ? fallback.deviceId : ''
+      expect(server.getDeviceRegistry()?.getMobilePairingConnectionMode(fallbackDeviceId)).toBe(
+        'automatic'
+      )
+
+      const explicitLocal = await server.createMobilePairingOffer({
+        address: '127.0.0.1',
+        connectionMode: 'local-only',
+        rotate: true,
+        exposure: 'as-bound'
+      })
+      expect(explicitLocal).toMatchObject({ available: true, connectionMode: 'local-only' })
+      const explicitDeviceId = explicitLocal.available ? explicitLocal.deviceId : ''
+      expect(server.getDeviceRegistry()?.getMobilePairingConnectionMode(explicitDeviceId)).toBe(
+        'local-only'
+      )
+    } finally {
+      await server.stop()
+      rmSync(userDataPath, { recursive: true, force: true })
+    }
+  })
 })

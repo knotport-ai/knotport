@@ -83,7 +83,11 @@ export function PhonePairDeviceTab({
 
   return (
     <div className="flex flex-col">
-      <PhoneRouteRow onRouteChanged={session.regeneratePairing} />
+      <PhoneRouteRow
+        onRouteChanged={session.regeneratePairing}
+        connectionMode={session.connectionMode}
+        serviceFailed={session.serviceFailure != null}
+      />
       {gatewayManaged ? null : (
         <div className="mt-3">
           <MobilePairingConnectionOptions

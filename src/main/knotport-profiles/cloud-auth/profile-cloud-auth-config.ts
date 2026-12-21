@@ -1,4 +1,8 @@
-import { gatewayServiceOrigin } from '../../../shared/gateway/gateway-service-address'
+import {
+  isKnotportGatewayService,
+  knotportGatewayServiceOrigin,
+  parseGatewayOrigin
+} from '../../../shared/gateway/gateway-service-address'
 import {
   cleanCloudServiceUrl as cleanUrl,
   cleanCloudServiceOrigin as cleanOrigin
@@ -7,6 +11,8 @@ import { KNOTPORT_CLOUD_SERVICE_ORIGIN } from '../../../shared/network/knotport-
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
+
+export type RelayGatewayMode = 'knotport' | 'custom'
 
 export type KnotportCloudAuthConfig = {
   apiBaseUrl: string
@@ -20,8 +26,10 @@ export type KnotportCloudAuthConfig = {
   relayTokenEndpoint: string
   connectorTokenEndpoint: string
   relayDirectorUrl: string
-  /** A relay gateway was named for this installation; it admits or refuses accounts itself. */
+  /** Whether a relay gateway was named for this installation. */
   relayGatewayConfigured?: boolean
+  /** How the configured gateway authenticates: Knotport-issued `kgw2` relay tokens or a self-hosted `kgk_` key. */
+  relayGatewayMode?: RelayGatewayMode
   clientId: string
   scope: string
 }
@@ -104,8 +112,13 @@ export function getKnotportCloudAuthConfig(
     }
   }
 
+  const apiOrigin = new URL(apiBaseUrl).origin
+  // Primary Knotport Cloud access tokens may only ever be sent to `apiBaseUrl`.
+  const sameApiOriginUrl = (value: string | undefined): string | null => {
+    const url = cleanEndpointUrl(value)
+    return url && new URL(url).origin === apiOrigin ? url : null
+  }
   const authBaseUrl = cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_AUTH_URL) ?? apiBaseUrl
-  // No gateway is built in: a relay is used only when one is named here, and it issues its own relay tokens.
   const relayGatewayUrl = cleanOrigin(effectiveEnv.KNOTPORT_RELAY_URL, allowLoopbackHttp)
   return {
     configured: true,
@@ -115,31 +128,33 @@ export function getKnotportCloudAuthConfig(
         cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_AUTHORIZE_URL) ??
         endpoint(authBaseUrl, '/v1/desktop/auth/authorize'),
       sessionEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_SESSION_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_SESSION_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/session'),
       refreshEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_REFRESH_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_REFRESH_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/refresh'),
       capabilitiesEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_CAPABILITIES_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_CAPABILITIES_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/capabilities'),
       profileEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_PROFILE_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_PROFILE_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/profile'),
       orgEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_ORG_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_ORG_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/org'),
       logoutEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_LOGOUT_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_LOGOUT_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/logout'),
+      // Never rewrite relayTokenEndpoint to a relay or custom gateway URL: Knotport Cloud mints audience-scoped tokens here.
       relayTokenEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_RELAY_TOKEN_URL) ??
-        endpoint(relayGatewayUrl ?? apiBaseUrl, '/v1/desktop/auth/relay-token'),
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_RELAY_TOKEN_URL) ??
+        endpoint(apiBaseUrl, '/v1/desktop/auth/relay-token'),
       connectorTokenEndpoint:
-        cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_CONNECTOR_TOKEN_URL) ??
+        sameApiOriginUrl(effectiveEnv.KNOTPORT_CLOUD_CONNECTOR_TOKEN_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/connector-token'),
       relayDirectorUrl: relayGatewayUrl ?? PRODUCTION_RELAY_DIRECTOR_URL,
       relayGatewayConfigured: relayGatewayUrl !== null,
+      ...(relayGatewayUrl !== null ? { relayGatewayMode: 'knotport' as const } : {}),
       clientId,
       scope: effectiveEnv.KNOTPORT_CLOUD_AUTH_SCOPE?.trim() || DEFAULT_SCOPE
     }
@@ -170,18 +185,40 @@ export function isKnotportCloudDevAuthEnabled(
   return env.KNOTPORT_CLOUD_DEV_AUTH === '1' && env.NODE_ENV !== 'production' && !packaged
 }
 
-/** A gateway service the person named in settings: it issues its own relay tokens and replaces any relay from the environment. */
+/**
+ * Applies the gateway service saved in settings without ever redirecting `relayTokenEndpoint` away
+ * from `apiBaseUrl`: managed Knotport Gateway uses audience-scoped `kgw2` tokens minted by
+ * `apiBaseUrl`, while a self-hosted custom gateway uses its own operator-issued `kgk_` key.
+ */
 export function withRelayGatewayService(
   config: KnotportCloudAuthConfig,
-  serviceUrl: string | null | undefined
+  serviceUrl: string | null | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+  packaged: boolean = isPackagedKnotportBuild(),
+  managed: boolean = isDeviceManaged()
 ): KnotportCloudAuthConfig {
-  const origin = gatewayServiceOrigin(serviceUrl)
-  return origin === null
-    ? config
-    : {
-        ...config,
-        relayTokenEndpoint: endpoint(origin, '/v1/desktop/auth/relay-token'),
-        relayDirectorUrl: origin,
-        relayGatewayConfigured: true
-      }
+  if (isKnotportGatewayService(serviceUrl)) {
+    const effectiveEnv: NodeJS.ProcessEnv = packaged && managed ? {} : env
+    const directorUrl = config.relayGatewayConfigured
+      ? config.relayDirectorUrl
+      : knotportGatewayServiceOrigin(effectiveEnv)
+    return {
+      ...config,
+      relayTokenEndpoint: endpoint(config.apiBaseUrl, '/v1/desktop/auth/relay-token'),
+      relayDirectorUrl: directorUrl,
+      relayGatewayConfigured: true,
+      relayGatewayMode: 'knotport'
+    }
+  }
+  const customOrigin = parseGatewayOrigin(serviceUrl)
+  if (customOrigin === null) {
+    return config
+  }
+  return {
+    ...config,
+    relayTokenEndpoint: endpoint(config.apiBaseUrl, '/v1/desktop/auth/relay-token'),
+    relayDirectorUrl: customOrigin,
+    relayGatewayConfigured: true,
+    relayGatewayMode: 'custom'
+  }
 }

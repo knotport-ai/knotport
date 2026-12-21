@@ -24,12 +24,12 @@ import { MobileRelayMintFailureNotice } from '../../mobile/mobile-relay-mint-fai
 import { WindowsFirewallNotice } from '../../mobile/WindowsFirewallNotice'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  canMintMobilePairingOffer,
-  type MobilePairingConnectionMode
-} from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
-import { useMobilePairingConnectionMode } from '../../mobile/use-mobile-pairing-connection-mode'
+import {
+  useCanMintMobilePairing,
+  useMobilePairingConnectionMode
+} from '../../mobile/use-mobile-pairing-connection-mode'
 import { useMobilePairingAddressPreference } from '../../mobile/use-mobile-pairing-address-preference'
 import { usePairingOfferExpiry } from '../../mobile/use-pairing-offer-expiry'
 import { useMobileRelayMintRecovery } from '../../mobile/use-mobile-relay-status'
@@ -54,6 +54,7 @@ export function MobilePane(): React.JSX.Element {
   const [codeCopied, setCodeCopied] = useState(false)
   const [deviceCountAtQr, setDeviceCountAtQr] = useState<number | null>(null)
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
+  const canMintMode = useCanMintMobilePairing()
   const gatewayManaged = useGatewayManagesPairing()
   const { request: requestQr, serviceFailure } = usePairingQrRequest()
   const settingsSearchQuery = useAppStore((state) => state.settingsSearchQuery)
@@ -168,12 +169,7 @@ export function MobilePane(): React.JSX.Element {
       opts: { rotate?: boolean; connectionModeOverride?: MobilePairingConnectionMode } = {}
     ) => {
       const preferredMode = opts.connectionModeOverride ?? connectionMode
-      if (
-        !canMintMobilePairingOffer({
-          connectionMode: preferredMode,
-          signedIn: useAppStore.getState().knotportProfileAuthStatus?.state === 'connected'
-        })
-      ) {
+      if (!canMintMode(preferredMode, { fresh: true })) {
         return
       }
       const requestId = ++pairingRequestIdRef.current
@@ -242,6 +238,7 @@ export function MobilePane(): React.JSX.Element {
       }
     },
     [
+      canMintMode,
       clearQrOffer,
       connectionMode,
       loadDevices,
@@ -264,19 +261,16 @@ export function MobilePane(): React.JSX.Element {
       const shouldRecoverWithLan = relayMintFailure != null && nextMode === 'local-only'
       // Main rotates old-policy codes on mode mismatch; avoid arming a duplicate rotate.
       invalidatePairing({ armRotate: false })
-      if (
-        shouldRecoverWithLan &&
-        canMintMobilePairingOffer({ connectionMode: nextMode, signedIn })
-      ) {
+      if (shouldRecoverWithLan && canMintMode(nextMode)) {
         void generateQR({ rotate: false, connectionModeOverride: 'local-only' })
       }
     },
     [
+      canMintMode,
       connectionMode,
       generateQR,
       invalidatePairing,
       relayMintFailure,
-      signedIn,
       updateSettings,
       setConnectionMode
     ]
@@ -327,7 +321,7 @@ export function MobilePane(): React.JSX.Element {
     loadDevices
   })
 
-  const canGenerate = canMintMobilePairingOffer({ connectionMode, signedIn })
+  const canGenerate = canMintMode(connectionMode)
 
   return (
     <>

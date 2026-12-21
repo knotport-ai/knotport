@@ -61,10 +61,17 @@ function show({
     updateSettings: updateSettings as never
   })
   const gatewayServiceAccount = vi.fn(async () => answer)
+  const setGatewayServiceKey = vi.fn(async ({ key }: { key: string | null }) => ({
+    saved: true,
+    hasKey: key !== null
+  }))
+  const hasGatewayServiceKey = vi.fn(async () => ({ hasKey: false }))
   openUrl = vi.fn(async () => undefined)
   vi.stubGlobal('api', {
     mobile: {
       gatewayServiceAccount,
+      setGatewayServiceKey,
+      hasGatewayServiceKey,
       getRelayStatus: async () => ({ status: 'standby' as const }),
       onRelayStatusChanged: () => () => {}
     },
@@ -72,7 +79,7 @@ function show({
   })
   const onChanged = vi.fn()
   render(<MobileGatewayServiceView onBack={() => {}} onChanged={onChanged} />)
-  return { updateSettings, gatewayServiceAccount, onChanged }
+  return { updateSettings, gatewayServiceAccount, setGatewayServiceKey, onChanged }
 }
 
 beforeEach(() => setRendererUiLanguage('en'))
@@ -83,7 +90,7 @@ afterEach(() => {
 })
 
 describe('gateway service', () => {
-  it('turns on with one click, with no address to type, and then shows the plan and what is used', async () => {
+  it('turns on with one click, omits unenforced file-size promises, and clarifies re-pairing for earlier phones', async () => {
     const { updateSettings, gatewayServiceAccount, onChanged } = show()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(gatewayServiceAccount).not.toHaveBeenCalled()
@@ -93,9 +100,14 @@ describe('gateway service', () => {
     )
     expect(onChanged).toHaveBeenCalledWith('on')
     expect(await screen.findByText('Free plan')).toBeDefined()
+    expect(
+      screen.getByText(/Phones paired before turning this on stay on the same network/)
+    ).toBeDefined()
     expect(screen.getByText('512 MB of 2 GB used this month')).toBeDefined()
     expect(screen.getByText('1 of 2')).toBeDefined()
-    expect(screen.getByText('20 GB a month · files up to 25 MB · 5 computers')).toBeDefined()
+    expect(screen.queryByText(/Largest file/i)).toBeNull()
+    expect(screen.queryByText(/files up to/i)).toBeNull()
+    expect(screen.getByText('20 GB a month · 5 computers')).toBeDefined()
     expect(screen.getByText(/Paid plans aren’t on sale yet/)).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Upgrade' })).toBeNull()
   })
@@ -139,21 +151,63 @@ describe('gateway service', () => {
     expect(onChanged).toHaveBeenCalledWith('off')
   })
 
-  it('keeps a service at another address behind a link, and refuses what is not an address', async () => {
-    const { updateSettings } = show()
+  it('requires an operator kgk_ key for custom gateway addresses and never claims Knotport account sign-in is sent', async () => {
+    const { updateSettings, setGatewayServiceKey } = show({ signedIn: false })
     fireEvent.click(screen.getByRole('button', { name: 'Use another service address' }))
-    const field = screen.getByRole('textbox', { name: 'Service address' })
-    fireEvent.change(field, { target: { value: 'not an address' } })
+    const addressField = screen.getByRole('textbox', { name: 'Service address' })
+    const keyField = screen.getByLabelText('Gateway key')
+
+    fireEvent.change(addressField, { target: { value: 'not an address' } })
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
     expect(await screen.findByRole('alert')).toBeDefined()
     expect(updateSettings).not.toHaveBeenCalled()
-    fireEvent.change(field, { target: { value: 'gateway.example.com' } })
+
+    // Valid address without a kgk_ key is refused.
+    fireEvent.change(addressField, { target: { value: 'gateway.example.com' } })
+    fireEvent.change(keyField, { target: { value: 'not-a-kgk-key' } })
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('kgk_')
+    expect(updateSettings).not.toHaveBeenCalled()
+
+    // Valid address + valid kgk_ key stores the key securely and saves the origin.
+    fireEvent.change(keyField, { target: { value: 'kgk_operator_key_12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    await waitFor(() =>
+      expect(setGatewayServiceKey).toHaveBeenCalledWith({ key: 'kgk_operator_key_12345' })
+    )
     await waitFor(() =>
       expect(updateSettings).toHaveBeenCalledWith({
         mobileGatewayServiceUrl: 'https://gateway.example.com'
       })
     )
+  })
+
+  it('distinguishes custom gateway 401, device-unconfirmed 403, forbidden 403, and rate-limited 429 from Knotport sign-out', async () => {
+    show({
+      saved: 'https://gateway.example.com',
+      answer: { ok: false, reason: 'gateway-unauthorized' }
+    })
+    expect(
+      await screen.findByText(/The gateway rejected this computer’s credentials/)
+    ).toBeDefined()
+    expect(screen.queryByText(/Sign in to your Knotport account/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Update key' })).toBeDefined()
+    cleanup()
+
+    show({
+      saved: 'knotport',
+      answer: { ok: false, reason: 'device-unconfirmed' }
+    })
+    expect(
+      await screen.findByText(/Confirm this computer’s sign-in on your Knotport account/)
+    ).toBeDefined()
+    cleanup()
+
+    show({
+      saved: 'knotport',
+      answer: { ok: false, reason: 'rate-limited' }
+    })
+    expect(await screen.findByText(/The gateway is busy right now/)).toBeDefined()
   })
 
   it('reads in Chinese', async () => {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { RelayAssignRateGate } from './relay-assign-rate-gate'
-import { RelayHttpError, requestRelayAssignment } from './relay-http-client'
+import {
+  deriveRelayHostId,
+  exchangeGatewayKeyAuthorization,
+  exchangeRelayAuthorization,
+  RelayHttpError,
+  relayIdentityFromToken,
+  requestRelayAssignment
+} from './relay-http-client'
 
 const DIRECTOR_URL = 'https://director.example.test'
 const CELL_URL = 'https://cell-a.example.test'
@@ -142,5 +149,115 @@ describe('requestRelayAssignment authOrigin', () => {
       expect(assignment.cellUrl).toBe(CELL_URL)
       expect('authOrigin' in assignment).toBe(false)
     }
+  })
+})
+
+describe('exchangeRelayAuthorization and exchangeGatewayKeyAuthorization security boundaries', () => {
+  const keypair = {
+    publicKey: new Uint8Array(32).fill(7),
+    secretKey: new Uint8Array(32).fill(9),
+    publicKeyB64: Buffer.alloc(32, 7).toString('base64')
+  }
+
+  it('mints audience-scoped kgw2 tokens at apiBaseUrl with RFC3339 or integer expiresAt and blocks cross-origin token leaks', async () => {
+    const calls: { url: string; auth: string | null; body: unknown }[] = []
+    const fetchMock: typeof globalThis.fetch = async (url, init) => {
+      calls.push({
+        url: String(url),
+        auth: new Headers(init?.headers).get('authorization'),
+        body: JSON.parse(String(init?.body))
+      })
+      return new Response(
+        JSON.stringify({
+          relayToken: 'kgw2.v1.eyJzdWIiOiJ1MSIsInByb2ZpbGVJZCI6InAxIiwib3JnIjoib3JnLTEifQ.sig',
+          expiresAt: '2027-01-01T00:15:00Z',
+          directorUrl: 'https://relay.knotport.com'
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    }
+
+    const auth = await exchangeRelayAuthorization({
+      endpoint: 'https://allchat.knotport.com/v1/desktop/auth/relay-token',
+      allowedOrigin: 'https://allchat.knotport.com',
+      gatewayOrigin: 'https://relay.knotport.com',
+      accessToken: 'cloud-access-token',
+      keypair,
+      fetch: fetchMock
+    })
+
+    expect(auth).toEqual({
+      relayToken: 'kgw2.v1.eyJzdWIiOiJ1MSIsInByb2ZpbGVJZCI6InAxIiwib3JnIjoib3JnLTEifQ.sig',
+      expiresAt: Date.parse('2027-01-01T00:15:00Z'),
+      directorUrl: 'https://relay.knotport.com'
+    })
+    expect(calls).toEqual([
+      {
+        url: 'https://allchat.knotport.com/v1/desktop/auth/relay-token',
+        auth: 'Bearer cloud-access-token',
+        body: {
+          relayHostId: deriveRelayHostId(keypair.publicKey),
+          hostPublicKeyB64: keypair.publicKeyB64,
+          gatewayOrigin: 'https://relay.knotport.com'
+        }
+      }
+    ])
+
+    let called = false
+    const neverCalled: typeof globalThis.fetch = async () => {
+      called = true
+      return new Response('{}', { status: 500 })
+    }
+    await expect(
+      exchangeRelayAuthorization({
+        endpoint: 'https://evil-gateway.example.com/v1/desktop/auth/relay-token',
+        allowedOrigin: 'https://allchat.knotport.com',
+        accessToken: 'cloud-access-token',
+        keypair,
+        fetch: neverCalled
+      })
+    ).rejects.toThrow('relay_token_endpoint_origin_mismatch')
+    expect(called).toBe(false)
+  })
+
+  it('refuses non-kgk credentials for custom gateways before making any network request', async () => {
+    let called = false
+    const neverCalled: typeof globalThis.fetch = async () => {
+      called = true
+      return new Response('{}', { status: 500 })
+    }
+    await expect(
+      exchangeGatewayKeyAuthorization({
+        gatewayOrigin: 'https://custom-gateway.example.com',
+        gatewayKey: 'cloud-access-token-must-never-be-sent',
+        keypair,
+        fetch: neverCalled
+      })
+    ).rejects.toMatchObject({
+      operation: 'token-exchange',
+      statusCode: 401,
+      errorCode: 'invalid_gateway_key'
+    })
+    expect(called).toBe(false)
+  })
+
+  it('extracts control-channel identity claims from kgw1 and kgw2 relay tokens', () => {
+    const kgw1Payload = Buffer.from(
+      JSON.stringify({ sub: 'acct-1', pid: 'acct-1', org: '' })
+    ).toString('base64url')
+    expect(relayIdentityFromToken(`kgw1.${kgw1Payload}.mac`)).toEqual({
+      userId: 'acct-1',
+      profileId: 'acct-1',
+      organizationId: ''
+    })
+
+    const kgw2Payload = Buffer.from(
+      JSON.stringify({ sub: 'usr-2', profileId: 'prof-2', org: 'org-9' })
+    ).toString('base64url')
+    expect(relayIdentityFromToken(`kgw2.v1.${kgw2Payload}.sig`)).toEqual({
+      userId: 'usr-2',
+      profileId: 'prof-2',
+      organizationId: 'org-9'
+    })
   })
 })

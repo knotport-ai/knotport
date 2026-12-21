@@ -1,6 +1,7 @@
 import type { KnotportCloudAuthConfig } from '../../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
 import { KnotportCloudRequestError } from '../../../knotport-profiles/cloud-auth/profile-cloud-client'
 import {
+  exchangeGatewayKeyAuthorization,
   exchangeRelayAuthorization,
   RelayHttpError,
   type RelayAuthorization
@@ -59,6 +60,34 @@ export type RelayRenewal =
   | { kind: 'renewed'; authorization: RelayAuthorization }
   | { kind: 'refused'; hostCloseReason?: RelayHostCloseReason }
 
+export function mintRelaySessionAuthorization(
+  options: Pick<RelaySessionBrokerOptions, 'authConfig' | 'keypair' | 'fetch'>,
+  credential: string,
+  effectiveAuthOrigin?: string
+): Promise<RelayAuthorization> {
+  if (options.authConfig.relayGatewayMode === 'custom') {
+    return exchangeGatewayKeyAuthorization({
+      gatewayOrigin: options.authConfig.relayDirectorUrl,
+      gatewayKey: credential,
+      keypair: options.keypair,
+      fetch: options.fetch
+    })
+  }
+  const config = effectiveAuthOrigin
+    ? relayAuthConfigAt(options.authConfig, effectiveAuthOrigin)
+    : options.authConfig
+  return exchangeRelayAuthorization({
+    endpoint: config.relayTokenEndpoint,
+    allowedOrigin: effectiveAuthOrigin ?? options.authConfig.apiBaseUrl,
+    ...(options.authConfig.relayGatewayMode === 'knotport'
+      ? { gatewayOrigin: options.authConfig.relayDirectorUrl }
+      : {}),
+    accessToken: credential,
+    keypair: options.keypair,
+    fetch: options.fetch
+  })
+}
+
 export async function renewRelayAuthorization(
   options: Pick<
     RelaySessionBrokerOptions,
@@ -66,19 +95,27 @@ export async function renewRelayAuthorization(
   >,
   authOrigin: string | undefined
 ): Promise<RelayRenewal> {
-  const refresh = await options.refreshAccessToken(authOrigin)
+  // Standalone gateway services (`knotport` or custom `kgk_`) never delegate auth renewal to `authOrigin`.
+  const effectiveAuthOrigin = options.authConfig.relayGatewayMode ? undefined : authOrigin
+  const refresh = await options.refreshAccessToken(effectiveAuthOrigin)
   if (refresh.accessToken === null) {
     return { kind: 'refused', hostCloseReason: refresh.hostCloseReason }
   }
   if (!options.isCurrent()) {
     throw new StaleRelayBrokerError()
   }
-  const config = authOrigin ? relayAuthConfigAt(options.authConfig, authOrigin) : options.authConfig
-  const authorization = await exchangeRelayAuthorization({
-    endpoint: config.relayTokenEndpoint,
-    accessToken: refresh.accessToken,
-    keypair: options.keypair,
-    fetch: options.fetch
-  })
+  const authorization = await mintRelaySessionAuthorization(
+    options,
+    refresh.accessToken,
+    effectiveAuthOrigin
+  )
   return { kind: 'renewed', authorization }
+}
+
+export function relayRenewalRetryDelayMs(
+  expiresAt: number,
+  now: number,
+  random: () => number
+): number | null {
+  return now <= expiresAt + 60_000 ? 5_000 + Math.floor(random() * 10_001) : null
 }

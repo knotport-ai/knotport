@@ -23,6 +23,7 @@ export type MobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    localFallback?: boolean
     lanCode?: boolean
     gatewayRoutes?: boolean
     rotate?: boolean
@@ -47,6 +48,7 @@ export type MobileApi = {
         /** Null when the code stays valid until scanned. */
         expiresAt: number | null
         lanCode?: string
+        relayFailure?: MobileRelayMintFailure
       }
   >
   getWindowsFirewallStatus: (args?: { address?: string }) => Promise<
@@ -148,6 +150,12 @@ export type MobileApi = {
   getRelayStatus: () => Promise<MobileRelayStatusDetail>
   /** The signed-in account's plan and usage at the gateway service saved in settings. */
   gatewayServiceAccount?: () => Promise<GatewayServiceAccountResult>
+  /** Saves or clears the operator-issued `kgk_` key used by a self-hosted gateway service. */
+  setGatewayServiceKey?: (args: {
+    key: string | null
+  }) => Promise<{ saved: boolean; hasKey: boolean }>
+  /** Reports whether an operator gateway key (`kgk_`) is stored for a self-hosted gateway service. */
+  hasGatewayServiceKey?: () => Promise<{ hasKey: boolean }>
   onRelayStatusChanged: (callback: (detail: MobileRelayStatusDetail) => void) => () => void
   /** Fires when a paired phone or runtime grant changes so open lists can refetch. */
   onDevicesChanged: (callback: () => void) => () => void

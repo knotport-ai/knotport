@@ -1,7 +1,7 @@
 import {
   KNOTPORT_GATEWAY_SERVICE,
-  gatewayServiceOrigin,
-  isKnotportGatewayService
+  isKnotportGatewayService,
+  parseGatewayOrigin
 } from '../../../shared/gateway/gateway-service-address'
 import { normalizeHolidayDecorations } from '../../../shared/settings/holiday-decorations'
 import { sanitizeWorkerSettings } from '../../../shared/settings/worker-settings'
@@ -246,7 +246,7 @@ export function updateSettings(
       updates.mobileGatewayServiceUrl
     )
       ? KNOTPORT_GATEWAY_SERVICE
-      : gatewayServiceOrigin(updates.mobileGatewayServiceUrl)
+      : parseGatewayOrigin(updates.mobileGatewayServiceUrl)
   }
   if ('mobilePairingCustomAddress' in updates) {
     sanitizedUpdates.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(

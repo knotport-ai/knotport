@@ -12,6 +12,7 @@ import type { MobilePairingConnectionMode } from '../../../../../shared/remote-r
 import { MobilePairingPathOption } from './MobilePairingPathOption'
 import { MobileRelaySignInPanel } from './MobileRelaySignInPanel'
 import { relayClockSkewMessage } from '../relay-clock-skew-message'
+import { useGatewayService } from '../use-gateway-service'
 import { useMobileRelayStatus } from '../use-mobile-relay-status'
 
 function relayStatusLabel(status: MobileRelayStatus, t: Translate = translate): string {
@@ -57,13 +58,16 @@ export function MobilePairingConnectionOptions({
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
   const relayBlocked = useKnotportTeamFeatureBlocked(KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.mobileRelay)
   const relayStatus = useMobileRelayStatus()
+  const gatewayService = useGatewayService()
+  const customGatewayService = gatewayService.host !== null && !gatewayService.official
   const signedIn = authStatus?.state === 'connected'
+  const authorizedForRelay = signedIn || customGatewayService
   const reconnectRequired = authStatus?.state === 'reconnect-required'
   // Unconfigured builds have no Relay sign-in endpoint; mark unavailable instead of offering a dead CTA.
-  const configured = authStatus?.configured !== false
-  const needsSignIn = value === 'automatic' && !signedIn && configured
+  const configured = authStatus?.configured !== false || customGatewayService
+  const needsSignIn = value === 'automatic' && !authorizedForRelay && configured
   // Availability is a property of the build, not of the current selection.
-  const relayUnavailable = relayBlocked || (!signedIn && !configured)
+  const relayUnavailable = relayBlocked || (!authorizedForRelay && !configured)
   const relayDisabled = relayMintRetrying || relayUnavailable
   const optionRefs = useRef<Record<MobilePairingConnectionMode, HTMLDivElement | null>>({
     automatic: null,
@@ -138,7 +142,7 @@ export function MobilePairingConnectionOptions({
                   'Unavailable'
                 )}
               </Badge>
-            ) : signedIn && value === 'automatic' ? (
+            ) : authorizedForRelay && value === 'automatic' ? (
               <Badge variant="outline" className="text-[11px]">
                 {relayMintRetrying
                   ? t(
