@@ -1,3 +1,4 @@
+import { isInternalJournalMessage } from '../../../../../../shared/bots/bot-visible-text'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { projectNativeChatTaskListFrame } from '../../../../../../shared/native-chat/input/task-lists/native-chat-task-list-frames'
 import { NativeChatGoalRows } from '../../../../../../shared/native-chat/transcript/turns/native-chat-thread-goal-rows'
@@ -7,6 +8,19 @@ import {
   noteRevisedInPlace,
   positionsRevisedFrom
 } from '../../../../../../shared/agent-session/view/revised-in-place-lists'
+
+// Keep legitimate compact agent cards. Suppress rejected mail and flattened internal prompts
+// before the transcript, its Find index and accessibility labels are derived.
+function hiddenMail(row: NativeChatMessage): boolean {
+  if (row.role !== 'user' && row.role !== 'assistant') {
+    return false
+  }
+  const text = row.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
+  if (row.from && row.from.kind !== 'agent') {
+    return true
+  }
+  return isInternalJournalMessage({ role: row.role }, text)
+}
 
 type Projected = {
   input: readonly NativeChatMessage[]
@@ -52,7 +66,7 @@ export function createNativeChatConversationProjection() {
       anchors.set(key, index)
     }
     for (const source of messages) {
-      if (hidden.has(outputAt.length)) {
+      if (hidden.has(outputAt.length) || hiddenMail(source)) {
         outputAt.push(-1)
         continue
       }
@@ -98,6 +112,7 @@ function reviseInPlace(
     if (
       prior.role === 'system' ||
       prior.role !== message.role ||
+      hiddenMail(message) ||
       position < 0 ||
       previous.output[position] !== prior ||
       isNativeChatContextClear(prior) ||

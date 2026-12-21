@@ -7,11 +7,10 @@ import type { Bot } from '../../../../../shared/bot-types'
 import {
   BOT_ITEM_LIMITS,
   type BotItem,
-  type BotItemCommentSkill,
-  type BotItemEvent
+  type BotItemCommentSkill
 } from '../../../../../shared/bots/bot-items'
 import { botItemsWhoseParams, type BotItemsWhose } from '../../../../../shared/bots/bot-chat-people'
-import type { BotItemsListRead } from '../../../../../shared/bots/bot-item-schema'
+import type { BotItemsListRead, BotItemShowRead } from '../../../../../shared/bots/bot-item-schema'
 import {
   loadBotItemsList,
   type BotItemsListCall
@@ -54,7 +53,10 @@ function listCall(
       ...botItemsWhoseParams(whose),
       ...SUMMARY,
       ...params
-    })
+    }).then((read) => ({
+      ...read,
+      items: read.items.filter((item) => item.uid && item.owner.botId === bot.id)
+    }))
 }
 
 const itemsRead: BotHostRead<BotItemsRead> = createBotHostRead<BotItemsRead>(
@@ -303,12 +305,7 @@ export function useBotChatItems(
   }
 }
 
-export type BotItemShow = {
-  item: BotItem
-  events: BotItemEvent[]
-  nextCursor?: string
-  earlierCursor?: string
-}
+export type BotItemShow = BotItemShowRead
 
 /** Events after `after`, or with `newest` the newest page (before `before`). */
 export function showBotItem(
@@ -316,7 +313,16 @@ export function showBotItem(
   uid: string,
   page: { after: string } | { newest: true; before?: string }
 ): Promise<BotItemShow> {
-  return callBotRpc(bot, 'bots.items.owner.show', { botId: bot.id, item: uid, ...page })
+  return callBotRpc<BotItemShow>(bot, 'bots.items.owner.show', {
+    botId: bot.id,
+    item: uid,
+    ...page
+  }).then((read) => {
+    if (read.item.uid !== uid || read.item.owner.botId !== bot.id) {
+      throw new Error('Item identity mismatch')
+    }
+    return read
+  })
 }
 
 /** `images`: chat-attachment paths on the bot's host; files ride in `text` as `@path`. `requestId`:

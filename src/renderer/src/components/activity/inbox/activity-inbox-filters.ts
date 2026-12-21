@@ -1,3 +1,4 @@
+import { visibleBotText } from '../../../../../shared/bots/bot-visible-text'
 // Pure status and search filters for the Activity inbox toolbar.
 import { agentListStatusNeedsYou } from '../../../../../shared/agent-status/presentation/agent-list-status'
 import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
@@ -106,7 +107,7 @@ export function matchesActivityInboxSearch(entry: ActivityInboxEntry, rawQuery: 
 
 function includesQuery(query: string, fields: readonly (string | null | undefined)[]): boolean {
   for (const field of fields) {
-    if (field && field.toLowerCase().includes(query)) {
+    if (field && visibleBotText(field).toLowerCase().includes(query)) {
       return true
     }
   }

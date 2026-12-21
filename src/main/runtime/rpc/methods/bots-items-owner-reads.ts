@@ -1,4 +1,5 @@
 // The owner's panel's list reads: every open item, and rows where a teammate's item names them, as their chats do.
+import { visibleItemActivity, visibleItemEvent } from '../../../../shared/bots/bot-item-activity'
 import { botItemGateView } from '../../../bots/bot-item-gate-view'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { botChatPerson } from '../../../../shared/bots/bot-chat-people'
@@ -108,7 +109,8 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
       const first = page[0]
       return {
         item,
-        events: botItemEventsForClient(page, context),
+        events: botItemEventsForClient(page.filter(visibleItemEvent), context),
+        activity: visibleItemActivity(item, page),
         ...(events.length > limit && first ? { earlierCursor: first.id } : {})
       }
     }
@@ -118,7 +120,8 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
     const last = page.at(-1)
     return {
       item,
-      events: botItemEventsForClient(page, context),
+      events: botItemEventsForClient(page.filter(visibleItemEvent), context),
+      activity: visibleItemActivity(item, page),
       ...(events.length > limit && last ? { nextCursor: last.id } : {})
     }
   }

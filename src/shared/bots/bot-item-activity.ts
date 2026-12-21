@@ -4,6 +4,7 @@
 // The owner's reply quotes the question line it answers (bot-item-question-answers.ts); the move the
 // answer caused (`cause: 'answer'`) is not shown while the question is loaded. Answers recorded by
 // older hosts are replies like any other.
+import { visibleBotText } from './bot-visible-text'
 import { itemWaitEnded } from '../automations/item-wait-events'
 import { botItemWordsBesideAnswers } from './bot-item-answer-lines'
 import { botItemQuestionLine } from './bot-item-ask'
@@ -198,7 +199,7 @@ export function botItemActivity(
   item: Pick<BotItem, 'links' | 'question' | 'status' | 'waitingAsk'>,
   events: readonly BotItemEvent[]
 ): BotItemActivityEntry[] {
-  const entries = eventEntries(item, events)
+  const entries = eventEntries(item, events.filter(visibleItemEvent))
   for (const link of botItemLinksOnePerChain(item.links)) {
     if (link.kind !== 'dispatch') {
       continue
@@ -241,4 +242,70 @@ export function botItemWaitEntryKey(
 /** The ask the item waits on now, as its comment entry: where a replaced ask leads. */
 export function botItemLiveAskKey(entries: readonly BotItemActivityEntry[]): string | null {
   return entries.find((entry) => entry.kind === 'comment' && entry.waiting)?.key ?? null
+}
+
+export function visibleItemEvent(event: BotItemEvent): boolean {
+  const { data, actor } = event
+  if (event.kind === 'commented') {
+    if (
+      actor.kind === 'owner' &&
+      (event.sender || data.botMailId || data.from || data.orchestration)
+    ) {
+      return false
+    }
+    if (!['bot', 'owner', 'knotport'].includes(actor.kind)) {
+      return false
+    }
+  }
+  return [data.text, data.note, data.asked].every(
+    (value) => typeof value !== 'string' || !value || visibleBotText(value) === value
+  )
+}
+
+type ActivityKind =
+  | 'human_comment'
+  | 'bot_reply'
+  | 'needs_you_question'
+  | 'needs_you_answer'
+  | 'delivery_acceptance'
+  | 'item_status'
+  | 'item_event'
+type VisibleRow =
+  | { kind: ActivityKind; event: BotItemEvent; replyTo?: string }
+  | { kind: 'worker_started' | 'worker_finished'; ref: string; at: number }
+
+/** The same ordered cards as BotItemActivityList. Worker references point into this item's links. */
+export function visibleItemActivity(item: BotItem, events: readonly BotItemEvent[]) {
+  const rows = botItemActivity(item, events).map((entry): VisibleRow => {
+    if (entry.kind === 'worker') {
+      return {
+        kind: entry.phase === 'started' ? 'worker_started' : 'worker_finished',
+        ref: entry.link.ref,
+        at: entry.at
+      }
+    }
+    const { event } = entry
+    if (entry.kind === 'event') {
+      return {
+        kind:
+          event.kind !== 'status'
+            ? 'item_event'
+            : event.data.cause === 'accept'
+              ? 'delivery_acceptance'
+              : 'item_status',
+        event
+      }
+    }
+    if (event.actor.kind === 'owner') {
+      return entry.replyTo
+        ? { kind: 'needs_you_answer', event, replyTo: entry.replyTo.text }
+        : { kind: 'human_comment', event }
+    }
+    return {
+      kind:
+        entry.waiting || entry.answers || event.data.revision ? 'needs_you_question' : 'bot_reply',
+      event
+    }
+  })
+  return { version: 1 as const, itemUid: item.uid, botId: item.owner.botId, rows }
 }

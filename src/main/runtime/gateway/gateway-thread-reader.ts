@@ -1,6 +1,5 @@
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
-import { GATEWAY_THREAD_TEXT_LIMIT } from '../../../shared/gateway/gateway-network-v1'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { readAgentSessionRecordStore } from '../orchestration/addressing/session-lineage/structured-session-lineage'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../ipc/runtime-client/desktop-renderer-runtime-capabilities'
@@ -9,61 +8,19 @@ import { RpcDispatcher } from '../rpc/dispatcher'
 import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
 import { gatewayGrantRefusal } from './gateway-network-error'
 
-export type GatewayThreadMessage = {
-  id: string
-  role: 'user' | 'assistant'
-  text: string
-  at: number
-  /** The text was cut to fit; the whole message is on the computer. */
-  cut?: true
-}
+import { visibleThreadRows, type GatewayThreadMessage } from './gateway-visible-thread'
+export type { GatewayThreadMessage } from './gateway-visible-thread'
 
 export type GatewayThread = {
   conversationId: string
   botTurnEpoch?: string
   steerIntoTurnItemId?: string
   running: boolean
+  activityVersion: 1
   messages: GatewayThreadMessage[]
 }
 
 const dispatchers = new WeakMap<KnotportRuntimeService, Promise<RpcDispatcher>>()
-
-function messageOf(item: unknown): GatewayThreadMessage | undefined {
-  if (!item || typeof item !== 'object') {
-    return undefined
-  }
-  const { itemId, observedAt, body } = item as {
-    itemId?: unknown
-    observedAt?: unknown
-    body?: { kind?: unknown; role?: unknown; blocks?: unknown }
-  }
-  if (
-    typeof itemId !== 'string' ||
-    body?.kind !== 'message' ||
-    (body.role !== 'user' && body.role !== 'assistant') ||
-    !Array.isArray(body.blocks)
-  ) {
-    return undefined
-  }
-  // Only what was said: tool calls, their output and images stay on the computer.
-  const text = body.blocks
-    .flatMap((block: { type?: unknown; text?: unknown }) =>
-      block?.type === 'text' && typeof block.text === 'string' ? [block.text] : []
-    )
-    .join('\n\n')
-    .trim()
-  if (!text) {
-    return undefined
-  }
-  const cut = text.length > GATEWAY_THREAD_TEXT_LIMIT
-  return {
-    id: itemId,
-    role: body.role,
-    text: cut ? text.slice(0, GATEWAY_THREAD_TEXT_LIMIT) : text,
-    at: typeof observedAt === 'number' ? observedAt : 0,
-    ...(cut ? { cut: true as const } : {})
-  }
-}
 
 /** What the owner and one of their bots said in a chat, newest last, for a phone the owner granted.
  *  The same chats `readGatewayBotChats` lists; any other conversation is refused. */
@@ -118,10 +75,15 @@ export async function readGatewayThread(
   // A tail read answers with the page itself, or with a reset that carries the page.
   const result =
     response.ok && response.result && typeof response.result === 'object'
-      ? (response.result as { items?: unknown; page?: { items?: unknown } })
+      ? (response.result as {
+          sessionId?: string
+          items?: unknown
+          page?: { sessionId?: string; items?: unknown }
+        })
       : undefined
   const items = result?.items ?? result?.page?.items
-  if (!Array.isArray(items)) {
+  const source = result?.page?.sessionId ?? result?.sessionId
+  if (!Array.isArray(items) || (source !== undefined && source !== conversationId)) {
     throw new Error('The chat could not be read.')
   }
   return {
@@ -130,6 +92,7 @@ export async function readGatewayThread(
       ? { botTurnEpoch: work.cursor.epoch, steerIntoTurnItemId: observed.item.itemId }
       : {}),
     running: record.lastTurn?.state === 'open',
-    messages: items.flatMap((item) => messageOf(item) ?? [])
+    activityVersion: 1,
+    messages: visibleThreadRows(items)
   }
 }

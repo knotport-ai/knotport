@@ -29,6 +29,12 @@ const task = () =>
     createdAt: time(),
     completedAt: time().optional(),
     botId: id().optional(),
+    // Display metadata only. A desktop item is addressed by its host-scoped bot-item:<uid>.
+    number: z.number().int().positive().optional(),
+    itemStatus: z
+      .enum(['planned', 'working', 'waiting', 'needs_you', 'done', 'canceled'])
+      .optional(),
+    itemVersion: time().optional(),
     // The bot chat this task is; a follow-up message names it to stay in that chat.
     conversationId: id().optional()
   })

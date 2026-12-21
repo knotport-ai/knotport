@@ -1,14 +1,14 @@
+import { visibleBotText } from '../../../../shared/bots/bot-visible-text'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 // `bots.chats`: a bot's chats that mail can reach, newest first, so a bot can pick one by title and
 // last ask and send it `--chat <id>`.
 import { isBotAgent, type Bot } from '../../../../shared/bot-types'
-import type { BotChatRow } from '../../../../shared/bots/bot-chat-row'
 import { botHomeRoots, type BotHomeOf } from '../../../../shared/bots/bot-home-of'
 import type { AgentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { BotRosterEntry } from '../../../../shared/bot-roster'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import { BotChatOpen, BotChats, BotChatsSeen } from '../../../../shared/rpc-contract/bots-params'
-import { BOT_CHAT_ID_PREFIX } from '../../../../shared/bots/bot-chat-row'
+import { BOT_CHAT_ID_PREFIX, type BotChatRow } from '../../../../shared/bots/bot-chat-row'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
 import { agentLaunchMovesHostWindow } from './agent-launch/agent-launch-tab-publication'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -268,10 +268,10 @@ export function botChatRecordRow(
   const homeOf = homeRoots.get(id)
   return {
     id,
-    title: record.conversationName ?? null,
+    title: visibleBotText(record.conversationName ?? '') || null,
     lastActivityAt: turn?.at ?? record.updatedAt,
-    lastAsked: turn?.prompt ?? null,
-    lastSaid: turn?.reply ?? null,
+    lastAsked: visibleBotText(turn?.prompt ?? '') || null,
+    lastSaid: visibleBotText(turn?.reply ?? '') || null,
     home: homeOf !== undefined,
     ...(homeOf ? { homeOf } : {})
   }

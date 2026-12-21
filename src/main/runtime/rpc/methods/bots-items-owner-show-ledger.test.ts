@@ -39,6 +39,7 @@ function harness() {
         views: async (records: readonly BotItemRecord[]) =>
           records.map((record) => ({
             uid: record.uid,
+            owner: { botId: record.ownerBotId, name: null },
             title: record.title,
             status: record.status,
             links: linked.views

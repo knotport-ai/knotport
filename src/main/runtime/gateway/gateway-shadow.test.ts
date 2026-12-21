@@ -157,7 +157,7 @@ it('rebuilds from canonical items, work links, tasks and gates after a restart a
 
     shadow.stop()
     tasks.updateTaskStatus(task.id, 'completed')
-    items.set(item.uid, { status: 'done' }, actor, 30)
+    items.ownerStatus({ uids: [item.uid], to: 'done' }, { kind: 'owner' }, 30)
 
     shadow = openShadow()
     await shadow.refresh()

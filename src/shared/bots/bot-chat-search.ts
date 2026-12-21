@@ -1,3 +1,4 @@
+import { visibleBotText } from './bot-visible-text'
 // A bot's chat search over everything its host holds: every chat by title, place and last message,
 // and every worker by title. Pure, so the host runs it and a test can time it.
 import type { BotChatTreeChat } from './bot-chat-tree'
@@ -54,7 +55,7 @@ export function matchBotChats(
     return { matches: [], more: 0 }
   }
   const hit = (text: string | undefined): boolean =>
-    text !== undefined && text.toLocaleLowerCase().includes(needle)
+    text !== undefined && visibleBotText(text).toLocaleLowerCase().includes(needle)
   const chatHit = (chat: BotChatSearchChat): boolean =>
     !isBotGroupMemberSession(chat.chatId) &&
     (hit(chat.title) ||
