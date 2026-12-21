@@ -103,7 +103,9 @@ export function withClaudeAcquisitionUsage<T extends ClaudeStructuredLaunch>(
             ...windows,
             configDir,
             paneKey: input.identity.sessionId,
-            sessionId: launch.providerSessionId
+            sessionId: launch.providerSessionId,
+            // The stream sends this event with the API response that carried the windows.
+            maxAgeMs: 0
           })
         }
       }

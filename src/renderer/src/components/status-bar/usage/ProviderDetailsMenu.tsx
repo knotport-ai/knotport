@@ -12,6 +12,7 @@ import { useAppStore } from '../../../store'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { ClaudeUsageHistory } from './ClaudeUsageHistory'
+import { ClaudeUsageSettingsMenuItem } from './ClaudeUsageSettingsMenuItem'
 import { ProviderPanel } from './provider-usage-panel'
 import { ProviderIdentityCard } from '../accounts/ProviderIdentityCard'
 import { CompactUsageAccountsContext } from '../accounts/AccountSwitchList'
@@ -67,6 +68,8 @@ export function ProviderDetailsMenu({
     onOpenChange?.(nextOpen)
   }
 
+  const showsClaudeUsage = provider?.provider === 'claude' && !accountStatus && !usageSignInHint
+
   const panelBody = (
     <>
       {topContent}
@@ -91,10 +94,11 @@ export function ProviderDetailsMenu({
               headerAction={<UsageDisplayToggle asMenuItem />}
             />
           )}
-          {provider.provider === 'claude' && !accountStatus && !usageSignInHint ? (
-            <ClaudeUsageHistory provider={provider} />
-          ) : null}
+          {showsClaudeUsage ? <ClaudeUsageHistory provider={provider} /> : null}
         </div>
+      ) : null}
+      {showsClaudeUsage && !provider.usageMetadata?.ownerNotSetUp ? (
+        <ClaudeUsageSettingsMenuItem compact={asSubmenu} />
       ) : null}
       {children ? (
         <>

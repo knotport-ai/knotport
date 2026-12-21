@@ -73,6 +73,7 @@ export function NativeChatUsageLimitDock({
                   failure={stop.failure}
                   detail={stop.detail}
                   agentName={name}
+                  provider={source ?? undefined}
                   actionable={view.usageLimitTurnItemId === stop.turnItemId}
                   closing={false}
                   portalOwnerId={focusController?.instanceId}

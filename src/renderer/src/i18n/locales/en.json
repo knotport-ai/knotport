@@ -65,6 +65,7 @@
     "expiredHint": "The quota window reset. A live Claude session can report new usage.",
     "guidance": "Live Claude sessions report usage. Refresh only checks saved readings.",
     "observed": "Observed {{time}}",
+    "openSettings": "Usage & free resets on claude.ai",
     "previousSession": "Last 5-hour reading · {{percent}} used",
     "previousWeek": "Last weekly reading · {{percent}} used",
     "reset": "Reset {{time}}"
@@ -26028,6 +26029,7 @@
         "backAt": "Back at {{time}}",
         "backOn": "Back {{time}}",
         "cancelAt": "Don't continue at {{time}}",
+        "claudeResetHint": "<usage>Check usage and free resets on claude.ai</usage>, or redeem one with <code>/limit-reset</code> in a Claude terminal.",
         "copyError": "Copy error",
         "copyFailed": "Couldn't copy the error.",
         "copyTruncated": "Copied text was shortened to fit {{count}} characters.",

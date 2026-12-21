@@ -65,6 +65,7 @@
     "expiredHint": "额度窗口已重置，等待 Claude 会话上报新用量。",
     "guidance": "用量由运行中的 Claude 会话上报。刷新只会检查已保存的读数。",
     "observed": "记录于 {{time}}",
+    "openSettings": "在 claude.ai 查看用量和免费重置",
     "previousSession": "上次 5 小时用量 · 已用 {{percent}}",
     "previousWeek": "上次周用量 · 已用 {{percent}}",
     "reset": "重置于 {{time}}"
@@ -21162,6 +21163,7 @@
         "autoContinueSettings": "自动继续设置",
         "hideDetails": "隐藏详情",
         "showDetails": "显示详情",
+        "claudeResetHint": "<usage>在 claude.ai 查看用量和免费重置</usage>，或在 Claude 终端中用 <code>/limit-reset</code> 兑换。",
         "copyError": "复制错误",
         "settingsMenu": "自动继续设置…",
         "handOff": "交接给智能体",
