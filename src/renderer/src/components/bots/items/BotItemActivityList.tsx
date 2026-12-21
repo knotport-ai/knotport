@@ -213,10 +213,42 @@ export function BotItemActivityList({
       history.push(entry)
     }
   }
-  const shown = history.concat(open)
+  const pendingRows = new Map(pending?.shown.map((sending) => [sending.event.id, sending] as const))
+  const pendingEntries = Array.from(pendingRows.values(), (sending): BotItemActivityEntry => {
+    const { event, intent, requestId } = sending
+    const shown = intent && quickReplies?.sent?.get(intent.askId)
+    const ask = intent
+      ? entries.find((entry) => entry.kind === 'comment' && entry.event.id === intent.askId)
+      : undefined
+    const onLines =
+      intent &&
+      shown &&
+      ask?.kind === 'comment' &&
+      ask.answers &&
+      intent.answers.every(
+        (words, index) =>
+          !words ||
+          (shown[index] === words &&
+            (!ask.answers?.[index] || (intent.shape.decisions.length > 1 && ask.byOrder?.[index])))
+      )
+    const beside = onLines ? botItemPendingWordsBesideAnswers(sending) : null
+    return {
+      kind: 'comment',
+      key: requestId ? `request:${requestId}` : event.id,
+      at: event.at,
+      event,
+      waiting: false,
+      ...(beside === null ? {} : { beside })
+    }
+  })
+  const shown = [...history, ...pendingEntries, ...open]
+  const activityKey = (entry: BotItemActivityEntry | MirroredQuestion) => {
+    const request = entry.kind === 'comment' ? entry.event.data.requestId : undefined
+    return typeof request === 'string' ? `request:${request}` : entry.key
+  }
   const askId = item.waitingAsk ?? item.question?.eventId
   const rows = shown.map((entry) => ({
-    key: entry.key,
+    key: activityKey(entry),
     estimate:
       entry.kind === 'comment' || entry.kind === 'mirrored'
         ? COMMENT_HEIGHT
@@ -227,7 +259,8 @@ export function BotItemActivityList({
     keep:
       (entry.kind === 'mirrored' && entry.waiting) ||
       (entry.kind === 'comment' &&
-        (entry.waiting ||
+        (pendingRows.has(entry.event.id) ||
+          entry.waiting ||
           entry.event.id === askId ||
           entry.event.id === liveAskId ||
           entry.event.id === quickReplies?.steps?.askId))
@@ -246,11 +279,22 @@ export function BotItemActivityList({
       return <MirroredTaskCard view={entry.view} reciprocal={entry.reciprocal} />
     }
     if (entry.kind === 'comment') {
+      const sending = pendingRows.get(entry.event.id)
       return (
         <BotItemCommentCard
           bot={bot}
           item={item}
           entry={entry}
+          localPreviews={sending?.preparation?.previews}
+          localFileNames={sending?.preparation?.names}
+          failed={
+            pending && sending?.failed
+              ? {
+                  retry: () => pending.retry(entry.event.id),
+                  discard: () => pending.discard(entry.event.id)
+                }
+              : undefined
+          }
           onJump={jump}
           liveAskId={liveAskId}
           quickReplies={quickReplies}
@@ -290,8 +334,8 @@ export function BotItemActivityList({
     const drawn = isDrawn(row, index)
     return (
       <div
-        key={entry.key}
-        {...{ [BOT_ITEM_ACTIVITY_SLOT_ATTRIBUTE]: entry.key }}
+        key={row.key}
+        {...{ [BOT_ITEM_ACTIVITY_SLOT_ATTRIBUTE]: row.key }}
         {...(entry.kind === 'comment'
           ? { [BOT_ITEM_COMMENT_SLOT_ATTRIBUTE]: entry.event.id }
           : null)}
@@ -322,43 +366,6 @@ export function BotItemActivityList({
           at={item.wait.at}
         />
       ) : null}
-      {/* After host events, as sent: never placed by this machine's clock among the host's events. */}
-      {pending?.shown.map((sending) => {
-        const { event, failed, intent } = sending
-        const shown = intent && quickReplies?.sent?.get(intent.askId)
-        const ask = intent
-          ? entries.find((entry) => entry.kind === 'comment' && entry.event.id === intent.askId)
-          : undefined
-        const onLines =
-          intent &&
-          shown &&
-          ask?.kind === 'comment' &&
-          ask.answers &&
-          intent.answers.every(
-            (words, index) =>
-              !words ||
-              (shown[index] === words &&
-                (!ask.answers?.[index] ||
-                  (intent.shape.decisions.length > 1 && ask.byOrder?.[index])))
-          )
-        const beside = onLines ? botItemPendingWordsBesideAnswers(sending) : null
-        return (
-          <BotItemCommentCard
-            key={event.id}
-            bot={bot}
-            item={item}
-            entry={beside === null ? { event } : { event, beside }}
-            failed={
-              failed
-                ? {
-                    retry: () => pending.retry(event.id),
-                    discard: () => pending.discard(event.id)
-                  }
-                : undefined
-            }
-          />
-        )
-      })}
     </Fragment>
   )
   // The rail runs through the cards' avatar column; each card sits on the panel fill over it.

@@ -30,6 +30,7 @@ export type StructuredAgentSessionAttachmentPreparation = (
 export type StructuredAgentSessionSendInput = {
   sessionId: string
   prepareAttachments?: StructuredAgentSessionAttachmentPreparation
+  restorePreparation?: () => void
   text: string
   voice?: AgentJournalMessageItem['voice']
   attachments?: readonly StructuredAgentSessionAttachment[]
@@ -38,6 +39,7 @@ export type StructuredAgentSessionSendInput = {
   botTurnEpoch?: string
   steerIntoTurnItemId?: string
   delivery?: 'queue-if-active'
+  queuedAtSubmit?: boolean
   /** The composer's model and effort for the turn it starts, read once at the send. */
   selection?: Readonly<Record<string, string>>
   options?: Readonly<Record<string, string>>
@@ -66,6 +68,7 @@ export type StructuredAgentSessionSendRequest = Pick<
   | 'skills'
   | 'onCreated'
   | 'prepareAttachments'
+  | 'restorePreparation'
   | 'replyCustody'
   | 'targetSelection'
 > & {
@@ -113,7 +116,7 @@ export function takeStructuredAgentSessionSendSlot(input: StructuredAgentSession
     ...(input.steerIntoTurnItemId
       ? { steerIntoTurnItemId: input.steerIntoTurnItemId, botTurnEpoch: input.botTurnEpoch }
       : {}),
-    ...(input.delivery ? { delivery: input.delivery } : {}),
+    ...(input.delivery ? { delivery: input.delivery, queuedAtSubmit: input.queuedAtSubmit } : {}),
     ...(input.options ? { options: { ...input.options } } : {}),
     ...(input.selection !== undefined ? { selection: { ...input.selection } } : {}),
     ...(input.optionsAgent ? { optionsAgent: input.optionsAgent } : {}),

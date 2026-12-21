@@ -52,7 +52,8 @@ export function buildBotGroupReaders(
 }
 
 export function buildBotGroupOwnerRows(
-  messages: readonly BotGroupRoomRow[]
+  messages: readonly BotGroupRoomRow[],
+  optimistic?: { id: string; previews: readonly string[] }
 ): Map<string, NativeChatMessage> {
   return new Map(
     messages.flatMap((message): [string, NativeChatMessage][] =>
@@ -63,6 +64,9 @@ export function buildBotGroupOwnerRows(
               {
                 id: message.id,
                 role: 'user',
+                ...(optimistic?.id === message.id
+                  ? { attachmentPreviews: optimistic.previews }
+                  : {}),
                 blocks: botGroupOwnerMessageBlocks(message),
                 timestamp: message.createdAt,
                 source: 'transcript',

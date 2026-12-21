@@ -35,13 +35,16 @@ const LAYOUT = {
 
 export function BotItemCommentImages({
   images,
+  localPreviews,
   inChat = false
 }: {
   images: readonly BotItemCommentImage[]
+  localPreviews?: readonly string[]
   inChat?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const runtimeContext = useContext(NativeChatMarkdownImageOwnerContext)?.runtimeContext ?? null
+  const [composingLayout] = useState(localPreviews !== undefined)
   const [all, setAll] = useState(false)
   const [viewing, setViewing] = useState<number | null>(null)
   const blocks = useMemo(
@@ -67,13 +70,19 @@ export function BotItemCommentImages({
       data-bot-item-comment-images=""
     >
       {(folded ? blocks.slice(0, SHOWN) : blocks).map((block, index) => (
-        <div key={block.path} className="flex min-w-0 max-w-full flex-col gap-0.5">
+        <div
+          key={composingLayout ? index : block.path}
+          className="flex min-w-0 max-w-full flex-col gap-0.5"
+        >
           <NativeChatImageTile
             block={block}
+            localPreview={localPreviews?.[index]}
             runtimeContext={runtimeContext}
             onOpen={() => setViewing(index)}
-            className={layout.tile}
-            imageClassName={layout.image}
+            className={images.length === 1 && composingLayout ? 'size-20' : layout.tile}
+            imageClassName={
+              images.length === 1 && composingLayout ? 'size-full object-cover' : layout.image
+            }
           />
           {captioned && block.alt ? (
             <span className="truncate text-2xs text-muted-foreground">{block.alt}</span>

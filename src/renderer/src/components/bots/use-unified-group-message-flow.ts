@@ -1,3 +1,4 @@
+import type { ConversationSendPreparation } from '../conversations/use-conversation-outgoing'
 import { orderTranscriptMessages } from '../../../../shared/conversations/message-send-order'
 import { messageSelectionFields } from '@/components/forward-message/message-batch'
 import { useCallback, useEffect, useMemo } from 'react'
@@ -41,7 +42,8 @@ export type UnifiedGroupChatViewProps = {
   onSend: (
     text: string,
     mentions?: MessageMentionView[],
-    metadata?: Record<string, unknown>
+    metadata?: Record<string, unknown>,
+    preparation?: ConversationSendPreparation
   ) => void
   onRetry: (clientId: ClientMessageId) => void
   onDiscard: (clientId: ClientMessageId) => void

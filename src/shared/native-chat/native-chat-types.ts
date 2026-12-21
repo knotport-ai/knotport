@@ -1,3 +1,5 @@
+import { NATIVE_CHAT_INTERRUPTED_STATUS_TEXT } from './native-chat-turn-lifecycle'
+export * from './native-chat-turn-lifecycle'
 import type { ChatVoiceAttachment } from '../conversations/chat-attachments'
 import type { BotTidyUpNote } from '../bot-memory/views'
 import type { LookAroundOffNote, TidyUpOffNote } from '../bots/bot-look-around-off-note'
@@ -259,6 +261,7 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   id: string
   role: NativeChatRole
   blocks: NativeChatBlock[]
+  attachmentPreviews?: readonly string[] // Renderer-only, in image block order.
   voice?: ChatVoiceAttachment
   /** Epoch ms; null when unavailable (e.g. scrape). */
   timestamp: number | null
@@ -384,20 +387,6 @@ export function nativeChatMessagesShareTranscriptRow(
     second.role === 'assistant' &&
     nativeChatSemanticRowId(first) === second.id
   )
-}
-
-export const NATIVE_CHAT_TURN_LIFECYCLE_STATES = ['working', 'completed', 'interrupted'] as const
-export type NativeChatTurnLifecycleState = (typeof NATIVE_CHAT_TURN_LIFECYCLE_STATES)[number]
-
-export const NATIVE_CHAT_INTERRUPTED_STATUS_TEXT = 'Conversation interrupted'
-
-/** Replay-safe provider completion/interruption evidence recovered from transcripts, unlike assistant prose. */
-export type NativeChatTurnLifecycle = {
-  state: NativeChatTurnLifecycleState
-  /** Stable provider id when available, otherwise the JSONL record position. */
-  turnId: string
-  /** Provider timestamp; null only when the transcript omitted one. */
-  timestamp: number | null
 }
 
 export const NATIVE_CHAT_SESSION_STATUSES = [

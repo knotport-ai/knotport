@@ -1,3 +1,4 @@
+import type { ConversationSend } from '../conversations/use-conversation-outgoing'
 import { useEffect } from 'react'
 import { isKnotportWindowForegroundFocused } from '@/attention/knotport-window-foreground-focus'
 import type { ChatApi } from '../../../../preload/api/chat/chat-api'
@@ -8,7 +9,6 @@ import type {
   ClientMessageId,
   ConversationId,
   DirectConversationView,
-  MessageMentionView,
   MessageView
 } from '../../../../shared/conversations/chat-view'
 
@@ -72,11 +72,7 @@ export type DirectChatState = {
   loadingEarlier: boolean
   hasMore: boolean
   error: string | null
-  send: (
-    text: string,
-    mentions?: readonly MessageMentionView[],
-    metadata?: Record<string, unknown>
-  ) => Promise<boolean>
+  send: ConversationSend
   inviteOwnBot: (botId: BotId, mentionableBy: BotMentionableByView) => Promise<boolean>
   retry: (clientId: ClientMessageId) => void
   discard: (clientId: ClientMessageId) => void

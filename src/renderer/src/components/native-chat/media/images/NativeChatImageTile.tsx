@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  retainNativeChatAttachmentPreview,
+  releaseNativeChatAttachmentPreview
+} from '../../attachments/chips/native-chat-attachment-preview-lease'
 import { Image as ImageIcon } from 'lucide-react'
 import { cn } from '../../../../lib/class-names'
 import { useTranslate } from '../../../../i18n/use-translate'
@@ -12,13 +16,19 @@ import {
   isApprovedRemoteChatImageUrl
 } from '../../../../../../shared/native-chat/media/remote-chat-image-url'
 import { NativeChatRemoteImageGate } from './NativeChatRemoteImageGate'
-import { ImageLabelChip, useTranscriptImageSrc, type ImageRef } from './transcript-image-source'
+import {
+  ImageLabelChip,
+  renderableImageSource,
+  useTranscriptImageSrc,
+  type ImageRef
+} from './transcript-image-source'
 import { preloadDecodedImage } from '../../../editor/document-images/decoded-image-cache'
 
 /** A thumbnail that asks to open the viewer; it reads its image only near the viewport. `className`
  *  sizes the tile (80 px squares by default) and `imageClassName` fits the image in it. */
 export function NativeChatImageTile({
   block,
+  localPreview,
   runtimeContext,
   onOpen,
   onRemoteImageLoaded,
@@ -27,6 +37,7 @@ export function NativeChatImageTile({
   imageClassName = 'size-full object-cover'
 }: {
   block: ImageRef
+  localPreview?: string
   runtimeContext: RuntimeFileOperationArgs | null | undefined
   onOpen: () => void
   onRemoteImageLoaded?: (url: string) => void
@@ -67,6 +78,13 @@ export function NativeChatImageTile({
   return (
     <NativeChatImageTileContent
       block={block}
+      localPreview={
+        renderableImageSource(localPreview)
+          ? localPreview
+          : localPreview === undefined
+            ? undefined
+            : ''
+      }
       runtimeContext={runtimeContext}
       onOpen={onOpen}
       className={className}
@@ -77,12 +95,14 @@ export function NativeChatImageTile({
 
 function NativeChatImageTileContent({
   block,
+  localPreview,
   runtimeContext,
   onOpen,
   className = 'size-20',
   imageClassName = 'size-full object-cover'
 }: {
   block: ImageRef
+  localPreview?: string
   runtimeContext: RuntimeFileOperationArgs | null | undefined
   onOpen: () => void
   className?: string
@@ -96,11 +116,27 @@ function NativeChatImageTileContent({
   if (!paneVisible && near) {
     setNear(false)
   }
+  const [retainedPreview, setRetainedPreview] = useState(localPreview)
+  if (localPreview && localPreview !== retainedPreview) {
+    setRetainedPreview(localPreview)
+  }
+  useLayoutEffect(() => {
+    if (retainedPreview) {
+      retainNativeChatAttachmentPreview(retainedPreview)
+      return () => releaseNativeChatAttachmentPreview(retainedPreview)
+    }
+    return undefined
+  }, [retainedPreview])
   const active = near && paneVisible
   if (!active && thumbnailErrorSrc !== null) {
     setThumbnailErrorSrc(null)
   }
-  const { source, displaySrc, external } = useTranscriptImageSrc(block, runtimeContext, active)
+  const {
+    source,
+    displaySrc: storedSrc,
+    external
+  } = useTranscriptImageSrc(block, runtimeContext, active && !retainedPreview)
+  const displaySrc = retainedPreview || storedSrc
   const label = nativeChatImageLabel(block)
   const viewImageLabel = t('components.native-chat.composer.viewAttachment', 'View image')
 
@@ -109,9 +145,15 @@ function NativeChatImageTileContent({
     return element ? observeTranscriptVisibility(element, setNear) : undefined
   }, [paneVisible])
 
-  const previewable = Boolean(source) && (external || runtimeContext !== null)
+  const previewable =
+    localPreview !== undefined ||
+    Boolean(retainedPreview) ||
+    (Boolean(source) && (external || runtimeContext !== null))
   const showPreview =
-    previewable && active && Boolean(displaySrc) && displaySrc !== thumbnailErrorSrc
+    previewable &&
+    (active || Boolean(retainedPreview)) &&
+    Boolean(displaySrc) &&
+    displaySrc !== thumbnailErrorSrc
 
   if (!previewable) {
     return (

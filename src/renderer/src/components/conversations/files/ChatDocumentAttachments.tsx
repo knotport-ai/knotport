@@ -1,3 +1,4 @@
+import type { MessageView } from '../../../../../shared/conversations/chat-view'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { openSharedBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
 import { Download, FileText, Loader2, X } from 'lucide-react'
@@ -6,7 +7,10 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { requireCollaboration } from '@/lib/collaboration/require-collaboration'
-import type { ChatDocumentAttachment } from '../../../../../shared/conversations/chat-document-attachments'
+import {
+  chatDocumentAttachments,
+  type ChatDocumentAttachment
+} from '../../../../../shared/conversations/chat-document-attachments'
 import type { ChatDocuments } from './use-chat-documents'
 
 export function AddChatDocumentButton({
@@ -123,5 +127,34 @@ export function ChatDocumentAttachmentButton({
       {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
       <span className="truncate">{document.name}</span>
     </Button>
+  )
+}
+
+export function ChatMessageDocuments({
+  message,
+  disabled
+}: {
+  message: MessageView
+  disabled: boolean
+}): React.JSX.Element {
+  return (
+    <>
+      {chatDocumentAttachments(message.metadata).map((document) => (
+        <ChatDocumentAttachmentButton
+          key={`${document.fileId}:${document.revisionId}`}
+          spaceId={message.conversationId}
+          document={document}
+          disabled={disabled}
+        />
+      ))}
+      {message.localDocumentNames?.map((name, index) => (
+        <span
+          key={index}
+          className="max-w-full truncate rounded-md bg-muted/65 px-2 py-1 text-settings-detail"
+        >
+          {name}
+        </span>
+      ))}
+    </>
   )
 }

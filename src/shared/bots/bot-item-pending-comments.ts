@@ -1,19 +1,24 @@
+import { botItemPendingCommentsShownByRead } from './bot-item-pending-comment-match'
 // A comment shows in the item's Activity the moment it is sent, before the host has it: it stays as
 // sent until the item's read shows the host's event, and one the host refused stays with Retry. They
 // live outside the view, per item, so leaving the item (Back, a step, closing the panel) loses none.
 import type * as React from 'react'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
-import {
-  botItemCommentImages,
-  parseBotItemEventId,
-  type BotItemCommentSkill,
-  type BotItemEvent
-} from './bot-items'
+import { parseBotItemEventId, type BotItemCommentSkill, type BotItemEvent } from './bot-items'
 import { botItemLinePending } from './bot-item-line-answer'
 import type { BotItemHeldAnswer } from './bot-item-held-answers'
 import type { BotItemQuestionShape } from './bot-item-ask'
 
+export type BotItemCommentPreparation = {
+  /** Preview sources in image order; this object never goes to the host. */
+  previews: readonly string[]
+  names: readonly string[]
+  start: () => Promise<{ paths: readonly string[]; append?: string }>
+  release: () => void
+}
+
 export type BotItemPendingComment = {
+  preparation?: BotItemCommentPreparation
   /** The comment as the host will show it, the owner's; `at` is this machine's send time. */
   event: BotItemEvent
   paths: readonly string[]
@@ -41,66 +46,6 @@ export type BotItemPendingComment = {
   /** Failed after it went out, with no request id to dedupe a Retry by: it may be on the host, so it
    *  offers only Discard until the read shows it. */
   mayHaveArrived?: true
-}
-
-/** The sent comments the read shows now, in send order. By the host's event id, or by the request id
- *  the host stored with it; on an older host, a refused one whose call ended after the host stored it
- *  (a timeout) by the owner's next comment after it with the same text and image count, never one
- *  another comment's answer named. A comment's event is the floor
- *  only for comments sent after it: `floors` holds that floor for each one still pending. `confirmed`:
- *  those the read names by the host's event or request id, not by their words. */
-function botItemPendingCommentsShownByRead(
-  entries: readonly BotItemPendingComment[],
-  events: readonly BotItemEvent[]
-): { done: Set<string>; confirmed: Set<string>; floors: Map<string, number> } {
-  const ids = new Set(events.map((event) => event.id))
-  const answered = new Set(entries.flatMap((entry) => (entry.eventId ? [entry.eventId] : [])))
-  const done = new Set<string>()
-  const confirmed = new Set<string>()
-  const floors = new Map<string, number>()
-  let floor = 0
-  for (const entry of entries) {
-    const after = Math.max(entry.after, floor)
-    if (entry.eventId) {
-      if (ids.has(entry.eventId)) {
-        done.add(entry.event.id)
-        confirmed.add(entry.event.id)
-        floor = Math.max(floor, parseBotItemEventId(entry.eventId) ?? 0)
-      } else {
-        floors.set(entry.event.id, after)
-      }
-      continue
-    }
-    // A host that took a request id names it; on an older one only a refused comment is matched by
-    // its text: one still in flight is the host's answer to wait for, never a guess.
-    const match = entry.requestId
-      ? events.find((event) => event.data.requestId === entry.requestId)
-      : entry.failed
-        ? events.find(
-            (event) =>
-              !answered.has(event.id) &&
-              event.kind === 'commented' &&
-              event.actor.kind === 'owner' &&
-              (parseBotItemEventId(event.id) ?? 0) > after &&
-              // A later ask can have the same prompt and answer. Its echo is not this send.
-              (!entry.origin ||
-                event.data.answers === undefined ||
-                event.data.answers === entry.origin) &&
-              event.data.text === botItemPendingCommentText(entry) &&
-              botItemCommentImages(event.data).length === entry.paths.length
-          )
-        : undefined
-    if (match) {
-      done.add(entry.event.id)
-      if (entry.requestId) {
-        confirmed.add(entry.event.id)
-      }
-      floor = Math.max(floor, parseBotItemEventId(match.id) ?? 0)
-    } else {
-      floors.set(entry.event.id, after)
-    }
-  }
-  return { done, confirmed, floors }
 }
 
 export function botItemPendingCommentText(entry: BotItemPendingComment): string {
@@ -166,7 +111,8 @@ export type BotItemPendingComments = {
     plain?: boolean,
     skills?: readonly BotItemCommentSkill[],
     skipped?: readonly number[],
-    intent?: BotItemPendingIntent
+    intent?: BotItemPendingIntent,
+    preparation?: BotItemCommentPreparation
   ) => void
   retry: (id: string) => void
   discard: (id: string) => void
@@ -191,6 +137,11 @@ function write(
   const next = change(prev)
   if (next.length === prev.length && next.every((entry, index) => entry === prev[index])) {
     return
+  }
+  for (const entry of prev) {
+    if (entry.preparation && !next.some((candidate) => candidate.event.id === entry.event.id)) {
+      entry.preparation.release()
+    }
   }
   if (next.length === 0) {
     pendingByItem.delete(key)
@@ -222,7 +173,32 @@ function deliver(
   // still rely on ordering to match the host echo when there is no request id.
   const independent = !!(entry.intent?.line && entry.questionId && entry.requestId)
   const queued = ((!independent && queues.get(key)) || Promise.resolve())
-    .then(() => delivery.post(entry))
+    .then(async () => {
+      if (!entry.preparation) {
+        return delivery.post(entry)
+      }
+      let acquired: Awaited<ReturnType<BotItemCommentPreparation['start']>>
+      try {
+        acquired = await entry.preparation.start()
+      } catch (error) {
+        if (read(key).some((candidate) => candidate.event.id === id)) {
+          delivery.failed(error, false)
+          delivery.returnText(botItemPendingCommentText(entry), entry)
+          update(key, id, null)
+        }
+        return null
+      }
+      if (!read(key).some((candidate) => candidate.event.id === id)) {
+        return null
+      }
+      const { paths, append } = acquired
+      const text = [botItemPendingCommentText(entry), append].filter(Boolean).join('\n')
+      return delivery.post({
+        ...entry,
+        paths,
+        event: { ...entry.event, data: { ...entry.event.data, text } }
+      })
+    })
     .then(
       (result) => {
         if (!read(key).some((candidate) => candidate.event.id === id)) {
@@ -315,7 +291,17 @@ export function createBotItemPendingCommentsHook({
 
     return {
       shown: done.size > 0 ? entries.filter((entry) => !done.has(entry.event.id)) : entries,
-      send: (text, paths, after, questionId, plain = false, skills = [], skipped = [], intent) => {
+      send: (
+        text,
+        paths,
+        after,
+        questionId,
+        plain = false,
+        skills = [],
+        skipped = [],
+        intent,
+        preparation
+      ) => {
         // Two submits can reach the same render before React sees the first pending write.
         // Retries reuse the entry and request id. A replacement has a different ask id.
         if (intent?.line && botItemLinePending(read(key), intent.askId, intent.line.index)) {
@@ -337,6 +323,7 @@ export function createBotItemPendingCommentsHook({
             at: Date.now()
           },
           paths,
+          ...(preparation ? { preparation } : {}),
           after: after ? (parseBotItemEventId(after) ?? 0) : 0,
           eventId: null,
           requestId: delivery.requestIds ? createNonSecureContextUuid() : null,

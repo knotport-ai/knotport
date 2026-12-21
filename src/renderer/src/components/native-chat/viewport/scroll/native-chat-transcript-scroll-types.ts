@@ -6,6 +6,8 @@ export type NativeChatTranscriptScrollOptions = {
   scrollRef: RefObject<HTMLDivElement | null>
   contentRef: RefObject<HTMLDivElement | null>
   itemCount: number
+  /** Same-count changes that can affect transcript or composer layout. */
+  layoutRevision?: unknown
   isWorking: boolean
   /** Whether the list draws a row after the transcript (live activity or a wait). */
   showsTailRow: boolean

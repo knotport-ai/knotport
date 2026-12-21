@@ -1,7 +1,11 @@
+import {
+  retainNativeChatAttachmentPreview,
+  releaseNativeChatAttachmentPreview
+} from '../native-chat/attachments/chips/native-chat-attachment-preview-lease'
 // The group composer's structured transport: routes sends and attachment uploads to the room's host
 // using a stable member session id, and falls back to text-only on older paired servers.
 import { botErrorText } from './bot-presentation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -24,38 +28,39 @@ const NO_OPTIONS: NativeChatStructuredComposerTransport['optionsSurface'] = {
 async function sendBotGroupPost({
   group,
   threadId,
+  message,
+  imagePaths,
   text,
-  images,
-  setSending,
   onSent,
   onError
 }: {
   group: BotGroup
   threadId: string | undefined
+  message: BotGroupMessage
+  imagePaths: readonly string[]
   text: string
-  images: readonly string[]
-  setSending: (sending: boolean) => void
   onSent: (message: BotGroupMessage) => void
   onError: (error: string | null) => void
 }): Promise<boolean> {
-  setSending(true)
   try {
-    const { message } = await callBotRpc<{ message: BotGroupMessage }>(group, 'bots.groups.send', {
-      groupId: group.id,
-      threadId,
-      revision: group.revision,
-      messageId: createBrowserUuid(),
-      text,
-      ...(images.length > 0 ? { images } : {})
-    })
-    onSent(message)
+    const { message: recorded } = await callBotRpc<{ message: BotGroupMessage }>(
+      group,
+      'bots.groups.send',
+      {
+        groupId: group.id,
+        threadId,
+        revision: group.revision,
+        messageId: message.id,
+        text,
+        ...(imagePaths.length > 0 ? { images: imagePaths } : {})
+      }
+    )
+    onSent(recorded)
     onError(null)
     return true
   } catch (error) {
     onError(botErrorText(error))
     return false
-  } finally {
-    setSending(false)
   }
 }
 
@@ -65,7 +70,8 @@ export function useBotGroupComposerTransport({
   group,
   chosen,
   onSent,
-  onError
+  onError,
+  onSubmitted
 }: {
   roomId: string
   threadId: string | undefined
@@ -73,9 +79,17 @@ export function useBotGroupComposerTransport({
   chosen: BotGroupSession | undefined
   onSent: (message: BotGroupMessage) => void
   onError: (error: string | null) => void
-}): NativeChatStructuredComposerTransport {
+  onSubmitted?: () => void
+}): NativeChatStructuredComposerTransport & {
+  optimistic: BotGroupMessage | null
+  optimisticPreviews?: readonly string[]
+} {
   const t = useTranslate()
-  const [sending, setSending] = useState(false)
+  const [pending, setPending] = useState<{
+    message: BotGroupMessage
+    previews: readonly string[]
+  } | null>(null)
+  const inFlight = useRef(false)
   const target = group ? botTarget(group) : null
   const runtimeEnvironmentId = target ? runtimeTargetEnvironmentId(target) : null
   const hostLabel = useBotHostLabel(group?.hostId ?? 'local')
@@ -106,24 +120,84 @@ export function useBotGroupComposerTransport({
     worktreeId: group && folderWorkspaceKey(group.folderWorkspaceId),
     optionsSurface: chosen?.optionSurface ?? NO_OPTIONS,
     optionSnapshot: chosen?.optionSnapshot ?? [],
-    sendOut: sending,
-    send: async (text, attachments) => {
-      if (!group || sending) {
+    optimistic:
+      pending?.message.groupId === group?.id && pending?.message.threadId === threadId
+        ? (pending?.message ?? null)
+        : null,
+    optimisticPreviews: pending?.previews,
+    onSubmitted,
+    sendOut: pending !== null,
+    takesPendingAttachments: true,
+    send: (text, attachments, request) => {
+      if (!group || inFlight.current || (!text.trim() && !attachments.length)) {
         return false
       }
       if (attachments.length > 0 && !hostTakesAttachments) {
         onError(hostTooOldNotice)
         return false
       }
-      return sendBotGroupPost({
-        group,
+      const message: BotGroupMessage = {
+        id: createBrowserUuid(),
+        groupId: group.id,
         threadId,
+        sequence: Number.MAX_SAFE_INTEGER,
+        author: { kind: 'owner' },
         text,
-        images: attachments.map(({ path }) => path),
-        setSending,
-        onSent,
-        onError
-      })
+        images: attachments.map(({ path }) => ({
+          path,
+          name: path.split(/[\\/]/).at(-1) ?? path,
+          bytes: 0
+        })),
+        createdAt: Date.now(),
+        turns: []
+      }
+      const previews = attachments.map(({ previewUrl }) => previewUrl ?? '')
+      previews.forEach(retainNativeChatAttachmentPreview)
+      inFlight.current = true
+      setPending({ message, previews })
+      request?.onCreated?.(message.id)
+      const delivery = Promise.resolve()
+        .then(async () => {
+          const ready = request?.prepareAttachments
+            ? await request.prepareAttachments(
+                {
+                  text,
+                  attachments: attachments.map(({ path, previewUrl }) => ({
+                    path,
+                    previewUri: previewUrl ?? ''
+                  }))
+                },
+                () => inFlight.current
+              )
+            : { text, attachments }
+          return sendBotGroupPost({
+            group,
+            threadId,
+            message,
+            text: ready.text,
+            imagePaths: ready.attachments?.map(({ path }) => path) ?? [],
+            onSent,
+            onError
+          })
+        })
+        .catch((error: unknown) => {
+          onError(botErrorText(error))
+          return false
+        })
+      const settled = delivery
+        .then((accepted) => {
+          if (!accepted) {
+            request?.restorePreparation?.()
+          }
+          request?.onSettled?.(accepted ? 'recorded' : 'returned')
+          return accepted
+        })
+        .finally(() => {
+          inFlight.current = false
+          setPending(null)
+          previews.forEach(releaseNativeChatAttachmentPreview)
+        })
+      return request?.restorePreparation ? true : settled
     },
     dispatchCommand: async (text) =>
       text.startsWith('/')

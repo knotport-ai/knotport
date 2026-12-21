@@ -136,6 +136,8 @@ export type MessageView = {
   bodyFormat?: 'plain' | 'e2e-v1' | null
   mentions?: MessageMentionView[]
   metadata?: Record<string, unknown>
+  /** Renderer-only names until document upload publishes their canonical IDs. */
+  localDocumentNames?: readonly string[]
   createdAt: string
   state: MessageDeliveryState
   failureReason: MessageFailureReason | null

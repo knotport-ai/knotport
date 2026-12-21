@@ -18,6 +18,7 @@ export function useNativeChatTranscriptScroll({
   scrollRef,
   contentRef,
   itemCount,
+  layoutRevision,
   isWorking,
   showsTailRow,
   isVisible,
@@ -67,7 +68,7 @@ export function useNativeChatTranscriptScroll({
       readerLeavesEnd: leaveForwardedEnd
     })
 
-  const { align, resume, pause, sync, showJump, readerMoved } = useScrollFollow({
+  const { align, resume, resumeAfterCommit, pause, sync, showJump, readerMoved } = useScrollFollow({
     scrollRef,
     contentRef,
     threadKey: transcriptKey,
@@ -139,10 +140,15 @@ export function useNativeChatTranscriptScroll({
     (reason?: 'send') => {
       clearForwardedScroll()
       reset()
-      resume()
+      // A send appends in the same commit. Align its new tail without measuring the old one.
+      if (reason === 'send') {
+        resumeAfterCommit()
+      } else {
+        resume()
+      }
       onReturnToEnd?.(reason)
     },
-    [reset, clearForwardedScroll, onReturnToEnd, resume]
+    [reset, clearForwardedScroll, onReturnToEnd, resume, resumeAfterCommit]
   )
 
   const scrollMessageToTop = useCallback(
@@ -194,6 +200,7 @@ export function useNativeChatTranscriptScroll({
     clearForwardedScroll,
     isVisible,
     itemCount,
+    layoutRevision,
     isWorking,
     performApplicationScroll,
     observeVisibility,

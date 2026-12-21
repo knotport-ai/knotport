@@ -1,3 +1,4 @@
+import { readBrowserAttachmentFile } from '@/lib/files/drop/browser-attachment-files'
 import { basename } from '@/lib/path'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { describeDropSkipReason } from '@/lib/files/drop/drop-skip-reason-copy'
@@ -50,7 +51,12 @@ export function reserveNativeChatAttachmentChips(
   serverOwned = false
 ): NativeChatReservedAttachment[] {
   return paths.flatMap((path) => {
-    const chipId = chips.begin(undefined, basename(path), serverOwned)
+    const file = readBrowserAttachmentFile(path)
+    const preview = file?.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+    const chipId = chips.begin(preview, file?.name ?? basename(path), serverOwned)
+    if (preview && !chipId) {
+      URL.revokeObjectURL(preview)
+    }
     return chipId ? [{ path, chipId }] : []
   })
 }
