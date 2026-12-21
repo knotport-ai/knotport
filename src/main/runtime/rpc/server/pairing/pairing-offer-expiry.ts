@@ -2,10 +2,12 @@ import {
   isExpiredPairingOffer,
   isPendingTokenRow,
   mobilePairingConnectionModeOf,
+  phoneRoutePolicyOf,
   sameGrants,
   type DeviceEntry
 } from './device-entry'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeDeviceGrant } from '../../callers/rpc-method-permission'
 
@@ -88,15 +90,17 @@ export function withoutStaleUnreusableUnboundOffers(
   return stale.size === 0 ? devices : devices.filter((d) => !stale.has(d))
 }
 
-/** True when any pending mobile offer uses a different mode or is a pre-restart Relay offer that cannot be re-shown. */
+/** True when any pending mobile offer uses a different mode/policy or is a pre-restart Relay offer that cannot be re-shown. */
 export function hasPendingMobileOfferRequiringRotation(
   offers: readonly DeviceEntry[],
   connectionMode: MobilePairingConnectionMode,
-  hasReusablePending: boolean
+  hasReusablePending: boolean,
+  routePolicy?: PhoneRoutePolicy
 ): boolean {
   return offers.some(
     (offer) =>
       mobilePairingConnectionModeOf(offer) !== connectionMode ||
+      (routePolicy !== undefined && phoneRoutePolicyOf(offer) !== routePolicy) ||
       (!hasReusablePending && offer.relayBinding !== undefined)
   )
 }

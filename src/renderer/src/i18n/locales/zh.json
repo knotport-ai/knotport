@@ -23364,7 +23364,8 @@
           "disconnected": "已断开，网关配置已保留。",
           "switchFailed": "无法连接 {{name}}。请确认可以访问该网关，再试一次。",
           "removeActive": "这台电脑会断开并从列表中删除该网关。其他设备可继续使用。",
-          "removing": "正在删除…"
+          "removing": "正在删除…",
+          "manageEllipsis": "管理网关…"
         },
         "management": {
           "title": "云端网关",
@@ -23375,7 +23376,8 @@
           "keepSaved": "保留网关",
           "removeTitle": "删除「{{name}}」？",
           "removeSaved": "这台电脑会删除此网关的配置，其他设备仍可继续使用它。",
-          "editAddress": "编辑地址"
+          "editAddress": "编辑地址",
+          "addOwnEllipsis": "添加自建网关…"
         },
         "service": {
           "name": "网关服务",
@@ -23475,7 +23477,36 @@
         "addGatewayHint": "添加网关后，可随时随地连接这台电脑。",
         "anywhere": "随时随地可用",
         "sameNetwork": "同一网络下可用",
-        "via": "{{gateway}} · {{state}}"
+        "via": "{{gateway}} · {{state}}",
+        "sameNetworkDetail": "仅限 Wi-Fi 或 Tailscale · 已关闭远程路由",
+        "cloudAway": "在家走 Wi-Fi · 外出走 Knotport Cloud",
+        "autoWithGateway": "优先 Wi-Fi，其次 {{gateway}} 或 Knotport Cloud",
+        "connectionLabel": "连接方式",
+        "deviceConnectionAria": "{{device}} 的连接方式",
+        "updateFailed": "无法更新连接方式，请重试。",
+        "policy": {
+          "autoShort": "随时随地",
+          "anywhere": "随时随地",
+          "anywhereAuto": "随时随地（自动）",
+          "anywhereDesc": "在家走 Wi-Fi，外出走 Knotport Cloud",
+          "anywhereAutoDesc": "优先 Wi-Fi，其次自建网关或 Knotport Cloud",
+          "ownGateway": "自建网关",
+          "ownGatewayFallback": "你的自建网关",
+          "ownGatewayDesc": "优先 Wi-Fi，外出仅走 {{host}}",
+          "knotportCloud": "Knotport Cloud",
+          "knotportCloudDesc": "优先 Wi-Fi，外出仅走 Knotport Cloud",
+          "sameNetworkOnly": "仅限同一网络",
+          "sameNetworkShort": "仅同一网络",
+          "sameNetworkOnlyDesc": "仅限 Wi-Fi 或 Tailscale · 不走任何云端路由",
+          "sameNetworkOnlyStrictDesc": "仅限局域网 · 关闭所有远程路由",
+          "pickerAria": "连接方式：{{route}}"
+        },
+        "transport": {
+          "lan": "局域网",
+          "tailscale": "Tailscale",
+          "ownGateway": "自建网关",
+          "knotportCloud": "Knotport Cloud"
+        }
       }
     }
   },

@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { PhoneRouteConfigSchema, PhoneRoutePolicySchema } from '../pairing/phone-route-policy'
+
+export const PAIRING_SET_ROUTE_POLICY_METHOD = 'pairing.setRoutePolicy' as const
 
 const OpaqueIdSchema = lazyZodSchema(() => z.string().min(1).max(128))
 const Base64Url32ByteSchema = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{43}$/))
@@ -96,13 +99,35 @@ export const PairingGetEndpointsResultSchema = lazyZodSchema(() =>
       v: z.literal(1),
       relay: MobileRelayEndpointSchema.nullable(),
       installStatus: DeviceCredentialInstallStatusResultSchema.optional(),
-      resumeConfirmation: DeviceResumeConfirmedSchema.optional()
+      resumeConfirmation: DeviceResumeConfirmedSchema.optional(),
+      routeConfig: PhoneRouteConfigSchema.optional()
+    })
+    .strict()
+)
+
+export const PairingSetRoutePolicyParamsSchema = lazyZodSchema(() =>
+  z
+    .object({
+      routePolicy: PhoneRoutePolicySchema
+    })
+    .strict()
+)
+
+export const PairingSetRoutePolicyResultSchema = lazyZodSchema(() =>
+  z
+    .object({
+      routePolicy: PhoneRoutePolicySchema,
+      routeConfig: PhoneRouteConfigSchema,
+      linkEndpoint: z.string().min(1).max(1024).nullable(),
+      relay: MobileRelayEndpointSchema.nullable()
     })
     .strict()
 )
 
 export type PairingProvisionRelayParams = z.infer<typeof PairingProvisionRelayParamsSchema>
 export type PairingGetEndpointsParams = z.infer<typeof PairingGetEndpointsParamsSchema>
+export type PairingSetRoutePolicyParams = z.infer<typeof PairingSetRoutePolicyParamsSchema>
+export type PairingSetRoutePolicyResult = z.infer<typeof PairingSetRoutePolicyResultSchema>
 export type DeviceCredentialInstalled = z.infer<typeof DeviceCredentialInstalledSchema>
 export type DeviceCredentialInstallStatusResult = z.infer<
   typeof DeviceCredentialInstallStatusResultSchema

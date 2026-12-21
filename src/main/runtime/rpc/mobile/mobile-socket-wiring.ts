@@ -20,6 +20,7 @@ import type { RuntimeCapability } from '../../../../shared/remote-runtime/protoc
 import { countIdleBlockingConnections } from './mobile-socket-idle-passive'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { DirectSocketSource } from '../transports/websocket/ws-transport'
+import type { PhoneLiveTransport } from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 
 type MobileSocketPayload = string | Uint8Array<ArrayBufferLike>
 
@@ -135,6 +136,28 @@ export class MobileSocketWiring {
     return Array.from(this.authenticatedSockets.values()).some(
       (socket) => socket.device.deviceId === deviceId
     )
+  }
+
+  /** Reports the active transport currently carrying this paired device, preferring direct LAN/Tailscale. */
+  getDeviceLiveTransport(deviceId: string): PhoneLiveTransport | null {
+    let fallback: PhoneLiveTransport | null = null
+    for (const socket of this.authenticatedSockets.values()) {
+      if (socket.device.deviceId !== deviceId) {
+        continue
+      }
+      if (socket.transport.transport === 'relay') {
+        fallback ??= 'knotport-cloud'
+        continue
+      }
+      if (socket.transport.gatewayLink === true) {
+        if (fallback === null || fallback === 'knotport-cloud') {
+          fallback = 'own-gateway'
+        }
+        continue
+      }
+      return socket.transport.sourceClass === 'tailnet' ? 'tailscale' : 'lan'
+    }
+    return fallback
   }
 
   attachTransport(

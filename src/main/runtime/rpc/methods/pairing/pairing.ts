@@ -27,8 +27,10 @@ import { REGISTER_DEVICE_KEY_METHOD } from '../../../../../shared/remote-runtime
 import { EXCHANGE_PAIRING_TICKET_METHOD } from '../../../../../shared/remote-runtime/pairing/ticket-exchange-capability'
 import { ExchangePairingTicketParamsSchema } from '../../../../../shared/remote-runtime/pairing/ticket-exchange-contract'
 import {
+  PAIRING_SET_ROUTE_POLICY_METHOD,
   PairingGetEndpointsParamsSchema,
-  PairingProvisionRelayParamsSchema
+  PairingProvisionRelayParamsSchema,
+  PairingSetRoutePolicyParamsSchema
 } from '../../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import {
   PAIRING_GET_DIRECT_ENDPOINTS_METHOD,
@@ -121,6 +123,18 @@ export const PAIRING_METHODS = [
         throw new Error('pairing_context_unavailable')
       }
       return await ctx.pairing.provisionRelay(params)
+    }
+  }),
+  defineMethod({
+    name: PAIRING_SET_ROUTE_POLICY_METHOD,
+    permission: 'pairing-admin',
+    share: 'not-shared',
+    params: PairingSetRoutePolicyParamsSchema,
+    handler: async (params, ctx) => {
+      if (!ctx.pairing?.setRoutePolicy) {
+        throw new Error('pairing_context_unavailable')
+      }
+      return await ctx.pairing.setRoutePolicy(params)
     }
   }),
   defineMethod({

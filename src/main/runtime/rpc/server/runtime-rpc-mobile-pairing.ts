@@ -1,4 +1,17 @@
 import type { MobilePairingConnectionMode } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  allowsManagedRelay,
+  allowsOwnGateway,
+  connectionModeForRoutePolicy,
+  extractOwnGatewayHost,
+  routePolicyFromConnectionMode,
+  type PhoneRouteConfig,
+  type PhoneRoutePolicy
+} from '../../../../shared/remote-runtime/pairing/phone-route-policy'
+import type {
+  PairingSetRoutePolicyParams,
+  PairingSetRoutePolicyResult
+} from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { withTestRelayInvite } from './pairing/runtime-relay-test-invite'
 import { NETWORK_EXPOSURE_FAILED_GUIDANCE } from './pairing/network/network-exposure-guidance'
 import { createOwnerPairingAdminContext } from './pairing/pairing-offer-requests'
@@ -45,6 +58,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
   async createMobilePairingOffer(args: {
     address?: string | null
     connectionMode?: MobilePairingConnectionMode
+    routePolicy?: PhoneRoutePolicy
     /** Transient LAN fallback after a Relay mint failure: omits Relay from this offer without locking the device row to `local-only`. */
     localFallback?: boolean
     name?: string
@@ -67,7 +81,12 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
       )
       return pairingUnavailable('network_exposure_failed', NETWORK_EXPOSURE_FAILED_GUIDANCE)
     }
-    if (args.connectionMode === 'local-only') {
+    const effectiveMode: MobilePairingConnectionMode =
+      args.connectionMode === 'local-only' ||
+      (args.routePolicy !== undefined && !allowsManagedRelay(args.routePolicy))
+        ? 'local-only'
+        : 'automatic'
+    if (effectiveMode === 'local-only') {
       this.mobilePairingOfferGeneration += 1
       return this.createMobilePairingOfferSerial(args, this.mobilePairingOfferGeneration)
     }
@@ -119,6 +138,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     args: {
       address?: string | null
       connectionMode?: MobilePairingConnectionMode
+      routePolicy?: PhoneRoutePolicy
       localFallback?: boolean
       name?: string
       rotate?: boolean
@@ -128,8 +148,12 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     },
     generation: number
   ): Promise<MobilePairingOffer> {
-    // Renderer input is untrusted; only explicit local-only may suppress Relay provisioning.
-    const connectionMode = args.connectionMode === 'local-only' ? 'local-only' : 'automatic'
+    // Renderer input is untrusted; only explicit local-only or non-relay policy may suppress Relay provisioning.
+    const connectionMode =
+      args.connectionMode === 'local-only' ||
+      (args.routePolicy !== undefined && !allowsManagedRelay(args.routePolicy))
+        ? 'local-only'
+        : 'automatic'
     const registry = this.deviceRegistry
     // Expired offers leave through discard so their Relay invites are revoked too.
     for (const expired of registry?.listExpiredPairingOffers('mobile') ?? []) {
@@ -153,6 +177,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
 
   private createLocalMobilePairingOffer(args: {
     address?: string | null
+    routePolicy?: PhoneRoutePolicy
     localFallback?: boolean
     name?: string
     rotate?: boolean
@@ -161,9 +186,14 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     reach?: RuntimePairingReach
   }): MobilePairingOffer {
     const registry = this.deviceRegistry
-    const persistedMode: MobilePairingConnectionMode = args.localFallback
-      ? 'automatic'
-      : 'local-only'
+    const persistedPolicy: PhoneRoutePolicy = args.localFallback
+      ? args.routePolicy === 'knotport-cloud'
+        ? 'knotport-cloud'
+        : 'auto'
+      : args.routePolicy && !allowsManagedRelay(args.routePolicy)
+        ? args.routePolicy
+        : 'same-network'
+    const persistedMode: MobilePairingConnectionMode = connectionModeForRoutePolicy(persistedPolicy)
     const pending = registry?.getPendingDevice(
       'mobile',
       args.offerTtlMs,
@@ -174,7 +204,8 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
       (registry?.hasPendingMobileOfferRequiringRotation(
         persistedMode,
         pending != null,
-        args.createdByDeviceId
+        args.createdByDeviceId,
+        persistedPolicy
       ) ??
         false) ||
       (args.localFallback === true && pending?.relayBinding !== undefined)
@@ -196,18 +227,19 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
       return direct
     }
     const createdNewPendingDevice = pending?.deviceId !== direct.deviceId
-    if (!this.storeMobilePairingConnectionMode(direct.deviceId, persistedMode)) {
+    if (!this.storeMobilePhoneRoutePolicy(direct.deviceId, persistedPolicy)) {
       if (createdNewPendingDevice) {
         this.discardPendingMobilePairingDevice(direct.deviceId)
       }
       return pairingUnavailable('device_registry_unavailable', DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE)
     }
-    return { ...direct, connectionMode: 'local-only' }
+    return { ...direct, connectionMode: 'local-only', routePolicy: persistedPolicy }
   }
 
   private createAutomaticMobilePairingOffer(
     args: {
       address?: string | null
+      routePolicy?: PhoneRoutePolicy
       name?: string
       rotate?: boolean
       offerTtlMs?: number
@@ -228,6 +260,7 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
           this.createPairingOffer({ ...directArgs, scope: 'mobile' }),
         storeConnectionMode: (deviceId, mode) =>
           this.storeMobilePairingConnectionMode(deviceId, mode),
+        storeRoutePolicy: (deviceId, policy) => this.storeMobilePhoneRoutePolicy(deviceId, policy),
         setRelayDeviceBinding: (deviceId, binding) => this.setRelayDeviceBinding(deviceId, binding),
         queuePendingRelayRevokes: (createdByDeviceId) =>
           this.queuePendingMobileRelayRevokes(createdByDeviceId),
@@ -251,6 +284,126 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     } catch (error) {
       console.error('[runtime] Failed to persist the pairing connection mode:', error)
       return false
+    }
+  }
+
+  private storeMobilePhoneRoutePolicy(deviceId: string, routePolicy: PhoneRoutePolicy): boolean {
+    try {
+      return this.deviceRegistry?.setPhoneRoutePolicy(deviceId, routePolicy) ?? false
+    } catch (error) {
+      console.error('[runtime] Failed to persist the pairing route policy:', error)
+      return false
+    }
+  }
+
+  /** Reads host-wide remote route availability paired with one device's active route policy. */
+  async readPhoneRouteConfig(deviceId: string): Promise<{
+    routeConfig: PhoneRouteConfig
+    linkEndpoint: string | null
+  }> {
+    const policy =
+      this.deviceRegistry?.getPhoneRoutePolicy(deviceId) ??
+      routePolicyFromConnectionMode(
+        this.deviceRegistry?.getMobilePairingConnectionMode(deviceId) ?? undefined
+      )
+    const { gatewayLinkRuntime } = await import('../../gateway/gateway-link-runtime')
+    const linkRuntime = gatewayLinkRuntime(this.runtime)
+    const tunnelEndpoint = linkRuntime?.tunnelEndpoint() ?? null
+    const cloudGateway = linkRuntime?.forPhones().cloudGateway ?? null
+    const hasOwnGateway = tunnelEndpoint !== null
+    const ownGatewayHost = hasOwnGateway
+      ? extractOwnGatewayHost(tunnelEndpoint, cloudGateway?.label)
+      : null
+    const relayAvailable =
+      this.mobileRelayPairingProvider?.isRelayAvailable?.() ??
+      this.mobileRelayPairingProvider !== null
+    return {
+      routeConfig: {
+        routePolicy: policy,
+        hasOwnGateway,
+        ownGatewayHost,
+        relayAvailable
+      },
+      linkEndpoint: allowsOwnGateway(policy) ? tunnelEndpoint : null
+    }
+  }
+
+  protected override async updatePhoneRoutePolicyForSocket(
+    deviceId: string,
+    connectionId: string,
+    params: PairingSetRoutePolicyParams
+  ): Promise<PairingSetRoutePolicyResult> {
+    const updated = await this.setPhoneRoutePolicy(deviceId, params.routePolicy, {
+      excludeConnectionId: connectionId
+    })
+    if (!updated.saved || !updated.result) {
+      throw new Error('mobile_device_not_found')
+    }
+    return updated.result
+  }
+
+  /** Updates one paired phone's route policy immediately from Desktop UI or phone RPC. */
+  async setPhoneRoutePolicy(
+    deviceId: string,
+    routePolicy: PhoneRoutePolicy,
+    options?: { excludeConnectionId?: string }
+  ): Promise<{ saved: boolean; result?: PairingSetRoutePolicyResult }> {
+    const registry = this.deviceRegistry
+    const device = registry?.getDevice(deviceId)
+    if (!registry || device?.scope !== 'mobile') {
+      return { saved: false }
+    }
+    const saved = this.storeMobilePhoneRoutePolicy(deviceId, routePolicy)
+    if (!saved) {
+      return { saved: false }
+    }
+    if (!allowsManagedRelay(routePolicy)) {
+      const parentId = device.forkedFrom
+      const targetRow =
+        parentId && registry.getDevice(parentId)?.relayBinding
+          ? registry.getDevice(parentId)
+          : device
+      if (targetRow?.relayBinding) {
+        this.queueRelayDeviceRevoke(targetRow.relayBinding)
+        registry.setRelayBinding(targetRow.deviceId, undefined)
+      }
+      this.mobileRelayPairingProvider?.onDemandStateChanged?.()
+    }
+    this.mobileSocketWiring?.closeSockets((socket) => {
+      if (socket.device.deviceId !== deviceId) {
+        return false
+      }
+      if (
+        options?.excludeConnectionId !== undefined &&
+        socket.connectionId === options.excludeConnectionId
+      ) {
+        return false
+      }
+      if (socket.transport.transport === 'relay' && !allowsManagedRelay(routePolicy)) {
+        return true
+      }
+      if (
+        socket.transport.transport === 'direct' &&
+        socket.transport.gatewayLink === true &&
+        !allowsOwnGateway(routePolicy)
+      ) {
+        return true
+      }
+      return false
+    })
+    this.announcePairedDevicesChanged()
+    const { routeConfig, linkEndpoint } = await this.readPhoneRouteConfig(deviceId)
+    const relay = allowsManagedRelay(routePolicy)
+      ? (this.mobileRelayPairingProvider?.getLiveRelayEndpoint?.() ?? null)
+      : null
+    return {
+      saved: true,
+      result: {
+        routePolicy,
+        routeConfig,
+        linkEndpoint,
+        relay
+      }
     }
   }
 

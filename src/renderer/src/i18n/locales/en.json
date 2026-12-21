@@ -27560,7 +27560,8 @@
           "disconnected": "Disconnected. The gateway is saved for later.",
           "switchFailed": "Couldn’t connect to {{name}}. Check that the gateway is reachable and try again.",
           "removeActive": "This computer will disconnect from the gateway and remove it from its list. Other devices can keep using it.",
-          "removing": "Removing…"
+          "removing": "Removing…",
+          "manageEllipsis": "Manage gateways…"
         },
         "management": {
           "title": "Cloud gateways",
@@ -27571,7 +27572,8 @@
           "keepSaved": "Keep saved",
           "removeTitle": "Remove “{{name}}”?",
           "removeSaved": "This computer will forget the gateway. Other devices can keep using it.",
-          "editAddress": "Edit address"
+          "editAddress": "Edit address",
+          "addOwnEllipsis": "Add own gateway…"
         },
         "codeExample": "knotport-gateway-link:…",
         "hostExample": "gateway.example.com",
@@ -27674,7 +27676,36 @@
         "addGatewayHint": "Add a gateway to reach this computer from anywhere.",
         "anywhere": "Works from anywhere",
         "sameNetwork": "Works on the same network",
-        "via": "{{gateway}} · {{state}}"
+        "via": "{{gateway}} · {{state}}",
+        "sameNetworkDetail": "Wi-Fi or Tailscale only · remote off",
+        "cloudAway": "Wi-Fi at home · Knotport Cloud away",
+        "autoWithGateway": "Wi-Fi, then {{gateway}} or Knotport Cloud",
+        "connectionLabel": "Connection",
+        "deviceConnectionAria": "Connection route for {{device}}",
+        "updateFailed": "Could not update the connection route. Try again.",
+        "policy": {
+          "autoShort": "Anywhere",
+          "anywhere": "Anywhere",
+          "anywhereAuto": "Anywhere (Auto)",
+          "anywhereDesc": "Wi-Fi at home, Knotport Cloud away",
+          "anywhereAutoDesc": "Wi-Fi, then Own gateway or Knotport Cloud",
+          "ownGateway": "Own gateway",
+          "ownGatewayFallback": "your own gateway",
+          "ownGatewayDesc": "Wi-Fi, then {{host}} only",
+          "knotportCloud": "Knotport Cloud",
+          "knotportCloudDesc": "Wi-Fi, then Knotport Cloud only",
+          "sameNetworkOnly": "Same network only",
+          "sameNetworkShort": "Same network",
+          "sameNetworkOnlyDesc": "Wi-Fi or Tailscale only · no cloud routes",
+          "sameNetworkOnlyStrictDesc": "Wi-Fi only · turns off all remote routes",
+          "pickerAria": "Connection route: {{route}}"
+        },
+        "transport": {
+          "lan": "LAN",
+          "tailscale": "Tailscale",
+          "ownGateway": "Own gateway",
+          "knotportCloud": "Knotport Cloud"
+        }
       }
     }
   },

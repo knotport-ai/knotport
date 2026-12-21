@@ -3,12 +3,20 @@ import {
   canMintMobilePairingOffer,
   type MobilePairingConnectionMode
 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  allowsManagedRelay,
+  canMintPhoneRoutePolicy,
+  type PhoneRoutePolicy
+} from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 
 type MutableRef<T> = { current: T }
 
-/** Keep QR policy aligned with mode/auth changes, including other windows; Relay sign-out clears instead of falling back to local-only. */
+/** Keep QR policy aligned with mode/policy/auth changes, including other windows; Relay sign-out clears instead of falling back to local-only. */
 export function useMobilePairingQrInvalidation(params: {
   connectionMode: MobilePairingConnectionMode
+  routePolicy?: PhoneRoutePolicy
+  hasOwnGateway?: boolean
+  customGatewayService?: boolean
   signedIn: boolean
   pairLoading: boolean
   hasGeneratedRef: MutableRef<boolean>
@@ -19,10 +27,16 @@ export function useMobilePairingQrInvalidation(params: {
   setPairingQrError: (value: boolean) => void
   setPairLoading: (value: boolean) => void
   setRelayMintFailure?: (value: null) => void
-  regenerate: (mode: MobilePairingConnectionMode, opts: { rotate: boolean }) => void
+  regenerate: (
+    mode: MobilePairingConnectionMode,
+    opts: { rotate: boolean; routePolicy?: PhoneRoutePolicy }
+  ) => void
 }): void {
   const {
     connectionMode,
+    routePolicy,
+    hasOwnGateway = false,
+    customGatewayService = false,
     signedIn,
     pairLoading,
     hasGeneratedRef,
@@ -36,14 +50,22 @@ export function useMobilePairingQrInvalidation(params: {
     regenerate
   } = params
   const wasSignedInRef = useRef(signedIn)
-  // Distinguish new cross-window mode preferences from changes already handled here.
-  const handledModeRef = useRef(connectionMode)
+  const policyKey = routePolicy ?? connectionMode
+  // Distinguish new cross-window mode/policy preferences from changes already handled here.
+  const handledPolicyKeyRef = useRef<string>(policyKey)
+
+  const canMintCurrent = routePolicy
+    ? canMintPhoneRoutePolicy({ routePolicy, signedIn, customGatewayService, hasOwnGateway })
+    : canMintMobilePairingOffer({ connectionMode, signedIn, customGatewayService })
 
   // On Relay auth changes, clear old QR/loading; sign-in may remint, but sign-out cannot silently mint a local-only code.
   useEffect(() => {
     const wasSignedIn = wasSignedInRef.current
     wasSignedInRef.current = signedIn
-    if (connectionMode !== 'automatic' || !hasGeneratedRef.current || wasSignedIn === signedIn) {
+    const relayWanted = routePolicy
+      ? allowsManagedRelay(routePolicy)
+      : connectionMode === 'automatic'
+    if (!relayWanted || !hasGeneratedRef.current || wasSignedIn === signedIn) {
       return
     }
     pairingRequestIdRef.current += 1
@@ -53,14 +75,16 @@ export function useMobilePairingQrInvalidation(params: {
     setPairQrDataUrl(null)
     setPairQrSize(null)
     setRelayMintFailure?.(null)
-    if (signedIn && canMintMobilePairingOffer({ connectionMode, signedIn })) {
+    if (signedIn && canMintCurrent) {
       // Rotate after sign-in because the token cleared at sign-out may already have been exposed.
-      regenerate(connectionMode, { rotate: true })
+      regenerate(connectionMode, { rotate: true, routePolicy })
     } else {
       setPairLoading(false)
     }
   }, [
+    canMintCurrent,
     connectionMode,
+    routePolicy,
     signedIn,
     hasGeneratedRef,
     pairingRequestIdRef,
@@ -75,10 +99,10 @@ export function useMobilePairingQrInvalidation(params: {
 
   // Invalidate late old-policy responses before reminting; the preference is already saved, so do not write it back across windows.
   useEffect(() => {
-    if (connectionMode === handledModeRef.current) {
+    if (policyKey === handledPolicyKeyRef.current) {
       return
     }
-    handledModeRef.current = connectionMode
+    handledPolicyKeyRef.current = policyKey
     pairingRequestIdRef.current += 1
     const shouldRegenerate = hasGeneratedRef.current || pairLoading
     hasGeneratedRef.current = false
@@ -87,15 +111,17 @@ export function useMobilePairingQrInvalidation(params: {
     setPairQrDataUrl(null)
     setPairQrSize(null)
     setRelayMintFailure?.(null)
-    if (shouldRegenerate && canMintMobilePairingOffer({ connectionMode, signedIn })) {
-      // Main rotates once on mode mismatch so windows reacting to the same preference share one new token.
-      regenerate(connectionMode, { rotate: false })
+    if (shouldRegenerate && canMintCurrent) {
+      // Main rotates once on mode/policy mismatch so windows reacting to the same preference share one new token.
+      regenerate(connectionMode, { rotate: false, routePolicy })
     } else {
       setPairLoading(false)
     }
   }, [
+    canMintCurrent,
     connectionMode,
-    signedIn,
+    policyKey,
+    routePolicy,
     pairLoading,
     hasGeneratedRef,
     pairingRequestIdRef,

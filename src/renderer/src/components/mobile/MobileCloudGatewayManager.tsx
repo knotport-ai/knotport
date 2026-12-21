@@ -1,5 +1,5 @@
 import { cloudGatewayCopy, gatewayServiceDescription, type View } from './cloud-gateway-copy'
-import { Code2, Link2, Plus, Server, Sparkles } from 'lucide-react'
+import { Code2, Globe, Link2, Plus, Server } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -38,21 +38,33 @@ export function MobileCloudGatewayManager({
   onBusyChange,
   onStatus,
   trigger,
-  startAtAdd = false
+  startAtAdd = false,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange
 }: {
   status: MobileGatewayStatus
   busy: boolean
   onBusyChange: (busy: boolean) => void
   onStatus: (status: MobileGatewayStatus, routeChanged: boolean) => void
   /** A compact surface (the Phone popover footer) supplies its own quiet trigger in place of the Cloud route row. */
-  trigger?: React.ReactElement
+  trigger?: React.ReactElement | null
   /** Open straight on the ways to add a gateway, for a computer that has none yet. */
   startAtAdd?: boolean
+  /** Optional controlled open state for callers opening this dialog from a menu item. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const [open, setOpen] = useState(false)
-  const [view, setView] = useState<View>({ kind: 'list' })
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = controlledOpen ?? uncontrolledOpen
+  const setOpen = (next: boolean): void => {
+    if (controlledOpen === undefined) {
+      setUncontrolledOpen(next)
+    }
+    controlledOnOpenChange?.(next)
+  }
+  const [view, setView] = useState<View>({ kind: startAtAdd ? 'add' : 'list' })
   const [entry, setEntry] = useState('')
   const [workingGateway, setWorkingGateway] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -184,7 +196,7 @@ export function MobileCloudGatewayManager({
         }
       }}
     >
-      {trigger ? (
+      {trigger === null ? null : trigger ? (
         <DialogTrigger asChild>{trigger}</DialogTrigger>
       ) : (
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -285,7 +297,7 @@ export function MobileCloudGatewayManager({
                       'components.mobile.gateways.service.choice',
                       'Recommended. Ready with your Knotport account, free to start, nothing to install.'
                     ),
-                    <Sparkles className="size-4" aria-hidden="true" />,
+                    <Globe className="size-4" aria-hidden="true" />,
                     { kind: 'service' }
                   )
                 : null}

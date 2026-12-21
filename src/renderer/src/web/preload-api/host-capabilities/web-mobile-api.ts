@@ -16,6 +16,7 @@ export function createWebMobileApi(): Partial<PreloadApi> {
       listRuntimeAccessGrants: () => Promise.resolve({ grants: [] }),
       setOwnerBotExecution: () => Promise.resolve({ saved: false }),
       setTaskAccess: () => Promise.resolve({ saved: false }),
+      setRoutePolicy: () => Promise.resolve({ saved: false }),
       installCloudGateway: () => Promise.resolve({ ok: false as const, reason: 'failed' as const }),
       onCloudGatewayInstallStep: () => noopUnsubscribe,
       gatewayLink: () => Promise.resolve({ ok: false as const }),

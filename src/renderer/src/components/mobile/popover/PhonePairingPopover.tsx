@@ -1,10 +1,12 @@
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { KnotportKnotMark } from '@/components/icons/KnotportKnotMark'
 import { Button } from '@/components/ui/button'
 import { PopoverContent } from '@/components/ui/popover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
+import { extractOwnGatewayHost } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
+import { useMobileGatewayStatus } from '../use-mobile-gateway-status'
 import { PhoneInstallAppView } from './PhoneInstallAppView'
 import { PhonePairDeviceTab } from './PhonePairDeviceTab'
 import { PhonePairedDevicesTab } from './PhonePairedDevicesTab'
@@ -38,8 +40,22 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
   // The install view belongs to one visit to the Pair tab; a new request (Cmd-J, a toast) starts on the code again.
   const [installRequest, setInstallRequest] = useState<number | null>(null)
   const showingInstall = tab === 'pair' && installRequest === request
-  const session = usePhonePairingSession({ active: tab === 'pair' && !showingInstall })
-  const { beginPairingVisit } = session
+  const regenerateRef = useRef<() => void>(() => {})
+  const onGatewayRouteChanged = useCallback(() => {
+    regenerateRef.current()
+  }, [])
+  const gateway = useMobileGatewayStatus(onGatewayRouteChanged)
+  const ownGatewayLink = gateway.status?.link ?? null
+  const hasOwnGateway = Boolean(ownGatewayLink)
+  const ownGatewayHost = extractOwnGatewayHost(ownGatewayLink?.url, ownGatewayLink?.relayLabel)
+  const session = usePhonePairingSession({
+    active: tab === 'pair' && !showingInstall,
+    hasOwnGateway
+  })
+  const { beginPairingVisit, regeneratePairing } = session
+  useEffect(() => {
+    regenerateRef.current = regeneratePairing
+  }, [regeneratePairing])
   const onDevicePaired = useCallback(() => {
     // The code on screen is spent; show the new phone and mint afresh next time Pair is in front.
     beginPairingVisit()
@@ -104,6 +120,7 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
           ) : (
             <PhonePairDeviceTab
               session={session}
+              gatewayState={gateway}
               footer={<PhonePairingFooter tab="pair" onGetApp={() => setInstallRequest(request)} />}
             />
           )}
@@ -113,8 +130,12 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
             devices={paired.devices}
             loaded={paired.loaded}
             revokingDeviceIds={paired.revokingDeviceIds}
+            hasOwnGateway={hasOwnGateway}
+            ownGatewayHost={ownGatewayHost}
+            relayBlocked={session.relayBlocked}
             onRevoke={paired.revokeDevice}
             onTaskAccessChange={paired.setTaskAccess}
+            onRoutePolicyChange={paired.setRoutePolicy}
             footer={
               <PhonePairingFooter
                 tab="paired"

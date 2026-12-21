@@ -5,12 +5,14 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
+import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import {
-  canMintMobilePairingOffer,
-  type MobilePairingConnectionMode
-} from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+  allowsManagedRelay,
+  connectionModeForRoutePolicy,
+  type PhoneRoutePolicy
+} from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
-import { useMobilePairingConnectionMode } from '../use-mobile-pairing-connection-mode'
+import { useMobilePairingRoutePolicy } from '../use-mobile-pairing-route-policy'
 import { useMobilePairingGeneration } from '../use-mobile-pairing-generation'
 import { useMobilePairingQrInvalidation } from '../use-mobile-pairing-qr-invalidation'
 import { usePairingOfferExpiry } from '../use-pairing-offer-expiry'
@@ -26,7 +28,13 @@ export type PhonePairingSession = ReturnType<typeof usePhonePairingSession>
  * The pairing offer behind the popover's Pair tab. It lives as long as the popover is open, and mints only while
  * `active` (the Pair tab is in front) so a glance at the Paired tab never rotates a code a phone is scanning.
  */
-export function usePhonePairingSession({ active }: { active: boolean }) {
+export function usePhonePairingSession({
+  active,
+  hasOwnGateway = false
+}: {
+  active: boolean
+  hasOwnGateway?: boolean
+}) {
   const [pairQrDataUrl, setPairQrDataUrl] = useState<string | null>(null)
   const [pairQrSize, setPairQrSize] = useState<number | null>(null)
   const [pairingUrl, setPairingUrl] = useState<string | null>(null)
@@ -39,8 +47,13 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   const customGatewayService = gatewayService.host !== null && !gatewayService.official
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
   const refreshAuthStatus = useAppStore((state) => state.fetchKnotportProfileAuthStatus)
-  const updateSettings = useAppStore((s) => s.updateSettings)
-  const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
+  const {
+    routePolicy,
+    setRoutePolicy,
+    canMint: canGenerate,
+    relayBlocked
+  } = useMobilePairingRoutePolicy({ hasOwnGateway })
+  const connectionMode: MobilePairingConnectionMode = connectionModeForRoutePolicy(routePolicy)
   const [networkInterfaces, setNetworkInterfaces] = useState<PairingNetworkInterface[]>([])
   const pairingAddressChangeRef = useRef<(change: MobilePairingAddressChange) => void>(() => {})
   const notifyPairingAddressChange = useCallback(
@@ -71,6 +84,8 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
 
   const { generatePairing } = useMobilePairingGeneration({
     connectionMode,
+    routePolicy,
+    hasOwnGateway,
     signedIn,
     selectedAddress,
     mountedRef,
@@ -90,15 +105,14 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   })
   useLayoutEffect(() => {
     pairingAddressChangeRef.current = ({ address, source }) => {
-      const pairingContext = { connectionMode, signedIn, customGatewayService }
       if (source === 'user') {
-        if (canMintMobilePairingOffer(pairingContext)) {
+        if (canGenerate) {
           void generatePairing(true, address ?? '')
         }
         return
       }
       if (source === 'refresh') {
-        if (hasGeneratedRef.current && canMintMobilePairingOffer(pairingContext)) {
+        if (hasGeneratedRef.current && canGenerate) {
           void generatePairing(true, address)
         }
         return
@@ -112,23 +126,28 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
       setPairingQrError(false)
       setRelayMintFailure(null)
       setPairLoading(false)
-      if (shouldRegenerate && canMintMobilePairingOffer(pairingContext)) {
+      if (shouldRegenerate && canGenerate) {
         void generatePairing(true, address ?? '')
       }
     }
-  }, [connectionMode, customGatewayService, generatePairing, pairLoading, signedIn])
+  }, [canGenerate, generatePairing, pairLoading])
+
+  const changeRoutePolicy = useCallback(
+    (nextPolicy: PhoneRoutePolicy): void => {
+      if (nextPolicy === routePolicy) {
+        return
+      }
+      setRelayMintFailure(null)
+      setRoutePolicy(nextPolicy)
+    },
+    [routePolicy, setRoutePolicy]
+  )
 
   const changeConnectionMode = useCallback(
     (nextMode: MobilePairingConnectionMode): void => {
-      if (nextMode === connectionMode) {
-        return
-      }
-      // Central invalidation handles QR replacement for both this pick and cross-window preference changes.
-      setRelayMintFailure(null)
-      setConnectionMode(nextMode)
-      void updateSettings({ mobilePairingConnectionMode: nextMode })
+      changeRoutePolicy(nextMode === 'local-only' ? 'same-network' : 'auto')
     },
-    [connectionMode, updateSettings, setConnectionMode]
+    [changeRoutePolicy]
   )
 
   const copyRelayDiagnostics = useCallback(async (): Promise<void> => {
@@ -139,6 +158,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     const payload = {
       kind: 'mobile_pairing_relay_failure',
       preferredConnectionMode: connectionMode,
+      preferredRoutePolicy: routePolicy,
       failure: relayMintFailure,
       at: new Date().toISOString()
     }
@@ -159,10 +179,13 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
         )
       }
     }
-  }, [connectionMode, mountedRef, relayMintFailure])
+  }, [connectionMode, mountedRef, relayMintFailure, routePolicy])
 
   useMobilePairingQrInvalidation({
     connectionMode,
+    routePolicy,
+    hasOwnGateway,
+    customGatewayService,
     signedIn,
     pairLoading,
     hasGeneratedRef,
@@ -173,11 +196,11 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     setPairingQrError,
     setPairLoading,
     setRelayMintFailure,
-    regenerate: (mode, opts) => void generatePairing(opts.rotate, undefined, mode)
+    regenerate: (mode, opts) => void generatePairing(opts.rotate, undefined, mode, opts.routePolicy)
   })
 
   // The Paired tab keeps relayMintFailure, so gate recovery on the tab that shows it.
-  const relayMintFailureShown = active && connectionMode === 'automatic'
+  const relayMintFailureShown = active && allowsManagedRelay(routePolicy)
   useMobileRelayMintRecovery({
     failure: relayMintFailureShown ? (relayMintFailure ?? serviceFailure) : null,
     busy: pairLoading,
@@ -217,17 +240,21 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
 
   const beforeCustomAddressChange = useCallback(
     async (address: string): Promise<boolean> => {
-      if (!canMintMobilePairingOffer({ connectionMode, signedIn, customGatewayService })) {
+      if (!canGenerate) {
         return true
       }
       try {
-        const result = await window.api.mobile.getPairingQR({ address, connectionMode })
+        const result = await window.api.mobile.getPairingQR({
+          address,
+          connectionMode,
+          routePolicy
+        })
         return result.available && result.qrDataUrl !== null
       } catch {
         return false
       }
     },
-    [connectionMode, customGatewayService, signedIn]
+    [canGenerate, connectionMode, routePolicy]
   )
 
   const copyPairingLink = useCallback(async () => {
@@ -252,12 +279,11 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   }, [mountedRef, pairingUrl])
 
   // Auto-mint once this visit's prerequisites settle; explicit regeneration owns subsequent mints.
-  const canGenerate = canMintMobilePairingOffer({ connectionMode, signedIn, customGatewayService })
   useEffect(() => {
     if (!active || hasGeneratedRef.current) {
       return
     }
-    // Wait for sign-in or LAN; signed-out Relay must not advertise a local-only QR under the Relay label.
+    // Wait for sign-in or LAN/own-gateway; signed-out Relay must not advertise a local-only QR under the Relay label.
     if (!canGenerate) {
       return
     }
@@ -295,10 +321,12 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     pairingQrError,
     pairLoading: pairLoading || awaitingPairingAddress,
     relayMintFailure:
-      connectionMode === 'automatic' && pairQrDataUrl == null ? relayMintFailure : null,
+      allowsManagedRelay(routePolicy) && pairQrDataUrl == null ? relayMintFailure : null,
     /** The code on screen leaves the gateway service out, for this reason. */
     serviceFailure: gatewayService.usable && pairingUrl != null ? serviceFailure : null,
     connectionMode,
+    routePolicy,
+    relayBlocked,
     canGeneratePairing: canGenerate,
     networkInterfaces,
     customAddresses,
@@ -307,10 +335,11 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     refreshingNetworkInterfaces,
     beginPairingVisit,
     changeConnectionMode,
+    changeRoutePolicy,
     regeneratePairing: () => void generatePairing(true),
     copyPairingLink: () => void copyPairingLink(),
     copyRelayDiagnostics: () => void copyRelayDiagnostics(),
-    useLan: () => changeConnectionMode('local-only'),
+    useLan: () => changeRoutePolicy('same-network'),
     refreshNetworkInterfaces: () => void loadNetworkInterfaces(),
     selectAddress,
     selectCustomAddress,

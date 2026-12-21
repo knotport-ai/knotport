@@ -12,6 +12,7 @@ export const LAZY_MOBILE_CHANNELS = [
   'mobile:listRuntimeAccessGrants',
   'mobile:setOwnerBotExecution',
   'mobile:setTaskAccess',
+  'mobile:setRoutePolicy',
   'mobile:gatewayLink',
   'mobile:installCloudGateway',
   'mobile:revokeDevice',

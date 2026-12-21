@@ -428,6 +428,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   mobileAutoRestoreFitMs: number | null
   /** New QR pairing: absent/automatic allows Relay + local; local-only restricts to same network. */
   mobilePairingConnectionMode?: 'automatic' | 'local-only'
+  /** New QR pairing: user-chosen route policy across LAN, own cloud gateway, and Knotport Cloud. */
+  mobilePairingRoutePolicy?: 'auto' | 'own-gateway' | 'knotport-cloud' | 'same-network'
   /** Address of a gateway service phones may reach this computer through, with the signed-in Knotport account. None is built in. */
   mobileGatewayServiceUrl?: string | null
   /** Explicit custom address restored when generating future mobile pairing codes. */

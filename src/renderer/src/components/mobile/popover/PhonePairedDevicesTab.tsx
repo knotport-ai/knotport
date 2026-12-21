@@ -3,7 +3,9 @@ import { Smartphone, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { PairedMobileDevice } from '../paired-mobile-devices'
+import { PhoneLiveTransportPill, PhoneRoutePolicyMenu } from './PhoneRoutePolicyMenu'
 import { isPhoneActive } from './use-phone-paired-devices'
 import { confirmPairedDeviceRevocation } from '../pairing/confirm-paired-device-revocation'
 
@@ -23,14 +25,22 @@ function PairedPhoneCard({
   device,
   now,
   revoking,
+  hasOwnGateway,
+  ownGatewayHost,
+  relayBlocked,
   onRevoke,
-  onTaskAccessChange
+  onTaskAccessChange,
+  onRoutePolicyChange
 }: {
   device: PairedMobileDevice
   now: number
   revoking: boolean
+  hasOwnGateway: boolean
+  ownGatewayHost: string | null
+  relayBlocked: boolean
   onRevoke: () => void
   onTaskAccessChange: (enabled: boolean) => void
+  onRoutePolicyChange?: (routePolicy: PhoneRoutePolicy) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -52,6 +62,7 @@ function PairedPhoneCard({
           })
         })
       : t('components.mobile.popover.notConnectedYet', 'Not connected yet')
+  const devicePolicy: PhoneRoutePolicy = device.routePolicy ?? 'auto'
   return (
     <li className="rounded-[9px] bg-modal-tonal-surface" data-phone-paired-device={device.deviceId}>
       <div className="flex min-h-12 items-center gap-2.5 px-2.5 py-2">
@@ -59,7 +70,12 @@ function PairedPhoneCard({
           <Smartphone className="size-3.5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] leading-[18px] font-medium">{device.name}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-[13px] leading-[18px] font-medium">{device.name}</p>
+            {device.liveTransport ? (
+              <PhoneLiveTransportPill transport={device.liveTransport} />
+            ) : null}
+          </div>
           <p className="truncate text-xs leading-4 text-muted-foreground">
             {pairedOn} · {seen}
           </p>
@@ -78,6 +94,26 @@ function PairedPhoneCard({
           <Trash2 className="size-3.5" />
         </Button>
       </div>
+      {onRoutePolicyChange ? (
+        <div className="flex items-center justify-between gap-3 px-2.5 py-2 shadow-[inset_0_1px_0_var(--modal-tonal-hairline)]">
+          <span className="text-[13px] leading-[18px] font-medium">
+            {t('components.mobile.route.connectionLabel', 'Connection')}
+          </span>
+          <PhoneRoutePolicyMenu
+            value={devicePolicy}
+            onChange={onRoutePolicyChange}
+            hasOwnGateway={hasOwnGateway}
+            ownGatewayHost={ownGatewayHost}
+            relayBlocked={relayBlocked}
+            disabled={revoking}
+            ariaLabel={t(
+              'components.mobile.route.deviceConnectionAria',
+              'Connection route for {{device}}',
+              { device: device.name }
+            )}
+          />
+        </div>
+      ) : null}
       <div className="flex items-center gap-3 px-2.5 pt-[9px] pb-2.5 shadow-[inset_0_1px_0_var(--modal-tonal-hairline)]">
         <div className="min-w-0 flex-1">
           <label htmlFor={taskAccessId} className="block text-[13px] leading-[18px] font-medium">
@@ -104,20 +140,28 @@ function PairedPhoneCard({
   )
 }
 
-/** The popover's Paired tab: each phone with its Task access switch and revoke, then the way to pair another. */
+/** The popover's Paired tab: each phone with its live pill, Connection route, Task access switch and revoke. */
 export function PhonePairedDevicesTab({
   devices,
   loaded,
   revokingDeviceIds,
+  hasOwnGateway = false,
+  ownGatewayHost = null,
+  relayBlocked = false,
   onRevoke,
   onTaskAccessChange,
+  onRoutePolicyChange,
   footer
 }: {
   devices: readonly PairedMobileDevice[]
   loaded: boolean
   revokingDeviceIds: readonly string[]
+  hasOwnGateway?: boolean
+  ownGatewayHost?: string | null
+  relayBlocked?: boolean
   onRevoke: (deviceId: string) => void
   onTaskAccessChange: (deviceId: string, enabled: boolean) => void
+  onRoutePolicyChange?: (deviceId: string, routePolicy: PhoneRoutePolicy) => void
   footer: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -132,12 +176,20 @@ export function PhonePairedDevicesTab({
               device={device}
               now={now}
               revoking={revokingDeviceIds.includes(device.deviceId)}
+              hasOwnGateway={hasOwnGateway}
+              ownGatewayHost={ownGatewayHost}
+              relayBlocked={relayBlocked}
               onRevoke={() => {
                 if (confirmPairedDeviceRevocation(device.name)) {
                   onRevoke(device.deviceId)
                 }
               }}
               onTaskAccessChange={(enabled) => onTaskAccessChange(device.deviceId, enabled)}
+              onRoutePolicyChange={
+                onRoutePolicyChange
+                  ? (routePolicy) => onRoutePolicyChange(device.deviceId, routePolicy)
+                  : undefined
+              }
             />
           ))}
         </ul>

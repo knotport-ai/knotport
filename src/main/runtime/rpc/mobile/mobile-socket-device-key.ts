@@ -4,6 +4,11 @@
 import type { DeviceRegistry } from '../server/pairing/device-registry'
 import type { BotShareDeviceStore } from '../server/pairing/bot-share-device-store'
 import { botSharePrincipalOf, toAuthenticatedDevice } from '../server/pairing/device-principal'
+import { phoneRoutePolicyOf } from '../server/pairing/device-entry'
+import {
+  allowsManagedRelay,
+  allowsOwnGateway
+} from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { E2EEAuthenticatedDevice } from '../server/mobile-e2ee-authenticated-device'
 import type { DeviceKeyResolution } from './e2ee/mobile-e2ee-auth-validation'
 import type { MobileSocketTransportMetadata } from './mobile-socket-wiring'
@@ -49,6 +54,19 @@ export function resolveSocketDeviceKey(
     metadata.relayDeviceId !== lookup.device.forkedFrom
   ) {
     return { kind: 'refused' }
+  }
+  const policy = phoneRoutePolicyOf(lookup.device)
+  if (policy) {
+    if (metadata.transport === 'relay' && !allowsManagedRelay(policy)) {
+      return { kind: 'refused' }
+    }
+    if (
+      metadata.transport === 'direct' &&
+      metadata.gatewayLink === true &&
+      !allowsOwnGateway(policy)
+    ) {
+      return { kind: 'refused' }
+    }
   }
   return {
     kind: 'found',
