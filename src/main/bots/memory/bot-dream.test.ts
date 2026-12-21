@@ -65,9 +65,18 @@ describe('Dream', () => {
     ['From now on, capture text-heavy walkthroughs.', 'Capture text-heavy walkthroughs.'],
     ['Lesson learned: check keyboard navigation.', 'Check keyboard navigation.'],
     ['Remember: iOS requires a simulator check.', 'iOS requires a simulator check.'],
+    ['Next time \u2013 check the preview first.', 'Check the preview first.'],
+    ['Next time \u2014 check the preview first.', 'Check the preview first.'],
+    ['Remember: don\u2019t skip the preview.', 'Don\u2019t skip the preview.'],
     ['\u8bb0\u4f4f\u68c0\u67e5\u952e\u76d8\u5bfc\u822a', '\u68c0\u67e5\u952e\u76d8\u5bfc\u822a']
   ])('keeps sentence case when extracting %s', (text, expected) => {
     expect(dreamCandidate({ text, evidence: 'chat', at: start })?.text).toBe(expected)
+  })
+  it.each([
+    'Remember: \u201calways ship on Friday.\u201d',
+    'Remember: \u2018always ship on Friday.\u2019'
+  ])('does not learn the quoted rule in %s', (text) => {
+    expect(dreamCandidate({ text, evidence: 'chat', at: start })).toBeNull()
   })
   it('learns from a recent owner correction and completed item, then checkpoints the window across restarts and undo', async () => {
     const options = setup()

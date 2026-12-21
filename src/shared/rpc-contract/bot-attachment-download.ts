@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const BOT_ATTACHMENT_DOWNLOAD_CAPABILITY = 'bots.attachment-download.v1'
