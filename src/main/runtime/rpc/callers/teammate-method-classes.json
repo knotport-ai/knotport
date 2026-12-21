@@ -1207,6 +1207,7 @@
     "session.tabs.reopenClosed",
     "settings.get",
     "settings.getAgentLaunch",
+    "settings.getDefaultHost",
     "settings.getTerminalQuickCommands",
     "settings.mutateAgentLaunch",
     "settings.mutateNativeChatSessionOptions",

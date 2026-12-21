@@ -70,6 +70,14 @@ export const CLIENT_UI_METHODS = [
     })
   }),
   defineMethod({
+    // Read-only so `knotport environment list` and `rm` can mark and guard the default host.
+    name: 'settings.getDefaultHost',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: (_params, { runtime }) => ({ hostId: runtime.getClientDefaultScopeHost() })
+  }),
+  defineMethod({
     name: 'settings.update',
     permission: 'settings-write',
     share: 'not-shared',

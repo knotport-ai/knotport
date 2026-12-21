@@ -665,7 +665,8 @@ describe('device-key authentication (host)', () => {
         this.deviceRegistry = reg
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal socket wiring stub for terminateDeviceConnections.
         this.mobileSocketWiring = {
-          terminateDeviceConnections: (id: string) => terminatedIds.push(id)
+          terminateDeviceConnections: (id: string) => terminatedIds.push(id),
+          liveSockets: () => []
         } as never
       }
       override queueRelayDeviceRevoke(binding: { relayDeviceId: string }): boolean {

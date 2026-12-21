@@ -40,7 +40,7 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
     notes: [
       'Removes the target the same way Settings does: its connection closes, and the passive ~/.ssh/config import does not add the alias back. Restore removed hosts in Settings brings it back.',
-      'Takes only the --host ssh:<target-id> form that `knotport host list` prints. This machine and paired Knotport servers are refused; remove a paired server with `knotport environment rm`.',
+      'Takes only the --host ssh:<target-id> form that `knotport host list` prints. This machine and paired Knotport servers are refused; remove a paired server with `knotport environment rm --environment <id-or-name> --yes`.',
       '--environment and --pairing-code are rejected rather than ignored: SSH targets are removed from this machine\u2019s own Knotport runtime.'
     ],
     examples: [
@@ -59,11 +59,23 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['environment', 'list'],
-    summary: 'List saved Knotport runtime environments',
-    usage: 'knotport environment list [--json]',
-    allowedFlags: [...LOCAL_COMMAND_FLAGS],
+    summary: 'List the Knotport servers paired with this machine',
+    usage: 'knotport environment list [--check] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'check'],
+    flagHelp: {
+      check: '--check                Dial every server and add a STATUS column (online or offline)'
+    },
     notes: [
+      'Prints one row per saved server: its id, name, whether it is the default host for new projects, how this machine reaches it, and when it was last used.',
+      'TRANSPORT is read from the saved pairing without dialing: relay, ssh-tunnel, wsl, loopback, lan, tailscale, public or custom.',
+      '--check dials every server once, in parallel, and adds a STATUS column (online, or offline with the reason). Without it the listing never touches the network, so it works offline.',
+      'DEFAULT comes from the Knotport running on this machine. While it is not running the column shows ? and --json reports defaultHostKnown: false.',
       'Answers from this machine\u2019s pairing store. --environment and --pairing-code are rejected rather than ignored, because there is no other host that could answer.'
+    ],
+    examples: [
+      'knotport environment list',
+      'knotport environment list --check',
+      'knotport environment list --json'
     ]
   },
   {
@@ -75,8 +87,27 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['environment', 'rm'],
     destructive: true,
-    summary: 'Remove one saved Knotport runtime environment',
-    usage: 'knotport environment rm --environment <selector> [--json]',
-    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'environment']
+    summary: 'Remove one paired Knotport server from this machine',
+    usage: 'knotport environment rm --environment <id-or-name> --yes [--force] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'environment', 'yes', 'force'],
+    flagHelp: {
+      environment:
+        '--environment <id-or-name>  The saved server to remove; pass the id when a name is shared',
+      yes: '--yes                  Confirm the removal; without it nothing is removed',
+      force: '--force                Also allow removing the default host for new projects'
+    },
+    notes: [
+      'Requires --yes. Without it nothing is removed: the command names the server it resolved and prints the exact command that confirms.',
+      '--environment takes the id or the name from `knotport environment list`; here it selects the server to remove and does not route the command. A name two saved servers share is refused with the id of each, so pass the id.',
+      'Removal deletes the saved pairing credential from this machine. A running Knotport app then closes the server\u2019s connections and port forwards and clears its cached sessions, layouts and browser storage, the same as Remove in Settings > Remote Knotport Servers. If the app is closed it does so the next time it starts.',
+      'The default host for new projects is refused unless --force is also given; the default then returns to this computer.',
+      'The server keeps listing this computer\u2019s access until it is revoked there. The command prints the `knotport pair revoke <id> --yes` to run on that server.',
+      'A server Knotport manages over SSH or WSL is refused: use `knotport environment stop` or `knotport environment forget`.'
+    ],
+    examples: [
+      'knotport environment rm --environment work-mac --yes',
+      'knotport environment rm --environment 6f1c2f0e-58c1-4f0c-9d5e-2b1f4f6f7a10 --yes --json',
+      'knotport environment rm --environment build-box --yes --force'
+    ]
   }
 ]

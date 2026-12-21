@@ -47,7 +47,7 @@ vi.mock('./port-forwarding/runtime-environment-port-forward-handlers', () => ({
   registerRuntimeEnvironmentPortForwardHandlers: vi.fn()
 }))
 vi.mock('./catalog/runtime-environment-session-reconcile', () => ({
-  reconcileOrphanedRuntimeSessions: vi.fn()
+  reconcileOrphanedRuntimeSessions: vi.fn(() => [])
 }))
 vi.mock('./catalog/runtime-environment-catalog-broadcast', () => ({
   publishRuntimeEnvironmentCatalogChanged: vi.fn()

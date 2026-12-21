@@ -128,6 +128,9 @@ export class MobileSocketWiring {
     return removed
   }
 
+  /** Every signed-in socket, for callers that report which devices are connected now. */
+  liveSockets = (): Iterable<AuthenticatedMobileSocket> => this.authenticatedSockets.values()
+
   private hasAuthenticatedSocket(deviceId: string): boolean {
     return Array.from(this.authenticatedSockets.values()).some(
       (socket) => socket.device.deviceId === deviceId

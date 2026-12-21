@@ -32,6 +32,7 @@ import { resetSharedControlSupport } from './connections/runtime-environment-sha
 import { RUNTIME_ENVIRONMENT_HANDLER_CHANNELS } from './runtime-environment-handler-channels'
 import { registerLazyRuntimeEnvironmentHandlers } from './lazy-runtime-environment-handlers'
 import { reconcileOrphanedRuntimeSessions } from './catalog/runtime-environment-session-reconcile'
+import { retireServersRemovedElsewhere } from './catalog/runtime-environment-removed-elsewhere'
 import { readKnownRuntimeHostIds } from './catalog/runtime-known-host-ids'
 import { keptSharedHostEnvironmentIds } from '../../../shared/remote-runtime/pairing/shared-host-keys'
 import {
@@ -159,12 +160,26 @@ async function reactivateRuntimeEnvironmentStatus(environmentId: string): Promis
 /** The known hosts prove which are gone; their sessions and port forwards go with them. */
 async function retireStateOfRemovedEnvironments(store: Store): Promise<void> {
   const known = await readKnownRuntimeHostIds(getUserDataPath())
+  let dropped: readonly string[] = []
   try {
-    reconcileOrphanedRuntimeSessions(store, known)
+    dropped = reconcileOrphanedRuntimeSessions(store, known)
   } catch (error) {
     console.warn('[runtime-environments] orphaned session reconcile failed:', error)
   }
   await forgetPortForwardsOfRemovedEnvironments(known)
+  if (dropped.length > 0) {
+    // Loaded only when a server actually left, never on an ordinary start.
+    const { retireRemovedRuntimeEnvironment } =
+      await import('./catalog/runtime-environment-removal-cleanup')
+    await retireServersRemovedElsewhere(dropped, (environmentId) =>
+      retireRemovedRuntimeEnvironment(
+        environmentId,
+        invalidateRuntimeEnvironmentTransport,
+        store,
+        getUserDataPath()
+      )
+    )
+  }
 }
 
 const pendingSubscriptions = new Map<string, PendingRuntimeSubscription>()

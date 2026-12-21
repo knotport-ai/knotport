@@ -27,6 +27,7 @@ import { hostsRuntimeChildren } from './pairing/wsl-knotportd-runtime-children'
 import { settleRemovedPairedClient } from '../../orchestration/federation/client-asks/client-ask-queue'
 import { sharedHostPhoneGrants } from '../../../ipc/runtime-environments/requests/runtime-environment-shared-hosts'
 import { forgetPairedDeviceBrowserTabs } from '../../browser/client-pages/client-hosted-browser-tab-records'
+import { liveDeviceTransports } from '../mobile/live-device-transports'
 
 // Why: below dispatch so a caller-bound RPC context can revoke and mint mobile devices.
 export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
@@ -35,6 +36,8 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
 
   protected listPairingDevices(): PairingListDevicesResult {
     const devices = this.readPairingDevices()
+    const wiring = this.mobileSocketWiring
+    const live = wiring ? liveDeviceTransports(wiring.liveSockets()) : undefined
     return {
       devices: devices
         // Like Settings, include unused runtime links because their bearers already grant access.
@@ -44,13 +47,19 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
             (isPairedMobileDevice(device) && !isSupersededMobileTokenRow(device, devices))
         )
         .sort((a, b) => b.pairedAt - a.pairedAt)
-        .map(({ deviceId, name, scope, pairedAt, lastSeenAt }) => ({
-          deviceId,
-          name,
-          scope,
-          pairedAt,
-          lastSeenAt: lastSeenAt > 0 ? lastSeenAt : null
-        }))
+        .map(({ deviceId, name, scope, pairedAt, lastSeenAt }) => {
+          const transport = live?.get(deviceId)
+          return {
+            deviceId,
+            name,
+            scope,
+            pairedAt,
+            lastSeenAt: lastSeenAt > 0 ? lastSeenAt : null,
+            // Without the socket wiring nothing can say, so the fields stay absent, not false.
+            ...(live ? { connected: transport !== undefined } : {}),
+            ...(transport ? { transport } : {})
+          }
+        })
     }
   }
 

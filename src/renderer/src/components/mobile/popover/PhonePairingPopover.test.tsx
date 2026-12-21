@@ -176,6 +176,18 @@ it('switches to Paired with the real Switch for Task access, and back to pair an
   })
   expect(mobile.setTaskAccess).toHaveBeenCalledWith({ deviceId: 'phone-1', enabled: true })
 
+  // Revoking deletes the phone's credential, so it asks first and a "no" changes nothing.
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  await act(async () => {
+    fireEvent.click(within(surface).getByRole('button', { name: 'Revoke Test iPhone' }))
+  })
+  expect(confirm).toHaveBeenCalledWith(
+    'Revoke Test iPhone? It is disconnected at once and has to pair again to reconnect.'
+  )
+  expect(mobile.revokeDevice).not.toHaveBeenCalled()
+
+  confirm.mockReturnValue(true)
   await act(async () => {
     fireEvent.click(within(surface).getByRole('button', { name: 'Revoke Test iPhone' }))
   })

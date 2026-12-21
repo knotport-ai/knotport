@@ -101,7 +101,29 @@ describe('revoking a paired client', () => {
       expect(list).toMatchObject({ ok: true, result: { devices: expect.any(Array) } })
       expect(list.result).toEqual({
         devices: expect.arrayContaining([
-          { ...target, name: 'Teammate', scope: 'runtime', pairedAt, lastSeenAt }
+          // The teammate's socket is open, so its row says so and names the route it came over.
+          {
+            ...target,
+            name: 'Teammate',
+            scope: 'runtime',
+            pairedAt,
+            lastSeenAt,
+            connected: true,
+            transport: 'direct'
+          }
+        ])
+      })
+      // A link nobody has used holds no socket: offline, with no route to report.
+      expect(list.result).toEqual({
+        devices: expect.arrayContaining([
+          {
+            deviceId: owners.deviceId,
+            name: 'Owner',
+            scope: 'runtime',
+            pairedAt: registry.getDevice(owners.deviceId)!.pairedAt,
+            lastSeenAt: null,
+            connected: false
+          }
         ])
       })
       for (const device of [teammate, minted, unscanned, owners]) {

@@ -32671,6 +32671,7 @@
     },
     "pairing": {
       "confirmOwnerBotExecution": "Allow this device to run your Bots with your permissions on this computer?",
+      "confirmRevokeDevice": "Revoke {{name}}? It is disconnected at once and has to pair again to reconnect.",
       "ownerBotExecutionUnavailable": "Could not change owner Bot access.",
       "revokeOwnerBotExecution": "Remove owner Bot access",
       "approveOwnerBotExecution": "Allow owner Bot access"

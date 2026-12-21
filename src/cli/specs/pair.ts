@@ -23,7 +23,7 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
       'The first network pairing makes a loopback-only Knotport listen on every interface, as pairing from the desktop app does. A Knotport started on a fixed address (`knotport serve --bind`, or an SSH-managed server) keeps it; on loopback, phones pair only through --relay or an --address that forwards to it.',
       'Mobile pairing is LAN-only (same network or tailnet) unless --relay is given; Relay needs this host’s Knotport signed in (`knotport auth login`).',
       'An unused offer is reused until --rotate replaces it. After Knotport restarts it can’t be printed again, so a new one is made and the earlier link keeps working until --rotate. Clients that already paired keep their access.',
-      'Use `knotport pair devices` to find the device ID and `knotport pair revoke <id>` to remove access.',
+      'Use `knotport pair devices` to find the device ID and `knotport pair revoke <id> --yes` to remove access.',
       "--grant-desktop-control lets Knotport drive this machine's desktop (knotport computer) for the paired Knotport. Off, Knotport won't do it for the client; anything with a terminal here can. It applies only to an access link, not to a phone.",
       'Paired clients and phones can’t create offers through Knotport, but anything with a terminal here can. Revoking a paired client also revokes links made from terminals it opened.'
     ],
@@ -40,8 +40,11 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
     usage: 'knotport pair devices [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
+      'Prints one row per phone or access link: its ID, name, kind (mobile, or knotport for another Knotport), whether it is connected now, the route of that connection (direct or relay), when it paired and when it was last seen.',
+      'STATUS is unknown on a Knotport that predates connection reporting.',
       'Run as the user running Knotport on the server. A paired connection cannot manage access.'
-    ]
+    ],
+    examples: ['knotport pair devices', 'knotport pair devices --json']
   },
   {
     path: ['pair', 'gateway'],
@@ -81,20 +84,29 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'Run as the user running Knotport on the server. Use a Mobile ID from `knotport pair devices`.',
       'Pairing alone lets a phone connect. This also lets it list tasks, answer decisions, start tasks and message bots. The phone must have connected at least once.',
-      '--off withdraws task access and keeps the pairing. `knotport pair revoke <id>` removes the phone entirely.'
+      '--off withdraws task access and keeps the pairing. `knotport pair revoke <id> --yes` removes the phone entirely.'
     ],
     examples: ['knotport pair tasks 72d2a869-1078-43b0-97a6-6761577807d2']
   },
   {
     path: ['pair', 'revoke'],
-    summary: 'Revoke access for a device or access link by ID',
-    usage: 'knotport pair revoke <id> [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'device-id'],
+    summary: 'Revoke access for a paired phone or access link by ID or name',
+    usage: 'knotport pair revoke <id-or-name> --yes [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'device-id', 'yes'],
     positionalArgs: ['device-id'],
+    flagHelp: {
+      yes: '--yes                  Confirm the revocation; without it nothing is revoked'
+    },
     destructive: true,
     notes: [
-      'Run as the user running Knotport on the server. Use an ID from `knotport pair devices`.',
-      'Revocation immediately disconnects the device and revokes any links it created.'
+      'Requires --yes. Without it nothing is revoked: the command names the device it resolved and prints the exact command that confirms.',
+      'Takes an ID from `knotport pair devices`, or a name only one device has. A name several devices share (two phones both called iPhone) is refused with the ID of each, so pass the ID.',
+      'Revocation disconnects the device at once, deletes its credential, its Relay binding and its push registration, and revokes any links it created.',
+      'Run as the user running Knotport on the server. A paired connection cannot manage access.'
+    ],
+    examples: [
+      'knotport pair revoke 72d2a869-1078-43b0-97a6-6761577807d2 --yes',
+      "knotport pair revoke 'Sam\u2019s iPhone' --yes"
     ]
   }
 ]

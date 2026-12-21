@@ -6,6 +6,7 @@ import { cn } from '@/lib/class-names'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { LegacyEncryptionNotice } from '../../legacy-encryption-notice'
+import { confirmPairedDeviceRevocation } from '../../../mobile/pairing/confirm-paired-device-revocation'
 
 function formatAccessTimestamp(timestamp: number, intlLocale: string = getIntlLocale()): string {
   return new Intl.DateTimeFormat(intlLocale, {
@@ -207,7 +208,11 @@ export function RuntimeAccessGrantList({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  onClick={() => onRevoke(grant)}
+                  onClick={() => {
+                    if (confirmPairedDeviceRevocation(grant.name)) {
+                      onRevoke(grant)
+                    }
+                  }}
                   disabled={isRevoking}
                   aria-label={t(
                     'auto.components.settings.RuntimeAccessGrantList.6f6d5188ed',

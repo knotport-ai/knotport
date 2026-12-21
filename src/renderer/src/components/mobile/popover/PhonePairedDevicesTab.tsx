@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PairedMobileDevice } from '../paired-mobile-devices'
 import { isPhoneActive } from './use-phone-paired-devices'
+import { confirmPairedDeviceRevocation } from '../pairing/confirm-paired-device-revocation'
 
 const SEEN_CLOCK_MS = 30_000
 
@@ -131,7 +132,11 @@ export function PhonePairedDevicesTab({
               device={device}
               now={now}
               revoking={revokingDeviceIds.includes(device.deviceId)}
-              onRevoke={() => onRevoke(device.deviceId)}
+              onRevoke={() => {
+                if (confirmPairedDeviceRevocation(device.name)) {
+                  onRevoke(device.deviceId)
+                }
+              }}
               onTaskAccessChange={(enabled) => onTaskAccessChange(device.deviceId, enabled)}
             />
           ))}

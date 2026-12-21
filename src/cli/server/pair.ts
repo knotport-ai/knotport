@@ -4,6 +4,7 @@ import { getOptionalStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
+import { requirePairingOwner } from './pairing-owner'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { PAIRING_OFFER_CREATOR_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/pairing/pairing-offer-creator-capability'
 import {
@@ -11,12 +12,6 @@ import {
   type PairingCreateOfferParams,
   type PairingCreateOfferResult
 } from '../../shared/remote-runtime/pairing/pairing-create-offer-contract'
-import {
-  PAIRING_LIST_DEVICES_METHOD,
-  PAIRING_REVOKE_DEVICE_METHOD,
-  type PairingListDevicesResult,
-  type PairingRevokeDeviceResult
-} from '../../shared/remote-runtime/pairing/pairing-device-admin-contract'
 import { GATEWAY_SCHEMA_VERSION } from '../../shared/gateway/gateway-v1'
 import type { GatewayLinkStatus } from '../../shared/gateway/gateway-link-v1'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
@@ -61,22 +56,6 @@ export function formatPairingOffer(offer: PairingCreateOfferResult): string {
   return lines.join('\n')
 }
 
-function formatPairingDevices({ devices }: PairingListDevicesResult): string {
-  if (devices.length === 0) {
-    return 'No paired devices or access links.'
-  }
-  return devices
-    .map(({ deviceId, name, scope, pairedAt, lastSeenAt }) => {
-      const kind = scope === 'mobile' ? 'Mobile' : 'Remote Knotport'
-      const label = escapeTerminalControlCharacters(name, true)
-      const id = escapeTerminalControlCharacters(deviceId, true)
-      const created = new Date(pairedAt).toJSON() ?? 'Unknown'
-      const seen = lastSeenAt === null ? 'Never' : (new Date(lastSeenAt).toJSON() ?? 'Unknown')
-      return `${id}  ${label} (${kind})  ${lastSeenAt === null ? 'Created' : 'Paired'} ${created}  Last seen ${seen}`
-    })
-    .join('\n')
-}
-
 function formatGatewayLink(status: GatewayLinkStatus): string {
   const clean = (value: string): string => escapeTerminalControlCharacters(value, true)
   if (status.role === 'relay') {
@@ -109,15 +88,6 @@ function formatGatewayLink(status: GatewayLinkStatus): string {
   return `${link.open ? 'Internet access is on through the gateway' : `Linked to ${clean(link.relayLabel)}`} at ${clean(link.url)}\n${state}`
 }
 
-function requirePairingOwner(client: RuntimeClient): void {
-  if (client.isRemote) {
-    throw new RuntimeClientError(
-      'forbidden',
-      'Run this command in a shell on the server as the user running Knotport. An SSH shell works. Use --environment local on the server to override a paired selection.'
-    )
-  }
-}
-
 export const PAIR_HANDLERS: Record<string, CommandHandler> = {
   pair: async ({ client, flags, json }) => {
     const mobile = flags.get('mobile') === true
@@ -146,11 +116,6 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
     if (!response.result.available) {
       process.exitCode = 1
     }
-  },
-  'pair devices': async ({ client, json }) => {
-    requirePairingOwner(client)
-    const response = await client.call<PairingListDevicesResult>(PAIRING_LIST_DEVICES_METHOD)
-    printResult(response, json, formatPairingDevices)
   },
   'pair gateway': async ({ client, flags, json }) => {
     requirePairingOwner(client)
@@ -235,33 +200,6 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
     const id = escapeTerminalControlCharacters(deviceId, true)
     printResult(response, json, () =>
       off ? `${id} can no longer reach tasks here.` : `${id} can now see and act on tasks here.`
-    )
-  },
-  'pair revoke': async ({ client, flags, json }) => {
-    const deviceId = getOptionalStringFlag(flags, 'device-id')
-    if (!deviceId) {
-      throw new RuntimeClientError('invalid_argument', 'Usage: knotport pair revoke <id>')
-    }
-    requirePairingOwner(client)
-    const response = await client.call<PairingRevokeDeviceResult>(PAIRING_REVOKE_DEVICE_METHOD, {
-      deviceId
-    })
-    if (response.result.status === 'not_found') {
-      throw new RuntimeClientError(
-        'device_not_found',
-        'No device or access link has that ID. Run `knotport pair devices` to list IDs.'
-      )
-    }
-    if (response.result.status === 'cleanup_failed') {
-      throw new RuntimeClientError(
-        'device_revoke_failed',
-        'Could not finish revoking access. Retry the command.'
-      )
-    }
-    printResult(
-      response,
-      json,
-      () => `Revoked access for ${escapeTerminalControlCharacters(deviceId, true)}.`
     )
   }
 }
