@@ -44,6 +44,7 @@ import {
   lazyModulesToAnchor,
   sharedModulesToMerge
 } from './mobile-web-app-chunk-grouping.mjs'
+import { assertNoZodLocaleTables } from './mobile-web-zod-locale-tables.mjs'
 
 const projectDir = fileURLToPath(new URL('../../../..', import.meta.url))
 const mobileDir = join(projectDir, 'mobile')
@@ -513,25 +514,6 @@ export function pageScriptCount(metafile) {
   ).length
 }
 
-// esbuild keeps a whole namespace used as a value: `import { z }` or `z.core` ships ~200 KB of zod locale tables.
-const ZOD_LOCALE_TABLE_INPUT = /\/zod\/v4\/locales\/(?!en\.js$)[^/]+$/
-
-function assertNoZodLocaleTables(metafile) {
-  const leaked = Object.values(metafile.outputs).flatMap(({ inputs }) =>
-    Object.entries(inputs)
-      .filter(
-        ([input, { bytesInOutput }]) => bytesInOutput > 0 && ZOD_LOCALE_TABLE_INPUT.test(input)
-      )
-      .map(([input]) => input)
-  )
-  if (leaked.length > 0) {
-    throw new Error(
-      `[build-mobile-web-app-bundle] ${String(leaked.length)} zod locale tables reached the page (${leaked[0]}, …); ` +
-        "use `import * as z from 'zod'`, and import nested namespaces like `z.core` directly"
-    )
-  }
-}
-
 function entryOutput(metafile) {
   const path = Object.keys(metafile.outputs).find(
     (output) => basename(output) === `${ENTRY_CHUNK_NAME}.js`
@@ -557,7 +539,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   const routes = await collectMobileWebAppRoutes(appDir)
   await assertRoutesCarryNoSynchronousExports(routes)
   const result = await buildMobileWebAppScripts(routes)
-  assertNoZodLocaleTables(result.metafile)
+  await assertNoZodLocaleTables(result.metafile, mobileWebAppBuildOptions(routes))
   const entryOutputPath = entryOutput(result.metafile)
   const outputFiles = bannerOnlyWhereScriptsRunFirst(result.metafile, result.outputFiles)
   const renamed = renameOutputsByContent(result.metafile, outputFiles)
