@@ -229,6 +229,7 @@ async function runBootstrapCycle(
   if (!cb.isCurrent(s) || s.stopped) {
     return
   }
+  cb.onMessageSnapshotsObserved?.(boot.value.latest_messages)
   cb.onConversationsSynced?.(outcome.touchedConversationIds, { isBootstrap: true })
   cb.emit(outcome.touchedConversationIds)
   s.realtime.start()

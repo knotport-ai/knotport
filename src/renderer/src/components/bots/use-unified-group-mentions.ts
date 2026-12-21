@@ -59,7 +59,11 @@ export function useUnifiedGroupMentions(args: {
   const available = useMemo(
     () =>
       group.syncState === 'synced' && directory && !directory.off
-        ? registeredDirectChatBots(args.localBots, directory.registeredLocalIds)
+        ? registeredDirectChatBots(
+            args.localBots,
+            directory.registeredLocalIds,
+            directory.previewEnrollment?.inspection?.accountHostedBots
+          )
         : [],
     [args.localBots, directory, group.syncState]
   )

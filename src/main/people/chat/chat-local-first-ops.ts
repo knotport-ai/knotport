@@ -75,6 +75,7 @@ export async function loadHistoryPageLocalFirst<TView extends { messages: readon
     if (!cb.isCurrent(s)) {
       return CHAT_OFF_RESULT
     }
+    cb.onMessageSnapshotsObserved?.(fetched.value.messages)
     s.receipts.flush()
     cb.emit([conversationId])
     return { ok: true, value: undefined }

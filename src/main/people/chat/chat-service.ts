@@ -270,6 +270,9 @@ export class ChatService {
   }
 
   private emit(touchedConversationIds: ConversationId[], pushedMessages?: MessageView[]): void {
+    if (pushedMessages?.length) {
+      this.agentRuns.observeDeliveredMessages(pushedMessages)
+    }
     this.revision += 1
     if (this.session) {
       scheduleChatSessionPollIfNeeded(this.session, this.ports, this.cb)

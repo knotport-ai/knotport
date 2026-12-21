@@ -1,4 +1,3 @@
-import type { FakeRealtimeSocket } from './chat-service-socket.test-fixture'
 import { z } from 'zod'
 import {
   BotIdSchema,
@@ -12,7 +11,8 @@ import type {
 } from '../../../shared/conversations/chat-wire'
 import { MentionWire } from '../../../shared/conversations/group-wire'
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
-import { FakeChatAgentRuns } from './chat-service-runs.test-fixture'
+import { applyFakeCursorUpdate, FakeChatAgentRuns } from './chat-service-runs.test-fixture'
+import type { FakeRealtimeSocket } from './chat-service-socket.test-fixture'
 import {
   AVA,
   BEN,
@@ -42,7 +42,8 @@ export class FakeChatCloud {
   readonly replyPosts: Record<string, unknown>[] = []
   refuseMention = false
   refuseReply = false
-  loseReplyAcknowledgement = false
+  loseReplyAcknowledgements = 0
+  suppressRealtimeFor = new Set<string>()
   expireNextSync = false
   readonly sockets = new Map<string, FakeRealtimeSocket>()
 
@@ -78,10 +79,7 @@ export class FakeChatCloud {
       version: 1 + this.seq,
       group_title: this.kind === 'group' ? 'Shared group' : null,
       bot_members: [...this.bots.values()],
-      preferences: {
-        ...conversation.preferences!,
-        account_id: viewer
-      }
+      preferences: { ...conversation.preferences!, account_id: viewer }
     }
   }
 
@@ -105,7 +103,7 @@ export class FakeChatCloud {
     this.eventsByAcct.set(target, list)
 
     const sock = this.sockets.get(target)
-    if (sock && sock.readyState === WebSocket.OPEN) {
+    if (sock && sock.readyState === WebSocket.OPEN && !this.suppressRealtimeFor.has(target)) {
       sock.serverFrame({
         type: 'event',
         stream_seq: next,
@@ -160,6 +158,10 @@ export class FakeChatCloud {
         this.replyPosts.push(body)
       }
       if (existing) {
+        if (isReply && this.loseReplyAcknowledgements > 0) {
+          this.loseReplyAcknowledgements -= 1
+          throw new TypeError('Reply acknowledgement was lost')
+        }
         return json(200, { message: existing })
       }
       const mentions = MentionWire.array().parse(body.mentions ?? [])
@@ -197,8 +199,12 @@ export class FakeChatCloud {
         run.state = 'completed'
         this.agentRuns.finishRun(run, 'completed', msg.id, null)
       }
-      if (botMention?.bot_id === botFor(caller)) {
-        if (!this.bots.has(botMention.bot_id) && this.kind === 'direct') {
+      if (botMention) {
+        if (
+          botMention.bot_id === botFor(caller) &&
+          !this.bots.has(botMention.bot_id) &&
+          this.kind === 'direct'
+        ) {
           this.inviteBot(caller)
           this.pushMessage({
             ...makeServerMessage(++this.seq, caller, 'Bot invited'),
@@ -207,12 +213,13 @@ export class FakeChatCloud {
             metadata: { event: 'bot_invited', bot_id: botMention.bot_id, actor_account_id: caller }
           })
         }
-        if (this.bots.has(botMention.bot_id)) {
-          this.agentRuns.queueRun(caller, botMention.bot_id, msg)
+        const member = this.bots.get(botMention.bot_id)
+        if (member && (member.owner_account_id === caller || member.mentionable_by === 'members')) {
+          this.agentRuns.queueRun(member.owner_account_id, botMention.bot_id, msg, caller)
         }
       }
-      if (isReply && this.loseReplyAcknowledgement) {
-        this.loseReplyAcknowledgement = false
+      if (isReply && this.loseReplyAcknowledgements > 0) {
+        this.loseReplyAcknowledgements -= 1
         throw new TypeError('Reply acknowledgement was lost')
       }
       return json(201, { message: msg })
@@ -232,50 +239,19 @@ export class FakeChatCloud {
         has_more: filtered.length > limit
       })
     }
-    if (url.pathname === `/v2/chat/conversations/${CONV_ID}/delivered` && method === 'POST') {
-      const c = this.cursors.get(caller)!
-      c.delivered = Math.max(c.delivered, Number(body.sequence))
-      const cursor = {
-        conversation_id: CONV_ID,
-        account_id: caller,
-        last_delivered_sequence: c.delivered,
-        last_read_sequence: c.read
-      }
-      this.appendEvent(caller, 'delivery_cursor.updated', { cursor })
-      return json(200, { cursor })
-    }
-    if (url.pathname === `/v2/chat/conversations/${CONV_ID}/read` && method === 'POST') {
-      const c = this.cursors.get(caller)!
-      const seq = Number(body.sequence)
-      const prevRead = c.read
-      c.delivered = Math.max(c.delivered, seq)
-      c.read = Math.max(c.read, seq)
-      const cursor = {
-        conversation_id: CONV_ID,
-        account_id: caller,
-        last_delivered_sequence: c.delivered,
-        last_read_sequence: c.read
-      }
-      this.appendEvent(caller, 'read_cursor.updated', { cursor })
-      const peer = caller === AVA ? BEN : AVA
-      const peerMax = this.messages
-        .filter(
-          (m) =>
-            m.sender_account_id === peer &&
-            m.conversation_sequence > prevRead &&
-            m.conversation_sequence <= c.read
-        )
-        .reduce((max, m) => Math.max(max, m.conversation_sequence), 0)
-      if (peerMax > 0) {
-        const peerCursors = this.cursors.get(peer)!
-        if (peerMax > peerCursors.readOutbox) {
-          peerCursors.readOutbox = peerMax
-          this.appendEvent(peer, 'read_cursor.updated', {
-            cursor,
-            read_outbox: { conversation_id: CONV_ID, sequence: peerMax }
-          })
-        }
-      }
+    if (
+      (url.pathname === `/v2/chat/conversations/${CONV_ID}/delivered` ||
+        url.pathname === `/v2/chat/conversations/${CONV_ID}/read`) &&
+      method === 'POST'
+    ) {
+      const cursor = applyFakeCursorUpdate({
+        cursors: this.cursors,
+        messages: this.messages,
+        caller,
+        sequence: Number(body.sequence),
+        isRead: url.pathname.endsWith('/read'),
+        appendEvent: (target, type, payload) => this.appendEvent(target, type, payload)
+      })
       return json(200, { cursor })
     }
     if (url.pathname === '/v2/chat/sync' && method === 'GET') {

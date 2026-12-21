@@ -22,7 +22,7 @@ export class FakeChatAgentRuns {
     return this.runs.get(runId)
   }
 
-  queueRun(owner: AccountId, botId: BotId, trigger: MessageSnapshot) {
+  queueRun(owner: AccountId, botId: BotId, trigger: MessageSnapshot, requester: AccountId = owner) {
     const run: ClaimedAgentRunSnapshot = {
       run_id: randomUUID(),
       conversation_id: CONV_ID,
@@ -30,7 +30,7 @@ export class FakeChatAgentRuns {
       delegation_id: null,
       bot_id: botId,
       owner_account_id: owner,
-      requester_account_id: owner,
+      requester_account_id: requester,
       trigger_kind: 'mention',
       state: 'queued',
       created_at: trigger.created_at,
@@ -46,9 +46,9 @@ export class FakeChatAgentRuns {
         trigger_message_sequence: trigger.conversation_sequence,
         bot_id: botId,
         owner_account_id: owner,
-        requester_account_id: owner,
-        requester_display_name: owner === AVA ? 'Ava' : 'Ben',
-        is_owner_request: true,
+        requester_account_id: requester,
+        requester_display_name: requester === AVA ? 'Ava' : 'Ben',
+        is_owner_request: requester === owner,
         is_requester_owner_contact: true,
         trigger_kind: 'mention',
         joined_in: false
@@ -117,4 +117,49 @@ export class FakeChatAgentRuns {
     }
     return json(404, { error: { code: 'RUN_NOT_FOUND' } })
   }
+}
+
+export function applyFakeCursorUpdate(args: {
+  cursors: Map<string, { delivered: number; read: number; readOutbox: number }>
+  messages: readonly MessageSnapshot[]
+  caller: AccountId
+  sequence: number
+  isRead: boolean
+  appendEvent: (account: AccountId, type: string, payload: Record<string, unknown>) => void
+}) {
+  const c = args.cursors.get(args.caller)!
+  const prevRead = c.read
+  c.delivered = Math.max(c.delivered, args.sequence)
+  if (args.isRead) {
+    c.read = Math.max(c.read, args.sequence)
+  }
+  const cursor = {
+    conversation_id: CONV_ID,
+    account_id: args.caller,
+    last_delivered_sequence: c.delivered,
+    last_read_sequence: c.read
+  }
+  args.appendEvent(args.caller, args.isRead ? 'read_cursor.updated' : 'delivery_cursor.updated', {
+    cursor
+  })
+  if (args.isRead) {
+    const peer = args.caller === AVA ? BEN : AVA
+    const peerMax = args.messages
+      .filter(
+        (m) =>
+          m.sender_account_id === peer &&
+          m.conversation_sequence > prevRead &&
+          m.conversation_sequence <= c.read
+      )
+      .reduce((max, m) => Math.max(max, m.conversation_sequence), 0)
+    const peerCursors = args.cursors.get(peer)!
+    if (peerMax > peerCursors.readOutbox) {
+      peerCursors.readOutbox = peerMax
+      args.appendEvent(peer, 'read_cursor.updated', {
+        cursor,
+        read_outbox: { conversation_id: CONV_ID, sequence: peerMax }
+      })
+    }
+  }
+  return cursor
 }

@@ -24,6 +24,7 @@ import {
   toLocalActiveRunView,
   toLocalEndedRunView
 } from './chat-service-agent-run-events'
+import { reconcileDeliveredBotReplies } from './chat-service-agent-run-reply-reconcile'
 
 const MAX_ENDED_RUNS_PER_CONVERSATION = 16
 
@@ -58,7 +59,9 @@ export class ChatServiceAgentRunBridge {
   callbacks() {
     return {
       onAgentRunEvent: (event: ParsedChatSyncEvent) => this.dispatchAgentRunEvent(event),
-      onRealtimeConnected: (deviceId: string | null) => this.dispatchRealtimeConnected(deviceId)
+      onRealtimeConnected: (deviceId: string | null) => this.dispatchRealtimeConnected(deviceId),
+      onMessageSnapshotsObserved: (snapshots: readonly MessageSnapshot[]) =>
+        this.observeDeliveredMessages(snapshots)
     }
   }
 
@@ -237,6 +240,14 @@ export class ChatServiceAgentRunBridge {
     }
   }
 
+  observeDeliveredMessages(items: readonly (MessageView | MessageSnapshot)[]): void {
+    reconcileDeliveredBotReplies(
+      items,
+      (convId, entry) => this.recordEndedRun(convId, entry),
+      this.endedRuns
+    )
+  }
+
   private upsertRun(run: ActiveAgentRunView): ConversationId {
     const bucket = this.activeRuns.get(run.conversationId) ?? new Map<string, ActiveAgentRunView>()
     this.activeRuns.set(run.conversationId, bucket)
@@ -266,6 +277,9 @@ export class ChatServiceAgentRunBridge {
     // Sync may confirm the reply after the POST response was lost.
     if (previous?.replyMessageId && !entry.replyMessageId) {
       return this.removeRun(conversationId, entry.runId)
+    }
+    if (previous?.triggerMessageId && !entry.triggerMessageId) {
+      entry = { ...entry, triggerMessageId: previous.triggerMessageId }
     }
     if (previous?.replyPublishFailed && entry.outcome === 'failed') {
       entry = { ...entry, replyPublishFailed: true }

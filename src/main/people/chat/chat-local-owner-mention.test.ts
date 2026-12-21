@@ -5,7 +5,11 @@ import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-ru
 import { ClientMessageIdSchema } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import { makeTestBot } from '../../bots/bot.test-fixture'
-import { createDesktopSharedGroupBotRunner } from '../../bots/shared-groups/desktop-shared-group-bot-runner'
+import {
+  createDesktopSharedGroupBotRunner,
+  type DesktopBotRuntimeAdapter
+} from '../../bots/shared-groups/desktop-shared-group-bot-runner'
+import { createInMemoryNonOwnerTrustStore } from '../../bots/shared-groups/non-owner-trust-store'
 import type { WithSyncAuth } from '../people-service'
 import { botFor, FakeChatCloud } from './chat-service-cloud.test-fixture'
 import { ChatService } from './chat-service'
@@ -44,12 +48,15 @@ function openChat(
   })
   const botId = botFor(account)
   const replyText = `Shared answer from ${botId}`
-  const runTurn = vi.fn(async () => ({ replyText }))
+  const runTurn = vi.fn<DesktopBotRuntimeAdapter['runTurn']>(async () => ({ replyText }))
   const runner = realtime
     ? createDesktopSharedGroupBotRunner({
         chat,
         chatClient: client,
         withAuth,
+        trustStore: createInMemoryNonOwnerTrustStore({
+          [botId]: [account === AVA ? BEN : AVA]
+        }),
         listBots: () => [makeTestBot({ id: botId })],
         runtimeAdapter: { runTurn, stopSession: vi.fn() },
         onError: vi.fn()
@@ -264,7 +271,7 @@ it.each([false, true])(
 
 it('retries an ambiguous reply publication with the original payload and commits once', async () => {
   const cloud = new FakeChatCloud()
-  cloud.loseReplyAcknowledgement = true
+  cloud.loseReplyAcknowledgements = 1
   const { ava, ben } = await startTwoAccounts(cloud, 'direct')
   await ava.mentionBot()
   await vi.waitFor(() => expect(cloud.replyPosts).toHaveLength(2))
@@ -274,4 +281,84 @@ it('retries an ambiguous reply publication with the original payload and commits
   ).toHaveLength(1)
   expect(cloud.agentRuns.completedRuns).toEqual([])
   expect(ava.runTurn).toHaveBeenCalledTimes(1)
+})
+
+it('clears a provisional publish failure when bootstrap or sync later confirms the committed reply', async () => {
+  const cloud = new FakeChatCloud('group')
+  const { ava, ben } = await startTwoAccounts(cloud, 'group')
+  ava.runTurn.mockImplementationOnce(async () => {
+    cloud.suppressRealtimeFor.add(AVA)
+    return { replyText: ava.replyText }
+  })
+  cloud.loseReplyAcknowledgements = 3
+  cloud.agentRuns.refuseCompletion = true
+  await ava.mentionBot()
+  await vi.waitFor(
+    () =>
+      expect(ava.chat.snapshot()).toMatchObject({
+        recentlyEndedAgentRunsByConversation: {
+          [CONV_ID]: [expect.objectContaining({ outcome: 'failed', replyPublishFailed: true })]
+        }
+      }),
+    { timeout: 3_000 }
+  )
+  // Peer already received the server-committed reply on the first POST.
+  expect(await ben.storedMessages()).toContainEqual(
+    expect.objectContaining({ kind: 'bot_reply', body: ava.replyText })
+  )
+  // Even if Ava's sync cursor expired and recovers via bootstrap, the delivered reply clears replyPublishFailed.
+  cloud.suppressRealtimeFor.delete(AVA)
+  cloud.expireNextSync = true
+  await ava.chat.syncNow()
+  await vi.waitFor(() => {
+    const ended = ava.chat.snapshot()
+    expect(ended).toMatchObject({
+      recentlyEndedAgentRunsByConversation: {
+        [CONV_ID]: [
+          expect.objectContaining({
+            outcome: 'completed',
+            replyMessageId: expect.any(String)
+          })
+        ]
+      }
+    })
+    if (ended.status === 'ready') {
+      expect(
+        ended.recentlyEndedAgentRunsByConversation?.[CONV_ID]?.[0]?.replyPublishFailed
+      ).toBeUndefined()
+    }
+  })
+})
+
+it('executes a peer mention confined on the owner host and publishes the shared reply to both peers', async () => {
+  const cloud = new FakeChatCloud('group')
+  const { ava, ben } = await startTwoAccounts(cloud, 'group')
+  let observedConfined: boolean | undefined
+  ava.runTurn.mockImplementationOnce(async (input) => {
+    observedConfined = input.policy.confined
+    return { replyText: 'Confined peer answer from bot-ava' }
+  })
+  const clientId = ClientMessageIdSchema.parse(randomUUID())
+  await expect(
+    ben.chat.send({
+      conversationId: CONV_ID,
+      clientId,
+      text: `@${ava.botId} help Ben`,
+      mentions: [{ kind: 'bot', botId: ava.botId }]
+    })
+  ).resolves.toMatchObject({ ok: true })
+  await vi.waitFor(async () => {
+    for (const participant of [ben, ava]) {
+      expect(await participant.storedMessages()).toContainEqual(
+        expect.objectContaining({
+          kind: 'bot_reply',
+          senderBotId: ava.botId,
+          body: 'Confined peer answer from bot-ava',
+          state: expect.stringMatching(/^(sent|delivered|read)$/)
+        })
+      )
+    }
+  })
+  expect(observedConfined).toBe(true)
+  expect(ben.runTurn).not.toHaveBeenCalled()
 })

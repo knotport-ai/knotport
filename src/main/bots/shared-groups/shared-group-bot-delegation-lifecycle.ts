@@ -171,19 +171,19 @@ export async function settleClaimedRunFailure(args: {
         )
         .then((res) => res.status !== 'off')
         .catch(() => false)
-      if (!isOwnerRequest) {
-        deps.onTurnFailed?.({
-          botId: claimed.bot_id,
-          conversationId: claimed.conversation_id,
-          ...(active.conversation
-            ? {
-                conversationKind: active.conversation.kind,
-                conversationTitle: active.conversation.title
-              }
-            : {}),
-          error
-        })
-      }
+    }
+    if (!isOwnerRequest && claimed.trigger_kind !== 'join_in') {
+      deps.onTurnFailed?.({
+        botId: claimed.bot_id,
+        conversationId: claimed.conversation_id,
+        ...(active.conversation
+          ? {
+              conversationKind: active.conversation.kind,
+              conversationTitle: active.conversation.title
+            }
+          : {}),
+        error
+      })
     }
     if (!reportedInChat) {
       const result = await deps

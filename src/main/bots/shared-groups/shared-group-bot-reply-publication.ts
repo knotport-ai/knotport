@@ -22,6 +22,9 @@ async function retryReplyPublication(
     try {
       return await send()
     } catch (error) {
+      if (signal.aborted) {
+        throw error
+      }
       traceChatSendFailure('bot-reply', error)
       if (
         delay === null ||

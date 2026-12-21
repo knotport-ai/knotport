@@ -68,6 +68,12 @@ export function BotAvailabilityStatus({
   } = directory
   const registered = directory.registeredLocalBotIds
   const local = bots.filter((bot) => bot.hostId === 'local')
+  const missingRegistration = Boolean(
+    !preview &&
+    sync === 'ready' &&
+    registered &&
+    local.some((bot) => !registered.some((id) => id === bot.id))
+  )
   const missingCatalog =
     !preview && catalog === 'ready' && Boolean(registered?.length) && local.length === 0
   const [retrying, setRetrying] = useState(false)
@@ -77,7 +83,7 @@ export function BotAvailabilityStatus({
   const wantsPass =
     !off &&
     failure !== 'signing_key_unavailable' &&
-    (sync === 'idle' || (failed && retryAt === null))
+    (sync === 'idle' || missingRegistration || (failed && retryAt === null))
   useEffect(() => {
     if (wantsPass) {
       void refreshBotDirectory(false)
@@ -90,21 +96,24 @@ export function BotAvailabilityStatus({
     }
   }, [wantsCatalog])
 
-  const retry = async () => {
+  const retry = () => {
     setRetrying(true)
-    try {
-      await Promise.all([
-        off || (sync === 'ready' && !blockedBy) ? undefined : refreshBotDirectory(true),
-        catalog === 'ready' && !missingCatalog ? undefined : refreshLocalBotsForMention(true)
-      ])
-    } finally {
+    return Promise.all([
+      off || (sync === 'ready' && !blockedBy && !missingRegistration)
+        ? undefined
+        : refreshBotDirectory(true),
+      catalog === 'ready' && !missingCatalog ? undefined : refreshLocalBotsForMention(true)
+    ]).finally(() => {
       setRetrying(false)
-    }
+    })
   }
 
   const block = botDirectoryMessage(t, { off, blockedBy })
   const busy = retrying || sync === 'syncing'
-  const canRetry = !off && !busy && (failed || missingCatalog || block || catalog === 'failed')
+  const canRetry =
+    !off &&
+    !busy &&
+    (failed || missingRegistration || missingCatalog || block || catalog === 'failed')
   function message() {
     if (busy) {
       return t('people.chat.botSyncing', 'Syncing your bots…')
@@ -136,6 +145,12 @@ export function BotAvailabilityStatus({
     if (catalog !== 'ready') {
       return t('people.chat.botCatalogLoading', 'Loading bots…')
     }
+    if (missingRegistration) {
+      return t(
+        'people.chat.botNotRegistered',
+        'This bot hasn’t synced yet. Try again after it connects.'
+      )
+    }
     if (sync !== 'ready') {
       return t('people.chat.botSyncing', 'Syncing your bots…')
     }
@@ -151,7 +166,7 @@ export function BotAvailabilityStatus({
           className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"
         >
           <span>{status}</span>
-          {failure === 'activation_required' ? (
+          {!off && !busy && failure === 'activation_required' ? (
             <KnotportSignInButton
               size="inlineText"
               variant="link-quiet"

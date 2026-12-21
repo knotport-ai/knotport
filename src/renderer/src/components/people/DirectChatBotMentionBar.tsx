@@ -266,11 +266,7 @@ export function DirectChatBotMentionOverlays({
           onDismiss={onDismissPermission}
         />
       ) : null}
-      {mentionOpen &&
-      directoryStatus &&
-      matchingBots.length > 0 &&
-      (directoryStatus.botDirectoryOff ||
-        (directoryStatus.botDirectoryBlock && directoryStatus.botDirectorySync !== 'failed')) ? (
+      {mentionOpen && directoryStatus && matchingBots.length > 0 ? (
         <BotDirectoryNotice
           off={directoryStatus.botDirectoryOff}
           blockedBy={directoryStatus.botDirectoryBlock}

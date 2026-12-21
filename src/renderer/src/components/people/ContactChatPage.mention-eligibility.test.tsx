@@ -340,12 +340,14 @@ it('shows empty only after both reads succeeded, without re-registering', () => 
   expect(catalog.refresh).not.toHaveBeenCalled()
 })
 
-it('requires registration before offering a local bot for a shared mention', () => {
+it('requires registration before offering a local bot and refreshes when a ready directory omits it', () => {
   mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
   openBareMention()
   expect(screen.queryByText('@Test Bot')).toBeNull()
-  expect(screen.getByText(emptyMessage)).toBeTruthy()
-  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
+  expect(mockDirectChatState.refreshBotDirectory).toHaveBeenCalledWith(false)
+  expect(screen.queryByText(emptyMessage)).toBeNull()
+  expect(screen.getByText('This bot hasn’t synced yet. Try again after it connects.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
 })
 
 it('shows progress while a sync is in flight when no local bots exist', () => {
@@ -470,4 +472,54 @@ it('offers the bot after registration succeeds on a later attempt', () => {
   act(notifyDirectChatChange)
   expect(screen.getByText('@Test Bot')).toBeTruthy()
   expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('shows the host block notice above peer bot candidates when local bots are linked to another computer', () => {
+  const peerBotId = BotIdSchema.parse('peer-bot')
+  mockOwnBots.value = [makeLocalBot('test-bot', 'Test Bot')]
+  mockDirectChatState.botDirectorySync = 'failed'
+  mockDirectChatState.botDirectoryBlock = 'host'
+  mockDirectChatState.botDirectoryFailure = 'host_mismatch'
+  renderDirectChat()
+  mockDirectChatState.conversation = {
+    ...mockDirectChatState.conversation!,
+    botMembers: [
+      {
+        kind: 'bot',
+        botId: peerBotId,
+        ownerAccountId: BASE_CONTACT.id,
+        invitedByAccountId: BASE_CONTACT.id,
+        displayName: 'Peer Helper',
+        avatarDescriptor: {
+          source: 'generated',
+          style: 'gaze-3d',
+          seed: 'peer',
+          rendererVersion: 'gaze-3d-v1',
+          uploadedAsset: null,
+          version: 1
+        },
+        agentKind: 'claude',
+        accessScope: 'participant_conversations',
+        membershipState: 'active',
+        speakingMode: 'conversation',
+        mentionableBy: 'members',
+        hostOnline: true,
+        joinedAt: '2026-12-08T18:00:00.000Z',
+        leftAt: null
+      }
+    ]
+  }
+  act(notifyDirectChatChange)
+  const textbox = screen.getByRole('textbox')
+  if (!('editor' in textbox) || !(textbox.editor instanceof Editor)) {
+    throw new Error('Missing composer')
+  }
+  const editor = textbox.editor
+  act(() => {
+    editor.commands.clearContent()
+    editor.view.dispatch(editor.state.tr.insertText('@'))
+  })
+  expect(screen.getByText('@Peer Helper')).toBeTruthy()
+  expect(screen.queryByText('@Test Bot')).toBeNull()
+  expect(screen.getByText(/Some bots are linked to another computer/)).toBeTruthy()
 })
