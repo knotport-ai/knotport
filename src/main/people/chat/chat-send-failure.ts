@@ -19,7 +19,10 @@ function failureCode(error: KnotportCloudRequestError | null) {
 }
 
 // Never pass through server text, arbitrary error codes, request URLs or identifiers.
-export function traceChatSendFailure(stage: 'outbox' | 'host-recovery', error: unknown): void {
+export function traceChatSendFailure(
+  stage: 'outbox' | 'host-recovery' | 'bot-reply',
+  error: unknown
+): void {
   const refusal = error instanceof KnotportCloudRequestError ? error : null
   const status = refusal?.statusCode ?? 0
   recordCompletedSpan({

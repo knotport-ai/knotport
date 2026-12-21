@@ -68,7 +68,7 @@ afterEach(() => {
   refresh.mockClear()
 })
 
-it('keeps local bots selectable and shows a non-blocking footer note while cloud sync fails', async () => {
+it('shows the self-healing notice while the main process retries and lets the user retry manually', async () => {
   const { update } = show(
     directory({
       syncState: 'failed',
@@ -77,11 +77,8 @@ it('keeps local bots selectable and shows a non-blocking footer note while cloud
       retryAt: Date.now() + 2_000
     })
   )
-  expect(screen.getByText('candidates')).toBeTruthy()
-  expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
-  expect(
-    screen.getByText('Local bots are ready. Cloud sharing will sync once reconnected.')
-  ).toBeTruthy()
+  expect(screen.getByText('Couldn’t sync bots yet. Retrying…')).toBeTruthy()
+  expect(screen.queryByText('candidates')).toBeNull()
   expect(refresh).not.toHaveBeenCalled()
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -92,7 +89,7 @@ it('keeps local bots selectable and shows a non-blocking footer note while cloud
   expect(screen.queryByRole('status')).toBeNull()
 })
 
-it('shows signing-key cloud note without hiding local candidates or auto-looping', () => {
+it('shows signing-key error while local bots cannot register and does not auto-loop', () => {
   const failed = directory({
     syncState: 'failed',
     failure: 'signing_key_unavailable',
@@ -100,41 +97,40 @@ it('shows signing-key cloud note without hiding local candidates or auto-looping
     retryAt: null
   })
   const { update } = show(failed)
-  expect(screen.getByText('candidates')).toBeTruthy()
+  expect(screen.queryByText('candidates')).toBeNull()
   expect(
-    screen.getByText('Local bots are ready. Remote sharing needs signing key access.')
+    screen.getByText('Couldn’t unlock this computer’s signing key for cloud sync.')
   ).toBeTruthy()
   expect(refresh).not.toHaveBeenCalled()
   update({ ...failed })
   expect(refresh).not.toHaveBeenCalled()
 })
 
-it('asks for one background pass when a network failure has no retry scheduled without hiding candidates', () => {
+it('asks for exactly one background pass when a network failure has no retry scheduled', () => {
   const failed = directory({ syncState: 'failed', failure: 'network', registeredLocalIds: [] })
   const { update } = show(failed)
-  expect(screen.getByText('candidates')).toBeTruthy()
-  expect(
-    screen.getByText('Local bots are ready. Cloud sharing will sync once reconnected.')
-  ).toBeTruthy()
+  expect(screen.queryByText('candidates')).toBeNull()
+  expect(screen.getByText('Couldn’t sync bots. Check your connection.')).toBeTruthy()
   expect(refresh).toHaveBeenCalledWith(OWNER, false)
   update({ ...failed })
   update({ ...failed })
   expect(refresh).toHaveBeenCalledOnce()
 })
 
-it('keeps candidates visible without a blocking banner while an idle directory syncs in the background', () => {
+it('treats a directory that has not started as syncing and shows candidates once registered', () => {
   const { update } = show(directory({ syncState: 'idle', registeredLocalIds: [] }))
-  expect(screen.getByText('candidates')).toBeTruthy()
-  expect(screen.queryByText('Syncing your bots…')).toBeNull()
+  expect(screen.getByText('Syncing your bots…')).toBeTruthy()
+  expect(screen.queryByText('candidates')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
   expect(refresh).toHaveBeenCalledWith(OWNER, false)
   update(directory({ syncState: 'syncing', registeredLocalIds: [] }))
-  expect(screen.getByText('candidates')).toBeTruthy()
+  expect(screen.getByText('Syncing your bots…')).toBeTruthy()
   update(directory({}))
   expect(screen.getByText('candidates')).toBeTruthy()
 })
 
-it('keeps a host block note unobtrusive alongside local candidates without showing the retry lockout', () => {
-  show(
+it('keeps a host block in front of the retry notice and requests a pass when a ready directory omits a local bot', async () => {
+  const { update } = show(
     directory({
       syncState: 'failed',
       failure: 'host_mismatch',
@@ -143,8 +139,17 @@ it('keeps a host block note unobtrusive alongside local candidates without showi
       retryAt: Date.now() + 25_000
     })
   )
-  expect(screen.getByText('candidates')).toBeTruthy()
+  expect(screen.queryByText('candidates')).toBeNull()
   expect(screen.getByText(/Some bots are linked to another computer/)).toBeTruthy()
   expect(screen.queryByText('Couldn’t sync bots yet. Retrying…')).toBeNull()
   expect(refresh).not.toHaveBeenCalled()
+
+  update(directory({ syncState: 'ready', registeredLocalIds: [] }))
+  expect(screen.queryByText('candidates')).toBeNull()
+  expect(screen.getByText('This bot hasn’t synced yet. Try again after it connects.')).toBeTruthy()
+  expect(refresh).toHaveBeenCalledWith(OWNER, false)
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  })
+  expect(refresh).toHaveBeenLastCalledWith(OWNER, true)
 })

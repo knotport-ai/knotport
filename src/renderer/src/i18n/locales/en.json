@@ -29146,6 +29146,7 @@
       "stateSending": "Sending…",
       "stateSent": "Sent",
       "stateLocal": "Local only",
+      "botReplyDeliveryFailed": "Could not confirm delivery of the bot reply. If it does not appear, send the mention again to retry.",
       "tooLarge": "This message is too long to send.",
       "tooManyImages": "You can attach up to 10 images per message.",
       "unreadMany": "{{count}} unread messages",

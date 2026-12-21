@@ -175,6 +175,43 @@ describe('reconcileAgentRunsState', () => {
     expect(t3.settlingRunIds).toEqual([])
   })
 
+  it('clears Working immediately when a typed bot_reply begins with Invited bot or carries event metadata', () => {
+    const userMsg = makeMessage('01', { serverId: TRIGGER_1, serverSeq: 1 })
+    const typedReply = makeMessage('02', {
+      serverId: REPLY_1,
+      serverSeq: 2,
+      senderKind: 'bot',
+      senderBotId: BOT_A,
+      kind: 'bot_reply',
+      body: 'Invited bot Alpha to help review the rollout.',
+      metadata: { event: 'bot_invited', answers_message_id: TRIGGER_1 }
+    })
+    const run = makeRun()
+    const endedCompleted: EndedAgentRunView = {
+      runId: run.runId,
+      botId: BOT_A,
+      outcome: 'completed',
+      replyMessageId: REPLY_1,
+      triggerMessageId: TRIGGER_1
+    }
+
+    const t0 = reconcileAgentRunsState(
+      createEmptyReconciledAgentRunsState(CONV_A),
+      CONV_A,
+      [run],
+      [userMsg]
+    )
+    const t1 = reconcileAgentRunsState(
+      t0.nextState,
+      CONV_A,
+      [],
+      [userMsg, typedReply],
+      [endedCompleted]
+    )
+    expect(t1.visibleRuns).toEqual([])
+    expect(t1.settlingRunIds).toEqual([])
+  })
+
   it('hides an active run immediately when its Bot reply arrives first (no duplicate flash)', () => {
     const userMsg = makeMessage('01')
     const botReply = makeMessage('02', {

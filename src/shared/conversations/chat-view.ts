@@ -284,6 +284,7 @@ export type EndedAgentRunView = {
   runId: string
   botId: BotId
   outcome: 'completed' | 'quiet' | 'failed' | 'canceled'
+  replyPublishFailed?: boolean
   replyMessageId: ServerMessageId | null
   triggerMessageId: ServerMessageId | null
 }

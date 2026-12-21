@@ -67,6 +67,7 @@ export async function resumeUnreadHistory(
             return
           }
           await s.store.applyHistoryPage(id, messages, more, job.before)
+          cb.onMessageSnapshotsObserved?.(messages)
           filled.add(id)
           if (!current() || !more || oldest <= view.readSequence + 1) {
             return

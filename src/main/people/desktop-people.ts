@@ -221,7 +221,6 @@ export async function installDesktopPeople({
     client: chatClient,
     account: () => people.currentAccount(),
     withAuth,
-    listLocalOwnerMentionBots: canonicalBotHost ? undefined : listBots,
     openStore: (accountId) =>
       chatStoreWorker.open(accountId, chatStoreDatabasePath(getProfileUserDataPath(), accountId)),
     onChanged: (event) => {

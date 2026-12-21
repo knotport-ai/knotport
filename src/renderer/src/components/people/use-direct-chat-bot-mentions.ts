@@ -71,7 +71,6 @@ export function useDirectChatBotMentions({
         accountId,
         registeredIds: registeredLocalBotIds,
         accountHostedBots: accountHostedBots ?? previewEnrollment?.inspection?.accountHostedBots,
-        previewEnrollment: Boolean(previewEnrollment),
         off: botDirectoryOff
       }),
     [

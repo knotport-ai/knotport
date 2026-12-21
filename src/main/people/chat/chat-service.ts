@@ -2,7 +2,6 @@
 import { hasMessageAttachments } from '../../../shared/conversations/chat-attachments'
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
 import type {
-  BotId,
   ChatChangedEvent,
   ChatHistoryPage,
   ChatResult,
@@ -18,7 +17,6 @@ import * as groupOps from './chat-group-service-ops'
 import { ChatServiceDelegationBridge } from './chat-delegation-service-ops'
 import {
   changeMessageOp,
-  enqueueLocalBotReplyOp,
   loadHistoryPageLocalFirst,
   openDirectConversationOp
 } from './chat-local-first-ops'
@@ -182,32 +180,8 @@ export class ChatService {
       }
       const { conversationId, clientId, text: body, mentions, metadata } = args
       const value = await s.outbox.enqueue({ conversationId, clientId, body, mentions, metadata })
-      if (this.session === s && mentions?.some((m) => m.kind === 'bot')) {
-        this.agentRuns.dispatchOwnerMessageEnqueued({
-          accountId: s.accountId,
-          conversationId,
-          clientMessageId: clientId,
-          body,
-          mentions,
-          metadata
-        })
-      }
       return { ok: true, value }
     })
-  }
-
-  enqueueLocalBotReply(args: {
-    expectedAccountId?: AccountId
-    conversationId: ConversationId
-    clientId: ClientMessageId
-    senderBotId: BotId
-    body: string
-    metadata?: Record<string, unknown>
-  }): Promise<ChatResult<MessageView>> {
-    if (!args.body.trim()) {
-      return Promise.resolve({ ok: false, error: { kind: 'refused', reason: 'empty' } })
-    }
-    return this.withSession((s) => enqueueLocalBotReplyOp(s, () => this.session === s, args))
   }
 
   private async withSession<T>(
@@ -296,6 +270,9 @@ export class ChatService {
   }
 
   private emit(touchedConversationIds: ConversationId[], pushedMessages?: MessageView[]): void {
+    if (pushedMessages?.length) {
+      this.agentRuns.observeDeliveredMessages(pushedMessages)
+    }
     this.revision += 1
     if (this.session) {
       scheduleChatSessionPollIfNeeded(this.session, this.ports, this.cb)

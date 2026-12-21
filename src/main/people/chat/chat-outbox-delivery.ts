@@ -1,4 +1,4 @@
-import type { ConversationId, MessageMentionView } from '../../../shared/conversations/chat-view'
+import type { ConversationId } from '../../../shared/conversations/chat-view'
 import {
   isTerminalChatSendStatus,
   messageFailureReasonOf,
@@ -7,10 +7,6 @@ import {
 import type { WithSyncAuth } from '../people-service'
 import { traceChatSendFailure } from './chat-send-failure'
 import { flushPendingGroupCreateRow } from './chat-outbox-group-create'
-import {
-  sendWithLocalOwnerFallback,
-  type LocalOwnerMentionPorts
-} from './chat-outbox-owner-mention'
 import type { ChatStoreSession } from './chat-store-ops'
 import type { StoredGroupCreateOutboxRow, StoredOutboxRow } from './chat-store-schema'
 import { ChatRequestError, type ChatSyncClient } from './chat-sync-client'
@@ -40,7 +36,6 @@ export type ChatOutboxPorts = {
   withAuth: WithSyncAuth
   onTouched: (conversationIds: ConversationId[]) => void
   onReachable: (reachable: boolean) => void
-  localOwnerMentions?: LocalOwnerMentionPorts
   now?: () => number
   random?: () => number
 }
@@ -70,50 +65,46 @@ export abstract class ChatOutboxDelivery {
       }
       this.ports.onTouched([head.convId])
 
-      const direct =
-        head.mentions.some((m) => m.kind === 'bot') &&
-        this.ports.store.getConversationView(head.convId)
+      const mentions: Mention[] = head.mentions.map((mention) =>
+        mention.kind === 'person'
+          ? {
+              kind: 'person',
+              account_id: mention.accountId,
+              ...(mention.label ? { label: mention.label } : {})
+            }
+          : {
+              kind: 'bot',
+              bot_id: mention.botId,
+              ...(mention.label ? { label: mention.label } : {})
+            }
+      )
+      const mentionsBot = mentions.some((mention) => mention.kind === 'bot')
       // Keep one recovery budget across any authentication refresh of this send.
       const result = await this.ports.withAuth(async (auth) => {
-        const post = (selected: readonly MessageMentionView[]) => {
-          const wireMentions: Mention[] = selected.map((m) =>
-            m.kind === 'person'
-              ? { kind: 'person', account_id: m.accountId, ...(m.label ? { label: m.label } : {}) }
-              : { kind: 'bot', bot_id: m.botId, ...(m.label ? { label: m.label } : {}) }
-          )
-          return this.ports.client.sendMessage(auth, {
+        try {
+          return await this.ports.client.sendMessage(auth, {
             conversationId: head.convId,
             clientMessageId: head.clientId,
             body: head.body,
-            mentions: wireMentions,
+            mentions,
             metadata: head.metadata,
             kind: head.kind,
             senderBotId: head.senderBotId,
-            direct:
-              direct && wireMentions.some((m) => m.kind === 'bot')
-                ? {
-                    claimRecovery: () => {
-                      const allowed = !recovered && !this.stopped
-                      recovered = true
-                      return allowed
-                    },
-                    isCurrent: () => !this.stopped
-                  }
-                : undefined
-          })
-        }
-        try {
-          return await sendWithLocalOwnerFallback({
-            head,
-            store: this.ports.store,
-            owner: this.ports.localOwnerMentions,
-            isCurrent: () => !this.stopped,
-            post
+            botHostRecovery: mentionsBot
+              ? {
+                  claimRecovery: () => {
+                    const allowed = !recovered && !this.stopped
+                    recovered = true
+                    return allowed
+                  },
+                  isCurrent: () => !this.stopped
+                }
+              : undefined
           })
         } catch (error) {
           // A rejected command signature is not an expired account session.
           if (
-            direct &&
+            mentionsBot &&
             error instanceof ChatRequestError &&
             error.statusCode === 401 &&
             messageFailureReasonOf(401, error.errorCode ?? null) === 'bot-signature-rejected'
@@ -144,9 +135,7 @@ export abstract class ChatOutboxDelivery {
         throw result.value
       }
       this.ports.onReachable(true)
-      if (result.value) {
-        await this.ports.store.acknowledgeSentMessage(result.value)
-      }
+      await this.ports.store.acknowledgeSentMessage(result.value)
       if (!this.stopped) {
         this.ports.onTouched([head.convId])
       }

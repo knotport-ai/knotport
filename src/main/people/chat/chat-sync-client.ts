@@ -146,7 +146,7 @@ export function chatSyncClient(
         runId?: string | null
         leaseToken?: string | null
         targetBotId?: BotId | null
-        direct?: { claimRecovery: () => boolean; isCurrent: () => boolean }
+        botHostRecovery?: { claimRecovery: () => boolean; isCurrent: () => boolean }
         ownerCommandSignature?: WireOwnerCommandSignature | null
       }
     ): Promise<wire.MessageSnapshot> => {
@@ -199,7 +199,7 @@ export function chatSyncClient(
         }
       }
       const path = `/v2/chat/conversations/${enc(args.conversationId)}/messages`
-      if (args.direct && args.kind !== 'bot_reply' && !args.senderBotId) {
+      if (args.botHostRecovery && args.kind !== 'bot_reply' && !args.senderBotId) {
         const recover = mentioned.length ? options?.prepareBotHostRecovery?.(mentioned) : undefined
         const post = () => call(auth, 'POST', path, body)
         try {
@@ -210,15 +210,15 @@ export function chatSyncClient(
             error.statusCode !== 403 ||
             error.errorCode !== 'BOT_HOST_UNAVAILABLE' ||
             !recover ||
-            !args.direct.claimRecovery()
+            !args.botHostRecovery.claimRecovery()
           ) {
             throw error
           }
           traceChatSendFailure('host-recovery', error)
-          if (!(await recover().catch(() => false)) || !args.direct.isCurrent()) {
+          if (!(await recover().catch(() => false)) || !args.botHostRecovery.isCurrent()) {
             throw error
           }
-          // Reuse the original signed body, including its message ID. Never downgrade a DM.
+          // Reuse the original signed body, including its message ID. Keep the mention and owner command intact.
           return wire.parseSendMessageResponse(await post())
         }
       }
