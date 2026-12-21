@@ -68,6 +68,7 @@ export function attachRelayDataSocketLifecycle(args: {
       }
       finalized = true
       clearTimeout(deadline)
+      preparedEarlyE2EE?.dispose()
       if (!attached) {
         args.onDialSettled?.(openedAfterMs, false)
       }
@@ -111,6 +112,8 @@ export function attachRelayDataSocketLifecycle(args: {
         ) {
           earlyE2eeAttached = true
           preparedEarlyE2EE.attach(socket)
+        } else {
+          preparedEarlyE2EE?.dispose()
         }
       }
       args.onMessage(message, (response) => {
@@ -143,6 +146,7 @@ export function attachRelayDataSocketLifecycle(args: {
     }
     args.registerDetach(() => {
       finalized = true
+      preparedEarlyE2EE?.dispose()
       socket.off('upgrade', onUpgrade)
       socket.off('message', onMessage)
       socket.off('open', onOpen)

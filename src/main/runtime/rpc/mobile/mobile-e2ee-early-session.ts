@@ -5,6 +5,7 @@ import { parseRemoteRuntimeJsonText } from '../../../../shared/remote-runtime/re
 export type PreparedEarlyRelayE2EE = {
   readyJson: string
   attach: (ws: WebSocket) => void
+  dispose: () => void
 }
 
 /** Validates a phone's early e2ee_hello v2 from relay conn-open and prepares a one-shot attach handle. */
@@ -40,16 +41,28 @@ export function prepareEarlyRelayE2EESession(args: {
   if (!session) {
     return null
   }
+  let pending: DesktopMobileE2EEV2Session | null = session
+  const dispose = (): void => {
+    pending?.destroy()
+    pending = null
+  }
   return {
     readyJson: JSON.stringify(session.ready),
+    dispose,
     attach: (ws: WebSocket) => {
       const closedWith = args.getClosedWith()
       if (closedWith) {
+        dispose()
         ws.close(closedWith.code, closedWith.reason)
         return
       }
-      if (!args.hasChannel(ws)) {
-        args.attachSession(ws, session)
+      if (args.hasChannel(ws)) {
+        dispose()
+        return
+      }
+      if (pending) {
+        args.attachSession(ws, pending)
+        pending = null
       }
     }
   }

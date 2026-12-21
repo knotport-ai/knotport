@@ -293,7 +293,7 @@ export class E2EEChannel {
             this.enqueueV2({ kind: 'binary', plaintext: response }, method, options)
         )
       },
-      onProtocolError: () => this.onError(4001, 'Invalid binary message before authentication')
+      onProtocolError: (reason) => this.onError(4001, reason)
     })
   }
 
@@ -329,6 +329,8 @@ export class E2EEChannel {
       clearTimeout(this.handshakeTimer)
       this.handshakeTimer = null
     }
+    this.sharedKey?.fill(0)
+    this.v2Session?.destroy()
     this.sharedKey = this.authenticatedDevice = this.v2Session = null
     this.messageHandler = this.binaryMessageHandler = null
     this.outbound.dispose()

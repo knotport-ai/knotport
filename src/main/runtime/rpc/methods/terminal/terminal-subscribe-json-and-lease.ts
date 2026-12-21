@@ -85,9 +85,13 @@ export async function runTerminalJsonSubscription(args: TerminalSubscriptionArgs
     displayMode,
     seq
   })
-  outputBatcher = createTerminalOutputBatcher((chunk) => {
-    emit({ type: 'data', chunk })
-  })
+  outputBatcher = createTerminalOutputBatcher(
+    (chunk) => {
+      emit({ type: 'data', chunk })
+    },
+    undefined,
+    args.mobileRelay
+  )
   const unsubscribeStreamData = runtime.subscribeToTerminalData(ptyId, (data) => {
     outputBatcher?.push(data)
   })

@@ -7,6 +7,10 @@ import { RELAY_HOST_CLOSE_REASON } from '../../../shared/remote-runtime/relay/re
 import type { MobileRelayStatusPublisher } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { DesktopRelayService } from './desktop-relay-service'
 import { createDesktopRelayServiceInstaller } from './desktop-relay-service-installer'
+import {
+  selectDesktopRelay,
+  type DesktopRelayPreference
+} from '../../../shared/remote-runtime/relay/desktop-relay-preference'
 
 export type RelayHostOptions = {
   runtimeRpc: KnotportRuntimeRpcServer
@@ -18,6 +22,7 @@ export type RelayHostOptions = {
   /** Quitting or relaunching: nothing new starts. */
   isFenced: () => boolean
   onStatus: MobileRelayStatusPublisher
+  relayPreference?: DesktopRelayPreference
 }
 
 export type RelayHost = {
@@ -37,18 +42,27 @@ export type RelayHost = {
 export function installRelayHost(options: RelayHostOptions): RelayHost {
   let service: DesktopRelayService | null = null
   let signingOut = false
+  let stopped = false
   const installer = createDesktopRelayServiceInstaller({
     runtimeRpc: options.runtimeRpc,
     whenNetworkReady: options.whenNetworkReady,
-    isFenced: options.isFenced,
+    isFenced: () => stopped || options.isFenced(),
     create: async () => {
       const cloudAuth = getKnotportCloudAuthConfig()
       if (!cloudAuth.configured) {
         return null
       }
+      const relay = selectDesktopRelay(
+        options.relayPreference ?? {},
+        cloudAuth.config.relayDirectorUrl
+      )
+      if (!relay) {
+        return null
+      }
       const { DesktopRelayService } = await import('./desktop-relay-service')
       return new DesktopRelayService({
-        authConfig: cloudAuth.config,
+        authConfig: { ...cloudAuth.config, relayDirectorUrl: relay.origin },
+        customRelay: relay.custom,
         userDataPath: options.userDataPath,
         appVersion: options.appVersion,
         runtimeRpc: options.runtimeRpc,
@@ -87,6 +101,7 @@ export function installRelayHost(options: RelayHostOptions): RelayHost {
     fence: () => service?.fenceAndCloseNow(),
     ensureLive: () => service?.ensureLive(),
     stop: () => {
+      stopped = true
       stopWatchingPolicy()
       options.runtimeRpc.setMobileRelayPairingProviderInstaller(null)
       options.runtimeRpc.setMobileRelayPairingProvider(null)
