@@ -2,10 +2,11 @@
 import type * as RuntimeModule from '@/lib/bot-hosts'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, afterEach, vi } from 'vitest'
-import type {
-  AppleAccessRequest,
-  AppleSource,
-  AppleStatus
+import {
+  APPLE_SOURCES,
+  type AppleAccessRequest,
+  type AppleSource,
+  type AppleStatus
 } from '../../../../../shared/bots/apple-events'
 import { BotConnectorsSection, connectorGroups } from './BotConnectorsSection'
 import { BotConnectorList } from './BotConnectorList'
@@ -107,7 +108,12 @@ it('lists unconnected Apple services under On this Mac as standard connector row
   expect(local.compareDocumentPosition(reminders)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   const googleRow = google.closest('.group\\/header')
   expect(googleRow).toBeTruthy()
-  for (const name of [calendar, reminders]) {
+  for (const name of [
+    calendar,
+    reminders,
+    await screen.findByRole('button', { name: 'Selected Folders' }),
+    await screen.findByRole('button', { name: 'Apple Contacts' })
+  ]) {
     const row = name.closest('.group\\/header')
     expect(row?.className).toBe(googleRow?.className)
     expect(row?.querySelector('.lucide-chevron-right')).toBeTruthy()
@@ -201,8 +207,9 @@ it('gives a failed Mac permission read a retry without hiding the connector', as
 it.each(['darwin', 'linux'])(
   'omits the local group when Apple access is unsupported on %s',
   async (platform) => {
-    status.apple.set('apple-calendar', { authorization: 'unsupported', granted: false })
-    status.apple.set('apple-reminders', { authorization: 'unsupported', granted: false })
+    for (const source of APPLE_SOURCES) {
+      status.apple.set(source, { authorization: 'unsupported', granted: false })
+    }
     renderPanel(platform)
     await screen.findByRole('button', { name: 'Google' })
     expect(screen.queryByRole('heading', { name: 'On this Mac' })).toBeNull()

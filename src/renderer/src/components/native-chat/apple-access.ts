@@ -14,7 +14,8 @@ type LocalBot = Pick<Bot, 'id' | 'hostId'>
 export async function readAppleAccess(
   bot: LocalBot,
   source: AppleSource,
-  action: AppleAccessRequest['action'] = 'status'
+  action: AppleAccessRequest['action'] = 'status',
+  folderId?: string
 ): Promise<AppleStatus> {
   if (bot.hostId !== 'local') {
     return unsupportedApple
@@ -22,7 +23,8 @@ export async function readAppleAccess(
   const result = await callBotRpc<AppleStatus>(bot, 'bots.apple.access', {
     botId: bot.id,
     source,
-    action
+    action,
+    ...(folderId ? { folderId } : {})
   })
   if (action !== 'status') {
     window.dispatchEvent(new Event(changed))
@@ -86,7 +88,11 @@ export function useAppleAccessRead(bot: LocalBot, source: AppleSource, enabled: 
 export function useAppleReadiness(bot: LocalBot, ids: readonly string[]) {
   const calendar = useAppleAccess(bot, 'apple-calendar', ids.includes('apple-calendar'))
   const reminders = useAppleAccess(bot, 'apple-reminders', ids.includes('apple-reminders'))
+  const contacts = useAppleAccess(bot, 'apple-contacts', ids.includes('apple-contacts'))
+  const folders = useAppleAccess(bot, 'selected-folders', ids.includes('selected-folders'))
   return {
+    'apple-contacts': !!contacts && appleReady(contacts),
+    'selected-folders': !!folders && appleReady(folders),
     'apple-calendar': !!calendar && appleReady(calendar),
     'apple-reminders': !!reminders && appleReady(reminders)
   }

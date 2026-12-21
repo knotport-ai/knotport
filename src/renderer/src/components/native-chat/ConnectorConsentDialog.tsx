@@ -9,6 +9,7 @@ import {
   DialogTrigger,
   DialogClose
 } from '@/components/ui/dialog'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatOffer } from './NativeChatOfferActions'
 
@@ -16,9 +17,11 @@ type ConsentDetails = {
   service: string
   botName: string
   icon: ReactNode
+  consentIcon?: ReactNode
   detail?: string | undefined
   unlocks: ReactNode
   review?: string
+  reviewTitle?: string
   control?: string
 }
 
@@ -26,10 +29,12 @@ export function ConnectorConsentDialog({
   service,
   botName,
   icon,
+  consentIcon,
   detail,
   unlocks,
   control,
   review,
+  reviewTitle,
   onContinue
 }: ConsentDetails & { onContinue: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -43,7 +48,7 @@ export function ConnectorConsentDialog({
     },
     {
       Icon: Eye,
-      title: t('connectorConsent.review', 'Review changes'),
+      title: reviewTitle ?? t('connectorConsent.review', 'Review changes'),
       body:
         review ??
         t('connectorConsent.check', 'Check what the bot shares or changes in your account.')
@@ -66,7 +71,7 @@ export function ConnectorConsentDialog({
         }}
       >
         <div className="flex flex-col items-center gap-2 text-center">
-          <div className="my-2 scale-125">{icon}</div>
+          <div className={cn('my-2', !consentIcon && 'scale-125')}>{consentIcon ?? icon}</div>
           <DialogTitle size="sheet">{service}</DialogTitle>
           <DialogDescription>
             {t('connectorConsent.summary', 'Knotport can use {{service}} for {{bot}}.', {

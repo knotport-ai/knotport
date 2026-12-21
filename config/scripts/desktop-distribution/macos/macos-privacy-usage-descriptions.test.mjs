@@ -26,6 +26,7 @@ describe('macOS privacy usage descriptions', () => {
   it('declares Speech Recognition, which TCC requires before the speech helper may ask', () => {
     for (const key of [
       'NSCalendarsFullAccessUsageDescription',
+      'NSContactsUsageDescription',
       'NSRemindersFullAccessUsageDescription',
       'NSSpeechRecognitionUsageDescription',
       'NSMicrophoneUsageDescription',
@@ -50,13 +51,14 @@ describe('macOS privacy usage descriptions', () => {
     ).toThrow('NSSpeechRecognitionUsageDescription')
   })
 
-  it.each(['NSCalendarsFullAccessUsageDescription', 'NSRemindersFullAccessUsageDescription'])(
-    'requires %s in the packaged app',
-    (key) => {
-      const info = { ...MACOS_PRIVACY_USAGE_DESCRIPTIONS, [key]: '' }
-      expect(() => verifyMacPrivacyUsageDescriptions('/App.app', fakePlutil(info))).toThrow(key)
-    }
-  )
+  it.each([
+    'NSCalendarsFullAccessUsageDescription',
+    'NSRemindersFullAccessUsageDescription',
+    'NSContactsUsageDescription'
+  ])('requires %s in the packaged app', (key) => {
+    const info = { ...MACOS_PRIVACY_USAGE_DESCRIPTIONS, [key]: '' }
+    expect(() => verifyMacPrivacyUsageDescriptions('/App.app', fakePlutil(info))).toThrow(key)
+  })
 
   it('accepts an app whose Info.plist carries every description', () => {
     const run = (program, args) => {

@@ -3,10 +3,10 @@ const { realpathSync, existsSync } = require('node:fs')
 const { join, dirname } = require('node:path')
 
 // Node-API is ABI stable. Build directly into the bundle before signing, never on an end user's Mac.
-function buildEventKitAddon(resources, arch) {
+function buildAddon(resources, arch, framework, source, filename) {
   const includes = join(dirname(realpathSync(process.execPath)), '../include/node')
   if (!existsSync(join(includes, 'node_api.h'))) {
-    throw new Error('Install Node.js with its Node-API headers to build EventKit.')
+    throw new Error('Install Node.js with its Node-API headers to build macOS connectors.')
   }
   const architectures = arch === 3 ? ['arm64'] : arch === 1 ? ['x86_64'] : ['arm64', 'x86_64']
   execFileSync(
@@ -25,14 +25,26 @@ function buildEventKitAddon(resources, arch) {
       '-framework',
       'AppKit',
       '-framework',
-      'EventKit',
+      framework,
       '-I',
       includes,
-      join(__dirname, '../../../../native/eventkit-macos/eventkit.m'),
+      join(__dirname, '../../../../native', source),
       '-o',
-      join(resources, 'knotport_eventkit.node')
+      join(resources, filename)
     ],
     { stdio: 'inherit' }
   )
 }
-module.exports = { buildEventKitAddon }
+function buildEventKitAddon(resources, arch) {
+  buildAddon(resources, arch, 'EventKit', 'eventkit-macos/eventkit.m', 'knotport_eventkit.node')
+}
+function buildLocalReadAddon(resources, arch) {
+  buildAddon(
+    resources,
+    arch,
+    'Contacts',
+    'local-read-macos/local-read.m',
+    'knotport_local_read.node'
+  )
+}
+module.exports = { buildEventKitAddon, buildLocalReadAddon }
