@@ -3,7 +3,8 @@ import type { RpcRequest, RpcResponse } from '../rpc/core'
 import type { AuthenticatedMobileSocket } from '../rpc/mobile/mobile-socket-wiring'
 import { errorResponse, successResponse } from '../rpc/responses/rpc-response'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
-import type { GatewayPhoneRegistry } from './gateway-phone-grant'
+import { pairedAttachmentGrant, type GatewayPhoneRegistry } from './gateway-phone-grant'
+import type { E2EEAuthenticatedDevice } from '../rpc/server/mobile-e2ee-authenticated-device'
 import { getGatewayCommandAuthority, getGatewayShadow } from './gateway-shadow-runtime'
 import { GatewayNetworkHost } from './gateway-network-host'
 import { GatewayNetworkRefusal } from './gateway-network-error'
@@ -32,6 +33,34 @@ const hosts = new WeakMap<
   }
 >()
 
+function currentGatewayAccount(runtime: KnotportRuntimeService): string | null {
+  return (
+    gatewayAccountRuntime(runtime)?.account() ??
+    runtime.getConnectorCloud()?.signedInAccount() ??
+    null
+  )
+}
+
+export async function gatewayAttachmentGrant(binding: Binding, device: E2EEAuthenticatedDevice) {
+  const host = gatewayNetworkFor(binding)
+  const { runtime, keypair, registry } = binding
+  const reader = getGatewayShadow(runtime)
+  if (!reader || !keypair || !registry) {
+    return () => 'forbidden' as const
+  }
+  const { cursor } = await reader.snapshot()
+  return pairedAttachmentGrant(
+    {
+      registry,
+      keypair,
+      currentAccount: () => currentGatewayAccount(runtime),
+      isServing: () => host.serving()
+    },
+    device,
+    cursor.sourceGatewayId
+  )
+}
+
 export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): GatewayNetworkHost {
   const reader = getGatewayShadow(runtime)
   const authority = getGatewayCommandAuthority(runtime)
@@ -47,10 +76,7 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
     registry,
     reader,
     authority,
-    currentAccount: () =>
-      gatewayAccountRuntime(runtime)?.account() ??
-      runtime.getConnectorCloud()?.signedInAccount() ??
-      null,
+    currentAccount: () => currentGatewayAccount(runtime),
     // A served gateway is the cloud one; the desktop app is the computer, enrolled or not.
     gatewayKind: () =>
       gatewayAccountRuntime(runtime)?.kind() ??
@@ -94,7 +120,8 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
       return account.forward(envelope, admit)
     },
     displayName: () => runtime.readMachineName(),
-    thread: (conversationId, limit) => readGatewayThread(runtime, conversationId, limit),
+    thread: ({ conversationId, limit = 40 }, isCurrentOwner) =>
+      readGatewayThread(runtime, conversationId, limit, isCurrentOwner),
     threads: (snapshot, query) => listGatewayThreads(runtime, snapshot, query),
     selectSnapshot: (snapshot) => ({
       ...snapshot,

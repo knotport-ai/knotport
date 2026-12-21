@@ -169,6 +169,7 @@ import {
   AutomationRuns,
   AutomationUpdate
 } from './automations/automation-params'
+import { BotAttachmentOwnerReadChunk } from './bot-attachment-download'
 import {
   BotAvatarRead,
   BotAvatarUpload,
@@ -1475,6 +1476,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.activity': BotActivityRead,
   'bots.agentChoices': BotAgentChoices,
   'bots.apple.perform': BotAppleOperation,
+  'bots.attachments.owner.readChunk': BotAttachmentOwnerReadChunk,
   'bots.avatar.read': BotAvatarRead,
   'bots.avatar.slackIcon.upload': BotSlackIconUpload,
   'bots.avatar.slackIcon.wanted': BotSlackIconWanted,

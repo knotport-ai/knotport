@@ -10,6 +10,7 @@ import {
   useNativeChatLinkClick
 } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { handleChatAttachmentClick } from '../../native-chat/media/text/native-chat-attachment-click'
+import { ChatAttachmentTypeIcon } from '../../native-chat/files/ChatAttachmentTypeIcon'
 import {
   NativeChatAttachmentOpener,
   chatAttachmentBrowserPreview
@@ -28,7 +29,7 @@ export function BotItemCommentFiles({
     return null
   }
   return (
-    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
+    <div className="mt-1.5 flex flex-wrap gap-1.5 text-[13px]">
       {paths.map((path) => {
         const name = chatTextAttachmentName(
           path,
@@ -44,7 +45,7 @@ export function BotItemCommentFiles({
             key={path}
             href={href}
             title={name}
-            className="min-w-0 max-w-full truncate text-primary underline underline-offset-2 hover:text-primary/80"
+            className="inline-flex min-h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md bg-foreground/5 px-2 py-1 text-foreground hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={(event) => {
               event.preventDefault()
               handleChatAttachmentClick(event, {
@@ -55,7 +56,8 @@ export function BotItemCommentFiles({
               })
             }}
           >
-            {name}
+            <ChatAttachmentTypeIcon name={name} className="size-4 shrink-0" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
           </a>
         )
       })}

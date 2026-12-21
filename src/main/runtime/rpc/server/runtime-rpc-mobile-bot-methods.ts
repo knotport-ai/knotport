@@ -7,6 +7,7 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.access.redeem',
   'bots.activity',
   'bots.agentChoices',
+  'bots.attachments.owner.readChunk',
   'bots.avatar.read',
   'bots.avatar.upload',
   'bots.chat.open',

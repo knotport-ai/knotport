@@ -1,6 +1,5 @@
 import { settleStructuredLaunchFirstMessageFromJournal } from '@/lib/agent-session/launch/structured-agent-session-launch-input'
 import type { AgentJournalCursor } from '../../../../../../../shared/agent-session/journal/agent-session-journal-identity'
-import { structuredAgentSessionSendBody } from '../../../../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { AgentJournalSubmission } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionFirstMessage } from '../../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import { agentSessionWriteNotDoneParts } from '../../../../../../../shared/agent-session/failures/agent-session-refusal-notice'
@@ -18,6 +17,8 @@ import {
 } from './structured-agent-session-send-attempt'
 import {
   takeStructuredAgentSessionSendSlot,
+  structuredSendContent,
+  type StructuredSendContent,
   type StructuredAgentSessionSendInput
 } from './structured-agent-session-send-slot'
 import {
@@ -84,9 +85,7 @@ export type StructuredAgentSessionReservedSend = {
   /** Older creates wait for acquisition; their send budget still begins at send. */
   legacy: () => void
   active: () => boolean
-  prepare: (
-    input: Pick<StructuredAgentSessionSendInput, 'text' | 'attachments' | 'skills'>
-  ) => boolean
+  prepare: (input: StructuredSendContent) => boolean
   /** Sends it once the chat exists; null when the reservation was released or dropped meanwhile. */
   send: (target: RuntimeClientTarget) => StructuredAgentSessionSent | null
   /** The same message, owned by create instead of a later send request. */
@@ -171,13 +170,7 @@ export function reserveStructuredAgentSessionSend(
         return false
       }
       updateStructuredAgentSessionPendingSend(current.sessionId, current.clientMessageId, {
-        body: {
-          ...structuredAgentSessionSendBody(input.text, input.attachments ?? [], input.skills),
-          ...(current.body.voice ? { voice: current.body.voice } : {}),
-          ...(current.body.inheritedContext
-            ? { inheritedContext: current.body.inheritedContext }
-            : {})
-        },
+        body: structuredSendContent(input, current.body),
         previewUris: (input.attachments ?? []).map((image) => image.previewUri)
       })
       return true

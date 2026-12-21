@@ -1,3 +1,6 @@
+import type { PairedAttachmentGrantCheck } from '../../../shared/rpc-contract/bot-attachment-download'
+import type { E2EEAuthenticatedDevice } from '../rpc/server/mobile-e2ee-authenticated-device'
+import type { GatewayNetworkHostOptions } from './gateway-network-host-options'
 import { randomUUID } from 'node:crypto'
 import {
   isDevicePublicKeyB64,
@@ -96,4 +99,49 @@ export function issueGatewayPhoneGrant(
 
 export function gatewayPhoneLabel(row: DeviceEntry): string {
   return sanitizeDeviceLabel(row.name, 'Paired phone')
+}
+
+export function pairedAttachmentGrant(
+  {
+    registry,
+    keypair,
+    currentAccount,
+    isServing
+  }: Pick<GatewayNetworkHostOptions, 'registry' | 'keypair' | 'currentAccount' | 'isServing'>,
+  device: E2EEAuthenticatedDevice,
+  gatewayId: string
+): PairedAttachmentGrantCheck {
+  const account = currentAccount()
+  const owner = gatewayOwnerPrincipal(gatewayId, account)
+  const current = () => {
+    const lookup = registry.lookupDeviceKey(device.deviceId)
+    if (
+      lookup.kind === 'unknown' ||
+      lookup.kind === 'refused' ||
+      (lookup.kind === 'found' &&
+        (lookup.device.credentialRevision ?? 0) !== device.credentialRevision)
+    ) {
+      return 'revoked'
+    }
+    if (
+      lookup.kind !== 'found' ||
+      !isServing() ||
+      currentAccount() !== account ||
+      !grantedGatewayPhone(lookup.device, keypair.publicKeyB64, gatewayId, owner)
+    ) {
+      return 'forbidden'
+    }
+    return lookup.device.gatewayGrant?.grantId ?? 'forbidden'
+  }
+  const grant = current()
+  return () => {
+    const active = current()
+    if (active === 'revoked' || grant === 'revoked') {
+      return 'revoked'
+    }
+    if (grant === 'forbidden') {
+      return 'forbidden'
+    }
+    return active === grant ? undefined : 'revoked'
+  }
 }

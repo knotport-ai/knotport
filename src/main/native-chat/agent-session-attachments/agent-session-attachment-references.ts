@@ -18,9 +18,20 @@ export type AgentSessionAttachmentReferrer =
 
 type ReferenceBlock = AgentJournalMessageItem['blocks'][number]
 
-function referenceBlocks(body: AgentSessionAttachmentReferrer): readonly ReferenceBlock[] {
+function referenceBlocks(
+  root: string,
+  body: AgentSessionAttachmentReferrer
+): readonly ReferenceBlock[] {
   if (body.kind === 'message') {
-    return body.blocks
+    return body.fileUploads?.length
+      ? [
+          ...body.blocks,
+          ...body.fileUploads.map(({ uploadId, name }): ReferenceBlock => ({
+            type: 'image-ref',
+            path: join(root, uploadId, name)
+          }))
+        ]
+      : body.blocks
   }
   const paths =
     body.kind === 'question'
@@ -125,7 +136,7 @@ function* attachmentReferences(
   body: AgentSessionAttachmentReferrer,
   platform: NodeJS.Platform
 ): Generator<AttachmentReference> {
-  for (const block of referenceBlocks(body)) {
+  for (const block of referenceBlocks(root, body)) {
     const text =
       block.type === 'text' ? block.text : block.type === 'image-ref' ? block.path : undefined
     if (text) {

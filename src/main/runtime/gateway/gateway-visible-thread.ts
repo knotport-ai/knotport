@@ -1,3 +1,4 @@
+import type { MobileAttachment } from '../../../shared/rpc-contract/bot-attachment-download'
 import { formatNativeChatDuration } from '../../../shared/native-chat/transcript/turns/native-chat-duration'
 import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { GATEWAY_THREAD_TEXT_LIMIT as limit } from '../../../shared/gateway/gateway-network-v1'
@@ -9,6 +10,7 @@ export type GatewayThreadMessage = {
   kind: 'human_comment' | 'bot_reply' | 'item_status' | 'work'
   text: string
   at: number
+  mobileAttachments?: MobileAttachment[]
   cut?: true
   fold?: 'item' | 'work'
   detail?: string
@@ -20,7 +22,7 @@ export type GatewayThreadMessage = {
 type JournalItem = {
   itemId?: string
   observedAt?: number
-  turnScope?: { turnItemId?: string }
+  turnScope?: unknown
   body?: {
     kind?: string
     state?: string
@@ -30,7 +32,8 @@ type JournalItem = {
     from?: unknown
     agentStart?: boolean
     orchestration?: unknown
-    by?: string
+    by?: unknown
+    mobileAttachments?: MobileAttachment[]
     blocks?: { type?: string; text?: string }[]
     entries?: {
       uid: string
@@ -144,7 +147,7 @@ export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadM
         .join('\n\n')
         .trim()
     )
-    if (!text) {
+    if (!text && !body.mobileAttachments?.length) {
       continue
     }
     const row: GatewayThreadMessage = {
@@ -153,11 +156,19 @@ export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadM
       role,
       kind: role === 'user' ? 'human_comment' : 'bot_reply',
       text: sliceAtCodeUnitLimit(text, limit),
+      ...(body.mobileAttachments?.length ? { mobileAttachments: body.mobileAttachments } : {}),
       ...(text.length > limit ? { cut: true } : {})
     }
     rows.push(row)
-    if (role === 'assistant' && item.turnScope?.turnItemId) {
-      turns.get(item.turnScope.turnItemId)?.push(row)
+    const scope = item.turnScope
+    if (
+      role === 'assistant' &&
+      scope &&
+      typeof scope === 'object' &&
+      'turnItemId' in scope &&
+      typeof scope.turnItemId === 'string'
+    ) {
+      turns.get(scope.turnItemId)?.push(row)
     }
   }
   for (const row of rows) {
@@ -168,7 +179,7 @@ export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadM
     if (!replies.length) {
       folded.add(row)
     }
-    const progress = replies.slice(0, -1)
+    const progress = replies.slice(0, -1).filter((reply) => !reply.mobileAttachments?.length)
     if (progress.length) {
       row.detail = sliceAtCodeUnitLimit(progress.map((reply) => reply.text).join('\n\n'), limit)
     }

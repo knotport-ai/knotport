@@ -1,3 +1,7 @@
+import { join } from 'node:path'
+import { parseAgentSessionAttachmentStorePath } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-references'
+import { getAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+import { RecordedChatUploadSchema } from '../../../../../../shared/rpc-contract/bot-attachment-download'
 import { botOfSession } from '../../../../../bots/bot-session-tabs'
 import { gatewayMayMessageBotChat } from '../../../../gateway/gateway-bot-chat-access'
 import {
@@ -26,6 +30,7 @@ import { preflightBotSessionSend } from '../../../../../bots/bot-session-provide
 export async function sendStructuredAgentSessionForClient(
   params: Parameters<StructuredAgentSessionHost['send']>[1] & {
     targetSelection?: { agent: string }
+    body: { fileAttachments?: readonly string[] }
   },
   context: RpcContext
 ) {
@@ -68,10 +73,28 @@ export async function sendStructuredAgentSessionForClient(
     currentOwner && context.pairedOwnerExecution
       ? { by: 'device' as const, deviceId: context.pairedOwnerExecution.deviceId, own: true }
       : typedByOf(context)
+  const { fileAttachments } = params.body
+  const attachmentStore = fileAttachments?.length ? getAgentSessionAttachmentStore() : null
+  const fileUploads = [...new Set(fileAttachments)].flatMap((path) => {
+    if (!attachmentStore) {
+      return []
+    }
+    const upload = parseAgentSessionAttachmentStorePath(attachmentStore.rootDir, path)
+    return upload &&
+      path === join(attachmentStore.rootDir, upload.uploadId, upload.name) &&
+      attachmentStore.matchesUpload(upload.uploadId, upload.name, envelope.sessionId) &&
+      RecordedChatUploadSchema.safeParse(upload).success
+      ? [upload]
+      : []
+  })
   const result = await host.send(structuredCallerFor(context), {
     ...params,
     envelope,
-    body: { ...params.body, ...(typedBy ? { typedBy } : {}) },
+    body: {
+      ...params.body,
+      ...(fileUploads.length ? { fileUploads } : {}),
+      ...(typedBy ? { typedBy } : {})
+    },
     ...(bot ? { botChat: true as const } : {}),
     ...(owner && bot
       ? {

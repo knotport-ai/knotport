@@ -152,6 +152,7 @@ export async function admitStructuredAgentSessionSend(
     requestedEffort &&
     codexSubmissionEffortForDispatch(record, options, false)?.effort !== requestedEffort
   const {
+    fileAttachments: _requestedFiles,
     queuedPermissionCeiling: _untrustedCeiling,
     automationTaint: _untrustedTaint,
     botTurnLimit: _untrustedLimit,

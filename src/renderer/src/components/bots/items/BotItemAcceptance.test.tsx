@@ -9,7 +9,7 @@ import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixtur
 import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
 import { BotItemEventCard } from './BotItemEventCard'
 import { BotItemQuestionCard } from './BotItemOwnerAction'
-import { BotItemQuickReplyRows } from './BotItemQuickReplyRows'
+import { BotItemCommentCard } from './BotItemCommentCard'
 
 // A delivery in the owner's hands: the card says it waits for their acceptance, its replies say what
 // each does, and the item's activity tells the owner's acceptance from a bot's own Done.
@@ -44,33 +44,59 @@ it('shows a delivery as ready for the owner’s acceptance, not merely for verif
   expect(tag?.getAttribute('data-bot-item-question-intent')).toBe('verify')
 })
 
-it('labels a delivery’s replies by what they do, and sends the reply the owner picks', () => {
-  const onPick = vi.fn()
+it('offers one acceptance action and moves feedback to the existing composer without submitting', () => {
+  const send = vi.fn()
+  const edit = vi.fn()
+  const typed = vi.fn((words: string | undefined) => {
+    expect(words).toBe('')
+    screen.getByRole('textbox', { name: 'Reply' }).focus()
+  })
+  const files = ['Handout.pdf', 'Sources.zip', 'Read me.md', 'Report.html', 'Results.csv']
+  const paths = files.map(
+    (name) => `@"/fixture/agent-session-attachments/00000000-0000-4000-8000-000000000001/${name}"`
+  )
   render(
-    <BotItemQuickReplyRows
-      question="Accept this delivery?"
-      quickReplies={[
-        { label: 'Accept', recommended: false, effect: 'accept' },
-        { label: 'Request changes', recommended: false, effect: 'request_changes' }
-      ]}
-      onPick={onPick}
-      onOther={() => {}}
-      onAnswerInBox={() => {}}
-    />
+    <>
+      <BotItemCommentCard
+        bot={bot}
+        item={item}
+        entry={{
+          waiting: true,
+          event: BotItemEventSchema.parse({
+            id: 'e19',
+            kind: 'commented',
+            actor: { kind: 'bot', botId: bot.id, chatId: 'chat-1' },
+            at,
+            data: {
+              text: paths.join('\n'),
+              ask: botItemDeliveryAsk('The attachments are ready.')
+            }
+          })
+        }}
+        quickReplies={{ send, edit, type: typed, restore: () => true }}
+      />
+      <textarea aria-label="Reply" defaultValue="Keep this draft" />
+    </>,
+    { wrapper: TooltipProvider }
   )
-  const accept = document.querySelector<HTMLButtonElement>('[data-reply-effect="accept"]')!
-  expect(accept.textContent).toContain('Accept and mark done')
-  expect(accept.title).toContain('Closes the item as your acceptance.')
-  const changes = document.querySelector<HTMLButtonElement>(
-    '[data-reply-effect="request_changes"]'
-  )!
-  expect(changes.textContent).toContain('Request changes')
-  expect(changes.title).toContain('Hands it back to the bot with your notes.')
+  const accept = screen.getByRole('button', { name: 'Accept and mark done' })
+  expect(accept.querySelector('.lucide-check-check')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Request changes$/ })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Other answer' })).toBeNull()
+  for (const name of files) {
+    const link = screen.getByRole('link', { name })
+    expect(link.textContent).toBe(name)
+    expect(link.querySelector('svg')?.getAttribute('data-file-type')).toBe(name.split('.').at(-1))
+  }
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Or write feedback below to request changes' })
+  )
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Reply' }))
+  expect(screen.getByRole('textbox', { name: 'Reply' })).toHaveProperty('value', 'Keep this draft')
+  expect(send).not.toHaveBeenCalled()
+  expect(edit).not.toHaveBeenCalled()
   fireEvent.click(accept)
-  expect(onPick).toHaveBeenCalledWith(
-    expect.objectContaining({ label: 'Accept', effect: 'accept' }),
-    false
-  )
+  expect(send).toHaveBeenCalledWith('Accept')
 })
 
 it('tells the owner’s acceptance from a bot’s own Done, and says what each leave changed', () => {

@@ -21,7 +21,11 @@ import {
 export type StructuredAgentSessionAttachmentPreparation = (
   input: { text: string; attachments?: readonly StructuredAgentSessionAttachment[] },
   isCurrent: () => boolean
-) => Promise<{ text: string; attachments?: readonly StructuredAgentSessionAttachment[] }>
+) => Promise<{
+  text: string
+  attachments?: readonly StructuredAgentSessionAttachment[]
+  fileAttachments?: readonly string[]
+}>
 
 export type StructuredAgentSessionSendInput = {
   sessionId: string
@@ -29,6 +33,7 @@ export type StructuredAgentSessionSendInput = {
   text: string
   voice?: AgentJournalMessageItem['voice']
   attachments?: readonly StructuredAgentSessionAttachment[]
+  fileAttachments?: readonly string[]
   /** Asks the host to hold it as a card while the agent works; decided once, at the send. */
   botTurnEpoch?: string
   steerIntoTurnItemId?: string
@@ -69,6 +74,25 @@ export type StructuredAgentSessionSendRequest = Pick<
   alternate?: true
 }
 
+export type StructuredSendContent = Pick<
+  StructuredAgentSessionSendInput,
+  'text' | 'attachments' | 'fileAttachments' | 'skills'
+>
+
+export function structuredSendContent(
+  input: StructuredSendContent,
+  metadata?: Pick<AgentJournalMessageItem, 'voice' | 'inheritedContext'>
+) {
+  return {
+    ...structuredAgentSessionSendBody(input.text, input.attachments ?? [], input.skills),
+    ...(input.fileAttachments?.length
+      ? { fileAttachments: input.fileAttachments.slice(0, 64) }
+      : {}),
+    ...(metadata?.voice ? { voice: metadata.voice } : {}),
+    ...(metadata?.inheritedContext ? { inheritedContext: metadata.inheritedContext } : {})
+  }
+}
+
 /** Reserve the chat’s single unanswered-send slot; return null while occupied. */
 export function takeStructuredAgentSessionSendSlot(input: StructuredAgentSessionSendInput) {
   if (structuredAgentSessionSendOut(input.sessionId)) {
@@ -83,11 +107,7 @@ export function takeStructuredAgentSessionSendSlot(input: StructuredAgentSession
   const entry: StructuredAgentSessionPendingSend = {
     clientMessageId: createStructuredAgentSessionOperationId(createBrowserUuid),
     sessionId: input.sessionId,
-    body: {
-      ...structuredAgentSessionSendBody(input.text, attachments, input.skills),
-      ...(input.voice ? { voice: input.voice } : {}),
-      ...(context ? { inheritedContext: context.prompt } : {})
-    },
+    body: structuredSendContent(input, { voice: input.voice, inheritedContext: context?.prompt }),
     previewUris: attachments.map((attachment) => attachment.previewUri),
     queuedAt: input.now ?? Date.now(),
     ...(input.steerIntoTurnItemId

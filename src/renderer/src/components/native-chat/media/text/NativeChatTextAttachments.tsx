@@ -2,7 +2,7 @@ import { isBrowserPreviewDocument } from '@/components/browser-pane/file-popup/b
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { createContext, useContext, useState, useMemo, type ReactNode } from 'react'
-import { NativeChatFileCard, nativeChatFileType } from '../../files/NativeChatFileCard'
+import { NativeChatFileCard } from '../../files/NativeChatFileCard'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import {
   nativeChatAttachmentPaths,
@@ -166,13 +166,11 @@ function AttachmentButton({
         variant="card"
         path={path}
         name={name}
-        // Type only in v1: a size would need an owner-scoped read per attachment.
-        meta={nativeChatFileType(path)}
         action={
           canOpen
             ? {
                 label: actionLabel,
-                // The full name, which the card may truncate, alongside what a click does.
+                // The full name alongside what a click does.
                 tooltip: `${actionLabel}: ${name}`,
                 onOpen: (event) => {
                   if (!visible) {
