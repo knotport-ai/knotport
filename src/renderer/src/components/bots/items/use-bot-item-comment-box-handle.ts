@@ -1,6 +1,7 @@
 // What the item view does to its comment box from outside it: focus it, type or put words in it, or
 // put a held answer back in it with its images and skills.
-import { useImperativeHandle, type Ref, type RefObject } from 'react'
+import { useEffect, useImperativeHandle, type Ref, type RefObject } from 'react'
+import { APP_MENU_PASTE_EVENT } from '@/lib/clipboard/menu/app-menu-paste'
 import type { BotItemHeldAnswer } from '../../../../../shared/bots/bot-item-held-answers'
 import type { NativeChatComposerInput } from '../../native-chat/composer/editor/native-chat-composer-input'
 import type { NativeChatComposerHandle } from '../../native-chat/composer/native-chat-composer-types'
@@ -35,6 +36,8 @@ export function useBotItemCommentBoxHandle(
     scopeKey,
     input,
     field,
+    column,
+    hidden,
     composer,
     reply,
     setDraft,
@@ -44,12 +47,35 @@ export function useBotItemCommentBoxHandle(
     /** The editor's input, read when a handle method runs. */
     input: () => NativeChatComposerInput | null
     field: RefObject<HTMLDivElement | null>
+    column?: RefObject<HTMLDivElement | null>
+    hidden?: boolean
     composer: RefObject<NativeChatComposerHandle | null>
     reply?: BotItemReplyMarkState
     setDraft: (next: string) => void
     holdEscape: boolean
   }
 ): () => void {
+  // Route macOS Edit -> Paste (Cmd+V) through the composer's native clipboard reader so copied
+  // Finder files (.md, .pdf, .zip, multi-file) attach cleanly instead of pasting filenames.
+  useEffect(() => {
+    if (hidden || !column) {
+      return
+    }
+    const onAppMenuPaste = (event: Event): void => {
+      if (event.defaultPrevented) {
+        return
+      }
+      const root = column.current
+      const activeElement = document.activeElement
+      if (!root || !(activeElement instanceof Element) || !root.contains(activeElement)) {
+        return
+      }
+      event.preventDefault()
+      composer.current?.pasteFromClipboard()
+    }
+    window.addEventListener(APP_MENU_PASTE_EVENT, onAppMenuPaste, true)
+    return () => window.removeEventListener(APP_MENU_PASTE_EVENT, onAppMenuPaste, true)
+  }, [column, composer, hidden])
   const caretToEnd = (): void => {
     const node = input()
     node?.focus()

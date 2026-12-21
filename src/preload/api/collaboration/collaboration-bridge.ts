@@ -55,6 +55,8 @@ export const collaborationApi = {
     revisions: request('files.revisions'),
     start: request('files.start'),
     select: () => request('files.select')({}),
+    stagePath: request('files.stagePath'),
+    stageBytes: request('files.stageBytes'),
     upload: request('files.upload'),
     commit: request('files.commit'),
     download: request('files.download'),

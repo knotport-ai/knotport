@@ -32,8 +32,11 @@ import { useConversationDelegations } from '../conversations/use-conversation-de
 import { contactDisplayName, type ContactView } from './people-view-model'
 import { useDirectChatReconciledAgentRuns } from './ContactChatBotStatus'
 import { useAnchoredLoadEarlier, useConversationPrependAnchor } from './use-chat-transcript-scroll'
-import { useChatComposerImages } from './composer/use-chat-composer-images'
-import { contactChatStatusHint, useDirectChatDocuments } from './use-contact-chat-composer-handlers'
+import { ChatPaneFileDropOverlay } from '../conversations/files/ChatPaneFileDropOverlay'
+import {
+  contactChatStatusHint,
+  useDirectChatAttachments
+} from './use-contact-chat-composer-handlers'
 import { useDirectChat } from './use-direct-chat'
 import { useDirectChatBotMentions } from './use-direct-chat-bot-mentions'
 import { PrivateModeChatPane } from './private-mode/PrivateModeChatPane'
@@ -47,6 +50,11 @@ import {
 } from './use-conversation-transcript-bridge'
 
 const drafts = createBoundedDraftsMap()
+
+type RevealMessageFn = (
+  messageId: string,
+  options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
+) => void
 
 type ContactChatProps = {
   chatKey: string
@@ -65,15 +73,9 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
   const prependAnchorRef = useRef<number | null>(null)
-  const revealRef = useRef<
-    (
-      messageId: string,
-      options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
-    ) => void
-  >(() => {})
-  const revealMessage = useCallback(
-    (messageId: string, options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }) =>
-      revealRef.current(messageId, options),
+  const revealRef = useRef<RevealMessageFn>(() => {})
+  const revealMessage = useCallback<RevealMessageFn>(
+    (messageId, options) => revealRef.current(messageId, options),
     []
   )
 
@@ -117,13 +119,6 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
   })
   const transcriptRef = useConversationTranscriptRef(visibleMessages)
   const peerUnavailable = chat.conversation !== null && !chat.conversation.peerActive
-  const composerImages = useChatComposerImages({ disabled: peerUnavailable })
-  const documents = useDirectChatDocuments(
-    accountId,
-    chat.conversation?.id,
-    peerUnavailable || privateMode.enabled
-  )
-  const canSend = (hasDraftText || composerImages.images.length > 0) && !peerUnavailable
   const botMentions = useDirectChatBotMentions({
     chatKey,
     accountId,
@@ -164,6 +159,16 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
   const light = surface.appearance.colorScheme
     ? surface.appearance.colorScheme === 'light'
     : !documentDark
+  const { composerImages, documents, fileIntake, canSend } = useDirectChatAttachments({
+    accountId,
+    conversationId: chat.conversation?.id,
+    peerUnavailable,
+    privateModeEnabled: privateMode.enabled,
+    selectionMode: interactions.selectionMode,
+    hasDraftText,
+    paneRootRef: surface.rootRef,
+    inputRef
+  })
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => inputRef.current?.focus())
@@ -218,6 +223,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     [ownBots]
   )
   const statusHint = contactChatStatusHint(t, peerUnavailable, chat.reachable)
+  const showCopilot = !privateMode.enabled && !peerUnavailable && chat.conversation
   const floatingHeader = (
     <ContactChatHeader
       person={person}
@@ -227,7 +233,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
       peerPrivateActive={privateMode.peerPrivateActive}
       onSwitchToPrivate={privateMode.switchToPrivate}
       privateCopilotControl={
-        !privateMode.enabled && !peerUnavailable && chat.conversation ? (
+        showCopilot ? (
           <PrivateCopilotHeaderToggle
             enabled={privateCopilot?.config.enabled ?? false}
             paused={privateCopilot?.config.paused ?? false}
@@ -273,7 +279,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
               {...privateMode.paneProps}
             />
           ) : (
-            <>
+            <div className="relative flex min-h-0 flex-1 flex-col" {...fileIntake.paneDropProps}>
               <NativeChatDockTranscript>
                 <ContactChatTranscriptBody
                   origin={origin}
@@ -338,8 +344,8 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                     quotedMessage={interactions.quotedMessage}
                     mentionHints={mentionHints}
                     imageAttachments={composerImages.images}
-                    attachmentNotice={composerImages.notice}
-                    isDraggingImages={composerImages.isDraggingImages}
+                    attachmentNotice={fileIntake.notice}
+                    isDraggingImages={false}
                     aboveComposer={
                       <>
                         <ChatDevicePendingReviewNotice />
@@ -370,10 +376,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                     onSelect={botMentions.syncTrigger}
                     onChange={handleEditorChange}
                     onKeyDownCapture={handleKeyDownCapture}
-                    onPasteCapture={composerImages.handlePasteCapture}
-                    onDragOver={composerImages.handleDragOver}
-                    onDragLeave={composerImages.handleDragLeave}
-                    onDrop={composerImages.handleDrop}
+                    onPasteCapture={fileIntake.handlePasteCapture}
                     onOpenImagePicker={composerImages.openImagePicker}
                     onFileInputChange={composerImages.handleFileInputChange}
                     onRemoveImage={composerImages.removeImage}
@@ -383,10 +386,10 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                   />
                 </div>
               </NativeChatDock>
-              {!privateMode.enabled && chat.conversation && !peerUnavailable ? (
+              {showCopilot ? (
                 <PrivateCopilotTray
                   accountId={accountId}
-                  conversationId={chat.conversation.id}
+                  conversationId={showCopilot.id}
                   snapshot={privateCopilot}
                   localBots={ownBots}
                   open={copilotTray.isOpen}
@@ -399,7 +402,8 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                 />
               ) : null}
               {interactions.dialogs}
-            </>
+              {fileIntake.isDragActive ? <ChatPaneFileDropOverlay /> : null}
+            </div>
           )}
         </NativeChatSurface>
       </ConversationModelFindContext.Provider>

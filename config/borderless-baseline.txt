@@ -451,7 +451,6 @@ src/components/native-chat/NativeChatCardFrame.tsx border 4de58de7aa3a
 src/components/native-chat/antigravity-auth/NativeChatAntigravitySignInButton.tsx border 2da01bba7da2
 src/components/native-chat/attachments/chips/NativeChatImageAttachmentPreview.tsx border 002027072d35
 src/components/native-chat/attachments/chips/NativeChatImageAttachmentPreview.tsx border aa4b02899814
-src/components/native-chat/attachments/intake/NativeChatPaneFileDropSurface.tsx border 8007820e3256
 src/components/native-chat/automation-run/NativeChatAutomationRunBody.tsx border d743b55bd567
 src/components/native-chat/bot-items/NativeChatBotItemNoteRow.tsx ring-1 9ada6bc8a3aa
 src/components/native-chat/composer/controls/NativeChatComposerNotices.tsx border db55431f74b9
@@ -523,7 +522,6 @@ src/components/people/SharedBotApprovalCard.tsx border fe2a6a420f5d
 src/components/people/SharedBotNonOwnerApprovalCard.tsx border a7bad0f51897
 src/components/people/SharedBotNonOwnerApprovalCard.tsx border fe2a6a420f5d
 src/components/people/private-mode/PrivateBotMessageRow.tsx border 380c6505bf62
-src/components/people/private-mode/PrivateModeComposer.tsx ring-1 b336198a1a41
 src/components/plain-ssh-terminal/PlainSshTerminalPanelsSurface.tsx border 6ac45413eb0b
 src/components/plugins/declarative/PluginDeclarativeBox.tsx border 72c8efbfb964
 src/components/plugins/declarative/PluginDeclarativeBox.tsx border 72c8efbfb964:2

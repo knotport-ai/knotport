@@ -206,7 +206,7 @@ export function BotItemBody({
         <NativeChatMarkdownImageOwnerContext value={imageOwner}>
           <NativeChatTextAttachmentScope enabled>
             {/* A size container: the comment box caps its height to a share of this pane's (`cqh`). */}
-            <NativeChatPaneFileDropSurface className="flex min-h-0 flex-1 flex-col [container-type:size]">
+            <NativeChatPaneFileDropSurface className="relative flex min-h-0 flex-1 flex-col [container-type:size]">
               {/* Links in the text and the header chips find their repo from the bot's folder on its own host. */}
               <NativeChatLinkPeekProvider
                 fileLinkContext={fileContext?.fileLinkContext ?? null}

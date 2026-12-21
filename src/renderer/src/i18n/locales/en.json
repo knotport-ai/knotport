@@ -27603,6 +27603,15 @@
     }
   },
   "conversations": {
+    "drop": {
+      "subtitle": "Images, documents, and code files",
+      "title": "Drop files to attach"
+    },
+    "files": {
+      "attachReadFailed": "Some files could not be attached.",
+      "fileTooLarge": "Some files were skipped because they exceed the 25 MB size limit.",
+      "foldersNotSupported": "Folders cannot be attached — drop or paste individual files instead."
+    },
     "delegation": {
       "accept": "Accept",
       "answerPlaceholder": "Reply to continue…",
@@ -29235,6 +29244,7 @@
       "verifySafetyKey": "Verify safety key",
       "verifySafetyKeyTooltip": "Compare safety number for this device",
       "zeroServerHint": "Local-only history · never synced to cloud",
+      "fileTooLargeNotice": "Files over 100 MiB require a direct peer-to-peer connection.",
       "peerStartedBanner": "{{name}} started Private mode",
       "switchToPrivate": "Switch to Private",
       "connectedLabel": "Private mode · Connected",
@@ -34902,7 +34912,9 @@
       "remove": "Remove {{name}}",
       "result": "Result file",
       "resultUnavailable": "Attachment unavailable",
-      "selectFailed": "Could not select a file."
+      "selectFailed": "Could not select a file.",
+      "tooMany": "You can attach up to {{max}} files per message.",
+      "unavailable": "File attachments are not available in this conversation right now."
     },
     "shares": {
       "acceptAction": "Accept",
