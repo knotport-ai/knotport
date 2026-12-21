@@ -4,6 +4,7 @@ import { useAppStore } from '@/store'
 import type { ChatVoiceAttachment } from '../../../../../shared/conversations/chat-attachments'
 import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
+import { ChatPaneFileDropOverlay } from '../../conversations/files/ChatPaneFileDropOverlay'
 import { ConversationPinnedBar } from '../../conversations/message-actions/ConversationPinnedBar'
 import { ConversationSelectionBar } from '../../conversations/message-actions/ConversationSelectionBar'
 import { ThreadAnchorContextQuote } from '../../conversations/message-actions/ThreadAnchorContextQuote'
@@ -34,7 +35,6 @@ import {
   type PrivateFileAttachmentItem,
   type PrivatePeerStatus
 } from './private-mode-types'
-import { dispatchPrivateModeFileUpload } from './private-mode-file-send'
 import { dispatchPrivateModeVoiceMessage } from './private-mode-voice-send'
 import { usePrivateModeBotMentions } from './use-private-mode-bot-mentions'
 import { usePrivateModeStagedImages } from './use-private-mode-staged-images'
@@ -118,16 +118,22 @@ export function PrivateModeChatPane({
       ),
     [activeBotRuns, activeThreadId]
   )
-  const { stagedImages, handleFilesSelected, removeStagedImage, flushStagedImages } =
-    usePrivateModeStagedImages({
-      peerEndpointId,
-      status,
-      client,
-      keyChanged,
-      setFiles,
-      onStatusChange
-    })
-  const canSend = (draft.trim().length > 0 || stagedImages.length > 0) && !sending && !keyChanged
+  const focusTextarea = useCallback(() => textareaRef.current?.focus(), [])
+  const staged = usePrivateModeStagedImages({
+    peerEndpointId,
+    status,
+    client,
+    keyChanged,
+    intakeDisabled: interactions.selectionMode,
+    paneRootRef,
+    setFiles,
+    onStatusChange,
+    onAfterStage: focusTextarea
+  })
+  const canSend =
+    (draft.trim().length > 0 || staged.stagedImages.length > 0 || staged.stagedFiles.length > 0) &&
+    !sending &&
+    !keyChanged
 
   const botMentions = usePrivateModeBotMentions({
     person,
@@ -164,8 +170,13 @@ export function PrivateModeChatPane({
 
   const handleSend = useCallback(async () => {
     const trimmed = draft.trim()
-    const imagesToSend = stagedImages
-    if ((!trimmed && imagesToSend.length === 0) || sending || keyChanged) {
+    const imagesToSend = staged.stagedImages
+    const docsToSend = staged.stagedFiles
+    if (
+      (!trimmed && imagesToSend.length === 0 && docsToSend.length === 0) ||
+      sending ||
+      keyChanged
+    ) {
       return
     }
     followLatestRef.current?.()
@@ -197,7 +208,7 @@ export function PrivateModeChatPane({
             : status.pendingOutboxCount + 1
         })
       }
-      await flushStagedImages(imagesToSend)
+      await staged.flushStagedImages(imagesToSend, docsToSend)
     } catch (err: unknown) {
       if (err instanceof PrivateModeRpcError && err.code === 'KEY_CHANGED') {
         onStatusChange?.({ ...status, trustState: 'KEY_CHANGED' })
@@ -212,13 +223,12 @@ export function PrivateModeChatPane({
     botMentions,
     client,
     draft,
-    flushStagedImages,
     interactions,
     keyChanged,
     onStatusChange,
     peerEndpointId,
     sending,
-    stagedImages,
+    staged,
     status
   ])
 
@@ -259,29 +269,13 @@ export function PrivateModeChatPane({
     ]
   )
 
-  const handleFileSelected = useCallback(
-    async (file: File) => {
-      if (keyChanged) {
-        return
-      }
-      await dispatchPrivateModeFileUpload({
-        file,
-        peerEndpointId,
-        status,
-        client,
-        setFiles,
-        onStatusChange
-      })
-    },
-    [client, keyChanged, onStatusChange, peerEndpointId, status]
-  )
-
   return (
     <div
       ref={paneRootRef}
       onContextMenuCapture={contextMenu.onContextMenuCapture}
       onPointerDownCapture={contextMenu.onPointerDownCapture}
-      className="flex min-h-0 flex-1 flex-col"
+      {...staged.paneDropProps}
+      className="relative flex min-h-0 flex-1 flex-col"
     >
       <NativeChatDockTranscript>
         <ConversationPinnedBar
@@ -356,7 +350,9 @@ export function PrivateModeChatPane({
           activeTransport={status.activeTransport}
           textareaRef={textareaRef}
           mentionHints={botMentions.mentionHints}
-          stagedImages={stagedImages.map((entry) => entry.attachment)}
+          stagedImages={staged.stagedImages.map((entry) => entry.attachment)}
+          stagedFiles={staged.stagedFiles}
+          attachmentNotice={staged.notice}
           quotedMessage={interactions.quotedMessage}
           onClearQuote={interactions.clearQuote}
           aboveComposer={<SharedBotApprovalStack conversationId={peerEndpointId} bots={ownBots} />}
@@ -383,9 +379,11 @@ export function PrivateModeChatPane({
           onMentionClick={botMentions.insertAtMention}
           onSend={() => void handleSend()}
           onSendVoice={(voice) => void handleSendVoice(voice)}
-          onFileSelected={(file) => void handleFileSelected(file)}
-          onFilesSelected={(picked) => void handleFilesSelected(picked)}
-          onRemoveStagedImage={removeStagedImage}
+          onFileSelected={(file) => void staged.handleFilesSelected([file])}
+          onFilesSelected={(picked) => void staged.handleFilesSelected(picked)}
+          onPasteCapture={staged.handlePasteCapture}
+          onRemoveStagedImage={staged.removeStagedImage}
+          onRemoveStagedFile={staged.removeStagedFile}
         />
       )}
 
@@ -403,6 +401,7 @@ export function PrivateModeChatPane({
       />
       {contextMenu.menu}
       {interactions.dialogs}
+      {staged.isDragActive ? <ChatPaneFileDropOverlay /> : null}
     </div>
   )
 }

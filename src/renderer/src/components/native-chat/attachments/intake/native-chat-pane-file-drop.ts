@@ -95,6 +95,7 @@ export function makeNativeChatPaneFileDropHandlers(host: {
 } {
   let hoveredOwner: Element | null = null
   let hover: ((active: boolean) => void) | undefined
+  let dragDepth = 0
   const clearNestedHover = (): void => {
     hover?.(false)
     hoveredOwner = null
@@ -125,14 +126,19 @@ export function makeNativeChatPaneFileDropHandlers(host: {
     onDragEnterCapture(event) {
       updateNestedHover(event)
       if (showsDropTarget(event)) {
+        dragDepth += 1
         host.setDragActive(true)
       }
     },
     onDragOverCapture(event) {
       updateNestedHover(event)
       if (showsDropTarget(event)) {
+        if (dragDepth === 0) {
+          dragDepth = 1
+        }
         host.setDragActive(true)
       } else if (overNestedOwner(event)) {
+        dragDepth = 0
         host.setDragActive(false)
       }
       if (nativeChatPaneDragKind(event.dataTransfer) === 'workspace') {
@@ -143,12 +149,17 @@ export function makeNativeChatPaneFileDropHandlers(host: {
       if (!(event.relatedTarget instanceof Node) || !hoveredOwner?.contains(event.relatedTarget)) {
         clearNestedHover()
       }
-      if (nativeChatPaneDragKind(event.dataTransfer) === null || movedWithinDropSurface(event)) {
+      if (nativeChatPaneDragKind(event.dataTransfer) === null) {
+        return
+      }
+      dragDepth = Math.max(0, dragDepth - 1)
+      if (movedWithinDropSurface(event) || dragDepth > 0) {
         return
       }
       host.setDragActive(false)
     },
     onDropCapture(event) {
+      dragDepth = 0
       clearNestedHover()
       host.setDragActive(false)
       if (nativeChatPaneDragKind(event.dataTransfer) === 'workspace') {

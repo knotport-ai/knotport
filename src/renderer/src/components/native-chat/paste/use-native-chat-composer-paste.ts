@@ -12,6 +12,8 @@ import {
   clipboardEventPastedText,
   clipboardPasteHasImage,
   readClipboardPasteText,
+  resolveNativeClipboardDomPaste,
+  shouldDisambiguateDomPaste,
   type ClipboardEventLike
 } from './native-chat-clipboard-payload'
 import { clipboardEventImageFile } from '../../../../../shared/native-chat/input/composer/native-chat-clipboard-event'
@@ -75,18 +77,48 @@ export function useNativeChatComposerPaste({
     dropImagePaste
   })
 
+  const attachPastedImage = useCallback(
+    (file: File, besideText: boolean, caretAtPaste: number): void => {
+      const owner = resolveAttachmentOwner()
+      if (besideText && !ownerAcceptsClipboardImage(owner)) {
+        return
+      }
+      if (owner.kind === 'not-ready') {
+        setNotice(owner.notice ?? nativeChatWorktreeNotReadyNotice())
+        return
+      }
+      const awaitServer = besideText && owner.kind === 'runtime-session'
+      const { id: pendingId, reveal } = startImageChip(owner, file, {
+        deferPreview: awaitServer,
+        canShow: () => ownerAcceptsClipboardImage(owner) && canPaste()
+      })
+      void saveClipboardImage(
+        owner,
+        pendingId,
+        besideText,
+        awaitServer ? reveal : undefined,
+        file
+      ).then((settled) => {
+        if (settled && !besideText && canPaste()) {
+          setCaret(caretAtPaste)
+        }
+      })
+    },
+    [canPaste, resolveAttachmentOwner, saveClipboardImage, setCaret, setNotice, startImageChip]
+  )
+
   const handlePaste = useCallback(
     (event: ClipboardEventLike) => {
-      // Pane capture claims image pastes first; bubble handlers must not attach them twice.
       if (event.defaultPrevented) {
         return
       }
-      // Copied files attach themselves, never a picture or label pasted beside them.
       const copiedFilePaths = clipboardEventCopiedFilePaths(event)
       const copiesFiles = copiedFilePaths.length > 0
       const imageFile = copiesFiles ? null : clipboardEventImageFile(event)
+      const hasFilesType =
+        !copiesFiles && Array.from(event.clipboardData?.types ?? []).includes('Files')
       const text = copiesFiles ? '' : clipboardEventPastedText(event, imageFile !== null)
-      if (!copiesFiles && !imageFile && !text) {
+      if (!copiesFiles && !imageFile && !text && !hasFilesType) {
         return
       }
       event.preventDefault()
@@ -95,6 +127,24 @@ export function useNativeChatComposerPaste({
         return
       }
       setNotice(null)
+      if (shouldDisambiguateDomPaste(copiesFiles, hasFilesType, imageFile, text)) {
+        const caretAtPaste = caret
+        const attachFiles =
+          captureExternalPaths?.() ??
+          ((paths: string[]) => attachCopiedFiles(paths, { focus: false }))
+        resolveNativeClipboardDomPaste({
+          maxBytes: NATIVE_CHAT_CONTEXT_PASTE_MAX_BYTES,
+          text,
+          imageFile,
+          attachFiles,
+          canComplete,
+          canPaste,
+          insertTypedText,
+          attachImage: (file) => attachPastedImage(file, Boolean(text), caretAtPaste),
+          onError: (error) => setNativeChatPasteFailure(setNotice, error)
+        })
+        return
+      }
       const macOwner =
         copiesFiles && isMacPlatform() && clipboardEventImageFile(event)
           ? resolveAttachmentOwner()
@@ -162,36 +212,11 @@ export function useNativeChatComposerPaste({
       if (!imageFile) {
         return
       }
-      const owner = resolveAttachmentOwner()
-      // Rich-text copies often carry an image rendition; a refusal notice beside pasted text reads as a failed paste.
-      if (text && !ownerAcceptsClipboardImage(owner)) {
-        return
-      }
-      if (owner.kind === 'not-ready') {
-        setNotice(owner.notice ?? nativeChatWorktreeNotReadyNotice())
-        return
-      }
-      const caretAtPaste = caret
-      // Wait for server acceptance before minting a preview; the operation is visible from the start.
-      const awaitServer = Boolean(text) && owner.kind === 'runtime-session'
-      const { id: pendingId, reveal } = startImageChip(owner, imageFile, {
-        deferPreview: awaitServer,
-        canShow: () => ownerAcceptsClipboardImage(owner) && canPaste()
-      })
-      void saveClipboardImage(
-        owner,
-        pendingId,
-        Boolean(text),
-        awaitServer ? reveal : undefined,
-        imageFile
-      ).then((settled) => {
-        if (settled && !text && canPaste()) {
-          setCaret(caretAtPaste)
-        }
-      })
+      attachPastedImage(imageFile, Boolean(text), caret)
     },
     [
       attachCopiedFiles,
+      attachPastedImage,
       canComplete,
       canPaste,
       captureCopiedFiles,
@@ -203,10 +228,8 @@ export function useNativeChatComposerPaste({
       pastedLocalFiles,
       showPasteUnavailable,
       resolveAttachmentOwner,
-      startImageChip,
       startClipboardCandidateChips,
       saveClipboardImage,
-      setCaret,
       setNotice
     ]
   )
@@ -234,16 +257,14 @@ export function useNativeChatComposerPaste({
         }
         return null
       })
-      if (read && read.copiedFilePaths.length > 0) {
+      const paths = read?.copiedFilePaths.length
+        ? read.copiedFilePaths
+        : read?.text
+          ? await pastedFiles(read.text)
+          : null
+      if (paths) {
         if (canComplete()) {
-          void attachFiles(read.copiedFilePaths)
-        }
-        return
-      }
-      const pastedPaths = read?.text ? await pastedFiles(read.text) : null
-      if (pastedPaths) {
-        if (canComplete()) {
-          void attachFiles(pastedPaths)
+          void attachFiles(paths)
         }
         return
       }
@@ -264,10 +285,7 @@ export function useNativeChatComposerPaste({
           setNativeChatPasteFailure(setNotice, error)
         }
       })
-      if (!hasImage) {
-        return
-      }
-      if (!canComplete()) {
+      if (!hasImage || !canComplete()) {
         return
       }
       // Ownership starts before saving; a thumbnail only supplies its preview.

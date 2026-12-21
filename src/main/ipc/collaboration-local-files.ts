@@ -1,7 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { open, realpath } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { open } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { BrowserWindow, dialog, type WebContents } from 'electron'
@@ -16,26 +15,12 @@ import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import { collaborationFailure } from '../people/collaboration-cloud-client'
 import type { SyncAuth } from '../people/people-sync-client'
 import { stageLocalDownload } from './filesystem/downloads/save-local-download'
-import { collaborationMediaType } from '../people/collaboration-file-media'
-
-const MAX_FILE_BYTES = 25 * 1024 * 1024
-const SELECTION_TTL_MS = 10 * 60_000
-const MAX_SELECTIONS = 32
-
-type Selection = {
-  selectionHandle: string
-  name: string
-  sizeBytes: number
-  sha256: string
-  mediaType: string
-  path: string
-  device: number
-  inode: number
-  modified: number
-  renderer: number
-  accountId: string
-  expires: number
-}
+import {
+  MAX_COLLABORATION_LOCAL_FILE_BYTES,
+  stageLocalFileBytes,
+  stageLocalFilePath,
+  type LocalFileSelection
+} from './collaboration-local-file-staging'
 
 function contentDispositionName(response: Response): string {
   const header = response.headers.get('content-disposition')
@@ -73,7 +58,7 @@ function reportProgress(
 }
 
 export class CollaborationLocalFiles {
-  private readonly selected = new Map<string, Selection>()
+  private readonly selected = new Map<string, LocalFileSelection>()
 
   clear(): void {
     this.selected.clear()
@@ -85,61 +70,48 @@ export class CollaborationLocalFiles {
     const result = parent
       ? await dialog.showOpenDialog(parent, options)
       : await dialog.showOpenDialog(options)
-    const path = result.filePaths[0]
-    if (result.canceled || !path || sender.isDestroyed() || !isCurrent()) {
+    const filePath = result.filePaths[0]
+    if (result.canceled || !filePath || sender.isDestroyed() || !isCurrent()) {
       return { ok: true as const, value: null }
     }
-    const selectedPath = await realpath(path)
-    const file = await open(selectedPath, 'r')
-    try {
-      const stats = await file.stat()
-      if (!stats.isFile() || stats.size > MAX_FILE_BYTES) {
-        return collaborationFailure('TOO_LARGE', 413)
-      }
-      const digest = createHash('sha256')
-      let bytes = 0
-      for await (const chunk of file.createReadStream({ autoClose: false })) {
-        bytes += chunk.length
-        if (bytes > stats.size || !isCurrent()) {
-          return collaborationFailure('FILE_SELECTION_CHANGED', 409)
-        }
-        digest.update(chunk)
-      }
-      const current = await file.stat()
-      if (
-        bytes !== stats.size ||
-        current.mtimeMs !== stats.mtimeMs ||
-        !isCurrent() ||
-        sender.isDestroyed()
-      ) {
-        return collaborationFailure('FILE_SELECTION_CHANGED', 409)
-      }
-      for (const [id, selection] of this.selected) {
-        if (selection.expires <= Date.now() || this.selected.size >= MAX_SELECTIONS) {
-          this.selected.delete(id)
-        }
-      }
-      const value = {
-        selectionHandle: randomUUID(),
-        name: basename(path),
-        sizeBytes: bytes,
-        sha256: digest.digest('hex'),
-        mediaType: await collaborationMediaType(basename(path))
-      }
-      this.selected.set(value.selectionHandle, {
-        ...value,
-        path: selectedPath,
-        device: stats.dev,
-        inode: stats.ino,
-        modified: stats.mtimeMs,
-        renderer: sender.id,
-        accountId,
-        expires: Date.now() + SELECTION_TTL_MS
-      })
-      return { ok: true as const, value }
-    } finally {
-      await file.close()
+    return this.stagePath(filePath, sender, accountId, isCurrent)
+  }
+
+  stagePath(filePath: string, sender: WebContents, accountId: string, isCurrent: () => boolean) {
+    return stageLocalFilePath(this.selected, filePath, sender, accountId, isCurrent)
+  }
+
+  stageBytes(
+    rawName: string,
+    dataBase64: string,
+    sender: WebContents,
+    accountId: string,
+    isCurrent: () => boolean
+  ) {
+    return stageLocalFileBytes(this.selected, rawName, dataBase64, sender, accountId, isCurrent)
+  }
+
+  handleStageOperation(
+    operation: unknown,
+    data: Record<string, unknown>,
+    sender: WebContents,
+    accountId: string,
+    isCurrent: () => boolean
+  ) {
+    if (operation === 'files.select') {
+      return this.select(sender, accountId, isCurrent)
     }
+    if (operation === 'files.stagePath' && typeof data.filePath === 'string') {
+      return this.stagePath(data.filePath, sender, accountId, isCurrent)
+    }
+    if (
+      operation === 'files.stageBytes' &&
+      typeof data.name === 'string' &&
+      typeof data.dataBase64 === 'string'
+    ) {
+      return this.stageBytes(data.name, data.dataBase64, sender, accountId, isCurrent)
+    }
+    return null
   }
 
   async upload(
@@ -158,6 +130,27 @@ export class CollaborationLocalFiles {
       !isCurrent()
     ) {
       return collaborationFailure('FILE_SELECTION_EXPIRED', 410)
+    }
+    if (selection.kind === 'bytes') {
+      const progress = reportProgress(sender, input.uploadId, 'upload', selection.sizeBytes)
+      progress(0)
+      if (!isCurrent() || sender.isDestroyed()) {
+        return collaborationFailure('FILE_SELECTION_CHANGED', 409)
+      }
+      const response = await this.request(
+        auth,
+        `/spaces/${input.spaceId}/files/uploads/${input.uploadId}`,
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/octet-stream' },
+          body: selection.bytes
+        }
+      )
+      progress(selection.sizeBytes)
+      await cancelUnreadResponseBody(response)
+      return response.ok
+        ? { ok: true as const, value: { uploaded: true } }
+        : collaborationFailure('FILE_UPLOAD_FAILED', response.status)
     }
     const file = await open(selection.path, 'r')
     try {
@@ -247,7 +240,11 @@ export class CollaborationLocalFiles {
             let bytes = 0
             for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
               bytes += chunk.value.length
-              if (bytes > MAX_FILE_BYTES || !isCurrent() || sender.isDestroyed()) {
+              if (
+                bytes > MAX_COLLABORATION_LOCAL_FILE_BYTES ||
+                !isCurrent() ||
+                sender.isDestroyed()
+              ) {
                 throw new Error('The file download is no longer available')
               }
               progress(bytes)

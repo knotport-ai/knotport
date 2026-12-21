@@ -163,19 +163,22 @@ export function registerCollaborationHandlers(
             ? { ok: true, value: result }
             : collaborationFailure('ACCOUNT_CHANGED', 409)
         }
-        if (operation === 'files.select') {
-          return await files.select(event.sender, accountId, isCurrent)
+        const staged = files.handleStageOperation(
+          operation,
+          values.data,
+          event.sender,
+          accountId,
+          isCurrent
+        )
+        if (staged) {
+          return await staged
         }
-        if (
-          operation === 'files.upload' &&
-          'spaceId' in values.data &&
-          typeof values.data.spaceId === 'string' &&
-          'selectionHandle' in values.data &&
-          typeof values.data.selectionHandle === 'string' &&
-          'uploadId' in values.data &&
-          typeof values.data.uploadId === 'string'
-        ) {
-          const { spaceId, uploadId, selectionHandle } = values.data
+        if (operation === 'files.upload') {
+          const { spaceId, uploadId, selectionHandle } = values.data as {
+            spaceId: string
+            uploadId: string
+            selectionHandle: string
+          }
           const result = await withAuth((auth) =>
             files.upload(
               { spaceId, uploadId, selectionHandle },
