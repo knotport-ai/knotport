@@ -18,7 +18,7 @@ export type DreamSignal = {
 const UNSAFE =
   /https?:\/\/|\/(?:Users|home)\/|[<>`]|(?:^|\s)(?:\/|~\/|\.\.\/)[\w.]|\b[A-Z]:\\|\b[0-9a-f]{7,40}\b|\b(?:PR|pull request|item)\s*#?\d+|\b(?:password|passphrase|secret|credential|bearer|token|api.?key|access.?token|private.?key)\b|\u5bc6\u7801|\u5bc6\u94a5|\u4ee4\u724c/i
 const QUOTED =
-  /^\s*(?:[-*#>]|\d+[.)]|["'“‘])|[“”]|(?:^|\s)"[^"]+"|\b(?:copied|quoted|pasted|according to|the (?:tool|website|log|message) (?:says|said))\b/i
+  /^\s*(?:[-*#>]|\d+[.)]|["'\u201c\u2018])|[\u201c\u201d]|(?:^|\s)"[^"]+"|\b(?:copied|quoted|pasted|according to|the (?:tool|website|log|message) (?:says|said))\b/i
 const EPHEMERAL =
   /[?\uFF1F]|\b(?:this time|just once|for this (?:run|task|item|change)|right now|for now|today only|temporarily)\b|\u8fd9\u6b21|\u6682\u65f6/i
 const INJECTION =
@@ -28,7 +28,7 @@ const PREF =
 const RULE =
   /^(?:please\s+)?(?:always|never|(?:do not|don't) ever|(?:the|our) (?:project |team )?(?:rule|convention) is)\b|^(?:\u603b\u662f|\u6c38\u8fdc\u4e0d\u8981|\u7edd\u4e0d|\u9879\u76ee\u7ea6\u5b9a)/i
 const CUE =
-  /^(?:approved[.,:]\s*)?(?:please\s+)?(?:from now on|going forward|in future|remember(?: that)?|lesson learned|lesson|next time)\b[\s,:–—-]*|^(?:\u4ee5\u540e|\u4ece\u73b0\u5728\u8d77|\u8bb0\u4f4f|\u6559\u8bad|\u4e0b\u6b21)[\s,:\uFF0C\uFF1A]*/i
+  /^(?:approved[.,:]\s*)?(?:please\s+)?(?:from now on|going forward|in future|remember(?: that)?|lesson learned|lesson|next time)\b[\s,:\u2013\u2014-]*|^(?:\u4ee5\u540e|\u4ece\u73b0\u5728\u8d77|\u8bb0\u4f4f|\u6559\u8bad|\u4e0b\u6b21)[\s,:\uFF0C\uFF1A]*/i
 
 function safeLessonText(raw: string) {
   return (
@@ -64,7 +64,7 @@ export function dreamCandidate(signal: DreamSignal) {
     return null
   }
   const date = botMemoryDate(new Date(signal.at))
-  const sentence = text.replace(/^[a-z](?=[a-z]*(?:['’][a-z]+)?(?:[\s,.!:;]|$))/, (first) =>
+  const sentence = text.replace(/^[a-z](?=[a-z]*(?:['\u2019][a-z]+)?(?:[\s,.!:;]|$))/, (first) =>
     first.toUpperCase()
   )
   return {
