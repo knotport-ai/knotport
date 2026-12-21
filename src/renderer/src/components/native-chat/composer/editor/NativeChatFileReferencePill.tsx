@@ -1,11 +1,17 @@
 import { useContext } from 'react'
 import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
-import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
+import {
+  useNativeChatFileOpen,
+  useNativeChatLinkClick
+} from '../../links/actions/native-chat-link-click-context'
 import {
   handleChatAttachmentClick,
   isChatAttachmentHtmlPage
 } from '../../media/text/native-chat-attachment-click'
-import { NativeChatAttachmentOpener } from '../../media/text/NativeChatTextAttachments'
+import {
+  NativeChatAttachmentOpener,
+  chatAttachmentBrowserPreview
+} from '../../media/text/NativeChatTextAttachments'
 import {
   useNativeChatPastedTextScope,
   useNativeChatPastedTextState
@@ -32,6 +38,7 @@ export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): 
   // A paste's pill with no saving behind it was lost to a restart: its text was only in memory.
   const open = useContext(NativeChatAttachmentOpener)
   const onLinkClick = useNativeChatLinkClick()
+  const fileOpen = useNativeChatFileOpen()
   const scope = useNativeChatPastedTextScope()
   const live = pasteId ? nativeChatPastedTextOperations.get(pasteId) : undefined
   const liveText = live?.scopeKey === scope ? live.text : undefined
@@ -42,7 +49,9 @@ export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): 
       : null
   const openFile = open && !stored && open.canOpen(path) ? () => open.open(path) : null
   // An unsaved paste opens from memory; stored files without a preview fall through to the link handler.
+  const openBrowserPreview = chatAttachmentBrowserPreview(fileOpen, path)
   const canOpen = Boolean(
+    openBrowserPreview ||
     openPreview ||
     openFile ||
     isChatAttachmentHtmlPage(path, onLinkClick, liveText) ||
@@ -83,7 +92,8 @@ export function NativeChatFileReferencePill({ node, selected }: NodeViewProps): 
               text: liveText,
               onLinkClick,
               openPreview,
-              openFile
+              openFile,
+              openBrowserPreview
             })
           }
         >

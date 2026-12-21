@@ -29,7 +29,7 @@ import { useBotTranscriptFollow } from '../use-bot-transcript-follow'
 import { useBotGroupFileContexts } from '../BotGroupTranscriptOwner'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
 import { NativeChatFileLinkExistenceContext } from '../../native-chat/links/actions/native-chat-file-link-existence'
-import { NativeChatLinkClickContext } from '../../native-chat/links/actions/native-chat-link-click-context'
+import { NativeChatLinkProviders } from '../../native-chat/links/actions/NativeChatLinkProviders'
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-native-chat-link-actions'
 import { BotItemLinkHomeContext } from './bot-item-link-resolution'
@@ -129,8 +129,7 @@ export function BotItemBody({
     pending.send(text, paths, view.events.at(-1)?.id ?? item.lastEventId, ...rest)
   }
   const sendLatest = useLatestHandler(sendComment)
-  // Comment and description links open as in chat, from the bot's folder; the panel has no tab of
-  // its own, so opens use the bot workspace's focused tab group.
+  // Resolve links from the bot's folder and retain its focused group for explicit tab actions.
   const sourceTabId = useAppStore(
     (state) => selectFocusedTab(state, folderWorkspaceKey(bot.folderWorkspaceId))?.id ?? ''
   )
@@ -212,7 +211,7 @@ export function BotItemBody({
                 hostId={bot.hostId}
               >
                 <NativeChatFileLinkExistenceContext value={fileContext?.existence ?? null}>
-                  <NativeChatLinkClickContext value={links.onLinkClick}>
+                  <NativeChatLinkProviders links={links}>
                     <div className="relative flex min-h-0 flex-1 flex-col">
                       <div
                         ref={scrollRef}
@@ -301,7 +300,7 @@ export function BotItemBody({
                       />
                       <NativeChatJumpToLatest visible={showJump} onJump={jumpToLatest} />
                     </div>
-                  </NativeChatLinkClickContext>
+                  </NativeChatLinkProviders>
                 </NativeChatFileLinkExistenceContext>
               </NativeChatLinkPeekProvider>
               <LinkActionPopover

@@ -50,11 +50,12 @@ function DialogOverlay({
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
   /** `dark` hides the app behind full-window media; `none` leaves it to a surface that covers the
    *  whole window itself. */
-  scrim?: 'default' | 'dark' | 'soft' | 'none' | 'consent'
+  scrim?: 'default' | 'dark' | 'soft' | 'none' | 'consent' | 'file-preview'
 }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
+      data-preserve-background-detail={scrim === 'file-preview' ? '' : undefined}
       className={cn(
         'fixed inset-0 z-50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
         scrim === 'consent'
@@ -65,7 +66,9 @@ function DialogOverlay({
               ? 'bg-black/25 dark:bg-black/50'
               : scrim === 'none'
                 ? 'bg-transparent'
-                : 'bg-black/55',
+                : scrim === 'file-preview'
+                  ? 'bg-black/15 dark:bg-black/30'
+                  : 'bg-black/55',
         className
       )}
       {...props}
@@ -151,6 +154,7 @@ function DialogContent({
   className,
   children,
   overlayClassName,
+  overlayScrim,
   showCloseButton,
   closeButtonVariant = 'close',
   surface,
@@ -164,6 +168,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> &
   VariantProps<typeof dialogContentVariants> & {
     overlayClassName?: string
+    overlayScrim?: 'file-preview'
     /** Defaults on, except for the unified sizes, whose footer Cancel closes instead. */
     showCloseButton?: boolean
     closeButtonVariant?: 'close' | 'minimize'
@@ -200,7 +205,7 @@ function DialogContent({
                 ? 'none'
                 : surface === 'message-sheet' || surface === 'message-drawer'
                   ? 'soft'
-                  : 'default'
+                  : (overlayScrim ?? 'default')
         }
       />
       <DialogPrimitive.Content

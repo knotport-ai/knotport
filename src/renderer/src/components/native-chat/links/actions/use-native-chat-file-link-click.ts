@@ -1,3 +1,12 @@
+import {
+  isBrowserPreviewDocument,
+  openLocalBrowserFilePreview
+} from '@/components/browser-pane/file-popup/browser-file-preview'
+import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
+import {
+  getTerminalFileContext,
+  shouldOpenTerminalFileWithSystemDefault
+} from '@/components/terminal-pane/host-files/terminal-file-path-mapping'
 import { useCallback, useMemo, type RefObject } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
@@ -10,7 +19,7 @@ import type { AppState } from '@/store/types'
 import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useAppStore } from '../../../../store/index'
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
-import { resolveNativeChatFileLink } from './native-chat-file-link'
+import { resolveNativeChatFileLink, type NativeChatResolvedFileLink } from './native-chat-file-link'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import {
@@ -22,6 +31,8 @@ import {
   nativeChatFileOpenDeps
 } from './native-chat-link-target-actions'
 
+type ChatFileDestination = ExplicitFileOpenDestination | 'file-preview-popup'
+
 /** An explicit open button's actions on chat file hrefs; undefined where the chat cannot open files. */
 export type NativeChatFileOpener = {
   worktreeId: string
@@ -29,10 +40,10 @@ export type NativeChatFileOpener = {
   worktreePath: string
   /** The href's absolute path in this chat's workspace, or null when it does not resolve. */
   resolvePath: (href: string) => string | null
-  /** Where an explicit open of the href goes right now: a page the Knotport Browser can show, rendered Markdown, else the editor. */
-  destinationFor: (href: string) => ExplicitFileOpenDestination
+  /** The default destination for this chat file. */
+  destinationFor: (href: string) => ChatFileDestination
   /** Opens at exactly `destination`, ignoring link-click settings; a browser failure toasts, never the editor. */
-  open: (href: string, options: { destination: ExplicitFileOpenDestination }) => void
+  open: (href: string, options: { destination: ChatFileDestination }) => void
 }
 
 export function nativeChatExplicitFileDestination(
@@ -51,6 +62,21 @@ export function nativeChatExplicitFileDestination(
   return editorChangedFileView(absolutePath) === 'markdown' ? 'markdown-preview' : 'editor'
 }
 
+function canPreviewChatFile(
+  target: NativeChatResolvedFileLink,
+  context: NativeChatFileLinkContext
+): boolean {
+  return (
+    isLocalDesktopHost() &&
+    !target.isDirectoryHint &&
+    target.line === null &&
+    isBrowserPreviewDocument(target.absolutePath) &&
+    shouldOpenTerminalFileWithSystemDefault(
+      getTerminalFileContext(context.worktreeId, context.worktreePath, context.runtimeEnvironmentId)
+    )
+  )
+}
+
 function createNativeChatExplicitFileOpener(
   context: NativeChatFileLinkContext
 ): NativeChatFileOpener {
@@ -60,6 +86,9 @@ function createNativeChatExplicitFileOpener(
     resolvePath: (href) => resolveNativeChatFileLink(href, context)?.absolutePath ?? null,
     destinationFor: (href) => {
       const target = resolveNativeChatFileLink(href, context)
+      if (target && canPreviewChatFile(target, context)) {
+        return 'file-preview-popup'
+      }
       return target
         ? nativeChatExplicitFileDestination(
             useAppStore.getState(),
@@ -85,7 +114,7 @@ export function useNativeChatExplicitFileOpener(
 function openNativeChatFileHref(
   href: string | undefined,
   context: NativeChatFileLinkContext,
-  options: { openWithSystemDefault?: boolean; explicitDestination?: ExplicitFileOpenDestination }
+  options: { openWithSystemDefault?: boolean; explicitDestination?: ChatFileDestination }
 ): void {
   const route = routeNativeChatHref(href)
   if (route.kind !== 'file') {
@@ -94,6 +123,12 @@ function openNativeChatFileHref(
   const target = resolveNativeChatFileLink(href, context)
   if (!target) {
     showFileLinkUnresolvedToast(route.pathText)
+    return
+  }
+  if (options.explicitDestination === 'file-preview-popup') {
+    if (canPreviewChatFile(target, context)) {
+      openLocalBrowserFilePreview(target.absolutePath)
+    }
     return
   }
   openDetectedFilePath(target.absolutePath, target.line, target.column, {
@@ -125,6 +160,14 @@ export function useNativeChatFileLinkClick(
       }
       event.preventDefault()
       event.stopPropagation()
+      const target = resolveNativeChatFileLink(href, context)
+      if (!target) {
+        showFileLinkUnresolvedToast(route.pathText)
+        return
+      }
+      if (canPreviewChatFile(target, context) && openLocalBrowserFilePreview(target.absolutePath)) {
+        return
+      }
       const state = useAppStore.getState()
       const behavior = isTerminalLinkActionActivation(event)
         ? nativeChatPlainLinkClickBehavior(state.settings)
@@ -134,11 +177,6 @@ export function useNativeChatFileLinkClick(
       }
       if (behavior === 'open' || !request) {
         openNativeChatFileHref(href, context, { openWithSystemDefault: event.shiftKey })
-        return
-      }
-      const target = resolveNativeChatFileLink(href, context)
-      if (!target) {
-        showFileLinkUnresolvedToast(route.pathText)
         return
       }
       const anchor = event.currentTarget

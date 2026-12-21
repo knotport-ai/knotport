@@ -1,10 +1,11 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   cachedRevisionPath,
   contentDispositionName,
+  createCollaborationTransfers,
   isSafeToOpen
 } from './collaboration-file-transfers'
 
@@ -36,6 +37,41 @@ describe('shared space file transfers', () => {
     expect(contentDispositionName("attachment; filename*=UTF-8''QA%20checklist.pdf", 'x')).toBe(
       'QA checklist.pdf'
     )
+  })
+
+  it('caches a preview without asking for a save path or opening another app', async () => {
+    const chooseSavePath = vi.fn()
+    const openPath = vi.fn()
+    const transfers = createCollaborationTransfers({
+      fetch: async () =>
+        new Response('Synthetic memo', {
+          headers: { 'content-disposition': 'attachment; filename="memo.md"' }
+        }),
+      cacheRoot: () => dir,
+      chooseSavePath,
+      openPath
+    })
+    const result = await transfers.preview(
+      {
+        accountId: 'acct_a',
+        senderId: 1,
+        withAuth: async (call) => ({
+          status: 'ok',
+          value: await call({
+            baseUrl: 'https://example.test',
+            accessToken: 'fixture-auth'
+          })
+        })
+      },
+      { spaceId: 'space-a', fileId: 'file-a', revisionId: 'rev-a' }
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.filePath).toBe(cachedRevisionPath(dir, 'acct_a', 'rev-a', 'memo.md'))
+      expect(await readFile(result.value.filePath, 'utf8')).toBe('Synthetic memo')
+    }
+    expect(chooseSavePath).not.toHaveBeenCalled()
+    expect(openPath).not.toHaveBeenCalled()
   })
 
   it('launches only document and media types; anything runnable goes through Save as', () => {

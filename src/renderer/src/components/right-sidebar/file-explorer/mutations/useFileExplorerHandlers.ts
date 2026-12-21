@@ -1,3 +1,10 @@
+import {
+  getOpenBrowserFilePreviewPath,
+  isBrowserPreviewDocument,
+  openLocalBrowserFilePreview
+} from '@/components/browser-pane/file-popup/browser-file-preview'
+import { selectFocusedChatTab } from '@/lib/focused-chat-workers'
+import { useAppStore } from '@/store'
 import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
 import { useCallback } from 'react'
 import type React from 'react'
@@ -127,6 +134,17 @@ export async function activateFileExplorerNode(args: {
   try {
     const route = requireMatchingFileExplorerOperationRoute(activeWorktreeId, node.operationOwner)
     fileRuntimeEnvironmentId = runtimeTargetEnvironmentId(route.target)
+    const state = useAppStore.getState()
+    if (
+      route.target.kind === 'local' &&
+      !route.connectionId &&
+      state.activeWorktreeId === activeWorktreeId &&
+      selectFocusedChatTab(state, activeWorktreeId) &&
+      isBrowserPreviewDocument(node.path) &&
+      openLocalBrowserFilePreview(node.path, !escapesWorktree && !node.outsideProject)
+    ) {
+      return
+    }
   } catch {
     toast.error(getFileExplorerOwnerUnresolvedMessage())
     return
@@ -198,7 +216,9 @@ export function useFileExplorerHandlers({
       if (!activeWorktreeId || node.isDirectory) {
         return
       }
-      makePreviewFilePermanent(node.path)
+      if (getOpenBrowserFilePreviewPath() !== node.path) {
+        makePreviewFilePermanent(node.path)
+      }
     },
     [activeWorktreeId, makePreviewFilePermanent]
   )
