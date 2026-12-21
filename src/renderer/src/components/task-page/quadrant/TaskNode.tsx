@@ -5,6 +5,8 @@ import { TriangleAlert } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAgentAvatar } from '@/components/bots/BotAgentAvatar'
 import { BotAvatar } from '@/components/bots/BotAvatar'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
+import { botItemStatusName } from '@/components/bots/items/bot-item-status-name'
 import { GitHubUserAvatar } from '@/components/github/github-user-avatar'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
 import { GitLabIcon } from '@/components/icons/GitLabIcon'
@@ -237,6 +239,7 @@ export function TaskNode({
   onDrop: (coord: QuadrantCoord) => void
 }) {
   const { guard, item, conflict, eta } = node
+  const t = useTranslate()
   const identity = useNodeIdentity(node)
   const drag = useRef<{
     id: number
@@ -248,6 +251,13 @@ export function TaskNode({
   } | null>(null)
   const moved = useRef(false)
   const status = useTaskStatus(node.live)
+  const itemStatus =
+    item.source.provider === 'knotport' && item.source.kind === 'item'
+      ? item.source.item.status
+      : null
+  const statusLabel = [itemStatus && botItemStatusName(itemStatus, t), status]
+    .filter(Boolean)
+    .join(' · ')
   const ref = shortRef(item)
   function point(event: React.PointerEvent<HTMLButtonElement>) {
     const start = drag.current
@@ -274,7 +284,7 @@ export function TaskNode({
           data-status={node.live?.row.status}
           data-eta={eta.label}
           data-emphasis={emphasis}
-          aria-label={`${item.ref || ref} ${item.title} · ${status} ${eta.label}`}
+          aria-label={`${item.ref || ref} ${item.title} · ${statusLabel} ${eta.label}`}
           aria-pressed={selected}
           style={
             position
@@ -346,6 +356,7 @@ export function TaskNode({
           <span data-node-worker="" className="-ml-0.5 flex shrink-0 empty:hidden">
             <WorkerMark item={item} identity={identity} />
           </span>
+          {itemStatus ? <BotItemStatusGlyph status={itemStatus} /> : null}
           {/* A worker's ref is a dispatch hash. The tooltip keeps it; the title says more here. */}
           {!(item.source.provider === 'knotport' && item.source.kind === 'worker') && (
             <span className="shrink-0 font-semibold text-muted-foreground tabular-nums">{ref}</span>

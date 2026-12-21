@@ -30,21 +30,25 @@ it.each(STATUSES)('renders shared %s strokes for rows, menus and summaries', (st
       <BotItemStatusGlyph status={status} />
       <BotItemStatusGlyph status={status} size="menu" />
       <BotItemStatusIcon status={status} />
+      <BotItemStatusGlyph status={status} size="sidebar" />
     </>
   )
   const definition = BOT_ITEM_GLYPHS[status]
   const icons = [...container.children]
-  expect(icons).toHaveLength(3)
+  expect(icons).toHaveLength(4)
   expect(icons.map((icon) => icon.getAttribute('class')?.split(' ')[0])).toEqual([
     'size-3.5',
     'size-4',
-    'size-[9px]'
+    'size-[9px]',
+    'size-3'
   ])
   for (const icon of icons) {
     expect(icon.tagName).toBe('svg')
     expect(icon.getAttribute('data-bot-item-status')).toBe(status)
     expect(icon.getAttribute('aria-hidden')).toBe('true')
-    expect(icon.getAttribute('viewBox')).toBe(BOT_ITEM_GLYPH_VIEW_BOX)
+    expect(icon.getAttribute('viewBox')).toBe(
+      status === 'needs_you' ? '-0.22 -0.3 14.8 14.8' : BOT_ITEM_GLYPH_VIEW_BOX
+    )
     expect(icon.getAttribute('stroke')).toBe('currentColor')
     expect(icon.getAttribute('fill')).toBe('none')
     expect(icon.getAttribute('class')).not.toMatch(/bg-|rounded|lucide-hourglass/)

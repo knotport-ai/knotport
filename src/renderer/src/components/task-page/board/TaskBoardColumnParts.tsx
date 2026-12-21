@@ -1,12 +1,6 @@
 import React from 'react'
-import {
-  ChevronDown,
-  Circle,
-  CircleCheck,
-  CircleDotDashed,
-  GitPullRequest,
-  MessageCircleQuestion
-} from 'lucide-react'
+import { ChevronDown, Circle, GitPullRequest } from 'lucide-react'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -89,17 +83,15 @@ export function TaskBoardColumnIcon({ id }: { id: TaskBoardColumnId }): React.JS
     case 'todo':
       return <Circle className={cn(className, 'text-muted-foreground')} aria-hidden />
     case 'in-progress':
-      return (
-        <CircleDotDashed className={cn(className, 'text-workspace-status-progress')} aria-hidden />
-      )
+      return <BotItemStatusGlyph status="working" />
     case 'needs-you':
-      return <MessageCircleQuestion className={cn(className, 'text-agent-question')} aria-hidden />
+      return <BotItemStatusGlyph status="needs_you" />
     case 'in-review':
       return (
         <GitPullRequest className={cn(className, 'text-workspace-status-review')} aria-hidden />
       )
     case 'done':
-      return <CircleCheck className={cn(className, 'text-workspace-status-done')} aria-hidden />
+      return <BotItemStatusGlyph status="done" />
   }
 }
 
