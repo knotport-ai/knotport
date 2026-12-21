@@ -1,0 +1,159 @@
+name: Commit Hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-hygiene:
+    name: Check commit attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Verify no AI co-author trailers or bot author emails
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+
+          AI_TRAILER_RE = re.compile(
+              r"^[ \t]*co-authored-by:.*(?:"
+              r"\b(?:claude|anthropic|codex|openai|chatgpt|gemini|copilot|cursor)\b"
+              r"|noreply@anthropic\.com"
+              r"|@(?:anthropic|openai)\.com\b"
+              r"|\[bot\]"
+              r").*$",
+              re.IGNORECASE | re.MULTILINE,
+          )
+
+          AI_EMAIL_RE = re.compile(
+              r"(?:noreply@anthropic\.com|@(?:anthropic|openai)\.com$"
+              r"|\b(?:claude|anthropic|codex|openai|chatgpt|gemini|copilot|cursor)\b.*\[bot\])",
+              re.IGNORECASE,
+          )
+
+          AI_NAME_RE = re.compile(
+              r"^(?:claude(?:\s+code|\s+fable|\s+opus|\s+sonnet|\s+haiku)?"
+              r"|anthropic|codex|openai|chatgpt|gemini|github\s+copilot|copilot|cursor)"
+              r"(?:\s+(?:ai|agent|bot)|[ \t]+v?\d[\w.-]*)?$",
+              re.IGNORECASE,
+          )
+
+
+          def git(*args: str) -> str:
+              return subprocess.check_output(["git", *args], text=True)
+
+
+          def obj_exists(rev: str) -> bool:
+              if not rev:
+                  return False
+              return (
+                  subprocess.call(
+                      ["git", "cat-file", "-e", f"{rev}^{{commit}}"],
+                      stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL,
+                  )
+                  == 0
+              )
+
+
+          event = os.environ.get("EVENT_NAME", "")
+          violations: list[str] = []
+          commits_to_check: list[str] = []
+
+          if event == "pull_request":
+              pr_head = os.environ.get("PR_HEAD_SHA", "").strip()
+              pr_base = os.environ.get("PR_BASE_SHA", "").strip()
+              base_ref = os.environ.get("BASE_REF", "").strip()
+
+              if pr_head and not obj_exists(pr_head):
+                  subprocess.check_call(["git", "fetch", "--no-tags", "origin", pr_head])
+              if base_ref:
+                  subprocess.call(
+                      [
+                          "git",
+                          "fetch",
+                          "--no-tags",
+                          "origin",
+                          f"refs/heads/{base_ref}:refs/remotes/origin/{base_ref}",
+                      ],
+                      stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL,
+                  )
+
+              seen: set[str] = set()
+              ranges: list[str] = []
+              if base_ref and pr_head and obj_exists(f"refs/remotes/origin/{base_ref}") and obj_exists(pr_head):
+                  ranges.append(f"refs/remotes/origin/{base_ref}..{pr_head}")
+              if pr_base and pr_head and obj_exists(pr_base) and obj_exists(pr_head):
+                  ranges.append(f"{pr_base}..{pr_head}")
+              if not ranges and pr_head and obj_exists(pr_head):
+                  ranges.append(pr_head)
+
+              for rev_range in ranges:
+                  for sha in git("rev-list", rev_range).splitlines():
+                      if sha not in seen:
+                          seen.add(sha)
+                          commits_to_check.append(sha)
+
+              for label, text in (
+                  ("PR title", os.environ.get("PR_TITLE") or ""),
+                  ("PR description", os.environ.get("PR_BODY") or ""),
+              ):
+                  for match in AI_TRAILER_RE.findall(text):
+                      violations.append(f"{label} contains prohibited AI trailer: {match.strip()}")
+          else:
+              after_sha = os.environ.get("AFTER_SHA", "").strip() or "HEAD"
+              commits_to_check = git("rev-list", after_sha).splitlines()
+
+          for sha in commits_to_check:
+              raw = git("log", "-1", "--format=%an%x00%ae%x00%cn%x00%ce%x00%s%x00%B", sha)
+              an, ae, cn, ce, subj, body = raw.split("\x00", 5)
+
+              for role, name, email in (("author", an, ae), ("committer", cn, ce)):
+                  if AI_EMAIL_RE.search(email) or AI_EMAIL_RE.search(f"{name} <{email}>"):
+                      violations.append(
+                          f"Commit {sha[:12]} ({subj}): prohibited AI {role} email '{name} <{email}>'"
+                      )
+                  elif AI_NAME_RE.match(name.strip()):
+                      violations.append(
+                          f"Commit {sha[:12]} ({subj}): prohibited AI {role} name '{name} <{email}>'"
+                      )
+
+              for match in AI_TRAILER_RE.findall(body):
+                  violations.append(
+                      f"Commit {sha[:12]} ({subj}): prohibited AI co-author trailer '{match.strip()}'"
+                  )
+
+          if violations:
+              print("Commit hygiene check failed:", file=sys.stderr)
+              for item in violations:
+                  print(f"  - {item}", file=sys.stderr)
+              print(
+                  "\nRemove AI Co-Authored-By trailers and AI bot author identities "
+                  "(and rebase onto the latest origin/main if your branch predates history cleanup).",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          print(f"Commit hygiene check passed ({len(commits_to_check)} commit(s) verified).")
+          PY
