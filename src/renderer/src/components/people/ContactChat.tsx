@@ -31,7 +31,7 @@ import { SharedBotApprovalStack } from './SharedBotApprovalCard'
 import { useConversationDelegations } from '../conversations/use-conversation-delegations'
 import { contactDisplayName, type ContactView } from './people-view-model'
 import { useDirectChatReconciledAgentRuns } from './ContactChatBotStatus'
-import { useAnchoredLoadEarlier, useChatTranscriptAutoScroll } from './use-chat-transcript-scroll'
+import { useAnchoredLoadEarlier, useConversationPrependAnchor } from './use-chat-transcript-scroll'
 import { useChatComposerImages } from './composer/use-chat-composer-images'
 import { contactChatStatusHint, useDirectChatDocuments } from './use-contact-chat-composer-handlers'
 import { useDirectChat } from './use-direct-chat'
@@ -175,16 +175,13 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     revealRef.current = bridge.revealMessage
   }, [bridge.revealMessage])
 
-  useChatTranscriptAutoScroll({
+  useConversationPrependAnchor(
     scrollRef,
-    stickToBottomRef,
     prependAnchorRef,
-    messages: visibleMessages,
-    activeRuns,
-    scrollOnInitial: true,
-    virtualized: visibleMessages.length >= 150,
-    scrollToEnd: bridge.scrollToEnd
-  })
+    visibleMessages,
+    bridge.transcriptControlRef.current?.isVirtualized() ?? false,
+    chat.loadingEarlier
+  )
 
   const {
     editUnsentMessage,
@@ -198,7 +195,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     drafts,
     inputRef,
     peerUnavailable,
-    stickToBottomRef,
+    followLatest: bridge.followLatest,
     setHasDraftText,
     botMentions,
     composerImages,
@@ -287,6 +284,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                   loadingInitial={chat.loadingInitial}
                   scrollRef={scrollRef}
                   stickToBottomRef={stickToBottomRef}
+                  followLatestRef={bridge.followLatestRef}
                   hasMore={chat.hasMore}
                   loadingEarlier={chat.loadingEarlier}
                   messages={visibleMessages}

@@ -1,6 +1,6 @@
 import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useMemo, useRef } from 'react'
+import { useImperativeHandle, useMemo, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -20,9 +20,8 @@ import { useStableRowHandlers } from '../people/use-stable-row-handlers'
 import type { MentionLabelHint } from '../people/message-mention-segments'
 import {
   useAnchoredLoadEarlier,
-  useChatTranscriptAutoScroll,
-  useChatTranscriptJumpToLatest,
-  useChatTranscriptResize
+  useConversationPrependAnchor,
+  useConversationScroll
 } from '../people/use-chat-transcript-scroll'
 import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
 import { personFaceOf } from './BotGroupMosaic'
@@ -58,6 +57,7 @@ export function UnifiedGroupTranscript({
   selectionMode = false,
   selectedIds,
   transcriptControlRef,
+  followLatestRef,
   onHighlightMessage,
   onStickToBottomChange,
   onToggleSelect,
@@ -89,6 +89,7 @@ export function UnifiedGroupTranscript({
   selectionMode?: boolean
   selectedIds?: ReadonlySet<string>
   transcriptControlRef?: React.MutableRefObject<ConversationTranscriptControl | null>
+  followLatestRef?: React.Ref<() => void>
   onHighlightMessage?: (messageId: string) => void
   onStickToBottomChange?: (atEnd: boolean) => void
   onToggleSelect?: (messageId: string, shift?: boolean) => void
@@ -160,36 +161,29 @@ export function UnifiedGroupTranscript({
       }),
     [group, accountId, virt.visibleMessages, delegations, localBots]
   )
-  const handleBeforeRailScroll = useCallback(() => {
-    stickToBottomRef.current = false
-    onStickToBottomChange?.(false)
-  }, [onStickToBottomChange])
+  useConversationPrependAnchor(
+    scrollRef,
+    prependAnchorRef,
+    virt.visibleMessages,
+    virt.transcriptWindow.virtualized,
+    loadingEarlier
+  )
+  const follow = useConversationScroll(
+    scrollRef,
+    stickToBottomRef,
+    virt.resolvedResetKey,
+    onStickToBottomChange,
+    virt.transcriptWindow.programmaticScrollMarks,
+    virt.cancelReveal
+  )
+  useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
   const rail = useGroupMessageRail({
     scrollRef,
     items: railItems,
-    onBeforeScroll: handleBeforeRailScroll,
+    onBeforeScroll: follow.pause,
     virtualizedRail: virt.virtualizedRail
   })
 
-  useChatTranscriptResize(scrollRef, stickToBottomRef, {
-    virtualized: virt.transcriptWindow.virtualized,
-    scrollToEnd: virt.transcriptWindow.scrollToEnd
-  })
-  const jump = useChatTranscriptJumpToLatest(scrollRef, stickToBottomRef, {
-    virtualized: virt.transcriptWindow.virtualized,
-    scrollToEnd: virt.transcriptWindow.scrollToEnd,
-    onStickToBottomChange
-  })
-  useChatTranscriptAutoScroll({
-    scrollRef,
-    stickToBottomRef,
-    prependAnchorRef,
-    messages: virt.visibleMessages,
-    activeRuns: virt.reconciledRuns,
-    scrollOnInitial: true,
-    virtualized: virt.transcriptWindow.virtualized,
-    scrollToEnd: virt.transcriptWindow.scrollToEnd
-  })
   const mentionHints = useMemo<MentionLabelHint[]>(() => {
     const hints: MentionLabelHint[] = []
     for (const bot of group.botMembers) {
@@ -215,11 +209,11 @@ export function UnifiedGroupTranscript({
       {findBar}
       <div
         ref={scrollRef}
+        tabIndex={0}
         data-group-chat-scroll=""
         data-conversation-transcript-scroll=""
         onScroll={(event) => {
           const el = event.currentTarget
-          jump.onScroll(el)
           if (hasMore && !loadingEarlier && onLoadEarlier && el.scrollTop < 32) {
             handleLoadEarlier()
           }
@@ -282,8 +276,13 @@ export function UnifiedGroupTranscript({
           </div>
         </div>
       </div>
-      <GroupMessageRail rail={rail} scrollRef={scrollRef} onSelect={rail.jumpToItem} />
-      <NativeChatJumpToLatest visible={jump.showJump} onJump={jump.jumpToLatest} />
+      <GroupMessageRail
+        rail={rail}
+        scrollRef={scrollRef}
+        onSelect={rail.jumpToItem}
+        onReaderScroll={follow.scrollByReader}
+      />
+      <NativeChatJumpToLatest visible={follow.showJump} onJump={follow.resume} />
     </div>
   )
   return (

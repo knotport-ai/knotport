@@ -13,6 +13,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/she
 import { PortalContainerContext } from '@/components/ui/portal-container-context'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { useScrollFollow } from '@/lib/list-interaction/use-scroll-follow'
 import { cn } from '@/lib/class-names'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -78,7 +79,13 @@ export function WorkerDockCommandOutputSheet({
   const scroller = useRef<HTMLDivElement>(null)
   const find = useWorkerDockOutputFind(lines, query, current)
   const { pattern, matchCount, shownMatch } = find
-  // Following keeps the end in view as output arrives; a search takes over the scroll position.
+  const scroll = useScrollFollow({
+    scrollRef: scroller,
+    threadKey: row.providerId,
+    active: !pattern,
+    onChange: setFollow
+  })
+  // A search owns navigation while it is active.
   useLayoutEffect(() => {
     const element = scroller.current
     if (!element) {
@@ -88,10 +95,8 @@ export function WorkerDockCommandOutputSheet({
       element
         .querySelector('[data-worker-dock-match="current"]')
         ?.scrollIntoView({ block: 'nearest' })
-    } else if (follow && !settled) {
-      element.scrollTop = element.scrollHeight
     }
-  }, [lines, follow, settled, pattern, shownMatch])
+  }, [lines, pattern, shownMatch])
   const failed = row.state === 'failed' || row.state === 'unexpected'
   const started =
     row.startedAt === null
@@ -246,7 +251,7 @@ export function WorkerDockCommandOutputSheet({
               aria-pressed={follow && !settled}
               disabled={settled || lines.length === 0}
               className="aria-pressed:bg-modal-tonal-surface-active aria-pressed:text-foreground"
-              onClick={() => setFollow((value) => !value)}
+              onClick={follow ? scroll.pause : scroll.resume}
             >
               <ArrowDownToLine />
               {t('components.native-chat.workerDock.followOutput', 'Follow')}
@@ -287,7 +292,6 @@ export function WorkerDockCommandOutputSheet({
             failed={failed}
             wrap={wrap}
             find={find}
-            onFollowChange={setFollow}
           />
           <div className="flex h-12 shrink-0 items-center gap-1.5 px-2.5">
             <Button

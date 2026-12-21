@@ -155,12 +155,14 @@ export function BotItemActivityList({
   events,
   pending,
   mirrored,
-  quickReplies
+  quickReplies,
+  onRevealHistory
 }: {
   bot: Bot
   item: BotItem
   events: readonly BotItemEvent[]
   /** Comments sent from the box the host's read doesn't show yet: last, as they were sent. */
+  onRevealHistory?: () => void
   pending?: BotItemPendingComments
   mirrored?: readonly MirroredQuestion[]
   /** What the waiting question's quick replies do; absent where the item takes no comment (deleted). */
@@ -232,7 +234,13 @@ export function BotItemActivityList({
   }))
   const { listRef: list, isDrawn, gapHeight, keepTouched } = useBotItemActivityWindow(rows)
   // A reply's quote leads to its question, focused so Tab goes on from there.
-  const jump = useCallback((eventId: string) => revealBotItemComment(list.current, eventId), [list])
+  const jump = useCallback(
+    (eventId: string) => {
+      onRevealHistory?.()
+      revealBotItemComment(list.current, eventId)
+    },
+    [list, onRevealHistory]
+  )
   const activityRow = (entry: BotItemActivityEntry | MirroredQuestion): React.JSX.Element => {
     if (entry.kind === 'mirrored') {
       return <MirroredTaskCard view={entry.view} reciprocal={entry.reciprocal} />

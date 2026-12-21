@@ -1,6 +1,6 @@
 import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
 import { Loader2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useImperativeHandle, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ConversationTranscriptControl } from '@/lib/list-interaction/chat-transcript-window'
@@ -24,10 +24,7 @@ import type { AnchoredDiscussionInfo } from '../conversations/message-actions/Me
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
-import {
-  useChatTranscriptJumpToLatest,
-  useChatTranscriptResize
-} from './use-chat-transcript-scroll'
+import { useConversationScroll } from './use-chat-transcript-scroll'
 import { ContactChatEmptyState } from './ContactChatEmptyState'
 import { ContactChatStatusBanners } from './ContactChatHeader'
 import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
@@ -47,6 +44,7 @@ export function ContactChatTranscriptBody({
   loadingInitial,
   scrollRef,
   stickToBottomRef,
+  followLatestRef,
   hasMore,
   loadingEarlier,
   messages,
@@ -86,6 +84,7 @@ export function ContactChatTranscriptBody({
   loadingInitial: boolean
   scrollRef: React.RefObject<HTMLDivElement | null>
   stickToBottomRef: React.MutableRefObject<boolean>
+  followLatestRef?: React.Ref<() => void>
   hasMore: boolean
   loadingEarlier: boolean
   messages: readonly MessageView[]
@@ -155,6 +154,7 @@ export function ContactChatTranscriptBody({
           <ContactChatTranscriptScroll
             scrollRef={scrollRef}
             stickToBottomRef={stickToBottomRef}
+            followLatestRef={followLatestRef}
             hasMore={activeThread ? false : hasMore}
             loadingEarlier={loadingEarlier}
             messages={messages}
@@ -198,6 +198,7 @@ export function ContactChatTranscriptBody({
 export function ContactChatTranscriptScroll({
   scrollRef,
   stickToBottomRef,
+  followLatestRef,
   hasMore,
   loadingEarlier,
   messages,
@@ -230,6 +231,7 @@ export function ContactChatTranscriptScroll({
 }: {
   scrollRef: React.RefObject<HTMLDivElement | null>
   stickToBottomRef: React.MutableRefObject<boolean>
+  followLatestRef?: React.Ref<() => void>
   hasMore: boolean
   loadingEarlier: boolean
   messages: readonly MessageView[]
@@ -296,25 +298,25 @@ export function ContactChatTranscriptScroll({
     transcriptControlRef
   })
 
-  useChatTranscriptResize(scrollRef, stickToBottomRef, {
-    virtualized: virt.transcriptWindow.virtualized,
-    scrollToEnd: virt.transcriptWindow.scrollToEnd
-  })
-  const jump = useChatTranscriptJumpToLatest(scrollRef, stickToBottomRef, {
-    virtualized: virt.transcriptWindow.virtualized,
-    scrollToEnd: virt.transcriptWindow.scrollToEnd,
-    onStickToBottomChange
-  })
+  const follow = useConversationScroll(
+    scrollRef,
+    stickToBottomRef,
+    virt.resolvedResetKey,
+    onStickToBottomChange,
+    virt.transcriptWindow.programmaticScrollMarks,
+    virt.cancelReveal
+  )
+  useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
   const t = useTranslate()
   const scroller = (
     <div
       ref={scrollRef}
       data-native-chat-scroll=""
       data-conversation-transcript-scroll=""
+      tabIndex={0}
       aria-label={t('components.native-chat.transcriptLabel', 'Conversation')}
       onScroll={(event) => {
         const el = event.currentTarget
-        jump.onScroll(el)
         if (hasMore && !loadingEarlier && el.scrollTop < 32) {
           onLoadEarlier()
         }
@@ -397,7 +399,7 @@ export function ContactChatTranscriptScroll({
   return (
     <NativeChatLinkPeekProvider fileLinkContext={null}>
       {scroller}
-      <NativeChatJumpToLatest visible={jump.showJump} onJump={jump.jumpToLatest} />
+      <NativeChatJumpToLatest visible={follow.showJump} onJump={follow.resume} />
     </NativeChatLinkPeekProvider>
   )
 }

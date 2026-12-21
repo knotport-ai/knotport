@@ -60,13 +60,6 @@ export function nativeChatMarksNewMessages(
   return typeof value === 'boolean' ? value : NATIVE_CHAT_MARKS_NEW_MESSAGES_BY_DEFAULT
 }
 
-/** Only explicit OFF keeps a reader's place on send. */
-export function nativeChatScrollsToLatestOnSend(
-  settings: { readonly nativeChatScrollToLatestOnSend?: unknown } | null | undefined
-): boolean {
-  return settings?.nativeChatScrollToLatestOnSend !== false
-}
-
 /** Only explicit OFF hides the per-turn changed-files card. */
 export function nativeChatShowsTurnDiffSummary(
   settings: { readonly nativeChatTurnDiffSummary?: unknown } | null | undefined

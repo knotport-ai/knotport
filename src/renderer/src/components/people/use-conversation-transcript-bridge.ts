@@ -71,6 +71,7 @@ function createStickToBottomStore(): StickToBottomStore {
 
 export function useConversationTranscriptBridge(visibleMessages: readonly MessageView[]) {
   const transcriptControlRef = useRef<ConversationTranscriptControl | null>(null)
+  const followLatestRef = useRef<(() => void) | null>(null)
   const [stickToBottomStore] = useState(createStickToBottomStore)
   const [activeFindMessageId, setActiveFindMessageId] = useState<string | null>(null)
 
@@ -80,9 +81,7 @@ export function useConversationTranscriptBridge(visibleMessages: readonly Messag
     },
     []
   )
-  const scrollToEnd = useCallback((behavior?: 'auto' | 'smooth') => {
-    transcriptControlRef.current?.scrollToEnd(behavior)
-  }, [])
+  const followLatest = useCallback(() => followLatestRef.current?.(), [])
   const modelFind = useMemo<ConversationModelFindContextValue>(
     () => ({
       messages: visibleMessages,
@@ -99,7 +98,8 @@ export function useConversationTranscriptBridge(visibleMessages: readonly Messag
     setStickToBottom: stickToBottomStore.set,
     activeFindMessageId,
     revealMessage,
-    scrollToEnd,
+    followLatest,
+    followLatestRef,
     modelFind
   }
 }

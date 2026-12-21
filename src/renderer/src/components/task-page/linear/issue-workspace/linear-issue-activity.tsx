@@ -41,6 +41,7 @@ export function LinearIssueActivity({
   commentsError,
   onRetryComments,
   onCommentAdded,
+  onCommentSubmit,
   sourceContext
 }: {
   issue: LinearIssue
@@ -48,6 +49,7 @@ export function LinearIssueActivity({
   commentsLoading: boolean
   commentsError: string | null
   onRetryComments: () => Promise<void>
+  onCommentSubmit: () => void
   onCommentAdded: (comment: LinearLocalComment) => void
   sourceContext?: TaskSourceContext | null
 }): React.JSX.Element {
@@ -148,6 +150,7 @@ export function LinearIssueActivity({
         issueId={issue.id}
         workspaceId={issue.workspaceId}
         onCommentAdded={onCommentAdded}
+        onCommentSubmit={onCommentSubmit}
         variant="linear-page"
         sourceContext={sourceContext}
       />

@@ -1,3 +1,5 @@
+import { SCROLL_FOLLOW_THRESHOLD_PX } from '@/lib/list-interaction/use-scroll-follow'
+
 export type ScrollGeometry = {
   scrollTop: number
   scrollHeight: number
@@ -30,42 +32,7 @@ export function isNearBottom(
   return distanceFromBottom(geometry) <= threshold
 }
 
-/** Offer a jump only to detached readers with content still below the viewport. */
-export function shouldShowJumpToLatest(
-  isStuckToBottom: boolean,
-  geometry: ScrollGeometry,
-  threshold: number = NATIVE_CHAT_BOTTOM_THRESHOLD_PX
-): boolean {
-  if (isStuckToBottom) {
-    return false
-  }
-  return distanceFromBottom(geometry) > threshold
-}
-
-/** Allow bottom rounding noise without following a reader who moved up a line. */
-export const NATIVE_CHAT_FOLLOW_REARM_PX = 4
-
-export type FollowIntent = {
-  following: boolean
-  /** Whether the scroll event matches an offset the application registered. */
-  programmatic: boolean
-  geometry: ScrollGeometry
-  /** Distance from the end at the previous scroll event. */
-  previousDistanceFromEnd: number
-  /** A pending jump can shrink/clamp onto the end as rows measure; that does not mean the reader arrived. */
-  settling: boolean
-}
-
-/** Passive offsets preserve following; detached views rearm only while closing on the actual tail. */
-export function nextFollowingEnd(intent: FollowIntent): boolean {
-  if (intent.following || intent.programmatic || intent.settling) {
-    return intent.following
-  }
-  if (distanceFromBottom(intent.geometry) > intent.previousDistanceFromEnd) {
-    return false
-  }
-  return isNearBottom(intent.geometry, NATIVE_CHAT_FOLLOW_REARM_PX)
-}
+export const NATIVE_CHAT_FOLLOW_REARM_PX = SCROLL_FOLLOW_THRESHOLD_PX
 
 /** A reader input that can move the transcript, reduced to what decides following. */
 export type ReaderGesture =

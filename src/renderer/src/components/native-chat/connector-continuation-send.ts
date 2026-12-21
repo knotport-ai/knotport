@@ -3,13 +3,9 @@ import type { NativeChatStructuredComposerTransport } from './composer/submit/na
 /** Keep the host claim until the chat settles the submission. Only a definite refusal permits retry.
  * The card owns the text, so a failed send cannot overwrite the owner's draft. */
 export function submitConnectorContinuation(
-  transport: Pick<
-    NativeChatStructuredComposerTransport,
-    'send' | 'onSubmitted' | 'captureAdmittedReveal'
-  >,
+  transport: Pick<NativeChatStructuredComposerTransport, 'send' | 'onSubmitted'>,
   text: string
 ): Promise<boolean> {
-  const reveal = transport.captureAdmittedReveal?.() ?? transport.onSubmitted
   return new Promise((resolve, reject) => {
     const admission = transport.send(text, [], {
       callerKeepsText: true,
@@ -21,11 +17,12 @@ export function submitConnectorContinuation(
         }
       }
     })
+    if (admission !== false) {
+      transport.onSubmitted?.()
+    }
     void Promise.resolve(admission)
       .then((taken) => {
-        if (taken) {
-          reveal?.()
-        } else {
+        if (!taken) {
           resolve(false)
         }
       })

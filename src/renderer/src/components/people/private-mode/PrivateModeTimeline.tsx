@@ -1,5 +1,6 @@
-import { Fragment, useMemo, useRef } from 'react'
+import { Fragment, useImperativeHandle, useMemo, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { useScrollFollow } from '@/lib/list-interaction/use-scroll-follow'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import { parsePrivateVoiceMessageBody } from '../../../../../shared/conversations/chat-attachments'
@@ -34,8 +35,7 @@ import {
   PrivateActiveBotRuns,
   PrivateModeEmptyState,
   PrivateOutgoingDeliveryMeta,
-  resolvePrivateMessageQuote,
-  usePrivateTimelineAutoScroll
+  resolvePrivateMessageQuote
 } from './PrivateModeTimelineParts'
 import type {
   PrivateBotRunStatus,
@@ -60,6 +60,7 @@ export function PrivateModeTimeline({
   messages,
   activeBotRuns = EMPTY_BOT_RUNS,
   resetKey,
+  followLatestRef,
   files,
   onSaveReceivedFile,
   topContext = null,
@@ -79,6 +80,7 @@ export function PrivateModeTimeline({
   messages: readonly PrivateChatMessage[]
   activeBotRuns?: readonly PrivateBotRunStatus[]
   resetKey?: string
+  followLatestRef?: React.Ref<() => void>
   files: PrivateFileAttachmentItem[]
   onSaveReceivedFile?: PrivateFileAttachmentCardProps['onSaveReceivedFile']
   topContext?: React.ReactNode
@@ -92,7 +94,6 @@ export function PrivateModeTimeline({
 }): React.JSX.Element {
   const t = useTranslate()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const stickToBottomRef = useRef(true)
   const orderedMessages = useMemo(() => sortTranscriptMessagesChronologically(messages), [messages])
   const forwardAvatarDirectory = useMemo<ForwardedAvatarDirectory>(
     () => ({
@@ -130,22 +131,14 @@ export function PrivateModeTimeline({
   const trackedAnchorKeys = useTrackedAnchoredRunKeys(resolvedResetKey, byTriggerMessageKey)
   const lastMsg = orderedMessages.at(-1) ?? null
   const latestMessageBotId = lastMsg ? resolvePrivateBotReplyBotId(lastMsg) : null
-  usePrivateTimelineAutoScroll({
-    scrollRef,
-    stickToBottomRef,
-    messages: orderedMessages,
-    fileCount: files.length,
-    activeBotRuns
-  })
+  const follow = useScrollFollow({ scrollRef, threadKey: resolvedResetKey })
+  useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
 
   return (
     <div
       ref={scrollRef}
       data-private-mode-timeline=""
-      onScroll={(event) => {
-        const el = event.currentTarget
-        stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
-      }}
+      tabIndex={0}
       className="scrollbar-sleek relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]"
     >
       <div

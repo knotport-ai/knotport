@@ -149,7 +149,7 @@ export function useContactChatTranscriptVirtualization({
     suspendVirtualization: selection.suspendVirtualization
   })
 
-  const revealMessage = useConversationRevealMessage({
+  const { revealMessage, cancelReveal } = useConversationRevealMessage({
     slotIndexByMessageId,
     scrollRef,
     stickToBottomRef,
@@ -168,20 +168,15 @@ export function useContactChatTranscriptVirtualization({
     }
     transcriptControlRef.current = {
       revealMessage,
-      scrollToEnd: transcriptWindow.scrollToEnd,
       isVirtualized: () => transcriptWindow.virtualized
     }
     return () => {
       transcriptControlRef.current = null
     }
-  }, [
-    revealMessage,
-    transcriptControlRef,
-    transcriptWindow.scrollToEnd,
-    transcriptWindow.virtualized
-  ])
+  }, [revealMessage, transcriptControlRef, transcriptWindow.virtualized])
 
   return {
+    cancelReveal,
     visibleMessages,
     resolvedResetKey,
     byTriggerMessageKey,

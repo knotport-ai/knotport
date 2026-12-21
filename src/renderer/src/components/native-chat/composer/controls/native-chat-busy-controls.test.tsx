@@ -48,15 +48,24 @@ it('keeps the draft with a visible notice on local refusal and admits the next s
     .mockReturnValueOnce(false)
     .mockReturnValueOnce('queued')
     .mockReturnValueOnce(true)
+  const follow = vi.fn()
   const submit = () =>
     dispatchNativeChatStructuredComposerText(
       {
         send,
         dispatchCommand: async () => ({ handled: false, accepted: false, error: null })
       },
-      'New message'
+      'New message',
+      [],
+      [],
+      {},
+      undefined,
+      follow
     )
   expect(await submit()).toMatchObject({ accepted: false, error: expect.any(String) })
+  expect(follow).not.toHaveBeenCalled()
   expect(await submit()).toMatchObject({ accepted: true, error: null, revealsTranscript: false })
+  expect(follow).toHaveBeenCalledOnce()
   expect(await submit()).toMatchObject({ accepted: true, error: null, revealsTranscript: true })
+  expect(follow).toHaveBeenCalledTimes(2)
 })

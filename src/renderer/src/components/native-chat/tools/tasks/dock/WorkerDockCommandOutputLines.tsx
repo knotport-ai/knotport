@@ -91,8 +91,7 @@ export function WorkerDockCommandOutputLines({
   settled,
   failed,
   wrap,
-  find,
-  onFollowChange
+  find
 }: {
   scrollerRef: RefObject<HTMLDivElement | null>
   read: BackgroundCommandOutputRead
@@ -101,7 +100,6 @@ export function WorkerDockCommandOutputLines({
   failed: boolean
   wrap: boolean
   find: WorkerDockOutputFind
-  onFollowChange: (follow: boolean) => void
 }) {
   const t = useTranslate()
   return (
@@ -110,60 +108,57 @@ export function WorkerDockCommandOutputLines({
       data-worker-dock-output=""
       tabIndex={0}
       className={cn(
-        'scrollbar-sleek mx-2 min-h-0 flex-1 overflow-auto rounded-lg bg-chat-code-surface px-2.5 py-2 font-mono text-xs leading-[1.55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        'scrollbar-sleek mx-2 min-h-0 flex-1 overflow-auto [overflow-anchor:none] rounded-lg bg-chat-code-surface px-2.5 py-2 font-mono text-xs leading-[1.55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         failed ? 'text-destructive' : 'text-chat-code-foreground'
       )}
-      onScroll={(event) => {
-        const element = event.currentTarget
-        // Scrolling up to read stops following; back at the end it follows again.
-        onFollowChange(element.scrollHeight - element.scrollTop - element.clientHeight < 8)
-      }}
     >
-      {lines.length === 0 ? (
-        <div className="flex h-full min-h-24 flex-col items-center justify-center gap-1 font-sans text-xs text-muted-foreground">
-          <span className="flex items-center gap-2">
-            {!settled && read.status !== 'unavailable' ? <AgentWorkingSpinner quiet /> : null}
-            {read.status === 'loading'
-              ? t('components.native-chat.workerDock.outputLoading', 'Reading output…')
-              : read.status === 'ready' && read.output.found
-                ? settled
-                  ? t('components.native-chat.workerDock.outputEmpty', 'No output')
-                  : t('components.native-chat.workerDock.outputWaiting', 'Waiting for output…')
-                : t(
-                    'components.native-chat.workerDock.outputUnavailable',
-                    'Output is not available for this command'
-                  )}
-          </span>
-        </div>
-      ) : (
-        <>
-          {read.status === 'ready' && read.output.truncated ? (
-            <p className="mb-1 font-sans text-2xs text-muted-foreground">
-              {t(
-                'components.native-chat.workerDock.outputTruncated',
-                'Showing the last {{size}} KB. Open in terminal for the rest.',
-                { size: BACKGROUND_COMMAND_OUTPUT_TAIL_BYTES / 1024 }
-              )}
-            </p>
-          ) : null}
-          {lines.map((line, index) => (
-            <span
-              key={index}
-              className={cn(
-                'block min-h-[1.55em]',
-                wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
-              )}
-            >
-              <MarkedLine
-                line={line}
-                pattern={find.pattern}
-                firstMatch={find.firsts[index] ?? 0}
-                current={find.shownMatch}
-              />
+      <div>
+        {lines.length === 0 ? (
+          <div className="flex h-full min-h-24 flex-col items-center justify-center gap-1 font-sans text-xs text-muted-foreground">
+            <span className="flex items-center gap-2">
+              {!settled && read.status !== 'unavailable' ? <AgentWorkingSpinner quiet /> : null}
+              {read.status === 'loading'
+                ? t('components.native-chat.workerDock.outputLoading', 'Reading output…')
+                : read.status === 'ready' && read.output.found
+                  ? settled
+                    ? t('components.native-chat.workerDock.outputEmpty', 'No output')
+                    : t('components.native-chat.workerDock.outputWaiting', 'Waiting for output…')
+                  : t(
+                      'components.native-chat.workerDock.outputUnavailable',
+                      'Output is not available for this command'
+                    )}
             </span>
-          ))}
-        </>
-      )}
+          </div>
+        ) : (
+          <>
+            {read.status === 'ready' && read.output.truncated ? (
+              <p className="mb-1 font-sans text-2xs text-muted-foreground">
+                {t(
+                  'components.native-chat.workerDock.outputTruncated',
+                  'Showing the last {{size}} KB. Open in terminal for the rest.',
+                  { size: BACKGROUND_COMMAND_OUTPUT_TAIL_BYTES / 1024 }
+                )}
+              </p>
+            ) : null}
+            {lines.map((line, index) => (
+              <span
+                key={index}
+                className={cn(
+                  'block min-h-[1.55em]',
+                  wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
+                )}
+              >
+                <MarkedLine
+                  line={line}
+                  pattern={find.pattern}
+                  firstMatch={find.firsts[index] ?? 0}
+                  current={find.shownMatch}
+                />
+              </span>
+            ))}
+          </>
+        )}
+      </div>
     </div>
   )
 }

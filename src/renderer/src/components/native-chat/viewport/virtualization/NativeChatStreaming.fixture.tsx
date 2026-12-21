@@ -1,3 +1,7 @@
+import { useLayoutEffect } from 'react'
+import { openBotItem } from '@/components/bots/items/bot-item-open'
+import { makeTestBotItem } from '../../../../../../shared/bots/bot-item.test-fixture'
+import type { BotItemEvent } from '../../../../../../shared/bots/bot-items'
 import { appendSendHistory, fixtureSend, sendDecision } from './native-chat-send-fixture'
 import { fixtureReconnectStorm } from './native-chat-reconnect-fixture'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
@@ -35,7 +39,7 @@ const tab = makeStructuredChatTab({
 
 // Drive the full workspace with synthetic journal and queue data. The attached web viewer
 // only hydrates history, so use the desktop subscription path for streaming revisions.
-function setup(send = false) {
+function setup(send = false, activity = false) {
   const now = Date.now()
   Reflect.set(window.api, 'app', { ...window.api.app, attachedDesktop: false })
   Reflect.set(window.api.people, 'nearby', undefined)
@@ -139,22 +143,46 @@ function setup(send = false) {
   const preflight = { git: { installed: true }, gh: { installed: true, authenticated: true } }
   Reflect.set(window.api.preflight, 'check', async () => preflight)
   useAppStore.setState({ preflightStatus: preflight })
+  const task = makeTestBotItem(88, {
+    uid: 'fixture-release-activity',
+    title: 'Verify release notes',
+    description: 'Record the checks for this release and confirm the notes are ready.',
+    status: 'working',
+    owner: { botId: bot.id, name: bot.name }
+  })
+  const events: BotItemEvent[] = Array.from({ length: 25 }, (_, index) => ({
+    id: `e${index + 1}`,
+    kind: 'commented',
+    actor: { kind: 'bot', botId: bot.id, chatId: sessionId },
+    data: { text: `Check ${index + 1}: reviewed the release notes and recorded the result.` },
+    at: now - (25 - index) * 300000
+  }))
   stubBots([bot], undefined, {
     results: {
       'bots.tidyUp.get': { tidyUp: null },
-      'bots.items.owner.show': sendDecision,
+      'bots.items.owner.show': activity ? { item: task, events } : sendDecision,
       'agentSession.history': { ok: true, page },
       'agentSession.hold': {},
       'bots.activity': {
         activity: { workers: [], inProgress: [], completed: [], automations: [], waits: [] }
       },
       'bots.chats.group.list': { groups: [], assignments: {}, viewMode: 'topic' },
-      'bots.items.owner.list': { items: [], counts: {}, seenEventId: 'e0' },
+      'bots.items.owner.list': { items: activity ? [task] : [], counts: {}, seenEventId: 'e0' },
       'bots.items.owner.opened': {},
       'agentSession.release': {},
       'pairedServerAsks.list': { cards: [] }
     }
   })
+  if (activity) {
+    const runtime = window.api.runtime
+    Reflect.set(window.api, 'runtime', {
+      ...runtime,
+      call: (request: Parameters<typeof runtime.call>[0]) =>
+        request.method === 'bots.items.owner.comment'
+          ? new Promise(() => {})
+          : runtime.call(request)
+    })
+  }
   const connect = send ? fixtureSend(page) : fixtureReconnectStorm(page)
   Reflect.set(window.api, 'runtime', {
     ...window.api.runtime,
@@ -205,10 +233,15 @@ function setup(send = false) {
   })
 }
 
-function streamingFixture(send: boolean) {
+function ActivityWorkspace() {
+  useLayoutEffect(() => openBotItem(bot, 'fixture-release-activity'), [])
+  return <ChatWorkspaceFixture />
+}
+
+function streamingFixture(send: boolean, activity = false) {
   return defineFixture({
     width: 1240,
-    setup: () => setup(send),
+    setup: () => setup(send, activity),
     store: {
       ...botPanelPage(true, send ? null : 'working'),
       workspaceSessionReady: true,
@@ -217,6 +250,7 @@ function streamingFixture(send: boolean) {
       activeWorktreeId: workspaceId,
       sidebarOpen: true,
       rightSidebarOpen: true,
+      ...(activity ? { rightSidebarWidth: 456 } : {}),
       folderWorkspaces: [makeFolderWorkspace({ id: bot.folderWorkspaceId, name: bot.name })],
       unifiedTabsByWorktree: { [workspaceId]: [tab] },
       groupsByWorktree: {
@@ -227,8 +261,9 @@ function streamingFixture(send: boolean) {
       activeGroupIdByWorktree: { [workspaceId]: groupId },
       layoutByWorktree: { [workspaceId]: { type: 'leaf', groupId } }
     },
-    render: () => <ChatWorkspaceFixture />
+    render: () => (activity ? <ActivityWorkspace /> : <ChatWorkspaceFixture />)
   })
 }
 export const long = streamingFixture(false)
 export const sending = streamingFixture(true)
+export const taskActivity = streamingFixture(false, true)

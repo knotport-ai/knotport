@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import {
@@ -7,7 +7,7 @@ import {
   ConversationIdSchema,
   type MessageView
 } from '../../../../shared/conversations/chat-view'
-import { useChatTranscriptAutoScroll, useChatTranscriptResize } from './use-chat-transcript-scroll'
+import { useConversationPrependAnchor, useConversationScroll } from './use-chat-transcript-scroll'
 
 const message: MessageView = {
   clientId: ClientMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccdd0211'),
@@ -58,15 +58,8 @@ function mountChat() {
   )
   const hook = renderHook(
     (messages: MessageView[]) => {
-      useChatTranscriptResize(scrollRef, stickToBottomRef)
-      useChatTranscriptAutoScroll({
-        scrollRef,
-        stickToBottomRef,
-        prependAnchorRef,
-        messages,
-        activeRuns: [],
-        scrollOnInitial: true
-      })
+      useConversationPrependAnchor(scrollRef, prependAnchorRef, messages, false, false)
+      return useConversationScroll(scrollRef, stickToBottomRef, messages[0]!.conversationId)
     },
     { initialProps: [message] }
   )
@@ -115,12 +108,12 @@ describe('chat transcript following', () => {
   it('follows a growing row and a shrinking viewport with no new message', () => {
     const { scroller, size, resize, observe, disconnect, unmount } = mountChat()
     expect(observe).toHaveBeenCalledWith(scroller)
-    expect(observe).toHaveBeenCalledWith(scroller.firstElementChild)
+    expect(observe).toHaveBeenCalledWith(scroller.firstElementChild, { box: 'border-box' })
     size.content += 98
-    resize()
+    act(resize)
     expect(scroller.scrollTop).toBe(498)
     size.viewport -= 75
-    resize()
+    act(resize)
     expect(scroller.scrollTop).toBe(573)
     unmount()
     expect(disconnect).toHaveBeenCalled()
@@ -129,14 +122,14 @@ describe('chat transcript following', () => {
     const { scroller, size, resize } = mountChat()
     size.content += 98
     size.width = 0
-    resize()
+    act(resize)
     expect(scroller.scrollTop).toBe(400)
     size.width = 640
     size.viewport = 0
-    resize()
+    act(resize)
     expect(scroller.scrollTop).toBe(400)
     size.viewport = 300
-    resize()
+    act(resize)
     expect(scroller.scrollTop).toBe(498)
   })
   it('preserves reading position through resizes, replies and history loads', () => {
@@ -144,7 +137,7 @@ describe('chat transcript following', () => {
     stickToBottomRef.current = false
     scroller.scrollTop = 50
     size.content += 120
-    resize()
+    act(resize)
     rerender([
       message,
       { ...message, clientId: ClientMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccdd0214') }
@@ -153,8 +146,42 @@ describe('chat transcript following', () => {
     prependAnchorRef.current = size.content
     size.content += 200
     rerender([message])
-    resize()
+    act(resize)
     expect(scroller.scrollTop).toBe(250)
     expect(prependAnchorRef.current).toBeNull()
+  })
+  it('latches on send from history and follows a collapsing composer and a same-count acknowledgement', () => {
+    const { scroller, size, resize, result, rerender } = mountChat()
+    act(() => result.current.pause())
+    scroller.scrollTop = 10
+    act(() => result.current.resume())
+    expect(scroller.scrollTop).toBe(400)
+    const sending = {
+      ...message,
+      clientId: ClientMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccdd0215'),
+      state: 'sending' as const
+    }
+    size.content += 160
+    size.viewport += 58
+    rerender([message, sending])
+    expect(scroller.scrollTop).toBe(502)
+    size.content += 18
+    rerender([message, { ...sending, state: 'delivered' }])
+    act(resize)
+    expect(scroller.scrollTop + size.viewport).toBe(size.content)
+  })
+
+  it('restarts following on a thread change', () => {
+    const { scroller, size, result, rerender } = mountChat()
+    act(() => result.current.pause())
+    scroller.scrollTop = 40
+    size.content = 1440
+    rerender([
+      {
+        ...message,
+        conversationId: ConversationIdSchema.parse('0193a601-2200-7000-9001-000000000002')
+      }
+    ])
+    expect(scroller.scrollTop).toBe(1140)
   })
 })

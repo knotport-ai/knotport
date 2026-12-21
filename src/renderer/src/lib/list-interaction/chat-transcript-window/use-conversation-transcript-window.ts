@@ -33,13 +33,12 @@ export type ConversationTranscriptWindow = {
   virtualItems: readonly VirtualItem[]
   totalSize: number
   measureElement: (node: Element | null) => void
-  scrollToIndex: (
-    index: number,
-    options?: { align?: 'start' | 'center' | 'end' | 'auto'; behavior?: 'auto' | 'smooth' }
-  ) => void
-  scrollToEnd: (behavior?: 'auto' | 'smooth') => void
   getOffsetForIndex: (index: number, align?: 'start' | 'center' | 'end' | 'auto') => number | null
-  settleRevealIndex: (index: number, align?: 'start' | 'center' | 'end') => Promise<void>
+  settleRevealIndex: (
+    index: number,
+    align: 'start' | 'center' | 'end',
+    isCurrent: () => boolean
+  ) => Promise<void>
   programmaticScrollMarks: ProgrammaticScrollMarks
 }
 
@@ -235,42 +234,6 @@ export function useConversationTranscriptWindow({
     [isVisible, virtualized, virtualizer]
   )
 
-  const scrollToIndex = useCallback(
-    (
-      index: number,
-      options?: { align?: 'start' | 'center' | 'end' | 'auto'; behavior?: 'auto' | 'smooth' }
-    ) => {
-      if (!virtualized || count === 0) {
-        return
-      }
-      virtualizer.scrollToIndex(Math.max(0, Math.min(count - 1, index)), {
-        align: options?.align ?? 'center',
-        behavior: options?.behavior ?? 'auto'
-      })
-    },
-    [count, virtualized, virtualizer]
-  )
-
-  const scrollToEnd = useCallback(
-    (behavior: 'auto' | 'smooth' = 'auto') => {
-      const container = scrollRef.current
-      if (!container || !isVisible) {
-        return
-      }
-      if (virtualized && virtualizer.scrollElement && count > 0) {
-        virtualizer.scrollToIndex(count - 1, { align: 'end', behavior })
-        return
-      }
-      const target = Math.max(0, container.scrollHeight - container.clientHeight)
-      if (behavior === 'smooth' && typeof container.scrollTo === 'function') {
-        container.scrollTo({ top: target, behavior })
-      } else {
-        container.scrollTop = target
-      }
-    },
-    [count, isVisible, scrollRef, virtualized, virtualizer]
-  )
-
   const getOffsetForIndex = useCallback(
     (index: number, align: 'start' | 'center' | 'end' | 'auto' = 'start'): number | null =>
       !virtualized || index < 0 || index >= count
@@ -280,7 +243,11 @@ export function useConversationTranscriptWindow({
   )
 
   const settleRevealIndex = useCallback(
-    async (index: number, align: 'start' | 'center' | 'end' = 'center'): Promise<void> => {
+    async (
+      index: number,
+      align: 'start' | 'center' | 'end',
+      isCurrent: () => boolean
+    ): Promise<void> => {
       if (!virtualized || count === 0) {
         return
       }
@@ -289,7 +256,9 @@ export function useConversationTranscriptWindow({
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => resolve())
       })
-      virtualizer.scrollToIndex(clamped, { align, behavior: 'auto' })
+      if (isCurrent()) {
+        virtualizer.scrollToIndex(clamped, { align, behavior: 'auto' })
+      }
     },
     [count, virtualized, virtualizer]
   )
@@ -299,8 +268,6 @@ export function useConversationTranscriptWindow({
     virtualItems: virtualized ? virtualizer.getVirtualItems() : [],
     totalSize: virtualized ? virtualizer.getTotalSize() : 0,
     measureElement,
-    scrollToIndex,
-    scrollToEnd,
     getOffsetForIndex,
     settleRevealIndex,
     programmaticScrollMarks

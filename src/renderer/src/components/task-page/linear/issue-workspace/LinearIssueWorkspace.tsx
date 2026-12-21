@@ -1,5 +1,6 @@
+import { useScrollFollow } from '@/lib/list-interaction/use-scroll-follow'
 import { withWorkspaceActivityStamps } from '@/store/slices/worktrees/session/workspace-activity-stamps'
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useMemo, useRef } from 'react'
 import * as VisuallyHidden from 'radix-ui/visually-hidden'
 
 import { LinearIssueTextEditor } from '@/components/task-page/linear/issue-workspace/LinearIssueTextEditor'
@@ -68,6 +69,12 @@ function LinearIssueWorkspaceIssue({
     [allWorktrees, folderWorkspaces, worktreeActivityStamps, folderActivityStamps]
   )
   const detail = useLinearIssueWorkspaceDetail({ issue, providerSettings, requestKey })
+  const activityScrollRef = useRef<HTMLDivElement>(null)
+  const { resume } = useScrollFollow({
+    scrollRef: activityScrollRef,
+    threadKey: requestKey,
+    initiallyFollowing: false
+  })
   const attachedWorkspace = useMemo(
     () => findLinearIssueWorkspaceAttachment(attachmentWorkspaces, detail.displayed),
     [attachmentWorkspaces, detail.displayed]
@@ -96,7 +103,11 @@ function LinearIssueWorkspaceIssue({
         onOpenOrUseIssue={handleOpenOrUseIssue}
         onUseIssue={handleUseIssue}
       />
-      <div className="@container min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+      <div
+        ref={activityScrollRef}
+        tabIndex={0}
+        className="@container min-h-0 flex-1 overflow-y-auto scrollbar-sleek [overflow-anchor:none]"
+      >
         <div className="mx-auto grid w-full grid-cols-1 gap-10 px-5 py-6 @2xl:px-7 @2xl:py-10 @5xl:grid-cols-[minmax(0,1fr)_320px] @5xl:px-10 @7xl:px-12">
           <main className="min-w-0">
             <LinearIssueTextEditor issue={detail.displayed} sourceContext={sourceContext} />
@@ -112,6 +123,7 @@ function LinearIssueWorkspaceIssue({
               commentsError={detail.commentsError}
               onRetryComments={detail.retryComments}
               onCommentAdded={detail.handleCommentAdded}
+              onCommentSubmit={resume}
               sourceContext={sourceContext}
             />
           </main>
