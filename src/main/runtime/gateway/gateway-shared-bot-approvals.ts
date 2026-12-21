@@ -63,6 +63,7 @@ export function readGatewaySharedBotApprovals(audience: string | null): GatewayF
         : kind === 'approval'
           ? approvalChoices
           : []
+    const hasQuestions = Boolean(entry.questions?.length)
     return {
       kind: 'attention',
       attention: {
@@ -75,8 +76,11 @@ export function readGatewaySharedBotApprovals(audience: string | null): GatewayF
         summary: compactGatewayText([botName, title, detail].filter(Boolean).join(' — '), 240),
         occurredAt: entry.createdAt,
         sourceRevision: sourceRevision(entry),
-        choices: compactGatewayChoices(choices),
-        ...(entry.questions?.length ? { questions: compactGatewayQuestions(entry.questions) } : {}),
+        ...(hasQuestions
+          ? { questions: compactGatewayQuestions(entry.questions!) }
+          : choices.length > 0
+            ? { choices: compactGatewayChoices(choices) }
+            : {}),
         target: { kind: 'sharedBotApproval', sessionId, promptId, conversationId }
       }
     }
@@ -112,6 +116,13 @@ export async function answerGatewaySharedBotApproval(
   }
   const { answer } = command
   if (entry.kind !== 'question' && answer.kind !== 'choice') {
+    return { status: 'refused' }
+  }
+  if (
+    entry.kind === 'question' &&
+    (answer.kind === 'text' || answer.kind === 'choice') &&
+    (entry.questions?.length ?? 0) > 1
+  ) {
     return { status: 'refused' }
   }
   const result = await respondToSharedBotPendingApproval(

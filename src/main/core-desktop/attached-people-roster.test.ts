@@ -137,12 +137,20 @@ it('recovers on realtime reconnect before backoff, then refreshes immediately on
 
   publishSystemSuspend()
   vi.setSystemTime(Date.now() + 45_000)
+  renewWindowRoute.mockRejectedValueOnce(new TypeError('fetch failed'))
   publishSystemResume()
   await vi.advanceTimersByTimeAsync(0)
+  expect(roster.botDirectory().failure).toBe('network')
   expect(renewWindowRoute).toHaveBeenCalledTimes(4)
+  // Stale pre-sleep realtime socket drops, then reconnects once Wi-Fi re-associates before the 60s retry timer.
+  roster.observeChat(chatSnapshot(true, false))
+  roster.observeChat(chatSnapshot(true, true))
+  await vi.advanceTimersByTimeAsync(0)
+  expect(renewWindowRoute).toHaveBeenCalledTimes(5)
+  expect(roster.botDirectory().syncState).toBe('ready')
   expect(roster.botDirectory().registeredLocalIds).toEqual([botId])
   await vi.advanceTimersByTimeAsync(25_000)
-  expect(renewWindowRoute).toHaveBeenCalledTimes(5)
+  expect(renewWindowRoute).toHaveBeenCalledTimes(6)
 })
 
 it('cancels a healthy timer on sign-out', async () => {

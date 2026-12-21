@@ -14,8 +14,7 @@ export function installBotDirectoryRecovery(
   let reachable: boolean | null = null
   let realtime: boolean | null = null
   const stopResume = (ports.onSystemResume ?? onSystemResume)(() => {
-    reachable = null
-    realtime = null
+    // Preserve pre-sleep reachability so a post-wake Wi-Fi/realtime drop and reconnect still triggers recovery.
     void directory.recover().catch(() => undefined)
   })
   return {
