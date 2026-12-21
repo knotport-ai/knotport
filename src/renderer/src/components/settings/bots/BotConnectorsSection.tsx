@@ -322,6 +322,9 @@ type ConnectorEntry = DesktopConnectorEntry | ReturnType<typeof useAppleConnecto
 
 function connectorGroup(entry: ConnectorEntry) {
   if (entry.kind === 'apple') {
+    if (entry.key === 'apple-contacts' || entry.key === 'selected-folders') {
+      return 'local'
+    }
     return entry.failed
       ? 'attention'
       : entry.status && appleReady(entry.status)

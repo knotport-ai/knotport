@@ -13,7 +13,11 @@ import { NativeChatCardStatus } from './NativeChatCardFrame'
 import { useNativeChatOffer } from './NativeChatOfferActions'
 import { readAppleAccess, useAppleAccess } from './apple-access'
 
-import { appleConsentDetails, appleStatusText } from './apple-connector-presentation'
+import {
+  appleConsentDetails,
+  appleFolderStatus,
+  appleStatusText
+} from './apple-connector-presentation'
 
 export function AppleConnectorCard({
   bot,
@@ -58,7 +62,11 @@ export function AppleConnectorCard({
       action={canConnect && !ready ? { run: () => run('connect'), disabled: busy } : undefined}
     >
       {(settings || !canConnect || state === 'writeOnly') && (
-        <p className="text-xs text-muted-foreground">{appleStatusText(state, t)}</p>
+        <p className="text-xs text-muted-foreground">
+          {source === 'selected-folders' && state !== 'unsupported'
+            ? appleFolderStatus(status, t)
+            : appleStatusText(state, t)}
+        </p>
       )}
       {(state === 'denied' || state === 'writeOnly') && (
         <button

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#fffdfa"/>
+      <stop offset="1" stop-color="#f8ecdd"/>
+    </linearGradient>
+    <linearGradient id="cover" x2="0" y2="1">
+      <stop stop-color="#e9c49b"/>
+      <stop offset="1" stop-color="#c48d63"/>
+    </linearGradient>
+    <linearGradient id="medallion" x2="0" y2="1">
+      <stop stop-color="#fff6e7"/>
+      <stop offset="1" stop-color="#f3dfc4"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="10" fill="url(#tile)"/>
+  <rect x="6" y="5.8" width="27" height="29.4" rx="5.1" fill="#9e714e" opacity=".2"/>
+  <rect x="28.4" y="9" width="8" height="6" rx="1.6" fill="#f39a82"/>
+  <rect x="28.4" y="17" width="8" height="6" rx="1.6" fill="#84bca2"/>
+  <rect x="28.4" y="25" width="8" height="6" rx="1.6" fill="#82b9df"/>
+  <rect x="5.5" y="5" width="27" height="29" rx="4.8" fill="url(#cover)"/>
+  <path fill="#a66f4f" opacity=".38" d="M10.3 5h.8v29h-.8a4.8 4.8 0 0 1-4.8-4.8V9.8A4.8 4.8 0 0 1 10.3 5z"/>
+  <path d="M12.3 6h15.9" stroke="#fff2db" stroke-opacity=".75" stroke-linecap="round"/>
+  <circle cx="21.2" cy="19.5" r="8" fill="url(#medallion)"/>
+  <circle cx="21.2" cy="17.2" r="2.65" fill="#916648"/>
+  <path fill="#916648" d="M15.9 24a5.35 5.35 0 0 1 10.6 0 7 7 0 0 1-10.6 0z"/>
+</svg>

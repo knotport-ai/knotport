@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   appleReady,
+  appleResult,
+  unsupportedApple,
   AppleAuthorizationSchema,
   AppleJobSchema,
   type AppleSource,
@@ -12,8 +14,9 @@ import {
   type AppleAuthorization,
   type AppleOperationInput
 } from '../../shared/bots/apple-events'
+import type { SelectedFolders } from './selected-folders'
 
-export type AppleEntity = 'calendar' | 'reminders'
+export type AppleEntity = 'calendar' | 'reminders' | 'contacts'
 export type AppleNative = {
   getAuthorizationStatus(entity: AppleEntity): Promise<AppleAuthorization>
   requestFullAccess(entity: AppleEntity): Promise<AppleAuthorization>
@@ -23,8 +26,15 @@ export function supportsEventKit(platform: string, release: string): boolean {
   // Darwin 23 ships with macOS 14.
   return platform === 'darwin' && Number.parseInt(release.split('.')[0] ?? '', 10) >= 23
 }
-export function entityOf(source: AppleSource): AppleEntity {
-  return source === 'apple-calendar' ? 'calendar' : 'reminders'
+function entityOf(source: Exclude<AppleSource, 'selected-folders'>): AppleEntity {
+  switch (source) {
+    case 'apple-calendar':
+      return 'calendar'
+    case 'apple-reminders':
+      return 'reminders'
+    case 'apple-contacts':
+      return 'contacts'
+  }
 }
 export function authorization(value: unknown): AppleAuthorization {
   return AppleAuthorizationSchema.safeParse(value).data ?? 'unsupported'
@@ -35,6 +45,8 @@ type Dependencies = {
   native: AppleNative
   review: (job: AppleJob, preview: unknown) => Promise<boolean>
   settings: (entity: AppleEntity) => Promise<void>
+  folders?: SelectedFolders
+  pickFolder?: () => Promise<string | undefined>
   receipts: string
 }
 const refused = () => new Error('Apple access is unavailable. Check Connectors on the Mac.')
@@ -50,43 +62,111 @@ export class AppleBroker {
     return JSON.stringify([job.botId, job.source])
   }
   async status(job: Pick<AppleJob, 'botId' | 'source'>): Promise<AppleStatus> {
-    const authorization = await this.deps.native.getAuthorizationStatus(entityOf(job.source))
-    return { authorization, granted: this.grants.has(this.key(job)) }
+    const { native, folders } = this.deps
+    const key = this.key(job)
+    if (job.source === 'selected-folders') {
+      if (!folders) {
+        return unsupportedApple
+      }
+      const selected = await folders.status(job.botId)
+      return {
+        authorization: selected.some((folder) => folder.available) ? 'fullAccess' : 'notDetermined',
+        granted: this.grants.has(key),
+        folders: selected
+      }
+    }
+    const authorization = await native.getAuthorizationStatus(entityOf(job.source))
+    return { authorization, granted: this.grants.has(key) }
   }
-  async access(request: AppleAccessRequest, foreground: () => boolean): Promise<AppleStatus> {
-    const key = this.key(request)
+  async access(
+    request: AppleAccessRequest,
+    foreground: () => boolean,
+    current: () => boolean = () => true
+  ): Promise<AppleStatus> {
     if (request.action === 'status') {
       return this.status(request)
     }
     if (!foreground()) {
       throw refused()
     }
-    const entity = entityOf(request.source)
+    const key = this.key(request)
     if (request.action === 'disconnect') {
       this.requests.delete(key)
       this.grants.delete(key)
+    } else if (request.source === 'selected-folders') {
+      await this.accessFolders(request, foreground, current)
     } else if (request.action === 'settings') {
-      await this.deps.settings(entity)
+      await this.deps.settings(entityOf(request.source))
     } else {
+      const entity = entityOf(request.source)
       const token = Symbol()
       this.requests.set(key, token)
-      const before = await this.status(request)
-      if (!foreground() || this.requests.get(key) !== token) {
-        throw refused()
-      }
-      if (before.authorization === 'notDetermined' || before.authorization === 'writeOnly') {
-        await this.deps.native.requestFullAccess(entity)
-      }
-      const after = await this.status(request)
-      if (this.requests.get(key) === token) {
-        this.requests.delete(key)
-        if (after.authorization === 'fullAccess') {
+      try {
+        const before = await this.status(request)
+        if (!foreground() || this.requests.get(key) !== token) {
+          throw refused()
+        }
+        if (before.authorization === 'notDetermined' || before.authorization === 'writeOnly') {
+          await this.deps.native.requestFullAccess(entity)
+        }
+        const after = await this.status(request)
+        if (current() && this.requests.get(key) === token && after.authorization === 'fullAccess') {
           this.grants.set(key, token)
+        }
+      } finally {
+        if (this.requests.get(key) === token) {
+          this.requests.delete(key)
         }
       }
     }
     return this.status(request)
   }
+
+  private async accessFolders(
+    request: AppleAccessRequest,
+    foreground: () => boolean,
+    current: () => boolean
+  ) {
+    const { folders, pickFolder } = this.deps
+    if (!folders || !pickFolder) {
+      throw refused()
+    }
+    const key = this.key(request)
+    if (request.action === 'removeFolder') {
+      this.requests.delete(key)
+      if (!folders.remove(request.botId, request.folderId)) {
+        this.grants.delete(key)
+      }
+      return
+    }
+    if (request.action !== 'connect' && request.action !== 'addFolder') {
+      throw refused()
+    }
+    const token = Symbol()
+    this.requests.set(key, token)
+    const pending = () => current() && this.requests.get(key) === token
+    try {
+      const before = await this.status(request)
+      if (request.action === 'addFolder' || before.authorization !== 'fullAccess') {
+        if (!foreground() || !pending()) {
+          throw refused()
+        }
+        const selected = await pickFolder()
+        if (selected && pending()) {
+          await folders.add(request.botId, selected, pending)
+        }
+      }
+      const after = await this.status(request)
+      if (request.action === 'connect' && pending() && after.authorization === 'fullAccess') {
+        this.grants.set(key, token)
+      }
+    } finally {
+      if (this.requests.get(key) === token) {
+        this.requests.delete(key)
+      }
+    }
+  }
+
   async run(job: AppleJob, validate: Validate): Promise<unknown> {
     const op = AppleJobSchema.parse(job).operation
     const key = this.key(job)
@@ -94,20 +174,43 @@ export class AppleBroker {
     const check = async () => {
       await validate()
       const status = await this.status(job)
-      if (!grant || this.grants.get(key) !== grant || !appleReady(status)) {
+      if (
+        !grant ||
+        this.grants.get(key) !== grant ||
+        !appleReady(status) ||
+        (op &&
+          'folderId' in op &&
+          !status.folders?.some((folder) => folder.id === op.folderId && folder.available))
+      ) {
         throw refused()
       }
+      return status
     }
     if (!op) {
       await validate()
       return this.status(job)
     }
-    await check()
+    const initialStatus = await check()
+    if (job.source === 'selected-folders') {
+      if (!this.deps.folders || (op.action !== 'listFolders' && !('folderId' in op))) {
+        throw refused()
+      }
+      if (op.action === 'listFolders') {
+        return (
+          initialStatus.folders?.flatMap(({ available, ...folder }) =>
+            available ? [folder] : []
+          ) ?? []
+        )
+      }
+      const result = await this.deps.folders.run(job.botId, op)
+      await check()
+      return appleResult(op, result)
+    }
     const entity = entityOf(job.source)
     if (!('idempotencyKey' in op)) {
       const result = await this.deps.native.perform(entity, op)
       await check()
-      return result
+      return op.action === 'searchContacts' ? appleResult(op, result) : result
     }
     const name = hash([key, op.idempotencyKey])
     const digest = hash(op)
@@ -131,8 +234,11 @@ export class AppleBroker {
     op: AppleOperationInput,
     name: string,
     digest: string,
-    check: Validate
+    check: () => Promise<unknown>
   ) {
+    if (job.source !== 'apple-calendar' && job.source !== 'apple-reminders') {
+      throw refused()
+    }
     const entity = entityOf(job.source)
     const folder = this.deps.receipts
     await mkdir(folder, { recursive: true, mode: 0o700 })

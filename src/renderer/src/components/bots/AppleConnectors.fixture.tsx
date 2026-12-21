@@ -48,6 +48,7 @@ function Workspace(): React.JSX.Element {
 const params = new URLSearchParams(window.location.search)
 const ready = params.has('ready')
 const slack = params.has('slack')
+const localRead = params.has('localRead')
 const sessionId = 'chat-cos'
 const bot = {
   ...fixtureCos,
@@ -81,7 +82,14 @@ const messages: AgentJournalRenderItem['body'][] = [
   {
     kind: 'message',
     role: 'user',
-    blocks: [{ type: 'text', text: 'Plan my week around deadlines and meetings.' }]
+    blocks: [
+      {
+        type: 'text',
+        text: localRead
+          ? 'Find the project brief and look up Maya Chen’s email.'
+          : 'Plan my week around deadlines and meetings.'
+      }
+    ]
   },
   {
     kind: 'message',
@@ -89,20 +97,28 @@ const messages: AgentJournalRenderItem['body'][] = [
     blocks: [
       {
         type: 'text',
-        text: 'I’ll map out deadlines and free time.\n\nConnect both to get started.'
+        text: localRead
+          ? 'I can check your selected project folder and look up Maya in Contacts.'
+          : 'I’ll map out deadlines and free time.\n\nConnect both to get started.'
       }
     ]
   },
   connectorOfferBody(
     {
       botId: bot.id,
-      source: slack ? 'slack' : 'apple-calendar',
+      source: localRead ? 'selected-folders' : slack ? 'slack' : 'apple-calendar',
       group: {
         sessionId,
         offerGroupId: 'review',
-        continuationLabel: 'Build my week ahead',
-        continuationPrompt: 'Build my week ahead',
-        requiredConnectorIds: slack ? ['slack', 'linear'] : ['apple-calendar', 'apple-reminders']
+        continuationLabel: localRead ? 'Find the brief and email' : 'Build my week ahead',
+        continuationPrompt: localRead
+          ? 'Find the project brief and look up Maya Chen’s email.'
+          : 'Build my week ahead',
+        requiredConnectorIds: localRead
+          ? ['selected-folders', 'apple-contacts']
+          : slack
+            ? ['slack', 'linear']
+            : ['apple-calendar', 'apple-reminders']
       }
     },
     bot.name
@@ -150,9 +166,19 @@ function setup(panelState?: 'unconnected' | 'mixed'): void {
   }
   const chats = [fixtureChat(sessionId, 'Home Chat', { origin: 'home', tab: true, live: 'idle' })]
   const fullAccess = new Set(
-    ready ? ['apple-calendar', 'apple-reminders'] : panelState === 'mixed' ? ['apple-calendar'] : []
+    localRead
+      ? ['selected-folders']
+      : ready
+        ? ['apple-calendar', 'apple-reminders']
+        : panelState === 'mixed'
+          ? ['apple-calendar']
+          : []
   )
   const grants = new Set(fullAccess)
+  const folders = [
+    { id: 'dbf073dc-7937-449d-bfae-ab852019a262', name: 'Project briefs', available: true },
+    { id: 'bef5d600-ea90-4548-8bf9-524cb89ac842', name: 'Reference archive', available: false }
+  ]
   const platform = window.api.platform.get()
   Reflect.set(window.api, 'platform', { get: () => ({ ...platform, platform: 'darwin' }) })
   stubBotPanel(
@@ -209,7 +235,36 @@ function setup(panelState?: 'unconnected' | 'mixed'): void {
         case 'bots.tidyUp.get':
           return { ok: true, result: { tidyUp: null } }
         case 'bots.apple.access': {
-          const { source, action } = AppleAccess.parse(request.params)
+          const access = AppleAccess.parse(request.params)
+          const { source, action } = access
+          if (!localRead && (source === 'selected-folders' || source === 'apple-contacts')) {
+            return { ok: true, result: { authorization: 'unsupported', granted: false } }
+          }
+          if (action === 'removeFolder') {
+            const index = folders.findIndex((folder) => folder.id === access.folderId)
+            if (index !== -1) {
+              folders.splice(index, 1)
+            }
+            if (!folders.length) {
+              grants.delete(source)
+            }
+          }
+          if (
+            action === 'addFolder' ||
+            (source === 'selected-folders' &&
+              action === 'connect' &&
+              !folders.some((folder) => folder.available))
+          ) {
+            folders.push({
+              id: '63d101c5-b5d0-45bf-8e6b-b08ea06cfd42',
+              name: 'Launch notes',
+              available: true
+            })
+            fullAccess.add(source)
+          }
+          if (source === 'selected-folders' && !folders.some((folder) => folder.available)) {
+            fullAccess.delete(source)
+          }
           if (action === 'connect') {
             fullAccess.add(source)
             grants.add(source)
@@ -221,7 +276,8 @@ function setup(panelState?: 'unconnected' | 'mixed'): void {
             ok: true,
             result: {
               authorization: fullAccess.has(source) ? 'fullAccess' : 'notDetermined',
-              granted: grants.has(source)
+              granted: grants.has(source),
+              ...(source === 'selected-folders' && { folders: [...folders] })
             }
           }
         }

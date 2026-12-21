@@ -11,6 +11,9 @@ import { BotConnectorPageRow } from '../BotConnectorPageRow'
 import { readAppleAccess, useAppleAccessRead } from '../../native-chat/apple-access'
 import {
   AppleIcon,
+  appleCapabilities,
+  appleFolderStatus,
+  isAppleReadOnly,
   appleConsentDetails,
   appleStatusText
 } from '../../native-chat/apple-connector-presentation'
@@ -38,9 +41,13 @@ export function useAppleConnectorEntries(bot: Bot, enabled: boolean): AppleConne
     window.api?.platform?.get?.().platform === 'darwin'
   const calendar = useAppleAccessRead(bot, 'apple-calendar', available)
   const reminders = useAppleAccessRead(bot, 'apple-reminders', available)
+  const contacts = useAppleAccessRead(bot, 'apple-contacts', available)
+  const folders = useAppleAccessRead(bot, 'selected-folders', available)
   const sources = [
     ['apple-calendar', calendar],
-    ['apple-reminders', reminders]
+    ['apple-reminders', reminders],
+    ['selected-folders', folders],
+    ['apple-contacts', contacts]
   ] as const
   return sources.flatMap(([key, read]) =>
     read.failed || (read.status && read.status.authorization !== 'unsupported')
@@ -65,12 +72,16 @@ export function BotAppleConnectorRow({
   const [busy, setBusy] = useState(false)
   const { key: source, status, failed, retry } = entry
   const details = appleConsentDetails(source, t)
+  const readOnly = isAppleReadOnly(source)
+  const icon = <AppleIcon source={source} className="size-5 shrink-0" />
+  const logo = readOnly ? icon : undefined
   if (!status) {
     return (
       <BotConnectorPageRow
         rowKey={rowKey}
         page={page}
-        icon={<AppleIcon source={source} className="size-5 shrink-0" />}
+        icon={icon}
+        logo={logo}
         name={details.service}
         description={t('bots.connector.apple.statusFailed', 'Could not check Mac permission')}
         status={{
@@ -92,16 +103,17 @@ export function BotAppleConnectorRow({
   }
   const { authorization } = status
   const connected = appleReady(status)
+  const folders = source === 'selected-folders' ? (status.folders ?? []) : undefined
   const canConnect =
     !failed && authorization !== 'denied' && authorization !== 'restricted' && !connected
-  const run = (action: AppleAccessRequest['action']): void => {
+  const run = (action: AppleAccessRequest['action'], folderId?: string): void => {
     if (busy) {
       return
     }
     setBusy(true)
-    void readAppleAccess(bot, source, action)
+    void readAppleAccess(bot, source, action, folderId)
       .then(() => {
-        if (action === 'disconnect') {
+        if (action === 'disconnect' && !readOnly) {
           openBotConnectorPage(null)
         }
       })
@@ -110,8 +122,9 @@ export function BotAppleConnectorRow({
       )
       .finally(() => setBusy(false))
   }
-  const macPermission =
-    authorization === 'writeOnly'
+  const macPermission = folders
+    ? appleFolderStatus(status, t)
+    : authorization === 'writeOnly'
       ? t('bots.connector.apple.writeOnly', 'Write only')
       : appleStatusText(authorization, t)
   const botAccess = status.granted
@@ -133,19 +146,42 @@ export function BotAppleConnectorRow({
     </Button>
   )
 
+  const connect = canConnect ? (
+    <DialogTrigger asChild disabled={busy}>
+      <Button variant="outline" size="xs" className="justify-self-start">
+        {t('connectorConsent.connect', 'Connect')}
+      </Button>
+    </DialogTrigger>
+  ) : null
+  const openSettings =
+    authorization === 'denied' ? (
+      <Button
+        variant="outline"
+        size="xs"
+        className="justify-self-start"
+        disabled={busy}
+        onClick={() => run('settings')}
+      >
+        {t('bots.connector.apple.openSettings', 'Open System Settings')}
+      </Button>
+    ) : null
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <BotConnectorPageRow
         rowKey={rowKey}
         page={page}
-        icon={<AppleIcon source={source} className="size-5 shrink-0" />}
+        icon={icon}
+        logo={logo}
         name={details.service}
         description={
-          connected || authorization === 'fullAccess'
-            ? botAccess
-            : authorization === 'writeOnly'
-              ? writeOnlyNote
-              : macPermission
+          folders && !connected
+            ? macPermission
+            : connected || authorization === 'fullAccess'
+              ? botAccess
+              : authorization === 'writeOnly'
+                ? writeOnlyNote
+                : macPermission
         }
         status={
           failed
@@ -155,11 +191,11 @@ export function BotAppleConnectorRow({
               }
             : null
         }
-        onOpen={connected ? undefined : null}
+        onOpen={connected || readOnly ? undefined : null}
         fix={
           failed
             ? { label: t('bots.google.retryRead', 'Try again'), onClick: retry }
-            : authorization === 'denied'
+            : !readOnly && authorization === 'denied'
               ? {
                   label: t('bots.connector.apple.openSettings', 'Open System Settings'),
                   onClick: () => run('settings'),
@@ -168,7 +204,7 @@ export function BotAppleConnectorRow({
               : null
         }
         renderTrigger={
-          canConnect
+          canConnect && !readOnly
             ? (button) => (
                 <DialogTrigger asChild disabled={busy}>
                   {button}
@@ -182,7 +218,9 @@ export function BotAppleConnectorRow({
             <ConnectorFacts
               rows={[
                 {
-                  label: t('bots.connector.apple.macPermission', 'Mac permission'),
+                  label: folders
+                    ? t('apple.folderSelection', 'Folder selection')
+                    : t('bots.connector.apple.macPermission', 'Mac permission'),
                   value:
                     authorization === 'writeOnly' ? (
                       <>
@@ -201,44 +239,95 @@ export function BotAppleConnectorRow({
           access: (
             <>
               <p className="text-xs font-medium">
-                {t('bots.connector.apple.personal', 'Personal · This Mac · Ask before changes')}
+                {readOnly
+                  ? t('apple.personalReadOnly', 'Personal · This Mac · Read only')
+                  : t('bots.connector.apple.personal', 'Personal · This Mac · Ask before changes')}
               </p>
-              <ConnectorFacts
-                rows={[
-                  {
-                    label:
-                      source === 'apple-reminders'
-                        ? t('bots.connector.apple.reminderLists', 'Reminder lists')
-                        : t('bots.connector.apple.calendars', 'Calendars'),
-                    value:
-                      source === 'apple-reminders'
-                        ? t(
-                            'apple.tasks',
-                            'Read reminders and create, edit or complete reminders you approve.'
-                          )
-                        : t('apple.events', 'Read events and create or update events you approve.')
-                  }
-                ]}
-              />
+              {readOnly ? (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {appleCapabilities(source, t)}
+                </p>
+              ) : (
+                <ConnectorFacts
+                  rows={[
+                    {
+                      label:
+                        source === 'apple-reminders'
+                          ? t('bots.connector.apple.reminderLists', 'Reminder lists')
+                          : t('bots.connector.apple.calendars', 'Calendars'),
+                      value: appleCapabilities(source, t)
+                    }
+                  ]}
+                />
+              )}
+              {folders?.length ? (
+                <ul className="divide-y divide-settings-divider">
+                  {folders.map((folder) => (
+                    <li key={folder.id} className="flex min-h-10 items-center gap-2 py-1">
+                      <AppleIcon source="selected-folders" className="size-4 shrink-0" />
+                      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                        <p className="text-xs font-medium">{folder.name}</p>
+                        {!folder.available && (
+                          <p className="text-xs text-muted-foreground">
+                            {t('apple.folderMissing', 'Folder missing or inaccessible')}
+                          </p>
+                        )}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        disabled={busy}
+                        aria-label={t('apple.removeNamedFolder', 'Remove {{folder}}', {
+                          folder: folder.name
+                        })}
+                        onClick={() => run('removeFolder', folder.id)}
+                      >
+                        {t('apple.removeFolder', 'Remove')}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {source === 'apple-contacts' && (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {t(
+                    'apple.contactFields',
+                    'Up to 25 results per search. Results can include names, organizations, job titles, email addresses, and phone numbers.'
+                  )}
+                </p>
+              )}
             </>
           ),
-          actions: status.granted ? (
+          actions: (
             <>
-              {disconnect}
-              <p className="text-xs leading-5 text-muted-foreground">
-                {t(
-                  'bots.connector.apple.sessionNote',
-                  'Disconnecting this bot or restarting the app clears its session grant. macOS keeps the Mac permission.'
-                )}
-              </p>
+              {folders && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="justify-self-start"
+                  disabled={busy || failed}
+                  onClick={() => run('addFolder')}
+                >
+                  {t('apple.addFolder', 'Add folder…')}
+                </Button>
+              )}
+              {status.granted ? disconnect : connect}
+              {openSettings}
+              {(status.granted || folders) && (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {folders
+                    ? t(
+                        'apple.folderSession',
+                        'Folder selections and bot access reset when the app restarts.'
+                      )
+                    : t(
+                        'bots.connector.apple.sessionNote',
+                        'Disconnecting this bot or restarting the app clears its session grant. macOS keeps the Mac permission.'
+                      )}
+                </p>
+              )}
             </>
-          ) : canConnect ? (
-            <DialogTrigger asChild disabled={busy}>
-              <Button variant="outline" size="xs" className="justify-self-start">
-                {t('connectorConsent.connect', 'Connect')}
-              </Button>
-            </DialogTrigger>
-          ) : null
+          )
         }}
       >
         {null}
