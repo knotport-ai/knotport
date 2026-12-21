@@ -6,7 +6,6 @@
 3 src/renderer/src/app-shell/ActiveWorkspaceSyncGate.tsx # existing watch selector now visible through useCallback; includes its import-path occurrence
 2 src/renderer/src/app-shell/use-app-shell-services.ts
 3 src/renderer/src/attention/unread/unread-badge-count-selector.ts # Dock count follows the sidebar's default host
-1 src/renderer/src/component-fixtures/component-fixture-explorer.tsx # dev-only fixture page seeds default settings
 1 src/renderer/src/components/activity/ActivityPrototypePage.tsx
 1 src/renderer/src/components/activity/sidebar/SidebarAgentsList.tsx
 1 src/renderer/src/components/activity/thread-list/activity-scope-filter-controls.tsx
@@ -20,8 +19,6 @@
 1 src/renderer/src/components/bots/BotSidebarOptionsMenu.tsx # Hosts reuses the projects' host list, which names the default host
 1 src/renderer/src/components/bots/bot-create-default-host.ts # New bot is a creation flow with no source row: it opens on the default host, read through defaultCreationHost
 1 src/renderer/src/components/bots/bot-create-hosts.ts # New bot opens on the default host (bot-create-default-host.ts)
-1 src/renderer/src/components/browser-pane/stream-remote/use-remote-browser-page-stream.ts
-1 src/renderer/src/components/browser-pane/stream-remote/use-remote-browser-stream-activation.ts
 2 src/renderer/src/components/cmd-j/quick-action-context.ts
 2 src/renderer/src/components/editor/EditorContent.tsx
 1 src/renderer/src/components/editor/csv/csv-link-routing.ts
@@ -287,8 +284,8 @@
 1 src/renderer/src/store/terminals/tabs/creation/terminal-active-workspace-creation.ts
 1 src/renderer/src/store/terminals/tabs/presentation/terminal-tab-appearance.ts
 1 src/renderer/src/web/preload-api/app/web-app-api.ts
-3 src/renderer/src/web/preload-api/preferences/web-preference-normalization.ts
-18 src/renderer/src/web/preload-api/preferences/web-preferences-store.ts
+2 src/renderer/src/web/preload-api/preferences/web-preference-normalization.ts
+17 src/renderer/src/web/preload-api/preferences/web-preferences-store.ts
 13 src/renderer/src/web/preload-api/preferences/web-settings-api.ts
 8 src/renderer/src/web/preload-api/preferences/web-ui-api.ts
 1 src/renderer/src/web/preload-api/preferences/web-ui-state.ts

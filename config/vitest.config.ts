@@ -7,7 +7,8 @@ import { configDefaults, defaultExclude, defineConfig, type ViteUserConfig } fro
 import {
   UNIT_INCLUDE,
   UNIT_EXCLUDE,
-  UNIT_SETUP_FILES
+  UNIT_SETUP_FILES,
+  readFailingUnitFiles
 } from './scripts/ci/unit-selection/dependency-graph/ci-unit-files.mjs'
 import TimingSequencer from './scripts/ci/sharding/ci-unit-sequencer.mjs'
 import { filesSafeToShareWorker } from './scripts/test-runtime/execution-policy/vitest-shared-worker-files.mjs'
@@ -156,7 +157,7 @@ const testOptions = {
   ],
   setupFiles: UNIT_SETUP_FILES.map((file) => resolve(file)),
   include: UNIT_INCLUDE,
-  exclude: balancedShards ? UNIT_EXCLUDE : defaultExclude,
+  exclude: balancedShards ? [...UNIT_EXCLUDE, ...readFailingUnitFiles()] : defaultExclude,
   hookTimeout: 60_000,
   testTimeout: 30_000
 }

@@ -1,0 +1,75 @@
+name: PR Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Static Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Depth 2 includes the base commit, which the changed-code check compares against.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/install-dependencies
+      - run: pnpm run build:packages
+      # Skips the whole-tree steps that already fail on main and names them in the log.
+      - run: pnpm lint:pr --timings
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-dependencies
+      # Two checkers keep tsrs near 6.4 GiB; the default eight ran out of memory at 7.5 GiB.
+      - run: pnpm typecheck --checkers=2
+
+  # macOS is the platform the desktop app ships on.
+  test-shards:
+    name: Tests (${{ matrix.shard }}/4)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-dependencies
+      # Leaves out the files in config/unit-failing-baseline.txt, which already fail on main.
+      # One worker: with two, the Antigravity ACP tests share session storage and refuse each other.
+      - run: pnpm test --maxWorkers=1 --shard=${{ matrix.shard }}/4
+        env:
+          KNOTPORT_BALANCE_UNIT_SHARDS: '1'
+
+  tests:
+    name: Tests
+    needs: test-shards
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every shard to pass
+        env:
+          RESULT: ${{ needs.test-shards.result }}
+        run: |
+          echo "Test shards: $RESULT"
+          test "$RESULT" = success

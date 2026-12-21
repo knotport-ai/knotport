@@ -425,7 +425,7 @@ test('late native readiness after a timeout cannot restart or release sessions',
   await tick(t, 0)
   await tick(t, 100)
   await tick(t, 120_000)
-  assert.match(updater.getUpdateStatus().message, /official DMG/)
+  assert.match(updater.getUpdateStatus().message, /official disk image/)
   assert.ok(
     browser.diagnostics.some(
       (entry) =>

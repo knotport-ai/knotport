@@ -43,8 +43,9 @@ export function countForbiddenHelperUses(sourceText) {
 }
 
 // Element reads after a PascalCase name or `>` are indexed types (`GlobalSettings['…']`), not reads.
+// No space after the dot: a comment ending in `.` above an `activeRuntimeEnvironmentId:` key is not a read.
 const SETTING_MEMBER_READ =
-  /\??\.\s*activeRuntimeEnvironmentId\b|(?<!(?:\b[A-Z][\w$]*|>)\s*)\[\s*['"]activeRuntimeEnvironmentId['"]\s*\]/g
+  /\??\.activeRuntimeEnvironmentId\b|(?<!(?:\b[A-Z][\w$]*|>)\s*)\[\s*['"]activeRuntimeEnvironmentId['"]\s*\]/g
 // `const { activeRuntimeEnvironmentId } = s`, `{ activeRuntimeEnvironmentId: id }: T = s` or nested
 // `{ settings: { activeRuntimeEnvironmentId } } = state`; object literals and `({ … }) =>`
 // parameters are not reads of the setting.
