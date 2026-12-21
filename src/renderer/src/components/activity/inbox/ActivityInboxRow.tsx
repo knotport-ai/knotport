@@ -220,12 +220,12 @@ export function ActivityInboxRow({
         className="relative flex w-full flex-col gap-1 rounded-lg px-1.5 py-1.5 text-left outline-none worktree-sidebar-card-hover focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="flex min-w-0 items-start gap-1.5">
-          <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
+          <span className="inline-flex h-4.5 w-4 shrink-0 items-center justify-center">
             <BotItemStatusGlyph status={status} label={statusLabel} neutral={statusNeutral} />
           </span>
           <span
             className={cn(
-              'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center',
+              'inline-flex h-4.5 w-4 shrink-0 items-center justify-center',
               pick && 'group-data-[picking=true]/inbox:invisible',
               pick?.picked && 'invisible'
             )}

@@ -77,7 +77,7 @@ export function BotChatGroupActivity({
         className="flex size-3 shrink-0 items-center justify-center"
       >
         {kind === 'needs-you' ? (
-          <BotItemStatusGlyph status="needs_you" size="menu" />
+          <BotItemStatusGlyph status="needs_you" size="sidebar" />
         ) : kind === 'unread' ? (
           <span className="size-1.5 shrink-0 rounded-full bg-unread-badge" />
         ) : (

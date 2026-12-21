@@ -17,16 +17,42 @@ async function box(locator: Locator) {
 type Box = Awaited<ReturnType<typeof box>>
 const right = (rect: Box) => rect.x + rect.width
 const center = (rect: Box) => rect.x + rect.width / 2
+const centerY = (rect: Pick<Box, 'y' | 'height'>) => rect.y + rect.height / 2
 
-async function expectHand(status: Locator) {
+async function expectHand(status: Locator, size = 12) {
   const hand = status.locator(handSelector)
   await expect(hand).toBeVisible()
   await expect(hand).toHaveAttribute('style', /light-dark\(/)
-  expect(await box(hand)).toMatchObject({ width: 16, height: 16 })
+  expect(await box(hand)).toMatchObject({ width: size, height: size })
   const backgrounds = await hand.evaluate((icon) =>
     [icon, icon.parentElement!].map((element) => getComputedStyle(element).backgroundColor)
   )
   expect(backgrounds).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'])
+}
+
+// getBoundingClientRect measures the SVG slot. Include the round stroke around each path to
+// measure the actual outline and map it from viewBox units to viewport pixels.
+async function paintedVerticalBounds(icon: Locator) {
+  return icon.locator('path, circle').evaluateAll((shapes) => {
+    const edges = shapes.map((shape) => {
+      if (!(shape instanceof SVGGraphicsElement)) {
+        throw new Error('Expected an SVG shape')
+      }
+      const { y, height } = shape.getBBox()
+      const transform = shape.getScreenCTM()
+      if (!transform) {
+        throw new Error('Expected a visible SVG shape')
+      }
+      const radius = Number.parseFloat(getComputedStyle(shape).strokeWidth) / 2
+      return [
+        (y - radius) * transform.d + transform.f,
+        (y + height + radius) * transform.d + transform.f
+      ]
+    })
+    const y = Math.min(...edges.map(([top]) => top!))
+    const bottom = Math.max(...edges.map(([, bottom]) => bottom!))
+    return { y, height: bottom - y }
+  })
 }
 
 async function loadSidebar(page: Page, theme: string, scenario = '') {
@@ -49,6 +75,28 @@ test.use({ viewport: { width: 1080, height: 680 } })
 test.describe.configure({ timeout: 90_000 })
 
 for (const theme of ['light', 'dark']) {
+  test(`matches the painted hand to the pinned chat and title in ${theme}`, async ({ page }) => {
+    await loadSidebar(page, theme, '&home=hand-pin')
+    const folder = page.locator('[data-bot-topic-row="knotport"]')
+    await folder.click()
+    await page.mouse.move(450, 100)
+    const row = page.locator('[data-bot-sidebar-chat="sidebar"]')
+    const status = row.locator(activitySelector)
+    await expectHand(status)
+    const hand = await paintedVerticalBounds(status.locator(handSelector))
+    const pin = await paintedVerticalBounds(row.locator('[data-chat-trailing] svg.lucide-pin'))
+    const title = await box(row.locator('[data-worktree-title-inline-rename]'))
+    expect(Math.abs(hand.height - pin.height)).toBeLessThanOrEqual(1)
+    expect(Math.abs(centerY(hand) - centerY(pin))).toBeLessThanOrEqual(0.5)
+    expect(centerY(hand)).toBeCloseTo(centerY(title), 2)
+    expect((await box(row.locator(disclosureSelector))).x).toBe(
+      (await box(folder.locator(disclosureSelector))).x
+    )
+    expect(center(await box(status.locator(glyphSelector)))).toBe(
+      center(await box(page.locator(homeSelector).locator(glyphSelector)))
+    )
+  })
+
   test(`aligns Home activity, workers and paging exactly in ${theme}`, async ({ page }) => {
     await loadSidebar(page, theme, '&home=alignment')
     const home = page.locator(homeSelector)
@@ -128,7 +176,7 @@ for (const theme of ['light', 'dark']) {
     )
     const homeTab = page.locator('[data-activity-item-id="bot-activity"]')
     await expect(homeTab).toHaveAccessibleName(/Home, 2 need you/)
-    await expectHand(homeTab)
+    await expectHand(homeTab, 14)
 
     await knotport.click()
     await page.mouse.move(450, 100)
