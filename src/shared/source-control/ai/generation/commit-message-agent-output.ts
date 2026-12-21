@@ -1,3 +1,5 @@
+import { withoutClaudeUnrecognizedModelNotice } from '../../../text-generation/output/claude-unrecognized-model-notice'
+
 /** jcode's `run --json` envelope, narrowed to the field the answer lives in. */
 type JcodeJsonResult = { text?: unknown }
 
@@ -174,7 +176,8 @@ const FAILURE_EXCERPT_SINGLE_BUDGET = 240
 // CLI error formats drift; excerpt first/last lines without interpreting vendor wording. Callers must sanitize before display/persistence.
 export function excerptAgentFailureOutput(stdout: string, stderr: string): string | null {
   // Prefer stderr diagnostics; stdout is fallback and may echo the prompt.
-  const source = /\S/.test(stderr) ? stderr : stdout
+  const diagnostics = withoutClaudeUnrecognizedModelNotice(stderr)
+  const source = /\S/.test(diagnostics) ? diagnostics : stdout
   if (!/\S/.test(source)) {
     return null
   }

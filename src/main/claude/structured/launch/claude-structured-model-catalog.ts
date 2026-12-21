@@ -7,6 +7,8 @@ import {
   claudeCliModelLabel,
   claudeListedModelLabel
 } from '../../../../shared/agent-session/options/model-catalog/claude-model-list-probe'
+import { leadingClaudeModelsFirst } from '../../../../shared/agent-session/options/model-catalog/claude-model-lineup'
+import { offeredClaudeRow } from '../../../../shared/agent-session/options/model-catalog/claude-offered-row'
 
 export type ListedModel = AgentSessionModelOption & { resolvedModel: string | null }
 
@@ -74,14 +76,14 @@ function listedRow(row: Record<string, unknown>, id: string, label: string): Lis
 // Rows are keyed by the versioned model each entry runs, so a pick saves the
 // same id the CLI reports after a turn. An alias that no row is keyed by follows them, under
 // the CLI's own name unless a row already has it; the `default` entry only marks the default row.
+// The order is what every client shows, phones included.
 export function listedModels(value: unknown): ListedModel[] {
   const response = record(value)
-  const rows = (Array.isArray(response?.models) ? response.models : [])
-    .map(record)
-    .filter(
-      (row): row is Record<string, unknown> =>
-        row !== null && text(row.value) !== null && row.disabled !== true
-    )
+  const rows = (Array.isArray(response?.models) ? response.models : []).flatMap((value) => {
+    const listed = record(value)
+    const row = listed && offeredClaudeRow(listed)
+    return row && text(row.value) !== null ? [row] : []
+  })
   const defaultResolvedModel = text(rows.find((row) => row.value === 'default')?.resolvedModel)
   const primary: ListedModel[] = []
   for (const row of [
@@ -107,7 +109,7 @@ export function listedModels(value: unknown): ListedModel[] {
     aliases.push(listedRow(row, value, label))
   }
   return [
-    ...primary.map((model) =>
+    ...leadingClaudeModelsFirst(primary).map((model) =>
       model.id === defaultResolvedModel ? { ...model, isDefault: true } : model
     ),
     ...aliases

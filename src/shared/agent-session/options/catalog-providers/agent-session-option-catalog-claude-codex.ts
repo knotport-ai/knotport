@@ -103,22 +103,22 @@ export const CLAUDE_SESSION_OPTION_CATALOG: AgentSessionOptionCatalog = {
   // Use CLI family aliases/labels across versions; pinned names mislabel older hosts and break header/model-echo matching. listModels supplies exact host names.
   models: [
     {
+      id: 'opus',
+      label: 'Opus',
+      description: 'Best for everyday, complex tasks',
+      isDefault: true,
+      options: [claudeEffort(true), CLAUDE_FAST_MODE]
+    },
+    {
       id: 'fable',
       label: 'Fable',
       description: 'Most capable for the hardest, longest-running tasks',
       options: [claudeEffort(true)]
     },
     {
-      id: 'opus',
-      label: 'Opus',
-      description: 'Best for everyday, complex tasks',
-      options: [claudeEffort(true), CLAUDE_FAST_MODE]
-    },
-    {
       id: 'sonnet',
       label: 'Sonnet',
       description: 'Efficient for routine tasks',
-      isDefault: true,
       options: [claudeEffort(true)]
     },
     {

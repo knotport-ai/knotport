@@ -26941,7 +26941,7 @@
     "catalogNotLoaded": "Les modèles de {{agent}} n'ont pas été chargés.",
     "retryModels": "Réessayer",
     "catalogEmpty": "{{agent}} n’a aucun modèle disponible.",
-    "search": "Rechercher, p. ex. Opus 5.5…",
+    "search": "Rechercher, p. ex. Opus 5.6…",
     "searchAgents": "Rechercher des agents…",
     "configure": "Configurer {{agent}}",
     "arguments": "Arguments",

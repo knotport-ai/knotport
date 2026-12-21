@@ -1,8 +1,9 @@
+import { claudeModelAlias, claudeModelLineup, claudeVersionedModel } from './claude-model-lineup'
+import { compareModelVersions } from './model-version-comparison'
+
 type ListedModel = { id: string; resolvedModel?: string | null; isDefault?: boolean }
 
 const VERSIONED_MODEL_ID = /^([a-z]+)-(\d+(?:\.\d+)*)(?:-([a-z][a-z0-9-]*))?$/
-const CLAUDE_ALIAS_ID = /^([a-z]+)(\[1m\])?$/
-const CLAUDE_VERSIONED_ID = /^claude-([a-z]+)-\d[\d-]*(\[1m\])?$/
 
 type VersionedModelId = { prefix: string; version: number[]; family: string }
 
@@ -11,16 +12,6 @@ function versionedModelId(id: string): VersionedModelId | null {
   return match
     ? { prefix: match[1], version: match[2].split('.').map(Number), family: match[3] ?? '' }
     : null
-}
-
-function compareVersions(left: readonly number[], right: readonly number[]): number {
-  for (let index = 0; index < Math.max(left.length, right.length); index++) {
-    const difference = (left[index] ?? 0) - (right[index] ?? 0)
-    if (difference !== 0) {
-      return difference
-    }
-  }
-  return 0
 }
 
 // Superseded within its family (6-sol by 6.1-sol), or from an older major line than the newest listed.
@@ -37,7 +28,7 @@ function supersededCodexModels(models: readonly ListedModel[]): (model: ListedMo
     parsed.set(id, own)
     const family = `${own.prefix}\0${own.family}`
     const newest = newestInFamily.get(family)
-    if (!newest || compareVersions(own.version, newest) > 0) {
+    if (!newest || compareModelVersions(own.version, newest) > 0) {
       newestInFamily.set(family, own.version)
     }
     newestMajor.set(own.prefix, Math.max(newestMajor.get(own.prefix) ?? 0, own.version[0]))
@@ -45,7 +36,8 @@ function supersededCodexModels(models: readonly ListedModel[]): (model: ListedMo
   return ({ id }) => {
     const own = parsed.get(id)
     return own &&
-      (compareVersions(newestInFamily.get(`${own.prefix}\0${own.family}`) ?? [], own.version) > 0 ||
+      (compareModelVersions(newestInFamily.get(`${own.prefix}\0${own.family}`) ?? [], own.version) >
+        0 ||
         (newestMajor.get(own.prefix) ?? 0) > own.version[0])
       ? 'legacy'
       : null
@@ -68,8 +60,8 @@ function coveredClaudeAliases(models: readonly ListedModel[]): (model: ListedMod
     }
   }
   return (model) => {
-    const alias = CLAUDE_ALIAS_ID.exec(model.id)
-    const family = alias ? `${alias[1]}${alias[2] ?? ''}` : null
+    const alias = claudeModelAlias(model.id)
+    const family = alias ? `${alias.family}${alias.window}` : null
     const resolved = model.resolvedModel
     if (resolved && resolved !== model.id) {
       if (!selfResolved.has(resolved)) {
@@ -82,8 +74,15 @@ function coveredClaudeAliases(models: readonly ListedModel[]): (model: ListedMod
 }
 
 function claudeVersionedFamily(id: string): string | null {
-  const versioned = CLAUDE_VERSIONED_ID.exec(id)
-  return versioned ? `${versioned[1]}${versioned[2] ?? ''}` : null
+  const versioned = claudeVersionedModel(id)
+  return versioned ? `${versioned.family}${versioned.window}` : null
+}
+
+// Covered aliases first: one that names a listed model hides rather than folds.
+function foldedClaudeModels(models: readonly ListedModel[]): (model: ListedModel) => ModelClass {
+  const aliasClass = coveredClaudeAliases(models)
+  const { folds } = claudeModelLineup(models)
+  return (model) => aliasClass(model) ?? (folds(model.id) ? 'legacy' : null)
 }
 
 type ModelClass = 'legacy' | 'hidden' | null
@@ -108,7 +107,7 @@ export function classifyAgentModels(
   if (cached) {
     return cached
   }
-  const classOf = agent === 'claude' ? coveredClaudeAliases(models) : supersededCodexModels(models)
+  const classOf = agent === 'claude' ? foldedClaudeModels(models) : supersededCodexModels(models)
   const classes = { legacy: new Set<string>(), hidden: new Set<string>() }
   for (const model of models) {
     const modelClass = model.isDefault ? null : classOf(model)

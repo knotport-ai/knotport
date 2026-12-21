@@ -98,6 +98,25 @@ describe('Listening model selection', () => {
     }
   )
 
+  it('keeps a Bot pinned to an older Claude version once a newer one is listed', () => {
+    mocked.settings.mockReturnValueOnce({
+      sourceControlAi: {
+        discoveredModelsByAgentByHost: {
+          local: {
+            claude: [
+              { id: 'claude-opus-5-6', label: 'Opus 5.6' },
+              { id: 'claude-opus-5-5', label: 'Opus 5.5' }
+            ]
+          }
+        }
+      }
+    })
+    const launch = { model: 'claude-opus-5-5' }
+    expect(listeningModelPicker(store, { agent: 'claude', launch }).selected).toBe(
+      'Claude · claude-opus-5-5'
+    )
+  })
+
   it('respects account listings and never silently substitutes a disabled provider', () => {
     mocked.settings.mockReturnValueOnce({
       sourceControlAi: {

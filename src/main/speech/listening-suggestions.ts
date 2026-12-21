@@ -17,6 +17,7 @@ import {
 import type { Bot } from '../../shared/bot-types'
 import { botStartOptions } from '../bots/bot-start-options'
 import { classifyAgentModels } from '../../shared/agent-session/options/model-catalog/legacy-agent-models'
+import { claudeVersionedModel } from '../../shared/agent-session/options/model-catalog/claude-model-lineup'
 import type { Store } from '../persistence/loading-store/store'
 import type { ListeningBotContext } from './listening/bot-context'
 import { listeningPrompt } from './listening/evaluation'
@@ -53,11 +54,12 @@ export function listeningModelPicker(
     bot.agent,
     candidates.map(([, params]) => ({ id: params.model }))
   )
-  // Older cleanup defaults and pre-Neon Gemini models remain manual choices only.
+  // Older cleanup defaults and pre-Neon Gemini models remain manual choices only. A Bot pinned to an
+  // older Claude version keeps it: a newer release must not move its transcripts to another provider.
   const inherited = candidates.find(
     ([, params]) =>
       params.model === requested &&
-      !legacy.has(requested) &&
+      (!legacy.has(requested) || claudeVersionedModel(requested) !== null) &&
       !hidden.has(requested) &&
       !/(?:^|-)haiku(?:-|$)|^gemini-[123]\b|^gpt-5\.[0-4](?:-|$)/i.test(requested)
   )

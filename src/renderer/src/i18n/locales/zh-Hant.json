@@ -30378,7 +30378,7 @@
     "searchAgentModels": "搜尋 {{agent}} 模型…",
     "searchAllModelsAndAgents": "搜尋所有模型和代理程式",
     "moreModelsWithCount": "更多模型 ({{total}})",
-    "search": "搜尋，例如 Opus 5.5…",
+    "search": "搜尋，例如 Opus 5.6…",
     "searchAgents": "搜尋代理程式…",
     "configure": "設定 {{agent}}",
     "arguments": "引數",
