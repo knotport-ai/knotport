@@ -48,9 +48,17 @@ describe('activityInboxKind', () => {
     expect(activityInboxKind(thread({ ...stale, unread: true }))).toBe('ask')
   })
 
-  it('lists a finished turn as an outcome', () => {
-    expect(activityInboxKind(thread({ paneEntry: entry({ state: 'done' }) }))).toBe('outcome')
-  })
+  it.each(['Hi!', 'Hi! How can I help you today?'])(
+    'lists the unread reply %s as an outcome',
+    (lastAssistantMessage) => {
+      const finished = thread({
+        paneEntry: entry({ state: 'done', prompt: 'hi', lastAssistantMessage }),
+        unread: true
+      })
+      expect(activityInboxKind(finished)).toBe('outcome')
+      expect(isActivityInboxToDo(finished)).toBe(false)
+    }
+  )
 
   it('never lists a dispatched child worker', () => {
     const orchestration = { taskId: 't', dispatchId: 'd' }

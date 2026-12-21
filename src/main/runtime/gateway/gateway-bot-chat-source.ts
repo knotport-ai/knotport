@@ -1,5 +1,6 @@
 import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import type { AgentSessionConversationView } from '../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
+import type { AgentSessionLastTurn } from '../../../shared/agent-session/lifecycle/records/agent-session-last-turn'
 import { isKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
@@ -19,10 +20,11 @@ const MAX_CHATS = 64
 
 export type GatewayBotChatRuntime = BotChatRuntime
 
-/** A reply that ends by asking is the agent handing the turn back for an answer. The saved reply
- *  is a preview, so a long reply whose question falls past its cut reads as a plain reply. */
-export function gatewayReplyAsks(reply: string): boolean {
-  return /[?\uFF1F]$/.test(reply.trimEnd())
+/** The lifecycle of a chat turn. Numbered items and active prompts publish their own decisions. */
+export function gatewayBotChatTurnStatus(
+  turn: AgentSessionLastTurn
+): 'running' | 'failed' | 'completed' {
+  return turn.state === 'open' ? 'running' : turn.outcome === 'failure' ? 'failed' : 'completed'
 }
 
 export function gatewayBotChatTaskId(root: string): string {
@@ -45,8 +47,7 @@ function chatFacts(
   const reply = turn.reply
     ? compactGatewayText(formatPlainTextPreview(visibleBotText(turn.reply)), 240)
     : ''
-  const failed = turn.outcome === 'failure'
-  const asks = turn.state === 'settled' && !failed && reply !== '' && gatewayReplyAsks(turn.reply!)
+  const status = gatewayBotChatTurnStatus(turn)
   const facts: GatewayFact[] = []
   if (startedTaskId === undefined) {
     facts.push({
@@ -60,8 +61,7 @@ function chatFacts(
             ),
             160
           ) || compactGatewayText(botName, 160),
-        status:
-          turn.state === 'open' ? 'running' : failed ? 'failed' : asks ? 'blocked' : 'completed',
+        status,
         createdAt: record.createdAt,
         botId,
         conversationId: record.sessionId,
@@ -69,44 +69,25 @@ function chatFacts(
       }
     })
   }
-  if (turn.state !== 'settled' || reply === '') {
+  if (status === 'running' || reply === '') {
     return facts
   }
-  facts.push(
-    asks
-      ? {
-          kind: 'attention',
-          attention: {
-            kind: 'decision',
-            // The stable root identifies the question. Its target names the live delivery journal.
-            id: `bot-chat-question:${root}:${turn.at}`,
-            taskId,
-            decisionType: 'question',
-            status: 'open',
-            summary: reply,
-            occurredAt: turn.at,
-            sourceRevision: String(turn.at),
-            target: { kind: 'chat', botId, sessionId: record.sessionId }
-          }
-        }
-      : {
-          kind: 'attention',
-          attention: {
-            kind: 'information',
-            id: `bot-chat-reply:${root}:${turn.at}`,
-            taskId,
-            outcome: failed ? 'failed' : 'completed',
-            summary: reply,
-            occurredAt: turn.at
-          }
-        }
-  )
+  facts.push({
+    kind: 'attention',
+    attention: {
+      kind: 'information',
+      id: `bot-chat-reply:${root}:${turn.at}`,
+      taskId,
+      outcome: status,
+      summary: reply,
+      occurredAt: turn.at
+    }
+  })
   return facts
 }
 
-/** The owner's recent chats with their bots: what was asked, what the bot said last, and, when it
- *  said it as a question, a decision the owner can answer from the phone. Null when the chat
- *  store is not open yet, so an unread source never clears what was already published. */
+/** The owner's recent chats with their bots and their latest replies. Null while the chat store
+ *  is closed, so an unread source never clears what was already published. */
 export async function readGatewayBotChats(
   runtime: GatewayBotChatRuntime,
   now: number,
@@ -136,7 +117,7 @@ export async function readGatewayBotChats(
     .slice(0, MAX_CHATS)
   for (const record of recent) {
     const bot = botOfHomeWorkspace(bots, record.location.workspaceId)
-    // Only a chat the phone may also write to is shown, so every question listed can be answered.
+    // List only the owner's chats that the phone can open and reply to.
     if (!bot || !gatewayMayMessageBotChat(runtime, bot, record.sessionId)) {
       continue
     }
