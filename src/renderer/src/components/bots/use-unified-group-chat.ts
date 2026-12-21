@@ -1,18 +1,19 @@
+import {
+  useConversationOutgoing,
+  type ConversationSend
+} from '../conversations/use-conversation-outgoing'
 // Renderer hook for a unified group conversation: subscribes to `CHAT_CHANGED`, pages message
 // history via `groupHistory`, dispatches sends/retries/discards, and advances `markRead` while
 // visible in a focused window.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  ClientMessageIdSchema,
-  type ClientMessageId,
-  type ConversationId,
-  type GroupConversationView,
-  type MessageMentionView,
-  type MessageView
+import type {
+  ClientMessageId,
+  ConversationId,
+  GroupConversationView,
+  MessageMentionView,
+  MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
-import { hasMessageAttachments } from '../../../../shared/conversations/chat-attachments'
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import {
   chatErrorSentence,
   getChatClientStore,
@@ -33,11 +34,7 @@ export type UnifiedGroupChatState = {
   loadingEarlier: boolean
   hasMore: boolean
   error: string | null
-  send: (
-    text: string,
-    mentions?: readonly MessageMentionView[],
-    metadata?: Record<string, unknown>
-  ) => Promise<boolean>
+  send: ConversationSend
   retry: (clientId: ClientMessageId) => void
   discard: (clientId: ClientMessageId) => void
   loadEarlier: () => void
@@ -208,35 +205,35 @@ export function useUnifiedGroupChat(
       })
   }, [store.api, conversationId, hasMore, nextBeforeSeq])
 
-  const send = useCallback(
+  const post = useCallback(
     async (
+      clientId: ClientMessageId,
       text: string,
-      mentions?: readonly MessageMentionView[],
+      mentions?: MessageMentionView[],
       metadata?: Record<string, unknown>
-    ): Promise<boolean> => {
+    ): Promise<MessageView | null> => {
       const api = store.api
-      const trimmed = text.trim()
-      if (!api || (!trimmed && !hasMessageAttachments(metadata))) {
-        return false
+      if (!api) {
+        return null
       }
-      const clientId = ClientMessageIdSchema.parse(createNonSecureContextUuid())
       const sent = await api.send({
         expectedAccountId: accountId,
         conversationId,
         clientId,
-        text: trimmed,
-        ...(mentions && mentions.length > 0 ? { mentions } : {}),
+        text,
+        ...(mentions?.length ? { mentions } : {}),
         ...(metadata && Object.keys(metadata).length > 0 ? { metadata } : {})
       })
-      if (!sent.ok) {
-        setError(chatErrorSentence(sent.error))
-        return false
-      }
-      setError(null)
+      setError(sent.ok ? null : chatErrorSentence(sent.error))
+      return sent.ok ? sent.value : null
+    },
+    [accountId, conversationId, store.api]
+  )
+
+  const onRecorded = useCallback(
+    (message: MessageView) => {
       setTailMessages((prev) => {
-        const next = prev.some((m) => m.clientId === sent.value.clientId)
-          ? prev
-          : [...prev, sent.value]
+        const next = prev.some((m) => m.clientId === message.clientId) ? prev : [...prev, message]
         const cachedConv =
           groupRef.current ?? store.getCachedGroupHistory(conversationId)?.conversation
         if (cachedConv) {
@@ -249,9 +246,8 @@ export function useUnifiedGroupChat(
         }
         return next
       })
-      return true
     },
-    [store, accountId, conversationId]
+    [conversationId, store]
   )
 
   const retry = useCallback(
@@ -283,17 +279,24 @@ export function useUnifiedGroupChat(
     setNextBeforeSeq(cached?.nextBeforeSequence ?? tailPagingRef.current.nextBeforeSequence)
   }, [conversationId, olderBySeq.size, store])
 
+  const outgoing = useConversationOutgoing({
+    accountId,
+    conversationId,
+    messages,
+    post,
+    onRecorded,
+    retryRecorded: retry,
+    discardRecorded: discard
+  })
+
   return {
     group,
-    messages,
+    ...outgoing,
     reachable,
     loadingInitial,
     loadingEarlier,
     hasMore,
     error,
-    send,
-    retry,
-    discard,
     loadEarlier,
     hasOlderLoaded: olderBySeq.size > 0,
     trimOlderHistory

@@ -1,3 +1,4 @@
+import type { BotItemCommentPreparation } from './bot-item-pending-comments'
 // An ask of several questions, one line at a time, on the phone (the desktop shows them all on one
 // card, in its own use-bot-item-question-steps): a quick reply answers the line it is on, the box's
 // send the line it names (./bot-item-reply-target, which both apps use), and the step moves to
@@ -101,7 +102,8 @@ export type BotItemQuestionStepsSend = (
   plain?: boolean,
   skills?: readonly BotItemCommentSkill[],
   skipped?: readonly number[],
-  intent?: BotItemPendingIntent
+  intent?: BotItemPendingIntent,
+  preparation?: BotItemCommentPreparation
 ) => void
 
 export type BotItemQuestionStepsState = {

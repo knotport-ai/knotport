@@ -306,7 +306,7 @@ export function ContactChatTranscriptScroll({
     virt.transcriptWindow.programmaticScrollMarks,
     virt.cancelReveal
   )
-  useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
+  useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
   const t = useTranslate()
   const scroller = (
     <div

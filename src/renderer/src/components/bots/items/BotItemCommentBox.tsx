@@ -1,3 +1,4 @@
+import { botItemCommentAttachmentInput } from './bot-item-comment-attachment-input'
 // The item view's comment box: vertical composer sharing the main chat composer's exact geometry
 // (rounded-[22px], 11/12/9/15 padding, min-h-6 editor, mirrored + / mic / send toolbar) above a
 // matching h-5.5 outer footer strip (Item #<n> on left, item stepper on right) with identical pt-2 pb-4 outer spacing.
@@ -36,11 +37,7 @@ import {
   clearNativeChatComposerDraftIfUnchanged,
   readNativeChatComposerDraft
 } from '../../native-chat/drafts/native-chat-composer-draft-store'
-import {
-  admitNativeChatPastedText,
-  projectNativeChatPastedText
-} from '../../native-chat/paste/native-chat-composer-pasted-text-references'
-import { imageReferencesToPromptMarkers } from '../../../../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
+import { admitNativeChatPastedText } from '../../native-chat/paste/native-chat-composer-pasted-text-references'
 import { botItemHeldAnswersLimitNotice } from './bot-item-held-answers'
 import {
   focusBotItemCommentPaddingClick,
@@ -231,7 +228,8 @@ function BotItemCommentField({
   })
   // The thumbnails' order numbers their pills, as in chat.
   const imageRow = useMemo(() => images.map(({ id }) => id), [images])
-  const pending = images.some((image) => image.pending) || attachments.pastedTextSaving
+  const pending =
+    images.some((image) => image.pending && image.path) || attachments.pastedTextSaving
   const send = (): void => {
     if (empty || pending || mentions.sendHeld) {
       return
@@ -240,24 +238,23 @@ function BotItemCommentField({
       return
     }
     const submitted = readNativeChatComposerDraft(scopeKey)
-    const sent = images.filter((image) => image.path)
-    // Chips become the [Image #N] of the images sent, as chat numbers them.
-    const text = imageReferencesToPromptMarkers(
-      projectNativeChatPastedText(draft, submitted.pastedTextFiles),
-      sent.map((image) => image.id)
-    ).trim()
-    const paths = sent.map((image) => image.path)
-    const skills = commentSkills(text, submitted.document)
+    const input = botItemCommentAttachmentInput(scopeKey, draft, submitted, images, t)
+    const skills = commentSkills(input.text, submitted.document)
     if (!skills) {
       return
     }
-    // Refused, the comment stays in the box, saying why.
-    const limit = onSend(text, paths, answerLine?.id ?? null, skills)
+    const preparation = input.prepare()
+    const limit = preparation
+      ? onSend(input.text, input.paths, answerLine?.id ?? null, skills, preparation)
+      : onSend(input.text, input.paths, answerLine?.id ?? null, skills)
+    if (limit) {
+      preparation?.release()
+    }
     if (limit) {
       setNotice(botItemHeldAnswersLimitNotice(t, limit))
       return
     }
-    if (clearNativeChatComposerDraftIfUnchanged(scopeKey, submitted)) {
+    if (clearNativeChatComposerDraftIfUnchanged(scopeKey, submitted) && !preparation) {
       attachments.clearImageAttachments()
     }
     setNotice(null)

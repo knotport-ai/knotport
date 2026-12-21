@@ -139,6 +139,7 @@ export function useStructuredAgentSessionSends(args: {
         attachments,
         ...(request?.voice ? { voice: request.voice } : {}),
         ...(request?.prepareAttachments ? { prepareAttachments: request.prepareAttachments } : {}),
+        ...(request?.restorePreparation ? { restorePreparation: request.restorePreparation } : {}),
         ...(request?.callerKeepsText ? { callerKeepsText: request.callerKeepsText } : {}),
         ...(request?.replyCustody ? { replyCustody: request.replyCustody } : {}),
         ...(request?.usageLimitContinuationOfTurnItemId
@@ -150,7 +151,7 @@ export function useStructuredAgentSessionSends(args: {
         !request?.usageLimitContinuationOfTurnItemId
           ? { steerIntoTurnItemId: queue.steerIntoTurnItemId, botTurnEpoch: queue.botTurnEpoch }
           : {}),
-        ...(delivery ? { delivery } : {}),
+        ...(delivery ? { delivery, queuedAtSubmit: isWorking || queue.isWorking } : {}),
         ...(sendsTargetSelection ? { targetSelection: request?.targetSelection } : {}),
         ...captured,
         ...(takesSkills && request?.skills?.length ? { skills: request.skills } : {}),

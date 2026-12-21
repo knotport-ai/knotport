@@ -7,8 +7,12 @@ import {
   type ChatImageAttachment,
   type ChatVoiceAttachment
 } from '../../../../shared/conversations/chat-attachments'
-import { appendChatDocuments } from '../../../../shared/conversations/chat-document-attachments'
-import { useChatDocuments, type ChatDocuments } from '../conversations/files/use-chat-documents'
+import type { ConversationSend } from '../conversations/use-conversation-outgoing'
+import {
+  prepareChatDocuments,
+  useChatDocuments,
+  type ChatDocuments
+} from '../conversations/files/use-chat-documents'
 import type {
   ClientMessageId,
   MessageMentionView,
@@ -66,11 +70,7 @@ export function useContactChatComposerHandlers({
     base: Record<string, unknown> | undefined
   ) => Record<string, unknown> | undefined
   clearQuote: () => void
-  send: (
-    text: string,
-    mentions?: readonly MessageMentionView[],
-    metadata?: Record<string, unknown>
-  ) => Promise<boolean>
+  send: ConversationSend
   discard: (clientId: ClientMessageId) => void
 }) {
   const handleEditorChange = useCallback(
@@ -99,7 +99,7 @@ export function useContactChatComposerHandlers({
     botMentions.openTriggerForText(next)
     input.focus()
   }, [botMentions, chatKey, drafts, inputRef, peerUnavailable, setHasDraftText])
-  const submitDraft = useCallback(async () => {
+  const submitDraft = useCallback(() => {
     const input = inputRef.current
     const trimmed = input?.value.trim() ?? ''
     const stagedImages = composerImages.images
@@ -111,14 +111,10 @@ export function useContactChatComposerHandlers({
     ) {
       return
     }
-    const attachments = documents.files.length ? await documents.publish() : []
-    if (attachments === null || inputRef.current !== input) {
-      return
-    }
     const { mentions: mentionsToSend, metadata: sendMetadata } =
       botMentions.consumeMentionsForSend(trimmed)
     const combinedMetadata = enrichSendMetadata(
-      appendChatDocuments(buildMessageAttachmentsMetadata(stagedImages, sendMetadata), attachments)
+      buildMessageAttachmentsMetadata(stagedImages, sendMetadata)
     )
     followLatest()
     drafts.delete(chatKey)
@@ -127,7 +123,12 @@ export function useContactChatComposerHandlers({
     composerImages.clearImages()
     documents.clear()
     writeNativeChatComposerText(input, '', 0)
-    void send(trimmed, mentionsToSend, combinedMetadata)
+    const preparation = prepareChatDocuments(documents, combinedMetadata)
+    if (preparation) {
+      void send(trimmed, mentionsToSend, combinedMetadata, preparation)
+    } else {
+      void send(trimmed, mentionsToSend, combinedMetadata)
+    }
   }, [
     botMentions,
     chatKey,

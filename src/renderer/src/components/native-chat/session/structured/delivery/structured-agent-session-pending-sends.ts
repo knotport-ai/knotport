@@ -4,6 +4,10 @@ import type {
   StructuredAgentSessionTargetSelection
 } from '../../../../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { AgentJournalCursor } from '../../../../../../../shared/agent-session/journal/agent-session-journal-identity'
+import {
+  releaseNativeChatAttachmentPreview,
+  retainNativeChatAttachmentPreview
+} from '../../../attachments/chips/native-chat-attachment-preview-lease'
 // Keep unanswered sends in memory only for the sender and mounted views.
 
 export type StructuredAgentSessionPendingSend = {
@@ -15,6 +19,7 @@ export type StructuredAgentSessionPendingSend = {
   botTurnEpoch?: string
   steerIntoTurnItemId?: string
   delivery?: 'queue-if-active'
+  queuedAtSubmit?: boolean
   selection?: Readonly<Record<string, string>>
   options?: Readonly<Record<string, string>>
   optionsAgent?: string
@@ -78,6 +83,14 @@ export function publishStructuredAgentSessionSends(
   change: Partial<Omit<SessionSends, 'listeners'>>
 ): void {
   const state = sessionSends(sessionId)
+  if (change.entries) {
+    for (const entry of change.entries) {
+      entry.previewUris?.forEach(retainNativeChatAttachmentPreview)
+    }
+    for (const entry of state.entries) {
+      entry.previewUris?.forEach(releaseNativeChatAttachmentPreview)
+    }
+  }
   Object.assign(state, change)
   for (const listener of state.listeners) {
     listener()

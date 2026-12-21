@@ -209,9 +209,9 @@ export function useNativeChatStructuredComposerTransport(args: {
         return sendThroughLaunch(text, requiresSession, () =>
           controller.send(
             text,
-            attachments.map(({ path, connectionId }) => ({
+            attachments.map(({ path, previewUrl, connectionId }) => ({
               path,
-              previewUri: path,
+              previewUri: previewUrl ?? '',
               ...(connectionId ? { connectionId } : {})
             })),
             ...request
@@ -251,6 +251,7 @@ export function useNativeChatStructuredComposerTransport(args: {
           }
         : {}),
       sendOut: controller.sendOut,
+      takesPendingAttachments: transportEnabled && !starting,
       sendFollowUp: controller.sendFollowUp,
       steerInterrupts: controller.queuedMessages.steerInterrupts === true,
       ...(sendBlockedReason !== null ? { sendBlockedReason } : {}),

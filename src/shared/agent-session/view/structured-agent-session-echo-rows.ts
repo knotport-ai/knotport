@@ -58,6 +58,7 @@ export function structuredAgentSessionEchoRows(
           : {}),
         timestamp: entry.queuedAt,
         blocks: entry.body.blocks,
+        ...(entry.previewUris?.length ? { attachmentPreviews: entry.previewUris } : {}),
         ...(entry.body.voice ? { voice: entry.body.voice } : {}),
         ...(entry.afterSequence !== undefined && !entry.steerIntoTurnItemId && !entry.botSteer
           ? {

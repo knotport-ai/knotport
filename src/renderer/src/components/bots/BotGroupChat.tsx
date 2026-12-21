@@ -3,7 +3,7 @@ import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
 import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTranscriptOwner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -113,14 +113,6 @@ export function BotGroupChat({
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
   const loaded = data?.messages ?? EMPTY_MESSAGES
-  const messages = useMemo(
-    () => botGroupRoomTimeline(loaded, data?.replies),
-    [loaded, data?.replies]
-  )
-  const readers = useMemo(
-    () => buildBotGroupReaders(group, bots, messages),
-    [group, bots, messages]
-  )
   const { room, mentionNames, recipientId } = useBotGroupComposerRoom(
     `bot-group:${roomId}`,
     group,
@@ -128,11 +120,44 @@ export function BotGroupChat({
   )
   const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
   const chosen = chosenId ? sessions.get(chosenId) : undefined
+  const followAfterSend = useRef<() => void>(() => {})
+  const transport = useBotGroupComposerTransport({
+    roomId,
+    threadId,
+    group,
+    chosen,
+    onSent: (message) => apply({ kind: 'sent', message }),
+    onSubmitted: () => followAfterSend.current(),
+    onError: setError
+  })
+  const optimistic = transport.optimistic
+  const messages = useMemo(
+    () =>
+      botGroupRoomTimeline(
+        optimistic && !loaded.some(({ id }) => id === optimistic.id)
+          ? [...loaded, optimistic]
+          : loaded,
+        data?.replies
+      ),
+    [loaded, data?.replies, optimistic]
+  )
+  const readers = useMemo(
+    () => buildBotGroupReaders(group, bots, messages),
+    [group, bots, messages]
+  )
   const composerRef = useRef<NativeChatComposerHandle>(null)
   const working =
     group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
   const [rows] = useState(() => new BotGroupTranscriptRows())
-  const ownerRows = useMemo(() => buildBotGroupOwnerRows(messages), [messages])
+  const previews = transport.optimisticPreviews
+  const ownerRows = useMemo(
+    () =>
+      buildBotGroupOwnerRows(
+        messages,
+        optimistic && previews ? { id: optimistic.id, previews } : undefined
+      ),
+    [messages, optimistic, previews]
+  )
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
   const follow = useBotTranscriptFollow({
@@ -217,21 +242,9 @@ export function BotGroupChat({
   )
 
   const { jumpToLatest } = follow
-  const onSent = useCallback(
-    (message: BotGroupMessage) => {
-      apply({ kind: 'sent', message })
-      jumpToLatest()
-    },
-    [apply, jumpToLatest]
-  )
-  const transport = useBotGroupComposerTransport({
-    roomId,
-    threadId,
-    group,
-    chosen,
-    onSent,
-    onError: setError
-  })
+  useLayoutEffect(() => {
+    followAfterSend.current = () => jumpToLatest('send')
+  }, [jumpToLatest])
   return (
     <NativeChatPaneFileDropSurface className="relative flex h-full min-h-0 min-w-0 w-full">
       <NativeChatSurface surface={surface} working={working} data-bot-group={group?.id}>

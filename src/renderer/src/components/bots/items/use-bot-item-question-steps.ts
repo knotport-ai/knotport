@@ -1,3 +1,4 @@
+import type { BotItemCommentPreparation } from '../../../../../shared/bots/bot-item-pending-comments'
 // Send one answer per request. The pending queue and the draft store key each
 // reply by the original ask and line so it cannot migrate to a replacement.
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
@@ -94,6 +95,16 @@ function proseQuestion(item: BotItem, events: readonly BotItemEvent[]) {
   return line ? { id: event.id, eventId: event.id, line, replies: false } : null
 }
 
+function prepareComment(
+  send: BotItemQuestionStepsSend,
+  preparation: BotItemCommentPreparation | undefined
+): BotItemQuestionStepsSend {
+  return preparation
+    ? (text, paths, questionId, plain, skills, skipped, intent) =>
+        send(text, paths, questionId, plain, skills, skipped, intent, preparation)
+    : send
+}
+
 export function useBotItemQuestionSteps(
   bot: Bot,
   item: BotItem,
@@ -145,13 +156,17 @@ export function useBotItemQuestionSteps(
     botItemWaitsOnNoQuestion(item, asked, eventsRead)
   )
 
-  function submit(index: number, answer: BotItemHeldAnswer) {
+  function submit(
+    index: number,
+    answer: BotItemHeldAnswer,
+    preparation?: BotItemCommentPreparation
+  ) {
     if (!asked || asked.answers[index] || sent.get(asked.askId)?.[index] || !answer.words.trim()) {
       return null
     }
     // Keep a floating task open for the remaining questions. Only the last
     // submission should dismiss it, even when another answer is still in flight.
-    const post = waiting && lines.length > 1 ? sendComment : send
+    const post = prepareComment(waiting && lines.length > 1 ? sendComment : send, preparation)
     return sendBotItemLineAnswer(asked, index, answer, (...args) => {
       saveBotItemLineDraft(
         botItemHeldAnswersScope(bot, item.uid, asked.askId),
@@ -181,15 +196,17 @@ export function useBotItemQuestionSteps(
       text: string,
       paths: readonly string[],
       replyingTo: string | null,
-      skills?: readonly BotItemCommentSkill[]
+      skills?: readonly BotItemCommentSkill[],
+      preparation?: BotItemCommentPreparation
     ): BotItemHeldAnswersLimit | null => {
+      const post = prepareComment(send, preparation)
       const index = waiting
         ? lines.find((at) => replyingTo === `${askId}:${at}`)
         : oneLine && replyingTo === oneLine.id && asked
           ? 0
           : undefined
       if (index !== undefined) {
-        const over = submit(index, botItemHeldAnswer(text, paths, skills))
+        const over = submit(index, botItemHeldAnswer(text, paths, skills), preparation)
         if (over) {
           return over
         }
@@ -202,20 +219,23 @@ export function useBotItemQuestionSteps(
             { askId: oneLine.eventId, shape: { body: '', decisions } },
             line,
             botItemHeldAnswer(text, paths, skills),
-            (item.question?.decisions?.length ?? 0) > 1 ? sendComment : send
+            prepareComment(
+              (item.question?.decisions?.length ?? 0) > 1 ? sendComment : send,
+              preparation
+            )
           )
           if (over) {
             return over
           }
         } else {
-          send(text, paths, oneLine.eventId, false, skills, undefined, {
+          post(text, paths, oneLine.eventId, false, skills, undefined, {
             askId: oneLine.eventId,
             shape: NO_ASK,
             answers: []
           })
         }
       } else {
-        send(text, paths, undefined, true, skills)
+        post(text, paths, undefined, true, skills)
       }
       target.release()
       return null

@@ -176,7 +176,7 @@ export function UnifiedGroupTranscript({
     virt.transcriptWindow.programmaticScrollMarks,
     virt.cancelReveal
   )
-  useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
+  useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
   const rail = useGroupMessageRail({
     scrollRef,
     items: railItems,

@@ -40,19 +40,27 @@ export async function dispatchNativeChatStructuredComposerText(
   skills: readonly AgentJournalSkillRef[] = [],
   intent: Pick<
     StructuredAgentSessionSendRequest,
-    'alternate' | 'prepareAttachments' | 'onSettled' | 'replyCustody' | 'targetSelection'
+    | 'alternate'
+    | 'prepareAttachments'
+    | 'onSettled'
+    | 'replyCustody'
+    | 'targetSelection'
+    | 'onCreated'
+    | 'restorePreparation'
   > = {},
   onPending?: () => void,
-  onSubmitMessage?: () => void
+  onSubmitMessage?: () => void,
+  checkCommand = true
 ): Promise<Omit<StructuredAgentSessionCommandOutcome, 'handled'> & { revealsTranscript: boolean }> {
   const prompt = nativeChatStructuredPrompt(draftText, attachments)
   const pickedModeSkill =
     agentSessionInteractionCommand('codex', prompt) !== null &&
     skills.some((skill) => prompt.trimEnd() === `/${skill.name}`)
   // A sent command releases the draft now, as a pending message does; a refusal hands it back.
-  const { handled, ...command } = pickedModeSkill
-    ? { handled: false, accepted: false, error: null }
-    : await transport.dispatchCommand(prompt, onPending)
+  const { handled, ...command } =
+    !checkCommand || pickedModeSkill
+      ? { handled: false, accepted: false, error: null }
+      : await transport.dispatchCommand(prompt, onPending)
   // Commands that change the conversation already reveal at keypress.
   if (handled) {
     return { ...command, revealsTranscript: false }
@@ -77,7 +85,7 @@ export async function dispatchNativeChatStructuredComposerText(
   if (admission !== false) {
     onSubmitMessage?.()
   }
-  if (admission instanceof Promise) {
+  if (admission !== false) {
     onPending?.()
   }
   const accepted = await admission

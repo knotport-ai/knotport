@@ -2,14 +2,12 @@ import { useNativeChatPaneLifetimeEffect } from '../../pane/ownership/native-cha
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NativeChatComposerImageAttachment } from './native-chat-image-attachment'
 
-const NO_PREVIEWS: ReadonlyMap<string, string> = new Map()
+import {
+  releaseNativeChatAttachmentPreview as releasePreviewUrl,
+  retainNativeChatAttachmentPreview
+} from './native-chat-attachment-preview-lease'
 
-/** Object URLs minted from a clipboard blob leak until revoked; data URLs don't. */
-function releasePreviewUrl(previewUrl: string | undefined): void {
-  if (previewUrl?.startsWith('blob:')) {
-    URL.revokeObjectURL(previewUrl)
-  }
-}
+const NO_PREVIEWS: ReadonlyMap<string, string> = new Map()
 
 /** Composer-owned previews outlive neither their draft/pending chip nor their composer; no store holds their URLs. */
 export function useNativeChatComposerAttachmentPreviews(
@@ -61,7 +59,10 @@ export function useNativeChatComposerAttachmentPreviews(
         releasePreviewUrl(previewUrl)
         return
       }
-      if (previewUrl) {
+      const previous = previewsRef.current.get(id)
+      if (previewUrl && previewUrl !== previous) {
+        retainNativeChatAttachmentPreview(previewUrl)
+        releasePreviewUrl(previous)
         updatePreviews(new Map(previewsRef.current).set(id, previewUrl))
       }
     },

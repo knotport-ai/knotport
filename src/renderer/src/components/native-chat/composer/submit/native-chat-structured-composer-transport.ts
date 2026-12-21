@@ -31,6 +31,8 @@ export type NativeChatStructuredComposerTransport = {
   ) => boolean | 'queued' | Promise<boolean>
   /** A send is out: Send stays disabled, and a send returns false, until it settles. */
   sendOut?: boolean
+  /** A live sender can take custody of attachments while their intake continues. */
+  takesPendingAttachments?: boolean
   /** Send is held for this reason, which the disabled button says. */
   sendBlockedReason?: string
   /** What a plain send does now, and whether Cmd/Ctrl+Enter would send it the other way. */

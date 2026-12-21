@@ -33,7 +33,13 @@ export function useConversationScroll(
     reset()
     resumeFollow()
   }, [cancelReveal, reset, resumeFollow])
-  return { ...follow, resume }
+  const resumeFollowAfterCommit = follow.resumeAfterCommit
+  const resumeAfterCommit = useCallback(() => {
+    cancelReveal?.()
+    reset()
+    resumeFollowAfterCommit()
+  }, [cancelReveal, reset, resumeFollowAfterCommit])
+  return { ...follow, resume, resumeAfterCommit }
 }
 
 /** Keep the reader's offset when earlier pages are prepended to an unwindowed transcript. */

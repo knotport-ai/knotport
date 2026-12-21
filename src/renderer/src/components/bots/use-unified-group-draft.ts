@@ -21,8 +21,8 @@ import {
 } from '../conversations/message-actions/message-quote-model'
 import { showDraftReplyToast } from '../conversations/private-copilot/draft-reply-toast'
 import { useChatComposerImages } from '../people/composer/use-chat-composer-images'
-import { useChatDocuments } from '../conversations/files/use-chat-documents'
-import { appendChatDocuments } from '../../../../shared/conversations/chat-document-attachments'
+import { prepareChatDocuments, useChatDocuments } from '../conversations/files/use-chat-documents'
+import type { ConversationSendPreparation } from '../conversations/use-conversation-outgoing'
 import { buildGroupMentionHints } from './unified-group-mentions'
 import { useUnifiedGroupMentions } from './use-unified-group-mentions'
 
@@ -52,7 +52,8 @@ export function useUnifiedGroupDraft({
   onSend: (
     text: string,
     mentions?: MessageMentionView[],
-    metadata?: Record<string, unknown>
+    metadata?: Record<string, unknown>,
+    preparation?: ConversationSendPreparation
   ) => void
 }) {
   const [draft, setDraftText] = useState(initialDraft)
@@ -128,18 +129,14 @@ export function useUnifiedGroupDraft({
     onDiscard
   )
 
-  const submitDraft = useCallback(async () => {
-    if (isClosed || !canSend) {
+  const submitDraft = useCallback(() => {
+    if (isClosed || !canSend || !inputRef.current) {
       return
     }
     const trimmed = draft.trim()
     const stagedImages = composerImages.images
-    const attachments = documents.files.length ? await documents.publish() : []
-    if (attachments === null || !inputRef.current) {
-      return
-    }
     const mentionsToSend = consumeMentionsForSend(trimmed)
-    let metadata = appendChatDocuments(buildMessageAttachmentsMetadata(stagedImages), attachments)
+    let metadata = buildMessageAttachmentsMetadata(stagedImages)
     if (interactions.quotedMessage) {
       metadata = buildQuotedMessageMetadata(interactions.quotedMessage, metadata)
     }
@@ -151,7 +148,12 @@ export function useUnifiedGroupDraft({
     interactions.clearQuote()
     composerImages.clearImages()
     documents.clear()
-    onSend(trimmed, mentionsToSend, metadata)
+    const preparation = prepareChatDocuments(documents, metadata)
+    if (preparation) {
+      onSend(trimmed, mentionsToSend, metadata, preparation)
+    } else {
+      onSend(trimmed, mentionsToSend, metadata)
+    }
   }, [
     activeThread,
     canSend,

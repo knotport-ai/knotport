@@ -83,6 +83,8 @@ export function BotItemCommentCard({
   onJump,
   liveAskId,
   failed,
+  localPreviews,
+  localFileNames,
   quickReplies,
   descriptionChanged = false,
   latest = false
@@ -96,6 +98,8 @@ export function BotItemCommentCard({
   liveAskId?: string | null
   /** A comment sent from the box that the host refused. */
   failed?: { retry: () => void; discard: () => void }
+  localPreviews?: readonly string[]
+  localFileNames?: readonly string[]
   /** On the question the item waits on, until the owner replies. */
   quickReplies?: BotItemQuickReplyActions
   /** The newest bot comment in the Activity: shows in full without clamping. */
@@ -151,7 +155,14 @@ export function BotItemCommentCard({
   )
   const { files } = botItemCommentFiles(typeof event.data.text === 'string' ? event.data.text : '')
   const attachments =
-    images.length || files.length ? <BotItemAttachments images={images} paths={files} /> : null
+    images.length || files.length || localFileNames?.length ? (
+      <BotItemAttachments
+        images={images}
+        paths={files}
+        localPreviews={localPreviews}
+        localFileNames={localFileNames}
+      />
+    ) : null
   const besideQuestion = waiting && total === 1 && !done
   const name = botItemActorName(event, item, t, bot, useContext(BotItemDirectory))
   const fullTime = useNativeChatMessageTimeLabel(event.at)

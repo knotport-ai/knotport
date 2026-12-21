@@ -21,7 +21,10 @@ import {
   sameQuestionTurnBoundary
 } from '../../native-chat/transcript/messages/structured-agent-question-projection'
 import { projectStructuredItemsToNativeChat } from './structured-agent-session-projection'
-import { deliveredAgentMailRow } from './structured-agent-session-echo-rows'
+import {
+  deliveredAgentMailRow,
+  structuredAgentSessionEchoRows
+} from './structured-agent-session-echo-rows'
 import {
   projectStructuredAgentSessionMessageRows,
   type StructuredAgentSessionItemProjector,
@@ -176,6 +179,9 @@ function reuseMessages(
   for (const [offset, row] of rows.entries()) {
     previous.rowAt.set(row.id, previous.conversationEnd + offset)
   }
+  for (const { itemId } of appended) {
+    previous.echoFacts.journalled.add(itemId)
+  }
   return {
     ...previous,
     items,
@@ -184,7 +190,8 @@ function reuseMessages(
       ...rows,
       ...base.slice(previous.conversationEnd)
     ],
-    conversationEnd: previous.conversationEnd + rows.length
+    conversationEnd: previous.conversationEnd + rows.length,
+    echoStart: previous.echoStart + rows.length
   }
 }
 
@@ -199,13 +206,34 @@ export function createStructuredAgentSessionMessageProjection(
     optimistic: readonly StructuredAgentSessionOptimisticMessage[],
     submissions: readonly AgentJournalSubmission[]
   ): NativeChatMessage[] => {
+    if (previous?.items === items && previous.submissions === submissions) {
+      if (previous.optimistic !== optimistic) {
+        // Local sends change only the echo tail. Keep the already projected journal and held cards.
+        const { journalled, submissionsByItemId, claimedQueuedIds } = previous.echoFacts
+        previous = {
+          ...previous,
+          optimistic,
+          optimisticIds: new Set(
+            optimistic.map((entry) => agentJournalSubmissionKey(entry.clientMessageId))
+          ),
+          output: [
+            ...previous.output.slice(0, previous.echoStart),
+            ...structuredAgentSessionEchoRows(
+              optimistic,
+              journalled,
+              submissionsByItemId,
+              claimedQueuedIds
+            )
+          ]
+        }
+      }
+      return previous.output
+    }
     const reused =
-      previous?.optimistic === optimistic && previous.submissions === submissions
-        ? previous.items === items
-          ? previous
-          : previous.waitingForStep
-            ? null
-            : reuseMessages(previous, items, projectItems)
+      previous?.optimistic === optimistic &&
+      previous.submissions === submissions &&
+      !previous.waitingForStep
+        ? reuseMessages(previous, items, projectItems)
         : null
     previous =
       reused ??
