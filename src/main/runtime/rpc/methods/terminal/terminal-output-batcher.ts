@@ -4,7 +4,6 @@ import {
   type TerminalOutputCadence
 } from '../../../../../shared/terminal/stream/terminal-multiplex-flow-control'
 import { measureTerminalStreamByteLength } from '../../terminal/terminal-stream-byte-length'
-import { createRelayTerminalOutputWindow } from '../../../terminal/output/relay-terminal-output-window'
 
 const TERMINAL_OUTPUT_FLUSH_MS: Record<TerminalOutputCadence, number> = {
   focused: 5,
@@ -21,12 +20,8 @@ export type TerminalOutputBatcher = {
 
 export function createTerminalOutputBatcher(
   onFlush: (data: string, meta?: TerminalOutputMeta) => void,
-  initialCadence: TerminalOutputCadence = 'focused',
-  mobileRelay = false
+  initialCadence: TerminalOutputCadence = 'focused'
 ): TerminalOutputBatcher {
-  if (mobileRelay) {
-    return createRelayTerminalOutputWindow(onFlush)
-  }
   let cadence = initialCadence
   let chunks: string[] = []
   let bytes = 0

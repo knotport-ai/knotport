@@ -7,8 +7,6 @@ import {
 } from '../../../shared/network/websocket/routed-websocket-agent'
 import { createRelayDataSocket } from '../rpc/transports/relay-transport'
 import { createRelayControlSocket } from './control-channel/relay-control-socket-factory'
-import { mainSessionFetch } from '../../network/main-session-fetch'
-import type { RelaySessionBrokerOptions } from './session-lifecycle/relay-session-broker-contract'
 
 export type RelayNetworkRoutes = {
   createControlSocket: (url: string, relayJwt: string) => WebSocket
@@ -54,51 +52,4 @@ export function createRelayNetworkRoutes(
     createControlSocket: (url, relayJwt) => createRelayControlSocket(url, relayJwt, agentFor(url)),
     createDataSocket: (url, headers) => createRelayDataSocket(url, headers, agentFor(url))
   }
-}
-
-/** Keep a self-hosted director's assignments and redirects inside the configured origin. */
-export function scopeCustomRelayNetwork(
-  origin: string,
-  relayTokenEndpoint: string,
-  routes: RelayNetworkRoutes,
-  fetch: typeof globalThis.fetch = mainSessionFetch
-): RelayNetworkRoutes & { fetch: typeof globalThis.fetch } {
-  function requireRelayOrigin(url: URL): void {
-    if (url.protocol === 'wss:') {
-      url.protocol = 'https:'
-    }
-    if (url.origin !== origin || url.username || url.password) {
-      throw new Error(
-        'The self-hosted relay must serve its assigned cell from the configured origin'
-      )
-    }
-  }
-  return {
-    fetch: async (input, init) => {
-      const url = new URL(input instanceof Request ? input.url : input)
-      // Send the account access token only to the configured token issuer.
-      if (url.href !== relayTokenEndpoint) {
-        requireRelayOrigin(url)
-      }
-      return fetch(input, { ...init, redirect: 'error' })
-    },
-    createControlSocket: (url, jwt) => {
-      requireRelayOrigin(new URL(url))
-      return routes.createControlSocket(url, jwt)
-    },
-    createDataSocket: (url, headers) => {
-      requireRelayOrigin(new URL(url))
-      return routes.createDataSocket(url, headers)
-    }
-  }
-}
-
-export function createConfiguredRelayNetworkRoutes(
-  config: RelaySessionBrokerOptions['authConfig'],
-  customRelay = false
-): RelayNetworkRoutes & { fetch?: typeof globalThis.fetch } {
-  const routes = createRelayNetworkRoutes()
-  return customRelay
-    ? scopeCustomRelayNetwork(config.relayDirectorUrl, config.relayTokenEndpoint, routes)
-    : routes
 }

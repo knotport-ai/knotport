@@ -24,7 +24,6 @@ export type TerminalSubscriptionArgs = {
   viewer: RemoteTerminalViewer
   pairedDeviceId: string | undefined
   isMobile: boolean
-  mobileRelay?: boolean
   supportsDesktopViewportClaims: boolean
   supportsWriteUnavailable: boolean
   /** The stream's snapshot reached the client and it is now live. */
