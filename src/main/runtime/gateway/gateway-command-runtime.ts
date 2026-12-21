@@ -23,6 +23,7 @@ import {
   type EffectContext
 } from './gateway-command-dispatch'
 import { answerGatewayStructuredPrompt } from './gateway-command-structured'
+import { answerGatewaySharedBotApproval } from './gateway-shared-bot-approvals'
 import { compactGatewayText } from './gateway-compact-text'
 import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
 import { gatewayChatMessageId } from './gateway-operation-id'
@@ -39,6 +40,9 @@ async function answerDecision(
 ): ReturnType<GatewayCommandEffect> {
   const { answer, attentionId } = command
   const target = context.decision?.target
+  if (target?.kind === 'sharedBotApproval') {
+    return answerGatewaySharedBotApproval(target, command, context)
+  }
   if (target?.kind === 'structured') {
     return answerGatewayStructuredPrompt(runtime, dispatcher, target, command, context)
   }

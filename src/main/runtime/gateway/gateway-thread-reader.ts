@@ -1,5 +1,11 @@
 import { projectPairedHistory } from '../rpc/methods/bots-attachments-owner'
-import type { AgentSessionHistoryPage } from '../../../shared/agent-session/agent-session-wire'
+import type {
+  AgentSessionHistoryPage,
+  AgentSessionHistoryResult
+} from '../../../shared/agent-session/agent-session-wire'
+import { GATEWAY_THREAD_TEXT_LIMIT } from '../../../shared/gateway/gateway-network-v1'
+import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import { sanitizeStepLabel } from '../../bots/shared-groups/step-label-sanitizer'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import type { KnotportRuntimeService } from '../knotport-runtime'
@@ -10,16 +16,76 @@ import { RpcDispatcher } from '../rpc/dispatcher'
 import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
 import { gatewayGrantRefusal } from './gateway-network-error'
 
-import { visibleThreadRows, type GatewayThreadMessage } from './gateway-visible-thread'
+import {
+  visibleGatewayMessageText,
+  visibleThreadRows,
+  type GatewayThreadMessage
+} from './gateway-visible-thread'
 export type { GatewayThreadMessage } from './gateway-visible-thread'
+
+export type GatewayThreadQueuedMessage = {
+  id: string
+  text: string
+  position: number
+  state: 'waiting' | 'returned'
+  paused?: boolean
+}
 
 export type GatewayThread = {
   conversationId: string
   botTurnEpoch?: string
   steerIntoTurnItemId?: string
   running: boolean
+  activeTurn?: { itemId: string; startedAt: number; stepLabel?: string }
   activityVersion: 1
   messages: GatewayThreadMessage[]
+  queuedMessages?: GatewayThreadQueuedMessage[]
+  queuePaused?: boolean
+  fence?: number
+}
+
+function threadQueue(page: AgentSessionHistoryPage) {
+  if (page.queuedMessages === undefined && page.queuePause === undefined) {
+    return {}
+  }
+  const queuedMessages: GatewayThreadQueuedMessage[] = []
+  for (const { body, messageId, position, state, paused } of page.queuedMessages ?? []) {
+    const text = visibleGatewayMessageText(body)
+    if (
+      text ||
+      (text === '' &&
+        (body.fileUploads?.length ||
+          body.voice ||
+          body.blocks.some(({ type }) => type === 'image-ref')))
+    ) {
+      queuedMessages.push({
+        id: messageId,
+        text: sliceAtCodeUnitLimit(text, GATEWAY_THREAD_TEXT_LIMIT),
+        position,
+        state,
+        ...(paused ? { paused } : {})
+      })
+    }
+  }
+  return { queuedMessages, queuePaused: Boolean(page.queuePause) }
+}
+
+function activeThreadTurn(
+  items: AgentSessionHistoryPage['items'],
+  itemId: string,
+  startedAt: number
+): NonNullable<GatewayThread['activeTurn']> {
+  const tool = items.findLast(
+    ({ turnScope, body }) =>
+      turnScope?.kind === 'turn' && turnScope.turnItemId === itemId && body.kind === 'tool-call'
+  )?.body
+  return {
+    itemId,
+    startedAt,
+    stepLabel: sanitizeStepLabel(
+      tool?.kind === 'tool-call' ? { kind: 'tool', toolName: tool.name } : undefined
+    )
+  }
 }
 
 const dispatchers = new WeakMap<KnotportRuntimeService, Promise<RpcDispatcher>>()
@@ -40,8 +106,6 @@ export async function readGatewayThread(
   if (!record || !bot || !gatewayMayMessageBotChat(runtime, bot, conversationId)) {
     throw gatewayGrantRefusal()
   }
-  const work = await getStructuredAgentSessionHost()?.currentWork?.(conversationId)
-  const observed = work?.activeTurn()
   let dispatcher = dispatchers.get(runtime)
   if (!dispatcher) {
     // The one typed history route, as the desktop's own attached window reads it.
@@ -78,21 +142,26 @@ export async function readGatewayThread(
   // A tail read answers with the page itself, or with a reset that carries the page.
   const result =
     response.ok && response.result && typeof response.result === 'object'
-      ? (response.result as {
-          sessionId?: string
-          items?: unknown
-          page?: { sessionId?: string; items?: unknown }
-        })
+      ? (response.result as AgentSessionHistoryPage | AgentSessionHistoryResult)
       : undefined
-  const items = result?.items ?? result?.page?.items
-  const source = result?.page?.sessionId ?? result?.sessionId
-  if (!Array.isArray(items) || (source !== undefined && source !== conversationId)) {
+  const rawPage = result && ('page' in result ? result.page : result)
+  if (!rawPage || !Array.isArray(rawPage.items) || rawPage.sessionId !== conversationId) {
     throw new Error('The chat could not be read.')
   }
-  // The typed history route above produced these journal rows.
-  const page = await projectPairedHistory(conversationId, {
-    items: items as AgentSessionHistoryPage['items']
-  })
+  const page = await projectPairedHistory(conversationId, rawPage)
+  const work = await getStructuredAgentSessionHost()?.currentWork(conversationId)
+  const observed = work?.activeTurn()
+  const latest = page.latestTurn
+  const activeTurn =
+    observed?.item.body.kind === 'turn'
+      ? activeThreadTurn(
+          page.items,
+          observed.item.itemId,
+          observed.item.body.startedAt ?? observed.item.observedAt
+        )
+      : !work && latest?.turn.state === 'running'
+        ? activeThreadTurn(page.items, latest.itemId, latest.turn.startedAt ?? latest.observedAt)
+        : undefined
   if (!isCurrentOwner()) {
     throw gatewayGrantRefusal()
   }
@@ -101,8 +170,11 @@ export async function readGatewayThread(
     ...(observed && work
       ? { botTurnEpoch: work.cursor.epoch, steerIntoTurnItemId: observed.item.itemId }
       : {}),
-    running: record.lastTurn?.state === 'open',
+    running: activeTurn !== undefined || record.lastTurn?.state === 'open',
+    ...(activeTurn ? { activeTurn } : {}),
     activityVersion: 1,
-    messages: visibleThreadRows(page.items)
+    messages: visibleThreadRows(page.items, latest),
+    ...threadQueue(page),
+    ...(page.fence !== undefined && page.fence > 0 ? { fence: page.fence } : {})
   }
 }

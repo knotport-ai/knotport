@@ -12,6 +12,7 @@ export type SharedBotPendingApprovalOption = {
   label: string
   kind?: string
   description?: string
+  recommended?: boolean
 }
 
 export type SharedBotPendingApprovalKind = 'approval' | 'question' | 'non_owner_request'

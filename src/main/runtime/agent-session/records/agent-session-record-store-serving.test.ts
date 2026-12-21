@@ -21,6 +21,7 @@ import { chatJournalHostServing } from '../../../startup/runtime-startup/chat-jo
 import { mainProcessState } from '../../../startup/main-process-state'
 import { startKnotportdAgentSessionRecordStoreOpen } from '../../../knotportd/host-lifecycle/knotportd-store-lifecycle'
 import { markHostShuttingDown } from '../../../startup/quit/host-shutdown-state'
+import { BotItemOwnerWatch } from '../../../bots/bot-item-owed-mail'
 import { KnotportRuntimeWithGetWorktreePs } from '../../workspaces/process-listing/workspace-process-listing'
 
 const profile = vi.hoisted(() => ({ directory: '' }))
@@ -56,6 +57,7 @@ it('reaches old-history retirement at serving on empty profiles through both hos
       KnotportRuntimeWithGetWorktreePs.prototype.openAgentSessionRecordStore,
     startPullRequestWatches: () => {},
     bots: { enabled: () => false, list: () => [] },
+    botItems: { ownerWatch: new BotItemOwnerWatch() },
     lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
     listOrchestrationWorkerServers: async () => [],
     ensureOrchestrationPeerMailRelay: () => {},
