@@ -23992,6 +23992,12 @@
           "quotaOver": "本月流量已用完。閘道仍可使用但速度較慢，下月恢復或升級後恢復。",
           "quotaSoft": "本月流量已用掉大半。",
           "degraded": "閘道目前繁忙，連線可能暫時變慢。"
+        },
+        "design": {
+          "manageEllipsis": "管理閘道…"
+        },
+        "management": {
+          "addOwnEllipsis": "新增自建閘道…"
         }
       },
       "route": {
@@ -24002,7 +24008,36 @@
         "addGatewayHint": "新增閘道後，可隨時隨地連線這台電腦。",
         "anywhere": "隨時隨地可用",
         "sameNetwork": "同一網路下可用",
-        "via": "{{gateway}} · {{state}}"
+        "via": "{{gateway}} · {{state}}",
+        "sameNetworkDetail": "僅限 Wi-Fi 或 Tailscale · 已關閉遠端路由",
+        "cloudAway": "在家走 Wi-Fi · 外出走 Knotport Cloud",
+        "autoWithGateway": "優先 Wi-Fi，其次 {{gateway}} 或 Knotport Cloud",
+        "connectionLabel": "連線方式",
+        "deviceConnectionAria": "{{device}} 的連線方式",
+        "updateFailed": "無法更新連線方式，請再試一次。",
+        "policy": {
+          "autoShort": "隨時隨地",
+          "anywhere": "隨時隨地",
+          "anywhereAuto": "隨時隨地（自動）",
+          "anywhereDesc": "在家走 Wi-Fi，外出走 Knotport Cloud",
+          "anywhereAutoDesc": "優先 Wi-Fi，其次自建閘道或 Knotport Cloud",
+          "ownGateway": "自建閘道",
+          "ownGatewayFallback": "你的自建閘道",
+          "ownGatewayDesc": "優先 Wi-Fi，外出僅走 {{host}}",
+          "knotportCloud": "Knotport Cloud",
+          "knotportCloudDesc": "優先 Wi-Fi，外出僅走 Knotport Cloud",
+          "sameNetworkOnly": "僅限同一網路",
+          "sameNetworkShort": "僅同一網路",
+          "sameNetworkOnlyDesc": "僅限 Wi-Fi 或 Tailscale · 不走任何雲端路由",
+          "sameNetworkOnlyStrictDesc": "僅限區域網路 · 關閉所有遠端路由",
+          "pickerAria": "連線方式：{{route}}"
+        },
+        "transport": {
+          "lan": "區域網路",
+          "tailscale": "Tailscale",
+          "ownGateway": "自建閘道",
+          "knotportCloud": "Knotport Cloud"
+        }
       }
     }
   },

@@ -1,4 +1,9 @@
 import { toAuthenticatedDevice } from '../server/pairing/device-principal'
+import { phoneRoutePolicyOf } from '../server/pairing/device-entry'
+import {
+  allowsManagedRelay,
+  allowsOwnGateway
+} from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { E2EEAuthenticatedDevice } from '../server/mobile-e2ee-authenticated-device'
 import type { DeviceKeyResolution } from './e2ee/mobile-e2ee-auth-validation'
 import { resolveSocketDeviceKey, type SocketDeviceStores } from './mobile-socket-device-key'
@@ -20,6 +25,19 @@ export function createMobileDeviceAuthResolvers(
       // Outer relay authorization cannot choose Knotport identity; E2EE resolves the device before readiness.
       if (metadata.transport === 'relay' && metadata.relayDeviceId !== device.deviceId) {
         return null
+      }
+      const policy = phoneRoutePolicyOf(device)
+      if (policy) {
+        if (metadata.transport === 'relay' && !allowsManagedRelay(policy)) {
+          return null
+        }
+        if (
+          metadata.transport === 'direct' &&
+          metadata.gatewayLink === true &&
+          !allowsOwnGateway(policy)
+        ) {
+          return null
+        }
       }
       return toAuthenticatedDevice(device, token)
     },

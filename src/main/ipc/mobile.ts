@@ -9,10 +9,12 @@ import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import type { MobilePairingConnectionMode } from '../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { PhoneRoutePolicy } from '../../shared/remote-runtime/pairing/phone-route-policy'
 import type { RuntimePairingReach } from '../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import {
   isPairedMobileDevice,
   isSupersededMobileTokenRow,
+  phoneRoutePolicyOf,
   type DeviceEntry
 } from '../runtime/rpc/server/pairing/device-entry'
 import {
@@ -103,6 +105,7 @@ export function registerMobileHandlers(
       args?: {
         address?: string
         connectionMode?: MobilePairingConnectionMode
+        routePolicy?: PhoneRoutePolicy
         localFallback?: boolean
         lanCode?: boolean
         gatewayRoutes?: boolean
@@ -114,6 +117,7 @@ export function registerMobileHandlers(
         {
           address: args?.address,
           connectionMode: args?.connectionMode,
+          routePolicy: args?.routePolicy,
           localFallback: args?.localFallback,
           gatewayRoutes: args?.gatewayRoutes,
           rotate: args?.rotate,
@@ -142,6 +146,7 @@ export function registerMobileHandlers(
         endpoint: offer.endpoint,
         deviceId: offer.deviceId,
         connectionMode: offer.connectionMode,
+        ...(offer.routePolicy ? { routePolicy: offer.routePolicy } : {}),
         expiresAt: offer.offerExpiresAt,
         ...(offer.relayFailure ? { relayFailure: offer.relayFailure } : {}),
         // The same offer, reachable by typing a short code on a phone on this network.
@@ -194,20 +199,26 @@ export function registerMobileHandlers(
       return { devices: [] }
     }
     const all = registry.listDevices()
+    const socketWiring = rpcServer.getMobileSocketWiring()
     return {
       devices: all
         .filter((d) => isPairedMobileDevice(d) && !isSupersededMobileTokenRow(d, all))
-        .map((d) => ({
-          deviceId: d.deviceId,
-          name: d.name,
-          pairedAt: d.pairedAt,
-          lastSeenAt: d.lastSeenAt,
-          canApproveOwnerBotExecution: canApprovePairedOwnerExecution(d),
-          ownerBotExecution: Boolean(pairedOwnerExecutionProof(d, d.credentialRevision ?? 0)),
-          usesLegacyEncryption: usesLegacyE2EE(d),
-          taskAccess: d.gatewayGrant !== undefined,
-          ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
-        }))
+        .map((d) => {
+          const liveTransport = socketWiring?.getDeviceLiveTransport(d.deviceId) ?? null
+          return {
+            deviceId: d.deviceId,
+            name: d.name,
+            pairedAt: d.pairedAt,
+            lastSeenAt: d.lastSeenAt,
+            canApproveOwnerBotExecution: canApprovePairedOwnerExecution(d),
+            ownerBotExecution: Boolean(pairedOwnerExecutionProof(d, d.credentialRevision ?? 0)),
+            usesLegacyEncryption: usesLegacyE2EE(d),
+            taskAccess: d.gatewayGrant !== undefined,
+            routePolicy: phoneRoutePolicyOf(d) ?? 'auto',
+            ...(liveTransport ? { liveTransport } : {}),
+            ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
+          }
+        })
     }
   })
 

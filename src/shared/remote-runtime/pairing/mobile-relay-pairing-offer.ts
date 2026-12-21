@@ -7,6 +7,7 @@ import {
 } from './mobile-pairing-protocol-limits'
 import { RuntimeHostDescriptorSchema } from '../host-status/runtime-host-descriptor'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { PhoneRoutePolicySchema } from './phone-route-policy'
 
 export const PAIRING_OFFER_VERSION = 2
 const PairingScopeSchema = lazyZodSchema(() => z.enum(['mobile', 'runtime']))
@@ -87,6 +88,8 @@ export function createPairingOfferSchema(now: () => number = () => Date.now()) {
       addresses: z.array(z.string().min(1).max(256)).max(8).optional().catch(undefined),
       /** Where the same host is also reached through the cloud gateway it is linked to. */
       link: z.string().min(1).max(1024).optional().catch(undefined),
+      /** User-chosen route policy encoded at pairing so mobile initializes identically. */
+      routePolicy: PhoneRoutePolicySchema.optional().catch(undefined),
       /** The linked cloud gateway's own pairing code, so one scan pairs the phone with both. */
       cloud: z
         .object({

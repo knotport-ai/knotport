@@ -4,6 +4,13 @@ import {
   encodePairingOffer
 } from '../../../../../shared/remote-runtime/pairing/pairing'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  allowsManagedRelay,
+  allowsOwnGateway,
+  connectionModeForRoutePolicy,
+  routePolicyFromConnectionMode,
+  type PhoneRoutePolicy
+} from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type { PairingAdminRpcContext } from '../../core'
 import type { DesktopPairingNotification } from '../../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
@@ -39,6 +46,7 @@ export type PairingOfferServer = Pick<
   createMobilePairingOffer(args: {
     address?: string | null
     connectionMode?: MobilePairingConnectionMode
+    routePolicy?: PhoneRoutePolicy
     localFallback?: boolean
     name?: string
     rotate?: boolean
@@ -58,7 +66,8 @@ export async function requestMobilePairingOffer(
   args: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
-    /** Transient LAN fallback after a Relay mint failure; preserves `automatic` policy on the device row. */
+    routePolicy?: PhoneRoutePolicy
+    /** Transient LAN fallback after a Relay mint failure; preserves intended route policy on the device row. */
     localFallback?: boolean
     /** Only clients that implement gateway routes may request an extended offer. */
     gatewayRoutes?: boolean
@@ -72,28 +81,46 @@ export async function requestMobilePairingOffer(
   | PairingOfferUnavailable
   | (Omit<MobilePairingOfferAvailable, 'endpoint'> & { endpoint: string | null })
 > {
-  if (!args.gatewayRoutes) {
-    return mintMobilePairingOffer(server, args, lookup, false)
+  const effectivePolicy: PhoneRoutePolicy =
+    args.routePolicy ?? routePolicyFromConnectionMode(args.connectionMode)
+  const normalizedArgs: MobileOfferArgs = {
+    ...args,
+    routePolicy: effectivePolicy,
+    connectionMode:
+      args.connectionMode === 'local-only'
+        ? 'local-only'
+        : connectionModeForRoutePolicy(effectivePolicy)
   }
-  const extras: { link?: string } = (await server.gatewayLinkPairing?.().catch(() => ({}))) ?? {}
-  const offer = await mintMobilePairingOffer(server, args, lookup, extras.link !== undefined)
+  if (!args.gatewayRoutes) {
+    return mintMobilePairingOffer(server, normalizedArgs, lookup, false)
+  }
+  // Strictly respect routePolicy: never embed or query Own Cloud Gateway for same-network or knotport-cloud.
+  const includeOwnGateway = allowsOwnGateway(effectivePolicy)
+  const extras: { link?: string } = includeOwnGateway
+    ? ((await server.gatewayLinkPairing?.().catch(() => ({}))) ?? {})
+    : {}
+  const offer = await mintMobilePairingOffer(
+    server,
+    normalizedArgs,
+    lookup,
+    includeOwnGateway && extras.link !== undefined
+  )
   if (!offer.available) {
     return offer
   }
-  // One scan pairs this host on its own networks and through its optional cloud route.
+  // One scan pairs this host on its allowed networks and encodes the user-chosen route policy.
   try {
     const direct = await directPairingEndpoints(server, lookup)
-    if (direct.length === 0 && !extras.link) {
-      return offer
-    }
     const decoded = decodePairingOffer(offer.pairingUrl)
     const others = direct.filter((endpoint) => endpoint !== decoded.endpoint)
     return {
       ...offer,
+      routePolicy: effectivePolicy,
       pairingUrl: encodePairingOffer({
         ...decoded,
+        routePolicy: effectivePolicy,
         ...(others.length > 0 ? { addresses: others } : {}),
-        ...(extras.link ? { link: extras.link } : {})
+        ...(includeOwnGateway && extras.link ? { link: extras.link } : {})
       })
     }
   } catch {
@@ -110,16 +137,19 @@ async function mintMobilePairingOffer(
   lookup: DefaultRouteInterfaceLookup,
   linked: boolean
 ): Promise<MobileOfferResult> {
-  if (linked && args.connectionMode !== 'local-only' && !args.localFallback) {
-    // Relay stays the first choice; when it cannot mint, the cloud gateway still carries the phone
-    // while surfacing why the managed gateway service was omitted.
+  const effectivePolicy: PhoneRoutePolicy =
+    args.routePolicy ?? routePolicyFromConnectionMode(args.connectionMode)
+  const relayAllowed = allowsManagedRelay(effectivePolicy)
+  if (linked && relayAllowed && args.connectionMode !== 'local-only' && !args.localFallback) {
+    // Relay stays the first choice in 'auto'; when it cannot mint, the own cloud gateway still carries the phone
+    // while surfacing why the managed gateway service was omitted and preserving routePolicy.
     const relayed = await mintMobilePairingOffer(server, args, lookup, false)
     if (relayed.available) {
       return relayed
     }
     const fallback = await mintMobilePairingOffer(
       server,
-      { ...args, connectionMode: 'local-only', localFallback: true },
+      { ...args, connectionMode: 'local-only', routePolicy: effectivePolicy, localFallback: true },
       lookup,
       true
     )
@@ -129,14 +159,15 @@ async function mintMobilePairingOffer(
   }
   const ip = await pairingAddress(server, args.address, lookup)
   // Relay works without a direct candidate; LAN-only must refuse when none is usable.
-  // A linked computer is reachable through its cloud gateway even with no address of its own.
-  if (!ip && args.connectionMode === 'local-only' && !linked) {
+  // A linked computer under an own-gateway-allowing policy is reachable through its cloud gateway even without a LAN IP.
+  if (!ip && (!relayAllowed || args.connectionMode === 'local-only') && !linked) {
     return noPairingAddress(server, 'mobile')
   }
   // Reuse never-scanned tokens until explicit rotation; authenticated entries remain independent.
   const offer = await server.createMobilePairingOffer({
     address: ip,
-    connectionMode: args.connectionMode,
+    connectionMode: relayAllowed ? args.connectionMode : 'local-only',
+    routePolicy: effectivePolicy,
     localFallback: args.localFallback,
     // A Relay offer with no direct candidate advertises nothing a phone could dial, so it never
     // widens the listener beyond loopback for it, now or at a later launch (#36632, #53751).
@@ -150,7 +181,7 @@ async function mintMobilePairingOffer(
     return offer
   }
   // Unadvertised loopback fallback points at the scanning device; omit it from UI endpoints.
-  return { ...offer, endpoint: ip ? offer.endpoint : null }
+  return { ...offer, endpoint: ip ? offer.endpoint : null, routePolicy: effectivePolicy }
 }
 
 export async function requestRuntimePairingOffer(

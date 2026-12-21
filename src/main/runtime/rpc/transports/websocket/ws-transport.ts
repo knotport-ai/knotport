@@ -40,6 +40,8 @@ export type DirectSocketSource = {
   sourceClass?: NetworkSourceClass
   offComputer?: boolean
   hasUpgradeOrigin?: boolean
+  /** True when the connection arrived through this computer's own linked cloud gateway tunnel. */
+  gatewayLink?: true
 }
 // Allow many remote-desktop streams so stale ones cannot starve control RPCs.
 const WEBSOCKET_TRANSPORT_MAX_CONNECTIONS = 128
@@ -294,7 +296,8 @@ export class WebSocketTransport implements RpcTransport {
             (sourceClass !== null &&
               sourceClass !== 'loopback' &&
               normalizeSourceAddress(remoteAddress) !== normalizeSourceAddress(localAddress)),
-          hasUpgradeOrigin: request.headers.origin !== undefined
+          hasUpgradeOrigin: request.headers.origin !== undefined,
+          ...(linked ? { gatewayLink: true as const } : {})
         }
       })
       if (wss.clients.size > WEBSOCKET_TRANSPORT_MAX_CONNECTIONS) {

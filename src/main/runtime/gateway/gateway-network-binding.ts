@@ -21,6 +21,7 @@ type Binding = {
   runtime: KnotportRuntimeService
   keypair: E2EEKeypair | null
   registry: GatewayPhoneRegistry | null
+  relayAvailable?: () => boolean
 }
 
 const hosts = new WeakMap<
@@ -30,6 +31,7 @@ const hosts = new WeakMap<
     registry: GatewayPhoneRegistry
     reader: NonNullable<ReturnType<typeof getGatewayShadow>>
     service: GatewayNetworkHost
+    relayAvailableRef: { current?: () => boolean }
   }
 >()
 
@@ -61,7 +63,12 @@ export async function gatewayAttachmentGrant(binding: Binding, device: E2EEAuthe
   )
 }
 
-export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): GatewayNetworkHost {
+export function gatewayNetworkFor({
+  runtime,
+  keypair,
+  registry,
+  relayAvailable
+}: Binding): GatewayNetworkHost {
   const reader = getGatewayShadow(runtime)
   const authority = getGatewayCommandAuthority(runtime)
   if (!gatewayNetworkEnabled() || !keypair || !registry || !reader || !authority) {
@@ -69,8 +76,12 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
   }
   const prior = hosts.get(runtime)
   if (prior?.keypair === keypair && prior.registry === registry && prior.reader === reader) {
+    if (relayAvailable) {
+      prior.relayAvailableRef.current = relayAvailable
+    }
     return prior.service
   }
+  const relayAvailableRef: { current?: () => boolean } = { current: relayAvailable }
   const service = new GatewayNetworkHost({
     keypair,
     registry,
@@ -84,6 +95,7 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
     directEndpoints: () => readDirectEndpoints(runtime),
     linkEndpoint: () => gatewayLinkRuntime(runtime)?.tunnelEndpoint(),
     cloudGateways: () => gatewayLinkRuntime(runtime)?.forPhones() ?? {},
+    relayAvailable: () => relayAvailableRef.current?.() ?? false,
     settleGateway: async (gatewayId, choice, admit) => {
       const link = gatewayLinkRuntime(runtime)
       if (!link) {
@@ -139,7 +151,7 @@ export function gatewayNetworkFor({ runtime, keypair, registry }: Binding): Gate
       gatewayAccountRuntime(runtime)?.servingCloud() !== false &&
       getGatewayShadow(runtime) === reader
   })
-  hosts.set(runtime, { keypair, registry, reader, service })
+  hosts.set(runtime, { keypair, registry, reader, service, relayAvailableRef })
   return service
 }
 

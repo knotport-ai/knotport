@@ -9,27 +9,27 @@ import {
 import { useMobilePairingDevicePolling } from '../../mobile/pairing/mobile-pairing-device-polling'
 import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-device-revocation'
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
-import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
-import { useGatewayManagesPairing } from '../../mobile/use-gateway-manages-pairing'
 import { usePairingQrRequest } from '../../mobile/pairing-qr-request'
 import { GatewayServiceNotice } from '../../mobile/GatewayServiceNotice'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
 import { MobileAutoRestoreFitSection } from './MobileAutoRestoreFitSection'
-import { MobilePairingConnectionOptions } from '../../mobile/pairing/MobilePairingConnectionOptions'
+import { PhoneRouteRow } from '../../mobile/popover/PhoneRouteRow'
 import { MobilePairingSetupSection } from './pairing/MobilePairingSetupSection'
 import { MobileRelayMintFailureNotice } from '../../mobile/mobile-relay-mint-failure-notice'
 import { WindowsFirewallNotice } from '../../mobile/WindowsFirewallNotice'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
-import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import {
-  useCanMintMobilePairing,
-  useMobilePairingConnectionMode
-} from '../../mobile/use-mobile-pairing-connection-mode'
+  allowsManagedRelay,
+  connectionModeForRoutePolicy,
+  type PhoneRoutePolicy
+} from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
+import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
+import { useMobilePairingRoutePolicy } from '../../mobile/use-mobile-pairing-route-policy'
+import { useMobileGatewayStatus } from '../../mobile/use-mobile-gateway-status'
 import { useMobilePairingAddressPreference } from '../../mobile/use-mobile-pairing-address-preference'
 import { usePairingOfferExpiry } from '../../mobile/use-pairing-offer-expiry'
 import { useMobileRelayMintRecovery } from '../../mobile/use-mobile-relay-status'
@@ -54,17 +54,27 @@ export function MobilePane(): React.JSX.Element {
   const [codeCopied, setCodeCopied] = useState(false)
   const [deviceCountAtQr, setDeviceCountAtQr] = useState<number | null>(null)
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
-  const canMintMode = useCanMintMobilePairing()
-  const gatewayManaged = useGatewayManagesPairing()
   const { request: requestQr, serviceFailure } = usePairingQrRequest()
   const settingsSearchQuery = useAppStore((state) => state.settingsSearchQuery)
-  const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
+  const gatewayChangeRef = useRef<() => void>(() => {})
+  const onGatewayChanged = useCallback(() => {
+    gatewayChangeRef.current()
+  }, [])
+  const gatewayState = useMobileGatewayStatus(onGatewayChanged)
+  const hasOwnGateway = Boolean(gatewayState.status?.link)
+  const {
+    routePolicy,
+    setRoutePolicy,
+    canMint: canGenerate,
+    relayBlocked
+  } = useMobilePairingRoutePolicy({ hasOwnGateway })
+  const connectionMode = connectionModeForRoutePolicy(routePolicy)
   const [rotateNextQr, setRotateNextQr] = useState(false)
   const wasSignedInRef = useRef(signedIn)
   // Invalidate late pairing responses after sign-out, mode or address changes.
   const pairingRequestIdRef = useRef(0)
-  // Distinguish cross-window mode sync from this window’s own changes.
-  const handledModeRef = useRef(connectionMode)
+  // Distinguish cross-window policy sync from this window’s own changes.
+  const handledPolicyRef = useRef(routePolicy)
   // Keep invalidatePairing stable so QR/loading changes cannot refetch network interfaces.
   const qrDisplayedRef = useRef(false)
   const loadingRef = useRef(false)
@@ -108,6 +118,9 @@ export function MobilePane(): React.JSX.Element {
     [clearQrOffer]
   )
   const invalidatePairingAddress = useCallback(() => invalidatePairing(), [invalidatePairing])
+  useEffect(() => {
+    gatewayChangeRef.current = invalidatePairingAddress
+  }, [invalidatePairingAddress])
   const {
     selectedAddress,
     selectedAddressIsCustom,
@@ -165,11 +178,10 @@ export function MobilePane(): React.JSX.Element {
   )
 
   const generateQR = useCallback(
-    async (
-      opts: { rotate?: boolean; connectionModeOverride?: MobilePairingConnectionMode } = {}
-    ) => {
-      const preferredMode = opts.connectionModeOverride ?? connectionMode
-      if (!canMintMode(preferredMode, { fresh: true })) {
+    async (opts: { rotate?: boolean; routePolicyOverride?: PhoneRoutePolicy } = {}) => {
+      const preferredPolicy = opts.routePolicyOverride ?? routePolicy
+      const preferredMode = connectionModeForRoutePolicy(preferredPolicy)
+      if (!opts.routePolicyOverride && !canGenerate) {
         return
       }
       const requestId = ++pairingRequestIdRef.current
@@ -179,6 +191,7 @@ export function MobilePane(): React.JSX.Element {
         const result = await requestQr({
           ...(selectedAddress ? { address: selectedAddress } : {}),
           connectionMode: preferredMode,
+          routePolicy: preferredPolicy,
           gatewayRoutes: true,
           ...(opts.rotate || rotateNextQr ? { rotate: true } : {})
         })
@@ -238,42 +251,33 @@ export function MobilePane(): React.JSX.Element {
       }
     },
     [
-      canMintMode,
+      canGenerate,
       clearQrOffer,
-      connectionMode,
       loadDevices,
       mountedRef,
       requestQr,
       rotateNextQr,
+      routePolicy,
       selectedAddress
     ]
   )
 
-  const changeConnectionMode = useCallback(
-    (nextMode: MobilePairingConnectionMode) => {
-      if (nextMode === connectionMode) {
+  const changeRoutePolicy = useCallback(
+    (nextPolicy: PhoneRoutePolicy) => {
+      if (nextPolicy === routePolicy) {
         return
       }
-      handledModeRef.current = nextMode
-      setConnectionMode(nextMode)
-      void updateSettings({ mobilePairingConnectionMode: nextMode })
+      handledPolicyRef.current = nextPolicy
+      setRoutePolicy(nextPolicy)
       // Recover Relay failures through immediate LAN minting; main can choose the default address.
-      const shouldRecoverWithLan = relayMintFailure != null && nextMode === 'local-only'
+      const shouldRecoverWithLan = relayMintFailure != null && nextPolicy === 'same-network'
       // Main rotates old-policy codes on mode mismatch; avoid arming a duplicate rotate.
       invalidatePairing({ armRotate: false })
-      if (shouldRecoverWithLan && canMintMode(nextMode)) {
-        void generateQR({ rotate: false, connectionModeOverride: 'local-only' })
+      if (shouldRecoverWithLan) {
+        void generateQR({ rotate: false, routePolicyOverride: 'same-network' })
       }
     },
-    [
-      canMintMode,
-      connectionMode,
-      generateQR,
-      invalidatePairing,
-      relayMintFailure,
-      updateSettings,
-      setConnectionMode
-    ]
+    [generateQR, invalidatePairing, relayMintFailure, routePolicy, setRoutePolicy]
   )
 
   const copyRelayDiagnostics = useCallback(async (): Promise<void> => {
@@ -288,14 +292,14 @@ export function MobilePane(): React.JSX.Element {
     })
   }, [connectionMode, mountedRef, relayMintFailure, selectedAddress])
 
-  // Invalidate cross-window mode changes without writing settings back and creating a sync loop.
+  // Invalidate cross-window policy changes without writing settings back and creating a sync loop.
   useEffect(() => {
-    if (connectionMode === handledModeRef.current) {
+    if (routePolicy === handledPolicyRef.current) {
       return
     }
-    handledModeRef.current = connectionMode
+    handledPolicyRef.current = routePolicy
     invalidatePairing({ armRotate: false })
-  }, [connectionMode, invalidatePairing])
+  }, [routePolicy, invalidatePairing])
 
   useEffect(() => {
     void loadNetworkInterfaces()
@@ -307,7 +311,7 @@ export function MobilePane(): React.JSX.Element {
   }, [devicesLoaded, loadDevices])
 
   useMobileRelayMintRecovery({
-    failure: connectionMode === 'automatic' ? relayMintFailure : null,
+    failure: allowsManagedRelay(routePolicy) ? relayMintFailure : null,
     busy: loading,
     onRecover: () => void generateQR({ rotate: true })
   })
@@ -321,8 +325,6 @@ export function MobilePane(): React.JSX.Element {
     loadDevices
   })
 
-  const canGenerate = canMintMode(connectionMode)
-
   return (
     <>
       {/* empty:hidden drops the row (and its rule) when the field renders nothing on web clients. */}
@@ -335,21 +337,16 @@ export function MobilePane(): React.JSX.Element {
           connectionMode={connectionMode}
           canGenerate={canGenerate}
           addressDisclosureForcedOpen={shouldOpenMobilePairingAddress(settingsSearchQuery)}
-          gatewayManaged={gatewayManaged}
+          gatewayManaged={false}
           connectionPathControl={
-            gatewayManaged ? null : (
-              <>
-                <MobilePairingConnectionOptions
-                  value={connectionMode}
-                  onChange={changeConnectionMode}
-                  relayMintFailed={relayMintFailure != null && connectionMode === 'automatic'}
-                  relayMintRetrying={
-                    relayMintFailure != null && connectionMode === 'automatic' && loading
-                  }
-                />
-                <MobileRelayBetaNotice className="mt-1.5" />
-              </>
-            )
+            <PhoneRouteRow
+              onRouteChanged={invalidatePairingAddress}
+              routePolicy={routePolicy}
+              onRoutePolicyChange={changeRoutePolicy}
+              relayBlocked={relayBlocked}
+              serviceFailed={pairingUrl != null && serviceFailure != null}
+              gatewayState={gatewayState}
+            />
           }
           networkInterfaces={networkInterfaces}
           customAddresses={customAddresses}
@@ -366,10 +363,10 @@ export function MobilePane(): React.JSX.Element {
           onGenerateQr={() => void generateQR({ rotate: qrDataUrl != null })}
         />
 
-        {relayMintFailure != null && connectionMode === 'automatic' ? (
+        {relayMintFailure != null && allowsManagedRelay(routePolicy) ? (
           <MobileRelayMintFailureNotice
             failure={relayMintFailure}
-            onUseLan={() => changeConnectionMode('local-only')}
+            onUseLan={() => changeRoutePolicy('same-network')}
             onRetry={() => void generateQR({ rotate: true })}
             onCopyDiagnostics={() => void copyRelayDiagnostics()}
             busy={loading}

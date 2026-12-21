@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
+import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import { useMobilePairingDevicePolling } from '../pairing/mobile-pairing-device-polling'
 import {
   getPairedMobileDevicesSnapshot,
@@ -29,6 +30,7 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
   revokingDeviceIds: readonly string[]
   revokeDevice: (deviceId: string) => void
   setTaskAccess: (deviceId: string, enabled: boolean) => void
+  setRoutePolicy: (deviceId: string, routePolicy: PhoneRoutePolicy) => void
 } {
   const { devices, refresh } = usePairedMobileDevices({ refreshOnMount: false })
   const mountedRef = useMountedRef()
@@ -149,5 +151,22 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
       .catch(() => undefined)
   }, [])
 
-  return { devices, loaded, revokingDeviceIds, revokeDevice, setTaskAccess }
+  const setRoutePolicy = useCallback((deviceId: string, routePolicy: PhoneRoutePolicy): void => {
+    void window.api.mobile
+      .setRoutePolicy?.({ deviceId, routePolicy })
+      .then(({ saved }) => {
+        if (!saved) {
+          toast.error(
+            translate(
+              'components.mobile.route.updateFailed',
+              'Could not update the connection route. Try again.'
+            )
+          )
+        }
+        return refreshPairedMobileDevices({ force: true })
+      })
+      .catch(() => undefined)
+  }, [])
+
+  return { devices, loaded, revokingDeviceIds, revokeDevice, setTaskAccess, setRoutePolicy }
 }

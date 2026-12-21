@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import { PAIRING_OFFER_VERSION } from '../../../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { encodePairingOffer } from '../../../../../shared/remote-runtime/pairing/pairing'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -25,6 +26,7 @@ const RELAY_PROVIDER_INSTALL_WAIT_MS = 15_000
 
 export type AutomaticMobilePairingArgs = {
   address?: string | null
+  routePolicy?: PhoneRoutePolicy
   name?: string
   rotate?: boolean
   offerTtlMs?: number
@@ -61,6 +63,7 @@ export type AutomaticMobilePairingHost = {
         offerExpiresAt: number | null
       }
   storeConnectionMode: (deviceId: string, mode: MobilePairingConnectionMode) => boolean
+  storeRoutePolicy: (deviceId: string, policy: PhoneRoutePolicy) => boolean
   setRelayDeviceBinding: (deviceId: string, binding: RelayDeviceBinding) => Promise<boolean>
   queuePendingRelayRevokes: (createdByDeviceId?: string) => boolean
   queueRelayDeviceRevoke: (binding: RelayDeviceBinding) => boolean
@@ -101,11 +104,14 @@ export async function mintAutomaticMobilePairingOffer(
     return prerequisites
   }
   const registry = prerequisites.deviceRegistry
+  const targetPolicy: PhoneRoutePolicy =
+    args.routePolicy === 'knotport-cloud' ? 'knotport-cloud' : 'auto'
   const pending = registry.getPendingDevice('mobile', args.offerTtlMs, [], args.createdByDeviceId)
   const switchingPendingMode = registry.hasPendingMobileOfferRequiringRotation(
     'automatic',
     pending != null,
-    args.createdByDeviceId
+    args.createdByDeviceId,
+    targetPolicy
   )
   // Rotate unbound legacy automatic rows or reach widenings instead of reusing them in place.
   const needsReachWiden =
@@ -155,7 +161,8 @@ export async function mintAutomaticMobilePairingOffer(
       pendingDevice.lastSeenAt === 0 &&
       !isExpiredPairingOffer(pendingDevice, Date.now()) &&
       currentRegistry?.matchesDeviceToken(candidateDeviceId, pendingToken!) === true &&
-      currentRegistry?.getMobilePairingConnectionMode(candidateDeviceId) === 'automatic')
+      currentRegistry?.getMobilePairingConnectionMode(candidateDeviceId) === 'automatic' &&
+      currentRegistry?.getPhoneRoutePolicy(candidateDeviceId) === targetPolicy)
   if (
     !host.isGenerationCurrent(generation) ||
     relayProvider !== host.getRelayProvider() ||
@@ -203,7 +210,7 @@ export async function mintAutomaticMobilePairingOffer(
     directEndpoint = direct.endpoint
     offerExpiresAt = direct.offerExpiresAt
     webClientUrl = direct.webClientUrl
-    if (!host.storeConnectionMode(candidateDeviceId, 'automatic')) {
+    if (!host.storeRoutePolicy(candidateDeviceId, targetPolicy)) {
       host.queueOrRetainRelayDeviceRevoke(candidateDeviceId, relayPairing.binding)
       host.discardPendingDevice(candidateDeviceId)
       return pairingUnavailable('device_registry_unavailable', DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE)
@@ -251,6 +258,7 @@ export async function mintAutomaticMobilePairingOffer(
     webClientUrl,
     offerExpiresAt,
     connectionMode: 'automatic',
+    routePolicy: targetPolicy,
     pairingUrl: encodePairingOffer({
       v: PAIRING_OFFER_VERSION,
       endpoint: directEndpoint,

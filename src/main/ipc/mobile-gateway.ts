@@ -1,5 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import type { GatewayServiceAccountResult } from '../../shared/gateway/gateway-service-account'
+import { isPhoneRoutePolicy } from '../../shared/remote-runtime/pairing/phone-route-policy'
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { KnotportRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
@@ -27,6 +28,21 @@ export function registerMobileGatewayHandlers(
         return { saved: false }
       }
       return { saved: await rpcServer.setGatewayTaskAccess(args.deviceId, args.enabled) }
+    }
+  )
+
+  ipc.handle(
+    'mobile:setRoutePolicy',
+    async (event, args?: { deviceId?: unknown; routePolicy?: unknown }) => {
+      if (
+        event.senderFrame !== event.sender.mainFrame ||
+        typeof args?.deviceId !== 'string' ||
+        !isPhoneRoutePolicy(args.routePolicy)
+      ) {
+        return { saved: false }
+      }
+      const updated = await rpcServer.setPhoneRoutePolicy(args.deviceId, args.routePolicy)
+      return { saved: updated.saved }
     }
   )
 

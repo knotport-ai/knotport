@@ -43,6 +43,10 @@ import {
   type AdmittedRpcRequest
 } from './runtime-rpc-staged-replies'
 import { isEndResult } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-protocol'
+import type {
+  PairingSetRoutePolicyParams,
+  PairingSetRoutePolicyResult
+} from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { openRequestBinaryChannel } from './runtime-request-binary-channel'
 
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
@@ -58,6 +62,14 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     _device: DeviceEntry
   ): RpcDispatchStreamingOptions['delegatedPhoneServerOffers'] {
     return undefined
+  }
+
+  protected async updatePhoneRoutePolicyForSocket(
+    _deviceId: string,
+    _connectionId: string,
+    _params: PairingSetRoutePolicyParams
+  ): Promise<PairingSetRoutePolicyResult> {
+    throw new Error('pairing_context_unavailable')
   }
 
   /** What only a full pairing gets: its own credential and account, its phones, its peers. */
@@ -258,7 +270,13 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         // A stream on a channel reads by what its own socket would have declared.
         clientCapabilities: channel?.capabilities.current ?? caps,
         capabilitySource: channel?.capabilities ?? authenticatedSocket?.capabilitySource,
-        pairing: socketPairingRpcContext(this.mobileRelayPairingProvider, authenticatedSocket),
+        pairing: socketPairingRpcContext(this.mobileRelayPairingProvider, authenticatedSocket, {
+          setRoutePolicy:
+            device.scope === 'mobile' && device.parentDeviceId === undefined
+              ? (deviceId, connId, params) =>
+                  this.updatePhoneRoutePolicyForSocket(deviceId, connId, params)
+              : undefined
+        }),
         ...paired,
         signal,
         sendBinary: channel?.sendBinary ?? sendBinary,

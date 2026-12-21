@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { PhoneRouteConfigSchema } from '../remote-runtime/pairing/phone-route-policy'
 import {
   GATEWAY_SCHEMA_VERSION,
   GatewayCommandSchema,
@@ -132,6 +133,8 @@ export const GatewayProbeSchema = lazyZodSchema(() =>
         })
       )
       .optional(),
+    /** Per-phone route policy and available remote routes enforced by this computer. */
+    routeConfig: PhoneRouteConfigSchema.optional(),
     authorityEpoch: z.number().int().positive().safe(),
     leaseExpiresAt: time(),
     grantId: z.uuid(),

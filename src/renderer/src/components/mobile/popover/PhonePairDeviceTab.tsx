@@ -9,14 +9,13 @@ import { cn } from '@/lib/class-names'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { useLanPairingCode } from '../lan-pairing-code-store'
 import { NetworkInterfacePicker } from '../NetworkInterfacePicker'
-import { MobilePairingConnectionOptions } from '../pairing/MobilePairingConnectionOptions'
-import { MobileRelayBetaNotice } from '../pairing/MobileRelayBetaNotice'
 import { MobileRelayMintFailureNotice } from '../mobile-relay-mint-failure-notice'
 import { GatewayServiceNotice } from '../GatewayServiceNotice'
 import { PhoneRouteRow } from './PhoneRouteRow'
-import { useGatewayManagesPairing } from '../use-gateway-manages-pairing'
 import { WindowsFirewallNotice } from '../WindowsFirewallNotice'
 import type { PhonePairingSession } from './use-phone-pairing-session'
+import type { useMobileGatewayStatus } from '../use-mobile-gateway-status'
+import { allowsManagedRelay } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 
 function emptyPairingQrMessage(session: PhonePairingSession, t: Translate): string {
   if (session.relayMintFailure != null) {
@@ -57,16 +56,17 @@ async function copyLanCode(code: string): Promise<void> {
 /** The popover's Pair device tab: the live offer beside how to scan it, then where it points and who it names. */
 export function PhonePairDeviceTab({
   session,
+  gatewayState,
   footer
 }: {
   session: PhonePairingSession
+  gatewayState?: ReturnType<typeof useMobileGatewayStatus>
   footer: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const lanCode = useLanPairingCode(session.pairingUrl)
-  const gatewayManaged = useGatewayManagesPairing()
   const { pairQrDataUrl, pairLoading, relayMintFailure } = session
-  const usingRelay = session.connectionMode === 'automatic'
+  const usingRelay = allowsManagedRelay(session.routePolicy)
   const emptyQrMessage =
     !pairLoading && pairQrDataUrl == null ? emptyPairingQrMessage(session, t) : null
   const copyLinkRef = useRef<HTMLButtonElement | null>(null)
@@ -85,21 +85,12 @@ export function PhonePairDeviceTab({
     <div className="flex flex-col">
       <PhoneRouteRow
         onRouteChanged={session.regeneratePairing}
-        connectionMode={session.connectionMode}
+        routePolicy={session.routePolicy}
+        onRoutePolicyChange={session.changeRoutePolicy}
+        relayBlocked={session.relayBlocked}
         serviceFailed={session.serviceFailure != null}
+        gatewayState={gatewayState}
       />
-      {gatewayManaged ? null : (
-        <div className="mt-3">
-          <MobilePairingConnectionOptions
-            value={session.connectionMode}
-            onChange={session.changeConnectionMode}
-            compact
-            relayMintFailed={relayMintFailure != null}
-            relayMintRetrying={relayMintFailure != null && pairLoading}
-          />
-          <MobileRelayBetaNotice className="mt-1.5 px-0.5 text-xs" />
-        </div>
-      )}
       {relayMintFailure != null ? (
         <MobileRelayMintFailureNotice
           className="mt-3"
@@ -276,14 +267,6 @@ export function PhonePairDeviceTab({
           className="min-h-[34px] px-2.5 shadow-[inset_0_1px_0_var(--modal-tonal-hairline)]"
         />
       </div>
-      {usingRelay && !gatewayManaged ? (
-        <p className="mt-2 px-0.5 text-xs leading-4 text-muted-foreground">
-          {t(
-            'auto.components.mobile.MobileHero.directAddressHint',
-            'Optional. Pick the Wi‑Fi or Tailscale address your phone should use when nearby — usually faster than Relay. Relay still works when you’re away.'
-          )}
-        </p>
-      ) : null}
       <WindowsFirewallNotice
         pairingReady={pairQrDataUrl != null}
         address={session.selectedAddress}

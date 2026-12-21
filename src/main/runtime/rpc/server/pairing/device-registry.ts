@@ -8,6 +8,11 @@ import { planIdleEphemeralPrune } from './ephemeral-device-rows'
 import { GatewayDeviceRegistry } from './gateway-device-registry'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  connectionModeForRoutePolicy,
+  routePolicyFromConnectionMode,
+  type PhoneRoutePolicy
+} from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { DelegatedPhone } from '../../../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
 import * as Delegation from './delegated-mobile-devices'
@@ -172,7 +177,10 @@ export class DeviceRegistry extends GatewayDeviceRegistry {
     )
   }
 
-  setRelayBinding(deviceId: string, binding: RelayDeviceBinding): boolean {
+  setRelayBinding(deviceId: string, binding: RelayDeviceBinding | undefined): boolean {
+    if (binding === undefined) {
+      return this.replaceRow(deviceId, ({ relayBinding: _dropped, ...rest }) => rest)
+    }
     return (
       binding.relayDeviceId === deviceId &&
       this.replaceRow(deviceId, (device) => ({ ...device, relayBinding: binding }))
@@ -208,12 +216,31 @@ export class DeviceRegistry extends GatewayDeviceRegistry {
   setMobilePairingConnectionMode(deviceId: string, mode: MobilePairingConnectionMode): boolean {
     return (
       this.getDevice(deviceId)?.scope === 'mobile' &&
-      this.replaceRow(deviceId, (device) => ({ ...device, mobilePairingConnectionMode: mode }))
+      this.replaceRow(deviceId, (device) => ({
+        ...device,
+        mobilePairingConnectionMode: mode,
+        routePolicy: routePolicyFromConnectionMode(mode)
+      }))
     )
   }
 
   getMobilePairingConnectionMode(deviceId: string): MobilePairingConnectionMode | null {
     return Device.mobilePairingConnectionModeOf(this.getDevice(deviceId))
+  }
+
+  setPhoneRoutePolicy(deviceId: string, routePolicy: PhoneRoutePolicy): boolean {
+    return (
+      this.getDevice(deviceId)?.scope === 'mobile' &&
+      this.replaceRow(deviceId, (device) => ({
+        ...device,
+        routePolicy,
+        mobilePairingConnectionMode: connectionModeForRoutePolicy(routePolicy)
+      }))
+    )
+  }
+
+  getPhoneRoutePolicy(deviceId: string): PhoneRoutePolicy | null {
+    return Device.phoneRoutePolicyOf(this.getDevice(deviceId))
   }
 
   listDevices(options: { fresh?: boolean } = {}): readonly Device.DeviceEntry[] {

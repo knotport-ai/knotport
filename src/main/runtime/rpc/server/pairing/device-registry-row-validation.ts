@@ -9,6 +9,7 @@ import { isRecord } from '../../../../../shared/agent-status/child-work/agent-st
 import { NETWORK_SOURCE_CLASSES } from '../../transports/websocket/source-admission/network-source-class'
 import { isPairingTokenHash } from './device-token-hash'
 import { GatewayGrantSchema } from '../../../../../shared/gateway/gateway-network-v1'
+import { isPhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 
 const GRANTABLE: ReadonlySet<string> = new Set(RUNTIME_DEVICE_GRANTS)
 
@@ -115,6 +116,11 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     relayBinding: validRelayBinding(device.relayBinding, device.deviceId),
     mobilePairingConnectionMode:
       device.mobilePairingConnectionMode === 'local-only' ? 'local-only' : 'automatic',
+    routePolicy: isPhoneRoutePolicy(device.routePolicy)
+      ? device.routePolicy
+      : device.mobilePairingConnectionMode === 'local-only'
+        ? 'same-network'
+        : 'auto',
     // Older grants reached the network; preserve all-interface binding on reconnect.
     pairingReach:
       device.pairingReach === 'this-computer' || device.pairingReach === 'relay'

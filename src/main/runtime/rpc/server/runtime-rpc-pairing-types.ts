@@ -7,9 +7,11 @@ import type { MobileSocketTransportMetadata } from '../mobile/mobile-socket-wiri
 import type { ServeNetworkSourceOptions } from './serve-network-source-policy'
 import type { PairingRelay } from '../../../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import type { MobilePairingConnectionMode } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { PhoneRoutePolicy } from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type {
   DeviceCredentialInstalled,
+  MobileRelayEndpoint,
   PairingGetEndpointsParams,
   PairingGetEndpointsResult,
   PairingProvisionRelayParams
@@ -95,6 +97,8 @@ export type MobilePairingOfferAvailable = {
   offerExpiresAt: number | null
   /** Mode the offer actually encodes. */
   connectionMode: MobilePairingConnectionMode
+  /** Canonical phone route policy encoded on the offer and persisted on the device row. */
+  routePolicy?: PhoneRoutePolicy
   /** Present when an automatic offer fell back to a direct or linked-gateway route because Relay could not mint. */
   relayFailure?: MobileRelayMintFailure
 }
@@ -124,6 +128,8 @@ export const E2EE_KEY_UNAVAILABLE_GUIDANCE =
 
 export type MobileRelayPairingProvider = {
   gatewayRouteId?(): string | null
+  isRelayAvailable?(): boolean
+  getLiveRelayEndpoint?(): MobileRelayEndpoint | null
   createPairingRelay(
     relayDeviceId: string
   ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding }>

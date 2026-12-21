@@ -3,10 +3,12 @@ import type { MobilePairingConnectionContext } from '../rpc/server/runtime-rpc-p
 import type { KnotportRuntimeRpcServer } from '../rpc/server/runtime-rpc'
 import type {
   DeviceCredentialInstalled,
+  MobileRelayEndpoint,
   PairingGetEndpointsParams,
   PairingGetEndpointsResult,
   PairingProvisionRelayParams
 } from '../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
+import { allowsManagedRelay } from '../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { RelayHostCloseReason } from '../../../shared/remote-runtime/relay/relay-host-close-reason'
 import { readRelayAuthContext } from './authentication/relay-auth-context'
 import { relayIdentityKey } from './authentication/relay-auth-identity'
@@ -103,6 +105,13 @@ export class DesktopRelayService {
 
   readonly gatewayRouteId = (): string | null => this.coordinator.getLiveBroker()?.hostId ?? null
 
+  readonly isRelayAvailable = (): boolean => !this.stopped
+
+  readonly getLiveRelayEndpoint = (): MobileRelayEndpoint | null => {
+    const broker = this.coordinator.getActiveBroker()
+    return broker instanceof RelaySessionBroker ? broker.endpoint : null
+  }
+
   authMutated(): void {
     this.refreshDemand()
   }
@@ -151,22 +160,20 @@ export class DesktopRelayService {
     params: PairingGetEndpointsParams
   ): Promise<PairingGetEndpointsResult> {
     this.requireMobileDevice(context.deviceId)
-    if (
-      this.runtimeRpc.getDeviceRegistry()?.getMobilePairingConnectionMode(context.deviceId) ===
-      'local-only'
-    ) {
-      return { v: 1, relay: null }
+    const { routeConfig } = await this.runtimeRpc.readPhoneRouteConfig(context.deviceId)
+    if (!allowsManagedRelay(routeConfig.routePolicy)) {
+      return { v: 1, relay: null, routeConfig }
     }
     return await this.withTransientDemand(`endpoints:${context.deviceId}`, async () => {
       const broker = await this.requireActiveBroker(PHONE_REQUEST_READINESS_WAIT_MS).catch(
         () => null
       )
       if (!broker?.endpoint) {
-        return { v: 1, relay: null }
+        return { v: 1, relay: null, routeConfig }
       }
       this.assertRelayHost(context, broker)
       const relayDeviceId = this.resolveRelayBindingDeviceId(context.deviceId)
-      const result: PairingGetEndpointsResult = { v: 1, relay: broker.endpoint }
+      const result: PairingGetEndpointsResult = { v: 1, relay: broker.endpoint, routeConfig }
       if (params.installReqId) {
         result.installStatus = await broker.credentialInstallStatus(
           relayDeviceId,
@@ -194,10 +201,9 @@ export class DesktopRelayService {
     params: PairingProvisionRelayParams
   ): Promise<DeviceCredentialInstalled> {
     this.requireMobileDevice(context.deviceId)
-    if (
-      this.runtimeRpc.getDeviceRegistry()?.getMobilePairingConnectionMode(context.deviceId) ===
-      'local-only'
-    ) {
+    const policy =
+      this.runtimeRpc.getDeviceRegistry()?.getPhoneRoutePolicy(context.deviceId) ?? 'auto'
+    if (!allowsManagedRelay(policy)) {
       throw new Error('relay_disabled_for_device')
     }
     return await this.withTransientDemand(`provision:${context.deviceId}`, async () => {

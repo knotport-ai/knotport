@@ -11,6 +11,10 @@ import type {
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type {
+  PhoneLiveTransport,
+  PhoneRoutePolicy
+} from '../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { RuntimePairingReach } from '../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type { RuntimeAccessGrant } from '../../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -23,6 +27,7 @@ export type MobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    routePolicy?: PhoneRoutePolicy
     localFallback?: boolean
     lanCode?: boolean
     gatewayRoutes?: boolean
@@ -45,6 +50,7 @@ export type MobileApi = {
         endpoint: string | null
         deviceId: string
         connectionMode: MobilePairingConnectionMode
+        routePolicy?: PhoneRoutePolicy
         /** Null when the code stays valid until scanned. */
         expiresAt: number | null
         lanCode?: string
@@ -97,6 +103,8 @@ export type MobileApi = {
       canApproveOwnerBotExecution?: boolean
       ownerBotExecution?: boolean
       taskAccess?: boolean
+      routePolicy?: PhoneRoutePolicy
+      liveTransport?: PhoneLiveTransport
     }[]
   }>
   revokeDevice: (args: {
@@ -104,6 +112,10 @@ export type MobileApi = {
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
   setTaskAccess: (args: { deviceId: string; enabled: boolean }) => Promise<{ saved: boolean }>
+  setRoutePolicy?: (args: {
+    deviceId: string
+    routePolicy: PhoneRoutePolicy
+  }) => Promise<{ saved: boolean }>
   /** Installs a cloud gateway on a saved SSH server and adds it to this computer. */
   installCloudGateway: (args: CloudGatewayInstallArgs) => Promise<CloudGatewayInstallResult>
   onCloudGatewayInstallStep: (callback: (step: CloudGatewayInstallStep) => void) => () => void

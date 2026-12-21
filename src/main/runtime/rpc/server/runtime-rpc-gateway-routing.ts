@@ -10,6 +10,10 @@ import { errorResponse } from '../responses/rpc-response'
 import { RuntimeRpcState } from './runtime-rpc-state'
 
 export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
+  private readonly isRelayAvailableForGateway = (): boolean =>
+    this.mobileRelayPairingProvider?.isRelayAvailable?.() ??
+    this.mobileRelayPairingProvider !== null
+
   protected async dispatchGatewayOwner(request: RpcRequest, owner: boolean): Promise<RpcResponse> {
     if (
       !owner ||
@@ -36,7 +40,8 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       gatewayNetworkFor({
         runtime: this.runtime,
         registry: this.deviceRegistry,
-        keypair: this.e2eeKeypair
+        keypair: this.e2eeKeypair,
+        relayAvailable: this.isRelayAvailableForGateway
       }).admin(request.method, request.params)
     )
   }
@@ -86,7 +91,8 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       const host = gatewayNetworkFor({
         runtime: this.runtime,
         registry: this.deviceRegistry,
-        keypair: this.e2eeKeypair
+        keypair: this.e2eeKeypair,
+        relayAvailable: this.isRelayAvailableForGateway
       })
       const call = (name: string, extra: Record<string, unknown>): Promise<unknown> =>
         host.admin(name, { schemaVersion: GATEWAY_SCHEMA_VERSION, ...extra })
@@ -136,7 +142,8 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       await gatewayNetworkFor({
         runtime: this.runtime,
         registry: this.deviceRegistry,
-        keypair: this.e2eeKeypair
+        keypair: this.e2eeKeypair,
+        relayAvailable: this.isRelayAvailableForGateway
       }).admin(enabled ? 'gateway.admin.grant' : 'gateway.admin.revoke', {
         schemaVersion: GATEWAY_SCHEMA_VERSION,
         deviceId
@@ -159,7 +166,8 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       {
         runtime: this.runtime,
         registry: this.deviceRegistry,
-        keypair: this.e2eeKeypair
+        keypair: this.e2eeKeypair,
+        relayAvailable: this.isRelayAvailableForGateway
       },
       request,
       socket,

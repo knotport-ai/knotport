@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import type {
+  PhoneLiveTransport,
+  PhoneRoutePolicy
+} from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 
 export type PairedMobileDevice = {
   deviceId: string
@@ -13,6 +17,8 @@ export type PairedMobileDevice = {
   ownerBotExecution?: boolean
   // The phone may list this computer's tasks, answer their decisions and start new ones.
   taskAccess?: boolean
+  routePolicy?: PhoneRoutePolicy
+  liveTransport?: PhoneLiveTransport
 }
 
 type PairedMobileDevicesSnapshot = {

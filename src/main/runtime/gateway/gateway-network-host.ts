@@ -20,6 +20,12 @@ import {
   type GatewayRouteAdvertisement
 } from '../../../shared/gateway/gateway-network-v1'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
+import {
+  allowsOwnGateway,
+  extractOwnGatewayHost,
+  type PhoneRoutePolicy
+} from '../../../shared/remote-runtime/pairing/phone-route-policy'
+import { phoneRoutePolicyOf } from '../rpc/server/pairing/device-entry'
 import type { E2EEAuthenticatedDevice } from '../rpc/server/mobile-e2ee-authenticated-device'
 import type { GatewayCommandAuthority, GatewayCommandPrincipal } from './gateway-command-authority'
 import { gatewayAlertSigner } from './gateway-alert-signature'
@@ -109,7 +115,7 @@ export class GatewayNetworkHost {
         }
         return method === 'gateway.snapshot'
           ? (this.options.selectSnapshot?.(snapshot) ?? snapshot)
-          : this.probe(gatewayId, snapshot.authorityEpoch, principal.grantId)
+          : this.probe(gatewayId, snapshot.authorityEpoch, principal.grantId, principal.routePolicy)
       }
       case 'gateway.events': {
         const input = GatewayEventsRequestSchema.safeParse(params)
@@ -127,7 +133,13 @@ export class GatewayNetworkHost {
           input.data.after,
           connection.signal,
           principal,
-          () => this.probe(gatewayId, snapshot.authorityEpoch, principal.grantId),
+          () =>
+            this.probe(
+              gatewayId,
+              snapshot.authorityEpoch,
+              principal.grantId,
+              this.currentPhoneRoutePolicy(connection.device.deviceId)
+            ),
           emit
         )
       }
@@ -165,7 +177,12 @@ export class GatewayNetworkHost {
         if (!principal.isCurrentOwner()) {
           throw refused()
         }
-        return this.probe(gatewayId, snapshot.authorityEpoch, principal.grantId)
+        return this.probe(
+          gatewayId,
+          snapshot.authorityEpoch,
+          principal.grantId,
+          this.currentPhoneRoutePolicy(connection.device.deviceId)
+        )
       }
       case 'gateway.forward': {
         const input = GatewayForwardRequestSchema.safeParse(params)
@@ -282,10 +299,33 @@ export class GatewayNetworkHost {
         currentGatewayPhone(registry, deviceId, keypair.publicKeyB64, gatewayId, accountId)
           ?.gatewayGrant.grantId === grantId
     }
-    return { ...principal, grantId, phoneKey, firstSequence }
+    return {
+      ...principal,
+      grantId,
+      phoneKey,
+      firstSequence,
+      routePolicy: phoneRoutePolicyOf(row) ?? 'auto'
+    }
   }
 
-  private probe(gatewayId: string, authorityEpoch: number, grantId: string): GatewayProbe {
+  private currentPhoneRoutePolicy(deviceId: string): PhoneRoutePolicy {
+    const lookup = this.options.registry.lookupDeviceKey(deviceId)
+    return (lookup.kind === 'found' ? phoneRoutePolicyOf(lookup.device) : null) ?? 'auto'
+  }
+
+  private probe(
+    gatewayId: string,
+    authorityEpoch: number,
+    grantId: string,
+    routePolicy: PhoneRoutePolicy
+  ): GatewayProbe {
+    const rawLinkEndpoint = this.options.linkEndpoint?.()
+    const rawCloudGateways = this.options.cloudGateways?.()
+    const ownGatewayAllowed = allowsOwnGateway(routePolicy)
+    const hasOwnGateway = Boolean(rawLinkEndpoint)
+    const ownGatewayHost = hasOwnGateway
+      ? extractOwnGatewayHost(rawLinkEndpoint, rawCloudGateways?.cloudGateway?.label)
+      : null
     return {
       schemaVersion: GATEWAY_SCHEMA_VERSION,
       gatewayId,
@@ -295,8 +335,18 @@ export class GatewayNetworkHost {
       gatewayKind: this.options.gatewayKind?.(),
       forwardingGatewayId: this.options.forwardingGatewayId?.(),
       directEndpoints: this.options.directEndpoints?.(),
-      linkEndpoint: this.options.linkEndpoint?.(),
-      ...this.options.cloudGateways?.(),
+      ...(ownGatewayAllowed
+        ? {
+            linkEndpoint: rawLinkEndpoint,
+            ...rawCloudGateways
+          }
+        : {}),
+      routeConfig: {
+        routePolicy,
+        hasOwnGateway,
+        ownGatewayHost,
+        relayAvailable: this.options.relayAvailable?.() ?? false
+      },
       leaseExpiresAt: this.now() + GATEWAY_LEASE_MS,
       encryptionKey: this.options.keypair.publicKeyB64,
       alertSigningKey: this.signingKey

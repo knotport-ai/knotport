@@ -12,6 +12,10 @@ import { ipcRenderer } from 'electron'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type {
+  PhoneLiveTransport,
+  PhoneRoutePolicy
+} from '../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { RuntimePairingReach } from '../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type { PreloadApi } from '../../api-types'
@@ -25,6 +29,7 @@ export const mobileApi = {
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    routePolicy?: PhoneRoutePolicy
     localFallback?: boolean
     lanCode?: boolean
     gatewayRoutes?: boolean
@@ -45,6 +50,7 @@ export const mobileApi = {
         endpoint: string | null
         deviceId: string
         connectionMode: MobilePairingConnectionMode
+        routePolicy?: PhoneRoutePolicy
         expiresAt: number | null
         lanCode?: string
         relayFailure?: MobileRelayMintFailure
@@ -86,11 +92,18 @@ export const mobileApi = {
       canApproveOwnerBotExecution?: boolean
       ownerBotExecution?: boolean
       taskAccess?: boolean
+      routePolicy?: PhoneRoutePolicy
+      liveTransport?: PhoneLiveTransport
     }[]
   }> => ipcRenderer.invoke('mobile:listDevices'),
 
   setTaskAccess: (args: { deviceId: string; enabled: boolean }): Promise<{ saved: boolean }> =>
     ipcRenderer.invoke('mobile:setTaskAccess', args),
+
+  setRoutePolicy: (args: {
+    deviceId: string
+    routePolicy: PhoneRoutePolicy
+  }): Promise<{ saved: boolean }> => ipcRenderer.invoke('mobile:setRoutePolicy', args),
 
   installCloudGateway: (args: CloudGatewayInstallArgs): Promise<CloudGatewayInstallResult> =>
     ipcRenderer.invoke('mobile:installCloudGateway', args),

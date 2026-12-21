@@ -66,6 +66,7 @@ export function planDeviceKeyFork(
     ...(legacy.mobilePairingConnectionMode
       ? { mobilePairingConnectionMode: legacy.mobilePairingConnectionMode }
       : {}),
+    ...(legacy.routePolicy ? { routePolicy: legacy.routePolicy } : {}),
     credentialKind: 'device-key',
     devicePublicKeyB64,
     forkedFrom: legacy.deviceId,

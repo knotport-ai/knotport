@@ -1,6 +1,11 @@
 import type { PairedOwnerExecutionGrant } from '../../../../security/paired-owner-execution'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  isPhoneRoutePolicy,
+  routePolicyFromConnectionMode,
+  type PhoneRoutePolicy
+} from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 import type { GatewayGrant } from '../../../../../shared/gateway/gateway-network-v1'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -33,6 +38,7 @@ export type DeviceEntry = {
   lastSourceClass?: NetworkSourceClass
   relayBinding?: RelayDeviceBinding
   mobilePairingConnectionMode?: MobilePairingConnectionMode
+  routePolicy?: PhoneRoutePolicy
   // STA-2370: local-only grants prove no off-host reach for listener binding.
   pairingReach?: RuntimePairingReach
   // Persist push across desktop restart; older registries have none.
@@ -243,6 +249,16 @@ export function mobilePairingConnectionModeOf(
   }
   // Legacy pairings used automatic direct-first Relay fallback.
   return device.mobilePairingConnectionMode === 'local-only' ? 'local-only' : 'automatic'
+}
+
+export function phoneRoutePolicyOf(device: DeviceEntry | null): PhoneRoutePolicy | null {
+  if (device?.scope !== 'mobile') {
+    return null
+  }
+  if (isPhoneRoutePolicy(device.routePolicy)) {
+    return device.routePolicy
+  }
+  return routePolicyFromConnectionMode(device.mobilePairingConnectionMode)
 }
 
 export function withPushRegistration(

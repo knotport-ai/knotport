@@ -18,7 +18,9 @@ import type {
   DeviceCredentialInstalled,
   PairingGetEndpointsParams,
   PairingGetEndpointsResult,
-  PairingProvisionRelayParams
+  PairingProvisionRelayParams,
+  PairingSetRoutePolicyParams,
+  PairingSetRoutePolicyResult
 } from '../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import type { RuntimeCapability } from '../../../shared/remote-runtime/protocol/protocol-version'
 import type {
@@ -74,6 +76,7 @@ export type DeviceSelfRpcContext = {
 export type PairingRpcContext = {
   getEndpoints(params: PairingGetEndpointsParams): Promise<PairingGetEndpointsResult>
   provisionRelay(params: PairingProvisionRelayParams): Promise<DeviceCredentialInstalled>
+  setRoutePolicy?(params: PairingSetRoutePolicyParams): Promise<PairingSetRoutePolicyResult>
 }
 
 // Only the host owner's local transport provides pairing administration.

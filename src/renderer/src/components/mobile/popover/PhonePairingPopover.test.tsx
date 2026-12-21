@@ -21,7 +21,9 @@ const phone: PairedMobileDevice = {
   name: 'Test iPhone',
   pairedAt: Date.now() - 2 * DAY_MS,
   lastSeenAt: Date.now() - 1_000,
-  taskAccess: false
+  taskAccess: false,
+  routePolicy: 'auto',
+  liveTransport: 'lan'
 }
 
 const mobile = {
@@ -37,18 +39,36 @@ const mobile = {
   listNetworkInterfaces: vi.fn(async () => ({
     interfaces: [{ name: 'en0', address: SYNTHETIC_ADDRESS }]
   })),
-  gatewayLink: vi.fn(async () => ({
-    ok: true as const,
-    link: null,
-    publicAccess: false,
-    publicRelayConfigured: false,
-    offlineAlertsEnrolled: false,
-    publicUrl: null,
-    former: []
-  })),
+  gatewayLink: vi.fn(
+    async (): Promise<{
+      ok: true
+      link: {
+        relayGatewayId: string
+        relayLabel: string
+        url: string
+        connected: boolean
+        phones: number
+        open: boolean
+      } | null
+      publicAccess: boolean
+      publicRelayConfigured: boolean
+      offlineAlertsEnrolled: boolean
+      publicUrl: string | null
+      former: never[]
+    }> => ({
+      ok: true as const,
+      link: null,
+      publicAccess: false,
+      publicRelayConfigured: false,
+      offlineAlertsEnrolled: false,
+      publicUrl: null,
+      former: []
+    })
+  ),
   listDevices: vi.fn(async () => ({ devices: [phone] })),
   revokeDevice: vi.fn(async () => ({ revoked: true })),
   setTaskAccess: vi.fn(async () => ({ saved: true })),
+  setRoutePolicy: vi.fn(async () => ({ saved: true })),
   getRelayStatus: vi.fn(async () => ({ status: 'offline' as const })),
   onRelayStatusChanged: () => () => {},
   onDevicesChanged: () => () => {},
@@ -229,4 +249,77 @@ it('shows the install QR behind Get the app and returns to the code', async () =
   })
   expect(popover().querySelector('[data-phone-install-view]')).toBeNull()
   expect(within(popover()).getByText('Scan with Knotport Mobile')).toBeTruthy()
+})
+
+it('shows only 2 progressive route choices for everyday users (no own gateway) and 4 when an own gateway is linked', async () => {
+  const button = renderButton()
+  await act(async () => {
+    fireEvent.click(button)
+  })
+  const surface = popover()
+  const trigger = await within(surface).findByRole('button', { name: /Connection route:/i })
+  await act(async () => {
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+  })
+  const menu = await screen.findByRole('menu')
+  const options = Array.from(menu.querySelectorAll('[data-phone-route-option]')).map((el) =>
+    el.getAttribute('data-phone-route-option')
+  )
+  expect(options).toEqual(['auto', 'same-network'])
+  expect(menu.querySelector('[data-phone-route-manage-gateways]')?.textContent).toContain(
+    'Add own gateway'
+  )
+
+  // Now simulate a linked Own Cloud Gateway and reopen the popover.
+  cleanup()
+  act(() => setPhonePairingPopoverOpen(false))
+  mobile.gatewayLink.mockResolvedValue({
+    ok: true as const,
+    link: {
+      relayGatewayId: 'gw-1',
+      relayLabel: 'home-gw.ts.net',
+      url: 'wss://home-gw.ts.net',
+      connected: true,
+      phones: 1,
+      open: false
+    },
+    publicAccess: false,
+    publicRelayConfigured: false,
+    offlineAlertsEnrolled: false,
+    publicUrl: null,
+    former: []
+  })
+  const button2 = renderButton()
+  await act(async () => {
+    fireEvent.click(button2)
+  })
+  const surface2 = popover()
+  await waitFor(() =>
+    expect(surface2.querySelector('[data-phone-pairing-route]')?.textContent).toContain(
+      'home-gw.ts.net'
+    )
+  )
+  const trigger2 = within(surface2).getByRole('button', { name: /Connection route:/i })
+  await act(async () => {
+    fireEvent.pointerDown(trigger2, { button: 0, ctrlKey: false })
+  })
+  const menu2 = await screen.findByRole('menu')
+  const options2 = Array.from(menu2.querySelectorAll('[data-phone-route-option]')).map((el) =>
+    el.getAttribute('data-phone-route-option')
+  )
+  expect(options2).toEqual(['auto', 'own-gateway', 'knotport-cloud', 'same-network'])
+  expect(menu2.querySelector('[data-phone-route-manage-gateways]')?.textContent).toContain(
+    'Manage gateways'
+  )
+
+  // Selecting Own gateway updates settings and mints with routePolicy: 'own-gateway'.
+  const ownGwOption = menu2.querySelector<HTMLElement>('[data-phone-route-option="own-gateway"]')!
+  await act(async () => {
+    fireEvent.click(ownGwOption)
+  })
+  await waitFor(() =>
+    expect(mobile.getPairingQR).toHaveBeenCalledWith(
+      expect.objectContaining({ routePolicy: 'own-gateway' })
+    )
+  )
 })

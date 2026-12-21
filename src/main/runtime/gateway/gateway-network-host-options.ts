@@ -17,6 +17,7 @@ export type GatewayNetworkHostOptions = {
   directEndpoints?: () => string[] | undefined
   linkEndpoint?: () => string | undefined
   cloudGateways?: () => Pick<GatewayProbe, 'cloudGateway' | 'formerGateways'>
+  relayAvailable?: () => boolean
   settleGateway?: (
     gatewayId: string,
     choice: 'remove' | 'keep',

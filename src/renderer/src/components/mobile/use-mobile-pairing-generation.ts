@@ -6,6 +6,11 @@ import {
   canMintMobilePairingOffer,
   type MobilePairingConnectionMode
 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  canMintPhoneRoutePolicy,
+  connectionModeForRoutePolicy,
+  type PhoneRoutePolicy
+} from '../../../../shared/remote-runtime/pairing/phone-route-policy'
 import { requestPairingQr } from './pairing-qr-request'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 
@@ -14,6 +19,8 @@ type MutableRef<T> = { current: T }
 /** Mint through one guarded path: signed-out Relay cannot degrade to a mislabeled local-only QR; Relay failures clear the code. */
 export function useMobilePairingGeneration(params: {
   connectionMode: MobilePairingConnectionMode
+  routePolicy?: PhoneRoutePolicy
+  hasOwnGateway?: boolean
   signedIn: boolean
   selectedAddress: string | undefined
   mountedRef: MutableRef<boolean>
@@ -37,11 +44,14 @@ export function useMobilePairingGeneration(params: {
   generatePairing: (
     rotate: boolean,
     addressOverride?: string,
-    connectionModeOverride?: MobilePairingConnectionMode
+    connectionModeOverride?: MobilePairingConnectionMode,
+    routePolicyOverride?: PhoneRoutePolicy
   ) => Promise<void>
 } {
   const {
     connectionMode,
+    routePolicy,
+    hasOwnGateway = false,
     signedIn,
     selectedAddress,
     mountedRef,
@@ -64,16 +74,26 @@ export function useMobilePairingGeneration(params: {
     async (
       rotate: boolean,
       addressOverride?: string,
-      connectionModeOverride?: MobilePairingConnectionMode
+      connectionModeOverride?: MobilePairingConnectionMode,
+      routePolicyOverride?: PhoneRoutePolicy
     ) => {
-      const preferredMode = connectionModeOverride ?? connectionMode
-      if (
-        !canMintMobilePairingOffer({
-          connectionMode: preferredMode,
-          signedIn,
-          customGatewayService
-        })
-      ) {
+      const preferredPolicy = routePolicyOverride ?? routePolicy
+      const preferredMode =
+        connectionModeOverride ??
+        (preferredPolicy ? connectionModeForRoutePolicy(preferredPolicy) : connectionMode)
+      const mintable = preferredPolicy
+        ? canMintPhoneRoutePolicy({
+            routePolicy: preferredPolicy,
+            signedIn,
+            customGatewayService,
+            hasOwnGateway
+          })
+        : canMintMobilePairingOffer({
+            connectionMode: preferredMode,
+            signedIn,
+            customGatewayService
+          })
+      if (!mintable) {
         return
       }
       const requestId = ++pairingRequestIdRef.current
@@ -87,6 +107,7 @@ export function useMobilePairingGeneration(params: {
           {
             ...(address ? { address } : {}),
             connectionMode: preferredMode,
+            ...(preferredPolicy ? { routePolicy: preferredPolicy } : {}),
             lanCode: true,
             gatewayRoutes: true,
             ...(rotate ? { rotate: true } : {})
@@ -157,6 +178,8 @@ export function useMobilePairingGeneration(params: {
     },
     [
       connectionMode,
+      routePolicy,
+      hasOwnGateway,
       customGatewayService,
       gatewayService,
       setServiceFailure,

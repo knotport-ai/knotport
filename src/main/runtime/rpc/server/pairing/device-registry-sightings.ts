@@ -3,6 +3,7 @@ import { DeviceRegistryStore } from './device-registry-store'
 import type { DeviceEntry } from './device-entry'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import {
   expiredPairingOffers,
   hasPendingMobileOfferRequiringRotation,
@@ -37,12 +38,14 @@ export class DeviceRegistrySightings extends DeviceRegistryStore {
   hasPendingMobileOfferRequiringRotation(
     connectionMode: MobilePairingConnectionMode,
     hasReusablePending: boolean,
-    createdByDeviceId?: string
+    createdByDeviceId?: string,
+    routePolicy?: PhoneRoutePolicy
   ): boolean {
     return hasPendingMobileOfferRequiringRotation(
       this.listPendingDevices('mobile', createdByDeviceId),
       connectionMode,
-      hasReusablePending
+      hasReusablePending,
+      routePolicy
     )
   }
 
