@@ -170,6 +170,7 @@ export function isAgentJournalPromptIntent(value: unknown): value is AgentJourna
 export type AgentJournalPromptOption = {
   id: string
   label: string
+  recommended?: boolean
   description?: string
   /** A block the user compares before choosing (a mockup or snippet), shown as plain monospace text. */
   preview?: string

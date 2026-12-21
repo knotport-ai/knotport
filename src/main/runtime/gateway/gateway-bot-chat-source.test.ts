@@ -83,6 +83,7 @@ function fixture(reply: string) {
       orchestration: () => [],
       botChats: () => readGatewayBotChats(runtime, NOW),
       botItems: () => readGatewayBotItems(path, NOW),
+      sharedBotApprovals: () => [],
       structuredPrompts: () => readGatewayOwnerPrompts(runtime)
     },
     onError
@@ -235,14 +236,17 @@ it('publishes a pending structured approval until the prompt resolves', async ()
     body: {
       kind: 'approval',
       title: 'Run command',
-      detail: null,
-      options: [{ id: 'allow', label: 'Allow', intent: 'allow_once' }],
+      detail: 'Refresh the sample data',
+      options: [{ id: 'allow', label: 'Allow', intent: 'allow_once', recommended: true }],
       resolution: { state: 'pending', selectedOptionId: null, resolvedBy: null, resolvedAt: null }
     }
   })
   expect(openDecisions(await refresh())).toEqual([
     expect.objectContaining({
       decisionType: 'approval',
+      taskId: TASK,
+      summary: 'Run command — Refresh the sample data',
+      choices: [{ id: 'allow', label: 'Allow', recommended: true }],
       target: { kind: 'structured', sessionId: CHAT, itemId: 'approval' }
     })
   ])
