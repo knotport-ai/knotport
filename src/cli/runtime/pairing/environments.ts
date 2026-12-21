@@ -19,10 +19,6 @@ export type EnvironmentAddResult = {
   environment: PublicKnownRuntimeEnvironment
 }
 
-export type EnvironmentRemoveResult = {
-  removed: PublicKnownRuntimeEnvironment
-}
-
 export async function addEnvironmentFromPairingCode(
   userDataPath: string,
   args: { name: string; pairingCode: string; now?: number }

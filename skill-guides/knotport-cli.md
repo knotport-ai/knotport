@@ -146,14 +146,15 @@ Publish installed skills only when explicitly asked through Knotport and only th
 
 Load on demand with `KNOTPORT skills get knotport-cli --reference references/<file>.md` (`--references` lists names). If `--reference` is rejected, run `KNOTPORT skills get knotport-cli --full` once and read only the named section; if `--full` is rejected, use `KNOTPORT <command> --help` and do not guess flags.
 
-| Action gate                                                                                                                  | Reference                            |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Driving Knotport's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries          | `references/browser.md`              |
-| Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`          |
-| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`                 |
-| Using a card when a chart, structured table or visual comparison clarifies a Slack reply                                     | `references/slack-cards.md`          |
-| Running as a bot that uses or sets up an app through Composio, or starts on its events                                       | `references/composio.md`             |
-| Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md`         |
-| Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`           |
-| Creating, loading, installing, updating, approving, or publishing a Knotport plugin, or adding a plugin catalog              | `references/plugins.md`              |
-| Mobile emulator taps, gestures, typing, buttons, camera, or permissions                                                      | invoke the `knotport-emulator` skill |
+| Action gate                                                                                                                  | Reference                                |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Driving Knotport's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries          | `references/browser.md`                  |
+| Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`              |
+| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`                     |
+| Using a card when a chart, structured table or visual comparison clarifies a Slack reply                                     | `references/slack-cards.md`              |
+| Running as a bot that uses or sets up an app through Composio, or starts on its events                                       | `references/composio.md`                 |
+| Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md`             |
+| Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`               |
+| Creating, loading, installing, updating, approving, or publishing a Knotport plugin, or adding a plugin catalog              | `references/plugins.md`                  |
+| Listing or removing a paired Knotport server, or listing or revoking a paired phone or access link                           | `references/paired-hosts-and-devices.md` |
+| Mobile emulator taps, gestures, typing, buttons, camera, or permissions                                                      | invoke the `knotport-emulator` skill     |

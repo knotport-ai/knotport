@@ -7,6 +7,7 @@ import {
 } from '../../../mobile/paired-mobile-devices'
 import { toast } from 'sonner'
 import { LegacyEncryptionNotice } from '../../legacy-encryption-notice'
+import { confirmPairedDeviceRevocation } from '../../../mobile/pairing/confirm-paired-device-revocation'
 
 type MobilePairedDevicesSectionProps = {
   devices: readonly PairedMobileDevice[]
@@ -108,7 +109,11 @@ export function MobilePairedDevicesSection({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => onRevokeDevice(device.deviceId)}
+                onClick={() => {
+                  if (confirmPairedDeviceRevocation(device.name)) {
+                    onRevokeDevice(device.deviceId)
+                  }
+                }}
                 className="text-destructive hover:text-destructive"
                 aria-label={t('auto.components.mobile.MobileHero.34f878d04f', 'Revoke {{value0}}', {
                   value0: device.name

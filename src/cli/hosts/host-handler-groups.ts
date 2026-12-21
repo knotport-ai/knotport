@@ -5,16 +5,13 @@ import type { HandlerGroup } from '../dispatch/handler-group-manifest'
 export const HOST_HANDLER_GROUPS: readonly HandlerGroup[] = [
   {
     name: 'environment',
-    keys: [
-      'host name',
-      'host list',
-      'host rm',
-      'environment add',
-      'environment list',
-      'environment show',
-      'environment rm'
-    ],
+    keys: ['host name', 'host list', 'host rm', 'environment add', 'environment show'],
     load: async () => (await import('./environment.js')).ENVIRONMENT_HANDLERS
+  },
+  {
+    name: 'environment-catalog',
+    keys: ['environment list', 'environment rm'],
+    load: async () => (await import('./environment-catalog.js')).ENVIRONMENT_CATALOG_HANDLERS
   },
   {
     name: 'managed-server',

@@ -15,7 +15,13 @@ export type PairingDeviceSummary = {
   scope: DeviceScope
   pairedAt: number
   lastSeenAt: number | null
+  /** Whether the device holds a signed-in connection now. Absent from servers that predate it. */
+  connected?: boolean
+  /** The route of that live connection; absent while disconnected. */
+  transport?: PairingDeviceTransport
 }
+
+export type PairingDeviceTransport = 'direct' | 'relay'
 
 export type PairingListDevicesResult = { devices: PairingDeviceSummary[] }
 export type PairingRevokeDeviceResult = { status: 'revoked' | 'not_found' | 'cleanup_failed' }

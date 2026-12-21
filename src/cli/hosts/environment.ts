@@ -1,5 +1,6 @@
 import type { CommandHandler } from '../dispatch/dispatch'
-import { formatEnvironment, formatEnvironmentList } from './environment-format'
+import { formatEnvironment } from './environment-format'
+import { localSuccess, rejectLocalPairingStoreRetargeting } from './local-pairing-store-flags'
 import { formatHostList, formatHostName, type HostNameResult } from './host-format'
 import { printResult } from '../output/command-result-output'
 import { parseHostFlag } from './execution-host-flag'
@@ -13,17 +14,13 @@ import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
 import { getDefaultUserDataPath } from '../runtime/profile/metadata'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
-import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
-import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
 import { redactRuntimeEnvironment } from '../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
   addEnvironmentFromPairingCode,
-  removeEnvironment,
   resolveEnvironment,
-  type EnvironmentAddResult,
-  type EnvironmentRemoveResult
+  type EnvironmentAddResult
 } from '../runtime/pairing/environments'
 import { exchangeCliPairingCode } from '../runtime/pairing/environment-pairing-exchange'
 import { refuseReservedEnvironmentName } from './local-environment-selector'
@@ -136,17 +133,6 @@ export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
         `Removed SSH target ${result.removed.name} (${result.removed.id}).`
     )
   },
-  'environment list': async ({ flags, json }) => {
-    rejectLocalPairingStoreRetargeting(
-      flags,
-      '`knotport environment list`. Paired servers are stored on this machine, so there is no other host to ask.',
-      'Run `knotport environment list` on that machine to see the servers paired with it.'
-    )
-    const environments = (await listEnvironments(getDefaultUserDataPath())).map(
-      redactRuntimeEnvironment
-    )
-    printResult(localSuccess({ environments }), json, formatEnvironmentList)
-  },
   'environment show': async ({ flags, json }) => {
     const selector = getRequiredStringFlag(flags, 'environment')
     const environment = redactRuntimeEnvironment(
@@ -154,18 +140,6 @@ export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
     )
     printResult(localSuccess({ environment }), json, ({ environment: value }) =>
       formatEnvironment(value)
-    )
-  },
-  'environment rm': async ({ flags, json }) => {
-    const selector = getRequiredStringFlag(flags, 'environment')
-    const removed = redactRuntimeEnvironment(
-      await removeEnvironment(getDefaultUserDataPath(), selector)
-    )
-    printResult(
-      localSuccess({ removed }),
-      json,
-      (result: EnvironmentRemoveResult) =>
-        `Removed environment ${result.removed.name} (${result.removed.id}).`
     )
   }
 }
@@ -186,17 +160,6 @@ async function readLocalHostDescriptor(client: RuntimeClient): Promise<HostNameR
   }
 }
 
-// Both listings read the local pairing store; reject flags that imply a different runtime.
-function rejectLocalPairingStoreRetargeting(
-  flags: Map<string, string | boolean>,
-  suffix: string,
-  crossHostNextStep: string
-): void {
-  rejectRemoteSelectionFlags(flags, suffix, {
-    nextSteps: [crossHostNextStep, 'Drop the flag to answer for this machine.']
-  })
-}
-
 function requireSshHostFlag(flags: Map<string, string | boolean>): string {
   const host = parseHostFlag(flags)
   if (host?.kind === 'ssh') {
@@ -208,7 +171,7 @@ function requireSshHostFlag(flags: Map<string, string | boolean>): string {
   const named = host.kind === 'alias' ? host.alias : host.id
   const nextStep =
     host.kind === 'runtime'
-      ? 'A paired Knotport server is removed with `knotport environment rm --environment <name>`.'
+      ? 'A paired Knotport server is removed with `knotport environment rm --environment <id-or-name> --yes`.'
       : host.kind === 'local' || normalizeTypedName(named) === LOCAL_HOST_LIST_NAME
         ? 'This machine is always listed and cannot be removed.'
         : 'Pass the SSH target id as --host ssh:<target-id>; `knotport host list` prints it.'
@@ -227,15 +190,4 @@ function getRequiredStringFlag(flags: Map<string, string | boolean>, name: strin
     throw new RuntimeClientError('invalid_argument', `Missing required --${name}`)
   }
   return value
-}
-
-function localSuccess<TResult>(result: TResult): RuntimeRpcSuccess<TResult> {
-  return {
-    id: 'local',
-    ok: true,
-    result,
-    _meta: {
-      runtimeId: 'local'
-    }
-  }
 }

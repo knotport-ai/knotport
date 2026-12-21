@@ -35,7 +35,8 @@ export function resolveEnvironmentFromStore<T extends PersistedRuntimeEnvironmen
   if (matches.length > 1) {
     throw new RuntimeEnvironmentStoreError(
       'invalid_argument',
-      `Environment name "${selector}" is ambiguous; use the environment id.`
+      // Naming the ids lets the caller pick one without a second listing.
+      `Environment name "${selector}" is ambiguous: ${matches.length} saved environments share it (${matches.map((entry) => entry.id).join(', ')}). Use the environment id.`
     )
   }
   throw new RuntimeEnvironmentStoreError('invalid_argument', `Unknown environment: ${selector}`)
