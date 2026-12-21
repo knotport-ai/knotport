@@ -27,7 +27,6 @@ export const TERMINAL_MULTIPLEX_METHODS = [
       _params,
       {
         runtime,
-        mobileRelay,
         connectionId,
         pairedDeviceId,
         sendBinary,
@@ -49,7 +48,6 @@ export const TERMINAL_MULTIPLEX_METHODS = [
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: installers below fill every method synchronously, and no frame can arrive before the control handler is registered after them.
       const state = {
         runtime,
-        mobileRelay,
         connectionId,
         pairedDeviceId,
         viewer: remoteTerminalViewer(clientId, clientCapabilities),

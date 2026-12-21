@@ -10,32 +10,13 @@ import { mainProcessState as state } from '../main-process-state'
  * reach it without a direct path. Register before proxy readiness; the install waits for it.
  */
 export function startMainProcessRelayService(runtimeRpc: KnotportRuntimeRpcServer): void {
-  const store = state.store
-  const install = (): void => {
-    state.core.relayHost?.stop()
-    publishDesktopRelayStatus('offline')
-    const settings = store?.getSettings()
-    state.core.relayHost = installRelayHost({
-      runtimeRpc,
-      userDataPath: getProfileUserDataPath(),
-      appVersion: app.getVersion(),
-      whenNetworkReady: state.initialProxyApplicationReady,
-      isFenced: () => state.isQuitting,
-      onStatus: publishDesktopRelayStatus,
-      relayPreference: {
-        customMobileRelayUrl: settings?.customMobileRelayUrl,
-        disableOfficialMobileRelay: settings?.disableOfficialMobileRelay
-      }
-    })
-  }
-  install()
-  const unwatch = store?.onSettingsChanged((updates) => {
-    if ('customMobileRelayUrl' in updates || 'disableOfficialMobileRelay' in updates) {
-      install()
-    }
+  state.core.relayHost = installRelayHost({
+    runtimeRpc,
+    userDataPath: getProfileUserDataPath(),
+    appVersion: app.getVersion(),
+    whenNetworkReady: state.initialProxyApplicationReady,
+    isFenced: () => state.isQuitting,
+    onStatus: publishDesktopRelayStatus
   })
-  if (unwatch) {
-    app.once('will-quit', unwatch)
-  }
   powerMonitor.on('resume', () => state.core.relayHost?.ensureLive())
 }

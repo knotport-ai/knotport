@@ -114,19 +114,21 @@ export async function runTerminalBinarySubscription(args: TerminalSubscriptionAr
     })
     streamToken = registerTerminalStreamToken(args, outputCredit.acknowledge)
   }
-  outputBatcher = createTerminalOutputBatcher(
-    (data, meta) => {
-      // Metadata bypasses credit so dropped output never loses a cwd change.
-      if (meta?.cwd !== undefined) {
-        const metadata = encodeTerminalStreamJson({ cwd: meta.cwd })
-        sendFrame(TerminalStreamOpcode.Metadata, metadata, meta.seq)
-      }
-      const deliver = outputCredit?.deliver ?? sendOutputFrames
-      deliver(data, meta)
-    },
-    undefined,
-    args.mobileRelay
-  )
+  outputBatcher = createTerminalOutputBatcher((data, meta) => {
+    // Metadata bypasses credit so dropped output never loses a cwd change.
+    if (meta?.cwd !== undefined) {
+      sendFrame(
+        TerminalStreamOpcode.Metadata,
+        encodeTerminalStreamJson({ cwd: meta.cwd }),
+        meta.seq
+      )
+    }
+    if (outputCredit) {
+      outputCredit.deliver(data, meta)
+    } else {
+      sendOutputFrames(data, meta)
+    }
+  })
   unregisterBinaryHandler = registerTerminalSubscribeBinaryControlFrames(
     args,
     streamId,

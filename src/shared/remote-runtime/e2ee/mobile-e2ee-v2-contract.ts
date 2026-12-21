@@ -1,15 +1,9 @@
-export {
-  encodeMobileE2EEV2Transcript,
-  MOBILE_E2EE_V2_TRANSCRIPT_DOMAIN
-} from './mobile-e2ee-transcript'
-
 export const MOBILE_E2EE_V2_PROTOCOL = 'knotport-mobile-e2ee'
+export const MOBILE_E2EE_V2_TRANSCRIPT_DOMAIN = 'knotport-mobile-e2ee/v2/transcript'
 
 export type MobileE2EETransport = 'direct' | 'relay'
 export type MobileE2EEPayloadKind = 'text' | 'binary'
 export type MobileE2EEV2Cipher = 'xsalsa20-poly1305' | 'aes-256-gcm'
-export const MOBILE_E2EE_KEX = ['ee-es-v3', 'es-v2'] as const
-export type MobileE2EEKex = (typeof MOBILE_E2EE_KEX)[number]
 
 export type MobileE2EEV2Context = {
   protocol: typeof MOBILE_E2EE_V2_PROTOCOL
@@ -28,7 +22,6 @@ export type MobileE2EEV2Hello = {
     framing: [2]
     payloadKinds: ['text', 'binary']
     ciphers?: readonly MobileE2EEV2Cipher[]
-    kex?: readonly MobileE2EEKex[]
   }
   context: MobileE2EEV2Context
 }
@@ -37,14 +30,12 @@ export type MobileE2EEV2Ready = {
   type: 'e2ee_ready'
   v: 2
   desktopPublicKeyB64: string
-  desktopEphemeralPublicKeyB64?: string
   clientNonceB64: string
   desktopNonceB64: string
   selection: {
     framing: 2
     payloadKinds: ['text', 'binary']
     cipher?: MobileE2EEV2Cipher
-    kex?: MobileE2EEKex
   }
   context: MobileE2EEV2Context
 }
@@ -54,7 +45,6 @@ export type MobileE2EEV2Handshake = {
   ready: MobileE2EEV2Ready
   clientPublicKey: Uint8Array
   desktopPublicKey: Uint8Array
-  desktopEphemeralPublicKey?: Uint8Array
   clientNonce: Uint8Array
   desktopNonce: Uint8Array
 }
@@ -65,7 +55,6 @@ export function validateMobileE2EEV2Handshake(
   helloValue: unknown,
   readyValue: unknown
 ): MobileE2EEV2Handshake | null {
-  const hasEphemeral = isRecord(readyValue) && 'desktopEphemeralPublicKeyB64' in readyValue
   if (
     !isExactRecord(helloValue, [
       'type',
@@ -82,8 +71,7 @@ export function validateMobileE2EEV2Handshake(
       'clientNonceB64',
       'desktopNonceB64',
       'selection',
-      'context',
-      ...(hasEphemeral ? ['desktopEphemeralPublicKeyB64'] : [])
+      'context'
     ]) ||
     helloValue.type !== 'e2ee_hello' ||
     helloValue.v !== 2 ||
@@ -105,30 +93,69 @@ export function validateMobileE2EEV2Handshake(
   const desktopPublicKey = decodeCanonicalBase64Bytes(readyValue.desktopPublicKeyB64, 32)
   const clientNonce = decodeCanonicalBase64Bytes(helloValue.clientNonceB64, 32)
   const desktopNonce = decodeCanonicalBase64Bytes(readyValue.desktopNonceB64, 32)
-  const ready = readyValue as MobileE2EEV2Ready
-  const desktopEphemeralPublicKey = hasEphemeral
-    ? decodeCanonicalBase64Bytes(ready.desktopEphemeralPublicKeyB64, 32)
-    : null
-  if (
-    !clientPublicKey ||
-    !desktopPublicKey ||
-    !clientNonce ||
-    !desktopNonce ||
-    (hasEphemeral && !desktopEphemeralPublicKey) ||
-    (ready.selection.kex === 'ee-es-v3') !== hasEphemeral
-  ) {
+  if (!clientPublicKey || !desktopPublicKey || !clientNonce || !desktopNonce) {
     return null
   }
 
   return {
     hello: helloValue as MobileE2EEV2Hello,
-    ready,
+    ready: readyValue as MobileE2EEV2Ready,
     clientPublicKey,
     desktopPublicKey,
-    ...(desktopEphemeralPublicKey ? { desktopEphemeralPublicKey } : {}),
     clientNonce,
     desktopNonce
   }
+}
+
+export function encodeMobileE2EEV2Transcript(handshake: MobileE2EEV2Handshake): Uint8Array {
+  const { hello, ready } = handshake
+  const contextFields = (
+    prefix: 'mobile-to-desktop' | 'desktop-to-mobile',
+    ctx: MobileE2EEV2Context
+  ): [string, Uint8Array][] => [
+    [`${prefix}.context.protocol`, utf8(ctx.protocol)],
+    [`${prefix}.context.initiator`, utf8(ctx.initiator)],
+    [`${prefix}.context.responder`, utf8(ctx.responder)],
+    [`${prefix}.context.transport`, utf8(ctx.transport)],
+    [`${prefix}.context.relay-host-id`, utf8(ctx.relayHostId ?? '')]
+  ]
+  const fields: [string, Uint8Array][] = [
+    ['domain', utf8(MOBILE_E2EE_V2_TRANSCRIPT_DOMAIN)],
+    ['mobile-to-desktop.type', utf8(hello.type)],
+    ['mobile-to-desktop.version', uint32(hello.v)],
+    ['mobile-to-desktop.client-public-key', handshake.clientPublicKey],
+    ['mobile-to-desktop.client-nonce', handshake.clientNonce],
+    ['mobile-to-desktop.capabilities.framing', encodeNumberList(hello.capabilities.framing)],
+    [
+      'mobile-to-desktop.capabilities.payload-kinds',
+      encodeStringList(hello.capabilities.payloadKinds)
+    ]
+  ]
+  if (hello.capabilities.ciphers) {
+    fields.push([
+      'mobile-to-desktop.capabilities.ciphers',
+      encodeStringList(hello.capabilities.ciphers)
+    ])
+  }
+  fields.push(
+    ...contextFields('mobile-to-desktop', hello.context),
+    ['desktop-to-mobile.type', utf8(ready.type)],
+    ['desktop-to-mobile.version', uint32(ready.v)],
+    ['desktop-to-mobile.desktop-public-key', handshake.desktopPublicKey],
+    ['desktop-to-mobile.client-nonce-echo', handshake.clientNonce],
+    ['desktop-to-mobile.desktop-nonce', handshake.desktopNonce],
+    ['desktop-to-mobile.selection.framing', uint32(ready.selection.framing)],
+    ['desktop-to-mobile.selection.payload-kinds', encodeStringList(ready.selection.payloadKinds)]
+  )
+  if (ready.selection.cipher) {
+    fields.push(['desktop-to-mobile.selection.cipher', utf8(ready.selection.cipher)])
+  }
+  fields.push(...contextFields('desktop-to-mobile', ready.context))
+  return concatBytes(
+    fields.map(([name, value]) =>
+      concatBytes([uint32(utf8(name).length), utf8(name), uint32(value.length), value])
+    )
+  )
 }
 
 function parseContext(value: unknown): MobileE2EEV2Context | null {
@@ -183,25 +210,16 @@ function hasExactCapabilities(value: unknown): value is MobileE2EEV2Hello['capab
     return false
   }
   const hasCiphers = 'ciphers' in value
-  const hasKex = 'kex' in value
   return (
-    isExactRecord(value, [
-      'framing',
-      'payloadKinds',
-      ...(hasCiphers ? ['ciphers'] : []),
-      ...(hasKex ? ['kex'] : [])
-    ]) &&
+    isExactRecord(
+      value,
+      hasCiphers ? ['framing', 'payloadKinds', 'ciphers'] : ['framing', 'payloadKinds']
+    ) &&
     Array.isArray(value.framing) &&
     value.framing.length === 1 &&
     value.framing[0] === 2 &&
     isTextBinaryPayloadKinds(value.payloadKinds) &&
-    (!hasCiphers || hasValidCiphers(value.ciphers)) &&
-    (!hasKex ||
-      (Array.isArray(value.kex) &&
-        value.kex.length > 0 &&
-        value.kex.length <= MOBILE_E2EE_KEX.length &&
-        value.kex.every((kex) => MOBILE_E2EE_KEX.includes(kex)) &&
-        new Set(value.kex).size === value.kex.length))
+    (!hasCiphers || hasValidCiphers(value.ciphers))
   )
 }
 
@@ -210,36 +228,15 @@ function hasMatchingSelection(
   value: unknown
 ): boolean {
   const hasCiphers = capabilities.ciphers !== undefined
-  const hasKex = capabilities.kex !== undefined
-  const preferredKex = selectMobileE2EEKex(capabilities)
   return (
-    isExactRecord(value, [
-      'framing',
-      'payloadKinds',
-      ...(hasCiphers || preferredKex === 'ee-es-v3' ? ['cipher'] : []),
-      ...(hasKex ? ['kex'] : [])
-    ]) &&
+    isExactRecord(
+      value,
+      hasCiphers ? ['framing', 'payloadKinds', 'cipher'] : ['framing', 'payloadKinds']
+    ) &&
     value.framing === 2 &&
     isTextBinaryPayloadKinds(value.payloadKinds) &&
-    (!hasKex || (preferredKex !== undefined && value.kex === preferredKex)) &&
-    (preferredKex !== 'ee-es-v3' || value.cipher === 'aes-256-gcm') &&
     (!hasCiphers || (isValidCipher(value.cipher) && capabilities.ciphers!.includes(value.cipher)))
   )
-}
-
-export function selectMobileE2EEKex(
-  capabilities: MobileE2EEV2Hello['capabilities'] | undefined
-): MobileE2EEKex | undefined {
-  if (!Array.isArray(capabilities?.kex)) {
-    return undefined
-  }
-  if (
-    capabilities.kex.includes('ee-es-v3') &&
-    (!Array.isArray(capabilities.ciphers) || capabilities.ciphers.includes('aes-256-gcm'))
-  ) {
-    return 'ee-es-v3'
-  }
-  return capabilities.kex.includes('es-v2') ? 'es-v2' : undefined
 }
 
 function contextsEqual(left: MobileE2EEV2Context, right: MobileE2EEV2Context): boolean {
@@ -271,6 +268,39 @@ function decodeCanonicalBase64Bytes(value: unknown, length: number): Uint8Array 
 
 function encodeBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))
+}
+
+function encodeNumberList(values: readonly number[]): Uint8Array {
+  return concatBytes([uint32(values.length), ...values.map(uint32)])
+}
+
+function encodeStringList(values: readonly string[]): Uint8Array {
+  return concatBytes([
+    uint32(values.length),
+    ...values.map((value) => {
+      const bytes = utf8(value)
+      return concatBytes([uint32(bytes.length), bytes])
+    })
+  ])
+}
+
+function uint32(value: number): Uint8Array {
+  const bytes = new Uint8Array(4)
+  new DataView(bytes.buffer).setUint32(0, value, false)
+  return bytes
+}
+
+const TEXT_ENCODER = new TextEncoder()
+const utf8 = (value: string): Uint8Array => TEXT_ENCODER.encode(value)
+
+function concatBytes(parts: readonly Uint8Array[]): Uint8Array {
+  const result = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))
+  let offset = 0
+  for (const part of parts) {
+    result.set(part, offset)
+    offset += part.length
+  }
+  return result
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

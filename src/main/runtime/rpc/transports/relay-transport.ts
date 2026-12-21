@@ -199,13 +199,7 @@ export class CloudRelayTransport implements RpcTransport, MobileSocketTransport 
       preparedEarlyE2EE
     })
     const url = `${this.cellWebSocketOrigin}/v1/host/data/${encodeURIComponent(connection.connId)}`
-    let socket: WebSocket
-    try {
-      socket = this.createSocket(url, upgradeHeaders)
-    } catch (error) {
-      preparedEarlyE2EE?.dispose()
-      throw error
-    }
+    const socket = this.createSocket(url, upgradeHeaders)
     this.socketsByConnectionId.set(connection.connId, socket)
     this.metadataBySocket.set(socket, metadata)
 

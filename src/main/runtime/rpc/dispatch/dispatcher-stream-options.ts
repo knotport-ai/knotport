@@ -21,7 +21,6 @@ export type RpcDispatchStreamingOptions = Pick<
   | 'agentBrokerChannel'
   | 'plugin'
   | 'clientKind'
-  | 'mobileRelay'
   | 'clientCapabilities'
   | 'capabilitySource'
   | 'updateClientCapabilities'
@@ -83,7 +82,6 @@ export function rpcContextFromTransport(
     agentBrokerChannel: options?.agentBrokerChannel,
     plugin: options?.plugin,
     clientKind: options?.clientKind,
-    mobileRelay: options?.mobileRelay,
     callerScope: options?.callerScope,
     clientCapabilities: options?.clientCapabilities,
     capabilitySource: options?.capabilitySource,

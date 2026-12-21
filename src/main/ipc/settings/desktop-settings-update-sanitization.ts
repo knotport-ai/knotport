@@ -20,7 +20,6 @@ import {
   normalizeAutomaticUpdateMode
 } from '../../../shared/updater/automatic-update-mode'
 import { resolveAiVaultSearchSettings } from '../../../shared/ai-vault/search/ai-vault-search-settings'
-import { cleanDesktopRelayOrigin } from '../../../shared/remote-runtime/relay/desktop-relay-preference'
 
 /** The desktop renderer's settings write, sanitized and normalized; shared by Electron's settings:set
  *  and the Tauri desktop window's knotportd write, so both store the same profile values. */
@@ -79,17 +78,6 @@ export async function sanitizeDesktopSettingsUpdate(
     )
   }
   sanitizeNetworkSettings(args, sanitizedArgs)
-  if ('customMobileRelayUrl' in args && args.customMobileRelayUrl !== null) {
-    const relayOrigin = cleanDesktopRelayOrigin(args.customMobileRelayUrl)
-    if (relayOrigin) {
-      sanitizedArgs.customMobileRelayUrl = relayOrigin
-    } else {
-      delete sanitizedArgs.customMobileRelayUrl
-    }
-  }
-  if (typeof sanitizedArgs.disableOfficialMobileRelay !== 'boolean') {
-    delete sanitizedArgs.disableOfficialMobileRelay
-  }
   if ('appIcon' in args) {
     sanitizedArgs.appIcon = normalizeAppIconId(args.appIcon)
   }
