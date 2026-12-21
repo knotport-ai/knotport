@@ -27,7 +27,9 @@ import {
 import { REMOTE_RUNTIME_MAX_OUTBOUND_JSON_BYTES } from '../../../../../shared/remote-runtime/remote-runtime-memory-limits'
 
 const TEXT_DECODER = new TextDecoder()
+const STRICT_UTF8_DECODER = new TextDecoder('utf-8', { fatal: true })
 
+export const MAX_MOBILE_E2EE_HANDSHAKE_BYTES = 16 * 1024
 const MOBILE_E2EE_V2_FRAME_OVERHEAD_BYTES = 82
 export const MAX_MOBILE_E2EE_V2_TEXT_FRAME_BASE64_CHARACTERS =
   Math.ceil((REMOTE_RUNTIME_MAX_OUTBOUND_JSON_BYTES + MOBILE_E2EE_V2_FRAME_OVERHEAD_BYTES) / 3) * 4
@@ -145,21 +147,11 @@ export class DesktopMobileE2EEV2Session {
     }
   }
 
-  openText(frameB64: string): { payload: string; lane?: MobileE2EELane } | null {
-    const frame = decodeCanonicalBase64(frameB64, MAX_MOBILE_E2EE_V2_TEXT_FRAME_BASE64_CHARACTERS)
-    if (!frame) {
-      return null
-    }
-    const plaintext = this.open(frame, 'text')
-    return plaintext ? { ...plaintext, payload: TEXT_DECODER.decode(plaintext.payload) } : null
-  }
-
-  openBinary(frame: Uint8Array): { payload: Uint8Array; lane?: MobileE2EELane } | null {
-    return this.open(frame, 'binary')
-  }
-
-  sealText(plaintext: string, lane: MobileE2EELane = 0): string {
+  sealText(plaintext: string, lane: MobileE2EELane = 0): string | Uint8Array {
     const sealed = this.seal(Buffer.from(plaintext, 'utf8'), 'text', lane)
+    if (this.hasLanes) {
+      return sealed
+    }
     return Buffer.from(sealed.buffer, sealed.byteOffset, sealed.byteLength).toString('base64')
   }
 
@@ -176,22 +168,34 @@ export class DesktopMobileE2EEV2Session {
     }
   }
 
-  private open(
-    frame: Uint8Array,
-    payloadKind: 'text' | 'binary'
-  ): {
-    payload: Uint8Array
+  open(raw: string | Uint8Array): {
+    payload: string | Uint8Array
     lane?: MobileE2EELane
   } | null {
     if ('v3' in this.keys) {
-      return this.keys.v3.open(frame, payloadKind)
+      const opened = typeof raw === 'string' ? null : this.keys.v3.open(raw)
+      if (!opened || opened.kind === 'binary') {
+        return opened
+      }
+      try {
+        return { lane: opened.lane, payload: STRICT_UTF8_DECODER.decode(opened.payload) }
+      } catch {
+        return null
+      }
+    }
+    const text = typeof raw === 'string'
+    const frame = text
+      ? decodeNodeCanonicalBase64(raw, MAX_MOBILE_E2EE_V2_TEXT_FRAME_BASE64_CHARACTERS)
+      : raw
+    if (!frame) {
+      return null
     }
     const plaintext = openMobileE2EEV2Frame({
       frame,
       key: this.keys.v2.mobileToDesktopKey,
       sessionId: this.keys.v2.sessionId,
       direction: 'mobile-to-desktop',
-      payloadKind,
+      payloadKind: text ? 'text' : 'binary',
       expectedCounter: this.inboundCounter,
       cipher: this.keys.cipher,
       openAes256Gcm: openNodeAes256Gcm
@@ -199,7 +203,9 @@ export class DesktopMobileE2EEV2Session {
     if (plaintext) {
       this.inboundCounter++
     }
-    return plaintext === null ? null : { payload: plaintext }
+    return plaintext === null
+      ? null
+      : { payload: text ? TEXT_DECODER.decode(plaintext) : plaintext }
   }
 
   private seal(
@@ -240,8 +246,4 @@ function hasExpectedContext(
   return (
     candidate.transport === expected.transport && candidate.relayHostId === expected.relayHostId
   )
-}
-
-function decodeCanonicalBase64(value: string, maxEncodedCharacters: number): Uint8Array | null {
-  return decodeNodeCanonicalBase64(value, maxEncodedCharacters)
 }

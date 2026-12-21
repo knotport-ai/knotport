@@ -12,10 +12,7 @@ export function handleDesktopMobileE2EEV2Inbound(args: {
   onText: (plaintext: string) => void
   onProtocolError: (reason: string) => void
 }): void {
-  const opened =
-    typeof args.raw === 'string'
-      ? args.session.openText(args.raw)
-      : args.session.openBinary(args.raw)
+  const opened = args.session.open(args.raw)
   if (opened === null) {
     args.onDecryptFailure()
     return

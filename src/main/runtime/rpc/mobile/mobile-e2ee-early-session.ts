@@ -1,9 +1,13 @@
 import type { WebSocket } from 'ws'
-import { DesktopMobileE2EEV2Session } from './e2ee/mobile-e2ee-v2-desktop-session'
+import {
+  DesktopMobileE2EEV2Session,
+  MAX_MOBILE_E2EE_HANDSHAKE_BYTES
+} from './e2ee/mobile-e2ee-v2-desktop-session'
 import { parseRemoteRuntimeJsonText } from '../../../../shared/remote-runtime/requests/remote-runtime-request-frames'
 
 export type PreparedEarlyRelayE2EE = {
   readyJson: string
+  framing: 2 | 3
   attach: (ws: WebSocket) => void
   dispose: () => void
 }
@@ -17,7 +21,10 @@ export function prepareEarlyRelayE2EESession(args: {
   hasChannel: (ws: WebSocket) => boolean
   attachSession: (ws: WebSocket, session: DesktopMobileE2EEV2Session) => void
 }): PreparedEarlyRelayE2EE | null {
-  if (args.getClosedWith()) {
+  if (
+    args.getClosedWith() ||
+    Buffer.byteLength(args.e2eeHelloJson) > MAX_MOBILE_E2EE_HANDSHAKE_BYTES
+  ) {
     return null
   }
   let hello: Record<string, unknown>
@@ -48,6 +55,7 @@ export function prepareEarlyRelayE2EESession(args: {
   }
   return {
     readyJson: JSON.stringify(session.ready),
+    framing: session.hasLanes ? 3 : 2,
     dispose,
     attach: (ws: WebSocket) => {
       const closedWith = args.getClosedWith()

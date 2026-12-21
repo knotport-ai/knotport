@@ -46,10 +46,13 @@ export function createDesktopMobileE2EEV2OutboundQueue(args: {
     // Why: sealing happens only after queue admission, so counters cannot be
     // consumed by an item rejected at the bounded queue boundary.
     send: (item) => {
-      if (item.kind === 'text') {
-        args.ws.send(args.session.sealText(item.plaintext, item.lane))
+      const sealed =
+        item.kind === 'text'
+          ? args.session.sealText(item.plaintext, item.lane)
+          : args.session.sealBinary(item.plaintext, item.lane)
+      if (typeof sealed === 'string') {
+        args.ws.send(sealed)
       } else {
-        const sealed = args.session.sealBinary(item.plaintext, item.lane)
         args.ws.send(Buffer.from(sealed.buffer, sealed.byteOffset, sealed.byteLength), {
           binary: true
         })

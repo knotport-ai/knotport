@@ -6,8 +6,9 @@ import { openNodeAes256Gcm, sealNodeAes256Gcm } from './paired-e2ee-node-primiti
 
 export type MobileE2EELane = 0 | 1 | 2
 const LANES = [0, 1, 2] as const
-const HEADER_BYTES = 14
+const HEADER_BYTES = 16
 const AEAD_OVERHEAD_BYTES = 28
+export const MOBILE_E2EE_V3_FRAME_OVERHEAD_BYTES = HEADER_BYTES + AEAD_OVERHEAD_BYTES
 const REKEY_LIMITS = { ageMs: 24 * 60 * 60 * 1000, bytes: 2 ** 30, frames: 2 ** 20 }
 const MAX_EPOCH = 0xffffffff
 
@@ -87,8 +88,9 @@ export class MobileE2EEV3NodeSession {
     const header = Buffer.alloc(HEADER_BYTES)
     header[0] = 3
     header[1] = lane
-    header.writeUInt32BE(state.epoch, 2)
-    header.writeBigUInt64BE(BigInt(state.frames), 6)
+    header.writeUInt16BE(kind === 'binary' ? 1 : 0, 2)
+    header.writeUInt32BE(state.epoch, 4)
+    header.writeBigUInt64BE(BigInt(state.frames), 8)
     const sealed = sealNodeAes256Gcm(
       payload,
       this.iv(state),
@@ -100,33 +102,36 @@ export class MobileE2EEV3NodeSession {
     return Buffer.concat([header, sealed])
   }
 
-  open(
-    frame: Uint8Array,
-    kind: MobileE2EEPayloadKind
-  ): {
+  open(frame: Uint8Array): {
     payload: Uint8Array
+    kind: MobileE2EEPayloadKind
     lane: MobileE2EELane
   } | null {
     const lane = frame[1]
     if (
       this.destroyed ||
-      frame.byteLength < HEADER_BYTES + AEAD_OVERHEAD_BYTES ||
+      frame.byteLength < MOBILE_E2EE_V3_FRAME_OVERHEAD_BYTES ||
       frame[0] !== 3 ||
       (lane !== 0 && lane !== 1 && lane !== 2)
     ) {
       return null
     }
     const header = Buffer.from(frame.buffer, frame.byteOffset, HEADER_BYTES)
+    const flags = header.readUInt16BE(2)
+    if (flags !== 0 && flags !== 1) {
+      return null
+    }
+    const kind: MobileE2EEPayloadKind = flags === 0 ? 'text' : 'binary'
     const current = this.inbound[lane]!
-    const epoch = header.readUInt32BE(2)
+    const epoch = header.readUInt32BE(4)
     if (epoch !== current.epoch && epoch !== current.epoch + 1) {
       return null
     }
     const candidate = epoch === current.epoch ? current : this.nextState(current)
     const iv = this.iv(candidate)
-    const bytes = frame.byteLength - HEADER_BYTES - AEAD_OVERHEAD_BYTES
+    const bytes = frame.byteLength - MOBILE_E2EE_V3_FRAME_OVERHEAD_BYTES
     const payload =
-      header.readBigUInt64BE(6) === BigInt(candidate.frames) &&
+      header.readBigUInt64BE(8) === BigInt(candidate.frames) &&
       !this.needsRekey(candidate, bytes) &&
       iv.every((byte, index) => frame[HEADER_BYTES + index] === byte)
         ? openNodeAes256Gcm(
@@ -148,7 +153,7 @@ export class MobileE2EEV3NodeSession {
     }
     candidate.frames++
     candidate.bytes += bytes
-    return { payload, lane }
+    return { payload, kind, lane }
   }
 
   destroy(): void {

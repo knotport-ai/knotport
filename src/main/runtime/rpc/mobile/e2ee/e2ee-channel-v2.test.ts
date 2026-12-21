@@ -25,6 +25,7 @@ import {
 } from '../../../../../shared/remote-runtime/e2ee/node/mobile-e2ee-v3-node-session'
 import { DesktopMobileE2EEV2Session } from './mobile-e2ee-v2-desktop-session'
 import { prepareEarlyRelayE2EESession } from '../mobile-e2ee-early-session'
+import { buildRelayDataUpgradeHeaders } from '../../transports/relay-data-socket-opener'
 
 const server = nacl.box.keyPair.fromSecretKey(new Uint8Array(32).fill(1))
 const client = nacl.box.keyPair.fromSecretKey(new Uint8Array(32).fill(2))
@@ -59,7 +60,11 @@ function hello(): MobileE2EEV2Hello {
   }
 }
 
-function setup(ws = createMockWs(), initialV2Session?: DesktopMobileE2EEV2Session) {
+function setup(
+  ws = createMockWs(),
+  initialV2Session?: DesktopMobileE2EEV2Session,
+  transport: 'direct' | 'relay' = 'relay'
+) {
   const onReady = vi.fn()
   const onError = vi.fn()
   const resolveAuthenticatedDevice = vi.fn((token: string) =>
@@ -80,8 +85,9 @@ function setup(ws = createMockWs(), initialV2Session?: DesktopMobileE2EEV2Sessio
     onReady,
     onError,
     initialV2Session,
-    transportContext: { transport: 'relay', relayHostId: 'AbCdEf0123_-xyZ9' },
-    requireV2: true
+    transportContext:
+      transport === 'relay' ? { transport, relayHostId: 'AbCdEf0123_-xyZ9' } : { transport },
+    requireV2: transport === 'relay'
   })
   return { ws, channel, onReady, onError, resolveAuthenticatedDevice }
 }
@@ -260,6 +266,19 @@ function v3Hello(): MobileE2EEV2Hello {
   return offer
 }
 
+function binaryFrame(data: string | Uint8Array): Buffer {
+  if (typeof data === 'string') {
+    throw new Error('Expected a WebSocket Binary frame')
+  }
+  return Buffer.from(data)
+}
+
+function sentV3Frame(ws: ReturnType<typeof createMockWs>, index: number): Buffer {
+  const sent = ws.sent[index]!
+  expect(sent.options).toEqual({ binary: true })
+  return binaryFrame(sent.data)
+}
+
 function v3Peer(offer: MobileE2EEV2Hello, ready: MobileE2EEV2Ready): MobileE2EEV3NodeSession {
   const handshake = validateMobileE2EEV2Handshake(offer, ready)!
   const secret = deriveMobileE2EEV3Secret(
@@ -288,6 +307,13 @@ describe('E2EEChannel v3', () => {
       hasChannel: () => attached.mock.calls.length > 0,
       attachSession: (_ws, session) => attached(session)
     })!
+    expect(
+      buildRelayDataUpgradeHeaders({
+        connTicket: 'ticket',
+        generation: 1,
+        preparedEarlyE2EE: prepared
+      })
+    ).toHaveProperty('x-knotport-e2ee-framing', '3')
     const peer = v3Peer(offer, JSON.parse(prepared.readyJson))
     prepared.attach(ws as unknown as WebSocket)
     prepared.dispose()
@@ -300,59 +326,88 @@ describe('E2EEChannel v3', () => {
         deviceToken: 'valid-token'
       })
     )
-    ctx.channel.handleRawMessage(Buffer.from(peer.seal(auth, 'text', 0)).toString('base64'))
+    ctx.channel.handleRawMessage(peer.seal(auth, 'text', 0))
     expect(ctx.onReady).toHaveBeenCalledOnce()
     expect(ws.sent).toHaveLength(1)
-    expect(peer.open(Buffer.from(ws.sent[0]!.data.toString(), 'base64'), 'text')?.lane).toBe(0)
+    expect(peer.open(sentV3Frame(ws, 0))).toMatchObject({ kind: 'text', lane: 0 })
     ctx.channel.destroy()
     peer.destroy()
   })
 
-  it('confirms the EE+ES transcript, classifies replies and rejects ineligible control traffic', () => {
-    const ctx = setup()
-    const offer = v3Hello()
-    ctx.channel.handleRawMessage(JSON.stringify(offer))
-    const ready: MobileE2EEV2Ready = JSON.parse(ctx.ws.sent[0]!.data.toString())
-    expect(ready.selection).toMatchObject({ kex: 'ee-es-v3', cipher: 'aes-256-gcm' })
-    const peer = v3Peer(offer, ready)
-    const send = (text: string, lane: 0 | 1 = 0): void =>
-      ctx.channel.handleRawMessage(
-        Buffer.from(peer.seal(Buffer.from(text), 'text', lane)).toString('base64')
+  it.each(['relay', 'direct'] as const)(
+    'uses binary v3 frames and control lanes over %s',
+    (transport) => {
+      const ctx = setup(undefined, undefined, transport)
+      const offer = v3Hello()
+      if (transport === 'direct') {
+        offer.context = {
+          protocol: offer.context.protocol,
+          initiator: 'mobile',
+          responder: 'desktop',
+          transport
+        }
+      }
+      ctx.channel.handleRawMessage(JSON.stringify(offer))
+      expect(typeof ctx.ws.sent[0]!.data).toBe('string')
+      const ready: MobileE2EEV2Ready = JSON.parse(ctx.ws.sent[0]!.data.toString())
+      expect(ready.selection).toMatchObject({ kex: 'ee-es-v3', cipher: 'aes-256-gcm' })
+      const peer = v3Peer(offer, ready)
+      const send = (text: string, lane: 0 | 1 = 0): void =>
+        ctx.channel.handleRawMessage(peer.seal(Buffer.from(text), 'text', lane))
+      send(
+        JSON.stringify({
+          type: 'e2ee_auth',
+          v: 2,
+          transcriptHashB64: peer.transcriptHashB64,
+          deviceToken: 'valid-token'
+        })
       )
-    send(
-      JSON.stringify({
-        type: 'e2ee_auth',
-        v: 2,
-        transcriptHashB64: peer.transcriptHashB64,
-        deviceToken: 'valid-token'
+      expect(ctx.onReady).toHaveBeenCalledOnce()
+      const auth = peer.open(sentV3Frame(ctx.ws, 1))
+      expect(auth).toMatchObject({ kind: 'text', lane: 0 })
+      expect(JSON.parse(Buffer.from(auth!.payload).toString())).toMatchObject({
+        type: 'e2ee_authenticated',
+        transcriptHashB64: peer.transcriptHashB64
       })
-    )
-    expect(ctx.onReady).toHaveBeenCalledOnce()
-    const auth = peer.open(Buffer.from(ctx.ws.sent[1]!.data.toString(), 'base64'), 'text')
-    expect(auth?.lane).toBe(0)
-    expect(JSON.parse(Buffer.from(auth!.payload).toString())).toMatchObject({
-      type: 'e2ee_authenticated',
-      transcriptHashB64: peer.transcriptHashB64
-    })
 
-    const onMessage = vi.fn((_request, reply, binaryReply) => {
-      reply('{"ok":true}')
-      binaryReply(new Uint8Array([1, 2, 3]))
-    })
-    ctx.channel.onMessage(onMessage)
-    send('{"id":"status","method":"status.get"}')
-    expect(peer.open(Buffer.from(ctx.ws.sent[2]!.data.toString(), 'base64'), 'text')?.lane).toBe(0)
-    const binaryFrame = ctx.ws.sent[3]!.data
-    expect(Buffer.isBuffer(binaryFrame) && peer.open(binaryFrame, 'binary')?.lane).toBe(1)
-    send('{"id":"bulk","method":"files.readChunk"}', 1)
-    expect(peer.open(Buffer.from(ctx.ws.sent[4]!.data.toString(), 'base64'), 'text')?.lane).toBe(2)
-    send('{"method":"status.get","method":"files.readChunk"}')
-    send('{"method":"agent.send","params":{"att\\u0061chments":["image"]}}')
-    expect(onMessage).toHaveBeenCalledTimes(2)
-    expect(ctx.onError).toHaveBeenCalledTimes(2)
-    ctx.channel.destroy()
-    peer.destroy()
-  })
+      const onMessage = vi.fn((_request, reply, binaryReply) => {
+        reply('{"ok":true}')
+        binaryReply(new Uint8Array([1, 2, 3]))
+      })
+      ctx.channel.onMessage(onMessage)
+      const onBinary = vi.fn()
+      ctx.channel.onBinaryMessage(onBinary)
+      send('{"id":"status","method":"status.get"}')
+      expect(peer.open(sentV3Frame(ctx.ws, 2))).toMatchObject({ kind: 'text', lane: 0 })
+      expect(peer.open(sentV3Frame(ctx.ws, 3))).toMatchObject({ kind: 'binary', lane: 1 })
+      send('{"id":"bulk","method":"files.readChunk"}', 1)
+      expect(peer.open(sentV3Frame(ctx.ws, 4))).toMatchObject({ kind: 'text', lane: 2 })
+      expect(peer.open(sentV3Frame(ctx.ws, 5))).toMatchObject({ kind: 'binary', lane: 2 })
+      for (const [index, method] of [
+        'agentSession.cancel',
+        'agentSession.queuedMessageDelete'
+      ].entries()) {
+        send(JSON.stringify({ id: method, method, params: {} }))
+        const reply = sentV3Frame(ctx.ws, 6 + index * 2)
+        expect(reply.subarray(0, 16).toString('hex')).toBe(
+          `0300000000000000000000000000000${index + 2}`
+        )
+        expect(peer.open(reply)).toMatchObject({ kind: 'text', lane: 0 })
+        expect(peer.open(sentV3Frame(ctx.ws, 7 + index * 2))).toMatchObject({
+          kind: 'binary',
+          lane: 1
+        })
+      }
+      ctx.channel.handleRawMessage(peer.seal(Uint8Array.of(1, 2, 3), 'binary', 1))
+      expect(onBinary).toHaveBeenCalledExactlyOnceWith(Uint8Array.of(1, 2, 3))
+      send('{"method":"status.get","method":"files.readChunk"}')
+      send('{"method":"agent.send","params":{"att\\u0061chments":["image"]}}')
+      expect(onMessage).toHaveBeenCalledTimes(4)
+      expect(ctx.onError).toHaveBeenCalledTimes(2)
+      ctx.channel.destroy()
+      peer.destroy()
+    }
+  )
 
   it('uses fresh host ephemeral keys even with identical static identities and nonces', () => {
     const offer = v3Hello()
@@ -384,19 +439,19 @@ describe('E2EEChannel v3', () => {
       ...first.ready,
       desktopEphemeralPublicKeyB64: second.ready.desktopEphemeralPublicKeyB64
     })
-    const bulk = first.sealText('bulk', 2)
-    const interactive = first.sealText('interactive', 1)
-    const control = Buffer.from(first.sealText('control', 0), 'base64')
+    const bulk = binaryFrame(first.sealText('bulk', 2))
+    const interactive = binaryFrame(first.sealText('interactive', 1))
+    const control = binaryFrame(first.sealText('control', 0))
     const tampered = Buffer.from(control)
     tampered[1] = 2
-    expect(peer.open(tampered, 'text')).toBeNull()
-    expect(staticOnly.open(control, 'text')).toBeNull()
-    expect(substituted.open(control, 'text')).toBeNull()
-    expect(peer.open(Buffer.from(second.sealText('control', 0), 'base64'), 'text')).toBeNull()
-    expect(peer.open(control, 'text')?.payload).toEqual(new TextEncoder().encode('control'))
-    expect(peer.open(Buffer.from(interactive, 'base64'), 'text')?.lane).toBe(1)
-    expect(peer.open(Buffer.from(bulk, 'base64'), 'text')?.lane).toBe(2)
-    expect(peer.open(control, 'text')).toBeNull()
+    expect(peer.open(tampered)).toBeNull()
+    expect(staticOnly.open(control)).toBeNull()
+    expect(substituted.open(control)).toBeNull()
+    expect(peer.open(binaryFrame(second.sealText('control', 0)))).toBeNull()
+    expect(peer.open(control)?.payload).toEqual(new TextEncoder().encode('control'))
+    expect(peer.open(interactive)?.lane).toBe(1)
+    expect(peer.open(bulk)?.lane).toBe(2)
+    expect(peer.open(control)).toBeNull()
     first.destroy()
     second.destroy()
     substituted.destroy()
@@ -413,7 +468,80 @@ describe('E2EEChannel v3', () => {
     expect(ready).not.toHaveProperty('desktopEphemeralPublicKeyB64')
     authenticate(ctx, schedule)
     expect(ctx.onReady).toHaveBeenCalledOnce()
+    expect(typeof ctx.ws.sent[1]!.data).toBe('string')
+    const prepared = prepareEarlyRelayE2EESession({
+      e2eeHelloJson: JSON.stringify(offer),
+      serverSecretKey: server.secretKey,
+      relayHostId: offer.context.relayHostId!,
+      getClosedWith: () => null,
+      hasChannel: () => false,
+      attachSession: vi.fn()
+    })!
+    expect(
+      buildRelayDataUpgradeHeaders({
+        connTicket: 'ticket',
+        generation: 1,
+        preparedEarlyE2EE: prepared
+      })
+    ).not.toHaveProperty('x-knotport-e2ee-framing')
+    prepared.dispose()
     ctx.channel.destroy()
+  })
+
+  it('rejects oversized hellos and v3 authentication carried by a Text frame', () => {
+    const ctx = setup()
+    const offer = v3Hello()
+    const helloText = JSON.stringify(offer)
+    ctx.channel.handleRawMessage(helloText.padEnd(16 * 1024 + 1))
+    expect(ctx.onError).toHaveBeenCalledWith(4001, 'Invalid handshake message')
+    expect(ctx.ws.sent).toHaveLength(0)
+    ctx.channel.handleRawMessage(helloText.padEnd(16 * 1024))
+    const ready = JSON.parse(ctx.ws.sent[0]!.data.toString())
+    const peer = v3Peer(offer, ready)
+    const auth = Buffer.from(
+      JSON.stringify({
+        type: 'e2ee_auth',
+        v: 2,
+        transcriptHashB64: peer.transcriptHashB64,
+        deviceToken: 'valid-token'
+      })
+    )
+    ctx.channel.handleRawMessage(Buffer.from(peer.seal(auth, 'text', 0)).toString('base64'))
+    expect(ctx.onReady).not.toHaveBeenCalled()
+    expect(ctx.onError).toHaveBeenLastCalledWith(4001, 'Unauthorized')
+    ctx.channel.destroy()
+    peer.destroy()
+  })
+
+  it('reserves the 44-byte envelope in the Relay P0 wire limit', () => {
+    const ctx = setup()
+    const offer = v3Hello()
+    ctx.channel.handleRawMessage(JSON.stringify(offer))
+    const peer = v3Peer(offer, JSON.parse(ctx.ws.sent[0]!.data.toString()))
+    const sendControl = (json: unknown): void =>
+      ctx.channel.handleRawMessage(peer.seal(Buffer.from(JSON.stringify(json)), 'text', 0))
+    sendControl({
+      type: 'e2ee_auth',
+      v: 2,
+      transcriptHashB64: peer.transcriptHashB64,
+      deviceToken: 'valid-token'
+    })
+    expect(peer.open(sentV3Frame(ctx.ws, 1))?.lane).toBe(0)
+    const payload = 'x'.repeat(16340 - '{"ok":true,"payload":""}'.length)
+    ctx.channel.onMessage((_request, reply) => {
+      reply(JSON.stringify({ ok: true, payload }))
+      reply(JSON.stringify({ ok: true, payload: `${payload}x` }))
+    })
+    sendControl({ id: 'status', method: 'status.get' })
+    const control = sentV3Frame(ctx.ws, 2)
+    const interactive = sentV3Frame(ctx.ws, 3)
+    expect(control).toHaveLength(16384)
+    expect(interactive).toHaveLength(16385)
+    expect(peer.open(control)?.lane).toBe(0)
+    expect(peer.open(interactive)?.lane).toBe(1)
+    expect(ctx.onError).not.toHaveBeenCalled()
+    ctx.channel.destroy()
+    peer.destroy()
   })
 
   it('rejects an all-zero exchange and a downgraded selection', () => {

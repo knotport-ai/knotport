@@ -1,4 +1,7 @@
-import type { MobileE2EELane } from '../../../../../shared/remote-runtime/e2ee/node/mobile-e2ee-v3-node-session'
+import {
+  MOBILE_E2EE_V3_FRAME_OVERHEAD_BYTES,
+  type MobileE2EELane
+} from '../../../../../shared/remote-runtime/e2ee/node/mobile-e2ee-v3-node-session'
 
 const CONTROL_METHODS = new Set([
   'control',
@@ -9,6 +12,8 @@ const CONTROL_METHODS = new Set([
   'status.get',
   'chat.send',
   'agent.send',
+  'agentSession.cancel',
+  'agentSession.queuedMessageDelete',
   'agentSession.send',
   'agentSession.sendRecorded'
 ])
@@ -22,7 +27,8 @@ const BULK_METHODS = new Set([
   'terminal.scrollback',
   'sessionTerminal.scrollback'
 ])
-export const MAX_E2EE_CONTROL_BYTES = 16 * 1024
+// Relay applies the limit to the complete encrypted frame.
+export const MAX_E2EE_CONTROL_BYTES = 16 * 1024 - MOBILE_E2EE_V3_FRAME_OVERHEAD_BYTES
 const ATTACHMENT_FIELDS =
   /^(?:attachments?|attachmentIds|attachmentPaths|images|files|ciphertext)$/i
 
