@@ -8,8 +8,7 @@ import type { AgentRunFrozenIdentity } from '../../../shared/conversations/agent
 import {
   ClientMessageIdSchema,
   type BotId,
-  type ClientMessageId,
-  type ConversationId
+  type ClientMessageId
 } from '../../../shared/conversations/chat-view'
 import {
   isUcpTriggerKind,
@@ -18,9 +17,8 @@ import {
   type ResolvedTurnToolPolicy
 } from './non-owner-tool-policy'
 
-// Fixed RFC 4122 namespaces for deterministic Bot reply client_message_id generation.
+// Fixed RFC 4122 namespace for deterministic Bot reply client_message_id generation.
 const RUN_REPLY_NAMESPACE_HEX = '6ba7b8109dad11d180b400c04fd430c8'
-const OFFLINE_REPLY_NAMESPACE_HEX = '6ba7b8119dad11d180b400c04fd430c8'
 
 export const SHARED_CONVERSATION_CONTEXT_MAX_MESSAGES = 8
 
@@ -37,20 +35,6 @@ function uuidv5(namespaceHex: string, name: string): string {
 /** Deterministic `client_message_id` for a server-leased `bot_reply` (`uuidv5(RUN_REPLY_NS, runId)`). */
 export function deterministicRunReplyMessageId(runId: string): ClientMessageId {
   return ClientMessageIdSchema.parse(uuidv5(RUN_REPLY_NAMESPACE_HEX, `agent-run-reply:${runId}`))
-}
-
-/** Deterministic `client_message_id` for an offline own-Bot reply so outbox catch-up has zero duplicates. */
-export function deterministicOfflineReplyMessageId(
-  conversationId: ConversationId,
-  triggerClientMessageId: ClientMessageId,
-  botId: BotId
-): ClientMessageId {
-  return ClientMessageIdSchema.parse(
-    uuidv5(
-      OFFLINE_REPLY_NAMESPACE_HEX,
-      `offline-reply:${conversationId}:${triggerClientMessageId}:${botId}`
-    )
-  )
 }
 
 export type SharedConversationHistoryEntry = {

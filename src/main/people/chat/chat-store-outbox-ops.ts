@@ -100,18 +100,6 @@ export function markOutboxSendingInDb(
   return msg.convId
 }
 
-export function keepOutboxBotReplyLocallyInDb(db: SyncDatabase, clientId: ClientMessageId): void {
-  const updated = db
-    .prepare(
-      `UPDATE message SET state = 'local', failure_reason = NULL
-     WHERE client_id = ? AND server_seq IS NULL AND kind = 'bot_reply'`
-    )
-    .run(clientId)
-  if (updated.changes) {
-    db.prepare('DELETE FROM outbox WHERE client_id = ?').run(clientId)
-  }
-}
-
 export function acknowledgeSentMessageInDb(
   db: SyncDatabase,
   accountId: AccountId,

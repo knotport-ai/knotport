@@ -83,8 +83,7 @@ export function buildUnifiedGroupMentionCandidates(
   group: Pick<GroupConversationView, 'members' | 'botMembers' | 'speakingMode'>,
   selfAccountId: AccountId | null,
   query = '',
-  available: readonly Bot[] = [],
-  inviteEligibleIds?: ReadonlySet<string>
+  available: readonly Bot[] = []
 ): UnifiedGroupMentionCandidate[] {
   const activePeople: GroupPersonMemberView[] = group.members.filter(
     (m) => m.membershipState === 'active'
@@ -165,16 +164,15 @@ export function buildUnifiedGroupMentionCandidates(
         continue
       }
       active.add(bot.id)
-      const needsInvite = inviteEligibleIds ? inviteEligibleIds.has(bot.id) : true
       invites.push({
         kind: 'bot',
-        key: `${needsInvite ? 'invite' : 'local'}:${bot.id}`,
+        key: `invite:${bot.id}`,
         botId: BotIdSchema.parse(bot.id),
         name: bot.name,
         ownerAccountId: selfAccountId,
         ownerName: null,
         isOwnedBySelf: true,
-        needsInvite,
+        needsInvite: true,
         dimmed: false,
         disabled: false,
         dimmedReason: null
@@ -221,10 +219,8 @@ export function resolveGroupMentionsForSend(args: {
   rawDraft?: string
   group: Pick<GroupConversationView, 'members' | 'botMembers' | 'speakingMode'>
   selfAccountId: AccountId | null
-  ownLocalBots?: readonly Bot[]
 }): MessageMentionView[] | undefined {
   const { trimmed, pendingMentions, trackedMentions, rawDraft, group, selfAccountId } = args
-  const ownLocalBots = args.ownLocalBots ?? []
   const matched: MessageMentionView[] = []
   const seenKeys = new Set<string>()
   const coveredBotLabels = new Set<string>()
@@ -238,10 +234,9 @@ export function resolveGroupMentionsForSend(args: {
   const activePersonIds = new Set(
     group.members.filter((m) => m.membershipState === 'active').map((m) => m.accountId)
   )
-  const activeBotIds = new Set<string>([
-    ...group.botMembers.filter((b) => isMentionableGroupBot(b, selfAccountId)).map((b) => b.botId),
-    ...ownLocalBots.filter((b) => !b.paused && (!b.hostId || b.hostId === 'local')).map((b) => b.id)
-  ])
+  const activeBotIds = new Set(
+    group.botMembers.filter((b) => isMentionableGroupBot(b, selfAccountId)).map((b) => b.botId)
+  )
 
   for (const mention of boundedPending) {
     if (mention.kind === 'person' && !activePersonIds.has(mention.accountId)) {
@@ -270,17 +265,6 @@ export function resolveGroupMentionsForSend(args: {
       displayName: b.displayName,
       isOwn: selfAccountId !== null && b.ownerAccountId === selfAccountId
     }))
-  const seenCandidateIds = new Set<string>(mentionableBots.map((b) => b.botId))
-  for (const bot of ownLocalBots) {
-    const parsed =
-      !bot.paused && (!bot.hostId || bot.hostId === 'local') && !seenCandidateIds.has(bot.id)
-        ? BotIdSchema.safeParse(bot.id)
-        : null
-    if (parsed?.success) {
-      seenCandidateIds.add(parsed.data)
-      mentionableBots.push({ botId: parsed.data, displayName: bot.name, isOwn: true })
-    }
-  }
   mentionableBots.sort((a, b) =>
     a.isOwn !== b.isOwn ? (a.isOwn ? -1 : 1) : a.botId.localeCompare(b.botId)
   )

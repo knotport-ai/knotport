@@ -1,5 +1,4 @@
 import type { AccountId } from '../../../shared/conversations/people'
-import type { Bot } from '../../../shared/bot-types'
 import type {
   ChatError,
   ChatResult,
@@ -7,7 +6,11 @@ import type {
   DirectConversationView,
   MessageView
 } from '../../../shared/conversations/chat-view'
-import { chatErrorOf, type ParsedChatSyncEvent } from '../../../shared/conversations/chat-wire'
+import {
+  chatErrorOf,
+  type MessageSnapshot,
+  type ParsedChatSyncEvent
+} from '../../../shared/conversations/chat-wire'
 import type { WithSyncAuth } from '../people-service'
 import type { SyncAuth } from '../people-sync-client'
 import type { ChatOutbox } from './chat-outbox'
@@ -49,6 +52,7 @@ export type ChatSessionRunnerCallbacks = {
   onAgentRunEvent?: (event: ParsedChatSyncEvent) => void
   onDelegationEvent?: (event: ParsedChatSyncEvent) => void
   onRealtimeConnected?: (deviceId: string | null) => void
+  onMessageSnapshotsObserved?: (snapshots: readonly MessageSnapshot[]) => void
   onConversationsSynced?: (
     touchedConversationIds: ConversationId[],
     opts?: { isBootstrap?: boolean; isPresenceSync?: boolean }
@@ -59,7 +63,6 @@ export type ChatSessionRunnerPorts = {
   client: ChatSyncClient
   withAuth: WithSyncAuth
   openStore: (accountId: AccountId) => ChatStoreSession
-  listLocalOwnerMentionBots?: () => readonly Bot[]
   socketFactory?: ChatRealtimeSocketFactory
   pollMs?: number
   now?: () => number

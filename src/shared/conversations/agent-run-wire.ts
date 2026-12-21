@@ -197,6 +197,8 @@ export const AgentRunProgressPayloadWire = lazyZodSchema(() =>
 )
 export type AgentRunProgressPayload = z.infer<typeof AgentRunProgressPayloadWire>
 
+export const BOT_REPLY_PUBLISH_FAILED = 'BOT_REPLY_PUBLISH_FAILED'
+
 export const AgentRunCompletedPayloadWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,

@@ -56,8 +56,8 @@ function isRealBotReplyMessage(msg: MessageView, botId: BotId): boolean {
     msg.kind === 'event' ||
     msg.kind === 'bot_invite_request' ||
     msg.kind === 'delegation' ||
-    typeof msg.metadata?.event === 'string' ||
-    msg.body.startsWith('Invited bot ') ||
+    (msg.kind !== 'bot_reply' &&
+      (typeof msg.metadata?.event === 'string' || msg.body.startsWith('Invited bot '))) ||
     msg.body.trim().length === 0
   ) {
     return false

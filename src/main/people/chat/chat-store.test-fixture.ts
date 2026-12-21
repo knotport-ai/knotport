@@ -66,8 +66,6 @@ export function wrapChatStoreAsSession(store: ChatStore): ChatStoreSession {
     enqueueOutboxMessage: (args) => mutate(() => store.enqueueOutboxMessage(args)),
     markOutboxSending: (clientId, mentions) =>
       mutate(() => store.markOutboxSending(clientId, mentions)),
-    keepOutboxBotReplyLocally: (clientId) =>
-      mutate(() => store.keepOutboxBotReplyLocally(clientId)),
     acknowledgeSentMessage: (snapshot) => mutate(() => store.acknowledgeSentMessage(snapshot)),
     recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
       mutate(() => store.recordOutboxRetry(clientId, attempts, nextAt, lastError)),
