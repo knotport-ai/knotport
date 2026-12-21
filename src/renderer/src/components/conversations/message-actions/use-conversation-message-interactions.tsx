@@ -27,6 +27,8 @@ import {
 } from './use-conversation-message-delete'
 
 export type ConversationMessageSummary = BatchMessage & {
+  /** Your own name for the author, for this screen only. `authorName` is the one quotes and forwards send. */
+  localAuthorName?: string
   isOwn: boolean
   /** Localized attachment label for a message without a caption. Kept out of `body`, which is copied and forwarded. */
   attachmentText?: string
@@ -109,7 +111,11 @@ export function useConversationMessageInteractions({
     for (const id of localState.pinnedIds) {
       const msg = messageById.get(id)
       if (msg) {
-        result.push({ id: msg.id, authorName: msg.authorName, body: msg.body })
+        result.push({
+          id: msg.id,
+          authorName: msg.localAuthorName ?? msg.authorName,
+          body: msg.body
+        })
       }
     }
     return result
@@ -259,7 +265,7 @@ export function useConversationMessageInteractions({
       }
       setReportTarget({
         messageId: msg.id,
-        authorName: msg.authorName,
+        authorName: msg.localAuthorName ?? msg.authorName,
         snippet: truncateQuoteSnippet(msg.body)
       })
     },

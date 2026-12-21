@@ -1,14 +1,30 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { AccountIdSchema } from '../../shared/conversations/people'
+import { AccountIdSchema, type AccountId } from '../../shared/conversations/people'
 import {
   CONTACT_NOTE_MAX_LENGTH,
   CONTACT_REMARK_MAX_LENGTH,
+  cleanContactRemark,
+  editedContactNotes,
   readContactNotes,
-  writeContactNote
+  updateContactNotes
 } from './contact-notes-store'
+
+async function writeContactNote(
+  owner: string,
+  person: AccountId,
+  input: { remark: string; note: string },
+  profileDir: string
+) {
+  const all = await updateContactNotes(
+    owner,
+    (notes) => editedContactNotes(notes, person, input),
+    profileDir
+  )
+  return { saved: all[person], all }
+}
 
 describe('contact-notes-store', () => {
   let profileDir: string
@@ -51,7 +67,7 @@ describe('contact-notes-store', () => {
     expect(owner2Notes[peerA]).toBeUndefined()
   })
 
-  it('clamps oversized text and removes entries when both remark and note are cleared', async () => {
+  it('clamps oversized text and keeps a cleared remark only until it is synced', async () => {
     const peer = AccountIdSchema.parse('acct_peer_clamp')
     const longRemark = 'R'.repeat(CONTACT_REMARK_MAX_LENGTH + 25)
     const longNote = 'N'.repeat(CONTACT_NOTE_MAX_LENGTH + 50)
@@ -71,10 +87,43 @@ describe('contact-notes-store', () => {
       { remark: '   ', note: '' },
       profileDir
     )
-    expect(cleared.saved).toBeNull()
-    expect(cleared.all[peer]).toBeUndefined()
+    expect(cleared.saved).toMatchObject({ remark: '', note: '', remarkSync: 'pending' })
+    expect(await readContactNotes('acct_owner', profileDir)).toEqual(cleared.all)
 
-    const reloaded = await readContactNotes('acct_owner', profileDir)
-    expect(reloaded).toEqual({})
+    await writeContactNote('acct_other', peer, { remark: '', note: 'Note only' }, profileDir)
+    const noteCleared = await writeContactNote(
+      'acct_other',
+      peer,
+      { remark: '', note: '' },
+      profileDir
+    )
+    expect(noteCleared.all).toEqual({})
+  })
+
+  it('never leaves text the service refuses: half an emoji or a NUL', () => {
+    const emoji = '\u{1F600}'
+    expect(cleanContactRemark(`${'a'.repeat(79)}${emoji}`)).toBe('a'.repeat(79))
+    expect(cleanContactRemark(`${'a'.repeat(78)}${emoji}b`)).toBe(`${'a'.repeat(78)}${emoji}`)
+    expect(cleanContactRemark(`Mei ${emoji.slice(0, 1)} Lin\0`)).toBe('Mei Lin')
+    expect(cleanContactRemark(null)).toBe('')
+  })
+
+  it('keeps every one of several overlapping changes', async () => {
+    const people = ['a', 'b', 'c', 'd'].map((id) => AccountIdSchema.parse(`acct_peer_${id}`))
+    await Promise.all(
+      people.map((person) =>
+        writeContactNote('acct_owner', person, { remark: `For ${person}`, note: '' }, profileDir)
+      )
+    )
+    const notes = await readContactNotes('acct_owner', profileDir)
+    expect(people.map((person) => notes[person]?.remark)).toEqual(people.map((p) => `For ${p}`))
+  })
+
+  it('refuses to write over a file it could not read', async () => {
+    await mkdir(join(profileDir, 'people-contact-notes.json'))
+    const peer = AccountIdSchema.parse('acct_peer')
+    await expect(
+      writeContactNote('acct_owner', peer, { remark: 'Lin', note: '' }, profileDir)
+    ).rejects.toThrow()
   })
 })

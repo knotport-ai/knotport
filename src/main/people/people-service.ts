@@ -3,7 +3,6 @@
 // work is done with a refusal this treats as done.
 import type {
   AccountId,
-  ContactLocalNote,
   ContactPermissions,
   ContactPermissionsPatch,
   ContactRequestId,
@@ -18,12 +17,16 @@ import type {
 import { settleWithinMs } from '../startup/quit/quit-teardown-deadline'
 import {
   applyRunContactNoteWrite,
-  applyRunSelfProfile,
+  applyRunRemarksRead,
   loadRunContactNotes,
+  type ContactNotesContext,
+  type ContactNotesPort
+} from './contact-remark-sync'
+import {
+  applyRunSelfProfile,
   readAndApplyRunLists,
   runAccountProfileUpdate,
   runPeopleAttempt,
-  type ContactNotesPort,
   type PeopleServicePorts,
   type WithSyncAuth
 } from './people-account-ops'
@@ -98,6 +101,10 @@ export class PeopleService {
 
   refresh = (): Promise<void> => (this.run ? this.readAll(this.run) : Promise.resolve())
 
+  /** For news about one account's lists, which a sign-out or account change makes moot. */
+  refreshFor = (account: string): Promise<void> =>
+    this.currentAccount() === account ? this.refresh() : Promise.resolve()
+
   lookUp = (knotportId: string) => this.read((auth) => this.ports.client.lookUp(auth, knotportId))
   contactProfile = (person: AccountId) =>
     this.read((auth) => this.ports.client.contactProfile(auth, person))
@@ -115,21 +122,8 @@ export class PeopleService {
     return this.run ? fn(this.run) : Promise.resolve(OFF)
   }
 
-  setContactNote(
-    person: AccountId,
-    input: { remark: string; note: string }
-  ): Promise<PeopleResult<ContactLocalNote | null>> {
-    return this.withRun((run) =>
-      applyRunContactNoteWrite({
-        run,
-        person,
-        input,
-        port: this.ports.contactNotes,
-        isCurrent: () => this.run === run,
-        onChanged: () => this.emit()
-      })
-    )
-  }
+  setContactNote = (person: AccountId, input: { remark: string; note: string }) =>
+    this.withRun((run) => applyRunContactNoteWrite(this.notesOf(run), person, input))
 
   async accountProfile(): Promise<PeopleResult<PeopleAccountProfile>> {
     const run = this.run
@@ -218,6 +212,15 @@ export class PeopleService {
     )
   }
 
+  private notesOf = (run: Run): ContactNotesContext => ({
+    run,
+    port: this.ports.contactNotes,
+    client: this.ports.client,
+    attempt: (call) => this.attempt(run, call),
+    isCurrent: () => this.run === run,
+    onChanged: () => this.emit()
+  })
+
   private async read<T>(call: (auth: SyncAuth) => Promise<T>): Promise<PeopleResult<T>> {
     const run = this.run
     const read = run ? await this.attempt(run, call) : null
@@ -244,12 +247,7 @@ export class PeopleService {
   private begin(account: string): void {
     const run = new Run(account)
     this.run = run
-    loadRunContactNotes({
-      run,
-      port: this.ports.contactNotes,
-      isCurrent: () => this.run === run,
-      onChanged: () => this.emit()
-    })
+    loadRunContactNotes(this.notesOf(run))
     void this.attempt(run, (auth) => this.ports.client.goOnline(auth))
     void this.readAll(run)
     this.schedule(run, TICK_MS)
@@ -291,6 +289,7 @@ export class PeopleService {
         attempt: (call) => this.attempt(run, call),
         isCurrent: () => this.run === run,
         onSelfProfileUpdated: this.ports.onSelfProfileUpdated,
+        onRemarksRead: (rows, readAt) => applyRunRemarksRead(this.notesOf(run), rows, readAt),
         onChanged: () => this.emit()
       })
     )

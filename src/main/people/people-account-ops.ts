@@ -1,10 +1,7 @@
 import type {
-  AccountId,
-  ContactLocalNote,
   PeopleAccountProfile,
   PeopleAccountProfilePatch,
   PeopleProfileUpdateResult,
-  PeopleResult,
   PeopleSnapshot,
   Person
 } from '../../shared/conversations/people'
@@ -15,6 +12,8 @@ import {
 } from '../../shared/conversations/people-wire'
 import { readProfileIndex, writeProfileIndex } from '../knotport-profiles/profile-index-store'
 import { getKnotportProfileIndexPath } from '../knotport-profiles/profile-storage-paths'
+import type { ContactRow } from '../../shared/conversations/people-wire'
+import type { ContactNotesPort } from './contact-remark-sync'
 import { patchWithResolvedAvatarVersion } from './people-avatar-mutation'
 import { OFF, type Attempt, type Run } from './people-run'
 import { PeopleRequestError, type PeopleSyncClient, type SyncAuth } from './people-sync-client'
@@ -32,70 +31,6 @@ export type PeopleServicePorts = {
   onAccountStateChanged?: (state: 'active' | 'off' | 'closed') => void
   onSelfProfileUpdated?: (profile: PeopleAccountProfile) => void
   contactNotes?: ContactNotesPort
-}
-
-export type ContactNotesPort = {
-  read: (accountId: string) => Promise<Partial<Record<AccountId, ContactLocalNote>>>
-  write: (
-    accountId: string,
-    person: AccountId,
-    input: { remark: string; note: string }
-  ) => Promise<{
-    saved: ContactLocalNote | null
-    all: Partial<Record<AccountId, ContactLocalNote>>
-  }>
-}
-
-export async function applyRunContactNoteWrite(args: {
-  run: Run
-  person: AccountId
-  input: { remark: string; note: string }
-  port?: ContactNotesPort
-  isCurrent: () => boolean
-  onChanged: () => void
-}): Promise<PeopleResult<ContactLocalNote | null>> {
-  if (args.port) {
-    const { saved, all } = await args.port.write(args.run.account, args.person, args.input)
-    if (!args.isCurrent()) {
-      return OFF
-    }
-    args.run.contactNotes = all
-    args.onChanged()
-    return { ok: true, value: saved }
-  }
-  const remark = args.input.remark.replace(/\s+/g, ' ').trim()
-  const note = args.input.note.replace(/\r\n/g, '\n').trim()
-  const next = { ...args.run.contactNotes }
-  let saved: ContactLocalNote | null = null
-  if (!remark && !note) {
-    delete next[args.person]
-  } else {
-    saved = { remark, note, updatedAt: Date.now() }
-    next[args.person] = saved
-  }
-  args.run.contactNotes = next
-  args.onChanged()
-  return { ok: true, value: saved }
-}
-
-export function loadRunContactNotes(args: {
-  run: Run
-  port?: ContactNotesPort
-  isCurrent: () => boolean
-  onChanged: () => void
-}): void {
-  if (!args.port) {
-    return
-  }
-  void args.port
-    .read(args.run.account)
-    .then((notes) => {
-      if (args.isCurrent()) {
-        args.run.contactNotes = notes
-        args.onChanged()
-      }
-    })
-    .catch(() => undefined)
 }
 
 export function personFromAccountProfile(profile: PeopleAccountProfile): Person {
@@ -143,11 +78,13 @@ export async function readAndApplyRunLists(args: {
   attempt: <T>(call: (auth: SyncAuth) => Promise<T>) => Promise<Attempt<T>>
   isCurrent: () => boolean
   onSelfProfileUpdated?: (profile: PeopleAccountProfile) => void
+  onRemarksRead: (rows: readonly ContactRow[], readAt: number) => Promise<void>
   onChanged: () => void
 }): Promise<void> {
   if (!args.isCurrent()) {
     return
   }
+  const readAt = ++args.run.remarkClock
   const existingMe = args.run.lists?.me
   const read = await args.attempt((auth) =>
     Promise.all([
@@ -170,7 +107,8 @@ export async function readAndApplyRunLists(args: {
     args.run.devicePendingReview = false
     args.run.lists = {
       me: selfResult.person,
-      contacts,
+      // Remarks live in `contactNotes` alone, apart from the names people chose for themselves.
+      contacts: contacts.map(({ person, since }) => ({ person, since })),
       requests,
       agentAccess: permissions.agentAccess,
       ...(hasCardAccess ? { cardAccess: permissions.cardAccess } : {})
@@ -182,6 +120,7 @@ export async function readAndApplyRunLists(args: {
       args.onSelfProfileUpdated?.(selfResult.profile)
     }
     args.onChanged()
+    await args.onRemarksRead(contacts, readAt)
   } else if (!read.ok && args.isCurrent() && isDevicePendingReviewCode(read.code)) {
     if (!args.run.devicePendingReview) {
       args.run.devicePendingReview = true

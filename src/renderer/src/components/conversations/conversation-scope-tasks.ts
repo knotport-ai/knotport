@@ -85,7 +85,9 @@ export function useConversationScopedTasks(args: {
       setLoading(false)
       return
     }
-    void ensure({ accountId, kind, scopeId, title })
+    // The title heads memory that Bots replying in this chat read. A contact's may be your remark for
+    // them, which nobody else may see, so only a group's is passed on.
+    void ensure({ accountId, kind, scopeId, title: kind === 'group' ? title : undefined })
       .then(async (scope) => {
         if (cancelled || !scope.scopeDir) {
           return

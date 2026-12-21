@@ -39,7 +39,7 @@ import { parseP2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { chatStoreDatabasePath } from './chat/chat-store-ops'
 import { ChatStoreWorkerClient } from './chat/chat-store-worker-client'
 import { chatSyncClient } from './chat/chat-sync-client'
-import { readContactNotes, writeContactNote } from './contact-notes-store'
+import { readContactNotes, updateContactNotes } from './contact-notes-store'
 import { syncActiveSelfProfile } from './people-account-ops'
 import { PeopleService } from './people-service'
 import { peopleSyncClient } from './people-sync-client'
@@ -107,7 +107,7 @@ export async function installDesktopPeople({
     onChanged: (snapshot) => broadcastDesktopPeople(people, snapshot),
     contactNotes: {
       read: (accountId) => readContactNotes(accountId),
-      write: (accountId, person, input) => writeContactNote(accountId, person, input)
+      update: (accountId, change) => updateContactNotes(accountId, change)
     },
     onSelfProfileUpdated: (profile) => {
       try {
@@ -229,6 +229,7 @@ export async function installDesktopPeople({
       recovery.observeChat(event.snapshot)
     },
     onCollaborationChanged: collaboration.onSync,
+    onContactRemarkUpdated: (accountId) => void people.refreshFor(accountId).catch(() => {}),
     botDirectory: directory.snapshot,
     refreshBotDirectory: (manual) => directory.refresh(manual),
     onAccountDeleted: () => void withAuth((auth) => peopleClient.me(auth)).catch(() => {})

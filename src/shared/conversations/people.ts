@@ -58,10 +58,21 @@ export type SharedProfileCard = {
   builtBy?: LocalProfileCardBuiltBy
 }
 
+/** Your own name for a contact, as the sync service stores it. Only you ever see it. */
+export type ContactRemark = {
+  remark: string | null
+  /** Null only while it was never set or cleared. */
+  remarkUpdatedAt: string | null
+}
+
 export type ContactLocalNote = {
   remark: string
+  /** Kept on this computer only; the sync service never receives it. */
   note: string
   updatedAt: number
+  /** `pending` is an edit the service has not stored yet. Unset on an entry from before remarks synced. */
+  remarkSync?: 'pending' | 'synced'
+  remarkUpdatedAt?: string | null
 }
 
 export type ContactProfileDetails = {
@@ -261,7 +272,7 @@ export type PeopleSnapshot =
       agentAccess: Partial<Record<AccountId, boolean>>
       /** See my card for each person you restricted in any way; anyone not listed may, the default. */
       cardAccess?: Partial<Record<AccountId, boolean>>
-      /** Personal local remark/alias and private note per contact. */
+      /** Your remark/alias and private note per contact. Never part of anything sent to someone else. */
       contactNotes?: Partial<Record<AccountId, ContactLocalNote>>
     }
 

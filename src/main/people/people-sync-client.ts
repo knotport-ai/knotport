@@ -2,10 +2,10 @@
 // and its 401 is what makes the caller refresh the token.
 import type {
   AccountId,
-  Contact,
   ContactPermissions,
   ContactPermissionsPatch,
   ContactProfileDetails,
+  ContactRemark,
   ContactRequest,
   ContactRequestId,
   PeopleAccountProfile,
@@ -18,12 +18,14 @@ import type {
 import {
   accountProfilePatchBody,
   contactPermissionsBody,
+  contactRemarkBody,
   contactRequestBody,
   parseAccount,
   parseAccountProfile,
   parseAccountSecurityOverview,
   parseContactPermissions,
   parseContactProfile,
+  parseContactRemark,
   parseContactRequests,
   parseContacts,
   parsePermissionsDetailsList,
@@ -31,7 +33,9 @@ import {
   parsePresence,
   parseSentContactRequest,
   parseServiceError,
-  parseServiceErrorMessage
+  parseServiceErrorMessage,
+  type ContactRemarkWrite,
+  type ContactRow
 } from '../../shared/conversations/people-wire'
 import { KnotportCloudRequestError } from '../knotport-profiles/cloud-auth/profile-cloud-client'
 import { parseRetryAfterHeaderMs } from '../../shared/network/retry-after-header'
@@ -178,7 +182,7 @@ export function peopleSyncClient(fetch: typeof globalThis.fetch) {
     /** Detailed contact profile including cardAccess and shared Profile Card when permitted. */
     contactProfile: async (auth: SyncAuth, personId: AccountId): Promise<ContactProfileDetails> =>
       parseContactProfile(await call(auth, 'GET', `/v1/cloud/accounts/${id(personId)}/profile`)),
-    contacts: async (auth: SyncAuth): Promise<Contact[]> =>
+    contacts: async (auth: SyncAuth): Promise<ContactRow[]> =>
       parseContacts(await call(auth, 'GET', '/v1/cloud/contacts')),
     requests: async (auth: SyncAuth): Promise<ContactRequest[]> =>
       parseContactRequests(await call(auth, 'GET', '/v1/cloud/contacts/requests')),
@@ -224,6 +228,14 @@ export function peopleSyncClient(fetch: typeof globalThis.fetch) {
           `/v1/cloud/contacts/${id(person)}/permissions`,
           contactPermissionsBody(patch)
         )
+      ),
+    setRemark: async (
+      auth: SyncAuth,
+      person: AccountId,
+      write: ContactRemarkWrite
+    ): Promise<ContactRemark & { accountId: AccountId }> =>
+      parseContactRemark(
+        await call(auth, 'PUT', `/v1/cloud/contacts/${id(person)}/remark`, contactRemarkBody(write))
       ),
     goOnline: async (auth: SyncAuth): Promise<void> => {
       await call(auth, 'POST', '/v1/cloud/presence/online')

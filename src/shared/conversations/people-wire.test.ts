@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   accountProfilePatchBody,
   contactPermissionsBody,
+  contactRemarkBody,
   contactRequestBody,
   parseAccount,
   parseAccountProfile,
   parseContactPermissions,
   parseContactProfile,
+  parseContactRemark,
   parseContactRequests,
   parseContacts,
   parsePermissionsDetailsList,
@@ -57,6 +59,30 @@ function counterpart(accountId: string, knotportId: string, displayName: string 
 }
 
 describe('people wire', () => {
+  it('tells a service without remarks from a remark that is unset', () => {
+    const row = { accountId: 'acct_riya', displayName: 'Riya', createdAt: '2026-12-06T09:15:02Z' }
+    const remarkOf = (fields: object) => {
+      const [{ person, since, ...remark }] = parseContacts({ contacts: [{ ...row, ...fields }] })
+      expect(person.name).toBe('Riya')
+      expect(since).toBe(row.createdAt)
+      return remark
+    }
+    expect(remarkOf({})).toEqual({})
+    expect(remarkOf({ remark: null, remarkUpdatedAt: null })).toEqual({
+      remark: null,
+      remarkUpdatedAt: null
+    })
+    const stored = { remark: 'Climbing partner', remarkUpdatedAt: '2026-12-21T08:00:00Z' }
+    expect(remarkOf(stored)).toEqual(stored)
+    expect(parseContactRemark({ accountId: 'acct_riya', ...stored })).toEqual({
+      accountId: 'acct_riya',
+      ...stored
+    })
+    // The service refuses a body with a missing or unknown key.
+    const write = { remark: null, onlyIfUnset: false, note: 'private' }
+    expect(contactRemarkBody(write)).toEqual({ remark: null, onlyIfUnset: false })
+  })
+
   it('lists people from contacts, never the service support row or a malformed one', () => {
     const contacts = parseContacts({
       contacts: [

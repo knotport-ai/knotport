@@ -23,7 +23,7 @@ import {
 
 const ME = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const CONVERSATION_ID = ConversationIdSchema.parse('0193a600-1122-7000-8abc-001122334499')
-const PERSON = fixtureContacts(1)[0]!
+const PERSON = { ...fixtureContacts(1)[0]!, name: 'Alice', remark: 'Private alias' }
 
 const GROUP: GroupConversationView = {
   id: CONVERSATION_ID,
@@ -90,7 +90,6 @@ function quoteInDirectChat(message: MessageView): MessageQuoteReference | null {
     useContactChatMessageFlow({
       accountId: ME,
       person: PERSON,
-      personName: 'Alice',
       conversation: null,
       messages,
       ownBots: [],
