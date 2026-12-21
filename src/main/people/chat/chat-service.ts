@@ -78,6 +78,7 @@ export class ChatService {
       },
       onAccountDeleted: ports.onAccountDeleted,
       onCollaborationChanged: ports.onCollaborationChanged,
+      onContactRemarkUpdated: ports.onContactRemarkUpdated,
       onConversationsSynced: (touchedIds, opts) => {
         this.agentRuns.reconcileStore(touchedIds, opts)
       },

@@ -95,6 +95,7 @@ vi.mock('../people/use-people', () => ({
         {
           id: PEER_ID,
           name: 'Riya Patel',
+          remark: 'Private alias',
           handle: '@riya',
           face: { kind: 'generated' as const, seed: 'riya' },
           presence: { kind: 'online' as const },
@@ -387,7 +388,7 @@ describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () 
     expect(
       container.querySelector(`[data-conversation-home-panel="contact:${ME_ID}:${PEER_ID}"]`)
     ).toBeTruthy()
-    expect(screen.getByText('Riya Patel')).toBeTruthy()
+    expect(screen.getByText('Private alias')).toBeTruthy()
 
     act(() => {
       publishConversationNeedsYou(`contact:${ME_ID}:${PEER_ID}`, 2)
@@ -396,17 +397,15 @@ describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () 
 
     fireEvent.click(screen.getByRole('button', { name: /Files/i }))
     await waitFor(() => {
-      expect(ensureScopeMock).toHaveBeenCalledWith({
-        accountId: ME_ID,
-        kind: 'people',
-        scopeId: PEER_ID,
-        title: 'Riya Patel'
-      })
+      const scope = { accountId: ME_ID, kind: 'people', scopeId: PEER_ID, title: 'Riya Patel' }
+      expect(ensureScopeMock).toHaveBeenCalledWith(scope)
       const explorer = container.querySelector('[data-mock-file-explorer]')
       expect(explorer?.getAttribute('data-root-path')).toBe(
         `/tmp/knotport-test/conversations/people-${PEER_ID}`
       )
     })
+    // Bots replying to Riya read the memory this titles.
+    expect(JSON.stringify(ensureScopeMock.mock.calls)).not.toContain('Private alias')
     fireEvent.click(screen.getByRole('button', { name: /Bots/i }))
     const bots = await screen.findByRole('region', { name: 'Bot settings' })
     expect(bots.getAttribute('data-conversation-bot-settings')).toBe('direct')

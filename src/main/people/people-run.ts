@@ -27,6 +27,12 @@ export class Run {
   lists: Lists | null = null
   profileAbout: string | null = null
   contactNotes: Partial<Record<AccountId, ContactLocalNote>> = {}
+  /** Contacts whose remark the service stores, from the last list read. Empty on one that syncs none. */
+  remarkPeers: ReadonlySet<AccountId> = new Set()
+  /** Orders list reads against remark writes, so a list read before a write cannot undo it. */
+  remarkClock = 0
+  readonly remarkStoredAt = new Map<AccountId, number>()
+  remarkUploads: Promise<void> = Promise.resolve()
   /** Who sent each request this run has seen, kept after it leaves the pending list. */
   readonly requesters = new Map<ContactRequestId, AccountId>()
   presence: { accounts: Partial<Record<AccountId, Presence>>; readAt: number } | null = null

@@ -49,6 +49,8 @@ export type ChatSessionRunnerCallbacks = {
   teardownIfCurrent: (s: ActiveChatSession) => void
   onAccountDeleted?: () => void
   onCollaborationChanged?: (accountId: string, collections: unknown) => void
+  /** One of this account's own contact remarks changed, possibly on another device. */
+  onContactRemarkUpdated?: (accountId: string) => void
   onAgentRunEvent?: (event: ParsedChatSyncEvent) => void
   onDelegationEvent?: (event: ParsedChatSyncEvent) => void
   onRealtimeConnected?: (deviceId: string | null) => void

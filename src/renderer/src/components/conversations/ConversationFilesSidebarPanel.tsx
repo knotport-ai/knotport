@@ -40,6 +40,7 @@ export default function ConversationFilesSidebarPanel(): React.JSX.Element | nul
           originId: activeContactChat.personId
         }}
         label={label}
+        memoryTitle={person?.name}
       />
     )
   }
@@ -56,6 +57,7 @@ export default function ConversationFilesSidebarPanel(): React.JSX.Element | nul
           conversationId: activeGroupChat.conversationId
         }}
         label={group?.title ?? t('people.chat.groupFallback', 'Group')}
+        memoryTitle={group?.title}
       />
     )
   }
@@ -65,10 +67,13 @@ export default function ConversationFilesSidebarPanel(): React.JSX.Element | nul
 
 function ConversationScopedFilesExplorer({
   origin,
-  label
+  label,
+  memoryTitle
 }: {
   origin: ConversationOrigin
   label: string
+  /** Heads the memory Bots replying in this chat read, so never a contact's remark. */
+  memoryTitle?: string
 }): React.JSX.Element {
   const t = useTranslate()
   const { accountId, kind, originId: scopeId } = origin
@@ -84,7 +89,7 @@ function ConversationScopedFilesExplorer({
       setLoading(false)
       return
     }
-    void ensure({ accountId, kind, scopeId, title: label })
+    void ensure({ accountId, kind, scopeId, title: memoryTitle })
       .then((info) => {
         if (!cancelled && info.scopeDir) {
           setScope(info)
@@ -99,7 +104,7 @@ function ConversationScopedFilesExplorer({
     return () => {
       cancelled = true
     }
-  }, [accountId, kind, scopeId, label])
+  }, [accountId, kind, scopeId, memoryTitle])
 
   const handleOpenScopedFile = useCallback(
     (node: TreeNode) => {

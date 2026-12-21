@@ -101,7 +101,6 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
   } = useContactChatMessageFlow({
     accountId,
     person,
-    personName,
     conversation: chat.conversation,
     messages: chat.messages,
     ownBots,
@@ -135,9 +134,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
 
   const surfaceMenu = useDirectChatSurfaceMenu({
     accountId,
-    personId: person.id,
-    personName,
-    peer: { id: person.id, face: person.face },
+    person,
     conversationId: chat.conversation?.id ?? null,
     botMembers: chat.conversation?.botMembers,
     messages: visibleMessages,

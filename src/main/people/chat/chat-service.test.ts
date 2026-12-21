@@ -172,6 +172,48 @@ describe('ChatService end-to-end orchestration', () => {
     await waitFor(() => deletedNotified && ava.snapshot().status === 'off')
   })
 
+  it('reports remark changes to the account that made them, once per synced batch', async () => {
+    const cloud = new FakeChatCloud()
+    const onContactRemarkUpdated = vi.fn()
+    const service = new ChatService({
+      client: chatSyncClient(cloud.fetch),
+      account: () => AVA,
+      withAuth: async (call) => ({
+        status: 'ok',
+        value: await call({ baseUrl: 'http://127.0.0.1:27081', accessToken: AVA })
+      }),
+      openStore: (account) => inProcessChatStoreSession(account),
+      onChanged: () => {},
+      onContactRemarkUpdated,
+      socketFactory: () => {
+        const socket = new FakeRealtimeSocket()
+        cloud.sockets.set(AVA, socket)
+        queueMicrotask(() => socket.open())
+        return socket
+      },
+      pollMs: 60_000
+    })
+    closers.push(() => service.close())
+    service.accountChanged()
+    await waitFor(() => {
+      const snapshot = service.snapshot()
+      return snapshot.status === 'ready' && snapshot.realtimeConnected
+    })
+
+    cloud.updateRemark(AVA, BEN)
+    await waitFor(() => onContactRemarkUpdated.mock.calls.length > 0)
+    expect(onContactRemarkUpdated.mock.calls).toEqual([[AVA]])
+
+    // Two frames are lost, so the third makes the client fetch all three in one batch.
+    cloud.suppressRealtimeFor.add(AVA)
+    cloud.updateRemark(AVA, BEN)
+    cloud.updateRemark(AVA, BEN)
+    cloud.suppressRealtimeFor.delete(AVA)
+    cloud.updateRemark(AVA, BEN)
+    await waitFor(() => onContactRemarkUpdated.mock.calls.length > 1)
+    expect(onContactRemarkUpdated.mock.calls).toEqual([[AVA], [AVA]])
+  })
+
   it('returns local SQLite group history and delegations immediately without blocking on slow network sync', async () => {
     const GROUP_ID = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-998877665544')
     const makeGroupSnapshot = (latestSeq: number): ConversationSnapshot => ({

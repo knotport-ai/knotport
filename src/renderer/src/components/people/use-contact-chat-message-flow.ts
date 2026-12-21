@@ -27,7 +27,7 @@ import { captionlessAttachmentText } from '../conversations/attachment-preview-t
 import type { NativeChatComposerInput } from '../native-chat/composer/editor/native-chat-composer-input'
 import { deleteChatMessageForEveryone } from './delete-chat-message'
 import type { MentionLabelHint } from './message-mention-segments'
-import type { ContactView } from './people-view-model'
+import { contactDisplayName, type ContactView } from './people-view-model'
 
 export { useContactChatComposerHandlers } from './use-contact-chat-composer-handlers'
 
@@ -37,7 +37,6 @@ const NO_THREADS: readonly ConversationThread[] = []
 export function useContactChatMessageFlow({
   accountId,
   person,
-  personName,
   conversation,
   messages,
   ownBots,
@@ -48,7 +47,6 @@ export function useContactChatMessageFlow({
 }: {
   accountId: AccountId
   person: ContactView
-  personName: string
   conversation: DirectConversationView | null
   messages: readonly MessageView[]
   ownBots: readonly Bot[]
@@ -61,6 +59,7 @@ export function useContactChatMessageFlow({
   onDiscard: (clientId: ClientMessageId) => void
 }) {
   const t = useTranslate()
+  const localName = contactDisplayName(person)
   const origin = useMemo(
     () => ({
       kind: 'people' as const,
@@ -110,7 +109,7 @@ export function useContactChatMessageFlow({
           ? (botMember?.displayName ?? localBot?.name ?? 'Bot')
           : isOwn
             ? t('bots.groups.you', 'You')
-            : personName
+            : person.name
         const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
         const selection = messageSelectionFields(msg)
         return {
@@ -125,6 +124,7 @@ export function useContactChatMessageFlow({
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
           attachmentText: captionlessAttachmentText(msg, t),
           authorName,
+          ...(isBot || isOwn ? {} : { localAuthorName: localName }),
           isOwn,
           senderKind: isBot ? 'bot' : 'person',
           canDiscardOutbox: msg.state === 'failed' || msg.state === 'queued',
@@ -132,14 +132,14 @@ export function useContactChatMessageFlow({
             msg.serverId === null ? undefined : msg.senderId === accountId ? 'everyone' : 'me'
         }
       }),
-    [accountId, conversation?.botMembers, ownBots, personName, t, threadScopedMessages]
+    [accountId, conversation?.botMembers, ownBots, localName, person.name, t, threadScopedMessages]
   )
 
   const interactions = useConversationMessageInteractions({
     scopeKey: activeThread
       ? `direct:${person.id}:thread:${activeThread.id}`
       : `direct:${conversation?.id ?? person.id}`,
-    sourceLabel: activeThread ? `${personName} · ${activeThread.title}` : personName,
+    sourceLabel: activeThread ? `${person.name} · ${activeThread.title}` : person.name,
     messages: messageSummaries,
     scrollContainerRef: scrollRef,
     onRevealMessage,
@@ -153,7 +153,7 @@ export function useContactChatMessageFlow({
     onOpenDiscussion: (msg) => {
       useAppStore.getState().openMessageDiscussion(origin, {
         messageId: msg.id,
-        authorName: msg.authorName,
+        authorName: msg.localAuthorName ?? msg.authorName,
         snippet: msg.body,
         defaultTitle: t('conversations.thread.discussion', 'Discussion')
       })
@@ -170,7 +170,7 @@ export function useContactChatMessageFlow({
 
   const mentionHints = useMemo<MentionLabelHint[]>(
     () => [
-      { kind: 'person', label: personName },
+      { kind: 'person', label: person.name },
       ...(conversation?.botMembers ?? [])
         .filter((b) => b.displayName)
         .map((b): MentionLabelHint => ({ kind: 'bot', label: b.displayName })),
@@ -178,7 +178,7 @@ export function useContactChatMessageFlow({
         .filter((b) => b.name)
         .map((b): MentionLabelHint => ({ kind: 'bot', label: b.name }))
     ],
-    [conversation?.botMembers, ownBots, personName]
+    [conversation?.botMembers, ownBots, person.name]
   )
 
   const enrichSendMetadata = (

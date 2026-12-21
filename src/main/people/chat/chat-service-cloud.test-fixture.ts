@@ -83,6 +83,11 @@ export class FakeChatCloud {
     }
   }
 
+  /** The owner's remark for `peer` changed on another device. */
+  updateRemark(owner: AccountId, peer: AccountId): void {
+    this.appendEvent(owner, 'contact.remark_updated', { account_id: peer })
+  }
+
   private appendEvent(target: AccountId, type: string, payload: Record<string, unknown>): void {
     const next = (this.streamSeqByAcct.get(target) ?? 0) + 1
     this.streamSeqByAcct.set(target, next)

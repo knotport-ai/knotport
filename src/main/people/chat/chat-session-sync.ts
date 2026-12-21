@@ -56,6 +56,7 @@ export async function applyRealtimeChatEvent(
   dispatchAgentRunSyncEvents([event], cb)
   dispatchDelegationSyncEvents([event], cb)
   dispatchCollaborationChanges([event], s.accountId, cb)
+  dispatchContactRemarkUpdates([event], s.accountId, cb)
   s.receipts.flush()
 }
 
@@ -68,6 +69,17 @@ function dispatchCollaborationChanges(
     if (event.type === 'collaboration.changed') {
       cb.onCollaborationChanged?.(accountId, event.payload.collections)
     }
+  }
+}
+
+/** Once per batch: the event names a contact but not the remark, so one contact list covers them all. */
+function dispatchContactRemarkUpdates(
+  events: readonly SyncEventSnapshot[],
+  accountId: string,
+  cb: ChatSessionRunnerCallbacks
+): void {
+  if (events.some((event) => event.type === 'contact.remark_updated')) {
+    cb.onContactRemarkUpdated?.(accountId)
   }
 }
 
@@ -205,6 +217,7 @@ export async function runChatSyncCycle(
     dispatchAgentRunSyncEvents(syncedEvents, cb)
     dispatchDelegationSyncEvents(syncedEvents, cb)
     dispatchCollaborationChanges(syncedEvents, s.accountId, cb)
+    dispatchContactRemarkUpdates(syncedEvents, s.accountId, cb)
   }
   s.realtime.start()
   s.receipts.flush()

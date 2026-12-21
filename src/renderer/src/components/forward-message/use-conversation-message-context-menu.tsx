@@ -12,6 +12,7 @@ import type {
   MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
+import type { PersonView } from '@/components/people/people-view-model'
 import type { ConversationOrigin } from '@/store/slices/ui/conversation-associated-tabs'
 import type { NativeChatForwardContext } from './use-native-chat-message-actions'
 
@@ -71,48 +72,36 @@ export function contactChatSurfaceMenu(
 /** Registers a People DM's live context snapshot and builds its handoff-aware surface menu config. */
 export function useDirectChatSurfaceMenu(args: {
   accountId: AccountId
-  personId: AccountId
-  personName: string
-  peer?: {
-    id: string
-    face: { kind: 'generated'; seed: string } | { kind: 'picture'; src: string }
-  }
+  /** Forwards and hand-offs name them as others see them, so your remark is not asked for here. */
+  person: Pick<PersonView, 'id' | 'name' | 'face'>
   conversationId: ConversationId | null
   botMembers: readonly GroupBotMemberView[] | undefined
   messages: readonly MessageView[]
   conversationMessageActions?: ConversationMessageMenuActions
 }) {
-  const {
-    accountId,
-    personId,
-    personName,
-    peer,
-    conversationId,
-    botMembers,
-    messages,
-    conversationMessageActions
-  } = args
+  const { accountId, person, conversationId, botMembers, messages, conversationMessageActions } =
+    args
   const activeBots = useMemo(
     () => (botMembers ?? []).filter((bot) => bot.membershipState === 'active'),
     [botMembers]
   )
   const origin = useMemo<ConversationOrigin>(
-    () => ({ kind: 'people', accountId, originId: personId, conversationId }),
-    [accountId, conversationId, personId]
+    () => ({ kind: 'people', accountId, originId: person.id, conversationId }),
+    [accountId, conversationId, person.id]
   )
   useEffect(() => {
     registerConversationContextSnapshot({
       origin,
-      title: personName,
+      title: person.name,
       conversationId,
-      peerName: personName,
+      peerName: person.name,
       messages,
       botMembers: activeBots,
       updatedAt: Date.now()
     })
-  }, [activeBots, conversationId, messages, origin, personName])
-  return contactChatSurfaceMenu(personName, {
-    peer,
+  }, [activeBots, conversationId, messages, origin, person.name])
+  return contactChatSurfaceMenu(person.name, {
+    peer: person,
     conversationOrigin: origin,
     conversationBotIds: activeBots.map((bot) => bot.botId),
     conversationBotNames: activeBots.map((bot) => bot.displayName),

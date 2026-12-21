@@ -5,6 +5,8 @@ export type ChatServicePorts = ChatSessionRunnerPorts & {
   account: () => string | null
   onChanged: (event: ChatChangedEvent) => void
   onCollaborationChanged?: (accountId: string, collections: unknown) => void
+  /** One of this account's own contact remarks changed, possibly on another device. */
+  onContactRemarkUpdated?: (accountId: string) => void
   onAccountDeleted?: () => void
   refreshBotDirectory?: (manual: boolean) => Promise<void>
   botDirectory?: () => Extract<ChatSnapshot, { status: 'ready' }>['botDirectory']

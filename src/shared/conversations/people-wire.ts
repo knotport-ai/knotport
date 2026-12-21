@@ -10,6 +10,7 @@ import {
   type Contact,
   type ContactPermissions,
   type ContactPermissionsPatch,
+  type ContactRemark,
   type ContactRequest,
   type Person,
   type Presence,
@@ -44,7 +45,18 @@ const ContactSummaryWire = lazyZodSchema(() =>
   AccountWire.extend({
     // Set only on the service's own rows (its support agent), which are not people.
     contactKind: z.string().nullish(),
-    createdAt: z.string()
+    createdAt: z.string(),
+    // Contact-list rows only. A service that does not sync remarks leaves the key out.
+    remark: z.string().nullish(),
+    remarkUpdatedAt: z.string().nullish()
+  })
+)
+
+const ContactRemarkWire = lazyZodSchema(() =>
+  z.object({
+    accountId: AccountIdSchema,
+    remark: z.string().nullable(),
+    remarkUpdatedAt: z.string().nullable()
   })
 )
 
@@ -114,11 +126,25 @@ export function parseAccount(value: unknown): Person {
   return personOf(AccountWire.parse(value))
 }
 
+/** A contact and your remark for them; the remark is unset when the service does not sync remarks. */
+export type ContactRow = Contact & Partial<ContactRemark>
+
 /** `GET /v1/cloud/contacts`. */
-export function parseContacts(value: unknown): Contact[] {
+export function parseContacts(value: unknown): ContactRow[] {
   return rowsOf(value, 'contacts', ContactSummaryWire)
     .filter((row) => !row.contactKind)
-    .map((row) => ({ person: personOf(row), since: row.createdAt }))
+    .map((row) => ({
+      person: personOf(row),
+      since: row.createdAt,
+      ...(Object.hasOwn(row, 'remark')
+        ? { remark: row.remark ?? null, remarkUpdatedAt: row.remarkUpdatedAt ?? null }
+        : {})
+    }))
+}
+
+/** `PUT /v1/cloud/contacts/:id/remark`: what is stored now, which may not be what was sent. */
+export function parseContactRemark(value: unknown): ContactRemark & { accountId: AccountId } {
+  return ContactRemarkWire.parse(value)
 }
 
 /** `GET /v1/cloud/contacts/requests`: pending requests either way. */
@@ -185,11 +211,23 @@ export function parseContactPermissions(value: unknown): ContactPermissions {
   }
 }
 
+export type ContactRemarkWrite = {
+  /** Null clears it. */
+  remark: string | null
+  /** Keeps a remark that was ever set or cleared, from any device. */
+  onlyIfUnset: boolean
+}
+
 export function contactRequestBody(
   to: AccountId,
   note: string | null
 ): { peerAccountId: string; message: string | null } {
   return { peerAccountId: to, message: note?.trim() || null }
+}
+
+/** The service requires both keys and refuses any other. */
+export function contactRemarkBody(input: ContactRemarkWrite): ContactRemarkWrite {
+  return { remark: input.remark, onlyIfUnset: input.onlyIfUnset }
 }
 
 /** The service refuses keys it does not know, and keeps switches it is not sent. */
