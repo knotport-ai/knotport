@@ -254,8 +254,6 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         pairedAttachmentGrant,
         // Diet only mobile payloads; retain full web/desktop replies.
         clientKind: device.scope,
-        mobileRelay:
-          device.scope === 'mobile' && authenticatedSocket?.transport.transport === 'relay',
         callerScope,
         // A stream on a channel reads by what its own socket would have declared.
         clientCapabilities: channel?.capabilities.current ?? caps,

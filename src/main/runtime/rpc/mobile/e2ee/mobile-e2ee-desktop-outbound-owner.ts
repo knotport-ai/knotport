@@ -20,7 +20,6 @@ import {
 import type { RpcBinarySendOptions } from '../../transports/rpc-binary-sender'
 import type { RuntimeClientCapabilities } from '../../callers/runtime-client-capabilities'
 import { compressMobileE2EEV2Item } from './mobile-e2ee-v2-compressed-frame'
-import { mobileE2EELaneForPayload } from './mobile-e2ee-lane-policy'
 
 export class MobileE2EEDesktopOutboundOwner {
   private readonly memoryBudget: MobileE2EEOutboundMemoryBudget
@@ -102,16 +101,12 @@ export class MobileE2EEDesktopOutboundOwner {
     }
     const itemWithBytes: DesktopMobileE2EEV2OutboundItem =
       plain.kind === 'text' ? { ...plain, byteLength: plainBytes - 82 } : plain
-    const lane = session.hasLanes ? mobileE2EELaneForPayload(method, plain.plaintext) : undefined
-    const item =
-      lane === 0
-        ? itemWithBytes
-        : compressMobileE2EEV2Item(itemWithBytes, this.clientCapabilities.current, options)
+    const item = compressMobileE2EEV2Item(itemWithBytes, this.clientCapabilities.current, options)
     const bytes = item === itemWithBytes ? plainBytes : desktopMobileE2EEV2OutboundItemBytes(item)
     if (options?.dropWhenBacklogged && !this.v2Queue.isIdle(bytes)) {
       return 'backlogged'
     }
-    return this.enqueue(this.v2Queue, lane === undefined ? item : { ...item, lane }, bytes, method)
+    return this.enqueue(this.v2Queue, item, bytes, method)
   }
 
   private enqueue<T>(

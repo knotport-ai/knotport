@@ -53,9 +53,11 @@ const KNOTPORT_BUILD_IDENTITY_LITERAL = ['stable', 'rc', 'nightly'].includes(
 const KNOTPORT_NIGHTLY_OWNER_HARDENING_LITERAL = String(
   knotportBuildIdentity === 'nightly' && process.env.KNOTPORT_NIGHTLY_OWNER_HARDENING === '1'
 )
-const KNOTPORT_DIAGNOSTICS_TOKEN_URL_LITERAL = JSON.stringify(
-  process.env.KNOTPORT_DIAGNOSTICS_TOKEN_URL || null
-)
+const knotportDiagnosticsTokenUrl = process.env.KNOTPORT_DIAGNOSTICS_TOKEN_URL
+const KNOTPORT_DIAGNOSTICS_TOKEN_URL_LITERAL =
+  typeof knotportDiagnosticsTokenUrl === 'string' && knotportDiagnosticsTokenUrl.length > 0
+    ? JSON.stringify(knotportDiagnosticsTokenUrl)
+    : 'null'
 
 const DARK_BUILD_DEFINES = darkBuildDefinesWithFold()
 const LAYOUT_OWNER_FOLD_PLUGINS = layoutOwnerSwitchFoldPlugins()
@@ -230,9 +232,6 @@ export const electronViteConfig: UserConfig = {
     },
     define: {
       KNOTPORT_BUILD_IDENTITY: KNOTPORT_BUILD_IDENTITY_LITERAL,
-      KNOTPORT_RELAY_PRODUCTION_URL: JSON.stringify(
-        process.env.KNOTPORT_RELAY_PRODUCTION_URL ?? null
-      ),
       KNOTPORT_NIGHTLY_OWNER_HARDENING: KNOTPORT_NIGHTLY_OWNER_HARDENING_LITERAL,
       KNOTPORT_DIAGNOSTICS_TOKEN_URL: KNOTPORT_DIAGNOSTICS_TOKEN_URL_LITERAL,
       KNOTPORT_BUILD_COMMIT: KNOTPORT_BUILD_COMMIT_LITERAL,

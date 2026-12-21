@@ -16,7 +16,6 @@ import type { EventProps } from '../../../../../shared/telemetry/telemetry-event
 import { track } from '../../../../telemetry/client'
 import { MOBILE_RPC_METHOD_ALLOWLIST } from '../../server/runtime-rpc-mobile-method-allowlist'
 import { classifyJsonRpcPrefix } from '../../../../../shared/json-stream/json-rpc-record-prefix'
-import { isGatewayPhoneMethod } from '../../../../../shared/gateway/gateway-network-v1'
 
 export type MobileE2EEOutboundBudgetClose = EventProps<'remote_outbound_budget_close'>
 export type MobileE2EEOutboundBudgetEmitter = MobileE2EEOutboundBudgetClose['emitter']
@@ -27,9 +26,7 @@ export function mobileE2EEReplyMethod(request: string): string {
   // Top-level keys only, so a nested params.method can't stand in for the request's.
   const envelope = classifyJsonRpcPrefix(request.slice(0, 512))
   const method = 'method' in envelope ? envelope.method : undefined
-  return method && (MOBILE_RPC_METHOD_ALLOWLIST.has(method) || isGatewayPhoneMethod(method))
-    ? method
-    : 'other'
+  return method && MOBILE_RPC_METHOD_ALLOWLIST.has(method) ? method : 'other'
 }
 
 export function trackMobileE2EEOutboundBudgetClose(close: MobileE2EEOutboundBudgetClose): void {

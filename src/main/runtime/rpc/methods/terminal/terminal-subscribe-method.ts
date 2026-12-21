@@ -28,7 +28,6 @@ export const TERMINAL_SUBSCRIBE_METHODS = [
         registerBinaryStreamHandler,
         signal,
         clientKind,
-        mobileRelay,
         pairedDeviceId,
         clientId: viewerDeviceId,
         clientCapabilities
@@ -112,7 +111,6 @@ export const TERMINAL_SUBSCRIBE_METHODS = [
           viewer: remoteTerminalViewer(viewerDeviceId, clientCapabilities),
           pairedDeviceId,
           isMobile,
-          mobileRelay,
           supportsDesktopViewportClaims: params.capabilities?.desktopViewportClaims === 1,
           supportsWriteUnavailable: params.capabilities?.writeUnavailable === 1,
           // Only a full stream that published its snapshot counts; the lease under a chat view never does.

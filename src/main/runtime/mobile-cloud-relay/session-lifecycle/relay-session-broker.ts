@@ -270,8 +270,7 @@ export class RelaySessionBroker {
 
   private async refreshAuthorization(): Promise<void> {
     // Retries after an unanswered attempt alternate with the director's authOrigin (front door).
-    const assignment = this.originPool.activeAssignment
-    const authOrigin = this.options.customRelay ? undefined : assignment?.authOrigin
+    const authOrigin = this.originPool.activeAssignment?.authOrigin
     try {
       const via = this.renewalOrigin.next(authOrigin)
       const result = await renewRelayAuthorization(this.options, via)
