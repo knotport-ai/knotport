@@ -98,10 +98,10 @@ export function UnifiedGroupComposer({
   onDraftChange: (value: string, caret: number) => void
   onCaretChange: (caret: number) => void
   onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void
-  onPasteCapture: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
-  onDragOver: (event: React.DragEvent<HTMLDivElement>) => void
-  onDragLeave: (event: React.DragEvent<HTMLDivElement>) => void
-  onDrop: (event: React.DragEvent<HTMLDivElement>) => void
+  onPasteCapture?: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
+  onDragOver?: (event: React.DragEvent<HTMLDivElement>) => void
+  onDragLeave?: (event: React.DragEvent<HTMLDivElement>) => void
+  onDrop?: (event: React.DragEvent<HTMLDivElement>) => void
   onOpenImagePicker: () => void
   onFileInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void
   onRemoveImage: (id: string) => void

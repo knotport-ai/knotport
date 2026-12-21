@@ -49,7 +49,8 @@ const attentionBase = () => ({
   occurredAt: time()
 })
 
-const choice = () => z.object({ id: id(), label: z.string().max(160) })
+const choice = () =>
+  z.object({ id: id(), label: z.string().max(160), recommended: z.boolean().optional() })
 const commandStatus = () =>
   z.enum([
     'pending',
@@ -68,6 +69,8 @@ const attention = () =>
       ...attentionBase(),
       kind: z.literal('decision'),
       decisionType: z.enum(['approval', 'question', 'needsYou']),
+      conversationId: id().optional(),
+      botName: z.string().max(160).optional(),
       status: z.enum(['open', 'snoozed', 'resolved', 'expired', 'unavailable']),
       sourceRevision: id(),
       choices: z.array(choice()).max(64).optional(),
@@ -88,6 +91,12 @@ const attention = () =>
         .discriminatedUnion('kind', [
           z.object({ kind: z.literal('worker'), dispatchId: id(), promptId: id() }),
           z.object({ kind: z.literal('structured'), sessionId: id(), itemId: id() }),
+          z.object({
+            kind: z.literal('sharedBotApproval'),
+            sessionId: id(),
+            promptId: id(),
+            conversationId: id().optional()
+          }),
           z.object({
             kind: z.literal('botItem'),
             botId: id(),

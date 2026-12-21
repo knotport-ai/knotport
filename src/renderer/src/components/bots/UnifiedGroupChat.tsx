@@ -35,6 +35,8 @@ import { PrivateCopilotHeaderToggle } from '../conversations/private-copilot/Pri
 import { PrivateCopilotTray } from '../conversations/private-copilot/PrivateCopilotTray'
 import { usePrivateCopilotConversation } from '../conversations/private-copilot/private-copilot-client-store'
 import { usePrivateCopilotTrayState } from '../conversations/private-copilot/use-private-copilot-tray-state'
+import { ChatPaneFileDropOverlay } from '../conversations/files/ChatPaneFileDropOverlay'
+import { useChatComposerFileIntake } from '../conversations/files/use-chat-composer-file-intake'
 import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
 import { GroupBotAvailability } from './GroupBotAvailability'
 import { UnifiedGroupComposer } from './UnifiedGroupComposer'
@@ -188,6 +190,16 @@ export function UnifiedGroupChatView({
       onSend(...args)
     }
   })
+  const focusComposerInput = useCallback(() => {
+    inputRef.current?.focus()
+  }, [])
+  const fileIntake = useChatComposerFileIntake({
+    disabled: isClosed || interactions.selectionMode,
+    paneRootRef: rootRef,
+    composerImages,
+    documents,
+    focusInput: focusComposerInput
+  })
 
   return (
     <MessageEditProvider
@@ -214,6 +226,7 @@ export function UnifiedGroupChatView({
           onKeyDownCapture={find.onKeyDownCapture}
           onContextMenuCapture={contextMenu.onContextMenuCapture}
           onPointerDownCapture={contextMenu.onPointerDownCapture}
+          {...fileIntake.paneDropProps}
           className={cn(
             NATIVE_CHAT_APPEARANCE_ROOT_CLASS,
             'relative flex h-full min-h-0 flex-col text-chat-foreground focus:outline-none'
@@ -324,8 +337,8 @@ export function UnifiedGroupChatView({
                 quotedMessage={interactions.quotedMessage}
                 images={composerImages.images}
                 documents={documents}
-                imageNotice={composerImages.notice}
-                isDraggingImages={composerImages.isDraggingImages}
+                imageNotice={fileIntake.notice}
+                isDraggingImages={false}
                 aboveComposer={
                   <>
                     <ChatDevicePendingReviewNotice />
@@ -338,10 +351,7 @@ export function UnifiedGroupChatView({
                 onDraftChange={handleDraftChange}
                 onCaretChange={setCaret}
                 onKeyDown={handleComposerKeyDown}
-                onPasteCapture={composerImages.handlePasteCapture}
-                onDragOver={composerImages.handleDragOver}
-                onDragLeave={composerImages.handleDragLeave}
-                onDrop={composerImages.handleDrop}
+                onPasteCapture={fileIntake.handlePasteCapture}
                 onOpenImagePicker={composerImages.openImagePicker}
                 onFileInputChange={composerImages.handleFileInputChange}
                 onRemoveImage={composerImages.removeImage}
@@ -380,6 +390,7 @@ export function UnifiedGroupChatView({
           ) : null}
           {contextMenu.menu}
           {interactions.dialogs}
+          {fileIntake.isDragActive ? <ChatPaneFileDropOverlay /> : null}
         </div>
       </ConversationModelFindContext.Provider>
     </MessageEditProvider>

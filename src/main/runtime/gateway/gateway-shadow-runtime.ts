@@ -13,12 +13,14 @@ import type { KnotportRuntimeService } from '../knotport-runtime'
 import { orchestrationDbFile } from '../orchestration/db/orchestration-db-file'
 import { workerDockSourceOfSession } from '../orchestration/dock/worker-dock-source'
 import type { RuntimeCrewReadModelHost } from '../workspaces/persisted-surfaces/crew-operations'
-import { GatewayShadow, type GatewayShadowReader } from './gateway-shadow'
+import { GatewayShadow, type GatewayShadowReader, type GatewayShadowScope } from './gateway-shadow'
 import { GatewayShadowWorkerClient } from './gateway-shadow-worker-client'
 import { readGatewayOwnerPrompts } from './gateway-structured-prompts'
+import { readGatewaySharedBotApprovals } from './gateway-shared-bot-approvals'
+import { sharedBotPendingApprovals } from '../../bots/shared-groups/shared-bot-approval-registry'
 import { GatewayCommandAuthority } from './gateway-command-authority'
 import { createGatewayCommandEffect } from './gateway-command-runtime'
-import { observeGatewayStartedTask } from './gateway-started-task-observation'
+import { repairGatewayStartedTasks } from './gateway-started-task-observation'
 import { setGatewayAlertSource, wakeGatewayAlerts } from './gateway-alert-source'
 import { gatewayAlertsEnabled } from './gateway-switches'
 import { recoverGatewayCommand } from './gateway-command-recovery'
@@ -37,6 +39,7 @@ import {
 export type GatewayShadowRuntime = GatewaySessionAudience &
   GatewayBotChatRuntime &
   Pick<KnotportRuntimeService, 'onNotificationDispatched'> & {
+    botItems: Pick<KnotportRuntimeService['botItems'], 'ownerWatch'>
     getCrewReadModelHost: () => Pick<
       RuntimeCrewReadModelHost,
       'orchestrationDbChanges' | 'onClientEvent'
@@ -97,6 +100,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
   const taskFile = orchestrationDbFile(userData)
   const launchingSessions = new Set<string>()
   const tracks = (sessionId: string) => worker.call('tracksSession', sessionId)
+  const startedByPhone = (id: string) => launchingSessions.has(id) || tracks(id)
   const shadow = new GatewayShadow(
     {
       reconcile: (...args) => worker.call('reconcile', ...args),
@@ -109,10 +113,11 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     {
       orchestration: () => worker.call('orchestration', taskFile, botWorkStoreFile(profile)),
       botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
-      structuredPrompts: () => readGatewayOwnerPrompts(runtime),
+      structuredPrompts: () => readGatewayOwnerPrompts(runtime, startedByPhone),
+      sharedBotApprovals: () => readGatewaySharedBotApprovals(gatewayAlertAudience(runtime)),
       botChats: () =>
         // A phone's task is still being recorded while its session launches; never list it twice.
-        readGatewayBotChats(runtime, Date.now(), (id) => launchingSessions.has(id) || tracks(id))
+        readGatewayBotChats(runtime, Date.now(), startedByPhone)
     },
     reportFailure,
     () => gatewayAlertAudience(runtime)
@@ -139,37 +144,24 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     authorityFactories.delete(runtime)
     shadow.stop()
   }
-  const refresh = async () => {
+  const refresh = async (scope?: GatewayShadowScope) => {
     try {
-      if (isHostShuttingDown() || getProfileUserDataPath() !== profile) {
+      if (stopped || isHostShuttingDown() || getProfileUserDataPath() !== profile) {
         stop()
         return
       }
-      await shadow.refresh()
-      taskRepair ??= repairTasks().finally(() => {
-        taskRepair = undefined
-      })
-      await taskRepair
-      if (gatewayAlertsEnabled()) {
+      await shadow.refresh(scope)
+      if (!scope && !stopped) {
+        taskRepair ??= repairGatewayStartedTasks(worker, () => stopped).finally(() => {
+          taskRepair = undefined
+        })
+        await taskRepair
+      }
+      if (!stopped && gatewayAlertsEnabled()) {
         wakeGatewayAlerts(runtime)
       }
     } catch {
       reportFailure()
-    }
-  }
-  const repairTasks = async () => {
-    const host = getStructuredAgentSessionHost()
-    if (!host) {
-      return
-    }
-    for (const entry of await worker.call('runningTasks')) {
-      if (stopped) {
-        return
-      }
-      const outcome = await observeGatewayStartedTask(host, entry).catch(() => undefined)
-      if (outcome && !stopped) {
-        await worker.call('settleTask', entry.sessionId, outcome.status, outcome.at)
-      }
     }
   }
   const schedule = () => {
@@ -211,7 +203,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
         }
         schedule()
       },
-      onState: schedule,
+      onState: () => void refresh('structuredPrompts'),
       onClosed: schedule
     })
     schedule()
@@ -220,6 +212,9 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
   try {
     const crew = runtime.getCrewReadModelHost()
     stops.push(crew.orchestrationDbChanges.subscribe(schedule))
+    // Owner replies and status changes publish here after the item write and before mail delivery.
+    stops.push(runtime.botItems.ownerWatch.onChanged(() => void refresh('botItems')))
+    stops.push(sharedBotPendingApprovals.subscribe(() => void refresh('sharedBotApprovals')))
     stops.push(
       crew.onClientEvent((event) => {
         if (event.type === 'botsChanged') {

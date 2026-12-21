@@ -18,7 +18,11 @@ import {
   type MacDesktopReleaseIdentity
 } from './mac-desktop-connected-peer'
 import type { AttachedDesktopOwner } from './desktop-owner-window'
-import { WindowRequest as WindowRequestSchema, windowWireLimits } from './mac-desktop-window-wire'
+import {
+  WINDOW_RESUME_DENIED,
+  WindowRequest as WindowRequestSchema,
+  windowWireLimits
+} from './mac-desktop-window-wire'
 
 type OwnerAdmission = Parameters<typeof acceptConfirmedMacDesktopAttachment>[0]
 type OwnerSocketOptions = Pick<
@@ -174,7 +178,8 @@ export function serveMacDesktopWindowSocket(
       const opened = await handshake.openWindow(
         request.source,
         request.attach === true,
-        request.signIn === true
+        request.signIn === true,
+        request.resume
       )
       if (closed) {
         opened.close?.()
@@ -184,7 +189,10 @@ export function serveMacDesktopWindowSocket(
       unsubscribe = window.subscribe((event) => {
         void write({ type: 'windowEvent', event }).catch(close)
       })
-      return { expiresAt: handshake.leaseExpiresAt() }
+      return {
+        expiresAt: handshake.leaseExpiresAt(),
+        ...(request.resume && { resume: handshake.resumeScope() })
+      }
     }
     if (request.type === 'needsSignIn' && handshake?.needsSignIn && !window) {
       return handshake.needsSignIn(request.source)
@@ -223,8 +231,23 @@ export function serveMacDesktopWindowSocket(
         success: true,
         data
       })
-    } catch {
+    } catch (error) {
       try {
+        if (
+          error instanceof Error &&
+          error.message === WINDOW_RESUME_DENIED &&
+          (request.type === 'prove' || request.type === 'open')
+        ) {
+          await write({
+            type: 'response',
+            id: request.id,
+            command: request.type,
+            success: false,
+            error: WINDOW_RESUME_DENIED
+          })
+          close()
+          return
+        }
         if (!window || (request.type !== 'call' && request.type !== 'read')) {
           close()
           return

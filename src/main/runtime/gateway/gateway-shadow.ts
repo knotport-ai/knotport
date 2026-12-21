@@ -5,7 +5,16 @@ import type {
   GatewayEventFrame,
   GatewaySnapshot
 } from '../../../shared/gateway/gateway-v1'
-import type { GatewayFact, GatewayShadowScope } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-store'
+
+const scopes = [
+  'sharedBotApprovals',
+  'botItems',
+  'structuredPrompts',
+  'orchestration',
+  'botChats'
+] as const
+export type GatewayShadowScope = (typeof scopes)[number]
 
 export type GatewayInformation = Extract<GatewayAttention, { kind: 'information' }> & {
   origin?: { kind: 'session' | 'pane'; id: string }
@@ -34,7 +43,7 @@ type SourceReader = () => readonly GatewayFact[] | Promise<readonly GatewayFact[
 
 export class GatewayShadow implements GatewayShadowReader {
   private stopped = false
-  private refreshRequested = false
+  private requestedScopes = new Set<GatewayShadowScope>()
   private refreshJob: Promise<void> | undefined
   private readonly stopSignal = new AbortController()
   private readonly news = new Map<
@@ -55,30 +64,36 @@ export class GatewayShadow implements GatewayShadowReader {
     }
   }
 
-  refresh(): Promise<void> {
+  refresh(scope?: GatewayShadowScope): Promise<void> {
     if (this.stopped) {
       return Promise.resolve()
     }
-    this.refreshRequested = true
+    for (const requested of scope ? [scope] : scopes) {
+      this.requestedScopes.add(requested)
+    }
     this.refreshJob ??= this.drain().finally(() => {
       this.refreshJob = undefined
-      return this.refreshRequested && !this.stopped ? this.refresh() : undefined
+      return this.requestedScopes.size > 0 && !this.stopped ? this.refresh() : undefined
     })
     return this.refreshJob
   }
 
   private async drain(): Promise<void> {
-    while (!this.stopped && this.refreshRequested) {
-      this.refreshRequested = false
+    while (!this.stopped && this.requestedScopes.size > 0) {
+      const requested = this.requestedScopes
+      this.requestedScopes = new Set()
       await this.flushInformation()
-      await this.reconcile()
+      await this.reconcile(requested)
     }
   }
 
-  private async reconcile(): Promise<void> {
-    for (const scope of ['orchestration', 'botItems', 'structuredPrompts', 'botChats'] as const) {
+  private async reconcile(requested: ReadonlySet<GatewayShadowScope>): Promise<void> {
+    for (const scope of scopes) {
       if (this.stopped) {
         return
+      }
+      if (!requested.has(scope)) {
+        continue
       }
       try {
         const audience = this.audience()

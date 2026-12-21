@@ -2,7 +2,28 @@ import { structuredAgentSessionSendTurn } from '../../../shared/structured-agent
 import { readAgentJournalTurnOutcome } from '../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import { observeStructuredSend } from '../../native-chat/agent-session-wire/delivery/structured-agent-session-send-observation'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { GatewayStartedTask } from './gateway-command-ledger'
+import type { GatewayShadowWorkerClient } from './gateway-shadow-worker-client'
+
+export async function repairGatewayStartedTasks(
+  worker: GatewayShadowWorkerClient,
+  stopped: () => boolean
+): Promise<void> {
+  const host = getStructuredAgentSessionHost()
+  if (!host) {
+    return
+  }
+  for (const entry of await worker.call('runningTasks')) {
+    if (stopped()) {
+      return
+    }
+    const outcome = await observeGatewayStartedTask(host, entry).catch(() => undefined)
+    if (outcome && !stopped()) {
+      await worker.call('settleTask', entry.sessionId, outcome.status, outcome.at)
+    }
+  }
+}
 
 export async function observeGatewayStartedTask(
   host: Pick<StructuredAgentSessionHost, 'journalReads' | 'currentWork'>,

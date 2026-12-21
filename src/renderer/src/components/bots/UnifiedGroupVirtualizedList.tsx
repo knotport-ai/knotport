@@ -32,21 +32,12 @@ import {
   type UnifiedGroupAgentRunView
 } from './UnifiedGroupChatParts'
 
+import {
+  isGroupSystemOrEventMessage,
+  resolveGroupBotReplyBotId
+} from './use-unified-group-transcript-virtualization'
+
 const EMPTY_GROUP_RUNS: readonly UnifiedGroupAgentRunView[] = []
-
-function isGroupSystemOrEventMessage(message: MessageView): boolean {
-  return (
-    message.kind === 'event' ||
-    message.senderKind === 'system' ||
-    typeof message.metadata?.event === 'string'
-  )
-}
-
-function resolveGroupBotReplyBotId(message: MessageView): string | null {
-  return message.senderKind === 'bot' && !isGroupSystemOrEventMessage(message)
-    ? (message.senderBotId ?? null)
-    : null
-}
 
 export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualizedList({
   slots,

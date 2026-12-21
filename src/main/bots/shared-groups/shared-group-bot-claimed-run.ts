@@ -1,6 +1,7 @@
 // Claimed lease execution pipeline for `SharedGroupBotRunner`.
 import type { Bot } from '../../../shared/bot-types'
 import { resolveDeliverableBotReply } from '../../../shared/bot-quiet-result'
+import { publishClaimedBotReply } from './shared-group-bot-reply-publication'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
 import { buildThreadMessageMetadata } from '../../../shared/conversations/message-thread'
@@ -14,7 +15,6 @@ import {
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import {
   buildSharedConversationTurnPrompt,
-  deterministicRunReplyMessageId,
   type DirectOwnerIntroduction,
   type SharedTurnPromptInput
 } from './shared-group-bot-turn-prompt'
@@ -275,26 +275,26 @@ export async function runClaimedBotTurn(args: {
   const replyMetadata = context.triggerThread
     ? buildThreadMessageMetadata(context.triggerThread, baseMetadata)
     : baseMetadata
-  const sent = await deps.withAuth(async (auth) => {
-    // A simulated or generated reply may be stale by the time auth is ready to send it.
-    if (ownerIntroduction) {
-      const current = readOwnerIntroduction()
-      if (!current || (ownerIntroduction.about && current.about !== ownerIntroduction.about)) {
-        return false
+  const sent = await publishClaimedBotReply({
+    deps,
+    claimed,
+    cleanReply,
+    replyMetadata,
+    signal: active.controller.signal,
+    canPublish: () => {
+      if (!ownerIntroduction) {
+        return true
       }
+      const current = readOwnerIntroduction()
+      return Boolean(
+        current && (!ownerIntroduction.about || current.about === ownerIntroduction.about)
+      )
     }
-    await deps.api.sendBotReply(auth, {
-      conversationId: claimed.conversation_id,
-      clientMessageId: deterministicRunReplyMessageId(claimed.run_id),
-      senderBotId: claimed.bot_id,
-      runId: claimed.run_id,
-      leaseToken: claimed.lease_token,
-      body: cleanReply,
-      metadata: replyMetadata
-    })
-    return true
   })
-  if (sent.status === 'ok' && !sent.value) {
+  if (!args.isActive()) {
+    return
+  }
+  if (!sent) {
     await settleQuietClaimedRun({ deps, projector, active, claimed, sessionId, policy })
     return
   }

@@ -1,3 +1,4 @@
+import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-run-wire'
 import {
   applyEffectiveAgentRunStates,
   type AgentRunBotMemberLike
@@ -102,6 +103,9 @@ export function applyAgentRunSyncEvent(
         runId: event.completed.run_id,
         botId: event.completed.bot_id,
         outcome: event.completed.outcome,
+        ...(event.completed.failure_code === BOT_REPLY_PUBLISH_FAILED && {
+          replyPublishFailed: true
+        }),
         replyMessageId: (event.completed.reply_message_id ?? null) as ServerMessageId | null,
         triggerMessageId: event.completed.trigger_message_id ?? null
       })
@@ -260,6 +264,7 @@ export function toLocalEndedRunView(snapshot: AgentRunSnapshot): EndedAgentRunVi
     runId: snapshot.run_id,
     botId: snapshot.bot_id,
     outcome,
+    ...(snapshot.failure_code === BOT_REPLY_PUBLISH_FAILED && { replyPublishFailed: true }),
     replyMessageId: (snapshot.reply_message_id ?? null) as ServerMessageId | null,
     triggerMessageId: snapshot.trigger_message_id ?? null
   }

@@ -3,6 +3,7 @@
 // owner's desktop process and are never sent to knotport-server or exposed to non-owner peers.
 import type {
   AgentJournalApprovalItem,
+  AgentJournalQuestion,
   AgentJournalQuestionItem,
   AgentJournalRenderItem
 } from '../../../shared/agent-session/journal/agent-session-journal-types'
@@ -31,6 +32,7 @@ function mapApprovalOptions(
   return body.options.map((option) => ({
     id: option.id,
     label: option.label,
+    ...(option.recommended !== undefined ? { recommended: option.recommended } : {}),
     ...(option.intent ? { kind: option.intent } : {}),
     ...(option.description?.trim() ? { description: option.description.trim() } : {})
   }))
@@ -49,6 +51,7 @@ function extractQuestionFields(body: AgentJournalQuestionItem): {
     const options: SharedBotPendingApprovalOption[] = first.options.map((option) => ({
       id: option.id,
       label: option.label,
+      ...(option.recommended !== undefined ? { recommended: option.recommended } : {}),
       ...(option.description?.trim() ? { description: option.description.trim() } : {})
     }))
     return {
@@ -68,6 +71,7 @@ function extractQuestionFields(body: AgentJournalQuestionItem): {
   const options: SharedBotPendingApprovalOption[] = body.options.map((option) => ({
     id: option.id,
     label: option.label,
+    ...(option.recommended !== undefined ? { recommended: option.recommended } : {}),
     ...(option.description?.trim() ? { description: option.description.trim() } : {})
   }))
   return {
@@ -95,6 +99,7 @@ export type BuildSharedBotPendingApprovalArgs = {
 export type ScopedSharedBotPendingApproval = SharedBotPendingApproval & {
   ownerAccountId?: string
   ownerRequest?: boolean
+  questions?: readonly AgentJournalQuestion[]
 }
 
 export function buildSharedBotPendingApproval(
@@ -255,6 +260,12 @@ export class SharedBotPendingApprovalRegistry {
     }
   }
 
+  refreshVisibility(): void {
+    if (this.entries.size > 0) {
+      this.emit()
+    }
+  }
+
   private emit(): void {
     const snapshot = this.list()
     for (const listener of this.listeners) {
@@ -268,9 +279,11 @@ export const sharedBotPendingApprovals = new SharedBotPendingApprovalRegistry()
 export function recordSharedBotPendingApproval(
   args: BuildSharedBotPendingApprovalArgs & { ownerAccountId: string; ownerRequest: boolean }
 ): void {
+  const body = args.item?.body
   sharedBotPendingApprovals.upsert({
     ...buildSharedBotPendingApproval(args),
     ownerAccountId: args.ownerAccountId,
-    ownerRequest: args.ownerRequest
+    ownerRequest: args.ownerRequest,
+    ...(body?.kind === 'question' ? { questions: agentSessionPromptQuestions(body) } : {})
   })
 }

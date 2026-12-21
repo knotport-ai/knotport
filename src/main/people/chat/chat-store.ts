@@ -188,8 +188,6 @@ export class ChatStore {
   markOutboxSending(id: ClientMessageId, mentions?: readonly MessageMentionView[]) {
     return this.tx(() => outboxOps.markOutboxSendingInDb(this.db, id, mentions))
   }
-  keepOutboxBotReplyLocally = (id: ClientMessageId) =>
-    this.tx(() => outboxOps.keepOutboxBotReplyLocallyInDb(this.db, id))
   acknowledgeSentMessage = (s: MessageSnapshot) =>
     this.tx(() => outboxOps.acknowledgeSentMessageInDb(this.db, this.accountId, s))
   recordOutboxRetry(id: ClientMessageId, attempts: number, nextAt: number, lastError: string) {

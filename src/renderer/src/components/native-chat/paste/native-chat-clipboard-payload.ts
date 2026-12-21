@@ -3,6 +3,10 @@ import {
   clipboardEventPromptText,
   textOnlyLabelsCopiedFiles
 } from '../../../../../shared/native-chat/input/composer/native-chat-clipboard-event'
+import {
+  extractUriListFilePaths,
+  shouldPreferCopiedFilePaths
+} from '../../conversations/files/chat-file-intake'
 import { withPastedLinks } from './native-chat-pasted-links'
 import type { ClipboardPasteImageProbe } from '../../../../../shared/clipboard/clipboard-paste-content'
 
@@ -20,31 +24,36 @@ export type ClipboardEventLike = {
 
 /** Use drop-style resolution only when every copied file has a local path and text contains labels alone. */
 export function clipboardEventCopiedFilePaths(event: ClipboardEventLike): string[] {
+  const plainText = event.clipboardData?.getData('text/plain') ?? ''
   const fs = window.api?.fs
   // The web fallback proxy fabricates methods absent from the concrete namespace.
   const getPathForFile = fs && 'getPathForFile' in fs ? fs.getPathForFile : undefined
-  if (!getPathForFile) {
-    return []
-  }
-  // Read files only once a path can resolve; Chromium encodes clipboard bitmaps synchronously here.
-  const files = Array.from(event.clipboardData?.files ?? [])
-  if (files.length === 0) {
-    return []
-  }
-  const paths: string[] = []
-  for (const file of files) {
-    let path = ''
-    try {
-      path = getPathForFile(file)
-    } catch {
-      // A pasted bitmap has no file behind it.
+  if (getPathForFile) {
+    // Read files only once a path can resolve; Chromium encodes clipboard bitmaps synchronously here.
+    const files = Array.from(event.clipboardData?.files ?? [])
+    if (files.length > 0) {
+      const paths: string[] = []
+      let allResolved = true
+      for (const file of files) {
+        let path = ''
+        try {
+          path = getPathForFile(file)
+        } catch {
+          // A pasted bitmap has no file behind it.
+        }
+        if (!path) {
+          allResolved = false
+          break
+        }
+        paths.push(path)
+      }
+      if (allResolved && copiesOnlyFiles(plainText, paths)) {
+        return paths
+      }
     }
-    if (!path) {
-      return []
-    }
-    paths.push(path)
   }
-  return copiesOnlyFiles(event.clipboardData?.getData('text/plain') ?? '', paths) ? paths : []
+  const uriPaths = extractUriListFilePaths(event.clipboardData)
+  return copiesOnlyFiles(plainText, uriPaths) ? uriPaths : []
 }
 
 /** The event's prompt text, with any rich-text links kept as Markdown. */
@@ -107,15 +116,72 @@ export async function readClipboardPasteText(
   })
   const { text, hasImage, imageProbeError } = read
   const filePaths = eventFilePaths ?? read.filePaths
-  if (!copiesOnlyFiles(text, filePaths)) {
+  if (!shouldPreferCopiedFilePaths(text, filePaths, hasImage, isMacPlatform())) {
     return {
-      text: withPastedLinks(text, read.linkHtml),
+      text: copiesOnlyFiles(text, filePaths) ? text : withPastedLinks(text, read.linkHtml),
       copiedFilePaths: [],
       hasImage,
       imageProbeError
     }
   }
-  // macOS lists a screenshot tool's saved file beside its picture; only Finder also names files.
-  const picture = text === '' && isMacPlatform() && hasImage === true
-  return { text, copiedFilePaths: picture ? [] : filePaths, hasImage, imageProbeError }
+  return { text, copiedFilePaths: filePaths, hasImage, imageProbeError }
+}
+
+/** True when a DOM paste may carry a macOS Finder icon PNG or empty Files payload needing native read. */
+export function shouldDisambiguateDomPaste(
+  copiesFiles: boolean,
+  hasFilesType: boolean,
+  imageFile: File | null,
+  text: string
+): boolean {
+  return (
+    !copiesFiles &&
+    (hasFilesType || (imageFile !== null && text !== '')) &&
+    typeof window.api?.ui?.readClipboardPasteContent === 'function'
+  )
+}
+
+/** Disambiguate macOS Finder icon-PNG / empty-Files DOM paste events via the native clipboard list. */
+export function resolveNativeClipboardDomPaste({
+  maxBytes,
+  text,
+  imageFile,
+  attachFiles,
+  canComplete,
+  canPaste,
+  insertTypedText,
+  attachImage,
+  onError
+}: {
+  maxBytes: number
+  text: string
+  imageFile: File | null
+  attachFiles: (paths: string[]) => void | Promise<void>
+  canComplete: () => boolean
+  canPaste: () => boolean
+  insertTypedText: (value: string) => boolean
+  attachImage: (file: File) => void
+  onError: (error: unknown) => void
+}): void {
+  void readClipboardPasteText(maxBytes, { imageProbe: 'files-without-text' }).then(
+    (read) => {
+      if (read.copiedFilePaths.length > 0) {
+        if (canComplete()) {
+          void attachFiles(read.copiedFilePaths)
+        }
+        return
+      }
+      if (text && canPaste()) {
+        insertTypedText(text)
+      }
+      if (imageFile) {
+        attachImage(imageFile)
+      }
+    },
+    (error) => {
+      if (canPaste()) {
+        onError(error)
+      }
+    }
+  )
 }

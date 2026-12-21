@@ -5,8 +5,8 @@ import type {
   GatewayEventFrame,
   GatewaySnapshot
 } from '../../../shared/gateway/gateway-v1'
-import type { GatewayFact, GatewayShadowScope } from './gateway-shadow-store'
-import type { GatewayInformation } from './gateway-shadow'
+import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayInformation, GatewayShadowScope } from './gateway-shadow'
 import type { GatewayPendingAlert } from './gateway-alert-outbox'
 import type {
   GatewayClaimResult,
