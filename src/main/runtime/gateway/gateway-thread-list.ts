@@ -10,7 +10,7 @@ import {
   readAgentSessionRecordStore
 } from '../orchestration/addressing/session-lineage/structured-session-lineage'
 import { gatewayMayMessageBotChat, type BotChatRuntime } from './gateway-bot-chat-access'
-import { gatewayBotChatTaskId, gatewayReplyAsks } from './gateway-bot-chat-source'
+import { gatewayBotChatTaskId, gatewayBotChatTurnStatus } from './gateway-bot-chat-source'
 import { compactGatewayText } from './gateway-compact-text'
 
 export type GatewayThreadSummary = {
@@ -120,7 +120,6 @@ export function listGatewayThreads(
           const reply = turn.reply
             ? compactGatewayText(formatPlainTextPreview(visibleBotText(turn.reply)), 240)
             : ''
-          const failed = turn.outcome === 'failure'
           return {
             id: gatewayBotChatTaskId(rootOf(record.sessionId)),
             title:
@@ -130,14 +129,7 @@ export function listGatewayThreads(
                 ),
                 160
               ) || compactGatewayText(bot.name, 160),
-            status:
-              turn.state === 'open'
-                ? 'running'
-                : failed
-                  ? 'failed'
-                  : reply !== '' && gatewayReplyAsks(turn.reply!)
-                    ? 'blocked'
-                    : 'completed',
+            status: gatewayBotChatTurnStatus(turn),
             botId: bot.id,
             conversationId: record.sessionId,
             activityAt: turn.at,
