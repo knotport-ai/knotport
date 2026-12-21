@@ -4,6 +4,7 @@ import { currentPairedOwnerExecution } from '../../../../../security/paired-owne
 // Legacy tab restore may still install the host for fallback rows; that never admits agentSession calls.
 
 import { assertBotGroupSessionAccess } from '../../../../../bots/bot-group-session-access'
+import { isInternalBotSessionId } from '../../../../../../shared/bots/bot-internal-session'
 import { agentSessionRefusalError } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { AGENT_SESSION_RENAME_ONLY_CLIENT_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { getStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -74,6 +75,7 @@ export function requireStructuredSessionHost(
     assertBotGroupSessionAccess(ctx.runtime, sessionId)
   }
   const host = requireStructuredHost(ctx)
+  assertPublicSession(host, sessionId)
   requireStructuredAgentAudience(ctx, host.sessionAgent(sessionId) ?? '')
   return host
 }
@@ -90,8 +92,15 @@ export function installedStructuredSessionHost(
   if (!host) {
     return null
   }
+  assertPublicSession(host, sessionId)
   requireStructuredAgentAudience(ctx, host.sessionAgent(sessionId) ?? '')
   return host
+}
+
+function assertPublicSession(host: StructuredAgentSessionHost, sessionId: string): void {
+  if (isInternalBotSessionId(sessionId, host.deps?.isInternalBotSession)) {
+    throw agentSessionRefusalError('agent_session_identity_required', { reason: 'recordMissing' })
+  }
 }
 
 /** Close/cancel/unsubscribe/release check wire capability and host only; new-work admission conditions must never strand already-owned children. */

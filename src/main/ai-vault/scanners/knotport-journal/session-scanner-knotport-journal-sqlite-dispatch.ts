@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import {
   isAiVaultAgent,
   type AiVaultScanIssue
@@ -96,6 +97,7 @@ export function readKnotportJournalDiscoveryRows(args: {
           if (
             !row ||
             !sessionId ||
+            isInternalBotSessionId(sessionId) ||
             !provider ||
             hostId !== LOCAL_EXECUTION_HOST_ID ||
             !isAiVaultAgent(provider)

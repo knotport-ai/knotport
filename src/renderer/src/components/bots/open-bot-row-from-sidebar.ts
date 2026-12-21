@@ -10,6 +10,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { BotOthersWorkScope } from '../../../../shared/bots/bot-others-work'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import {
   botOwnChatTree,
   chatRunningCount,
@@ -63,14 +64,22 @@ function readSidebarChatCandidates({
   const store = useAppStore.getState()
   const snapshot = chatTreeRead.snapshot(botRefKey(bot))
   const cached = snapshot ? botOwnChatTree(snapshot).chats : []
-  const candidates = new Map((chats.length ? chats : cached).map((chat) => [chat.chatId, chat]))
+  const candidates = new Map(
+    (chats.length ? chats : cached)
+      .filter(
+        (chat) =>
+          !isInternalBotSessionId(chat.chatId) &&
+          !(chat.liveSessionId && isInternalBotSessionId(chat.liveSessionId))
+      )
+      .map((chat) => [chat.chatId, chat])
+  )
   const known = new Set(
     [...candidates.values()].flatMap((chat) =>
       chat.liveSessionId ? [chat.chatId, chat.liveSessionId] : [chat.chatId]
     )
   )
   const add = (id: string, origin: BotChatTreeChat['origin'], title?: string): void => {
-    if (!known.has(id) && !isBotGroupMemberSession(id)) {
+    if (!known.has(id) && !isBotGroupMemberSession(id) && !isInternalBotSessionId(id)) {
       known.add(id)
       candidates.set(id, chatFromSession(id, origin, title))
     }

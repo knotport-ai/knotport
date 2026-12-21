@@ -7,6 +7,7 @@ import { botHome, botHomeOpenable, type BotHomeOf } from '../../shared/bots/bot-
 import { carryQueuedMessages } from './bot-chat-queued-carry'
 import type { BotChatDependencies, BotChatHost } from './bot-chat-session'
 import { nameNewHome } from './bot-home-chat-name'
+import { isInternalBotSessionId } from '../../shared/bots/bot-internal-session'
 
 export function botHomeLifecycle(
   deps: Pick<
@@ -14,13 +15,18 @@ export function botHomeLifecycle(
     'bots' | 'createChat' | 'closeChat' | 'dropUnreadMail' | 'switchHome'
   >
 ) {
+  const publicHome = (bot: Bot, of: BotHomeOf) => {
+    const id = botHome(bot, of)
+    return id && !isInternalBotSessionId(id) ? id : null
+  }
+
   /** Retired first, so a failure leaves the agent pointing at its old Home for the retry. */
   const replace = async (host: BotChatHost, bot: Bot, of: BotHomeOf): Promise<string> => {
     // A removed or declined teammate never gets a chat made for them.
     if (!botHomeOpenable(bot, of)) {
       throw new Error('bot_not_shared')
     }
-    const replaced = botHome(bot, of)
+    const replaced = publicHome(bot, of)
     const knownHome = replaced && host.deps.store.getConversation(replaced) ? replaced : undefined
     if (knownHome) {
       const closed = await deps.closeChat(knownHome)
@@ -57,7 +63,7 @@ export function botHomeLifecycle(
     of: BotHomeOf,
     beforeOpen?: (sessionId: string | undefined) => void
   ): Promise<string> => {
-    const home = botHome(bot, of)
+    const home = publicHome(bot, of)
     const record = home ? host.deps.store.getConversation(home) : null
     beforeOpen?.(record?.sessionId)
     if (!record) {
@@ -71,7 +77,7 @@ export function botHomeLifecycle(
 
   /** Settles an owed Home move without making a Home: none yet starts on the default anyway. */
   const settle = (host: BotChatHost, bot: Bot): Promise<void> => {
-    const home = botHome(bot, 'owner')
+    const home = publicHome(bot, 'owner')
     return settleOwedSwitch(host, bot, home && host.deps.store.getConversation(home) ? home : null)
   }
 

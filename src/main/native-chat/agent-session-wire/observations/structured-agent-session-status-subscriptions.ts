@@ -1,7 +1,9 @@
 import type { AgentSessionStatusEvent } from '../../../../shared/agent-session/agent-session-wire'
-import type {
-  RemovedStatusSession,
-  StructuredAgentSessionStatusSubscriber
+import {
+  structuredAgentSessionNamingSnapshot,
+  type RemovedStatusSession,
+  type StructuredAgentSessionStatusFeedDeps,
+  type StructuredAgentSessionStatusSubscriber
 } from './structured-agent-session-status-feed-deps'
 
 /** How many removed sessions a new reader is told of; older ones stay only on readers offline since. */
@@ -12,6 +14,18 @@ export class StructuredAgentSessionStatusSubscriptions {
   // Snapshots merge into what a reader kept, so one offline at a removal learns of it on its return.
   // In memory only: a reader offline across a host restart keeps the stale row until it reloads.
   private readonly recentlyRemoved = new Map<string, RemovedStatusSession>()
+
+  constructor(private readonly isInternal: (id: string) => boolean) {}
+
+  /** Naming completion must be observable even if a held journal cannot be read. */
+  seedNames(
+    subscriber: StructuredAgentSessionStatusSubscriber,
+    deps: StructuredAgentSessionStatusFeedDeps
+  ): void {
+    if (deps.namingActiveSessionIds || deps.listConversations) {
+      this.emit(subscriber, structuredAgentSessionNamingSnapshot(deps))
+    }
+  }
 
   add(subscriber: StructuredAgentSessionStatusSubscriber): () => void {
     this.subscribers.set(subscriber.id, subscriber)
@@ -59,6 +73,9 @@ export class StructuredAgentSessionStatusSubscriptions {
   }
 
   broadcast = (event: AgentSessionStatusEvent): void => {
+    if (event.type === 'status' && this.isInternal(event.session.sessionId)) {
+      return
+    }
     // Map iteration permits failed subscribers to remove themselves.
     for (const subscriber of this.subscribers.values()) {
       this.emit(subscriber, event)

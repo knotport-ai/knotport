@@ -1,4 +1,5 @@
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import { createSavedStructuredStatusGroup } from './structured-agent-session-saved-status'
 import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
 import type { AgentChildWorkView } from '../../../../shared/agent-status/child-work/agent-status-child-work-view'
@@ -35,8 +36,9 @@ import {
 
 export class StructuredAgentSessionStatusFeed {
   private readonly ownership = new StructuredAgentSessionStatusOwnership(() => this.deps)
-  private readonly subscriptions = new StructuredAgentSessionStatusSubscriptions()
-  private readonly broadcast = this.subscriptions.broadcast
+  private readonly subscriptions = new StructuredAgentSessionStatusSubscriptions((id) =>
+    isInternalBotSessionId(id, this.deps.isInternalBotSession)
+  )
   // Live chats and shown tabs (all closed chats on stores that can't list tabs); names come from records.
   private readonly published = new Map<string, StatusPublication>()
   private readonly acceptedSends = new Map<string, string>()
@@ -50,10 +52,7 @@ export class StructuredAgentSessionStatusFeed {
     this.deps.logger.warn(message, { scope, sessionId, error })
 
   subscribe(subscriber: StructuredAgentSessionStatusSubscriber): () => void {
-    // Naming completion must be observable even if a held journal cannot be read.
-    if (this.deps.namingActiveSessionIds || this.deps.listConversations) {
-      this.subscriptions.emit(subscriber, structuredAgentSessionNamingSnapshot(this.deps))
-    }
+    this.subscriptions.seedNames(subscriber, this.deps)
     // Reproject before registering: existing readers get changes; the new reader gets one snapshot.
     for (const [sessionId] of this.deps.sessions) {
       this.publish(sessionId, undefined, { replay: true })
@@ -102,7 +101,7 @@ export class StructuredAgentSessionStatusFeed {
       summary: retained,
       firstInputSubmissionKey: publication?.firstInputSubmissionKey ?? null
     })
-    this.broadcast({ type: 'status', session: retained })
+    this.subscriptions.broadcast({ type: 'status', session: retained })
   }
 
   /** Retain history but clear live authority/Stopping; this host no longer ends that work. */
@@ -118,26 +117,25 @@ export class StructuredAgentSessionStatusFeed {
       firstInputSubmissionKey: publication?.firstInputSubmissionKey ?? null
     })
     this.sink(retained)
-    this.broadcast({ type: 'status', session: retained })
+    this.subscriptions.broadcast({ type: 'status', session: retained })
   }
 
   /** Naming activity is published even when the chat has no retained status row. */
   publishConversationName(sessionId: string): void {
-    this.broadcast(structuredAgentSessionNamingSnapshot(this.deps, sessionId))
+    this.subscriptions.broadcast(structuredAgentSessionNamingSnapshot(this.deps, sessionId))
     this.publishRecordNotes(sessionId)
   }
 
   publishRecordNotes(sessionId: string): void {
     if (this.deps.sessions.has(sessionId)) {
-      this.publish(sessionId)
-      return
+      return void this.publish(sessionId)
     }
     const publication = this.published.get(sessionId)
     const summary =
       publication && renamedStructuredStatusSummary(publication.summary, this.deps, sessionId)
     if (publication && summary) {
       this.published.set(sessionId, { ...publication, summary })
-      this.broadcast({ type: 'status', session: summary })
+      this.subscriptions.broadcast({ type: 'status', session: summary })
     }
   }
 
@@ -147,10 +145,11 @@ export class StructuredAgentSessionStatusFeed {
 
   /** Seed unopened lists and the phone sink without reactions or saved-status writes. */
   publishSavedGroup = createSavedStructuredStatusGroup(
-    (id) => this.deps.sessions.has(id),
+    (id) =>
+      this.deps.sessions.has(id) || isInternalBotSessionId(id, this.deps.isInternalBotSession),
     this.published,
     this.sink.bind(this),
-    this.broadcast.bind(this),
+    this.subscriptions.broadcast,
     () => this.deps.statusSink?.()
   )
 
@@ -243,7 +242,7 @@ export class StructuredAgentSessionStatusFeed {
       if (!reportOnly || !this.ownership.matchesLocation(sessionId, session.params.location)) {
         this.sink(summary, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
       }
-      this.broadcast({ type: 'status', session: summary })
+      this.subscriptions.broadcast({ type: 'status', session: summary })
     }
     notifyStructuredStatusObservers(this.deps, summary, previous, {
       reportOnly,

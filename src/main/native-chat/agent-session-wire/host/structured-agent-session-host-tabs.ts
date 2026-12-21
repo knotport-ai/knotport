@@ -5,6 +5,7 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
 import type { AgentSessionTabVisibilityOptions } from '../../../runtime/agent-session/records/agent-session-tab-table'
 import type { StructuredAgentSessionLogger } from './structured-agent-session-logger'
+import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 
 /** Retire durable tabs/restart offers together; advisory recovery bookkeeping must never block chat close. */
 export async function setStructuredAgentSessionTabVisibility(
@@ -57,7 +58,10 @@ type TabSessions = ReadonlyMap<
 
 export function createStructuredAgentSessionTabSurface(
   host: Parameters<typeof setStructuredAgentSessionTabVisibility>[0] & {
-    deps: Pick<StructuredAgentSessionHostDeps, 'recoveryCapsule' | 'now'> & {
+    deps: Pick<
+      StructuredAgentSessionHostDeps,
+      'recoveryCapsule' | 'now' | 'isInternalBotSession'
+    > & {
       store: Pick<
         AgentSessionRecordStore,
         | 'getVisibleSessionTabIndex'
@@ -77,15 +81,16 @@ export function createStructuredAgentSessionTabSurface(
   >,
   recover: (ids: readonly string[]) => Promise<void>
 ) {
+  const isInternal = (id: string) => isInternalBotSessionId(id, host.deps.isInternalBotSession)
   return {
     listSessionTabs: (): StructuredAgentSessionTab[] =>
       host.deps.store.listVisibleSessionIds().flatMap((sessionId) => {
-        const record = host.deps.store.getConversation(sessionId)
+        const record = isInternal(sessionId) ? null : host.deps.store.getConversation(sessionId)
         return record
           ? [{ sessionId, workspaceId: record.location.workspaceId, agent: record.provider }]
           : []
       }),
-    isSessionTabVisible: (id: string) => host.deps.store.isSessionTabVisible(id),
+    isSessionTabVisible: (id: string) => !isInternal(id) && host.deps.store.isSessionTabVisible(id),
     seedSessionTabs: (ids?: readonly string[]): Promise<void> =>
       seedSavedStructuredSessionTabs(
         host.deps,

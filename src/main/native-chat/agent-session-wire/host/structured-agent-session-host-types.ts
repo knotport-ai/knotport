@@ -318,6 +318,8 @@ export type StructuredAgentSessionHostDeps = SessionPermissionPolicy & {
   /** A turn here that ends this way is no news (a bot's look-around: its owner hears through Up
    *  next and the failure rule); absent: only the quiet marker is. */
   quietTurnEnd?: QuietTurnEnd
+  /** Recognizes registered private runs from before their session ids carried their purpose. */
+  isInternalBotSession?: (sessionId: string) => boolean
   /** Whether a workspace is a bot's home, whose quiet-marker answers previews skip; absent: none is. */
   isBotHome?: (workspaceId: string) => boolean
   /** Whether a teammate's own workspace in a shared agent's Home holds the chat's tab, which this
@@ -329,8 +331,7 @@ export type StructuredAgentSessionHostDeps = SessionPermissionPolicy & {
   rewindCheckpoints?: StructuredAgentSessionRewindCheckpoints
 }
 
-/** Whether a turn of this session that ended with this outcome is no news. */
-/** `usageLimited`: the turn ended at the agent's usage limit. */
+/** Whether the turn's outcome is quiet, including when it ended at the agent's usage limit. */
 export type QuietTurnEnd = (
   sessionId: string,
   outcome: 'success' | 'failure',
@@ -413,5 +414,4 @@ export type AdmittedMessage = {
   joinsRunningTurn: boolean
 }
 
-export type { StructuredAgentSessionLifetimeContext } from '../termination/structured-agent-session-host-lifetime'
 export type { StructuredAgentSessionAttachContext } from '../acquisition/structured-agent-session-attach-context'

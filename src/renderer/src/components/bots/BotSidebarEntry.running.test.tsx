@@ -204,6 +204,14 @@ it('opens a running Home directly from a cold folded bot', async () => {
   await waitFor(() => expect(onOpen).toHaveBeenCalledOnce())
 })
 
+it('opens the bot workspace when only a stale private planner status is working', () => {
+  const { bot, start, press } = renderEntry([homeChat], true)
+  start('quadrant-scan-legacy')
+  press()
+  expect(opens.home).toHaveBeenCalledWith(bot)
+  expect(opens.session).not.toHaveBeenCalled()
+})
+
 it('opens a running side chat on the click frame and persists its named group expansion after a cold read', async () => {
   const { bot, container, start, press } = renderEntry([homeChat, named], true)
   start(named.chatId)
