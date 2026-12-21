@@ -145,11 +145,12 @@ export async function respondToSharedBotPendingApproval(
     }
   } else if (item.body.kind === 'question') {
     kind = 'question'
-    const first = agentSessionPromptQuestions(item.body)[0]
+    const questions = agentSessionPromptQuestions(item.body)
+    const first = questions[0]
     if (input.answers !== undefined) {
       fields = { itemId: item.itemId, expectedRevision: item.revision, answers: input.answers }
     } else if (input.textAnswer !== undefined) {
-      if (!first) {
+      if (questions.length !== 1 || !first) {
         return { ok: false, error: 'Question cannot accept a text reply.' }
       }
       fields = {
@@ -158,8 +159,13 @@ export async function respondToSharedBotPendingApproval(
         answers: [{ questionId: first.id, optionIds: [], other: input.textAnswer }]
       }
     } else if (input.optionId !== undefined) {
+      if (questions.length > 1 && !input.optionId.startsWith('question-group:')) {
+        return { ok: false, error: 'All questions must be answered.' }
+      }
       const matchedQuestionOption =
-        first && first.options.some((option) => option.id === input.optionId)
+        questions.length === 1 &&
+        first &&
+        first.options.some((option) => option.id === input.optionId)
       fields = matchedQuestionOption
         ? {
             itemId: item.itemId,
