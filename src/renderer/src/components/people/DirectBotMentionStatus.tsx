@@ -9,7 +9,6 @@ import { refreshLocalBotsForMention } from '@/lib/bot-host-refresh'
 import { KnotportSignInButton } from '../knotport-profiles/KnotportSignInProgress'
 import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
 import { botDirectoryMessage } from './BotDirectoryNotice'
-import { isLocalUnpausedBot } from './direct-chat-bot-mention-resolve'
 import type { DirectChatState } from './use-direct-chat'
 
 export type MentionDirectory = Partial<Pick<DirectChatState, 'registeredLocalBotIds'>> &
@@ -24,79 +23,6 @@ export type MentionDirectory = Partial<Pick<DirectChatState, 'registeredLocalBot
   >
 
 const NO_EXCLUSIONS = new Set<string>()
-
-/**
- * Unobtrusive non-blocking footer note shown alongside immediately selectable local bots when
- * background cloud directory sync has a real error (for remote sharing / remote peer mentions).
- */
-export function LocalFirstCloudSyncNote({
-  directory
-}: {
-  directory: MentionDirectory
-}): React.JSX.Element | null {
-  const t = useTranslate()
-  const [retrying, setRetrying] = useState(false)
-  const {
-    botDirectorySync: sync,
-    botDirectoryFailure: failure,
-    botDirectoryOff: off,
-    botDirectoryBlock: blockedBy,
-    refreshBotDirectory
-  } = directory
-  if (off || sync !== 'failed') {
-    return null
-  }
-  const block = botDirectoryMessage(t, { off, blockedBy })
-  const text =
-    failure === 'signing_key_unavailable'
-      ? t(
-          'people.chat.botLocalReadySigningKey',
-          'Local bots are ready. Remote sharing needs signing key access.'
-        )
-      : (block ??
-        t(
-          'people.chat.botLocalReadyCloudSyncPaused',
-          'Local bots are ready. Cloud sharing will sync once reconnected.'
-        ))
-  const retry = async () => {
-    setRetrying(true)
-    try {
-      await refreshBotDirectory(true)
-    } finally {
-      setRetrying(false)
-    }
-  }
-  return (
-    <div
-      role="status"
-      data-testid="local-first-cloud-sync-note"
-      className="flex items-center justify-between gap-2 px-2 py-1 text-2xs text-muted-foreground"
-    >
-      <span className="min-w-0 leading-snug">{text}</span>
-      {failure === 'activation_required' ? (
-        <KnotportSignInButton
-          size="inlineText"
-          variant="link-quiet"
-          className="shrink-0"
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          {t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')}
-        </KnotportSignInButton>
-      ) : !retrying ? (
-        <Button
-          type="button"
-          size="inlineText"
-          variant="link-quiet"
-          className="shrink-0"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => void retry()}
-        >
-          {t('people.chat.retry', 'Retry')}
-        </Button>
-      ) : null}
-    </div>
-  )
-}
 
 export function DirectBotMentionStatus({
   directory,
@@ -142,8 +68,6 @@ export function BotAvailabilityStatus({
   } = directory
   const registered = directory.registeredLocalBotIds
   const local = bots.filter((bot) => bot.hostId === 'local')
-  const localUnpaused = bots.filter((bot) => isLocalUnpausedBot(bot))
-  const localFirstReady = !preview && !off && localUnpaused.length > 0
   const missingCatalog =
     !preview && catalog === 'ready' && Boolean(registered?.length) && local.length === 0
   const [retrying, setRetrying] = useState(false)
@@ -165,16 +89,6 @@ export function BotAvailabilityStatus({
       void refreshLocalBotsForMention(false)
     }
   }, [wantsCatalog])
-
-  // When local unpaused bots exist in normal mode, never block or hide them behind cloud sync.
-  if (localFirstReady) {
-    return (
-      <>
-        {children}
-        <LocalFirstCloudSyncNote directory={directory} />
-      </>
-    )
-  }
 
   const retry = async () => {
     setRetrying(true)
@@ -237,7 +151,16 @@ export function BotAvailabilityStatus({
           className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"
         >
           <span>{status}</span>
-          {canRetry ? (
+          {failure === 'activation_required' ? (
+            <KnotportSignInButton
+              size="inlineText"
+              variant="link-quiet"
+              className="shrink-0"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')}
+            </KnotportSignInButton>
+          ) : canRetry ? (
             <Button
               type="button"
               size="inlineText"

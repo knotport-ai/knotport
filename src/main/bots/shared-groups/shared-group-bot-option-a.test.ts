@@ -6,7 +6,6 @@ import type {
 } from '../../../shared/conversations/agent-run-wire'
 import {
   BotIdSchema,
-  ClientMessageIdSchema,
   ConversationIdSchema,
   ServerMessageIdSchema
 } from '../../../shared/conversations/chat-view'
@@ -210,7 +209,7 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
     dedupedRunner.dispose()
   })
 
-  it('suppresses raw NO_REPLY on direct @mentions and offline turns without posting a bubble', async () => {
+  it('suppresses raw NO_REPLY on direct @mentions without posting a bubble', async () => {
     const settledSnapshot: AgentRunSnapshot = {
       ...makeClaimed(),
       state: 'quiet',
@@ -222,7 +221,6 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
     const items = makeItemsPort()
     const completeAgentRun = vi.fn(async () => settledSnapshot)
     const sendBotReply = vi.fn()
-    const offlineEnqueued: unknown[] = []
     const runner = new SharedGroupBotRunner({
       listBots: () => [makeTestBot({ id: BOT_ID, name: 'Remember', agent: 'claude' })],
       getDeviceId: () => 'dev_host_1',
@@ -249,9 +247,6 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
         return { replyText: `**${BOT_QUIET_MARKER}**` }
       },
       botItems: items.port,
-      enqueueOfflineBotReply: async (args) => {
-        offlineEnqueued.push(args)
-      },
       policyOptions: () => ({ sandboxRoot: '/tmp/knotport-test-sandboxes' })
     })
 
@@ -279,18 +274,6 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
     expect(items.added).toHaveLength(1)
     expect(items.closed[0]![1]).toBe('canceled')
 
-    const offlineResult = await runner.runOfflineOwnBotTurn({
-      conversationId: DM_CONV_ID,
-      conversationKind: 'direct',
-      conversationTitle: 'Lin',
-      ownerAccountId: OWNER_ID,
-      botId: BOT_ID,
-      triggerClientMessageId: ClientMessageIdSchema.parse('550e8400-e29b-41d4-a716-446655440000'),
-      triggerText: '@Remember noted',
-      recentMessages: []
-    })
-    expect(offlineResult.replyText).toBe('')
-    expect(offlineEnqueued).toHaveLength(0)
     runner.dispose()
   })
 

@@ -171,42 +171,11 @@ export type SharedGroupBotRunnerDeps = {
   onProviderSwitched?: (info: BotProviderSwitchNotice) => void
   /** Owner-local notice of a failed turn another requester saw only generically. */
   onTurnFailed?: (info: BotTurnFailureNotice) => void
+  onReplyPublishFailed?: (run: ClaimedAgentRunSnapshot) => void
   stopSession?: (sessionId: string) => Promise<void>
   botItems?: SharedGroupBotItemsPort
   /** Optional server delegation lifecycle port so claimed delegation runs settle cleanly. */
   delegations?: SharedGroupBotDelegationsPort
-  enqueueOfflineBotReply?: (args: {
-    conversationId: ConversationId
-    clientMessageId: ClientMessageId
-    senderBotId: BotId
-    body: string
-    metadata: Record<string, unknown>
-  }) => Promise<void>
-  /** Resolves a server-assigned trigger message ID to its local `client_message_id` for deduplication. */
-  resolveTriggerClientMessageId?: (
-    conversationId: ConversationId,
-    serverMessageId: ServerMessageId
-  ) => Promise<ClientMessageId | null>
-  /** Optional local active-run status hooks for owner-initiated local-first turns. */
-  localRunLifecycle?: {
-    onStart: (run: {
-      runId: string
-      conversationId: ConversationId
-      botId: BotId
-      ownerAccountId: AccountId
-      triggerMessageId: ServerMessageId
-      threadId: string | null
-    }) => void
-    onStep: (runId: string, event: StepEventInput) => void
-    onEnd: (run: {
-      runId: string
-      conversationId: ConversationId
-      botId: BotId
-      ownerAccountId: AccountId
-      triggerMessageId: ServerMessageId
-      outcome: 'completed' | 'quiet' | 'failed'
-    }) => void
-  }
   policyOptions?: (bot: Bot) => NonOwnerPolicyOptions
   /** Owner-local pre-execution trust store for external requesters per Bot. */
   trustStore?: NonOwnerTrustStore
@@ -222,22 +191,6 @@ export type SharedGroupBotRunnerDeps = {
   stepThrottleMs?: number
   now?: () => number
   onError?: (error: unknown) => void
-}
-
-export type OfflineOwnBotTurnInput = {
-  conversationId: ConversationId
-  conversationKind: SharedGroupItemConversationKind
-  conversationTitle: string
-  /** Peer account ID for 1:1 direct messages, used to key the per-contact scoped workspace. */
-  scopeId?: string
-  ownerAccountId: AccountId
-  botId: BotId
-  triggerClientMessageId: ClientMessageId
-  triggerText: string
-  triggerThread?: MessageThreadReference | null
-  recentMessages: readonly SharedConversationHistoryEntry[]
-  /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
-  peerBots?: readonly PermittedPeerBotSummary[]
 }
 
 export type ActiveClaimedRunHandle = {

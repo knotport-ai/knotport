@@ -30,7 +30,7 @@ export function isGroupSystemOrEventMessage(message: MessageView): boolean {
   return (
     message.kind === 'event' ||
     message.senderKind === 'system' ||
-    typeof message.metadata?.event === 'string'
+    (message.kind !== 'bot_reply' && typeof message.metadata?.event === 'string')
   )
 }
 

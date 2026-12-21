@@ -1,3 +1,4 @@
+import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-run-wire'
 // Wires `SharedGroupBotRunner` into desktop `ChatService` and `KnotportRuntimeService`
 // so local Bots claim and reply to `@Bot` mentions in 1:1 DMs and unified groups using
 // the real Knotport Bot structured session runtime with live step streaming and Bot Items.
@@ -32,10 +33,6 @@ import {
 } from './shared-bot-pending-approvals'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import { SharedGroupBotRunner } from './shared-group-bot-runner'
-import {
-  createDesktopLocalFirstRunnerPorts,
-  subscribeDesktopOwnerMentions
-} from './desktop-local-first-owner-mention'
 import { createDesktopDelegationsPort } from './shared-group-bot-delegation-lifecycle'
 import { resolveBotFailoverProvider } from '../bot-provider-failover'
 import { botOwnerNoticeHandlers } from '../bot-owner-failover-notice'
@@ -175,6 +172,18 @@ export function createDesktopSharedGroupBotRunner(deps: {
         return snapshot
       }
     },
+    onReplyPublishFailed: (claimed) => {
+      if (isCurrent()) {
+        deps.chat.agentRuns.recordLocalRunEnded?.({
+          ...claimed,
+          state: 'failed',
+          reply_message_id: null,
+          failure_code: BOT_REPLY_PUBLISH_FAILED,
+          completed_at: new Date().toISOString(),
+          offline_notified_at: null
+        })
+      }
+    },
     getSessionBinding,
     setSessionBinding,
     readConversationContext: (conversationId, triggerMessageId, selfBotId) =>
@@ -254,7 +263,6 @@ export function createDesktopSharedGroupBotRunner(deps: {
     },
     ...(botItems ? { botItems } : {}),
     ...(delegations ? { delegations } : {}),
-    ...createDesktopLocalFirstRunnerPorts(deps.chat, isCurrent),
     trustStore: deps.trustStore ?? desktopNonOwnerTrustStore,
     approvalRegistry: deps.approvalRegistry ?? sharedBotPendingApprovals,
     resolveBotName: (conversationId, botId) =>
@@ -280,15 +288,6 @@ export function createDesktopSharedGroupBotRunner(deps: {
   const unsubscribeAgentRuns = deps.chat.agentRuns.onAgentRunEvent((event) => {
     void runner.handleSyncEvent(event).catch(logError)
   })
-  const unsubscribeOwnerMentions = subscribeDesktopOwnerMentions({
-    chat: deps.chat,
-    listBots: deps.listBots,
-    resolveAccountName: deps.resolveAccountName,
-    runner,
-    isCurrent,
-    canonicalBotHost: deps.canonicalBotHost,
-    logError
-  })
   const unsubscribeDelegations =
     delegationBridge && typeof deps.chat.delegations?.onDelegationEvent === 'function'
       ? deps.chat.delegations.onDelegationEvent((event) => {
@@ -305,7 +304,6 @@ export function createDesktopSharedGroupBotRunner(deps: {
     },
     dispose: () => {
       unsubscribeAgentRuns()
-      unsubscribeOwnerMentions()
       unsubscribeDelegations()
       unsubscribeRealtime()
       runner.dispose()

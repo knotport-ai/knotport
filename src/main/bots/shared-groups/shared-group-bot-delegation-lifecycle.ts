@@ -1,3 +1,4 @@
+import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-run-wire'
 // Best-effort server delegation lifecycle settlement (accept / complete / decline) for `SharedGroupBotRunner`.
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import { DelegationIdSchema, type BotId } from '../../../shared/conversations/chat-view'
@@ -134,8 +135,9 @@ export async function settleClaimedRunFailure(args: {
   claimed: ClaimedAgentRunSnapshot | null
   botId: BotId
   error: unknown
+  replyPublishFailed?: boolean
 }): Promise<void> {
-  const { deps, projector, active, claimed, botId, error } = args
+  const { deps, projector, active, claimed, botId, error, replyPublishFailed } = args
   if (claimed && !active.canceled) {
     // The owner may read why; anyone else reads only that no reply came, and the owner is told.
     const isOwnerRequest =
@@ -143,7 +145,7 @@ export async function settleClaimedRunFailure(args: {
       (claimed.frozen_identity.requester_account_id === claimed.frozen_identity.owner_account_id &&
         claimed.frozen_identity.is_owner_request === true)
     let reportedInChat = false
-    if (claimed.trigger_kind !== 'join_in') {
+    if (!replyPublishFailed && claimed.trigger_kind !== 'join_in') {
       const failureReply = formatSanitizedBotFailureReply(
         error,
         isOwnerRequest ? 'owner' : 'member'
@@ -184,16 +186,19 @@ export async function settleClaimedRunFailure(args: {
       }
     }
     if (!reportedInChat) {
-      await deps
+      const result = await deps
         .withAuth((auth) =>
           deps.api.completeAgentRun(auth, {
             runId: claimed.run_id,
             leaseToken: claimed.lease_token,
             outcome: 'failed',
-            failureCode: 'RUNNER_ERROR'
+            failureCode: replyPublishFailed ? BOT_REPLY_PUBLISH_FAILED : 'RUNNER_ERROR'
           })
         )
-        .catch(() => undefined)
+        .catch(() => null)
+      if (replyPublishFailed && result?.status !== 'ok') {
+        deps.onReplyPublishFailed?.(claimed)
+      }
     }
   }
   if (projector && active.itemUid && active.sessionId && active.policy && !active.canceled) {

@@ -19,7 +19,7 @@ export function isDirectSystemNotice(message: MessageView): boolean {
     message.kind === 'event' ||
     message.kind === 'bot_invite_request' ||
     message.senderKind === 'system' ||
-    message.body.startsWith('Invited bot ')
+    (message.kind !== 'bot_reply' && message.body.startsWith('Invited bot '))
   )
 }
 
