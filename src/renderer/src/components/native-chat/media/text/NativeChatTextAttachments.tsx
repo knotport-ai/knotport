@@ -1,3 +1,4 @@
+import { isBrowserPreviewDocument } from '@/components/browser-pane/file-popup/browser-file-preview'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { createContext, useContext, useState, useMemo, type ReactNode } from 'react'
@@ -41,6 +42,19 @@ export function NativeChatTextAttachmentScope({
   )
 }
 
+export function chatAttachmentBrowserPreview(
+  fileOpen: NativeChatFileOpener | undefined,
+  path: string
+): (() => void) | null {
+  if (!fileOpen || !isBrowserPreviewDocument(path)) {
+    return null
+  }
+  const href = createNativeChatFileHref(path, 'literal')
+  return fileOpen.destinationFor(href) === 'file-preview-popup'
+    ? () => fileOpen.open(href, { destination: 'file-preview-popup' })
+    : null
+}
+
 function openAsChatFile(fileOpen: NativeChatFileOpener, path: string): void {
   const href = createNativeChatFileHref(path, 'literal')
   fileOpen.open(href, { destination: fileOpen.destinationFor(href) })
@@ -72,7 +86,11 @@ function StructuredAttachmentScope({ children }: { children: ReactNode }) {
         if (!visible) {
           return
         }
-        if (text !== undefined || isChatAttachmentStorePath(path)) {
+        const openBrowserPreview =
+          text === undefined && chatAttachmentBrowserPreview(fileOpen, path)
+        if (openBrowserPreview) {
+          openBrowserPreview()
+        } else if (text !== undefined || isChatAttachmentStorePath(path)) {
           setSelection({ owner, path, text })
         } else if (fileOpen) {
           openAsChatFile(fileOpen, path)
@@ -134,9 +152,12 @@ function AttachmentButton({
         : null
     : null
   const isHtmlPage = isChatAttachmentHtmlPage(path, onLinkClick)
-  const canOpen = Boolean(openPreview || openFile || isHtmlPage || (stored && onLinkClick))
+  const openBrowserPreview = chatAttachmentBrowserPreview(fileOpen, path)
+  const canOpen = Boolean(
+    openBrowserPreview || openPreview || openFile || isHtmlPage || (stored && onLinkClick)
+  )
   const actionLabel =
-    openPreview && !isHtmlPage
+    openBrowserPreview || (openPreview && !isHtmlPage)
       ? t('components.native-chat.attachment.preview', 'Preview attachment')
       : t('auto.components.terminal.pane.TerminalLinkActionPopover.openFile', 'Open file')
   return (
@@ -161,7 +182,8 @@ function AttachmentButton({
                     path,
                     onLinkClick,
                     openPreview,
-                    openFile
+                    openFile,
+                    openBrowserPreview
                   })
                 }
               }

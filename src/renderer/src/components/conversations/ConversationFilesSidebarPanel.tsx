@@ -1,6 +1,6 @@
 // Right sidebar `Files` panel for People 1:1 DMs and unified Group chats.
 // Lazily provisions the conversation's scoped directory (`MEMORY.md`, `memory/`, `files/`) and
-// opens files from the scoped explorer in the conversation tab strip.
+// opens files from the scoped explorer without changing the conversation.
 import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'

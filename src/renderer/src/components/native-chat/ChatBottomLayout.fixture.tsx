@@ -1,3 +1,5 @@
+import { openBotItem } from '@/components/bots/items/bot-item-open'
+import { defineDesktopFilePreviewFixture, fixtureReportPath } from './desktop-file-preview-fixture'
 import type { StructuredAgentSessionSendMutation } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { ChatWorkspaceFixture } from './ChatWorkspaceFixture'
 import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
@@ -27,7 +29,11 @@ import { makeSharedView, specialistBot } from '../bots/items/shared-task.test-fi
 import TabGroupPanel from '../tab-group/TabGroupPanel'
 import { NativeChatSurfaceHost } from './pane/routing/NativeChatSurfaceHost'
 
-const bot = { ...fixtureCos, name: 'Release coordinator', chatSessionId: 'chat-release' }
+const bot = {
+  ...fixtureCos,
+  name: 'Release coordinator',
+  chatSessionId: 'chat-release'
+}
 const sessionId = bot.chatSessionId
 const tabId = structuredAgentSessionTabId(sessionId)
 const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
@@ -48,7 +54,7 @@ const tab = {
 }
 const noop = (): void => {}
 
-function setup(): void {
+function setup(filePreview = false): void {
   const params = new URLSearchParams(window.location.search)
   if (
     params.has('unsigned') ||
@@ -149,13 +155,13 @@ function setup(): void {
       : botItemDeliveryAsk('The release notes are ready. Both platforms passed the smoke tests.'),
     text: params.has('ask') ? 'Start the pilot?' : 'Accept this delivery?'
   }
-  const item = makeTestBotItem(88, {
+  const item = makeTestBotItem(filePreview ? 98 : 88, {
     uid: 'delivery',
     createdAt: now,
     updatedAt: now,
     lastActivityAt: now,
     chat: { kind: 'home', id: sessionId, title: 'Home' },
-    title: 'Review the release notes',
+    title: filePreview ? 'Review the agent memory report' : 'Review the release notes',
     owner: { botId: bot.id, name: bot.name },
     status: 'needs_you',
     question: botItemQuestionView('ask', data)
@@ -182,7 +188,11 @@ function setup(): void {
         id: 'ask',
         kind: 'commented',
         actor: { kind: 'bot', botId: bot.id, chatId: sessionId },
-        data,
+        data: filePreview
+          ? {
+              text: `The memory prompt review is ready. [Memory-Prompt-RE.pdf](file://${fixtureReportPath})`
+            }
+          : data,
         at: Date.now() - 10000
       }
     ]
@@ -315,7 +325,7 @@ export const botChat = defineFixture({
       ]
     }
   },
-  setup,
+  setup: () => setup(),
   render: () => (
     <ConfirmationDialogProvider>
       <FixturePeople snapshot={readySnapshot([])}>
@@ -358,3 +368,10 @@ export const choices = defineFixture({
   },
   render: () => <ChatWorkspaceFixture />
 })
+
+export const filePreview = defineDesktopFilePreviewFixture(
+  choices,
+  tab,
+  () => setup(true),
+  () => openBotItem(bot, 'delivery')
+)

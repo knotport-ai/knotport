@@ -16,6 +16,8 @@ export type ChatAttachmentClickTarget = {
   openPreview: (() => void) | null
   /** Explicit opener for non-stored file paths (chat cards and composer pills). */
   openFile?: (() => void) | null
+  /** The owner-qualified desktop popup, when available for this file. */
+  openBrowserPreview?: (() => void) | null
 }
 
 function linkHandlerHandlesEvent(
@@ -47,8 +49,12 @@ export function isChatAttachmentHtmlPage(
 /** Shared click rule for chat attachment cards, composer pills, and item comment files. */
 export function handleChatAttachmentClick(
   event: MouseEvent<HTMLElement>,
-  { path, text, onLinkClick, openPreview, openFile }: ChatAttachmentClickTarget
+  { path, text, onLinkClick, openPreview, openFile, openBrowserPreview }: ChatAttachmentClickTarget
 ): void {
+  if (text === undefined && openBrowserPreview) {
+    openBrowserPreview()
+    return
+  }
   const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
   const stored = text !== undefined || isChatAttachmentStorePath(path)
   if (stored) {

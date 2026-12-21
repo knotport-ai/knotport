@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest'
+import { useBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
 import { useAppStore } from '@/store'
 import {
   conversationOriginKey,
@@ -28,10 +29,11 @@ const state = useAppStore.getState
 
 beforeEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true)
+  useBrowserFilePreview.setState({ file: null })
 })
 
 it.each(['people', 'group'] as const)(
-  'opens scoped %s files in a reusable conversation tab',
+  'previews scoped %s files without opening a conversation tab',
   (kind) => {
     const origin: ConversationOrigin =
       kind === 'people'
@@ -51,18 +53,12 @@ it.each(['people', 'group'] as const)(
     const key = conversationOriginKey(origin)
     useAppStore.setState({ activeConversationThreadByKey: { [key]: 'review-thread' } })
     openConversationFileTab(origin, root, file)
-    const [first] = state().conversationAssociatedTabsByKey[key]
-    expect(first).toMatchObject({ title: 'brief.pdf', kind: 'editor', source: 'file' })
-    expect(state().activeAssociatedTabByConversation[key]).toBe(first.id)
-    expect(state().openFiles).toMatchObject([{ filePath: file.path, readOnly: true }])
-
-    openConversationFileTab(origin, root, file)
+    const first = useBrowserFilePreview.getState().file
+    expect(first).toMatchObject({ name: 'brief.pdf', path: file.path, contained: true })
     openConversationFileTab(origin, root, { ...file, path: '/workspace/other/brief.pdf' })
-    expect(state().conversationAssociatedTabsByKey[key]).toEqual([first])
-    expect(state().openFiles).toHaveLength(1)
-
-    state().closeConversationAssociatedTab(key, first.id)
-    expect(state().activeAssociatedTabByConversation[key]).toBeNull()
+    expect(useBrowserFilePreview.getState().file).toBe(first)
+    expect(state().conversationAssociatedTabsByKey[key]).toBeUndefined()
+    expect(state().activeAssociatedTabByConversation[key]).toBeUndefined()
     expect(state().activeConversationThreadByKey[key]).toBe('review-thread')
     expect(state().openFiles).toEqual([])
   }

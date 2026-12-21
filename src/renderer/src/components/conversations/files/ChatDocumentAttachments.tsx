@@ -1,3 +1,5 @@
+import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
+import { openSharedBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
 import { Download, FileText, Loader2, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -81,21 +83,28 @@ export function ChatDocumentAttachmentButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
-  const download = async (): Promise<void> => {
+  const open = async (): Promise<void> => {
     const files = window.api?.collaboration?.files
     if (!files || disabled || busy) {
       return
     }
+    const revision = { spaceId, fileId: document.fileId, revisionId: document.revisionId }
+    const download = async () => {
+      await requireCollaboration(
+        files.download({ ...revision, name: useStoredFilename ? undefined : document.name })
+      )
+    }
+    if (isLocalDesktopHost() && files.preview) {
+      openSharedBrowserFilePreview(
+        document.name,
+        async () => (await requireCollaboration(files.preview(revision))).filePath,
+        download
+      )
+      return
+    }
     setBusy(true)
     try {
-      await requireCollaboration(
-        files.download({
-          spaceId,
-          fileId: document.fileId,
-          revisionId: document.revisionId,
-          name: useStoredFilename ? undefined : document.name
-        })
-      )
+      await download()
     } catch {
       toast.error(t('collaboration.files.downloadFailed', 'Could not open this file.'))
     } finally {
@@ -109,7 +118,7 @@ export function ChatDocumentAttachmentButton({
       size="xs"
       className="max-w-full justify-start"
       disabled={disabled || busy || !window.api?.collaboration}
-      onClick={() => void download()}
+      onClick={() => void open()}
     >
       {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
       <span className="truncate">{document.name}</span>

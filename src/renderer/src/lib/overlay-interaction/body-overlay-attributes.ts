@@ -24,6 +24,12 @@ export function installBodyOverlayAttributes(): () => void {
       body.querySelector(MODAL_OVERLAY_CHILD_SELECTOR) !== null
     )
     body.toggleAttribute(
+      'data-modal-overlay-blur',
+      body.querySelector(
+        `${MODAL_OVERLAY_CHILD_SELECTOR}:not([data-preserve-background-detail])`
+      ) !== null
+    )
+    body.toggleAttribute(
       'data-onboarding-overlay-open',
       body.querySelector(ONBOARDING_OVERLAY_CHILD_SELECTOR) !== null
     )

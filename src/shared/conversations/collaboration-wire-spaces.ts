@@ -185,6 +185,10 @@ export function collaborationSpaceRoutes() {
       z.object({ saved: z.boolean() })
     ),
     'files.downloadDraft': local(z.strictObject(upload), z.object({ saved: z.boolean() })),
+    'files.preview': local(
+      z.strictObject({ ...file, revisionId: Id }),
+      z.object({ filePath: z.string() })
+    ),
     'files.open': local(
       z.strictObject({ ...file, revisionId: Id }),
       z.object({ opened: z.boolean(), saved: z.boolean() })

@@ -1,3 +1,4 @@
+import { BrowserFilePreviewPopup } from '@/components/browser-pane/file-popup/BrowserFilePreviewPopup'
 import './app-shell/stage/stage.css'
 import { StageContext } from './app-shell/stage/stage-context'
 import { useSpatialBudget } from './app-shell/stage/use-spatial-budget'
@@ -139,6 +140,7 @@ function App(): React.JSX.Element {
           <>
             <ConfirmationDialogProvider>
               <BrowserPagePrompts />
+              <BrowserFilePreviewPopup />
               <AddToChatPointMenuHost />
               <LinkRoutingPreferenceDialogProvider>
                 {!attached && <DefaultBotStartup />}
