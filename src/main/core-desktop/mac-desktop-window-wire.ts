@@ -15,8 +15,15 @@ export const WindowOwnerProof = lazyZodSchema(() =>
     signature: z.string().regex(/^[A-Za-z0-9_-]{86}$/)
   })
 )
+export const WindowResumeScope = lazyZodSchema(() =>
+  z.strictObject({
+    signIn: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    epoch: z.string().regex(/^[1-9][0-9]{0,19}$/)
+  })
+)
+export type WindowResumeScope = z.infer<typeof WindowResumeScope>
 export const WindowLeaseExpiry = lazyZodSchema(() =>
-  z.strictObject({ expiresAt: z.int().positive() })
+  z.strictObject({ expiresAt: z.int().positive(), resume: WindowResumeScope.optional() })
 )
 
 const requestId = lazyZodSchema(() => z.string().regex(/^knotport-[1-9][0-9]{0,15}$/))
@@ -28,7 +35,8 @@ export const WindowRequest = lazyZodSchema(() =>
       type: z.literal('open'),
       source: WindowRuntimeSource,
       attach: z.literal(true).optional(),
-      signIn: z.literal(true).optional()
+      signIn: z.literal(true).optional(),
+      resume: z.union([z.literal('initial'), WindowResumeScope]).optional()
     }),
     Request.extend({ type: z.literal('needsSignIn'), source: WindowRuntimeSource }),
     Request.extend({ type: z.literal('detachSignIn'), source: WindowRuntimeSource }),
@@ -73,3 +81,4 @@ export const windowWireLimits = {
 }
 
 export const WINDOW_SIGN_IN_TIMEOUT_MS = 6 * 60 * 1000
+export const WINDOW_RESUME_DENIED = 'The original window sign-in is no longer available.'

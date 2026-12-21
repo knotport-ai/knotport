@@ -173,7 +173,10 @@ export function openAttachedPeopleWindow(options: {
     socketFactory: options.socketFactory,
     refreshBotDirectory: refreshRoster,
     botDirectory,
-    onChanged: (event) => emit({ type: 'chatChanged', event }),
+    onChanged: (event) => {
+      roster.observeChat(event.snapshot)
+      emit({ type: 'chatChanged', event })
+    },
     onAccountDeleted: close
   })
   const runner = options.primaryJoin

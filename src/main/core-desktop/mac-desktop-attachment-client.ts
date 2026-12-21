@@ -5,6 +5,8 @@ import {
   type LocalRuntimeOwnerProof
 } from '../security/local-runtime-owner-proof'
 import type { AttachedDesktopOwner, DesktopOwnerWindowLease } from './desktop-owner-window'
+import { JsonlRpcResponseError } from '../jsonl-rpc/peer-reply'
+import { WINDOW_RESUME_DENIED, type WindowResumeScope } from './mac-desktop-window-wire'
 
 type MacDesktopPeerRequirement = Readonly<{ uid: number; codeRequirement: string }>
 
@@ -22,8 +24,10 @@ export type MacDesktopClientChannel = MacDesktopPeerChannel & {
   openWindow(
     source: ExpectedRuntimeSource,
     attach?: boolean,
-    signIn?: boolean
+    signIn?: boolean,
+    resume?: WindowResumeScope | 'initial'
   ): Promise<AttachedDesktopOwner>
+  resumeScope?(): WindowResumeScope | undefined
   needsSignIn?(source: ExpectedRuntimeSource): Promise<boolean>
   detachSignIn?(source: ExpectedRuntimeSource): Promise<void>
 }
@@ -125,6 +129,23 @@ export async function connectMacDesktopAttachment(
   confirmSignIn?: () => Promise<boolean>,
   primaryJoin = false
 ): Promise<AttachedDesktopOwner> {
+  return (await openMacDesktopAttachment(enrollment, connect, attach, confirmSignIn, primaryJoin))
+    .owner
+}
+
+export async function openMacDesktopAttachment(
+  enrollment: MacDesktopOwnerEnrollment | null,
+  connect: () => Promise<MacDesktopClientChannel>,
+  attach: boolean,
+  confirmSignIn: (() => Promise<boolean>) | undefined,
+  primaryJoin: boolean,
+  resume?: WindowResumeScope | 'initial',
+  runtimeId?: string
+): Promise<{
+  owner: AttachedDesktopOwner
+  channel: MacDesktopClientChannel
+  source: ExpectedRuntimeSource
+}> {
   const { channel, requirePeer, source } = await authenticateDesktopOwner(enrollment, connect)
   let owner: AttachedDesktopOwner | undefined
   let closed = false
@@ -140,6 +161,9 @@ export async function connectMacDesktopAttachment(
   }
   try {
     requirePeer()
+    if (runtimeId !== undefined && source.runtimeId !== runtimeId) {
+      throw new JsonlRpcResponseError('prove', WINDOW_RESUME_DENIED)
+    }
     let signIn = false
     if (confirmSignIn) {
       if (!channel.needsSignIn) {
@@ -154,8 +178,21 @@ export async function connectMacDesktopAttachment(
       }
     }
     requirePeer()
-    const opened = await channel.openWindow(source, attach || (signIn && !primaryJoin), signIn)
+    const opened = await channel.openWindow(
+      source,
+      attach || (signIn && !primaryJoin),
+      signIn,
+      resume
+    )
     owner = opened
+    const scope = channel.resumeScope?.()
+    if (
+      resume &&
+      resume !== 'initial' &&
+      (scope?.signIn !== resume.signIn || scope.epoch !== resume.epoch)
+    ) {
+      throw new JsonlRpcResponseError('open', WINDOW_RESUME_DENIED)
+    }
     const requireCurrent = () => {
       if (closed) {
         throw attachmentUnavailable()
@@ -178,27 +215,31 @@ export async function connectMacDesktopAttachment(
     }
     requireCurrent()
     return {
-      requireCurrent,
-      close,
-      readStartupPreferences: () => read(() => opened.readStartupPreferences()),
-      readWorkspaceCatalog: () => read(() => opened.readWorkspaceCatalog()),
-      readHomeSession: () => read(() => opened.readHomeSession()),
-      readRuntimeStatus: () => read(() => opened.readRuntimeStatus()),
-      call: (method, params) => read(() => opened.call(method, params)),
-      response: (id, result) => {
-        requireCurrent()
-        return opened.response(id, result)
-      },
-      subscribe: (emit) => {
-        requireCurrent()
-        return opened.subscribe((event) => {
-          try {
-            requireCurrent()
-          } catch {
-            return
-          }
-          emit(event)
-        })
+      channel,
+      source,
+      owner: {
+        requireCurrent,
+        close,
+        readStartupPreferences: () => read(() => opened.readStartupPreferences()),
+        readWorkspaceCatalog: () => read(() => opened.readWorkspaceCatalog()),
+        readHomeSession: () => read(() => opened.readHomeSession()),
+        readRuntimeStatus: () => read(() => opened.readRuntimeStatus()),
+        call: (method, params) => read(() => opened.call(method, params)),
+        response: (id, result) => {
+          requireCurrent()
+          return opened.response(id, result)
+        },
+        subscribe: (emit) => {
+          requireCurrent()
+          return opened.subscribe((event) => {
+            try {
+              requireCurrent()
+            } catch {
+              return
+            }
+            emit(event)
+          })
+        }
       }
     }
   } catch (error) {

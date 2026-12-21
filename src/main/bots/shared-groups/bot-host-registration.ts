@@ -18,12 +18,14 @@ import { createPreviewBotHostRoutes, type PreviewBotHostPayloads } from './previ
 export type BotHostRoutes = {
   requestBotHostChallenge: (
     auth: SyncAuth,
-    args: { operation: BotHostOperation; host_key_id: string }
+    args: { operation: BotHostOperation; host_key_id: string },
+    signal?: AbortSignal
   ) => Promise<BotHostChallenge>
   applyBotHostOperation: (
     auth: SyncAuth,
     operation: BotHostOperation,
-    envelope: BotHostEnvelope
+    envelope: BotHostEnvelope,
+    signal?: AbortSignal
   ) => Promise<unknown>
 }
 
