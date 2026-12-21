@@ -2,14 +2,10 @@
 // for conversation message history and delegations.
 import { randomUUID } from 'node:crypto'
 import type {
-  BotId,
   ChatResult,
-  ClientMessageId,
   ConversationId,
   DirectConversationView,
-  EditMessageArgs,
-  MessageView,
-  ServerMessageId
+  EditMessageArgs
 } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import { projectDeletedMessageView } from './chat-store-projectors'
@@ -79,6 +75,7 @@ export async function loadHistoryPageLocalFirst<TView extends { messages: readon
     if (!cb.isCurrent(s)) {
       return CHAT_OFF_RESULT
     }
+    cb.onMessageSnapshotsObserved?.(fetched.value.messages)
     s.receipts.flush()
     cb.emit([conversationId])
     return { ok: true, value: undefined }
@@ -181,66 +178,6 @@ export async function listDelegationsLocalFirst(
     }).catch(() => undefined)
   }
   return { ok: true, value: local }
-}
-
-export async function readLocalRecentMessagesOp(
-  session: ActiveChatSession | null,
-  isCurrent: () => boolean,
-  conversationId: ConversationId,
-  limit = 20
-): Promise<MessageView[]> {
-  if (!session) {
-    return []
-  }
-  await session.store.ready()
-  if (!isCurrent()) {
-    return []
-  }
-  const page = session.store.getGroupView(conversationId)
-    ? await session.store.readGroupHistoryPage(conversationId, { limit })
-    : await session.store.readHistoryPage(conversationId, { limit })
-  return page?.view.messages ?? []
-}
-
-export async function resolveTriggerClientMessageIdOp(
-  session: ActiveChatSession | null,
-  isCurrent: () => boolean,
-  conversationId: ConversationId,
-  serverMessageId: ServerMessageId
-): Promise<ClientMessageId | null> {
-  const messages = await readLocalRecentMessagesOp(session, isCurrent, conversationId, 30)
-  return messages.find((m) => m.serverId === serverMessageId)?.clientId ?? null
-}
-
-export async function enqueueLocalBotReplyOp(
-  session: ActiveChatSession,
-  isCurrent: () => boolean,
-  args: {
-    expectedAccountId?: AccountId
-    conversationId: ConversationId
-    clientId: ClientMessageId
-    senderBotId: BotId
-    body: string
-    metadata?: Record<string, unknown>
-  }
-): Promise<ChatResult<MessageView>> {
-  await session.store.ready()
-  if (!isCurrent() || (args.expectedAccountId && args.expectedAccountId !== session.accountId)) {
-    return CHAT_OFF_RESULT
-  }
-  if (!session.store.hasConversation(args.conversationId)) {
-    return { ok: false, error: { kind: 'not-found' } }
-  }
-  const value = await session.outbox.enqueue({
-    conversationId: args.conversationId,
-    clientId: args.clientId,
-    body: args.body,
-    senderKind: 'bot',
-    senderBotId: args.senderBotId,
-    kind: 'bot_reply',
-    metadata: args.metadata
-  })
-  return { ok: true, value }
 }
 
 export async function openDirectConversationOp(

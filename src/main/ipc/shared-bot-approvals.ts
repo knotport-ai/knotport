@@ -53,11 +53,6 @@ export function broadcastSharedBotApprovalsChanged(
 }
 
 let activeUnsubscribe: (() => void) | null = null
-let publishVisibleApprovals: (() => void) | undefined
-
-export function refreshSharedBotApprovalVisibility(): void {
-  publishVisibleApprovals?.()
-}
 
 export function registerSharedBotApprovalHandlers(deps?: {
   registry?: SharedBotPendingApprovalRegistry
@@ -72,7 +67,14 @@ export function registerSharedBotApprovalHandlers(deps?: {
   const visible = (entries: readonly ScopedSharedBotPendingApproval[]) =>
     entries
       .filter(canAccess)
-      .map(({ ownerAccountId: _ownerAccountId, ownerRequest: _ownerRequest, ...entry }) => entry)
+      .map(
+        ({
+          ownerAccountId: _ownerAccountId,
+          ownerRequest: _ownerRequest,
+          questions: _questions,
+          ...entry
+        }) => entry
+      )
 
   activeUnsubscribe?.()
   ipcMain.removeHandler(SHARED_BOT_APPROVALS_CHANNELS.list)
@@ -92,12 +94,10 @@ export function registerSharedBotApprovalHandlers(deps?: {
 
   const unsubscribe = registry.subscribe((entries) => broadcast(visible(entries)))
   activeUnsubscribe = unsubscribe
-  publishVisibleApprovals = () => broadcast(visible(registry.list()))
   return () => {
     unsubscribe()
     if (activeUnsubscribe === unsubscribe) {
       activeUnsubscribe = null
-      publishVisibleApprovals = undefined
     }
   }
 }

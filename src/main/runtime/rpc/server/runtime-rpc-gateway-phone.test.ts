@@ -143,6 +143,7 @@ it.each(['direct', 'relay', 'cloud'] as const)(
         orchestration: () => [],
         botItems: () => [],
         structuredPrompts: () => [],
+        sharedBotApprovals: () => [],
         botChats: () => []
       },
       () => {}

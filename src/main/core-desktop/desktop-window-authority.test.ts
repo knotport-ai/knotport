@@ -25,6 +25,7 @@ import {
   connectMacDesktopAttachment
 } from './mac-desktop-attachment'
 import { detachMacDesktopSignIn } from './mac-desktop-attachment-client'
+import { connectResumableMacDesktopAttachment } from './mac-desktop-attachment-recovery'
 import { createDesktopWindowRepresentations } from './desktop-window-representation'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { RuntimeClientEvent } from '../../shared/remote-runtime/session-graph/runtime-client-events'
@@ -280,6 +281,123 @@ function rig(freshB = false) {
     }
   }
 }
+
+it.skipIf(process.platform !== 'darwin')(
+  'renews an idle native window and reopens it with a fresh grant after sleep without following a new sign-in',
+  async () => {
+    vi.useFakeTimers({ now: start, toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
+    const endpoint = join(directory, 'resume.sock')
+    const harness = rig()
+    const first = { ...signIn(primary, 'a'), accessTokenExpiresAt: start + 600_000 }
+    let current = first
+    let currentOwner: ReturnType<typeof acceptConfirmedMacDesktopAttachment> | undefined
+    harness.setReply(({ body }) => ({
+      ...body,
+      host_key_id: hostKeyId,
+      expires_at: new Date(Date.now() + 15_000).toISOString()
+    }))
+    publishHostDescriptor(source.runtimeId, { installationId: source.sourceId })
+    const runtimePorts = {
+      getRuntimeId: () => source.runtimeId,
+      bots: { listing: () => ({ bots: [], botsEnabled: true }) },
+      onClientEvent: () => () => {}
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The fixture supplies the runtime methods used by the owner window.
+    const runtime = runtimePorts as unknown as KnotportRuntimeService
+    const enrollment = { ...source, hostKeyId, codeRequirement: 'fixture-owner-release' }
+    const sockets = new Set<Socket>()
+    let acceptedConnections = 0
+    const server = createServer((socket) => {
+      acceptedConnections++
+      sockets.add(socket)
+      socket.once('close', () => sockets.delete(socket))
+      const binding = {}
+      const channel = {
+        verifyPeer: () => (socket.destroyed ? null : binding),
+        close: () => socket.destroy()
+      }
+      serveMacDesktopWindowSocket(socket, channel, 'fixture-client-release', () => {
+        currentOwner = acceptConfirmedMacDesktopAttachment({
+          channel,
+          runtime,
+          clientCodeRequirement: 'fixture-client-release',
+          currentEnrollment: () => enrollment,
+          currentSignIn: () => current,
+          registration: harness.registration
+        })
+        return currentOwner
+      })
+    })
+    const dial = async () => {
+      const socket = await new Promise<Socket>((resolve, reject) => {
+        const stream = createConnection(endpoint)
+        stream.once('error', reject)
+        stream.once('connect', () => resolve(stream))
+      })
+      const binding = {}
+      return createWindowSocketClient(socket, {
+        verifyPeer: () => (socket.destroyed ? null : binding),
+        close: () => socket.destroy()
+      })
+    }
+    const reconnect = vi.fn(dial)
+    const advance = async (ms: number) => {
+      harness.advance(ms)
+      await vi.advanceTimersByTimeAsync(ms)
+    }
+    let connection: Awaited<ReturnType<typeof connectResumableMacDesktopAttachment>> | undefined
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject)
+        server.listen(endpoint, resolve)
+      })
+      connection = await connectResumableMacDesktopAttachment({
+        enrollment,
+        connect: dial,
+        reconnect,
+        stillEnrolled: () => true,
+        attach: false,
+        primaryJoin: true
+      })
+      for (let count = 2; count <= 8; count++) {
+        await advance(7_600)
+        await vi.waitFor(() => expect(harness.challengeIds).toHaveLength(count))
+        // Flush the confirmed response and schedule the next timer before advancing again.
+        await vi.waitFor(() =>
+          expect(currentOwner?.leaseExpiresAt()).toBeGreaterThan(Date.now() + 10_000)
+        )
+      }
+      expect(reconnect).not.toHaveBeenCalled()
+
+      vi.setSystemTime(Date.now() + 45_000)
+      harness.advance(45_000)
+      expect(() => currentOwner?.leaseExpiresAt()).toThrow('authenticated')
+      await vi.waitFor(() => expect(reconnect).toHaveBeenCalledOnce())
+      await vi.waitFor(() => connection?.requireCurrent())
+      await expect(connection.call('bots.list', undefined)).resolves.toMatchObject({ ok: true })
+      expect(harness.challengeIds).toHaveLength(9)
+
+      const beforeSignInChange = harness.paths.length
+      current = { ...first, binding: {}, appSignInId: 'new-same-account-sign-in' }
+      expect(() => currentOwner?.leaseExpiresAt()).toThrow('authenticated')
+      await vi.waitFor(() => expect(reconnect).toHaveBeenCalledTimes(2))
+      // The socket set can be empty before the server accepts the replacement.
+      await vi.waitFor(() => expect(acceptedConnections).toBe(3))
+      await vi.waitFor(() => expect(sockets.size).toBe(0))
+      await advance(120_000)
+      expect(reconnect).toHaveBeenCalledTimes(2)
+      expect(harness.paths).toHaveLength(beforeSignInChange)
+      expect(() => connection?.requireCurrent()).toThrow('authenticated')
+    } finally {
+      connection?.close?.()
+      for (const socket of sockets) {
+        socket.destroy()
+      }
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+      vi.useRealTimers()
+    }
+  }
+)
 
 it('renews one enrolled sign-in with a fresh proof and withdraws B without changing A', async () => {
   const harness = rig()

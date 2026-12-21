@@ -1,4 +1,5 @@
 import type { MobileAttachment } from '../../../shared/rpc-contract/bot-attachment-download'
+import type { AgentSessionLatestTurn } from '../../../shared/agent-session/agent-session-wire'
 import { formatNativeChatDuration } from '../../../shared/native-chat/transcript/turns/native-chat-duration'
 import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { GATEWAY_THREAD_TEXT_LIMIT as limit } from '../../../shared/gateway/gateway-network-v1'
@@ -46,12 +47,77 @@ type JournalItem = {
   }
 }
 
+type JournalMessage = NonNullable<JournalItem['body']>
+
+export function visibleGatewayMessageText(body: JournalMessage): string | undefined {
+  if (
+    body.from !== undefined ||
+    body.agentStart ||
+    body.orchestration !== undefined ||
+    !Array.isArray(body.blocks)
+  ) {
+    return
+  }
+  const raw = body.blocks
+    .flatMap((block) =>
+      block?.type === 'text' && typeof block.text === 'string' ? [block.text] : []
+    )
+    .join('\n\n')
+    .trim()
+  if (!raw) {
+    return ''
+  }
+  return visibleBotText(raw) || undefined
+}
+
+function turnItemId(item: JournalItem): string | undefined {
+  const scope = item.turnScope
+  return scope &&
+    typeof scope === 'object' &&
+    'turnItemId' in scope &&
+    typeof scope.turnItemId === 'string'
+    ? scope.turnItemId
+    : undefined
+}
+
 /** A provider's user role includes agent mail. Only a source-free human prompt may take the owner's face. */
-export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadMessage[] {
+export function visibleThreadRows(
+  items: readonly JournalItem[],
+  latest?: AgentSessionLatestTurn | null
+): GatewayThreadMessage[] {
+  if (
+    latest &&
+    latest.turn.state !== 'running' &&
+    !items.some(({ itemId }) => itemId === latest.itemId)
+  ) {
+    const index = items.findIndex((item) => turnItemId(item) === latest.itemId)
+    if (index !== -1) {
+      items = [
+        ...items.slice(0, index),
+        {
+          itemId: latest.itemId,
+          observedAt: latest.observedAt,
+          body: { kind: 'turn', ...latest.turn }
+        },
+        ...items.slice(index)
+      ]
+    }
+  }
   const rows: GatewayThreadMessage[] = []
   const questions = new Map<string, GatewayThreadMessage>()
   const turns = new Map<string, GatewayThreadMessage[]>()
+  const internalTurns = new Set<string>()
   const folded = new Set<GatewayThreadMessage>()
+  const toolCounts = new Map<string, number>()
+  let pendingInternalPrompt = false
+  for (const item of items) {
+    if (item?.body?.kind === 'tool-call') {
+      const turn = turnItemId(item)
+      if (turn) {
+        toolCounts.set(turn, (toolCounts.get(turn) ?? 0) + 1)
+      }
+    }
+  }
   for (const item of items) {
     const id = item?.itemId
     const body = item?.body
@@ -108,45 +174,58 @@ export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadM
       }
       continue
     }
-    if (
-      body.kind === 'turn' &&
-      body.state === 'completed' &&
-      body.outcome === 'success' &&
-      typeof body.durationMs === 'number'
-    ) {
+    if (body.kind === 'turn' && body.state && body.state !== 'running') {
+      if (pendingInternalPrompt) {
+        internalTurns.add(id)
+        pendingInternalPrompt = false
+      }
+      const count = toolCounts.get(id)
+      const summary = count ? `${count} tool ${count === 1 ? 'call' : 'calls'}` : undefined
+      const duration =
+        body.state === 'completed' &&
+        body.outcome === 'success' &&
+        typeof body.durationMs === 'number'
+          ? `Worked for ${formatNativeChatDuration(body.durationMs / 1000)}`
+          : undefined
+      if (!duration && !summary) {
+        continue
+      }
       turns.set(id, [])
-      const duration = formatNativeChatDuration(body.durationMs / 1000)
       rows.push({
         id,
         at,
         role: 'assistant',
         kind: 'work',
         fold: 'work',
-        text: `Worked for ${duration}`
+        text: duration ?? summary ?? '',
+        ...(duration && summary ? { detail: summary } : {})
       })
       continue
     }
-    if (
-      body.kind !== 'message' ||
-      body.from !== undefined ||
-      body.agentStart ||
-      body.orchestration !== undefined ||
-      !Array.isArray(body.blocks)
-    ) {
+    if (body.kind === 'turn') {
+      pendingInternalPrompt = false
+      continue
+    }
+    if (body.kind !== 'message') {
       continue
     }
     const role = body.role
     if (role !== 'user' && role !== 'assistant') {
       continue
     }
-    const text = visibleBotText(
-      body.blocks
-        .flatMap((block) =>
-          block?.type === 'text' && typeof block.text === 'string' ? [block.text] : []
-        )
-        .join('\n\n')
-        .trim()
-    )
+    const turn = turnItemId(item)
+    const text = visibleGatewayMessageText(body)
+    if (text === undefined) {
+      if (turn) {
+        internalTurns.add(turn)
+      } else if (role === 'user') {
+        pendingInternalPrompt = true
+      }
+      continue
+    }
+    if (role === 'user') {
+      pendingInternalPrompt = false
+    }
     if (!text && !body.mobileAttachments?.length) {
       continue
     }
@@ -160,15 +239,8 @@ export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadM
       ...(text.length > limit ? { cut: true } : {})
     }
     rows.push(row)
-    const scope = item.turnScope
-    if (
-      role === 'assistant' &&
-      scope &&
-      typeof scope === 'object' &&
-      'turnItemId' in scope &&
-      typeof scope.turnItemId === 'string'
-    ) {
-      turns.get(scope.turnItemId)?.push(row)
+    if (role === 'assistant' && turn) {
+      turns.get(turn)?.push(row)
     }
   }
   for (const row of rows) {
@@ -176,12 +248,15 @@ export function visibleThreadRows(items: readonly JournalItem[]): GatewayThreadM
       continue
     }
     const replies = turns.get(row.id) ?? []
-    if (!replies.length) {
+    if (!replies.length && (internalTurns.has(row.id) || !toolCounts.has(row.id))) {
       folded.add(row)
     }
     const progress = replies.slice(0, -1).filter((reply) => !reply.mobileAttachments?.length)
     if (progress.length) {
-      row.detail = sliceAtCodeUnitLimit(progress.map((reply) => reply.text).join('\n\n'), limit)
+      row.detail = sliceAtCodeUnitLimit(
+        [row.detail, ...progress.map((reply) => reply.text)].filter(Boolean).join('\n\n'),
+        limit
+      )
     }
     for (const reply of progress) {
       folded.add(reply)

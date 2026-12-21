@@ -1,7 +1,7 @@
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { openSharedBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
-import { Download, FileText, Loader2, X } from 'lucide-react'
+import { FileText, Loader2, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import {
   chatDocumentAttachments,
   type ChatDocumentAttachment
 } from '../../../../../shared/conversations/chat-document-attachments'
+import { ChatAttachmentTypeIcon } from '../../native-chat/files/ChatAttachmentTypeIcon'
 import type { ChatDocuments } from './use-chat-documents'
 
 export function AddChatDocumentButton({
@@ -38,6 +39,38 @@ export function AddChatDocumentButton({
   )
 }
 
+export function StagedFileChip({
+  name,
+  disabled,
+  onRemove,
+  removeLabel
+}: {
+  name: string
+  disabled?: boolean
+  onRemove: () => void
+  removeLabel: string
+}): React.JSX.Element {
+  return (
+    <li
+      data-staged-chat-document={name}
+      title={name}
+      className="group/file inline-flex max-w-[260px] items-center gap-1.5 rounded-lg bg-surface-inner py-1 pr-1 pl-2 text-xs text-chat-foreground-strong"
+    >
+      <ChatAttachmentTypeIcon name={name} className="size-3.5 shrink-0" />
+      <span className="min-w-0 truncate">{name}</span>
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={removeLabel}
+        onClick={onRemove}
+        className="flex size-4.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+      >
+        <X className="size-3" aria-hidden />
+      </button>
+    </li>
+  )
+}
+
 export function StagedChatDocuments({
   documents
 }: {
@@ -48,27 +81,21 @@ export function StagedChatDocuments({
     return null
   }
   return (
-    <ul className="mb-1 flex flex-wrap gap-1.5" aria-busy={documents.busy}>
+    <ul
+      data-staged-chat-documents=""
+      className="scrollbar-sleek mb-1.5 flex max-h-[88px] flex-wrap items-center gap-1.5 overflow-y-auto pt-0.5 pr-1 pl-0.5"
+      aria-busy={documents.busy}
+    >
       {documents.files.map(({ selection }) => (
-        <li
+        <StagedFileChip
           key={selection.selectionHandle}
-          className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted/65 px-2 text-settings-detail"
-        >
-          <FileText className="size-3 shrink-0" aria-hidden />
-          <span className="truncate">{selection.name}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            disabled={documents.busy}
-            aria-label={t('collaboration.files.remove', 'Remove {{name}}', {
-              name: selection.name
-            })}
-            onClick={() => documents.remove(selection.selectionHandle)}
-          >
-            <X className="size-3" aria-hidden />
-          </Button>
-        </li>
+          name={selection.name}
+          disabled={documents.busy}
+          removeLabel={t('collaboration.files.remove', 'Remove {{name}}', {
+            name: selection.name
+          })}
+          onRemove={() => documents.remove(selection.selectionHandle)}
+        />
       ))}
     </ul>
   )
@@ -120,11 +147,15 @@ export function ChatDocumentAttachmentButton({
       type="button"
       variant="secondary"
       size="xs"
-      className="max-w-full justify-start"
+      className="max-w-full justify-start gap-1.5"
       disabled={disabled || busy || !window.api?.collaboration}
       onClick={() => void open()}
     >
-      {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+      {busy ? (
+        <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+      ) : (
+        <ChatAttachmentTypeIcon name={document.name} className="size-3.5 shrink-0" />
+      )}
       <span className="truncate">{document.name}</span>
     </Button>
   )
@@ -150,9 +181,10 @@ export function ChatMessageDocuments({
       {message.localDocumentNames?.map((name, index) => (
         <span
           key={index}
-          className="max-w-full truncate rounded-md bg-muted/65 px-2 py-1 text-settings-detail"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-muted/65 px-2 py-1 text-settings-detail"
         >
-          {name}
+          <ChatAttachmentTypeIcon name={name} className="size-3.5 shrink-0" />
+          <span className="truncate">{name}</span>
         </span>
       ))}
     </>

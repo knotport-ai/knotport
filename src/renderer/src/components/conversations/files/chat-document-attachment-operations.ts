@@ -5,6 +5,9 @@ import type {
 } from '../../../../../shared/conversations/collaboration-wire'
 import type { ChatDocumentAttachment } from '../../../../../shared/conversations/chat-document-attachments'
 import { requireCollaboration } from '@/lib/collaboration/require-collaboration'
+import { readFileAsBase64, type DroppedChatFile } from './chat-file-intake'
+
+const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 
 type Selection = NonNullable<CollaborationOutput<'files.select'>>
 
@@ -16,12 +19,74 @@ export type StagedChatDocument = {
   result?: ChatDocumentAttachment
 }
 
+export type StageDocumentInput =
+  | { kind: 'path'; filePath: string }
+  | { kind: 'entry'; entry: DroppedChatFile }
+
 export function stageChatDocument(selection: Selection): StagedChatDocument {
   return {
     selection,
     startId: createNonSecureContextUuid(),
     commitId: createNonSecureContextUuid()
   }
+}
+
+export async function stageChatDocumentBatch(
+  items: readonly StageDocumentInput[],
+  isCurrent: () => boolean
+): Promise<{
+  addedDocs: StagedChatDocument[]
+  skippedDirectories: number
+  skippedTooLarge: boolean
+  failed: boolean
+}> {
+  const api = window.api?.collaboration
+  let skippedDirectories = 0
+  let skippedTooLarge = false
+  let failed = false
+  const addedDocs: StagedChatDocument[] = []
+  if (!api) {
+    return { addedDocs, skippedDirectories, skippedTooLarge, failed: true }
+  }
+  for (const item of items) {
+    if (!isCurrent()) {
+      break
+    }
+    try {
+      let result
+      if (item.kind === 'path') {
+        if (!api.files.stagePath) {
+          failed = true
+          continue
+        }
+        result = await api.files.stagePath({ filePath: item.filePath })
+      } else if (item.entry.path && api.files.stagePath) {
+        result = await api.files.stagePath({ filePath: item.entry.path })
+      } else if (api.files.stageBytes) {
+        if (item.entry.file.size > MAX_DOCUMENT_BYTES) {
+          skippedTooLarge = true
+          continue
+        }
+        const dataBase64 = await readFileAsBase64(item.entry.file)
+        result = await api.files.stageBytes({ name: item.entry.file.name, dataBase64 })
+      } else {
+        failed = true
+        continue
+      }
+      if (result.ok) {
+        addedDocs.push(stageChatDocument(result.value))
+      } else if (result.error.code === 'IS_DIRECTORY') {
+        skippedDirectories += 1
+      } else if (result.error.code === 'TOO_LARGE') {
+        skippedTooLarge = true
+      } else {
+        failed = true
+      }
+    } catch {
+      failed = true
+    }
+  }
+  return { addedDocs, skippedDirectories, skippedTooLarge, failed }
 }
 
 export async function publishChatDocument(

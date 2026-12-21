@@ -1,10 +1,9 @@
 import { MentionComposerColumn } from '../composer/MentionComposerColumn'
 import { ArrowUp, AtSign, Plus } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type {
   ChatImageAttachment,
   ChatVoiceAttachment
@@ -25,13 +24,15 @@ import { VoiceRecordingRail } from '../../voice/VoiceRecordingRail'
 import { appendVoiceTranscript } from '../../voice/voice-transcription'
 import { ChatImageAttachmentStrip } from '../composer/ChatImageAttachmentStrip'
 import { MentionHighlightTextarea } from '../composer/MentionHighlightTextarea'
-import { extractImageFilesFromClipboard } from '../composer/chat-image-attachments'
+import { extractAllFilesFromClipboard } from '../../conversations/files/chat-file-intake'
+import { StagedFileChip } from '../../conversations/files/ChatDocumentAttachments'
 import { ConversationQuotePreviewBar } from '../../conversations/message-actions/ConversationQuotePreviewBar'
 import type { MessageQuoteReference } from '../../conversations/message-actions/message-quote-model'
 import type { MentionLabelHint } from '../message-mention-segments'
 import type { PrivateTransportMode } from './private-mode-types'
 
 const EMPTY_STAGED_IMAGES: readonly ChatImageAttachment[] = []
+const EMPTY_STAGED_FILES: readonly { id: string; name: string }[] = []
 
 export type PrivateModeComposerProps = {
   peerName: string
@@ -45,6 +46,7 @@ export type PrivateModeComposerProps = {
   composerPopover?: React.ReactNode
   mentionHints?: readonly MentionLabelHint[]
   stagedImages?: readonly ChatImageAttachment[]
+  stagedFiles?: readonly { id: string; name: string }[]
   attachmentNotice?: string | null
   quotedMessage?: MessageQuoteReference | null
   onClearQuote?: () => void
@@ -56,7 +58,9 @@ export type PrivateModeComposerProps = {
   onSendVoice?: (voice: ChatVoiceAttachment) => void
   onFileSelected: (file: File) => void
   onFilesSelected?: (files: readonly File[]) => void
+  onPasteCapture?: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
   onRemoveStagedImage?: (id: string) => void
+  onRemoveStagedFile?: (id: string) => void
 }
 
 export function PrivateModeComposer({
@@ -70,6 +74,7 @@ export function PrivateModeComposer({
   composerPopover,
   mentionHints,
   stagedImages = EMPTY_STAGED_IMAGES,
+  stagedFiles = EMPTY_STAGED_FILES,
   attachmentNotice = null,
   quotedMessage = null,
   onClearQuote,
@@ -81,7 +86,9 @@ export function PrivateModeComposer({
   onSendVoice,
   onFileSelected,
   onFilesSelected,
-  onRemoveStagedImage
+  onPasteCapture,
+  onRemoveStagedImage,
+  onRemoveStagedFile
 }: PrivateModeComposerProps): React.JSX.Element {
   const t = useTranslate()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -94,7 +101,6 @@ export function PrivateModeComposer({
   })
   const { locale: voiceLocale } = useVoiceLanguage()
   const isVoiceRailActive = voiceRecorder.state.phase !== 'idle'
-  const [isDragging, setIsDragging] = useState(false)
 
   const handleVoiceTranscribe = (): void => {
     void voiceRecorder.finishForTranscription(voiceLocale).then((text) => {
@@ -138,36 +144,7 @@ export function PrivateModeComposer({
           className="mx-auto w-full max-w-(--chat-content-max-width)"
         >
           {aboveComposer}
-          <NativeChatComposerCard
-            voiceActive={isVoiceRailActive}
-            popover={composerPopover ?? null}
-            onDragOver={(event) => {
-              if (!keyChanged && Array.from(event.dataTransfer.types ?? []).includes('Files')) {
-                event.preventDefault()
-                event.dataTransfer.dropEffect = 'copy'
-                setIsDragging(true)
-              }
-            }}
-            onDragLeave={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                setIsDragging(false)
-              }
-            }}
-            onDrop={(event) => {
-              setIsDragging(false)
-              if (keyChanged) {
-                return
-              }
-              const dropped: File[] = event.dataTransfer.files
-                ? Array.from(event.dataTransfer.files)
-                : []
-              if (dropped.length > 0) {
-                event.preventDefault()
-                dispatchPickedFiles(dropped)
-              }
-            }}
-            className={cn(isDragging && 'border-primary/60 ring-1 ring-primary/30')}
-          >
+          <NativeChatComposerCard voiceActive={isVoiceRailActive} popover={composerPopover ?? null}>
             <input
               ref={fileInputRef}
               type="file"
@@ -189,6 +166,23 @@ export function PrivateModeComposer({
                 onRemove={onRemoveStagedImage}
                 notice={attachmentNotice}
               />
+            ) : null}
+            {stagedFiles.length > 0 && onRemoveStagedFile ? (
+              <ul
+                data-staged-chat-documents=""
+                className="scrollbar-sleek mb-1.5 flex max-h-[88px] flex-wrap items-center gap-1.5 overflow-y-auto pt-0.5 pr-1 pl-0.5"
+              >
+                {stagedFiles.map((file) => (
+                  <StagedFileChip
+                    key={file.id}
+                    name={file.name}
+                    removeLabel={t('collaboration.files.remove', 'Remove {{name}}', {
+                      name: file.name
+                    })}
+                    onRemove={() => onRemoveStagedFile(file.id)}
+                  />
+                ))}
+              </ul>
             ) : null}
             <VoiceRecordingRail
               state={voiceRecorder.state}
@@ -237,10 +231,14 @@ export function PrivateModeComposer({
                   )
                 }
                 onPasteCapture={(event) => {
+                  if (onPasteCapture) {
+                    onPasteCapture(event)
+                    return
+                  }
                   if (keyChanged) {
                     return
                   }
-                  const pasted = extractImageFilesFromClipboard(event.clipboardData)
+                  const pasted = extractAllFilesFromClipboard(event.clipboardData)
                   if (pasted.length > 0) {
                     event.preventDefault()
                     dispatchPickedFiles(pasted)

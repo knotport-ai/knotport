@@ -34,11 +34,13 @@ const CONV_B = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-778899aabbcc'
 async function seedConversation(
   store: ChatStoreSession,
   id: ConversationId,
-  peer: typeof BEN
+  peer: typeof BEN,
+  kind: 'direct' | 'group' = 'direct'
 ): Promise<ConversationSnapshot> {
   const snap: ConversationSnapshot = {
     id,
-    kind: 'direct',
+    kind,
+    group_title: kind === 'group' ? 'Fixture group' : null,
     version: 1,
     created_by_account_id: AVA,
     origin: 'native',
@@ -82,7 +84,7 @@ async function seedConversation(
       muted_until: null
     }
   }
-  await store.upsertConversation(snap)
+  await (kind === 'group' ? store.upsertGroupConversation(snap) : store.upsertConversation(snap))
   return snap
 }
 
@@ -310,7 +312,12 @@ async function sendMention(options: {
   otherOwner?: boolean
 }) {
   const store = inProcessChatStoreSession(AVA)
-  const conversation = await seedConversation(store, CONV_A, BEN)
+  const conversation = await seedConversation(
+    store,
+    CONV_A,
+    BEN,
+    options.group ? 'group' : 'direct'
+  )
   const folder = await mkdtemp(join(tmpdir(), 'chat-send-test-'))
   const signer = new OwnerCommandSigner({
     filePath: join(folder, 'fixture'),
@@ -437,7 +444,10 @@ async function sendMention(options: {
     metadata
   })
   await vi.waitFor(async () => expect(await store.listOutboxHeads()).toHaveLength(0))
-  const messages = (await store.readHistoryPage(CONV_A))!.view.messages
+  const page = options.group
+    ? await store.readGroupHistoryPage(CONV_A)
+    : await store.readHistoryPage(CONV_A)
+  const messages = page!.view.messages
   expect(messages).toHaveLength(1)
   for (const post of posts) {
     expect(JSON.parse(post)).toMatchObject({
@@ -473,6 +483,14 @@ it.each([false, true])(
     ])
   }
 )
+
+it('renews a group Bot host and retries the same signed mention', async () => {
+  const result = await sendMention({ group: true, errors: [unavailable] })
+  expect(result.recover).toHaveBeenCalledTimes(1)
+  expect(result.posts).toHaveLength(2)
+  expect(result.posts[1]).toBe(result.posts[0])
+  expect(result.message.state).toBe('sent')
+})
 
 it.each([{ unregistered: true }, { group: true }, { otherOwner: true }, { missingSigner: true }])(
   'rejects an unauthorized attached invite before POST (%o)',

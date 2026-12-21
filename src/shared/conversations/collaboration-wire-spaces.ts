@@ -176,6 +176,17 @@ export function collaborationSpaceRoutes() {
       `${uploads}/:uploadId/commit`
     ),
     'files.select': local(empty, SelectionWire.nullable()),
+    'files.stagePath': local(
+      z.strictObject({ filePath: z.string().min(1).max(4096) }),
+      SelectionWire
+    ),
+    'files.stageBytes': local(
+      z.strictObject({
+        name: FileName,
+        dataBase64: z.string().max(35_000_000)
+      }),
+      SelectionWire
+    ),
     'files.upload': local(
       z.strictObject({ ...upload, selectionHandle: Id }),
       z.object({ uploaded: z.boolean() })

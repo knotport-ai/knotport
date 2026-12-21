@@ -56,10 +56,6 @@ export function createActiveChatSession(
     store,
     client: ports.client,
     withAuth,
-    localOwnerMentions: ports.listLocalOwnerMentionBots && {
-      accountId,
-      listBots: ports.listLocalOwnerMentionBots
-    },
     onTouched: emitIfCurrent,
     onReachable: setReachable,
     now: ports.now,

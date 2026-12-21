@@ -221,6 +221,8 @@ function BotItemCommentField({
     scopeKey,
     input: () => input.current,
     field,
+    column,
+    hidden,
     composer,
     reply: replyMark,
     setDraft,

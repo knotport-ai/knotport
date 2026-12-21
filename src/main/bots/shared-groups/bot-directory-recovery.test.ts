@@ -5,12 +5,12 @@ import { installBotDirectoryRecovery } from './bot-directory-recovery'
 
 const accountId = AccountIdSchema.parse('acct_recovery')
 
-function ready(reachable: boolean): ChatSnapshot {
+function ready(reachable: boolean, realtimeConnected = reachable): ChatSnapshot {
   return {
     status: 'ready',
     accountId,
     reachable,
-    realtimeConnected: reachable,
+    realtimeConnected,
     conversationsByPeer: {},
     groups: [],
     revision: 1
@@ -59,4 +59,31 @@ it('swallows a recover rejection so a listener never throws into the power or ch
   expect(() => recovery.observeChat(ready(true))).not.toThrow()
   await Promise.resolve()
   expect(recover).toHaveBeenCalledOnce()
+})
+
+it('recovers when realtime reconnects after an OS wake that raced ahead of Wi-Fi association', () => {
+  const recover = vi.fn(async () => {})
+  let resume: (() => void) | undefined
+  const recovery = installBotDirectoryRecovery(
+    { recover },
+    {
+      onSystemResume: (listener) => {
+        resume = listener
+        return () => {}
+      }
+    }
+  )
+  recovery.observeChat(ready(true, true))
+  expect(recover).not.toHaveBeenCalled()
+
+  // Lid opens before Wi-Fi associates: immediate wake pass runs, then stale pre-sleep socket drops.
+  resume?.()
+  expect(recover).toHaveBeenCalledTimes(1)
+  recovery.observeChat(ready(true, false))
+  expect(recover).toHaveBeenCalledTimes(1)
+
+  // Wi-Fi finishes associating and realtime reconnects while HTTP reachability never flipped to false.
+  recovery.observeChat(ready(true, true))
+  expect(recover).toHaveBeenCalledTimes(2)
+  recovery.dispose()
 })

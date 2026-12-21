@@ -4,14 +4,11 @@ import type { AgentRunBotMemberLike } from '../../../shared/conversations/agent-
 import type {
   ActiveAgentRunView,
   BotId,
-  ClientMessageId,
   ConversationId,
   EndedAgentRunView,
-  MessageMentionView,
   MessageView,
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
-import type { AccountId } from '../../../shared/conversations/people'
 import type {
   AgentRunSnapshot,
   ClaimedAgentRunSnapshot,
@@ -19,7 +16,6 @@ import type {
   ParsedChatSyncEvent
 } from '../../../shared/conversations/chat-wire'
 import type { ActiveChatSession } from './chat-session-runner'
-import { readLocalRecentMessagesOp, resolveTriggerClientMessageIdOp } from './chat-local-first-ops'
 import {
   applyAgentRunSyncEvent,
   reconcileActiveAgentRuns,
@@ -28,21 +24,12 @@ import {
   toLocalActiveRunView,
   toLocalEndedRunView
 } from './chat-service-agent-run-events'
+import { reconcileDeliveredBotReplies } from './chat-service-agent-run-reply-reconcile'
 
 const MAX_ENDED_RUNS_PER_CONVERSATION = 16
 
-export type OwnerMessageEnqueuedEvent = {
-  accountId: AccountId
-  conversationId: ConversationId
-  clientMessageId: ClientMessageId
-  body: string
-  mentions: readonly MessageMentionView[]
-  metadata?: Record<string, unknown>
-}
-
 export class ChatServiceAgentRunBridge {
   private readonly agentRunListeners = new Set<(event: ParsedChatSyncEvent) => void>()
-  private readonly ownerMessageListeners = new Set<(event: OwnerMessageEnqueuedEvent) => void>()
   private readonly realtimeConnectListeners = new Set<(deviceId: string | null) => void>()
   private readonly activeRuns = new Map<ConversationId, Map<string, ActiveAgentRunView>>()
   private readonly endedRuns = new Map<ConversationId, Map<string, EndedAgentRunView>>()
@@ -72,7 +59,9 @@ export class ChatServiceAgentRunBridge {
   callbacks() {
     return {
       onAgentRunEvent: (event: ParsedChatSyncEvent) => this.dispatchAgentRunEvent(event),
-      onRealtimeConnected: (deviceId: string | null) => this.dispatchRealtimeConnected(deviceId)
+      onRealtimeConnected: (deviceId: string | null) => this.dispatchRealtimeConnected(deviceId),
+      onMessageSnapshotsObserved: (snapshots: readonly MessageSnapshot[]) =>
+        this.observeDeliveredMessages(snapshots)
     }
   }
 
@@ -147,29 +136,6 @@ export class ChatServiceAgentRunBridge {
   onAgentRunEvent(listener: (event: ParsedChatSyncEvent) => void): () => void {
     this.agentRunListeners.add(listener)
     return () => this.agentRunListeners.delete(listener)
-  }
-  dispatchOwnerMessageEnqueued(event: OwnerMessageEnqueuedEvent): void {
-    this.ownerMessageListeners.forEach((listener) => listener(event))
-  }
-  onOwnerMessageEnqueued(listener: (event: OwnerMessageEnqueuedEvent) => void): () => void {
-    this.ownerMessageListeners.add(listener)
-    return () => this.ownerMessageListeners.delete(listener)
-  }
-  readLocalRecentMessages(conversationId: ConversationId, limit = 20): Promise<MessageView[]> {
-    const s = this.getSession()
-    return readLocalRecentMessagesOp(s, () => this.getSession() === s, conversationId, limit)
-  }
-  resolveTriggerClientMessageId(
-    conversationId: ConversationId,
-    serverMessageId: ServerMessageId
-  ): Promise<ClientMessageId | null> {
-    const s = this.getSession()
-    return resolveTriggerClientMessageIdOp(
-      s,
-      () => this.getSession() === s,
-      conversationId,
-      serverMessageId
-    )
   }
   onRealtimeConnected(listener: (deviceId: string | null) => void): () => void {
     this.realtimeConnectListeners.add(listener)
@@ -274,6 +240,14 @@ export class ChatServiceAgentRunBridge {
     }
   }
 
+  observeDeliveredMessages(items: readonly (MessageView | MessageSnapshot)[]): void {
+    reconcileDeliveredBotReplies(
+      items,
+      (convId, entry) => this.recordEndedRun(convId, entry),
+      this.endedRuns
+    )
+  }
+
   private upsertRun(run: ActiveAgentRunView): ConversationId {
     const bucket = this.activeRuns.get(run.conversationId) ?? new Map<string, ActiveAgentRunView>()
     this.activeRuns.set(run.conversationId, bucket)
@@ -299,6 +273,17 @@ export class ChatServiceAgentRunBridge {
   ): ConversationId | null {
     const bucket = this.endedRuns.get(conversationId) ?? new Map<string, EndedAgentRunView>()
     this.endedRuns.set(conversationId, bucket)
+    const previous = bucket.get(entry.runId)
+    // Sync may confirm the reply after the POST response was lost.
+    if (previous?.replyMessageId && !entry.replyMessageId) {
+      return this.removeRun(conversationId, entry.runId)
+    }
+    if (previous?.triggerMessageId && !entry.triggerMessageId) {
+      entry = { ...entry, triggerMessageId: previous.triggerMessageId }
+    }
+    if (previous?.replyPublishFailed && entry.outcome === 'failed') {
+      entry = { ...entry, replyPublishFailed: true }
+    }
     bucket.delete(entry.runId)
     bucket.set(entry.runId, entry)
     while (bucket.size > MAX_ENDED_RUNS_PER_CONVERSATION) {
@@ -308,7 +293,8 @@ export class ChatServiceAgentRunBridge {
       }
       bucket.delete(oldestKey)
     }
-    return this.removeRun(conversationId, entry.runId)
+    this.removeRun(conversationId, entry.runId)
+    return conversationId
   }
 
   private applyActiveRunEvent(event: ParsedChatSyncEvent): ConversationId | null {

@@ -1,3 +1,4 @@
+import { BotReplyDeliveryStatus } from './BotReplyDeliveryStatus'
 import { useMessageEdit } from './message-edit'
 import { messageSelectionFields } from '../forward-message/message-batch'
 import { memo, useState } from 'react'
@@ -391,6 +392,7 @@ function ContactChatMessageRowView({
             onReply={onReply}
           />
         ) : null}
+        {!selectionMode ? <BotReplyDeliveryStatus message={message} /> : null}
         {isFailed && !selectionMode ? (
           <OutgoingFailedLine
             isGroup={isGroup}

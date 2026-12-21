@@ -44,6 +44,7 @@ async function fixture() {
     {
       orchestration: () => null,
       structuredPrompts: () => null,
+      sharedBotApprovals: () => null,
       botItems: () => null,
       botChats: () => null
     },

@@ -30,40 +30,12 @@ export function registeredDirectChatBots(
   })
 }
 
-export function isLocalUnpausedBot(bot: Pick<Bot, 'hostId' | 'paused'>): boolean {
-  return (!bot.hostId || bot.hostId === LOCAL_EXECUTION_HOST_ID) && !bot.paused
-}
-
-/**
- * Local-first mention eligibility: local unpaused bots are always immediately selectable unless
- * this host explicitly disabled bot hosting or Preview enrollment restricts admission.
- */
-export function localFirstDirectChatBots(
-  bots: readonly Bot[],
-  options: {
-    registeredIds: readonly BotId[]
-    accountHostedBots?: PreviewBotDirectoryInspection['accountHostedBots']
-    previewEnrollment?: boolean
-    off?: boolean
-    peerOwnedBotIds?: ReadonlySet<string>
-  }
-): Bot[] {
-  if (options.off) {
-    return []
-  }
-  if (options.previewEnrollment) {
-    return registeredDirectChatBots(bots, options.registeredIds, options.accountHostedBots)
-  }
-  return bots.filter((bot) => isLocalUnpausedBot(bot) && !options.peerOwnedBotIds?.has(bot.id))
-}
-
 export function resolveLocalDirectMentionOwnBots(args: {
   bots: readonly Bot[]
   conversation: DirectConversationView | null
   accountId: AccountId
   registeredIds: readonly BotId[]
   accountHostedBots?: PreviewBotDirectoryInspection['accountHostedBots']
-  previewEnrollment?: boolean
   off?: boolean
 }): Bot[] {
   const peerOwnedBotIds = new Set<string>()
@@ -72,13 +44,11 @@ export function resolveLocalDirectMentionOwnBots(args: {
       peerOwnedBotIds.add(bm.botId)
     }
   }
-  return localFirstDirectChatBots(args.bots, {
-    registeredIds: args.registeredIds,
-    accountHostedBots: args.accountHostedBots,
-    previewEnrollment: args.previewEnrollment,
-    off: args.off,
-    peerOwnedBotIds
-  })
+  return args.off
+    ? []
+    : registeredDirectChatBots(args.bots, args.registeredIds, args.accountHostedBots).filter(
+        (bot) => !bot.paused && !peerOwnedBotIds.has(bot.id)
+      )
 }
 
 export type DirectMentionCandidate = {

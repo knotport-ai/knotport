@@ -27,25 +27,44 @@ export async function stageDesktopProcessAttachment(
   attach = false,
   confirmSignIn?: () => Promise<boolean>,
   detachSignIn?: () => Promise<void>,
-  primaryJoin = false
+  primaryJoin = false,
+  recovery?: {
+    reconnect: (signal: AbortSignal) => Promise<MacDesktopClientChannel>
+    stillEnrolled: () => boolean
+  }
 ): Promise<void> {
   if (launchTaken || attachedOwner !== undefined) {
     throw new Error('The desktop launch has already been selected.')
   }
   attachedOwner = null
-  const { connectMacDesktopAttachment } = await import('../core-desktop/mac-desktop-attachment')
-  const connection = await connectMacDesktopAttachment(
-    enrollment,
-    connect,
-    attach,
-    confirmSignIn,
-    primaryJoin
-  )
+  const { connectMacDesktopAttachment } =
+    await import('../core-desktop/mac-desktop-attachment-client')
+  const connection = recovery
+    ? await import('../core-desktop/mac-desktop-attachment-recovery').then(
+        ({ connectResumableMacDesktopAttachment }) =>
+          connectResumableMacDesktopAttachment({
+            ...recovery,
+            enrollment,
+            connect,
+            attach,
+            confirmSignIn,
+            primaryJoin
+          })
+      )
+    : await connectMacDesktopAttachment(enrollment, connect, attach, confirmSignIn, primaryJoin)
   if (launchTaken) {
     connection.close?.()
     throw new Error('The desktop launch has already started.')
   }
-  attachedOwner = { ...connection, detachSignIn }
+  attachedOwner = {
+    ...connection,
+    detachSignIn:
+      detachSignIn &&
+      (async () => {
+        connection.close?.()
+        await detachSignIn()
+      })
+  }
 }
 
 export function takeDesktopProcessLaunch(
