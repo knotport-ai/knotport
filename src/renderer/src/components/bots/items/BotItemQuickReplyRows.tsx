@@ -208,14 +208,19 @@ export function BotItemQuickReplyRows({
 
   if (accept) {
     return (
-      <div role="group" aria-label={question} {...{ [BOT_ITEM_CHOICES_ATTRIBUTE]: '' }}>
+      <div
+        role="group"
+        aria-label={question}
+        {...{ [BOT_ITEM_CHOICES_ATTRIBUTE]: '' }}
+        className="flex flex-col gap-1"
+      >
         <button
           type="button"
           data-reply-effect="accept"
           title={t('bots.items.ask.acceptDetail', 'Closes the item as your acceptance.')}
           className={cn(
             ROW,
-            'bg-background font-medium outline-none hover:bg-background/85 focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-muted/75 dark:hover:bg-muted'
+            'min-h-[36px] bg-background px-2.5 font-medium text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.08)] outline-none transition-colors hover:bg-background/90 focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-foreground/[0.12] dark:shadow-[0_1px_2px_rgba(0,0,0,0.32)] dark:hover:bg-foreground/[0.17]'
           )}
           onClick={() => onPick(accept, false)}
         >
@@ -226,7 +231,7 @@ export function BotItemQuickReplyRows({
           type="button"
           className={cn(
             ROW,
-            'text-[12px] text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50'
+            'min-h-[30px] px-2.5 text-[12px] leading-[17px] text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/65 in-data-[item-activity-tone=owner-action]:hover:text-foreground'
           )}
           onClick={() => onAnswerInBox('')}
         >
