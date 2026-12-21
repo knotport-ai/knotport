@@ -32335,6 +32335,18 @@
     },
     "jump": {
       "messageNotLoaded": "在已加载的历史记录中找不到该消息。"
+    },
+    "attachmentPreview": {
+      "photo": "照片",
+      "photoCount": "{{count}} 张照片",
+      "video": "视频",
+      "videoCount": "{{count}} 个视频",
+      "voiceCount": "{{count}} 条语音消息",
+      "location": "位置",
+      "file": "文件",
+      "fileCount": "{{count}} 个文件",
+      "attachmentCount": "{{count}} 个附件",
+      "fromSender": "{{sender}}：{{text}}"
     }
   },
   "cmdJ": {

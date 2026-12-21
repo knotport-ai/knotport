@@ -21,6 +21,7 @@ import {
   ConversationSidebarSubtree,
   ConversationStatusSummaryBadges
 } from '../conversations/ConversationSidebarTree'
+import { attachmentPreviewText } from '../conversations/attachment-preview-text'
 import { useConversationSidebarTree } from '../conversations/use-conversation-sidebar-tree'
 import { preloadContactChatPage } from '../conversations/conversation-page-preload'
 import { getChatClientStore } from './chat-client-store'
@@ -82,7 +83,9 @@ export function PersonSidebarRow({
   const hasDistinctRemark = Boolean(contact.remark && contact.remark.trim() !== contact.name.trim())
   const unread = unreadCount ?? contact.unreadCount ?? 0
   const hasUnread = unread > 0
-  const previewBody = contact.lastMessage ? normalizePreviewText(contact.lastMessage.text) : ''
+  const previewBody = contact.lastMessage?.attachments
+    ? attachmentPreviewText(contact.lastMessage.attachments, t)
+    : normalizePreviewText(contact.lastMessage?.text ?? '')
   const previewLine = previewBody
     ? contact.lastMessage?.sender === 'me'
       ? t('people.chat.youPreview', 'You: {{text}}', { text: previewBody })

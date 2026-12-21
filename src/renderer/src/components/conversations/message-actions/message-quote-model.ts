@@ -41,7 +41,8 @@ export function buildQuotedMessageMetadata(
       version: 1,
       message_id: quote.messageId,
       author_name: quote.authorName.trim(),
-      snippet: truncateQuoteSnippet(quote.snippet),
+      // A file name can read as pure Markdown; keep it raw then, since a blank snippet drops the quote.
+      snippet: truncateQuoteSnippet(quote.snippet) || quote.snippet.trim(),
       ...(quote.senderKind ? { sender_kind: quote.senderKind } : {})
     }
   }

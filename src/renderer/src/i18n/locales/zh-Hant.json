@@ -31654,6 +31654,18 @@
     },
     "jump": {
       "messageNotLoaded": "在已載入的歷史記錄中找不到該訊息。"
+    },
+    "attachmentPreview": {
+      "photo": "照片",
+      "photoCount": "{{count}} 張照片",
+      "video": "影片",
+      "videoCount": "{{count}} 部影片",
+      "voiceCount": "{{count}} 則語音訊息",
+      "location": "位置",
+      "file": "檔案",
+      "fileCount": "{{count}} 個檔案",
+      "attachmentCount": "{{count}} 個附件",
+      "fromSender": "{{sender}}：{{text}}"
     }
   },
   "cmdJ": {

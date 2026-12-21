@@ -29,6 +29,7 @@ import {
   useConversationMessageInteractions,
   type ConversationMessageSummary
 } from '../conversations/message-actions/use-conversation-message-interactions'
+import { captionlessAttachmentText } from '../conversations/attachment-preview-text'
 import { deleteChatMessageForEveryone } from '../people/delete-chat-message'
 
 export type UnifiedGroupChatViewProps = {
@@ -170,6 +171,7 @@ export function useUnifiedGroupMessageFlow({
             return selection.media
           },
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
+          attachmentText: captionlessAttachmentText(msg, t),
           authorName,
           isOwn,
           senderKind: isBot ? 'bot' : 'person',
