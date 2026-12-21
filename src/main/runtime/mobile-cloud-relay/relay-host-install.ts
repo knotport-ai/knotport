@@ -1,5 +1,8 @@
 // The cloud relay on any host: the desktop app, Electron `knotport serve` and knotportd.
-import { getKnotportCloudAuthConfig } from '../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
+import {
+  getKnotportCloudAuthConfig,
+  withRelayGatewayService
+} from '../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
 import { onTeamFeatureBlockChanged } from '../../knotport-profiles/cloud-auth/active-team-capabilities'
 import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import type { KnotportRuntimeRpcServer } from '../rpc/server/runtime-rpc'
@@ -18,6 +21,8 @@ export type RelayHostOptions = {
   /** Quitting or relaunching: nothing new starts. */
   isFenced: () => boolean
   onStatus: MobileRelayStatusPublisher
+  /** The gateway service named in settings, read each time the relay is built. */
+  gatewayServiceUrl?: () => string | null | undefined
 }
 
 export type RelayHost = {
@@ -29,6 +34,8 @@ export type RelayHost = {
   fence: () => void
   /** Sleep can expire the token with no retry timer; wake is the recovery opportunity. */
   ensureLive: () => void
+  /** The gateway service in settings changed: leave the old relay and serve through the new one. */
+  gatewayServiceChanged: () => void
   /** Stops timers, for a host that stops without exiting. */
   stop: () => void
 }
@@ -48,7 +55,7 @@ export function installRelayHost(options: RelayHostOptions): RelayHost {
       }
       const { DesktopRelayService } = await import('./desktop-relay-service')
       return new DesktopRelayService({
-        authConfig: cloudAuth.config,
+        authConfig: withRelayGatewayService(cloudAuth.config, options.gatewayServiceUrl?.()),
         userDataPath: options.userDataPath,
         appVersion: options.appVersion,
         runtimeRpc: options.runtimeRpc,
@@ -86,6 +93,20 @@ export function installRelayHost(options: RelayHostOptions): RelayHost {
     },
     fence: () => service?.fenceAndCloseNow(),
     ensureLive: () => service?.ensureLive(),
+    gatewayServiceChanged: () => {
+      if (options.isFenced()) {
+        return
+      }
+      const previous = service
+      service = null
+      installer.reset()
+      options.runtimeRpc.setMobileRelayPairingProvider(null)
+      previous?.stop()
+      options.onStatus('offline')
+      if (!signingOut) {
+        void installer.ensure()
+      }
+    },
     stop: () => {
       stopWatchingPolicy()
       options.runtimeRpc.setMobileRelayPairingProviderInstaller(null)

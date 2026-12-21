@@ -1,3 +1,4 @@
+import { useGatewayService } from '../use-gateway-service'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -33,6 +34,8 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   const [pairingQrError, setPairingQrError] = useState(false)
   const [relayMintFailure, setRelayMintFailure] = useState<MobileRelayMintFailure | null>(null)
   const [pairLoading, setPairLoading] = useState(false)
+  const [serviceFailure, setServiceFailure] = useState<MobileRelayMintFailure | null>(null)
+  const gatewayService = useGatewayService()
   const signedIn = useAppStore((state) => state.knotportProfileAuthStatus?.state === 'connected')
   const refreshAuthStatus = useAppStore((state) => state.fetchKnotportProfileAuthStatus)
   const updateSettings = useAppStore((s) => s.updateSettings)
@@ -79,7 +82,9 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     setPairingQrError,
     setPairLoading,
     setRelayMintFailure,
-    refreshAuthStatus
+    refreshAuthStatus,
+    gatewayService: gatewayService.host !== null,
+    setServiceFailure
   })
   useLayoutEffect(() => {
     pairingAddressChangeRef.current = ({ address, source }) => {
@@ -172,7 +177,7 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
   // The Paired tab keeps relayMintFailure, so gate recovery on the tab that shows it.
   const relayMintFailureShown = active && connectionMode === 'automatic'
   useMobileRelayMintRecovery({
-    failure: relayMintFailureShown ? relayMintFailure : null,
+    failure: relayMintFailureShown ? (relayMintFailure ?? serviceFailure) : null,
     busy: pairLoading,
     onRecover: () => void generatePairing(true)
   })
@@ -289,6 +294,8 @@ export function usePhonePairingSession({ active }: { active: boolean }) {
     pairLoading: pairLoading || awaitingPairingAddress,
     relayMintFailure:
       connectionMode === 'automatic' && pairQrDataUrl == null ? relayMintFailure : null,
+    /** The code on screen leaves the gateway service out, for this reason. */
+    serviceFailure: gatewayService.usable && pairingUrl != null ? serviceFailure : null,
     connectionMode,
     canGeneratePairing: canGenerate,
     networkInterfaces,

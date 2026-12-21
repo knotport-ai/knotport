@@ -104,13 +104,7 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
           ) : (
             <PhonePairDeviceTab
               session={session}
-              footer={
-                <PhonePairingFooter
-                  tab="pair"
-                  onRouteChanged={session.regeneratePairing}
-                  onGetApp={() => setInstallRequest(request)}
-                />
-              }
+              footer={<PhonePairingFooter tab="pair" onGetApp={() => setInstallRequest(request)} />}
             />
           )}
         </TabsContent>

@@ -1,3 +1,4 @@
+import type { GatewayServiceAccountResult } from '../../../shared/gateway/gateway-service-account'
 import type {
   FormerCloudGateway,
   GatewayLinkFailureReason
@@ -143,6 +144,9 @@ export const mobileApi = {
 
   getRelayStatus: (): Promise<MobileRelayStatusDetail> =>
     ipcRenderer.invoke('mobile:getRelayStatus'),
+
+  gatewayServiceAccount: (): Promise<GatewayServiceAccountResult> =>
+    ipcRenderer.invoke('mobile:gatewayServiceAccount'),
 
   onRelayStatusChanged: (callback: (detail: MobileRelayStatusDetail) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, detail: MobileRelayStatusDetail) =>

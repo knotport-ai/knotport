@@ -6,6 +6,7 @@ import {
   canMintMobilePairingOffer,
   type MobilePairingConnectionMode
 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import { requestPairingQr } from './pairing-qr-request'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 
 type MutableRef<T> = { current: T }
@@ -27,6 +28,9 @@ export function useMobilePairingGeneration(params: {
   setRelayMintFailure: (value: MobileRelayMintFailure | null) => void
   /** Re-read on a Relay mint failure: a revoked session is the likeliest cause. */
   refreshAuthStatus: () => void
+  /** With a saved gateway service, a code without it is still shown, along with why it was left out. */
+  gatewayService?: boolean
+  setServiceFailure?: (value: MobileRelayMintFailure | null) => void
 }): {
   generatePairing: (
     rotate: boolean,
@@ -48,7 +52,9 @@ export function useMobilePairingGeneration(params: {
     setPairingQrError,
     setPairLoading,
     setRelayMintFailure,
-    refreshAuthStatus
+    refreshAuthStatus,
+    gatewayService = false,
+    setServiceFailure
   } = params
 
   const generatePairing = useCallback(
@@ -68,15 +74,21 @@ export function useMobilePairingGeneration(params: {
       }
       try {
         const address = addressOverride ?? selectedAddress
-        const result = await window.api.mobile.getPairingQR({
-          ...(address ? { address } : {}),
-          connectionMode: preferredMode,
-          lanCode: true,
-          gatewayRoutes: true,
-          ...(rotate ? { rotate: true } : {})
-        })
+        const { result, serviceFailure } = await requestPairingQr(
+          {
+            ...(address ? { address } : {}),
+            connectionMode: preferredMode,
+            lanCode: true,
+            gatewayRoutes: true,
+            ...(rotate ? { rotate: true } : {})
+          },
+          { withoutServiceOnFailure: gatewayService }
+        )
         if (requestId !== pairingRequestIdRef.current) {
           return
+        }
+        if (mountedRef.current) {
+          setServiceFailure?.(serviceFailure)
         }
         if (result.available) {
           if (mountedRef.current) {
@@ -136,6 +148,8 @@ export function useMobilePairingGeneration(params: {
     },
     [
       connectionMode,
+      gatewayService,
+      setServiceFailure,
       hasGeneratedRef,
       mountedRef,
       pairingRequestIdRef,

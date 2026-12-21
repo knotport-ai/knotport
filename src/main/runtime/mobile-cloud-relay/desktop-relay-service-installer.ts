@@ -21,6 +21,8 @@ export type DesktopRelayServiceInstaller = {
   // Sign-out: refuse installs, including one already waiting, until the next auth change.
   suspend(): void
   authChanged(): Promise<boolean>
+  // The relay to use changed: forget the installed service so the next demand builds one for the new relay.
+  reset(): void
 }
 
 function pairingProviderFor(service: DesktopRelayService): MobileRelayPairingProvider {
@@ -41,14 +43,21 @@ export function createDesktopRelayServiceInstaller(
   let installed: DesktopRelayService | null = null
   let pending: Promise<boolean> | null = null
   let suspended = false
+  // A service built for a relay that has since been replaced must not be installed.
+  let generation = 0
   const install = async (): Promise<boolean> => {
     await options.whenNetworkReady
     if (installed || suspended || options.isFenced()) {
       return installed !== null
     }
     try {
+      const built = generation
       const service = await options.create()
       if (!service) {
+        return false
+      }
+      if (built !== generation) {
+        service.stop()
         return false
       }
       if (installed || suspended || options.isFenced()) {
@@ -84,6 +93,10 @@ export function createDesktopRelayServiceInstaller(
     authChanged: () => {
       suspended = false
       return ensure()
+    },
+    reset: () => {
+      installed = null
+      generation += 1
     }
   }
 }

@@ -1,3 +1,4 @@
+import { gatewayServiceOrigin } from '../../../shared/gateway/gateway-service-address'
 import {
   cleanCloudServiceUrl as cleanUrl,
   cleanCloudServiceOrigin as cleanOrigin
@@ -19,6 +20,8 @@ export type KnotportCloudAuthConfig = {
   relayTokenEndpoint: string
   connectorTokenEndpoint: string
   relayDirectorUrl: string
+  /** A relay gateway was named for this installation; it admits or refuses accounts itself. */
+  relayGatewayConfigured?: boolean
   clientId: string
   scope: string
 }
@@ -102,6 +105,8 @@ export function getKnotportCloudAuthConfig(
   }
 
   const authBaseUrl = cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_AUTH_URL) ?? apiBaseUrl
+  // No gateway is built in: a relay is used only when one is named here, and it issues its own relay tokens.
+  const relayGatewayUrl = cleanOrigin(effectiveEnv.KNOTPORT_RELAY_URL, allowLoopbackHttp)
   return {
     configured: true,
     config: {
@@ -129,13 +134,12 @@ export function getKnotportCloudAuthConfig(
         endpoint(apiBaseUrl, '/v1/desktop/auth/logout'),
       relayTokenEndpoint:
         cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_RELAY_TOKEN_URL) ??
-        endpoint(apiBaseUrl, '/v1/desktop/auth/relay-token'),
+        endpoint(relayGatewayUrl ?? apiBaseUrl, '/v1/desktop/auth/relay-token'),
       connectorTokenEndpoint:
         cleanEndpointUrl(effectiveEnv.KNOTPORT_CLOUD_CONNECTOR_TOKEN_URL) ??
         endpoint(apiBaseUrl, '/v1/desktop/auth/connector-token'),
-      relayDirectorUrl:
-        cleanOrigin(effectiveEnv.KNOTPORT_RELAY_URL, allowLoopbackHttp) ??
-        PRODUCTION_RELAY_DIRECTOR_URL,
+      relayDirectorUrl: relayGatewayUrl ?? PRODUCTION_RELAY_DIRECTOR_URL,
+      relayGatewayConfigured: relayGatewayUrl !== null,
       clientId,
       scope: effectiveEnv.KNOTPORT_CLOUD_AUTH_SCOPE?.trim() || DEFAULT_SCOPE
     }
@@ -164,4 +168,20 @@ export function isKnotportCloudDevAuthEnabled(
   packaged: boolean = isPackagedKnotportBuild()
 ): boolean {
   return env.KNOTPORT_CLOUD_DEV_AUTH === '1' && env.NODE_ENV !== 'production' && !packaged
+}
+
+/** A gateway service the person named in settings: it issues its own relay tokens and replaces any relay from the environment. */
+export function withRelayGatewayService(
+  config: KnotportCloudAuthConfig,
+  serviceUrl: string | null | undefined
+): KnotportCloudAuthConfig {
+  const origin = gatewayServiceOrigin(serviceUrl)
+  return origin === null
+    ? config
+    : {
+        ...config,
+        relayTokenEndpoint: endpoint(origin, '/v1/desktop/auth/relay-token'),
+        relayDirectorUrl: origin,
+        relayGatewayConfigured: true
+      }
 }

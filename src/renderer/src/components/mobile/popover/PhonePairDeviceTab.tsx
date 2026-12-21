@@ -12,6 +12,8 @@ import { NetworkInterfacePicker } from '../NetworkInterfacePicker'
 import { MobilePairingConnectionOptions } from '../pairing/MobilePairingConnectionOptions'
 import { MobileRelayBetaNotice } from '../pairing/MobileRelayBetaNotice'
 import { MobileRelayMintFailureNotice } from '../mobile-relay-mint-failure-notice'
+import { GatewayServiceNotice } from '../GatewayServiceNotice'
+import { PhoneRouteRow } from './PhoneRouteRow'
 import { useGatewayManagesPairing } from '../use-gateway-manages-pairing'
 import { WindowsFirewallNotice } from '../WindowsFirewallNotice'
 import type { PhonePairingSession } from './use-phone-pairing-session'
@@ -81,6 +83,7 @@ export function PhonePairDeviceTab({
 
   return (
     <div className="flex flex-col">
+      <PhoneRouteRow onRouteChanged={session.regeneratePairing} />
       {gatewayManaged ? null : (
         <div className="mt-3">
           <MobilePairingConnectionOptions
@@ -102,6 +105,14 @@ export function PhonePairDeviceTab({
           onCopyDiagnostics={session.copyRelayDiagnostics}
           compact
           busy={pairLoading}
+        />
+      ) : null}
+      {session.serviceFailure != null ? (
+        <GatewayServiceNotice
+          className="mt-3"
+          failure={session.serviceFailure}
+          busy={pairLoading}
+          onRetry={session.regeneratePairing}
         />
       ) : null}
       <div className="mt-3 grid grid-cols-[148px_minmax(0,1fr)] items-start gap-3.5">
