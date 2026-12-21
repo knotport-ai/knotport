@@ -1,3 +1,4 @@
+import { useScrollFollow } from '@/lib/list-interaction/use-scroll-follow'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
@@ -115,6 +116,21 @@ export function ConversationTab({
   const [replyingTo, setReplyingTo] = useState<number | null>(null)
   const [commentFilter, setCommentFilter] = useState<PRCommentAudienceFilter>('all')
   const rootRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLElement>(null)
+  const bindActivity = useCallback((content: HTMLDivElement | null) => {
+    rootRef.current = content
+    let viewport = content?.parentElement ?? null
+    while (viewport && !/^(auto|scroll)$/.test(getComputedStyle(viewport).overflowY)) {
+      viewport = viewport.parentElement
+    }
+    scrollRef.current = viewport
+  }, [])
+  const { resume } = useScrollFollow({
+    scrollRef,
+    contentRef: rootRef,
+    threadKey: `${item.repoId}:${item.type}:${item.number}`,
+    initiallyFollowing: false
+  })
   // Why 816 px: the header's 48rem content breakpoint plus its gutters, so header and thread switch together.
   const narrow = useIsNarrowerThan(rootRef, PR_SIDE_BY_SIDE_MIN_PX)
   const [bodyDraft, setBodyDraft] = useState(body)
@@ -220,6 +236,9 @@ export function ConversationTab({
       }
       // Reply within review threads instead of creating unrelated top-level conversation comments.
       const isReviewThreadReply = item.type === 'pr' && canPostPRReviewThreadReply(comment)
+      if (!isReviewThreadReply && item.type === 'issue') {
+        resume()
+      }
       const result = isReviewThreadReply
         ? await addPRReviewCommentReplyForRepo({
             repoPath: repoPath ?? '',
@@ -264,6 +283,7 @@ export function ConversationTab({
       item.repoId,
       item.type,
       onCommentAdded,
+      resume,
       prRepo,
       repoId,
       repoPath,
@@ -311,7 +331,7 @@ export function ConversationTab({
 
   return (
     <div
-      ref={rootRef}
+      ref={bindActivity}
       className={cn(
         'grid min-w-0 gap-5 px-4 py-4',
         // Why: keep PR controls beside the conversation, not buried below long review threads on narrow windows.
@@ -384,6 +404,7 @@ export function ConversationTab({
             itemType={item.type}
             prRepo={prRepo}
             onCommentAdded={onCommentAdded}
+            onCommentSubmit={resume}
           />
         )}
       </div>

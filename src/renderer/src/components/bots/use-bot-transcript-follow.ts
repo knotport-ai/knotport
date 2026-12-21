@@ -24,6 +24,7 @@ export function useBotTranscriptFollow({
   preserveReaderOnViewportResize = false,
   ...input
 }: {
+  transcriptKey?: string
   itemCount: number
   isWorking: boolean
   isVisible: boolean
@@ -117,7 +118,7 @@ export function useBotTranscriptFollow({
     [followScroll, recordAnchor]
   )
   const reader = useNativeChatReaderScrollInput(scrollRef, {
-    onReaderScroll: noop,
+    onReaderScroll: scroll.recordReaderScroll,
     onLeaveEnd: scroll.readerLeavesEnd,
     onScrollGesture: scroll.forwardedGesture
   })

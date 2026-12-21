@@ -72,6 +72,7 @@ export function PrivateModeChatPane({
 }: PrivateModeChatPaneProps): React.JSX.Element {
   const ownBots = useBots()
   const paneRootRef = useRef<HTMLDivElement>(null)
+  const followLatestRef = useRef<(() => void) | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [messages, setMessages] = useState<PrivateChatMessage[]>(initialMessages ?? [])
   const [files, setFiles] = useState<PrivateFileAttachmentItem[]>(initialFiles ?? [])
@@ -167,6 +168,7 @@ export function PrivateModeChatPane({
     if ((!trimmed && imagesToSend.length === 0) || sending || keyChanged) {
       return
     }
+    followLatestRef.current?.()
     setSending(true)
     setErrorBanner(null)
     try {
@@ -225,6 +227,7 @@ export function PrivateModeChatPane({
       if (sending || keyChanged) {
         return
       }
+      followLatestRef.current?.()
       setSending(true)
       setErrorBanner(null)
       try {
@@ -316,6 +319,7 @@ export function PrivateModeChatPane({
           messages={visibleMessages}
           activeBotRuns={scopedActiveBotRuns}
           resetKey={scopeKey}
+          followLatestRef={followLatestRef}
           files={activeThread ? [] : files}
           onSaveReceivedFile={client.saveReceivedFile?.bind(client, peerEndpointId)}
           topContext={

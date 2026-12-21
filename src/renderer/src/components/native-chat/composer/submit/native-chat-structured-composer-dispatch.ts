@@ -42,7 +42,8 @@ export async function dispatchNativeChatStructuredComposerText(
     StructuredAgentSessionSendRequest,
     'alternate' | 'prepareAttachments' | 'onSettled' | 'replyCustody' | 'targetSelection'
   > = {},
-  onPending?: () => void
+  onPending?: () => void,
+  onSubmitMessage?: () => void
 ): Promise<Omit<StructuredAgentSessionCommandOutcome, 'handled'> & { revealsTranscript: boolean }> {
   const prompt = nativeChatStructuredPrompt(draftText, attachments)
   const pickedModeSkill =
@@ -52,7 +53,7 @@ export async function dispatchNativeChatStructuredComposerText(
   const { handled, ...command } = pickedModeSkill
     ? { handled: false, accepted: false, error: null }
     : await transport.dispatchCommand(prompt, onPending)
-  // Commands already reveal at keypress; messages reveal unless admitted as queued cards.
+  // Commands that change the conversation already reveal at keypress.
   if (handled) {
     return { ...command, revealsTranscript: false }
   }
@@ -73,6 +74,9 @@ export async function dispatchNativeChatStructuredComposerText(
     Object.keys(request).length > 0
       ? transport.send(prompt, attachments, request)
       : transport.send(prompt, attachments)
+  if (admission !== false) {
+    onSubmitMessage?.()
+  }
   if (admission instanceof Promise) {
     onPending?.()
   }

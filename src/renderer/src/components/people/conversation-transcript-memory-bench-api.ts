@@ -27,6 +27,7 @@ type LiveMessageContent = Pick<MessageView, 'body'> &
   Partial<
     Pick<
       MessageView,
+      | 'clientId'
       | 'senderId'
       | 'senderKind'
       | 'senderBotId'
@@ -41,6 +42,7 @@ type LiveMessageContent = Pick<MessageView, 'body'> &
 
 export function createBenchChatApi(datasets: BenchChatDataset[]): {
   api: ChatApi
+  replaceLiveMessage: (message: MessageView) => void
   setAgentRuns: (conversationId: ConversationId, runs: ActiveAgentRunView[]) => void
   pushLiveMessage: (
     mode: 'direct' | 'group',
@@ -255,5 +257,16 @@ export function createBenchChatApi(datasets: BenchChatDataset[]): {
     return msg
   }
 
-  return { api, setAgentRuns, pushLiveMessage }
+  const replaceLiveMessage = (message: MessageView): void => {
+    const direct = datasets.find((item) => item.directConversation.id === message.conversationId)
+    const group = datasets.find((item) => item.groupConversation.id === message.conversationId)
+    const messages = direct?.directMessages ?? group?.groupMessages
+    const index = messages?.findIndex(({ clientId }) => clientId === message.clientId) ?? -1
+    if (messages && index >= 0) {
+      messages[index] = message
+      publish(message.conversationId, [message])
+    }
+  }
+
+  return { api, setAgentRuns, pushLiveMessage, replaceLiveMessage }
 }

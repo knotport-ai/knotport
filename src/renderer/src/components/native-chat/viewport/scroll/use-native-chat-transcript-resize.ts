@@ -1,34 +1,24 @@
 import { useAppStore } from '@/store'
 import { sidebarReadingAnchor } from './native-chat-sidebar-anchor'
-import { useEffect, type RefObject } from 'react'
-import { geometryOf, type ScrollGeometry } from './native-chat-autoscroll'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 
-export function useNativeChatTranscriptResize({
+export function useNativeChatReaderResize({
   scrollRef,
-  contentRef,
   isVisibleRef,
   isAlignPending,
-  preserve,
-  observeResize,
   restoreScrollOffset,
-  followingRef,
-  scrollToEndWhenMeasurable,
-  syncScrollState
+  followingRef
 }: {
   scrollRef: RefObject<HTMLDivElement | null>
-  contentRef: RefObject<HTMLDivElement | null>
   isVisibleRef: RefObject<boolean>
   isAlignPending: () => boolean
   restoreScrollOffset: (offset: number) => void
-  preserve?: () => boolean
-  observeResize: (geometry: ScrollGeometry) => void
   followingRef: RefObject<boolean>
-  scrollToEndWhenMeasurable: () => void
-  syncScrollState: () => ScrollGeometry | null
 }) {
+  const resize = useRef<() => void>(() => {})
   useEffect(() => {
     const element = scrollRef.current
-    if (!element || typeof ResizeObserver === 'undefined') {
+    if (!element) {
       return
     }
     let anchor: ReturnType<typeof sidebarReadingAnchor> = null
@@ -68,20 +58,8 @@ export function useNativeChatTranscriptResize({
         signal: input.signal
       })
     }
-    const observer = new ResizeObserver(() => {
-      if (!isVisibleRef.current) {
-        release()
-        return
-      }
-      observeResize(geometryOf(element))
-      if (!followingRef.current && preserve?.()) {
-        syncScrollState()
-        return
-      }
-      if (followingRef.current) {
-        release()
-        scrollToEndWhenMeasurable()
-      } else if (settling && isAlignPending()) {
+    resize.current = () => {
+      if (!isVisibleRef.current || followingRef.current || isAlignPending()) {
         release()
       } else if (settling && anchor && element.clientWidth !== width) {
         width = element.clientWidth
@@ -90,34 +68,13 @@ export function useNativeChatTranscriptResize({
           restoreScrollOffset(element.scrollTop + delta)
         }
       }
-      syncScrollState()
-    })
-    // Observe content growth as well as viewport reflows; fixed viewport size misses streaming height changes.
-    observer.observe(element)
-    if (contentRef.current) {
-      observer.observe(contentRef.current)
-      // Its padded frame's border box too: end room a floating worker pill reserves is padding.
-      const frame = contentRef.current.parentElement
-      if (frame && frame !== element) {
-        observer.observe(frame, { box: 'border-box' })
-      }
     }
     return () => {
-      observer.disconnect()
+      resize.current = () => {}
       unsubscribe()
       input.abort()
       release()
     }
-  }, [
-    contentRef,
-    scrollRef,
-    scrollToEndWhenMeasurable,
-    syncScrollState,
-    isVisibleRef,
-    isAlignPending,
-    preserve,
-    observeResize,
-    restoreScrollOffset,
-    followingRef
-  ])
+  }, [scrollRef, isVisibleRef, isAlignPending, restoreScrollOffset, followingRef])
+  return useCallback(() => resize.current(), [])
 }

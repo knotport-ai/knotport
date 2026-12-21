@@ -32,7 +32,7 @@ export function useContactChatComposerHandlers({
   drafts,
   inputRef,
   peerUnavailable,
-  stickToBottomRef,
+  followLatest,
   setHasDraftText,
   botMentions,
   composerImages,
@@ -46,7 +46,7 @@ export function useContactChatComposerHandlers({
   drafts: Map<string, string>
   inputRef: React.RefObject<NativeChatComposerInput | null>
   peerUnavailable: boolean
-  stickToBottomRef: React.MutableRefObject<boolean>
+  followLatest: () => void
   setHasDraftText: (next: boolean) => void
   botMentions: {
     syncTrigger: (input: NativeChatComposerInput) => void
@@ -120,13 +120,13 @@ export function useContactChatComposerHandlers({
     const combinedMetadata = enrichSendMetadata(
       appendChatDocuments(buildMessageAttachmentsMetadata(stagedImages, sendMetadata), attachments)
     )
+    followLatest()
     drafts.delete(chatKey)
     setHasDraftText(false)
     clearQuote()
     composerImages.clearImages()
     documents.clear()
     writeNativeChatComposerText(input, '', 0)
-    stickToBottomRef.current = true
     void send(trimmed, mentionsToSend, combinedMetadata)
   }, [
     botMentions,
@@ -140,7 +140,7 @@ export function useContactChatComposerHandlers({
     peerUnavailable,
     send,
     setHasDraftText,
-    stickToBottomRef
+    followLatest
   ])
   const handleKeyDownCapture = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -166,10 +166,10 @@ export function useContactChatComposerHandlers({
       }
       const combinedMetadata = enrichSendMetadata(attachVoiceToMetadata(undefined, voice))
       clearQuote()
-      stickToBottomRef.current = true
+      followLatest()
       void send('', undefined, combinedMetadata)
     },
-    [clearQuote, enrichSendMetadata, peerUnavailable, send, stickToBottomRef]
+    [clearQuote, enrichSendMetadata, peerUnavailable, send, followLatest]
   )
   // Edit on an unsent message: its text goes back into the composer (after any draft), then the
   // unsent copy leaves the transcript.

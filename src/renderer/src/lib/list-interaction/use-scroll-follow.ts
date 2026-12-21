@@ -1,0 +1,208 @@
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { bindScrollIntent, scrollEnd } from './scroll-follow-input'
+
+export const SCROLL_FOLLOW_THRESHOLD_PX = 4
+export { scrollEnd }
+
+type ScrollFollowOptions = {
+  scrollRef: RefObject<HTMLElement | null>
+  contentRef?: RefObject<HTMLElement | null>
+  threadKey?: string
+  active?: boolean
+  initiallyFollowing?: boolean
+  followingRef?: RefObject<boolean>
+  onChange?: (following: boolean) => void
+  /** A virtualizer can own the write while the controller owns the decision and its timing. */
+  alignEnd?: () => void
+  /** The caller handles navigation and input from additional surfaces, such as an embedded tool. */
+  managedInput?: boolean
+  isProgrammaticScroll?: (event: Event, viewport: HTMLElement) => boolean
+  /** Allow a surface to maintain a separate reader anchor or defer a pending navigation. */
+  beforeAlign?: () => boolean
+  onLayout?: () => void
+  /** A hidden/revealed virtualized surface may need to restore its offset before committing. */
+  alignOnCommit?: boolean
+}
+
+export function useScrollFollow(options: ScrollFollowOptions) {
+  const localFollow = useRef(options.initiallyFollowing ?? true)
+  const followingRef = options.followingRef ?? localFollow
+  const committed = useRef(options)
+  const [showJump, setShowJump] = useState(false)
+  const shown = useRef(false)
+  const reported = useRef(true)
+  const frame = useRef<number | null>(null)
+  const pendingInput = useRef(false)
+  const clearInput = useRef<() => void>(() => {})
+  const binding = useRef<{
+    viewport: HTMLElement | null
+    content: Element | null
+    disconnect: () => void
+  } | null>(null)
+  const previousKey = useRef(options.threadKey)
+
+  const sync = useCallback(() => {
+    const { scrollRef, active = true, onChange } = committed.current
+    if (reported.current !== followingRef.current) {
+      reported.current = followingRef.current
+      onChange?.(followingRef.current)
+    }
+    const viewport = scrollRef.current
+    const next =
+      active &&
+      !followingRef.current &&
+      viewport !== null &&
+      viewport.clientHeight > 0 &&
+      scrollEnd(viewport) - viewport.scrollTop > SCROLL_FOLLOW_THRESHOLD_PX
+    if (shown.current !== next) {
+      shown.current = next
+      setShowJump(next)
+    }
+  }, [followingRef])
+
+  const align = useCallback(() => {
+    const { scrollRef, active = true, alignEnd, beforeAlign } = committed.current
+    const viewport = scrollRef.current
+    if (!active || !viewport || viewport.clientHeight <= 0 || viewport.clientWidth <= 0) {
+      return
+    }
+    if (!beforeAlign?.() && followingRef.current && !pendingInput.current) {
+      const end = scrollEnd(viewport)
+      if (Math.abs(viewport.scrollTop - end) > 0.5) {
+        if (alignEnd) {
+          alignEnd()
+        } else {
+          viewport.scrollTop = end
+        }
+      }
+    }
+    sync()
+  }, [followingRef, sync])
+
+  const schedule = useCallback(() => {
+    if (frame.current === null) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = null
+        align()
+      })
+    }
+  }, [align])
+
+  const resume = useCallback(() => {
+    clearInput.current()
+    followingRef.current = true
+    align()
+    sync()
+    schedule()
+  }, [align, followingRef, schedule, sync])
+
+  const pause = useCallback(() => {
+    followingRef.current = false
+    sync()
+  }, [followingRef, sync])
+
+  const readerMoved = useCallback(
+    (allowDetach = true) => {
+      const { scrollRef } = committed.current
+      const viewport = scrollRef.current
+      if (!viewport) {
+        return false
+      }
+      const nearEnd = scrollEnd(viewport) - viewport.scrollTop <= SCROLL_FOLLOW_THRESHOLD_PX
+      if (nearEnd) {
+        resume()
+      } else if (allowDetach) {
+        pause()
+      }
+      return nearEnd
+    },
+    [pause, resume]
+  )
+
+  const scrollByReader = useCallback(
+    (delta: number) => {
+      const viewport = committed.current.scrollRef.current
+      if (viewport) {
+        const previous = viewport.scrollTop
+        viewport.scrollTop += delta
+        if (viewport.scrollTop !== previous) {
+          readerMoved()
+        }
+      }
+    },
+    [readerMoved]
+  )
+
+  useLayoutEffect(() => {
+    committed.current = options
+    if (previousKey.current !== options.threadKey) {
+      previousKey.current = options.threadKey
+      clearInput.current()
+      followingRef.current = options.initiallyFollowing ?? true
+    }
+
+    const viewport = options.scrollRef.current
+    const content = options.contentRef?.current ?? viewport?.firstElementChild ?? null
+    if (binding.current?.viewport !== viewport || binding.current?.content !== content) {
+      binding.current?.disconnect()
+      if (viewport) {
+        const input = options.managedInput
+          ? undefined
+          : bindScrollIntent(
+              viewport,
+              pendingInput,
+              readerMoved,
+              scrollByReader,
+              sync,
+              align,
+              (event) => committed.current.isProgrammaticScroll?.(event, viewport) ?? false
+            )
+        clearInput.current = input?.clear ?? (() => {})
+        const observer =
+          typeof ResizeObserver === 'undefined'
+            ? null
+            : new ResizeObserver(() => {
+                committed.current.onLayout?.()
+                // ResizeObserver runs before paint. Align now and reconcile any virtual row measurements.
+                align()
+                schedule()
+              })
+        observer?.observe(viewport)
+        if (content && content !== viewport) {
+          observer?.observe(content, { box: 'border-box' })
+          const frame = content.parentElement
+          if (frame && frame !== viewport) {
+            observer?.observe(frame, { box: 'border-box' })
+          }
+        }
+        binding.current = {
+          viewport,
+          content,
+          disconnect: () => {
+            input?.disconnect()
+            observer?.disconnect()
+          }
+        }
+      } else {
+        binding.current = null
+      }
+    }
+    if (options.alignOnCommit !== false) {
+      align()
+    }
+  })
+
+  useLayoutEffect(
+    () => () => {
+      binding.current?.disconnect()
+      binding.current = null
+      if (frame.current !== null) {
+        cancelAnimationFrame(frame.current)
+        frame.current = null
+      }
+    },
+    []
+  )
+
+  return { showJump, align, resume, pause, sync, readerMoved, scrollByReader }
+}

@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 // People 1:1 and Group transcripts float the shared Jump to latest button over their end, as Agent and
-// Bot chats do: hidden at the latest message, offered once the reader scrolls up, and a click glides
-// back down and follows again.
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+// Bot chats do: hidden at the latest message, offered once the reader scrolls up, and a click resumes following.
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -18,10 +17,6 @@ import { AccountIdSchema } from '../../../../shared/conversations/people'
 import { UnifiedGroupTranscript } from '../bots/UnifiedGroupTranscript'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import { ContactChatTranscriptBody } from './ContactChatTranscriptScroll'
-import {
-  useChatTranscriptAutoScroll,
-  useChatTranscriptJumpToLatest
-} from './use-chat-transcript-scroll'
 
 const ME = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const PEER = fixtureContacts(1)[0]!
@@ -104,13 +99,6 @@ const GROUP: GroupConversationView = {
 function PeopleChat({ messages }: { messages: readonly MessageView[] }): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
-  useChatTranscriptAutoScroll({
-    scrollRef,
-    stickToBottomRef,
-    messages,
-    activeRuns: [],
-    scrollOnInitial: true
-  })
   return (
     <ContactChatTranscriptBody
       origin={{ kind: 'people', accountId: ME, originId: PEER.id }}
@@ -186,6 +174,7 @@ describe.each(CHATS)('$name Jump to latest', ({ Chat, scroller: scrollerSelector
     const scrollTo = vi.fn()
     Object.defineProperties(scroller, {
       scrollHeight: { configurable: true, get: () => geometry.content },
+      clientWidth: { configurable: true, get: () => 600 },
       clientHeight: { configurable: true, get: () => VIEWPORT },
       scrollTop: {
         configurable: true,
@@ -197,8 +186,7 @@ describe.each(CHATS)('$name Jump to latest', ({ Chat, scroller: scrollerSelector
       scrollTo: { configurable: true, value: scrollTo }
     })
     const scrollReaderTo = (offset: number): void => {
-      scroller.scrollTop = offset
-      fireEvent.scroll(scroller)
+      fireEvent.wheel(scroller, { deltaY: offset - scroller.scrollTop, cancelable: true })
     }
     const rerender = (messages: readonly MessageView[]): void =>
       view.rerender(
@@ -233,7 +221,7 @@ describe.each(CHATS)('$name Jump to latest', ({ Chat, scroller: scrollerSelector
   it('appears once the reader scrolls up, and stays hidden within the end threshold', () => {
     const { scrollReaderTo } = mount()
 
-    scrollReaderTo(END - 40)
+    scrollReaderTo(END - 2)
     expect(jump().dataset.shown).toBe('false')
 
     scrollReaderTo(600)
@@ -244,95 +232,30 @@ describe.each(CHATS)('$name Jump to latest', ({ Chat, scroller: scrollerSelector
     expect(button.hasAttribute('aria-hidden')).toBe(false)
   })
 
-  it('glides to the latest message on click and hides at once, through every frame of the glide', () => {
-    const { scroller, scrollTo, scrollReaderTo } = mount()
+  it('jumps to the exact end and keeps following through new messages', () => {
+    const { scroller, geometry, scrollReaderTo, rerender } = mount()
     scrollReaderTo(600)
-
     fireEvent.click(screen.getByRole('button', { name: 'Jump to latest' }))
-
-    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: END, behavior: 'smooth' })
-    expect(jump().dataset.shown).toBe('false')
-    // The glide's own frames, still far from the end, are not the reader leaving it.
-    scrollReaderTo(900)
-    scrollReaderTo(1300)
-    expect(jump().dataset.shown).toBe('false')
-    scrollReaderTo(END)
     expect(scroller.scrollTop).toBe(END)
     expect(jump().dataset.shown).toBe('false')
-  })
 
-  it('keeps following when a message lands mid-glide, so the view pins to the new end', () => {
-    const { scroller, geometry, scrollReaderTo, rerender } = mount()
-    scrollReaderTo(600)
-    fireEvent.click(jump())
-    scrollReaderTo(1000)
-
-    geometry.content = CONTENT + 300
+    geometry.content += 300
     rerender([...MESSAGES, message(5)])
-
     expect(scroller.scrollTop).toBe(geometry.content - VIEWPORT)
-    expect(jump().dataset.shown).toBe('false')
   })
 
-  it('hands control back when the reader scrolls up mid-glide, offering the jump again', () => {
+  it('keeps the reader in history until a gesture moves back to the bottom', () => {
     const { scroller, geometry, scrollReaderTo, rerender } = mount()
     scrollReaderTo(600)
-    fireEvent.click(jump())
-    scrollReaderTo(1000)
-
-    scrollReaderTo(800)
-
-    expect(jump().dataset.shown).toBe('true')
-    // No longer following: a new message leaves the reader where they are.
-    geometry.content = CONTENT + 300
+    geometry.content += 300
     rerender([...MESSAGES, message(5)])
-    expect(scroller.scrollTop).toBe(800)
+    expect(scroller.scrollTop).toBe(600)
+    expect(jump().dataset.shown).toBe('true')
+
+    scrollReaderTo(geometry.content - VIEWPORT)
+    expect(jump().dataset.shown).toBe('false')
+    geometry.content += 120
+    rerender([...MESSAGES, message(5), message(6)])
+    expect(scroller.scrollTop).toBe(geometry.content - VIEWPORT)
   })
-
-  it('jumps without the glide when the reader prefers reduced motion', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((query: string) => ({
-        matches: query === '(prefers-reduced-motion: reduce)',
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn()
-      }))
-    )
-    const { scrollTo, scrollReaderTo } = mount()
-    scrollReaderTo(600)
-
-    fireEvent.click(jump())
-
-    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: END, behavior: 'auto' })
-  })
-})
-
-it('yields a glide to another scroll that lets go of the end, as the group rail does', () => {
-  const scroller = document.createElement('div')
-  let top = 600
-  Object.defineProperties(scroller, {
-    scrollHeight: { get: () => CONTENT },
-    clientHeight: { get: () => VIEWPORT },
-    scrollTop: { get: () => top },
-    scrollTo: { value: vi.fn() }
-  })
-  const stickToBottomRef = { current: false }
-  const { result } = renderHook(() =>
-    useChatTranscriptJumpToLatest({ current: scroller }, stickToBottomRef)
-  )
-  act(() => result.current.onScroll(scroller))
-  expect(result.current.showJump).toBe(true)
-
-  act(() => result.current.jumpToLatest())
-  expect(stickToBottomRef.current).toBe(true)
-  expect(result.current.showJump).toBe(false)
-
-  // The rail releases the end before its own scroll, which moves down to a row short of the end.
-  stickToBottomRef.current = false
-  top = 1100
-  act(() => result.current.onScroll(scroller))
-
-  expect(stickToBottomRef.current).toBe(false)
-  expect(result.current.showJump).toBe(true)
 })

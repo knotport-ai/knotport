@@ -68,6 +68,7 @@ describe('transcript keyed state and scroll perf contract', () => {
     const scrollHolder: {
       onScroll: ((event: UIEvent<HTMLDivElement>) => void) | null
       readerLeavesEnd: (() => void) | null
+      recordReaderScroll?: () => void
       showJump: boolean
     } = { onScroll: null, readerLeavesEnd: null, showJump: false }
 
@@ -90,6 +91,7 @@ describe('transcript keyed state and scroll perf contract', () => {
         transcriptKey
       })
       scrollHolder.onScroll = scroll.onScroll
+      scrollHolder.recordReaderScroll = scroll.recordReaderScroll
       scrollHolder.readerLeavesEnd = scroll.readerLeavesEnd
       scrollHolder.showJump = scroll.showJump
       useEffect(() => {
@@ -133,6 +135,7 @@ describe('transcript keyed state and scroll perf contract', () => {
     // Returning to the bottom flips showJump back to false once.
     scroller.scrollTop = 1600
     act(() => {
+      scrollHolder.recordReaderScroll?.()
       scrollHolder.onScroll?.(fakeEvent)
     })
     expect(scrollHolder.showJump).toBe(false)

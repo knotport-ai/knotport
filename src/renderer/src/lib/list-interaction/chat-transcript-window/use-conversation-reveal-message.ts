@@ -32,13 +32,14 @@ export function useConversationRevealMessage({
   hasMore: boolean
   loadingEarlier: boolean
   loadEarlier?: () => void
-  settleRevealIndex: (index: number, align?: 'start' | 'center' | 'end') => Promise<void>
+  settleRevealIndex: (
+    index: number,
+    align: 'start' | 'center' | 'end',
+    isCurrent: () => boolean
+  ) => Promise<void>
   onRevealIndexChange: (index: number) => void
   onHighlightMessage?: (messageId: string) => void
-}): (
-  messageId: string,
-  options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
-) => void {
+}) {
   const t = useTranslate()
   const stateRef = useRef({
     slotIndexByMessageId,
@@ -84,7 +85,7 @@ export function useConversationRevealMessage({
     return false
   }
 
-  return useCallback(
+  const revealMessage = useCallback(
     (messageId: string, options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }) => {
       const align = options?.align ?? 'center'
       const highlight = options?.highlight ?? true
@@ -134,7 +135,11 @@ export function useConversationRevealMessage({
 
         if (stateRef.current.virtualized) {
           stateRef.current.onRevealIndexChange(slotIndex)
-          await stateRef.current.settleRevealIndex(slotIndex, align)
+          await stateRef.current.settleRevealIndex(
+            slotIndex,
+            align,
+            () => generationRef.current === gen
+          )
         } else {
           const container = scrollRef.current ?? document
           const escaped =
@@ -154,4 +159,9 @@ export function useConversationRevealMessage({
     },
     [scrollRef, stickToBottomRef, t]
   )
+  const cancelReveal = useCallback(() => {
+    generationRef.current += 1
+  }, [])
+  useEffect(() => cancelReveal, [cancelReveal])
+  return { revealMessage, cancelReveal }
 }
