@@ -1,4 +1,5 @@
 import type { SpawnedSourceControlAgentProcess } from '../../text-generation/source-control-text-generation-types'
+import { isClaudeUnrecognizedModelNotice } from '../../../shared/text-generation/output/claude-unrecognized-model-notice'
 
 export type StreamText = (text: string) => void
 export type Session = {
@@ -61,7 +62,7 @@ export function streamSession(
     const lines = buffer.split('\n')
     buffer = lines.pop() ?? ''
     for (const line of lines) {
-      if (!line.trim()) {
+      if (!line.trim() || isClaudeUnrecognizedModelNotice(line)) {
         continue
       }
       try {

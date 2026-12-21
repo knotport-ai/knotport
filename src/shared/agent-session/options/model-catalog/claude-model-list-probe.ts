@@ -1,5 +1,7 @@
 import { claudeBackgroundArgs } from '../../../text-generation/launch/claude-background-run-isolation'
 import { assertJsonTextStructureWithinLimits } from '../../../json-stream/json-text-structure-limit'
+import { leadingClaudeModelsFirst } from './claude-model-lineup'
+import { offeredClaudeRow } from './claude-offered-row'
 import { labelFromModelId, withoutClaudeVendor } from './model-id-label'
 
 // claude models starts chat; list_models over --print stream-json reads the picker without an API turn. Older CLIs return error with exit 0; keep seed models.
@@ -86,17 +88,16 @@ type RawListedModel = {
   supportedEffortLevels?: unknown
   supportsFastMode?: unknown
   supportsAutoMode?: unknown
-  disabled?: unknown
 }
 
 function toListedModel(value: unknown): ClaudeListedModel | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return null
   }
-  const raw = value as RawListedModel
-  const id = typeof raw.value === 'string' ? raw.value.trim() : ''
   // Drop disabled placeholders (e.g. cc-update-required-1) before they can reach --model.
-  if (!id || raw.disabled === true) {
+  const raw: RawListedModel | null = offeredClaudeRow({ ...value })
+  const id = typeof raw?.value === 'string' ? raw.value.trim() : ''
+  if (!raw || !id) {
     return null
   }
   const label =
@@ -153,15 +154,15 @@ export function parseClaudeModelList(stdout: string): ClaudeListedModel[] {
     // a remembered model matches here; an alias no row is keyed by stays listed.
     const rows = models.filter((entry) => valueOf(entry) !== 'default')
     const defaultRuns = resolvedModelOf(models.find((entry) => valueOf(entry) === 'default'))
-    const listed: ClaudeListedModel[] = []
+    const versioned: ClaudeListedModel[] = []
     for (const entry of [...rows, ...models.filter((entry) => !rows.includes(entry))]) {
       const model = toListedModel(entry)
       const resolved = resolvedModelOf(entry)
       const id = resolved ?? model?.id
-      if (!model || !id || id === 'default' || listed.some((row) => row.id === id)) {
+      if (!model || !id || id === 'default' || versioned.some((row) => row.id === id)) {
         continue
       }
-      listed.push({
+      versioned.push({
         ...model,
         id,
         ...(resolved ? { resolvedModel: resolved } : {}),
@@ -169,6 +170,7 @@ export function parseClaudeModelList(stdout: string): ClaudeListedModel[] {
         ...(defaultRuns !== null && id === defaultRuns ? { isDefault: true as const } : {})
       })
     }
+    const listed = leadingClaudeModelsFirst(versioned)
     for (const entry of rows) {
       const model = toListedModel(entry)
       const resolved = resolvedModelOf(entry)

@@ -7,6 +7,7 @@ import { providerExitStatusText } from '../../provider-process/provider-process-
 import { STDERR_TAIL_MAX_CHARS } from '../../provider-process/managed-provider-process'
 import '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionAcquisitionRefusal } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
+import { withoutClaudeUnrecognizedModelNotice } from '../../../shared/text-generation/output/claude-unrecognized-model-notice'
 import { ClaudeControlRequestError } from './claude-agent-sdk-control-requests'
 
 // Claude Code's own startup refusal: as root it exits before initialize rather than skip permissions.
@@ -53,7 +54,7 @@ export function claudeStreamJsonExitError(
   cause?: Error
 ): Error {
   // A full tail starts mid-line; drop that fragment so the first line shown is whole.
-  const detail = (
+  const detail = withoutClaudeUnrecognizedModelNotice(
     stderrTail.length >= STDERR_TAIL_MAX_CHARS
       ? stderrTail.slice(stderrTail.indexOf('\n') + 1)
       : stderrTail

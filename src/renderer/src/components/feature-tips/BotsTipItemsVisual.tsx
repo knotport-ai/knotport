@@ -24,7 +24,7 @@ import { BotsTipPointer } from './BotsTipPointer'
 import { BotsTipWindowTabs } from './BotsTipWindowTabs'
 
 // A model's product name, never translated.
-const MODEL_NAME = 'Opus 5.5'
+const MODEL_NAME = 'Opus 5.6'
 
 type DemoItem = { uid: string; number: number; title: string }
 

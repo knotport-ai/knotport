@@ -666,7 +666,7 @@
     "refreshModels": "Refresh models",
     "retryModels": "Retry",
     "sameAsTextDefault": "Same as default · {{value0}}",
-    "search": "Search, e.g. Opus 5.5…",
+    "search": "Search, e.g. Opus 5.6…",
     "searchAgentModels": "Search {{agent}} models…",
     "searchAgents": "Search agents…",
     "searchAllModelsAndAgents": "Search all models and agents",

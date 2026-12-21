@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentSessionModelCatalogResult } from '../../../../shared/agent-session/agent-session-wire'
 import type { Bot } from '../../../../shared/bot-types'
+import { CLAUDE_2_1_354_ROWS } from '../../../../shared/agent-session/options/model-catalog/claude-model-listings.test-fixture'
 import { makeTestBot } from '../../../bots/bot.test-fixture'
+import { wireClaudeModels } from '../../../claude/structured/launch/claude-structured-catalog-listing'
+import { listedModels } from '../../../claude/structured/launch/claude-structured-model-catalog'
 import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
 import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import { denyRpcMethodForCaller } from '../callers/rpc-caller-scope'
@@ -281,6 +284,41 @@ describe('bots.launchChoices', () => {
       'opus',
       'claude-sonnet-5-5'
     ])
+  })
+
+  it('leads a phone with Opus 5.6, Fable 5.2 and Sonnet 5.6 and keeps a bot saved on Opus 5.5', async () => {
+    const saved = makeTestBot({
+      id: 'bot_saved',
+      agent: 'claude',
+      launch: { model: 'claude-opus-5-5', options: { effort: 'high' } }
+    })
+    const { runtime } = ownerHost([saved], {
+      claude: {
+        origin: 'probe',
+        fetchedAt: 1,
+        verified: true,
+        models: wireClaudeModels(listedModels({ models: CLAUDE_2_1_354_ROWS }))
+      }
+    })
+    const result = await LAUNCH_CHOICES.handler({ botId: saved.id }, contextOf(runtime, PHONE))
+    const models = result.agents.find(({ id }) => id === 'claude')?.models ?? []
+    expect(models.filter((model) => !model.isLegacy).map(({ label }) => label)).toEqual([
+      'Opus 5.6',
+      'Fable 5.2',
+      'Sonnet 5.6'
+    ])
+    expect(models.slice(0, 3).map(({ id }) => id)).toEqual([
+      'claude-opus-5-6',
+      'claude-fable-5-2',
+      'claude-sonnet-5-6'
+    ])
+    expect(result.bot?.launch).toEqual(saved.launch)
+    expect(models.find(({ id }) => id === 'claude-opus-5-5')).toEqual({
+      id: 'claude-opus-5-5',
+      label: 'Opus 5.5',
+      isLegacy: true,
+      efforts: expect.arrayContaining(['low', 'medium', 'high', 'xhigh', 'max'])
+    })
   })
 
   it('answers with no catalog at all as built-in lists, and refuses an unknown bot', async () => {
