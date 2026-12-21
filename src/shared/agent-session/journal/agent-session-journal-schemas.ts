@@ -26,14 +26,14 @@ import {
   AgentJournalApprovalMatchedAskRuleSchema as ApprovalMatchedAskRule,
   AgentJournalApprovalSubjectSchema
 } from './agent-session-journal-approval-subject-schema'
-import {
-  AGENT_JOURNAL_PROMPT_INTENTS,
-  type AgentJournalItemBody,
-  type AgentJournalMessageItem,
-  type AgentJournalResolution,
-  type AgentJournalRenderItem
+import type {
+  AgentJournalItemBody,
+  AgentJournalMessageItem,
+  AgentJournalResolution,
+  AgentJournalRenderItem
 } from './agent-session-journal-types'
 import { FreeTextInput } from './agent-session-journal-free-text-input-schema'
+import { PromptOption, Question } from './agent-session-journal-prompt-schemas'
 
 const ToolMetadata = {
   mcpIdentity: z.object({ server: z.string(), tool: z.string() }).optional(),
@@ -109,25 +109,6 @@ const Block = openDiscriminatedUnion(
     })
   ])
 )
-
-const PromptOption = z.object({
-  id: z.string(),
-  label: z.string(),
-  description: z.string().optional(),
-  preview: z.string().optional(),
-  intent: z.enum(AGENT_JOURNAL_PROMPT_INTENTS).optional()
-})
-
-const Question = z.object({
-  id: z.string(),
-  question: z.string(),
-  header: z.string().optional(),
-  multiSelect: z.boolean(),
-  options: z.array(PromptOption),
-  freeTextQuestionId: z.string().optional(),
-  freeTextInput: FreeTextInput.optional(),
-  skippable: z.literal(true).optional()
-})
 
 const Resolution = z.object({
   state: z.string().min(1),

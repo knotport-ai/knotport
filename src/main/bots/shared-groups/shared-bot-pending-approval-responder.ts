@@ -4,7 +4,10 @@ import { randomUUID } from 'node:crypto'
 import type { AgentJournalApprovalItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import { computeAgentSessionPayloadFingerprint } from '../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 import { createStructuredAgentSessionOperationId } from '../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
-import { agentSessionPromptQuestions } from '../../../shared/agent-session/requests/prompts/agent-session-question-answer'
+import {
+  agentSessionPromptQuestions,
+  type AgentSessionQuestionAnswer
+} from '../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import type {
   SharedBotApprovalRespondInput,
   SharedBotApprovalRespondResult,
@@ -35,15 +38,13 @@ function resolveApprovalOptionId(
   if (requestedOptionId === SHARED_BOT_FALLBACK_ALLOW_OPTION_ID) {
     const allow =
       body.options.find((option) => option.intent === 'allow_once') ??
-      body.options.find((option) => option.intent === 'allow_always') ??
-      body.options[0]
+      body.options.find((option) => option.intent === 'allow_always')
     return allow?.id ?? null
   }
   if (requestedOptionId === SHARED_BOT_FALLBACK_DENY_OPTION_ID) {
     const deny =
       body.options.find((option) => option.intent === 'reject_once') ??
-      body.options.find((option) => option.intent === 'reject_always') ??
-      body.options.at(-1)
+      body.options.find((option) => option.intent === 'reject_always')
     return deny?.id ?? null
   }
   return null
@@ -68,7 +69,7 @@ function resolveNonOwnerDecision(
 }
 
 export async function respondToSharedBotPendingApproval(
-  input: SharedBotApprovalRespondInput,
+  input: SharedBotApprovalRespondInput & { answers?: AgentSessionQuestionAnswer[] },
   deps?: {
     getHost?: () => Pick<ConversationChat, 'currentWork' | 'respondToPrompt' | 'deps'> | null
     registry?: SharedBotPendingApprovalRegistry
@@ -145,7 +146,9 @@ export async function respondToSharedBotPendingApproval(
   } else if (item.body.kind === 'question') {
     kind = 'question'
     const first = agentSessionPromptQuestions(item.body)[0]
-    if (input.textAnswer !== undefined) {
+    if (input.answers !== undefined) {
+      fields = { itemId: item.itemId, expectedRevision: item.revision, answers: input.answers }
+    } else if (input.textAnswer !== undefined) {
       if (!first) {
         return { ok: false, error: 'Question cannot accept a text reply.' }
       }
@@ -196,6 +199,15 @@ export async function respondToSharedBotPendingApproval(
         kind,
         itemId: item.itemId,
         expectedRevision: item.revision,
+        ...(canAccess
+          ? {
+              beforeCommit: () => {
+                if (!authorized()) {
+                  throw new Error('This approval request is no longer pending.')
+                }
+              }
+            }
+          : {}),
         ...(typeof fields.optionId === 'string' ? { optionId: fields.optionId } : {}),
         ...(Array.isArray(fields.answers) ? { answers: fields.answers } : {}),
         ...(typeof fields.feedback === 'string' ? { feedback: fields.feedback } : {})

@@ -9,11 +9,9 @@ import {
 import { broadcastPeopleChanged, registerPeopleHandlers } from '../ipc/people'
 import { registerNearbyPeopleHandlers } from '../ipc/nearby-people'
 import { desktopSocialWindowIpc } from '../ipc/desktop-social-window-ipc'
-import {
-  refreshSharedBotApprovalVisibility,
-  registerSharedBotApprovalHandlers
-} from '../ipc/shared-bot-approvals'
+import { registerSharedBotApprovalHandlers } from '../ipc/shared-bot-approvals'
 import { canAccessSharedBotApproval } from '../bots/shared-groups/shared-bot-approval-access'
+import { sharedBotPendingApprovals } from '../bots/shared-groups/shared-bot-approval-registry'
 import {
   closeCanonicalDesktopHost,
   createCanonicalDesktopHost,
@@ -91,7 +89,7 @@ export function broadcastDesktopChat(people: PeopleService, event: ChatChangedEv
   }
   broadcastChatChanged(event)
   invalidateCanonicalDesktopHost(people)
-  refreshSharedBotApprovalVisibility()
+  sharedBotPendingApprovals.refreshVisibility()
 }
 
 export function broadcastDesktopPrivateCopilot(
