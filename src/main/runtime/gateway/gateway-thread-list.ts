@@ -1,3 +1,4 @@
+import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { isKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import type { GatewaySnapshot, GatewayTask } from '../../../shared/gateway/gateway-v1'
@@ -80,12 +81,12 @@ export function listGatewayThreads(
       id: task.id,
       make: () => ({
         id: task.id,
-        title: task.title,
+        title: visibleBotText(task.title) || 'Agent update',
         status: task.status,
         ...(task.botId ? { botId: task.botId } : {}),
         ...(task.conversationId ? { conversationId: task.conversationId } : {}),
         activityAt: at,
-        ...(news ? { preview: news.summary } : {})
+        ...(news ? { preview: visibleBotText(news.summary) } : {})
       })
     })
   }
@@ -117,14 +118,16 @@ export function listGatewayThreads(
             return undefined
           }
           const reply = turn.reply
-            ? compactGatewayText(formatPlainTextPreview(turn.reply), 240)
+            ? compactGatewayText(formatPlainTextPreview(visibleBotText(turn.reply)), 240)
             : ''
           const failed = turn.outcome === 'failure'
           return {
             id: gatewayBotChatTaskId(rootOf(record.sessionId)),
             title:
               compactGatewayText(
-                formatPlainTextPreview(turn.prompt ?? record.conversationName ?? ''),
+                formatPlainTextPreview(
+                  visibleBotText(record.conversationName ?? '') || visibleBotText(turn.prompt ?? '')
+                ),
                 160
               ) || compactGatewayText(bot.name, 160),
             status:

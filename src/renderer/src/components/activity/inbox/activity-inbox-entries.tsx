@@ -1,3 +1,4 @@
+import { visibleBotText } from '../../../../../shared/bots/bot-visible-text'
 // One notification in the flat inbox, and how each kind draws: an agent (or a bot's own chat), a bot's item in
 // Needs you, or an access request. Every row has one shape: avatar, who, when, what, and where.
 import React, { useSyncExternalStore } from 'react'
@@ -83,7 +84,7 @@ export type ActivityInboxEntry =
     }
   | FriendRequestInboxEntry
 
-const plainLine = (line: string): string => formatPlainTextPreview(line)
+const plainLine = (line: string): string => formatPlainTextPreview(visibleBotText(line))
 
 const botAvatar = (bot: Bot): React.JSX.Element => <BotAvatar bot={bot} className="size-4" />
 
@@ -232,7 +233,7 @@ function AgentEntryRow({
   const { thread, bot } = entry
   const t = useTranslate()
   const { taskTitle, statusLine, workspaceLabel } = activityThreadRowCopy(thread, t)
-  const where = bot ? taskTitle : workspaceLabel
+  const where = bot ? visibleBotText(taskTitle) : workspaceLabel
   const state = activityThreadStatusId(thread)
   const controls = useActivityInboxRowControls(entry)
   return (
@@ -241,7 +242,7 @@ function AgentEntryRow({
       isFirst={isFirst}
       {...controls}
       avatar={bot ? botAvatar(bot) : <AgentTypeIcon agentType={thread.agentType} size={14} />}
-      title={bot ? bot.name : taskTitle}
+      title={bot ? bot.name : visibleBotText(taskTitle)}
       timestamp={thread.latestTimestamp}
       line={statusLine === null ? null : plainLine(statusLine)}
       status={activityAgentStatusGlyph[state]}
@@ -337,7 +338,7 @@ function ItemEntryRow({
           avatar={botAvatar(bot)}
           title={bot.name}
           timestamp={item.lastActivityAt}
-          line={item.title}
+          line={visibleBotText(item.title) || formatBotItemNumber(item.number)}
           status={leftNeedsYou ? 'stale' : 'needs_you'}
           statusLabel={statusLabel}
           statusNeutral={entry.gone}

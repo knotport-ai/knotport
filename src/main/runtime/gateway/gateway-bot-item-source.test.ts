@@ -40,6 +40,15 @@ it('keeps unanswered lines open after a partial reply and retires a replaced ask
         fact.kind === 'attention' && fact.attention.kind === 'decision' ? [fact.attention] : []
       )
     const first = ask(['Which city?', 'Which day?'])
+    const task = (await readGatewayBotItems(path, 10)).find((fact) => fact.kind === 'task')
+    expect(task?.task).toMatchObject({
+      id: `bot-item:${uid}`,
+      botId: agent.botId,
+      itemStatus: 'needs_you',
+      itemVersion: items.get(uid)!.version,
+      number: items.get(uid)!.number,
+      createdAt: 1
+    })
     const lines = await read()
     expect(lines).toMatchObject([
       { summary: 'Which city?', target: { questionLine: 0 } },

@@ -59,6 +59,15 @@ export function KnotportCardHead({ card }: { card: TaskBoardCard }): React.JSX.E
       <BotItemStatusGlyph status={source.item.status} />
       <span className="shrink-0 font-mono text-2xs text-muted-foreground">{card.item.ref}</span>
       <span className="flex-1" />
+      <time
+        className="shrink-0 text-2xs text-muted-foreground"
+        dateTime={new Date(source.item.createdAt).toISOString()}
+      >
+        {new Date(source.item.createdAt).toLocaleTimeString(undefined, {
+          hour: 'numeric',
+          minute: '2-digit'
+        })}
+      </time>
       {card.agent === 'working' ? <AgentTile /> : null}
     </div>
   )

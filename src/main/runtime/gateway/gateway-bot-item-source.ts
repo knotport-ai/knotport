@@ -1,3 +1,4 @@
+import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import {
   botItemEventId,
   isOpenBotItemStatus,
@@ -35,7 +36,8 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
         .flatMap((raw) => {
           const item = itemRecordOf(raw)
           const id = `bot-item:${item.uid}`
-          const title = compactGatewayText(item.title, 160)
+          const title =
+            compactGatewayText(visibleBotText(item.title), 160) || `Item #${item.number}`
           const facts: GatewayFact[] = [
             {
               kind: 'task',
@@ -43,6 +45,9 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
                 id,
                 title,
                 status: itemStatuses[item.status],
+                itemStatus: item.status,
+                itemVersion: item.version,
+                number: item.number,
                 botId: item.ownerBotId,
                 createdAt: item.createdAt,
                 ...(item.closedAt === null ? {} : { completedAt: item.closedAt })
@@ -76,7 +81,7 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
                   decisionType: 'needsYou',
                   status:
                     item.snoozedUntil !== null && item.snoozedUntil > now ? 'snoozed' : 'open',
-                  summary: compactGatewayText(line.line, 240) || title,
+                  summary: compactGatewayText(visibleBotText(line.line), 240) || title,
                   occurredAt: at,
                   sourceRevision: line.id,
                   target: {

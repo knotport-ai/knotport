@@ -84,6 +84,7 @@ type SeedMessage = {
   role: 'user' | 'assistant'
   text: string
   createdAt?: number
+  sender?: string
   tailText?: string
 }
 
@@ -166,6 +167,7 @@ function seedJournalDb(dbPath: string, chats: readonly SeedChat[]): void {
           body: {
             kind: 'message',
             role: message.role,
+            from: message.sender ? { kind: message.sender } : undefined,
             blocks: [{ type: 'text', text: message.text }]
           }
         }
@@ -469,6 +471,9 @@ describe('Knotport journal session scanner & search indexing', () => {
         lastSequence: 20,
         messages: [
           { itemId: 's1', ordinal: 1, role: 'user', text: 'Investigate quasarflux anomaly' },
+          { itemId: 'm', ordinal: 3, role: 'user', text: 'verdictPath', sender: 'agent' },
+          { itemId: 'f', ordinal: 4, role: 'user', text: 'invisiblequark', sender: 'new' },
+          { itemId: 'legacy', ordinal: 5, role: 'user', text: 'Rejected worker_done' },
           {
             itemId: 's2',
             ordinal: 2,
@@ -538,6 +543,9 @@ describe('Knotport journal session scanner & search indexing', () => {
       installChats([devinChat, siblingDevinChat])
       const readDb = new Database(indexDbPath, { readonly: true })
       try {
+        for (const query of ['verdictPath', 'invisiblequark', 'worker_done']) {
+          expect(new SessionSearchEngine(readDb).search({ query }).hits).toHaveLength(0)
+        }
         const raw = new SessionSearchEngine(readDb).search({ query: 'heliopause' })
         expect(raw.hits.map((hit) => hit.sessionId)).toEqual(['devin-search-native-1'])
         expect(raw.hits[0]?.messageCount).toBe(2)
