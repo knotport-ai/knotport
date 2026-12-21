@@ -23313,6 +23313,12 @@
       "unpin": "Unpin from toolbar",
       "visitWebStore": "Visit Chrome Web Store"
     },
+    "filePreview": {
+      "actionFailed": "Could not complete the file action.",
+      "open": "Open in default app",
+      "unavailable": "This file is missing or could not be read.",
+      "unsupported": "Preview is unavailable for this file type."
+    },
     "googleCookieClear": {
       "action": "Clear Google cookies…",
       "cancel": "Cancel",

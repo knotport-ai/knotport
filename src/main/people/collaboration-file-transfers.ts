@@ -1,7 +1,7 @@
 // Byte transfers for shared space files: streams a picked file to an upload and fetches a revision
 // into a private per-account cache, opening only safe types and offering Save as for the rest.
-import { createHash } from 'node:crypto'
-import { copyFile, mkdir, open, readFile, rm } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { copyFile, mkdir, open, readFile, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 import type { CollaborationResult } from '../../shared/conversations/collaboration-wire'
 import { parseChatServiceError } from '../../shared/conversations/chat-error-wire'
@@ -146,7 +146,7 @@ export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
         return collaborationFailure('INVALID_RESPONSE', 502)
       }
       await mkdir(path.dirname(target), { recursive: true, mode: 0o700 })
-      const partial = `${target}.partial`
+      const partial = `${target}.${randomUUID()}.partial`
       const handle = await open(partial, 'w', 0o600)
       let written = 0
       try {
@@ -171,9 +171,11 @@ export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
           : collaborationFailure('COLLABORATION_REQUEST_FAILED', 503)
       }
       await handle.close()
-      await rm(target, { force: true })
-      await copyFile(partial, target)
-      await rm(partial, { force: true })
+      try {
+        await rename(partial, target)
+      } finally {
+        await rm(partial, { force: true })
+      }
       return { ok: true, value: { filePath: target, name } }
     })
   }
@@ -225,6 +227,14 @@ export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
 
   return {
     uploadPath,
+
+    async preview(
+      ctx: Ctx,
+      v: { spaceId: string; fileId: string; revisionId: string }
+    ): Promise<CollaborationResult<{ filePath: string }>> {
+      const cached = await fetchToCache(ctx, revisionPath(v), v.revisionId)
+      return cached.ok ? { ok: true, value: { filePath: cached.value.filePath } } : cached
+    },
 
     async open(
       ctx: Ctx,

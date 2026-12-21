@@ -80,7 +80,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Bot chat file tabs', () => {
+describe('Explicit Bot chat file tabs', () => {
   it.each([
     ['Personal-Agent-RE.pdf', 'editor'],
     ['notes.md', 'markdown-preview'],
@@ -129,7 +129,7 @@ describe('Bot chat file tabs', () => {
     expect(group().activeTabId).toBe(CHAT)
   })
 
-  it('opens Markdown from Files as a tab in the focused chat group', () => {
+  it('opens Markdown through the workspace editor action as a tab in the focused chat group', () => {
     state().openFile({
       worktreeId: WT,
       filePath: `${FOLDER.folderPath}/notes.md`,

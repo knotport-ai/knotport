@@ -1,3 +1,4 @@
+import { openLocalBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
 import { useAppStore } from '@/store'
 import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
 import { conversationScopeWorkspaceId } from '../../../../shared/conversations/conversation-scope-types'
@@ -16,7 +17,14 @@ export function openConversationFileTab(
   node: TreeNode
 ): void {
   const state = useAppStore.getState()
-  if (!isConversationOriginActive(state, origin) || !isPathInsideWorktree(node.path, scopeDir)) {
+  if (
+    node.isDirectory ||
+    !isConversationOriginActive(state, origin) ||
+    !isPathInsideWorktree(node.path, scopeDir)
+  ) {
+    return
+  }
+  if (openLocalBrowserFilePreview(node.path, true)) {
     return
   }
   const worktreeId = conversationScopeWorkspaceId(origin.kind, origin.originId)

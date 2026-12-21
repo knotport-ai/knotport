@@ -4,8 +4,7 @@ import { isAgentInlineImagePath } from '../../../../../shared/native-chat/input/
 import { BotItemCommentFiles } from './BotItemCommentFiles'
 import { BotItemCommentImages } from './BotItemCommentImages'
 
-/** A comment's images in its gallery and every other file as a link, in the order written. An HTML
- *  page is a link like the rest, never drawn in the card; it opens where web links do. */
+/** A comment's images in its gallery and every other file as a link, in the order written. */
 export function BotItemAttachments({
   images,
   paths

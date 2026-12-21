@@ -91,14 +91,17 @@ export function registerCollaborationHandlers(
     ctx: { accountId: string; senderId: number; withAuth: WithSyncAuth }
   ): Promise<CollaborationResult<unknown> | null> {
     const handled = await botOutputs.run(operation, input, ctx)
-    if (handled || operation !== 'files.open') {
+    if (handled || (operation !== 'files.open' && operation !== 'files.preview')) {
       return handled
     }
-    return transfers.open(ctx, {
+    const revision = {
       spaceId: String(input.spaceId),
       fileId: String(input.fileId),
       revisionId: String(input.revisionId)
-    })
+    }
+    return operation === 'files.preview'
+      ? transfers.preview(ctx, revision)
+      : transfers.open(ctx, revision)
   }
 
   ipcMain.handle(
@@ -234,7 +237,9 @@ export function registerCollaborationHandlers(
         if (route.path === null) {
           const ctx = { accountId, senderId: event.sender.id, withAuth }
           const local = await runLocal(String(operation), values.data, ctx)
-          return local ?? collaborationFailure('COLLABORATION_UNAVAILABLE', 501)
+          return operation === 'files.preview' && !isCurrent()
+            ? collaborationFailure('ACCOUNT_CHANGED', 409)
+            : (local ?? collaborationFailure('COLLABORATION_UNAVAILABLE', 501))
         }
         const result = await withAuth((auth) =>
           isCurrent()

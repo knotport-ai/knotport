@@ -60,6 +60,7 @@ export const collaborationApi = {
     download: request('files.download'),
     downloadDraft: request('files.downloadDraft'),
     open: request('files.open'),
+    preview: request('files.preview'),
     onProgress
   },
   documents: {
