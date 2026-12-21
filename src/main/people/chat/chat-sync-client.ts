@@ -46,9 +46,11 @@ export function chatSyncClient(
     auth: SyncAuth,
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
-    body?: unknown
+    body?: unknown,
+    signal?: AbortSignal
   ): Promise<unknown> {
     const authorization = `Bearer ${auth.accessToken}`
+    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     const response = await fetchImpl(`${auth.baseUrl}${path}`, {
       method,
       ...(body === undefined
@@ -58,7 +60,7 @@ export function chatSyncClient(
             body: JSON.stringify(body)
           }),
       redirect: 'error',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout
     })
     if (!response.ok) {
       const parsed = wire.parseChatServiceError(await readJson(response))

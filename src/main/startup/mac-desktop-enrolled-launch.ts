@@ -106,8 +106,12 @@ export async function stageEnrolledMacDesktopWindow(options: {
     macDesktopReleaseRequirement(enrolled.release) === codeRequirement &&
     macDesktopReleaseRequirement(enrolled.verifier) === verifierRequirement
   const owner = { codeRequirement, hostKeyId, sourceId }
-  const connect = async (startMissing: boolean): Promise<MacDesktopClientChannel> => {
-    const signal = AbortSignal.timeout(15_000)
+  const connect = async (
+    startMissing: boolean,
+    stopped?: AbortSignal
+  ): Promise<MacDesktopClientChannel> => {
+    const deadline = AbortSignal.timeout(15_000)
+    const signal = stopped ? AbortSignal.any([stopped, deadline]) : deadline
     const active = () => !signal.aborted && stillEnrolled()
     let started = false
     while (active()) {
@@ -158,6 +162,7 @@ export async function stageEnrolledMacDesktopWindow(options: {
     false,
     options.confirmSignIn,
     options.confirmSignIn ? () => detachMacDesktopSignIn(owner, () => connect(false)) : undefined,
-    options.primaryJoin
+    options.primaryJoin,
+    { reconnect: (signal) => connect(false, signal), stillEnrolled }
   )
 }

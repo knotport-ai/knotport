@@ -1,11 +1,13 @@
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { BotHostRegistration } from '../bots/shared-groups/bot-host-registration'
+import { BotWindowRepresentationChangedError } from '../bots/shared-groups/bot-host-window-registration'
 import { getRuntimeSourceStamp } from '../runtime/hosts/platform-probe/host-descriptor'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { getDesktopOwnerCommandSigner } from '../security/owner-command-signer'
 import { getActivePreviewBotEnrollment } from '../people/chat/chat-service-slot'
 import { openAttachedPeopleWindow } from './attached-people'
 import { attachmentHandshake } from './mac-desktop-window-handshake'
+import { WINDOW_RESUME_DENIED, type WindowResumeScope } from './mac-desktop-window-wire'
 import type { DesktopWindowRepresentations } from './desktop-window-representation'
 import type { DesktopWindowSecondarySignIn } from './desktop-window-secondary-sign-in'
 import {
@@ -15,6 +17,7 @@ import {
 import {
   cloudProfileWindowSignIn,
   createDesktopWindowAuthority,
+  matchesDesktopWindowResumeScope,
   type DesktopWindowProfileSession,
   type VerifiedDesktopWindowSignIn
 } from './desktop-window-authority'
@@ -22,10 +25,8 @@ import {
 import {
   attachmentUnavailable,
   bindPeer,
-  type MacDesktopClientChannel,
   type MacDesktopOwnerEnrollment,
-  type MacDesktopPeerChannel,
-  type MacDesktopWindowLease
+  type MacDesktopPeerChannel
 } from './mac-desktop-attachment-client'
 export {
   connectMacDesktopAttachment,
@@ -35,31 +36,7 @@ export {
   type MacDesktopWindowLease
 } from './mac-desktop-attachment-client'
 
-/** The owner calls this for each dedicated native channel using its existing enrolled account lease. */
-export function acceptMacDesktopAttachment(
-  channel: MacDesktopPeerChannel,
-  clientCodeRequirement: string,
-  runtime: KnotportRuntimeService,
-  currentLease: () => MacDesktopWindowLease | null
-): Pick<MacDesktopClientChannel, 'proveOwner' | 'openWindow'> {
-  try {
-    const requirePeer = bindPeer(channel, clientCodeRequirement)
-    requirePeer()
-    const initial = currentLease()
-    if (!initial) {
-      throw attachmentUnavailable()
-    }
-    const connection = bindDesktopOwnerWindowLease(runtime, requirePeer, currentLease, initial)
-    return attachmentHandshake(
-      initial,
-      () => connection.requireCurrent(),
-      async () => connection
-    )
-  } catch (error) {
-    channel.close()
-    throw error
-  }
-}
+export { acceptMacDesktopAttachment } from './mac-desktop-window-handshake'
 
 /** The admitted native launcher supplies the live enrollment and verified per-window sign-in. */
 export function acceptConfirmedMacDesktopAttachment(
@@ -141,15 +118,16 @@ export function acceptConfirmedMacDesktopAttachment(
     let opened = false
     const requireSignIn = () => {
       if (!isAdmitted() || (!secondary && !readSignIn())) {
-        throw attachmentUnavailable()
+        throw new Error(WINDOW_RESUME_DENIED)
       }
     }
-    const open = async (attach: boolean, signIn: boolean) => {
+    const open = async (attach: boolean, signIn: boolean, resume?: WindowResumeScope) => {
       let first: Awaited<ReturnType<DesktopWindowSecondarySignIn['signIn']>> | undefined
       try {
         const changesRepresentation = attach || (signIn && !primaryJoin)
         if (
           (changesRepresentation && !representations) ||
+          (resume && (attach || signIn)) ||
           (attach && primaryJoin) ||
           (attach && secondary && !signIn)
         ) {
@@ -165,7 +143,14 @@ export function acceptConfirmedMacDesktopAttachment(
         }
         const initial = isAdmitted() ? readSignIn() : null
         if (!initial || (secondary && !signIn && !initial.reconnectEpoch)) {
-          throw attachmentUnavailable()
+          throw new Error(WINDOW_RESUME_DENIED)
+        }
+        if (
+          resume &&
+          (!matchesDesktopWindowResumeScope(initial, resume) ||
+            representations?.permits(initial) === false)
+        ) {
+          throw new Error(WINDOW_RESUME_DENIED)
         }
         if (
           first &&
@@ -183,7 +168,7 @@ export function acceptConfirmedMacDesktopAttachment(
         }
         let expectedEpoch = changesRepresentation
           ? await representations?.change('attach', hostKeyId, currentSignIn)
-          : initial.reconnectEpoch
+          : (resume?.epoch ?? initial.reconnectEpoch)
         if (changesRepresentation && !expectedEpoch) {
           throw attachmentUnavailable()
         }
@@ -201,7 +186,18 @@ export function acceptConfirmedMacDesktopAttachment(
         })
         authority = openedAuthority
         stopWatching = representations?.watch(initial, revoke)
-        await openedAuthority.confirm(expectedEpoch)
+        try {
+          await openedAuthority.confirm(expectedEpoch)
+        } catch (error) {
+          if (
+            resume &&
+            error instanceof Error &&
+            error.cause instanceof BotWindowRepresentationChangedError
+          ) {
+            throw new Error(WINDOW_RESUME_DENIED)
+          }
+          throw error
+        }
         const window = bindDesktopOwnerWindowLease(
           runtime,
           requirePeer,
@@ -243,11 +239,12 @@ export function acceptConfirmedMacDesktopAttachment(
             ? { status: 'cancelled' }
             : { status: 'failed', error: attachmentUnavailable().message }
         )
-        revoke()
+        if (!(error instanceof Error) || error.message !== WINDOW_RESUME_DENIED) {
+          revoke()
+        }
         throw error
       }
     }
-    requireSignIn()
     const handshake = attachmentHandshake(
       source,
       requireSignIn,
@@ -271,6 +268,7 @@ export function acceptConfirmedMacDesktopAttachment(
     )
     return {
       ...handshake,
+      resumeScope: () => (opened ? authority?.resumeScope() : undefined),
       leaseExpiresAt: () => {
         if (!opened || !authority) {
           throw attachmentUnavailable()

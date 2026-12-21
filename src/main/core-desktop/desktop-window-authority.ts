@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { AccountId } from '../../shared/conversations/people'
 import type { ExpectedRuntimeSource } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { BotHostRegistration } from '../bots/shared-groups/bot-host-registration'
@@ -9,6 +9,7 @@ import {
 } from '../knotport-profiles/cloud-session/profile-cloud-session-owner'
 import { readConfirmedDesktopSession } from '../knotport-profiles/cloud-session/profile-cloud-session-exchange'
 import type { DesktopOwnerWindowLease } from './desktop-owner-window'
+import type { WindowResumeScope } from './mac-desktop-window-wire'
 
 const CONFIRMATION_LIFETIME = 15_000
 
@@ -25,6 +26,22 @@ export type VerifiedDesktopWindowSignIn = Readonly<{
 
 export type ConfirmedDesktopWindowAccess = VerifiedDesktopWindowSignIn &
   Readonly<{ hostKeyId: string; epoch: string }>
+
+function desktopWindowSignInScope(signIn: VerifiedDesktopWindowSignIn): string {
+  return createHash('sha256')
+    .update(JSON.stringify([signIn.accountId, signIn.deviceId, signIn.appSignInId]))
+    .digest('base64url')
+}
+
+export function matchesDesktopWindowResumeScope(
+  signIn: VerifiedDesktopWindowSignIn,
+  resume: WindowResumeScope
+): boolean {
+  return (
+    desktopWindowSignInScope(signIn) === resume.signIn &&
+    (signIn.reconnectEpoch === undefined || signIn.reconnectEpoch === resume.epoch)
+  )
+}
 
 export type DesktopWindowProfileSession = {
   userDataPath: string
@@ -93,8 +110,8 @@ export function cloudProfileWindowSignIn({
   }
 }
 
-function unavailable(): Error {
-  return new Error('The Bot window sign-in authorization is unavailable')
+function unavailable(cause?: unknown): Error {
+  return new Error('The Bot window sign-in authorization is unavailable', { cause })
 }
 
 export function createDesktopWindowAuthority(options: {
@@ -173,6 +190,12 @@ export function createDesktopWindowAuthority(options: {
       const signIn = readSignIn()
       return confirmation && signIn ? { ...signIn, hostKeyId, epoch: confirmation.epoch } : null
     },
+    resumeScope(): WindowResumeScope | undefined {
+      const signIn = readSignIn()
+      return confirmation && signIn
+        ? { signIn: desktopWindowSignInScope(signIn), epoch: confirmation.epoch }
+        : undefined
+    },
     async confirm(expectedEpoch?: string): Promise<void> {
       if (checking) {
         throw new Error('This Bot window is already checking its authorization')
@@ -230,9 +253,9 @@ export function createDesktopWindowAuthority(options: {
           )
           expiryTimer.unref?.()
         }
-      } catch {
+      } catch (error) {
         revoke()
-        throw unavailable()
+        throw unavailable(error)
       } finally {
         checking = false
       }

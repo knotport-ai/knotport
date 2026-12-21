@@ -22,7 +22,8 @@ type HttpCall = (
   auth: SyncAuth,
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
-  body?: unknown
+  body?: unknown,
+  signal?: AbortSignal
 ) => Promise<unknown>
 
 const enc = encodeURIComponent
@@ -55,11 +56,19 @@ export function chatSyncAgentRunRoutes(call: HttpCall) {
 
     requestBotHostChallenge: async (
       auth: SyncAuth,
-      args: { operation: BotHostOperation; host_key_id: string }
-    ) => parseBotHostChallenge(await call(auth, 'POST', '/v1/cloud/bots/host/challenge', args)),
+      args: { operation: BotHostOperation; host_key_id: string },
+      signal?: AbortSignal
+    ) =>
+      parseBotHostChallenge(
+        await call(auth, 'POST', '/v1/cloud/bots/host/challenge', args, signal)
+      ),
 
-    applyBotHostOperation: (auth: SyncAuth, operation: BotHostOperation, body: BotHostEnvelope) =>
-      call(auth, 'POST', `/v1/cloud/bots/host/${operation}`, body),
+    applyBotHostOperation: (
+      auth: SyncAuth,
+      operation: BotHostOperation,
+      body: BotHostEnvelope,
+      signal?: AbortSignal
+    ) => call(auth, 'POST', `/v1/cloud/bots/host/${operation}`, body, signal),
 
     listPendingAgentRuns: async (
       auth: SyncAuth,
