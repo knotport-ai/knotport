@@ -211,7 +211,11 @@ describe('the table as every reader reaches it', () => {
   it('moves a bot over on first read, tells its record, and forgets it when deleted', () => {
     const bot: GrantBot = { id: 'scout', google: true }
     const refresh = vi.fn()
-    installConnectorGrantBots({ find: (id) => (id === bot.id ? bot : undefined), refresh })
+    installConnectorGrantBots({
+      find: (id) => (id === bot.id ? bot : undefined),
+      list: () => [bot],
+      refresh
+    })
     const store = grantsOfBot('scout')
     expect(botGoogleGrantAccess(store, 'scout')).toEqual({ kind: 'all' })
     expect(refresh).not.toHaveBeenCalled()

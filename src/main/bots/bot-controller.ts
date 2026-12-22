@@ -132,6 +132,7 @@ export class BotController {
     origin: BotOrigin = {},
     checkpoint?: BotAllocationCheckpoint
   ): Promise<Bot> {
+    this.deps.connectorGrants?.beforeNewBot?.()
     if (
       isRemovedDemoBotPresetId(input.seed?.templateId) ||
       isRemovedDemoBotPresetId(origin.templateId)

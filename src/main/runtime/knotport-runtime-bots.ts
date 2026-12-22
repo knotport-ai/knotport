@@ -50,6 +50,7 @@ import {
   withGrantFields
 } from '../context-adapters/connector-grants'
 import {
+  ensureGrantDefaults,
   forgetBotGrants,
   grantsOfBot,
   installConnectorGrantBots
@@ -132,6 +133,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
       forgetBotGrants(botId)
     },
     connectorGrants: {
+      beforeNewBot: () => ensureGrantDefaults(),
       edited: (before, after) => recordBotGrantEdit(grantsOfBot(before), before, after),
       shown: (bot) => withGrantFields(grantsOfBot(bot), bot)
     },
@@ -143,6 +145,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
   /** How the grant table finds this host's bots and tells their records it changed. */
   readonly connectorGrantBots = installConnectorGrantBots({
     find: (botId) => this.bots.list().find((bot) => bot.id === botId),
+    list: () => this.bots.list(),
     refresh: (botId) =>
       void this.bots.refreshGrantFields(botId).catch((error: unknown) => {
         console.warn("[bots] could not refresh a bot's connector fields", error)

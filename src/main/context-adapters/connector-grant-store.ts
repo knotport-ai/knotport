@@ -272,6 +272,22 @@ export class ConnectorGrantStore {
       .run(principalKey, now)
   }
 
+  meta(key: string): string | null {
+    const row = this.db.prepare('SELECT value FROM connector_grant_meta WHERE key = ?').get(key)
+    return row && typeof row === 'object' && 'value' in row && typeof row.value === 'string'
+      ? row.value
+      : null
+  }
+
+  setMeta(key: string, value: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO connector_grant_meta (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run(key, value)
+  }
+
   /** Forgets a deleted principal, so its grants can't outlive it. */
   remove(principalKey: string): void {
     this.transact(() => {

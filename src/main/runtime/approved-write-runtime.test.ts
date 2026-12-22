@@ -169,6 +169,7 @@ beforeEach(() => {
   })
   _setContextAdapterRuntimeForTests(context)
   installConnectorGrantBots({
+    list: () => bots,
     find: (botId) => bots.find((bot) => bot.id === botId),
     refresh: () => undefined
   })

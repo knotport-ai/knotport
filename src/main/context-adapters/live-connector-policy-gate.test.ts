@@ -175,6 +175,7 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
     })
     _setContextAdapterRuntimeForTests(adapterRuntime)
     installConnectorGrantBots({
+      list: () => [BOT_A, BOT_B],
       find: (botId) => [BOT_A, BOT_B].find((bot) => bot.id === botId),
       refresh: () => undefined
     })

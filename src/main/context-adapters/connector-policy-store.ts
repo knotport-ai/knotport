@@ -4,6 +4,7 @@ import { getContextAdapterRuntime, peekContextAdapterRuntime } from './context-a
 import type { ContextAdapterRuntime } from './context-adapter-runtime'
 import type { ConnectorGrantStore } from './connector-grant-store'
 import { honorRecordedOff, seedBotGrants, withGrantFields, type GrantBot } from './connector-grants'
+import { migrateGrantDefaults } from './grant-defaults-migration'
 import { ContextIndexDb } from './context-index-db'
 
 export type ConnectorPolicyStore = Pick<ContextAdapterRuntime, 'indexDb'> &
@@ -11,6 +12,8 @@ export type ConnectorPolicyStore = Pick<ContextAdapterRuntime, 'indexDb'> &
 
 export type ConnectorGrantBots = {
   find: (botId: string) => GrantBot | undefined
+  /** Every bot on this host, as saved. */
+  list: () => readonly GrantBot[]
   /** The table changed what the bot's record says: save the record again. */
   refresh: (botId: string) => void
 }
@@ -41,6 +44,18 @@ export function resolvePolicyStore(override?: ConnectorPolicyStore): ConnectorPo
   return getContextAdapterRuntime()
 }
 
+/** The tables this process has checked for the bots that predate the asking defaults. */
+const migrated = new WeakSet<ConnectorGrantStore>()
+
+/** Runs before anything reads the table and before a bot is made, so a bot made now is known as new. */
+export function ensureGrantDefaults(override?: ConnectorPolicyStore): void {
+  const store = resolvePolicyStore(override).indexDb.grants
+  if (bots && !migrated.has(store)) {
+    migrateGrantDefaults(store, bots.list())
+    migrated.add(store)
+  }
+}
+
 export function _resetLiveConnectorPolicyTestFallbackForTests(): void {
   testFallbackIndexDb?.close()
   testFallbackIndexDb = null
@@ -51,6 +66,7 @@ export function grantsOfBot(
   bot: GrantBot | string,
   override?: ConnectorPolicyStore
 ): ConnectorGrantStore {
+  ensureGrantDefaults(override)
   const store = resolvePolicyStore(override).indexDb.grants
   const botId = typeof bot === 'string' ? bot : bot.id
   const checked = checkedBots.get(store) ?? new Set<string>()

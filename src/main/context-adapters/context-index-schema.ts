@@ -68,6 +68,11 @@ export const CONTEXT_INDEX_SCHEMA_SQL = `
     seeded_at INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS connector_grant_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS context_audit_log (
     id TEXT PRIMARY KEY,
     timestamp INTEGER NOT NULL,
