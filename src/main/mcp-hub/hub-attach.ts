@@ -3,7 +3,11 @@
 import { agentPermissionSettingsSourceName } from '../../shared/agent-launch/permissions/agent-permission-settings-source'
 import type { ExternalClientTransport, HubYields } from '../../shared/mcp-hub/hub-clients'
 import type { HubAttachAnswer, HubClientEntry } from '../../shared/mcp-hub/hub-client-views'
-import { HUB_CLIENT_TOKEN_PREFIX, HUB_SERVER_NAME } from '../../shared/mcp-hub/hub-defaults'
+import {
+  EXTERNAL_CLIENT_DEFAULT_MODES,
+  HUB_CLIENT_TOKEN_PREFIX,
+  HUB_SERVER_NAME
+} from '../../shared/mcp-hub/hub-defaults'
 import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import { externalClientPrincipalKey } from '../context-adapters/connector-grant-store'
 import type { ConnectorPolicyStore } from '../context-adapters/connector-policy-store'
@@ -163,6 +167,13 @@ export class HubAttach {
     const label = request.label ?? known?.label ?? agentPermissionSettingsSourceName(agent)
     const groups = await this.deps.availableGroups()
     const yields = await this.yieldsFor(request, known)
+    const isOn = (group: HubToolGroup): boolean => {
+      const grant =
+        known && !request.manage?.includes(group)
+          ? this.deps.store.indexDb.grants.find(externalClientPrincipalKey(known.id), group)
+          : undefined
+      return (grant?.mode ?? EXTERNAL_CLIENT_DEFAULT_MODES[group]) !== 'off'
+    }
     const answer = (
       status: HubAttachAnswer['status'],
       entryName: string,
@@ -176,7 +187,7 @@ export class HubAttach {
       file: location.path,
       entryName,
       entry: mcpAgentFileValue(agent, entry),
-      offered: groups.filter((group) => !yields[group] || yields[group].managed),
+      offered: groups.filter((group) => (!yields[group] || yields[group].managed) && isOn(group)),
       skipped: groups.flatMap((group) => {
         const own = yields[group]
         return own && !own.managed ? [{ group, to: own.to }] : []

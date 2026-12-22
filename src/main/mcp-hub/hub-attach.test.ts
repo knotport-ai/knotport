@@ -154,7 +154,8 @@ describe('attaching an agent', () => {
       { group: 'gmail', to: { kind: 'claude-cloud', name: 'claude.ai Gmail' } },
       { group: 'github', to: { kind: 'local-mcp', name: 'github' } }
     ])
-    expect(offered).toEqual(['linear', 'knotport_chat', 'host_mcp'])
+    // The host's other servers start off, so attaching doesn't claim to offer them.
+    expect(offered).toEqual(['linear', 'knotport_chat'])
     const key = externalClientPrincipalKey(clientId)
     expect(db.grants.find(key, 'github')).toMatchObject({
       mode: 'off',

@@ -193,7 +193,8 @@ export function BotContextAccessSection({
         setDefaults(
           new Set(
             (permissionsRes.permissions ?? [])
-              .filter(({ origin }) => origin === 'baseline')
+              // A bot from before asking became the start kept auto write; that is no default.
+              .filter(({ origin, mode }) => origin === 'baseline' && mode !== 'auto_write')
               .map(({ connectorId }) => String(connectorId))
           )
         )

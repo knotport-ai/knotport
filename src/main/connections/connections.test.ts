@@ -102,6 +102,12 @@ describe('who uses each account', () => {
     expect(linear?.principals[0]).toMatchObject({ id: 'inbox', mode: 'read' })
   })
 
+  it('calls no auto write a default: a bot that has one kept it from before', () => {
+    db.grants.put('inbox', 'linear', { mode: 'auto_write', origin: 'baseline' })
+    const linear = usage().accounts.find(({ connectorId }) => connectorId === 'linear')
+    expect(linear?.principals[0]).toMatchObject({ mode: 'auto_write', isDefault: false })
+  })
+
   it('lists Apple data only once something uses it', () => {
     const apple = () =>
       usage()

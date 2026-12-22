@@ -35,7 +35,8 @@ export type AccountUsageFacts = {
 function access(row: ConnectorGrant | undefined) {
   return {
     mode: row?.mode ?? ('off' as const),
-    isDefault: row?.origin === 'baseline',
+    // Nothing starts with auto write now; a bot that still has it kept it from before.
+    isDefault: row?.origin === 'baseline' && row.mode !== 'auto_write',
     ...(row?.allowedRepos ? { allowedRepos: row.allowedRepos } : {}),
     ...(row?.scope.allRepos ? { allRepos: true as const } : {}),
     ...(row?.scope.accounts ? { accounts: row.scope.accounts } : {})
