@@ -2,7 +2,9 @@ import { hubToolGroupName, type HubToolGroup } from '../../../../shared/mcp-hub/
 import {
   McpHubClientsAttachParams,
   McpHubClientsDetachParams,
+  McpHubClientsEntryParams,
   McpHubClientsListParams,
+  McpHubClientsRenameParams,
   McpHubClientsSetGrantParams,
   McpHubClientsSetManagedParams,
   McpHubDoctorParams,
@@ -13,47 +15,10 @@ import { ConnectorGrantRefusal } from '../../../context-adapters/connector-grant
 import { HubAttachRefusal } from '../../../mcp-hub/hub-config-file'
 import { mcpConfigAgent, scanHubCollisions } from '../../../mcp-hub/hub-collision-scan'
 import { MCP_CONFIG_AGENTS } from '../../../mcp-servers/agent-configs/agent-mcp-config-locations'
-import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import { hubAttachOf, hubClientsAdmin } from '../../mcp-hub-clients-runtime'
 import { hubConfigContext } from '../../mcp-hub-runtime'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
-
-const OWNER_ONLY = 'Only the owner decides which agents use Knotport, on this computer.'
-
-/** A bot, a worker, a plugin or a call already running for an agent; each could widen its own reach. */
-function actsForAnAgent(ctx: RpcContext): boolean {
-  return (
-    ctx.agentPrincipal !== undefined ||
-    ctx.agentBrokerChannel === true ||
-    ctx.plugin !== undefined ||
-    ctx.caller?.kind === 'agent-session' ||
-    ctx.caller?.kind === 'approved-write' ||
-    ctx.caller?.kind === 'mcp-hub' ||
-    (ctx.caller?.kind === 'paired-device' && ctx.caller.agent === true) ||
-    ctx.orchestrationCompatibilityEvidence?.agentSessionId !== undefined ||
-    Boolean(sessionCallerOf(ctx.orchestrationCaller))
-  )
-}
-
-/** The owner's window, or the owner's own shell. */
-function ownerHere(ctx: RpcContext): void {
-  if (
-    actsForAnAgent(ctx) ||
-    ctx.pairedDeviceId !== undefined ||
-    ctx.caller?.kind === 'paired-device' ||
-    (ctx.callerScope !== undefined && ctx.callerScope.kind !== 'owner')
-  ) {
-    throw new InvalidArgumentError(OWNER_ONLY)
-  }
-}
-
-/** The owner's phone may look, but changes nothing. */
-function ownerAnywhere(ctx: RpcContext): void {
-  const scope = ctx.callerScope?.kind
-  if (actsForAnAgent(ctx) || (scope !== undefined && scope !== 'owner' && scope !== 'mobile')) {
-    throw new InvalidArgumentError(OWNER_ONLY)
-  }
-}
+import { ownerAnywhere, ownerHere } from './mcp-hub-caller-gates'
 
 async function orRefusal<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -119,6 +84,24 @@ export const MCP_HUB_CLIENT_METHODS = [
     handler: async ({ client, ...options }, ctx) => {
       ownerHere(ctx)
       return orRefusal(() => hubClientsAdmin().detach(client, options))
+    }
+  }),
+  defineMethod({
+    name: 'mcpHub.clients.entry',
+    ...access,
+    params: McpHubClientsEntryParams,
+    handler: async ({ client }, ctx) => {
+      ownerHere(ctx)
+      return orRefusal(() => hubAttachOf(ctx.runtime).entryOf(hubClientsAdmin().find(client)))
+    }
+  }),
+  defineMethod({
+    name: 'mcpHub.clients.rename',
+    ...access,
+    params: McpHubClientsRenameParams,
+    handler: async ({ client, label }, ctx) => {
+      ownerHere(ctx)
+      return orRefusal(() => hubClientsAdmin().rename(client, label))
     }
   }),
   defineMethod({

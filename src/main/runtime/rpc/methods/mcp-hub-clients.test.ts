@@ -5,13 +5,15 @@ const admin = vi.hoisted(() => ({
   list: vi.fn(async () => []),
   detach: vi.fn(async () => ({})),
   setGrant: vi.fn(async () => ({})),
+  find: vi.fn(() => ({})),
+  rename: vi.fn(async () => ({})),
   setManaged: vi.fn(async () => ({})),
   doctor: vi.fn(async () => [])
 }))
 const attach = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock('../../mcp-hub-clients-runtime', () => ({
   hubClientsAdmin: () => admin,
-  hubAttachOf: () => ({ attach })
+  hubAttachOf: () => ({ attach, entryOf: attach })
 }))
 
 const { MCP_HUB_CLIENT_METHODS } = await import('./mcp-hub-clients')
@@ -44,6 +46,8 @@ const AGENTS: [string, Partial<RpcContext>][] = [
 const CHANGES: [string, Record<string, unknown>][] = [
   ['mcpHub.clients.attach', { agent: 'claude' }],
   ['mcpHub.clients.detach', { client: 'claude' }],
+  ['mcpHub.clients.entry', { client: 'claude' }],
+  ['mcpHub.clients.rename', { client: 'claude', label: 'Work' }],
   ['mcpHub.clients.setGrant', { client: 'claude', group: 'gmail', mode: 'read' }],
   ['mcpHub.clients.setManaged', { client: 'claude', group: 'github', managed: true }]
 ]

@@ -28,6 +28,7 @@ import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import type { ApprovalAnswerDevice } from '../../../context-adapters/context-approval-queue'
 import { approvalOwnerView } from '../../../context-adapters/write-approval-owner-view'
 import { ownerOnly, ownerOrOwnPhoneOnly } from './bots-caller-gates'
+import { ACCOUNT_USAGE_METHODS } from './connections'
 
 function assertLocalOwnerCaller(ctx: RpcContext, actionLabel: string): void {
   const refusal = `Only the local host owner may ${actionLabel}`
@@ -73,6 +74,7 @@ function assertOwnerOrOwnPhone(ctx: RpcContext, actionLabel: string): ApprovalAn
 }
 
 export const CONTEXT_ADAPTER_METHODS = [
+  ...ACCOUNT_USAGE_METHODS,
   defineMethod({
     name: 'contextAdapters.listConnections',
     permission: 'workspace',

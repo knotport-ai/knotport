@@ -44,6 +44,12 @@ export type HubAttachAnswer = {
   skipped: HubSkippedGroup[]
 }
 
+/** The entry Knotport wrote for an agent, its token left out. */
+export type HubClientEntry = Pick<HubAttachAnswer, 'entry'> & {
+  file: string | null
+  entryName: string | null
+}
+
 export type HubDetachAnswer = {
   clientId: string
   label: string

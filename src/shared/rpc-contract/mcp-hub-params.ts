@@ -63,6 +63,12 @@ export const McpHubClientsSetGrantParams = lazyZodSchema(() =>
   })
 )
 
+export const McpHubClientsRenameParams = lazyZodSchema(() =>
+  z.object({ client, label: z.string().trim().min(1).max(80) })
+)
+
+export const McpHubClientsEntryParams = lazyZodSchema(() => z.object({ client }))
+
 export const McpHubClientsSetManagedParams = lazyZodSchema(() =>
   z.object({ client, group, managed: z.boolean() })
 )

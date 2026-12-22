@@ -482,6 +482,7 @@ import {
   SetValue,
   TypeText
 } from './computer/computer-schemas-params'
+import { ConnectionsReadParams, McpDiscoveredShareParams } from './connections-params'
 import {
   ConnectorAct,
   ConnectorLeaveThread,
@@ -774,7 +775,9 @@ import {
   McpHubCallToolParams,
   McpHubClientsAttachParams,
   McpHubClientsDetachParams,
+  McpHubClientsEntryParams,
   McpHubClientsListParams,
+  McpHubClientsRenameParams,
   McpHubClientsSetGrantParams,
   McpHubClientsSetManagedParams,
   McpHubDoctorParams,
@@ -1571,6 +1574,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.groups.send': BotGroupSend,
   'bots.groups.stop': BotGroupStop,
   'bots.groups.update': BotGroupUpdate,
+  'bots.identities.list': ConnectionsReadParams,
   'bots.import.done': BotImportDoneCard,
   'bots.import.plan': BotImportPlanCard,
   'bots.import.sources': BotImportSources,
@@ -1854,6 +1858,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'contextAdapters.connectConnector': ContextAdaptersConnectConnectorParams,
   'contextAdapters.disconnectConnector': ContextAdaptersDisconnectConnectorParams,
   'contextAdapters.getBotPermissions': ContextAdaptersGetBotPermissionsParams,
+  'contextAdapters.listAccountUsage': ConnectionsReadParams,
   'contextAdapters.listAuditLogs': ContextAdaptersListAuditLogsParams,
   'contextAdapters.listConnections': ContextAdaptersListConnectionsParams,
   'contextAdapters.listPendingApprovals': ContextAdaptersListPendingApprovalsParams,
@@ -2233,9 +2238,13 @@ export const RPC_PARAMS_BY_METHOD = {
   'mcpHub.callTool': McpHubCallToolParams,
   'mcpHub.clients.attach': McpHubClientsAttachParams,
   'mcpHub.clients.detach': McpHubClientsDetachParams,
+  'mcpHub.clients.entry': McpHubClientsEntryParams,
   'mcpHub.clients.list': McpHubClientsListParams,
+  'mcpHub.clients.rename': McpHubClientsRenameParams,
   'mcpHub.clients.setGrant': McpHubClientsSetGrantParams,
   'mcpHub.clients.setManaged': McpHubClientsSetManagedParams,
+  'mcpHub.discovered.list': ConnectionsReadParams,
+  'mcpHub.discovered.share': McpDiscoveredShareParams,
   'mcpHub.doctor': McpHubDoctorParams,
   'mcpHub.listTools': McpHubListToolsParams,
   'mcpHub.scanCollisions': McpHubScanCollisionsParams,

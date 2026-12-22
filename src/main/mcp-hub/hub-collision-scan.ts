@@ -34,7 +34,7 @@ async function stampOf(path: string): Promise<string> {
 }
 
 /** The cloud connectors Claude has ever loaded; its config file is only read. */
-async function claudeCloudConnectors(context: AgentMcpConfigContext): Promise<string[]> {
+export async function claudeCloudConnectors(context: AgentMcpConfigContext): Promise<string[]> {
   const path = await claudeGlobalConfigFile(context, readUserClaudeConfigDir(context.env))
   const text = await readAgentConfigText(path, { recoverHeld: false }).catch(() => null)
   const connected = text === null ? null : parseAgentMcpConfigText(text, 'json')

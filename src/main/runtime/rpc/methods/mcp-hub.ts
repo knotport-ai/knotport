@@ -4,6 +4,7 @@ import {
   McpHubListToolsParams
 } from '../../../../shared/rpc-contract/mcp-hub-params'
 import { mcpHubOf } from '../../mcp-hub-runtime'
+import { MCP_HUB_DISCOVERED_METHODS } from './mcp-hub-discovered'
 import { MCP_HUB_CLIENT_METHODS } from './mcp-hub-clients'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
@@ -52,5 +53,6 @@ export const MCP_HUB_METHODS = [
       return mcpHubOf(ctx.runtime).approvalStatus(params, ctx.signal)
     }
   }),
-  ...MCP_HUB_CLIENT_METHODS
+  ...MCP_HUB_CLIENT_METHODS,
+  ...MCP_HUB_DISCOVERED_METHODS
 ] as const

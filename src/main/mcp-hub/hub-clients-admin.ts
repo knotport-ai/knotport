@@ -116,6 +116,12 @@ export class HubClientsAdmin {
     return Promise.all(this.clients.list().map((client) => this.view(client)))
   }
 
+  rename(named: string, label: string): Promise<HubClientView> {
+    const client = this.find(named)
+    this.clients.setLabel(client.id, label)
+    return this.view(this.find(client.id))
+  }
+
   async setGrant(
     named: string,
     group: HubToolGroup,

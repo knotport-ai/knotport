@@ -2,7 +2,7 @@
 // file. Everything else in the file is the user's, their servers named "knotport" included.
 import { agentPermissionSettingsSourceName } from '../../shared/agent-launch/permissions/agent-permission-settings-source'
 import type { ExternalClientTransport, HubYields } from '../../shared/mcp-hub/hub-clients'
-import type { HubAttachAnswer } from '../../shared/mcp-hub/hub-client-views'
+import type { HubAttachAnswer, HubClientEntry } from '../../shared/mcp-hub/hub-client-views'
 import { HUB_CLIENT_TOKEN_PREFIX, HUB_SERVER_NAME } from '../../shared/mcp-hub/hub-defaults'
 import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import { externalClientPrincipalKey } from '../context-adapters/connector-grant-store'
@@ -26,7 +26,7 @@ import {
 } from '../mcp-servers/agent-files/mcp-agent-file-text'
 import { agentOwnMcpConfig } from '../mcp-servers/agent-own-mcp-server-names'
 import { mintHubToken, type ExternalClient } from './external-client-store'
-import { scanHubCollisions, yieldsFrom } from './hub-collision-scan'
+import { mcpConfigAgent, scanHubCollisions, yieldsFrom } from './hub-collision-scan'
 import {
   hubEntryState,
   withHubEntry,
@@ -90,6 +90,20 @@ export class HubAttach {
       )
     }
     return mcpHubFileEntry({ userDataPath, launcher }, client, context.platform)
+  }
+
+  /** What Knotport put in an attached agent's file, its token left out. */
+  async entryOf(client: ExternalClient): Promise<HubClientEntry> {
+    const agent = mcpConfigAgent(client.agent)
+    if (!agent) {
+      throw new HubAttachRefusal(`Knotport doesn't know the file of "${client.agent}".`)
+    }
+    const entry = await this.entryFor({ id: client.id, token: HIDDEN_TOKEN }, client.transport)
+    return {
+      file: client.configPath,
+      entryName: client.entryName,
+      entry: mcpAgentFileValue(agent, entry)
+    }
   }
 
   private async nameFor(

@@ -193,6 +193,14 @@ export async function listAgentMcpServers(host: AgentMcpImportHost): Promise<Age
   return (await importRows(host, await discover(host))).map(({ row }) => row)
 }
 
+/** The same rows with the server behind each, for the host itself: it can carry secrets. */
+export async function agentMcpServersWithDefinitions(
+  host: AgentMcpImportHost
+): Promise<{ row: AgentMcpServerRow; server: BotToolServer }[]> {
+  const rows = await importRows(host, await discover(host), false)
+  return rows.map(({ row, found }) => ({ row, server: found.server }))
+}
+
 const importQueue = new Map<string, Promise<void>>()
 
 // A second Move of the same row (a double tap, another client) re-reads after the first finished,

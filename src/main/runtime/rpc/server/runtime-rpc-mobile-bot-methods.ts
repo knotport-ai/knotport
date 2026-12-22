@@ -140,6 +140,8 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.update',
   // Connector writes waiting on the owner, whichever agent asked; every other contextAdapters method stays off the phone.
   'contextAdapters.approveWriteRequest',
+  'contextAdapters.listAccountUsage',
+  'bots.identities.list',
   'mcpHub.clients.list',
   'contextAdapters.listPendingApprovals',
   'contextAdapters.rejectWriteRequest',

@@ -271,6 +271,16 @@ describe('attaching an agent', () => {
 })
 
 describe("the owner's choices", () => {
+  it('names an agent, and shows its entry with the token left out', async () => {
+    await run('codex')
+    const view = await admin.rename('codex', 'Codex at work')
+    expect(view.label).toBe('Codex at work')
+    const shown = await attach.entryOf(admin.find('codex'))
+    expect(shown).toMatchObject({ file: pathOf('codex'), entryName: 'knotport' })
+    expect(JSON.stringify(shown)).toContain('kp_mcp_v1.…')
+    expect(JSON.stringify(shown)).not.toContain(tokenIn(await read('codex')))
+  })
+
   it('refuses what a grant cannot mean', async () => {
     const { clientId = '' } = await run('codex')
     const set = (group: HubToolGroup, change: Parameters<typeof admin.setGrant>[2]) =>
