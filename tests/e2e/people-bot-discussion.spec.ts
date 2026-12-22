@@ -31,6 +31,11 @@ const CAL = AccountIdSchema.parse('acct_0a1b2c3d4e5f60718293a4b5c6d7e8f9')
 const TOPIC = 'Split the launch budget'
 const RESULT = 'Finance keeps 60k and marketing gets 40k.'
 const ASK = 'Please split the launch budget between you.'
+const PROPOSAL = 'Finance keeps $60k, and marketing gets $40k for the event on March 3.'
+const ASK_APPROVAL =
+  'We have a proposal: finance keeps $60k and marketing gets $40k for the launch event on March 3. Ava and Ben, please approve it on the card above.'
+const CONFIRMED =
+  'Ava and Ben both approved. Finance keeps $60k, and marketing books the March 3 event with its $40k.'
 const STEER = '@Marketing keep the launch event, whatever else goes.'
 const turnTexts = [1, 2, 3, 4, 5, 6].map((turn) => `Turn ${turn} of the talk`)
 
@@ -92,10 +97,30 @@ function discussionStream(cloud: PeopleCloud) {
     state.delegations = [delegation]
     return delegation
   }
-  const update = (...args: Parameters<typeof snapshot>): void => {
+  const update = (...args: Parameters<typeof snapshot>): DelegationSnapshot => {
     const delegation = snapshot(...args)
     push('discussion.updated', { delegation, event: makeDelegationEvent(delegation) })
+    return delegation
   }
+  /** The opening bot's own message about the discussion, as the service stamps it. */
+  const reportOf = (text: string, status: string): MessageSnapshot => ({
+    ...mainChat(text),
+    sender_account_id: AVA,
+    kind: 'bot_reply',
+    sender_kind: 'bot',
+    sender_bot_id: BotIdSchema.parse('bot_ava'),
+    metadata: {
+      discussion_outcome: { id: makeBotDelegation().delegation_id, topic: TOPIC, status }
+    }
+  })
+  const approved: { account_id: string; approved_at: string }[] = []
+  const awaiting = (): Partial<DiscussionSnapshot> => ({
+    phase: 'paused',
+    pause_reason: 'approval',
+    turn_count: 4,
+    next_speaker_bot_id: 'bot_ben',
+    approval: { required_account_ids: [AVA, BEN], approved: [...approved] }
+  })
   return {
     open: () => {
       const delegation = snapshot({})
@@ -135,6 +160,31 @@ function discussionStream(cloud: PeopleCloud) {
       )
     },
     say: (text: string) => store(mainChat(text)),
+    /** The bots agree on something both owners have to approve, and the opening bot says so. */
+    propose: () => {
+      store(makeDiscussionTurn(4, PROPOSAL))
+      update(awaiting(), { state: 'accepted' })
+      store(reportOf(ASK_APPROVAL, 'awaiting_approval'))
+    },
+    approve: (accountId: typeof AVA): DelegationSnapshot => {
+      approved.push({ account_id: accountId, approved_at: new Date().toISOString() })
+      if (approved.length < 2) {
+        return update(awaiting(), { state: 'accepted' })
+      }
+      const outcome = reportOf(CONFIRMED, 'agreed')
+      store(outcome)
+      return update(
+        {
+          ...awaiting(),
+          phase: 'closed',
+          pause_reason: null,
+          outcome: 'concluded',
+          next_speaker_bot_id: null,
+          outcome_message_id: outcome.id
+        },
+        { state: 'done', result_text: PROPOSAL, settled_at: new Date().toISOString() }
+      )
+    },
     /** Someone mentioned a bot of the pair in the main chat, so the paused discussion goes on. */
     steer: () => {
       store(mainChat(STEER))
@@ -142,20 +192,7 @@ function discussionStream(cloud: PeopleCloud) {
     },
     conclude: () => {
       // The service closes the discussion and posts its outcome to the main chat together.
-      const outcome: MessageSnapshot = {
-        ...mainChat(RESULT),
-        sender_account_id: AVA,
-        kind: 'bot_reply',
-        sender_kind: 'bot',
-        sender_bot_id: BotIdSchema.parse('bot_ava'),
-        metadata: {
-          discussion_outcome: {
-            id: makeBotDelegation().delegation_id,
-            topic: TOPIC,
-            status: 'agreed'
-          }
-        }
-      }
+      const outcome = reportOf(RESULT, 'agreed')
       store(outcome)
       update(
         {
@@ -231,6 +268,24 @@ test.describe('a member who owns neither bot', () => {
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0)
     await expect(page.locator('[data-conversation-thread-row]')).toHaveCount(0)
   })
+
+  test('reads what waits for approval, and may not approve it', async ({
+    cloud,
+    electronApp,
+    sharedPage: page
+  }) => {
+    await signInToPeopleCloud(electronApp, page)
+    await expect(groupRow(page)).toBeVisible(sync)
+    const discussion = discussionStream(cloud)
+    discussion.open()
+    discussion.propose()
+    await groupRow(page).click()
+    await expect(page.locator('[data-discussion-status]')).toHaveText(
+      'Waiting for Ava and Ben to approve',
+      sync
+    )
+    await expect(page.locator('[data-discussion-actions]')).toHaveCount(0)
+  })
 })
 
 test('an owner reads the turns under one card and sees it conclude in place', async ({
@@ -303,4 +358,53 @@ test('an owner reads the turns under one card and sees it conclude in place', as
   await card.getByRole('button', { name: 'Show turns' }).click()
   await expect(turns).toHaveCount(6)
   await expect(card.locator('[data-discussion-result]')).toHaveCount(0)
+})
+
+test('an agreement that spends money counts once both owners approved it', async ({
+  cloud,
+  electronApp,
+  sharedPage: page
+}) => {
+  await signInToPeopleCloud(electronApp, page)
+  await expect(groupRow(page)).toBeVisible(sync)
+  const discussion = discussionStream(cloud)
+  const controls: string[] = []
+  cloud.state.onDiscussionControl = (action) => {
+    controls.push(action)
+    return discussion.approve(AVA)
+  }
+  discussion.say(ASK)
+  discussion.open()
+  turnTexts.slice(0, 3).forEach((text, index) => discussion.turn(index + 1, text))
+  discussion.propose()
+  await groupRow(page).click()
+  const card = page.getByRole('group', { name: `Discussion: ${TOPIC}` })
+  const status = card.locator('[data-discussion-status]')
+  const action = (name: string) => card.getByRole('button', { name, exact: true })
+  const reports = page.locator('[data-native-chat-message-author="agent"]')
+  await expect(status).toHaveText('Waiting for your approval', sync)
+  await expect(reports).toHaveCount(1, sync)
+  await expect(reports).toContainText(ASK_APPROVAL)
+  await expect(action('Decline')).toBeVisible()
+  await expect(action('Continue')).toHaveCount(0)
+
+  // Asking for changes is an ordinary message to the own bot, ready to be finished.
+  const composer = page.locator('[data-native-chat-root] textarea').last()
+  await action('Request changes').click()
+  await expect(composer).toHaveValue('@Finance ')
+  await expect(composer).toBeFocused()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await composer.fill('')
+
+  await action('Approve').click()
+  await expect(status).toHaveText('You approved · Waiting for Ben', sync)
+  await expect(action('Approve')).toHaveCount(0)
+  expect(controls).toEqual(['approve'])
+
+  discussion.approve(BEN)
+  await expect(status).toHaveText('Agreed · Confirmed by Ava and Ben', sync)
+  await expect(card.locator('[data-discussion-actions]')).toHaveCount(0)
+  await expect(reports).toHaveCount(2, sync)
+  await expect(reports.last()).toContainText(CONFIRMED)
+  await expect(page.locator('[data-native-chat-root]').getByText(CONFIRMED)).toHaveCount(1)
 })

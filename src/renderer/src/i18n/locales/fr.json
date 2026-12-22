@@ -31497,7 +31497,11 @@
         "expired": "Expirée",
         "waitingForYourBot": "En attente de votre Bot",
         "waitingForBot": "En attente du Bot de {{name}}",
-        "active": "En discussion · tour {{turn}} sur {{budget}}"
+        "active": "En discussion · tour {{turn}} sur {{budget}}",
+        "waitingForYourApproval": "En attente de votre approbation",
+        "waitingForApproval": "En attente de l’approbation de {{name}}",
+        "youApproved": "Vous avez approuvé · En attente de {{name}}",
+        "agreedConfirmed": "Accord trouvé · Confirmé par {{names}}"
       },
       "turns": "Tours de la discussion",
       "loading": "Chargement des tours…",
@@ -31511,7 +31515,10 @@
       "stop": "Arrêter",
       "pause": "Mettre en pause",
       "continue": "Continuer",
-      "end": "Terminer"
+      "end": "Terminer",
+      "approve": "Approuver",
+      "requestChanges": "Demander des modifications",
+      "decline": "Refuser"
     }
   },
   "start": {

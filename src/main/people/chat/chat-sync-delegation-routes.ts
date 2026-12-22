@@ -55,7 +55,7 @@ type ExpectedGuard = {
 export function chatSyncDelegationRoutes(call: HttpCall) {
   const discussionPath = (delegationId: DelegationId, action: string) =>
     `/v2/chat/delegations/${enc(delegationId)}/discussion/${action}`
-  const controlDiscussion = (action: 'pause' | 'resume' | 'extend') => {
+  const controlDiscussion = (action: 'pause' | 'resume' | 'extend' | 'approve') => {
     return async (
       auth: SyncAuth,
       args: { delegationId: DelegationId; clientOperationId: string; expectedVersion?: number }
@@ -73,6 +73,7 @@ export function chatSyncDelegationRoutes(call: HttpCall) {
     pauseDiscussion: controlDiscussion('pause'),
     resumeDiscussion: controlDiscussion('resume'),
     extendDiscussion: controlDiscussion('extend'),
+    approveDiscussion: controlDiscussion('approve'),
 
     closeDiscussion: async (
       auth: SyncAuth,

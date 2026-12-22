@@ -32197,7 +32197,11 @@
         "expired": "已过期",
         "waitingForYourBot": "等待你的 Bot",
         "waitingForBot": "等待 {{name}} 的 Bot",
-        "active": "讨论中 · 第 {{turn}} 轮，共 {{budget}} 轮"
+        "active": "讨论中 · 第 {{turn}} 轮，共 {{budget}} 轮",
+        "waitingForYourApproval": "等待你同意",
+        "waitingForApproval": "等待 {{name}} 同意",
+        "youApproved": "你已同意 · 等待 {{name}}",
+        "agreedConfirmed": "已达成一致 · {{names}} 已确认"
       },
       "turns": "讨论轮次",
       "loading": "正在加载轮次…",
@@ -32211,7 +32215,10 @@
       "stop": "停止",
       "pause": "暂停",
       "continue": "继续",
-      "end": "结束"
+      "end": "结束",
+      "approve": "同意",
+      "requestChanges": "要求修改",
+      "decline": "拒绝"
     }
   },
   "start": {

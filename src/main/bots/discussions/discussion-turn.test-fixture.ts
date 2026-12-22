@@ -6,7 +6,10 @@ import {
   ConversationIdSchema,
   ServerMessageIdSchema
 } from '../../../shared/conversations/chat-view'
-import type { DiscussionSteeringMessage } from '../../../shared/conversations/discussion'
+import type {
+  DiscussionReportIdentity,
+  DiscussionSteeringMessage
+} from '../../../shared/conversations/discussion'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import type { SyncAuth } from '../../people/people-sync-client'
 import { makeTestBot } from '../bot.test-fixture'
@@ -29,12 +32,19 @@ export const SELF_BOT = BotIdSchema.parse('bot_self')
 export const PEER_BOT = BotIdSchema.parse('bot_peer')
 const CONVERSATION = ConversationIdSchema.parse('0193a600-1122-7000-8abc-001122334499')
 const ORIGIN = ServerMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccddeeff')
-const OWNER = AccountIdSchema.parse('acct_11111111111111111111111111111111')
-const PEER_OWNER = AccountIdSchema.parse('acct_22222222222222222222222222222222')
+export const OWNER = AccountIdSchema.parse('acct_11111111111111111111111111111111')
+export const PEER_OWNER = AccountIdSchema.parse('acct_22222222222222222222222222222222')
 const AUTH: SyncAuth = { baseUrl: 'https://cloud.example', accessToken: 'test' }
 
 export const reply = (text: string, final = false) =>
   `<discussion_reply final="${final}">${text}</discussion_reply>`
+
+type SentReply = {
+  body: string
+  metadata: object
+  clientMessageId: string
+  leaseToken: string
+}
 
 export const CONSENT: DiscussionLedgerRecord = { kind: 'consent' }
 
@@ -53,6 +63,8 @@ export function makeDiscussionRun(options: {
   failoverTo?: BotAgent
   steering?: DiscussionSteeringMessage[]
   heartbeatMs?: number
+  /** Makes the run the report on the discussion instead of a turn of it. */
+  report?: Partial<DiscussionReportIdentity>
 }) {
   const turnIndex = options.turnIndex ?? 3
   const requester = options.requester ?? PEER_OWNER
@@ -78,18 +90,35 @@ export function makeDiscussionRun(options: {
       trigger_kind: 'delegation',
       from_bot_id: PEER_BOT,
       joined_in: false,
-      discussion: {
-        delegation_id: DELEGATION_ID,
-        thread_id: 'disc_1',
-        role: options.role ?? 'invitee',
-        turn_index: turnIndex,
-        topic: 'Export format',
-        turn_budget: 6,
-        max_turns: 20,
-        peer_bot_id: PEER_BOT,
-        origin_message_id: ORIGIN,
-        ...(options.steering ? { steering_messages: options.steering } : {})
-      }
+      ...(options.report
+        ? {
+            discussion_report: {
+              delegation_id: DELEGATION_ID,
+              thread_id: 'disc_1',
+              topic: 'Export format',
+              kind: 'agreed',
+              outcome: 'concluded',
+              turn_count: turnIndex - 1,
+              peer_bot_id: PEER_BOT,
+              peer_owner_account_id: PEER_OWNER,
+              origin_message_id: ORIGIN,
+              ...options.report
+            }
+          }
+        : {
+            discussion: {
+              delegation_id: DELEGATION_ID,
+              thread_id: 'disc_1',
+              role: options.role ?? 'invitee',
+              turn_index: turnIndex,
+              topic: 'Export format',
+              turn_budget: 6,
+              max_turns: 20,
+              peer_bot_id: PEER_BOT,
+              origin_message_id: ORIGIN,
+              ...(options.steering ? { steering_messages: options.steering } : {})
+            }
+          })
     },
     state: 'claimed',
     claimed_device_id: 'dev_1',
@@ -243,8 +272,8 @@ export function makeDiscussionRun(options: {
     answerOnItem: (event: BotItemOwnerResponseEvent) => itemReply?.(event),
     sent: () =>
       api.sendBotReply.mock.calls.map(
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the runner reads only these members of the fixture.
-        (call) => (call as unknown as [SyncAuth, { body: string; metadata: object }])[1]
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the runner passes the auth and these members.
+        (call) => (call as unknown as [SyncAuth, SentReply])[1]
       )
   }
 }

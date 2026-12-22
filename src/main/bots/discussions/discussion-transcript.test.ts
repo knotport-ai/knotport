@@ -13,7 +13,15 @@ const turn = (index: number, senderBotId: string, extra: object = {}) => ({
   ...extra
 })
 
-function read(pages: object[][]) {
+const PAIR = {
+  delegation_id: 'd1',
+  thread_id: 't',
+  peer_bot_id: 'bot_peer',
+  origin_message_id: 'origin'
+}
+const DISCUSSION = { ...PAIR, role: 'invitee', turn_index: 4 }
+
+function read(pages: object[][], identity: object = { discussion: DISCUSSION }) {
   const history = vi.fn(async (_id: string, options: { beforeSequence?: number }) => {
     const page = options.beforeSequence ?? 0
     const hasMore = page + 1 < pages.length
@@ -31,14 +39,7 @@ function read(pages: object[][]) {
     frozen_identity: {
       requester_display_name: 'Ann',
       owner_account_id: 'acct_me',
-      discussion: {
-        delegation_id: 'd1',
-        thread_id: 't',
-        role: 'invitee',
-        turn_index: 4,
-        peer_bot_id: 'bot_peer',
-        origin_message_id: 'origin'
-      }
+      ...identity
     }
   } as unknown as ClaimedAgentRunSnapshot
   return {
@@ -72,6 +73,13 @@ describe('readDiscussionTranscript', () => {
       peerOwnerName: 'Ann'
     })
     expect(history).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives a report every turn there was', async () => {
+    const { result } = read([[turn(1, 'bot_peer'), turn(2, 'bot_self'), turn(3, 'bot_peer')]], {
+      discussion_report: { ...PAIR, kind: 'agreed', turn_count: 2 }
+    })
+    expect((await result).turns.map(({ index }) => index)).toEqual([1, 2])
   })
 
   it('goes by the sender when one bot speaks twice in a row', async () => {

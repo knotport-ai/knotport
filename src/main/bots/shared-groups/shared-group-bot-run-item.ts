@@ -9,6 +9,10 @@ import type {
 } from './shared-group-bot-runner-types'
 
 export function hasTrackedRunWork(claimed: ClaimedAgentRunSnapshot): boolean {
+  // A report only tells the chat about work whose own item already exists, or is settled.
+  if (claimed.frozen_identity.discussion_report) {
+    return false
+  }
   return Boolean(
     claimed.delegation_id ||
     claimed.negotiation_id ||

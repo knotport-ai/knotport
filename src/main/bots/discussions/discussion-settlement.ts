@@ -24,7 +24,10 @@ export function concludeDiscussion(run: DiscussionRun, resultText: string): Prom
   )
 }
 
-export async function settleQuietDiscussionRun({ claimed, deps }: DiscussionRun): Promise<void> {
+export async function settleQuietDiscussionRun({
+  claimed,
+  deps
+}: Pick<DiscussionRun, 'claimed' | 'deps'>): Promise<void> {
   await deps.withAuth((auth) =>
     deps.api.completeAgentRun(auth, {
       runId: claimed.run_id,

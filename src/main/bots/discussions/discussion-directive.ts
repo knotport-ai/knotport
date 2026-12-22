@@ -2,7 +2,13 @@
 // well-formed block is `invalid`, and text outside the block never leaves the host.
 
 export type DiscussionDirective =
-  | { kind: 'reply'; text: string; final: boolean }
+  | {
+      kind: 'reply'
+      text: string
+      final: boolean
+      /** The conclusion commits an owner to something, so both owners approve it first. */
+      needsApproval: boolean
+    }
   | { kind: 'consult'; to: string; question: string }
   | { kind: 'ask_owner'; question: string }
   | { kind: 'invalid' }
@@ -48,10 +54,19 @@ export function parseDiscussionDirective(response: string): DiscussionDirective 
   switch (block[1]!.toLowerCase()) {
     case 'reply': {
       const final = attributes.get('final')?.toLowerCase() ?? 'false'
-      return attributes.size > (attributes.has('final') ? 1 : 0) ||
-        (final !== 'true' && final !== 'false')
+      const approval = attributes.get('approval')?.toLowerCase()
+      const known = Number(attributes.has('final')) + Number(approval !== undefined)
+      return attributes.size > known ||
+        (final !== 'true' && final !== 'false') ||
+        // Only a conclusion can be approved.
+        (approval !== undefined && (approval !== 'required' || final !== 'true'))
         ? INVALID
-        : { kind: 'reply', text, final: final === 'true' }
+        : {
+            kind: 'reply',
+            text,
+            final: final === 'true',
+            needsApproval: approval === 'required'
+          }
     }
     case 'consult': {
       const to = attributes.get('to')

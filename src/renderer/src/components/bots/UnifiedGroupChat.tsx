@@ -40,6 +40,7 @@ import { useChatComposerFileIntake } from '../conversations/files/use-chat-compo
 import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
 import { GroupBotAvailability } from './GroupBotAvailability'
 import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
+import { ComposerBotMentionProvider } from '../conversations/composer-bot-mention'
 import { UnifiedGroupComposer } from './UnifiedGroupComposer'
 import {
   UnifiedGroupClosedFooter,
@@ -170,6 +171,7 @@ export function UnifiedGroupChatView({
     handleDraftChange,
     pickMention,
     insertAtMention,
+    mentionBot,
     editUnsentMessage,
     submitDraft,
     sendVoiceMessage,
@@ -259,51 +261,53 @@ export function UnifiedGroupChatView({
               onManageMembers={onManageMembers}
             />
 
-            <UnifiedGroupTranscript
-              group={group}
-              accountId={accountId}
-              messages={visibleMessages}
-              localBots={localBots}
-              activeRuns={liveRuns}
-              endedRuns={finishedRuns}
-              reconcileKey={activeThread ? `${group.id}:thread:${activeThread.id}` : group.id}
-              delegations={activeThread ? NO_DELEGATIONS : delegations}
-              nowMs={nowMs}
-              hasMore={activeThread ? false : hasMore}
-              loadingEarlier={loadingEarlier}
-              onLoadEarlier={onLoadEarlier}
-              highlightedMessageId={interactions.highlightedMessageId}
-              activeFindMessageId={bridge.activeFindMessageId}
-              quotedMessageId={interactions.quotedMessage?.messageId ?? null}
-              findBar={find.isOpen ? <NativeChatFindBar find={find} isVisible /> : null}
-              transcriptControlRef={bridge.transcriptControlRef}
-              followLatestRef={bridge.followLatestRef}
-              onHighlightMessage={interactions.highlightMessage}
-              onStickToBottomChange={bridge.setStickToBottom}
-              anchoredDiscussionsByMessageId={
-                activeThread ? undefined : anchoredDiscussionsByMessageId
-              }
-              topContext={
-                activeThread ? (
-                  <ThreadAnchorContextQuote
-                    thread={activeThread}
-                    onJumpToAnchor={(anchorId) => {
-                      useAppStore.getState().selectConversationThread(origin, null)
-                      requestAnimationFrame(() => interactions.jumpToMessage(anchorId))
-                    }}
-                  />
-                ) : null
-              }
-              selectionMode={interactions.selectionMode}
-              selectedIds={interactions.selectedIds}
-              onToggleSelect={interactions.toggleSelectMessage}
-              onJumpToMessage={interactions.jumpToMessage}
-              onOpenDiscussionThread={openDiscussionThread}
-              onRetry={onRetry}
-              onEdit={editUnsentMessage}
-              onDiscard={onDiscard}
-              onReply={(msg) => interactions.startQuote(msg.clientId)}
-            />
+            <ComposerBotMentionProvider value={isClosed ? null : mentionBot}>
+              <UnifiedGroupTranscript
+                group={group}
+                accountId={accountId}
+                messages={visibleMessages}
+                localBots={localBots}
+                activeRuns={liveRuns}
+                endedRuns={finishedRuns}
+                reconcileKey={activeThread ? `${group.id}:thread:${activeThread.id}` : group.id}
+                delegations={activeThread ? NO_DELEGATIONS : delegations}
+                nowMs={nowMs}
+                hasMore={activeThread ? false : hasMore}
+                loadingEarlier={loadingEarlier}
+                onLoadEarlier={onLoadEarlier}
+                highlightedMessageId={interactions.highlightedMessageId}
+                activeFindMessageId={bridge.activeFindMessageId}
+                quotedMessageId={interactions.quotedMessage?.messageId ?? null}
+                findBar={find.isOpen ? <NativeChatFindBar find={find} isVisible /> : null}
+                transcriptControlRef={bridge.transcriptControlRef}
+                followLatestRef={bridge.followLatestRef}
+                onHighlightMessage={interactions.highlightMessage}
+                onStickToBottomChange={bridge.setStickToBottom}
+                anchoredDiscussionsByMessageId={
+                  activeThread ? undefined : anchoredDiscussionsByMessageId
+                }
+                topContext={
+                  activeThread ? (
+                    <ThreadAnchorContextQuote
+                      thread={activeThread}
+                      onJumpToAnchor={(anchorId) => {
+                        useAppStore.getState().selectConversationThread(origin, null)
+                        requestAnimationFrame(() => interactions.jumpToMessage(anchorId))
+                      }}
+                    />
+                  ) : null
+                }
+                selectionMode={interactions.selectionMode}
+                selectedIds={interactions.selectedIds}
+                onToggleSelect={interactions.toggleSelectMessage}
+                onJumpToMessage={interactions.jumpToMessage}
+                onOpenDiscussionThread={openDiscussionThread}
+                onRetry={onRetry}
+                onEdit={editUnsentMessage}
+                onDiscard={onDiscard}
+                onReply={(msg) => interactions.startQuote(msg.clientId)}
+              />
+            </ComposerBotMentionProvider>
           </NativeChatDockTranscript>
 
           <NativeChatDock keepFloatingTerminalTriggerClear>

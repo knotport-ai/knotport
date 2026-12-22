@@ -1,7 +1,11 @@
 // The one line that says how a bot-to-bot discussion stands, in the chat, the panel and the rail.
+import { getIntlLocale } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
-import type { DiscussionView } from '../../../../../shared/conversations/discussion'
+import {
+  discussionAwaitsApprovalBy,
+  type DiscussionView
+} from '../../../../../shared/conversations/discussion'
 import type { GroupConversationView } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
 
@@ -50,7 +54,30 @@ type StatusInput = {
   t: Translate
 }
 
-function pausedText({ discussion, pair, viewerAccountId, actor = null, t }: StatusInput): string {
+const ownerNames = (owners: readonly DiscussionParticipant[]): string =>
+  new Intl.ListFormat(getIntlLocale(), { type: 'conjunction' }).format(
+    owners.map(({ ownerName }) => ownerName)
+  )
+
+function approvalText({ discussion, pair, viewerAccountId, t }: StatusInput): string {
+  const owners = [pair.initiator, pair.invitee]
+  const waiting = owners.filter(({ ownerAccountId }) =>
+    discussionAwaitsApprovalBy(discussion, ownerAccountId)
+  )
+  if (waiting.some(({ ownerAccountId }) => ownerAccountId === viewerAccountId)) {
+    return t('people.discussion.status.waitingForYourApproval', 'Waiting for your approval')
+  }
+  if (waiting.length === 0) {
+    return t('people.discussion.status.agreed', 'Agreed')
+  }
+  const name = ownerNames(waiting)
+  return discussion.approval?.approved.some(({ accountId }) => accountId === viewerAccountId)
+    ? t('people.discussion.status.youApproved', 'You approved · Waiting for {{name}}', { name })
+    : t('people.discussion.status.waitingForApproval', 'Waiting for {{name}} to approve', { name })
+}
+
+function pausedText(input: StatusInput): string {
+  const { discussion, pair, viewerAccountId, actor = null, t } = input
   const next = nextSpeakerOf(discussion, pair)
   switch (discussion.pauseReason) {
     case 'budget':
@@ -78,16 +105,26 @@ function pausedText({ discussion, pair, viewerAccountId, actor = null, t }: Stat
         : t('people.discussion.status.waitingForOwner', 'Paused · waiting for {{name}}', {
             name: next.ownerName
           })
+    case 'approval':
+      return approvalText(input)
     case 'other':
     case null:
       return t('people.discussion.status.paused', 'Paused')
   }
 }
 
-function closedText({ discussion, actor = null, t }: StatusInput): string {
+function closedText({ discussion, pair, actor = null, t }: StatusInput): string {
   switch (discussion.outcome) {
-    case 'concluded':
-      return t('people.discussion.status.agreed', 'Agreed')
+    case 'concluded': {
+      const approved = [pair.initiator, pair.invitee].filter(({ ownerAccountId }) =>
+        discussion.approval?.approved.some(({ accountId }) => accountId === ownerAccountId)
+      )
+      return approved.length > 0
+        ? t('people.discussion.status.agreedConfirmed', 'Agreed · Confirmed by {{names}}', {
+            names: ownerNames(approved)
+          })
+        : t('people.discussion.status.agreed', 'Agreed')
+    }
     case 'stopped':
       return actor
         ? t('people.discussion.status.endedBy', 'Ended by {{name}}', { name: actor.name })

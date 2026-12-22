@@ -71,6 +71,31 @@ describe('discussionStatusText', () => {
     expect(statusOf({ phase: 'paused', ...discussion }, { actor })).toBe(expected)
   })
 
+  const approval = (...approved: string[]): Partial<DiscussionView> => ({
+    phase: 'paused',
+    pauseReason: 'approval',
+    approval: {
+      requiredAccountIds: [ALICE, BOB],
+      approved: approved.map((accountId) => ({ accountId, approvedAt: null }))
+    }
+  })
+  it.each([
+    ['Waiting for your approval', approval(), ALICE],
+    ['You approved · Waiting for Bob', approval(ALICE), ALICE],
+    ['Waiting for your approval', approval(ALICE), BOB],
+    ['Waiting for Alice and Bob to approve', approval(), CAROL],
+    ['Waiting for Bob to approve', approval(ALICE), CAROL]
+  ])('says %s while it waits for approval', (expected, discussion, viewer) => {
+    expect(statusOf(discussion, { viewer })).toBe(expected)
+  })
+
+  it('names who confirmed an agreement', () => {
+    const closed = { ...approval(BOB, ALICE), phase: 'closed', outcome: 'concluded' } as const
+    expect(statusOf({ ...closed, pauseReason: null }, { state: 'done' })).toBe(
+      'Agreed · Confirmed by Alice and Bob'
+    )
+  })
+
   it('tells the owner a paused discussion waits for them', () => {
     expect(statusOf({ phase: 'paused', pauseReason: 'owner' }, { viewer: BOB })).toBe(
       'Paused · waiting for you'
@@ -119,6 +144,17 @@ it('puts a discussion in the panel by what it waits for', () => {
   const budget = { phase: 'paused', pauseReason: 'budget' } as const
   expect(bucket(budget, ALICE)).toBe('needs_you')
   expect(bucket(budget, BOB)).toBe('waiting')
+  const approval: Partial<DiscussionView> = {
+    phase: 'paused',
+    pauseReason: 'approval',
+    approval: {
+      requiredAccountIds: [ALICE, BOB],
+      approved: [{ accountId: ALICE, approvedAt: null }]
+    }
+  }
+  expect(bucket(approval, ALICE)).toBe('waiting')
+  expect(bucket(approval, BOB)).toBe('needs_you')
+  expect(bucket(approval, CAROL)).toBe('waiting')
   const owner = { phase: 'paused', pauseReason: 'owner' } as const
   expect(bucket(owner, BOB)).toBe('needs_you')
   expect(bucket(owner, ALICE)).toBe('waiting')

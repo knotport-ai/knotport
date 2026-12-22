@@ -14,7 +14,7 @@ import { ensureConsent } from './discussion-consent'
 import { runConsultStep } from './discussion-consult-step'
 import { createEnvoy } from './discussion-envoy'
 import { openLedger } from './discussion-turn-ledger'
-import { isPrivatelyInformed } from './discussion-disclosure'
+import { isPrivatelyInformed, namesCommitment } from './discussion-disclosure'
 import {
   DISCUSSION_CONCLUSION_MAX_CHARS,
   discussionPlainText,
@@ -122,7 +122,7 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
         isPrivatelyInformed(ledger.records) ||
         ledger.records.some((record) => record.kind === 'consult')
       if (!holdsPrivate && text) {
-        directive = { kind: 'reply', text, final: false }
+        directive = { kind: 'reply', text, final: false, needsApproval: false }
       } else if (reminded) {
         break
       } else {
@@ -224,6 +224,9 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
       text = `I can't share the details behind this yet. I'll check with ${owner}.`
       final = false
     }
+    // Both owners approve a commitment before it closes the discussion; the bot's word is not the only one.
+    const needsApproval =
+      final && (directive.needsApproval || namesCommitment(outgoing.classification))
     heartbeat.pushLabel('Writing a reply')
     const sent = await publishClaimedBotReply({
       deps,
@@ -231,12 +234,13 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
       cleanReply: text,
       replyMetadata: {
         answers_message_id: claimed.trigger_message_id,
-        ...(final ? { discussion_final: true } : {})
+        ...(final ? { discussion_final: true } : {}),
+        ...(needsApproval ? { discussion_needs_approval: true } : {})
       },
       signal: run.active.controller.signal,
       canPublish: isActive
     })
-    if (sent && final) {
+    if (sent && final && !needsApproval) {
       await concludeDiscussion(run, text)
     }
     return

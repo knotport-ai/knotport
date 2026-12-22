@@ -1,4 +1,4 @@
-// Pause, continue and end for one discussion, and who last did so.
+// Pause, continue, approve and end for one discussion, and who last did so.
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -11,7 +11,10 @@ import { chatErrorSentence, getChatClientStore } from '../chat-client-store'
 export type DiscussionActions = {
   onPause: () => void
   onContinue: () => void
+  onApprove: () => void
   onEnd: () => void
+  /** Starts a message to the viewer's own bot; absent where nothing can be written. */
+  onRequestChanges?: () => void
 }
 
 export function useDiscussionControls(
@@ -69,6 +72,7 @@ export function useDiscussionControls(
         void run((api) =>
           addsTurns ? api.extendDiscussion(target) : api.resumeDiscussion(target)
         ),
+      onApprove: () => void run((api) => api.approveDiscussion(target)),
       onEnd: () =>
         void run((api) =>
           api.closeDiscussion({

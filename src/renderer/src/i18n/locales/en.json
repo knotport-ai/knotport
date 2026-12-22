@@ -29718,7 +29718,11 @@
         "expired": "Expired",
         "waitingForYourBot": "Waiting for your Bot",
         "waitingForBot": "Waiting for {{name}}'s Bot",
-        "active": "Discussing · turn {{turn}} of {{budget}}"
+        "active": "Discussing · turn {{turn}} of {{budget}}",
+        "waitingForYourApproval": "Waiting for your approval",
+        "waitingForApproval": "Waiting for {{name}} to approve",
+        "youApproved": "You approved · Waiting for {{name}}",
+        "agreedConfirmed": "Agreed · Confirmed by {{names}}"
       },
       "turns": "Discussion turns",
       "loading": "Loading turns…",
@@ -29732,7 +29736,10 @@
       "stop": "Stop",
       "pause": "Pause",
       "continue": "Continue",
-      "end": "End"
+      "end": "End",
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "decline": "Decline"
     }
   },
   "perfNotices": {

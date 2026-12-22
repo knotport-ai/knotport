@@ -77,6 +77,13 @@ export class ChatServiceDiscussionBridge {
     )
   }
 
+  /** This owner's yes to what the bots agreed on; the server closes the discussion on the last one. */
+  approve(args: DiscussionControlArgs): Promise<ChatResult<DelegationView>> {
+    return this.control(args.delegationId, (client, auth, clientOperationId) =>
+      client.approveDiscussion(auth, { ...args, clientOperationId })
+    )
+  }
+
   close(
     args: DiscussionControlArgs & { outcome: 'concluded' | 'stopped'; resultText: string }
   ): Promise<ChatResult<DelegationView>> {

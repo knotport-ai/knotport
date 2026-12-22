@@ -80,6 +80,7 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       pauseDiscussion: () => Promise.resolve(OFF),
       resumeDiscussion: () => Promise.resolve(OFF),
       extendDiscussion: () => Promise.resolve(OFF),
+      approveDiscussion: () => Promise.resolve(OFF),
       closeDiscussion: () => Promise.resolve(OFF),
       listDiscussionEvents: () => Promise.resolve(OFF),
       ensureScope: () =>

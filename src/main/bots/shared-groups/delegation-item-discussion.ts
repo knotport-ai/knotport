@@ -1,8 +1,13 @@
 // The Bot Item of a discussion still open: in progress while the bots talk, and `Needs you` only for the
-// owner a paused one waits on. A closed discussion settles through its delegation like any other.
+// owner a paused one waits on, or each owner who has yet to approve what the bots agreed on. A closed discussion settles through its delegation like any other.
 import type { DelegationSnapshot } from '../../../shared/conversations/delegation-wire'
 import type { BotId } from '../../../shared/conversations/chat-view'
-import { discussionWaitsOnBot, toDiscussionView } from '../../../shared/conversations/discussion'
+import {
+  discussionAwaitsApprovalBy,
+  discussionWaitsOnBot,
+  toDiscussionView
+} from '../../../shared/conversations/discussion'
+import type { AccountId } from '../../../shared/conversations/people'
 import { isDiscussionOwnerDecisionPending } from '../discussions/discussion-owner-decision'
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 
@@ -10,7 +15,10 @@ export class DiscussionItemStatus {
   // One question per pause: several events can report the same one.
   private readonly shown = new Map<string, string>()
 
-  constructor(private readonly projector: SharedGroupBotItemProjector) {}
+  constructor(
+    private readonly projector: SharedGroupBotItemProjector,
+    private readonly resolveAccountName?: (accountId: AccountId) => string | null
+  ) {}
 
   /** `key` as the bridge writes it, `<delegation>:<bot>`. */
   forget(key: string): void {
@@ -40,6 +48,22 @@ export class DiscussionItemStatus {
     }
     if (view.phase !== 'paused') {
       await this.projector.markWorking(item)
+    } else if (view.pauseReason === 'approval') {
+      const opened = delegation.from_bot_id === botId
+      const [owner, peerOwner] = opened
+        ? [delegation.from_account_id, delegation.to_account_id]
+        : [delegation.to_account_id, delegation.from_account_id]
+      await (discussionAwaitsApprovalBy(view, owner)
+        ? this.projector.markNeedsOwner({
+            ...item,
+            question: 'Approve what the bots agreed on?',
+            context: `${view.topic}\n\nApprove it, request changes or decline from its card in the chat.`,
+            intent: 'decision'
+          })
+        : this.projector.markWaiting({
+            ...item,
+            waitNote: `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to approve`
+          }))
     } else if (discussionWaitsOnBot(view) === botId) {
       await this.projector.markNeedsOwner({
         ...item,

@@ -146,6 +146,12 @@ describe('buildDiscussionTurnPrompt', () => {
     expect(prompt).toContain('note 11.')
   })
 
+  it('tells the bot to ask for approval of money, dates and actions', () => {
+    expect(build()).toMatch(
+      /commits either owner to money, a date, or a concrete action.*approval="required"/
+    )
+  })
+
   it('names specialists only when there are any, and says when to conclude', () => {
     expect(build()).not.toContain('<local_specialists>')
     expect(build({ specialists: [{ id: 'b', name: 'Data Bot' }] })).toContain('Data Bot')

@@ -31426,7 +31426,11 @@
         "expired": "Süresi doldu",
         "waitingForYourBot": "Bot’unuz bekleniyor",
         "waitingForBot": "{{name}} adlı kişinin Bot’u bekleniyor",
-        "active": "Tartışılıyor · tur {{turn}}/{{budget}}"
+        "active": "Tartışılıyor · tur {{turn}}/{{budget}}",
+        "waitingForYourApproval": "Onayınız bekleniyor",
+        "waitingForApproval": "{{name}} onayı bekleniyor",
+        "youApproved": "Onayladınız · {{name}} bekleniyor",
+        "agreedConfirmed": "Anlaşıldı · Onaylayan: {{names}}"
       },
       "turns": "Tartışma turları",
       "loading": "Turlar yükleniyor…",
@@ -31440,7 +31444,10 @@
       "stop": "Durdur",
       "pause": "Duraklat",
       "continue": "Devam et",
-      "end": "Bitir"
+      "end": "Bitir",
+      "approve": "Onayla",
+      "requestChanges": "Değişiklik iste",
+      "decline": "Reddet"
     }
   },
   "start": {

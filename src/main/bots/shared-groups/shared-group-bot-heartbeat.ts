@@ -37,6 +37,8 @@ export function createRunHeartbeatController(args: {
   heartbeatAgentRun: RunHeartbeatFn
   isActive: () => boolean
   onCanceled: () => Promise<void>
+  /** The server gave the run away, so nothing written under this lease can be posted. */
+  onLeaseLost?: () => Promise<void>
   /** The run as the server has it now, which may carry more than when it was claimed. */
   onRunUpdated?: (run: ClaimedAgentRunSnapshot) => void
   heartbeatIntervalMs?: number
@@ -85,6 +87,8 @@ export function createRunHeartbeatController(args: {
     } catch (error) {
       if (error instanceof ChatRequestError && error.errorCode === 'RUN_CANCELED') {
         await args.onCanceled()
+      } else if (error instanceof ChatRequestError && error.errorCode === 'INVALID_RUN_LEASE') {
+        await args.onLeaseLost?.()
       }
     }
   }

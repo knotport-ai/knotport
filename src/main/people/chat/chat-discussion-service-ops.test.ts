@@ -66,6 +66,7 @@ describe('discussion controls', () => {
     ['pause', {}],
     ['resume', {}],
     ['extend', {}],
+    ['approve', {}],
     ['close', { outcome: 'stopped', resultText: 'Ended by Ava.' }]
   ] as const)('posts %s, stores the answer and tells listeners', async (action, extra) => {
     const { bridge, request, emit, events, store } = await setup(() =>

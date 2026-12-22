@@ -17,6 +17,7 @@ import {
   type MentionTrigger
 } from '../bots/unified-group-mentions'
 import {
+  prependBotMention,
   reconcileTrackedMentionsOnEdit,
   recordTrackedMentionsOnPick,
   type TrackedMention
@@ -25,6 +26,7 @@ import {
   writeNativeChatComposerText,
   type NativeChatComposerInput
 } from '../native-chat/composer/editor/native-chat-composer-input'
+import type { ComposerBotMention } from '../conversations/composer-bot-mention'
 import { usePreviewBotEnrollment } from '../bots/PreviewBotPeopleAccess'
 import {
   buildDirectMentionCandidates,
@@ -132,17 +134,25 @@ export function useDirectChatBotMentions({
     ]
   )
 
-  const syncTrigger = useCallback((input: NativeChatComposerInput) => {
+  const trackText = useCallback((text: string, caret: number) => {
     trackedMentionsRef.current = reconcileTrackedMentionsOnEdit(
       lastDraftRef.current,
-      input.value,
+      text,
       trackedMentionsRef.current
     )
-    lastDraftRef.current = input.value
-    const caret = input.selectionStart ?? input.value.length
-    setMentionTrigger(extractMentionQuery(input.value, caret, trackedMentionsRef.current))
+    lastDraftRef.current = text
+    setMentionTrigger(extractMentionQuery(text, caret, trackedMentionsRef.current))
     setMentionIndex(0)
   }, [])
+  const syncTrigger = useCallback(
+    (input: NativeChatComposerInput) =>
+      trackText(input.value, input.selectionStart ?? input.value.length),
+    [trackText]
+  )
+  const openTriggerForText = useCallback(
+    (text: string) => trackText(text, text.length),
+    [trackText]
+  )
 
   const pickBot = useCallback(
     (candidate: DirectMentionCandidate) => {
@@ -175,6 +185,25 @@ export function useDirectChatBotMentions({
     [chatKey, drafts, inputRef, invitedBotIds, mentionTrigger, peerUnavailable, setHasDraftText]
   )
 
+  /** Starts the draft with this bot's mention, before anything already written. */
+  const mentionBot = useCallback<ComposerBotMention>(
+    (bot) => {
+      const input = inputRef.current
+      if (!input) {
+        return
+      }
+      const { text, tracked } = prependBotMention(bot, input.value, trackedMentionsRef.current)
+      writeNativeChatComposerText(input, text, text.length)
+      drafts.set(chatKey, text)
+      setHasDraftText(true)
+      setMentionTrigger(null)
+      trackedMentionsRef.current = tracked
+      lastDraftRef.current = text
+      input.focus()
+    },
+    [chatKey, drafts, inputRef, setHasDraftText]
+  )
+
   const handlePermissionChoice = useCallback(
     (mentionableBy: BotMentionableByView) => {
       if (!firstBringBot) {
@@ -187,17 +216,6 @@ export function useDirectChatBotMentions({
     },
     [firstBringBot]
   )
-
-  const openTriggerForText = useCallback((text: string) => {
-    trackedMentionsRef.current = reconcileTrackedMentionsOnEdit(
-      lastDraftRef.current,
-      text,
-      trackedMentionsRef.current
-    )
-    lastDraftRef.current = text
-    setMentionTrigger(extractMentionQuery(text, text.length, trackedMentionsRef.current))
-    setMentionIndex(0)
-  }, [])
 
   const consumeMentionsForSend = useCallback(
     (trimmed: string): { mentions?: MessageMentionView[]; metadata?: Record<string, unknown> } => {
@@ -289,6 +307,7 @@ export function useDirectChatBotMentions({
     syncTrigger,
     openTriggerForText,
     pickBot,
+    mentionBot,
     handlePermissionChoice,
     consumeMentionsForSend,
     handleMentionKeyDown

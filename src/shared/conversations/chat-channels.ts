@@ -44,6 +44,7 @@ export const CHAT_IPC_CHANNELS = {
   pauseDiscussion: 'chat:pauseDiscussion',
   resumeDiscussion: 'chat:resumeDiscussion',
   extendDiscussion: 'chat:extendDiscussion',
+  approveDiscussion: 'chat:approveDiscussion',
   closeDiscussion: 'chat:closeDiscussion',
   listDiscussionEvents: 'chat:listDiscussionEvents',
   ensureScope: 'chat:ensureScope'

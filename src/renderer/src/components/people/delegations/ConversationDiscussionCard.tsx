@@ -3,6 +3,8 @@ import type { DelegationView } from '../../../../../shared/conversations/delegat
 import type { AccountId } from '../../../../../shared/conversations/people'
 import type { DelegationParticipantDisplay } from '../../conversations/InlineDelegationBlock'
 import { useChatAgentRuns } from '../use-chat-agent-runs'
+import { useComposerBotMention } from '../../conversations/composer-bot-mention'
+import { BotIdSchema } from '../../../../../shared/conversations/chat-view'
 import { discussionPairOf } from './discussion-status'
 import { useDiscussionCardExpansion } from './discussion-card-expansion'
 import { InlineDiscussionCard } from './InlineDiscussionCard'
@@ -32,6 +34,7 @@ export function ConversationDiscussionCard({
   )
   const turns = useDiscussionTurns(delegation, kind, expanded)
   const { busy, actions } = useDiscussionControls(delegation, personName(viewerAccountId))
+  const mentionBot = useComposerBotMention()
   const actorAccountId = useDiscussionActor(delegation)
   const runs = useChatAgentRuns(delegation.conversationId)
   const { discussion, fromBotId, toBotId } = delegation
@@ -40,6 +43,12 @@ export function ConversationDiscussionCard({
   }
   const sender = botDisplay(fromBotId, delegation.fromAccountId)
   const receiver = botDisplay(toBotId, delegation.toAccountId)
+  const ownBot =
+    viewerAccountId === delegation.fromAccountId
+      ? sender
+      : viewerAccountId === delegation.toAccountId
+        ? receiver
+        : null
   // Every turn runs on the message before it: the card's own, then the last turn.
   const trigger = discussion.lastTurnMessageId ?? delegation.originMessageId
   const run = runs.find(
@@ -69,7 +78,15 @@ export function ConversationDiscussionCard({
         expanded={expanded}
         onExpandedChange={setExpanded}
         turns={turns}
-        actions={actions}
+        actions={{
+          ...actions,
+          ...(ownBot && mentionBot
+            ? {
+                onRequestChanges: () =>
+                  mentionBot({ botId: BotIdSchema.parse(ownBot.id), name: ownBot.name })
+              }
+            : {})
+        }}
       />
     </div>
   )

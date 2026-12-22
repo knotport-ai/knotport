@@ -26,7 +26,7 @@ import type {
   TurnItemState
 } from './shared-group-bot-runner-types'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
-import { runDiscussionTurn } from '../discussions/discussion-turn'
+import { isDiscussionRun, runClaimedDiscussion } from '../discussions/discussion-claimed-run'
 import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
 import {
   desktopOwnerCommandVerifier,
@@ -112,6 +112,7 @@ export async function runClaimedBotTurn(args: {
     heartbeatAgentRun: deps.api.heartbeatAgentRun,
     isActive: args.isActive,
     onCanceled: () => args.onCancel(claimed.run_id),
+    ...(isDiscussionRun(claimed) ? { onLeaseLost: () => args.onCancel(claimed.run_id) } : {}),
     onRunUpdated: (updated) => {
       steering = updated.frozen_identity.discussion?.steering_messages ?? steering
     },
@@ -122,19 +123,14 @@ export async function runClaimedBotTurn(args: {
   active.heartbeat = heartbeat
   await heartbeat.start('Reading conversation')
 
-  const { discussion } = claimed.frozen_identity
-  if (discussion) {
-    if (!deps.discussions) {
-      throw new Error('Bot discussions are unavailable on this computer.')
-    }
-    await runDiscussionTurn({
+  // Before the owner gate: a discussion asks its owner itself, once.
+  if (isDiscussionRun(claimed)) {
+    await runClaimedDiscussion({
       active,
       bot,
       claimed,
-      discussion,
       steering: () => steering,
       deps,
-      port: deps.discussions,
       projector,
       sessionId,
       policy,
@@ -142,7 +138,8 @@ export async function runClaimedBotTurn(args: {
       heartbeat,
       isActive: args.isActive,
       ensureRunItem,
-      callbacks: args.makeTurnCallbacks(claimed.bot_id, sessionId, itemState, heartbeat)
+      callbacksFor: (state) =>
+        args.makeTurnCallbacks(claimed.bot_id, sessionId, state ?? itemState, heartbeat)
     })
     return
   }

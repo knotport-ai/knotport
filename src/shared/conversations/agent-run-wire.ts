@@ -2,7 +2,7 @@
 // and realtime `agent_run.*` sync events (`docs/api-phase5.md`).
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { DiscussionRunIdentityWire } from './discussion'
+import { DiscussionReportIdentityWire, DiscussionRunIdentityWire } from './discussion'
 import { AccountIdSchema } from './people'
 import {
   BotIdSchema,
@@ -48,7 +48,9 @@ export const AgentRunFrozenIdentityWire = lazyZodSchema(() =>
     ucp_checkout_id: z.string().nullable().optional(),
     requester_profile_uri: z.string().nullable().optional(),
     /** Set on every turn of a bot-to-bot discussion, whose trigger kind stays `delegation`. */
-    discussion: DiscussionRunIdentityWire.nullable().optional()
+    discussion: DiscussionRunIdentityWire.nullable().optional(),
+    /** Set instead of `discussion` when the opening bot reports to the chat how the discussion stands. */
+    discussion_report: DiscussionReportIdentityWire.nullable().optional()
   })
 )
 export type AgentRunFrozenIdentity = z.infer<typeof AgentRunFrozenIdentityWire>

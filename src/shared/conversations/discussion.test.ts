@@ -9,7 +9,10 @@ import {
 import { chatErrorOf } from './chat-error-wire'
 import { parseSyncEventPayload, SyncEventWire } from './chat-wire'
 import { BotIdSchema } from './chat-view'
+import { AgentRunFrozenIdentityWire } from './agent-run-wire'
 import {
+  discussionAwaitsApprovalBy,
+  discussionWaitsOnBot,
   DiscussionRunIdentityWire,
   parseListDiscussionEventsResponse,
   toDiscussionView,
@@ -107,6 +110,7 @@ describe('discussion wire shapes', () => {
     [{ phase: 'adjourned' }, false, { phase: 'closed', outcome: 'other' }],
     [{ phase: 'paused', pause_reason: 'budget' }, true, { pauseReason: 'budget' }],
     [{ phase: 'paused', pause_reason: 'quorum' }, true, { pauseReason: 'other' }],
+    [{ phase: 'paused', pause_reason: 'approval' }, true, { pauseReason: 'approval' }],
     [{ phase: 'closed', outcome: 'turn_limit' }, false, { outcome: 'turn_limit' }],
     [
       { phase: 'closed', outcome: 'concluded', outcome_message_id: 'm9' },
@@ -116,6 +120,51 @@ describe('discussion wire shapes', () => {
     [{ phase: 'closed', outcome: 'merged' }, false, { outcome: 'other' }]
   ])('normalizes %j with the delegation open: %s', (wire, open, expected) => {
     expect(toDiscussionView(discussionWire(wire), open)).toMatchObject(expected)
+  })
+
+  it('waits for every owner who still has to approve, and for no bot', () => {
+    const waiting = (approval: DiscussionSnapshot['approval'], pause_reason = 'approval') => {
+      const view = toDiscussionView(
+        discussionWire({ phase: 'paused', pause_reason, approval }),
+        true
+      )
+      return ['ann', 'ben', 'cal'].filter((id) => discussionAwaitsApprovalBy(view, id))
+    }
+    const approved = [{ account_id: 'ann', approved_at: '2026-12-08T22:00:00Z', later: 1 }]
+    const required_account_ids = ['ann', 'ben']
+    expect(waiting({ required_account_ids, approved: [] })).toEqual(['ann', 'ben'])
+    expect(waiting({ required_account_ids, approved })).toEqual(['ben'])
+    expect(waiting({ required_account_ids, approved: [] }, 'budget')).toEqual([])
+    const view = toDiscussionView(
+      discussionWire({
+        phase: 'paused',
+        pause_reason: 'approval',
+        approval: { required_account_ids, approved }
+      }),
+      true
+    )
+    expect(discussionWaitsOnBot(view)).toBeNull()
+    expect(view.approval).toEqual({
+      requiredAccountIds: ['ann', 'ben'],
+      approved: [{ accountId: 'ann', approvedAt: '2026-12-08T22:00:00Z' }]
+    })
+  })
+
+  it('reads a report of a kind it does not know', () => {
+    const id = '0193a700-1111-7000-8000-000000000002'
+    const account = 'acct_11111111111111111111111111111111'
+    const identity = AgentRunFrozenIdentityWire.parse({
+      conversation_id: id,
+      trigger_message_id: id,
+      trigger_message_sequence: 9,
+      bot_id: 'bot_ava',
+      owner_account_id: account,
+      requester_account_id: account,
+      is_owner_request: false,
+      trigger_kind: 'delegation',
+      discussion_report: { delegation_id: 'd1', thread_id: 't', kind: 'from_the_future', later: 1 }
+    })
+    expect(identity.discussion_report).toMatchObject({ kind: 'from_the_future' })
   })
 
   it.each([undefined, null, [], [{ message_id: 'm1', body: '@Ava go lower', later: 1 }]])(

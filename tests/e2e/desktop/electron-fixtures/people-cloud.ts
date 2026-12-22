@@ -18,6 +18,8 @@ export type PeopleCloudState = {
   delegations: DelegationSnapshot[]
   /** Everything after the first load, in stream order. */
   events: SyncEventSnapshot[]
+  /** What the service does when the person under test moves a discussion, such as `approve`. */
+  onDiscussionControl?: (action: string) => DelegationSnapshot
 }
 
 export type PeopleCloud = {
@@ -151,6 +153,10 @@ function replyTo(
     /^\/v2\/chat\/delegations\/[^/]+\/discussion\/events$/.test(url.pathname)
   ) {
     return ok({ events: [] })
+  }
+  const control = /^\/v2\/chat\/delegations\/[^/]+\/discussion\/(\w+)$/.exec(url.pathname)
+  if (method === 'POST' && control && state.onDiscussionControl) {
+    return ok({ delegation: state.onDiscussionControl(control[1]!) })
   }
   // Realtime and everything else People does not need: the app falls back to polling for sync.
   return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'Not found' } } }

@@ -4,6 +4,10 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ChatApi } from '../../../../../preload/api/chat/chat-api'
+import {
+  ComposerBotMentionProvider,
+  type ComposerBotMention
+} from '../../conversations/composer-bot-mention'
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../../shared/conversations/people'
@@ -11,6 +15,7 @@ import { resetChatClientStoreForTest } from '../chat-client-store'
 import { resetDiscussionCardExpansionForTest } from './discussion-card-expansion'
 import {
   ALICE,
+  ALICE_BOT,
   BOB,
   BOB_BOT,
   CAROL,
@@ -37,6 +42,7 @@ function installChat(overrides: Record<string, unknown> = {}) {
     pauseDiscussion: ok(null),
     resumeDiscussion: ok(null),
     extendDiscussion: ok(null),
+    approveDiscussion: ok(null),
     closeDiscussion: ok(null),
     listDiscussionEvents: ok([]),
     groupHistory: ok({ messages: [], hasMore: false, nextBeforeSequence: null }),
@@ -48,16 +54,22 @@ function installChat(overrides: Record<string, unknown> = {}) {
   return chat
 }
 
-function show(delegation: DelegationView, viewer: AccountId = ALICE) {
+function show(
+  delegation: DelegationView,
+  viewer: AccountId = ALICE,
+  mentionBot: ComposerBotMention | null = vi.fn()
+) {
   const node = (next: DelegationView): React.JSX.Element => (
     <TooltipProvider>
-      <GroupDiscussionRow
-        message={ORIGIN}
-        delegation={next}
-        group={GROUP}
-        accountId={viewer}
-        localBots={[]}
-      />
+      <ComposerBotMentionProvider value={mentionBot}>
+        <GroupDiscussionRow
+          message={ORIGIN}
+          delegation={next}
+          group={GROUP}
+          accountId={viewer}
+          localBots={[]}
+        />
+      </ComposerBotMentionProvider>
     </TooltipProvider>
   )
   const view = render(node(delegation))
@@ -70,6 +82,19 @@ const actionNames = (): (string | null)[] =>
   within(card())
     .queryAllByRole('button')
     .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+
+const awaitingApproval = (...approved: AccountId[]): DelegationView =>
+  discussionDelegation({
+    phase: 'paused',
+    pauseReason: 'approval',
+    turnCount: 4,
+    approval: {
+      requiredAccountIds: [ALICE, BOB],
+      approved: approved.map((accountId) => ({ accountId, approvedAt: null }))
+    }
+  })
+const statusLine = (): string | null | undefined =>
+  card().querySelector('[data-discussion-status]')?.textContent
 
 beforeEach(() => {
   runs.list = []
@@ -87,6 +112,8 @@ describe('who may do what', () => {
   const waiting = discussionDelegation({}, { state: 'requested' })
   const active = discussionDelegation({ turnCount: 2 })
   const paused = discussionDelegation({ phase: 'paused', pauseReason: 'budget', turnCount: 6 })
+  const proposed = awaitingApproval()
+  const signed = awaitingApproval(ALICE)
   const closed = discussionDelegation({ phase: 'closed', outcome: 'concluded' }, { state: 'done' })
   const member = { ...GROUP.members[0]!, accountId: CAROL }
 
@@ -94,6 +121,10 @@ describe('who may do what', () => {
     ['an owner while waiting', waiting, ALICE, ['Stop']],
     ['an owner during turns', active, BOB, ['Pause']],
     ['an owner once paused', paused, ALICE, ['Continue', 'End']],
+    ['an owner who has not approved', proposed, ALICE, ['Approve', 'Request changes', 'Decline']],
+    ['an owner who approved', signed, ALICE, ['Request changes', 'Decline']],
+    ['the other owner then', signed, BOB, ['Approve', 'Request changes', 'Decline']],
+    ['a group owner while it waits for approval', proposed, CAROL, []],
     ['an owner once closed', closed, ALICE, []],
     ['a group owner during turns', active, CAROL, ['Pause']],
     ['a group owner once paused', paused, CAROL, []]
@@ -143,6 +174,37 @@ describe('controls', () => {
       outcome: 'stopped',
       resultText: 'Ended by Alice.'
     })
+  })
+
+  it('approves, starts a message to the own bot, and declines', async () => {
+    const chat = installChat()
+    const target = { delegationId: ORIGIN.metadata?.delegation_id, expectedVersion: 1 }
+    const mentionBot = vi.fn()
+    const view = show(awaitingApproval(), ALICE, mentionBot)
+    expect(statusLine()).toBe('Waiting for your approval')
+    for (const name of ['Approve', 'Request changes', 'Decline']) {
+      expect(screen.getByRole('button', { name }).dataset.variant).toBe('ghost-muted')
+    }
+    await press('Approve')
+    expect(chat.approveDiscussion).toHaveBeenCalledExactlyOnceWith(target)
+    view.update(awaitingApproval(ALICE))
+    expect(statusLine()).toBe('You approved · Waiting for Bob')
+    await press('Request changes')
+    expect(mentionBot).toHaveBeenCalledExactlyOnceWith({ botId: ALICE_BOT, name: 'Finance' })
+    await press('Decline')
+    expect(chat.closeDiscussion).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      outcome: 'stopped',
+      resultText: 'Ended by Alice.'
+    })
+    cleanup()
+    show(awaitingApproval(), BOB, mentionBot)
+    await press('Request changes')
+    expect(mentionBot).toHaveBeenLastCalledWith({ botId: BOB_BOT, name: 'Marketing' })
+    cleanup()
+    // A closed group has nowhere to write the change.
+    show(awaitingApproval(), ALICE, null)
+    expect(actionNames()).toEqual(['Approve', 'Decline', 'Show turns'])
   })
 
   it('stays silent when someone else moved first, and reports any other failure', async () => {

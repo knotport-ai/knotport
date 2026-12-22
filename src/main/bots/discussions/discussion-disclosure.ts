@@ -110,6 +110,17 @@ export function isPrivatelyInformed(ledger: readonly DiscussionLedgerRecord[]): 
   )
 }
 
+const COMMITMENT_REASONS: ReadonlySet<DisclosureReason> = new Set([
+  'amount',
+  'money_percentage',
+  'schedule'
+])
+
+/** Whether a conclusion names money or a date, which both owners approve whatever the bots say of it. */
+export function namesCommitment({ reasons }: OutgoingClassification): boolean {
+  return reasons.some((reason) => COMMITMENT_REASONS.has(reason))
+}
+
 export function classifyOutgoing(args: {
   text: string
   ledger: readonly DiscussionLedgerRecord[]

@@ -27,10 +27,13 @@ export async function readDiscussionTranscript(args: {
 }): Promise<DiscussionTranscript> {
   const { chat, claimed } = args
   const { conversation_id: conversationId, frozen_identity: identity } = claimed
-  const { discussion } = identity
+  const { discussion: turn, discussion_report: report } = identity
+  const discussion = turn ?? report
   if (!discussion) {
     throw new Error('Not a discussion run.')
   }
+  // A turn reads what came before it; a report reads every turn there was.
+  const lastTurn = turn ? turn.turn_index - 1 : (report?.turn_count ?? DISCUSSION_MAX_TURNS)
   const snapshot = chat.snapshot()
   const group =
     snapshot.status === 'ready' ? snapshot.groups?.find(({ id }) => id === conversationId) : null
@@ -49,7 +52,7 @@ export async function readDiscussionTranscript(args: {
     const index = extractDiscussionTurn(message.metadata)
     if (
       index === null ||
-      index >= discussion.turn_index ||
+      index > lastTurn ||
       message.senderKind !== 'bot' ||
       message.deletedAt ||
       extractDiscussionId(message.metadata) !== discussion.delegation_id ||

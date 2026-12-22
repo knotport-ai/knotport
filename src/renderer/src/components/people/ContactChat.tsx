@@ -24,6 +24,7 @@ import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/Nati
 import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { ContactChatTranscriptBody } from './ContactChatTranscriptScroll'
+import { ComposerBotMentionProvider } from '../conversations/composer-bot-mention'
 import { ContactChatComposer, ContactChatHeader } from './ContactChatHeader'
 import { DirectChatBotMentionOverlays } from './DirectChatBotMentionBar'
 import { ChatDevicePendingReviewNotice } from './PeopleDevicePendingReviewNotice'
@@ -278,49 +279,51 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
           ) : (
             <div className="relative flex min-h-0 flex-1 flex-col" {...fileIntake.paneDropProps}>
               <NativeChatDockTranscript>
-                <ContactChatTranscriptBody
-                  origin={origin}
-                  activeThread={activeThread}
-                  pinnedMessages={interactions.pinnedMessages}
-                  reachable={chat.reachable}
-                  error={chat.error}
-                  loadingInitial={chat.loadingInitial}
-                  scrollRef={scrollRef}
-                  stickToBottomRef={stickToBottomRef}
-                  followLatestRef={bridge.followLatestRef}
-                  hasMore={chat.hasMore}
-                  loadingEarlier={chat.loadingEarlier}
-                  messages={visibleMessages}
-                  activeRuns={activeRuns}
-                  conversation={chat.conversation}
-                  ownBots={ownBots}
-                  accountId={accountId}
-                  person={person}
-                  delegations={delegations}
-                  mentionHints={mentionHints}
-                  highlightedMessageId={interactions.highlightedMessageId}
-                  activeFindMessageId={bridge.activeFindMessageId}
-                  quotedMessageId={interactions.quotedMessage?.messageId ?? null}
-                  anchoredDiscussionsByMessageId={
-                    activeThread ? undefined : anchoredDiscussionsByMessageId
-                  }
-                  selectionMode={interactions.selectionMode}
-                  selectedIds={interactions.selectedIds}
-                  floatingHeader={floatingHeader}
-                  findBar={<NativeChatSurfaceFindBar surface={surface} isVisible />}
-                  transcriptControlRef={bridge.transcriptControlRef}
-                  onHighlightMessage={interactions.highlightMessage}
-                  onStickToBottomChange={bridge.setStickToBottom}
-                  onToggleSelect={interactions.toggleSelectMessage}
-                  onJumpToMessage={interactions.jumpToMessage}
-                  onOpenDiscussionThread={openDiscussionThread}
-                  onUnpin={interactions.unpin}
-                  onLoadEarlier={handleLoadEarlier}
-                  onRetry={chat.retry}
-                  onEdit={editUnsentMessage}
-                  onDiscard={chat.discard}
-                  onReply={(msg) => interactions.startQuote(msg.clientId)}
-                />
+                <ComposerBotMentionProvider value={peerUnavailable ? null : botMentions.mentionBot}>
+                  <ContactChatTranscriptBody
+                    origin={origin}
+                    activeThread={activeThread}
+                    pinnedMessages={interactions.pinnedMessages}
+                    reachable={chat.reachable}
+                    error={chat.error}
+                    loadingInitial={chat.loadingInitial}
+                    scrollRef={scrollRef}
+                    stickToBottomRef={stickToBottomRef}
+                    followLatestRef={bridge.followLatestRef}
+                    hasMore={chat.hasMore}
+                    loadingEarlier={chat.loadingEarlier}
+                    messages={visibleMessages}
+                    activeRuns={activeRuns}
+                    conversation={chat.conversation}
+                    ownBots={ownBots}
+                    accountId={accountId}
+                    person={person}
+                    delegations={delegations}
+                    mentionHints={mentionHints}
+                    highlightedMessageId={interactions.highlightedMessageId}
+                    activeFindMessageId={bridge.activeFindMessageId}
+                    quotedMessageId={interactions.quotedMessage?.messageId ?? null}
+                    anchoredDiscussionsByMessageId={
+                      activeThread ? undefined : anchoredDiscussionsByMessageId
+                    }
+                    selectionMode={interactions.selectionMode}
+                    selectedIds={interactions.selectedIds}
+                    floatingHeader={floatingHeader}
+                    findBar={<NativeChatSurfaceFindBar surface={surface} isVisible />}
+                    transcriptControlRef={bridge.transcriptControlRef}
+                    onHighlightMessage={interactions.highlightMessage}
+                    onStickToBottomChange={bridge.setStickToBottom}
+                    onToggleSelect={interactions.toggleSelectMessage}
+                    onJumpToMessage={interactions.jumpToMessage}
+                    onOpenDiscussionThread={openDiscussionThread}
+                    onUnpin={interactions.unpin}
+                    onLoadEarlier={handleLoadEarlier}
+                    onRetry={chat.retry}
+                    onEdit={editUnsentMessage}
+                    onDiscard={chat.discard}
+                    onReply={(msg) => interactions.startQuote(msg.clientId)}
+                  />
+                </ComposerBotMentionProvider>
               </NativeChatDockTranscript>
               <NativeChatDock keepFloatingTerminalTriggerClear>
                 {interactions.selectionMode ? (

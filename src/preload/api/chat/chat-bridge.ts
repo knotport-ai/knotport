@@ -61,6 +61,7 @@ export const chatApi = {
   pauseDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.pauseDiscussion, args),
   resumeDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.resumeDiscussion, args),
   extendDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.extendDiscussion, args),
+  approveDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.approveDiscussion, args),
   closeDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.closeDiscussion, args),
   listDiscussionEvents: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.listDiscussionEvents, args),
   ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args),

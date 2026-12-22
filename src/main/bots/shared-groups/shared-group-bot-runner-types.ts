@@ -200,10 +200,12 @@ export type SharedGroupBotRunnerDeps = {
 
 export type ActiveClaimedRunHandle = {
   runId: string
+  /** The server queued this run again while it was still in hand here. */
+  requeued?: boolean
   botId: BotId
   delegationId?: string | null
   delegationSettled?: boolean
-  /** A turn of a discussion, whose item and delegation outlive the run. */
+  /** A turn of a discussion or its report, whose item and delegation are not the run's to settle. */
   discussion?: boolean
   sessionId: string | null
   itemUid: string | null

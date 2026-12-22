@@ -42,7 +42,7 @@ export class DelegationItemBridge {
 
   constructor(private readonly ports: DelegationItemBridgePorts) {
     this.projector = new SharedGroupBotItemProjector(ports.items)
-    this.discussions = new DiscussionItemStatus(this.projector)
+    this.discussions = new DiscussionItemStatus(this.projector, ports.resolveAccountName)
   }
 
   private cacheKey(delegationId: DelegationId, botId: BotId): string {

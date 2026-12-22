@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { UnifiedGroupChatView } from '@/components/bots/UnifiedGroupChat'
@@ -95,6 +95,57 @@ it('shows the reply that follows an agreement as an ordinary message of that bot
   expect(row.textContent).toContain('Marketing')
   expect(row.textContent).toContain('Finance keeps 60k.')
   expect(row.closest('[data-inline-discussion]')).toBeNull()
+})
+
+const report = chatMessage(9, 'Finance keeps 60k and marketing runs the event.', {
+  senderId: ALICE,
+  senderKind: 'bot',
+  senderBotId: ALICE_BOT,
+  kind: 'bot_reply',
+  metadata: { discussion_outcome: { id: delegation.id, status: 'agreed' } }
+})
+const approval = {
+  requiredAccountIds: [ALICE, BOB],
+  approved: [ALICE, BOB].map((accountId) => ({ accountId, approvedAt: null }))
+}
+
+it('folds the card to one line once the opening bot has reported the agreement', () => {
+  const closed = discussionDelegation(
+    {
+      phase: 'closed',
+      outcome: 'concluded',
+      turnCount: 3,
+      nextSpeakerBotId: null,
+      outcomeMessageId: report.serverId,
+      approval
+    },
+    { state: 'done', resultText: 'Finance keeps 60k.' }
+  )
+  const { container } = showGroup([closed], [ORIGIN, ...turns, report])
+  const row = container.querySelector(`[data-contact-message="${report.clientId}"]`)!
+  expect(row.textContent).toContain('Finance')
+  expect(screen.getAllByText(report.body)).toHaveLength(1)
+  const card = container.querySelector('[data-inline-discussion]')!
+  expect(card.querySelector('[data-discussion-status]')?.textContent).toBe(
+    'Agreed · Confirmed by Alice and Bob'
+  )
+  expect(card.querySelector('[data-discussion-result]')?.className).toContain('truncate')
+  expect(card.textContent).not.toContain(report.body)
+})
+
+it('starts a message to the own bot before what was already written', async () => {
+  const waiting = discussionDelegation({
+    phase: 'paused',
+    pauseReason: 'approval',
+    turnCount: 3,
+    approval: { ...approval, approved: [] }
+  })
+  const { container } = showGroup([waiting], [ORIGIN, ...turns, report])
+  const input = container.querySelector('textarea')!
+  fireEvent.change(input, { target: { value: 'less for the event' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
+  expect(input.value).toBe('@Finance less for the event')
+  await waitFor(() => expect(document.activeElement).toBe(input))
 })
 
 it('keeps the turns out of the main chat before the discussion itself has arrived', () => {

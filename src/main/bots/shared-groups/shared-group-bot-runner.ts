@@ -16,6 +16,7 @@ import { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import { runClaimedBotTurn, type ActiveClaimedRunHandle } from './shared-group-bot-claimed-run'
 import { createSharedBotTurnCallbacks } from './shared-group-bot-turn-callbacks'
 import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
+import { isDiscussionRun } from '../discussions/discussion-claimed-run'
 import { settleFailedDiscussionRun } from '../discussions/discussion-settlement'
 import { formatSanitizedBotFailureReply } from './non-owner-confinement-enforcement'
 import {
@@ -58,6 +59,10 @@ export class SharedGroupBotRunner {
       return Promise.resolve()
     }
     if (event.kind === 'agent_run.queued') {
+      const active = this.activeRuns.get(event.run.run_id)
+      if (active) {
+        active.requeued = true
+      }
       return this.tryClaimAndRun(event.run.run_id, event.run.bot_id)
     }
     if (event.kind === 'agent_run.canceled') {
@@ -181,7 +186,7 @@ export class SharedGroupBotRunner {
       }
       claimed = claimRes.value
       active.delegationId = claimed.delegation_id ?? null
-      active.discussion = Boolean(claimed.frozen_identity.discussion)
+      active.discussion = isDiscussionRun(claimed)
       await runClaimedBotTurn({
         active,
         bot,
@@ -214,6 +219,11 @@ export class SharedGroupBotRunner {
     } finally {
       active.heartbeat?.stop()
       this.activeRuns.delete(runId)
+    }
+    // A discussion's reports and turns about the same message share one run ID, so the next one can
+    // be queued before this one is out of hand.
+    if (active.requeued && active.discussion) {
+      await this.tryClaimAndRun(runId, botId)
     }
   }
 }

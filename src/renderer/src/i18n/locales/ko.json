@@ -31356,7 +31356,11 @@
         "expired": "만료됨",
         "waitingForYourBot": "회원님의 Bot을 기다리는 중",
         "waitingForBot": "{{name}} 님의 Bot을 기다리는 중",
-        "active": "토론 중 · {{budget}}턴 중 {{turn}}번째"
+        "active": "토론 중 · {{budget}}턴 중 {{turn}}번째",
+        "waitingForYourApproval": "회원님의 승인을 기다리는 중",
+        "waitingForApproval": "{{name}} 님의 승인을 기다리는 중",
+        "youApproved": "승인함 · {{name}} 님을 기다리는 중",
+        "agreedConfirmed": "합의됨 · {{names}} 님이 확인함"
       },
       "turns": "토론 턴",
       "loading": "턴 불러오는 중…",
@@ -31370,7 +31374,10 @@
       "stop": "중지",
       "pause": "일시 중지",
       "continue": "계속",
-      "end": "종료"
+      "end": "종료",
+      "approve": "승인",
+      "requestChanges": "변경 요청",
+      "decline": "거절"
     }
   },
   "start": {

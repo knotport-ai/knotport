@@ -7,7 +7,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
-import type { DiscussionView } from '../../../../../shared/conversations/discussion'
+import {
+  discussionAwaitsApprovalBy,
+  type DiscussionView
+} from '../../../../../shared/conversations/discussion'
 import type { AccountId } from '../../../../../shared/conversations/people'
 import type { DelegationParticipantDisplay } from '../../conversations/InlineDelegationBlock'
 import { CHAT_MESSAGE_AVATAR_SLOT_CLASS, CHAT_MESSAGE_ROW_CLASS } from '../ContactChatMessageRow'
@@ -246,7 +249,20 @@ function DiscussionActionRow({
       {active && !(waiting && ownsOne) && discussion.nextSpeakerBotId
         ? button(t('people.discussion.pause', 'Pause'), actions.onPause)
         : null}
-      {!active ? (
+      {discussion.pauseReason === 'approval' ? (
+        <>
+          {discussionAwaitsApprovalBy(discussion, viewerAccountId)
+            ? button(t('people.discussion.approve', 'Approve'), actions.onApprove)
+            : null}
+          {actions.onRequestChanges
+            ? button(
+                t('people.discussion.requestChanges', 'Request changes'),
+                actions.onRequestChanges
+              )
+            : null}
+          {button(t('people.discussion.decline', 'Decline'), actions.onEnd)}
+        </>
+      ) : !active ? (
         <>
           {button(t('people.discussion.continue', 'Continue'), actions.onContinue)}
           {button(t('people.discussion.end', 'End'), actions.onEnd)}

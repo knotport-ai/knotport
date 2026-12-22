@@ -102,6 +102,46 @@ describe('a discussion turn', () => {
     expect(run.delegations.complete).not.toHaveBeenCalled()
   })
 
+  it('leaves a conclusion both owners must approve open, on the word of the bot alone', async () => {
+    const run = makeDiscussionRun({
+      responses: [
+        '<discussion_reply final="true" approval="required">Ann sends the draft.</discussion_reply>'
+      ]
+    })
+    await run.start()
+    expect(run.sent()[0]).toMatchObject({
+      body: 'Ann sends the draft.',
+      metadata: { discussion_final: true, discussion_needs_approval: true }
+    })
+    expect(run.port.conclude).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['an amount', 'Finance keeps $60k.'],
+    ['a percentage about money', 'We agree on a 15% discount.'],
+    ['a date', 'The launch is on March 3.']
+  ])('asks for approval of a conclusion with %s that the bot did not mark', async (_name, text) => {
+    const run = makeDiscussionRun({ responses: [reply(text, true)] })
+    const done = run.start()
+    await run.pending()
+    run.answerOnCard({ decision: 'approve' })
+    await done
+    expect(run.sent()[0]).toMatchObject({
+      body: text,
+      metadata: { discussion_final: true, discussion_needs_approval: true }
+    })
+    expect(run.port.conclude).not.toHaveBeenCalled()
+  })
+
+  it('asks no approval for an amount in a turn that concludes nothing', async () => {
+    const run = makeDiscussionRun({ responses: [reply('How about $60k?')] })
+    const done = run.start()
+    await run.pending()
+    run.answerOnCard({ decision: 'approve' })
+    await done
+    expect(run.sent()[0]!.metadata).not.toHaveProperty('discussion_needs_approval')
+  })
+
   it('shows the owner the exact text after a private consultation, and sends it once shared', async () => {
     const run = makeDiscussionRun({ responses: [CONSULT, reply('Ours is large, so use Parquet.')] })
     const done = run.start()

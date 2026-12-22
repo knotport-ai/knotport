@@ -107,6 +107,7 @@ export function useUnifiedGroupDraft({
     handleDraftChange,
     pickMention,
     insertAtMention,
+    mentionBot,
     consumeMentionsForSend
   } = useUnifiedGroupMentions({
     localBots,
@@ -241,6 +242,7 @@ export function useUnifiedGroupDraft({
     handleDraftChange,
     pickMention,
     insertAtMention,
+    mentionBot,
     editUnsentMessage,
     submitDraft,
     sendVoiceMessage,

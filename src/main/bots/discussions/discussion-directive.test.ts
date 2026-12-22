@@ -9,13 +9,20 @@ describe('parseDiscussionDirective', () => {
   it.each([
     [
       '<discussion_reply final="false">Hello</discussion_reply>',
-      { kind: 'reply', text: 'Hello', final: false }
+      { kind: 'reply', text: 'Hello', final: false, needsApproval: false }
     ],
     [
       'Thinking out loud.\n<discussion_reply final="true">\nAgreed.\n</discussion_reply>\nDone.',
-      { kind: 'reply', text: 'Agreed.', final: true }
+      { kind: 'reply', text: 'Agreed.', final: true, needsApproval: false }
     ],
-    ['<discussion_reply>Hi</discussion_reply>', { kind: 'reply', text: 'Hi', final: false }],
+    [
+      '<discussion_reply final="true" approval="required">Pay by Friday.</discussion_reply>',
+      { kind: 'reply', text: 'Pay by Friday.', final: true, needsApproval: true }
+    ],
+    [
+      '<discussion_reply>Hi</discussion_reply>',
+      { kind: 'reply', text: 'Hi', final: false, needsApproval: false }
+    ],
     [
       '<discussion_consult to="Data Bot">What is the size?</discussion_consult>',
       { kind: 'consult', to: 'Data Bot', question: 'What is the size?' }
@@ -26,7 +33,7 @@ describe('parseDiscussionDirective', () => {
     ],
     [
       '<discussion_reply final="false">Use a < b, and <b>bold</b>.</discussion_reply>',
-      { kind: 'reply', text: 'Use a < b, and <b>bold</b>.', final: false }
+      { kind: 'reply', text: 'Use a < b, and <b>bold</b>.', final: false, needsApproval: false }
     ]
   ])('reads %s', (response, expected) => {
     expect(parseDiscussionDirective(response)).toEqual(expected)
@@ -50,6 +57,15 @@ describe('parseDiscussionDirective', () => {
     ['an unknown directive', '<discussion_close>a</discussion_close>'],
     ['an unknown final', '<discussion_reply final="maybe">a</discussion_reply>'],
     ['an unknown attribute', '<discussion_reply final="true" to="x">a</discussion_reply>'],
+    ['an unknown approval', '<discussion_reply final="true" approval="maybe">a</discussion_reply>'],
+    [
+      'approval of something not final',
+      '<discussion_reply final="false" approval="required">a</discussion_reply>'
+    ],
+    [
+      'an attribute beside approval',
+      '<discussion_reply final="true" approval="required" to="x">a</discussion_reply>'
+    ],
     ['a consult without a name', '<discussion_consult>q</discussion_consult>'],
     ['a repeated attribute', '<discussion_consult to="A" to="B">q</discussion_consult>'],
     ['an oversized question', `<discussion_ask_owner>${'x'.repeat(4_001)}</discussion_ask_owner>`],

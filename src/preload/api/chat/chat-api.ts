@@ -237,6 +237,7 @@ export type ChatApi = {
   pauseDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
   resumeDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
   extendDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
+  approveDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
   closeDiscussion: (
     args: DiscussionControlArgs & { outcome: 'concluded' | 'stopped'; resultText: string }
   ) => Promise<ChatResult<DelegationView>>

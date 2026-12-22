@@ -30586,7 +30586,11 @@
         "expired": "期限切れ",
         "waitingForYourBot": "あなたのBotを待っています",
         "waitingForBot": "{{name}}のBotを待っています",
-        "active": "ディスカッション中 · {{budget}}ターン中{{turn}}ターン目"
+        "active": "ディスカッション中 · {{budget}}ターン中{{turn}}ターン目",
+        "waitingForYourApproval": "あなたの承認待ち",
+        "waitingForApproval": "{{name}}の承認待ち",
+        "youApproved": "承認済み · {{name}}の承認待ち",
+        "agreedConfirmed": "合意済み · {{names}}が確認"
       },
       "turns": "ディスカッションのターン",
       "loading": "ターンを読み込み中…",
@@ -30600,7 +30604,10 @@
       "stop": "停止",
       "pause": "一時停止",
       "continue": "続ける",
-      "end": "終了"
+      "end": "終了",
+      "approve": "承認",
+      "requestChanges": "変更を依頼",
+      "decline": "却下"
     }
   },
   "start": {

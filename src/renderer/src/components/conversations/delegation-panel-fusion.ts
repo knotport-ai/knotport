@@ -5,6 +5,7 @@
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
+  discussionAwaitsApprovalBy,
   discussionWaitsOnBot,
   type DiscussionView
 } from '../../../../shared/conversations/discussion'
@@ -33,6 +34,12 @@ function discussionPanelBucket(
     case 'closed':
       return 'done'
     case 'paused': {
+      if (discussion.pauseReason === 'approval') {
+        const ownsOne = viewerAccountId === fromAccountId || viewerAccountId === toAccountId
+        return ownsOne && discussionAwaitsApprovalBy(discussion, viewerAccountId)
+          ? 'needs_you'
+          : 'waiting'
+      }
       const waitsOn = discussionWaitsOnBot(discussion)
       const owner = waitsOn === fromBotId ? fromAccountId : waitsOn === toBotId ? toAccountId : null
       return owner === viewerAccountId ? 'needs_you' : 'waiting'

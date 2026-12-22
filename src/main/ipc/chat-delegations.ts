@@ -147,6 +147,9 @@ export function registerChatDelegationHandlers(
   ipc.handle(CHAT_IPC_CHANNELS.extendDiscussion, (_event, raw: unknown) =>
     chat.delegations.discussion.extend(DiscussionControlArgs.parse(raw))
   )
+  ipc.handle(CHAT_IPC_CHANNELS.approveDiscussion, (_event, raw: unknown) =>
+    chat.delegations.discussion.approve(DiscussionControlArgs.parse(raw))
+  )
   ipc.handle(CHAT_IPC_CHANNELS.closeDiscussion, (_event, raw: unknown) =>
     chat.delegations.discussion.close(CloseDiscussionArgs.parse(raw))
   )

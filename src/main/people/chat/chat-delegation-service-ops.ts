@@ -52,7 +52,7 @@ type ExpectedGuard = {
 
 export class ChatServiceDelegationBridge {
   private readonly listeners = new Set<DelegationEventListener>()
-  /** Pause, resume, extend and close for delegations that carry a discussion. */
+  /** Pause, resume, extend, approve and close for delegations that carry a discussion. */
   readonly discussion = new ChatServiceDiscussionBridge(
     (work) => this.run(work),
     (event) => this.notify(event)

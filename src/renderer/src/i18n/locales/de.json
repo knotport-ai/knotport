@@ -30995,7 +30995,11 @@
         "expired": "Abgelaufen",
         "waitingForYourBot": "Wartet auf deinen Bot",
         "waitingForBot": "Wartet auf den Bot von {{name}}",
-        "active": "In Diskussion · Runde {{turn}} von {{budget}}"
+        "active": "In Diskussion · Runde {{turn}} von {{budget}}",
+        "waitingForYourApproval": "Wartet auf deine Zustimmung",
+        "waitingForApproval": "Wartet auf Zustimmung von {{name}}",
+        "youApproved": "Du hast zugestimmt · Wartet auf {{name}}",
+        "agreedConfirmed": "Einig · Bestätigt von {{names}}"
       },
       "turns": "Diskussionsrunden",
       "loading": "Runden werden geladen…",
@@ -31009,7 +31013,10 @@
       "stop": "Stoppen",
       "pause": "Pausieren",
       "continue": "Fortsetzen",
-      "end": "Beenden"
+      "end": "Beenden",
+      "approve": "Zustimmen",
+      "requestChanges": "Änderungen anfordern",
+      "decline": "Ablehnen"
     }
   },
   "start": {

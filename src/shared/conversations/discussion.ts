@@ -10,6 +10,16 @@ export const DISCUSSION_MAX_TURNS = 20
 export const DISCUSSION_MAX_TOPIC_CHARS = 240
 export const DISCUSSION_TURN_MAX_CHARS = 1_200
 
+/** Who has to approve what the bots agreed on before it counts, and who already did. */
+const DiscussionApprovalWire = lazyZodSchema(() =>
+  z.object({
+    required_account_ids: z.array(z.string()).default([]),
+    approved: z
+      .array(z.object({ account_id: z.string(), approved_at: z.string().nullable().optional() }))
+      .default([])
+  })
+)
+
 // Open strings on purpose: a value a later server adds must never make a whole snapshot unreadable.
 export const DiscussionSnapshotWire = lazyZodSchema(() =>
   z.object({
@@ -27,6 +37,7 @@ export const DiscussionSnapshotWire = lazyZodSchema(() =>
     last_turn_message_id: z.string().nullable().optional(),
     /** The main-chat message that reports the conclusion, once the server has posted one. */
     outcome_message_id: z.string().nullable().optional(),
+    approval: DiscussionApprovalWire.nullable().optional(),
     expires_at: z.string(),
     version: z.number().int().positive()
   })
@@ -71,6 +82,28 @@ export const DiscussionRunIdentityWire = lazyZodSchema(() =>
 )
 export type DiscussionRunIdentity = z.infer<typeof DiscussionRunIdentityWire>
 
+/** Asks the opening bot to tell the chat how its discussion stands. It holds only what the chat can read. */
+export const DiscussionReportIdentityWire = lazyZodSchema(() =>
+  z.object({
+    delegation_id: z.string().min(1),
+    thread_id: z.string().min(1),
+    topic: z.string().optional(),
+    kind: z.string(),
+    outcome: z.string().nullable().optional(),
+    result_text: z.string().nullable().optional(),
+    turn_count: z.number().int().nonnegative().optional(),
+    peer_bot_id: z.string().optional(),
+    peer_owner_account_id: z.string().optional(),
+    origin_message_id: z.string().optional(),
+    approvals: z
+      .array(z.object({ account_id: z.string(), approved_at: z.string().nullable().optional() }))
+      .nullable()
+      .optional(),
+    steering_messages: z.array(DiscussionSteeringMessageWire).nullable().optional()
+  })
+)
+export type DiscussionReportIdentity = z.infer<typeof DiscussionReportIdentityWire>
+
 export const DiscussionEventWire = lazyZodSchema(() =>
   z.object({
     event_id: z.string(),
@@ -89,8 +122,13 @@ export const ListDiscussionEventsResponseWire = lazyZodSchema(() =>
 )
 
 export type DiscussionPhase = 'active' | 'paused' | 'closed'
-export type DiscussionPauseReason = 'budget' | 'owner' | 'admin' | 'stalled' | 'other'
+export type DiscussionPauseReason = 'budget' | 'owner' | 'admin' | 'stalled' | 'approval' | 'other'
 export type DiscussionOutcome = 'concluded' | 'stopped' | 'turn_limit' | 'expired' | 'other'
+
+export type DiscussionApproval = {
+  requiredAccountIds: string[]
+  approved: { accountId: string; approvedAt: string | null }[]
+}
 
 export type DiscussionView = {
   threadId: string
@@ -106,6 +144,8 @@ export type DiscussionView = {
   nextSpeakerBotId: string | null
   lastTurnMessageId: string | null
   outcomeMessageId: string | null
+  /** Set while the agreement waits for approval, and after it was approved. */
+  approval?: DiscussionApproval
   expiresAt: string
   version: number
 }
@@ -121,7 +161,7 @@ export type DiscussionEventView = {
   createdAt: string
 }
 
-const PAUSE_REASONS = ['budget', 'owner', 'admin', 'stalled'] as const
+const PAUSE_REASONS = ['budget', 'owner', 'admin', 'stalled', 'approval'] as const
 const OUTCOMES = ['concluded', 'stopped', 'turn_limit', 'expired'] as const
 
 function knownOrOther<T extends string>(
@@ -157,6 +197,17 @@ export function toDiscussionView(
     nextSpeakerBotId: wire.next_speaker_bot_id ?? null,
     lastTurnMessageId: wire.last_turn_message_id ?? null,
     outcomeMessageId: wire.outcome_message_id ?? null,
+    ...(wire.approval
+      ? {
+          approval: {
+            requiredAccountIds: wire.approval.required_account_ids,
+            approved: wire.approval.approved.map((entry) => ({
+              accountId: entry.account_id,
+              approvedAt: entry.approved_at ?? null
+            }))
+          }
+        }
+      : {}),
     expiresAt: wire.expires_at,
     version: wire.version
   }
@@ -171,11 +222,23 @@ export function discussionWaitsOnBot(view: DiscussionView): string | null {
     case 'owner':
     case 'stalled':
       return view.nextSpeakerBotId
+    // Both owners approve, so `discussionAwaitsApprovalBy` answers for each of them.
+    case 'approval':
     case 'admin':
     case 'other':
     case null:
       return null
   }
+}
+
+/** Whether the agreement still waits for this owner of one of the two bots. */
+export function discussionAwaitsApprovalBy(view: DiscussionView, ownerAccountId: string): boolean {
+  const { approval, pauseReason } = view
+  return (
+    pauseReason === 'approval' &&
+    (!approval || approval.requiredAccountIds.includes(ownerAccountId)) &&
+    !approval?.approved.some(({ accountId }) => accountId === ownerAccountId)
+  )
 }
 
 export function parseListDiscussionEventsResponse(value: unknown): DiscussionEventView[] {
