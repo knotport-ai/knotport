@@ -33,7 +33,7 @@ export function useNativeChatTranscriptScroll({
   transcriptKey
 }: NativeChatTranscriptScrollOptions): NativeChatTranscriptScroll {
   const followingRef = useRef(true)
-  const { preserve, reset } = useTranscriptInteractionAnchor(
+  const { preserve, reset, endRoom } = useTranscriptInteractionAnchor(
     scrollRef,
     transcriptKey,
     isVisible,
@@ -78,6 +78,7 @@ export function useNativeChatTranscriptScroll({
     alignOnCommit: false,
     alignEnd: () => performApplicationScroll(scrollToEnd),
     beforeAlign: () => preserve() || deferPinIfForwarding(),
+    endRoom,
     onLayout: () => {
       const element = scrollRef.current
       if (isVisibleRef.current && hasMeasurableViewport(element)) {
