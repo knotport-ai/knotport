@@ -6,6 +6,7 @@ import type { HostInstance } from 'react-native'
 import {
   CircleCheck,
   CircleSlash,
+  CircleX,
   House,
   ListChecks,
   MessageSquare,
@@ -27,8 +28,12 @@ import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { TextInputSheetContent } from '../../components/sheets/TextInputModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { Translate } from '../../i18n/mobile-i18n'
+import type { BotItemMoves } from './use-bot-item-moves'
 import { MobileBotItemStatusIcon } from './MobileBotItemStatusIcon'
-import { BOTS_ITEM_WAITING_CAPABILITY } from '../../../../src/shared/bot-runtime-capabilities'
+import {
+  BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY,
+  BOTS_ITEM_WAITING_CAPABILITY
+} from '../../../../src/shared/bot-runtime-capabilities'
 import { sliceAtCodeUnitLimit } from '../../../../src/shared/text/surrogate-safe-text-slice'
 import { useRouteCapability } from '../../worktree/execution-hosts/use-route-capability'
 import {
@@ -73,6 +78,31 @@ function statusActions(
   }))
 }
 
+/** Dismiss for the items among `items` that ask the owner; none on a host without it. */
+function dismissAction(
+  items: readonly BotItem[],
+  t: Translate,
+  dismiss: ((items: readonly BotItem[]) => void) | null
+): ActionSheetAction[] {
+  const asking = items.filter((item) => item.status === 'needs_you')
+  return dismiss && asking.length > 0
+    ? [
+        {
+          id: 'dismiss',
+          label:
+            items.length === 1
+              ? t('bots.items.dismiss.action', 'Dismiss')
+              : t('bots.items.dismiss.some', 'Dismiss {{count}} in Needs you', {
+                  count: asking.length
+                }),
+          hint: t('bots.items.dismiss.quietly', 'Without notifying the bot'),
+          icon: CircleX,
+          onPress: () => dismiss(asking)
+        }
+      ]
+    : []
+}
+
 export function MobileBotItemSheets({
   sheet,
   setSheet,
@@ -80,8 +110,7 @@ export function MobileBotItemSheets({
   hostName,
   onSelect,
   onOpenChat,
-  move,
-  snooze
+  moves: { move, snooze, dismiss }
 }: {
   sheet: BotItemSheet | null
   setSheet: (sheet: BotItemSheet | null) => void
@@ -91,12 +120,13 @@ export function MobileBotItemSheets({
   /** Long-press → Select starts multi-select with this row checked. */
   onSelect: ((item: BotItem) => void) | null
   onOpenChat: (item: BotItem) => void
-  /** Resolves true once the host took the change. */
-  move: (items: readonly BotItem[], to: BotItemStatus, reason?: string) => Promise<boolean>
-  /** Snoozes until a time, or brings back with null; resolves true once the host took it. */
-  snooze: (items: readonly BotItem[], until: number | null) => Promise<boolean>
+  moves: Omit<BotItemMoves, 'busy'>
 }) {
   const t = useMobileTranslation()
+  const takesDismiss = useRouteCapability(BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY)
+  const dismissItems = takesDismiss
+    ? (items: readonly BotItem[]): void => void dismiss(items)
+    : null
   const waiting = useRouteCapability(BOTS_ITEM_WAITING_CAPABILITY)
   const close = () => setSheet(null)
   const toStatus = (items: readonly BotItem[]) => (status: BotItemStatus) =>
@@ -137,6 +167,7 @@ export function MobileBotItemSheets({
           closeBeforePress: true,
           onPress: () => setSheet({ kind: 'status', item: row })
         },
+        ...dismissAction([row], t, dismissItems),
         ...snoozeAction([row], t, setSheet),
         {
           id: 'chat',
@@ -179,6 +210,7 @@ export function MobileBotItemSheets({
           status
             ? [
                 ...statusActions(status.status, t, toStatus([status]), waiting),
+                ...dismissAction([status], t, dismissItems),
                 ...snoozeAction([status], t, setSheet)
               ]
             : []
@@ -195,6 +227,7 @@ export function MobileBotItemSheets({
           moving
             ? [
                 ...statusActions(null, t, toStatus(moving), waiting),
+                ...dismissAction(moving, t, dismissItems),
                 ...snoozeAction(moving, t, setSheet)
               ]
             : []

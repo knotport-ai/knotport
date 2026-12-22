@@ -22,6 +22,7 @@ import {
   requireCurrentAdmission,
   type EffectContext
 } from './gateway-command-dispatch'
+import { dismissGatewayDecision } from './gateway-command-dismiss'
 import { answerGatewayStructuredPrompt } from './gateway-command-structured'
 import { answerGatewaySharedBotApproval } from './gateway-shared-bot-approvals'
 import { compactGatewayText } from './gateway-compact-text'
@@ -173,6 +174,9 @@ export function createGatewayCommandEffect(
   return async (command, context) => {
     if (command.type === 'answerDecision') {
       return answerDecision(runtime, dispatcher, command, context)
+    }
+    if (command.type === 'dismissDecision') {
+      return dismissGatewayDecision(runtime, dispatcher, command, context)
     }
     const bot = runtime.bots.enabled() && runtime.bots.list().find(({ id }) => id === command.botId)
     const text = command.type === 'startTask' ? command.instruction : command.text

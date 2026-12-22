@@ -253,6 +253,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
               seenEventId=""
               closedTotal={merged.list.closedTotal}
               onMoreClosed={merged.list.loadMoreClosed}
+              olderDeliveries={merged.olderDeliveries}
               staleDays={null}
               now={clock}
               focusUid={returnTo}

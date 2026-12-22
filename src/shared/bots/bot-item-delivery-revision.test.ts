@@ -144,4 +144,17 @@ describe('the words people see', () => {
     )
     expect(botItemDeliveryDecisionWords({ to: 'done', rev: 'two' }, t)).toBeNull()
   })
+
+  it('words a dismissal apart from an acceptance, for a delivery and for a question', () => {
+    expect(botItemDeliveryOutcomeName({ outcome: 'dismissed' }, t)).toBe('Dismissed')
+    expect(botItemDeliveryDecisionWords({ to: 'done', cause: 'dismissed', rev: 2 }, t)).toBe(
+      'dismissed v2 and closed it'
+    )
+    expect(botItemDeliveryDecisionWords({ to: 'done', cause: 'dismissed' }, t)).toBe(
+      'dismissed this and closed it'
+    )
+    expect(
+      botItemDeliveryDecisionWords({ to: 'working', cause: 'dismissed', question: 'e1' }, t)
+    ).toBe('dismissed the question')
+  })
 })

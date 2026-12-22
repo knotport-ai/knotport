@@ -7,8 +7,15 @@ import { ProducerRevision } from '../runtime/sidebar-inputs/producer-revision'
 
 /** Which items' `markFacts` rows a call can change, told from its arguments before it is sent:
  *  `none` changes none; `uid` the item its first argument names; `add` only the item it creates, which no mark
- *  names unless the caller chose its uid; `ownerStatus` / `ownerSnooze` the items their input lists; `all` any. */
-type BotItemMarkReach = 'none' | 'uid' | 'add' | 'ownerStatus' | 'ownerSnooze' | 'all'
+ *  names unless the caller chose its uid; `ownerStatus` / `ownerSnooze` / `ownerDismiss` the items their input lists; `all` any. */
+type BotItemMarkReach =
+  | 'none'
+  | 'uid'
+  | 'add'
+  | 'ownerStatus'
+  | 'ownerSnooze'
+  | 'ownerDismiss'
+  | 'all'
 
 const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   // Reads
@@ -39,6 +46,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   usageLimitWaitUids: 'none',
   ownerCommentByRequest: 'none',
   latestEventId: 'none',
+  olderDeliveries: 'none',
   owedMail: 'none',
   owedCommentAttachmentUploads: 'none',
   prWatchByPr: 'none',
@@ -67,6 +75,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   add: 'add',
   ownerStatus: 'ownerStatus',
   ownerSnooze: 'ownerSnooze',
+  ownerDismiss: 'ownerDismiss',
   // Writes to whichever items link an automation or belong to a deleted bot.
   waitEnded: 'all',
   deleteBot: 'all'
@@ -107,6 +116,8 @@ function reachedUids(reach: BotItemMarkReach, args: readonly unknown[]): readonl
         typeof first === 'object' && first !== null && 'uids' in first ? first.uids : null
       return Array.isArray(uids) && uids.every((uid) => typeof uid === 'string') ? uids : 'all'
     }
+    case 'ownerDismiss':
+      return Array.isArray(first) && first.every((uid) => typeof uid === 'string') ? first : 'all'
     case 'ownerSnooze': {
       const items =
         typeof first === 'object' && first !== null && 'items' in first ? first.items : null

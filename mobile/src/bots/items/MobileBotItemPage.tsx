@@ -8,7 +8,8 @@ import { House, MessageSquare } from 'lucide-react-native'
 import type { Bot } from '../../../../src/shared/bot-types'
 import {
   BOTS_ITEM_ATTACHMENT_STAGING_RUNTIME_CAPABILITY,
-  BOTS_ITEM_COMMENT_ATTACHMENTS_RUNTIME_CAPABILITY
+  BOTS_ITEM_COMMENT_ATTACHMENTS_RUNTIME_CAPABILITY,
+  BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY
 } from '../../../../src/shared/bot-runtime-capabilities'
 import { botItemAttachmentTarget } from '../../../../src/shared/agent-session/agent-session-attachments'
 import { isBotItemSnoozed, type BotItem } from '../../../../src/shared/bots/bot-items'
@@ -67,6 +68,7 @@ export function MobileBotItemPage({
   hostName,
   onBack,
   setSheet,
+  dismiss,
   onOpenChat,
   onOpenWorker,
   onOpenFile,
@@ -90,6 +92,8 @@ export function MobileBotItemPage({
   hostName: string
   onBack: () => void
   setSheet: (sheet: BotItemSheet) => void
+  /** Ends what the items ask without notifying the bot; resolves true once the host took it. */
+  dismiss: (items: readonly BotItem[], askId: string) => Promise<boolean>
   onOpenChat: (item: BotItem, chatId?: string) => void
   onOpenWorker: (worker: BotChatTreeWorker) => void
   onOpenFile: (path: string) => void
@@ -105,6 +109,7 @@ export function MobileBotItemPage({
   const lastEventId = view.events.at(-1)?.id ?? ''
   const takesImages = useRouteCapability(BOTS_ITEM_COMMENT_ATTACHMENTS_RUNTIME_CAPABILITY)
   const stagesImages = useRouteCapability(BOTS_ITEM_ATTACHMENT_STAGING_RUNTIME_CAPABILITY)
+  const takesDismiss = useRouteCapability(BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY)
   // One item on one host: its pending comments and its asks' held answers.
   const itemKey = botItemAskCardKey(hostKey, bot.id, uid)
   const pending = usePhoneBotItemPendingComments({
@@ -151,6 +156,7 @@ export function MobileBotItemPage({
     host: view.item ? { item: view.item, events: view.events } : null,
     onOpenWithCard: jump.top,
     send: quick,
+    dismiss: takesDismiss ? dismiss : null,
     commentScope: `bot-item-comment:${uid}`,
     hasDraft: !boxEmpty
   })

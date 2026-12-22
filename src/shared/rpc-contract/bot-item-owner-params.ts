@@ -148,6 +148,20 @@ export const BotItemsOwnerStatus = lazyZodSchema(() =>
   })
 )
 
+/** Dismiss what these items ask: a delivery closes unaccepted, a question ends unanswered. Nothing is sent to
+ *  the bot. `questionIds`, by uid: the question the owner saw, refused with `item_changed` once the item no
+ *  longer waits on it. Only to a host advertising BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY. */
+export const BotItemsOwnerDismiss = lazyZodSchema(() =>
+  z.object({
+    ...Owner,
+    items: z.array(z.string().min(1)).min(1, 'Name the items').max(200),
+    questionIds: z
+      .record(z.string().min(1).max(200), z.string().min(1).max(128))
+      .refine((value) => Object.keys(value).length <= 200, 'Name up to 200 questions')
+      .optional()
+  })
+)
+
 /** Snooze items until `until` (epoch ms), or bring them back with null. Each item names the newest
  *  event by anyone but the owner that the owner's view showed: a later one refuses the snooze. */
 export const BotItemsOwnerSnooze = lazyZodSchema(() =>

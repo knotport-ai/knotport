@@ -16,10 +16,16 @@ import { botItemWaitOf, groupByBotItemWait } from '../../../../../shared/bots/bo
 import type { BotNeedsYouAsks } from '../BotNeedsYouSection'
 import { botErrorMessage } from '../bot-presentation'
 import { BotItemGroup } from './BotItemGroup'
+import type { BotItemOlderDelivery } from '../../../../../shared/bots/bot-item-schema'
 import type { BotItemRowAction } from './BotItemRow'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemSelectionPill } from './BotItemSelectionPill'
-import { botItemsByBot, setBotItemsStatus } from './use-bot-items'
+import {
+  botItemsByBot,
+  botTakesDismiss,
+  dismissShownBotItems,
+  setBotItemsStatus
+} from './bot-item-bulk-writes'
 import { useBotItemSnoozing } from './BotItemSnooze'
 import { BOT_ITEMS_SCROLLER_ATTR, useBotItemsViewport } from './bot-items-viewport'
 import { listOwner, type BotItemsListMembers } from './bot-items-list-owner'
@@ -39,6 +45,8 @@ export type BotItemsListProps = {
   /** Closed items on the host, past what is loaded; Show more reads them. */
   closedTotal: number
   onMoreClosed: (() => Promise<unknown>) | null
+  /** Deliveries still waiting though their chat has since settled a later one, as the hosts name them. */
+  olderDeliveries?: readonly BotItemOlderDelivery[]
   staleDays: number | null
   now: number
   /** The row to focus as the list shows (Back from its item): unfolded, shown and scrolled to. */
@@ -136,6 +144,26 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
     }
   }
 
+  const dismiss = async (items: readonly BotItem[]): Promise<void> => {
+    try {
+      await dismissShownBotItems(items, botOf)
+      setSelected(new Set())
+    } catch (error) {
+      toast.error(botErrorMessage(error))
+    }
+  }
+
+  // Those this list shows now, still waiting on the delivery the host named.
+  const olderAsks = new Map(props.olderDeliveries?.map(({ uid, questionId }) => [uid, questionId]))
+  const older =
+    olderAsks.size === 0
+      ? []
+      : groups.needs_you.filter(
+          (item) =>
+            item.question?.eventId === (olderAsks.get(item.uid) ?? null) &&
+            botTakesDismiss(botOf(item))
+        )
+
   const notes = useBotItemStatusNotes((items, to, note) => void move(items, to, note))
 
   const act = useLatestHandler((item: BotItem, action: BotItemRowAction): void => {
@@ -143,6 +171,8 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
       onOpen(item)
     } else if (action.kind === 'done') {
       void move([item], 'done')
+    } else if (action.kind === 'dismiss') {
+      void dismiss([item])
     } else {
       void move([item], 'canceled')
     }
@@ -175,6 +205,8 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
             viewport={viewport}
             onCancelAll={id === 'stale' ? () => move(groups.stale, 'canceled', staleReason) : null}
             staleReason={staleReason}
+            olderCount={id === 'needs_you' ? older.length : 0}
+            onClearOlder={() => dismiss(older)}
           />
         ))}
         {selectedItems.length > 0 ? (
@@ -183,6 +215,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
             snoozing={snoozing}
             botOf={botOf}
             onMove={(to) => notes.move(selectedItems, to)}
+            onDismiss={(items) => void dismiss(items)}
             onClear={() => setSelected(new Set())}
           />
         ) : null}

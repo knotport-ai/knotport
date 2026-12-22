@@ -1,12 +1,13 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { agentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { codexProviderHandle } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../shared/bots/bot-item-mail-sender'
 import type { AgentJournalBotItemNoteItem } from '../../../../shared/bots/bot-item-note'
+import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import { botItemEventId } from '../../../../shared/bots/bot-items'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { noteBotItemWrite } from '../../../bots/bot-item-chat-notes'
@@ -24,7 +25,7 @@ import { agentSessionRecordFixture } from '../../../native-chat/testing/agent-se
 import { openTestAgentSessionDatabase } from '../../agent-session/records/agent-session-record-store-test-harness'
 import { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
-import { botItemMailId, sendBotItemMail } from './bots-items-mail'
+import { botItemMailId, noteBotItemDismissal, sendBotItemMail } from './bots-items-mail'
 
 const HOME = '54889ba4-947c-4531-8221-8ab6aea262a9'
 const SIBLING = 'eae99fff-0cb1-49a9-877d-b90ceb29375a'
@@ -575,5 +576,58 @@ describe('sendBotItemMail same-bot sibling-chat self-echoes', () => {
     await rig.restart()
     expect(rig.items.owedMail(0).mails).toEqual([])
     expect(await rig.readNotes(HOME)).toHaveLength(1)
+  })
+
+  it('notes a dismissal in its own chat without mail or a wake, however many items it took', async () => {
+    const rig = await createRig()
+    const add = (chatId: string, title: string) =>
+      rig.items.add(
+        {
+          ownerBotId: BOT_ID,
+          chatId,
+          source: { kind: 'home', title: null },
+          title,
+          status: 'working',
+          links: []
+        },
+        { kind: 'bot', botId: BOT_ID, chatId }
+      ).uid
+    const delivery = add(HOME, 'Fix the check')
+    const question = add(HOME, 'Plan the rollout')
+    const thread = add(THREAD, 'Reply to the customer')
+    rig.items.set(
+      delivery,
+      { status: 'needs_you', ask: botItemDeliveryAsk('Fixed.'), revision: {} },
+      HOME_ACTOR
+    )
+    const asks = { status: 'needs_you', comment: 'When should this go out?' } as const
+    rig.items.set(question, asks, HOME_ACTOR)
+    rig.items.set(thread, asks, THREAD_ACTOR)
+    const messages = vi.spyOn(rig.mail, 'insertMessage')
+    const written = rig.items
+      .ownerDismiss([delivery, question, thread], OWNER_ACTOR)
+      .items.map(({ uid, eventId }) => ({ uid, eventId: eventId! }))
+    const store = {
+      get: async (...args: Parameters<BotItemsStore['get']>) => rig.items.get(...args),
+      events: async (...args: Parameters<BotItemsStore['events']>) => rig.items.events(...args)
+    }
+    await noteBotItemDismissal(rig.runtime, store, written)
+    await noteBotItemDismissal(rig.runtime, store, written)
+
+    expect(rig.wakes).toEqual([])
+    expect(messages).not.toHaveBeenCalled()
+    expect(rig.items.owedMail(0).mails).toEqual([])
+    expect(await rig.readNotes(HOME)).toEqual([
+      expect.objectContaining({
+        by: 'owner',
+        entries: [
+          expect.objectContaining({ uid: delivery, to: 'done', cause: 'dismissed' }),
+          expect.objectContaining({ uid: question, to: 'working', cause: 'dismissed' })
+        ]
+      })
+    ])
+    expect(await rig.readNotes(THREAD)).toEqual([
+      expect.objectContaining({ entries: [expect.objectContaining({ uid: thread })] })
+    ])
   })
 })

@@ -69,6 +69,9 @@ export type BotItemQuickReplyActions = {
   restore: (answer: BotItemHeldAnswer, plain?: boolean) => boolean
   /** Answer in the comment box: it takes focus, glowing once, with `words` after its own. */
   type: (words?: string) => void
+  /** Ends the waiting ask unanswered, every open line of it, without telling the bot. Absent where the
+   *  bot's host has no Dismiss. */
+  dismiss?: () => void
   /** The waiting ask of several questions, all its lines at once. */
   steps?: BotItemQuestionSteps | null
   /** Per ask, the answers of its sends on their way, by line. */

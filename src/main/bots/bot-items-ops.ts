@@ -50,6 +50,8 @@ export const BOT_ITEMS_OPS = [
   'ownerStatus',
   'ownerAutoClose',
   'ownerSnooze',
+  'ownerDismiss',
+  'olderDeliveries',
   'latestEventId',
   'owedMail',
   'owedCommentAttachmentUploads',

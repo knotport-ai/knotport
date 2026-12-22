@@ -54,11 +54,13 @@ export function botItemDeliveryOutcomeName(
         : t('bots.items.delivery.outcome.changesRequested', 'Changes requested')
     case 'superseded':
       return t('bots.items.delivery.outcome.superseded', 'Superseded')
+    case 'dismissed':
+      return t('bots.items.delivery.outcome.dismissed', 'Dismissed')
   }
 }
 
-/** The owner's move on a revision, after their name in an item's activity: accepted it, or sent it back.
- *  Null for a move that decided no delivery. */
+/** The owner's move on a revision, after their name in an item's activity: accepted it, sent it back, or
+ *  dismissed it, as they can a question. Null for any other move. */
 export function botItemDeliveryDecisionWords(
   data: Record<string, unknown>,
   t: Translate
@@ -71,6 +73,14 @@ export function botItemDeliveryDecisionWords(
     return rev
       ? t('bots.items.activity.acceptedRevision', 'accepted {{rev}} and marked it done', { rev })
       : t('bots.items.activity.accepted', 'accepted this and marked it done')
+  }
+  if (data.cause === 'dismissed') {
+    if (data.to !== 'done') {
+      return t('bots.items.activity.dismissedQuestion', 'dismissed the question')
+    }
+    return rev
+      ? t('bots.items.activity.dismissedRevision', 'dismissed {{rev}} and closed it', { rev })
+      : t('bots.items.activity.dismissed', 'dismissed this and closed it')
   }
   if (data.effect === 'request_changes') {
     return rev

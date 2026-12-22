@@ -17,6 +17,7 @@ import type {
   GatewayStartedTask
 } from './gateway-command-ledger'
 import { gatewayOperationId } from './gateway-operation-id'
+import { isDecisionCommand, refusesDismissal } from './gateway-decision-command'
 
 export type GatewayCommandPrincipal = {
   id: string
@@ -80,7 +81,7 @@ export class GatewayCommandAuthority {
     const run = () => this.admit(command, principal, delivery)
     const key = JSON.stringify([principal.id, command.clientOperationKey])
     return runKeyedSerializedOperation(this.operations, key, () =>
-      command.type === 'answerDecision' && delivery === 'apply'
+      isDecisionCommand(command) && delivery === 'apply'
         ? runKeyedSerializedOperation(this.decisions, command.attentionId, run)
         : run()
     )
@@ -221,7 +222,9 @@ export class GatewayCommandAuthority {
       return { ...base, status: 'applied', resourceId: command.pendingOperationKey }
     }
     let decision: GatewayDecision | undefined
-    if (command.type === 'answerDecision') {
+    const decisionExpired = () =>
+      decision?.expiresAt !== undefined && (this.options.now ?? Date.now)() >= decision.expiresAt
+    if (isDecisionCommand(command)) {
       await this.options.refresh()
       const snapshot = await this.options.snapshot()
       if (
@@ -237,12 +240,12 @@ export class GatewayCommandAuthority {
         current?.kind === 'attention' && current.attention.kind === 'decision'
           ? current.attention
           : undefined
+      if (refusesDismissal(command, decision)) {
+        return { ...base, status: 'refused' }
+      }
       const resolution =
         (await this.options.resolution(command.attentionId)) ?? decision?.recordedResolution
-      if (
-        decision?.expiresAt !== undefined &&
-        (this.options.now ?? Date.now)() >= decision.expiresAt
-      ) {
+      if (decisionExpired()) {
         return { ...base, status: 'expired' }
       }
       if (
@@ -284,11 +287,7 @@ export class GatewayCommandAuthority {
       decision,
       operationId,
       admittedAt: base.admittedAt,
-      admit: () =>
-        admit() ??
-        (decision?.expiresAt !== undefined && (this.options.now ?? Date.now)() >= decision.expiresAt
-          ? 'expired'
-          : undefined)
+      admit: () => admit() ?? (decisionExpired() ? 'expired' : undefined)
     })
     if (applied.status !== 'applied') {
       return { ...base, ...applied }

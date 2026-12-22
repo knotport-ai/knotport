@@ -4,7 +4,8 @@
 // - each delivery comment is the next revision; one recorded before revisions numbers by its place;
 // - the owner's acceptance names the delivery it accepted, so it binds to that revision alone;
 // - a later revision supersedes an earlier one still waiting, and any new hand-over (a worker or PR
-//   linked, a bot's files, another delivery) or a worker settling supersedes an accepted one.
+//   linked, a bot's files, another delivery) or a worker settling supersedes an accepted one;
+// - the owner's dismissal names its delivery too, and is no acceptance: that revision stays dismissed.
 import { botItemEventId, parseBotItemEventId } from '../../shared/bots/bot-items'
 import { botItemAnswerEffect } from '../../shared/bots/bot-item-delivery'
 import {
@@ -104,6 +105,17 @@ export class BotItemDeliveryLedgerScan {
     if (revision.outcome !== 'superseded') {
       revision.outcome = 'changes-requested'
     }
+  }
+
+  /** The owner dismissed the delivery it names: closed without their acceptance. */
+  dismissed(event: BotItemEventRecord, delivery: number | null): void {
+    const revision = delivery === null ? undefined : this.byId.get(delivery)?.revision
+    if (revision?.outcome !== 'pending') {
+      return
+    }
+    revision.outcome = 'dismissed'
+    revision.decidedAt = event.createdAt
+    revision.decidedBy = decidedBy(event)
   }
 
   /** Whether the event id is a revision of this ledger. */

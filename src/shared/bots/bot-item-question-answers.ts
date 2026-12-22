@@ -26,7 +26,7 @@ export type BotItemQuestionAnswers = {
   byOrder: boolean[]
   /** Lines still open, and the agent still waiting on them. */
   waiting: boolean
-  /** Why its open lines take no answer: a later ask came, or the owner sent answers skipping them. */
+  /** Why its open lines take no answer: a later ask came, or the owner skipped or dismissed them. */
   ended: BotItemAskEnd | null
 }
 
@@ -155,6 +155,10 @@ export function botItemQuestionPairing(
   const asked = new Set<string>()
   for (const event of events) {
     if (endsAsks(event)) {
+      if (event.data.cause === 'dismissed' && open?.entry.answers.includes(null)) {
+        // The owner dismissed the ask: its open lines read as skipped, answered by nobody.
+        open.entry.ended = 'skipped'
+      }
       open = null
       continue
     }

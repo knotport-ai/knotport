@@ -28720,6 +28720,7 @@
         },
         "revision": "v{{rev}}",
         "outcome": {
+          "dismissed": "已忽略",
           "pending": "等你验收",
           "accepted": "已接受",
           "changesRequested": "已要求修改",
@@ -28767,6 +28768,9 @@
         "closed": "将此事项标记为已完成",
         "accepted": "接受了此次交付并将事项标记为已完成",
         "acceptedRevision": "接受了 {{rev}} 并将事项标记为已完成",
+        "dismissed": "忽略了此次交付并关闭了事项",
+        "dismissedQuestion": "忽略了这个问题",
+        "dismissedRevision": "忽略了 {{rev}} 并关闭了事项",
         "requestedChanges": "要求修改 {{rev}}",
         "requestedChangesPlain": "要求修改",
         "autoCloseGranted": "允许 bot 在工作结束后自行关闭此事项",
@@ -28815,6 +28819,8 @@
         "youCanceled": "你取消了 {{items}}",
         "youCanceledMany": "你取消了 {{count}} 个事项：{{items}}",
         "youChanged": "你更改了 {{items}}",
+        "youDismissed": "你忽略了 {{items}}",
+        "youDismissedMany": "你忽略了 {{count}} 个事项：{{items}}",
         "youMarked": "你将 {{items}} 标记为已完成",
         "youMarkedManyDone": "你将 {{count}} 个事项标记为已完成：{{items}}",
         "youAccepted": "你接受了 {{items}} 的交付",
@@ -28963,6 +28969,8 @@
         "pickCustom": "自定义时间"
       },
       "ask": {
+        "changesBelow": "要求修改…",
+        "changesBelowHint": "在下方的回复框中写明要修改的内容",
         "notSentYet": "尚未发送",
         "recommended": "推荐",
         "suggested": "建议",
@@ -29002,6 +29010,14 @@
         "workerFailed": "工作者失败",
         "workerStopped": "工作者已停止",
         "workerUnknown": "工作者状态未知"
+      },
+      "dismiss": {
+        "action": "忽略",
+        "hint": "直接清除，不会通知 bot",
+        "older": "清除较早的交付（{{count}}）",
+        "olderHint": "忽略所在聊天中已有后续交付完结的较早交付，不会通知 bot",
+        "quietly": "不通知 bot",
+        "some": "忽略“需要你”中的 {{count}} 项"
       }
     },
     "usageLimit": {

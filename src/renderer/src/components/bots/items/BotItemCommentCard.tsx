@@ -25,6 +25,7 @@ import {
 } from './BotItemActivityCard'
 import { BotItemClampedText } from './BotItemClampedText'
 import { BotItemDecisionDetails } from './BotItemDecisionDetails'
+import { BotItemDismissButton } from './BotItemDismissButton'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import type { BotItemActivityEntry } from '../../../../../shared/bots/bot-item-activity'
@@ -310,6 +311,11 @@ export function BotItemCommentCard({
             }
             actions={quickReplies}
           />
+        ) : waiting && quickReplies?.dismiss ? (
+          // An ask with no question of its own: the reply box answers it.
+          <div className="mt-1.5 flex justify-end">
+            <BotItemDismissButton onDismiss={quickReplies.dismiss} />
+          </div>
         ) : null}
         {failed ? (
           <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">

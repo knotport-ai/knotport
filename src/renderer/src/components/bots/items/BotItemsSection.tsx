@@ -144,6 +144,7 @@ export function BotItemsSection({
         seenEventId={seenEventId ?? ''}
         closedTotal={list.closedTotal}
         onMoreClosed={list.loadMoreClosed}
+        olderDeliveries={read?.olderDeliveries}
         staleDays={staleDays}
         now={now}
         focusUid={focusUid}

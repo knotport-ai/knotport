@@ -42,7 +42,12 @@ import { BotItemCommentBox, type BotItemCommentBoxHandle } from './BotItemCommen
 import { NativeChatSelectionQuote } from '../../native-chat/selection-quotes/NativeChatSelectionQuote'
 import { useLoadInitialBotItemQuestion } from './bot-item-comment-reveal'
 import { BotItemHeader } from './BotItemHeader'
-import { setBotItemAutoClose, setBotItemsStatus } from './use-bot-items'
+import {
+  botTakesDismiss,
+  dismissBotItems,
+  setBotItemAutoClose,
+  setBotItemsStatus
+} from './bot-item-bulk-writes'
 import { useBotItemSnoozing } from './BotItemSnooze'
 import type { BotItemViewRead } from './use-bot-item-view'
 import { useBotItemPendingComments } from './use-bot-item-pending-comments'
@@ -158,6 +163,13 @@ export function BotItemBody({
   // `waitingLine`: the question the comment box names, until a reply is on its way.
   const { steps, sent, failed, quick, fromBox, answerNone, answerWaiting, waitingLine, replyMark } =
     useBotItemQuestionSteps(viewBot, item, view.events, sendLatest, pending.shown, view.eventsRead)
+  const questionId = item.waitingAsk ?? item.question?.eventId
+  const canDismiss = botTakesDismiss(bot)
+  const dismiss = useLatestHandler((): void => {
+    void dismissBotItems(bot, [item.uid], questionId ? { [item.uid]: questionId } : {}).catch(
+      (error: unknown) => toast.error(botErrorMessage(error))
+    )
+  })
   const quickReplies = useMemo(
     () =>
       deleted
@@ -180,11 +192,11 @@ export function BotItemBody({
             },
             steps,
             failed,
-            sent
+            sent,
+            ...(canDismiss ? { dismiss } : {})
           },
-    [deleted, comment, quick, answerNone, answerWaiting, steps, sent, failed]
+    [deleted, comment, quick, answerNone, answerWaiting, steps, sent, failed, canDismiss, dismiss]
   )
-  const questionId = item.waitingAsk ?? item.question?.eventId
   useLoadInitialBotItemQuestion(questionId, view)
   const links = useNativeChatLinkActions(fileContext?.fileLinkContext ?? null, pane, {
     sessionId: null,

@@ -137,6 +137,7 @@ export const mobileNativeChatAskStylesSheet = themedStyleSheet((colors) => ({
     gap: spacing.sm
   },
   // 44 tall to the touch, centred in the 36 pt bar.
+  leaving: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   notNow: {
     minHeight: MIN_TOUCH_TARGET,
     marginVertical: (FOOTER_HEIGHT - MIN_TOUCH_TARGET) / 2,

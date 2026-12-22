@@ -149,7 +149,13 @@ const change = () =>
     z.object({
       type: z.literal('commandApplied'),
       clientOperationKey: z.uuid(),
-      command: z.enum(['startTask', 'answerDecision', 'messageBot', 'cancelPendingCommand']),
+      command: z.enum([
+        'startTask',
+        'answerDecision',
+        'dismissDecision',
+        'messageBot',
+        'cancelPendingCommand'
+      ]),
       resourceId: id(),
       actor: actor()
     })
@@ -231,6 +237,14 @@ export const GatewayCommandSchema = lazyZodSchema(() =>
       attentionId: id(),
       expectedRevision: epoch(),
       answer: decisionAnswer()
+    }),
+    // Ends an open decision whose target is a `botItem`, unanswered and without telling the bot; any
+    // other target refuses it. A host that takes it lists `bots.item-dismiss.v1` in `status.get`.
+    z.object({
+      ...commandEnvelope(),
+      type: z.literal('dismissDecision'),
+      attentionId: id(),
+      expectedRevision: epoch()
     }),
     z.object({
       ...commandEnvelope(),

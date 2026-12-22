@@ -28282,6 +28282,7 @@
         },
         "revision": "v{{rev}}",
         "outcome": {
+          "dismissed": "已忽略",
           "pending": "等你驗收",
           "accepted": "已接受",
           "changesRequested": "已要求變更",
@@ -28329,6 +28330,9 @@
         "closed": "將這個項目標為完成",
         "accepted": "接受了這次交付並將項目標為完成",
         "acceptedRevision": "接受了 {{rev}} 並將項目標為完成",
+        "dismissed": "忽略了這次交付並關閉了項目",
+        "dismissedQuestion": "忽略了這個問題",
+        "dismissedRevision": "忽略了 {{rev}} 並關閉了項目",
         "requestedChanges": "要求變更 {{rev}}",
         "requestedChangesPlain": "要求變更",
         "autoCloseGranted": "允許機器人在工作結束後自行關閉這個項目",
@@ -28377,6 +28381,8 @@
         "youCanceled": "你取消了 {{items}}",
         "youCanceledMany": "你取消了 {{count}} 個項目：{{items}}",
         "youChanged": "你變更了 {{items}}",
+        "youDismissed": "你忽略了 {{items}}",
+        "youDismissedMany": "你忽略了 {{count}} 個項目：{{items}}",
         "youMarked": "你將 {{items}} 標為完成",
         "youMarkedManyDone": "你將 {{count}} 個項目標為完成：{{items}}",
         "youAccepted": "你接受了 {{items}} 的交付",
@@ -28522,6 +28528,8 @@
         "pickCustom": "自訂時間"
       },
       "ask": {
+        "changesBelow": "要求修改…",
+        "changesBelowHint": "在下方的回覆框中寫明要修改的內容",
         "notSentYet": "尚未傳送",
         "recommended": "建議",
         "replaced": "代理程式提出了新問題。請先閱讀，再回覆。",
@@ -28563,6 +28571,14 @@
         "workerFailed": "工作者失敗",
         "workerStopped": "工作者已停止",
         "workerUnknown": "工作者狀態不明"
+      },
+      "dismiss": {
+        "action": "忽略",
+        "hint": "直接清除，不會通知機器人",
+        "older": "清除較早的交付（{{count}}）",
+        "olderHint": "忽略所在聊天中已有後續交付完結的較早交付，不會通知機器人",
+        "quietly": "不通知機器人",
+        "some": "忽略「需要你」中的 {{count}} 項"
       }
     },
     "search": {

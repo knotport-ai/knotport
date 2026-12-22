@@ -349,6 +349,7 @@ export function ConversationHomeBody({
               seenEventId=""
               closedTotal={merged.list.closedTotal}
               onMoreClosed={merged.list.loadMoreClosed}
+              olderDeliveries={merged.olderDeliveries}
               staleDays={null}
               now={clock}
               focusUid={returnTo}

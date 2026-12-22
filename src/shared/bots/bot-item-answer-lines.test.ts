@@ -261,3 +261,38 @@ it('shows a recorded answer of several questions whole, as older hosts wrote it'
   ]).find((at) => at.key === 'r')
   expect(entry?.kind === 'comment' && entry.beside).toBeFalsy()
 })
+
+it('reads the open lines of a question the owner dismissed as skipped, keeping its answers', () => {
+  const pairing = botItemQuestionPairing({ status: 'working' }, [
+    {
+      id: 'e1',
+      kind: 'commented',
+      actor: { kind: 'bot', botId: 'agent', chatId: 'chat' },
+      data: {
+        ask: {
+          questions: [
+            { prompt: 'Region?', options: [{ label: 'us-east' }] },
+            { prompt: 'Ship?', options: [{ label: 'Yes' }] }
+          ]
+        }
+      },
+      at: 1
+    },
+    {
+      id: 'e2',
+      kind: 'commented',
+      actor: { kind: 'owner' },
+      data: { text: 'Region? → us-east' },
+      at: 2
+    },
+    {
+      id: 'e3',
+      kind: 'status',
+      actor: { kind: 'owner' },
+      data: { from: 'needs_you', to: 'working', cause: 'dismissed', question: 'e1' },
+      at: 3
+    }
+  ]).questions.get('e1')
+  expect(pairing?.answers.map((event) => event?.id ?? null)).toEqual(['e2', null])
+  expect(pairing?.ended).toBe('skipped')
+})

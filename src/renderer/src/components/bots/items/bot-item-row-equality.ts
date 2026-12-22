@@ -62,6 +62,8 @@ const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
   // Shown only in the item's header menu, which reads the live item.
   autoClose: skipped,
   selfClosing: skipped,
+  // Read by the bot's reminder alone.
+  dismissed: skipped,
   // The delivery ledger: shown in the item's header, which reads the live item.
   deliveries: skipped,
   closeNote: (a, b) => a.closeNote === b.closeNote,

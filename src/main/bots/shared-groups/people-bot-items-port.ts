@@ -90,7 +90,13 @@ export function createRuntimeBotItemsPort(
               live = false
               void access.store.markMailSent([reply.id]).catch(() => undefined)
               onResponse({ text: String(reply.data.text) })
-            } else if (record?.status === 'canceled') {
+            } else if (
+              record?.status === 'canceled' ||
+              // Dismissed, the request takes no answer: it ends as a canceled one does.
+              events.some(
+                (event) => event.actor.kind === 'owner' && event.data.cause === 'dismissed'
+              )
+            ) {
               live = false
               onResponse({ canceled: true })
             }

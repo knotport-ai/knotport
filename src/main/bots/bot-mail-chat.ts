@@ -26,6 +26,20 @@ export async function botMailSession(
   return botHomeMailSession(runtime, bot, botHomeOfChat(runtime, bot, chatId))
 }
 
+/** The chat `botMailSession` names while one is open, making none: null when neither takes mail. */
+export async function openBotMailSession(
+  runtime: KnotportRuntimeService,
+  bot: Bot,
+  chatId: string
+): Promise<string | null> {
+  const original = await botChatTakingMail(runtime, bot, chatId)
+  if (original) {
+    return original.sessionId
+  }
+  const home = botHome(bot, botHomeOfChat(runtime, bot, chatId))
+  return (home && botChatTakingMailNow(runtime, bot, home)?.sessionId) || null
+}
+
 /** The Home Chat session that takes the bot's mail now. */
 export async function botHomeMailSession(
   runtime: KnotportRuntimeService,

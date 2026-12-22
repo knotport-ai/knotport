@@ -2,6 +2,7 @@
 // with its options (detail, Recommended, pick several where the agent asked so), Other… for your own
 // words, one question at a time when there are several. The answers post as one comment naming the ask,
 // so the agent wakes once; lines left unanswered close as skipped. Not now folds it to the chat's strip.
+// Dismiss ends the ask unanswered and wakes nobody.
 import { useContext, useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Pressable, Text } from 'react-native'
 import { ChevronUp } from 'lucide-react-native'
@@ -165,6 +166,7 @@ export function useMobileBotItemAskSlot({
   host,
   onOpenWithCard,
   send,
+  dismiss = null,
   commentScope,
   hasDraft = false
 }: {
@@ -184,6 +186,9 @@ export function useMobileBotItemAskSlot({
   /** The page opened with the card up: it starts at its title, not at the end of Activity. */
   onOpenWithCard: () => void
   send: (text: string, answering: { askId: string; skipped: readonly number[] }) => void
+  /** Ends the ask without notifying the bot, resolving whether the host took it; null on a host
+   *  without it. */
+  dismiss?: ((items: readonly BotItem[], askId: string) => Promise<boolean>) | null
   commentScope?: string | null
   hasDraft?: boolean
 }): {
@@ -280,6 +285,7 @@ export function useMobileBotItemAskSlot({
           return true
         }}
         onCollapse={fold}
+        onDismiss={dismiss && hostItem ? () => dismiss([hostItem], ask.askId) : undefined}
         autoFocus={askShown}
         answerLines={ANSWER_LINES}
       />

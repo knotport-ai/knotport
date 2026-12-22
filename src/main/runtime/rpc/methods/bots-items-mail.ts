@@ -5,7 +5,11 @@ import type { Bot } from '../../../../shared/bot-types'
 import { botItemEventId, type BotItemActor } from '../../../../shared/bots/bot-items'
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../shared/bots/bot-item-note-runs'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../shared/bots/bot-item-mail-sender'
-import { botMailSession, botMailSessionStillCurrent } from '../../../bots/bot-mail-chat'
+import {
+  botMailSession,
+  botMailSessionStillCurrent,
+  openBotMailSession
+} from '../../../bots/bot-mail-chat'
 import { ownerCommentAttachmentBody } from '../../../bots/bot-item-comment-attachment-body'
 import { takeAdmittedCommentClaim } from '../../../bots/bot-item-comment-admitted-claims'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -27,6 +31,7 @@ import {
   botItemMailImages,
   botItemMailWithoutExpiredImages
 } from '../../../bots/bot-items-mail-text'
+import type { BotItemsRemote } from '../../../bots/bot-items-ops'
 import type { BotItemMail } from '../../../bots/bot-items-schema'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 
@@ -266,4 +271,41 @@ export async function sendBotItemMail(
     seen.add(owed.id)
   }
   return true
+}
+
+/** Shows the owner's dismissals in the chats their items belong to, as a passive note alone: no message is
+ *  stored and nobody is notified, so the bot takes no turn. The write stands whatever happens to the note. */
+export async function noteBotItemDismissal(
+  runtime: KnotportRuntimeService,
+  store: Pick<BotItemsRemote, 'get' | 'events'>,
+  written: readonly { uid: string; eventId: number }[]
+): Promise<void> {
+  try {
+    const chats = new Map<string, BotItemMail>()
+    for (const { uid, eventId } of written) {
+      const [item, [event]] = await Promise.all([store.get(uid), store.events(uid, eventId - 1, 1)])
+      if (!item || !event) {
+        continue
+      }
+      const key = JSON.stringify([item.ownerBotId, item.chatId])
+      const chat = chats.get(key) ?? {
+        id: eventId,
+        ownerBotId: item.ownerBotId,
+        chatId: item.chatId,
+        changes: []
+      }
+      chat.changes.push({ event, item })
+      chats.set(key, chat)
+    }
+    for (const { id, ownerBotId, chatId, changes } of chats.values()) {
+      const bot = runtime.bots.list().find((entry) => entry.id === ownerBotId)
+      const sessionId = bot ? await openBotMailSession(runtime, bot, chatId) : null
+      if (bot && sessionId) {
+        const owner = normalizeBotItemOwner(bot.id, bot.name)
+        await appendBotItemNote(sessionId, botItemNote(`m${id}`, 'owner', changes, owner))
+      }
+    }
+  } catch (error) {
+    console.warn('[bots] items: noting a dismissal in its chat failed', error)
+  }
 }

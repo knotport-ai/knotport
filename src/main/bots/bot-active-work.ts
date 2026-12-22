@@ -40,13 +40,21 @@ type ItemRead = Pick<
   | 'lastActivityAt'
   | 'lastEventId'
   | 'review'
+  | 'dismissed'
   | 'snoozedUntil'
   | 'links'
   | 'wait'
 > &
   Partial<Pick<BotItem, 'chat' | 'question'>>
 
-type BotItemInChat = { number: number; key: string; chatId: string; review?: BotItem['review'] }
+type BotItemInChat = {
+  number: number
+  key: string
+  chatId: string
+  review?: BotItem['review']
+  /** The owner dismissed its question, and nothing moved it since. */
+  dismissed?: true
+}
 
 /** A Needs you item, with its row as that chat's note lists it. */
 export type BotNeedsYouItem = BotItemInChat & { line: string }
@@ -87,10 +95,10 @@ export function botIdleItemsNote(
   const said = memo.get(sessionId) ?? new Map<number, string>()
   // Delivery is not resolution. Repeat these decisions until the owning bot acts on them.
   const reviews = own.filter((item) => item.review)
-  const fresh = own
-    .filter((item) => !item.review && said.get(item.number) !== item.key)
-    .map((item) => item.number)
-  if (fresh.length === 0 && !reviews.length) {
+  const unsaid = own.filter((item) => !item.review && said.get(item.number) !== item.key)
+  const fresh = unsaid.filter((item) => !item.dismissed).map((item) => item.number)
+  const dismissed = unsaid.filter((item) => item.dismissed).map((item) => `#${item.number}`)
+  if (unsaid.length === 0 && !reviews.length) {
     return null
   }
   const itemArg = fresh.length === 1 ? String(fresh[0]) : '<n>'
@@ -104,6 +112,11 @@ export function botIdleItemsNote(
       : fresh.length === 1
         ? `[Knotport: Item ${fresh[0]} is In progress but nothing is running for it: ${fix}]`
         : `[Knotport: Items ${fresh.join(', ')} are In progress but nothing is running for them: ${fix}]`
+  // Said once per state, like the idle note, and never as a review: a dismissal owes the owner nothing.
+  const dismissedNote =
+    dismissed.length === 0
+      ? ''
+      : `[Knotport: ${dismissed.join(', ')}: Owner dismissed your question: proceed with your recommendation or drop it; do not ask again unless facts change.]`
   const given = (): void => {
     memo.delete(sessionId)
     memo.set(sessionId, new Map(own.map((item) => [item.number, item.key])))
@@ -111,7 +124,7 @@ export function botIdleItemsNote(
       memo.delete(memo.keys().next().value ?? '')
     }
   }
-  return { text: [reviewNote, idleNote].filter(Boolean).join('\n'), given }
+  return { text: [reviewNote, dismissedNote, idleNote].filter(Boolean).join('\n'), given }
 }
 
 /** In progress with no live worker and no wait linked: nothing will move it on. */
@@ -162,7 +175,8 @@ export function botActiveWorkSection(
   const items = all.filter((item) => !isBotItemSnoozed(item, now))
   const itemRow = (item: (typeof items)[number], label: string): Row => ({
     id: `#${item.number}`,
-    state: item.status + (item.review?.revision ?? '') + itemPrs(item),
+    state:
+      item.status + (item.review?.revision ?? (item.dismissed ? 'dismissed' : '')) + itemPrs(item),
     line: `#${item.number} ${label}: ${title(item.title)}${itemPrs(item)}`
   })
   const workerRow = (worker: BotWorkerSummary, label: string): Row => ({
@@ -199,7 +213,16 @@ export function botActiveWorkSection(
     ...items
       .filter((item) => item.status === 'working')
       .toSorted((a, b) => b.lastActivityAt - a.lastActivityAt)
-      .map((item) => itemRow(item, item.review ? 'review needed' : 'in progress')),
+      .map((item) =>
+        itemRow(
+          item,
+          item.review
+            ? 'review needed'
+            : item.dismissed
+              ? 'in progress, owner dismissed your question'
+              : 'in progress'
+        )
+      ),
     ...items
       .filter((item) => item.status === 'waiting')
       .toSorted((a, b) => a.lastActivityAt - b.lastActivityAt)
@@ -228,7 +251,8 @@ export function botActiveWorkSection(
       number: item.number,
       key: item.review?.revision ?? item.lastEventId,
       chatId: item.chat.id,
-      ...(item.review ? { review: item.review } : {})
+      ...(item.review ? { review: item.review } : {}),
+      ...(item.dismissed ? { dismissed: true as const } : {})
     })
     if (workingItemNumbers?.has(item.number)) {
       idleLookItems.push({ number: item.number, title: item.title, chat: item.chat })

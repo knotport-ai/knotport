@@ -13,6 +13,7 @@ import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { botItemPicksText, type BotItemQuickReply } from '../../../../../shared/bots/bot-item-ask'
 import { BOT_ITEM_CHOICES_ATTRIBUTE } from './bot-item-comment-typing'
+import { BotItemDismissButton } from './BotItemDismissButton'
 
 const EMPTY_CHECKS: ReadonlySet<string> = new Set()
 
@@ -52,6 +53,7 @@ export function BotItemQuickReplyRows({
   onCheckedChange,
   onOther,
   onAnswerInBox,
+  onDismiss,
   current,
   other: draft,
   onOtherChange,
@@ -72,6 +74,8 @@ export function BotItemQuickReplyRows({
   /** Answer in the comment box instead, which can attach files: it names this question again. The
    *  only way for a question with no replies; Shift- or Alt-Enter in Other… otherwise. */
   onAnswerInBox: (words: string) => void
+  /** Ends the whole ask unanswered; absent where the bot's host has no Dismiss. */
+  onDismiss?: () => void
   /** The reply picked before, on a line reopened to change it. */
   current?: string
   /** The Other… field's words, when the caller keeps them across its own changes. */
@@ -227,16 +231,23 @@ export function BotItemQuickReplyRows({
           <CheckCheck aria-hidden className="size-4 shrink-0 text-theme-accent" />
           {t('bots.items.ask.accept', 'Accept and mark done')}
         </button>
-        <button
-          type="button"
-          className={cn(
-            ROW,
-            'min-h-[30px] px-2.5 text-[12px] leading-[17px] text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/65 in-data-[item-activity-tone=owner-action]:hover:text-foreground'
-          )}
-          onClick={() => onAnswerInBox('')}
-        >
-          {t('bots.items.ask.writeFeedback', 'Or write feedback below to request changes')}
-        </button>
+        <div className="flex items-center gap-1 pr-1">
+          <button
+            type="button"
+            title={t(
+              'bots.items.ask.changesBelowHint',
+              'Write what to change in the reply box below'
+            )}
+            className={cn(
+              ROW,
+              'min-h-[30px] w-auto min-w-0 flex-1 px-2.5 text-[12px] leading-[17px] text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/65 in-data-[item-activity-tone=owner-action]:hover:text-foreground'
+            )}
+            onClick={() => onAnswerInBox('')}
+          >
+            {t('bots.items.ask.changesBelow', 'Request changes…')}
+          </button>
+          {onDismiss ? <BotItemDismissButton onDismiss={onDismiss} /> : null}
+        </div>
       </div>
     )
   }
@@ -313,19 +324,22 @@ export function BotItemQuickReplyRows({
       })}
       {replies.length === 0 ? (
         // No replies: the comment box is the answer field, as it takes files too.
-        <button
-          type="button"
-          className={cn(
-            ROW,
-            'text-muted-foreground outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/75'
-          )}
-          onClick={() => onAnswerInBox('')}
-        >
-          <Key label={String(otherKey)} />
-          <span className="min-w-0 flex-1 truncate">
-            {t('bots.items.ask.yourAnswer', 'Your answer…')}
-          </span>
-        </button>
+        <div className="flex items-center gap-1 pr-1">
+          <button
+            type="button"
+            className={cn(
+              ROW,
+              'w-auto min-w-0 flex-1 text-muted-foreground outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 in-data-[item-activity-tone=owner-action]:text-foreground/75'
+            )}
+            onClick={() => onAnswerInBox('')}
+          >
+            <Key label={String(otherKey)} />
+            <span className="min-w-0 flex-1 truncate">
+              {t('bots.items.ask.yourAnswer', 'Your answer…')}
+            </span>
+          </button>
+          {onDismiss ? <BotItemDismissButton onDismiss={onDismiss} /> : null}
+        </div>
       ) : (
         <>
           {/* Clicking anywhere on the row types into it, as on a field. */}
@@ -373,6 +387,7 @@ export function BotItemQuickReplyRows({
                 <Key label="↵" />
               </button>
             ) : null}
+            {onDismiss ? <BotItemDismissButton onDismiss={onDismiss} className="-mr-1" /> : null}
           </div>
           {multi && multiAction !== 'none' ? (
             <div className="mt-2 flex justify-end">

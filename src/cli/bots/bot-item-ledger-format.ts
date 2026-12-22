@@ -11,7 +11,8 @@ const OUTCOME_WORDS: Record<BotItemDeliveryOutcome, string> = {
   pending: 'waiting on your owner',
   accepted: 'accepted',
   'changes-requested': 'sent back',
-  superseded: 'superseded'
+  superseded: 'superseded',
+  dismissed: 'dismissed without acceptance'
 }
 
 function markWords(mark: BotItemDeliveryRevisionMark): string[] {

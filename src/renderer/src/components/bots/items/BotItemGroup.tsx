@@ -52,6 +52,8 @@ export function BotItemGroup({
   snoozing,
   onCancelAll,
   staleReason,
+  olderCount,
+  onClearOlder,
   asks = NO_ASKS,
   offline = false,
   focusFallback,
@@ -67,6 +69,9 @@ export function BotItemGroup({
   snoozing: BotItemSnoozing
   onCancelAll: (() => Promise<void>) | null
   staleReason: string
+  /** The older deliveries Needs you can clear at once; 0 shows no such action. */
+  olderCount: number
+  onClearOlder: () => Promise<void>
 }): React.JSX.Element | null {
   const t = useTranslate()
   const items = groups[id]
@@ -128,6 +133,7 @@ export function BotItemGroup({
   })
   const [confirming, setConfirming] = useState(false)
   const [reading, setReading] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const needsYou = id === 'needs_you'
   const approvalBot =
     needsYou && !offline && typeof owner.needBot !== 'function' ? owner.needBot : null
@@ -199,6 +205,25 @@ export function BotItemGroup({
           onCancelAll && items.length > 0 ? (
             <Button variant="ghost" size="xs" className="h-6" onClick={() => setConfirming(true)}>
               {t('bots.items.stale.cancelAll', 'Cancel all')}
+            </Button>
+          ) : olderCount > 0 ? (
+            <Button
+              variant="ghost-muted"
+              size="xs"
+              className="h-6"
+              disabled={clearing || offline}
+              title={t(
+                'bots.items.dismiss.olderHint',
+                'Dismisses deliveries whose chat has since settled a later one, without notifying the bot'
+              )}
+              onClick={() => {
+                setClearing(true)
+                void onClearOlder().finally(() => setClearing(false))
+              }}
+            >
+              {t('bots.items.dismiss.older', 'Clear older deliveries ({{count}})', {
+                count: olderCount
+              })}
             </Button>
           ) : null
         }

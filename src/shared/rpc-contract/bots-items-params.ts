@@ -25,6 +25,7 @@ export {
   BotItemsOwnerRename,
   BotItemsOwnerStatus,
   BotItemsOwnerSnooze,
+  BotItemsOwnerDismiss,
   BotItemsOwnerReassign,
   BotItemsOwnerOpened,
   BotItemsOwnerMark,

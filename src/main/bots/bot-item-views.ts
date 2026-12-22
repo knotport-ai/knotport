@@ -27,6 +27,7 @@ export async function botItemViewsFromRows(
     .flatMap((link) => (link.kind === 'dispatch' ? [link.ref] : []))
   const workers = await deps.join.readLinkedWorkers(refs)
   const byUid = new Map(rows.items.map((item) => [item.uid, item]))
+  const dismissed = new Set(rows.dismissed)
   const bots = deps.bots()
   const names = new Map<string, string | null>()
   const nameOf = (id: string) =>
@@ -71,6 +72,7 @@ export async function botItemViewsFromRows(
       wait: wait && waitText !== null ? { text: waitText, at: wait.createdAt } : null,
       links,
       ...(review ? { review } : {}),
+      ...(dismissed.has(item.uid) && !item.assigneeKind ? { dismissed: true as const } : {}),
       version: item.version,
       lastEventId: botItemEventId(item.lastEventId),
       othersLastEventId: botItemEventId(rows.othersLast[item.uid] ?? 0),

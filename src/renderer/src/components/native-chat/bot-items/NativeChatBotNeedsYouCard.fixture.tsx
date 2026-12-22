@@ -1,6 +1,9 @@
 // A bot's Home Chat where decision cards sit among chat text and one-line rows, so their type can
-// be checked against both: a reply, a tidy-up line, a handoff, then a settled and an open decision.
+// be checked against both: a reply, a tidy-up line, a handoff, then a settled and an open decision and
+// an open delivery. Hover an open card for its Dismiss.
 import { defineFixture } from '../../../component-fixtures/component-fixture'
+import { botItemAskText, botItemQuestionView } from '../../../../../shared/bots/bot-item-ask'
+import { botItemDeliveryAsk } from '../../../../../shared/bots/bot-item-delivery'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import type { BotItemNoteEntry } from '../../../../../shared/bots/bot-item-note'
 import {
@@ -89,7 +92,17 @@ const open = botItem(83, {
     gist: 'Opening a PR needs a new branch pushed first. Your AGENTS.md asks for approval before each push. Only the changes.patch above is pushed.'
   }
 })
-const ITEMS = new Map([settled, open].map((item) => [item.uid, item]))
+const DELIVERY_ASK = botItemDeliveryAsk('Toolbar A is ready: the compact layout, with its tests.')
+const delivered = botItem(84, {
+  title: 'Deliver chat toolbar A',
+  status: 'needs_you',
+  question: botItemQuestionView('e84', {
+    ask: DELIVERY_ASK,
+    text: botItemAskText(DELIVERY_ASK),
+    revision: { rev: 2, maturity: 'pr-open' }
+  })
+})
+const ITEMS = new Map([settled, open, delivered].map((item) => [item.uid, item]))
 
 let clock = 0
 const at = (): number => FIXTURE_AT + (clock += 1) * 30_000
@@ -151,7 +164,8 @@ function messages(): NativeChatMessage[] {
       messageId: 'mail-handoff'
     }),
     ask('e82', settled, LAYOUT_QUESTION),
-    ask('e83', open, PUSH_QUESTION)
+    ask('e83', open, PUSH_QUESTION),
+    ask('e84', delivered, botItemAskText(DELIVERY_ASK))
   ]
 }
 

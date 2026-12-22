@@ -6646,6 +6646,9 @@
         "closed": "將這個項目標為完成",
         "accepted": "接受了這次交付並將項目標為完成",
         "acceptedRevision": "接受了 {{rev}} 並將項目標為完成",
+        "dismissed": "忽略了這次交付並關閉了項目",
+        "dismissedQuestion": "忽略了這個問題",
+        "dismissedRevision": "忽略了 {{rev}} 並關閉了項目",
         "requestedChanges": "要求變更 {{rev}}",
         "requestedChangesPlain": "要求變更",
         "autoCloseGranted": "允許機器人在工作結束後自行關閉這個項目",
@@ -6689,6 +6692,7 @@
         },
         "revision": "v{{rev}}",
         "outcome": {
+          "dismissed": "已忽略",
           "pending": "等你驗收",
           "accepted": "已接受",
           "changesRequested": "已要求變更",
@@ -6784,6 +6788,9 @@
         "filtered": "沒有符合的項目。"
       },
       "toast": {
+        "dismissFailed": "無法忽略：{{why}}",
+        "dismissedMany": "已忽略 {{count}} 個項目",
+        "dismissedOne": "已忽略 {{title}}",
         "markedDone": "已將 {{title}} 標為完成",
         "canceledOne": "已取消 {{title}}",
         "movedOne": "已將 {{title}} 移到{{status}}",
@@ -6835,6 +6842,11 @@
         "new": "{{count}} 個新項目",
         "showMore": "再顯示 {{count}} 個",
         "snoozed": "已推遲"
+      },
+      "dismiss": {
+        "action": "忽略",
+        "quietly": "不通知機器人",
+        "some": "忽略「需要你」中的 {{count}} 項"
       }
     },
     "needs": {

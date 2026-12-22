@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
-import { Check, MessageCircleQuestion } from 'lucide-react-native'
+import { Keyboard, ScrollView, Text, View } from 'react-native'
+import { MessageCircleQuestion } from 'lucide-react-native'
 import type {
   NativeChatAnswerSendHooks,
   NativeChatAnswerSource,
@@ -16,12 +16,12 @@ import {
   askUnansweredRequired,
   toggleAskOption
 } from '../../../../../../src/shared/native-chat/input/questions/native-chat-ask-card-rules'
-import { pressedStyle } from '../../../../theme/mobile-theme'
 import { triggerSelection } from '../../../../platform/haptics/haptics'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MessageBox } from '../../../../components/composer-input/MessageBox'
 import {
+  MobileNativeChatPromptCardDismiss,
   MobileNativeChatPromptCardNotNow,
   MobileNativeChatPromptCardSend,
   MobileNativeChatPromptCardTitle
@@ -33,6 +33,7 @@ import {
   type MobileNativeChatAskDrafts
 } from './use-mobile-native-chat-ask-answers'
 import { MobileNativeChatAskOptionRow } from './MobileNativeChatAskOptionRow'
+import { MobileNativeChatAskSteps } from './MobileNativeChatAskSteps'
 import { MobileNativeChatOptionPreviewSheet } from '../session-options/MobileNativeChatOptionPreviewSheet'
 import {
   mobileNativeChatAskStylesSheet as stylesSheet,
@@ -58,6 +59,8 @@ type Props = {
   onCancel?: () => Promise<boolean>
   // Collapse writes nothing to the agent.
   onCollapse?: () => void
+  /** Ends the prompt unanswered without telling the agent; absent where nothing takes that. */
+  onDismiss?: () => Promise<boolean>
   /** Per question; structured prompts hide "Other…" where the provider takes no free text. */
   allowOther?: readonly boolean[]
   freeTextInputs?: readonly (AgentJournalFreeTextInput | undefined)[]
@@ -86,6 +89,7 @@ export function MobileNativeChatAsk({
   onAnswer,
   onCancel,
   onCollapse,
+  onDismiss,
   allowOther,
   freeTextInputs,
   notice,
@@ -103,7 +107,7 @@ export function MobileNativeChatAsk({
   const [index, setIndex] = useState(0)
   const [viewedOption, setViewedOption] = useState<number | null>(null)
   // Which footer control started the in-flight operation, so its busy state lands there.
-  const [busyControl, setBusyControl] = useState<'confirm' | 'cancel'>('confirm')
+  const [busyControl, setBusyControl] = useState<'confirm' | 'cancel' | 'dismiss'>('confirm')
   const [[selections, setSelections], [otherText, setOtherText], { setPicks, setOther, seeds }] =
     useMobileNativeChatAskAnswers(prompt, freeTextInputs, questionKeys, drafts)
   // Pasted or dropped answer text loses hidden characters as the composer's does, with its warning.
@@ -119,7 +123,8 @@ export function MobileNativeChatAsk({
   const busy = (): boolean => requestOut() || held || answerPending
   const submitting = held || answerPending
   const cancelBusy = busyControl === 'cancel' && held
-  const confirmBusy = submitting && !cancelBusy
+  const dismissBusy = busyControl === 'dismiss' && held
+  const confirmBusy = submitting && !cancelBusy && !dismissBusy
   const [shownKeys, setShownKeys] = useState(questionKeys)
   // Counts lines answered elsewhere while on screen: the line that takes over opens as showStep opens it.
   const [stepsGone, setStepsGone] = useState(0)
@@ -234,12 +239,16 @@ export function MobileNativeChatAsk({
       : Promise.resolve(showStep((i) => (isLast ? unanswered : Math.min(i + 1, total - 1)))))
   }
 
-  const cancel = async (control: 'confirm' | 'cancel'): Promise<void> => {
-    if (!requestOut() && onCancel) {
+  // Cancel or Dismiss: both leave the prompt without an answer.
+  const leave = async (
+    control: 'cancel' | 'dismiss',
+    run: (() => Promise<boolean>) | undefined
+  ): Promise<void> => {
+    if (!requestOut() && run) {
       setBusyControl(control)
       triggerSelection()
       await cancelHeld(async () => {
-        const accepted = await onCancel()
+        const accepted = await run()
         if (accepted) {
           askFiles?.clear()
         }
@@ -285,36 +294,13 @@ export function MobileNativeChatAsk({
   return (
     <View style={styles.card}>
       {total > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabs}
-          contentContainerStyle={styles.tabsContent}
-          keyboardShouldPersistTaps="always"
-        >
-          {prompt.questions.map((qq, i) => (
-            <Pressable
-              // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Questions are positional: selections are index-addressed and a prompt never reorders them.
-              key={i}
-              style={({ pressed }) => [
-                styles.tab,
-                i === index && styles.tabActive,
-                pressed && pressedStyle
-              ]}
-              disabled={submitting}
-              onPress={() => {
-                showStep(() => i)
-              }}
-            >
-              <Text style={[styles.tabText, i === index && styles.tabTextActive]} numberOfLines={1}>
-                {qq.header || t('chat.ask.step', 'Step {{step}}', { step: i + 1 })}
-              </Text>
-              {isAnswered(i) ? (
-                <Check size={11} color={colors.statusGreen} strokeWidth={3} />
-              ) : null}
-            </Pressable>
-          ))}
-        </ScrollView>
+        <MobileNativeChatAskSteps
+          questions={prompt.questions}
+          index={index}
+          isAnswered={(qi) => isAnswered(qi)}
+          disabled={submitting}
+          onShow={(qi) => showStep(() => qi)}
+        />
       ) : null}
 
       <ScrollView
@@ -388,15 +374,24 @@ export function MobileNativeChatAsk({
       </ScrollView>
 
       <View style={styles.footer}>
-        <MobileNativeChatPromptCardNotNow
-          // Folding writes nothing; a card that can't fold declines instead.
-          onFold={collapse}
-          onCancel={onCancel ? () => void cancel('cancel') : undefined}
-          // An async question's cancel only skips it; any other ends the turn.
-          cancelStops={!prompt.replyAsMessage}
-          pending={cancelBusy}
-          disabled={sending}
-        />
+        <View style={styles.leaving}>
+          <MobileNativeChatPromptCardNotNow
+            // Folding writes nothing; a card that can't fold declines instead.
+            onFold={collapse}
+            onCancel={onCancel ? () => void leave('cancel', onCancel) : undefined}
+            // An async question's cancel only skips it; any other ends the turn.
+            cancelStops={!prompt.replyAsMessage}
+            pending={cancelBusy}
+            disabled={sending}
+          />
+          {onDismiss ? (
+            <MobileNativeChatPromptCardDismiss
+              pending={dismissBusy}
+              disabled={submitting}
+              onPress={() => void leave('dismiss', onDismiss)}
+            />
+          ) : null}
+        </View>
         {(notice ?? askFiles?.notice ?? hidden.removal) ? (
           <Text style={styles.notice} accessibilityRole="alert">
             {notice ?? askFiles?.notice ?? hiddenCharacterRemovalNotice(hidden.removal!, t)}
