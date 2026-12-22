@@ -10,7 +10,8 @@ import {
   AGENT_SESSION_RESTART_CONTINUATION_NOTE,
   AGENT_SESSION_RESTART_CONTINUATION_REFUSED_NOTE,
   AGENT_SESSION_RESTART_CONTINUATION_UNCONFIRMED_NOTE,
-  AGENT_SESSION_RESTART_NOT_CONNECTED_NOTE
+  AGENT_SESSION_RESTART_NOT_CONNECTED_NOTE,
+  agentSessionRestartContinuationPresentation
 } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import type { StructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
 import type {
@@ -223,7 +224,9 @@ export async function settledVerdict(
 }
 
 export function restartNoteWriter(
-  host: Pick<StructuredAgentSessionContinuationHost, 'sessions' | 'conversationFence' | 'now'>
+  host: Pick<StructuredAgentSessionContinuationHost, 'sessions' | 'conversationFence' | 'now'>,
+  /** The launch continued this chat on its own; otherwise a person asked. */
+  automatic = false
 ): StructuredAgentSessionContinuationDeps['note'] {
   return async (sessionId, text, tone) => {
     const session = host.sessions.get(sessionId)
@@ -236,7 +239,12 @@ export function restartNoteWriter(
         provider: 'knotport',
         clientMessageId: `${RESTART_CONTINUATION_ROW_PREFIX}${sessionId}:${host.now()}`
       },
-      { kind: 'status', text, ...(tone ? { tone } : {}) },
+      {
+        kind: 'status',
+        text,
+        presentation: agentSessionRestartContinuationPresentation(automatic),
+        ...(tone ? { tone } : {})
+      },
       { fence, turnScope: AGENT_JOURNAL_THREAD_SCOPE }
     )
   }

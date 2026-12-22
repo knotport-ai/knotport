@@ -15,6 +15,7 @@ import {
   type AgentSessionHostStatusPresentation
 } from '../../../agent-session/view/agent-session-host-status-rows'
 import { AGENT_SESSION_KNOTPORT_STOP_PRESENTATION } from '../../../agent-session/lifecycle/stopping/agent-session-knotport-stop'
+import { agentSessionRestartContinuationResult } from '../../../agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import { NATIVE_CHAT_STOPPED_BEFORE_START_PRESENTATION } from '../pending-sends/native-chat-stopped-before-start'
 import { LOOK_AROUND_OFF_NOTE_PRESENTATION } from '../../../bots/bot-look-around-off-note'
 import { AGENT_SESSION_FORKED_FROM_PRESENTATION } from '../../../agent-session/lifecycle/records/agent-session-fork'
@@ -76,6 +77,8 @@ export type NativeChatNoticeLook =
   | ({ kind: 'account-switch' } & AgentAccountSwitchNotice)
   /** A permission pick that couldn't apply to the running reply and waits for the next message. */
   | ({ kind: 'permission-next-message' } & AgentPermissionNextMessageNotice)
+  /** Knotport's own stop cut the reply, or the note on continuing it: one event row, by their fold. */
+  | { kind: 'restart-resume' }
   /** Faint, as a system row with no notice of its own is. */
   | { kind: 'aside' }
   | {
@@ -101,7 +104,9 @@ export function nativeChatNoticeBlock(
       block.type === 'text' &&
       ((block.presentation !== undefined &&
         block.presentation !== NATIVE_CHAT_ADVISOR_PRESENTATION) ||
-        block.tone !== undefined)
+        block.tone !== undefined ||
+        // A restart note copied without its presentation.
+        agentSessionRestartContinuationResult(block) !== null)
   )
 }
 
@@ -149,13 +154,16 @@ export function nativeChatNoticeLook(block: NativeChatTextBlock): NativeChatNoti
   ) {
     return { kind: 'aside' }
   }
-  // Knotport stopped the reply, not the agent: stored red for clients that predate it, read as a notice.
+  if (block.knotportStop || agentSessionRestartContinuationResult(block) !== null) {
+    return { kind: 'restart-resume' }
+  }
+  // A stop whose cause this build can't name keeps the host's words. Knotport stopped the reply, not
+  // the agent: stored red for clients that predate it, read as a notice.
   if (presentation === AGENT_SESSION_KNOTPORT_STOP_PRESENTATION) {
     return { kind: 'line', tone: 'notice' }
   }
   const modelFallback =
     !block.failure &&
-    !block.knotportStop &&
     (presentation === undefined || presentation === AGENT_SESSION_TURN_NOTICE_PRESENTATION) &&
     (block.tone === undefined || block.tone === 'notice')
       ? readClaudeModelFallbackFrame(block.providerFrame)
@@ -165,7 +173,6 @@ export function nativeChatNoticeLook(block: NativeChatTextBlock): NativeChatNoti
   }
   if (
     !block.failure &&
-    !block.knotportStop &&
     (presentation === undefined || presentation === AGENT_SESSION_TURN_NOTICE_PRESENTATION) &&
     (block.tone === undefined || block.tone === 'notice')
   ) {
@@ -189,7 +196,7 @@ export function nativeChatNoticeLook(block: NativeChatTextBlock): NativeChatNoti
     return { kind: 'permission-next-message', ...permissionNextMessage }
   }
   // Declared notification kinds select disclosure; prose and nested failures do not.
-  if (presentation === undefined && !block.failure && !block.knotportStop) {
+  if (presentation === undefined && !block.failure) {
     const frame = block.providerFrame
     const denial = readCodexAutoReviewDenialFrame(frame)
     if (denial) {

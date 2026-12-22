@@ -3927,6 +3927,32 @@
       "unconfirmed": "Knotport asked this agent to continue after the restart but couldn't confirm it did. Check its latest reply before sending another message.",
       "notConnected": "Knotport couldn't reconnect this chat after the restart, so it didn't ask the agent to continue."
     },
+    "restartResume": {
+      "updated": "Knotport updated on {{machine}}",
+      "updatedUnnamed": "Knotport updated",
+      "updateRestart": "Knotport restarted for an update on {{machine}}",
+      "updateRestartUnnamed": "Knotport restarted for an update",
+      "quit": "Knotport was closed on {{machine}}",
+      "quitUnnamed": "Knotport was closed",
+      "stopped": "Knotport stopped on {{machine}}",
+      "stoppedUnnamed": "Knotport stopped",
+      "crash": "Knotport stopped unexpectedly on {{machine}}",
+      "crashUnnamed": "Knotport stopped unexpectedly",
+      "reboot": "{{machine}} restarted",
+      "rebootUnnamed": "The computer running Knotport restarted",
+      "restarted": "Knotport restarted on {{machine}}",
+      "restartedUnnamed": "Knotport restarted",
+      "resuming": "Resuming reply…",
+      "resumedAutomatically": "Resumed this reply automatically",
+      "resumed": "Resumed this reply",
+      "paused": "Reply paused",
+      "failedUpdate": "Couldn't resume after Knotport updated",
+      "failedQuit": "Couldn't resume after Knotport was closed",
+      "failedCrash": "Couldn't resume after Knotport stopped unexpectedly",
+      "failedReboot": "Couldn't resume after the computer restarted",
+      "failedRestart": "Couldn't resume after Knotport restarted",
+      "unconfirmed": "Couldn't confirm that this reply resumed"
+    },
     "sendError": {
       "dismiss": "Dismiss"
     },

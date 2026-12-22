@@ -276,6 +276,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
           }
           workRun={workRun}
           failoverReason={slot.failoverReason}
+          restartResume={slot.restartResume}
         />
       )}
       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}

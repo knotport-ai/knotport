@@ -1,3 +1,5 @@
+import { shallow } from 'zustand/shallow'
+import type { NativeChatRestartResumeEvent } from '../../../../../../shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import { NativeSelectionRow } from '@/components/forward-message/NativeMessageSelection'
 import { memo, useRef } from 'react'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
@@ -107,6 +109,8 @@ export type MessageRowProps = {
   workRun?: readonly NativeChatMessage[]
   /** Optional usage-limit failover reason merged onto a harness-switched divider row. */
   failoverReason?: string
+  /** The restart this row draws, folded with the rows around it. */
+  restartResume?: NativeChatRestartResumeEvent
 }
 
 function rowHasContent(content: ReturnType<typeof deriveNativeChatRowContent>): boolean {
@@ -350,6 +354,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
             agentName={agentName}
             hostAgentName={hostAgentName}
             failoverReason={props.failoverReason}
+            restartResume={props.restartResume}
             suppressUsageLimitRow={blocks.length === 1}
           />
         )}
@@ -408,14 +413,16 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
 
 /** A rebuilt transcript hands every run a fresh member list; same messages, same row. */
 function sameMessageRowProps(previous: MessageRowProps, next: MessageRowProps): boolean {
-  const { workRun: previousRun, ...previousRest } = previous
-  const { workRun: nextRun, ...nextRest } = next
+  const { workRun: previousRun, restartResume: previousRestart, ...previousRest } = previous
+  const { workRun: nextRun, restartResume: nextRestart, ...nextRest } = next
   const nextProps = new Map(Object.entries(nextRest))
   return (
     Object.keys(previousRest).length === nextProps.size &&
     Object.entries(previousRest).every(
       ([key, value]) => nextProps.has(key) && Object.is(value, nextProps.get(key))
     ) &&
+    // The fold writes its event anew on every build.
+    shallow(previousRestart, nextRestart) &&
     previousRun?.length === nextRun?.length &&
     (previousRun ?? []).every((member, index) => member === nextRun?.[index])
   )

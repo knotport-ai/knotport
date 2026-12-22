@@ -1,5 +1,6 @@
 import type * as Chat from '../../../../../../src/shared/native-chat/native-chat-types'
 import type { NativeChatResolvedPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-resolution-receipt'
+import type { NativeChatRestartResumeEvent } from '../../../../../../src/shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import type { NativeChatTurnStatus } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 
 export type MobileNativeChatMessageProps = {
@@ -26,6 +27,8 @@ export type MobileNativeChatMessageProps = {
   workRun?: readonly Chat.NativeChatMessage[]
   joinsWorkRun?: boolean
   foldedAway?: boolean
+  /** The restart this row draws, folded with the rows around it. */
+  restartResume?: NativeChatRestartResumeEvent
   openReasoning?: ReadonlySet<string>
   structuredActivityUi?: boolean
   // Hide the reasoning row while the live activity line discloses the same block.

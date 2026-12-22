@@ -555,6 +555,32 @@
       "unconfirmed": "再起動後、Knotport はこの Agent に続行を依頼しましたが、実行されたかどうか確認できませんでした。別のメッセージを送信する前に、最新の返信を確認してください。",
       "notConnected": "再起動後、Knotport はこのチャットに再接続できなかったため、Agent に続行を依頼していません。"
     },
+    "restartResume": {
+      "updated": "{{machine}} の Knotport を更新しました",
+      "updatedUnnamed": "Knotport を更新しました",
+      "updateRestart": "{{machine}} の Knotport がアップデートのため再起動しました",
+      "updateRestartUnnamed": "Knotport がアップデートのため再起動しました",
+      "quit": "{{machine}} の Knotport が終了しました",
+      "quitUnnamed": "Knotport が終了しました",
+      "stopped": "{{machine}} の Knotport が停止しました",
+      "stoppedUnnamed": "Knotport が停止しました",
+      "crash": "{{machine}} の Knotport が予期せず停止しました",
+      "crashUnnamed": "Knotport が予期せず停止しました",
+      "reboot": "{{machine}} が再起動しました",
+      "rebootUnnamed": "Knotport を実行しているコンピューターが再起動しました",
+      "restarted": "{{machine}} の Knotport が再起動しました",
+      "restartedUnnamed": "Knotport が再起動しました",
+      "resuming": "応答を再開しています…",
+      "resumedAutomatically": "この応答を自動的に再開しました",
+      "resumed": "この応答を再開しました",
+      "paused": "応答は一時停止中です",
+      "failedUpdate": "Knotport の更新後に再開できませんでした",
+      "failedQuit": "Knotport の終了後に再開できませんでした",
+      "failedCrash": "Knotport の予期しない停止後に再開できませんでした",
+      "failedReboot": "コンピューターの再起動後に再開できませんでした",
+      "failedRestart": "Knotport の再起動後に再開できませんでした",
+      "unconfirmed": "この応答が再開されたか確認できませんでした"
+    },
     "sendError": {
       "dismiss": "閉じる"
     },

@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { recomputeOn } from '@/lib/recompute-on'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '../../../store/index'
@@ -8,6 +8,7 @@ import {
   type NativeChatRestartStore
 } from './native-chat-restart-runtime-store'
 import { localNativeChatRestartStore } from './native-chat-resume-on-restart-store'
+import { resumeFailureSelectable } from '../failures/native-chat-resume-failure-guidance'
 import { isResumeRunSessionStarting } from '../runs/native-chat-resume-run'
 
 const stores = new Map<string, NativeChatRestartStore>()
@@ -24,15 +25,36 @@ const emptySnapshot = () => empty
 const noSubscribe = () => () => {}
 
 /** Consumers only subscribe; enrollment and discovery belong to the lifecycle effect. */
-export function useNativeChatTargetRestartResuming(target: RuntimeClientTarget) {
+function useTargetRestartStore(target: RuntimeClientTarget): NativeChatRestartStore | undefined {
   const owner = () =>
     target.kind === 'local' ? localNativeChatRestartStore : stores.get(target.environmentId)
-  const store = useSyncExternalStore(subscribe, owner, owner)
+  return useSyncExternalStore(subscribe, owner, owner)
+}
+
+export function useNativeChatTargetRestartResuming(target: RuntimeClientTarget) {
+  const store = useTargetRestartStore(target)
   return useSyncExternalStore(
     store?.subscribe ?? noSubscribe,
     store?.getNativeChatRestartResuming ?? emptySnapshot,
     emptySnapshot
   )
+}
+
+/** Retries this chat's failed resume, or null when its host lists none a retry could run. */
+export function useNativeChatTargetRestartRetry(
+  target: RuntimeClientTarget,
+  sessionId: string
+): (() => void) | null {
+  const store = useTargetRestartStore(target)
+  const retryable = (): boolean =>
+    store
+      ?.getNativeChatRestartOffer()
+      .failed.some((row) => row.sessionId === sessionId && resumeFailureSelectable(row)) === true
+  const offered = useSyncExternalStore(store?.subscribe ?? noSubscribe, retryable, () => false)
+  const retry = useCallback(() => {
+    store?.startNativeChatRestartContinue([sessionId])
+  }, [store, sessionId])
+  return offered ? retry : null
 }
 
 /** Whether this chat is still queued or starting in its host's resume run, as the status bar's

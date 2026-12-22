@@ -11,7 +11,8 @@ export type MobileNativeChatNoticeView = {
   continuation?: Pick<
     MobileStructuredInterruptedContinue,
     'continueAvailable' | 'offeredTurnItemId' | 'continueNow'
-  >
+  > &
+    Partial<Pick<MobileStructuredInterruptedContinue, 'restart'>>
   /** Opens a host terminal tab in the chat's workspace running `command`. */
   onRunInTerminal?: (command: string) => void
   /** The usage-limit row the person can act on; null when none can be. */

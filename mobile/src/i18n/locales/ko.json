@@ -893,6 +893,32 @@
       "unconfirmed": "Knotport가 재시작 후 이 에이전트에게 계속하도록 요청했지만 실제로 계속했는지 확인할 수 없습니다. 다른 메시지를 보내기 전에 최신 응답을 확인하세요.",
       "notConnected": "Knotport가 재시작 후 이 채팅에 다시 연결할 수 없어 에이전트에게 계속하도록 요청하지 않았습니다."
     },
+    "restartResume": {
+      "updated": "{{machine}}의 Knotport가 업데이트되었습니다",
+      "updatedUnnamed": "Knotport가 업데이트되었습니다",
+      "updateRestart": "{{machine}}의 Knotport가 업데이트를 위해 다시 시작되었습니다",
+      "updateRestartUnnamed": "Knotport가 업데이트를 위해 다시 시작되었습니다",
+      "quit": "{{machine}}의 Knotport가 종료되었습니다",
+      "quitUnnamed": "Knotport가 종료되었습니다",
+      "stopped": "{{machine}}의 Knotport가 중지되었습니다",
+      "stoppedUnnamed": "Knotport가 중지되었습니다",
+      "crash": "{{machine}}의 Knotport가 예기치 않게 중지되었습니다",
+      "crashUnnamed": "Knotport가 예기치 않게 중지되었습니다",
+      "reboot": "{{machine}}이(가) 다시 시작되었습니다",
+      "rebootUnnamed": "Knotport를 실행 중인 컴퓨터가 다시 시작되었습니다",
+      "restarted": "{{machine}}의 Knotport가 다시 시작되었습니다",
+      "restartedUnnamed": "Knotport가 다시 시작되었습니다",
+      "resuming": "응답을 이어가는 중…",
+      "resumedAutomatically": "이 응답을 자동으로 이어갔습니다",
+      "resumed": "이 응답을 이어갔습니다",
+      "paused": "응답이 일시 중지됨",
+      "failedUpdate": "Knotport 업데이트 후 이어갈 수 없었습니다",
+      "failedQuit": "Knotport 종료 후 이어갈 수 없었습니다",
+      "failedCrash": "Knotport가 예기치 않게 중지된 후 이어갈 수 없었습니다",
+      "failedReboot": "컴퓨터가 다시 시작된 후 이어갈 수 없었습니다",
+      "failedRestart": "Knotport가 다시 시작된 후 이어갈 수 없었습니다",
+      "unconfirmed": "이 응답이 이어졌는지 확인할 수 없었습니다"
+    },
     "sendError": {
       "dismiss": "닫기"
     },

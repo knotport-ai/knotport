@@ -26,6 +26,38 @@ export function restartContinuationMessage(
     : AGENT_SESSION_RESTART_CONTINUATION_MESSAGE
 }
 
+/** The note's presentation, so a client never draws it as the agent's own words. The plain one is the
+ *  launch's automatic continuation; the other answers a person's Continue, Resume or Retry. */
+export const AGENT_SESSION_RESTART_CONTINUATION_PRESENTATION = 'restart-continuation'
+export const AGENT_SESSION_RESTART_CONTINUATION_REQUESTED_PRESENTATION =
+  'restart-continuation-requested'
+
+export function agentSessionRestartContinuationPresentation(automatic: boolean): string {
+  return automatic
+    ? AGENT_SESSION_RESTART_CONTINUATION_PRESENTATION
+    : AGENT_SESSION_RESTART_CONTINUATION_REQUESTED_PRESENTATION
+}
+
+export function isAgentSessionRestartContinuationPresentation(
+  presentation: string | undefined
+): boolean {
+  return (
+    presentation === AGENT_SESSION_RESTART_CONTINUATION_PRESENTATION ||
+    presentation === AGENT_SESSION_RESTART_CONTINUATION_REQUESTED_PRESENTATION
+  )
+}
+
+/** Whether a user row's whole text is the instruction Knotport sends in place of the person's prompt. */
+export function isAgentSessionRestartContinuationMessage(text: string): boolean {
+  const sent = text.trim()
+  return (
+    sent === AGENT_SESSION_RESTART_CONTINUATION_MESSAGE ||
+    sent === AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE ||
+    sent ===
+      `${AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE}\n\n${CLAUDE_RESTART_QUESTION_GUIDANCE}`
+  )
+}
+
 /** Attribute the send in our journal, not provider params: Codex allowlists them, older servers cannot be verified, and a Codex-only field would break provider parity. */
 export const AGENT_SESSION_RESTART_CONTINUATION_NOTE =
   'Knotport asked this agent to continue after a restart. Your own prompt was not re-sent.'
@@ -39,3 +71,30 @@ export const AGENT_SESSION_RESTART_CONTINUATION_UNCONFIRMED_NOTE =
 /** For unreachable chats, the restart list names the repair; advising a send would repeat the refusal. */
 export const AGENT_SESSION_RESTART_NOT_CONNECTED_NOTE =
   "Knotport couldn't reconnect this chat after the restart, so it didn't ask the agent to continue."
+
+export type AgentSessionRestartContinuationResult =
+  | 'continued'
+  | 'refused'
+  | 'not-connected'
+  | 'unconfirmed'
+
+const NOTE_RESULTS = new Map<string, AgentSessionRestartContinuationResult>([
+  [AGENT_SESSION_RESTART_CONTINUATION_NOTE, 'continued'],
+  [AGENT_SESSION_RESTART_CONTINUATION_REFUSED_NOTE, 'refused'],
+  [AGENT_SESSION_RESTART_CONTINUATION_UNCONFIRMED_NOTE, 'unconfirmed'],
+  [AGENT_SESSION_RESTART_NOT_CONNECTED_NOTE, 'not-connected']
+])
+
+/** What a restart note reports, or null for any other row. Notes from before the presentation read by
+ *  their text; a newer host's reworded note reads by its tone. */
+export function agentSessionRestartContinuationResult(note: {
+  text: string
+  presentation?: string
+  tone?: string
+}): AgentSessionRestartContinuationResult | null {
+  const stated = NOTE_RESULTS.get(note.text)
+  if (stated || !isAgentSessionRestartContinuationPresentation(note.presentation)) {
+    return stated ?? null
+  }
+  return note.tone === 'error' ? 'refused' : note.tone === 'warning' ? 'unconfirmed' : 'continued'
+}

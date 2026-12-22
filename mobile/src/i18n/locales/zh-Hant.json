@@ -555,6 +555,32 @@
       "unconfirmed": "Knotport 在重新啟動後已請此代理程式繼續，但無法確認它是否照做。傳送其他訊息前，請先查看它的最新回覆。",
       "notConnected": "Knotport 在重新啟動後無法重新連線到此聊天，因此未請代理程式繼續。"
     },
+    "restartResume": {
+      "updated": "{{machine}} 上的 Knotport 已更新",
+      "updatedUnnamed": "Knotport 已更新",
+      "updateRestart": "{{machine}} 上的 Knotport 因更新重新啟動",
+      "updateRestartUnnamed": "Knotport 因更新重新啟動",
+      "quit": "{{machine}} 上的 Knotport 已關閉",
+      "quitUnnamed": "Knotport 已關閉",
+      "stopped": "{{machine}} 上的 Knotport 已停止",
+      "stoppedUnnamed": "Knotport 已停止",
+      "crash": "{{machine}} 上的 Knotport 意外停止",
+      "crashUnnamed": "Knotport 意外停止",
+      "reboot": "{{machine}} 已重新啟動",
+      "rebootUnnamed": "執行 Knotport 的電腦已重新啟動",
+      "restarted": "{{machine}} 上的 Knotport 已重新啟動",
+      "restartedUnnamed": "Knotport 已重新啟動",
+      "resuming": "正在繼續回覆…",
+      "resumedAutomatically": "已自動繼續此回覆",
+      "resumed": "已繼續此回覆",
+      "paused": "回覆已暫停",
+      "failedUpdate": "Knotport 更新後未能自動繼續",
+      "failedQuit": "Knotport 關閉後未能繼續",
+      "failedCrash": "Knotport 意外停止後未能繼續",
+      "failedReboot": "電腦重新啟動後未能繼續",
+      "failedRestart": "Knotport 重新啟動後未能繼續",
+      "unconfirmed": "無法確認此回覆是否已繼續"
+    },
     "sendError": {
       "dismiss": "關閉"
     },
