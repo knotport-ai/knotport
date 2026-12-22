@@ -28,6 +28,7 @@ import {
 } from './session-capability-token'
 import type { Bot } from '../../shared/bot-types'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
+import { hardenForThisTest } from './nightly-hardening.test-fixture'
 
 const desktop = vi.hoisted(() => ({ version: '0.1.2', resources: '' }))
 vi.mock('../../shared/app-lifecycle/app-environment', () => ({
@@ -305,11 +306,20 @@ describe('single-source-of-truth local owner execution authority', () => {
     })
     expect(ownerAnswer).toBeNull()
 
-    const confinedAnswer = await answerAgentToolPluginHooks('claude', hookBody, headers, {
+    // A regular build leaves another person's turn to the model as well; Nightly hardening guards it.
+    const confinedCaller = {
       paneKey: 'chat:bot-group-member-123-confined-abc',
       worktreeId: 'folder:bot-home',
       hookEventName: 'PreToolUse'
-    })
+    }
+    expect(await answerAgentToolPluginHooks('claude', hookBody, headers, confinedCaller)).toBeNull()
+    hardenForThisTest()
+    const confinedAnswer = await answerAgentToolPluginHooks(
+      'claude',
+      hookBody,
+      headers,
+      confinedCaller
+    )
     expect(confinedAnswer).not.toBeNull()
     expect(confinedAnswer).toContain('deny')
   })

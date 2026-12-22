@@ -25,7 +25,10 @@ export async function executeFallbackBotTurn(
   if (!prepared.ok) {
     throw new Error(prepared.error)
   }
-  const cwd = input.memoryScope?.scopeDir ?? join(tmpdir(), 'knotport-shared-bot-turns')
+  // A turn held to its conversation never shares a folder with another conversation's.
+  const cwd = input.policy.confined
+    ? input.policy.cwd
+    : (input.memoryScope?.scopeDir ?? join(tmpdir(), 'knotport-shared-bot-turns'))
   await mkdir(cwd, { recursive: true })
   const outcome = await runGenerationRequest({
     params: resolved.params,

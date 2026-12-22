@@ -31,6 +31,7 @@ import {
   UnsupportedConfinedBotAgentError
 } from './non-owner-confinement-enforcement'
 import { createInMemoryNonOwnerTrustStore } from './non-owner-trust-store'
+import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
 
 const NOW = 1_765_300_000_000
 const FAR_FUTURE = 4_102_444_800_000
@@ -300,7 +301,8 @@ describe('failover in a shared conversation', () => {
     ])
   })
 
-  it('moves a confined turn only to an agent that enforces its confinement, while an owner turn takes the healthiest', async () => {
+  it('under Nightly hardening, moves a confined turn only to an agent that enforces its confinement, while an owner turn takes the healthiest', async () => {
+    hardenForThisTest()
     // Gemini has the most headroom but cannot enforce confinement; Codex can.
     const menu = ['claude', 'gemini', 'codex']
     const healthy = { gemini: reading('gemini', 10), codex: reading('codex', 50) }
@@ -420,7 +422,8 @@ describe("an owner's local model policy in a shared conversation", () => {
     expect(sent[0]?.metadata).toEqual({ answers_message_id: MSG_ID, error: true })
   })
 
-  it('never lets a pin or an allowed list take a member’s confined turn off sandboxed agents', async () => {
+  it('under Nightly hardening, never lets a pin or an allowed list take a member’s confined turn off sandboxed agents', async () => {
+    hardenForThisTest()
     // Pinned to Gemini, which cannot enforce confinement: the member's turn is refused cleanly.
     const refused = await runSharedTurn({
       requester: 'peer',

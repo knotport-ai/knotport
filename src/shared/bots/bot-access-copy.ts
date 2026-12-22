@@ -79,12 +79,9 @@ export const BOT_ACCESS_COPY = {
     'Only allowlisted host MCP servers and this bot’s own tools are exposed.',
   reachMcpHostAll: 'All host MCP servers enabled',
   reachMcpHostAllDetail: 'Can reach every host MCP server configured in Knotport.',
-  reachNonOwnerConfined: 'Non-owner requests run confined',
-  reachNonOwnerConfinedDetail:
-    'External members and shared teammates run in an isolated sandbox with no shell, local files, or MCP access.',
-  reachNonOwnerUnconfined: 'Non-owner requests are not supported for confinement on this agent',
-  reachNonOwnerUnconfinedDetail:
-    'Switch to Claude, Codex, or OpenAI Dots for process-level non-owner isolation.',
+  reachNonOwner: 'Other people’s requests can use this bot’s tools too',
+  reachNonOwnerDetail:
+    'The bot is told who is asking and to protect your private information, then decides what it needs. Approval requests come to you.',
   reachLinear: 'Comment on, update and create Linear issues as you',
   reachSlack: 'Post in Slack as {{name}}',
   reachGitHub: 'Comment, review and push on GitHub as you',

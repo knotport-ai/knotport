@@ -42,8 +42,8 @@ export type StructuredAgentLaunchSources = {
   refreshAfterMissingProgram?: (askedAt: number) => Promise<void>
   /** How a session may only read (a bot's look-around or tidy-up); absent or null: it isn't. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
-  /** Frozen non-owner/UCP confinement policy enforced before process launch; absent or null: none. */
   resolveSessionSandbox?: (record: AgentSessionRecord) => Promise<AgentSandboxLaunchOptions>
+  /** The frozen policy of a session held to someone other than the owner; absent or null: none. */
   confinedSessionPolicy?: (sessionId: string) => ResolvedTurnToolPolicy | null
   /** Work every launch of this session waits for, read-only ones too; a rejection stops the launch. */
   prepareLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
@@ -96,8 +96,11 @@ export type StructuredAgentLaunchBasis = {
   /** The run needs no tools (`toolFreeSession`): it gets no skills either, and a part that can't
    *  turn tools off refuses every request and stops the run at its first tool call. */
   toolFree: boolean
-  /** Non-null when this session runs under hard non-owner/UCP confinement. */
+  /** Non-null when this session's tools are cut off (`enforcesToolConfinement`). */
   confinedPolicy?: ResolvedTurnToolPolicy | null
+  /** The session is held to someone other than the owner, whether or not its tools are cut off: it
+   *  shares no process with the owner's chats, and no command is approved on the owner's behalf. */
+  nonOwner?: boolean
 }
 
 /** An agent's own part of a launch; it sees the session, never the spawn token. */

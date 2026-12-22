@@ -10,6 +10,7 @@ import {
   type BotConversationModelPolicy,
   type BotTurnModelPlan
 } from '../../../shared/bots/bot-model-chain'
+import { hardensNonOwnerTurns } from '../../security/ordinary-owner-authority'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 
 export const CONFINED_BOT_AGENT_BACKENDS: ReadonlySet<string> = new Set([
@@ -19,7 +20,8 @@ export const CONFINED_BOT_AGENT_BACKENDS: ReadonlySet<string> = new Set([
   'openai-dots'
 ])
 
-/** Returns true when a turn policy restricts any host capability (shell, local files, or MCP). */
+/** Whether a turn is held to someone other than the owner, or to its conversation. This is host-side
+ *  identity: it decides what the host answers, and says nothing about which tools the model has. */
 export function isConfinedTurnPolicy(
   policy: ResolvedTurnToolPolicy | null | undefined
 ): policy is ResolvedTurnToolPolicy {
@@ -33,6 +35,22 @@ export function isConfinedTurnPolicy(
     !policy.allowLocalFileRead ||
     !policy.allowLocalFileWrite ||
     !policy.allowMcpServers
+  )
+}
+
+/**
+ * Whether a turn's tools are also cut off at the process. Regular builds leave tool choice to the
+ * model, which is told who is asking. Nightly hardening and an explicit workspace sandbox opt in. A
+ * commerce turn keeps its lease's exact tool list: its caller is an outside platform that passes no
+ * member check and no owner approval.
+ */
+export function enforcesToolConfinement(
+  policy: ResolvedTurnToolPolicy | null | undefined,
+  workspaceSandboxEnabled?: boolean
+): boolean {
+  return (
+    isConfinedTurnPolicy(policy) &&
+    (policy.allowedTools !== null || hardensNonOwnerTurns(workspaceSandboxEnabled))
   )
 }
 
@@ -78,7 +96,7 @@ export function sharedTurnModelPlan(
   const planned = planBotTurnModels(
     bot,
     conversationId === undefined ? null : readModelPolicy?.(bot.id, conversationId),
-    isConfinedTurnPolicy(turnPolicy) ? supportsHardConfinedBotAgent : undefined
+    enforcesToolConfinement(turnPolicy) ? supportsHardConfinedBotAgent : undefined
   )
   if (!planned.ok) {
     throw new ModelPolicyConfinementError()
@@ -86,17 +104,30 @@ export function sharedTurnModelPlan(
   return planned.plan
 }
 
-/** Fail closed for any local CLI agent backend that cannot hard-enforce non-owner confinement. */
+/** Refuses an agent that cannot cut its tools off, for a turn that requires it. */
 export function assertConfinedBotAgentSupported(
   agent: string,
-  policy?: ResolvedTurnToolPolicy | null
+  policy?: ResolvedTurnToolPolicy | null,
+  workspaceSandboxEnabled?: boolean
 ): void {
-  if (policy !== undefined && !isConfinedTurnPolicy(policy)) {
-    return
-  }
-  if (!supportsHardConfinedBotAgent(agent)) {
+  const enforced =
+    policy === undefined
+      ? hardensNonOwnerTurns(workspaceSandboxEnabled)
+      : enforcesToolConfinement(policy, workspaceSandboxEnabled)
+  if (enforced && !supportsHardConfinedBotAgent(agent)) {
     throw new UnsupportedConfinedBotAgentError(agent)
   }
+}
+
+/** The policy a launch must cut its tools off to, or null when it cuts none; refuses an agent that
+ *  cannot. */
+export function launchToolConfinement(
+  agent: string,
+  policy: ResolvedTurnToolPolicy | null,
+  workspaceSandboxEnabled?: boolean
+): ResolvedTurnToolPolicy | null {
+  assertConfinedBotAgentSupported(agent, policy, workspaceSandboxEnabled)
+  return enforcesToolConfinement(policy, workspaceSandboxEnabled) ? policy : null
 }
 
 /** Ensures the per-conversation isolated sandbox directory exists with owner-only permissions. */
@@ -109,10 +140,10 @@ export async function ensureConfinedSandboxCwd(policy: ResolvedTurnToolPolicy): 
   return dir
 }
 
-/** Resolves and validates confinement before spawning a structured agent session (fail closed). */
+/** The frozen policy of a session held to someone other than the owner; a session whose id says it is
+ *  one but whose policy is missing never launches. */
 export function resolveLaunchConfinementPolicy(
   sessionId: string,
-  agent: string,
   policy: ResolvedTurnToolPolicy | null | undefined
 ): ResolvedTurnToolPolicy | null {
   const confinedPolicy = isConfinedTurnPolicy(policy) ? policy : null
@@ -120,9 +151,6 @@ export function resolveLaunchConfinementPolicy(
     throw new Error(
       `Refused launch for confined session "${sessionId}": confinement policy missing.`
     )
-  }
-  if (confinedPolicy) {
-    assertConfinedBotAgentSupported(agent, confinedPolicy)
   }
   return confinedPolicy
 }
@@ -187,7 +215,7 @@ export async function applyBotSessionStartConfinement(
   const isConfined =
     confinedPolicy !== null || input.confined === true || input.openAiDotsLaunch?.confined === true
   if (isConfined) {
-    assertConfinedBotAgentSupported(agent)
+    assertConfinedBotAgentSupported(agent, confinedPolicy ?? undefined)
     if (confinedPolicy) {
       await ensureConfinedSandboxCwd(confinedPolicy)
       runtime?.setSessionConfinementPolicy?.(sessionId, confinedPolicy)

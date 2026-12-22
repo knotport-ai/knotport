@@ -8,6 +8,7 @@ import { denyRpcMethodForCaller } from '../callers/rpc-caller-scope'
 import type { RpcContext } from '../core'
 import { BOT_MODEL_POLICY_METHODS } from './bots-model-policy'
 import { updateBot } from './bots-update'
+import { hardenForThisTest } from '../../../security/nightly-hardening.test-fixture'
 
 const [GET, SET] = BOT_MODEL_POLICY_METHODS
 const TEAMMATE = {
@@ -79,8 +80,7 @@ describe('bots.groupModelPolicy', () => {
       },
       owner
     )
-    // A pick that enforces no confinement leaves other people without replies; the owner is told.
-    expect(pinned).toMatchObject({ policy: { mode: 'pin' }, answersOthers: false })
+    expect(pinned).toMatchObject({ policy: { mode: 'pin' }, answersOthers: true })
     expect(JSON.parse(file() ?? '{}')).toEqual({
       version: 1,
       bots: {
@@ -95,6 +95,17 @@ describe('bots.groupModelPolicy', () => {
     expect(
       await SET.handler({ botId: bot.id, conversationId, policy: { mode: 'inherit' } }, owner)
     ).toMatchObject({ policy: { mode: 'inherit' }, answersOthers: true })
+  })
+
+  it('under Nightly hardening, tells the owner a pick that cuts no tools off answers nobody else', async () => {
+    hardenForThisTest()
+    const { runtime } = ownerHost([bot])
+    expect(
+      await SET.handler(
+        { botId: bot.id, conversationId, policy: { mode: 'pin', setup: { agent: 'gemini' } } },
+        contextOf(runtime, 'desktop', { kind: 'owner' })
+      )
+    ).toMatchObject({ answersOthers: false })
   })
 
   it('lets the owner’s paired phone read and set it, directly or through the paired desktop', async () => {

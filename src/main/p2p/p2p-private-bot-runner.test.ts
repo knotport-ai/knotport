@@ -14,6 +14,7 @@ import { P2pPrivateService } from './p2p-private-service'
 import { createP2pSecretSealer } from './p2p-secret-seal'
 import { P2pStoreDb } from './p2p-store-db'
 import { P2pTransportMux, type P2pTransportChannel } from './p2p-transport-mux'
+import { hardenForThisTest } from '../security/nightly-hardening.test-fixture'
 
 // Failures these turns record stay in a ledger of this file's own: the shared test worker keeps
 // one module cache across files, so the process ledger would carry them into other suites.
@@ -174,7 +175,7 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
     bob.dispose()
   })
 
-  it('enforces owner vs members permission over P2P and confines non-owner peer Bot turns', async () => {
+  it('enforces owner vs members permission over P2P and holds non-owner peer Bot turns to the peer', async () => {
     const { aliceId, bobId, alice, bob } = createTwoPeers()
     const atlas = makeBot('bot_atlas', 'Atlas')
     const executedInputs: ExecuteBotTurnInput[] = []
@@ -221,7 +222,7 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
         .some((b) => b.botId === 'bot_atlas' && b.mentionableBy === 'members')
     )
 
-    // Now Bob mentions Atlas -> executes with strict non-owner confinement
+    // Now Bob mentions Atlas -> executes held to Bob, who is not the owner
     await bob.sendPrivateMessage({
       peerEndpointId: aliceId,
       body: '@Atlas help brainstorm',
@@ -236,8 +237,9 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
     expect(executedInputs).toHaveLength(1)
     expect(executedInputs[0]!.policy.isOwnerRequest).toBe(false)
     expect(executedInputs[0]!.policy.confined).toBe(true)
-    expect(executedInputs[0]!.policy.allowLocalFileRead).toBe(false)
-    expect(executedInputs[0]!.policy.allowShellExec).toBe(false)
+    expect(executedInputs[0]!.policy.allowLocalFileRead).toBe(true)
+    expect(executedInputs[0]!.policy.allowShellExec).toBe(true)
+    expect(executedInputs[0]!.prompt).toContain('Who is asking: "Bob", another participant')
 
     runner.dispose()
     alice.dispose()
@@ -333,7 +335,8 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
     bob.dispose()
   })
 
-  it('fails closed on non-owner P2P mentions when the Bot uses an agent backend that cannot enforce confinement', async () => {
+  it('under Nightly hardening, fails closed on non-owner P2P mentions when the Bot uses an agent backend that cannot enforce confinement', async () => {
+    hardenForThisTest()
     const { aliceId, bobId, alice, bob } = createTwoPeers()
     const geminiBot = makeBot('bot_gemini', 'GeminiBot', 'gemini')
     const executeTurn = vi.fn(async () => ({ replyText: 'should never run' }))
@@ -637,7 +640,8 @@ describe("an owner's local model policy in Private Mode", () => {
     expect(atlas.agent).toBe('claude')
   })
 
-  it("starts a peer's confined turn on the first allowed agent that enforces it, and refuses a pin that cannot", async () => {
+  it("under Nightly hardening, starts a peer's confined turn on the first allowed agent that enforces it, and refuses a pin that cannot", async () => {
+    hardenForThisTest()
     const allowed = await runPrivateTurnWithPolicy({
       requester: 'peer',
       policy: {

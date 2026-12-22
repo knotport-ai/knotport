@@ -234,13 +234,14 @@ describe('universal-agent-sandbox', () => {
     expect(parsedPolicy.env_allowlist).not.toContain('SSH_AUTH_SOCK')
     expect(parsedPolicy.env_allowlist).not.toContain('AWS_SECRET_ACCESS_KEY')
 
-    // 2. confined-chat isolates to conversationScopeDir with empty writableRoots.
+    // 2. With the workspace sandbox opted in, confined-chat isolates to conversationScopeDir.
     const confined = wrapAgentSpawnWithWorkspaceSandbox({
       command: 'claude',
       args: ['--print'],
       cwd: workspace,
       conversationScopeDir: convScope,
       profile: 'confined-chat',
+      workspaceSandboxEnabled: true,
       shimDir,
       binaryPath: guardBin ?? '/usr/bin/true',
       platform: 'darwin'

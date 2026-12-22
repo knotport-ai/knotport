@@ -27,6 +27,7 @@ import {
   ServerMessageIdSchema
 } from '../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../shared/conversations/people'
+import { hardenForThisTest } from '../security/nightly-hardening.test-fixture'
 
 // A ledger of this file's own, on a clock the tests move, so no other suite's failures leak in.
 const ledgerClock = vi.hoisted(() => ({ now: 1_765_300_000_000 }))
@@ -199,7 +200,8 @@ describe('an ordered fallback chain', () => {
     expect(outcome.bot.fallbacks).toEqual(bot.fallbacks)
   })
 
-  it('passes over steps that are spent, signed out, missing, refused lately or not enforcing confinement', async () => {
+  it('under Nightly hardening, passes over steps that are spent, signed out, missing, refused lately or not enforcing confinement', async () => {
+    hardenForThisTest()
     const bot = chainBot({
       agent: 'claude',
       launch: undefined,

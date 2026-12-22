@@ -92,6 +92,8 @@ export function resolveConfinedAcpPermission(
 /** Finalizes spec, args, and environment for a confined or unconfined ACP launch. */
 export function finalizeAcpLaunchConfinement(input: {
   confinedPolicy: ResolvedTurnToolPolicy | null
+  /** Held to someone other than the owner: the process is its own, never one the owner's chats share. */
+  nonOwner?: boolean
   spec: AcpLaunchSpec
   rawArgs: readonly string[]
   env: Record<string, string>
@@ -104,7 +106,9 @@ export function finalizeAcpLaunchConfinement(input: {
 } {
   if (!input.confinedPolicy) {
     return {
-      spec: input.spec,
+      spec: input.nonOwner
+        ? { ...input.spec, sharedServer: undefined, sharedToolProcess: undefined }
+        : input.spec,
       args: [...input.rawArgs],
       env: input.env,
       envToDelete: [...input.envToDelete]

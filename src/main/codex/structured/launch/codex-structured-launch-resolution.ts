@@ -215,6 +215,8 @@ export function codexStructuredLaunchPart(
       resumeThreadId !== null &&
       head?.origin === 'created' &&
       (basis.toolFree ||
+        // An earlier launch of a chat held to someone else may have kept no thread.
+        basis.nonOwner === true ||
         (await nothingExchangedOn(
           deps.savedSession,
           record.sessionId,
@@ -253,7 +255,7 @@ export function codexStructuredLaunchPart(
           : {}),
         ...(threadConfig ? { threadConfig } : {}),
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
-        ...(basis.confinedPolicy ? { confined: true as const } : {}),
+        ...(basis.confinedPolicy || basis.nonOwner ? { confined: true as const } : {}),
         ...(basis.toolFree ? { ephemeral: true as const } : {})
       },
       env: withNativeChatVisualsEnv(

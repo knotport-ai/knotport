@@ -24,7 +24,7 @@ import {
   type ProviderLimitLedger
 } from '../providers/failover/provider-limit-ledger'
 import {
-  isConfinedTurnPolicy,
+  enforcesToolConfinement,
   supportsHardConfinedBotAgent
 } from './shared-groups/non-owner-confinement-enforcement'
 import type { ResolvedTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
@@ -34,7 +34,7 @@ export type ResolveBotTurnFailoverFn = (args: {
   currentAgent: BotAgent
   triedProviders: ReadonlySet<BotAgent>
   reason: 'pre-flight' | 'reactive'
-  /** The turn's frozen tool policy: a confined turn only moves to an agent that can enforce it. */
+  /** The turn's frozen policy: one whose tools are cut off only moves to an agent that can do so. */
   turnPolicy?: ResolvedTurnToolPolicy | null
   /** Why the current agent failed, on a reactive switch. */
   cause?: ProviderFailoverCause
@@ -115,7 +115,7 @@ export async function executeBotTurnWithFailover<TResult>(args: {
   bot: Bot
   executeTurn: (bot: Bot) => Promise<TResult>
   resolveFailoverProvider?: ResolveBotTurnFailoverFn
-  /** The turn's frozen tool policy: a confined turn never lands on an agent that cannot enforce it. */
+  /** The turn's frozen policy: one whose tools are cut off never lands on an agent that can't do so. */
   turnPolicy?: ResolvedTurnToolPolicy | null
   /** Where the turn starts and the chain it may move along; absent, the bot's own agent and launch
    *  with automatic failover. */
@@ -132,8 +132,8 @@ export async function executeBotTurnWithFailover<TResult>(args: {
   const wait = args.wait ?? waitBeforeRetry
   const ledger = args.ledger ?? providerLimitLedger
   const now = args.now ?? Date.now
-  const confined = isConfinedTurnPolicy(args.turnPolicy)
-  // A confined turn only ever runs on an agent that enforces its confinement, whatever is offered.
+  const confined = enforcesToolConfinement(args.turnPolicy)
+  // A turn whose tools are cut off only ever runs on an agent that can do so, whatever is offered.
   const takes = (agent: BotAgent): boolean =>
     !triedProviders.has(agent) && (!confined || supportsHardConfinedBotAgent(agent))
   const { plan } = args
