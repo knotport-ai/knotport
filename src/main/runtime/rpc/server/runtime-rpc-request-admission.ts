@@ -1,6 +1,7 @@
 import { permitsSessionToolRequest } from './session-tool-request'
 import type { RuntimeMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import { watchRuntimeMetadataOwnership } from './runtime-metadata-ownership-watch'
+import { hubHttpMetadata } from '../../../mcp-hub/hub-http-endpoint'
 import { writeRuntimeMetadata } from './runtime-metadata'
 import type { RpcMessageContext } from '../transport'
 import type { PairingAdminRpcContext, RpcRequest, RpcResponse } from '../core'
@@ -318,7 +319,8 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
       transports: this.transports,
       ...(this.agentBrokerTransport ? { agentBrokerTransport: this.agentBrokerTransport } : {}),
       authToken: this.authToken,
-      startedAt: this.runtime.getStartedAt()
+      startedAt: this.runtime.getStartedAt(),
+      ...hubHttpMetadata()
     }
     writeRuntimeMetadata(this.userDataPath, metadata)
   }

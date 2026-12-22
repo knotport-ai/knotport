@@ -10,7 +10,7 @@ import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 function onThisComputerOnly(ctx: RpcContext): void {
   if (
     ctx.pairedDeviceId !== undefined ||
-    ctx.callerScope !== undefined ||
+    (ctx.callerScope !== undefined && ctx.callerScope.kind !== 'owner') ||
     ctx.agentBrokerChannel === true ||
     ctx.agentPrincipal !== undefined ||
     ctx.plugin !== undefined ||

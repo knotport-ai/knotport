@@ -31,13 +31,17 @@ export function answerWithNoTools(transport: Transport, version: string): void {
   }
 }
 
-function initializeResult(requested: unknown, version: string) {
+export function initializeResult(
+  requested: unknown,
+  version: string,
+  tools: { listChanged?: boolean } = {}
+) {
   return {
     protocolVersion:
       typeof requested === 'string' && SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
         ? requested
         : LATEST_PROTOCOL_VERSION,
-    capabilities: { tools: {} },
+    capabilities: { tools },
     serverInfo: { name: 'knotport', version }
   }
 }

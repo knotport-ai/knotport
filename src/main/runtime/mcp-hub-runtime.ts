@@ -1,11 +1,19 @@
 // Connects the Knotport MCP hub to this host: its accounts, its open repositories and its own methods.
+import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
 import { linearHostAccounts } from '../context-adapters/linear-host-credentials'
+import { defaultContextIndexDbPath } from '../context-adapters/context-index-db'
+import { HubHttpFront } from '../mcp-hub/hub-http-front'
+import { setHubHttpEndpoint } from '../mcp-hub/hub-http-endpoint'
 import type { HubAccount, HubRepo } from '../mcp-hub/hub-tool-call'
 import { McpHubService } from '../mcp-hub/mcp-hub-service'
 import type { KnotportRuntimeService } from './knotport-runtime'
 import { inProcessOwnerCall } from './rpc/in-process-owner-call'
+
+const AFTER_STARTUP_MS = 3_000
 
 /** The accounts of a group signed in on this computer, the default first. */
 export async function hubAccountsOf(group: HubToolGroup): Promise<readonly HubAccount[]> {
@@ -34,6 +42,63 @@ export async function hubRepoOf(
     }
   }
   return null
+}
+
+const portKey = (): string => {
+  const profile = createHash('sha256').update(getAppEnvironment().getPath('userData')).digest('hex')
+  return `hub_http_port:${profile.slice(0, 16)}`
+}
+
+const fronts = new WeakMap<KnotportRuntimeService, HubHttpFront>()
+
+/** The hub's HTTP address on this host; nothing listens there until `start`. */
+export function hubHttpFrontOf(runtime: KnotportRuntimeService): HubHttpFront {
+  const known = fronts.get(runtime)
+  if (known) {
+    return known
+  }
+  const { indexDb } = getContextAdapterRuntime()
+  const front = new HubHttpFront({
+    endpointOf: (clientToken) =>
+      indexDb.externalClients.authenticate(clientToken)
+        ? {
+            listTools: () => mcpHubOf(runtime).listTools(clientToken),
+            callTool: (name, args, signal) =>
+              mcpHubOf(runtime).callTool({ clientToken, name, arguments: args }, signal)
+          }
+        : null,
+    version: getAppEnvironment().getVersion(),
+    lastPort: () => Number(indexDb.grants.meta(portKey())) || null,
+    listening: (port) => {
+      indexDb.grants.setMeta(portKey(), String(port))
+      setHubHttpEndpoint(front.url())
+    }
+  })
+  fronts.set(runtime, front)
+  return front
+}
+
+/** After startup: listens again when a client's entry names the address. A host nobody attached an
+ *  agent to opens neither the grant table nor a port for it. Answers what stops it. */
+export function serveHubHttpWhenUsed(runtime: KnotportRuntimeService): () => void {
+  const timer = setTimeout(() => {
+    if (!existsSync(defaultContextIndexDbPath())) {
+      return
+    }
+    const clients = getContextAdapterRuntime().indexDb.externalClients.list()
+    if (clients.some((client) => client.transport === 'http')) {
+      void hubHttpFrontOf(runtime)
+        .start()
+        .catch((error: unknown) => {
+          console.warn('[mcp] the hub could not listen for HTTP clients', error)
+        })
+    }
+  }, AFTER_STARTUP_MS)
+  timer.unref()
+  return () => {
+    clearTimeout(timer)
+    fronts.get(runtime)?.close()
+  }
 }
 
 const services = new WeakMap<KnotportRuntimeService, McpHubService>()

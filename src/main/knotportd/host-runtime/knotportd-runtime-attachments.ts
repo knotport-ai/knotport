@@ -48,6 +48,9 @@ export async function attachKnotportdRuntimeServices(args: {
     await import('../../agent-hooks/runtime/agent-turn-worktree-activity')
   registerCleanup(installAgentTurnWorktreeActivity())
 
+  const { serveHubHttpWhenUsed } = await import('../../runtime/mcp-hub-runtime')
+  registerCleanup(serveHubHttpWhenUsed(runtime))
+
   args.attachAccounts()
   const { wireGitHubIssueLinkTitleFill } =
     await import('../../github/workspace-links/github-issue-link-title-wiring')
