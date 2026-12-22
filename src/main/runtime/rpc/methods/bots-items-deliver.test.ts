@@ -9,12 +9,14 @@ import type { HandlerContext } from '../../../../cli/dispatch/dispatch'
 import { BOT_ITEM_COMMAND_SPECS as specs } from '../../../../cli/specs/bot-items'
 import {
   BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
-  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY
+  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
+  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY
 } from '../../../../shared/bot-runtime-capabilities'
 import {
   BOT_ITEM_DELIVERY_ACCEPT,
   BOT_ITEM_DELIVERY_REQUEST_CHANGES
 } from '../../../../shared/bots/bot-item-delivery'
+import type { BotDeliveries } from '../../../../shared/bots/bot-delivery-policy'
 import type { BotItemLinkView } from '../../../../shared/bots/bot-items'
 import { callBotItemsOp } from '../../../bots/bot-items-ops'
 import { BotItemsStore } from '../../../bots/bot-items-store'
@@ -51,7 +53,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function harness() {
+function harness(policy: { deliveries: BotDeliveries } = { deliveries: 'ask' }) {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   const store = BotItemsStore.open(':memory:')
@@ -74,6 +76,8 @@ function harness() {
     get: async (uid: string) => store.get(uid),
     links: async (uid: string) => store.links(uid),
     closeFacts: async (uid: string) => store.closeFacts(uid),
+    deliverQuietly: async (...args: Parameters<BotItemsStore['deliverQuietly']>) =>
+      callBotItemsOp(store, 'deliverQuietly', structuredClone(args)),
     set: async (...args: Parameters<BotItemsStore['set']>) =>
       callBotItemsOp(store, 'set', structuredClone(args)),
     close: async (...args: Parameters<BotItemsStore['close']>) =>
@@ -87,7 +91,8 @@ function harness() {
       botItems: {
         store: () => remote,
         join: { readCloseGuardLinkViews: async () => linked.views },
-        refreshPrState: async () => null
+        refreshPrState: async () => null,
+        deliveriesClose: () => policy.deliveries === 'close'
       }
     }
   } as unknown as Parameters<(typeof BOT_ITEMS_WRITE_METHODS)[number]['handler']>[1]
@@ -139,7 +144,7 @@ function harness() {
   const printed = vi.spyOn(console, 'log').mockImplementation(() => undefined)
   /** What the last --json command printed. */
   const output = (): Record<string, unknown> => JSON.parse(String(printed.mock.calls.at(-1)?.[0]))
-  return { store, add, run, calls, host, linked, output }
+  return { store, add, run, calls, host, linked, output, policy }
 }
 
 it('delivers for acceptance from the CLI, and refuses the bot’s own Done until the owner accepts', async () => {
@@ -403,6 +408,125 @@ it('stale-acceptance-after-new-revision: the bot’s Done is refused on v1’s a
     expect(store.events(uid, 0, 50).findLast((e) => e.kind === 'status')).toMatchObject({
       data: { to: 'done', cause: 'accept', delivery: `e${v2}`, rev: 2 }
     })
+  } finally {
+    store.dispose()
+  }
+})
+
+const QUIET_HOST = [...LEDGER_HOST, BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY]
+
+it('closes on delivery by default: one revision, no question and nothing for the owner to answer', async () => {
+  const { store, add, run, host, output, policy } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = QUIET_HOST
+    const uid = add('Fix the flaky test', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Fixed.', '--maturity', 'merged')
+    expect(store.get(uid)).toMatchObject({ status: 'done', questionEvent: null })
+    expect(output()).toMatchObject({ result: { delivery: { rev: 1, maturity: 'merged' } } })
+    expect(output().result).not.toHaveProperty('advice')
+    expect(store.closeFacts(uid).revisions).toMatchObject([{ rev: 1, outcome: 'delivered' }])
+    expect(store.events(uid, 0, 50).some((event) => event.data.to === 'needs_you')).toBe(false)
+
+    // --ask has nobody to ask: the bot hears it was dropped.
+    await run(
+      'bot',
+      'item',
+      'deliver',
+      '1',
+      '--summary',
+      'More.',
+      '--ask',
+      'Good?',
+      '--maturity',
+      'none'
+    )
+    expect(output()).toMatchObject({ result: { advice: { codes: ['ask_not_posted'] } } })
+    expect(store.getStatus(uid)).toBe('done')
+
+    // The bot asks for acceptance again: the next delivery waits on it.
+    policy.deliveries = 'ask'
+    await run('bot', 'item', 'set', '1', '--status', 'in-progress')
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Third.', '--maturity', 'none')
+    expect(store.getStatus(uid)).toBe('needs_you')
+  } finally {
+    store.dispose()
+  }
+})
+
+it('puts the owner’s word on one item over the bot’s setting, both ways', async () => {
+  const { store, add, run, policy } = harness({ deliveries: 'close' })
+  try {
+    const held = add('Rotate the keys', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    store.ownerAutoClose(held, false, OWNER, NOW, true)
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Rotated.')
+    expect(store.getStatus(held)).toBe('needs_you')
+    policy.deliveries = 'ask'
+    const free = add('Tidy the docs', [{ kind: 'dispatch', ref: 'ctx_2' }])
+    store.ownerAutoClose(free, true, OWNER, NOW, false)
+    await run('bot', 'item', 'deliver', '2', '--summary', 'Tidied.')
+    expect(store.getStatus(free)).toBe('done')
+  } finally {
+    store.dispose()
+  }
+})
+
+it('--needs-acceptance asks with its why, and is refused without one before anything is written', async () => {
+  const { store, add, run, host, calls } = harness({ deliveries: 'close' })
+  try {
+    const uid = add('Publish the release', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    const deliver = ['bot', 'item', 'deliver', '1', '--summary', 'Draft is ready.']
+    const why = ['--needs-acceptance', '--why', 'Publishing emails every customer.']
+    for (const flags of [
+      ['--needs-acceptance'],
+      ['--needs-acceptance', '--why', '  '],
+      ['--why', 'Because.']
+    ]) {
+      await expect(run(...deliver, ...flags)).rejects.toMatchObject({ code: 'invalid_argument' })
+    }
+    expect(calls).toEqual([])
+    // The host checks again for callers that skip the CLI.
+    const method = BOT_ITEMS_WRITE_METHODS.find((entry) => entry.name === 'bots.items.deliver')!
+    const base = { callerSessionId: 'home', item: '1', summary: 'Ready.' }
+    expect(method.params.safeParse({ ...base, needsAcceptance: true, why: 'Why.' }).success).toBe(
+      true
+    )
+    // An older host would close over the request, so it never gets one.
+    host.capabilities = LEDGER_HOST
+    await expect(run(...deliver, ...why)).rejects.toMatchObject({ code: 'incompatible_runtime' })
+    expect(store.getStatus(uid)).toBe('working')
+
+    host.capabilities = QUIET_HOST
+    await run(...deliver, ...why)
+    expect(store.getStatus(uid)).toBe('needs_you')
+    expect(store.viewRows([uid]).questions[uid]?.data).toMatchObject({
+      ask: {
+        intent: 'verify',
+        delivery: true,
+        context: 'Draft is ready.\n\nPublishing emails every customer.'
+      }
+    })
+    expect(store.closeFacts(uid).revisions).toMatchObject([{ rev: 1, outcome: 'pending' }])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('keeps the item open over an open PR, out of Needs you, and says what is open', async () => {
+  const { store, add, run, linked, output } = harness({ deliveries: 'close' })
+  try {
+    const uid = add('Fix the flaky test', [])
+    store.link(uid, [{ kind: 'pr', ref: 'fixture-labs/workbench#12' }], bot)
+    linked.views = [pullRequest('open')]
+    await run('bot', 'item', 'deliver', '1', '--summary', 'PR is up.')
+    expect(store.get(uid)).toMatchObject({ status: 'working', questionEvent: null })
+    expect(output()).toMatchObject({
+      result: { advice: { codes: ['open_work'], tip: expect.stringMatching(/#12/) } }
+    })
+    // Merged since, the bot closes it itself: the delivery stands.
+    linked.views = [pullRequest('merged')]
+    await run('bot', 'item', 'done', '1')
+    expect(store.getStatus(uid)).toBe('done')
+    expect(store.closeFacts(uid).revisions).toMatchObject([{ rev: 1, outcome: 'delivered' }])
   } finally {
     store.dispose()
   }

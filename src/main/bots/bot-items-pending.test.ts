@@ -278,29 +278,28 @@ it.each([
   ['Try again later.', null],
   ['Try to complete the setup tomorrow.', null],
   ['\u5df2\u5b8c\u6210\u3002', null]
-] as const)('classifies untyped prose and buttonless asks consistently: %s', (text, intent) => {
-  const { db, uid } = fixture()
-  for (const input of [
-    { comment: text },
-    { ask: { questions: [{ prompt: text, options: [] }] } }
-  ]) {
-    db.set(uid, { status: 'needs_you', ...input }, bot)
-    const data = db.viewRows([uid]).questions[uid]!.data
-    expect(botItemExplicitIntentOf(data)).toBe(intent)
-    const legacy = 'ask' in input ? { ask: input.ask } : { text }
-    expect(resolveBotItemOwnerActionFromEventData(legacy).intent).toBe(intent)
+] as const)(
+  'stores no guessed intent, and reads untyped asks by their words: %s',
+  (text, intent) => {
+    const { db, uid } = fixture()
+    const ask = { questions: [{ prompt: text, options: [] }] }
+    db.set(uid, { status: 'needs_you', ask }, bot)
+    expect(botItemExplicitIntentOf(db.viewRows([uid]).questions[uid]!.data)).toBeNull()
     expect(db.chatActivityItems(bot.botId, 4)[0]?.ownerActionIntent ?? null).toBe(intent)
+    for (const legacy of [{ ask }, { text }]) {
+      expect(resolveBotItemOwnerActionFromEventData(legacy).intent).toBe(intent)
+    }
   }
-})
+)
 
-it('persists the supplied intent ahead of conflicting cues and uses context only for untyped checks', () => {
+it('persists the supplied intent ahead of conflicting cues, and none when none was supplied', () => {
   const { db, uid, open } = fixture()
   const check = {
     context: 'The export is complete.',
     questions: [{ prompt: 'Try it out.', options: [] }]
   }
   db.set(uid, { status: 'needs_you', ask: check }, bot)
-  expect(botItemExplicitIntentOf(db.viewRows([uid]).questions[uid]!.data)).toBe('verify')
+  expect(botItemExplicitIntentOf(db.viewRows([uid]).questions[uid]!.data)).toBeNull()
   db.set(uid, { status: 'needs_you', ask: { ...check, intent: 'decision' }, intent: 'verify' }, bot)
   const store = open()
   const data = store.viewRows([uid]).questions[uid]!.data

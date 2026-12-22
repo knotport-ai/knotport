@@ -1,7 +1,11 @@
 import { Item } from './bot-item-identifiers'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { BOT_ITEM_COMMENT_FILE_MAX_COUNT, BOT_ITEM_STATUSES } from '../bots/bot-items'
+import {
+  BOT_ITEM_COMMENT_FILE_MAX_COUNT,
+  BOT_ITEM_LIMITS,
+  BOT_ITEM_STATUSES
+} from '../bots/bot-items'
 import { BotItemAskSchema } from '../bots/bot-item-ask'
 import { BOT_ITEM_OWNER_ACTION_KINDS } from '../bots/bot-item-owner-action'
 import {
@@ -48,6 +52,9 @@ const Files = lazyZodSchema(() =>
     .optional()
 )
 
+/** `--supersedes`: the bot's own open items this one replaces, by number (`bots.item-supersedes.v1`). */
+const Supersedes = lazyZodSchema(() => z.array(Item).max(BOT_ITEM_LIMITS.supersedes).optional())
+
 export const BotItemsAdd = lazyZodSchema(() =>
   z.object({
     ...Caller,
@@ -58,6 +65,7 @@ export const BotItemsAdd = lazyZodSchema(() =>
     links: z.array(z.string()).optional(),
     /** `--self-closing`: a lookup or answer with nothing to hand over, which the bot may close itself. */
     selfClosing: OptionalBoolean,
+    supersedes: Supersedes,
     /** `--for bot:<name>`: the item is made for that bot, through its request mail. */
     forBot: OptionalString,
     /** With `--for`, that bot's chat; alone, another chat of the caller's bot. */
@@ -105,8 +113,9 @@ export const BotItemsSet = lazyZodSchema(() =>
   })
 )
 
-/** `bot item deliver`: the result handed over for the owner's acceptance. The host writes the ask
- *  (Accept / Request changes) itself, so a bot can neither grant nor skip the acceptance. */
+/** `bot item deliver`: the result handed over, closing the item unless its owner accepts deliveries or the
+ *  bot says this one needs it. The host writes that ask (Accept / Request changes) itself, so a bot can
+ *  neither grant nor skip the acceptance. */
 export const BotItemsDeliver = lazyZodSchema(() =>
   z.object({
     ...Caller,
@@ -130,7 +139,11 @@ export const BotItemsDeliver = lazyZodSchema(() =>
       .string()
       .trim()
       .refine(isBotItemDeliveryBranch, '--branch takes a branch name.')
-      .optional()
+      .optional(),
+    /** The owner must accept this one whatever their setting (`bots.item-quiet-delivery.v1`); needs `why`. */
+    needsAcceptance: OptionalBoolean,
+    why: OptionalPlainString,
+    supersedes: Supersedes
   })
 )
 

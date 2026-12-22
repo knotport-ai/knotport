@@ -56,7 +56,8 @@ it.each([
       >[1]
       vi.spyOn(console, 'log').mockImplementation(() => undefined)
       const data = () => store.viewRows([uid]).questions[uid]!.data
-      for (const flag of ['--ask', '--comment']) {
+      // Words alone ask nothing, so the host refuses them whatever intent came along.
+      for (const flag of ['--comment', '--ask']) {
         const rawArgs = [
           'bot',
           'item',
@@ -95,8 +96,14 @@ it.each([
           json: true,
           client: { call }
         } as unknown as HandlerContext
-        await BOT_ITEM_HANDLERS['bot item set']!(cli)
-        expect(data()).toMatchObject(flag === '--ask' ? { ask: { intent } } : { intent })
+        const written = BOT_ITEM_HANDLERS['bot item set']!(cli)
+        if (flag === '--comment') {
+          await expect(written).rejects.toMatchObject({ code: 'invalid_argument' })
+          expect(store.getStatus(uid)).toBe('working')
+          continue
+        }
+        await written
+        expect(data()).toMatchObject({ ask: { intent } })
       }
 
       const projector = new SharedGroupBotItemProjector({

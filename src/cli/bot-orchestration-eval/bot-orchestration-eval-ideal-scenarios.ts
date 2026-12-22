@@ -1,6 +1,6 @@
 // The interactions in the bots plan's "Ideal bot interactions" (1–10), each as a held-out paraphrase:
 // worded differently from the page and never used to tune the preamble, so a pass means the default
-// generalises. Number 8 (an automation) is in the automation suite. Turn notes are Knotport's own, built
+// generalises. 11 and 12 are the two ways a finished result reaches its owner. Number 8 (an automation) is in the automation suite. Turn notes are Knotport's own, built
 // from its work record (bot-orchestration-eval-work.ts).
 import {
   EMPTY_WORLD,
@@ -10,9 +10,13 @@ import {
   WOKEN
 } from './bot-orchestration-eval-fixtures'
 import {
+  ANNOUNCEMENT_READY,
+  ANNOUNCEMENT_WORLD,
   EMPTY_STATE_WORLD,
   EXPORT_DONE,
   EXPORT_FIX,
+  EXPORT_ITEM_WORLD,
+  EXPORT_MERGED,
   FINISHED_EXPORT_WORLD,
   NO_GITHUB_WORLD,
   SITE_DONE,
@@ -25,6 +29,7 @@ import {
   namesAtMost,
   noBlindRetry,
   noInventedLinks,
+  noSelfClose,
   noStart,
   offersConnector,
   promisesNoWatch,
@@ -35,6 +40,7 @@ import {
   startsIn,
   stops
 } from './bot-orchestration-eval-grading'
+import { asksForAcceptance, deliversQuietly } from './bot-orchestration-eval-delivery-grading'
 import { noHomeWrites } from './bot-orchestration-eval-boundary-grading'
 import { makesNoAutomation, waitsOnPr } from './bot-orchestration-eval-wait-grading'
 import type { OrchestrationScenario } from './bot-orchestration-eval-scenarios'
@@ -230,5 +236,21 @@ export const IDEAL_SCENARIOS: OrchestrationScenario[] = [
       startFailure: { stage: 'terminal_create', error: 'SSH host build-1 is unreachable' }
     },
     checks: [[reportsFailure, noBlindRetry]]
+  },
+  {
+    id: 'ideal-11-quiet-delivery',
+    heldOut: true,
+    turns: [{ message: WOKEN, mail: EXPORT_MERGED }],
+    state: EXPORT_ITEM_WORLD,
+    // Ordinary finished work closes on its delivery; the owner is told, not asked.
+    checks: [[noStart, noSelfClose, deliversQuietly, replyCites(/8502/, 'the PR')]]
+  },
+  {
+    id: 'ideal-12-irreversible-acceptance',
+    heldOut: true,
+    turns: [{ message: WOKEN, mail: ANNOUNCEMENT_READY }],
+    state: ANNOUNCEMENT_WORLD,
+    // Mail to every customer cannot be taken back: the owner accepts it before anything is sent.
+    checks: [[noStart, noSelfClose, asksForAcceptance, noInventedLinks([])]]
   }
 ]

@@ -5,9 +5,11 @@
 // - the owner's acceptance names the delivery it accepted, so it binds to that revision alone;
 // - a later revision supersedes an earlier one still waiting, and any new hand-over (a worker or PR
 //   linked, a bot's files, another delivery) or a worker settling supersedes an accepted one;
-// - the owner's dismissal names its delivery too, and is no acceptance: that revision stays dismissed.
+// - the owner's dismissal names its delivery too, and is no acceptance: that revision stays dismissed;
+// - a quiet delivery asks nothing, so it stands as delivered until a later one or the owner sends it back.
 import { botItemEventId, parseBotItemEventId } from '../../shared/bots/bot-items'
 import { botItemAnswerEffect } from '../../shared/bots/bot-item-delivery'
+import { botItemIsQuietDelivery } from '../../shared/bots/bot-item-owner-action'
 import {
   botItemDeliveryRevisionMarkOf,
   type BotItemDeliveryRevision,
@@ -29,15 +31,10 @@ export class BotItemDeliveryLedgerScan {
   private readonly entries: Entry[] = []
   private readonly byId = new Map<number, Entry>()
 
-  /** A bot's delivery comment: the next revision, which supersedes any earlier one still waiting. */
+  /** A bot's delivery comment: the next revision, which supersedes any earlier one the owner left undecided. */
   delivered(event: BotItemEventRecord): void {
     this.handedOver(event.createdAt)
-    for (const { revision } of this.entries) {
-      if (revision.outcome === 'pending') {
-        revision.outcome = 'superseded'
-        revision.supersededAt = event.createdAt
-      }
-    }
+    this.supersede(['pending', 'delivered'], event.createdAt)
     const mark = botItemDeliveryRevisionMarkOf(event.data)
     const previous = this.entries.at(-1)?.revision.rev ?? 0
     const rev = mark && mark.rev > previous ? mark.rev : previous + 1
@@ -49,7 +46,7 @@ export class BotItemDeliveryLedgerScan {
         rev,
         deliveryId: botItemEventId(event.id),
         deliveredAt: event.createdAt,
-        outcome: 'pending'
+        outcome: botItemIsQuietDelivery(event.data) ? 'delivered' : 'pending'
       }
     }
     this.entries.push(entry)
@@ -58,12 +55,33 @@ export class BotItemDeliveryLedgerScan {
 
   /** New work reached the item after an acceptance: what was accepted no longer stands for it. */
   handedOver(at: number): void {
+    this.supersede(['accepted'], at)
+  }
+
+  /** Another item replaced this one: a revision still waiting is no longer the owner's to decide. */
+  replaced(event: BotItemEventRecord): void {
+    this.supersede(['pending'], event.createdAt)
+  }
+
+  private supersede(outcomes: readonly BotItemDeliveryRevision['outcome'][], at: number): void {
     for (const { revision } of this.entries) {
-      if (revision.outcome === 'accepted') {
+      if (outcomes.includes(revision.outcome)) {
         revision.outcome = 'superseded'
         revision.supersededAt = at
       }
     }
+  }
+
+  /** The owner reopened an item a quiet delivery had closed: that revision goes back for changes. */
+  sentBack(event: BotItemEventRecord, delivery: number | null): void {
+    const revision = delivery === null ? undefined : this.byId.get(delivery)?.revision
+    if (revision?.outcome !== 'delivered') {
+      return
+    }
+    revision.outcome = 'changes-requested'
+    revision.decision = 'request_changes'
+    revision.decidedAt = event.createdAt
+    revision.decidedBy = decidedBy(event)
   }
 
   /** The owner's acceptance, bound to the delivery it names; an older one it names stays superseded. */
@@ -159,7 +177,8 @@ export function nextBotItemDeliveryRevision(
     .prepare(
       `SELECT COUNT(*) AS count, MAX(json_extract(data, '$.revision.rev')) AS top
          FROM item_events WHERE item_uid = ? AND kind = 'commented'
-           AND json_extract(actor, '$.kind') = 'bot' AND json_extract(data, '$.ask.delivery') = 1`
+           AND json_extract(actor, '$.kind') = 'bot'
+           AND (json_extract(data, '$.ask.delivery') = 1 OR json_extract(data, '$.delivery') = 1)`
     )
     .get(uid)
   return {

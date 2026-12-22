@@ -1,7 +1,7 @@
 ---
 name: deliver-to-owner
 topic: knotport-cli
-summary: Handing finished work to the owner with bot item deliver, setting Needs you with --intent, and keeping deliverable ownership on the item.
+summary: Handing finished work to the owner with bot item deliver, when to ask for acceptance, and asking with Needs you and --intent.
 ---
 
 # Deliver to owner
@@ -18,20 +18,20 @@ Deliver completed results against the item's `done means` checklist:
 knotport bot item deliver <n> --summary '<what changed, where, how to verify>' --maturity <local-only|pushed|pr-open|merged|none>
 ```
 
-Run `knotport bot item deliver --help` for optional `--commit`, `--branch`, `--file`, and `--ask` flags.
+`--help` lists `--commit`, `--branch` and `--file`; `--supersedes <n>` closes another open item this one replaces.
 
 - Set `--maturity` honestly (`local-only` if unpushed, `none` for non-code deliverables).
-- Each delivery creates a new revision (`v1`, `v2`, ...) and moves the item to Needs you with Accept and Request changes actions.
-- Any later commit, worker, PR, or attachment invalidates earlier acceptance, so deliver again after changes.
+- Each delivery is the item's next revision (`v1`, `v2`, ...) and closes the item without asking your owner. If they Request changes, deliver again on the same item.
+- With a PR, worker or wait still open the item stays open: finish that, then `bot item done <n>`. Never use `done` instead of `deliver`: it leaves no summary or revision.
 
-## Never close deliverables before owner acceptance
+## When to ask for acceptance
 
-- Do not close a deliverable with `bot item done <n>` or `--status done` before the owner accepts it: Knotport refuses with `owner_acceptance_required`, and `--force` does not bypass acceptance. An open PR also blocks close until merged.
-- Only pure lookups explicitly marked `--self-closing` (with no worker, PR, or attachment) may close themselves.
+- Your owner turned acceptance on: deliveries wait in Needs you for their Accept, and `done` refuses with `owner_acceptance_required`.
+- The result is irreversible or outward-facing (publish, send, delete, pay): before the act, add `--needs-acceptance --why '<why>'`.
 
-## Asking for verification or a decision without delivering
+## Asking for a check or a decision
 
-Put consequential choices on the item before asking in chat:
+Only when you cannot go on without the answer, put it on the item:
 
 ```text
 knotport bot item set <n> --status needs-you --intent <verify|decision> --comment '<short context>' --ask '<question ending in ?>'

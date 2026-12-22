@@ -167,6 +167,15 @@ export const BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY = 'bots.item-dismiss.v1' as co
 // History. An older host has only the unsorted bots.chatTree.
 export const BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY = 'bots.chat-sidebar.v1' as const
 
+// Host closes a delivery quietly by default: a bot's `deliveries` policy (bots.update), `needsAcceptance` and
+// `why` on bots.items.deliver, and the delivery outcome `delivered`. An older host always asks for acceptance
+// and drops the new fields, so the CLI and Settings send them only where this is advertised.
+export const BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY = 'bots.item-quiet-delivery.v1' as const
+
+// Host takes `supersedes` on bots.items.add and bots.items.deliver, closing the items it names in the same
+// write. An older host drops the field and would leave them open, so the CLI refuses there.
+export const BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY = 'bots.item-supersedes.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -209,5 +218,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY,
   BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY,
   BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY,
-  BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY
+  BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY,
+  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
+  BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY
 ] as const

@@ -169,7 +169,7 @@ export class SharedGroupBotItemProjector {
     question: string
     context?: string
     options?: readonly string[]
-    intent?: BotItemOwnerActionKind
+    intent: BotItemOwnerActionKind
   }): Promise<number | null> {
     const actor = this.actorOf(args.botId, args.sessionId)
     const questionLine = truncateLine(args.question, 200) || 'Owner approval required'
@@ -182,7 +182,7 @@ export class SharedGroupBotItemProjector {
       {
         status: 'needs_you',
         comment: args.context ?? questionLine,
-        ...(args.intent ? { intent: args.intent } : {}),
+        intent: args.intent,
         ask: {
           questions: [
             {
@@ -192,7 +192,7 @@ export class SharedGroupBotItemProjector {
             }
           ],
           ...(args.context ? { context: args.context } : {}),
-          ...(args.intent ? { intent: args.intent } : {})
+          intent: args.intent
         },
         askedInConversation: args.sessionId
       },

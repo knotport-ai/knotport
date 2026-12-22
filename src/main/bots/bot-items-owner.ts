@@ -17,6 +17,7 @@ import { assertBotItemText, botItemWaitText, type BotItemOwnerActor } from './bo
 import { eventRecordOf } from './bot-items-rows'
 import type { BotItemMail } from './bot-items-schema'
 import { BotItemOwnerDismiss } from './bot-item-owner-dismiss'
+import { botItemClosesItself } from './bot-item-acceptance'
 
 const OWED_MAIL_PAGE = 50
 
@@ -81,6 +82,8 @@ export class BotItemsOwner extends BotItemOwnerDismiss {
       return { uid, eventId: this.moveToWait(item, wait, actor, true, now), woke: true }
     }
     const closing = input.to === 'done' || input.to === 'canceled'
+    // Reopening what a quiet delivery closed sends that revision back, as Request changes does.
+    const sentBack = closing || item.status !== 'done' ? {} : this.quietDeliveryOf(uid)
     const note = closing ? (input.reason?.trim() ? input.reason : null) : null
     this.writeStatus(uid, input.to, input.to === 'needs_you' ? comment : null, actor, now, note)
     // The owner marking an item done is their acceptance of it; a delivery waiting is what they accepted.
@@ -98,8 +101,22 @@ export class BotItemsOwner extends BotItemOwnerDismiss {
               : {})
           }
         : {}
-    const data = { from: item.status, to: input.to, ...(note ? { note } : {}), ...accepted }
+    const data = {
+      from: item.status,
+      to: input.to,
+      ...(note ? { note } : {}),
+      ...accepted,
+      ...sentBack
+    }
     return { uid, eventId: this.appendEvent(uid, 'status', actor, data, true, now), woke: true }
+  }
+
+  /** What reopening names when the item's newest delivery was a quiet one, still standing; empty otherwise. */
+  private quietDeliveryOf(uid: string): Record<string, unknown> {
+    const newest = this.closeFacts(uid).revisions.at(-1)
+    return newest?.outcome === 'delivered'
+      ? { effect: 'request_changes', delivery: newest.deliveryId, rev: newest.rev }
+      : {}
   }
 
   /** The owner lets the bot close the item itself once its work clears, or takes that back. Only this
@@ -108,18 +125,20 @@ export class BotItemsOwner extends BotItemOwnerDismiss {
     uid: string,
     autoClose: boolean,
     actor: BotItemOwnerActor,
-    now = Date.now()
+    now = Date.now(),
+    /** What the item does without a word of the owner's own: their bot's policy. */
+    deliveriesClose = false
   ): { uid: string; eventId: number | null; unchanged?: boolean } {
     return this.transaction(() => {
       const item = this.requireItem(uid)
       if (!isOpenBotItemStatus(item.status)) {
         throw new BotItemError('item_closed', `Item ${item.number} is closed.`)
       }
-      const facts = this.closeFacts(uid, item)
-      if (facts.autoClose === autoClose) {
+      const from = botItemClosesItself(this.closeFacts(uid, item), deliveriesClose)
+      if (from === autoClose) {
         return { uid, eventId: null, unchanged: true }
       }
-      const fields = { autoClose: { from: facts.autoClose, to: autoClose } }
+      const fields = { autoClose: { from, to: autoClose } }
       return { uid, eventId: this.appendEvent(uid, 'edited', actor, { fields }, true, now) }
     })
   }

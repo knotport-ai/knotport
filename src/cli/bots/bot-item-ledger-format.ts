@@ -6,13 +6,15 @@ import {
   type BotItemDeliveryRevision,
   type BotItemDeliveryRevisionMark
 } from '../../shared/bots/bot-item-delivery-revision'
+import type { BotItemStatus } from '../../shared/bots/bot-items'
 
 const OUTCOME_WORDS: Record<BotItemDeliveryOutcome, string> = {
   pending: 'waiting on your owner',
   accepted: 'accepted',
   'changes-requested': 'sent back',
   superseded: 'superseded',
-  dismissed: 'dismissed without acceptance'
+  dismissed: 'dismissed without acceptance',
+  delivered: 'delivered'
 }
 
 function markWords(mark: BotItemDeliveryRevisionMark): string[] {
@@ -23,14 +25,24 @@ function markWords(mark: BotItemDeliveryRevisionMark): string[] {
   return [...(mark.maturity ? [mark.maturity] : []), ...(at ? [at] : [])]
 }
 
-/** The line a delivery's write adds: which revision it recorded. */
+/** What the delivery did to its item, by the status it left. */
+function standingWords(status: BotItemStatus): string {
+  return status === 'needs_you'
+    ? "your owner's Accept closes the item"
+    : status === 'done'
+      ? 'the item is closed; nothing was asked of your owner'
+      : 'recorded; the item stays open'
+}
+
+/** The line a delivery's write adds: which revision it recorded, and where that left the item. */
 export function deliveryWriteLine(
-  delivery: BotItemDeliveryRevisionMark & { deliveryId: string }
+  delivery: BotItemDeliveryRevisionMark & { deliveryId: string },
+  status: BotItemStatus
 ): string {
   return [
     `Delivered ${botItemDeliveryRevisionName(delivery.rev)} (${delivery.deliveryId})`,
     ...markWords(delivery),
-    "your owner's Accept closes the item"
+    standingWords(status)
   ].join(' · ')
 }
 

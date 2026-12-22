@@ -3,7 +3,7 @@
 import { BOT_ITEM_LIMITS, isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { BotItemError } from './bot-item-error'
-import { BotItemsEdits } from './bot-items-edits'
+import { BotItemQuietDelivery } from './bot-item-quiet-delivery'
 import { assertBotItemAddable, type BotItemAddInput } from './bot-items-input'
 import { itemRecordOf } from './bot-items-rows'
 import type { BotRequestPurpose } from './bot-request-policy'
@@ -32,7 +32,7 @@ export type ReceivedRequest = Pick<
 const normalized = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 const followUp = /^(?:re|follow[- ]?up|update|question|status)\s*:\s*/i
 
-export class BotItemsRequests extends BotItemsEdits {
+export class BotItemsRequests extends BotItemQuietDelivery {
   routeRequest(mail: ReceivedRequest, now = Date.now()): string | null {
     return this.transaction(() => {
       const previous = this.db

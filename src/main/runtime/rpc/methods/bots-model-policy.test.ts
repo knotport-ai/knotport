@@ -188,3 +188,17 @@ describe('bots.update fallbacks', () => {
     ).rejects.toThrow('listed once')
   })
 })
+
+it('lets only the owner lift the acceptance their bot’s deliveries need', async () => {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the refusals read only the bot list.
+  const runtime = { bots: { list: () => [bot] } } as unknown as RpcContext['runtime']
+  for (const context of [
+    contextOf(runtime, AGENT_SESSION),
+    contextOf(runtime, PHONE_AGENT, { kind: 'mobile' }),
+    contextOf(runtime, 'desktop', TEAMMATE)
+  ]) {
+    await expect(
+      updateBot({ botId: bot.id, updates: { deliveries: 'close' } }, context)
+    ).rejects.toThrow('Only the owner can change whether deliveries need their acceptance.')
+  }
+})

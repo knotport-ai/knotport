@@ -17,7 +17,13 @@ export const BOT_ITEMS_OWNER_AUTO_CLOSE = defineMethod({
     const store = botItems.store()
     const record = await resolveItem(store, item)
     assertItemsOfBot(botId, [record])
-    const result = await store.ownerAutoClose(record.uid, autoClose, actor)
+    const result = await store.ownerAutoClose(
+      record.uid,
+      autoClose,
+      actor,
+      Date.now(),
+      botItems.deliveriesClose(record.ownerBotId)
+    )
     if (result.eventId !== null) {
       botItems.changed([record])
       await botItems.sendOwedMail()

@@ -77,9 +77,10 @@ describe('Layer 0 bot preamble contract', () => {
     }
     expect(preamble).toContain(`${BOT_KNOTPORT_CLI} bot item deliver`)
     expect(preamble).toContain('Needs you')
-    expect(preamble).toContain("owner's Accept")
+    expect(preamble).toContain('only if blocked on a choice, approval or irreversible/outward act')
+    expect(preamble).toContain('--supersedes <n>')
     expect(preamble).toContain(
-      "Your home holds notes, not code. Edits, builds and tests happen in a worker's worktree, never in your home."
+      "Your home holds notes, not code. Edit, build and test in a worker's worktree, never in your home."
     )
     expect(preamble).not.toContain('Code work, bug investigation included, goes to a worker')
     expect(preamble).toContain(

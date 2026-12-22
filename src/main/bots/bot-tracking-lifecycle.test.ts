@@ -28,14 +28,15 @@ it.each(['guided', 'frontier-native'] as const)(
     )
     for (const text of [launch, update?.text]) {
       for (const rule of [
-        'bot item add',
+        'reuse or add a plainly titled item',
         'planned',
         'in-progress',
         '--item <n>',
         'waiting --note',
-        '--status needs-you --intent decision --comment --ask',
+        'needs-you --intent decision --comment --ask',
+        'only if blocked on a choice',
         'bot item deliver',
-        "owner's Accept"
+        '--supersedes <n>'
       ]) {
         expect(text).toContain(rule)
       }

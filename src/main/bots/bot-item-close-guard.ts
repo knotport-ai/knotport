@@ -196,16 +196,7 @@ export function assertBotItemCloseAllowed(
   if (!hasBotItemOpenWork(openWork)) {
     return
   }
-  const blockers = [
-    ...openWork.pullRequests.map((pr) => `- Open PR: ${pr.ref} (${pr.state}) ${pr.url}`),
-    ...openWork.workers.map(
-      (w) =>
-        `- Live worker: dispatch:${w.latest ?? w.ref} (${w.title ? `${w.title} · ${w.state}` : w.state})`
-    ),
-    ...openWork.automations.map(
-      (a) => `- Active wait: automation:${a.ref}${a.name ? ` (${a.name})` : ''}`
-    )
-  ]
+  const blockers = botItemOpenWorkLines(openWork)
   const guidance =
     to === 'done'
       ? "Wait for this work to finish, or pass `--force --reason '...'` if closing anyway is intentional (for example, a review-only audit on someone else's open PR)."
@@ -215,4 +206,18 @@ export function assertBotItemCloseAllowed(
     [`Item ${item.number} still has open work attached:`, ...blockers, guidance].join('\n'),
     { openWork }
   )
+}
+
+/** Each thing still open on an item, one line apiece, as a refusal or a delivery's advice lists it. */
+export function botItemOpenWorkLines(openWork: BotItemOpenWork): string[] {
+  return [
+    ...openWork.pullRequests.map((pr) => `- Open PR: ${pr.ref} (${pr.state}) ${pr.url}`),
+    ...openWork.workers.map(
+      (w) =>
+        `- Live worker: dispatch:${w.latest ?? w.ref} (${w.title ? `${w.title} · ${w.state}` : w.state})`
+    ),
+    ...openWork.automations.map(
+      (a) => `- Active wait: automation:${a.ref}${a.name ? ` (${a.name})` : ''}`
+    )
+  ]
 }

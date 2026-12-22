@@ -8,6 +8,11 @@ import { sayAutomationRunEnglish } from '../../shared/automations/automation-run
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { formatLocalTime } from '../output/local-time'
 import { botItemEventAssignee } from '../../shared/bots/bot-item-schema'
+import {
+  botItemRefNumbers,
+  botItemSupersededByOf,
+  botItemSupersedesOf
+} from '../../shared/bots/bot-item-supersedes'
 import type { BotItemDeliveryRevisionMark } from '../../shared/bots/bot-item-delivery-revision'
 import { deliveryLedgerLines, deliveryWriteLine } from './bot-item-ledger-format'
 import {
@@ -28,6 +33,8 @@ export type BotItemWriteView = {
   advice?: { codes: string[]; tip: string }
   /** A delivery it posted, with the revision the host recorded. */
   delivery?: BotItemDeliveryRevisionMark & { deliveryId: string }
+  /** The items it closed as superseded. */
+  superseded?: number[]
 }
 
 export type BotItemListView = {
@@ -80,7 +87,10 @@ export function formatBotItemWrite(view: BotItemWriteView): string {
     ].join(' · ')
   ]
   if (view.delivery) {
-    lines.push(deliveryWriteLine(view.delivery))
+    lines.push(deliveryWriteLine(view.delivery, item.status))
+  }
+  if (view.superseded?.length) {
+    lines.push(`Closed as superseded: ${view.superseded.map((number) => `#${number}`).join(', ')}`)
   }
   if (view.advice) {
     lines.push(view.advice.tip)
@@ -197,6 +207,11 @@ function shownLinkLines(links: readonly BotItemLinkView[]): string[] {
   ]
 }
 
+function replacesWords(data: Record<string, unknown>): string {
+  const replaced = botItemSupersedesOf(data)
+  return replaced.length > 0 ? ` (replaces ${botItemRefNumbers(replaced)})` : ''
+}
+
 function eventLine(event: BotItemEvent): string | null {
   const who = event.sender
     ? `${event.sender.name}${event.sender.fromWorker ? ' · Worker' : ''}: `
@@ -211,14 +226,16 @@ function eventLine(event: BotItemEvent): string | null {
   const words = (() => {
     switch (event.kind) {
       case 'made':
-        return `made "${String(data.title ?? '')}"`
+        return `made "${String(data.title ?? '')}"${replacesWords(data)}`
       case 'edited':
         return `edited ${Object.keys(typeof data.fields === 'object' && data.fields ? data.fields : {}).join(', ')}${data.note ? ` (${String(data.note)})` : ''}`
-      case 'status':
-        return `${statusWord(data.from)} → ${statusWord(data.to)}${data.note ? `: ${String(data.note)}` : ''}`
+      case 'status': {
+        const by = botItemSupersededByOf(data)
+        return `${statusWord(data.from)} → ${statusWord(data.to)}${by ? `: superseded by #${by.number}` : data.note ? `: ${String(data.note)}` : ''}`
+      }
       case 'commented': {
         const images = botItemCommentImages(data).map(({ path }) => path)
-        return `${String(data.text ?? '')}${images.length > 0 ? `\n    images: ${images.join(', ')}` : ''}`
+        return `${String(data.text ?? '')}${images.length > 0 ? `\n    images: ${images.join(', ')}` : ''}${replacesWords(data)}`
       }
       case 'linked': {
         const names = linkedWaitFacts(data).map((facts) => ` (${facts.name})`)

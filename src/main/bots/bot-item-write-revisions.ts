@@ -7,7 +7,7 @@ import { ProducerRevision } from '../runtime/sidebar-inputs/producer-revision'
 
 /** Which items' `markFacts` rows a call can change, told from its arguments before it is sent:
  *  `none` changes none; `uid` the item its first argument names; `add` only the item it creates, which no mark
- *  names unless the caller chose its uid; `ownerStatus` / `ownerSnooze` / `ownerDismiss` the items their input lists; `all` any. */
+ *  names unless the caller chose its uid (either also those its input `supersedes`); `ownerStatus` / `ownerSnooze` / `ownerDismiss` the items their input lists; `all` any. */
 type BotItemMarkReach =
   | 'none'
   | 'uid'
@@ -59,6 +59,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   markMailSent: 'none',
   // Writes to one named item. A reassign changes the item's owner, so a read for either bot names it.
   set: 'uid',
+  deliverQuietly: 'uid',
   comment: 'uid',
   close: 'uid',
   link: 'uid',
@@ -100,17 +101,30 @@ function hasUid(entry: unknown): entry is { uid: string } {
   )
 }
 
+/** The items a write closes as replaced (`supersedes`), beside the one it names. */
+function supersededUids(input: unknown): readonly string[] | 'all' {
+  if (typeof input !== 'object' || input === null || !('supersedes' in input)) {
+    return []
+  }
+  const uids = input.supersedes
+  return Array.isArray(uids) && uids.every((uid) => typeof uid === 'string') ? uids : 'all'
+}
+
 /** The items a call names, or `all` when it names none it can be held to. */
 function reachedUids(reach: BotItemMarkReach, args: readonly unknown[]): readonly string[] | 'all' {
   const [first] = args
   switch (reach) {
     case 'none':
       return []
-    case 'uid':
-      return typeof first === 'string' ? [first] : 'all'
-    case 'add':
+    case 'uid': {
+      const replaced = supersededUids(args[1])
+      return typeof first === 'string' && replaced !== 'all' ? [first, ...replaced] : 'all'
+    }
+    case 'add': {
+      const replaced = supersededUids(first)
       // Without a uid the store makes a fresh one, which no device has seen to mark.
-      return hasUid(first) ? [first.uid] : []
+      return replaced === 'all' ? 'all' : [...(hasUid(first) ? [first.uid] : []), ...replaced]
+    }
     case 'ownerStatus': {
       const uids =
         typeof first === 'object' && first !== null && 'uids' in first ? first.uids : null

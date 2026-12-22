@@ -32,6 +32,7 @@ export const BOT_ITEMS_OPS = [
   'closes',
   'add',
   'set',
+  'deliverQuietly',
   'comment',
   'close',
   'link',

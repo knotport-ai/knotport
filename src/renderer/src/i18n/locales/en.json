@@ -20977,9 +20977,12 @@
         "closed": "marked this done",
         "accepted": "accepted this and marked it done",
         "acceptedRevision": "accepted {{rev}} and marked it done",
+        "delivered": "delivered this and closed it",
+        "deliveredRevision": "delivered {{rev}} and closed this",
         "dismissed": "dismissed this and closed it",
         "dismissedQuestion": "dismissed the question",
         "dismissedRevision": "dismissed {{rev}} and closed it",
+        "replaces": "Replaces {{items}}",
         "requestedChanges": "requested changes on {{rev}}",
         "requestedChangesPlain": "requested changes",
         "autoCloseGranted": "let the bot close this once its work clears",
@@ -21006,6 +21009,7 @@
         "snoozed": "snoozed this until {{when}}",
         "snoozedBare": "snoozed this",
         "startedAfterActor": "started:",
+        "supersededBy": "superseded this with #{{number}}",
         "unsnoozed": "unsnoozed this",
         "waitCancelled": "Wait {{name}} was cancelled",
         "waitExpired": "Wait {{name}} expired without waking",
@@ -21182,14 +21186,19 @@
         "verify": "Ready for verification"
       },
       "delivery": {
+        "dismissHint": "Dismiss hint",
         "maturity": {
           "localOnly": "Local only",
           "pushed": "Pushed",
           "prOpen": "PR open",
           "merged": "Merged"
         },
+        "openSettings": "Open settings",
+        "quietHint": "{{bot}} closes items when it delivers. To check results first, turn on “Ask me to accept deliveries” in its settings.",
+        "requestChangesHint": "Reopens the item and wakes the bot",
         "revision": "v{{rev}}",
         "outcome": {
+          "delivered": "Delivered",
           "dismissed": "Dismissed",
           "pending": "Waiting for you",
           "accepted": "Accepted",
@@ -21798,7 +21807,11 @@
       "unreadOffline": "{{file}} opens once {{host}} is back.",
       "whoCanAsk": "Who can ask",
       "youAndOthers_one": "You and {{count}} other",
-      "youAndOthers_other": "You and {{count}} others"
+      "youAndOthers_other": "You and {{count}} others",
+      "itemsDeliveries": {
+        "detail": "Off, an item closes when its result is delivered.",
+        "title": "Ask me to accept deliveries"
+      }
     },
     "setup": {
       "copyHowToAsk": "Copy {{text}}",

@@ -112,7 +112,9 @@ export const BOT_ITEMS_OWNER_SHOW = defineMethod({
       context
     )
     // The item's own view carries what the acceptance gate knows: the owner's grant and the ledger.
-    const item = { ...view!, ...botItemGateView(await store.closeFacts(record.uid), view!.links) }
+    const facts = await store.closeFacts(record.uid)
+    const deliveriesClose = botItems.deliveriesClose(record.ownerBotId)
+    const item = { ...view!, ...botItemGateView(facts, view!.links, deliveriesClose) }
     if (params.newest) {
       // The newest page; `earlierCursor` pages back from its oldest event.
       const events = (await store.eventsBefore(record.uid, before, limit + 1)).map(eventViewOf)

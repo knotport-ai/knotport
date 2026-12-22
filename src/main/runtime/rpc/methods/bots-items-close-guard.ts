@@ -7,6 +7,7 @@ import {
   inspectBotItemCloseGuard
 } from '../../../bots/bot-item-close-guard'
 import type { BotItemLinkView } from '../../../../shared/bots/bot-items'
+import type { BotItemOpenWork } from '../../../../shared/bots/bot-item-open-work'
 import { latestBotItemWorkDoneAt } from '../../../bots/bot-item-gate-view'
 import { assertBotItemCloseForceArgs, linkWords } from '../../../bots/bot-items-input'
 import type { BotItemRecord } from '../../../bots/bot-items-schema'
@@ -22,7 +23,7 @@ export async function checkBotItemCloseGuard(args: {
   note?: string
   reason?: string
   force?: boolean
-}): Promise<{ checkedLinks?: string[] }> {
+}): Promise<{ checkedLinks?: string[]; deliveriesClose?: boolean }> {
   const { context, writer, item, to, note, reason, force } = args
   context.signal?.throwIfAborted()
   assertBotItemOwnerWrite(item, writer.actor, to)
@@ -31,30 +32,38 @@ export async function checkBotItemCloseGuard(args: {
   const rawLinks = await botItems.store().links(item.uid)
   context.signal?.throwIfAborted()
   let links: BotItemLinkView[] | null = null
+  const policy: { deliveriesClose?: boolean } = {}
   if (to === 'done') {
+    policy.deliveriesClose = botItems.deliveriesClose(item.ownerBotId)
     const facts = await botItems.store().closeFacts(item.uid)
     context.signal?.throwIfAborted()
     // A worker that settled after the owner last accepted hands over again: its result is new.
     links = rawLinks.length > 0 ? await botItems.join.readCloseGuardLinkViews(rawLinks) : []
     context.signal?.throwIfAborted()
     const latestWorkDoneAt = latestBotItemWorkDoneAt(links)
-    assertBotItemAcceptance(item, facts, { force, latestWorkDoneAt })
+    assertBotItemAcceptance(item, facts, { force, latestWorkDoneAt, ...policy })
   }
   if (force) {
-    return {}
+    return policy
   }
-  if (rawLinks.length === 0) {
-    return { checkedLinks: [] }
-  }
-  links ??= await botItems.join.readCloseGuardLinkViews(rawLinks)
+  links ??= rawLinks.length > 0 ? await botItems.join.readCloseGuardLinkViews(rawLinks) : []
+  const openWork = await readBotItemOpenWork(context, links)
+  assertBotItemCloseAllowed(item, to, openWork)
+  return { checkedLinks: rawLinks.map(linkWords), ...policy }
+}
+
+/** What is still open on an item's links, its PRs read again first: a close waits for it. */
+export async function readBotItemOpenWork(
+  context: RpcContext,
+  links: readonly BotItemLinkView[]
+): Promise<BotItemOpenWork> {
   context.signal?.throwIfAborted()
   const { openWork } = await inspectBotItemCloseGuard(
     links,
-    botItems.refreshPrState,
+    context.runtime.botItems.refreshPrState,
     Date.now,
     context.signal
   )
   context.signal?.throwIfAborted()
-  assertBotItemCloseAllowed(item, to, openWork)
-  return { checkedLinks: rawLinks.map(linkWords) }
+  return openWork
 }

@@ -7,7 +7,7 @@ import {
 import { makeTestBotItem } from '../../shared/bots/bot-item.test-fixture'
 import type { BotItemLinkView } from '../../shared/bots/bot-items'
 import { botActiveWorkSection, botIdleItemsNote } from './bot-active-work'
-import { botNeedsYouInChatNote } from './bot-unanswered-question-note'
+import { botNeedsYouInChatNote } from './bot-needs-you-in-chat-note'
 import { createBotIdleItemChatRouter } from './bot-idle-item-chat'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 
@@ -227,7 +227,13 @@ describe('an owner chat whose own items are in Needs you', () => {
     expect(text).toContain('#4 "Item 4" asks: "Ship on Friday?"')
     expect(text).toContain("--status in-progress --comment 'You said in chat:")
     expect(text).not.toContain('#5')
-    expect(say([asking(4, 'chat-home'), asking(5, 'chat-side')])).toBeNull()
+    // Moving past a question withdraws it; one another item replaces closes with that item.
+    expect(text).toContain("--comment 'Withdrawn: <why>'")
+    expect(text).toContain('--supersedes <n>')
+    // Turn after turn, nothing repeats while the asks stay as they are.
+    for (let turn = 0; turn < 10; turn += 1) {
+      expect(say([asking(4, 'chat-home'), asking(5, 'chat-side')])).toBeNull()
+    }
     expect(say([asking(4, 'chat-home', 'e11')])).toContain('#4')
     expect(say([asking(5, 'chat-side')])).toBeNull()
   })

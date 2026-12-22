@@ -113,7 +113,8 @@ export class UcpApprovalBridge {
       question: `Approve order ${input.checkoutId} for ${formatMinorAmount(input.totalMinor, input.currency)}?`,
       context: [input.reason ?? 'Owner approval required before capturing payment.', itemLines]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
+      intent: 'decision'
     })
 
     return itemUid

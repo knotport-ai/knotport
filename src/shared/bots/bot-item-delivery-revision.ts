@@ -17,13 +17,15 @@ export const BOT_ITEM_DELIVERY_MATURITIES = [
 export type BotItemDeliveryMaturity = (typeof BOT_ITEM_DELIVERY_MATURITIES)[number]
 
 /** Where a revision stands: waiting on the owner, accepted, handed back, overtaken by a later revision or
- *  by new work after its acceptance, or dismissed: closed by the owner without their acceptance. */
+ *  by new work after its acceptance, dismissed: closed by the owner without their acceptance, or delivered:
+ *  handed over without asking, which the owner never accepted either. */
 export const BOT_ITEM_DELIVERY_OUTCOMES = [
   'pending',
   'accepted',
   'changes-requested',
   'superseded',
-  'dismissed'
+  'dismissed',
+  'delivered'
 ] as const
 export type BotItemDeliveryOutcome = (typeof BOT_ITEM_DELIVERY_OUTCOMES)[number]
 
@@ -170,5 +172,7 @@ export function botItemRevisionRefusalWords(
       return `They accepted delivery ${name}.`
     case 'dismissed':
       return `They dismissed delivery ${name} without accepting it: deliver ${next} only for new work.`
+    case 'delivered':
+      return `Delivery ${name} was handed over without asking for their acceptance.`
   }
 }

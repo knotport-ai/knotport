@@ -11,7 +11,7 @@ import { generatedBotHomeFiles } from './bot-home'
 import { WAKING_PLACE_REFUSAL } from './bot-owner-writes'
 import { botRulesBlock } from './bot-preamble'
 import { botRequestView, type BotRequestRecord } from './bot-request-view'
-import { BOT_UNANSWERED_QUESTION_NOTE } from './bot-unanswered-question-note'
+import { botNeedsYouInChatNote } from './bot-needs-you-in-chat-note'
 
 // A flag value in double quotes holding a placeholder (`<words>` or `...`) the agent fills in.
 const FREE_TEXT_IN_DOUBLE_QUOTES = /--[a-z-]+ "[^"\n]*(?:<[^>"\n]*>|\.\.\.)[^"\n]*"/
@@ -76,7 +76,9 @@ describe('commands shown to a bot', () => {
     const told = [
       ...generatedBotHomeFiles(makeTestBot()).map((file) => file.text),
       botRulesBlock('claude'),
-      BOT_UNANSWERED_QUESTION_NOTE,
+      botNeedsYouInChatNote(new Map(), 'home', [
+        { number: 7, key: 'e1', chatId: 'home', line: '#7 "Which release?"' }
+      ])!.text,
       WAKING_PLACE_REFUSAL,
       ...BOT_ROSTER_COMMANDS,
       formatMessageBanner(mail),

@@ -206,7 +206,7 @@ it('lets a self-closing lookup close itself until evidence lands on it', () => {
     kind: 'made',
     data: { selfClosing: true }
   })
-  expect(store.closeFacts(lookup)).toMatchObject({ declaredSelfClosing: true, autoClose: false })
+  expect(store.closeFacts(lookup)).toMatchObject({ declaredSelfClosing: true, autoClose: null })
   store.close(lookup, 'done', 'Answered in chat', BOT)
   expect(store.getStatus(lookup)).toBe('done')
 
@@ -279,7 +279,7 @@ it('closes on the owner’s leave alone: a bot cannot grant itself autoClose', (
   // A bot's own `edited` event claiming autoClose counts for nothing.
   const forged = add([WORKER])
   store.forge(forged, BOT, { fields: { autoClose: { from: false, to: true } } }, now())
-  expect(store.closeFacts(forged).autoClose).toBe(false)
+  expect(store.closeFacts(forged).autoClose).toBeNull()
   expect(refusal(() => store.close(forged, 'done', undefined, BOT)).code).toBe(
     'owner_acceptance_required'
   )
@@ -331,4 +331,40 @@ it('keeps a Needs you item open while the bot’s own ask waits on the owner', (
   expect(refusal(() => store.close(deliverable, 'done', undefined, BOT)).code).toBe(
     'owner_acceptance_required'
   )
+})
+
+it('lets the bot’s setting decide, and the owner’s word on one item over it, both ways', () => {
+  const { store, add, now } = open()
+  const closes = add([WORKER])
+  store.close(closes, 'done', 'Merged', BOT, undefined, now(), { deliveriesClose: true })
+  expect(store.getStatus(closes)).toBe('done')
+
+  const held = add([WORKER])
+  store.ownerAutoClose(held, false, OWNER, now(), true)
+  expect(
+    refusal(() =>
+      store.close(held, 'done', undefined, BOT, undefined, now(), { deliveriesClose: true })
+    ).code
+  ).toBe('owner_acceptance_required')
+
+  const asks = add([WORKER])
+  expect(
+    refusal(() =>
+      store.close(asks, 'done', undefined, BOT, undefined, now(), { deliveriesClose: false })
+    ).code
+  ).toBe('owner_acceptance_required')
+  store.ownerAutoClose(asks, true, OWNER, now(), false)
+  store.close(asks, 'done', 'Merged', BOT, undefined, now(), { deliveriesClose: false })
+  expect(store.getStatus(asks)).toBe('done')
+})
+
+it('takes Needs you only with a question for the owner', () => {
+  const { store, add, now } = open()
+  const uid = add([])
+  for (const words of [{}, { comment: 'Have a look at the draft?' }]) {
+    const refused = refusal(() => store.set(uid, { status: 'needs_you', ...words }, BOT, now()))
+    expect(refused.code).toBe('invalid_argument')
+    expect(refused.message).toMatch(/--ask/)
+  }
+  expect(store.getStatus(uid)).toBe('working')
 })

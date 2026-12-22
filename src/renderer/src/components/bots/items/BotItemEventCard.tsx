@@ -22,6 +22,7 @@ import { botItemStatusName } from './bot-item-status-name'
 import { BotItemDirectory, BotItemActorAvatar } from './BotItemActivityCard'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { BotItemReplacesNote } from './BotItemReplacesNote'
 import { BotItemLinkedRefs } from './BotItemLinkedRefs'
 import { ItemWaitEndedLine, ItemWaitSetLine } from './ItemWaitLines'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
@@ -216,6 +217,7 @@ function EventBody({
           {data.status === 'needs_you'
             ? t('bots.items.activity.madeNeedsYou', 'added this item as Needs you')
             : t('bots.items.activity.made', 'added this item')}
+          <BotItemReplacesNote data={data} />
         </>
       )
     case 'linked': {

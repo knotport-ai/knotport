@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { BotItemBotActor } from './bot-items-input'
+import { setNeedsYouInProse } from './bot-items-prose-needs-you.test-fixture'
 import { BotItemsStore } from './bot-items-store'
 
 const OWNER: BotItemBotActor = { kind: 'bot', botId: 'owner', chatId: 'owner-chat' }
@@ -23,7 +24,7 @@ describe('attaching work to another agent’s item', () => {
       },
       OWNER
     )
-    store.set(uid, { status: 'needs_you', comment: 'Which branch?' }, OWNER)
+    setNeedsYouInProse(store, uid, 'Which branch?', OWNER)
     return { store, uid, question: store.get(uid)!.questionEvent }
   }
 

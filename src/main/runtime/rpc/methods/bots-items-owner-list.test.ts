@@ -121,7 +121,7 @@ it('counts old Needs you for each person and keeps snooze deadlines within their
     )
     const { eventId } = store.set(
       uid,
-      { status: 'needs_you', comment: 'Which one?' },
+      { status: 'needs_you', ask: { questions: [{ prompt: 'Which one?', options: [] }] } },
       AGENT,
       now - 6 * day
     )

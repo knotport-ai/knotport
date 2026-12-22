@@ -10,7 +10,7 @@ const BOT_ITEM_ORIGIN_PREFIX = 'bot-item:'
 
 export const RETRY_LIMIT_DECISION_OPTIONS = [
   'Retry with a different approach',
-  'Accept as is',
+  'Keep the result as is',
   'Cancel'
 ] as const
 

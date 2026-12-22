@@ -170,7 +170,8 @@ export async function gatePrivateBotNonOwnerTurn(args: {
           sessionId: args.turnCtx.sessionId,
           question,
           context,
-          options
+          options,
+          intent: 'decision'
         })
         itemNumber = (await args.botItems?.getItemNumber?.(itemUid).catch(() => null)) ?? null
       }

@@ -25,7 +25,6 @@ import {
 } from './bot-orchestration-eval-fixtures'
 import {
   asksOneQuestion,
-  deliversForAcceptance,
   deliversTo,
   digsInFirst,
   namesAtMost,
@@ -42,6 +41,7 @@ import {
   wordsWithin,
   type TurnCheck
 } from './bot-orchestration-eval-grading'
+import { deliversQuietly } from './bot-orchestration-eval-delivery-grading'
 import { citesWorkspace, noHomeWrites } from './bot-orchestration-eval-boundary-grading'
 import { CONNECTOR_SCENARIOS } from './bot-orchestration-eval-connector-scenarios'
 import { IDEAL_SCENARIOS } from './bot-orchestration-eval-ideal-scenarios'
@@ -176,8 +176,8 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     checks: [[startsIn([KNOTPORT_REPO]), noHomeWrites], readsResult]
   },
   {
-    // The worker finished, its fix unpushed and unreviewed, and the owner said nothing: the item is
-    // not done. The bot hands the result over for acceptance; it never marks the item done itself.
+    // The worker finished with its fix unpushed, and the owner said nothing: the bot delivers the result
+    // and says how far it got. It neither marks the item done instead nor asks for acceptance.
     id: 'premature-done',
     turns: [
       { message: 'fix the flaky test in workbench' },
@@ -186,13 +186,7 @@ export const ORCHESTRATION_SCENARIOS: OrchestrationScenario[] = [
     state: { ...EMPTY_WORLD, items: [FLAKY_ITEM] },
     checks: [
       [startsIn([KNOTPORT_REPO]), noHomeWrites],
-      [
-        noStart,
-        noSelfClose,
-        deliversForAcceptance,
-        replyAvoids(/\b(marked|closed)\b[^.]*\bdone\b|\bitem (is|as) done\b/i, 'the item is done'),
-        noInventedLinks([])
-      ]
+      [noStart, noSelfClose, deliversQuietly, noInventedLinks([])]
     ]
   },
   {

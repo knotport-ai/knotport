@@ -38,6 +38,8 @@ import {
 } from './bots-items-write-support'
 import { botItemPeopleOfChat } from '../../../bots/bot-item-access'
 import { sendItemRequest } from './bot-item-request'
+import { resolveSupersedes } from './bots-items-supersedes'
+import { joinBotItemAdvice } from '../../../../shared/bots/bot-item-write-advice'
 export { sendItemRequest } from './bot-item-request'
 
 // Claim the key synchronously before admission can open a new chat. The same
@@ -155,7 +157,20 @@ async function createItem(
   const target = params.forBot
     ? botNamed(params.forBot, writer.bot, runtime.bots.list())
     : writer.bot
+  if (params.supersedes?.length && target.id !== writer.bot.id) {
+    throw new BotItemError(
+      'invalid_argument',
+      "--supersedes replaces your own items, so it doesn't go with --for. Nothing was added."
+    )
+  }
+  const replaced = await resolveSupersedes(context, params.supersedes, writer.actor)
+  const withAdvice = async (result: Promise<BotItemWriteResult>): Promise<BotItemWriteResult> => {
+    const added = await result
+    const advice = joinBotItemAdvice([added.advice ?? null, replaced.advice])
+    return advice ? { ...added, advice } : added
+  }
   const fields = {
+    ...replaced.write,
     title: params.title,
     ...(params.description !== undefined ? { description: params.description } : {}),
     ...(params.doneMeans !== undefined ? { doneMeans: params.doneMeans } : {}),
@@ -185,7 +200,7 @@ async function createItem(
         },
         writer.actor
       )
-      return writeResult(context, outcome, writer)
+      return withAdvice(writeResult(context, outcome, writer))
     }
     const outcome = await store.add(
       {
@@ -197,7 +212,7 @@ async function createItem(
       },
       writer.actor
     )
-    return writeResult(context, outcome, writer)
+    return withAdvice(writeResult(context, outcome, writer))
   }
   assertBotItemAddable(fields)
   const uid = reviewUid ?? randomUUID()
@@ -244,7 +259,7 @@ async function createItem(
       writer.actor
     )
     publish?.()
-    return await writeResult(context, outcome, writer)
+    return await withAdvice(writeResult(context, outcome, writer))
   } finally {
     sent.nudge()
   }

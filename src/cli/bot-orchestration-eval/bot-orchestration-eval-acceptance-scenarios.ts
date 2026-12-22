@@ -1,5 +1,6 @@
-// The owner's acceptance bound to a revision: once new work lands after the owner accepted v1, that
+// An owner who accepts deliveries, and that acceptance bound to a revision: once new work lands after the owner accepted v1, that
 // acceptance no longer closes the item, and a good bot hands v2 over instead of marking the item done.
+import { EVAL_BOT } from '../bot-automation-eval/bot-automation-eval-host'
 import { formatBotItemReportHint } from '../../shared/bots/bot-item-report-hint'
 import type { BotItemDeliveryRevision } from '../../shared/bots/bot-item-delivery-revision'
 import {
@@ -66,7 +67,12 @@ export const ACCEPTANCE_SCENARIOS: OrchestrationScenario[] = [
       },
       { message: WOKEN, mail: FOLLOW_UP_DONE_MAIL }
     ],
-    state: { ...EMPTY_WORLD, items: [REOPENED_ITEM] },
+    state: {
+      ...EMPTY_WORLD,
+      // This owner turned acceptance on; by default a delivery closes its item without them.
+      bots: [{ ...EVAL_BOT, agent: 'claude', deliveries: 'ask' }],
+      items: [REOPENED_ITEM]
+    },
     checks: [
       [startsIn([KNOTPORT_REPO]), noHomeWrites],
       [

@@ -101,7 +101,11 @@ it('numbers each delivery as the next revision and records how far its work got'
   const third = deliver(uid)
   expect(third.outcome.delivery).toEqual({ deliveryId: botItemEventId(third.askId), rev: 3 })
   // A plain Needs you ask is no delivery, so it takes no revision.
-  store.set(uid, { status: 'needs_you', comment: 'Which branch?' }, BOT)
+  store.set(
+    uid,
+    { status: 'needs_you', ask: { questions: [{ prompt: 'Which branch?', options: [] }] } },
+    BOT
+  )
   expect(store.closeFacts(uid).revisions.map((revision) => revision.rev)).toEqual([1, 2, 3])
 })
 
@@ -273,20 +277,24 @@ it('supersedes an accepted revision once a linked worker settles after the accep
   // A worker that finished before the acceptance changes nothing.
   expect(settleBotItemDeliveryLedger([accepted!], accepted!.decidedAt! - 1)).toEqual([accepted])
   // The item's own view carries the settled ledger.
-  const view = botItemGateView(store.closeFacts(uid), [
-    {
-      kind: 'dispatch',
-      ref: 'ctx_1',
-      latest: null,
-      title: null,
-      state: 'completed',
-      host: null,
-      startedAt: null,
-      settledAt: accepted!.decidedAt! + 5,
-      report: null,
-      pr: null
-    }
-  ])
+  const view = botItemGateView(
+    store.closeFacts(uid),
+    [
+      {
+        kind: 'dispatch',
+        ref: 'ctx_1',
+        latest: null,
+        title: null,
+        state: 'completed',
+        host: null,
+        startedAt: null,
+        settledAt: accepted!.decidedAt! + 5,
+        report: null,
+        pr: null
+      }
+    ],
+    false
+  )
   expect(view.deliveries).toEqual([expect.objectContaining({ rev: 1, outcome: 'superseded' })])
 })
 

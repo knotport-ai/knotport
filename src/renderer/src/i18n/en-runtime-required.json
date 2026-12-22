@@ -1947,7 +1947,6 @@
         "waitWokeOn": "Wait {{name}} woke when {{event}}"
       },
       "ask": {
-        "requestChanges": "Request changes",
         "requestChangesDetail": "Hands it back to the bot with your notes."
       },
       "chat": {

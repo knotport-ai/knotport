@@ -28274,14 +28274,19 @@
         "verify": "待你驗收"
       },
       "delivery": {
+        "dismissHint": "關閉提示",
         "maturity": {
           "localOnly": "僅限本機",
           "pushed": "已推送",
           "prOpen": "PR 已開啟",
           "merged": "已合併"
         },
+        "openSettings": "開啟設定",
+        "quietHint": "{{bot}} 交付後會直接關閉項目。如需先確認結果，請在其設定中開啟「交付需由我接受」。",
+        "requestChangesHint": "重新開啟項目並喚醒 Bot",
         "revision": "v{{rev}}",
         "outcome": {
+          "delivered": "已交付",
           "dismissed": "已忽略",
           "pending": "等你驗收",
           "accepted": "已接受",
@@ -28330,9 +28335,12 @@
         "closed": "將這個項目標為完成",
         "accepted": "接受了這次交付並將項目標為完成",
         "acceptedRevision": "接受了 {{rev}} 並將項目標為完成",
+        "delivered": "交付並關閉了項目",
+        "deliveredRevision": "交付了 {{rev}} 並關閉了項目",
         "dismissed": "忽略了這次交付並關閉了項目",
         "dismissedQuestion": "忽略了這個問題",
         "dismissedRevision": "忽略了 {{rev}} 並關閉了項目",
+        "replaces": "取代 {{items}}",
         "requestedChanges": "要求變更 {{rev}}",
         "requestedChangesPlain": "要求變更",
         "autoCloseGranted": "允許機器人在工作結束後自行關閉這個項目",
@@ -28350,6 +28358,7 @@
         "retry": "重試",
         "discard": "放棄",
         "reopenedTo": "重新開啟了這個項目，移到",
+        "supersededBy": "以 #{{number}} 取代了此項目",
         "workerFailed": "工作者已停止：",
         "workerFinished": "工作者已完成：",
         "anotherAgent": "另一個代理程式",
@@ -30102,7 +30111,11 @@
       "computer": "電腦",
       "deleteBot": "刪除機器人…",
       "openAsFile": "以檔案開啟",
-      "backToSettings": "返回設定"
+      "backToSettings": "返回設定",
+      "itemsDeliveries": {
+        "detail": "關閉時，結果交付後項目會自動關閉。",
+        "title": "交付需由我接受"
+      }
     },
     "failures": {
       "lookUnfinished": "上次四處檢視沒有完成。",

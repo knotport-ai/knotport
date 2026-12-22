@@ -88,7 +88,12 @@ describe('bot item reassignment', () => {
   it("keeps an owner-assigned item in its bot's Activity mark facts, and drops it from the old bot's once moved", () => {
     const { store } = openStore()
     const uid = seedItem(store)
-    store.set(uid, { status: 'needs_you', comment: 'Which branch?' }, ACTOR_A, 2_500)
+    store.set(
+      uid,
+      { status: 'needs_you', ask: { questions: [{ prompt: 'Which branch?', options: [] }] } },
+      ACTOR_A,
+      2_500
+    )
 
     // Assigned to the owner, the item is still the bot's Needs you row, so its marks must not be pruned.
     store.reassign(uid, { kind: 'owner' }, OWNER, {}, 3_000)

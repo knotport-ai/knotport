@@ -5,6 +5,7 @@ import { ensureKeptWaitingAsks } from './bot-item-waiting-ask-keep'
 import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
 import { migrateBotItems } from './bot-items-schema'
 import { BotItemsStore } from './bot-items-store'
+import { setNeedsYouInProse } from './bot-items-prose-needs-you.test-fixture'
 
 // A comment the owner types with no "Replying to" line goes as plain: it answers nothing. On a Needs you
 // item with no open ask it hands the item back; while an ask is open it leaves the item, and the ask,
@@ -72,7 +73,7 @@ function item() {
 
 it('hands a prose-only Needs you back to the agent, as nothing waits on an answer', () => {
   const { store, uid, plain, last, mailed, view } = item()
-  store.set(uid, { status: 'needs_you', comment: 'Stalled: CI is red. Should I wait?' }, AGENT, NOW)
+  setNeedsYouInProse(store, uid, 'Stalled: CI is red. Should I wait?', AGENT, NOW)
   plain('Why are you stalled?')
   expect(store.get(uid)?.status).toBe('working')
   const [comment, moved] = last(2)
@@ -112,7 +113,7 @@ it.each([
   {
     by: 'agent',
     toNeedsYou: (store: BotItemsStore, uid: string) =>
-      store.set(uid, { status: 'needs_you' }, AGENT, NOW)
+      setNeedsYouInProse(store, uid, undefined, AGENT, NOW)
   },
   {
     by: 'owner',
@@ -154,7 +155,7 @@ it('keeps the item waiting on a kept ask that is still open', () => {
   const asked = ask([HOSTS, GO])
   answerFirstLine(asked)
   expect(view()).toBe(botItemEventId(asked))
-  store.set(uid, { status: 'needs_you' }, AGENT, NOW)
+  setNeedsYouInProse(store, uid, undefined, AGENT, NOW)
   expect(kept()).toBe(asked)
   plain('Which hosts did you mean?')
   expect(store.get(uid)?.status).toBe('needs_you')

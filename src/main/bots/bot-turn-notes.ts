@@ -17,17 +17,12 @@ import { type BotTurnAudience, botTurnAskerLine, botTurnScope } from './bot-turn
 import { botMessageTypist } from './bot-typed-in-knotport'
 import type { Bot } from '../../shared/bot-types'
 import { BOT_WORK_NOTE_TIMEOUT_MS } from './bot-work-record'
-import {
-  botNeedsYouInChatNote,
-  createBotUnansweredQuestionNote
-} from './bot-unanswered-question-note'
+import { botNeedsYouInChatNote } from './bot-needs-you-in-chat-note'
 
 export type BotTurnNoteSources = {
   audience: (sessionId: string) => BotTurnAudience
   recentChats: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
   activeWork: (botId: string, scope: BotActiveWorkScope) => Promise<BotActiveWorkSection>
-  /** How many of the chat's turns have ended; rejects when the journal can't say. */
-  endedTurns: (sessionId: string) => Promise<number>
   /** The agent, for who typed a turn's message (`botMessageTypist`). */
   bot: (botId: string) => Pick<Bot, 'shares'> | null
   /** Routes idle items to the chat they belong to; undefined while the chat records can't say. */
@@ -44,9 +39,8 @@ export type BotTurnNotes = {
   /** What the bot's other chats did lately (the owner's chats only), with the live work of the
    *  turn's person, resent when either changes. */
   recentChats: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
-  /** Who is asking, when it isn't the owner; the every-fifth-turn note on questions the owner left
-   *  unanswered; and the notes on an owner chat's own Needs you items and on In progress items
-   *  nothing runs for. Pending reviews repeat until the owning bot acts. */
+  /** Who is asking, when it isn't the owner; and the notes on an owner chat's own Needs you items and on
+   *  In progress items nothing runs for. Pending reviews repeat until the owning bot acts. */
   turnNote: BotTurnNoteRead
 }
 
@@ -55,7 +49,6 @@ const turnItems = (audience: BotTurnAudience): BotItemAccess =>
   botItemsOfPeople(botItemPeopleOfAudience(audience))
 
 export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
-  const unansweredQuestionNote = createBotUnansweredQuestionNote(sources.endedTurns)
   // A slow or failed read keeps what the chat last got (undefined).
   const activeWorkSlot = (
     botId: string,
@@ -93,16 +86,7 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
       const audience = sources.audience(sessionId)
       const scope = botTurnScope(audience)
       const automationRun = Boolean(message?.automationRun)
-      const [unanswered, work] = await Promise.all([
-        scope.ownerAsks && !automationRun
-          ? withTimeout(
-              unansweredQuestionNote(sessionId).catch(() => null),
-              BOT_WORK_NOTE_TIMEOUT_MS,
-              null
-            )
-          : null,
-        activeWorkSlot(botId, audience)
-      ])
+      const work = await activeWorkSlot(botId, audience)
       const needsYou =
         !automationRun && work?.needsYou && scope.ownerAsks
           ? botNeedsYouInChatNote(needsYouSaid, sessionId, work.needsYou)
@@ -115,7 +99,7 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
       const items = work?.idle
       const lookItems = clientMessageId && work?.idleLookItems?.length ? work.idleLookItems : null
       let idle: ReturnType<typeof botIdleItemsNote> = null
-      if (!unanswered && !needsYou && !work && !asker) {
+      if (!needsYou && !work && !asker) {
         return null
       }
       return {
@@ -136,9 +120,7 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
             sources.isLookOpening?.(botId, sessionId, clientMessageId)
               ? lookAroundIdleItemFacts(lookItems)
               : null
-          return [unanswered, needsYou?.text, idle?.text, lookFacts, asker]
-            .filter(Boolean)
-            .join('\n\n')
+          return [needsYou?.text, idle?.text, lookFacts, asker].filter(Boolean).join('\n\n')
         },
         given: () => {
           needsYou?.given()

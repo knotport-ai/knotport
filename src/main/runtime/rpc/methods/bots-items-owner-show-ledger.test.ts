@@ -36,6 +36,7 @@ function harness() {
       bots: { assertEnabled: () => {} },
       botItems: {
         store: () => store,
+        deliveriesClose: () => false,
         views: async (records: readonly BotItemRecord[]) =>
           records.map((record) => ({
             uid: record.uid,
