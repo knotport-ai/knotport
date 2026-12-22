@@ -4,6 +4,7 @@ import {
   formatWorkerDispatchCriteria,
   type WorkerDispatchCriteria
 } from './worker-dispatch-criteria'
+import type { ConsensusIndex } from '../../../../../shared/collab/consensus-render'
 import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/knotport-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
 
@@ -30,6 +31,8 @@ export type PreambleParams = Omit<WorkerDispatchCriteria, 'taskSpec' | 'harnessP
     behind: number
     recentSubjects: string[]
   }
+  /** What this Project agreed on. Only for a worker on this computer; it never goes to a paired one. */
+  activeConsensus?: ConsensusIndex
   // Prompt-returning agents should idle after completion; bare shells have no reusable agent prompt.
   workerKind?: 'prompt-returning-agent' | 'bare-shell'
   // Do not advertise delegation when depth enforcement will reject it.
@@ -134,7 +137,26 @@ ${params.meterLine?.trim() ? `${params.meterLine.replace(/\s+/g, ' ').trim()}\n`
 ${guidance}`
   const drift =
     params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
-  return `${header}${drift}\n\n=== TASK ===\n${params.taskSpec}`
+  const consensus = buildConsensusSection(cli, params.activeConsensus)
+  return `${header}${drift}${consensus}\n\n=== TASK ===\n${params.taskSpec}`
+}
+
+function buildConsensusSection(cli: string, consensus: ConsensusIndex | undefined): string {
+  if (!consensus || consensus.lines.length === 0) {
+    return ''
+  }
+  const more =
+    consensus.more > 0
+      ? `\n${consensus.more} more; use ${cli} collab consensus read --search '...'`
+      : ''
+  return `
+
+--- ACTIVE CONSENSUS ---
+${consensus.lines.join('\n')}${more}
+If your task conflicts with one of these, do not work around it:
+${cli} collab consensus challenge <id> --because '...'
+
+---`
 }
 
 function buildDriftSection(drift: NonNullable<PreambleParams['baseDrift']>): string {

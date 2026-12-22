@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
 import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/listener-event'
 import type { EnrichedAgentHookEventPayload } from './server-types'
-import { notifyAgentPaneEnded } from '../agent-pane-ended'
+import { notifyCollabPaneEnded } from '../collab-hook-ports'
 import { respondAfterAgentToolPluginHooks } from '../tool-events/agent-tool-plugin-hooks'
 import { clearAgentToolCallInputs } from '../tool-events/agent-tool-input-cache'
 import { ClaudePermissionHookHolds } from './claude-permission-hook-hold'
@@ -132,7 +132,7 @@ export abstract class AgentHookServerStatusHookLifecycle extends AgentHookServer
       clearAgentToolCallInputs(before.paneKey)
     }
     if (before && (!after || after.agentPresence?.ended)) {
-      notifyAgentPaneEnded(before.paneKey)
+      notifyCollabPaneEnded(before.paneKey)
     }
     if (before && (!after || after.agentPresence?.ended || replaced)) {
       const sessionId = before.providerSession?.id

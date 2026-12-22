@@ -18,7 +18,7 @@ import {
   buildWindowsDispatchBriefPointerWithHint,
   resolveWindowsBriefPointerSandboxHint
 } from './windows-brief-pointer-sandbox-hint'
-import { buildDispatchPreamble } from './worker-dispatch-preamble'
+import { buildDispatchPreamble, type PreambleParams } from './worker-dispatch-preamble'
 import { harnessNestedWorkerMaxDepth } from '../../../../../shared/harness/harness-profile'
 import { parseTaskChecks } from '../../db/tasks/task-store'
 
@@ -100,6 +100,8 @@ export function buildStoredDispatchBriefPreamble(args: {
   fallbackAgent?: string | null
   /** The Live Resource Meter, for a brief this host's own worker reads. */
   meterLine?: string
+  /** The Project's consensus, for the same readers as the meter. */
+  activeConsensus?: PreambleParams['activeConsensus']
 }): string {
   const { runtime, db, dispatch, task } = args
   const briefContext = parseDispatchBriefContext(dispatch.brief_context)
@@ -128,6 +130,7 @@ export function buildStoredDispatchBriefPreamble(args: {
       : resolvedCliTarget
   const preamble = buildDispatchPreamble({
     meterLine: args.meterLine,
+    activeConsensus: args.activeConsensus,
     canDispatchSubWorkers:
       dispatch.depth <
       harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), dispatch.harness_profile),

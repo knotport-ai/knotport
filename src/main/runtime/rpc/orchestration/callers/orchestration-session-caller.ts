@@ -20,6 +20,10 @@ import {
   BOT_ITEM_READ_METHOD_NAMES,
   BOT_ITEM_WRITE_METHOD_NAMES
 } from '../../../../../shared/bots/bot-items'
+import {
+  COLLAB_READ_METHOD_NAMES,
+  COLLAB_WRITE_METHOD_NAMES
+} from '../../../../../shared/collab/collab-methods'
 import { CONNECTOR_POST_METHOD_NAMES } from '../../../../../shared/connector-action-contract'
 import type { RpcRequest } from '../../core'
 import { BACKGROUND_WAKE_SENDER } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
@@ -57,6 +61,8 @@ const SESSION_CALLER_METHODS: ReadonlySet<string> = new Set([
   'automation.update',
   ...BOT_ITEM_WRITE_METHOD_NAMES,
   ...BOT_ITEM_READ_METHOD_NAMES,
+  ...COLLAB_WRITE_METHOD_NAMES,
+  ...COLLAB_READ_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])
 

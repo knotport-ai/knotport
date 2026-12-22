@@ -33,6 +33,7 @@ function newEntry(
     lastCitedAt: null,
     version: 0,
     supersededBy: null,
+    stateBeforeConflict: null,
     challenge: null,
     needsYou: null,
     gates: [],
@@ -129,6 +130,9 @@ export function foldConsensus(events: readonly ConsensusEvent[]): FoldedConsensu
       if (event.bookkeeping) {
         continue
       }
+      if (target.state === 'proposed' || target.state === 'active') {
+        target.stateBeforeConflict = target.state
+      }
       target.state = 'conflicting'
       target.resolution = null
       if (target.bornInConflict && target.version === 0) {
@@ -184,8 +188,12 @@ function applyOwnerDecision(
       }
       entry.resolution = event.resolution
       entry.keptNote = event.note
-      if (entry.bornInConflict && event.resolution === 'not_conflict') {
-        decide(entry, event, 'withdrawn')
+      if (event.resolution === 'not_conflict') {
+        const before = entry.stateBeforeConflict
+        const by = entry.authority
+        decide(entry, event, before ?? 'withdrawn')
+        // Nobody agreed to a proposal by saying it collides with nothing.
+        entry.authority = before === 'proposed' ? by : event.authority
       } else {
         if (entry.bornInConflict && event.claim) {
           entry.claim = normalizeMemoryText(event.claim)

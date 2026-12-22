@@ -83,7 +83,7 @@ export abstract class PrivateCopilotAccount {
   constructor(protected readonly ports: PrivateCopilotServicePorts) {
     this.limits = { ...DEFAULT_PRIVATE_COPILOT_LIMITS, ...ports.limits }
     this.now = ports.now ?? Date.now
-    this.bursts = new PrivateCopilotBurstBuffer(
+    this.bursts = new PrivateCopilotBurstBuffer<MessageView>(
       ports.burstDebounceMs ?? DEFAULT_BURST_DEBOUNCE_MS,
       (conversationId, messages) => this.flushBurst(conversationId, messages),
       canonicalSourceMessageKey

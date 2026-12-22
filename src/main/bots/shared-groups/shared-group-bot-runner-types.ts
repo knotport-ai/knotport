@@ -160,6 +160,8 @@ export type SharedGroupBotRunnerDeps = {
     conversationKind: SharedGroupItemConversationKind
     scopeId?: string
     title?: string
+    /** The Project the bot works for; its consensus joins the chat's files. */
+    projectId?: string
   }) => Promise<ConversationMemoryScopeContext | null>
   executeTurn: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
   /** Optional provider failover resolver for pre-flight checks and reactive switches on a failed turn. */

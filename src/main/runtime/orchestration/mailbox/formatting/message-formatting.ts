@@ -11,6 +11,7 @@ import { ORCHESTRATION_LEGACY_RUN_ID } from '../../../../../shared/orchestration
 import type { OrchestrationCliCommand } from '../../workers/launch/orchestration-cli-command'
 import type { OrchestrationMailContent } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
+import { COLLAB_MAIL_SENDER } from '../../../../../shared/collab/collab-mail-sender'
 import { isBackgroundWakeSender } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import {
   formatReportFollowUpLine,
@@ -183,6 +184,7 @@ export function formatMessageBannerWithContent(
   } else if (
     authority === 'current' &&
     msg.from_handle !== BOT_ITEM_MAIL_SENDER &&
+    msg.from_handle !== COLLAB_MAIL_SENDER &&
     !isBackgroundWakeSender(msg.from_handle)
   ) {
     const explicitFrom =

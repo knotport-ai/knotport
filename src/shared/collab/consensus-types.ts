@@ -117,6 +117,8 @@ export type ConsensusEntry = ConsensusClaimFields & {
   supersededBy: string | null
   /** The entry began as a collision of two signals, so it had no agreed wording before. */
   bornInConflict: boolean
+  /** What a disputed entry was, which it is again when the owner sees no conflict. */
+  stateBeforeConflict: 'proposed' | 'active' | null
   challenge: ConsensusChallenge | null
   needsYou: ConsensusNeedsYou | null
   gates: ConsensusGateRef[]

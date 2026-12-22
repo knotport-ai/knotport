@@ -1,7 +1,8 @@
 import { OrchestrationError } from '../../orchestration-error'
+import { COLLAB_MAIL_SENDER } from '../../../../../shared/collab/collab-mail-sender'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
 
-export type KnotportAuthoredMail = 'item-mail' | 'bot-request'
+export type KnotportAuthoredMail = 'item-mail' | 'bot-request' | 'consensus-notice'
 
 /** The sender and payload of mail some caller wrote: it may not pose as Knotport's own item mail or
  *  carry a bot request's field, which make a receiver admit the payload's image paths. */
@@ -11,14 +12,11 @@ export function callerMailProvenance(msg: {
   knotportAuthored?: KnotportAuthoredMail
 }): string | undefined {
   const { from, payload, knotportAuthored } = msg
-  if (knotportAuthored === 'item-mail') {
+  if (knotportAuthored === 'item-mail' || knotportAuthored === 'consensus-notice') {
     return payload
   }
-  if (from === BOT_ITEM_MAIL_SENDER) {
-    throw new OrchestrationError(
-      'invalid_argument',
-      `${BOT_ITEM_MAIL_SENDER} is Knotport's own sender.`
-    )
+  if (from === BOT_ITEM_MAIL_SENDER || from === COLLAB_MAIL_SENDER) {
+    throw new OrchestrationError('invalid_argument', `${from} is Knotport's own sender.`)
   }
   if (knotportAuthored === 'bot-request' || !payload) {
     return payload

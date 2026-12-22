@@ -1,4 +1,5 @@
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
+import { readActiveConsensusForWorker } from '../../../../../collab/collab-preamble'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import {
   authorizeDispatchBriefAccess,
@@ -44,7 +45,10 @@ export const ORCHESTRATION_BRIEF_METHOD = defineOrchestrationMethod({
       task,
       devMode: params.devMode,
       ...(callerMayReadHostMeter(ctx)
-        ? { meterLine: await readDispatchMeterLine(runtime, dispatch.id, { briefing: true }) }
+        ? {
+            meterLine: await readDispatchMeterLine(runtime, dispatch.id, { briefing: true }),
+            activeConsensus: readActiveConsensusForWorker(runtime, dispatch.assignee_handle)
+          }
         : {})
     })
     const fetchedAt = stampFetched
