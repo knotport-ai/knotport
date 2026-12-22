@@ -21,7 +21,8 @@ const plan = (id: string, name: string, gb: number, file: number, computers: num
   maxPhonesPerComputer: 4,
   maxFileBytes: file * MIB,
   paid: id !== 'free',
-  priceLabel: ''
+  priceLabel: '',
+  listed: true
 })
 const plans = [
   plan('free', 'Free', 2, 5, 2),
@@ -36,7 +37,11 @@ const account: GatewayServiceAccount = {
   monthUsedBytes: 512 * MIB,
   computers: 1,
   degraded: false,
-  suspended: false
+  suspended: false,
+  moreRequest: null,
+  canRequestMore: false,
+  planExpiresAt: null,
+  computerLimitReached: false
 }
 
 const initial = useAppStore.getState()

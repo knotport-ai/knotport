@@ -260,4 +260,10 @@ describe('exchangeRelayAuthorization and exchangeGatewayKeyAuthorization securit
       organizationId: 'org-9'
     })
   })
+
+  it('keeps the refusal code of a forbidden assignment', async () => {
+    const refuse = async (): Promise<Response> =>
+      new Response(JSON.stringify({ error: 'host_limit' }), { status: 403 })
+    await expect(assign(refuse)).rejects.toMatchObject({ statusCode: 403, errorCode: 'host_limit' })
+  })
 })

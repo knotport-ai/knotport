@@ -29,7 +29,7 @@ export type Former = {
   timer?: ReturnType<typeof setTimeout>
 }
 /** A replaced gateway keeps carrying phones this long, so one that was away can learn of the new one. */
-const CARRY_MS = 24 * 60 * 60_000
+export const CARRY_MS = 24 * 60 * 60_000
 /** Once the owner has chosen, connected phones still need one lease to hear of the new route. */
 const SETTLED_CARRY_MS = 45_000
 const MAX_REMOVED = 16

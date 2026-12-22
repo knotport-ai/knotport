@@ -1,4 +1,8 @@
-import type { GatewayServiceAccountResult } from '../../../shared/gateway/gateway-service-account'
+import type {
+  GatewayAllowanceRequestResult,
+  GatewayServiceAccountResult,
+  GatewayServiceAvailability
+} from '../../../shared/gateway/gateway-service-account'
 import type {
   FormerCloudGateway,
   GatewayLinkFailureReason
@@ -129,7 +133,15 @@ export type MobileApi = {
       | { action: 'settle'; gatewayId: string; choice: 'remove' | 'keep' }
       /** Goes back to a saved gateway. */
       | { action: 'use'; gatewayId: string }
-      | { action: 'public'; enabled: boolean; address?: string }
+      | {
+          action: 'public'
+          enabled: boolean
+          address?: string
+          /** With `enabled: false`: forgets the saved address, disconnecting first when in use. */
+          clear?: true
+          /** With `enabled: true`: uses the saved address in place of the linked gateway. */
+          replace?: true
+        }
   ) => Promise<
     | {
         ok: true
@@ -160,8 +172,15 @@ export type MobileApi = {
     deviceId: string
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   getRelayStatus: () => Promise<MobileRelayStatusDetail>
-  /** The signed-in account's plan and usage at the gateway service saved in settings. */
-  gatewayServiceAccount?: () => Promise<GatewayServiceAccountResult>
+  /**
+   * The account's plan and usage at the gateway service saved in settings, or at Knotport Gateway
+   * while the owner is turning it on and nothing is saved yet.
+   */
+  gatewayServiceAccount?: (args?: { trying: 'knotport' }) => Promise<GatewayServiceAccountResult>
+  /** Asks the gateway service's operator for a larger allowance on this account. */
+  requestGatewayAllowance?: () => Promise<GatewayAllowanceRequestResult>
+  /** Whether Knotport Gateway is open for use yet, answered without contacting the gateway. */
+  gatewayServiceAvailability?: () => Promise<GatewayServiceAvailability>
   /** Saves or clears the operator-issued `kgk_` key used by a self-hosted gateway service. */
   setGatewayServiceKey?: (args: {
     key: string | null

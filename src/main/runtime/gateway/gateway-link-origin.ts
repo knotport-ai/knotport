@@ -11,7 +11,7 @@ import {
 import { gatewayLinkHandshake } from './gateway-link-connection'
 import { GatewayNetworkRefusal, gatewayGrantRefusal } from './gateway-network-error'
 import type { GatewayLinkFormerEntry, GatewayLinkOriginEntry } from './gateway-link-store'
-import { type LinkChoice, invalid, sendAndClose } from './gateway-link-lifecycle'
+import { CARRY_MS, type LinkChoice, invalid, sendAndClose } from './gateway-link-lifecycle'
 import { GatewayLinkPublicAccess } from './gateway-link-public-access'
 
 export class GatewayLinkOrigin extends GatewayLinkPublicAccess {
@@ -161,6 +161,59 @@ export class GatewayLinkOrigin extends GatewayLinkPublicAccess {
         start()
         reclaimed.claim()
       })
+      return this.status()
+    })
+  }
+
+  /**
+   * Switches from the owner's linked gateway to the address they saved, and keeps the linked one for
+   * later. The present gateway stays if the address does not answer.
+   */
+  usePublic(): Promise<GatewayLinkStatus> {
+    const before = this.current
+    if (!before || before.entry.open) {
+      return this.setPublic(true)
+    }
+    return this.exclusive(async () => {
+      const current = this.current
+      const url = this.publicUrl
+      if (url === null) {
+        throw invalid('Enter the address of a gateway first.', 'address_required')
+      }
+      const { socket, entry } = await this.handshakePublic(url)
+      if (this.closed) {
+        socket.terminate()
+        throw new GatewayNetworkRefusal('gateway_unavailable', 'The gateway link is closed.')
+      }
+      if (!current || current.entry.relayGatewayId === entry.relayGatewayId) {
+        // The address leads to the gateway already in use; its own link is the better one.
+        sendAndClose(socket, { type: 'leave' })
+        return this.status()
+      }
+      await this.savePublic({ publicAccess: true, publicUrl: url })
+      const left = this.leaveBehind(current, this.options.now() + CARRY_MS)
+      const next = this.connection(entry)
+      this.current = next
+      next.start(socket)
+      await this.save()
+      if (left) {
+        await this.checkUse(left)
+      }
+      this.options.changed()
+      return this.status()
+    })
+  }
+
+  /** Forgets the address the owner entered, after letting go of a gateway reached through it. */
+  clearPublic(): Promise<GatewayLinkStatus> {
+    return this.exclusive(async () => {
+      await this.savePublic({ publicAccess: false, publicUrl: null })
+      clearTimeout(this.retry)
+      this.lastError = undefined
+      if (this.current?.entry.open) {
+        await this.leaveCurrent()
+      }
+      this.options.changed()
       return this.status()
     })
   }

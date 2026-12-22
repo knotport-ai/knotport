@@ -10,7 +10,11 @@ import {
 } from '../../knotport-profiles/profile-index-store'
 import { getKnotportProfileIndexPath } from '../../knotport-profiles/profile-storage-paths'
 import { KNOTPORT_CLOUD_SERVICE_ORIGIN } from '../../../shared/network/knotport-cloud-service-origin'
-import { readGatewayServiceAccount } from './gateway-service-account'
+import { readGatewayServiceAccount, requestGatewayAllowance } from './gateway-service-account'
+import {
+  readGatewayServiceAvailability,
+  resetGatewayAvailabilityForTests
+} from './gateway-service-availability'
 import { saveGatewayServiceKey } from './gateway-service-key-store'
 
 const ACCOUNT_BODY = {
@@ -76,6 +80,7 @@ describe('readGatewayServiceAccount', () => {
 
   afterEach(() => {
     installFakeAppEnvironment()
+    resetGatewayAvailabilityForTests()
     for (const dir of dirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -201,5 +206,200 @@ describe('readGatewayServiceAccount', () => {
         })
     })
     expect(rateLimited).toEqual({ ok: false, reason: 'rate-limited' })
+  })
+
+  const json = (body: unknown, status = 200): Response =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' }
+    })
+  const networkError = (code: string): TypeError =>
+    new TypeError('fetch failed', { cause: Object.assign(new Error(code), { code }) })
+  const minted = (): Response =>
+    json({ relayToken: 'kgw2.v1.scoped_payload.scoped_sig', expiresAt: '2027-01-01T00:15:00Z' })
+
+  it('tells a service that has not opened from a computer that is offline and from a bad moment', async () => {
+    installFakeAppEnvironment({ isPackaged: () => true })
+    const userDataPath = seedSignedInUserData(true)
+    const read = (mint: () => Response, account: () => Response = () => json(ACCOUNT_BODY)) =>
+      readGatewayServiceAccount('knotport', userDataPath, {
+        env: {},
+        fetchImpl: async (input) => (String(input).includes('/v1/account') ? account() : mint())
+      })
+    const fail = (error: Error) => (): Response => {
+      throw error
+    }
+
+    for (const [answer, reason] of [
+      [read(() => json({}, 404)), 'not-available'],
+      [read(() => json({ code: 'RELAY_TOKEN_SIGNER_UNCONFIGURED' }, 503)), 'not-available'],
+      [read(() => json({ code: 'unavailable' }, 503)), 'unreachable'],
+      [read(fail(networkError('ENOTFOUND'))), 'offline'],
+      [read(fail(networkError('ECONNREFUSED'))), 'offline'],
+      [read(fail(new DOMException('late', 'TimeoutError'))), 'unreachable'],
+      [read(minted, fail(networkError('ENOTFOUND'))), 'not-available'],
+      [read(minted, fail(networkError('ECONNREFUSED'))), 'unreachable'],
+      [read(minted, () => json({}, 502)), 'unreachable']
+    ] as const) {
+      expect(await answer).toEqual({ ok: false, reason })
+    }
+
+    // A name that does not resolve is a wrong address, not a service that will open later.
+    saveGatewayServiceKey(userDataPath, 'kgk_custom_operator_key_99')
+    expect(
+      await readGatewayServiceAccount('https://custom-gateway.example.com', userDataPath, {
+        env: {},
+        fetchImpl: async () => fail(networkError('ENOTFOUND'))()
+      })
+    ).toEqual({ ok: false, reason: 'unreachable' })
+  })
+
+  it('without the relay permission, asks whether the service is open before blaming the account', async () => {
+    installFakeAppEnvironment({ isPackaged: () => true })
+    const userDataPath = seedSignedInUserData(false)
+    const read = (keys: unknown[]) => {
+      resetGatewayAvailabilityForTests()
+      const urls: string[] = []
+      return readGatewayServiceAccount('knotport', userDataPath, {
+        env: {},
+        fetchImpl: async (input) => {
+          urls.push(new URL(String(input)).pathname)
+          return String(input).includes('.well-known') ? json({ keys }) : minted()
+        }
+      }).then((result) => ({ result, urls }))
+    }
+    expect(await read([])).toEqual({
+      result: { ok: false, reason: 'not-available' },
+      urls: ['/.well-known/knotport-relay-keys.json']
+    })
+    expect((await read([{ kid: 'k1' }])).result).toEqual({ ok: false, reason: 'forbidden' })
+  })
+
+  it('judges availability from Knotport Cloud alone and remembers the answer', async () => {
+    installFakeAppEnvironment({ isPackaged: () => true })
+    const signedIn = seedSignedInUserData(true)
+    const urls: string[] = []
+    let now = 1_000
+    let answer = (): Response => json({ keys: [{ kid: 'k1', alg: 'EdDSA', pubB64: 'x' }] })
+    const read = (userDataPath = signedIn) =>
+      readGatewayServiceAvailability(userDataPath, {
+        env: {},
+        now: () => now,
+        fetchImpl: async (input) => {
+          urls.push(String(input))
+          return answer()
+        }
+      })
+
+    expect(await read()).toBe('available')
+    answer = () => json({ keys: [] })
+    expect(await read()).toBe('available')
+    expect(urls).toEqual([`${KNOTPORT_CLOUD_SERVICE_ORIGIN}/.well-known/knotport-relay-keys.json`])
+
+    now += 10 * 60_000
+    expect(await read()).toBe('not-available')
+    now += 10 * 60_000
+    answer = () => json({}, 404)
+    expect(await read()).toBe('not-available')
+    now += 10 * 60_000
+    answer = () => {
+      throw networkError('ENOTFOUND')
+    }
+    expect(await read()).toBe('unknown')
+    answer = () => json({ keys: [{ kid: 'k1' }] })
+    expect(await read()).toBe('unknown')
+    now += 30_000
+    expect(await read()).toBe('available')
+    expect(urls.every((url) => url.startsWith(KNOTPORT_CLOUD_SERVICE_ORIGIN))).toBe(true)
+
+    // An account without the permission is answered without any request.
+    const requests = urls.length
+    expect(await read(seedSignedInUserData(false))).toBe('not-available')
+    expect(urls).toHaveLength(requests)
+  })
+
+  it('asks for more with the scoped token and tells the refusals apart', async () => {
+    installFakeAppEnvironment({ isPackaged: () => true })
+    const userDataPath = seedSignedInUserData(true)
+    const calls: { method: string; url: string; auth: string | null }[] = []
+    const ask = (response: Response) =>
+      requestGatewayAllowance('knotport', userDataPath, {
+        env: {},
+        fetchImpl: async (input, init) => {
+          if (String(input).endsWith('/relay-token')) {
+            return minted()
+          }
+          calls.push({
+            method: init?.method ?? 'GET',
+            url: String(input),
+            auth: new Headers(init?.headers).get('authorization')
+          })
+          return response
+        }
+      })
+    const moreRequest = {
+      status: 'pending',
+      requestedAt: 1_766_300_000_000,
+      decidedAt: null,
+      planId: 'free',
+      usedBytes: 2147483648,
+      computers: 2
+    }
+
+    expect(await ask(json({ v: 1, moreRequest, canRequestMore: false }))).toEqual({
+      ok: true,
+      moreRequest,
+      canRequestMore: false
+    })
+    expect(calls).toEqual([
+      {
+        method: 'POST',
+        url: 'https://relay.knotport.com/v1/account/request-more',
+        auth: 'Bearer kgw2.v1.scoped_payload.scoped_sig'
+      }
+    ])
+    for (const [status, error, reason] of [
+      [403, 'requests_closed', 'requests-closed'],
+      [403, 'account_suspended', 'account-suspended'],
+      [429, 'request_cooldown', 'cooldown'],
+      [429, 'rate_limited', 'rate-limited'],
+      [503, 'unavailable', 'unreachable']
+    ] as const) {
+      expect(await ask(json({ error }, status))).toEqual({ ok: false, reason })
+    }
+    expect(await ask(json({ v: 1 }))).toEqual({ ok: false, reason: 'unreachable' })
+  })
+
+  it('reads the request, limit and plan end the account answer carries', async () => {
+    installFakeAppEnvironment({ isPackaged: () => true })
+    const userDataPath = seedSignedInUserData(true)
+    const read = async (extra: Record<string, unknown>) => {
+      const result = await readGatewayServiceAccount('knotport', userDataPath, {
+        env: {},
+        fetchImpl: async (input) =>
+          String(input).includes('/v1/account') ? json({ ...ACCOUNT_BODY, ...extra }) : minted()
+      })
+      return result.ok ? result.account : null
+    }
+    expect(
+      await read({
+        canRequestMore: true,
+        computerLimitReached: true,
+        planExpiresAt: 1_800_000_000_000,
+        moreRequest: { status: 'declined', requestedAt: 5, decidedAt: 9 }
+      })
+    ).toMatchObject({
+      canRequestMore: true,
+      computerLimitReached: true,
+      planExpiresAt: 1_800_000_000_000,
+      moreRequest: { status: 'declined', requestedAt: 5, decidedAt: 9 }
+    })
+    // An older gateway says none of this, and a malformed request is dropped on its own.
+    expect(await read({ moreRequest: { status: 'soon' } })).toMatchObject({
+      canRequestMore: false,
+      computerLimitReached: false,
+      planExpiresAt: null,
+      moreRequest: null
+    })
   })
 })

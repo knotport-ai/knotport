@@ -60,6 +60,8 @@ export class RuntimeRpcGatewayRouting extends RuntimeRpcState {
       activate?: boolean
       enabled?: boolean
       address?: string
+      clear?: true
+      replace?: true
       gatewayId?: string
       choice?: 'remove' | 'keep'
     }

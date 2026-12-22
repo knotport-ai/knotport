@@ -113,6 +113,8 @@ describe('knotportd relay and desktop mobile channel parity', () => {
 
     for (const channel of [
       'mobile:gatewayServiceAccount',
+      'mobile:requestGatewayAllowance',
+      'mobile:gatewayServiceAvailability',
       'mobile:setGatewayServiceKey',
       'mobile:hasGatewayServiceKey'
     ] as const) {
@@ -136,6 +138,12 @@ describe('knotportd relay and desktop mobile channel parity', () => {
       ok: false,
       reason: 'off'
     })
+
+    expect(await host.invoke('mobile:requestGatewayAllowance', [])).toEqual({
+      ok: false,
+      reason: 'off'
+    })
+    expect(await host.invoke('mobile:gatewayServiceAvailability', [])).toBe('not-available')
 
     configuredUrl = 'https://custom-gateway.example.com'
     expect(await host.invoke('mobile:gatewayServiceAccount', [])).toEqual({

@@ -22,6 +22,8 @@ export const LAZY_MOBILE_CHANNELS = [
   'mobile:openWindowsNetworkSettings',
   'mobile:getRelayStatus',
   'mobile:gatewayServiceAccount',
+  'mobile:requestGatewayAllowance',
+  'mobile:gatewayServiceAvailability',
   'mobile:setGatewayServiceKey',
   'mobile:hasGatewayServiceKey'
 ] as const

@@ -1,5 +1,10 @@
 import type { IpcMainInvokeEvent } from 'electron'
-import type { GatewayServiceAccountResult } from '../../shared/gateway/gateway-service-account'
+import type {
+  GatewayAllowanceRequestResult,
+  GatewayServiceAccountResult,
+  GatewayServiceAvailability
+} from '../../shared/gateway/gateway-service-account'
+import { KNOTPORT_GATEWAY_SERVICE } from '../../shared/gateway/gateway-service-address'
 import { isPhoneRoutePolicy } from '../../shared/remote-runtime/pairing/phone-route-policy'
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
@@ -56,6 +61,8 @@ export function registerMobileGatewayHandlers(
         activate?: unknown
         enabled?: unknown
         address?: unknown
+        clear?: unknown
+        replace?: unknown
         gatewayId?: unknown
         choice?: unknown
       }
@@ -75,7 +82,9 @@ export function registerMobileGatewayHandlers(
         return typeof args.enabled === 'boolean'
           ? rpcServer.gatewayLink('gateway.admin.linkPublic', {
               enabled: args.enabled,
-              ...(typeof args.address === 'string' ? { address: args.address } : {})
+              ...(typeof args.address === 'string' ? { address: args.address } : {}),
+              ...(args.clear === true ? { clear: true as const } : {}),
+              ...(args.replace === true ? { replace: true as const } : {})
             })
           : { ok: false }
       }
@@ -155,16 +164,49 @@ export function registerMobileGatewayHandlers(
 
   ipc.handle(
     'mobile:gatewayServiceAccount',
-    async (event: IpcMainInvokeEvent): Promise<GatewayServiceAccountResult> => {
+    async (
+      event: IpcMainInvokeEvent,
+      args?: { trying?: unknown }
+    ): Promise<GatewayServiceAccountResult> => {
       if (!isWindowRenderer(event)) {
         return { ok: false, reason: 'off' }
       }
       const { readGatewayServiceAccount } =
         await import('../runtime/gateway/gateway-service-account')
       const userDataPath = (options.getUserDataPath ?? getProfileUserDataPath)()
-      return readGatewayServiceAccount(options.getGatewayServiceUrl?.(), userDataPath, {
+      const serviceUrl =
+        args?.trying === KNOTPORT_GATEWAY_SERVICE
+          ? KNOTPORT_GATEWAY_SERVICE
+          : options.getGatewayServiceUrl?.()
+      return readGatewayServiceAccount(serviceUrl, userDataPath, {
         keypair: rpcServer.getE2EEKeypair()
       })
+    }
+  )
+
+  ipc.handle(
+    'mobile:requestGatewayAllowance',
+    async (event: IpcMainInvokeEvent): Promise<GatewayAllowanceRequestResult> => {
+      if (!isWindowRenderer(event) || event.senderFrame !== event.sender.mainFrame) {
+        return { ok: false, reason: 'off' }
+      }
+      const { requestGatewayAllowance } = await import('../runtime/gateway/gateway-service-account')
+      const userDataPath = (options.getUserDataPath ?? getProfileUserDataPath)()
+      return requestGatewayAllowance(options.getGatewayServiceUrl?.(), userDataPath, {
+        keypair: rpcServer.getE2EEKeypair()
+      })
+    }
+  )
+
+  ipc.handle(
+    'mobile:gatewayServiceAvailability',
+    async (event: IpcMainInvokeEvent): Promise<GatewayServiceAvailability> => {
+      if (!isWindowRenderer(event)) {
+        return 'unknown'
+      }
+      const { readGatewayServiceAvailability } =
+        await import('../runtime/gateway/gateway-service-availability')
+      return readGatewayServiceAvailability((options.getUserDataPath ?? getProfileUserDataPath)())
     }
   )
 

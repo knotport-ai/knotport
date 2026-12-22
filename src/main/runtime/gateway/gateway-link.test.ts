@@ -480,6 +480,77 @@ describe('gateway link', () => {
     expect(closingOrigin.status()).toMatchObject({ link: null })
   })
 
+  it('forgets the entered address, disconnecting first when it is in use', async () => {
+    const { address, openToPublic, newOrigin, originStore } = await setup()
+    openToPublic()
+    const origin = newOrigin(undefined, () => address)
+    await origin.setPublic(true, address)
+    expect(origin.status()).toMatchObject({ publicUrl: address, link: { open: true } })
+
+    expect(await origin.clearPublic()).toMatchObject({
+      link: null,
+      publicAccess: false,
+      publicUrl: null,
+      former: []
+    })
+    const saved = await originStore().read()
+    expect(saved).toMatchObject({ origin: null, publicAccess: false })
+    expect(saved.publicUrl).toBeUndefined()
+    await expect(origin.setPublic(true)).rejects.toThrow(/address of a gateway/)
+
+    // Clearing an address that is saved but unused, or none at all, is just as quiet.
+    await origin.setPublic(true, address)
+    await origin.setPublic(false)
+    expect(await origin.clearPublic()).toMatchObject({ link: null, publicUrl: null })
+    expect(await origin.clearPublic()).toMatchObject({ link: null, publicUrl: null })
+
+    // An operator's configured address comes back on restart, still switched off.
+    origin.close()
+    const restarted = newOrigin(undefined, () => address)
+    await restarted.start()
+    expect(restarted.status()).toMatchObject({ publicUrl: address, publicAccess: false })
+  })
+
+  it('keeps a linked gateway when the entered address is cleared', async () => {
+    const pub = await setup()
+    const managed = await setup()
+    pub.openToPublic()
+    const origin = managed.newOrigin()
+    await origin.setPublic(true, pub.address)
+    await origin.join((await managed.relay().offer(managed.address)).code)
+    expect(await origin.clearPublic()).toMatchObject({
+      link: { url: managed.address },
+      publicAccess: false,
+      publicUrl: null
+    })
+  })
+
+  it('switches from a linked gateway to the saved address only once the address answers', async () => {
+    const pub = await setup()
+    const managed = await setup()
+    const origin = managed.newOrigin()
+    pub.openToPublic()
+    await origin.setPublic(true, pub.address)
+    await origin.join((await managed.relay().offer(managed.address)).code)
+    const managedId = origin.forPhones().cloudGateway!.gatewayId
+
+    pub.closeToPublic()
+    await expect(origin.usePublic()).rejects.toThrow(/link code/)
+    expect(origin.status()).toMatchObject({ link: { relayGatewayId: managedId } })
+
+    pub.openToPublic()
+    expect(await origin.usePublic()).toMatchObject({
+      link: { url: pub.address, open: true },
+      publicAccess: true,
+      former: [{ gatewayId: managedId }]
+    })
+    expect(await origin.use(managedId)).toMatchObject({
+      link: { relayGatewayId: managedId },
+      publicUrl: pub.address,
+      former: []
+    })
+  })
+
   it('disables hidden public fallback on explicit disconnect or remove of a managed gateway', async () => {
     const pub = await setup()
     const managed = await setup()

@@ -23,6 +23,9 @@ export function createWebMobileApi(): Partial<PreloadApi> {
       revokeRuntimeAccess: () => Promise.resolve({ revoked: false }),
       getRelayStatus: () => Promise.resolve({ status: 'offline' as const }),
       gatewayServiceAccount: () => Promise.resolve({ ok: false as const, reason: 'off' as const }),
+      requestGatewayAllowance: () =>
+        Promise.resolve({ ok: false as const, reason: 'off' as const }),
+      gatewayServiceAvailability: () => Promise.resolve('unknown' as const),
       setGatewayServiceKey: () => Promise.resolve({ saved: false, hasKey: false }),
       hasGatewayServiceKey: () => Promise.resolve({ hasKey: false }),
       onRelayStatusChanged: () => noopUnsubscribe,

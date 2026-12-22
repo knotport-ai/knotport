@@ -50,9 +50,18 @@ const publicParams = lazyZodSchema(() =>
     .object({
       schemaVersion: z.literal(GATEWAY_SCHEMA_VERSION),
       enabled: z.boolean(),
-      address: z.string().min(1).max(512).optional()
+      address: z.string().min(1).max(512).optional(),
+      /** Forgets the saved address; only with `enabled: false`. */
+      clear: z.literal(true).optional(),
+      /** Uses the saved address in place of a linked gateway; only with `enabled: true`. */
+      replace: z.literal(true).optional()
     })
     .strict()
+    .refine(
+      ({ enabled, address, clear, replace }) =>
+        (!clear || (!enabled && address === undefined && !replace)) &&
+        (!replace || (enabled && address === undefined))
+    )
 )
 const leaveParams = lazyZodSchema(() =>
   z
@@ -244,7 +253,13 @@ class GatewayLinkRuntime {
         if (!input.success) {
           throw invalid()
         }
-        const { enabled, address } = input.data
+        const { enabled, address, clear, replace } = input.data
+        if (clear) {
+          return this.origin.clearPublic()
+        }
+        if (replace) {
+          return this.origin.usePublic()
+        }
         const url = address === undefined ? undefined : gatewayLinkBaseUrl(address.trim())
         if (url === null) {
           throw new GatewayNetworkRefusal(

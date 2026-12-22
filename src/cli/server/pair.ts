@@ -13,6 +13,7 @@ import {
   type PairingCreateOfferResult
 } from '../../shared/remote-runtime/pairing/pairing-create-offer-contract'
 import { GATEWAY_SCHEMA_VERSION } from '../../shared/gateway/gateway-v1'
+import { GATEWAY_LINK_OFFER_COMMAND } from '../../shared/gateway/gateway-link-offer'
 import type { GatewayLinkStatus } from '../../shared/gateway/gateway-link-v1'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 
@@ -61,7 +62,7 @@ function formatGatewayLink(status: GatewayLinkStatus): string {
   if (status.role === 'relay') {
     const carried =
       status.links.length === 0
-        ? 'No computer is linked to this gateway. Create a code with: knotport pair gateway --offer --address <wss://host>'
+        ? `No computer is linked to this gateway. Create a code with: ${GATEWAY_LINK_OFFER_COMMAND} <wss://host>`
         : status.links
             .map(
               ({ linkId, displayLabel, connected, phones }) =>
@@ -134,7 +135,7 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
       if (!address) {
         throw new RuntimeClientError(
           'invalid_argument',
-          'Usage: knotport pair gateway --offer --address <wss://host[:port]>'
+          `Usage: ${GATEWAY_LINK_OFFER_COMMAND} <wss://host[:port]>`
         )
       }
       const offer = await client.call<{ code: string; url: string; expiresAt: number }>(

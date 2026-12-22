@@ -79,6 +79,8 @@ function failureMessage(reason: GatewayServiceAccountFailureReason, t: Translate
         'The gateway is busy right now. Try again in a minute.'
       )
     case 'off':
+    case 'not-available':
+    case 'offline':
     case 'unreachable':
       return t(
         'components.mobile.gateways.service.planUnavailable',
