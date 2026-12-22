@@ -1,5 +1,5 @@
-// The owner's status changes and snoozes from the phone: one call per action (a bulk move too), one mail
-// per move and none for a snooze. The toast names what happened; a failed move keeps the selection, and a
+// The owner's status changes, snoozes and dismissals from the phone: one call per action (a bulk move
+// too), one mail per move and none for a snooze or a dismissal. The toast names what happened; a failed move keeps the selection, and a
 // dropped connection says the change may have landed rather than retrying.
 import { useState } from 'react'
 import type { BotItem, BotItemStatus } from '../../../../src/shared/bots/bot-items'
@@ -11,7 +11,12 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import { getUiIntlLocale } from '../../i18n/ui-intl-locale'
 import { triggerError } from '../../platform/haptics/haptics'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { setBotItemsStatus, snoozeBotItems, type BotItemWriteOutcome } from './bot-item-operations'
+import {
+  dismissBotItems,
+  setBotItemsStatus,
+  snoozeBotItems,
+  type BotItemWriteOutcome
+} from './bot-item-operations'
 import { formatPhoneSnoozeTime } from './bot-item-snooze-time'
 
 export type BotItemMoves = {
@@ -19,6 +24,8 @@ export type BotItemMoves = {
   move: (items: readonly BotItem[], to: BotItemStatus, reason?: string) => Promise<boolean>
   /** Snoozes until `until`, or brings back with null; resolves true once the host took it. */
   snooze: (items: readonly BotItem[], until: number | null) => Promise<boolean>
+  /** Ends what the items ask without notifying the bot; resolves true once the host took it. */
+  dismiss: (items: readonly BotItem[], askId?: string) => Promise<boolean>
   busy: boolean
 }
 
@@ -78,7 +85,29 @@ export function useBotItemMoves({
     )
     return false
   }
-  return { move, snooze, busy }
+  const dismiss = async (items: readonly BotItem[], askId?: string) => {
+    const outcome = await send((rpc) => dismissBotItems(rpc, items, askId))
+    if (outcome.kind === 'done') {
+      showToast(dismissedText(items, t))
+      return true
+    }
+    triggerError()
+    const why = botItemWriteFailure(outcome, hostName, t)
+    showToast(
+      outcome.kind === 'unknown'
+        ? why
+        : t('bots.items.toast.dismissFailed', 'Couldn’t dismiss: {{why}}', { why })
+    )
+    return false
+  }
+  return { move, snooze, dismiss, busy }
+}
+
+function dismissedText(items: readonly BotItem[], t: Translate): string {
+  const [only] = items
+  return items.length === 1 && only
+    ? t('bots.items.toast.dismissedOne', 'Dismissed {{title}}', { title: only.title })
+    : t('bots.items.toast.dismissedMany', 'Dismissed {{count}} items', { count: items.length })
 }
 
 function snoozedText(items: readonly BotItem[], until: number | null, t: Translate): string {

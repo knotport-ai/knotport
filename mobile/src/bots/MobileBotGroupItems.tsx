@@ -353,6 +353,7 @@ export function MobileBotGroupItems({
         hostName={hostName}
         onBack={pager.close}
         setSheet={setSheet}
+        dismiss={moves.dismiss}
         onOpenChat={openChat}
         onOpenWorker={(worker) => {
           const from = itemUid
@@ -403,8 +404,7 @@ export function MobileBotGroupItems({
           hostName={hostName}
           onSelect={null}
           onOpenChat={openChat}
-          move={(moved, to, reason) => moves.move(moved, to, reason)}
-          snooze={(snoozed, until) => moves.snooze(snoozed, until)}
+          moves={moves}
         />
       </BottomDrawerModalHost>
     </>

@@ -6993,6 +6993,9 @@
         "closed": "将此事项标记为已完成",
         "accepted": "接受了此次交付并将事项标记为已完成",
         "acceptedRevision": "接受了 {{rev}} 并将事项标记为已完成",
+        "dismissed": "忽略了此次交付并关闭了事项",
+        "dismissedQuestion": "忽略了这个问题",
+        "dismissedRevision": "忽略了 {{rev}} 并关闭了事项",
         "requestedChanges": "要求修改 {{rev}}",
         "requestedChangesPlain": "要求修改",
         "autoCloseGranted": "允许 bot 在工作结束后自行关闭此事项",
@@ -7036,6 +7039,7 @@
         },
         "revision": "v{{rev}}",
         "outcome": {
+          "dismissed": "已忽略",
           "pending": "等你验收",
           "accepted": "已接受",
           "changesRequested": "已要求修改",
@@ -7145,6 +7149,9 @@
         "filtered": "没有匹配的事项"
       },
       "toast": {
+        "dismissFailed": "无法忽略：{{why}}",
+        "dismissedMany": "已忽略 {{count}} 个事项",
+        "dismissedOne": "已忽略 {{title}}",
         "markedDone": "已将 {{title}} 标记为完成",
         "canceledOne": "已取消 {{title}}",
         "movedOne": "已将 {{title}} 移至 {{status}}",
@@ -7185,7 +7192,12 @@
       },
       "readFailedTitle": "无法加载事项",
       "readFailedClosedPage": "无法读取更多已关闭的事项",
-      "skillLimit": "消息未发送。请最多选择 {{limit}} 个技能文件后重试"
+      "skillLimit": "消息未发送。请最多选择 {{limit}} 个技能文件后重试",
+      "dismiss": {
+        "action": "忽略",
+        "quietly": "不通知 bot",
+        "some": "忽略“需要你”中的 {{count}} 项"
+      }
     },
     "needs": {
       "permission": "需要权限",

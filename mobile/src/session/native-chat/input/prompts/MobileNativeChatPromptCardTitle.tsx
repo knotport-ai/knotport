@@ -119,6 +119,33 @@ export function MobileNativeChatPromptCardNotNow({
   )
 }
 
+/** Beside Not now: ends the question unanswered, for good, and notifies nobody. */
+export function MobileNativeChatPromptCardDismiss({
+  pending,
+  disabled,
+  onPress
+}: {
+  pending: boolean
+  disabled: boolean
+  onPress: () => void
+}): React.JSX.Element {
+  const styles = useThemedStyles(mobileNativeChatAskStylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  return (
+    <MobilePendingButton
+      label={t('bots.items.dismiss.action', 'Dismiss')}
+      accessibilityHint={t('bots.items.dismiss.quietly', 'Without notifying the bot')}
+      pending={pending}
+      disabled={disabled}
+      onPress={onPress}
+      style={styles.notNow}
+      labelStyle={styles.notNowText}
+      spinnerColor={colors.textSecondary}
+    />
+  )
+}
+
 /** Send, Next or Skip: a 36 pt pill that answers a 44 pt touch, since the page ignores hitSlop. */
 export function MobileNativeChatPromptCardSend({
   label,

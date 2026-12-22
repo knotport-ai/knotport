@@ -114,7 +114,7 @@ vi.mock('./items/use-phone-chat-prompts', () => {
   return { useChatPrompts: () => noPrompt }
 })
 vi.mock('./items/use-bot-item-moves', () => ({
-  useBotItemMoves: () => ({ move() {}, snooze() {} })
+  useBotItemMoves: () => ({ move() {}, snooze() {}, dismiss() {} })
 }))
 vi.mock('./items/use-phone-bot-item-walk', () => ({
   usePhoneBotItemWalk: () => ({ shown: () => null, open() {} })

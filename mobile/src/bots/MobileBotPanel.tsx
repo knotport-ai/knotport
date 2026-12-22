@@ -357,6 +357,7 @@ export function MobileBotPanel(props: {
         hostName={props.hostName}
         onBack={pager.close}
         setSheet={setSheet}
+        dismiss={moves.dismiss}
         onOpenChat={props.onOpenItemChat}
         onOpenWorker={openWorker}
         onOpenFile={(path) => props.onOpenFile(path, showToast)}
@@ -393,8 +394,11 @@ export function MobileBotPanel(props: {
             tab === 'items' && !shownItem ? (item) => setSelected(new Set([item.uid])) : null
           }
           onOpenChat={props.onOpenItemChat}
-          move={async (moved, to, reason) => clearOnWrite(await moves.move(moved, to, reason))}
-          snooze={async (snoozed, until) => clearOnWrite(await moves.snooze(snoozed, until))}
+          moves={{
+            move: async (moved, to, reason) => clearOnWrite(await moves.move(moved, to, reason)),
+            snooze: async (snoozed, until) => clearOnWrite(await moves.snooze(snoozed, until)),
+            dismiss: async (asking) => clearOnWrite(await moves.dismiss(asking))
+          }}
         />
         {automations.sheets}
       </BottomDrawerModalHost>

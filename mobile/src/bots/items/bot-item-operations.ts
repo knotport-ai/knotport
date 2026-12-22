@@ -105,6 +105,16 @@ const itemsSnooze = bindDeferredRpcOperation(
   })
 )
 
+const itemsDismiss = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'bots.items.owner.dismiss',
+    method: 'bots.items.owner.dismiss',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('bot-items-dismissed', z.unknown())
+  })
+)
+
 /** One chat goes as `chatId`, which hosts from before `chatIds` read too, as the desktop sends it. */
 function botItemsChatScope(
   chatIds: readonly string[] | null
@@ -277,6 +287,38 @@ export function snoozeBotItems(
     )
     try {
       itemsSnooze.interpret(reply)
+      return null
+    } catch (error) {
+      return error instanceof Error ? error : new Error(String(error))
+    }
+  })
+}
+
+/** Dismisses what these items ask; no mail. Each names the question this phone showed, so the host
+ *  refuses to dismiss a newer one; `askId`: the one item's waiting ask, which can be older than its
+ *  newest question. Only for a host with BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY. */
+export function dismissBotItems(
+  client: RpcClient,
+  items: readonly Pick<BotItem, 'uid' | 'question'>[],
+  askId?: string
+): Promise<BotItemWriteOutcome> {
+  return write(async () => {
+    const questionIds = Object.fromEntries(
+      items.flatMap(({ uid, question }) => {
+        const seen = askId ?? question?.eventId
+        return seen ? [[uid, seen]] : []
+      })
+    )
+    const reply = await itemsDismiss.request(
+      client,
+      {
+        items: items.map((item) => item.uid),
+        ...(Object.keys(questionIds).length > 0 ? { questionIds } : {})
+      },
+      { failWhenDisconnected: true }
+    )
+    try {
+      itemsDismiss.interpret(reply)
       return null
     } catch (error) {
       return error instanceof Error ? error : new Error(String(error))

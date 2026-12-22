@@ -113,7 +113,21 @@ const answerEvent: BotItemEvent = {
   at: 2
 }
 
-function Card({ itemKey, ask, host, send }: { itemKey: string; ask: Ask; host: Host; send: Send }) {
+type Dismiss = (items: readonly BotItem[], askId: string) => Promise<boolean>
+
+function Card({
+  itemKey,
+  ask,
+  host,
+  send,
+  dismiss
+}: {
+  itemKey: string
+  ask: Ask
+  host: Host
+  send: Send
+  dismiss: Dismiss | null
+}) {
   return useMobileBotItemAskSlot({
     itemKey,
     ask,
@@ -122,7 +136,8 @@ function Card({ itemKey, ask, host, send }: { itemKey: string; ask: Ask; host: H
     loaded: true,
     host,
     onOpenWithCard: () => {},
-    send
+    send,
+    dismiss
   }).card
 }
 
@@ -130,12 +145,13 @@ function open(
   itemKey: string,
   ask: Ask = ask1,
   send: Send = () => {},
-  host: Host = read(ask?.askId ?? null)
+  host: Host = read(ask?.askId ?? null),
+  dismiss: Dismiss | null = null
 ): void {
   const client = documentQueryClient()
   queries = client
   act(() => {
-    tree = create(client.wrap(createElement(Card, { itemKey, ask, host, send })))
+    tree = create(client.wrap(createElement(Card, { itemKey, ask, host, send, dismiss })))
   })
 }
 
@@ -280,4 +296,29 @@ it('keeps a newer ask’s card when an older item read still names the earlier a
   await close()
   open('host\0bot\0item-10', newer)
   expect(otherInput()?.props.value).toBe('For the newer question')
+})
+
+it('dismisses the ask it shows without an answer, once however fast it is tapped', async () => {
+  const send = vi.fn()
+  const settled = Promise.withResolvers<boolean>()
+  const dismiss = vi.fn(() => settled.promise)
+  const host = read('e1')
+  open('host\0bot\0item-12', ask1, send, host, dismiss)
+  const { onPress } = tree!.root.find(
+    (node) => isHost(node, 'Pressable') && node.props.accessibilityLabel === 'Dismiss'
+  ).props
+  await act(async () => {
+    onPress()
+    onPress()
+  })
+  await act(async () => settled.resolve(true))
+  // The ask on screen, which can be older than the item's newest question.
+  expect(dismiss.mock.calls).toEqual([[[host.item], 'e1']])
+  expect(send).not.toHaveBeenCalled()
+})
+
+it('shows no Dismiss on a host without it', () => {
+  open('host\0bot\0item-13')
+  expect(tree!.root.findAll((node) => node.props.children === 'Not now').length).toBeGreaterThan(0)
+  expect(tree!.root.findAll((node) => node.props.children === 'Dismiss')).toEqual([])
 })

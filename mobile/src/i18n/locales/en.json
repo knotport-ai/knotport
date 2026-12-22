@@ -6831,6 +6831,9 @@
         "closed": "marked this done",
         "accepted": "accepted this and marked it done",
         "acceptedRevision": "accepted {{rev}} and marked it done",
+        "dismissed": "dismissed this and closed it",
+        "dismissedQuestion": "dismissed the question",
+        "dismissedRevision": "dismissed {{rev}} and closed it",
         "requestedChanges": "requested changes on {{rev}}",
         "requestedChangesPlain": "requested changes",
         "autoCloseGranted": "let the bot close this once its work clears",
@@ -6875,6 +6878,7 @@
         },
         "revision": "v{{rev}}",
         "outcome": {
+          "dismissed": "Dismissed",
           "pending": "Waiting for you",
           "accepted": "Accepted",
           "changesRequested": "Changes requested",
@@ -6994,6 +6998,9 @@
         "filtered": "No items match."
       },
       "toast": {
+        "dismissFailed": "Couldn’t dismiss: {{why}}",
+        "dismissedMany": "Dismissed {{count}} items",
+        "dismissedOne": "Dismissed {{title}}",
         "markedDone": "Marked {{title}} done",
         "canceledOne": "Canceled {{title}}",
         "movedOne": "Moved {{title}} to {{status}}",
@@ -7034,7 +7041,12 @@
         "heldTextLimit": "Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again."
       },
       "readFailedClosedPage": "Couldn’t read more closed items.",
-      "skillLimit": "Message not sent. Keep at most {{limit}} selected skill files and try again."
+      "skillLimit": "Message not sent. Keep at most {{limit}} selected skill files and try again.",
+      "dismiss": {
+        "action": "Dismiss",
+        "quietly": "Without notifying the bot",
+        "some": "Dismiss {{count}} in Needs you"
+      }
     },
     "needs": {
       "permission": "Permission needed",
