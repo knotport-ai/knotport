@@ -25,6 +25,12 @@ import type { NativeChatLiveSession } from './session/terminal/read/native-chat-
 vi.mock('@/lib/window-activity/use-window-active', () => ({
   useWindowActive: (enabled: boolean) => enabled
 }))
+// Rows read the fake clock directly: these checks count the retry countdown's own timer, not the
+// shared clocks behind the timestamps of rows the list mounts before its pane has a height.
+vi.mock('@/lib/window-activity/use-now', () => ({
+  useNow: () => Date.now(),
+  useNowSnapshot: <T,>(_intervalMs: number, select: (now: number) => T) => select(Date.now())
+}))
 
 const BASE_TIME = 1_700_000_000_000
 const TURN_ID = 'turn-1'
