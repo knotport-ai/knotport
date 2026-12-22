@@ -12,6 +12,7 @@ import { NativeChatComposerFooter } from '../../native-chat/composer/controls/Na
 import { NativeChatComposerPrimaryButton } from '../../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../../native-chat/composer/controls/NativeChatDictationButton'
 import {
+  COMPOSER_EDITOR_MAX_HEIGHT,
   COMPOSER_EDITOR_MIN_HEIGHT,
   COMPOSER_TOOLBAR_ROW_OFFSET,
   NativeChatComposerCard,
@@ -258,7 +259,7 @@ export function PrivateModeComposer({
                     onSend()
                   }
                 }}
-                className={`scrollbar-sleek ${COMPOSER_EDITOR_MIN_HEIGHT} max-h-40 w-full resize-none bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60`}
+                className={`${COMPOSER_EDITOR_MIN_HEIGHT} ${COMPOSER_EDITOR_MAX_HEIGHT} w-full bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60`}
               />
               <div
                 className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}

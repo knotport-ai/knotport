@@ -21,6 +21,7 @@ import type { ContactView } from '../people-view-model'
 import { PrivateModeComposer } from '../private-mode/PrivateModeComposer'
 import { useChatComposerImages } from './use-chat-composer-images'
 import { useRef, useState } from 'react'
+import { COMPOSER_EDITOR_MAX_HEIGHT } from '../../native-chat/composer/editor/NativeChatComposerCard'
 import type { NativeChatComposerInput } from '../../native-chat/composer/editor/native-chat-composer-input'
 import {
   attachVoiceToMetadata,
@@ -564,6 +565,68 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
       }
     }
   )
+
+  // happy-dom has no layout: the rendered heights are covered in chat-composer-autogrow.spec.ts.
+  it('sizes every composer editor to its draft, from one line up to the shared cap', async () => {
+    const pasted =
+      'Release links:\n\u2022 https://example.com/ios\n\u2022 https://example.com/android'
+    const maxHeights = (editor: Element): string[] =>
+      [...editor.classList].filter((token) => token.startsWith('max-h-'))
+
+    const direct = renderDirectComposer()
+    expect(maxHeights(await screen.findByRole('textbox'))).toEqual([COMPOSER_EDITOR_MAX_HEIGHT])
+    direct.unmount()
+
+    function PrivateDraft(): React.JSX.Element {
+      const [draft, setDraft] = useState('')
+      return (
+        <PrivateModeComposer
+          peerName="Sam York"
+          draft={draft}
+          canSend
+          keyChanged={false}
+          activeTransport="stateless_relay"
+          mentionHints={[{ kind: 'bot', label: 'Remember anything' }]}
+          onDraftChange={setDraft}
+          onSend={vi.fn()}
+          onFileSelected={vi.fn()}
+        />
+      )
+    }
+    const group = (
+      <UnifiedGroupChatView
+        group={GROUP}
+        accountId={ME_ID}
+        messages={[]}
+        localBots={[]}
+        onSend={vi.fn()}
+        onRetry={vi.fn()}
+        onDiscard={vi.fn()}
+        onManageMembers={vi.fn()}
+      />
+    )
+    for (const composer of [group, <PrivateDraft key="private" />]) {
+      const { container, unmount } = render(<TooltipProvider>{composer}</TooltipProvider>)
+      const editor = screen.getByRole<HTMLTextAreaElement>('textbox')
+      for (const value of [pasted, `@Remember anything ${pasted}`, '']) {
+        fireEvent.change(editor, { target: { value } })
+        expect(editor.value).toBe(value)
+        // Nothing may pin the height, or the box stops following the text.
+        expect(editor.style.height).toBe('')
+        expect([...editor.classList]).toEqual(
+          expect.arrayContaining(['field-sizing-content', 'resize-none', 'overflow-y-auto'])
+        )
+        expect(maxHeights(editor)).toEqual([COMPOSER_EDITOR_MAX_HEIGHT])
+        const backdrop = container.querySelector('[data-mention-highlight-backdrop]')
+        expect(backdrop !== null).toBe(value.startsWith('@'))
+        if (backdrop) {
+          expect(maxHeights(backdrop)).toEqual([COMPOSER_EDITOR_MAX_HEIGHT])
+          expect(backdrop.classList.contains('overflow-y-auto')).toBe(true)
+        }
+      }
+      unmount()
+    }
+  })
 
   it('supports multi-file input, voice mic button, and inline @mention highlight in Private Mode composer', () => {
     const onFilesSelected = vi.fn()

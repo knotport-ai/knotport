@@ -15,7 +15,7 @@ export const COMPOSER_MENTION_HIGHLIGHT_CLASS =
   'mx-0 rounded-[3px] bg-theme-accent/14 px-0 font-normal text-theme-accent-ink shadow-[-2px_0_0_color-mix(in_srgb,var(--color-theme-accent)_14%,transparent),2px_0_0_color-mix(in_srgb,var(--color-theme-accent)_14%,transparent)] [box-decoration-break:clone]'
 
 const SHARED_MIRROR_TEXT_CLASS =
-  'block w-full border-0 font-sans font-normal tracking-normal whitespace-pre-wrap break-words'
+  'block w-full border-0 font-sans font-normal tracking-normal whitespace-pre-wrap break-words scrollbar-sleek overflow-y-auto'
 
 export function MentionHighlightTextarea({
   textareaRef,
@@ -64,7 +64,8 @@ export function MentionHighlightTextarea({
           className={cn(
             SHARED_MIRROR_TEXT_CLASS,
             className,
-            'pointer-events-none absolute inset-0 overflow-hidden text-chat-foreground-strong select-none'
+            // Scrolls like the textarea, so a scrollbar that takes width wraps both alike.
+            'pointer-events-none absolute inset-0 [scrollbar-color:transparent_transparent]! text-chat-foreground-strong select-none'
           )}
         >
           {segments.map((segment, index) =>
@@ -90,7 +91,9 @@ export function MentionHighlightTextarea({
         className={cn(
           SHARED_MIRROR_TEXT_CLASS,
           className,
-          'relative z-10',
+          // A textarea keeps its `rows` height unless told to follow its text, so a second line would
+          // scroll away. The caller's min and max heights bound the growth.
+          'relative z-10 field-sizing-content resize-none',
           hasHighlight &&
             'text-transparent caret-chat-foreground-strong selection:bg-theme-accent/25'
         )}
