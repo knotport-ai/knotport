@@ -7,6 +7,7 @@
     "../src/shared/**/*.spec.tsx"
   ],
   "include": [
+    "../src/main/bots/bot-chat-sidebar-projection.ts",
     "../src/main/bots/bot.test-fixture.ts",
     "../src/main/bots/shared-groups/bot-directory-sync-switch.ts",
     "../src/main/knotport-profiles/cloud-auth/active-team-capabilities.ts",

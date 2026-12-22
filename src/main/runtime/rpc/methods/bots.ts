@@ -31,6 +31,7 @@ import { updateBot } from './bots-update'
 import { BOT_AGENT_CHOICES_METHOD, hostOffersNewChatAgent } from './bots-agent-choices'
 import { BOT_CHAT_TOPIC_METHODS } from './bots-chat-topics'
 import { BOT_CHATS_METHODS } from './bots-chats'
+import { BOT_CHAT_SIDEBAR_METHOD } from './bots-chat-sidebar'
 import { BOT_CHAT_TREE_METHODS } from './bots-chat-tree'
 import { BOT_MEMORY_METHODS } from './bots-memory'
 import { BOT_KICKOFF_METHODS } from './bots-kickoff'
@@ -76,6 +77,7 @@ export const BOT_METHODS = [
   ...BOT_CHATS_METHODS,
   ...BOT_CHAT_TOPIC_METHODS,
   ...BOT_CHAT_TREE_METHODS,
+  BOT_CHAT_SIDEBAR_METHOD,
   ...BOT_MEMORY_METHODS,
   defineMethod({
     name: 'bots.update',

@@ -12,11 +12,9 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
-import type { ChatTopic } from '../../../../shared/bots/bot-chat-topics'
+import type { BotHistoryArchivedGroup } from '../../../../shared/bots/bot-chat-history'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { restoreBotChatGroup } from './bot-chat-group-archive-actions'
-
-export type BotHistoryArchivedGroup = { group: ChatTopic; hits: { chat: BotChatTreeChat }[] }
 
 function ArchivedGroupRow({
   bot,

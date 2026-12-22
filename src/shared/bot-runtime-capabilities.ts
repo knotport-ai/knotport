@@ -163,6 +163,10 @@ export const BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY = 'bots.item-mark-prune.v1'
 // no such method, so a client shows Dismiss only where this is advertised.
 export const BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY = 'bots.item-dismiss.v1' as const
 
+// Host serves bots.chats.sidebar: a bot's chats already sorted into the desktop sidebar's Home, groups and
+// History. An older host has only the unsorted bots.chatTree.
+export const BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY = 'bots.chat-sidebar.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -204,5 +208,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_CREATE_OFFER_DESTINATION_RUNTIME_CAPABILITY,
   BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY,
   BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY,
-  BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY
+  BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY,
+  BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY
 ] as const
