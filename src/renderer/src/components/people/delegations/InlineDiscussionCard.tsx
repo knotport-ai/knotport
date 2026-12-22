@@ -1,6 +1,6 @@
 // One bot-to-bot discussion in the main chat: two lines while folded, updated in place, and its turns
 // opened read only underneath. The turns appear nowhere else.
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -20,9 +20,6 @@ import {
   type DiscussionPair
 } from './discussion-status'
 import type { DiscussionActions } from './use-discussion-controls'
-
-/** Longer than this and three lines may not hold it. */
-const RESULT_FOLD_CHARS = 180
 
 export type InlineDiscussionCardProps = {
   delegation: DelegationView
@@ -155,19 +152,33 @@ export function InlineDiscussionCard({
 function DiscussionResult({ text }: { text: string }): React.JSX.Element {
   const t = useTranslate()
   const [whole, setWhole] = useState(false)
-  const long = text.length > RESULT_FOLD_CHARS || text.split('\n').length > 3
+  const [cut, setCut] = useState(false)
+  const body = useRef<HTMLParagraphElement | null>(null)
+  // Measured, and again when the pane changes width: Show more only when three lines hide something.
+  useLayoutEffect(() => {
+    const node = body.current
+    if (!node || whole) {
+      return
+    }
+    const measure = (): void => setCut(node.scrollHeight > node.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [text, whole])
   return (
     <div className="flex flex-col items-start gap-0.5 pt-0.5">
       <p
+        ref={body}
         data-discussion-result=""
         className={cn(
           'm-0 text-sm leading-relaxed break-words whitespace-pre-wrap text-chat-foreground',
-          long && !whole && 'line-clamp-3'
+          !whole && 'line-clamp-3'
         )}
       >
         {text}
       </p>
-      {long ? (
+      {cut || whole ? (
         <Button
           type="button"
           variant="ghost-muted"

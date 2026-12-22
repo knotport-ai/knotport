@@ -76,6 +76,7 @@ beforeEach(() => {
   installChat()
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   cleanup()
   resetChatClientStoreForTest()
   vi.clearAllMocks()
@@ -264,6 +265,9 @@ it('updates in place, shows the live step, and ends with the conclusion', async 
     /Reading the brief · 1\ds/
   )
   const long = 'Finance keeps 60k. '.repeat(20).trim()
+  // jsdom has no layout: three of the text's five lines fit.
+  const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(100)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(60)
   update(
     discussionDelegation(
       { phase: 'closed', outcome: 'concluded', version: 7, turnCount: 6 },
@@ -278,4 +282,14 @@ it('updates in place, shows the live step, and ends with the conclusion', async 
   fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
   await waitFor(() => expect(result.className).not.toContain('line-clamp-3'))
   expect(node.className).not.toMatch(/\bborder|\bshadow|\bbg-(?!muted-foreground)/)
+  // A result that fits offers nothing more to show, however long it is.
+  height.mockReturnValue(60)
+  update(
+    discussionDelegation(
+      { phase: 'closed', outcome: 'concluded', version: 8, turnCount: 6 },
+      { state: 'done', resultText: `${long} Agreed.` }
+    )
+  )
+  await waitFor(() => expect(container.textContent).toContain('60k. Agreed.'))
+  expect(screen.queryByRole('button', { name: /Show (more|less)/ })).toBeNull()
 })
