@@ -9,6 +9,7 @@ import { refreshLocalBotsForMention } from '@/lib/bot-host-refresh'
 import { KnotportSignInButton } from '../knotport-profiles/KnotportSignInProgress'
 import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
 import { botDirectoryMessage } from './BotDirectoryNotice'
+import { BotRebindButton, useBotRebind } from './BotRebindAction'
 import type { DirectChatState } from './use-direct-chat'
 
 export type MentionDirectory = Partial<Pick<DirectChatState, 'registeredLocalBotIds'>> &
@@ -18,6 +19,8 @@ export type MentionDirectory = Partial<Pick<DirectChatState, 'registeredLocalBot
     | 'botDirectoryFailure'
     | 'botDirectoryRetryAt'
     | 'botDirectoryBlock'
+    | 'botDirectoryRefusedBots'
+    | 'botDirectoryKeyReplaceable'
     | 'botDirectoryOff'
     | 'refreshBotDirectory'
   >
@@ -108,18 +111,28 @@ export function BotAvailabilityStatus({
     })
   }
 
-  const block = botDirectoryMessage(t, { off, blockedBy })
-  const busy = retrying || sync === 'syncing'
+  const notice = {
+    off,
+    blockedBy,
+    refusedBots: directory.botDirectoryRefusedBots,
+    signingKeyReplaceable: directory.botDirectoryKeyReplaceable
+  }
+  const block = botDirectoryMessage(t, notice)
+  const rebind = useBotRebind(notice)
+  const busy = retrying || rebind.pending || sync === 'syncing'
+  // The server already said why it refused these bots; asking again cannot change the answer.
+  const refusalExplained = blockedBy === 'host' && Boolean(notice.refusedBots?.length)
   const canRetry =
     !off &&
     !busy &&
+    !refusalExplained &&
     (failed || missingRegistration || missingCatalog || block || catalog === 'failed')
   function message() {
     if (busy) {
       return t('people.chat.botSyncing', 'Syncing your bots…')
     }
     if (block) {
-      return block
+      return rebind.failure ?? block
     }
     if (catalog === 'failed' || missingCatalog) {
       return t('people.chat.botCatalogFailed', 'Couldn’t load bots on this computer.')
@@ -187,6 +200,7 @@ export function BotAvailabilityStatus({
               {t('people.chat.retry', 'Retry')}
             </Button>
           ) : null}
+          {!busy && rebind.action ? <BotRebindButton rebind={rebind} /> : null}
         </div>
       ) : null}
       {!status ? children : null}

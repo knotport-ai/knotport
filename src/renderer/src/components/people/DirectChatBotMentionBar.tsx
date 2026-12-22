@@ -270,6 +270,8 @@ export function DirectChatBotMentionOverlays({
         <BotDirectoryNotice
           off={directoryStatus.botDirectoryOff}
           blockedBy={directoryStatus.botDirectoryBlock}
+          refusedBots={directoryStatus.botDirectoryRefusedBots}
+          signingKeyReplaceable={directoryStatus.botDirectoryKeyReplaceable}
           className="px-2 pb-1.5 text-2xs text-muted-foreground"
         />
       ) : null}

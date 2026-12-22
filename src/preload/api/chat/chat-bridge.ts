@@ -14,6 +14,7 @@ import type { PreloadApi } from '../../api-types'
 export const chatApi = {
   snapshot: () => ipcRenderer.invoke(CHAT_IPC_CHANNELS.snapshot),
   refreshBotDirectory: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.refreshBotDirectory, args),
+  rebindBots: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.rebindBots, args),
   onChanged: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, event: ChatChangedEvent) => callback(event)
     ipcRenderer.on(CHAT_CHANGED_CHANNEL, listener)

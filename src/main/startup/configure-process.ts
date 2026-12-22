@@ -8,7 +8,8 @@ import { join, resolve } from 'node:path'
 import { getVersionManagerBinPaths } from '../codex-cli/command'
 import { isWindowsFnmDefaultAliasDir } from '../../shared/shell/command-resolution/fnm-default-alias-dirs'
 import { getMainE2EConfig } from './testing/e2e-config'
-import { applyPackagedPreviewUserDataPath } from './profile-startup/packaged-preview-identity'
+import { configureBuildUserDataPath } from './profile-startup/build-user-data-path'
+import { pinReleaseKeychainName } from './profile-startup/release-user-data-guard'
 import { DISABLED_CHROMIUM_FEATURES } from './chromium-policy/disabled-chromium-features'
 import { readHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
 import { checkServeUserDataPath } from './serve-launch/serve-user-data-path-guard'
@@ -204,6 +205,7 @@ export function patchPackagedProcessPath(): void {
 }
 
 export function configureDevUserDataPath(isDev: boolean): void {
+  pinReleaseKeychainName(app)
   if (enrolledMacDesktopOwner()) {
     return
   }
@@ -223,18 +225,7 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
 
-  if (!isDev) {
-    applyPackagedPreviewUserDataPath(app)
-    return
-  }
-  const overrideUserDataPath = process.env.KNOTPORT_DEV_USER_DATA_PATH
-  if (overrideUserDataPath) {
-    // Why: run-electron-vite-dev.mjs resolves a per-worktree (or shared knotport-dev) profile here; repros also pass isolated ones.
-    app.setPath('userData', overrideUserDataPath)
-    return
-  }
-  // Why: launches that bypass the dev runner still need a dev-only path, or they overwrite the packaged app's runtime pointer under userData and break the knotport CLI.
-  app.setPath('userData', join(app.getPath('appData'), 'knotport-dev'))
+  configureBuildUserDataPath(app, isDev)
 }
 
 function areSameE2EHomePath(left: string, right: string): boolean {

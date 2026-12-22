@@ -67,6 +67,8 @@ export type DirectChatState = {
   refreshBotDirectory: (manual: boolean) => Promise<boolean>
   botDirectoryOff: boolean
   botDirectoryBlock: BotDirectoryView['blockedBy']
+  botDirectoryRefusedBots?: BotDirectoryView['refusedBots']
+  botDirectoryKeyReplaceable?: BotDirectoryView['signingKeyReplaceable']
   previewEnrollment?: BotDirectoryView['previewEnrollment']
   loadingInitial: boolean
   loadingEarlier: boolean

@@ -35,6 +35,8 @@ export function GroupBotAvailability({
         botDirectoryFailure: directory.failure,
         botDirectoryRetryAt: directory.retryAt,
         botDirectoryBlock: directory.blockedBy,
+        botDirectoryRefusedBots: directory.refusedBots,
+        botDirectoryKeyReplaceable: directory.signingKeyReplaceable,
         botDirectoryOff: directory.off,
         refreshBotDirectory
       }}

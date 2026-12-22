@@ -9,6 +9,7 @@ export type BotHostOperation =
   | 'sync'
   | 'deactivate'
   | 'claim_legacy'
+  | 'reclaim'
   | 'attach'
   | 'detach'
   | 'enroll_new'
@@ -18,6 +19,18 @@ export type BotHostOperation =
   | 'record_collaboration_output'
 
 export type BotDirectoryBlock = 'account' | 'host' | 'sign-in'
+
+const BOT_REFUSAL_REASONS = [
+  'other_host_offline',
+  'other_host_online',
+  'other_account',
+  'retired',
+  'not_reclaimable',
+  'not_found'
+] as const
+export type BotRefusalReason = (typeof BOT_REFUSAL_REASONS)[number]
+/** Why the server kept one local bot from this computer. Only `other_host_offline` can be moved here. */
+export type RefusedBot = { botId: z.infer<typeof BotIdSchema>; reason: BotRefusalReason }
 export type PreviewBotDirectoryInspection = {
   sameHostIds: readonly z.infer<typeof BotIdSchema>[]
   accountHostedBots: readonly { botId: z.infer<typeof BotIdSchema>; displayName: string }[]
@@ -44,6 +57,10 @@ export type BotDirectoryView = {
   registeredLocalIds: readonly z.infer<typeof BotIdSchema>[]
   off: boolean
   blockedBy: BotDirectoryBlock | null
+  /** Refused bots with reasons; absent when the server predates refusal details. */
+  refusedBots?: readonly RefusedBot[]
+  /** The key file exists but cannot be read, so the owner may choose to replace it. */
+  signingKeyReplaceable?: boolean
   previewEnrollment?: {
     admittedIds: readonly z.infer<typeof BotIdSchema>[]
     localIds: readonly z.infer<typeof BotIdSchema>[]
@@ -69,10 +86,24 @@ const BotHostChallengeWire = lazyZodSchema(() =>
   })
 )
 
+const RefusedBotsWire = lazyZodSchema(() =>
+  z.array(
+    z.object({
+      bot_id: BotIdSchema,
+      // A reason this build does not know is a refusal it cannot fix.
+      reason: z.enum(BOT_REFUSAL_REASONS).catch('not_reclaimable'),
+      owner_host_online: z.boolean().nullish(),
+      owner_host_last_seen_at: z.iso.datetime({ offset: true }).nullish()
+    })
+  )
+)
+
 const BotHostSyncWire = lazyZodSchema(() =>
   z.object({
     bots: z.array(RegisteredBotSnapshotWire),
     refused_bot_ids: z.array(BotIdSchema),
+    // Additive detail: a missing or malformed list must not fail an otherwise valid sync.
+    refused_bots: RefusedBotsWire.optional().catch(undefined),
     legacy_claim: z
       .object({ receipt_id: UuidStringSchema, bot_ids: z.array(BotIdSchema).min(1) })
       .nullable()
@@ -92,6 +123,13 @@ export type BotHostEnvelope = {
 export const parseBotHostChallenge = (value: unknown): BotHostChallenge =>
   BotHostChallengeWire.parse(value)
 export const parseBotHostSync = (value: unknown): BotHostSyncResult => BotHostSyncWire.parse(value)
+
+const BotHostReclaimWire = lazyZodSchema(() =>
+  z.object({ reclaimed_bot_ids: z.array(BotIdSchema), refused_bots: RefusedBotsWire })
+)
+export type BotHostReclaimResult = z.infer<typeof BotHostReclaimWire>
+export const parseBotHostReclaim = (value: unknown): BotHostReclaimResult =>
+  BotHostReclaimWire.parse(value)
 
 const BotHostWindowConfirmationWire = lazyZodSchema(() =>
   z.strictObject({

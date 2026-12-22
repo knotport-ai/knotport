@@ -1,34 +1,18 @@
 import { randomBytes } from 'node:crypto'
 import { chmod, readFile, rename } from 'node:fs/promises'
+import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import { resolveSigningKey } from './device-signing-key-file'
 import {
   OwnerCommandSigningKeyError,
   defaultDesktopSigningDeviceId,
   decodeSigningKeyMaterial,
-  isSealedSigningKey,
+  isUnreadableSigningKeyError,
   unsealSigningKey,
   writeAtomicPrivateFileAsync,
   type PersistedSigningKey,
   type SigningSecretStore
 } from './owner-command-signer-storage'
 import type { LoadedKey } from './owner-command-signer-types'
-
-const MAX_UNREADABLE_KEY_RECOVERIES = 1
-
-const SAFE_LOG_ERROR_NAMES = new Set([
-  'OwnerCommandSigningKeyError',
-  'Error',
-  'TypeError',
-  'SyntaxError',
-  'RangeError'
-])
-
-function safeLogErrorName(error: unknown): string {
-  if (error instanceof Error && SAFE_LOG_ERROR_NAMES.has(error.name)) {
-    return error.name
-  }
-  return 'Error'
-}
 
 async function quarantineUnreadableSigningKeyFile(
   filePath: string,
@@ -43,144 +27,118 @@ async function quarantineUnreadableSigningKeyFile(
   return backupPath
 }
 
-export async function readOwnerSigningKey(
-  filePath: string,
-  legacyFilePath: string | null,
-  store: () => SigningSecretStore | null,
-  configuredDeviceId: string | undefined,
-  nowUnixSecs: () => number,
-  recoveredPaths?: Map<string, number>,
-  isCurrent: () => boolean = () => true
-): Promise<{ key: LoadedKey; recovered: boolean }> {
-  // The legacy shared key is only looked at when this installation has no key file yet.
-  let sealed: string | null = null
-  let legacySealed: string | null = null
-  for (const candidate of [filePath, legacyFilePath]) {
-    if (!candidate || sealed !== null) {
-      continue
-    }
-    try {
-      const text = await readFile(candidate, 'utf8')
-      if (candidate === filePath) {
-        sealed = text
-      } else {
-        legacySealed = text
-      }
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException)?.code
-      if (candidate === filePath && code !== 'ENOENT' && code !== 'ENOTDIR') {
-        throw error
-      }
-    }
-  }
-  const activeStore = store()
-  const deviceId = () => configuredDeviceId ?? defaultDesktopSigningDeviceId()
-  if (sealed === null) {
-    const resolved = resolveSigningKey({
-      sealed: null,
-      legacySealed,
-      store: activeStore,
-      deviceId,
-      nowUnixSecs
+type SigningKeySource = {
+  filePath: string
+  store: () => SigningSecretStore | null
+  configuredDeviceId: string | undefined
+  nowUnixSecs: () => number
+  isCurrent: () => boolean
+}
+
+function assertCurrent(isCurrent: () => boolean): void {
+  if (!isCurrent()) {
+    throw new OwnerCommandSigningKeyError('The signing key load was cancelled', {
+      code: 'key_not_ready'
     })
-    if (!isCurrent()) {
-      throw new OwnerCommandSigningKeyError('The signing key load was cancelled', {
-        code: 'key_not_ready'
-      })
-    }
-    const key = loadDeviceKey(filePath, resolved.payload, configuredDeviceId)
-    if (resolved.unsaved !== null) {
-      await writeAtomicPrivateFileAsync(filePath, resolved.unsaved)
-    }
-    return { key, recovered: false }
   }
+}
+
+/** Null only when the file does not exist; any other read failure is an error, never a new key. */
+async function readKeyFile(filePath: string): Promise<string | null> {
   try {
-    const resolved = resolveSigningKey({
-      sealed,
-      legacySealed: null,
-      store: activeStore,
-      deviceId,
-      nowUnixSecs
-    })
-    return { key: loadDeviceKey(filePath, resolved.payload, configuredDeviceId), recovered: false }
+    return await readFile(filePath, 'utf8')
   } catch (error) {
-    // Missing/locked OS keyring must fail closed instead of quarantining or rotating a valid key.
-    if (isSealedSigningKey(sealed) && !activeStore?.isEncryptionAvailable()) {
-      throw error instanceof OwnerCommandSigningKeyError
-        ? error
-        : new OwnerCommandSigningKeyError(
-            'Cannot unseal safeStorage-protected device signing key: SecretStore unavailable',
-            { code: 'secret_store_unavailable', cause: error }
-          )
+    const code = errnoCodeOrUnknown(error)
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      return null
     }
-    const priorRecoveries = recoveredPaths?.get(filePath) ?? 0
-    if (priorRecoveries >= MAX_UNREADABLE_KEY_RECOVERIES) {
-      console.warn('[security:device-signing-key] Unreadable signing key recovery limit reached', {
-        event: 'device_signing_key_recovery_exhausted',
-        errorName: safeLogErrorName(error),
-        errorCode: 'recovery_exhausted'
-      })
-      throw new OwnerCommandSigningKeyError(
-        'Device signing key could not be recovered after prior regeneration',
-        { code: 'recovery_exhausted', cause: error }
-      )
-    }
-    if (!isCurrent()) {
-      throw new OwnerCommandSigningKeyError('The signing key load was cancelled', {
-        code: 'key_not_ready'
-      })
-    }
-    const fresh = resolveSigningKey({
-      sealed: null,
-      legacySealed: null,
-      store: activeStore,
-      deviceId,
-      nowUnixSecs
-    })
-    if (fresh.unsaved === null) {
-      throw new OwnerCommandSigningKeyError('Failed to seal regenerated device signing key', {
-        code: 'unseal_failed',
-        cause: error
-      })
-    }
-    // Verify the active SecretStore can round-trip a fresh key before quarantining the existing file.
-    let key: LoadedKey
-    try {
-      const verified = unsealSigningKey(fresh.unsaved, activeStore)
-      key = loadDeviceKey(filePath, verified, configuredDeviceId)
-    } catch (roundTripError) {
-      throw new OwnerCommandSigningKeyError(
-        'Secure storage cannot verify a regenerated device signing key',
-        { code: 'unseal_failed', cause: roundTripError }
-      )
-    }
-    if (!isCurrent()) {
-      throw new OwnerCommandSigningKeyError('The signing key load was cancelled', {
-        code: 'key_not_ready'
-      })
-    }
-    const backupPath = await quarantineUnreadableSigningKeyFile(filePath, nowUnixSecs)
-    try {
-      await writeAtomicPrivateFileAsync(filePath, fresh.unsaved)
-    } catch (writeError) {
-      await rename(backupPath, filePath).catch(() => undefined)
-      throw writeError
-    }
-    recoveredPaths?.set(filePath, priorRecoveries + 1)
-    console.warn(
-      '[security:device-signing-key] Quarantined unreadable device signing key and generated fresh keypair',
-      {
-        event: 'device_signing_key_recovered',
-        errorName: safeLogErrorName(error),
-        errorCode:
-          error instanceof OwnerCommandSigningKeyError
-            ? (error.code ?? 'unseal_failed')
-            : 'unseal_failed',
-        backupCreated: true
-      }
-    )
-    return { key, recovered: true }
+    throw error
   }
+}
+
+/**
+ * Loads this installation's key, creating one only when it has no key file yet. The cloud binds
+ * every bot to this key, so a file that cannot be read throws and stays exactly as it was.
+ */
+export async function readOwnerSigningKey(
+  source: SigningKeySource & { legacyFilePath: string | null }
+): Promise<LoadedKey> {
+  const { filePath, legacyFilePath, configuredDeviceId, nowUnixSecs, isCurrent } = source
+  const sealed = await readKeyFile(filePath)
+  // The legacy shared key is only looked at when this installation has no key file yet.
+  const legacySealed =
+    sealed === null && legacyFilePath
+      ? await readFile(legacyFilePath, 'utf8').catch(() => null)
+      : null
+  const resolved = resolveSigningKey({
+    sealed,
+    legacySealed,
+    store: source.store(),
+    deviceId: () => configuredDeviceId ?? defaultDesktopSigningDeviceId(),
+    nowUnixSecs
+  })
+  const key = loadDeviceKey(filePath, resolved.payload, configuredDeviceId)
+  if (resolved.unsaved !== null) {
+    assertCurrent(isCurrent)
+    await writeAtomicPrivateFileAsync(filePath, resolved.unsaved)
+  }
+  return key
+}
+
+/**
+ * Starts a new identity after the owner confirmed it. The unreadable file is kept as a backup. A
+ * file that turns out to be readable is used as it is, and an unavailable keychain still refuses.
+ */
+export async function replaceUnreadableOwnerSigningKey(
+  source: SigningKeySource
+): Promise<LoadedKey> {
+  const { filePath, configuredDeviceId, nowUnixSecs, isCurrent } = source
+  try {
+    return await readOwnerSigningKey({ ...source, legacyFilePath: null })
+  } catch (error) {
+    if (!isUnreadableSigningKeyError(error)) {
+      throw error
+    }
+  }
+  const store = source.store()
+  const fresh = resolveSigningKey({
+    sealed: null,
+    legacySealed: null,
+    store,
+    deviceId: () => configuredDeviceId ?? defaultDesktopSigningDeviceId(),
+    nowUnixSecs
+  })
+  if (fresh.unsaved === null) {
+    throw new OwnerCommandSigningKeyError('Failed to seal a new device signing key', {
+      code: 'secret_store_unavailable'
+    })
+  }
+  // Prove the store can read back what it seals before the existing file is moved aside.
+  let key: LoadedKey
+  try {
+    key = loadDeviceKey(filePath, unsealSigningKey(fresh.unsaved, store), configuredDeviceId)
+  } catch (error) {
+    throw new OwnerCommandSigningKeyError('Secure storage cannot read back a new signing key', {
+      code: 'secret_store_unavailable',
+      cause: error
+    })
+  }
+  assertCurrent(isCurrent)
+  const backupPath = await quarantineUnreadableSigningKeyFile(filePath, nowUnixSecs)
+  try {
+    await writeAtomicPrivateFileAsync(filePath, fresh.unsaved)
+  } catch (error) {
+    await rename(backupPath, filePath).catch(() => undefined)
+    throw error
+  }
+  console.warn(
+    '[security:device-signing-key] Replaced an unreadable signing key at owner request',
+    {
+      event: 'device_signing_key_replaced',
+      backupCreated: true
+    }
+  )
+  return key
 }
 
 export function loadDeviceKey(

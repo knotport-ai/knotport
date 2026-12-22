@@ -1,7 +1,7 @@
 import type { BotId } from '../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { BotDirectoryRegistrationState } from './bot-directory-registration'
-export { type BotDirectorySyncDeps } from './bot-directory-registration'
+export { type BotDirectorySyncDeps } from './bot-directory-sync-deps'
 
 export {
   buildPublicBotRegisterPayload,
@@ -15,6 +15,9 @@ export class BotDirectorySync extends BotDirectoryRegistrationState {
   onSignedIn(): Promise<void> {
     this.canActivateHost = true
     this.failures = 0
+    if (this.rebindAccount !== this.deps.getAccountId?.()) {
+      this.rebindAccount = null
+    }
     return this.syncNow()
   }
 
@@ -30,6 +33,44 @@ export class BotDirectorySync extends BotDirectoryRegistrationState {
     }
     this.failures = 0
     return this.refresh(true)
+  }
+
+  /**
+   * The owner asked to move bots here from a computer that is offline. A new key is made only when
+   * the owner also confirmed it and the saved one cannot be read; the cloud may then need a sign-in,
+   * and the move finishes on the first pass after it.
+   */
+  async rebind(replaceUnreadableKey: boolean): Promise<boolean> {
+    const account = this.deps.getAccountId?.() ?? null
+    if (!account || !this.canRebind()) {
+      return false
+    }
+    if (replaceUnreadableKey) {
+      try {
+        await this.deps.replaceUnreadableKey?.()
+      } catch (error) {
+        console.warn('[bot-directory-sync] could not replace the signing key:', error)
+        return false
+      }
+      if (account !== this.deps.getAccountId?.()) {
+        return false
+      }
+    }
+    this.rebindAccount = account
+    this.failures = 0
+    await this.syncNow()
+    const { syncState, failure, refusedBots } = this.snapshot()
+    if (failure === 'activation_required') {
+      return true
+    }
+    this.rebindAccount = null
+    return (
+      syncState === 'ready' ||
+      Boolean(
+        failure === 'host_mismatch' &&
+        refusedBots?.every((bot) => bot.reason !== 'other_host_offline')
+      )
+    )
   }
 
   /** Call on sign-out to clear timers and reset local registration state. */

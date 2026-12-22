@@ -78,7 +78,7 @@ When the required inputs are ready, run:
 pnpm run build:contributor:mac --inventory /absolute/path/to/inputs.json
 ```
 
-The unpacked output goes to `out/unsigned-package`. Verify the guard, daemon, and runtime for the target Mac before using the bundle. Published builds are available through the channel described in the [README](../README.md) when released.
+The unpacked output goes to `out/unsigned-package`. A local macOS package keeps its data in `~/Library/Application Support/knotport-local`, and `pnpm dev` or `pnpm start` keeps its own in a `knotport-dev` folder, so neither can change the installed app's sign-in or bot keys. Set `KNOTPORT_ALLOW_RELEASE_USER_DATA=1` only when you mean to share the installed app's data. Verify the guard, daemon, and runtime for the target Mac before using the bundle. Published builds are available through the channel described in the [README](../README.md) when released.
 
 ### Public macOS update artifacts
 

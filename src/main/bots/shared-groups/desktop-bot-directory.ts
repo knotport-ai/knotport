@@ -79,6 +79,7 @@ export function createDesktopBotDirectory(options: {
     isSignedIn: () => options.getAccountId() !== null,
     getAccountId: options.getAccountId,
     hostRegistration,
+    replaceUnreadableKey: () => getDesktopOwnerCommandSigner().replaceUnreadableKey(),
     off,
     preview,
     onRegisteredBotsChanged: options.onRegisteredBotsChanged

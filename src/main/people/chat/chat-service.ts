@@ -127,6 +127,14 @@ export class ChatService {
     return this.session === session
   }
 
+  async rebindBots(expectedAccountId: AccountId, replaceUnreadableKey: boolean): Promise<boolean> {
+    const session = this.session
+    if (!session || session.accountId !== expectedAccountId || !this.ports.rebindBots) {
+      return false
+    }
+    return (await this.ports.rebindBots(replaceUnreadableKey)) && this.session === session
+  }
+
   async syncNow(): Promise<void> {
     const s = this.session
     if (s) {

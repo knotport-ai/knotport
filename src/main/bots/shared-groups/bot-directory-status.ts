@@ -3,6 +3,7 @@ import type {
   BotDirectoryFailure,
   BotDirectorySyncState
 } from '../../../shared/conversations/bot-host-wire'
+import type { BotDirectoryRegistration } from './bot-directory-register-payload'
 import { recordCompletedSpan } from '../../observability/tracer'
 import { KnotportCloudRequestError } from '../../knotport-profiles/cloud-auth/profile-cloud-request-error'
 import { OwnerCommandSigningKeyError } from '../../security/owner-command-signer-storage'
@@ -179,7 +180,8 @@ export function traceDirectorySync(
   registeredCount: number,
   accountMatch: boolean,
   error?: unknown,
-  retryInMs?: number | null
+  retryInMs?: number | null,
+  refused?: BotDirectoryRegistration['refused']
 ): void {
   const status = error instanceof KnotportCloudRequestError ? error.statusCode : undefined
   const errorName = sanitizedTraceErrorName(error)
@@ -205,7 +207,13 @@ export function traceDirectorySync(
       ...(errorName ? { errorName } : {}),
       ...(errorCode ? { errorCode } : {}),
       ...(status && Number.isInteger(status) && status >= 100 && status <= 599 ? { status } : {}),
-      ...(typeof retryInMs === 'number' ? { retryInMs } : {})
+      ...(typeof retryInMs === 'number' ? { retryInMs } : {}),
+      ...(refused
+        ? {
+            refusedBotIds: [...refused.ids],
+            refusedBots: refused.bots?.map(({ botId, reason }) => `${botId}:${reason}`) ?? []
+          }
+        : {})
     }
   })
 }

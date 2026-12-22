@@ -232,6 +232,7 @@ export async function installDesktopPeople({
     onContactRemarkUpdated: (accountId) => void people.refreshFor(accountId).catch(() => {}),
     botDirectory: directory.snapshot,
     refreshBotDirectory: (manual) => directory.refresh(manual),
+    rebindBots: (replaceUnreadableKey) => directory.rebind(replaceUnreadableKey),
     onAccountDeleted: () => void withAuth((auth) => peopleClient.me(auth)).catch(() => {})
   })
   installActiveChatService(

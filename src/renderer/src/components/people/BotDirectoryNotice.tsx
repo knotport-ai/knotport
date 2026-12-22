@@ -1,18 +1,41 @@
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  BotDirectoryBlock,
-  BotDirectoryView
-} from '../../../../shared/conversations/bot-host-wire'
+import type { BotDirectoryView } from '../../../../shared/conversations/bot-host-wire'
+import { BotRebindButton, useBotRebind } from './BotRebindAction'
 import { ChatDevicePendingReviewNotice } from './PeopleDevicePendingReviewNotice'
 
-type BotDirectoryNoticeStatus = {
-  off?: boolean
-  blockedBy?: BotDirectoryBlock | null
+export type BotDirectoryNoticeStatus = Partial<
+  Pick<BotDirectoryView, 'off' | 'blockedBy' | 'refusedBots' | 'signingKeyReplaceable'>
+>
+
+function refusedBotsMessage(
+  t: ReturnType<typeof useTranslate>,
+  refusedBots: BotDirectoryNoticeStatus['refusedBots']
+): string {
+  const refusedFor = (reason: string) => refusedBots?.some((bot) => bot.reason === reason)
+  if (refusedFor('other_host_offline')) {
+    return t('people.chat.botsOnOfflineComputer', 'Some bots are linked to an offline computer.')
+  }
+  if (refusedFor('other_host_online')) {
+    return t('people.chat.botsOnOnlineComputer', 'Some bots are active on another computer.')
+  }
+  if (refusedFor('other_account')) {
+    return t(
+      'people.chat.botsBelongToAnotherAccount',
+      'Some local bots belong to another account. Sign in with that account to use them here.'
+    )
+  }
+  if (refusedFor('retired')) {
+    return t('people.chat.botsRemovedFromAccount', 'Some bots were removed from your account.')
+  }
+  return t(
+    'people.chat.botsBelongToAnotherHost',
+    'Some bots are linked to another computer. Use the computer that owns them.'
+  )
 }
 
 export function botDirectoryMessage(
   t: ReturnType<typeof useTranslate>,
-  { off, blockedBy }: BotDirectoryNoticeStatus
+  { off, blockedBy, refusedBots, signingKeyReplaceable }: BotDirectoryNoticeStatus
 ): string | null {
   if (off) {
     return t(
@@ -27,10 +50,7 @@ export function botDirectoryMessage(
         'Some local bots belong to another account. Sign in with that account to use them here.'
       )
     case 'host':
-      return t(
-        'people.chat.botsBelongToAnotherHost',
-        'Some bots are linked to another computer. Use the computer that owns them.'
-      )
+      return refusedBotsMessage(t, refusedBots)
     case 'sign-in':
       return t(
         'people.chat.botHostSignIn',
@@ -38,19 +58,30 @@ export function botDirectoryMessage(
       )
     case null:
     case undefined:
-      return null
+      return signingKeyReplaceable
+        ? t(
+            'people.chat.botKeyUnreadable',
+            'Couldn’t unlock the key that links your bots to this computer.'
+          )
+        : null
   }
 }
 
 export function BotDirectoryNotice({
-  off,
-  blockedBy,
-  className
+  className,
+  ...status
 }: BotDirectoryNoticeStatus & { className: string }): React.JSX.Element | null {
-  const message = botDirectoryMessage(useTranslate(), { off, blockedBy })
+  const rebind = useBotRebind(status)
+  const message = botDirectoryMessage(useTranslate(), status)
   return message ? (
     <p role="status" className={className}>
-      {message}
+      {rebind.failure ?? message}
+      {rebind.action ? (
+        <>
+          {' '}
+          <BotRebindButton rebind={rebind} />
+        </>
+      ) : null}
     </p>
   ) : null
 }
@@ -89,6 +120,12 @@ export function GroupBotDirectoryNotice({
     )
   }
   return directory ? (
-    <BotDirectoryNotice {...directory} className="mt-1.5 text-xs text-muted-foreground" />
+    <BotDirectoryNotice
+      off={directory.off}
+      blockedBy={directory.blockedBy}
+      refusedBots={directory.refusedBots}
+      signingKeyReplaceable={directory.signingKeyReplaceable}
+      className="mt-1.5 text-xs text-muted-foreground"
+    />
   ) : null
 }
