@@ -204,6 +204,7 @@ describe('the share guard', () => {
         'bots.chats.group.write',
         'bots.chats.own',
         'bots.chats.search',
+        'bots.chats.sidebar',
         'bots.items.owner.comment',
         'bots.items.owner.dismiss',
         'bots.items.owner.list',

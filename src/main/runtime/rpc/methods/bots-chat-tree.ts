@@ -2,8 +2,10 @@ import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rp
 import {
   BotChatSearch,
   BotChatsOwn,
-  BotChatTreeRead
+  BotChatTreeRead,
+  type BotChatTreeParams
 } from '../../../../shared/rpc-contract/bots-params'
+import type { BotChatTreeRead as BotChatTreeAnswer } from '../../../../shared/bots/bot-chat-tree'
 import {
   readSharedBotChatTreeParts,
   runtimeBotChatTreeHost,
@@ -73,40 +75,46 @@ function activitySources(runtime: KnotportRuntimeService): BotChatActivitySource
   }
 }
 
+/** `bots.chatTree`'s answer for whoever calls. */
+export async function readBotChatTreeFor(
+  params: BotChatTreeParams,
+  context: RpcContext
+): Promise<BotChatTreeAnswer> {
+  const { runtime } = context
+  runtime.bots.assertEnabled()
+  const bot = runtime.bots.list().find((entry) => entry.id === params.botId)
+  const viewer = { ...chatTreeViewerOf(context), bot: bot ?? {} }
+  const read =
+    params.chatId === undefined
+      ? params
+      : { ...params, chatId: hostChatId(params.chatId, viewer.person) }
+  const parts = await readSharedBotChatTreeParts(runtime, read)
+  const page = params.chatId !== undefined
+  const view = withBotChatPeople(
+    runtime,
+    bot,
+    botChatTreeForViewer(parts.tree, viewer, { page }),
+    viewer.person,
+    hostWorkOf(parts)
+  )
+  // A page is one chat's finished workers: it says nothing of what the chat does now.
+  return page || !bot
+    ? view
+    : withBotChatActivity(activitySources(runtime), bot, view, {
+        rootOf: parts.rootOf,
+        hostChatIdOf: (chatId) => hostChatId(chatId, viewer.person),
+        owner: viewer.person === 'owner' && !viewer.teammateReads,
+        viewerAccount: viewer.person === 'owner' ? null : viewer.person.accountId
+      })
+}
+
 export const BOT_CHAT_TREE_METHODS = [
   defineMethod({
     name: 'bots.chatTree',
     permission: 'workspace',
     share: SHARE_BY_BOT,
     params: BotChatTreeRead,
-    handler: async (params, context) => {
-      const { runtime } = context
-      runtime.bots.assertEnabled()
-      const bot = runtime.bots.list().find((entry) => entry.id === params.botId)
-      const viewer = { ...chatTreeViewerOf(context), bot: bot ?? {} }
-      const read =
-        params.chatId === undefined
-          ? params
-          : { ...params, chatId: hostChatId(params.chatId, viewer.person) }
-      const parts = await readSharedBotChatTreeParts(runtime, read)
-      const page = params.chatId !== undefined
-      const view = withBotChatPeople(
-        runtime,
-        bot,
-        botChatTreeForViewer(parts.tree, viewer, { page }),
-        viewer.person,
-        hostWorkOf(parts)
-      )
-      // A page is one chat's finished workers: it says nothing of what the chat does now.
-      return page || !bot
-        ? view
-        : withBotChatActivity(activitySources(runtime), bot, view, {
-            rootOf: parts.rootOf,
-            hostChatIdOf: (chatId) => hostChatId(chatId, viewer.person),
-            owner: viewer.person === 'owner' && !viewer.teammateReads,
-            viewerAccount: viewer.person === 'owner' ? null : viewer.person.accountId
-          })
-    }
+    handler: readBotChatTreeFor
   }),
   // Each bot's own side chats, pane and title, so its row's line says what any of them is doing.
   // A host that can't tell refuses rather than answer none: a client treats none as none of the

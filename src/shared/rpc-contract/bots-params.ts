@@ -40,6 +40,15 @@ export const BotChatTreeRead = lazyZodSchema(() =>
 )
 export type BotChatTreeParams = z.infer<typeof BotChatTreeRead>
 
+/** The bot's chats as the desktop sidebar and History sort them. */
+export const BotChatSidebarRead = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    /** The sessions on the caller's screen: a chat being viewed is never moved out for inactivity. */
+    activeSessionIds: z.array(z.string()).optional()
+  })
+)
+
 /** Every chat and worker of the bot matched on its host: names, last messages and, with the session
  *  index on, conversation text. */
 export const BotChatSearch = lazyZodSchema(() =>

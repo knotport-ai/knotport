@@ -20,6 +20,7 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.chats.own',
   'bots.chats.search',
   'bots.chats.seen',
+  'bots.chats.sidebar',
   'bots.chats.unseen',
   'bots.composio.add',
   'bots.composio.app',
