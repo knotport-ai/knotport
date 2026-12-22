@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { GatewaySnapshot } from '../../../shared/gateway/gateway-v1'
+import { botItemDeliveryAsk } from '../../../shared/bots/bot-item-delivery'
 import { botItemsStoreFile } from '../../bots/bot-items-input'
 import { BotItemOwnerWatch } from '../../bots/bot-item-owed-mail'
 import { BotItemsStore } from '../../bots/bot-items-store'
@@ -17,6 +18,7 @@ import type { KnotportRuntimeService } from '../knotport-runtime'
 import { DESKTOP_RPC_CALLER } from '../rpc/callers/rpc-caller-identity'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from '../rpc/methods/bots-items-owner-comment'
 import { BOT_ITEMS_OWNER_METHODS } from '../rpc/methods/bots-items-owner-methods'
+import { recoverGatewayCommand } from './gateway-command-recovery'
 import { onGatewayAlertAvailable } from './gateway-alert-source'
 import { readGatewayBotItems } from './gateway-bot-item-source'
 import {
@@ -143,6 +145,7 @@ async function start(items?: BotItemsStore) {
     lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
     chatTabPersonOf: () => 'owner',
     chatTabPeople: () => ['owner'],
+    getRuntimeId: () => 'runtime',
     getOrchestrationDb: () => ({ getBotConversationActsFor: () => undefined }),
     getCrewReadModelHost: () => ({
       orchestrationDbChanges: { subscribe: () => () => {} },
@@ -461,6 +464,82 @@ it.each(['reply', 'status'] as const)(
     expect(fixture.readOrchestration).toHaveBeenCalledTimes(1)
   }
 )
+
+it('dismisses a bot item from the phone without mail, and finds the landed dismissal again', async () => {
+  fixture.profile = mkdtempSync(join(tmpdir(), 'gateway-dismiss-item-'))
+  const items = BotItemsStore.open(botItemsStoreFile(fixture.profile))
+  cleanups.push(
+    () => rmSync(fixture.profile, { recursive: true, force: true }),
+    () => items.dispose()
+  )
+  const agent = { kind: 'bot', botId: 'bot', chatId: 'chat' } as const
+  const add = (title: string) =>
+    items.add(
+      {
+        ownerBotId: 'bot',
+        chatId: 'chat',
+        source: { kind: 'home', title: null },
+        status: 'working',
+        title,
+        links: []
+      },
+      agent
+    ).uid
+  const [asked, delivered] = [add('Plan the trip'), add('Draft the letter')]
+  const questions = ['Which city?', 'Which day?'].map((prompt) => ({ prompt, options: [] }))
+  items.set(asked, { status: 'needs_you', ask: { questions } }, agent)
+  items.set(
+    delivered,
+    { status: 'needs_you', ask: botItemDeliveryAsk('The letter is ready.'), revision: {} },
+    agent
+  )
+  const { runtime, shadow } = await start(items)
+  const sendOwedMail = vi.spyOn(runtime.botItems, 'sendOwedMail')
+  const authority = getGatewayCommandAuthority(runtime)!
+  const owner = {
+    id: fixture.account,
+    actor: { accountId: fixture.account, deviceId: 'phone' },
+    channel: 'pairedDevice' as const,
+    isCurrentOwner: () => true
+  }
+  const current = await shadow.snapshot()
+  const open = openDecisions(current)
+  expect(open).toHaveLength(3)
+  const commandFor = (uid: string) => {
+    const decision = open.find(({ attention }) => attention.id.includes(uid))!
+    return {
+      schemaVersion: 1 as const,
+      type: 'dismissDecision' as const,
+      targetGatewayId: current.cursor.sourceGatewayId,
+      authorityEpoch: current.authorityEpoch,
+      clientOperationKey: randomUUID(),
+      expiresAt: Date.now() + 60_000,
+      attentionId: decision.attention.id,
+      expectedRevision: decision.revision
+    }
+  }
+  const command = commandFor(asked)
+  const receipt = await authority.submit(command, owner)
+  expect(receipt).toMatchObject({ status: 'applied', resourceId: command.attentionId })
+  // Its other line went with it.
+  await vi.waitFor(async () =>
+    expect(openDecisions(await shadow.snapshot()).map(({ attention }) => attention.id)).toEqual([
+      expect.stringContaining(delivered)
+    ])
+  )
+  expect(await authority.submit(commandFor(asked), owner)).toMatchObject({ status: 'conflict' })
+  const delivery = commandFor(delivered)
+  expect(
+    await recoverGatewayCommand(runtime, delivery, { ...receipt, status: 'outcomeUnknown' }, 'op')
+  ).toBeUndefined()
+  expect(await authority.submit(delivery, owner)).toMatchObject({ status: 'applied' })
+  expect(
+    await recoverGatewayCommand(runtime, delivery, { ...receipt, status: 'outcomeUnknown' }, 'op')
+  ).toMatchObject({ receipt: { status: 'applied', resourceId: delivery.attentionId } })
+  expect([asked, delivered].map((uid) => items.get(uid)!.status)).toEqual(['working', 'done'])
+  expect(sendOwedMail).not.toHaveBeenCalled()
+  expect(items.owedMail(0).mails).toEqual([])
+})
 
 it('clears a structured prompt on the host state notification without waiting for a turn to end', async () => {
   const prompts = [approvalPrompt]

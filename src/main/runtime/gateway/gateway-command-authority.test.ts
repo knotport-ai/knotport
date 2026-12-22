@@ -26,7 +26,7 @@ afterEach(() => {
 function fixture(
   apply: GatewayCommandEffect = async (command) => ({
     status: 'applied',
-    resourceId: command.type === 'answerDecision' ? command.attentionId : command.botId
+    resourceId: 'attentionId' in command ? command.attentionId : command.botId
   }),
   alerts = false
 ) {
@@ -436,4 +436,48 @@ it('replays a bound phone message exactly once without rediscovering a new targe
     steerIntoTurnItemId: 'first',
     botTurnEpoch: 'conversation'
   })
+})
+
+const BOT_ITEM = {
+  id: 'bot-item-attention:item:7',
+  decisionType: 'needsYou',
+  target: { kind: 'botItem', botId: 'bot', itemUid: 'item', questionId: 'e7' }
+} satisfies Partial<GatewayDecision>
+
+it('dismisses a bot item’s decision once, with no resolution, and never another kind', async () => {
+  const rig = fixture()
+  const gateway = rig.makeAuthority()
+  const dismiss = () => {
+    const { answer: _answer, ...command } = rig.command('allow')
+    return { ...command, type: 'dismissDecision' as const }
+  }
+  expect(await gateway.submit(dismiss(), rig.phone)).toMatchObject({ status: 'refused' })
+  // Refused for its kind before its revision: no newer revision would take it either.
+  expect(await gateway.submit({ ...dismiss(), expectedRevision: 99 }, rig.phone)).toMatchObject({
+    status: 'refused'
+  })
+  rig.project(BOT_ITEM)
+  const current = { ...dismiss(), attentionId: BOT_ITEM.id }
+  const { revision } = rig
+    .store()
+    .snapshot()
+    .records.find((record) => record.kind === 'attention' && record.attention.id === BOT_ITEM.id)!
+  expect(
+    await gateway.submit({ ...current, expectedRevision: revision + 1 }, rig.phone)
+  ).toMatchObject({ status: 'conflict', currentRevision: revision })
+  expect(rig.effect).not.toHaveBeenCalled()
+  const after = rig.store().snapshot().cursor
+  const command = { ...dismiss(), attentionId: BOT_ITEM.id, expectedRevision: revision }
+  const receipt = await gateway.submit(command, rig.phone)
+  expect(receipt).toMatchObject({ status: 'applied', resourceId: BOT_ITEM.id })
+  expect(receipt.resolution).toBeUndefined()
+  expect(await gateway.submit(command, rig.phone)).toEqual(receipt)
+  expect(rig.effect).toHaveBeenCalledOnce()
+  expect(rig.store().eventsAfter(after)).toMatchObject([
+    { event: { change: { type: 'commandApplied', command: 'dismissDecision' } } }
+  ])
+  rig.project({ ...BOT_ITEM, status: 'resolved' })
+  expect(await gateway.submit({ ...dismiss(), attentionId: BOT_ITEM.id }, rig.phone)).toMatchObject(
+    { status: 'conflict' }
+  )
 })

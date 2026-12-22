@@ -13,6 +13,7 @@ import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { GatewayStartedTask } from './gateway-command-ledger'
 import { compactGatewayText } from './gateway-compact-text'
 import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
+import { gatewayDismissalLanded } from './gateway-command-dismiss'
 import { gatewayChatMessageId } from './gateway-operation-id'
 import { commandReceiptScope } from '../../native-chat/agent-session-journal/writing/command-receipt-schema'
 
@@ -101,6 +102,11 @@ export async function recoverGatewayCommand(
     return undefined
   }
 
+  if (command.type === 'dismissDecision') {
+    return (await gatewayDismissalLanded(runtime, command.attentionId))
+      ? { receipt: { ...receipt, status: 'applied', resourceId: command.attentionId } }
+      : undefined
+  }
   if (command.type !== 'startTask' && command.type !== 'messageBot') {
     return undefined
   }
