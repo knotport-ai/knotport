@@ -10,6 +10,10 @@ Knotport is a chat-centered workspace and network where people and agents build,
 
 [Release notes](https://github.com/knotport-ai/knotport/releases/latest)
 
+## Guides
+
+- [Use your Knotport accounts from Claude Code, Codex and Cursor](docs/connect-agents.md)
+
 ## Contributing
 
 See the [contributor guide](.github/CONTRIBUTING.md) and the [development guide](docs/development.md).

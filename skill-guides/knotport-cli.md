@@ -157,5 +157,6 @@ Load on demand with `KNOTPORT skills get knotport-cli --reference references/<fi
 | Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md`             |
 | Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`               |
 | Creating, loading, installing, updating, approving, or publishing a Knotport plugin, or adding a plugin catalog              | `references/plugins.md`                  |
+| Letting Claude Code, Codex, Cursor or another agent outside Knotport use the connected accounts (`mcp attach`, `grant`)      | `references/mcp-hub.md`                  |
 | Listing or removing a paired Knotport server, or listing or revoking a paired phone or access link                           | `references/paired-hosts-and-devices.md` |
 | Mobile emulator taps, gestures, typing, buttons, camera, or permissions                                                      | invoke the `knotport-emulator` skill     |

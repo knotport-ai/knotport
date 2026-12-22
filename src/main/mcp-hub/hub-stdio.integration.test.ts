@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
 import { build } from 'esbuild'
@@ -19,6 +20,9 @@ import {
 import { installApprovedWriteHost } from '../context-adapters/approved-write-host'
 import { installRuntimeApprovedWrites } from '../runtime/approved-write-runtime'
 import { KnotportRuntimeService } from '../runtime/knotport-runtime'
+import { hubHttpFrontOf } from '../runtime/mcp-hub-runtime'
+import { RpcDispatcher } from '../runtime/rpc/dispatcher'
+import { CONTEXT_ADAPTER_METHODS } from '../runtime/rpc/methods/context-adapters'
 import { MCP_HUB_METHODS } from '../runtime/rpc/methods/mcp-hub'
 import { KnotportRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 
@@ -43,6 +47,7 @@ let root: string
 let cli: string
 let context: ContextAdapterRuntime
 let server: KnotportRuntimeRpcServer
+let runtime: KnotportRuntimeService
 let token: string
 let clientId: string
 
@@ -113,7 +118,7 @@ beforeAll(async () => {
   token = made.token
   clientId = made.client.id
   seedExternalClientGrants(context.indexDb.grants, clientId, ['gmail'])
-  const runtime = new KnotportRuntimeService()
+  runtime = new KnotportRuntimeService()
   installRuntimeApprovedWrites(runtime)
   server = new KnotportRuntimeRpcServer({ runtime, userDataPath: root, methods: MCP_HUB_METHODS })
   await server.start()
@@ -170,6 +175,49 @@ it('reads, then writes only after the owner approves, and prints no token', asyn
     expect(output()).not.toContain(token)
   } finally {
     await client.close()
+  }
+}, 120_000)
+
+it('serves the same loop over HTTP, approved from the phone, and tells of a declined write', async () => {
+  saveGmailDraft.mockReset().mockResolvedValue({ ref: 'gmail:draft:d2' })
+  const front = hubHttpFrontOf(runtime)
+  const client = new Client({ name: 'fixture-agent', version: '1.0.0' })
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(await front.start()), {
+      requestInit: { headers: { authorization: `Bearer ${token}` } }
+    })
+  )
+  /** The agent's call is still open when the phone answers, so it ends with what happened. */
+  const answered = async (subject: string, method: string) => {
+    const call = client.callTool({
+      name: 'gmail_draft',
+      arguments: { to: ['sam@example.com'], subject, body: 'Hi' }
+    })
+    const [waiting] = await vi.waitFor(() => {
+      const pending = context.approvalQueue.listPendingApprovals()
+      expect(pending).toHaveLength(1)
+      return pending
+    })
+    const answer = await new RpcDispatcher({ runtime, methods: CONTEXT_ADAPTER_METHODS }).dispatch(
+      { id: 'answer', authToken: '', method, params: { requestId: waiting.id } },
+      {
+        pairedDeviceId: 'phone-1',
+        callerScope: { kind: 'mobile' },
+        caller: { kind: 'paired-device', deviceId: 'phone-1' }
+      }
+    )
+    expect(answer).toMatchObject({ ok: true })
+    return call
+  }
+  try {
+    const done = await answered('One', 'contextAdapters.approveWriteRequest')
+    expect(JSON.stringify(done.content)).toContain('gmail:draft:d2')
+    const declined = await answered('Two', 'contextAdapters.rejectWriteRequest')
+    expect(declined.isError).toBe(true)
+    expect(saveGmailDraft).toHaveBeenCalledOnce()
+  } finally {
+    await client.close()
+    front.close()
   }
 }, 120_000)
 
