@@ -6993,6 +6993,8 @@
         "closed": "将此事项标记为已完成",
         "accepted": "接受了此次交付并将事项标记为已完成",
         "acceptedRevision": "接受了 {{rev}} 并将事项标记为已完成",
+        "delivered": "交付并关闭了事项",
+        "deliveredRevision": "交付了 {{rev}} 并关闭了事项",
         "dismissed": "忽略了此次交付并关闭了事项",
         "dismissedQuestion": "忽略了这个问题",
         "dismissedRevision": "忽略了 {{rev}} 并关闭了事项",
@@ -7039,6 +7041,7 @@
         },
         "revision": "v{{rev}}",
         "outcome": {
+          "delivered": "已交付",
           "dismissed": "已忽略",
           "pending": "等你验收",
           "accepted": "已接受",

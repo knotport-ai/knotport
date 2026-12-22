@@ -72,6 +72,8 @@ export type BotItemQuickReplyActions = {
   /** Ends the waiting ask unanswered, every open line of it, without telling the bot. Absent where the
    *  bot's host has no Dismiss. */
   dismiss?: () => void
+  /** Sends the delivery that closed the item back: it reopens and its bot wakes. Only on such an item. */
+  requestChanges?: () => void
   /** The waiting ask of several questions, all its lines at once. */
   steps?: BotItemQuestionSteps | null
   /** Per ask, the answers of its sends on their way, by line. */

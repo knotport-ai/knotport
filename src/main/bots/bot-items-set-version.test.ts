@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import type { BotItemSetInput } from './bot-items-input'
 import { BotItemsStore } from './bot-items-store'
 
 it('keeps an owner answer, item history, and outgoing mail intact when an older chat update arrives', () => {
@@ -17,7 +18,10 @@ it('keeps an owner answer, item history, and outgoing mail intact when an older 
       },
       itemChat
     )
-    const ask = { status: 'needs_you', comment: 'Which of the original designs?' } as const
+    const ask = {
+      status: 'needs_you' as const,
+      ask: { questions: [{ prompt: 'Which of the original designs?', options: [] }] }
+    } satisfies BotItemSetInput
     store.set(uid, ask, itemChat)
     const observed = store.showRows(uid, 0, 100)
     const observedVersion = observed.rows.items[0]!.version
@@ -35,7 +39,11 @@ it('keeps an owner answer, item history, and outgoing mail intact when an older 
 
     store.set(
       uid,
-      { expectedVersion: item.version, status: 'needs_you', comment: 'Review the new design?' },
+      {
+        expectedVersion: item.version,
+        status: 'needs_you',
+        ask: { questions: [{ prompt: 'Review the new design?', options: [] }] }
+      },
       otherChat
     )
     expect(store.get(uid)).toMatchObject({ status: 'needs_you' })

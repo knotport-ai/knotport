@@ -105,8 +105,9 @@ export const BotItemsSet = lazyZodSchema(() =>
   })
 )
 
-/** `bot item deliver`: the result handed over for the owner's acceptance. The host writes the ask
- *  (Accept / Request changes) itself, so a bot can neither grant nor skip the acceptance. */
+/** `bot item deliver`: the result handed over, closing the item unless its owner accepts deliveries or the
+ *  bot says this one needs it. The host writes that ask (Accept / Request changes) itself, so a bot can
+ *  neither grant nor skip the acceptance. */
 export const BotItemsDeliver = lazyZodSchema(() =>
   z.object({
     ...Caller,
@@ -130,7 +131,10 @@ export const BotItemsDeliver = lazyZodSchema(() =>
       .string()
       .trim()
       .refine(isBotItemDeliveryBranch, '--branch takes a branch name.')
-      .optional()
+      .optional(),
+    /** The owner must accept this one whatever their setting (`bots.item-quiet-delivery.v1`); needs `why`. */
+    needsAcceptance: OptionalBoolean,
+    why: OptionalPlainString
   })
 )
 

@@ -235,6 +235,17 @@ export function botItemAskIsDelivery(data: Record<string, unknown>): boolean {
   return isRecord(data.ask) && data.ask.delivery === true
 }
 
+/** A delivery handed over without asking (`bots.item-quiet-delivery.v1`): the host marks the comment itself,
+ *  since it carries no ask. */
+export function botItemIsQuietDelivery(data: Record<string, unknown>): boolean {
+  return data.delivery === true && !isRecord(data.ask)
+}
+
+/** Whether a bot's comment is a delivery, one that asks for acceptance or a quiet one. */
+export function botItemIsDelivery(data: Record<string, unknown>): boolean {
+  return botItemAskIsDelivery(data) || botItemIsQuietDelivery(data)
+}
+
 /** The intent a Needs you write without `--intent` stores: its ask or comment read the way views
  *  read it, so the item list, its chat card and notifications agree; null when it can't tell. */
 export function inferBotItemWriteIntent(input: {

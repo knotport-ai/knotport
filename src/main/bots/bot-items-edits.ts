@@ -229,7 +229,7 @@ export class BotItemsEdits extends BotItemsReads {
       assertBotItemAcceptance(
         item,
         selfClosing ? { ...facts!, declaredSelfClosing: selfClosing.to } : facts!,
-        { force: changes.force }
+        { force: changes.force, deliveriesClose: changes.deliveriesClose }
       )
     }
     const { closeNote, forceReason } = closing

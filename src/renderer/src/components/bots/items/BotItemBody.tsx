@@ -54,6 +54,7 @@ import { useBotItemPendingComments } from './use-bot-item-pending-comments'
 import { BotItemsReadFailed } from './BotItemsReadFailed'
 import { BotItemNavRow } from './BotItemStepper'
 import { BotItemCloseNote } from './BotItemCloseNote'
+import { BotItemQuietDeliveryHint, botItemQuietDeliveryId } from './BotItemQuietDelivery'
 import { BotItemAssigneeRow, useBotItemHostOwnership } from './BotItemAssigneeMenu'
 import { BotItemChatLink } from './BotItemChatLink'
 import { useBotItemChatTarget } from './use-bot-item-chat-target'
@@ -170,6 +171,12 @@ export function BotItemBody({
       (error: unknown) => toast.error(botErrorMessage(error))
     )
   })
+  const quietDelivery = botItemQuietDeliveryId(item) !== null
+  const requestChanges = useLatestHandler((): void => {
+    setStatus('working')
+    // What to change is the owner's to say, in the comment box.
+    comment.current?.focus()
+  })
   const quickReplies = useMemo(
     () =>
       deleted
@@ -193,9 +200,23 @@ export function BotItemBody({
             steps,
             failed,
             sent,
-            ...(canDismiss ? { dismiss } : {})
+            ...(canDismiss ? { dismiss } : {}),
+            ...(quietDelivery ? { requestChanges } : {})
           },
-    [deleted, comment, quick, answerNone, answerWaiting, steps, sent, failed, canDismiss, dismiss]
+    [
+      deleted,
+      comment,
+      quick,
+      answerNone,
+      answerWaiting,
+      steps,
+      sent,
+      failed,
+      canDismiss,
+      dismiss,
+      quietDelivery,
+      requestChanges
+    ]
   )
   useLoadInitialBotItemQuestion(questionId, view)
   const links = useNativeChatLinkActions(fileContext?.fileLinkContext ?? null, pane, {
@@ -257,6 +278,9 @@ export function BotItemBody({
                           ) : null}
                           {item.status === 'canceled' || item.status === 'done' ? (
                             <BotItemCloseNote item={item} />
+                          ) : null}
+                          {quietDelivery && !deleted ? (
+                            <BotItemQuietDeliveryHint bot={bot} />
                           ) : null}
                           <dl className="grid grid-cols-[76px_minmax(0,1fr)] items-start gap-x-2 gap-y-0.5 text-xs @max-[284px]:grid-cols-[68px_minmax(0,1fr)]">
                             <BotItemAssigneeRow

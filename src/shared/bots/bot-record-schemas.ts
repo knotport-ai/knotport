@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { BotImportedFromSchema } from './bot-import'
 import { BotSharedFromSchema } from './bot-shared-from'
+import { BotDeliveriesSchema } from './bot-delivery-policy'
 import {
   AGENT_CHAT_PERMISSION_MODES,
   type AgentChatPermissionMode
@@ -305,6 +306,9 @@ export const BotSchema = lazyZodSchema(() =>
     /** Days an untouched ask waits before it moves to Stale (planned items 3× as long), or never;
      *  absent is 5. Older hosts drop it. */
     itemsStale: BotItemsStaleSchema.optional().catch(undefined),
+    /** What `bot item deliver` does: `close` the item quietly (absent too), or `ask` its owner to accept it
+     *  first. Older hosts drop it and always ask. */
+    deliveries: BotDeliveriesSchema.optional().catch(undefined),
     /** The newest item event its owner has seen in its Items tab; absent is none. Older hosts drop it. */
     itemsSeen: z.number().int().nonnegative().optional().catch(undefined),
     ...BotSharePeopleFields,

@@ -1,7 +1,7 @@
 import { syncBotHomePermission } from '../../../bots/bot-home-permission-sync'
 // `bots.update`: the owner-only fields refused to anyone else, then the update and what follows it.
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
-import { ownerOnly } from './bots-caller-gates'
+import { ownerOnly, ownerOrOwnPhoneOnly } from './bots-caller-gates'
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
 import { freezePausedBot, releaseHeldBotMail } from '../../../bots/bot-paused-mail'
@@ -58,6 +58,13 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     ownerOnly(context, 'Only the owner can change what posts to Slack')
   }
   const u = params.updates
+  if (u.deliveries !== undefined) {
+    // A bot must never lift its owner's acceptance off itself.
+    ownerOrOwnPhoneOnly(
+      context,
+      'Only the owner can change whether deliveries need their acceptance.'
+    )
+  }
   if (
     u.permissionMode !== undefined &&
     context.callerScope &&

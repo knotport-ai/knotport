@@ -4,6 +4,7 @@ import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-pat
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
 import { botItemViewsFromRows, type BotItemViewDeps } from './bot-item-views'
 import { botItemGateView } from './bot-item-gate-view'
+import { botDeliveriesClose } from '../../shared/bots/bot-delivery-policy'
 import { BotItemWorkerLinks } from './bot-item-worker-links'
 import { trackDispatchLinks, type TrackedBotItems } from './bot-item-dispatch-link-refs'
 import { dispatchStarter, dispatchStarterBotId } from './bot-item-dispatch-facts'
@@ -241,8 +242,15 @@ export class BotItemsHost extends BotItemChatSources {
     const { rows, events, facts } = await this.store().showRows(item.uid, afterId, limit)
     const [view] = await botItemViewsFromRows(this.viewDeps(), [item], rows, false)
     // What the owner's acceptance gate knows, for the item's own view, with its delivery ledger.
-    const gate = facts ? botItemGateView(facts, view!.links) : {}
+    const gate = facts
+      ? botItemGateView(facts, view!.links, this.deliveriesClose(item.ownerBotId))
+      : {}
     return { item: { ...view!, ...gate }, events: events.map(eventViewOf) }
+  }
+
+  /** Whether that bot closes its deliveries itself, by its owner's setting. */
+  deliveriesClose(botId: string): boolean {
+    return botDeliveriesClose(this.deps.bots().find((bot) => bot.id === botId))
   }
 
   private viewDeps(): BotItemViewDeps {

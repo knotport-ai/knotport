@@ -28712,14 +28712,19 @@
         "verify": "待你验收"
       },
       "delivery": {
+        "dismissHint": "关闭提示",
         "maturity": {
           "localOnly": "仅本地",
           "pushed": "已推送",
           "prOpen": "PR 已打开",
           "merged": "已合并"
         },
+        "openSettings": "打开设置",
+        "quietHint": "{{bot}} 交付后会直接关闭事项。如需先确认结果，请在其设置中打开“交付需由我接受”。",
+        "requestChangesHint": "重新打开事项并唤醒 Bot",
         "revision": "v{{rev}}",
         "outcome": {
+          "delivered": "已交付",
           "dismissed": "已忽略",
           "pending": "等你验收",
           "accepted": "已接受",
@@ -28768,6 +28773,8 @@
         "closed": "将此事项标记为已完成",
         "accepted": "接受了此次交付并将事项标记为已完成",
         "acceptedRevision": "接受了 {{rev}} 并将事项标记为已完成",
+        "delivered": "交付并关闭了事项",
+        "deliveredRevision": "交付了 {{rev}} 并关闭了事项",
         "dismissed": "忽略了此次交付并关闭了事项",
         "dismissedQuestion": "忽略了这个问题",
         "dismissedRevision": "忽略了 {{rev}} 并关闭了事项",
@@ -29888,7 +29895,11 @@
       },
       "youAndOthers_other": "你和另外 {{count}} 人",
       "shareAction": "分享",
-      "sharingOn": "已开启"
+      "sharingOn": "已开启",
+      "itemsDeliveries": {
+        "detail": "关闭时，结果交付后事项会自动关闭。",
+        "title": "交付需由我接受"
+      }
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Knotport 期间，事件触发已暂停",

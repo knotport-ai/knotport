@@ -11,6 +11,7 @@ import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import { botItemEventId } from '../../../../shared/bots/bot-items'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { noteBotItemWrite } from '../../../bots/bot-item-chat-notes'
+import type { BotItemSetInput } from '../../../bots/bot-items-input'
 import { BotItemsStore } from '../../../bots/bot-items-store'
 import type { BotItemMail } from '../../../bots/bot-items-schema'
 import { createTrackedJournalOpener } from '../../../native-chat/agent-session-journal/store-lifecycle/journal-host-database-test-support'
@@ -600,7 +601,10 @@ describe('sendBotItemMail same-bot sibling-chat self-echoes', () => {
       { status: 'needs_you', ask: botItemDeliveryAsk('Fixed.'), revision: {} },
       HOME_ACTOR
     )
-    const asks = { status: 'needs_you', comment: 'When should this go out?' } as const
+    const asks = {
+      status: 'needs_you' as const,
+      ask: { questions: [{ prompt: 'When should this go out?', options: [] }] }
+    } satisfies BotItemSetInput
     rig.items.set(question, asks, HOME_ACTOR)
     rig.items.set(thread, asks, THREAD_ACTOR)
     const messages = vi.spyOn(rig.mail, 'insertMessage')

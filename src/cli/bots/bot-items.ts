@@ -42,7 +42,12 @@ import {
   type BotItemWriteView
 } from './bot-items-format'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
-import { deliveryNeeds, deliveryRevisionFlags, type HostNeed } from './bot-item-deliver-flags'
+import {
+  deliveryAcceptanceFlags,
+  deliveryNeeds,
+  deliveryRevisionFlags,
+  type HostNeed
+} from './bot-item-deliver-flags'
 
 type Flags = HandlerContext['flags']
 const ItemVersionHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
@@ -210,6 +215,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     const revision = deliveryRevisionFlags(flags)
+    const acceptance = deliveryAcceptanceFlags(flags)
     await write(
       ctx,
       'bots.items.deliver',
@@ -219,9 +225,10 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
         ...(expectedVersion === undefined ? {} : { expectedVersion }),
         ...optional('ask', getOptionalStringFlag(flags, 'ask')),
         ...revision,
+        ...acceptance,
         ...files(flags, cwd)
       },
-      deliveryNeeds(revision)
+      deliveryNeeds(revision, acceptance)
     )
   },
   'bot item comment': async (ctx) => {

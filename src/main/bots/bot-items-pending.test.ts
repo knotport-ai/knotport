@@ -280,16 +280,12 @@ it.each([
   ['\u5df2\u5b8c\u6210\u3002', null]
 ] as const)('classifies untyped prose and buttonless asks consistently: %s', (text, intent) => {
   const { db, uid } = fixture()
-  for (const input of [
-    { comment: text },
-    { ask: { questions: [{ prompt: text, options: [] }] } }
-  ]) {
-    db.set(uid, { status: 'needs_you', ...input }, bot)
-    const data = db.viewRows([uid]).questions[uid]!.data
-    expect(botItemExplicitIntentOf(data)).toBe(intent)
-    const legacy = 'ask' in input ? { ask: input.ask } : { text }
+  const ask = { questions: [{ prompt: text, options: [] }] }
+  db.set(uid, { status: 'needs_you', ask }, bot)
+  expect(botItemExplicitIntentOf(db.viewRows([uid]).questions[uid]!.data)).toBe(intent)
+  expect(db.chatActivityItems(bot.botId, 4)[0]?.ownerActionIntent ?? null).toBe(intent)
+  for (const legacy of [{ ask }, { text }]) {
     expect(resolveBotItemOwnerActionFromEventData(legacy).intent).toBe(intent)
-    expect(db.chatActivityItems(bot.botId, 4)[0]?.ownerActionIntent ?? null).toBe(intent)
   }
 })
 

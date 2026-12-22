@@ -9,7 +9,7 @@ import {
   botItemEventId,
   parseBotItemEventId
 } from '../../shared/bots/bot-items'
-import { botItemAskIsDelivery } from '../../shared/bots/bot-item-owner-action'
+import { botItemIsDelivery } from '../../shared/bots/bot-item-owner-action'
 import {
   botItemRevisionRefusalWords,
   type BotItemDeliveryRevision
@@ -33,8 +33,9 @@ export type BotItemCloseFacts = {
   /** The owner's latest acceptance: their status event to Done with `cause: 'accept'`, and the delivery
    *  (comment event id) it names, when it names one. */
   acceptance: (Moment & { delivery: number | null }) | null
-  /** The owner let the bot close the item itself once its work clears. */
-  autoClose: boolean
+  /** The owner's own word on this item: the bot may close it itself (true) or must have its deliveries
+   *  accepted (false). Null when they said neither, so their bot's policy decides (bot-delivery-policy.ts). */
+  autoClose: boolean | null
   /** Needs you, on an ask of the bot's the owner has not answered. */
   pendingAsk: boolean
   /** Every delivery revision, oldest first, with where the owner's answer left it. Without orchestration's
@@ -64,7 +65,7 @@ export function readBotItemCloseFacts(
     declaredSelfClosing: false,
     latestDelivery: null,
     acceptance: null,
-    autoClose: false,
+    autoClose: null,
     pendingAsk: item.status === 'needs_you' && waitingAsk !== null,
     revisions: []
   }
@@ -101,9 +102,9 @@ export function readBotItemCloseFacts(
           facts.evidence.attachments += files
         }
         // Only the bot's own words hand something over; the owner's files ask for work.
-        if (event.actor.kind === 'bot' && (files > 0 || botItemAskIsDelivery(event.data))) {
+        if (event.actor.kind === 'bot' && (files > 0 || botItemIsDelivery(event.data))) {
           facts.latestDelivery = moment
-          if (botItemAskIsDelivery(event.data)) {
+          if (botItemIsDelivery(event.data)) {
             ledger.delivered(event)
           } else {
             ledger.handedOver(moment.at)
@@ -113,12 +114,16 @@ export function readBotItemCloseFacts(
         }
         break
       }
-      case 'status':
+      case 'status': {
+        const delivery =
+          typeof event.data.delivery === 'string' ? parseBotItemEventId(event.data.delivery) : null
+        if (event.data.cause === 'superseded') {
+          ledger.replaced(event)
+        }
+        if (event.actor.kind === 'owner' && event.data.effect === 'request_changes') {
+          ledger.sentBack(event, delivery)
+        }
         if (event.actor.kind === 'owner' && event.data.to === 'done') {
-          const delivery =
-            typeof event.data.delivery === 'string'
-              ? parseBotItemEventId(event.data.delivery)
-              : null
           if (event.data.cause === 'accept') {
             facts.acceptance = { ...moment, delivery }
             ledger.accepted(event, delivery)
@@ -127,6 +132,7 @@ export function readBotItemCloseFacts(
           }
         }
         break
+      }
       case 'edited': {
         const fields = isRecord(event.data.fields) ? event.data.fields : {}
         const selfClosing = isRecord(fields.selfClosing) ? fields.selfClosing.to : undefined
@@ -159,6 +165,15 @@ export function isBotItemSelfClosing(facts: BotItemCloseFacts): boolean {
   return facts.declaredSelfClosing && !hasBotItemDeliverableEvidence(facts)
 }
 
+/** Whether the bot may close the item without its owner's acceptance: their word on this item, else what
+ *  their bot does with every delivery. */
+export function botItemClosesItself(
+  facts: Pick<BotItemCloseFacts, 'autoClose'>,
+  deliveriesClose: boolean
+): boolean {
+  return facts.autoClose ?? deliveriesClose
+}
+
 /** The owner accepted the newest revision, after the latest hand-over (and after any worker that finished
  *  since). An acceptance naming an older delivery never closes on a newer one. */
 export function isBotItemAcceptedCurrent(
@@ -189,10 +204,16 @@ export function isBotItemAcceptedCurrent(
 export function assertBotItemAcceptance(
   item: Pick<BotItemRecord, 'number'>,
   facts: BotItemCloseFacts,
-  options: { force?: boolean; latestWorkDoneAt?: number | null } = {},
+  options: {
+    force?: boolean
+    latestWorkDoneAt?: number | null
+    /** The bot's own policy; left out, a delivery needs its owner. */
+    deliveriesClose?: boolean
+  } = {},
   cli = 'knotport'
 ): void {
   const selfClosing = isBotItemSelfClosing(facts)
+  const closesItself = botItemClosesItself(facts, options.deliveriesClose === true)
   const latestWorkDoneAt = options.latestWorkDoneAt ?? null
   const revisions = settleBotItemDeliveryLedger(facts.revisions, latestWorkDoneAt)
   const data = {
@@ -202,7 +223,7 @@ export function assertBotItemAcceptance(
       declaredSelfClosing: facts.declaredSelfClosing,
       latestDelivery: facts.latestDelivery ? botItemEventId(facts.latestDelivery.id) : null,
       accepted: facts.acceptance ? botItemEventId(facts.acceptance.id) : null,
-      autoClose: facts.autoClose,
+      autoClose: closesItself,
       pendingAsk: facts.pendingAsk,
       ...ledgerRefusalData(facts, revisions)
     }
@@ -222,7 +243,7 @@ export function assertBotItemAcceptance(
       data
     )
   }
-  if (selfClosing || facts.autoClose) {
+  if (selfClosing || closesItself) {
     return
   }
   if (isBotItemAcceptedCurrent(facts, latestWorkDoneAt)) {

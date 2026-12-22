@@ -46,7 +46,10 @@ export abstract class BotItemWorkerWrites extends BotItemsRequests {
       assertCheckedLinksUnchanged(item, this.links(item.uid), options?.checkedLinks)
       // A bot's Done needs its owner's acceptance (bot-item-acceptance.ts); `--force` never stands in.
       if (to === 'done' && options?.ownerGate !== false) {
-        assertBotItemAcceptance(item, this.closeFacts(uid, item), { force: options?.force })
+        assertBotItemAcceptance(item, this.closeFacts(uid, item), {
+          force: options?.force,
+          deliveriesClose: options?.deliveriesClose
+        })
       }
       this.writeStatus(uid, to, null, actor, now, closeNote)
       const data = {

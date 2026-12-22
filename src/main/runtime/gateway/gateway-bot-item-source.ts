@@ -1,3 +1,4 @@
+import * as z from 'zod'
 import { visibleBotText } from '../../../shared/bots/bot-visible-text'
 import {
   botItemEventId,
@@ -10,6 +11,8 @@ import { compactGatewayText } from './gateway-compact-text'
 import { readGatewaySourceDatabase as readDatabase } from './gateway-source-database'
 import type { GatewayFact } from './gateway-shadow-store'
 
+const deliveryEvent = z.object({ text: z.string() })
+
 const itemStatuses = {
   planned: 'pending',
   working: 'running',
@@ -19,11 +22,18 @@ const itemStatuses = {
   canceled: 'cancelled'
 } as const
 
+/** A quiet delivery's own words, on one line. */
+function deliverySummary(data: unknown): string {
+  const event = deliveryEvent.safeParse(typeof data === 'string' ? JSON.parse(data) : null)
+  return event.success ? compactGatewayText(visibleBotText(event.data.text), 240) : ''
+}
+
 export async function readGatewayBotItems(path: string, now: number): Promise<GatewayFact[]> {
   return (
     (await readDatabase(path, (db) =>
       db
-        .prepare(`SELECT i.*, attention.id AS attention_id, attention.created_at AS attention_at
+        .prepare(`SELECT i.*, attention.id AS attention_id, attention.created_at AS attention_at,
+            delivery.id AS delivery_id, delivery.data AS delivery_data
           FROM items i
           LEFT JOIN item_events attention ON attention.id = CASE WHEN i.status = 'needs_you' THEN
             COALESCE(i.question_event, (
@@ -31,6 +41,18 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
                 AND json_valid(e.data) AND json_extract(e.data, '$.to') = 'needs_you'
               ORDER BY e.id DESC LIMIT 1
             )) END
+          -- The delivery its bot closed it on, when that one asked nothing.
+          LEFT JOIN item_events closing ON i.status = 'done' AND closing.id = (
+            SELECT e.id FROM item_events e WHERE e.item_uid = i.uid AND e.kind = 'status'
+            ORDER BY e.id DESC LIMIT 1)
+          LEFT JOIN item_events delivery ON json_valid(closing.actor)
+            AND json_extract(closing.actor, '$.kind') = 'bot'
+            AND delivery.id = (
+              SELECT e.id FROM item_events e WHERE e.item_uid = i.uid AND e.kind = 'commented'
+                AND json_valid(e.data) AND (json_extract(e.data, '$.delivery') = 1
+                  OR json_extract(e.data, '$.ask.delivery') = 1)
+              ORDER BY e.id DESC LIMIT 1)
+            AND json_extract(delivery.data, '$.delivery') = 1
           WHERE i.acts_for_accounts IS NULL`)
         .all()
         .flatMap((raw) => {
@@ -54,6 +76,19 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
               }
             }
           ]
+          if (raw.delivery_id !== null && raw.delivery_id !== undefined) {
+            facts.push({
+              kind: 'attention',
+              attention: {
+                kind: 'information',
+                id: `bot-item-delivery:${item.uid}:${String(raw.delivery_id)}`,
+                taskId: id,
+                outcome: 'completed',
+                summary: deliverySummary(raw.delivery_data) || title,
+                occurredAt: item.closedAt ?? item.lastActivityAt
+              }
+            })
+          }
           // Older hosts moved items to working on the first answer. The event history still owns the
           // remaining lines, including targeted answers, skips and replacement questions.
           const events = isOpenBotItemStatus(item.status)

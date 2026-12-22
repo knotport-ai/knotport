@@ -1,8 +1,10 @@
 // `bot item deliver`'s revision flags (--maturity, --commit, --branch) and the host capabilities a delivery
 // needs: v1 takes deliveries at all; v2 (the ledger) takes the revision facts, which a v1 host would drop.
+// Then --needs-acceptance and its --why, for a host whose deliveries close quietly.
 import {
   BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
-  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY
+  BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
+  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY
 } from '../../shared/bot-runtime-capabilities'
 import {
   BOT_ITEM_DELIVERY_COMMIT_PATTERN,
@@ -28,6 +30,32 @@ const LEDGER_NEED: HostNeed = {
   capability: BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
   refused:
     'This Knotport host does not record --maturity, --commit or --branch on a delivery yet. Update Knotport on that host, or deliver without them and say how far the work got in --summary.'
+}
+
+const QUIET_NEED: HostNeed = {
+  capability: BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
+  refused:
+    'This Knotport host always asks your owner to accept a delivery. Deliver without --needs-acceptance and say why in --summary.'
+}
+
+export type DeliveryAcceptanceFlags = { needsAcceptance?: true; why?: string }
+
+/** --needs-acceptance with its --why: one without the other is refused before the host is asked. */
+export function deliveryAcceptanceFlags(flags: HandlerContext['flags']): DeliveryAcceptanceFlags {
+  const why = getOptionalStringFlag(flags, 'why')?.trim()
+  if (flags.has('needs-acceptance')) {
+    if (!why) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        "--needs-acceptance needs --why '<why your owner must accept this first>'."
+      )
+    }
+    return { needsAcceptance: true, why }
+  }
+  if (flags.has('why')) {
+    throw new RuntimeClientError('invalid_argument', '--why goes with --needs-acceptance.')
+  }
+  return {}
 }
 
 export type DeliveryRevisionFlags = {
@@ -65,7 +93,15 @@ export function deliveryRevisionFlags(flags: HandlerContext['flags']): DeliveryR
   }
 }
 
-/** What the host must advertise for this delivery: the ledger only when a revision flag is set. */
-export function deliveryNeeds(revision: DeliveryRevisionFlags): HostNeed[] {
-  return Object.keys(revision).length > 0 ? [ACCEPTANCE_NEED, LEDGER_NEED] : [ACCEPTANCE_NEED]
+/** What the host must advertise for this delivery: the ledger only when a revision flag is set, quiet
+ *  deliveries only when this one must be accepted. */
+export function deliveryNeeds(
+  revision: DeliveryRevisionFlags,
+  acceptance: DeliveryAcceptanceFlags
+): HostNeed[] {
+  return [
+    ACCEPTANCE_NEED,
+    ...(Object.keys(revision).length > 0 ? [LEDGER_NEED] : []),
+    ...(acceptance.needsAcceptance ? [QUIET_NEED] : [])
+  ]
 }

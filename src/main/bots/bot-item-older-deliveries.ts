@@ -42,7 +42,8 @@ export function clearableBotItemDeliveries(
                AND later.chat_id = items.chat_id AND later.uid <> items.uid
                AND later.acts_for_accounts IS items.acts_for_accounts
                AND delivery.kind = 'commented' AND json_valid(delivery.data)
-               AND json_extract(delivery.data, '$.ask.delivery') = 1
+               AND (json_extract(delivery.data, '$.ask.delivery') = 1
+                 OR json_extract(delivery.data, '$.delivery') = 1)
                AND closed.kind = 'status' AND json_valid(closed.data)
                AND json_extract(closed.data, '$.to') = 'done'
                AND json_extract(closed.data, '$.cause') IS NOT 'dismissed'

@@ -12,7 +12,7 @@ import {
   terminalItemLinkRefusal,
   terminalWorkerTargetOfRef
 } from '../../../../shared/bots/bot-item-terminal-ref'
-import type { BotItemAskAdvice } from '../../../../shared/bots/bot-item-ask-advice'
+import type { BotItemWriteAdvice } from '../../../../shared/bots/bot-item-write-advice'
 import { botNotFound } from '../../../bots/bot-request-policy'
 import { BotItemError } from '../../../bots/bot-item-error'
 import type { BotItemLinkInput, BotItemWriteOutcome } from '../../../bots/bot-items-input'
@@ -31,8 +31,9 @@ export type BotItemWriteResult = {
   eventId: string | null
   created?: boolean
   unchanged?: boolean
-  /** A Needs you ask that may be hard to read: why, and one tip for the bot. */
-  advice?: BotItemAskAdvice
+  /** What the write leaves for the bot to know: a Needs you ask that may be hard to read, or a delivery
+   *  that could not close its item yet. */
+  advice?: BotItemWriteAdvice
   /** A delivery it posted: its comment (`e<id>`) and the revision it recorded. */
   delivery?: BotItemWriteOutcome['delivery']
 }

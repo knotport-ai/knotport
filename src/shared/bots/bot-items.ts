@@ -313,7 +313,8 @@ export type BotItem = {
   review?: { kind: 'answer' | 'worker'; revision: string }
   /** In progress since the owner dismissed its question unanswered, with no status change after it. */
   dismissed?: true
-  /** The owner let the bot close this item itself once its work clears; on single-item views only. */
+  /** The bot closes this item itself once its work clears: the owner's word on the item, else the bot's
+   *  delivery policy; on single-item views only. */
   autoClose?: true
   /** The bot declared it a lookup with nothing to hand over, and no worker, PR or attachment says
    *  otherwise; on single-item views only. */

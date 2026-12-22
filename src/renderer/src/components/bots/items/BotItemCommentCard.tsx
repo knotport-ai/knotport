@@ -26,6 +26,7 @@ import {
 import { BotItemClampedText } from './BotItemClampedText'
 import { BotItemDecisionDetails } from './BotItemDecisionDetails'
 import { BotItemDismissButton } from './BotItemDismissButton'
+import { BotItemRequestChangesButton, botItemQuietDeliveryId } from './BotItemQuietDelivery'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import type { BotItemActivityEntry } from '../../../../../shared/bots/bot-item-activity'
@@ -35,7 +36,7 @@ import {
 } from '../../../../../shared/bots/bot-item-actor-name'
 import { botItemQuestionLine, botItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import {
-  botItemAskIsDelivery,
+  botItemIsDelivery,
   botItemOwnerActionLabel,
   resolveBotItemOwnerActionFromEventData,
   type BotItemOwnerActionKind
@@ -173,7 +174,7 @@ export function BotItemCommentCard({
   const ownerActionIntent = ownerAction?.intent ?? null
   // A delivery keeps its revision beside its author, waiting or decided: the Activity's revision trail.
   const deliveryMark =
-    event.actor.kind === 'bot' && botItemAskIsDelivery(event.data)
+    event.actor.kind === 'bot' && botItemIsDelivery(event.data)
       ? botItemDeliveryRevisionMarkOf(event.data)
       : null
   const replying =
@@ -315,6 +316,10 @@ export function BotItemCommentCard({
           // An ask with no question of its own: the reply box answers it.
           <div className="mt-1.5 flex justify-end">
             <BotItemDismissButton onDismiss={quickReplies.dismiss} />
+          </div>
+        ) : quickReplies?.requestChanges && botItemQuietDeliveryId(item) === event.id ? (
+          <div className="mt-1.5 flex justify-end">
+            <BotItemRequestChangesButton onRequestChanges={quickReplies.requestChanges} />
           </div>
         ) : null}
         {failed ? (

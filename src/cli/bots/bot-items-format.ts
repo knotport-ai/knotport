@@ -80,7 +80,7 @@ export function formatBotItemWrite(view: BotItemWriteView): string {
     ].join(' · ')
   ]
   if (view.delivery) {
-    lines.push(deliveryWriteLine(view.delivery))
+    lines.push(deliveryWriteLine(view.delivery, item.status))
   }
   if (view.advice) {
     lines.push(view.advice.tip)

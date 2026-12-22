@@ -55,6 +55,13 @@ export function assertBotItemSetInput(changes: BotItemSetInput): void {
   if (changes.status === 'waiting') {
     botItemWaitText(changes.note, WAIT_WORDS)
   }
+  // Needs you is only for what the owner must answer; something to read is a comment or a delivery.
+  if (changes.status === 'needs_you' && changes.ask === undefined) {
+    throw new BotItemError(
+      'invalid_argument',
+      "--status needs-you needs at least one --ask '<question>'. To tell your owner something, use `knotport bot item comment`; to hand over a result, `knotport bot item deliver`."
+    )
+  }
   if (changes.ask !== undefined && changes.status !== 'needs_you') {
     throw new BotItemError('invalid_argument', '--ask goes with --status needs-you.')
   }

@@ -29,6 +29,8 @@ export type BotItemCloseOptions = {
   /** Set only by Knotport's own flows that carry their owner's approval another way (a shared group's
    *  settled task): skips the owner-acceptance gate. Never set from a bot's CLI call. */
   ownerGate?: false
+  /** Set by the host, never a client: the item's bot closes its deliveries itself (bot-delivery-policy.ts). */
+  deliveriesClose?: boolean
 }
 
 type CloseForceArgs = { to: 'done' | 'canceled'; note?: string; reason?: string; force?: boolean }
@@ -150,6 +152,8 @@ export type BotItemSetInput = {
   selfClosing?: boolean
   /** Set only by Knotport's own flows (see `BotItemCloseOptions`): skips the owner-acceptance gate. */
   ownerGate?: false
+  /** Set by the host, never a client (see `BotItemCloseOptions`). */
+  deliveriesClose?: boolean
   /** Set by the host, never a client: what `bot item deliver` says about the work it hands over. The
    *  store numbers the revision itself, on a delivery ask only. */
   revision?: Omit<BotItemDeliveryRevisionMark, 'rev'>

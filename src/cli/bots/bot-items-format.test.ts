@@ -118,7 +118,11 @@ describe('the delivery ledger', () => {
       "Delivered v2 (e4) · local-only · fix/flaky @ abc1234 · your owner's Accept closes the item"
     )
     expect(
-      formatBotItemWrite({ item, eventId: 'e5', delivery: { deliveryId: 'e5', rev: 1 } })
+      formatBotItemWrite({
+        item: { ...item, status: 'needs_you' },
+        eventId: 'e5',
+        delivery: { deliveryId: 'e5', rev: 1 }
+      })
     ).toContain("Delivered v1 (e5) · your owner's Accept closes the item")
     expect(formatBotItemWrite({ item, eventId: 'e6' })).not.toContain('Delivered')
   })

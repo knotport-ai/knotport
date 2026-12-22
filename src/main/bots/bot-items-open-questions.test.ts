@@ -17,6 +17,7 @@ import { waitingAskChange } from './bot-item-waiting-ask-keep'
 import { botItemChangeMail } from './bot-items-mail-text'
 import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
 import { BotItemsStore } from './bot-items-store'
+import { setNeedsYouInProse } from './bot-items-prose-needs-you.test-fixture'
 
 const NOW = 1_800_000_000_000
 const AGENT: BotItemBotActor = { kind: 'bot', botId: 'agent', chatId: 'chat' }
@@ -98,12 +99,7 @@ it('offers no reply target for a Needs you comment that asks nothing after the q
   // The held answers post together.
   comment(`${HOSTS} → Yes\n${GO} → No`, asked)
   expect(store.get(uid)?.status).toBe('working')
-  store.set(
-    uid,
-    { status: 'needs_you', comment: 'Got it. Only the hostname question is left.' },
-    AGENT,
-    NOW
-  )
+  setNeedsYouInProse(store, uid, 'Got it. Only the hostname question is left.', AGENT, NOW)
   expect(view().replyingTo).toBeNull()
 })
 
@@ -226,7 +222,7 @@ it('never replies to a replaced question after a Needs you comment that asks not
   comment(`${HOSTS} → Yes`, first)
   const second = ask([MERGE])
   comment('Yes', second)
-  store.set(uid, { status: 'needs_you', comment: 'Only one question is left.' }, AGENT, NOW)
+  setNeedsYouInProse(store, uid, 'Only one question is left.', AGENT, NOW)
   expect(view().replyingTo).toBeNull()
   expect(store.viewRows([uid], true).waitingAsks[uid]).toBeUndefined()
 })

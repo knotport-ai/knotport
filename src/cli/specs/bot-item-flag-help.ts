@@ -2,7 +2,7 @@
 const ID = '--id <n>               The item number; also accepted positionally'
 const TITLE = "--title <text>         The item's title"
 const DESCRIPTION = '--description <markdown> What the item is about ("" clears it)'
-const DONE_MEANS = '--done-means <text>    The checklist your owner accepts the delivery against'
+const DONE_MEANS = '--done-means <text>    The checklist the delivered result is held to'
 const SELF_CLOSING =
   '--self-closing         A lookup or answer with nothing to hand over; you may close it yourself'
 const EXPECTED_VERSION = '--expected-version <n> Only write if the item is still at this version'
@@ -49,7 +49,10 @@ export const BOT_ITEM_DELIVER_FLAG_HELP: Readonly<Record<string, string>> = {
   commit: '--commit <sha>         The commit you hand over',
   branch: '--branch <name>        The branch you hand over',
   file: '--file <path>          Attach a file to the delivery; repeat for several',
-  ask: '--ask <question>       Replace the default question line ("Accept this delivery?")',
+  'needs-acceptance':
+    '--needs-acceptance     Your owner must accept it first: irreversible or outward-facing; needs --why',
+  why: '--why <text>           Why your owner must accept it first',
+  ask: '--ask <question>       The question line when they accept it ("Accept this delivery?")',
   'expected-version': EXPECTED_VERSION
 }
 

@@ -102,7 +102,11 @@ describe('bot SQLite partial/covering index query plans', () => {
       },
       BOT
     )
-    store.set(needsYou.uid, { status: 'needs_you', comment: 'Confirm?' }, BOT)
+    store.set(
+      needsYou.uid,
+      { status: 'needs_you', ask: { questions: [{ prompt: 'Confirm?', options: [] }] } },
+      BOT
+    )
     const waiting = store.add(
       {
         ownerBotId: BOT.botId,
@@ -230,7 +234,10 @@ describe('bot SQLite partial/covering index query plans', () => {
       )
       store.set(
         uid,
-        { status: 'needs_you', comment: 'What should we do?' },
+        {
+          status: 'needs_you',
+          ask: { questions: [{ prompt: 'What should we do?', options: [] }] }
+        },
         actor,
         at - 7 * 86_400_000
       )

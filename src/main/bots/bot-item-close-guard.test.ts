@@ -137,7 +137,8 @@ describe('bot item close guard', () => {
             }
           })
         ),
-      refreshPrState: (ref: string) => refreshPr(ref)
+      refreshPrState: (ref: string) => refreshPr(ref),
+      deliveriesClose: () => false
     }
 
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: handlers only access these runtime fields.

@@ -6,6 +6,7 @@ import { botItemNote } from './bot-item-chat-notes'
 import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
 import { BOT_ITEMS_MIGRATIONS, migrateBotItems } from './bot-items-schema'
 import { BotItemsStore } from './bot-items-store'
+import { setNeedsYouInProse } from './bot-items-prose-needs-you.test-fixture'
 
 const BOT: BotItemBotActor = { kind: 'bot', botId: 'bot', chatId: 'home' }
 const OWNER: BotItemOwnerActor = { kind: 'owner' }
@@ -105,7 +106,7 @@ describe('Waiting items', () => {
     expect(store.get(asking)!.status).toBe('working')
 
     const looking = addWorking(store)
-    store.set(looking, { status: 'needs_you', comment: 'Have a look.' }, BOT)
+    setNeedsYouInProse(store, looking, 'Have a look.', BOT)
     store.linkStartedWorker(looking, 'ctx_fix', BOT)
     expect(store.get(looking)!.status).toBe('working')
 
@@ -118,7 +119,11 @@ describe('Waiting items', () => {
   it('never hides the owner’s open question behind Waiting', () => {
     const store = open()
     const uid = addWorking(store)
-    store.set(uid, { status: 'needs_you', comment: 'Which branch?' }, BOT)
+    store.set(
+      uid,
+      { status: 'needs_you', ask: { questions: [{ prompt: 'Which branch?', options: [] }] } },
+      BOT
+    )
     expect(() => store.set(uid, { status: 'waiting', note: 'CI' }, BOT)).toThrow(/stays Needs you/)
     expect(store.get(uid)!.status).toBe('needs_you')
   })
@@ -194,12 +199,7 @@ describe('Waiting items', () => {
       BOT,
       2_000
     )
-    store.set(
-      legacyUid,
-      { status: 'needs_you', comment: 'Add the deploy token to the vault.' },
-      BOT,
-      3_000
-    )
+    setNeedsYouInProse(store, legacyUid, 'Add the deploy token to the vault.', BOT, 3_000)
 
     const rows = store.chatActivityItems(BOT.botId, 4_000)
     expect(

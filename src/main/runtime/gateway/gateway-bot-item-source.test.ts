@@ -84,3 +84,56 @@ it('keeps unanswered lines open after a partial reply and retires a replaced ask
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+it('says a quiet delivery finished, as information rather than a decision', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'gateway-delivered-'))
+  const path = join(root, 'items.sqlite')
+  const items = BotItemsStore.open(path)
+  const agent = { kind: 'bot', botId: 'agent', chatId: 'home' } as const
+  try {
+    const { uid } = items.add(
+      {
+        ownerBotId: agent.botId,
+        chatId: agent.chatId,
+        source: { kind: 'home', title: null },
+        title: 'Plan',
+        status: 'working',
+        links: []
+      },
+      agent,
+      1
+    )
+    const attention = async () =>
+      (await readGatewayBotItems(path, 10)).flatMap((fact) =>
+        fact.kind === 'attention' ? [fact.attention] : []
+      )
+    const deliver = (summary: string, at: number) =>
+      items.deliverQuietly(uid, { summary, deliveriesClose: true, checkedLinks: [] }, agent, at)
+        .delivery!.deliveryId
+    const first = deliver('Booked the venue.\nDetails are in the doc.', 5)
+    expect(await attention()).toEqual([
+      {
+        kind: 'information',
+        id: `bot-item-delivery:${uid}:${first.slice(1)}`,
+        taskId: `bot-item:${uid}`,
+        outcome: 'completed',
+        summary: 'Booked the venue. Details are in the doc.',
+        occurredAt: 5
+      }
+    ])
+    // Sent back, there is nothing finished to say; the next revision says it again, under its own id.
+    items.ownerStatus({ uids: [uid], to: 'working' }, { kind: 'owner' }, 6)
+    expect(await attention()).toEqual([])
+    const second = deliver('Moved it to Friday.', 7)
+    expect(await attention()).toMatchObject([
+      { id: `bot-item-delivery:${uid}:${second.slice(1)}`, summary: 'Moved it to Friday.' }
+    ])
+    // Closed by the owner themselves, it is no news to them.
+    items.ownerStatus({ uids: [uid], to: 'working' }, { kind: 'owner' }, 8)
+    items.ownerStatus({ uids: [uid], to: 'done' }, { kind: 'owner' }, 9)
+    expect(await attention()).toEqual([])
+  } finally {
+    items.dispose()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
