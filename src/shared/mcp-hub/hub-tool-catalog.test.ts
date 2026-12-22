@@ -65,11 +65,16 @@ describe('hub tool catalog', () => {
     )
   })
 
-  it('always asks before merging, sharing or deleting', () => {
+  it('always asks before merging, sharing or deleting, and before any Apple change', () => {
     expect(HUB_TOOL_CATALOG.filter((tool) => tool.alwaysAsk).map((tool) => tool.name)).toEqual([
       'google_calendar_delete',
       'google_drive_share',
-      'github_merge_pr'
+      'github_merge_pr',
+      'apple_calendar_create',
+      'apple_calendar_update',
+      'apple_reminders_create',
+      'apple_reminders_update',
+      'apple_reminders_complete'
     ])
   })
 

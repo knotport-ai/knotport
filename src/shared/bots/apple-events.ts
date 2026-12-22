@@ -158,7 +158,9 @@ export const AppleJobSchema = lazyZodSchema(() =>
       botId: z.string().min(1),
       botName: z.string().min(1),
       source: z.enum(APPLE_SOURCES),
-      operation: AppleOperation.optional()
+      operation: AppleOperation.optional(),
+      /** The owner approved exactly this write in Needs you, so the Mac doesn't ask again. */
+      ownerApproved: z.literal(true).optional()
     })
     .refine((job) => !job.operation || appleSourceOf(job.operation) === job.source)
 )

@@ -57,6 +57,12 @@ import {
   issueSessionCapabilityToken,
   sessionCapabilityTokens
 } from '../security/session-capability-token'
+import type { AppleJob } from '../../shared/bots/apple-events'
+import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
+import { installAppleRoute } from '../apple-events/apple-route'
+import { externalClientPrincipalKey } from '../context-adapters/connector-grant-store'
+import { evaluateLiveConnectorPermission } from '../context-adapters/live-connector-policy-gate'
+import { externalClientPolicyInput } from '../context-adapters/live-connector-policy-input'
 import { approvalOutcomeLine, createApprovedWriteHost } from './approved-write-runtime'
 import { isAgentRpcCaller } from './rpc/callers/rpc-caller-identity'
 import { RpcDispatcher } from './rpc/dispatcher'
@@ -73,6 +79,7 @@ const SESSION = 'sess-a'
 const OWNER = { isOwner: true }
 
 let folder: string
+let runtime: ReturnType<typeof fakeRuntime>
 let context: ContextAdapterRuntime
 let accounts: string[]
 let bots: (typeof BOT)[]
@@ -173,7 +180,8 @@ beforeEach(() => {
     find: (botId) => bots.find((bot) => bot.id === botId),
     refresh: () => undefined
   })
-  installApprovedWriteHost(createApprovedWriteHost(fakeRuntime()))
+  runtime = fakeRuntime()
+  installApprovedWriteHost(createApprovedWriteHost(runtime))
   sessionCapabilityTokens.resetForTests()
   vi.clearAllMocks()
   sendGmailDraft.mockResolvedValue({ sent: true, id: 'm1' })
@@ -274,6 +282,66 @@ describe('a write the live gate stopped runs once the owner approves it', () => 
       status: 'failed',
       error: 'Issues are disabled'
     })
+  })
+})
+
+describe('an approved write of an attached agent', () => {
+  const REMINDER = {
+    action: 'createReminder',
+    calendarId: 'list-1',
+    title: 'Water the plants',
+    timeZone: 'UTC'
+  }
+
+  function ask(group: HubToolGroup, replay: { method: string; params: Record<string, unknown> }) {
+    const { client } = context.indexDb.externalClients.create({
+      agent: 'claude',
+      label: 'Claude Code',
+      transport: 'stdio'
+    })
+    context.indexDb.grants.put(externalClientPrincipalKey(client.id), group, {
+      mode: 'ask_on_write',
+      principalType: 'external_client'
+    })
+    evaluateLiveConnectorPermission(
+      externalClientPolicyInput(client, {
+        connector: group,
+        operation: 'write',
+        actionKind: replay.method,
+        payload: replay.params,
+        summary: 'Change something',
+        targetRepo: null,
+        contextRuntime: context,
+        replay
+      })
+    )
+    return { client, request: onlyRequest() }
+  }
+
+  it('changes Apple data under the approval, without a second question', async () => {
+    const run = vi.fn(async (_job: AppleJob) => ({ alreadyApplied: true }))
+    const remove = installAppleRoute(runtime, run)
+    const { request, client } = ask('apple-reminders', {
+      method: 'bots.apple.perform',
+      params: REMINDER
+    })
+    await expect(approve(request.id)).resolves.toMatchObject({ status: 'executed' })
+    remove()
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(run.mock.calls[0][0]).toMatchObject({
+      botId: externalClientPrincipalKey(client.id),
+      ownerApproved: true,
+      operation: { ...REMINDER, idempotencyKey: request.id }
+    })
+  })
+
+  it.each([
+    ['mcpHub.proxyCall', 'host_mcp', { serverId: 'gone', tool: 'add', arguments: {} }],
+    ['bots.apple.perform', 'apple-reminders', REMINDER]
+  ] as const)('is refused for %s once the agent is detached', async (method, group, params) => {
+    const { request, client } = ask(group, { method, params })
+    context.indexDb.externalClients.revoke(client.id)
+    await expect(approve(request.id)).resolves.toMatchObject({ status: 'failed' })
   })
 })
 

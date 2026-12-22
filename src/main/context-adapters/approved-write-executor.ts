@@ -20,17 +20,10 @@ export const CONNECTOR_ACT_REPLAY_METHOD = 'connector.act'
 
 export type ApprovedWriteRequest = WriteApprovalRequest & { status: 'approved' }
 
-export type ApprovedWriteReplayer = (
-  request: ApprovedWriteRequest,
-  proof: ApprovedWriteCaller
-) => Promise<ContextWriteResult>
-
 export type ApprovedWriteExecutorDeps = {
   indexDb: ContextIndexDb
   registry: ContextAdapterRegistry
   host: ApprovedWriteHost | null
-  /** By replay method, for writes that can't run as a plain owner call. */
-  replayers?: Readonly<Record<string, ApprovedWriteReplayer>>
 }
 
 /** The approved write didn't run, said in words the owner reads on the card. */
@@ -207,12 +200,12 @@ export async function executeApprovedWrite(
     digest: request.digest,
     principalKey: request.botId
   }
-  const replayer = deps.replayers?.[replay.method]
-  if (replayer) {
-    return replayer(request, proof)
-  }
   if (!deps.host) {
     throw new Error('Knotport is still starting. Try again in a moment.')
+  }
+  const replayer = deps.host.replayers?.[replay.method]
+  if (replayer) {
+    return approvedWriteResult(await replayer(request))
   }
   return approvedWriteResult(
     replay.method === CONNECTOR_ACT_REPLAY_METHOD

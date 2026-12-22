@@ -47,3 +47,9 @@ export const HUB_APPROVAL_WAIT_MS = 45_000
 export const HUB_APPROVAL_WAIT_MAX_MS = 110_000
 export const HUB_RESULT_MAX_BYTES = 256 * 1024
 export const HUB_LAST_SEEN_WRITE_INTERVAL_MS = 60_000
+
+/** `npx -y` fetches a server's package on its first run. */
+export const HUB_UPSTREAM_START_TIMEOUT_MS = 60_000
+export const HUB_UPSTREAM_CALL_TIMEOUT_MS = 5 * 60_000
+/** A shared server's connection closes once no agent has used it for this long. */
+export const HUB_UPSTREAM_IDLE_MS = 5 * 60_000

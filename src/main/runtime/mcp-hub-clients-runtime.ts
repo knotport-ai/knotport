@@ -5,6 +5,8 @@ import { hubGroupHasTools } from '../../shared/mcp-hub/hub-tool-catalog'
 import { HUB_TOOL_GROUPS, type HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import { thisAppKnotportCliLauncher } from '../cli/launchers/this-app-knotport-cli-launcher'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
+import { appleRoute } from '../apple-events/apple-route'
+import { appleSourceAuthorized } from '../mcp-hub/hub-apple'
 import { HubAttach } from '../mcp-hub/hub-attach'
 import { HubClientsAdmin } from '../mcp-hub/hub-clients-admin'
 import { liveHubYields } from '../mcp-hub/hub-collision-scan'
@@ -19,14 +21,18 @@ const NEEDS_NO_ACCOUNT: ReadonlySet<HubToolGroup> = new Set([
   'host_mcp'
 ])
 
-const APPLE: ReadonlySet<string> = new Set(APPLE_SOURCES)
+async function isAvailable(runtime: KnotportRuntimeService, group: HubToolGroup): Promise<boolean> {
+  const source = APPLE_SOURCES.find((candidate) => candidate === group)
+  if (source) {
+    return appleSourceAuthorized(appleRoute(runtime), source)
+  }
+  return NEEDS_NO_ACCOUNT.has(group) || (await hubAccountsOf(group)).length > 0
+}
 
-async function availableGroups(): Promise<HubToolGroup[]> {
+async function availableGroups(runtime: KnotportRuntimeService): Promise<HubToolGroup[]> {
   const offered = await Promise.all(
     HUB_TOOL_GROUPS.filter(hubGroupHasTools).map(async (group) =>
-      NEEDS_NO_ACCOUNT.has(group) || (!APPLE.has(group) && (await hubAccountsOf(group)).length > 0)
-        ? [group]
-        : []
+      (await isAvailable(runtime, group)) ? [group] : []
     )
   )
   return offered.flat()
@@ -47,7 +53,7 @@ export function hubAttachOf(runtime: KnotportRuntimeService): HubAttach {
     store: getContextAdapterRuntime(),
     ...hubHost(),
     hubUrl: () => hubHttpFrontOf(runtime).start(),
-    availableGroups
+    availableGroups: () => availableGroups(runtime)
   })
 }
 

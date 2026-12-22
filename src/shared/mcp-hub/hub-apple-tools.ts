@@ -33,6 +33,9 @@ const shared = (action: AppleAction) => ({
   fixed: { action }
 })
 
+/** An Apple change always waits for the owner, as it does for a bot. */
+const write = (action: AppleAction) => ({ ...shared(action), alwaysAsk: true as const })
+
 const said = (label: string) => (args: HubToolArgs) =>
   typeof args.title === 'string' ? `${label} "${args.title}"` : label
 
@@ -54,14 +57,14 @@ export const HUB_APPLE_TOOLS: readonly HubToolSpec[] = [
     description: 'List events of one calendar over at most 31 days.'
   }),
   calendar.write({
-    ...shared('createEvent'),
+    ...write('createEvent'),
     name: 'apple_calendar_create',
     title: 'Create an Apple Calendar event',
     description: 'Create an event on this Mac.',
     summarize: said('Create the Apple Calendar event')
   }),
   calendar.write({
-    ...shared('updateEvent'),
+    ...write('updateEvent'),
     name: 'apple_calendar_update',
     title: 'Change an Apple Calendar event',
     description: 'Change one occurrence of an event.',
@@ -80,21 +83,21 @@ export const HUB_APPLE_TOOLS: readonly HubToolSpec[] = [
     description: 'List the open or completed reminders of one list.'
   }),
   reminders.write({
-    ...shared('createReminder'),
+    ...write('createReminder'),
     name: 'apple_reminders_create',
     title: 'Create an Apple reminder',
     description: 'Create a reminder on this Mac.',
     summarize: said('Create the reminder')
   }),
   reminders.write({
-    ...shared('updateReminder'),
+    ...write('updateReminder'),
     name: 'apple_reminders_update',
     title: 'Change an Apple reminder',
     description: 'Change a reminder.',
     summarize: said('Change the reminder')
   }),
   reminders.write({
-    ...shared('completeReminder'),
+    ...write('completeReminder'),
     name: 'apple_reminders_complete',
     title: 'Complete an Apple reminder',
     description: 'Mark a reminder done.',

@@ -117,6 +117,13 @@ it('reviews once, claims before saving and remembers retries across a broker res
   expect(native.perform).toHaveBeenCalledTimes(2)
   expect(native.perform).toHaveBeenLastCalledWith('calendar', event, { id: 'event' })
 })
+it('asks no second time for a write the owner approved', async () => {
+  const { broker, native, deps } = await desktop()
+  await broker.access(connect, active)
+  await broker.run({ ...job, ownerApproved: true }, current)
+  expect(deps.review).not.toHaveBeenCalled()
+  expect(native.perform).toHaveBeenLastCalledWith('calendar', event, { id: 'event' })
+})
 it('never commits after cancellation or revocation during review', async () => {
   const { broker, native, deps } = await desktop()
   await broker.access(connect, active)

@@ -13,7 +13,11 @@ import type { HubAccount, HubRepo } from '../mcp-hub/hub-tool-call'
 import { liveHubYields } from '../mcp-hub/hub-collision-scan'
 import type { AgentMcpConfigContext } from '../mcp-servers/agent-configs/agent-mcp-config-locations'
 import { McpHubService } from '../mcp-hub/mcp-hub-service'
+import { APPLE_PERFORM_METHOD } from '../../shared/mcp-hub/hub-apple-tools'
+import { appleRoute } from '../apple-events/apple-route'
+import { runHubApple } from '../mcp-hub/hub-apple'
 import type { KnotportRuntimeService } from './knotport-runtime'
+import { hubHostMcpOf } from './mcp-hub-host-mcp-runtime'
 import { inProcessOwnerCall } from './rpc/in-process-owner-call'
 
 /** Where this host's agents keep their own MCP servers. */
@@ -108,6 +112,7 @@ export function serveHubHttpWhenUsed(runtime: KnotportRuntimeService): () => voi
   return () => {
     clearTimeout(timer)
     fronts.get(runtime)?.close()
+    hubHostMcpOf(runtime).close()
   }
 }
 
@@ -124,8 +129,11 @@ export function mcpHubOf(runtime: KnotportRuntimeService): McpHubService {
     accountsOf: hubAccountsOf,
     repoOf: (slug, issues) => hubRepoOf(runtime, slug, issues),
     yieldsOf: (client, cwd) => liveHubYields(client, hubConfigContext(), cwd),
+    hostMcp: hubHostMcpOf(runtime),
     run: ({ method, params }, client, signal) =>
-      call(method, params, { kind: 'mcp-hub', clientId: client.id }, signal)
+      method === APPLE_PERFORM_METHOD
+        ? runHubApple(appleRoute(runtime), getContextAdapterRuntime().indexDb, client, params)
+        : call(method, params, { kind: 'mcp-hub', clientId: client.id }, signal)
   })
   services.set(runtime, service)
   return service

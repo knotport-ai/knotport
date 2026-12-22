@@ -294,7 +294,7 @@ export class AppleBroker {
     await check()
     const preview = await this.deps.native.perform(entity, op)
     await check()
-    if (!(await this.deps.review(job, preview))) {
+    if (!job.ownerApproved && !(await this.deps.review(job, preview))) {
       throw new Error('The change was canceled.')
     }
     await check()

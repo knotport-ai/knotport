@@ -31,7 +31,8 @@ const HIDDEN: ReadonlySet<string> = new Set([
   'postId',
   'sessionId',
   'ownerRepo',
-  'prRepo'
+  'prRepo',
+  'serverId'
 ])
 
 /** `parentIssueId` as `Parent issue id`: these are a tool's own argument names, never translated. */
@@ -68,9 +69,9 @@ export function writeApprovalDetails(
     ...(typeof request.payload.repo === 'string' ? { repo: request.payload.repo } : {}),
     ...(request.accountId ? { account: request.accountId } : {})
   }
-  // A connector post and an Apple change keep what they say one level down.
-  const { args, operation, ...top } = params
-  const inner = args ?? operation
+  // A connector post, an Apple change and another MCP server's tool keep what they say one level down.
+  const { args, operation, arguments: toolArguments, ...top } = params
+  const inner = args ?? operation ?? toolArguments
   const fields: Record<string, unknown> =
     inner !== null && typeof inner === 'object' && !Array.isArray(inner)
       ? { ...top, ...inner }

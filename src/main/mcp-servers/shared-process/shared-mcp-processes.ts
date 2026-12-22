@@ -79,7 +79,7 @@ const fingerprintOf = (server: McpCommandServer): string =>
     .digest('hex')
 
 /** The user's login-shell environment with the server's own env over it, run from the home folder. */
-async function prepareLaunch(server: McpCommandServer): Promise<SharedMcpLaunch> {
+export async function mcpCommandLaunch(server: McpCommandServer): Promise<SharedMcpLaunch> {
   const env = structuredAgentBaseEnvironment({
     shellEnv: await hostShellEnvironment(),
     policy: { inheritAll: true, names: [] }
@@ -115,7 +115,7 @@ export class SharedMcpProcesses {
   constructor(deps: Partial<Deps> = {}) {
     this.deps = {
       servers: sharedMcpProcessServers,
-      prepare: prepareLaunch,
+      prepare: mcpCommandLaunch,
       ...deps
     }
   }

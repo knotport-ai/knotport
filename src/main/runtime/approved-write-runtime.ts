@@ -18,6 +18,7 @@ import { getContextAdapterRuntime } from '../context-adapters/context-adapter-ru
 import type { KnotportRuntimeService } from './knotport-runtime'
 import { runWithActiveRpcCaller } from './rpc/callers/active-call'
 import type { ApprovedWriteCaller } from './rpc/callers/rpc-caller-identity'
+import { hubApprovedWrites } from './mcp-hub-approved-writes'
 import { inProcessOwnerCall } from './rpc/in-process-owner-call'
 
 const isBotRequest = (request: WriteApprovalRequest): boolean =>
@@ -104,6 +105,19 @@ export function createApprovedWriteHost(runtime: KnotportRuntimeService): Approv
       const action = ConnectorAct.parse(params)
       return runWithActiveRpcCaller(proof, () => actAsBot(action, { runtime, caller: proof }))
     },
+    replayers: hubApprovedWrites(runtime, (request) =>
+      assertApprovedCall(
+        storedRequest(request.id),
+        request.replay?.method ?? '',
+        request.replay?.params,
+        {
+          kind: 'approved-write',
+          requestId: request.id,
+          digest: request.digest ?? '',
+          principalKey: request.botId
+        }
+      )
+    ),
     hasBot: (botId) => runtime.bots.list().some((bot) => bot.id === botId),
     asked: (request) => {
       changed(request)

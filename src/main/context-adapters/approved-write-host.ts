@@ -7,6 +7,8 @@ export type ApprovedWriteHost = {
   callAsOwner: (method: string, params: unknown, proof: ApprovedWriteCaller) => Promise<unknown>
   /** Posts as the bot that asked, from the chat that asked. */
   actAsAskingBot: (params: unknown, proof: ApprovedWriteCaller) => Promise<unknown>
+  /** By replay method, for writes that can't run as a plain owner call. */
+  replayers?: Readonly<Record<string, (request: WriteApprovalRequest) => Promise<unknown>>>
   /** Whether this host still has the bot. */
   hasBot: (botId: string) => boolean
   /** A request now waits for the owner. */

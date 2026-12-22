@@ -5,11 +5,7 @@ import type {
   WriteApprovalRequest
 } from '../../shared/context-adapters/types'
 import { redactCredentialTokens } from '../../shared/security/credential-redaction'
-import {
-  ApprovedWriteRefusal,
-  executeApprovedWrite,
-  type ApprovedWriteExecutorDeps
-} from './approved-write-executor'
+import { ApprovedWriteRefusal, executeApprovedWrite } from './approved-write-executor'
 import { ApprovalSettlementWaiters } from './approval-settlement-waiters'
 import { approvedWriteHost, type ApprovedWriteHost } from './approved-write-host'
 import type { ContextWriteResult } from './context-adapter'
@@ -47,7 +43,6 @@ export type ContextApprovalQueueOptions = {
   defaultTtlMs?: number
   /** Tests hand one in; otherwise the running host's. */
   host?: ApprovedWriteHost
-  replayers?: ApprovedWriteExecutorDeps['replayers']
 }
 
 /** Where the owner answered from, kept in the audit log. */
@@ -215,8 +210,7 @@ export class ContextApprovalQueue {
         {
           indexDb: this.indexDb,
           registry: this.registry,
-          host: this.host,
-          ...(this.options.replayers ? { replayers: this.options.replayers } : {})
+          host: this.host
         }
       )
       const completedAt = Date.now()
