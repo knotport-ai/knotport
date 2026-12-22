@@ -284,6 +284,7 @@ function ContactChatMessageRowView({
               onReply={onReply}
             />
           ) : null}
+          {!selectionMode ? <BotReplyDeliveryStatus message={message} align="left" /> : null}
         </div>
       </div>
     )

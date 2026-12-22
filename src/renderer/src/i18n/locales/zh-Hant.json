@@ -31113,6 +31113,7 @@
       "directMessage": "私訊",
       "failedBotSignature": "未傳送。無法驗證機器人指令的簽章。",
       "botHostUnavailable": "機器人暫時無法使用。請讓它的主人檢查執行機器人的電腦。",
+      "botRunFailed": "{{bot}} 未能回覆，再次 @ 即可重試。",
       "botOwnershipForbidden": "這個機器人屬於其他帳號。請選擇目前帳號的機器人。",
       "failedBotNotInDirectChat": "這個機器人無法在此對話中使用。請從提及清單中選擇機器人。",
       "failedBotAskOwner": "只有主人可以提及這個機器人。請讓主人開放權限。",
