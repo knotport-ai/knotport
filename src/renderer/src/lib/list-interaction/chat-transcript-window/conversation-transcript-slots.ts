@@ -5,6 +5,7 @@ import {
 } from '../../../../../shared/conversations/chat-attachments'
 import { chatDocumentAttachments } from '../../../../../shared/conversations/chat-document-attachments'
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
+import { terminalDisplayWidth } from '../../../../../shared/terminal/display-width/terminal-display-width'
 import { extractMessageQuote } from '../../../components/conversations/message-actions/message-quote-model'
 import { chatCalendarDayKey } from '../../../components/people/chat-date-divider'
 
@@ -14,7 +15,11 @@ const GROUP_WINDOW_MS = 3 * 60_000
 const DATE_DIVIDER_ESTIMATE_PX = 40
 const ANCHORED_RUNS_ESTIMATE_PX = 56
 const BOTTOM_RUNS_ESTIMATE_PX = 56
-const CHARS_PER_LINE = 74
+// Row margin and padding around the bubble; only peer rows draw a name line above it.
+const ROW_BASE_PX = 8
+const OWN_HEADER_ROW_BASE_PX = 20
+const PEER_HEADER_ROW_BASE_PX = 40
+const COLUMNS_PER_LINE = 74
 const LINE_HEIGHT_PX = 21
 const ROW_MIN_PX = 40
 const ROW_MAX_PX = 1600
@@ -55,7 +60,7 @@ export type ConversationTranscriptSlot =
 
 const heightEstimateCache = new WeakMap<
   MessageView,
-  { showHeader: boolean; isSystem: boolean; height: number }
+  { showHeader: boolean; isSystem: boolean; isOwn: boolean; height: number }
 >()
 
 export function resolveSingleImageDisplaySize(
@@ -79,22 +84,38 @@ export function resolveSingleImageDisplaySize(
   }
 }
 
+/** Wrapped line count, with CJK and other wide characters taking two columns. */
+function estimateWrappedLines(line: string): number {
+  // No character is wider than two columns per UTF-16 unit, so short lines skip the per-character scan.
+  if (line.length * 2 <= COLUMNS_PER_LINE) {
+    return 1
+  }
+  return Math.max(1, Math.ceil(terminalDisplayWidth(line) / COLUMNS_PER_LINE))
+}
+
 export function estimateConversationMessageHeight(
   message: MessageView,
   showHeader: boolean,
-  isSystem = false
+  isSystem = false,
+  isOwn = false
 ): number {
   const cached = heightEstimateCache.get(message)
-  if (cached && cached.showHeader === showHeader && cached.isSystem === isSystem) {
+  if (
+    cached &&
+    cached.showHeader === showHeader &&
+    cached.isSystem === isSystem &&
+    cached.isOwn === isOwn
+  ) {
     return cached.height
   }
   if (isSystem) {
     const height = 34
-    heightEstimateCache.set(message, { showHeader, isSystem, height })
+    heightEstimateCache.set(message, { showHeader, isSystem, isOwn, height })
     return height
   }
 
-  let height = showHeader ? 42 : 22
+  const headerBase = isOwn ? OWN_HEADER_ROW_BASE_PX : PEER_HEADER_ROW_BASE_PX
+  let height = showHeader ? headerBase : ROW_BASE_PX
   const body = message.body.trim()
   if (body.length > 0) {
     let lines = 0
@@ -108,7 +129,7 @@ export function estimateConversationMessageHeight(
           mermaidCount += 1
         }
       }
-      lines += Math.max(1, Math.ceil(line.length / CHARS_PER_LINE))
+      lines += estimateWrappedLines(line)
     }
     height += lines * LINE_HEIGHT_PX + 16
     if (fenceCount >= 2) {
@@ -141,7 +162,7 @@ export function estimateConversationMessageHeight(
     height += docs.length * 42
   }
   const clamped = Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, Math.round(height)))
-  heightEstimateCache.set(message, { showHeader, isSystem, height: clamped })
+  heightEstimateCache.set(message, { showHeader, isSystem, isOwn, height: clamped })
   return clamped
 }
 
@@ -210,7 +231,7 @@ export function buildConversationTranscriptSlots({
       isOwn,
       isBot,
       isSystem,
-      estimatedHeight: estimateConversationMessageHeight(message, showHeader, isSystem)
+      estimatedHeight: estimateConversationMessageHeight(message, showHeader, isSystem, isOwn)
     })
 
     if (!isSystem && trackedAnchorKeys.has(message.clientId)) {
