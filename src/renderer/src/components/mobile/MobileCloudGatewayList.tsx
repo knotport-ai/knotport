@@ -1,4 +1,4 @@
-import { Cloud, LoaderCircle, MoreHorizontal, Trash2, Unplug } from 'lucide-react'
+import { LoaderCircle, MoreHorizontal, Server, Trash2, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -34,7 +34,7 @@ function GatewayRow({
           active && 'bg-primary/10 text-primary'
         )}
       >
-        <Cloud className="size-4" aria-hidden="true" />
+        <Server className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

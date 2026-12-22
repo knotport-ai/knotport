@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Globe, Server, Wifi } from 'lucide-react'
+import { Cloud, Globe, Server, Wifi } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -132,7 +132,13 @@ function PhoneRouteRowContent({
                 : t('components.mobile.route.cloudAway', 'Wi-Fi at home · Knotport Cloud away')
 
   const RouteIcon =
-    routePolicy === 'same-network' ? Wifi : routePolicy === 'own-gateway' ? Server : Globe
+    routePolicy === 'same-network'
+      ? Wifi
+      : routePolicy === 'own-gateway'
+        ? Server
+        : routePolicy === 'knotport-cloud'
+          ? Cloud
+          : Globe
   const iconToneClass =
     routePolicy === 'same-network'
       ? 'bg-status-wash text-status-success'

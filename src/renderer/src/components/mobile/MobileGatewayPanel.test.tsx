@@ -171,6 +171,15 @@ describe('cloud gateway management', () => {
     }
   )
 
+  it('shows the person’s own gateways with the server icon', async () => {
+    renderPanel()
+    const dialog = await openManager()
+    for (const name of ['office-gateway', 'Cloud backup']) {
+      const row = within(dialog).getByText(name).closest('li')
+      expect(row?.querySelector('svg')?.classList.contains('lucide-server')).toBe(true)
+    }
+  })
+
   it('keeps the current gateway visible and shows the failure when switching fails', async () => {
     const { onChanged } = renderPanel({ refuseSwitch: true })
     const dialog = await openManager()

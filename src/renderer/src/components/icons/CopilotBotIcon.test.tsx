@@ -41,7 +41,7 @@ it('gives each Copilot face its own two transparent eye cutouts', () => {
 
 it('keeps generic sparkle icons out of desktop and mobile UI', () => {
   const forbidden =
-    /\b(?:import|export)\s+(?:\w+\s*,\s*)?\{[^}]*\b(?:Lucide)?Sparkles?(?:Icon)?\b[^}]*\}\s*from\s*['"]lucide-react(?:-native)?['"]/
+    /\b(?:import|export)\s+(?:\w+\s*,\s*)?\{[^}]*\b(?:Lucide)?(?:Wand)?Sparkles?(?:Icon)?\b[^}]*\}\s*from\s*['"]lucide-react(?:-native)?['"]/
   const violations: string[] = []
   for (const root of ['src/renderer', 'mobile/src']) {
     for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {

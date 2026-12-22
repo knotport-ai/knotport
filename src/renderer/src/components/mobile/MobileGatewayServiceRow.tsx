@@ -1,4 +1,4 @@
-import { ChevronRight, Sparkles } from 'lucide-react'
+import { ChevronRight, Cloud } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -51,7 +51,7 @@ export function GatewayServiceRow({
       data-testid="gateway-service-row"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Sparkles className="size-4" aria-hidden="true" />
+        <Cloud className="size-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

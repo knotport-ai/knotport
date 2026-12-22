@@ -1,4 +1,4 @@
-import { Globe, Lock, Sparkles } from 'lucide-react'
+import { Cloud, Globe, Lock } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -328,7 +328,7 @@ export function MobileGatewayServiceView({
             'End-to-end encrypted. The gateway passes your data along and cannot read it.'
           )}
         </Benefit>
-        <Benefit icon={<Sparkles className="size-3.5" aria-hidden />}>
+        <Benefit icon={<Cloud className="size-3.5" aria-hidden />}>
           {t(
             'components.mobile.gateways.service.benefitFree',
             'Free to start with your Knotport account. Upgrade later for more data and more computers.'
