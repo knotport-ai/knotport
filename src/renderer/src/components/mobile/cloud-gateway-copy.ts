@@ -1,119 +1,171 @@
+import { GATEWAY_LINK_CODE_PREFIX } from '../../../../shared/gateway/gateway-link-offer'
 import type { GatewayLinkFailureReason } from '../../../../shared/gateway/gateway-link-v1'
 import type { Translate } from '@/i18n/use-translate'
+import { gatewayServiceName } from './gateway-service-health-copy'
 import type { GatewayService } from './use-gateway-service'
 
 export type View =
   | { kind: 'list' | 'add' | 'server' | 'code' | 'service' }
-  | { kind: 'address'; editing: boolean }
+  | { kind: 'service-key'; editing?: boolean }
+  | { kind: 'address'; editing: boolean; url?: string }
   | { kind: 'remove'; id: string; name: string }
+  | { kind: 'remove-address'; address: string; active: boolean }
 
 export function gatewayServiceDescription(t: Translate, service: GatewayService): string {
-  if (service.host === null) {
-    return t(
-      'components.mobile.gateways.service.hint',
-      'A gateway run for you by Knotport, ready with your Knotport account.'
-    )
-  }
-  return service.official
-    ? t(
-        'components.mobile.gateways.service.onHint',
-        'Phones you pair from now on reach this computer through Knotport Gateway when away. Earlier phones stay on the same network until paired again.'
+  return service.host !== null && !service.official
+    ? service.host
+    : t(
+        'components.mobile.gateways.service.hint',
+        'Encrypted relay run by Knotport for reaching this computer away from home.'
       )
-    : service.host
 }
 
-export function cloudGatewayCopy(
-  t: Translate,
-  view: View,
-  activateNew: boolean,
-  activeId: string | undefined
-) {
-  const remove = t('components.mobile.gateways.former.remove', 'Remove')
-  const settleFailure = t(
+/** Why a gateway refused, in the person's words; the caller supplies its own for anything else. */
+export function gatewayFailureMessage(
+  reason: GatewayLinkFailureReason | undefined,
+  t: Translate
+): string | null {
+  switch (reason) {
+    case 'invalid_code':
+      return t(
+        'components.mobile.gateways.failure.invalidCode',
+        'That isn’t a complete link code. Copy the whole line that starts with {{prefix}}',
+        { prefix: GATEWAY_LINK_CODE_PREFIX }
+      )
+    case 'expired_code':
+      return t(
+        'components.mobile.gateways.failure.expiredCode',
+        'That code has expired or was already used. Run the command again for a new one.'
+      )
+    case 'self_link':
+      return t(
+        'components.mobile.gateways.failure.selfLink',
+        'A gateway cannot be linked to itself.'
+      )
+    case 'wrong_gateway':
+      return t(
+        'components.mobile.gateways.failure.wrongGateway',
+        'The gateway that answered does not match this link.'
+      )
+    case 'insecure_address':
+      return t(
+        'components.mobile.gateways.failure.insecureAddress',
+        'Use a secure (wss://) address for public gateways.'
+      )
+    case 'address_required':
+      return t(
+        'components.mobile.gateways.failure.addressRequired',
+        'Enter the address of a gateway first.'
+      )
+    case 'requires_code':
+      return t('components.mobile.gateways.failure.requiresCode', 'This gateway needs a link code.')
+    case 'relay_full':
+      return t(
+        'components.mobile.gateways.failure.relayFull',
+        'That gateway is carrying as many computers as it allows.'
+      )
+    case 'unknown_link':
+      return t(
+        'components.mobile.gateways.failure.unknownLink',
+        'The gateway no longer recognizes this link. Add it again with a new code.'
+      )
+    case 'not_saved':
+      return t(
+        'components.mobile.gateways.failure.notSaved',
+        'That gateway is no longer saved on this computer.'
+      )
+    default:
+      return null
+  }
+}
+
+export function gatewaySettleFailure(t: Translate): string {
+  return t(
     'components.mobile.gateways.former.settleFailed',
     'Could not update that gateway. Try again.'
   )
-  const add = t('components.mobile.gateways.management.add', 'Add gateway')
-  const connecting = t('components.mobile.gateways.connecting', 'Connecting…')
-  const editAddress = t('components.mobile.gateways.management.editAddress', 'Edit address')
-  const addressLabel = t('components.mobile.gateways.address', 'Gateway address')
-  const addressMethod = t('components.mobile.gateways.design.addressMethod', 'Connect by address')
-  const addHint = activateNew
-    ? t('components.mobile.gateways.design.firstAdd', 'The gateway connects as soon as you add it.')
-    : t(
-        'components.mobile.gateways.design.nextAdd',
-        'New gateways are saved so you can switch when you’re ready.'
-      )
-  const addedNote = t('components.mobile.gateways.design.added', 'Gateway added.')
-  const addressFailed = t(
+}
+
+export function gatewayAddressFailure(t: Translate): string {
+  return t(
     'components.mobile.gateways.design.addressFailed',
-    'Couldn’t connect. Check the address and that the gateway accepts connections without a link code.'
+    'Couldn’t connect. Check the address, and that the gateway is running.'
   )
+}
 
-  const reasonMessages: Partial<Record<GatewayLinkFailureReason, string>> = {
-    invalid_code: t(
-      'components.mobile.gateways.failure.invalidCode',
-      'That is not a valid gateway link code. Copy the whole code the cloud gateway printed.'
-    ),
-    expired_code: t(
-      'components.mobile.gateways.failure.expiredCode',
-      'That link code has expired or was already used. Ask the cloud gateway for a new one.'
-    ),
-    self_link: t(
-      'components.mobile.gateways.failure.selfLink',
-      'A gateway cannot be linked to itself.'
-    ),
-    wrong_gateway: t(
-      'components.mobile.gateways.failure.wrongGateway',
-      'The cloud gateway that answered does not match this link.'
-    ),
-    insecure_address: t(
-      'components.mobile.gateways.failure.insecureAddress',
-      'Use a secure (wss://) address for public gateways.'
-    ),
-    address_required: t(
-      'components.mobile.gateways.failure.addressRequired',
-      'Enter the address of a gateway first.'
-    ),
-    requires_code: t(
-      'components.mobile.gateways.failure.requiresCode',
-      'That gateway requires a link code. Choose Use a link code instead.'
-    ),
-    relay_full: t(
-      'components.mobile.gateways.failure.relayFull',
-      'That gateway is carrying as many computers as it allows.'
-    ),
-    unknown_link: t(
-      'components.mobile.gateways.failure.unknownLink',
-      'The cloud gateway no longer recognizes this link. Add it again with a new code.'
-    ),
-    not_saved: t(
-      'components.mobile.gateways.failure.notSaved',
-      'That gateway is no longer saved on this computer.'
-    )
+export function gatewayViewTitle(t: Translate, view: View, service: GatewayService): string {
+  switch (view.kind) {
+    case 'list':
+      return t('components.mobile.gateways.management.title', 'Gateways')
+    case 'add':
+      return t('components.mobile.gateways.management.addTitle', 'Add a gateway')
+    case 'server':
+      return t('components.mobile.gateways.design.install', 'Install on a server')
+    case 'code':
+      return t('components.mobile.gateways.setup.existing', 'Use a link code')
+    case 'service':
+      return gatewayServiceName(service.host === null || service.official, t)
+    case 'service-key':
+      return gatewayServiceName(false, t)
+    case 'address':
+      return view.editing
+        ? t('components.mobile.gateways.management.editAddress', 'Edit address')
+        : t('components.mobile.gateways.design.addressMethod', 'Connect by address')
+    case 'remove':
+      return t('components.mobile.gateways.management.removeTitle', 'Remove “{{name}}”?', {
+        name: view.name
+      })
+    case 'remove-address':
+      return t('components.mobile.gateways.management.removeAddressTitle', 'Remove this address?')
   }
+}
 
-  const codeMethod = t('components.mobile.gateways.setup.existing', 'Use a link code')
-  const installMethod = t('components.mobile.gateways.design.install', 'Install on a server')
-  const title =
-    view.kind === 'remove'
-      ? t('components.mobile.gateways.management.removeTitle', 'Remove “{{name}}”?', {
-          name: view.name
-        })
-      : view.kind === 'code'
-        ? codeMethod
-        : view.kind === 'server'
-          ? installMethod
-          : view.kind === 'address'
-            ? view.editing
-              ? editAddress
-              : addressMethod
-            : view.kind === 'add'
-              ? add
-              : t('components.mobile.gateways.management.title', 'Cloud gateways')
-  const description =
-    view.kind === 'remove'
-      ? activeId === view.id
+export function gatewayViewDescription(
+  t: Translate,
+  view: View,
+  service: GatewayService,
+  { activateNew, activeId }: { activateNew: boolean; activeId: string | undefined }
+): string {
+  switch (view.kind) {
+    case 'list':
+      return t(
+        'components.mobile.gateways.design.manageHint',
+        'Routes your phone can take when it’s away from this computer’s network. Choose a phone’s route in Pair phone.'
+      )
+    case 'add':
+      return activateNew
+        ? t(
+            'components.mobile.gateways.design.firstAdd',
+            'The gateway connects as soon as you add it.'
+          )
+        : t(
+            'components.mobile.gateways.design.nextAdd',
+            'New gateways are saved so you can switch when you’re ready.'
+          )
+    case 'server':
+      return t(
+        'components.mobile.gateways.design.installHint',
+        'Knotport connects to your Linux server over SSH and prepares the gateway.'
+      )
+    case 'code':
+      return t(
+        'components.mobile.gateways.design.codeHint',
+        'Link a gateway that’s already running on your server.'
+      )
+    case 'service':
+      return gatewayServiceDescription(t, service)
+    case 'service-key':
+      return t(
+        'components.mobile.gateways.service.keyChoice',
+        'For a self-hosted gateway service and its kgk_ key.'
+      )
+    case 'address':
+      return t(
+        'components.mobile.gateways.design.addressHint',
+        'Works only with a gateway started with KNOTPORT_GATEWAY_PUBLIC_LINKS=1, which lets computers link without a code. Most gateways need a link code instead.'
+      )
+    case 'remove':
+      return activeId === view.id
         ? t(
             'components.mobile.gateways.design.removeActive',
             'This computer will disconnect from the gateway and remove it from its list. Other devices can keep using it.'
@@ -122,41 +174,17 @@ export function cloudGatewayCopy(
             'components.mobile.gateways.management.removeSaved',
             'This computer will forget the gateway. Other devices can keep using it.'
           )
-      : view.kind === 'code'
+    case 'remove-address':
+      return view.active
         ? t(
-            'components.mobile.gateways.design.codeHint',
-            'Paste a code from an existing Knotport cloud gateway. Codes expire after 10 minutes.'
+            'components.mobile.gateways.management.removeAddress',
+            'This computer will disconnect from {{address}} and forget it.',
+            { address: view.address }
           )
-        : view.kind === 'server'
-          ? t(
-              'components.mobile.gateways.design.installHint',
-              'Knotport connects to your Linux server over SSH and prepares the gateway.'
-            )
-          : view.kind === 'address'
-            ? t(
-                'components.mobile.gateways.design.addressHint',
-                'Enter a domain or IP address for a gateway that allows connections without a code.'
-              )
-            : view.kind === 'add'
-              ? addHint
-              : t(
-                  'components.mobile.gateways.design.manageHint',
-                  'Choose the gateway this computer uses when your phone cannot connect directly.'
-                )
-
-  return {
-    remove,
-    settleFailure,
-    add,
-    connecting,
-    addressLabel,
-    addressMethod,
-    addedNote,
-    addressFailed,
-    reasonMessages,
-    codeMethod,
-    installMethod,
-    title,
-    description
+        : t(
+            'components.mobile.gateways.management.removeSavedAddress',
+            'This computer will forget {{address}}.',
+            { address: view.address }
+          )
   }
 }

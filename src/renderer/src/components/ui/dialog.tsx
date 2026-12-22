@@ -89,6 +89,8 @@ const dialogContentVariants = cva('', {
     },
     surface: {
       default: '',
+      /** Opaque, in the tone of a floating popover it opens over: the scrim must not tint it. */
+      solid: 'bg-floating-surface backdrop-blur-none dark:bg-surface-peek',
       /** The tinted, edge-to-edge panel of the two-column feature tip dialogs. */
       'feature-tip':
         'gap-0 bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] p-0 dark:bg-[color-mix(in_srgb,var(--foreground)_16%,var(--background))]',

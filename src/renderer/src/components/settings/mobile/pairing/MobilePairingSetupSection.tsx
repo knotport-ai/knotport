@@ -113,7 +113,7 @@ export function MobilePairingSetupSection({
         {usingRelay
           ? t(
               'auto.components.settings.MobilePairingSetupSection.step2RelayDescription',
-              'Optional. Pick the Wi‑Fi or Tailscale address your phone should use when nearby — usually faster than Relay. Relay still works when you’re away.'
+              'Optional. Pick the Wi‑Fi or Tailscale address your phone should use when nearby — usually faster than Knotport Gateway. The gateway still works when you’re away.'
             )
           : gatewayManaged
             ? t(

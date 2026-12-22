@@ -1,7 +1,9 @@
 import { ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { hasAnyGateway } from '../gateway-entry'
 import { MobileCloudGatewayManager } from '../MobileCloudGatewayManager'
+import { useGatewayService } from '../use-gateway-service'
 import { useMobileGatewayStatus } from '../use-mobile-gateway-status'
 
 type PhonePairingFooterProps =
@@ -26,6 +28,7 @@ export function PhonePairingFooter(props: PhonePairingFooterProps): React.JSX.El
 function PairedFooter({ onPairAnother }: { onPairAnother: () => void }): React.JSX.Element {
   const t = useTranslate()
   const gateway = useMobileGatewayStatus()
+  const service = useGatewayService()
   return (
     <div className="mt-3 flex min-h-5 items-center gap-1.5 px-0.5 text-xs text-muted-foreground">
       <Button type="button" variant="link-quiet" size="inlineText" onClick={onPairAnother}>
@@ -41,7 +44,9 @@ function PairedFooter({ onPairAnother }: { onPairAnother: () => void }): React.J
           onStatus={gateway.onStatus}
           trigger={
             <Button type="button" variant="link-muted" size="inlineText" disabled={gateway.busy}>
-              {t('components.mobile.gateways.design.manage', 'Manage gateways')}
+              {hasAnyGateway(gateway.status, service)
+                ? t('components.mobile.gateways.design.manage', 'Manage gateways')
+                : t('components.mobile.gateways.management.addTitle', 'Add a gateway')}
               <ChevronRight aria-hidden />
             </Button>
           }

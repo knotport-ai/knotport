@@ -1747,7 +1747,7 @@
       "signInFailedDetail": "Tarayıcınız konsolu yine de açtı. Devam etmek için orada oturum açın."
     },
     "mobile": {
-      "teamDisabledRelay": "Knotport Relay ekibiniz tarafından kapatıldı. LAN kullanın."
+      "teamDisabledRelay": "Knotport Gateway ekibiniz tarafından kapatıldı. LAN kullanın."
     },
     "computerUse": {
       "teamDisabled": "Computer Use ekibiniz tarafından kapatıldı."
@@ -13299,10 +13299,10 @@
           "reconnecting": "Yeniden bağlanıyor",
           "unavailable": "Kullanılamıyor",
           "pathGroup": "Telefonun bu bilgisayara ulaşma yolu",
-          "anywhereTitle": "Knotport Relay",
-          "anywhereDescription": "Telefon mobil veri veya herhangi bir Wi-Fi üzerinde olabilir. Yalnızca Relay için oturum açma gerekir.",
-          "relayUnavailable": "Knotport Relay bu sürümde kullanılamıyor. LAN kullanın.",
-          "signIn": "Relay için oturum aç",
+          "anywhereTitle": "Knotport Gateway",
+          "anywhereDescription": "Telefon mobil veri veya herhangi bir Wi-Fi üzerinde olabilir. Yalnızca Knotport Gateway için oturum açma gerekir.",
+          "relayUnavailable": "Knotport Gateway bu sürümde kullanılamıyor. LAN kullanın.",
+          "signIn": "Knotport Gateway için oturum aç",
           "signInAgain": "Tekrar oturum aç",
           "localTitle": "LAN",
           "localDescription": "Telefon bu Wi-Fi'de olmalı veya Tailscale üzerinden bağlanmalıdır. Hesap gerekmez.",
@@ -13319,7 +13319,7 @@
           "regenerate": "QR kodunu yeniden oluştur",
           "generate": "QR kodu oluştur",
           "refresh": "Ağ arayüzlerini yenile",
-          "step2RelayDescription": "İsteğe bağlı. Telefonunuzun yakındayken kullanması gereken Wi-Fi veya Tailscale adresini seçin; genellikle Relay'den daha hızlıdır. Uzaktayken Relay yine çalışır.",
+          "step2RelayDescription": "İsteğe bağlı. Telefonunuzun yakındayken kullanması gereken Wi-Fi veya Tailscale adresini seçin; genellikle Knotport Gateway'den daha hızlıdır. Uzaktayken Knotport Gateway yine çalışır.",
           "step2RelayDisclosure": "Daha hızlı bir yerel yol da kullan"
         },
         "MachineNameField": {
@@ -13345,7 +13345,7 @@
           "manageConnectionLink": "Entegrasyonlar"
         },
         "MobileRelayBetaNotice": {
-          "notice": "Knotport Relay beta aşamasındadır."
+          "notice": "Knotport Gateway beta aşamasındadır."
         },
         "EditorFontFamilySetting": {
           "description": "Dosya düzenleyicilerinde ve diff görünümlerinde kullanılan yazı tipi. Terminal yazı tipini kullanmak için boş bırakın.",
@@ -13815,14 +13815,14 @@
           "connected": "Bağlı",
           "reconnectRequired": "Oturumunuzun süresi doldu. Bulut özelliklerini kullanmak için tekrar oturum açın.",
           "unavailable": "Knotport oturum açma bu sürümde kullanılamıyor.",
-          "signedOut": "Artifact'ler ve Knotport Relay dahil bulut özellikleriyle Knotport'yı genişletmek için oturum açın.",
+          "signedOut": "Artifact'ler ve Knotport Gateway dahil bulut özellikleriyle Knotport'yı genişletmek için oturum açın.",
           "checking": "Hesap durumu kontrol ediliyor…",
           "account": "Knotport hesabı",
           "signOut": "Oturumu kapat",
           "signInAgain": "Tekrar oturum aç",
           "signIn": "Knotport'da oturum aç",
           "title": "Knotport Hesabı",
-          "searchDescription": "Artifact'ler ve Knotport Relay tarafından kullanılan hesapta oturum açın veya kapatın.",
+          "searchDescription": "Artifact'ler ve Knotport Gateway tarafından kullanılan hesapta oturum açın veya kapatın.",
           "managed": "Knotport ayarlarının bir kısmı ekibiniz tarafından yönetiliyor.",
           "deviceReportNamedViewers": "{{teams}} içindeki sahipler ve yöneticiler bu cihazdan gelen raporları görüntüleyebilir.",
           "deviceReportViewers": "Ekip sahipleri ve yöneticileri bu cihazdan gelen raporları görüntüleyebilir.",
@@ -16925,11 +16925,11 @@
           "pairingQrError": "Bu eşleştirme kodu QR koduna dönüştürülemedi. Bunun yerine kodu Knotport Mobile'a kopyalayın.",
           "noRelayCode": "Kullanılabilir eşleştirme kodu yok",
           "noPairingCode": "Kullanılabilir eşleştirme kodu yok",
-          "qrSignInRequired": "Relay eşleştirme kodu oluşturmak için oturum açın",
+          "qrSignInRequired": "Knotport Gateway eşleştirme kodu oluşturmak için oturum açın",
           "qrRenderFailed": "QR kodu oluşturulamadı, aşağıdaki kodu kopyalayın",
           "qrGeneratePrompt": "Devam etmek için bir eşleştirme kodu oluşturun",
           "pairingCodeReady": "Eşleştirme kodu hazır",
-          "directAddressHint": "İsteğe bağlı. Telefonunuzun yakındayken kullanması gereken Wi-Fi veya Tailscale adresini seçin; genellikle Relay'den daha hızlıdır. Uzaktayken Relay yine çalışır.",
+          "directAddressHint": "İsteğe bağlı. Telefonunuzun yakındayken kullanması gereken Wi-Fi veya Tailscale adresini seçin; genellikle Knotport Gateway'den daha hızlıdır. Uzaktayken Knotport Gateway yine çalışır.",
           "androidHelp": {
             "guide": "Kurulum kılavuzu"
           },
@@ -16987,23 +16987,23 @@
           "blocked-title": "Windows Knotport Mobile'ı engelliyor olabilir",
           "blocked-description": "Var olan bir gelen Engelle kuralı, eşleştirme istisnasını geçersiz kılabilir. Onarım, bu Knotport uygulaması için çakışan TCP kurallarını kaldırır ve ardından Özel ağlarda {{port}} bağlantı noktasına izin verir.",
           "repair": "Güvenlik duvarı erişimini onar",
-          "relay-note": "Eşleştirme Knotport Relay üzerinden çalışmaya devam eder; bu izin yalnızca daha hızlı bir yerel bağlantı sağlar."
+          "relay-note": "Eşleştirme Knotport Gateway üzerinden çalışmaya devam eder; bu izin yalnızca daha hızlı bir yerel bağlantı sağlar."
         },
         "MobileRelayMintFailureNotice": {
-          "retryingTitle": "Knotport Relay yeniden deneniyor…",
-          "unavailableTitle": "Knotport Relay bu masaüstünde kullanılamıyor.",
-          "title": "Relay eşleştirme kodu oluşturulamadı.",
+          "retryingTitle": "Knotport Gateway yeniden deneniyor…",
+          "unavailableTitle": "Knotport Gateway bu masaüstünde kullanılamıyor.",
+          "title": "Knotport Gateway eşleştirme kodu oluşturulamadı.",
           "retryingBody": "Yeni bir eşleştirme kodu oluşturuluyor. Uzak bir bağlantı üzerinden bu biraz zaman alabilir.",
           "unavailableBody": "Tailscale veya aynı Wi-Fi üzerinden eşleştirmek için Yerel Ağı kullanın.",
           "body": "Yeniden deneyin veya Tailscale ya da aynı Wi-Fi üzerinden eşleştirmek için Yerel Ağı kullanın.",
           "useLan": "Yerel Ağı kullan",
           "retrying": "Yeniden deneniyor…",
-          "retry": "Relay'i yeniden dene",
+          "retry": "Yeniden dene",
           "copyDiagnostics": "Tanılama bilgilerini kopyala",
           "reconnectTitle": "Knotport hesap oturumunuzun süresi doldu.",
-          "reconnectBody": "Knotport Relay'i kullanmak için tekrar oturum açın veya Tailscale ya da aynı Wi-Fi üzerinden eşleştirmek için Yerel Ağı kullanın.",
-          "notEntitledTitle": "Knotport Relay bu Knotport hesabına dahil değil.",
-          "rateLimitedBody": "Knotport Relay meşgul. Bir dakika bekleyip yeniden deneyin veya Tailscale ya da aynı Wi‑Fi üzerinden eşleştirmek için LAN kullanın."
+          "reconnectBody": "Knotport Gateway'i kullanmak için tekrar oturum açın veya Tailscale ya da aynı Wi-Fi üzerinden eşleştirmek için Yerel Ağı kullanın.",
+          "notEntitledTitle": "Knotport Gateway bu Knotport hesabına dahil değil.",
+          "rateLimitedBody": "Knotport Gateway meşgul. Bir dakika bekleyip yeniden deneyin veya Tailscale ya da aynı Wi‑Fi üzerinden eşleştirmek için LAN kullanın."
         },
         "relayClockSkewMessage": {
           "message": "Bilgisayarınızın saati yaklaşık {{seconds}} saniye farklı. Otomatik saat ayarını açıp yeniden deneyin."
@@ -19916,7 +19916,7 @@
           "signout": {
             "confirm": {
               "title": "Knotport'dan çıkış yapılsın mı?",
-              "description": "Yeniden oturum açana kadar Artifact'ler ve Knotport Relay kullanılamayacak. Yerel projeleriniz ve worktree'leriniz etkilenmeyecek.",
+              "description": "Yeniden oturum açana kadar Artifact'ler ve Knotport Gateway kullanılamayacak. Yerel projeleriniz ve worktree'leriniz etkilenmeyecek.",
               "cancel": "İptal",
               "action": "Çıkış yap"
             }
@@ -20277,8 +20277,8 @@
       "UnexpectedSignoutCard": {
         "9f2c1a4b7d": "Oturumunuz kapatıldı",
         "3e8f5c2a91": "Kapat",
-        "7b4d9e1f2a": "Artifact paylaşımını, Knotport Relay'i ve beceri paylaşımını geri yüklemek için {{value0}} olarak yeniden oturum açın.",
-        "5a1c8d3e6f": "Artifact paylaşımını, Knotport Relay'i ve beceri paylaşımını geri yüklemek için yeniden oturum açın.",
+        "7b4d9e1f2a": "Artifact paylaşımını, Knotport Gateway'i ve beceri paylaşımını geri yüklemek için {{value0}} olarak yeniden oturum açın.",
+        "5a1c8d3e6f": "Artifact paylaşımını, Knotport Gateway'i ve beceri paylaşımını geri yüklemek için yeniden oturum açın.",
         "1f6b2c9d4e": "Geri kazandıklarınız",
         "8d2e4f7a1b": "Artifact paylaşımı",
         "2c9a5b6e8d": "HTML ve Markdown dosyalarını yayınlayın ve tüm paylaşılan bağlantıları Knotport'dan yönetin.",
@@ -24014,7 +24014,6 @@
         "loadingDevices": "Eşleştirilmiş telefonlar yükleniyor…",
         "gatewayConnected": "{{gateway}} · Bağlandı",
         "gatewayConnecting": "{{gateway}} · Bağlanıyor…",
-        "gatewayRoute": "Ağ geçitleri · {{route}}",
         "getApp": "Uygulamayı edinin",
         "pairedCount": "{{count}} eşleştirildi",
         "close": "Kapat",

@@ -106,7 +106,7 @@ export const getMobilePaneSearchEntries = createLocalizedCatalog(() => [
       'Choose how your phone reaches this computer and its tasks.'
     ),
     keywords: [
-      translate('components.mobile.gateways.cloud', 'Cloud gateway (optional)'),
+      translate('components.mobile.gateways.service.knotportName', 'Knotport Gateway'),
       translate('components.mobile.gateways.internet', 'Internet access')
     ]
   },

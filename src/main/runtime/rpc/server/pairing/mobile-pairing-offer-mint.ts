@@ -77,7 +77,7 @@ function relayMintFailed(relayFailure: MobileRelayMintFailure): PairingOfferUnav
     available: false,
     reason: 'relay_mint_failed',
     guidance:
-      'Knotport Relay could not create a pairing invite. Use LAN (Tailscale or same Wi‑Fi) or retry Relay.',
+      'Knotport Gateway could not create a pairing invite. Use LAN (Tailscale or same Wi‑Fi) or retry Knotport Gateway.',
     relayFailure
   }
 }
@@ -135,7 +135,7 @@ export async function mintAutomaticMobilePairingOffer(
     return relayMintFailed({
       code: 'relay_provider_unavailable',
       stage: 'provider_missing',
-      message: 'Knotport Relay is not available on this host'
+      message: 'Knotport Gateway is not available on this host'
     })
   }
   // Mint the Relay invite before writing to knotport-devices.json so failed/aborted mints leave no pending rows.

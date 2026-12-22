@@ -151,7 +151,7 @@ export function DesktopPairingNotificationCard({
               'External network'
             )
           : notification.source === 'relay'
-            ? t('auto.components.mobile.DesktopPairingNotificationToast.relayBadge', 'Relay')
+            ? t('auto.components.mobile.DesktopPairingNotificationToast.relayBadge', 'Gateway')
             : notification.source === 'tailnet'
               ? t('auto.components.mobile.DesktopPairingNotificationToast.tailnetBadge', 'Tailnet')
               : null
@@ -185,7 +185,7 @@ export function DesktopPairingNotificationCard({
     ) : notification.source === 'relay' ? (
       t(
         'auto.components.mobile.DesktopPairingNotificationToast.pairedRelayBody',
-        '{{deviceName}} connected via Knotport Relay.',
+        '{{deviceName}} connected via Knotport Gateway.',
         { deviceName }
       )
     ) : notification.source === 'tailnet' ? (

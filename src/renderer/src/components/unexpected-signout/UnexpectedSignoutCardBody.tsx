@@ -68,12 +68,12 @@ export function UnexpectedSignoutCardBody({
             {email
               ? t(
                   'auto.components.UnexpectedSignoutCard.7b4d9e1f2a',
-                  'Sign in again as {{value0}} to restore Artifact sharing, Knotport Relay, and skill sharing.',
+                  'Sign in again as {{value0}} to restore Artifact sharing, Knotport Gateway, and skill sharing.',
                   { value0: email }
                 )
               : t(
                   'auto.components.UnexpectedSignoutCard.5a1c8d3e6f',
-                  'Sign in again to restore Artifact sharing, Knotport Relay, and skill sharing.'
+                  'Sign in again to restore Artifact sharing, Knotport Gateway, and skill sharing.'
                 )}
           </p>
 

@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import type { PairedMobileDevice } from '../paired-mobile-devices'
+import { useManagedRoute, type ManagedRoute } from '../use-managed-route'
 import { PhoneLiveTransportPill, PhoneRoutePolicyMenu } from './PhoneRoutePolicyMenu'
 import { isPhoneActive } from './use-phone-paired-devices'
 import { confirmPairedDeviceRevocation } from '../pairing/confirm-paired-device-revocation'
@@ -27,6 +28,7 @@ function PairedPhoneCard({
   revoking,
   hasOwnGateway,
   ownGatewayHost,
+  managedRoute,
   relayBlocked,
   onRevoke,
   onTaskAccessChange,
@@ -37,6 +39,7 @@ function PairedPhoneCard({
   revoking: boolean
   hasOwnGateway: boolean
   ownGatewayHost: string | null
+  managedRoute: ManagedRoute
   relayBlocked: boolean
   onRevoke: () => void
   onTaskAccessChange: (enabled: boolean) => void
@@ -104,6 +107,7 @@ function PairedPhoneCard({
             onChange={onRoutePolicyChange}
             hasOwnGateway={hasOwnGateway}
             ownGatewayHost={ownGatewayHost}
+            managedRoute={managedRoute}
             relayBlocked={relayBlocked}
             disabled={revoking}
             ariaLabel={t(
@@ -165,6 +169,7 @@ export function PhonePairedDevicesTab({
   footer: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const { managedRoute } = useManagedRoute()
   const now = useNow()
   return (
     <div className="flex flex-col">
@@ -178,6 +183,7 @@ export function PhonePairedDevicesTab({
               revoking={revokingDeviceIds.includes(device.deviceId)}
               hasOwnGateway={hasOwnGateway}
               ownGatewayHost={ownGatewayHost}
+              managedRoute={managedRoute}
               relayBlocked={relayBlocked}
               onRevoke={() => {
                 if (confirmPairedDeviceRevocation(device.name)) {

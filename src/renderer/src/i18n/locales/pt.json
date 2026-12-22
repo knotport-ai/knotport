@@ -3137,7 +3137,7 @@
       "signInFailedDetail": "O navegador abriu o console mesmo assim. Entre lá para continuar."
     },
     "mobile": {
-      "teamDisabledRelay": "O Knotport Relay foi desativado pela sua equipe. Use a LAN."
+      "teamDisabledRelay": "O Knotport Gateway foi desativado pela sua equipe. Use a LAN."
     },
     "computerUse": {
       "teamDisabled": "O Uso do Computador foi desativado pela sua equipe."
@@ -8841,14 +8841,14 @@
           "connected": "Conectado",
           "reconnectRequired": "Sua sessão expirou. Entre novamente para usar os recursos na nuvem.",
           "unavailable": "O login do Knotport não está disponível nesta versão.",
-          "signedOut": "Entre para estender o Knotport com recursos na nuvem, incluindo Artefatos e Knotport Relay.",
+          "signedOut": "Entre para estender o Knotport com recursos na nuvem, incluindo Artefatos e Knotport Gateway.",
           "checking": "Verificando o status da conta…",
           "account": "Conta do Knotport",
           "signOut": "Sair",
           "signInAgain": "Entrar novamente",
           "signIn": "Entrar no Knotport",
           "title": "Conta do Knotport",
-          "searchDescription": "Entre ou saia da conta usada por Artefatos e Knotport Relay.",
+          "searchDescription": "Entre ou saia da conta usada por Artefatos e Knotport Gateway.",
           "managed": "Sua equipe gerencia algumas configurações do Knotport.",
           "deviceReportNamedViewers": "Proprietários e administradores de {{teams}} podem ver os relatórios deste dispositivo.",
           "deviceReportViewers": "Proprietários e administradores da equipe podem ver os relatórios deste dispositivo.",
@@ -9408,10 +9408,10 @@
           "reconnecting": "Reconectando",
           "unavailable": "Indisponível",
           "pathGroup": "Como o celular alcança este computador",
-          "anywhereTitle": "Knotport Relay",
-          "anywhereDescription": "O celular pode estar na rede celular ou em qualquer Wi-Fi. Login necessário somente para o Relay.",
-          "relayUnavailable": "O Knotport Relay não está disponível nesta versão. Use a LAN.",
-          "signIn": "Entrar para o Relay",
+          "anywhereTitle": "Knotport Gateway",
+          "anywhereDescription": "O celular pode estar na rede celular ou em qualquer Wi-Fi. Login necessário somente para o Knotport Gateway.",
+          "relayUnavailable": "O Knotport Gateway não está disponível nesta versão. Use a LAN.",
+          "signIn": "Entrar para o Knotport Gateway",
           "signInAgain": "Entrar novamente",
           "localTitle": "LAN",
           "localDescription": "O celular precisa estar neste Wi-Fi ou conectado via Tailscale. Nenhuma conta necessária.",
@@ -9926,7 +9926,7 @@
           "regenerate": "Gerar código QR novamente",
           "generate": "Gerar código QR",
           "refresh": "Atualizar interfaces de rede",
-          "step2RelayDescription": "Opcional. Escolha o endereço Wi-Fi ou Tailscale que seu celular deve usar quando estiver perto — geralmente mais rápido que o Relay. O Relay ainda funciona quando você está fora.",
+          "step2RelayDescription": "Opcional. Escolha o endereço Wi-Fi ou Tailscale que seu celular deve usar quando estiver perto — geralmente mais rápido que o Knotport Gateway. O Knotport Gateway ainda funciona quando você está fora.",
           "step2RelayDisclosure": "Também usar um caminho local mais rápido"
         },
         "pluginError": {
@@ -10481,7 +10481,7 @@
           "envExposedAll": "Os scripts são executados neste computador com todo o seu ambiente, incluindo {{names}}. Defina passEnv na receita para passar apenas o necessário."
         },
         "MobileRelayBetaNotice": {
-          "notice": "O Knotport Relay está em beta."
+          "notice": "O Knotport Gateway está em beta."
         },
         "shortcutDefinitionCatalog": {
           "missionControlConflict": "Bloqueado pelo Mission Control. Remapeie aqui ou altere nas Configurações do Sistema.",
@@ -18594,11 +18594,11 @@
           "pairingQrError": "Este código de pareamento não pôde ser renderizado como um código QR. Copie-o no Knotport Mobile em vez disso.",
           "noRelayCode": "Nenhum código de pareamento disponível",
           "noPairingCode": "Nenhum código de pareamento disponível",
-          "qrSignInRequired": "Entre para criar um código de pareamento do Relay",
+          "qrSignInRequired": "Entre para criar um código de pareamento do Knotport Gateway",
           "qrRenderFailed": "O QR não pôde ser renderizado — copie o código abaixo",
           "qrGeneratePrompt": "Gere um código de pareamento para continuar",
           "pairingCodeReady": "Código de pareamento pronto",
-          "directAddressHint": "Opcional. Escolha o endereço de Wi‑Fi ou Tailscale que seu celular deve usar quando estiver por perto — geralmente mais rápido que o Relay. O Relay ainda funciona quando você estiver fora.",
+          "directAddressHint": "Opcional. Escolha o endereço de Wi‑Fi ou Tailscale que seu celular deve usar quando estiver por perto — geralmente mais rápido que o Knotport Gateway. O Knotport Gateway ainda funciona quando você estiver fora.",
           "androidHelp": {
             "guide": "Guia de instalação"
           },
@@ -18618,7 +18618,7 @@
           "blocked-title": "O Windows pode estar bloqueando o Knotport Mobile",
           "blocked-description": "Uma regra de Bloqueio de entrada existente pode sobrescrever a exceção de pareamento. O reparo remove regras TCP conflitantes para este app Knotport e depois permite a porta {{port}} em redes Privadas.",
           "repair": "Reparar acesso ao firewall",
-          "relay-note": "O pareamento ainda funciona pelo Knotport Relay — permitir isto apenas adiciona a conexão local mais rápida."
+          "relay-note": "O pareamento ainda funciona pelo Knotport Gateway — permitir isto apenas adiciona a conexão local mais rápida."
         },
         "MobilePage": {
           "baea63c445": "Falha ao copiar o link",
@@ -18633,20 +18633,20 @@
           "diagnosticsCopyFailed": "Falha ao copiar os diagnósticos"
         },
         "MobileRelayMintFailureNotice": {
-          "retryingTitle": "Tentando o Knotport Relay novamente…",
-          "unavailableTitle": "O Knotport Relay não está disponível neste desktop.",
-          "title": "Não foi possível criar um código de pareamento do Relay.",
+          "retryingTitle": "Tentando o Knotport Gateway novamente…",
+          "unavailableTitle": "O Knotport Gateway não está disponível neste desktop.",
+          "title": "Não foi possível criar um código de pareamento do Knotport Gateway.",
           "retryingBody": "Criando um novo código de pareamento. Isso pode levar um momento em uma conexão remota.",
           "unavailableBody": "Use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
           "body": "Tente novamente, ou use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
           "useLan": "Usar LAN",
           "retrying": "Tentando novamente…",
-          "retry": "Tentar Relay novamente",
+          "retry": "Tentar novamente",
           "copyDiagnostics": "Copiar diagnósticos",
           "reconnectTitle": "Sua sessão da conta Knotport expirou.",
-          "reconnectBody": "Entre novamente para usar o Knotport Relay, ou use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
-          "notEntitledTitle": "O Knotport Relay não está incluído nesta conta Knotport.",
-          "rateLimitedBody": "O Knotport Relay está ocupado. Aguarde um minuto e tente novamente ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi."
+          "reconnectBody": "Entre novamente para usar o Knotport Gateway, ou use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
+          "notEntitledTitle": "O Knotport Gateway não está incluído nesta conta Knotport.",
+          "rateLimitedBody": "O Knotport Gateway está ocupado. Aguarde um minuto e tente novamente ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi."
         },
         "CustomNetworkAddressDialog": {
           "title": "Endereço de rede personalizado",
@@ -20970,8 +20970,8 @@
       "UnexpectedSignoutCard": {
         "9f2c1a4b7d": "Você foi desconectado",
         "3e8f5c2a91": "Descartar",
-        "7b4d9e1f2a": "Entre novamente como {{value0}} para restaurar o compartilhamento de artefatos, o Knotport Relay, e o compartilhamento de skills.",
-        "5a1c8d3e6f": "Entre novamente para restaurar o compartilhamento de artefatos, o Knotport Relay, e o compartilhamento de skills.",
+        "7b4d9e1f2a": "Entre novamente como {{value0}} para restaurar o compartilhamento de artefatos, o Knotport Gateway, e o compartilhamento de skills.",
+        "5a1c8d3e6f": "Entre novamente para restaurar o compartilhamento de artefatos, o Knotport Gateway, e o compartilhamento de skills.",
         "1f6b2c9d4e": "O que você recupera",
         "8d2e4f7a1b": "Compartilhamento de artefatos",
         "2c9a5b6e8d": "Publique arquivos HTML e Markdown e gerencie todos os links compartilhados a partir do Knotport.",
@@ -21264,7 +21264,7 @@
           "signout": {
             "confirm": {
               "title": "Sair do Knotport?",
-              "description": "Os artefatos e o Knotport Relay ficarão indisponíveis até você entrar novamente. Seus projetos e worktrees locais não serão afetados.",
+              "description": "Os artefatos e o Knotport Gateway ficarão indisponíveis até você entrar novamente. Seus projetos e worktrees locais não serão afetados.",
               "cancel": "Cancelar",
               "action": "Sair"
             }
@@ -25169,7 +25169,6 @@
         "loadingDevices": "Carregando celulares pareados…",
         "gatewayConnected": "{{gateway}} · Conectado",
         "gatewayConnecting": "{{gateway}} · Conectando…",
-        "gatewayRoute": "Gateways · {{route}}",
         "getApp": "Baixar o app",
         "pairedCount": "{{count}} pareado(s)",
         "close": "Fechar",

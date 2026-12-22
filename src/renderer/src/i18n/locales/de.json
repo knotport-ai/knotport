@@ -2214,7 +2214,7 @@
       "signInFailedDetail": "Der Browser hat sie trotzdem geöffnet. Dort anmelden, um fortzufahren."
     },
     "mobile": {
-      "teamDisabledRelay": "Knotport Relay ist vom Team ausgeschaltet. LAN verwenden."
+      "teamDisabledRelay": "Knotport Gateway ist vom Team ausgeschaltet. LAN verwenden."
     },
     "computerUse": {
       "teamDisabled": "Computer Use ist vom Team ausgeschaltet."
@@ -13287,10 +13287,10 @@
           "reconnecting": "Wird erneut verbunden",
           "unavailable": "Nicht verfügbar",
           "pathGroup": "Verbindungsweg vom Smartphone zu diesem Computer",
-          "anywhereTitle": "Knotport Relay",
-          "anywhereDescription": "Das Smartphone kann Mobilfunk oder ein beliebiges WLAN nutzen. Eine Anmeldung ist nur für Relay erforderlich.",
-          "relayUnavailable": "Knotport Relay ist in diesem Build nicht verfügbar. LAN verwenden.",
-          "signIn": "Für Relay anmelden",
+          "anywhereTitle": "Knotport Gateway",
+          "anywhereDescription": "Das Smartphone kann Mobilfunk oder ein beliebiges WLAN nutzen. Eine Anmeldung ist nur für Knotport Gateway erforderlich.",
+          "relayUnavailable": "Knotport Gateway ist in diesem Build nicht verfügbar. LAN verwenden.",
+          "signIn": "Für Knotport Gateway anmelden",
           "signInAgain": "Erneut anmelden",
           "localTitle": "LAN",
           "localDescription": "Das Smartphone muss mit diesem WLAN oder über Tailscale verbunden sein. Kein Konto erforderlich.",
@@ -13307,7 +13307,7 @@
           "regenerate": "QR-Code erneut generieren",
           "generate": "QR-Code generieren",
           "refresh": "Netzwerkschnittstellen aktualisieren",
-          "step2RelayDescription": "Optional. Die WLAN- oder Tailscale-Adresse auswählen, die das Smartphone in der Nähe verwenden soll – meist schneller als Relay. Relay funktioniert auch unterwegs.",
+          "step2RelayDescription": "Optional. Die WLAN- oder Tailscale-Adresse auswählen, die das Smartphone in der Nähe verwenden soll – meist schneller als Knotport Gateway. Knotport Gateway funktioniert auch unterwegs.",
           "step2RelayDisclosure": "Zusätzlich eine schnellere lokale Verbindung nutzen"
         },
         "MachineNameField": {
@@ -13333,7 +13333,7 @@
           "manageConnectionLink": "Integrationen"
         },
         "MobileRelayBetaNotice": {
-          "notice": "Knotport Relay befindet sich in der Betaphase."
+          "notice": "Knotport Gateway befindet sich in der Betaphase."
         },
         "EditorFontFamilySetting": {
           "description": "Schriftart für Datei-Editoren und Diff-Ansichten. Leer lassen, um die Terminal-Schriftart zu übernehmen.",
@@ -13803,14 +13803,14 @@
           "connected": "Verbunden",
           "reconnectRequired": "Die Sitzung ist abgelaufen. Erneut anmelden, um Cloud-Funktionen zu nutzen.",
           "unavailable": "Die Knotport-Anmeldung ist in diesem Build nicht verfügbar.",
-          "signedOut": "Anmelden, um Knotport um Cloud-Funktionen wie Artefakte und Knotport Relay zu erweitern.",
+          "signedOut": "Anmelden, um Knotport um Cloud-Funktionen wie Artefakte und Knotport Gateway zu erweitern.",
           "checking": "Kontostatus wird geprüft…",
           "account": "Knotport-Konto",
           "signOut": "Abmelden",
           "signInAgain": "Erneut anmelden",
           "signIn": "Bei Knotport anmelden",
           "title": "Knotport-Konto",
-          "searchDescription": "Beim Konto für Artefakte und Knotport Relay anmelden oder abmelden.",
+          "searchDescription": "Beim Konto für Artefakte und Knotport Gateway anmelden oder abmelden.",
           "managed": "Das Team verwaltet einige Knotport-Einstellungen.",
           "deviceReportNamedViewers": "Inhaber und Administratoren von {{teams}} können Berichte dieses Geräts einsehen.",
           "deviceReportViewers": "Team-Inhaber und -Administratoren können Berichte dieses Geräts einsehen.",
@@ -16916,11 +16916,11 @@
           "pairingQrError": "Dieser Kopplungscode konnte nicht als QR-Code dargestellt werden. Stattdessen in Knotport Mobile kopieren.",
           "noRelayCode": "Kein Kopplungscode verfügbar",
           "noPairingCode": "Kein Kopplungscode verfügbar",
-          "qrSignInRequired": "Anmelden, um einen Relay-Kopplungscode zu erstellen",
+          "qrSignInRequired": "Anmelden, um einen Knotport-Gateway-Kopplungscode zu erstellen",
           "qrRenderFailed": "QR-Code konnte nicht dargestellt werden – den Code unten kopieren",
           "qrGeneratePrompt": "Kopplungscode generieren, um fortzufahren",
           "pairingCodeReady": "Kopplungscode bereit",
-          "directAddressHint": "Optional. Die WLAN- oder Tailscale-Adresse auswählen, die das Smartphone in der Nähe verwenden soll – meist schneller als Relay. Relay funktioniert auch unterwegs.",
+          "directAddressHint": "Optional. Die WLAN- oder Tailscale-Adresse auswählen, die das Smartphone in der Nähe verwenden soll – meist schneller als Knotport Gateway. Knotport Gateway funktioniert auch unterwegs.",
           "androidHelp": {
             "guide": "Installationsanleitung"
           },
@@ -16978,23 +16978,23 @@
           "blocked-title": "Windows blockiert möglicherweise Knotport Mobile",
           "blocked-description": "Eine vorhandene eingehende Regel vom Typ „Block“ kann die Kopplungsausnahme außer Kraft setzen. Die Reparatur entfernt widersprüchliche TCP-Regeln für diese Knotport-App und lässt anschließend Port {{port}} in Netzwerken vom Typ „Private“ zu.",
           "repair": "Firewall-Zugriff reparieren",
-          "relay-note": "Die Kopplung funktioniert weiterhin über Knotport Relay – diese Freigabe ermöglicht zusätzlich die schnellere lokale Verbindung."
+          "relay-note": "Die Kopplung funktioniert weiterhin über Knotport Gateway – diese Freigabe ermöglicht zusätzlich die schnellere lokale Verbindung."
         },
         "MobileRelayMintFailureNotice": {
-          "retryingTitle": "Erneuter Versuch mit Knotport Relay…",
-          "unavailableTitle": "Knotport Relay ist auf diesem Desktop-Computer nicht verfügbar.",
-          "title": "Relay-Kopplungscode konnte nicht erstellt werden.",
+          "retryingTitle": "Erneuter Versuch mit Knotport Gateway…",
+          "unavailableTitle": "Knotport Gateway ist auf diesem Desktop-Computer nicht verfügbar.",
+          "title": "Knotport-Gateway-Kopplungscode konnte nicht erstellt werden.",
           "retryingBody": "Ein neuer Kopplungscode wird erstellt. Dies kann über eine entfernte Verbindung einen Moment dauern.",
           "unavailableBody": "LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln.",
           "body": "Erneut versuchen oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln.",
           "useLan": "LAN verwenden",
           "retrying": "Wird erneut versucht…",
-          "retry": "Relay erneut versuchen",
+          "retry": "Erneut versuchen",
           "copyDiagnostics": "Diagnosedaten kopieren",
           "reconnectTitle": "Die Sitzung des Knotport-Kontos ist abgelaufen.",
-          "reconnectBody": "Erneut anmelden, um Knotport Relay zu nutzen, oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln.",
-          "notEntitledTitle": "Knotport Relay ist in diesem Knotport-Konto nicht enthalten.",
-          "rateLimitedBody": "Knotport Relay ist ausgelastet. Eine Minute warten und erneut versuchen oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln."
+          "reconnectBody": "Erneut anmelden, um Knotport Gateway zu nutzen, oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln.",
+          "notEntitledTitle": "Knotport Gateway ist in diesem Knotport-Konto nicht enthalten.",
+          "rateLimitedBody": "Knotport Gateway ist ausgelastet. Eine Minute warten und erneut versuchen oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln."
         },
         "relayClockSkewMessage": {
           "message": "Die Uhr deines Computers geht um etwa {{seconds}} Sekunden falsch. Aktiviere die automatische Zeiteinstellung und versuche es erneut."
@@ -19907,7 +19907,7 @@
           "signout": {
             "confirm": {
               "title": "Von Knotport abmelden?",
-              "description": "Artefakte und Knotport Relay sind bis zur erneuten Anmeldung nicht verfügbar. Lokale Projekte und Worktrees sind davon nicht betroffen.",
+              "description": "Artefakte und Knotport Gateway sind bis zur erneuten Anmeldung nicht verfügbar. Lokale Projekte und Worktrees sind davon nicht betroffen.",
               "cancel": "Abbrechen",
               "action": "Abmelden"
             }
@@ -20268,8 +20268,8 @@
       "UnexpectedSignoutCard": {
         "9f2c1a4b7d": "Die Anmeldung wurde beendet",
         "3e8f5c2a91": "Ausblenden",
-        "7b4d9e1f2a": "Erneut als {{value0}} anmelden, um das Teilen von Artefakten und Skills sowie Knotport Relay wieder zu nutzen.",
-        "5a1c8d3e6f": "Erneut anmelden, um das Teilen von Artefakten und Skills sowie Knotport Relay wieder zu nutzen.",
+        "7b4d9e1f2a": "Erneut als {{value0}} anmelden, um das Teilen von Artefakten und Skills sowie Knotport Gateway wieder zu nutzen.",
+        "5a1c8d3e6f": "Erneut anmelden, um das Teilen von Artefakten und Skills sowie Knotport Gateway wieder zu nutzen.",
         "1f6b2c9d4e": "Wieder verfügbare Funktionen",
         "8d2e4f7a1b": "Teilen von Artefakten",
         "2c9a5b6e8d": "HTML- und Markdown-Dateien veröffentlichen und alle geteilten Links in Knotport verwalten.",
@@ -24004,7 +24004,6 @@
         "loadingDevices": "Gekoppelte Smartphones werden geladen…",
         "gatewayConnected": "{{gateway}} · Verbunden",
         "gatewayConnecting": "{{gateway}} · Verbindung wird hergestellt…",
-        "gatewayRoute": "Gateways · {{route}}",
         "getApp": "App holen",
         "pairedCount": "{{count}} gekoppelt",
         "close": "Schließen",

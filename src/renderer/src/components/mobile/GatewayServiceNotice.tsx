@@ -3,6 +3,7 @@ import { Button } from '../ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
+import { useGatewayServiceHealth } from './use-gateway-service-health'
 
 function reason(failure: MobileRelayMintFailure, t: Translate): string {
   if (failure.code === 'relay_signed_out') {
@@ -24,6 +25,12 @@ function reason(failure: MobileRelayMintFailure, t: Translate): string {
     return t(
       'components.mobile.gateways.service.issueNotAllowed',
       'This account can’t use the gateway.'
+    )
+  }
+  if (failure.code === 'relay_host_limit') {
+    return t(
+      'components.mobile.gateways.service.issueComputerLimit',
+      'Your plan’s computer limit is reached. You can request more under Knotport Gateway.'
     )
   }
   if (failure.code === 'relay_rate_limited') {
@@ -52,9 +59,11 @@ export function GatewayServiceNotice({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const { kind } = useGatewayServiceHealth()
   if (failure === null) {
     return null
   }
+  const notAvailable = kind === 'not-available'
   return (
     <div
       className={cn(
@@ -66,21 +75,28 @@ export function GatewayServiceNotice({
     >
       <CloudOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <p className="min-w-0 flex-1">
-        {reason(failure, t)}{' '}
+        {notAvailable
+          ? t(
+              'components.mobile.gateways.service.issueNotAvailable',
+              'Knotport Gateway isn’t available yet.'
+            )
+          : reason(failure, t)}{' '}
         {t(
           'components.mobile.gateways.service.issueLocalCode',
           'Phones paired with this code work on the same network until paired again.'
         )}
       </p>
-      <Button
-        type="button"
-        variant="link-quiet"
-        size="inlineText"
-        disabled={busy}
-        onClick={onRetry}
-      >
-        {t('components.mobile.gateways.service.retry', 'Try again')}
-      </Button>
+      {notAvailable ? null : (
+        <Button
+          type="button"
+          variant="link-quiet"
+          size="inlineText"
+          disabled={busy}
+          onClick={onRetry}
+        >
+          {t('components.mobile.gateways.service.retry', 'Try again')}
+        </Button>
+      )}
     </div>
   )
 }

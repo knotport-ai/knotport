@@ -19,6 +19,7 @@ afterEach(async () => {
 it('clears the entered address only when asked to on its own', async () => {
   const userDataPath = await mkdtemp(join(tmpdir(), 'gateway-link-runtime-'))
   cleanups.push(() => rm(userDataPath, { recursive: true, force: true, maxRetries: 3 }))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: linking an address reads only the machine name.
   const runtime = { readMachineName: () => 'Computer' } as unknown as KnotportRuntimeService
   startGatewayLinkRuntime({
     runtime,

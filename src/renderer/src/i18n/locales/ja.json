@@ -1443,7 +1443,7 @@
       "signInFailedDetail": "コンソールはブラウザで開きました。続行するには、そこでサインインしてください。"
     },
     "mobile": {
-      "teamDisabledRelay": "Knotport Relay はチームによってオフにされています。LAN を使用してください。"
+      "teamDisabledRelay": "Knotport Gateway はチームによってオフにされています。LAN を使用してください。"
     },
     "computerUse": {
       "teamDisabled": "コンピュータ操作はチームによってオフにされています。"
@@ -12397,12 +12397,12 @@
           "available": "利用可能",
           "reconnecting": "再接続中",
           "unavailable": "利用不可",
-          "signIn": "Relay にサインイン",
+          "signIn": "Knotport Gateway にサインイン",
           "localDescription": "スマートフォンがこの Wi‑Fi または Tailscale に接続されている必要があります。アカウントは不要です。",
           "pathGroup": "スマートフォンがこのコンピュータに到達する方法",
-          "anywhereTitle": "Knotport Relay",
-          "anywhereDescription": "スマートフォンはモバイル回線または任意の Wi‑Fi から接続できます。サインインが必要なのは Relay のみです。",
-          "relayUnavailable": "このビルドでは Knotport Relay を利用できません。LAN をご利用ください。",
+          "anywhereTitle": "Knotport Gateway",
+          "anywhereDescription": "スマートフォンはモバイル回線または任意の Wi‑Fi から接続できます。サインインが必要なのは Knotport Gateway のみです。",
+          "relayUnavailable": "このビルドでは Knotport Gateway を利用できません。LAN をご利用ください。",
           "signInAgain": "再度サインインしてください",
           "localTitle": "LAN",
           "retrying": "再試行中",
@@ -12418,7 +12418,7 @@
           "step1Title": "接続方法",
           "step2Title": "このコンピュータのアドレス",
           "step2LocalDescription": "スマートフォンが Tailscale または Wi‑Fi でこのアドレスに到達できる必要があります。",
-          "step2RelayDescription": "任意。近く（同じ Wi‑Fi または Tailscale）にいるときにスマホが使うアドレスを選びます。通常は Relay より高速です。外出中は引き続き Relay が使われます。",
+          "step2RelayDescription": "任意。近く（同じ Wi‑Fi または Tailscale）にいるときにスマホが使うアドレスを選びます。通常は Knotport Gateway より高速です。外出中は引き続き Knotport Gateway が使われます。",
           "step2RelayDisclosure": "より速いローカル経路も使う"
         },
         "MachineNameField": {
@@ -12444,7 +12444,7 @@
           "manageConnectionLink": "連携"
         },
         "MobileRelayBetaNotice": {
-          "notice": "Knotport Relay はベータ版です。"
+          "notice": "Knotport Gateway はベータ版です。"
         },
         "EditorFontFamilySetting": {
           "description": "ファイルエディターと差分ビューで使用されるフォント。空の場合はターミナルフォントに従います。",
@@ -12982,14 +12982,14 @@
           "connected": "接続済み",
           "reconnectRequired": "セッションの有効期限が切れました。クラウド機能を使用するには、再度サインインします。",
           "unavailable": "このビルドでは Knotport サインインは利用できません。",
-          "signedOut": "サインインして、Artifacts や Knotport Relay などのクラウド機能を使用して Knotport を拡張します。",
+          "signedOut": "サインインして、Artifacts や Knotport Gateway などのクラウド機能を使用して Knotport を拡張します。",
           "checking": "アカウントのステータスを確認しています…",
           "account": "Knotport アカウント",
           "signOut": "サインアウト",
           "signInAgain": "再度サインインしてください",
           "signIn": "Knotport にサインインする",
           "title": "Knotport アカウント",
-          "searchDescription": "Artifacts と Knotport Relay で使用されるアカウントにサインインまたはサインアウトします。",
+          "searchDescription": "Artifacts と Knotport Gateway で使用されるアカウントにサインインまたはサインアウトします。",
           "managed": "一部の Knotport 設定はチームによって管理されています。",
           "deviceReportNamedViewers": "{{teams}} のオーナーと管理者は、このデバイスからのレポートを表示できます。",
           "deviceReportViewers": "チームのオーナーと管理者は、このデバイスからのレポートを表示できます。",
@@ -15968,10 +15968,10 @@
           "34f878d04f": "{{value0}}を取り消す",
           "a6cffbbb0b": "コードを生成する",
           "pairingQrError": "このペアリングコードを QR コードとして表示できませんでした。代わりに Knotport Mobile にコピーしてください。",
-          "directAddressHint": "任意。近く（同じ Wi‑Fi または Tailscale）にいるときにスマホが使うアドレスを選びます。通常は Relay より高速です。外出中は引き続き Relay が使われます。",
+          "directAddressHint": "任意。近く（同じ Wi‑Fi または Tailscale）にいるときにスマホが使うアドレスを選びます。通常は Knotport Gateway より高速です。外出中は引き続き Knotport Gateway が使われます。",
           "noRelayCode": "利用可能なペアリングコードがありません",
           "noPairingCode": "利用可能なペアリングコードがありません",
-          "qrSignInRequired": "サインインしてリレーペアリングコードを作成する",
+          "qrSignInRequired": "サインインして Knotport Gateway ペアリングコードを作成する",
           "qrRenderFailed": "QR をレンダリングできませんでした - 以下のコードをコピーしてください",
           "qrGeneratePrompt": "続行するにはペアリングコードを生成してください",
           "pairingCodeReady": "ペアリングコードの準備完了",
@@ -16032,23 +16032,23 @@
           "blocked-title": "Windowsが Knotport モバイルをブロックしている可能性があります",
           "blocked-description": "既存のインバウンドブロックルールがペアリング例外を上書きする可能性があります。修復はこの Knotport アプリの競合するTCPルールを削除し、プライベートネットワーク上のポート{{port}}を許可します。",
           "repair": "ファイアウォールアクセスを修復",
-          "relay-note": "ペアリングは Knotport Relay 経由で引き続き機能します。許可すると、より高速なローカル接続が追加されるだけです。"
+          "relay-note": "ペアリングは Knotport Gateway 経由で引き続き機能します。許可すると、より高速なローカル接続が追加されるだけです。"
         },
         "MobileRelayMintFailureNotice": {
-          "retryingTitle": "Knotport リレーを再試行しています…",
-          "unavailableTitle": "Knotport Relay はこのデスクトップでは使用できません。",
-          "title": "リレーペアリングコードを作成できませんでした。",
+          "retryingTitle": "Knotport Gateway を再試行しています…",
+          "unavailableTitle": "Knotport Gateway はこのデスクトップでは使用できません。",
+          "title": "Knotport Gateway ペアリングコードを作成できませんでした。",
           "retryingBody": "新規ペアリングコードを作成します。リモート接続ではこれに少し時間がかかる場合があります。",
           "unavailableBody": "LAN を使用して、Tailscale または同じ Wi-Fi 経由でペアリングします。",
           "body": "再試行するか、LAN を使用して Tailscale または同じ Wi-Fi 経由でペアリングします。",
           "useLan": "LANを使用する",
           "retrying": "再試行中…",
-          "retry": "リトライリレー",
+          "retry": "再試行",
           "copyDiagnostics": "コピー診断",
           "reconnectTitle": "Knotport アカウントのセッションが期限切れになりました。",
-          "reconnectBody": "もう一度サインインして Knotport Relay を使用するか、LAN を使用して Tailscale または同じ Wi-Fi 経由でペアリングします。",
-          "notEntitledTitle": "Knotport Relay はこの Knotport アカウントには含まれていません。",
-          "rateLimitedBody": "Knotport Relay が混雑しています。1 分待って再試行するか、LAN を使用して Tailscale または同じ Wi‑Fi 経由でペアリングしてください。"
+          "reconnectBody": "もう一度サインインして Knotport Gateway を使用するか、LAN を使用して Tailscale または同じ Wi-Fi 経由でペアリングします。",
+          "notEntitledTitle": "Knotport Gateway はこの Knotport アカウントには含まれていません。",
+          "rateLimitedBody": "Knotport Gateway が混雑しています。1 分待って再試行するか、LAN を使用して Tailscale または同じ Wi‑Fi 経由でペアリングしてください。"
         },
         "relayClockSkewMessage": {
           "message": "コンピューターの時計が約 {{seconds}} 秒ずれています。時刻の自動設定をオンにしてから、もう一度お試しください。"
@@ -19294,8 +19294,8 @@
       "UnexpectedSignoutCard": {
         "9f2c1a4b7d": "サインアウトされました",
         "3e8f5c2a91": "閉じる",
-        "7b4d9e1f2a": "アーティファクトの共有、Knotport Relay、およびスキルの共有を復元するには、{{value0}} として再度サインインします。",
-        "5a1c8d3e6f": "再度サインインして、アーティファクトの共有、Knotport Relay、およびスキルの共有を復元します。",
+        "7b4d9e1f2a": "アーティファクトの共有、Knotport Gateway、およびスキルの共有を復元するには、{{value0}} として再度サインインします。",
+        "5a1c8d3e6f": "再度サインインして、アーティファクトの共有、Knotport Gateway、およびスキルの共有を復元します。",
         "1f6b2c9d4e": "何が戻ってくるか",
         "8d2e4f7a1b": "成果物の共有",
         "2c9a5b6e8d": "HTML ファイルと Markdown ファイルを公開し、Knotport からのすべての共有リンクを管理します。",
@@ -22924,7 +22924,6 @@
         "loadingDevices": "ペアリング済みのスマートフォンを読み込み中…",
         "gatewayConnected": "{{gateway}} · 接続済み",
         "gatewayConnecting": "{{gateway}} · 接続中…",
-        "gatewayRoute": "ゲートウェイ · {{route}}",
         "getApp": "アプリを入手",
         "pairedCount": "{{count}} 台ペアリング済み",
         "close": "閉じる",

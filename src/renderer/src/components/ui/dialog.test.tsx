@@ -100,3 +100,25 @@ describe('DialogHeader close-button spacing', () => {
     expect(header?.className).toContain(TITLE_CLOSE_SPACE_CLASS)
   })
 })
+
+describe('DialogContent solid surface', () => {
+  it('is opaque in the tone of the popover it opens over, without changing the default glass', () => {
+    const surface = (solid: boolean): string => {
+      render(
+        <Dialog open>
+          <DialogContent surface={solid ? 'solid' : undefined}>
+            <DialogTitle>Gateways</DialogTitle>
+            <DialogDescription>Description</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      )
+      const { className } = screen.getByRole('dialog')
+      cleanup()
+      return className
+    }
+    for (const token of ['bg-floating-surface', 'dark:bg-surface-peek', 'backdrop-blur-none']) {
+      expect(surface(true)).toContain(token)
+      expect(surface(false)).not.toContain(token)
+    }
+  })
+})

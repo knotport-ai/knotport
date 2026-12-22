@@ -51,12 +51,12 @@ export function MobileRelayMintFailureNotice({
   const title = visibleBusy
     ? t(
         'auto.components.mobile.MobileRelayMintFailureNotice.retryingTitle',
-        'Retrying Knotport Relay…'
+        'Retrying Knotport Gateway…'
       )
     : providerMissing
       ? t(
           'auto.components.mobile.MobileRelayMintFailureNotice.unavailableTitle',
-          'Knotport Relay isn’t available on this desktop.'
+          'Knotport Gateway isn’t available on this desktop.'
         )
       : signInPrompt === 'expired'
         ? t(
@@ -66,16 +66,16 @@ export function MobileRelayMintFailureNotice({
         : signInPrompt === 'sign-in'
           ? t(
               'auto.components.mobile.MobileRelayMintFailureNotice.signInTitle',
-              'Knotport Relay needs a Knotport account.'
+              'Knotport Gateway needs a Knotport account.'
             )
           : notEntitled
             ? t(
                 'auto.components.mobile.MobileRelayMintFailureNotice.notEntitledTitle',
-                'Knotport Relay isn’t included with this Knotport account.'
+                'Knotport Gateway isn’t included with this Knotport account.'
               )
             : t(
                 'auto.components.mobile.MobileRelayMintFailureNotice.title',
-                'Couldn’t create a Relay pairing code.'
+                'Couldn’t create a Knotport Gateway pairing code.'
               )
   const body = visibleBusy
     ? t(
@@ -90,29 +90,34 @@ export function MobileRelayMintFailureNotice({
       : signInPrompt === 'expired'
         ? t(
             'auto.components.mobile.MobileRelayMintFailureNotice.reconnectBody',
-            'Sign in again to use Knotport Relay, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+            'Sign in again to use Knotport Gateway, or use LAN to pair over Tailscale or the same Wi‑Fi.'
           )
         : signInPrompt === 'sign-in'
           ? t(
               'auto.components.mobile.MobileRelayMintFailureNotice.signInBody',
-              'Sign in under Settings > Knotport Account to use Knotport Relay, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+              'Sign in under Settings > Knotport Account to use Knotport Gateway, or use LAN to pair over Tailscale or the same Wi‑Fi.'
             )
           : notEntitled
             ? t(
                 'auto.components.mobile.MobileRelayMintFailureNotice.unavailableBody',
                 'Use LAN to pair over Tailscale or the same Wi‑Fi.'
               )
-            : failure.code === 'relay_rate_limited'
+            : failure.code === 'relay_host_limit'
               ? t(
-                  'auto.components.mobile.MobileRelayMintFailureNotice.rateLimitedBody',
-                  'Knotport Relay is busy. Wait a minute and retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+                  'auto.components.mobile.MobileRelayMintFailureNotice.computerLimitBody',
+                  'Your plan’s computer limit is reached. Request more under Gateways, or use LAN to pair over Tailscale or the same Wi‑Fi.'
                 )
-              : failure.code === 'relay_clock_skew' && failure.clockOffsetMs !== undefined
-                ? relayClockSkewMessage(failure.clockOffsetMs, t)
-                : t(
-                    'auto.components.mobile.MobileRelayMintFailureNotice.body',
-                    'Retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+              : failure.code === 'relay_rate_limited'
+                ? t(
+                    'auto.components.mobile.MobileRelayMintFailureNotice.rateLimitedBody',
+                    'Knotport Gateway is busy. Wait a minute and retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
                   )
+                : failure.code === 'relay_clock_skew' && failure.clockOffsetMs !== undefined
+                  ? relayClockSkewMessage(failure.clockOffsetMs, t)
+                  : t(
+                      'auto.components.mobile.MobileRelayMintFailureNotice.body',
+                      'Retry, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+                    )
 
   return (
     <div
@@ -152,7 +157,7 @@ export function MobileRelayMintFailureNotice({
                   )
                 : t(
                     'auto.components.settings.MobilePairingConnectionOptions.signIn',
-                    'Sign in for Relay'
+                    'Sign in for Knotport Gateway'
                   )}
             </KnotportSignInButton>
           ) : null}
@@ -176,7 +181,7 @@ export function MobileRelayMintFailureNotice({
               {visibleBusy ? <Loader2 className="animate-spin" /> : null}
               {visibleBusy
                 ? t('auto.components.mobile.MobileRelayMintFailureNotice.retrying', 'Retrying…')
-                : t('auto.components.mobile.MobileRelayMintFailureNotice.retry', 'Retry Relay')}
+                : t('auto.components.mobile.MobileRelayMintFailureNotice.retry', 'Try again')}
             </Button>
           ) : null}
           <Button

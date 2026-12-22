@@ -8,7 +8,9 @@ function register() {
   const handlers = new Map<string, Handler>()
   const gatewayLink = vi.fn(async () => ({ ok: true }))
   registerMobileGatewayHandlers(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these channels reach only the two members given here.
     { gatewayLink, getE2EEKeypair: () => null } as unknown as KnotportRuntimeRpcServer,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only `handle` is called, and the handlers take the plain event below.
     {
       handle: (channel: string, handler: Handler) => void handlers.set(channel, handler)
     } as unknown as Parameters<typeof registerMobileGatewayHandlers>[1],

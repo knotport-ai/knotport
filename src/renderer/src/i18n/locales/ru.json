@@ -2125,7 +2125,7 @@
       "signInFailedDetail": "Браузер всё равно открыл её. Войдите там, чтобы продолжить."
     },
     "mobile": {
-      "teamDisabledRelay": "Knotport Relay отключён вашей командой. Используйте LAN."
+      "teamDisabledRelay": "Knotport Gateway отключён вашей командой. Используйте LAN."
     },
     "computerUse": {
       "teamDisabled": "Управление компьютером отключено вашей командой."
@@ -14074,10 +14074,10 @@
           "reconnecting": "Повторное подключение",
           "unavailable": "Недоступно",
           "pathGroup": "Как телефон подключается к этому компьютеру",
-          "anywhereTitle": "Knotport Relay",
-          "anywhereDescription": "Телефон может использовать мобильную сеть или любой Wi‑Fi. Вход нужен только для Relay.",
-          "relayUnavailable": "Knotport Relay недоступен в этой сборке. Используйте локальную сеть.",
-          "signIn": "Войти для Relay",
+          "anywhereTitle": "Knotport Gateway",
+          "anywhereDescription": "Телефон может использовать мобильную сеть или любой Wi‑Fi. Вход нужен только для Knotport Gateway.",
+          "relayUnavailable": "Knotport Gateway недоступен в этой сборке. Используйте локальную сеть.",
+          "signIn": "Войти для Knotport Gateway",
           "signInAgain": "Войти снова",
           "localTitle": "Локальная сеть",
           "localDescription": "Телефон должен быть в этой Wi‑Fi-сети или подключён через Tailscale. Учётная запись не нужна.",
@@ -14094,7 +14094,7 @@
           "regenerate": "Создать QR-код заново",
           "generate": "Создать QR-код",
           "refresh": "Обновить сетевые интерфейсы",
-          "step2RelayDescription": "Необязательно. Выберите адрес Wi‑Fi или Tailscale для телефона поблизости — обычно это быстрее Relay. Вдали от компьютера Relay продолжит работать.",
+          "step2RelayDescription": "Необязательно. Выберите адрес Wi‑Fi или Tailscale для телефона поблизости — обычно это быстрее Knotport Gateway. Вдали от компьютера Knotport Gateway продолжит работать.",
           "step2RelayDisclosure": "Также использовать более быстрое локальное подключение"
         },
         "MachineNameField": {
@@ -14120,7 +14120,7 @@
           "manageConnectionLink": "Интеграции"
         },
         "MobileRelayBetaNotice": {
-          "notice": "Knotport Relay находится в бета-тестировании."
+          "notice": "Knotport Gateway находится в бета-тестировании."
         },
         "EditorFontFamilySetting": {
           "description": "Шрифт редакторов файлов и сравнения. Оставьте пустым, чтобы использовать шрифт терминала.",
@@ -14593,14 +14593,14 @@
           "connected": "Подключена",
           "reconnectRequired": "Срок действия сессии истёк. Войдите снова, чтобы пользоваться облачными функциями.",
           "unavailable": "Вход в Knotport недоступен в этой сборке.",
-          "signedOut": "Войдите, чтобы использовать облачные функции Knotport, включая артефакты и Knotport Relay.",
+          "signedOut": "Войдите, чтобы использовать облачные функции Knotport, включая артефакты и Knotport Gateway.",
           "checking": "Проверка учётной записи…",
           "account": "Учётная запись Knotport",
           "signOut": "Выйти",
           "signInAgain": "Войти снова",
           "signIn": "Войти в Knotport",
           "title": "Учётная запись Knotport",
-          "searchDescription": "Вход и выход из учётной записи для артефактов и Knotport Relay.",
+          "searchDescription": "Вход и выход из учётной записи для артефактов и Knotport Gateway.",
           "managed": "Некоторые настройки Knotport управляются вашей командой.",
           "deviceReportNamedViewers": "Владельцы и администраторы {{teams}} могут просматривать отчёты с этого устройства.",
           "deviceReportViewers": "Владельцы и администраторы команды могут просматривать отчёты с этого устройства.",
@@ -17898,11 +17898,11 @@
           "pairingQrError": "Не удалось представить этот код сопряжения как QR-код. Вместо этого скопируйте его в Knotport Mobile.",
           "noRelayCode": "Код сопряжения недоступен",
           "noPairingCode": "Код сопряжения недоступен",
-          "qrSignInRequired": "Войдите, чтобы создать код сопряжения Relay",
+          "qrSignInRequired": "Войдите, чтобы создать код сопряжения Knotport Gateway",
           "qrRenderFailed": "Не удалось создать QR-код — скопируйте код ниже",
           "qrGeneratePrompt": "Создайте код сопряжения, чтобы продолжить",
           "pairingCodeReady": "Код сопряжения готов",
-          "directAddressHint": "Необязательно. Выберите адрес Wi‑Fi или Tailscale для подключения телефона поблизости — обычно это быстрее Relay. Вдали от компьютера Relay продолжит работать.",
+          "directAddressHint": "Необязательно. Выберите адрес Wi‑Fi или Tailscale для подключения телефона поблизости — обычно это быстрее Knotport Gateway. Вдали от компьютера Knotport Gateway продолжит работать.",
           "androidHelp": {
             "guide": "Инструкция по установке"
           },
@@ -17960,23 +17960,23 @@
           "blocked-title": "Windows может блокировать Knotport Mobile",
           "blocked-description": "Существующее запрещающее правило входящих подключений может перекрывать исключение сопряжения. Исправление удалит конфликтующие TCP-правила для этого приложения Knotport и разрешит порт {{port}} в частных сетях.",
           "repair": "Исправить доступ в брандмауэре",
-          "relay-note": "Сопряжение продолжает работать через Knotport Relay — это разрешение только добавляет более быстрое локальное подключение."
+          "relay-note": "Сопряжение продолжает работать через Knotport Gateway — это разрешение только добавляет более быстрое локальное подключение."
         },
         "MobileRelayMintFailureNotice": {
-          "retryingTitle": "Повторное подключение к Knotport Relay…",
-          "unavailableTitle": "Knotport Relay недоступен на этом компьютере.",
-          "title": "Не удалось создать код сопряжения Relay.",
+          "retryingTitle": "Повторное подключение к Knotport Gateway…",
+          "unavailableTitle": "Knotport Gateway недоступен на этом компьютере.",
+          "title": "Не удалось создать код сопряжения Knotport Gateway.",
           "retryingBody": "Создание нового кода сопряжения. По удалённому соединению это может занять некоторое время.",
           "unavailableBody": "Используйте LAN для сопряжения через Tailscale или общую сеть Wi‑Fi.",
           "body": "Повторите попытку или используйте LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi.",
           "useLan": "Использовать LAN",
           "retrying": "Повторная попытка…",
-          "retry": "Повторить через Relay",
+          "retry": "Повторить",
           "copyDiagnostics": "Копировать диагностику",
           "reconnectTitle": "Срок сессии вашей учётной записи Knotport истёк.",
-          "reconnectBody": "Войдите снова для использования Knotport Relay или выберите LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi.",
-          "notEntitledTitle": "Для этой учётной записи Knotport доступ к Knotport Relay не предусмотрен.",
-          "rateLimitedBody": "Knotport Relay занят. Подождите минуту и повторите попытку или используйте LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi."
+          "reconnectBody": "Войдите снова для использования Knotport Gateway или выберите LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi.",
+          "notEntitledTitle": "Для этой учётной записи Knotport доступ к Knotport Gateway не предусмотрен.",
+          "rateLimitedBody": "Knotport Gateway занят. Подождите минуту и повторите попытку или используйте LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi."
         },
         "relayClockSkewMessage": {
           "message": "Часы компьютера отклоняются примерно на {{seconds}} сек. Включите автоматическую настройку времени и повторите попытку."
@@ -17994,7 +17994,7 @@
           "pairedLoopbackBody": "Устройство {{deviceName}} подключилось с этого компьютера. Если вы этого не ожидали, отзовите доступ.",
           "pairedMobileTitle": "Телефон подключён",
           "pairedPublicBody": "Устройство {{deviceName}} подключилось из внешней сети. Если вы этого не ожидали, отзовите доступ.",
-          "pairedRelayBody": "Устройство {{deviceName}} подключилось через Knotport Relay.",
+          "pairedRelayBody": "Устройство {{deviceName}} подключилось через Knotport Gateway.",
           "pairedRuntimeTitle": "Удалённый клиент подключён",
           "pairedTailnetBody": "Устройство {{deviceName}} подключилось через Tailnet.",
           "publicBadge": "Внешняя сеть",
@@ -21009,7 +21009,7 @@
           "signout": {
             "confirm": {
               "title": "Выйти из учётной записи Knotport?",
-              "description": "Артефакты и Knotport Relay будут недоступны до повторного входа. Локальные проекты и рабочие деревья сохранятся.",
+              "description": "Артефакты и Knotport Gateway будут недоступны до повторного входа. Локальные проекты и рабочие деревья сохранятся.",
               "cancel": "Отмена",
               "action": "Выйти"
             }
@@ -21378,8 +21378,8 @@
       "UnexpectedSignoutCard": {
         "9f2c1a4b7d": "Выполнен выход из учётной записи",
         "3e8f5c2a91": "Скрыть",
-        "7b4d9e1f2a": "Войдите снова как {{value0}}, чтобы восстановить публикацию артефактов, Knotport Relay и обмен навыками.",
-        "5a1c8d3e6f": "Войдите снова, чтобы восстановить публикацию артефактов, Knotport Relay и обмен навыками.",
+        "7b4d9e1f2a": "Войдите снова как {{value0}}, чтобы восстановить публикацию артефактов, Knotport Gateway и обмен навыками.",
+        "5a1c8d3e6f": "Войдите снова, чтобы восстановить публикацию артефактов, Knotport Gateway и обмен навыками.",
         "1f6b2c9d4e": "Что снова станет доступно",
         "8d2e4f7a1b": "Публикация артефактов",
         "2c9a5b6e8d": "Публикуйте файлы HTML и Markdown и управляйте всеми ссылками из Knotport.",
@@ -25459,7 +25459,6 @@
         "loadingDevices": "Загрузка сопряжённых телефонов…",
         "gatewayConnected": "{{gateway}} · Подключено",
         "gatewayConnecting": "{{gateway}} · Подключение…",
-        "gatewayRoute": "Шлюзы · {{route}}",
         "getApp": "Скачать приложение",
         "pairedCount": "Сопряжено: {{count}}",
         "close": "Закрыть",

@@ -1,10 +1,19 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PhonePairedDevicesTab } from './PhonePairedDevicesTab'
 
+beforeEach(() => {
+  vi.stubGlobal('api', {
+    mobile: {
+      getRelayStatus: async () => ({ status: 'offline' as const }),
+      onRelayStatusChanged: () => () => {}
+    }
+  })
+})
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 it("turns Task access on in the app icon's accent and shows live transport pill + Connection route picker", async () => {
@@ -41,7 +50,7 @@ it("turns Task access on in the app icon's accent and shows live transport pill 
   const pill = document.querySelector('[data-phone-live-transport="own-gateway"]')
   expect(pill?.textContent).toBe('Own gateway')
 
-  // Opening the per-phone Connection route menu shows all 4 choices and calls onRoutePolicyChange.
+  // Opening the per-phone Connection route menu offers the routes this computer has and calls onRoutePolicyChange.
   const trigger = screen.getByRole('button', { name: 'Connection route for Test iPhone' })
   await act(async () => {
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })

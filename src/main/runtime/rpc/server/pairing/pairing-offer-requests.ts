@@ -1,4 +1,5 @@
 /** Pairing offers requested by this host's owner: the desktop's Settings and `knotport pair` mint the same offers. */
+import { ownerRelayGuidance } from './owner-relay-guidance'
 import {
   decodePairingOffer,
   encodePairingOffer
@@ -11,7 +12,6 @@ import {
   routePolicyFromConnectionMode,
   type PhoneRoutePolicy
 } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
-import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type { PairingAdminRpcContext } from '../../core'
 import type { DesktopPairingNotification } from '../../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type {
@@ -225,26 +225,6 @@ export async function requestRuntimePairingOffer(
     offerTtlMs: args.offerTtlMs,
     createdByDeviceId: args.createdByDeviceId
   })
-}
-
-// The terminal has no Relay notice: name the fix, and never suggest LAN to a loopback-only host.
-function ownerRelayGuidance(
-  failure: MobileRelayMintFailure | undefined,
-  loopbackPinned: boolean
-): string | null {
-  if (!failure) {
-    return null
-  }
-  if (failure.code === 'relay_signed_out') {
-    return 'Knotport Relay needs this host signed in to Knotport. Run `knotport auth login` here, then retry.'
-  }
-  if (failure.code === 'relay_not_entitled') {
-    return 'Knotport Relay isn’t included with the Knotport account this host is signed in to.'
-  }
-  if (failure.stage === 'provider_missing') {
-    return 'Knotport Relay isn’t running on this host yet. Retry in a moment; `knotport auth status` shows whether this host is signed in.'
-  }
-  return loopbackPinned ? 'Knotport Relay could not create a pairing invite. Retry.' : null
 }
 
 export async function createOwnerPairingOffer(

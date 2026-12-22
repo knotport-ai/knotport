@@ -7,16 +7,18 @@ import {
   extractOwnGatewayHost,
   type PhoneRoutePolicy
 } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
+import { hasAnyGateway } from '../gateway-entry'
+import { gatewayHealthLabel, gatewayServiceName } from '../gateway-service-health-copy'
 import { MobileCloudGatewayManager } from '../MobileCloudGatewayManager'
 import { MobileRelaySignInPanel } from '../pairing/MobileRelaySignInPanel'
-import { gatewayServiceStateLabel, useGatewayService } from '../use-gateway-service'
+import { useManagedRoute } from '../use-managed-route'
 import { useMobileGatewayStatus } from '../use-mobile-gateway-status'
 import { PhoneRoutePolicyMenu } from './PhoneRoutePolicyMenu'
 
 /**
  * Chao's single compact route row above the pairing QR, upgraded with progressive-disclosure
  * route selection: Everyday users see 2 choices (Anywhere / Same network only); users with an
- * Own Cloud Gateway linked see 4 plain choices inside the same compact menu.
+ * own gateway linked see more plain choices inside the same compact menu.
  */
 function PhoneRouteRowWithOwnedGateway(
   props: Omit<PhoneRouteRowProps, 'gatewayState'>
@@ -51,7 +53,8 @@ function PhoneRouteRowContent({
   gateway: ReturnType<typeof useMobileGatewayStatus>
 }): React.JSX.Element {
   const t = useTranslate()
-  const service = useGatewayService()
+  const { managedRoute, health } = useManagedRoute()
+  const { service } = health
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
   const signedIn = authStatus?.state === 'connected'
   const reconnectRequired = authStatus?.state === 'reconnect-required'
@@ -62,7 +65,6 @@ function PhoneRouteRowContent({
   const hasOwnGateway = Boolean(link)
   const ownGatewayHost = extractOwnGatewayHost(link?.url, link?.relayLabel)
   const [managerOpen, setManagerOpen] = useState(false)
-  const [managerStartAtAdd, setManagerStartAtAdd] = useState(false)
 
   const needsSignIn =
     !relayBlocked &&
@@ -70,21 +72,68 @@ function PhoneRouteRowContent({
     !authorizedForRelay &&
     ((routePolicy === 'auto' && !hasOwnGateway) || routePolicy === 'knotport-cloud')
 
-  const serviceCarrying = service.usable && !serviceFailed
+  // The chosen route stays saved; the row shows what a phone paired now would actually get.
+  const shownPolicy: PhoneRoutePolicy =
+    managedRoute !== 'on' &&
+    (routePolicy === 'knotport-cloud' || (routePolicy === 'auto' && !hasOwnGateway))
+      ? 'same-network'
+      : routePolicy
 
   const headline =
-    routePolicy === 'same-network'
+    shownPolicy === 'same-network'
       ? t('components.mobile.route.sameNetwork', 'Works on the same network')
-      : routePolicy === 'own-gateway'
+      : shownPolicy === 'own-gateway'
         ? t('components.mobile.route.policy.ownGateway', 'Own gateway')
-        : routePolicy === 'knotport-cloud'
-          ? t('components.mobile.route.policy.knotportCloud', 'Knotport Cloud')
+        : shownPolicy === 'knotport-cloud'
+          ? t('components.mobile.route.policy.knotportCloud', 'Knotport Gateway')
           : t('components.mobile.route.anywhere', 'Works from anywhere')
 
+  const sameNetworkDetail = (): string => {
+    if (routePolicy === 'same-network') {
+      return t('components.mobile.route.sameNetworkDetail', 'Wi-Fi or Tailscale only · remote off')
+    }
+    if (health.kind === 'not-available') {
+      return t(
+        'components.mobile.route.managedNotAvailable',
+        'Knotport Gateway isn’t available yet'
+      )
+    }
+    return managedRoute === 'available'
+      ? t(
+          'components.mobile.route.addGatewayHint',
+          'Add a gateway to reach this computer from anywhere.'
+        )
+      : t('components.mobile.route.sameNetworkFallback', 'Wi-Fi or Tailscale')
+  }
+  const managedDetail = (): string => {
+    if (serviceFailed) {
+      return t(
+        'components.mobile.route.serviceUnavailableLocal',
+        'Gateway unavailable · same network until paired again'
+      )
+    }
+    if (needsSignIn) {
+      return t(
+        'components.mobile.route.serviceSignIn',
+        'Sign in to your Knotport account to use the gateway.'
+      )
+    }
+    const healthy =
+      health.kind === 'connected' ||
+      health.kind === 'ready' ||
+      health.kind === 'checking' ||
+      health.kind === 'off'
+    return healthy && (service.official || service.host === null)
+      ? t('components.mobile.route.cloudAway', 'Wi-Fi at home, Knotport Gateway away')
+      : t('components.mobile.route.via', '{{gateway}} · {{state}}', {
+          gateway: gatewayServiceName(service.official, t),
+          state: gatewayHealthLabel(health, t)
+        })
+  }
   const detail =
-    routePolicy === 'same-network'
-      ? t('components.mobile.route.sameNetworkDetail', 'Wi-Fi or Tailscale only · remote off')
-      : routePolicy === 'own-gateway'
+    shownPolicy === 'same-network'
+      ? sameNetworkDetail()
+      : shownPolicy === 'own-gateway'
         ? link?.connected
           ? t('components.mobile.popover.gatewayConnected', '{{gateway}} · Connected', {
               gateway: ownGatewayHost ?? link.relayLabel
@@ -92,57 +141,30 @@ function PhoneRouteRowContent({
           : t('components.mobile.popover.gatewayConnecting', '{{gateway}} · Connecting…', {
               gateway: ownGatewayHost ?? link?.relayLabel ?? ''
             })
-        : routePolicy === 'knotport-cloud'
-          ? serviceFailed
-            ? t(
-                'components.mobile.route.serviceUnavailableLocal',
-                'Gateway unavailable · same network until paired again'
-              )
-            : serviceCarrying
-              ? t('components.mobile.route.via', '{{gateway}} · {{state}}', {
-                  gateway: service.official
-                    ? t('components.mobile.route.policy.knotportCloud', 'Knotport Cloud')
-                    : t('components.mobile.gateways.service.name', 'Gateway service'),
-                  state: gatewayServiceStateLabel(service.state, t)
-                })
-              : needsSignIn
-                ? t(
-                    'components.mobile.route.serviceSignIn',
-                    'Sign in to your Knotport account to use the gateway.'
-                  )
-                : t('components.mobile.route.cloudAway', 'Wi-Fi at home · Knotport Cloud away')
-          : hasOwnGateway
+        : shownPolicy === 'knotport-cloud' || !hasOwnGateway
+          ? managedDetail()
+          : managedRoute === 'on'
             ? t(
                 'components.mobile.route.autoWithGateway',
-                'Wi-Fi, then {{gateway}} or Knotport Cloud',
+                'Wi-Fi, then {{gateway}} or Knotport Gateway',
                 { gateway: ownGatewayHost ?? link?.relayLabel ?? '' }
               )
-            : serviceFailed
-              ? t(
-                  'components.mobile.route.serviceUnavailableLocal',
-                  'Gateway unavailable · same network until paired again'
-                )
-              : serviceCarrying
-                ? t('components.mobile.route.via', '{{gateway}} · {{state}}', {
-                    gateway: service.official
-                      ? t('components.mobile.route.policy.knotportCloud', 'Knotport Cloud')
-                      : t('components.mobile.gateways.service.name', 'Gateway service'),
-                    state: gatewayServiceStateLabel(service.state, t)
-                  })
-                : t('components.mobile.route.cloudAway', 'Wi-Fi at home · Knotport Cloud away')
+            : t('components.mobile.route.autoOwnOnly', 'Wi-Fi, then {{gateway}}', {
+                gateway: ownGatewayHost ?? link?.relayLabel ?? ''
+              })
 
   const RouteIcon =
-    routePolicy === 'same-network'
+    shownPolicy === 'same-network'
       ? Wifi
-      : routePolicy === 'own-gateway'
+      : shownPolicy === 'own-gateway'
         ? Server
-        : routePolicy === 'knotport-cloud'
+        : shownPolicy === 'knotport-cloud'
           ? Cloud
           : Globe
   const iconToneClass =
-    routePolicy === 'same-network'
+    shownPolicy === 'same-network'
       ? 'bg-status-wash text-status-success'
-      : routePolicy === 'knotport-cloud'
+      : shownPolicy === 'knotport-cloud'
         ? 'bg-status-wash text-status-warning-text'
         : 'bg-status-wash text-badge-info'
 
@@ -172,16 +194,11 @@ function PhoneRouteRowContent({
           onChange={onRoutePolicyChange}
           hasOwnGateway={hasOwnGateway}
           ownGatewayHost={ownGatewayHost}
+          managedRoute={managedRoute}
           relayBlocked={relayBlocked}
           disabled={gateway.busy}
-          onManageGateways={
-            gateway.status
-              ? (startAtAdd) => {
-                  setManagerStartAtAdd(startAtAdd)
-                  setManagerOpen(true)
-                }
-              : undefined
-          }
+          hasGateways={gateway.status !== undefined && hasAnyGateway(gateway.status, service)}
+          onManageGateways={gateway.status ? () => setManagerOpen(true) : undefined}
         />
       </div>
       {needsSignIn ? (
@@ -195,7 +212,6 @@ function PhoneRouteRowContent({
           busy={gateway.busy}
           onBusyChange={gateway.onBusyChange}
           onStatus={gateway.onStatus}
-          startAtAdd={managerStartAtAdd}
           open={managerOpen}
           onOpenChange={setManagerOpen}
           trigger={null}

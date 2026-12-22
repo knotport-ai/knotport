@@ -24,7 +24,7 @@ function emptyPairingQrMessage(session: PhonePairingSession, t: Translate): stri
   if (!session.canGeneratePairing && session.connectionMode === 'automatic') {
     return t(
       'auto.components.mobile.MobileHero.qrSignInRequired',
-      'Sign in to create a Relay pairing code'
+      'Sign in to create a Knotport Gateway pairing code'
     )
   }
   if (session.pairingQrError && session.pairingUrl != null) {

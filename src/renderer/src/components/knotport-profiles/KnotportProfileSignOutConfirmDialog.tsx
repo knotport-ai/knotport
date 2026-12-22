@@ -58,7 +58,7 @@ export function KnotportProfileSignOutConfirmDialog({
           <DialogDescription>
             {t(
               'auto.components.knotport.profiles.signout.confirm.description',
-              "Artifacts and Knotport Relay will be unavailable until you sign in again. Your local projects and worktrees won't be affected."
+              "Artifacts and Knotport Gateway will be unavailable until you sign in again. Your local projects and worktrees won't be affected."
             )}
           </DialogDescription>
         </DialogHeader>
