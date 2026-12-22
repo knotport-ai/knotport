@@ -246,18 +246,6 @@ export function botItemIsDelivery(data: Record<string, unknown>): boolean {
   return botItemAskIsDelivery(data) || botItemIsQuietDelivery(data)
 }
 
-/** The intent a Needs you write without `--intent` stores: its ask or comment read the way views
- *  read it, so the item list, its chat card and notifications agree; null when it can't tell. */
-export function inferBotItemWriteIntent(input: {
-  ask?: unknown
-  comment?: string
-}): BotItemOwnerActionKind | null {
-  return resolveBotItemOwnerActionFromEventData({
-    ...(input.ask ? { ask: input.ask } : {}),
-    ...(input.comment ? { text: input.comment } : {})
-  }).intent
-}
-
 export function resolveBotItemOwnerActionFromNote(input: {
   explicitIntent?: unknown
   questionText?: string | null

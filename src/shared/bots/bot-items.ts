@@ -83,6 +83,8 @@ export const BOT_ITEM_LIMITS = {
   wait: 200,
   /** A sanity bound, not a budget: a busy item gathers hundreds of workers. */
   links: 1_000,
+  /** Items one write replaces (`--supersedes`). */
+  supersedes: 20,
   listPage: 50,
   /** Also the most items one list read names by uid. */
   listPageMax: 100,

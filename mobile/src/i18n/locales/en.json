@@ -6849,6 +6849,7 @@
         "made": "added this item",
         "linked": "linked {{links}}",
         "openChat": "Open chat",
+        "supersededBy": "superseded this with #{{number}}",
         "waitCancelled": "Wait {{name}} was cancelled",
         "waitExpired": "Wait {{name}} expired without waking",
         "waitWokeAtDeadline": "Wait {{name}} woke at its deadline",

@@ -168,3 +168,43 @@ describe('the delivery ledger', () => {
     expect(formatBotItemShow({ item, events: [] })).not.toContain('Deliveries:')
   })
 })
+
+describe('superseded items', () => {
+  const event = (id: string, kind: BotItemEvent['kind'], data: Record<string, unknown>) => ({
+    id,
+    at: 1_000,
+    kind,
+    actor: { kind: 'bot' as const, botId: 'b1', chatId: 'c1' },
+    data
+  })
+
+  it('names the other item on each side', () => {
+    const replacement = formatBotItemShow({
+      item,
+      events: [
+        event('e1', 'made', { title: 'Header polish', supersedes: [{ uid: 'i-5', number: 5 }] }),
+        event('e2', 'commented', { text: 'Ready.', supersedes: [{ uid: 'i-6', number: 6 }] })
+      ]
+    })
+    expect(replacement).toContain('made "Header polish" (replaces #5)')
+    expect(replacement).toContain('Ready. (replaces #6)')
+    const replaced = formatBotItemShow({
+      item: { ...item, status: 'canceled' },
+      events: [
+        event('e3', 'status', {
+          from: 'needs_you',
+          to: 'canceled',
+          cause: 'superseded',
+          by: { uid: 'i-9', number: 9 }
+        })
+      ]
+    })
+    expect(replaced).toMatch(/→ Canceled: superseded by #9/)
+  })
+
+  it('lists what a write closed', () => {
+    expect(formatBotItemWrite({ item, eventId: 'e1', superseded: [5, 6] })).toContain(
+      'Closed as superseded: #5, #6'
+    )
+  })
+})

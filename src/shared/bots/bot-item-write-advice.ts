@@ -10,6 +10,10 @@ export type BotItemWriteAdviceCode =
   | 'open_question'
   /** `--ask` came with a delivery that asks nothing. */
   | 'ask_not_posted'
+  /** Added beside open items of the same chat that wait on the owner or were delivered. */
+  | 'open_siblings'
+  /** An item closed as superseded still has a PR, worker or wait open. */
+  | 'superseded_open_work'
   | BotItemAskAdvice['codes'][number]
 
 export type BotItemWriteAdvice = {
@@ -19,7 +23,11 @@ export type BotItemWriteAdvice = {
   openWork?: BotItemOpenWork
   /** The question still waiting (`e41`), with `open_question`. */
   openQuestion?: string
+  /** Those items, newest change first, with `open_siblings`. */
+  siblings?: BotItemSiblingView[]
 }
+
+export type BotItemSiblingView = { number: number; title: string }
 
 /** Several notes on one write as one: every code, each tip on its own line. */
 export function joinBotItemAdvice(
@@ -61,4 +69,40 @@ export function deliveryOpenQuestionAdvice(number: number, question: string): Bo
 export const DELIVERY_ASK_NOT_POSTED_ADVICE: BotItemWriteAdvice = {
   codes: ['ask_not_posted'],
   tip: "Your owner does not accept deliveries here, so --ask was not posted. If they must approve this result, deliver with --needs-acceptance --why '<why>'."
+}
+
+const SIBLINGS_NAMED = 5
+
+/** An add beside items it might belong with: listed for the bot to judge, never refused. */
+export function openSiblingsAdvice(
+  number: number,
+  siblings: readonly BotItemSiblingView[]
+): BotItemWriteAdvice {
+  const more = siblings.length - SIBLINGS_NAMED
+  return {
+    codes: ['open_siblings'],
+    tip: [
+      'Added. This chat already has open items that were delivered or wait on your owner:',
+      ...siblings.slice(0, SIBLINGS_NAMED).map((item) => `  #${item.number} ${item.title}`),
+      ...(more > 0 ? [`  and ${more} more`] : []),
+      `If this is the same work as one of them, deliver its next revision there and cancel ${number}. If ${number} replaces one, pass \`--supersedes <n>\` when you deliver it. If it is separate work, carry on.`
+    ].join('\n'),
+    siblings: siblings.slice(0, SIBLINGS_NAMED).map(({ number, title }) => ({ number, title }))
+  }
+}
+
+export function supersededOpenWorkAdvice(
+  number: number,
+  openWork: BotItemOpenWork,
+  lines: readonly string[]
+): BotItemWriteAdvice {
+  return {
+    codes: ['superseded_open_work'],
+    tip: [
+      `Item ${number} closed as superseded with this still open:`,
+      ...lines,
+      'Stop or close what the new item does not need, and link the rest to it.'
+    ].join('\n'),
+    openWork
+  }
 }

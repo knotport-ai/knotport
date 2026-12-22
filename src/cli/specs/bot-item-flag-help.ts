@@ -6,6 +6,8 @@ const DONE_MEANS = '--done-means <text>    The checklist the delivered result is
 const SELF_CLOSING =
   '--self-closing         A lookup or answer with nothing to hand over; you may close it yourself'
 const EXPECTED_VERSION = '--expected-version <n> Only write if the item is still at this version'
+const SUPERSEDES =
+  '--supersedes <n>       Close your own open item <n> as replaced by this one; repeat for several'
 const FORCE_OPEN_WORK =
   "--force                Close with open work linked; never stands in for your owner's acceptance"
 
@@ -16,6 +18,7 @@ export const BOT_ITEM_ADD_FLAG_HELP: Readonly<Record<string, string>> = {
   status: '--status <status>      planned or in-progress',
   link: '--link <ref>           Link a worker (dispatch:<ctx_id>), PR, URL or file; repeat for several',
   'self-closing': SELF_CLOSING,
+  supersedes: SUPERSEDES,
   for: '--for bot:<name>       Make the item for another bot',
   chat: '--chat <id>            Make the item in another of your chats'
 }
@@ -29,7 +32,7 @@ export const BOT_ITEM_SET_FLAG_HELP: Readonly<Record<string, string>> = {
   status:
     '--status <status>      planned, in-progress, waiting, needs-you, done or canceled (deliver, not done)',
   intent:
-    '--intent <intent>      With needs-you: verify (check a result) or decision (choose or authorize)',
+    '--intent <intent>      Required with needs-you: verify (check a result) or decision (choose or authorize)',
   comment: '--comment <text>       Add a comment with this change',
   file: '--file <path>          Attach a file to the --comment; repeat for several',
   ask: '--ask <question>       A question for your owner, one line ending in ?; repeat for several',
@@ -52,6 +55,7 @@ export const BOT_ITEM_DELIVER_FLAG_HELP: Readonly<Record<string, string>> = {
   'needs-acceptance':
     '--needs-acceptance     Your owner must accept it first: irreversible or outward-facing; needs --why',
   why: '--why <text>           Why your owner must accept it first',
+  supersedes: SUPERSEDES,
   ask: '--ask <question>       The question line when they accept it ("Accept this delivery?")',
   'expected-version': EXPECTED_VERSION
 }

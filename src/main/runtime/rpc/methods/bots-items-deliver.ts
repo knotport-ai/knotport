@@ -35,6 +35,7 @@ import { admitBotItemFiles } from './bots-items-bot-files'
 import type { BotItemWriter } from './bots-items-caller'
 import { closingChatActsFor } from './bots-items-close-acts-for'
 import { readBotItemOpenWork } from './bots-items-close-guard'
+import { resolveSupersedes } from './bots-items-supersedes'
 import {
   resolveItem,
   writeResult,
@@ -45,7 +46,7 @@ import {
 type SetBotItem = (
   params: BotItemsSetParams,
   context: RpcContext,
-  host: Pick<BotItemSetInput, 'revision'>
+  host: Pick<BotItemSetInput, 'revision' | 'supersedes'>
 ) => Promise<BotItemWriteResult>
 
 type RevisionFacts = Omit<BotItemDeliveryRevisionMark, 'rev'>
@@ -103,11 +104,21 @@ export async function deliverBotItem(
     ...(commit ? { commit } : {}),
     ...(branch ? { branch } : {})
   }
+  const replaced = await resolveSupersedes(context, params.supersedes, writer.actor, item)
   const quiet =
     why === null &&
     botItemClosesItself(await store.closeFacts(item.uid), botItems.deliveriesClose(item.ownerBotId))
   const result = quiet
-    ? await deliverQuietly({ params, context, writer, item, rawLinks, links, revision })
+    ? await deliverQuietly({
+        params,
+        context,
+        writer,
+        item,
+        rawLinks,
+        links,
+        revision,
+        ...replaced.write
+      })
     : await setItem(
         {
           callerSessionId,
@@ -124,13 +135,14 @@ export async function deliverBotItem(
           files
         },
         context,
-        { revision }
+        { revision, ...replaced.write }
       )
   // Work a worker did may be anywhere from this machine to merged: the owner should see which.
   const unstated =
     !stated && rawLinks.some((link) => link.kind === 'dispatch') && result.eventId !== null
   const advice = joinBotItemAdvice([
     result.advice ?? null,
+    replaced.advice,
     unstated ? BOT_ITEM_DELIVERY_MATURITY_ADVICE : null
   ])
   return advice ? { ...result, advice } : result
@@ -146,8 +158,9 @@ async function deliverQuietly(delivery: {
   rawLinks: readonly BotItemLinkRecord[]
   links: readonly BotItemLinkView[]
   revision: RevisionFacts
+  supersedes?: string[]
 }): Promise<BotItemWriteResult> {
-  const { params, context, writer, item, rawLinks, links, revision } = delivery
+  const { params, context, writer, item, rawLinks, links, revision, supersedes } = delivery
   const { botItems } = context.runtime
   // Refuse a stale or foreign write before reading PRs or admitting files; the transaction checks again.
   assertBotItemOwnerWrite(item, writer.actor, quietDeliveryReopens(item))
@@ -161,6 +174,7 @@ async function deliverQuietly(delivery: {
       ...(params.expectedVersion === undefined ? {} : { expectedVersion: params.expectedVersion }),
       summary: attached.text,
       revision,
+      ...(supersedes ? { supersedes } : {}),
       ...(attached.images.length > 0 ? { images: attached.images } : {}),
       ...(attached.admittedFiles ? { admittedFiles: attached.admittedFiles } : {}),
       deliveriesClose: botItems.deliveriesClose(item.ownerBotId),

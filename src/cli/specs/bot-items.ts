@@ -21,6 +21,9 @@ const ITEM_NOTES = [
   'Each text flag has a -file twin that reads a file or - (stdin), so quotes and backticks need no escaping.'
 ]
 
+const SUPERSEDES_NOTE =
+  '--supersedes <n> closes another of your own open items as replaced by this one, in the same write, and ends any question still waiting on it. Repeat it for several.'
+
 const WRITE_FLAGS = GLOBAL_FLAGS
 
 export const BOT_ITEM_ASK_BOOLEAN_FLAGS = ['multi'] as const
@@ -32,7 +35,7 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     flagHelp: BOT_ITEM_ADD_FLAG_HELP,
     summary: 'Track a deliverable or a decision for your owner as an item',
     usage:
-      'knotport bot item add --title <text> [--description <markdown>] [--done-means <text>] [--status planned|in-progress] [--link <ref>]... [--self-closing] [--for bot:<name>] [--chat <id>] [--json]',
+      'knotport bot item add --title <text> [--description <markdown>] [--done-means <text>] [--status planned|in-progress] [--link <ref>]... [--self-closing] [--supersedes <n>]... [--for bot:<name>] [--chat <id>] [--json]',
     allowedFlags: [
       ...WRITE_FLAGS,
       'title',
@@ -43,15 +46,17 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
       'status',
       'link',
       'self-closing',
+      'supersedes',
       'for',
       'chat'
     ],
-    repeatableFlags: ['link'],
+    repeatableFlags: ['link', 'supersedes'],
     booleanFlags: ['self-closing'],
     notes: [
       ...ITEM_NOTES,
       '--done-means is the checklist the result is held to; hand it over with `bot item deliver`, which leaves its summary and revision on the item. --self-closing marks a lookup or answer with nothing to hand over, which `done` closes; it is refused with a worker or PR link, and ignored once one appears.',
-      'Before adding an item about a PR, issue or thread, run `knotport bot item list --link <it>`; if one already covers it, update that item.',
+      'Before adding an item about a PR, issue or thread, run `knotport bot item list --link <it>`; if one already covers it, update that item. A new result for the same request is the next revision on its item, not a new item.',
+      SUPERSEDES_NOTE,
       'For work already underway, --link its workers (dispatch:<ctx_id>) and its PR by full URL when known; workers started later with `worker-start --item <n>` link themselves.',
       '--for bot:<name> makes the item for another bot, in its Home Chat or --chat; --chat alone makes it in another of your own chats. Either is sent as a request, carrying whom your turn is for, and a refused request makes no item.'
     ]
@@ -98,7 +103,7 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
       ...ITEM_NOTES,
       'Use --expected-version with the Version from `knotport bot item show` when acting on an item you read. If it changed, read it again and decide whether the update still applies.',
       'A finished result is handed over with `knotport bot item deliver <id> --summary ...`, not --status done. --status needs-you --intent verify asks them to check something without handing the item over (their answer returns it to In progress).',
-      "Needs you is one normal comment for your owner: --status needs-you [--intent verify|decision] --comment '<context>' --ask '<question>' --option '<choice>' --option '<choice>' [--recommended <n>], e.g. --status needs-you --intent decision --comment 'The reviewer is out until Monday.' --ask 'Merge without the review?' --option 'Merge now' --option 'Wait for Monday' --recommended 2. Always pass --intent: --intent verify when your owner needs to open, read or test a delivered result, such as a change you merged, deployed or fixed (with the concrete check in --comment or --ask), and --intent decision when they need to choose or authorize an action; without it Knotport guesses from the words. --comment is the context, --ask the question line under it (one line under 140 characters, ending in ?), and each --option a quick-reply button under that question ('<label> | <detail>' adds a hint). One decision per --ask; several --ask in one set are fine, each with its own options, and each waits for its own answer. --multi lets your owner pick several options of that question in one reply. A Tip after the write means it posted but may be hard to read. Needs you always asks: without an --ask, use `bot item comment`.",
+      "Needs you is one normal comment for your owner: --status needs-you --intent verify|decision --comment '<context>' --ask '<question>' --option '<choice>' --option '<choice>' [--recommended <n>], e.g. --status needs-you --intent decision --comment 'The reviewer is out until Monday.' --ask 'Merge without the review?' --option 'Merge now' --option 'Wait for Monday' --recommended 2. --intent is required: verify when your owner needs to open, read or test a delivered result, such as a change you merged, deployed or fixed (with the concrete check in --comment or --ask), and decision when they need to choose or authorize an action. Use it only for what you cannot go on without; a finished result is delivered instead. --comment is the context, --ask the question line under it (one line under 140 characters, ending in ?), and each --option a quick-reply button under that question ('<label> | <detail>' adds a hint). One decision per --ask; several --ask in one set are fine, each with its own options, and each waits for its own answer. --multi lets your owner pick several options of that question in one reply. A Tip after the write means it posted but may be hard to read. Needs you always asks: without an --ask, use `bot item comment`.",
       'Your owner answers with a quick reply or in their own words, as a normal comment; each answer arrives separately in your mail. Only the last answer moves the item to In progress. A new set of questions replaces any earlier ones still unanswered, so include an earlier question again only if it still matters.',
       "--status waiting needs --note '<what it waits on>': one line, up to 200 characters, naming what will wake you (a wait, a reminder or auto-continue), e.g. --note 'CI on #47193; a wait wakes me'. Workers you start, reviewers included, are your own work: In progress, not Waiting; starting or linking one moves it back, and comments keep it Waiting. Waiting is only for what none of your workers is doing: CI with no worker on it, a deploy, a teammate's review or reply, a usage reset. Waiting on your owner is Needs you.",
       '--comment goes with any --status and is recorded with the move, with any --file attached to it. --status done is `done`: where your owner accepts deliveries it refuses (owner_acceptance_required) on a deliverable item (any worker, PR or attachment, or no --self-closing declaration) until they accept it, and --force never stands in for that. --self-closing declares a lookup with nothing to hand over, which you may close yourself (refused once a worker, PR or attachment is on the item). --status canceled needs --reason, like `cancel`.',
@@ -127,7 +132,7 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     summary: "Hand over an item's result, closing it unless your owner must accept it",
     searchKeywords: ['acceptance', 'irreversible', 'finished'],
     usage:
-      'knotport bot item deliver <id> --summary <text> [--maturity local-only|pushed|pr-open|merged|none] [--commit <sha>] [--branch <name>] [--file <path>]... [--needs-acceptance --why <text>] [--ask <question>] [--expected-version <n>] [--json]',
+      'knotport bot item deliver <id> --summary <text> [--maturity local-only|pushed|pr-open|merged|none] [--commit <sha>] [--branch <name>] [--file <path>]... [--needs-acceptance --why <text>] [--supersedes <n>]... [--ask <question>] [--expected-version <n>] [--json]',
     allowedFlags: [
       ...WRITE_FLAGS,
       'id',
@@ -139,17 +144,19 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
       'file',
       'needs-acceptance',
       'why',
+      'supersedes',
       'ask',
       'expected-version'
     ],
     booleanFlags: ['needs-acceptance'],
-    repeatableFlags: ['file'],
+    repeatableFlags: ['file', 'supersedes'],
     positionalArgs: ['id'],
     notes: [
       ...ITEM_NOTES,
       'Posts your summary (what changed, where it is, how to check it against done means) with any --file attached, and closes the item without asking your owner anything; they can still send it back with Request changes, which reopens it. While a PR, worker or wait on it is open, the delivery is recorded and the item stays open: the write says what is open, and `done` closes it once that clears.',
       'Pass --needs-acceptance --why \'<why>\' only for a result that is irreversible or reaches people outside: the item then goes to Needs you with Accept, which closes it, and Request changes, which returns it to In progress with their notes. The same happens on every delivery where your owner asked to accept them. --ask replaces that question line ("Accept this delivery?") and is not posted on a delivery that asks nothing.',
       "Each delivery is the item's next revision (v1, v2, ...), printed after the write and listed by `show`. An acceptance names the revision it accepted: once a newer revision, worker, PR or attachment lands on the item, that acceptance no longer closes it, and you deliver again for a fresh one.",
+      SUPERSEDES_NOTE,
       '--maturity says how far the work got, shown to your owner beside the delivery: local-only (nothing pushed yet; say so rather than leave it out), pushed (on a remote branch, no PR), pr-open (an open or draft PR), merged, or none (no code change: a document, an answer, a release). Without it, Knotport reads it from the PRs linked to the item. --commit <sha> and --branch <name> name what you hand over.'
     ]
   },

@@ -135,7 +135,8 @@ export class DelegationItemBridge {
         botId: targetBotId,
         sessionId,
         question: delegation.subject,
-        context: delegation.details || undefined
+        context: delegation.details || undefined,
+        intent: 'decision'
       })
       return itemUid
     }
@@ -269,7 +270,8 @@ export class DelegationItemBridge {
           botId: senderBotId,
           sessionId,
           question: delegation.question_text ?? delegation.subject,
-          context: `Question from ${targetName} on "${delegation.subject}"`
+          context: `Question from ${targetName} on "${delegation.subject}"`,
+          intent: 'decision'
         })
         break
       case 'done':

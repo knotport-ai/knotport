@@ -2,7 +2,7 @@
 // Advice only: the ask is already posted as written. Linear and bounded: one pass over a prefix, with
 // fixed-width patterns; code, links and paths are skipped, since the bot marked or linked them.
 import type { BotItemAsk } from './bot-item-ask'
-import { inferBotItemWriteIntent, type BotItemOwnerActionKind } from './bot-item-owner-action'
+import type { BotItemOwnerActionKind } from './bot-item-owner-action'
 
 export type BotItemAskAdviceCode =
   | 'prose_choices'
@@ -263,7 +263,7 @@ export function botItemAskAdvice({
   intent?: BotItemOwnerActionKind
 }): BotItemAskAdvice | null {
   const found = new Set<BotItemAskAdviceCode>()
-  const kind = ask?.intent ?? intent ?? (ask ? inferBotItemWriteIntent({ ask }) : null)
+  const kind = ask?.intent ?? intent ?? null
   const isVerify = kind === 'verify'
   let words: string
   if (ask) {

@@ -11,7 +11,6 @@ import {
 } from '../../../../shared/rpc-contract/bots-items-params'
 
 import { botItemAskAdvice } from '../../../../shared/bots/bot-item-ask-advice'
-import { inferBotItemWriteIntent } from '../../../../shared/bots/bot-item-owner-action'
 import {
   dispatchStarterBotId,
   linksOutsideLinkedChains
@@ -56,7 +55,7 @@ const ADD = defineMethod({
 async function setItem(
   params: BotItemsSetParams,
   context: RpcContext,
-  host: Pick<BotItemSetInput, 'revision'> = {}
+  host: Pick<BotItemSetInput, 'revision' | 'supersedes'> = {}
 ) {
   const writer = writerOf(params, context)
   const store = context.runtime.botItems.store()
@@ -86,13 +85,7 @@ async function setItem(
     comment = attached.text
   }
   const images = attached.images.length > 0 ? attached.images : undefined
-  // Stored explicitly so every view and older peers show the same label as this host infers.
-  const intent =
-    ask?.intent ??
-    params.intent ??
-    (status === 'needs_you' && (ask || comment?.trim())
-      ? (inferBotItemWriteIntent({ ask, comment }) ?? undefined)
-      : undefined)
+  const intent = ask?.intent ?? params.intent
   // Asked by the item's own thread chat while its thread's turn ran, the owner's answer, mailed to
   // that chat, goes back to that thread. Home Chat, which the bot's direct messages share with its
   // owner in Knotport, keeps it in Knotport, as does an ask about another chat's item.

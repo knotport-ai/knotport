@@ -29,6 +29,18 @@ describe('BotItemWriteRevisions', () => {
     const chosen = revisions.itemsRevision(['d'])
     revisions.sent('add', [{ uid: 'd', ownerBotId: 'bot' }])
     expect(revisions.itemsUnchanged(chosen)).toBe(false)
+
+    for (const [op, args] of [
+      ['add', [{ ownerBotId: 'bot', supersedes: ['replaced'] }]],
+      ['set', ['other', { supersedes: ['replaced'] }]],
+      ['deliverQuietly', ['other', { summary: 'Done', supersedes: ['replaced'] }]]
+    ] as const) {
+      const replaced = revisions.itemsRevision(['replaced'])
+      const unrelated = revisions.itemsRevision(['unrelated'])
+      revisions.sent(op, args)
+      expect(revisions.itemsUnchanged(replaced), op).toBe(false)
+      expect(revisions.itemsUnchanged(unrelated), op).toBe(true)
+    }
   })
 
   it('moves every read for a write whose items it cannot tell', () => {

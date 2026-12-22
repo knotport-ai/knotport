@@ -12,7 +12,10 @@ import {
   terminalItemLinkRefusal,
   terminalWorkerTargetOfRef
 } from '../../../../shared/bots/bot-item-terminal-ref'
-import type { BotItemWriteAdvice } from '../../../../shared/bots/bot-item-write-advice'
+import {
+  openSiblingsAdvice,
+  type BotItemWriteAdvice
+} from '../../../../shared/bots/bot-item-write-advice'
 import { botNotFound } from '../../../bots/bot-request-policy'
 import { BotItemError } from '../../../bots/bot-item-error'
 import type { BotItemLinkInput, BotItemWriteOutcome } from '../../../bots/bot-items-input'
@@ -36,6 +39,8 @@ export type BotItemWriteResult = {
   advice?: BotItemWriteAdvice
   /** A delivery it posted: its comment (`e<id>`) and the revision it recorded. */
   delivery?: BotItemWriteOutcome['delivery']
+  /** The items it closed as superseded, by number. */
+  superseded?: number[]
 }
 
 /** Stops a write when the caller is not a bot chat, before any store work. The writer is the session
@@ -80,8 +85,9 @@ export async function writeResult(
   writer: BotItemWriter
 ): Promise<BotItemWriteResult> {
   const { runtime } = context
+  const { uid, eventId, superseded, siblings, ...rest } = outcome
   const store = runtime.botItems.store()
-  const record = await store.get(outcome.uid)
+  const record = await store.get(uid)
   if (!record) {
     throw new BotItemError('not_found', 'The item is gone.')
   }
@@ -89,21 +95,27 @@ export async function writeResult(
   runtime.botItems.changed([record])
   const [view] = await runtime.botItems.views([record])
   const [item] = botItemsForClient([view!], context)
-  if (outcome.eventId !== null) {
-    const write = await noteBotItemWrite(
-      store,
-      writer.sessionId,
-      record,
-      outcome.eventId,
-      item!.links
-    )
+  if (eventId !== null) {
+    const write = await noteBotItemWrite(store, writer.sessionId, record, eventId, item!.links)
     const owner = runtime.bots.list().find((bot) => bot.id === record.ownerBotId)
     notifyBotItemQuestion(runtimeBotOwnerNotice(runtime), owner, item!, write)
   }
+  for (const closed of superseded ?? []) {
+    const old = await store.get(closed.uid)
+    if (old) {
+      runtime.botItems.changed([old])
+      await noteBotItemWrite(store, writer.sessionId, old, closed.eventId, undefined)
+    }
+  }
   // A write from another chat of the bot owes the item's chat a mail.
   await runtime.botItems.sendOwedMail()
-  const { uid: _uid, eventId, ...rest } = outcome
-  return { item: item!, eventId: eventId === null ? null : botItemEventId(eventId), ...rest }
+  return {
+    item: item!,
+    eventId: eventId === null ? null : botItemEventId(eventId),
+    ...rest,
+    ...(superseded ? { superseded: superseded.map(({ number }) => number) } : {}),
+    ...(siblings ? { advice: openSiblingsAdvice(record.number, siblings) } : {})
+  }
 }
 
 /** A bot named the way mail names it, or `me`: the caller's own bot. */

@@ -4,7 +4,8 @@
 import {
   BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
   BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
-  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY
+  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
+  BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY
 } from '../../shared/bot-runtime-capabilities'
 import {
   BOT_ITEM_DELIVERY_COMMIT_PATTERN,
@@ -13,7 +14,7 @@ import {
   parseBotItemDeliveryMaturity,
   type BotItemDeliveryMaturity
 } from '../../shared/bots/bot-item-delivery-revision'
-import { getOptionalStringFlag } from '../arguments/flags'
+import { getOptionalStringFlag, getRepeatedStringFlag } from '../arguments/flags'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 
@@ -36,6 +37,32 @@ const QUIET_NEED: HostNeed = {
   capability: BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
   refused:
     'This Knotport host always asks your owner to accept a delivery. Deliver without --needs-acceptance and say why in --summary.'
+}
+
+const SUPERSEDES_NEED: HostNeed = {
+  capability: BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY,
+  refused:
+    "This Knotport host does not take --supersedes yet. Leave it out, then close the old item with `knotport bot item cancel <n> --reason 'Replaced by <n>'`."
+}
+
+/** --supersedes, once per item it replaces; and what the host must take for it. */
+export function supersedesFlag(flags: HandlerContext['flags']): {
+  params: { supersedes?: string[] }
+  needs: HostNeed[]
+} {
+  const items = getRepeatedStringFlag(flags, 'supersedes').map((item) =>
+    item.trim().replace(/^#/, '')
+  )
+  if (!flags.has('supersedes')) {
+    return { params: {}, needs: [] }
+  }
+  if (items.length === 0 || items.some((item) => !item)) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      '--supersedes takes the number of the item this replaces.'
+    )
+  }
+  return { params: { supersedes: items }, needs: [SUPERSEDES_NEED] }
 }
 
 export type DeliveryAcceptanceFlags = { needsAcceptance?: true; why?: string }

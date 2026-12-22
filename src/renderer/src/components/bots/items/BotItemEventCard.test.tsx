@@ -70,4 +70,33 @@ describe('Bot item status events', () => {
     expect(body.textContent).toContain('moved this to legacy status')
     expect(body.querySelector('svg')).toBeNull()
   })
+
+  it('names the other item when one replaces another', () => {
+    const actor = { kind: 'bot', botId: bot.id, chatId: 'chat' }
+    const replaced = BotItemEventSchema.parse({
+      id: 'e20',
+      actor,
+      kind: 'status',
+      at,
+      data: {
+        from: 'needs_you',
+        to: 'canceled',
+        cause: 'superseded',
+        by: { uid: 'i-43', number: 43 }
+      }
+    })
+    const made = BotItemEventSchema.parse({
+      id: 'e21',
+      actor,
+      kind: 'made',
+      at,
+      data: { title: 'New', supersedes: [{ uid: 'i-40', number: 40 }] }
+    })
+    const old = render(<BotItemEventCard bot={bot} item={item} event={replaced} />)
+    expect(old.container.textContent).toContain('#43')
+    expect(old.container.textContent).not.toContain('canceled this')
+    old.unmount()
+    const { container } = render(<BotItemEventCard bot={bot} item={item} event={made} />)
+    expect(container.textContent).toContain('Replaces #40')
+  })
 })

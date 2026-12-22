@@ -3,7 +3,6 @@
 import { randomUUID } from 'node:crypto'
 import { assertBotItemSetInput, assertBotItemVersion, WAIT_WORDS } from './bot-item-edit-validation'
 import { botItemEventId, isOpenBotItemStatus } from '../../shared/bots/bot-items'
-import { inferBotItemWriteIntent } from '../../shared/bots/bot-item-owner-action'
 import { BotItemError } from './bot-item-error'
 import {
   assertBotItemAddable,
@@ -21,7 +20,7 @@ import {
   type BotItemSetInput,
   type BotItemWriteOutcome
 } from './bot-items-input'
-import { BotItemsReads } from './bot-items-reads'
+import { BotItemSupersedes, itemRef } from './bot-item-supersedes'
 import type { BotItemRecord } from './bot-items-schema'
 import { assertBotItemAcceptance, hasBotItemDeliverableEvidence } from './bot-item-acceptance'
 import { nextBotItemDeliveryRevision } from './bot-item-delivery-ledger'
@@ -30,7 +29,7 @@ export { assertBotItemVersion }
 
 type TextField = 'title' | 'description' | 'doneMeans'
 
-export class BotItemsEdits extends BotItemsReads {
+export class BotItemsEdits extends BotItemSupersedes {
   private readonly archivedNumbers = this.db
     .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'legacy_people_items'")
     .get()
@@ -44,7 +43,13 @@ export class BotItemsEdits extends BotItemsReads {
         "An item with a worker or PR is deliverable: it closes on your owner's acceptance, so leave off --self-closing."
       )
     }
-    return this.transaction(() => this.insertItem({ ...input, links }, actor, now))
+    return this.transaction(() => {
+      const added = this.insertItem({ ...input, links }, actor, now)
+      // Only its own chat's: another bot's, or another chat's, are not the caller's to weigh.
+      const own = input.ownerBotId === actor.botId && input.chatId === actor.chatId
+      const siblings = own ? this.siblingsOf(this.requireItem(added.uid)) : []
+      return { ...added, ...(siblings.length > 0 ? { siblings } : {}) }
+    })
   }
 
   ownerRename(
@@ -77,6 +82,7 @@ export class BotItemsEdits extends BotItemsReads {
     now: number
   ): BotItemWriteOutcome {
     const uid = input.uid ?? randomUUID()
+    const replaced = this.supersedable(input.supersedes, actor)
     const next = this.db
       .prepare(`SELECT MAX(
       COALESCE((SELECT MAX(number) FROM items), 0),
@@ -120,13 +126,15 @@ export class BotItemsEdits extends BotItemsReads {
         ...(input.links.length > 0 ? { links: input.links.map(linkWords) } : {}),
         ...(input.startedIn ? { startedIn: input.startedIn } : {}),
         ...(input.actsFor ? { actsFor: input.actsFor } : {}),
-        ...(input.selfClosing ? { selfClosing: true } : {})
+        ...(input.selfClosing ? { selfClosing: true } : {}),
+        ...(replaced.length > 0 ? { supersedes: replaced.map(itemRef) } : {})
       },
       false,
       now
     )
     this.insertLinks(uid, input.links, eventId)
-    return { uid, eventId, created: true }
+    const superseded = this.supersede(replaced, itemRef(this.requireItem(uid)), actor, now)
+    return { uid, eventId, created: true, ...(superseded.length > 0 ? { superseded } : {}) }
   }
 
   set(
@@ -187,19 +195,18 @@ export class BotItemsEdits extends BotItemsReads {
     const edited = Object.keys(fields).length > 0 || selfClosing !== null
     const commentText = changes.comment?.trim() ? changes.comment : undefined
     const images = changes.images?.length ? { images: changes.images } : {}
-    const intent =
-      changes.ask?.intent ??
-      changes.intent ??
-      (changes.status === 'needs_you' ? (inferBotItemWriteIntent(changes) ?? undefined) : undefined)
+    const intent = changes.ask?.intent ?? changes.intent
     // A delivery is the item's next revision, numbered here so two at once never share one.
     const revision = changes.ask?.delivery
       ? nextBotItemDeliveryRevision(this.db, uid, changes.revision)
       : null
+    const replaced = this.supersedable(changes.supersedes, actor, item)
     const commentData =
       commentText !== undefined || changes.ask
         ? {
             ...botItemCommentData(commentText, changes.ask, intent),
             ...(revision ? { revision } : {}),
+            ...(replaced.length > 0 ? { supersedes: replaced.map(itemRef) } : {}),
             ...images,
             ...(changes.admittedFiles?.length ? { admittedFiles: changes.admittedFiles } : {}),
             ...(changes.ask && changes.askedInConversation
@@ -278,7 +285,8 @@ export class BotItemsEdits extends BotItemsReads {
       revision && comment !== null
         ? { delivery: { deliveryId: botItemEventId(comment), ...revision } }
         : {}
-    return { uid, eventId, ...delivery }
+    const superseded = this.supersede(replaced, itemRef(item), actor, now)
+    return { uid, eventId, ...delivery, ...(superseded.length > 0 ? { superseded } : {}) }
   }
 
   private writeFields(

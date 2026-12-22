@@ -42,6 +42,7 @@ import {
   type BotItemOwnerActionKind
 } from '../../../../../shared/bots/bot-item-owner-action'
 import { botItemAnswerWords } from '../../../../../shared/bots/bot-item-answer-lines'
+import { BotItemReplacesNote } from './BotItemReplacesNote'
 import { BotItemQuestionLines } from './BotItemQuestionLines'
 import { BOT_ITEM_COMMENT_ATTRIBUTE } from './bot-item-comment-reveal'
 import { botItemHeldAnswersScope } from './bot-item-held-answers'
@@ -206,9 +207,13 @@ export function BotItemCommentCard({
           <>
             <NeedsYouTag intent={ownerActionIntent} delivery={ownerAction?.delivery === true} />
             {deliveryMark ? <BotItemDeliveryMark revision={deliveryMark} /> : null}
+            <BotItemReplacesNote data={event.data} />
           </>
         ) : deliveryMark ? (
-          <BotItemDeliveryMark revision={deliveryMark} />
+          <>
+            <BotItemDeliveryMark revision={deliveryMark} />
+            <BotItemReplacesNote data={event.data} />
+          </>
         ) : null
       }
       tone={tone}

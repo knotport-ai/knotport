@@ -15,6 +15,7 @@ import { assertBotItemVersion } from './bot-item-edit-validation'
 import { botItemClosesItself } from './bot-item-acceptance'
 import { nextBotItemDeliveryRevision } from './bot-item-delivery-ledger'
 import { BotItemsEdits } from './bot-items-edits'
+import { itemRef } from './bot-item-supersedes'
 import {
   assertBotItemText,
   assertCheckedLinksUnchanged,
@@ -36,6 +37,8 @@ export type BotItemQuietDeliveryInput = {
   /** The close guard found nothing open on these links; absent, the delivery is recorded and the item
    *  stays open. */
   checkedLinks?: readonly string[]
+  /** The bot's own open items this delivery replaces, by uid. */
+  supersedes?: readonly string[]
   /** Whom the delivering chat acts for, kept on the close. */
   closedFor?: readonly BotRequestAsker[]
 }
@@ -80,6 +83,7 @@ export class BotItemQuietDelivery extends BotItemsEdits {
     }
     const question = this.openQuestionOf(item)
     const revision = nextBotItemDeliveryRevision(this.db, uid, input.revision)
+    const replaced = this.supersedable(input.supersedes, actor, item)
     const mail = mailsItemChat(item, actor)
     const comment = this.appendEvent(
       uid,
@@ -89,6 +93,7 @@ export class BotItemQuietDelivery extends BotItemsEdits {
         text: input.summary,
         delivery: true,
         revision,
+        ...(replaced.length > 0 ? { supersedes: replaced.map(itemRef) } : {}),
         ...(input.images?.length ? { images: input.images } : {}),
         ...(input.admittedFiles?.length ? { admittedFiles: input.admittedFiles } : {})
       },
@@ -118,9 +123,11 @@ export class BotItemQuietDelivery extends BotItemsEdits {
       }
       eventId = this.appendEvent(uid, 'status', actor, moved, mail, now)
     }
+    const superseded = this.supersede(replaced, itemRef(item), actor, now)
     return {
       uid,
       eventId,
+      ...(superseded.length > 0 ? { superseded } : {}),
       delivery: { deliveryId, ...revision },
       status: to,
       openQuestion: question === null ? null : botItemEventId(question)

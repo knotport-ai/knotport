@@ -3,11 +3,6 @@
 import { access } from 'node:fs/promises'
 import { z } from 'zod'
 import type { BotItemStatus } from '../../shared/bots/bot-items'
-import {
-  BOT_ITEM_OWNER_ACTION_KINDS,
-  parseBotItemOwnerActionKind,
-  type BotItemOwnerActionKind
-} from '../../shared/bots/bot-item-owner-action'
 import { terminalWorkerTargetOfRef } from '../../shared/bots/bot-item-terminal-ref'
 import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../shared/bots/bot-item-version-capability'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
@@ -46,22 +41,13 @@ import {
   deliveryAcceptanceFlags,
   deliveryNeeds,
   deliveryRevisionFlags,
+  supersedesFlag,
   type HostNeed
 } from './bot-item-deliver-flags'
+import { intentFlag } from './bot-item-intent-flag'
 
 type Flags = HandlerContext['flags']
 const ItemVersionHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
-
-function intentFlag(value: string): BotItemOwnerActionKind {
-  const known = parseBotItemOwnerActionKind(value.trim().toLowerCase())
-  if (!known) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      `--intent takes ${BOT_ITEM_OWNER_ACTION_KINDS.join(' or ')}`
-    )
-  }
-  return known
-}
 
 function statusFlag(value: string): BotItemStatus {
   const known = botItemStatusFromCli(value)
@@ -164,16 +150,19 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
     const links = await Promise.all(
       getRepeatedStringFlag(flags, 'link').map((ref) => linkRefArg(ref, cwd))
     )
-    await write(ctx, 'bots.items.add', {
+    const superseded = supersedesFlag(flags)
+    const params = {
       title: getRequiredStringFlag(flags, 'title'),
       ...optional('description', await readTextOrFileFlag(flags, cwd, 'description', false)),
       ...optional('doneMeans', await readTextOrFileFlag(flags, cwd, 'done-means', false)),
       ...(status ? { status: statusFlag(status) } : {}),
       ...(links.length > 0 ? { links } : {}),
       ...(flags.has('self-closing') ? { selfClosing: true } : {}),
+      ...superseded.params,
       ...optional('forBot', getOptionalStringFlag(flags, 'for')),
       ...optional('chat', getOptionalStringFlag(flags, 'chat'))
-    })
+    }
+    await write(ctx, 'bots.items.add', params, superseded.needs)
   },
   'bot item set': async (ctx) => {
     const { flags, cwd } = ctx
@@ -186,8 +175,8 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     const ask = botItemAskFromFlags(ctx, BOT_ITEM_ASK_BOOLEAN_FLAGS)
-    const rawIntent = getOptionalStringFlag(flags, 'intent')
-    const intent = rawIntent ? intentFlag(rawIntent) : undefined
+    const to = status ? statusFlag(status) : undefined
+    const intent = intentFlag(flags, to)
     const comment = await readTextOrFileFlag(flags, cwd, 'comment', false)
     await write(ctx, 'bots.items.set', {
       item: itemId(flags),
@@ -195,7 +184,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
       ...optional('title', getOptionalStringFlag(flags, 'title')),
       ...optional('description', await readTextOrFileFlag(flags, cwd, 'description', false)),
       ...optional('doneMeans', await readTextOrFileFlag(flags, cwd, 'done-means', false)),
-      ...(status ? { status: statusFlag(status) } : {}),
+      ...(to ? { status: to } : {}),
       ...(intent ? { intent } : {}),
       ...optional('note', await readTextOrFileFlag(flags, cwd, 'note', false)),
       ...optional('reason', await readTextOrFileFlag(flags, cwd, 'reason', false)),
@@ -216,6 +205,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
     }
     const revision = deliveryRevisionFlags(flags)
     const acceptance = deliveryAcceptanceFlags(flags)
+    const superseded = supersedesFlag(flags)
     await write(
       ctx,
       'bots.items.deliver',
@@ -226,9 +216,10 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
         ...optional('ask', getOptionalStringFlag(flags, 'ask')),
         ...revision,
         ...acceptance,
+        ...superseded.params,
         ...files(flags, cwd)
       },
-      deliveryNeeds(revision, acceptance)
+      [...deliveryNeeds(revision, acceptance), ...superseded.needs]
     )
   },
   'bot item comment': async (ctx) => {

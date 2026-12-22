@@ -13,6 +13,7 @@ import { BotItemAskSchema, botItemAskText, type BotItemAsk } from '../../shared/
 import type { BotItemOwnerActionKind } from '../../shared/bots/bot-item-owner-action'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
+import type { BotItemSibling, SupersededBotItem } from './bot-item-supersedes'
 import type { BotItemMadeBy, BotItemRecord, BotItemSource } from './bot-items-schema'
 
 /** A bot writing from one of its own chats; the author is always the caller's bot. */
@@ -119,6 +120,8 @@ export type BotItemAddInput = {
   /** `--self-closing`: a lookup or answer with nothing to hand over, which the bot may close itself;
    *  refused with a worker or PR link. */
   selfClosing?: boolean
+  /** `--supersedes`: the bot's own open items this one replaces, by uid. */
+  supersedes?: readonly string[]
 }
 
 export type BotItemSetInput = {
@@ -157,6 +160,8 @@ export type BotItemSetInput = {
   /** Set by the host, never a client: what `bot item deliver` says about the work it hands over. The
    *  store numbers the revision itself, on a delivery ask only. */
   revision?: Omit<BotItemDeliveryRevisionMark, 'rev'>
+  /** Set by the host, never a client's `set`: with a delivery ask, the items it replaces, by uid. */
+  supersedes?: readonly string[]
 }
 
 /** What a write did. */
@@ -168,6 +173,10 @@ export type BotItemWriteOutcome = {
   unchanged?: boolean
   /** A delivery it posted: its comment (`e<id>`) and the revision it recorded. */
   delivery?: BotItemDeliveryRevisionMark & { deliveryId: string }
+  /** The items it closed as replaced (`supersedes`). */
+  superseded?: SupersededBotItem[]
+  /** An add's: open items of the same chat it might belong with. */
+  siblings?: BotItemSibling[]
 }
 
 const TEXT_LIMITS = {
