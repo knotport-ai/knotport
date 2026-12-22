@@ -1,4 +1,6 @@
+import type { HookCallback } from '@anthropic-ai/claude-agent-sdk'
 import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
+import { setCollabHookPorts } from '../agent-hooks/collab-hook-ports'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,6 +46,7 @@ afterEach(() => {
   desktop.version = '0.1.2'
   vi.unstubAllEnvs()
   clearSessionTaint('tainted-session')
+  setCollabHookPorts(null)
 })
 
 describe('single-source-of-truth local owner execution authority', () => {
@@ -236,7 +239,37 @@ describe('single-source-of-truth local owner execution authority', () => {
       { mcpConfig: false },
       { sessionId: 'owner-home-session', cwd: '/tmp' }
     )
-    expect(untainted.hooks).toBeUndefined()
+    const secretRead = (hook: HookCallback) =>
+      hook(
+        {
+          hook_event_name: 'PreToolUse',
+          tool_name: 'Bash',
+          tool_input: { command: 'cat ~/.config/gh/hosts.yml' },
+          tool_use_id: 'use_1',
+          session_id: 'provider_1',
+          transcript_path: '',
+          cwd: '/tmp'
+        },
+        'use_1',
+        { signal: new AbortController().signal }
+      )
+    // Its only hook is the Project consensus one, which lets the secret read through.
+    const untaintedHooks = untainted.hooks?.PreToolUse?.flatMap((matcher) => matcher.hooks) ?? []
+    expect(untaintedHooks).toHaveLength(1)
+    expect(await secretRead(untaintedHooks[0])).toEqual({})
+    setCollabHookPorts({
+      paneEnded: () => {},
+      checkWrite: async () => '[knotport-consensus:#1] wait',
+      paneOfSession: () => ({ paneKey: 'chat:owner-home-session', worktreeId: 'folder:bot-home' })
+    })
+    expect(await secretRead(untaintedHooks[0])).toEqual({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: '[knotport-consensus:#1] wait'
+      }
+    })
+    setCollabHookPorts(null)
 
     markSessionTainted('tainted-session', 'external-input')
     const tainted = await claudeBotSessionOptions(
@@ -247,6 +280,15 @@ describe('single-source-of-truth local owner execution authority', () => {
       { sessionId: 'tainted-session', cwd: '/tmp' }
     )
     expect(tainted.hooks?.PreToolUse).toHaveLength(1)
+    // The shell guard comes first and denies the read; the consensus hook follows it.
+    const [taintedGuard, ...taintedRest] = tainted.hooks!.PreToolUse![0].hooks
+    expect(taintedRest).toHaveLength(1)
+    expect(await secretRead(taintedGuard)).toMatchObject({
+      hookSpecificOutput: {
+        permissionDecision: 'deny',
+        permissionDecisionReason: expect.stringMatching(/^\[knotport-guard:/)
+      }
+    })
 
     const hookBody = {
       payload: {
