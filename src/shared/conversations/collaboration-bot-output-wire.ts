@@ -1,4 +1,4 @@
-// Bot outputs a group bot proposed for a shared space, held on the bot owner's host until approval.
+// Bot outputs a group bot proposed for a group, held on the bot owner's host until approval.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { local } from './collaboration-wire-route'

@@ -1,0 +1,199 @@
+import { useCallback, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import type { CollaborationDocumentRevision } from '../../../../../shared/conversations/collaboration-document-wire'
+import { documentReviewTime, type DocumentReviewContext } from './document-review'
+import { useDocumentReviewRefresh } from './use-document-review-refresh'
+
+export type DocumentRevisionPreview = CollaborationDocumentRevision & {
+  markdown: string
+  /** The latest edit when the preview opened; restoring over newer ones must be refused. */
+  reviewedSequence: string
+}
+
+function mergeRevisions(
+  first: readonly CollaborationDocumentRevision[],
+  rest: readonly CollaborationDocumentRevision[]
+): CollaborationDocumentRevision[] {
+  return [...new Map([...first, ...rest].map((item) => [item.revisionId, item])).values()]
+}
+
+export function DocumentHistory({
+  api,
+  account,
+  target,
+  canEdit,
+  sequence,
+  previewId,
+  onPreview
+}: DocumentReviewContext & {
+  canEdit: boolean
+  sequence: string
+  previewId: string | null
+  onPreview: (preview: DocumentRevisionPreview) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [revisions, setRevisions] = useState<CollaborationDocumentRevision[]>([])
+  const [next, setNext] = useState<string | null>(null)
+  const [name, setName] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const refresh = useCallback(
+    async (current: () => boolean): Promise<void> => {
+      const result = await api.revisions(target, account)
+      if (current() && result.ok) {
+        setRevisions((known) => mergeRevisions(result.value.items, known))
+        setNext((cursor) => cursor ?? result.value.nextCursor)
+      }
+    },
+    [account, api, target]
+  )
+  useDocumentReviewRefresh(api, account, refresh)
+
+  const save = async (): Promise<void> => {
+    if (!name?.trim()) {
+      return
+    }
+    setBusy(true)
+    const result = await api.createRevision(
+      {
+        ...target,
+        name,
+        operationId: createNonSecureContextUuid(),
+        expectedLatestSequence: sequence
+      },
+      account
+    )
+    setBusy(false)
+    if (result.ok) {
+      setError(null)
+      setName(null)
+      setRevisions((known) => mergeRevisions([result.value], known))
+    } else {
+      setError(
+        t(
+          'collaboration.documents.historyConflict',
+          'The version could not be saved. Review the current text and try again.'
+        )
+      )
+    }
+  }
+
+  const open = async (revision: CollaborationDocumentRevision): Promise<void> => {
+    const result = await api.getRevision({ ...target, revisionId: revision.revisionId }, account)
+    if (result.ok) {
+      setError(null)
+      onPreview({ ...result.value, reviewedSequence: sequence })
+    } else {
+      setError(t('collaboration.documents.versionUnavailable', 'This version could not be opened.'))
+    }
+  }
+
+  return (
+    <div className="flex min-h-0 flex-col gap-2 p-3">
+      <div className="flex min-h-6 items-center justify-between gap-2">
+        <h3 className="text-settings-body font-semibold">
+          {t('collaboration.documents.versions', 'Versions')}
+        </h3>
+        {canEdit && name === null ? (
+          <Button type="button" size="xs" variant="ghost" onClick={() => setName('')}>
+            {t('collaboration.documents.saveVersion', 'Save version')}
+          </Button>
+        ) : null}
+      </div>
+      {canEdit && name !== null ? (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void save()
+          }}
+        >
+          <Input
+            autoFocus
+            density="compact"
+            aria-label={t('collaboration.documents.versionName', 'Version name')}
+            placeholder={t('collaboration.documents.versionName', 'Version name')}
+            value={name}
+            maxLength={120}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation()
+                setName(null)
+              }
+            }}
+            className="min-w-0 flex-1"
+          />
+          <Button type="submit" size="xs" variant="ghost" disabled={busy || !name.trim()}>
+            {t('collaboration.documents.save', 'Save')}
+          </Button>
+          <Button type="button" size="xs" variant="ghost" onClick={() => setName(null)}>
+            {t('collaboration.documents.cancel', 'Cancel')}
+          </Button>
+        </form>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-settings-caption text-destructive">
+          {error}
+        </p>
+      ) : null}
+      {revisions.length === 0 ? (
+        <p className="text-settings-caption text-muted-foreground">
+          {t('collaboration.documents.noVersions', 'No saved versions yet.')}
+        </p>
+      ) : null}
+      <ul className="-mx-1.5 flex flex-col">
+        {revisions.map((revision) => (
+          <li key={revision.revisionId}>
+            <button
+              type="button"
+              aria-pressed={previewId === revision.revisionId}
+              className={cn(
+                'grid w-full gap-0.5 rounded-md px-1.5 py-1.5 text-start outline-none hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                previewId === revision.revisionId && 'bg-muted/40'
+              )}
+              onClick={() => void open(revision)}
+            >
+              <span className="truncate text-settings-body font-medium">{revision.name}</span>
+              <span className="truncate text-settings-caption text-muted-foreground">
+                {[
+                  documentReviewTime(revision.createdAt),
+                  revision.createdByDisplayName ??
+                    t('collaboration.documents.deletedAuthor', 'Deleted account'),
+                  revision.restoredFromRevisionId
+                    ? t('collaboration.documents.restoredVersion', 'Restored')
+                    : null
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {next ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="self-start"
+          onClick={() => {
+            void api.revisions({ ...target, cursor: next }, account).then((result) => {
+              if (result.ok) {
+                setRevisions((known) => mergeRevisions(known, result.value.items))
+                setNext(result.value.nextCursor)
+              }
+            })
+          }}
+        >
+          {t('collaboration.documents.loadMore', 'Load more')}
+        </Button>
+      ) : null}
+    </div>
+  )
+}

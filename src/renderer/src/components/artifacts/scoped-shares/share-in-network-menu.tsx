@@ -25,6 +25,10 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
+export function openShareInNetwork(target: NetworkShareTarget, accountId: string): void {
+  update({ target, accountId })
+}
+
 export function ShareInNetworkMenuItem({
   target,
   contextMenu = false
@@ -41,7 +45,7 @@ export function ShareInNetworkMenuItem({
   }
   const MenuItem = contextMenu ? ContextMenuItem : DropdownMenuItem
   return (
-    <MenuItem onSelect={() => update({ target, accountId })}>
+    <MenuItem onSelect={() => openShareInNetwork(target, accountId)}>
       <Share2 className="size-3.5" aria-hidden />
       {t('collaboration.shares.shareInNetwork', 'Share in Network')}
     </MenuItem>

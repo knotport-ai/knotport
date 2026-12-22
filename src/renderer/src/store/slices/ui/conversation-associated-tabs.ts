@@ -35,7 +35,12 @@ export type ConversationOrigin = {
   conversationId?: ConversationId | null
 }
 
-export type ConversationAssociatedTabKind = 'agent-chat' | 'terminal' | 'browser' | 'editor'
+export type ConversationAssociatedTabKind =
+  | 'agent-chat'
+  | 'terminal'
+  | 'browser'
+  | 'editor'
+  | 'document'
 
 export type ConversationAssociatedTab = {
   id: string
@@ -280,7 +285,8 @@ export function createConversationAssociatedTabsSlice(
           }
         }
       })
-      if (closing?.source === 'file' && closing.tabId) {
+      // A doc tab's `tabId` names a shared doc, not an open file.
+      if (closing?.source === 'file' && closing.kind !== 'document' && closing.tabId) {
         get().closeFile(closing.tabId, { captureRecentlyClosed: false })
       }
     },

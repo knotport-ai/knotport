@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, Loader2, Plus } from 'lucide-react'
+import { Download, Loader2, Plus, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -35,6 +35,7 @@ export function FileVersionsDialog({
   busyRevisionId,
   onOpenRevision,
   onDownloadRevision,
+  onShareRevision,
   onAddVersion,
   onClose
 }: {
@@ -45,6 +46,7 @@ export function FileVersionsDialog({
   busyRevisionId: string | null
   onOpenRevision: (revision: CollaborationFileRevision) => void
   onDownloadRevision: (revision: CollaborationFileRevision) => void
+  onShareRevision?: (revision: CollaborationFileRevision) => void
   onAddVersion?: () => void
   onClose: () => void
 }): React.JSX.Element {
@@ -133,6 +135,19 @@ export function FileVersionsDialog({
                       >
                         <Download aria-hidden />
                       </Button>
+                      {onShareRevision ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={t('sharedSpaces.history.share', 'Share {{version}}', {
+                            version: revisionLabel(revision, t)
+                          })}
+                          onClick={() => onShareRevision(revision)}
+                        >
+                          <Share2 aria-hidden />
+                        </Button>
+                      ) : null}
                     </>
                   }
                 />

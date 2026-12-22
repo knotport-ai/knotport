@@ -4,7 +4,6 @@ import {
   COLLABORATION_CHANGED_CHANNEL,
   COLLABORATION_REQUEST_CHANNEL,
   CollaborationCollection,
-  CollaborationShareWire,
   collaborationRoute,
   type CollaborationChange,
   type CollaborationResult
@@ -21,13 +20,11 @@ import { CollaborationLocalFiles } from './collaboration-local-files'
 import { createCollaborationTransfers } from '../people/collaboration-file-transfers'
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import { botOutputStagingRoot, createBotOutputHost } from './collaboration-bot-output-host'
-import {
-  ScopedWorkspaceRequest,
-  scopeForShareAction
-} from '../../shared/conversations/collaboration-workspace-wire'
 import type { CollaborationWorkspaceTransport } from '../people/collaboration-workspace-transport'
-import { formatAccountP2pEndpointId } from '../p2p/p2p-runtime'
+import { runScopedWorkspaceRequest } from '../people/collaboration-workspace-request'
 import { isTrustedUIRenderer, isTrustedUIRendererMainFrame } from './ui'
+import type { LocalBotGenerationDeps } from '../text-generation/local-bot-generation'
+import { registerDocumentIpc } from './collaboration-documents'
 
 const collectionNames: CollaborationChange['collections'] = [
   'spaces',
@@ -42,7 +39,8 @@ export function registerCollaborationHandlers(
   withAuth: WithSyncAuth,
   account: () => AccountId | null,
   workspaceTargets?: CollaborationWorkspaceTargets,
-  workspaceTransport?: CollaborationWorkspaceTransport
+  workspaceTransport?: CollaborationWorkspaceTransport,
+  generationDeps: LocalBotGenerationDeps = { getSettings: () => null }
 ) {
   const call = collaborationCloudClient(mainSessionFetch)
   const files = new CollaborationLocalFiles()
@@ -70,6 +68,7 @@ export function registerCollaborationHandlers(
     broadcast: (accountId) => broadcast(accountId, ['botOutputs'])
   })
   let accountEpoch = 0
+  const documents = registerDocumentIpc(account, () => accountEpoch, withAuth, call, generationDeps)
   let generation = 0
 
   const broadcast = (
@@ -106,7 +105,7 @@ export function registerCollaborationHandlers(
 
   ipcMain.handle(
     COLLABORATION_REQUEST_CHANNEL,
-    async (event, operation: unknown, input: unknown) => {
+    async (event, operation: unknown, input: unknown, expectedAccount: unknown) => {
       if (!isTrustedUIRendererMainFrame(event)) {
         return collaborationFailure('FORBIDDEN', 403)
       }
@@ -116,6 +115,9 @@ export function registerCollaborationHandlers(
         return collaborationFailure('INVALID_REQUEST', 400)
       }
       const accountId = account()
+      if (expectedAccount !== undefined && expectedAccount !== accountId) {
+        return collaborationFailure('ACCOUNT_CHANGED', 409)
+      }
       const epoch = accountEpoch
       if (accountId === null) {
         return collaborationFailure('COLLABORATION_UNAVAILABLE', 501)
@@ -128,40 +130,16 @@ export function registerCollaborationHandlers(
           'shareId' in values.data &&
           'request' in values.data
         ) {
-          const { shareId } = values.data
-          const request = ScopedWorkspaceRequest.parse(values.data.request)
-          const read = collaborationRoute('shares.get')
-          if (!read) {
-            return collaborationFailure('COLLABORATION_UNAVAILABLE', 501)
-          }
-          const reply = await withAuth((auth) => call(auth, read, { shareId }))
-          const share =
-            reply.status === 'ok' && reply.value.ok
-              ? CollaborationShareWire.safeParse(reply.value.value).data
-              : null
-          const expectedKind =
-            request.action === 'run' ? 'bot' : request.action === 'publish' ? null : 'workspace'
-          if (
-            !share ||
-            !isCurrent() ||
-            share.recipientAccountId !== accountId ||
-            share.state !== 'accepted' ||
-            share.targetKind === 'artifact' ||
-            (expectedKind !== null && share.targetKind !== expectedKind) ||
-            !share.effectiveScopes.includes(scopeForShareAction(request.action))
-          ) {
-            return collaborationFailure('FORBIDDEN', 403)
-          }
-          const result = await workspaceTransport.call(
-            formatAccountP2pEndpointId(share.issuer.id),
-            share.shareId,
-            share.targetId,
-            share.targetKind,
-            request
+          return await runScopedWorkspaceRequest(
+            { shareId: values.data.shareId, request: values.data.request },
+            {
+              accountId,
+              call,
+              isCurrent,
+              transport: workspaceTransport,
+              withAuth
+            }
           )
-          return isCurrent()
-            ? { ok: true, value: result }
-            : collaborationFailure('ACCOUNT_CHANGED', 409)
         }
         const staged = files.handleStageOperation(
           operation,
@@ -255,7 +233,12 @@ export function registerCollaborationHandlers(
         if (result.status === 'off') {
           return collaborationFailure('COLLABORATION_UNAVAILABLE', 501)
         }
-        if (result.value.ok && route.method !== 'GET') {
+        if (
+          result.value.ok &&
+          route.method !== 'GET' &&
+          operation !== 'documents.push' &&
+          operation !== 'documents.publishPresence'
+        ) {
           if (operation === 'shares.revoke') {
             workspaceTransport?.grantChanges.dispatchEvent(new Event('change'))
           }
@@ -267,7 +250,6 @@ export function registerCollaborationHandlers(
       }
     }
   )
-
   return {
     accountChanged(): void {
       accountEpoch++
@@ -276,6 +258,7 @@ export function registerCollaborationHandlers(
         .clear()
         .then(() => transfers.clearCache())
         .catch(() => undefined)
+      documents.accountChanged()
       broadcast(account(), collectionNames)
     },
     onSync(accountId: string, values: unknown): void {
@@ -296,6 +279,15 @@ export function registerCollaborationHandlers(
       if (collections.length > 0) {
         if (collections.includes('shares') || collections.includes('spaces')) {
           workspaceTransport?.grantChanges.dispatchEvent(new Event('change'))
+        }
+        if (
+          collections.includes('spaces') ||
+          (collections.includes('documents') && collections.includes('activity'))
+        ) {
+          void documents.revalidate(accountId).catch(() => undefined)
+        }
+        if (collections.includes('spaces') && collections.includes('files')) {
+          void transfers.clearAccountCache(accountId).catch(() => undefined)
         }
         broadcast(accountId, collections)
       }

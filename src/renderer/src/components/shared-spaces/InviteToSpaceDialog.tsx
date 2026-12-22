@@ -39,6 +39,7 @@ export function InviteToSpaceDialog({
   space,
   candidates,
   excludedAccountIds,
+  initialRole = 'member',
   onInvited
 }: {
   open: boolean
@@ -47,13 +48,14 @@ export function InviteToSpaceDialog({
   space: SpaceSummary
   candidates: readonly PersonView[]
   excludedAccountIds: ReadonlySet<string>
+  initialRole?: 'member' | 'guest'
   onInvited: (invite: SpaceInvite) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const searchId = useId()
   const [query, setQuery] = useState('')
   const [recipient, setRecipient] = useState<PersonView | null>(null)
-  const [role, setRole] = useState<'member' | 'guest'>('member')
+  const [role, setRole] = useState<'member' | 'guest'>(initialRole)
   const [days, setDays] = useState<number>(MAX_INVITE_DAYS)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -110,7 +112,7 @@ export function InviteToSpaceDialog({
       <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>
-            {t('sharedSpaces.inviteDialog.title', 'Invite to {{space}}', { space: space.title })}
+            {t('sharedSpaces.inviteDialog.title', 'Invite to {{group}}', { group: space.title })}
           </DialogTitle>
           <DialogDescription>
             {t(

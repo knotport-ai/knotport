@@ -130,8 +130,8 @@ export function AddFileVersionDialog({
           <DialogDescription>
             {t(
               'sharedSpaces.add.description',
-              'The file you choose is visible to members of {{space}}. Earlier versions stay available.',
-              { space: space.title }
+              'The file you choose is visible to members of {{group}}. Earlier versions stay available.',
+              { group: space.title }
             )}
           </DialogDescription>
         </DialogHeader>
@@ -181,7 +181,7 @@ export function AddFileVersionDialog({
             </div>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               size="toolbar"
               disabled={busy !== null}
               onClick={() => void pick()}

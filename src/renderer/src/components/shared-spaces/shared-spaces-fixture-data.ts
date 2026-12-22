@@ -1,4 +1,4 @@
-// Synthetic spaces, people and files for the Shared with me fixtures; no real accounts.
+// Synthetic groups, people and files for the Shared with me fixtures; no real accounts.
 import type {
   CollaborationActivity,
   CollaborationFileRevision,
@@ -191,7 +191,6 @@ export function fakeApi(overrides: Partial<SharedSpacesApi> = {}): SharedSpacesA
     capabilities: async () => capabilities,
     listSpaces: async () => SPACES,
     getSpace: async (spaceId) => find(spaceId),
-    createSpace: async ({ title }) => ({ ...SPACES[0], spaceId: id(9), title }),
     updateSpace: async (spaceId) => find(spaceId),
     listMembers: async () => MEMBERS,
     updateMember: async (_space, accountId) =>
@@ -211,6 +210,12 @@ export function fakeApi(overrides: Partial<SharedSpacesApi> = {}): SharedSpacesA
     downloadRevision: async () => ({ saved: true }),
     downloadDraft: async () => ({ saved: true }),
     listDocuments: async () => [],
+    listCachedDocuments: async () => [],
+    createDocument: async () => {
+      throw new Error('fixture')
+    },
+    documentPresence: async () => [],
+    ensureConversation: async (conversationId) => find(conversationId),
     listActivity: async (spaceId) => (spaceId === id(1) ? ACTIVITY : []),
     listBotOutputs: async () => [],
     approveBotOutput: async () => {

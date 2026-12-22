@@ -1,13 +1,16 @@
 import type * as z from 'zod'
+import { collaborationDocumentRoutes } from './collaboration-document-wire'
 import { collaborationResourceRoutes } from './collaboration-wire-resources'
 import { collaborationSpaceRoutes } from './collaboration-wire-spaces'
 import { collaborationBotOutputRoutes } from './collaboration-bot-output-wire'
 export * from './collaboration-wire-models'
+export type { CollaborationDocument } from './collaboration-document-wire'
 function createRoutes() {
   return {
     ...collaborationSpaceRoutes(),
     ...collaborationResourceRoutes(),
-    ...collaborationBotOutputRoutes()
+    ...collaborationBotOutputRoutes(),
+    ...collaborationDocumentRoutes()
   }
 }
 type Routes = ReturnType<typeof createRoutes>

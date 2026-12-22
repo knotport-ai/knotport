@@ -60,6 +60,14 @@ export function createBotOutputHost(deps: {
       : collaborationFailure('INVALID_RESPONSE', 502)
   }
 
+  /** A group has no row for its files until something is first shared, so a missing one is made here. */
+  async function groupSummary(conversationId: string) {
+    const found = await cloud('spaces.get', { spaceId: conversationId }, SpaceSummaryWire)
+    return found.ok || found.error.code !== 'NOT_FOUND'
+      ? found
+      : cloud('spaces.ensureGroup', { conversationId, operationId: randomUUID() }, SpaceSummaryWire)
+  }
+
   async function publishAsBot(
     ctx: Ctx,
     proposal: Parameters<Parameters<CollaborationBotOutputs['approve']>[2]>[0]
@@ -120,16 +128,16 @@ export function createBotOutputHost(deps: {
     propose: async (input) => {
       const accountId = deps.account()
       if (!accountId) {
-        throw new Error('Sign in to Knotport on this computer before posting to a shared space.')
+        throw new Error('Sign in to Knotport on this computer before posting to a group.')
       }
-      const space = await cloud('spaces.get', { spaceId: input.spaceId }, SpaceSummaryWire)
-      if (!space.ok || space.value.kind !== 'group' || space.value.archivedAt) {
-        throw new Error('That conversation is not an open shared space.')
+      const group = await groupSummary(input.spaceId)
+      if (!group.ok || group.value.kind !== 'group' || group.value.archivedAt) {
+        throw new Error('That conversation is not an open group.')
       }
-      if (!space.value.permissions.publish) {
-        throw new Error('The bot owner cannot publish files in that space.')
+      if (!group.value.permissions.publish) {
+        throw new Error('The bot owner cannot publish files in that group.')
       }
-      return outputs.propose({ ...input, accountId, spaceTitle: space.value.title })
+      return outputs.propose({ ...input, accountId, spaceTitle: group.value.title })
     },
     status: (proposalId) => {
       const accountId = deps.account()

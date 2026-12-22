@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, Columns2, FileText, Globe, Loader2, TerminalSquare } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { BotAvatar } from '@/components/bots/BotAvatar'
@@ -27,6 +27,11 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 
 const EMPTY_ASSOCIATED_TABS: readonly ConversationAssociatedTab[] = []
+const SharedDocumentScreen = lazy(() =>
+  import('@/components/collaboration/documents/SharedDocumentScreen').then((module) => ({
+    default: module.SharedDocumentScreen
+  }))
+)
 const EditorPanel = lazy(() => import('@/components/editor/EditorPanel'))
 
 /** Returns the active associated tab for a People DM or Group conversation, or null when showing the primary chat. */
@@ -155,6 +160,20 @@ export function ConversationAssociatedTabPane({
     [hostId, resolvedTabId, tab.id, tab.sessionId, tab.worktreeId]
   )
 
+  if (tab.kind === 'document') {
+    return (
+      <PaneCard
+        key={paneKey}
+        {...tabGroupPaneFrameAttributes(false)}
+        cardRef={paneCardRef}
+        data-conversation-pane-key={paneKey}
+        data-conversation-associated-pane={tab.id}
+      >
+        <SharedDocumentPane tab={tab} originTitle={originTitle} onBack={handleBack} />
+      </PaneCard>
+    )
+  }
+
   if (tab.source === 'file') {
     return (
       <PaneCard
@@ -195,18 +214,7 @@ export function ConversationAssociatedTabPane({
           className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 text-xs"
         >
           <div className="flex min-w-0 items-center gap-1.5">
-            <Button
-              type="button"
-              variant="ghost-muted"
-              size="icon-xs"
-              aria-label={t('conversations.associatedTab.backToChat', 'Back to {{name}}', {
-                name: originTitle
-              })}
-              onClick={handleBack}
-              className="shrink-0"
-            >
-              <ArrowLeft className="size-3.5" />
-            </Button>
+            <BackToConversationButton originTitle={originTitle} onBack={handleBack} />
             {linkedBot ? (
               <BotAvatar bot={linkedBot} className="size-4 shrink-0 rounded-[4px] text-3xs" />
             ) : tab.agent ? (
@@ -269,5 +277,78 @@ export function ConversationAssociatedTabPane({
         </div>
       </div>
     </PaneCard>
+  )
+}
+
+function BackToConversationButton({
+  originTitle,
+  onBack
+}: {
+  originTitle: string
+  onBack: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <Button
+      type="button"
+      variant="ghost-muted"
+      size="icon-xs"
+      aria-label={t('conversations.associatedTab.backToChat', 'Back to {{name}}', {
+        name: originTitle
+      })}
+      onClick={onBack}
+      className="shrink-0"
+    >
+      <ArrowLeft className="size-3.5" />
+    </Button>
+  )
+}
+
+function SharedDocumentPane({
+  tab,
+  originTitle,
+  onBack
+}: {
+  tab: ConversationAssociatedTab
+  originTitle: string
+  onBack: () => void
+}): React.JSX.Element {
+  const { accountId, conversationId, id, originId, originKind, tabId, title } = tab
+  const originKey = conversationOriginKey({ kind: originKind, accountId, originId })
+  const target = useMemo(
+    () => (conversationId && tabId ? { spaceId: conversationId, documentId: tabId } : null),
+    [conversationId, tabId]
+  )
+  const onTitle = useCallback(
+    (next: string) => {
+      if (next !== title) {
+        useAppStore.getState().renameConversationAssociatedTab(originKey, id, next)
+      }
+    },
+    [id, originKey, title]
+  )
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div
+        data-conversation-associated-header=""
+        className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border/50 bg-muted/20 px-3 text-xs"
+      >
+        <BackToConversationButton originTitle={originTitle} onBack={onBack} />
+        <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 truncate font-medium text-foreground">{title}</span>
+      </div>
+      {target && window.api?.collaboration ? (
+        <Suspense fallback={null}>
+          <SharedDocumentScreen
+            key={target.documentId}
+            api={window.api.collaboration}
+            target={target}
+            account={accountId}
+            onTitle={onTitle}
+            onClose={() => useAppStore.getState().closeConversationAssociatedTab(originKey, id)}
+          />
+        </Suspense>
+      ) : null}
+    </div>
   )
 }

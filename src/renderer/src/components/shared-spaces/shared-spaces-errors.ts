@@ -117,7 +117,7 @@ export function collaborationErrorMessage(
     case 'TOO_LARGE':
       return t(
         'sharedSpaces.error.tooLarge',
-        'The file is larger than this space allows (25 MB per version).'
+        'The file is larger than a group allows (25 MB per version).'
       )
     case 'RATE_LIMITED':
       return t('sharedSpaces.error.rateLimited', 'Too many requests. Wait a moment and try again.')
@@ -139,7 +139,7 @@ export function collaborationErrorMessage(
     case 'UNAVAILABLE':
       return t(
         'sharedSpaces.error.unavailable',
-        'Shared spaces are not available on this server right now.'
+        'Shared files and docs are not available on this server right now.'
       )
     case 'SELECTION_CHANGED':
       return t(
@@ -151,12 +151,12 @@ export function collaborationErrorMessage(
     case 'UPLOAD_LIMIT':
       return t(
         'sharedSpaces.error.uploadLimit',
-        'Two of your uploads to this space are still unfinished. They clear within a day; try again later.'
+        'Two of your uploads to this group are still unfinished. They clear within a day; try again later.'
       )
     case 'ACCOUNT_CHANGED':
       return t('sharedSpaces.error.accountChanged', 'You switched accounts. Try again.')
     case 'NOT_SIGNED_IN':
-      return t('sharedSpaces.error.signedOut', 'Sign in to Knotport to use shared spaces.')
+      return t('sharedSpaces.error.signedOut', 'Sign in to Knotport to use shared files and docs.')
     case null:
     case 'FILE_VERSION_CONFLICT':
     case 'INVALID_REQUEST':

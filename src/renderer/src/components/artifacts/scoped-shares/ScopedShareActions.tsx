@@ -170,6 +170,7 @@ export function ScopedShareActions({
           <Button
             type="button"
             size="xs"
+            variant="ghost"
             disabled={busy || !prompt.trim()}
             onClick={() => void requestBotRun()}
           >
@@ -204,7 +205,7 @@ export function ScopedShareActions({
           <Button
             type="button"
             size="xs"
-            variant="secondary"
+            variant="ghost"
             disabled={busy || !destinations.some((space) => space.spaceId === destination)}
             onClick={() => void publish()}
           >

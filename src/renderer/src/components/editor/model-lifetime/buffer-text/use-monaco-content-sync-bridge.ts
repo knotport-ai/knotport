@@ -41,6 +41,7 @@ export function useMonacoContentSyncBridge(params: {
   /** The tab whose text this editor shows; disk text from it never enters a dirty model. */
   fileId?: string
   onContentChange: (content: string) => void
+  external?: boolean
 }): MonacoContentSyncBridge {
   const {
     editorRef,
@@ -50,7 +51,8 @@ export function useMonacoContentSyncBridge(params: {
     contentSyncModeRef,
     modelKey,
     onContentChange,
-    fileId
+    fileId,
+    external = false
   } = params
 
   const lastSyncedContentRef = useRef<string>(content)
@@ -59,7 +61,7 @@ export function useMonacoContentSyncBridge(params: {
   const isApplyingProgrammaticContentRef = useRef(false)
 
   useLayoutEffect(() => {
-    if (!mountedEditor) {
+    if (!mountedEditor || external) {
       return
     }
     const subscription = mountedEditor.onDidChangeModelContent(() => {
@@ -82,12 +84,13 @@ export function useMonacoContentSyncBridge(params: {
       onContentChange(value)
     })
     return () => subscription.dispose()
-  }, [editorRef, modelKey, mountedEditor, onContentChange])
+  }, [editorRef, external, modelKey, mountedEditor, onContentChange])
 
   // Reconcile external prop changes before paint to avoid stale-text flashes; mount handles retained models separately.
   useLayoutEffect(() => {
     const ed = editorRef.current
     if (
+      external ||
       !ed ||
       ed.getModel()?.uri.toString() !== modelKey ||
       lastSyncedContentRef.current === content ||
@@ -99,7 +102,7 @@ export function useMonacoContentSyncBridge(params: {
       syncContentUpdate(ed, content, contentSyncModeRef.current)
       lastSyncedContentRef.current = content
     })
-  }, [content, contentSyncModeRef, editorRef, fileId, modelKey])
+  }, [content, contentSyncModeRef, editorRef, external, fileId, modelKey])
 
   return {
     contentRef,

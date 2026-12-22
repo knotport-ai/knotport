@@ -11,7 +11,7 @@ import { collaborationErrorMessage } from './shared-spaces-errors'
 import { SpaceRow, SpaceSectionTitle } from './space-rows'
 
 /**
- * Outputs this computer's bots asked to post into the space. Only the bot owner's host holds them,
+ * Outputs this computer's bots asked to post into the group. Only the bot owner's host holds them,
  * so only the person who answers for the bot sees Approve; members see the result once it posts.
  */
 export function SpaceBotOutputApprovals({
@@ -41,9 +41,9 @@ export function SpaceBotOutputApprovals({
         : await api.declineBotOutput(proposal.proposalId)
       if (result.state === 'published') {
         toast.success(
-          t('sharedSpaces.botOutput.posted', '{{name}} is shared in {{space}}', {
+          t('sharedSpaces.botOutput.posted', '{{name}} is shared in {{group}}', {
             name: result.name,
-            space: result.spaceTitle
+            group: result.spaceTitle
           })
         )
       } else if (result.state === 'failed') {
@@ -61,7 +61,7 @@ export function SpaceBotOutputApprovals({
     <SecuritySurface>
       <section
         aria-label={t('sharedSpaces.botOutput.section', 'Bot results waiting for you')}
-        className="flex flex-col gap-1 rounded-lg bg-settings-surface-subtle px-3 py-2.5"
+        className="flex flex-col gap-1 rounded-lg bg-settings-surface-subtle px-2 py-2"
       >
         <SpaceSectionTitle>
           {t('sharedSpaces.botOutput.title', 'Waiting for your approval')}
@@ -78,58 +78,63 @@ export function SpaceBotOutputApprovals({
             .filter(Boolean)
             .join(' · ')
           return (
-            <SpaceRow
-              key={proposal.proposalId}
-              className="[--list-table-gutter:0px] hover:before:bg-transparent"
-              leading={<CarriedBotAvatar name={proposal.botName} className="size-8" />}
-              title={proposal.name}
-              detail={
-                proposal.state === 'failed'
-                  ? t('sharedSpaces.botOutput.failed', 'Posting failed: {{reason}}', {
-                      reason: collaborationErrorMessage({ code: proposal.error }, t, 'file')
-                    })
-                  : detail
-              }
-              trailing={
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="toolbar"
-                    disabled={working}
-                    onClick={() =>
-                      void api
-                        .reviewBotOutput(proposal.proposalId)
-                        .catch((error: unknown) =>
-                          toast.error(collaborationErrorMessage(error, t, 'file'))
-                        )
-                    }
-                  >
-                    {t('sharedSpaces.botOutput.review', 'Review')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="toolbar"
-                    disabled={working}
-                    onClick={() => void decide(proposal, false)}
-                  >
-                    {t('sharedSpaces.botOutput.decline', 'Decline')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="toolbar"
-                    disabled={working}
-                    onClick={() => void decide(proposal, true)}
-                  >
-                    {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
-                    {proposal.state === 'failed'
-                      ? t('sharedSpaces.botOutput.retry', 'Try again')
-                      : t('sharedSpaces.botOutput.approve', 'Approve and post')}
-                  </Button>
-                </>
-              }
-            />
+            <div key={proposal.proposalId} data-bot-output={proposal.proposalId}>
+              <SpaceRow
+                className="min-h-10 px-0 py-1 hover:before:bg-transparent"
+                leading={
+                  <CarriedBotAvatar
+                    name={proposal.botName}
+                    className="size-5 rounded-[5px] text-3xs"
+                  />
+                }
+                title={proposal.name}
+                detail={
+                  proposal.state === 'failed'
+                    ? t('sharedSpaces.botOutput.failed', 'Posting failed: {{reason}}', {
+                        reason: collaborationErrorMessage({ code: proposal.error }, t, 'file')
+                      })
+                    : detail
+                }
+              />
+              <div className="flex flex-wrap items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={working}
+                  onClick={() => void decide(proposal, true)}
+                >
+                  {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+                  {proposal.state === 'failed'
+                    ? t('sharedSpaces.botOutput.retry', 'Try again')
+                    : t('sharedSpaces.botOutput.approve', 'Approve and post')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={working}
+                  onClick={() => void decide(proposal, false)}
+                >
+                  {t('sharedSpaces.botOutput.decline', 'Decline')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={working}
+                  onClick={() =>
+                    void api
+                      .reviewBotOutput(proposal.proposalId)
+                      .catch((error: unknown) =>
+                        toast.error(collaborationErrorMessage(error, t, 'file'))
+                      )
+                  }
+                >
+                  {t('sharedSpaces.botOutput.review', 'Review')}
+                </Button>
+              </div>
+            </div>
           )
         })}
       </section>

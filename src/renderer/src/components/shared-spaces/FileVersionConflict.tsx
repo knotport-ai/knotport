@@ -133,7 +133,7 @@ export function FileVersionConflict({
     {
       value: 'fork',
       title: t('sharedSpaces.conflict.fork', 'Save mine as a new file'),
-      detail: t('sharedSpaces.conflict.forkDetail', 'Both files stay in the space.')
+      detail: t('sharedSpaces.conflict.forkDetail', 'Both files stay in the group.')
     },
     {
       value: 'keep',

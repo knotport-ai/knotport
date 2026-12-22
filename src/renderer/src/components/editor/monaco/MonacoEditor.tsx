@@ -66,6 +66,7 @@ type MonacoEditorProps = {
   passiveMirror?: boolean
   liveTail?: boolean
   autoHeight?: boolean
+  bindModel?: (editor: editor.IStandaloneCodeEditor) => () => void
 }
 
 export default function MonacoEditor({
@@ -89,7 +90,8 @@ export default function MonacoEditor({
   readOnly = false,
   passiveMirror = false,
   liveTail = false,
-  autoHeight = false
+  autoHeight = false,
+  bindModel
 }: MonacoEditorProps): React.JSX.Element {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null)
   const editorContainerRef = useRef<HTMLDivElement | null>(null)
@@ -171,8 +173,12 @@ export default function MonacoEditor({
     contentSyncModeRef,
     modelKey: modelUri,
     fileId,
-    onContentChange
+    onContentChange,
+    external: bindModel !== undefined
   })
+  useLayoutEffect(() => {
+    return mountedEditor && bindModel ? bindModel(mountedEditor) : undefined
+  }, [bindModel, mountedEditor])
   const annotations = useMonacoMarkdownAnnotations({
     mountedEditor,
     editorContainerRef,

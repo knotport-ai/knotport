@@ -1,19 +1,16 @@
-import { useCallback, useMemo, useState } from 'react'
-import { FolderOpen, Loader2, Lock } from 'lucide-react'
+import { useState } from 'react'
+import { FolderOpen, Loader2, Lock, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
+import { ConversationIdSchema } from '../../../../shared/conversations/chat-view'
 import { useUnifiedGroups } from '../bots/use-unified-groups'
-import type { ContactView } from '../people/people-view-model'
-import type { SharedSpacesApi, SpaceInvite, SpaceSummary } from './shared-spaces-model'
+import type { SharedSpacesApi, SpaceInvite } from './shared-spaces-model'
 import { useSharedSpacesList } from './use-shared-spaces'
-import { useSpaceDetail } from './use-space-detail'
 import { collaborationErrorMessage } from './shared-spaces-errors'
-import { SharedSpacesSidebar } from './SharedSpacesSidebar'
-import { SharedSpaceDialogs, type SpaceDialog } from './SharedSpaceDialogs'
-import { SpaceView } from './SpaceView'
-import type { SpaceMemberPresence } from './SpacePeoplePanel'
-import { SpaceBotOutputApprovals } from './SpaceBotOutputApprovals'
-import { useSpaceFileActions } from './use-space-file-actions'
+import { expiryShortLabel, roleAccessLabel } from './shared-spaces-labels'
+import { SpaceInviteReviewDialog } from './SpaceInviteReviewDialog'
+import { SpaceIconTile, SpaceRow, SpaceSectionTitle } from './space-rows'
 
 function StateMessage({
   icon,
@@ -41,7 +38,6 @@ function StateMessage({
 export function SharedWithMeTab({
   api,
   signedIn,
-  contacts,
   viewerName,
   onOpenAccountSettings,
   refreshSignal,
@@ -50,62 +46,19 @@ export function SharedWithMeTab({
 }: {
   api: SharedSpacesApi | null
   signedIn: boolean
-  contacts: readonly ContactView[]
   viewerName: string | null
   onOpenAccountSettings: () => void
   refreshSignal: number
   onRefreshingChange?: (busy: boolean) => void
-  /** Scoped bot and folder shares, owned by the shares track and shown beside spaces. */
+  /** Scoped bot, folder and file shares, owned by the shares track and shown below the groups. */
   sharesPane?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const list = useSharedSpacesList(api, signedIn, refreshSignal, onRefreshingChange)
-  const { accountId, groups } = useUnifiedGroups()
-  const [query, setQuery] = useState('')
-  const [chosenSpaceId, setChosenSpaceId] = useState<string | null>(null)
-  const [showShares, setShowShares] = useState(false)
-  const [dialog, setDialog] = useState<SpaceDialog | null>(null)
-
-  const ready = list.state.status === 'ready' ? list.state : null
-  const spaces = ready?.spaces ?? []
-  const selected =
-    spaces.find((space) => space.spaceId === chosenSpaceId) ?? (chosenSpaceId ? null : spaces[0])
-  const detailState = useSpaceDetail(
-    api,
-    ready?.capabilities ?? null,
-    selected ?? null,
-    list.detailSignal
-  )
-  const detail = detailState.state.status === 'ready' ? detailState.state.detail : null
-  const group =
-    selected?.kind === 'group' ? groups.find((g) => g.id === selected.conversationId) : null
-  const bots = group?.botMembers ?? []
-
-  const contactsById = useMemo(
-    () => new Map<string, ContactView>(contacts.map((c) => [c.id, c])),
-    [contacts]
-  )
-  const accountName = useCallback(
-    (id: string): string | null => contactsById.get(id)?.name ?? null,
-    [contactsById]
-  )
-  const presence = useCallback<SpaceMemberPresence>(
-    (id) => {
-      const kind = contactsById.get(id)?.presence.kind
-      return kind === 'online' ? 'online' : kind === 'offline' ? 'offline' : 'unknown'
-    },
-    [contactsById]
-  )
-  const fileActions = useSpaceFileActions(api, selected ?? null, (file) =>
-    setDialog({ kind: 'history', file })
-  )
-
-  const onJoined = (space: SpaceSummary, invite: SpaceInvite): void => {
-    list.dropInvite(invite.inviteId)
-    list.upsertSpace(space)
-    setChosenSpaceId(space.spaceId)
-    setDialog(null)
-  }
+  const { accountId } = useUnifiedGroups()
+  const openGroupChat = useAppStore((s) => s.openGroupChat)
+  const [reviewing, setReviewing] = useState<SpaceInvite | null>(null)
+  const [joinedIds, setJoinedIds] = useState<ReadonlySet<string>>(new Set())
 
   if (!signedIn) {
     return (
@@ -114,7 +67,7 @@ export function SharedWithMeTab({
         title={t('sharedSpaces.signedOut.title', 'Sign in to see what is shared with you')}
         detail={t(
           'sharedSpaces.signedOut.detail',
-          'Shared spaces, invitations and files belong to your Knotport account.'
+          'Group invitations and shared files belong to your Knotport account.'
         )}
         action={
           <Button type="button" size="toolbar" className="mt-2" onClick={onOpenAccountSettings}>
@@ -131,10 +84,10 @@ export function SharedWithMeTab({
     return (
       <StateMessage
         icon={<FolderOpen />}
-        title={t('sharedSpaces.unavailable.title', 'Shared spaces are not available yet')}
+        title={t('sharedSpaces.unavailable.title', 'Shared files and docs are not available yet')}
         detail={t(
           'sharedSpaces.unavailable.detail',
-          'Your Knotport server does not offer shared spaces. Nothing was shared or changed.'
+          'Your Knotport server does not offer them. Nothing was shared or changed.'
         )}
       />
     )
@@ -156,7 +109,7 @@ export function SharedWithMeTab({
         action={
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="toolbar"
             className="mt-2"
             onClick={() => void list.refresh()}
@@ -168,107 +121,97 @@ export function SharedWithMeTab({
     )
   }
 
-  const capabilities = list.state.capabilities
-  return (
-    <div className="@container flex min-h-0 flex-1">
-      <SharedSpacesSidebar
-        spaces={spaces}
-        invites={list.state.incomingInvites}
-        selection={
-          showShares
-            ? { kind: 'shares' }
-            : selected
-              ? { kind: 'space', spaceId: selected.spaceId }
-              : null
-        }
-        query={query}
-        onQueryChange={setQuery}
-        onSelectSpace={(spaceId) => {
-          setShowShares(false)
-          setChosenSpaceId(spaceId)
-        }}
-        onSelectShares={sharesPane ? () => setShowShares(true) : undefined}
-        onReviewInvite={(invite) => setDialog({ kind: 'review', invite })}
-        onCreateSpace={() => setDialog({ kind: 'create' })}
-        canCreate
+  const { incomingInvites, spaces } = list.state
+  const joined = spaces.filter(
+    (space) =>
+      space.kind === 'group' && (space.role === 'guest' || joinedIds.has(space.conversationId))
+  )
+  if (incomingInvites.length === 0 && joined.length === 0 && !sharesPane) {
+    return (
+      <StateMessage
+        icon={<FolderOpen />}
+        title={t('sharedSpaces.empty.title', 'Nothing shared yet')}
+        detail={t(
+          'sharedSpaces.empty.detail',
+          'Group invitations and anything shared with you appear here. Docs and files for a group are in its chat.'
+        )}
       />
-      {showShares && sharesPane ? (
-        <div className="min-w-0 flex-1 overflow-y-auto px-8 py-5 scrollbar-sleek">{sharesPane}</div>
-      ) : detail ? (
-        <SpaceView
-          key={detail.space.spaceId}
-          detail={detail}
-          capabilities={capabilities}
-          bots={bots}
-          viewerAccountId={accountId}
-          presence={presence}
-          busyFileId={fileActions.busyFileId}
-          accountName={accountName}
-          approvals={
-            api ? (
-              <SpaceBotOutputApprovals
-                api={api}
-                proposals={detail.botOutputs}
-                onDecided={() => void detailState.reload(['botOutputs', 'files', 'activity'])}
-              />
-            ) : null
-          }
-          actions={{
-            onInvite: () => setDialog({ kind: 'invite' }),
-            onManageAccess: () => setDialog({ kind: 'access' }),
-            onAddFile: () => setDialog({ kind: 'add', fileId: null }),
-            onAddVersion: (file) => setDialog({ kind: 'add', fileId: file.fileId }),
-            onLeave: () => setDialog({ kind: 'leave' }),
-            files: fileActions.actions
-          }}
-        />
-      ) : detailState.state.status === 'error' ? (
-        <StateMessage
-          icon={<Lock />}
-          title={t('sharedSpaces.spaceGone.title', 'This space is not available')}
-          detail={collaborationErrorMessage(detailState.state.error, t, 'space')}
-        />
-      ) : (
-        <StateMessage
-          icon={<FolderOpen />}
-          title={t('sharedSpaces.empty.title', 'Nothing shared yet')}
-          detail={t(
-            'sharedSpaces.empty.detail',
-            'Create a space to share file versions, a conversation and approved bot results with people you invite.'
-          )}
-          action={
-            <Button
-              type="button"
-              size="toolbar"
-              className="mt-2"
-              onClick={() => setDialog({ kind: 'create' })}
-            >
-              {t('sharedSpaces.createSpace', 'Create space')}
-            </Button>
-          }
-        />
-      )}
-      {api ? (
-        <SharedSpaceDialogs
-          api={api}
-          dialog={dialog}
-          setDialog={setDialog}
-          detail={detail}
-          contacts={contacts}
+    )
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-8 py-5 scrollbar-sleek">
+      {incomingInvites.length > 0 ? (
+        <section className="flex max-w-2xl flex-col gap-1" data-group-invitations="">
+          <SpaceSectionTitle className="px-2">
+            {t('sharedSpaces.invitations', 'Invitations')}
+          </SpaceSectionTitle>
+          {incomingInvites.map((invite) => (
+            <SpaceRow
+              key={invite.inviteId}
+              leading={
+                <SpaceIconTile>
+                  <Users />
+                </SpaceIconTile>
+              }
+              title={invite.title}
+              detail={`${roleAccessLabel(invite.role, t)} · ${expiryShortLabel(invite.expiresAt, t)}`}
+              onSelect={() => setReviewing(invite)}
+              trailing={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="toolbar"
+                  onClick={() => setReviewing(invite)}
+                >
+                  {t('sharedSpaces.review.open', 'Review')}
+                </Button>
+              }
+            />
+          ))}
+        </section>
+      ) : null}
+      {joined.length > 0 ? (
+        <section className="flex max-w-2xl flex-col gap-1" data-guest-groups="">
+          <SpaceSectionTitle className="px-2">
+            {t('sharedSpaces.groups', 'Groups')}
+          </SpaceSectionTitle>
+          {joined.map((space) => (
+            <SpaceRow
+              key={space.spaceId}
+              leading={
+                <SpaceIconTile>
+                  <Users />
+                </SpaceIconTile>
+              }
+              title={space.title}
+              detail={
+                space.role === 'guest'
+                  ? t('sharedSpaces.viewOnly', 'View only')
+                  : roleAccessLabel(space.role, t)
+              }
+              onSelect={() => {
+                const conversationId = ConversationIdSchema.safeParse(space.conversationId)
+                if (accountId && conversationId.success) {
+                  openGroupChat({ accountId, conversationId: conversationId.data })
+                }
+              }}
+            />
+          ))}
+        </section>
+      ) : null}
+      {sharesPane}
+      {reviewing ? (
+        <SpaceInviteReviewDialog
+          reference={{ inviteId: reviewing.inviteId }}
+          initialInvite={reviewing}
           viewerName={viewerName}
-          viewerAccountId={accountId}
-          accountName={accountName}
-          fileActions={fileActions}
-          onCreated={(space) => {
-            list.upsertSpace(space)
-            setChosenSpaceId(space.spaceId)
+          api={api}
+          onClose={() => setReviewing(null)}
+          onJoined={(space, invite) => {
+            list.acceptInvite(invite.inviteId, space)
+            setJoinedIds((known) => new Set(known).add(space.conversationId))
+            setReviewing(null)
           }}
-          onJoined={onJoined}
-          onLeft={(spaceId) => {
-            setChosenSpaceId(null)
-            list.removeSpace(spaceId)
-          }}
-          reloadDetail={(parts) => void detailState.reload(parts)}
         />
       ) : null}
     </div>

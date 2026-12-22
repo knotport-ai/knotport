@@ -19,14 +19,20 @@ import {
 } from '@/components/ui/select'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { useTranslate } from '@/i18n/use-translate'
+import type { Translate } from '@/i18n/use-translate'
+import { useDocumentPersonFace } from '../collaboration/documents/document-people'
+import { PersonAvatar } from '../people/PersonAvatar'
 import type { SharedSpacesApi, SpaceInvite, SpaceMember, SpaceSummary } from './shared-spaces-model'
 import { inviteIsOpen } from './shared-spaces-model'
 import { collaborationErrorMessage } from './shared-spaces-errors'
 import { expiryLabel, inviteStatusLabel, roleLabel } from './shared-spaces-labels'
-import { displayNameOf, SpaceMemberAvatar } from './SpacePeoplePanel'
 import { SpaceRow, SpaceSectionTitle } from './space-rows'
 
 const REMOVE = '__remove__'
+
+function displayNameOf(member: SpaceMember, t: Translate): string {
+  return member.displayName?.trim() || t('sharedSpaces.unnamedPerson', 'Knotport user')
+}
 
 export function ManageSpaceAccessDialog({
   api,
@@ -48,6 +54,7 @@ export function ManageSpaceAccessDialog({
   onChanged: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const faceOf = useDocumentPersonFace(space.spaceId)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const active = members.filter((member) => member.state === 'active')
@@ -104,7 +111,7 @@ export function ManageSpaceAccessDialog({
       <DialogContent size="list" surface="security">
         <DialogHeader>
           <DialogTitle>
-            {t('sharedSpaces.access.title', 'Manage access to {{space}}', { space: space.title })}
+            {t('sharedSpaces.access.title', 'Manage access to {{group}}', { group: space.title })}
           </DialogTitle>
           <DialogDescription>
             {t(
@@ -128,7 +135,13 @@ export function ManageSpaceAccessDialog({
             {active.map((member) => (
               <SpaceRow
                 key={member.accountId}
-                leading={<SpaceMemberAvatar member={member} />}
+                leading={
+                  <PersonAvatar
+                    className="size-8"
+                    name={displayNameOf(member, t)}
+                    face={faceOf(member.accountId)}
+                  />
+                }
                 title={displayNameOf(member, t)}
                 detail={roleLabel(member.role, t)}
                 trailing={
@@ -154,7 +167,7 @@ export function ManageSpaceAccessDialog({
                         <SelectItem value="member">{roleLabel('member', t)}</SelectItem>
                         <SelectItem value="guest">{roleLabel('guest', t)}</SelectItem>
                         <SelectItem value={REMOVE}>
-                          {t('sharedSpaces.access.remove', 'Remove from space')}
+                          {t('sharedSpaces.access.remove', 'Remove from group')}
                         </SelectItem>
                       </SelectContent>
                     </Select>

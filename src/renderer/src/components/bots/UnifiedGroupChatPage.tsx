@@ -92,8 +92,11 @@ export default function UnifiedGroupChatPage(): React.JSX.Element | null {
           visible={!activeFileTab}
         />
       </PaneCard>
-      {activeFileTab && group && (
-        <ConversationAssociatedTabPane tab={activeFileTab} originTitle={group.title} />
+      {activeFileTab && (group || activeFileTab.kind === 'document') && (
+        <ConversationAssociatedTabPane
+          tab={activeFileTab}
+          originTitle={group?.title ?? activeFileTab.title}
+        />
       )}
     </>
   )

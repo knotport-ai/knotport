@@ -10,6 +10,7 @@ export type WorkerThreadRole =
   | 'knotport-codex-project-trust'
   | 'knotport-codex-rollout-references'
   | 'knotport-command-path-directory'
+  | 'knotport-document-drafts'
   | 'knotport-environment-store'
   | 'knotport-foreign-sqlite-reader'
   | 'knotport-gateway-shadow'

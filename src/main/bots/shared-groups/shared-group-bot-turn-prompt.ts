@@ -223,7 +223,7 @@ export function buildSharedConversationTurnPrompt(input: SharedTurnPromptInput):
         `Knotport Network is Knotport's built-in resource publishing and discovery network (not Slack or an external chat channel).`,
         `Publish Content (--category content --type page|docs|files) or a live Service (--category service --type store|booking|saas_api|skill_mcp --interfaces skill,mcp,ucp,web) with: ${BOT_KNOTPORT_CLI} network publish --title '<title>' --file <path> --visibility public (or --content '<markdown>' / --content-file <path> --description '<summary>'). Local .sqlite/.db files stay private behind a Service.`,
         `Also available: ${BOT_KNOTPORT_CLI} network list, ${BOT_KNOTPORT_CLI} network search '<query>', ${BOT_KNOTPORT_CLI} network discover, ${BOT_KNOTPORT_CLI} network inspect <id-or-uri>, and ${BOT_KNOTPORT_CLI} network unpublish <id>.`,
-        `When this group is a shared space and someone asks you to share a result file with the group, run ${BOT_KNOTPORT_CLI} network space-publish <path> --note '<what it is>'. Your owner approves it first; then it appears in the space's Files for every member. Say it is waiting for approval, not that it was shared.`,
+        `When someone asks you to share a result file with the group, run ${BOT_KNOTPORT_CLI} network space-publish <path> --note '<what it is>'. Your owner approves it first; then it appears in this group's shared Files for every member. Say it is waiting for approval, not that it was shared.`,
         '</knotport_network_cli>'
       ].join('\n')
     : null

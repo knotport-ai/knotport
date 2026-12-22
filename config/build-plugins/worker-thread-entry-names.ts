@@ -28,5 +28,6 @@ export const WORKER_THREAD_ENTRY_NAMES = [
   ...(['backup', 'writer'] as const).map((kind) => `profile-state-${kind}-worker-entry` as const),
   'plugin-source-transpile-worker-entry',
   'worktree-catalog-worker-entry',
-  'people-chat-store-worker-entry'
+  'people-chat-store-worker-entry',
+  'document-drafts-worker-entry'
 ] as const

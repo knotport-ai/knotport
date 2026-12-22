@@ -82,6 +82,9 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'worktree-catalog-worker-entry': resolve(
     'src/main/workspaces/catalog/worker/worktree-catalog-worker-entry.ts'
   ),
+  'document-drafts-worker-entry': resolve(
+    'src/main/collaboration/documents/document-drafts-worker-entry.ts'
+  ),
   'people-chat-store-worker-entry': resolve(
     'src/main/people/chat/people-chat-store-worker-entry.ts'
   ),

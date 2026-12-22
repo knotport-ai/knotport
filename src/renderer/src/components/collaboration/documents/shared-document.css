@@ -1,0 +1,51 @@
+.document-peer-0 {
+  --document-peer-color: var(--chart-2);
+}
+.document-peer-1 {
+  --document-peer-color: var(--status-success);
+}
+.document-peer-2 {
+  --document-peer-color: var(--status-warning);
+}
+.document-peer-3 {
+  --document-peer-color: var(--chart-4);
+}
+
+.document-peer-selection {
+  background: color-mix(in oklab, var(--document-peer-color) 20%, transparent);
+}
+
+.document-peer-caret {
+  border-inline-start: 2px solid var(--document-peer-color);
+  margin-inline-start: -1px;
+}
+
+.document-comment-range {
+  background: color-mix(in oklab, var(--document-peer-color) 10%, transparent);
+}
+
+.document-suggestion-line {
+  border-inline-start: 2.5px solid var(--agent-question);
+}
+
+.document-suggestion-range {
+  background: color-mix(in oklab, var(--agent-question) 14%, transparent);
+  border-radius: 2px;
+}
+
+.document-diff-del {
+  background: color-mix(in oklab, var(--destructive) 8%, transparent);
+}
+
+.document-diff-add {
+  background: color-mix(in oklab, var(--status-success) 10%, transparent);
+}
+
+/* The one accent beside a doc row someone is in, an anchored comment, or a pending suggestion. */
+@utility document-strip {
+  border-inline-start: 2.5px solid var(--document-peer-color);
+}
+
+@utility document-strip-suggestion {
+  --document-peer-color: var(--agent-question);
+}

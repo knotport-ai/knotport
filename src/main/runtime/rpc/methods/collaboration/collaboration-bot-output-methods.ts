@@ -1,4 +1,4 @@
-// A group bot asks to post one of its output files into the shared space its group belongs to.
+// A group bot asks to post one of its output files into its group's shared files.
 // Nothing is published here: the bot owner approves in Network > Shared with me first.
 import path from 'node:path'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
@@ -28,12 +28,12 @@ function callingBot(context: RpcContext, callerSessionId: string | undefined) {
       ? botOfCaller(context.runtime, sessionId, context.pairedDeviceId)
       : null
   if (!bot) {
-    throw new InvalidArgumentError('Run this from a bot’s chat in a shared space.')
+    throw new InvalidArgumentError('Run this from a bot’s chat in a group.')
   }
   return { bot, sessionId }
 }
 
-/** The group the bot is a member of: the named space, else the group this bot chat serves. */
+/** The group the bot is a member of: the named one, else the group this bot chat serves. */
 function spaceOfBot(botId: string, sessionId: string | undefined, named: string | undefined) {
   const snapshot = getActiveChatService()?.snapshot()
   if (!snapshot || snapshot.status !== 'ready') {
@@ -49,7 +49,7 @@ function spaceOfBot(botId: string, sessionId: string | undefined, named: string 
   const group = groups.find((entry) => entry.id === spaceId)
   if (!group) {
     throw new InvalidArgumentError(
-      'Name the shared space with --space, or run this from the bot’s chat in that group.'
+      'Name the group with --space, or run this from the bot’s chat in that group.'
     )
   }
   if (!group.botMembers.some((member) => member.botId === botId)) {
@@ -67,7 +67,7 @@ export const COLLABORATION_BOT_OUTPUT_METHODS = [
     handler: async (params, context) => {
       const proposer = getBotOutputProposer()
       if (!proposer) {
-        throw new InvalidArgumentError('Shared spaces are not available on this host.')
+        throw new InvalidArgumentError('Shared group files are not available on this host.')
       }
       const { bot, sessionId } = callingBot(context, params.callerSessionId)
       const spaceId = spaceOfBot(bot.id, sessionId, params.spaceId)
