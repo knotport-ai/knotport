@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncDatabase from '../sqlite/sync-database'
-import { externalClientPrincipalKey, toPermissionRecord } from './connector-grant-store'
+import {
+  ConnectorGrantRefusal,
+  externalClientPrincipalKey,
+  toPermissionRecord
+} from './connector-grant-store'
 import {
   botGoogleGrantAccess,
   botHostMcpGrantAccess,
@@ -165,6 +169,29 @@ describe('what a baseline grant covers', () => {
     )
     expect(decide(bot, 'github', 'write', repo)).toMatchObject({ reason: 'write_forbidden' })
     expect(hasExplicitBotConnectorPermission(bot, 'github', { indexDb })).toBe(true)
+  })
+})
+
+describe('an emptied repository list', () => {
+  it('lifts the limit on a grant that asks, and never leaves Auto write without one', () => {
+    const { grants } = indexDb
+    grants.setOwnerMode('scout', 'github', 'auto_write', { allowedRepos: ['owner/repo'] })
+    expect(() =>
+      grants.setOwnerMode('scout', 'github', 'auto_write', { allowedRepos: [] })
+    ).toThrow(ConnectorGrantRefusal)
+    expect(grants.find('scout', 'github')?.allowedRepos).toEqual(['owner/repo'])
+
+    grants.setOwnerMode('scout', 'github', 'ask_on_write', { allowedRepos: [] })
+    expect(grants.find('scout', 'github')?.allowedRepos).toBeUndefined()
+    expect(decide({ id: 'scout' }, 'github', 'read').allowed).toBe(true)
+    expect(
+      decide({ id: 'scout' }, 'github', 'write', {
+        targetRepo: 'owner/other',
+        replay: { method: 'github.comment', params: { repo: 'owner/other', number: 1 } }
+      })
+    ).toMatchObject({
+      decision: 'requires_approval'
+    })
   })
 })
 

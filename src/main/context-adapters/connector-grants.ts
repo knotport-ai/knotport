@@ -1,6 +1,7 @@
 // What the single grant table means for a bot: the rows a bot starts with, what the owner's Google and
 // MCP switches write, and the read-only fields older clients still find on the bot's record.
 import type { Bot } from '../../shared/bot-types'
+import { GOOGLE_CONNECTORS } from '../../shared/connections/connection-views'
 import { isChiefOfStaffBot } from '../../shared/bots/chief-of-staff-policy'
 import type {
   BotConnectorPermissionMode,
@@ -14,7 +15,7 @@ import type {
   ConnectorGrantWrite
 } from './connector-grant-store'
 
-export const GOOGLE_GRANT_CONNECTORS = ['gmail', 'google_calendar', 'google_drive'] as const
+export const GOOGLE_GRANT_CONNECTORS = GOOGLE_CONNECTORS
 export const HOST_MCP_CONNECTOR = 'host_mcp'
 export const NETWORK_CONNECTOR = 'network'
 

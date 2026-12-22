@@ -1,6 +1,11 @@
 // Who uses each account signed in on this computer, and how, read from the one grant table.
 import { APPLE_SOURCES } from '../../shared/bots/apple-events'
-import type { AccountUsage, ConnectionPrincipal } from '../../shared/connections/connection-views'
+import {
+  connectorsOfAccount,
+  SIGNED_OUT_ACCOUNT,
+  type AccountUsage,
+  type ConnectionPrincipal
+} from '../../shared/connections/connection-views'
 import type { HubYields } from '../../shared/mcp-hub/hub-clients'
 import { hubGroupHasTools } from '../../shared/mcp-hub/hub-tool-catalog'
 import { isHubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
@@ -14,6 +19,9 @@ import type { ExternalClient } from '../mcp-hub/external-client-store'
 
 /** Apple data has no account: the Mac itself is signed in. */
 export const THIS_MAC = 'this-mac'
+
+/** Services whose tools need an account signed in on this computer. */
+const SIGN_IN_SERVICES = ['gmail', 'github', 'linear'] as const
 
 export type AccountUsageFacts = {
   accounts: readonly { connectorId: string; accountId: string }[]
@@ -69,14 +77,23 @@ export function accountUsage(facts: AccountUsageFacts): AccountUsage[] {
       ? [{ connectorId: source, accountId: THIS_MAC, principals: principalsOf(source) }]
       : []
   })
+  // Access outlives a sign-out, so the owner can still see who loses it until they sign in again.
+  const signedOut = SIGN_IN_SERVICES.filter(
+    (service) => !facts.accounts.some(({ connectorId }) => connectorId === service)
+  ).map((connectorId) => ({ connectorId, accountId: SIGNED_OUT_ACCOUNT }))
   return [
-    ...facts.accounts.map(({ connectorId, accountId }) => ({
-      connectorId,
-      accountId,
-      principals: principalsOf(connectorId).filter(
-        ({ accounts }) => !accounts || accounts.some((account) => sameAccount(account, accountId))
-      )
-    })),
+    ...[...facts.accounts, ...signedOut].flatMap(({ connectorId, accountId }) =>
+      connectorsOfAccount(connectorId).map((connector) => ({
+        connectorId: connector,
+        accountId,
+        principals: principalsOf(connector).filter(
+          ({ accounts }) =>
+            accountId === SIGNED_OUT_ACCOUNT ||
+            !accounts ||
+            accounts.some((account) => sameAccount(account, accountId))
+        )
+      }))
+    ),
     ...apple
   ]
 }

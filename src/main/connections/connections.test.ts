@@ -84,10 +84,22 @@ describe('who uses each account', () => {
   it('shows a bot limited to one account only there, and agents only where they have tools', () => {
     db.grants.put('inbox', 'gmail', { mode: 'read', scope: { accounts: ['work@example.com'] } })
     const { accounts } = usage()
-    const ids = (index: number) => accounts[index]?.principals.map(({ id }) => id)
-    expect(ids(0)).not.toContain('inbox')
-    expect(ids(1)).toContain('inbox')
-    expect(ids(3)).toEqual(['inbox', 'quiet'])
+    const ids = (connector: string, account: string) =>
+      accounts
+        .find(({ connectorId, accountId }) => connectorId === connector && accountId === account)
+        ?.principals.map(({ id }) => id)
+    expect(ids('gmail', 'owner@example.com')).not.toContain('inbox')
+    expect(ids('gmail', 'work@example.com')).toContain('inbox')
+    // The same sign-in serves Calendar, whose access is its own.
+    expect(ids('google_calendar', 'owner@example.com')).toContain('inbox')
+    expect(ids('timneh', 'local')).toEqual(['inbox', 'quiet'])
+  })
+
+  it('keeps showing who had access to a service nobody is signed in to', () => {
+    db.grants.put('inbox', 'linear', { mode: 'read' })
+    const linear = usage().accounts.find(({ connectorId }) => connectorId === 'linear')
+    expect(linear?.accountId).toBe('')
+    expect(linear?.principals[0]).toMatchObject({ id: 'inbox', mode: 'read' })
   })
 
   it('lists Apple data only once something uses it', () => {

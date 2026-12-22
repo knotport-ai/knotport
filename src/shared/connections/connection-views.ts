@@ -2,6 +2,13 @@
 // which MCP servers the agents on this computer already have. No shape here has a place for a secret.
 import type { BotConnectorPermissionMode, ConnectorPrincipalType } from '../context-adapters/types'
 
+export const GOOGLE_CONNECTORS = ['gmail', 'google_calendar', 'google_drive'] as const
+
+/** One Google sign-in serves Mail, Calendar and Drive, each with an access of its own; the account
+ *  lists itself as `gmail`. */
+export const connectorsOfAccount = (connectorId: string): readonly string[] =>
+  connectorId === 'gmail' ? GOOGLE_CONNECTORS : [connectorId]
+
 export type ConnectionPrincipal = {
   /** The bot's id, or the attached agent's client id. */
   id: string
@@ -21,8 +28,12 @@ export type ConnectionPrincipal = {
   yieldedTo?: string
 }
 
+/** Stands in for the account of a service nobody is signed in to here. */
+export const SIGNED_OUT_ACCOUNT = ''
+
 export type AccountUsage = {
   connectorId: string
+  /** `SIGNED_OUT_ACCOUNT` for a service without one. */
   accountId: string
   principals: ConnectionPrincipal[]
 }

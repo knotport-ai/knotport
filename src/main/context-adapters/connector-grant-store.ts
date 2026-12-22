@@ -196,7 +196,9 @@ export class ConnectorGrantStore {
     return this.transact(() => {
       const current = this.find(principalKey, connectorId)
       const { resumeMode: _resume, yieldedTo: _yielded, allRepos, ...scope } = current?.scope ?? {}
-      const allowedRepos = options.allowedRepos ?? current?.allowedRepos
+      const listed = options.allowedRepos ?? current?.allowedRepos
+      // An emptied list lifts the limit; a stored empty one would refuse every repository.
+      const allowedRepos = listed?.length === 0 ? undefined : listed
       const keepsAllRepos = allRepos && current?.mode === mode && allowedRepos === undefined
       if (
         connectorId === 'github' &&
