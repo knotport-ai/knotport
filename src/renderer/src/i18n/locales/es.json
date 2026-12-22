@@ -31489,6 +31489,7 @@
       "offline": "Sin conexión",
       "seconds": "{{seconds}} s",
       "failed": "No se pudo cambiar la discusión. Inténtalo de nuevo.",
+      "peerUnavailable": "El otro Bot no puede responder ahora. Inténtalo de nuevo cuando esté en línea.",
       "unknownPerson": "Alguien",
       "unknownBot": "Bot",
       "status": {

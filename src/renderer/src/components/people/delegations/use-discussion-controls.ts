@@ -40,10 +40,16 @@ export function useDiscussionControls(
           result.error.kind === 'refused' &&
           result.error.discussionCode === 'DISCUSSION_STATE_CONFLICT'
         if (!result.ok && !conflict) {
+          const code = result.error.kind === 'refused' ? result.error.discussionCode : undefined
           toast.error(
-            result.error.kind === 'refused' && result.error.discussionCode
-              ? t('people.discussion.failed', "Couldn't change the discussion. Try again.")
-              : chatErrorSentence(result.error)
+            code === 'DISCUSSION_PEER_UNAVAILABLE'
+              ? t(
+                  'people.discussion.peerUnavailable',
+                  "The other Bot can't reply right now. Try again when it's online."
+                )
+              : code
+                ? t('people.discussion.failed', "Couldn't change the discussion. Try again.")
+                : chatErrorSentence(result.error)
           )
         }
       } catch {

@@ -30568,6 +30568,7 @@
       "offline": "オフライン",
       "seconds": "{{seconds}}秒",
       "failed": "ディスカッションを変更できませんでした。もう一度お試しください。",
+      "peerUnavailable": "相手のBotは現在返信できません。オンラインになってからもう一度お試しください。",
       "unknownPerson": "だれか",
       "unknownBot": "Bot",
       "status": {

@@ -50,6 +50,12 @@ function show(disclosure?: Partial<SharedBotDisclosureBasis>) {
 const buttons = (): (string | null)[] =>
   screen.getAllByRole('button').map((button) => button.textContent)
 
+const expectNoFilledButton = (): void => {
+  for (const button of screen.getAllByRole('button')) {
+    expect(button.dataset.variant).toMatch(/^ghost/)
+  }
+}
+
 it('shows the exact outgoing text, what it rests on, and shares it unchanged', async () => {
   const { onRespond, press } = show({
     sources: ['Budget', 'Events'],
@@ -63,6 +69,7 @@ it('shows the exact outgoing text, what it rests on, and shares it unchanged', a
     screen.getByText("It mentions: a local bot's private answer · an amount of money")
   ).toBeTruthy()
   expect(buttons()).toEqual(['Share', 'Edit', 'Keep private'])
+  expectNoFilledButton()
   await press('Share')
   expect(onRespond).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ ...ids, decision: 'approve' })
@@ -72,6 +79,7 @@ it('shows the exact outgoing text, what it rests on, and shares it unchanged', a
 it('sends the edited text only, and nothing once cleared', async () => {
   const { onRespond, press } = show({ contains: ['amount'] })
   await press('Edit')
+  expectNoFilledButton()
   const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Text to send' })
   expect(field.value).toBe(TEXT)
   fireEvent.change(field, { target: { value: '   ' } })

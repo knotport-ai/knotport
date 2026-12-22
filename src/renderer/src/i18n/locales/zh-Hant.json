@@ -31619,6 +31619,7 @@
       "offline": "離線",
       "seconds": "{{seconds}} 秒",
       "failed": "無法變更討論，請重試。",
+      "peerUnavailable": "對方的 Bot 目前無法回覆，請等它上線後重試。",
       "unknownPerson": "某人",
       "unknownBot": "Bot",
       "status": {

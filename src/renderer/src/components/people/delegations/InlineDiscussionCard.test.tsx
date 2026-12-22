@@ -159,6 +159,13 @@ describe('controls', () => {
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(
       "Couldn't change the discussion. Try again."
     )
+    cleanup()
+    installChat({ resumeDiscussion: vi.fn(refused('DISCUSSION_PEER_UNAVAILABLE')) })
+    show(discussionDelegation({ phase: 'paused', pauseReason: 'stalled' }))
+    await press('Continue')
+    expect(toast.error).toHaveBeenLastCalledWith(
+      "The other Bot can't reply right now. Try again when it's online."
+    )
   })
 
   it('names who paused it from its events', async () => {

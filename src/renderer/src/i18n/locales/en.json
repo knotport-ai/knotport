@@ -29700,6 +29700,7 @@
       "offline": "Offline",
       "seconds": "{{seconds}}s",
       "failed": "Couldn't change the discussion. Try again.",
+      "peerUnavailable": "The other Bot can't reply right now. Try again when it's online.",
       "unknownPerson": "Someone",
       "unknownBot": "Bot",
       "status": {

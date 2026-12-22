@@ -31479,6 +31479,7 @@
       "offline": "Hors ligne",
       "seconds": "{{seconds}} s",
       "failed": "Impossible de modifier la discussion. Réessayez.",
+      "peerUnavailable": "L’autre Bot ne peut pas répondre pour le moment. Réessayez quand il sera en ligne.",
       "unknownPerson": "Quelqu’un",
       "unknownBot": "Bot",
       "status": {

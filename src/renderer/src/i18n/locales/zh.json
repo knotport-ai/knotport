@@ -32179,6 +32179,7 @@
       "offline": "离线",
       "seconds": "{{seconds}} 秒",
       "failed": "无法更改讨论，请重试。",
+      "peerUnavailable": "对方的 Bot 现在无法回复，请等它上线后重试。",
       "unknownPerson": "某人",
       "unknownBot": "Bot",
       "status": {

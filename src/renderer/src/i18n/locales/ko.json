@@ -31338,6 +31338,7 @@
       "offline": "오프라인",
       "seconds": "{{seconds}}초",
       "failed": "토론을 변경하지 못했습니다. 다시 시도하세요.",
+      "peerUnavailable": "상대 Bot이 지금은 답장할 수 없습니다. 온라인 상태가 되면 다시 시도하세요.",
       "unknownPerson": "누군가",
       "unknownBot": "Bot",
       "status": {

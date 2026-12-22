@@ -31408,6 +31408,7 @@
       "offline": "Çevrimdışı",
       "seconds": "{{seconds}} sn",
       "failed": "Tartışma değiştirilemedi. Yeniden deneyin.",
+      "peerUnavailable": "Diğer Bot şu anda yanıt veremiyor. Çevrimiçi olduğunda yeniden deneyin.",
       "unknownPerson": "Biri",
       "unknownBot": "Bot",
       "status": {

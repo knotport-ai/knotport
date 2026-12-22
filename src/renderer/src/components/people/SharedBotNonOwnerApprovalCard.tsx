@@ -80,6 +80,7 @@ export function SharedBotNonOwnerApprovalCard({
 
       <div className="flex flex-wrap items-center gap-1.5">
         <SharedBotDecisionButton
+          variant="ghost"
           disabled={submitting}
           data-shared-bot-approval-approve-run=""
           busy={decided === 'approve'}
@@ -89,7 +90,7 @@ export function SharedBotNonOwnerApprovalCard({
           {t('people.chat.botApproval.approveAndRun', 'Approve & run')}
         </SharedBotDecisionButton>
         <SharedBotDecisionButton
-          variant="secondary"
+          variant="ghost-muted"
           disabled={submitting}
           title={t('people.chat.botApproval.alwaysTrustTitle', 'Always trust {{requester}}', {
             requester: requesterName
@@ -102,7 +103,7 @@ export function SharedBotNonOwnerApprovalCard({
           {t('people.chat.botApproval.alwaysTrust', 'Always trust')}
         </SharedBotDecisionButton>
         <SharedBotDecisionButton
-          variant="outline"
+          variant="ghost-muted"
           disabled={submitting}
           data-shared-bot-approval-decline=""
           busy={decided === 'deny'}

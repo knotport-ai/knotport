@@ -146,6 +146,7 @@ export function SharedBotDisclosureCard({
           <>
             {basis.blocked ? null : (
               <SharedBotDecisionButton
+                variant="ghost"
                 disabled={busy}
                 busy={submitting === 'approve'}
                 busyLabel={sending}
@@ -157,7 +158,7 @@ export function SharedBotDisclosureCard({
             <Button
               type="button"
               size="xs"
-              variant="secondary"
+              variant="ghost-muted"
               disabled={busy}
               onClick={() => setDraft(text)}
             >
@@ -167,6 +168,7 @@ export function SharedBotDisclosureCard({
         ) : (
           <>
             <SharedBotDecisionButton
+              variant="ghost"
               disabled={busy || !edited}
               busy={submitting === 'approve'}
               busyLabel={sending}
@@ -177,7 +179,7 @@ export function SharedBotDisclosureCard({
             <Button
               type="button"
               size="xs"
-              variant="secondary"
+              variant="ghost-muted"
               disabled={busy}
               onClick={() => setDraft(null)}
             >
@@ -186,7 +188,7 @@ export function SharedBotDisclosureCard({
           </>
         )}
         <SharedBotDecisionButton
-          variant="outline"
+          variant="ghost-muted"
           disabled={busy}
           busy={submitting === 'deny'}
           busyLabel={sending}

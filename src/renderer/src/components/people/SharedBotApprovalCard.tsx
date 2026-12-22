@@ -41,21 +41,13 @@ function resolveOptionButtonVariant(
   index: number,
   options: readonly SharedBotPendingApprovalOption[],
   kind: 'approval' | 'question'
-): 'default' | 'secondary' | 'outline' {
-  if (kind === 'question') {
-    return index === 0 ? 'default' : 'secondary'
-  }
-  const firstAllowIndex = options.findIndex(isAllowOption)
-  if (firstAllowIndex !== -1) {
-    if (index === firstAllowIndex) {
-      return 'default'
-    }
-    return isDenyOption(option) ? 'outline' : 'secondary'
-  }
-  if (isDenyOption(option)) {
-    return 'outline'
-  }
-  return index === 0 ? 'default' : 'secondary'
+): 'ghost' | 'ghost-muted' {
+  const firstAllowIndex = kind === 'approval' ? options.findIndex(isAllowOption) : -1
+  const stands =
+    firstAllowIndex === -1
+      ? index === 0 && (kind === 'question' || !isDenyOption(option))
+      : index === firstAllowIndex
+  return stands ? 'ghost' : 'ghost-muted'
 }
 
 export type SharedBotApprovalCardProps = {
@@ -243,7 +235,7 @@ function SharedBotToolApprovalCard({
             <Button
               type="button"
               size="xs"
-              variant="default"
+              variant="ghost"
               disabled={submitting || !replyText.trim()}
               onClick={handleQuestionReply}
             >
@@ -296,7 +288,7 @@ function SharedBotToolApprovalCard({
             <Button
               type="button"
               size="xs"
-              variant="default"
+              variant="ghost"
               disabled={submitting}
               data-shared-bot-approval-approve=""
               onClick={() => void submit(FALLBACK_ALLOW_ID, { optionId: FALLBACK_ALLOW_ID })}
@@ -313,7 +305,7 @@ function SharedBotToolApprovalCard({
             <Button
               type="button"
               size="xs"
-              variant="outline"
+              variant="ghost-muted"
               disabled={submitting}
               data-shared-bot-approval-deny=""
               onClick={() => void submit(FALLBACK_DENY_ID, { optionId: FALLBACK_DENY_ID })}

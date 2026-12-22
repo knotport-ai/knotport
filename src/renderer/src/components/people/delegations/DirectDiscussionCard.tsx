@@ -1,4 +1,5 @@
 // The discussion card in a one-to-one chat.
+import { useTranslate } from '@/i18n/use-translate'
 import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../../shared/conversations/people'
@@ -20,6 +21,7 @@ export function DirectDiscussionCard({
   conversation: DirectConversationView | null
   botDisplay: (botId: string, ownerAccountId: AccountId) => DelegationParticipantDisplay
 }): React.JSX.Element {
+  const t = useTranslate()
   // Ending a discussion writes the viewer's own name for the other person to read.
   const { snapshot } = usePeople()
   const viewerName = snapshot.kind === 'ready' ? snapshot.myName : undefined
@@ -29,7 +31,11 @@ export function DirectDiscussionCard({
       delegation={delegation}
       kind="direct"
       viewerAccountId={accountId}
-      personName={(id) => (id === person.id ? person.name : (viewerName ?? accountId))}
+      personName={(id) =>
+        id === person.id
+          ? person.name
+          : (viewerName ?? t('people.discussion.unknownPerson', 'Someone'))
+      }
       botDisplay={botDisplay}
     />
   )
