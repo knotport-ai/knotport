@@ -1,3 +1,5 @@
+import { linearAccountIds } from '../../../context-adapters/linear-host-credentials'
+import { forgetConnectorAccount } from '../../../security/egress-proxy-context-vault'
 import {
   connect as connectLinear,
   disconnect as disconnectLinear,
@@ -18,7 +20,9 @@ export class RuntimeLinearCommands extends RuntimeLinearReadCommands {
   }
 
   async linearDisconnect(workspaceId?: string): Promise<{ ok: true }> {
+    const ended = await linearAccountIds(workspaceId)
     await disconnectLinear(workspaceId)
+    await Promise.all(ended.map((accountId) => forgetConnectorAccount('linear', accountId)))
     return { ok: true }
   }
 

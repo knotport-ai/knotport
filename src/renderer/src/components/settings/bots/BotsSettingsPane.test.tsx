@@ -66,7 +66,7 @@ describe('BotsSettingsPane', () => {
     expect(screen.getByText('App connections')).toBeTruthy()
     expect(
       screen.getByText(
-        "Connect Google, GitHub, Linear, Slack, and Timneh once in Integrations, then set each bot's access in its panel."
+        "Sign in to Google, GitHub, and Linear once on this computer, then set each bot's access in its panel. A bot's own Slack app is set up there too."
       )
     ).toBeTruthy()
 

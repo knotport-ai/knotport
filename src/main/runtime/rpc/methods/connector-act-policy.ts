@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import type { Bot } from '../../../../shared/bot-types'
 import type { ContextConnectorId } from '../../../../shared/context-adapters/types'
 import type { ConnectorTurnFor } from '../../../../shared/connectors/connector-cloud-contract'
 import type { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
@@ -90,7 +91,7 @@ export function resolveConnectorActBot(sessionId: string, context: RpcContext) {
 
 /** Enforces the 4-pill connector policy and GitHub `allowedRepos` allowlist on `connector.act`. */
 export function enforceConnectorActPolicy(input: {
-  botId: string
+  bot: Bot
   verb: z.infer<typeof ConnectorAct>['verb']
   args: z.infer<typeof ConnectorAct>['args']
   place?: string
@@ -110,7 +111,7 @@ export function enforceConnectorActPolicy(input: {
     connector === 'github'
       ? parseGitHubTargetRepo(input.place ?? input.ref ?? input.conversation?.externalId)
       : undefined
-  const explicitConfigured = hasExplicitBotConnectorPermission(input.botId, connector)
+  const explicitConfigured = hasExplicitBotConnectorPermission(input.bot, connector)
   const sameWakingConnector = input.conversation?.source === connector
   const policyActsFor: 'owner' | 'non_owner' = input.context.agentPrincipal
     ? input.context.agentPrincipal.actsFor
@@ -121,14 +122,14 @@ export function enforceConnectorActPolicy(input: {
         : 'owner'
   try {
     enforceLiveConnectorPermission({
-      botId: input.botId,
+      botId: input.bot.id,
+      bot: input.bot,
       connector,
       operation: isRead ? 'read' : 'write',
       actionKind: `connector.${input.verb}`,
       targetRepo,
       actsFor: policyActsFor,
       tainted: input.context.agentPrincipal?.tainted === true,
-      legacyAllowed: true,
       payload: {
         verb: input.verb,
         ...(input.place ? { ref: input.place } : {}),

@@ -1,4 +1,6 @@
 // Google rules ride the host's automation tick beside Look around, on desktop and `knotport serve` alike.
+import { botGoogleGrantAccess } from '../context-adapters/connector-grants'
+import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { isGoogleTrigger } from '../../shared/automation-google-triggers'
 import type { AutomationService } from '../automations/automation-service'
 import type { Store } from '../persistence/loading-store/store'
@@ -57,6 +59,12 @@ export function bindGoogleTriggersToAutomations(
                     ? [entry.record.email]
                     : []
                 ),
+              mayListen: (botId, source) =>
+                botGoogleGrantAccess(
+                  grantsOfBot(botId),
+                  botId,
+                  source === 'gmail' ? 'gmail' : 'google_calendar'
+                ).kind !== 'off',
               defaultAccount: readGoogleDefaultAccount,
               api: (account) => googleApi(account),
               runForEvent: (automationId, event) =>

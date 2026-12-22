@@ -1,4 +1,5 @@
 import type { Bot } from '../../../shared/bot-types'
+import type { ContextConnectionSummary } from '../../../shared/context-adapters/types'
 import { isChiefOfStaffBot } from '../../../shared/bots/chief-of-staff-policy'
 import type {
   ChiefOfStaffBotDigest,
@@ -24,6 +25,16 @@ import type { ChiefOfStaffServiceDeps, RawBotItemSnapshot } from './chief-of-sta
 
 const RECENT_COMPLETED_WINDOW_MS = 24 * 60 * 60 * 1000
 
+/** Being signed in to an account isn't asking for a copy of it here: only one the owner has synced
+ *  before is synced again. */
+function mayRefreshIndex(connection: ContextConnectionSummary): boolean {
+  return (
+    connection.status === 'connected' &&
+    connection.capabilities.supportsIncrementalSync &&
+    (connection.lastSyncedAt !== undefined || connection.lastError !== undefined)
+  )
+}
+
 export async function readChiefOfStaffConnectorUpdates(input: {
   deps: ChiefOfStaffServiceDeps
   since?: number | string | null
@@ -45,7 +56,7 @@ export async function readChiefOfStaffConnectorUpdates(input: {
   const syncedProviders: string[] = []
   if (input.sync && input.deps.connectors.syncReadOnly) {
     for (const conn of filtered) {
-      if (conn.status === 'connected' && conn.capabilities.supportsIncrementalSync) {
+      if (mayRefreshIndex(conn)) {
         await input.deps.connectors.syncReadOnly(conn.connectorId, conn.accountId)
         syncedProviders.push(String(conn.connectorId))
       }
@@ -186,7 +197,7 @@ export async function buildChiefOfStaffOverview(input: {
     const connections = await deps.connectors.listConnections()
     if (input.includeConnectorSync && deps.connectors.syncReadOnly) {
       for (const conn of connections) {
-        if (conn.status === 'connected' && conn.capabilities.supportsIncrementalSync) {
+        if (mayRefreshIndex(conn)) {
           try {
             await deps.connectors.syncReadOnly(conn.connectorId, conn.accountId)
             syncedProviders.push(String(conn.connectorId))

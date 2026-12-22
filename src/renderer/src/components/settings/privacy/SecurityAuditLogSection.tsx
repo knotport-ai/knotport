@@ -46,7 +46,8 @@ const REASON_LABELS: Readonly<Record<ContextAccessReason, string>> = {
   connector_off: 'Connector disabled for this bot',
   write_forbidden: 'Write access blocked by policy',
   non_owner_denied: 'Blocked for non-owner caller',
-  repo_not_allowed: 'Repository outside allowlist'
+  repo_not_allowed: 'Repository outside allowlist',
+  account_not_allowed: 'Account outside allowlist'
 }
 
 const VERDICT_STYLE = {

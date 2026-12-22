@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from 'node:fs'
+import { changeBotToolEntries } from '../bots/bot-tools-file'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,6 +86,7 @@ import {
   DESKTOP_RPC_CALLER,
   LOCAL_CLI_RPC_CALLER
 } from '../runtime/rpc/callers/rpc-caller-identity'
+import { installConnectorGrantBots } from './connector-policy-store'
 import { CONNECTOR_ACT_METHOD } from '../runtime/rpc/methods/connector-act'
 import { CONTEXT_ADAPTER_METHODS } from '../runtime/rpc/methods/context-adapters'
 import { GOOGLE_READ_METHODS } from '../runtime/rpc/methods/google-read'
@@ -172,6 +174,10 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
       vaultRootDir: join(tempDir, 'vault')
     })
     _setContextAdapterRuntimeForTests(adapterRuntime)
+    installConnectorGrantBots({
+      find: (botId) => [BOT_A, BOT_B].find((bot) => bot.id === botId),
+      refresh: () => undefined
+    })
     sessionCapabilityTokens.resetForTests()
 
     postConnectorAction.mockReset()
@@ -454,8 +460,7 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
         connector: 'network',
         operation: 'read',
         actionKind: 'ucp.read',
-        actsFor: 'non_owner',
-        legacyAllowed: true
+        actsFor: 'non_owner'
       })
     ).toThrow(LiveConnectorPolicyError)
   })
@@ -533,6 +538,21 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
       desktopCtx
     )
     expect(saved.permission).toMatchObject({ botId: 'bot-a', connectorId: 'github', mode: 'read' })
+
+    // Rows this switch may not start: Apple needs the Mac's prompt, MCP servers the bot's settings.
+    const modes = () => adapterRuntime.indexDb.grants.list('bot-a').map((row) => row.mode)
+    const before = modes()
+    for (const connectorId of ['apple-calendar', 'host_mcp']) {
+      await expect(
+        invokeMethod(
+          CONTEXT_ADAPTER_METHODS,
+          'contextAdapters.setBotPermission',
+          { botId: 'bot-a', connectorId, mode: 'auto_write' },
+          desktopCtx
+        )
+      ).rejects.toThrow(/Mac|bot's own settings/)
+    }
+    expect(modes()).toEqual(before)
 
     enforceLiveConnectorPermission({
       botId: 'bot-a',
@@ -650,7 +670,40 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
     ).rejects.toThrow(/Non-owner sessions cannot access host MCP servers/)
   })
 
-  it('preserves seamless legacy fallback for existing owner Bots without explicit bot_connector_permissions rows', async () => {
+  it('connects a bot only to the host MCP servers named for it', async () => {
+    const folder = mkdtempSync(join(tempDir, 'mcp-'))
+    await changeBotToolEntries(folder, () =>
+      ['linear', 'notion'].map((name) => ({
+        server: { name, command: 'npx', args: [name] },
+        extras: { id: `srv-${name}` }
+      }))
+    )
+    const { token } = issueSessionCapabilityToken({
+      principalKind: 'bot',
+      botId: 'bot-a',
+      sessionId: 'sess-a',
+      actsFor: 'owner'
+    })
+    const runtime = makeFakeRuntime()
+    const bots = { ...runtime.bots, list: () => [{ ...BOT_A, folder: 'bot-a' }] }
+    const connect = (id: string) =>
+      mcpServerConnection(
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a connect reads only the bots and lookAround fakes, and both are given.
+        { ...runtime, bots } as never,
+        { id, agent: 'claude', workspaceId: null, botToken: token },
+        { folder }
+      )
+    adapterRuntime.indexDb.grants.markSeeded('bot-a')
+    await expect(connect('srv-linear')).rejects.toThrow(/doesn’t use this host’s MCP servers/)
+    adapterRuntime.indexDb.grants.put('bot-a', 'host_mcp', {
+      mode: 'auto_write',
+      scope: { mcpServers: ['linear'] }
+    })
+    await expect(connect('srv-linear')).resolves.toMatchObject({ on: true, command: 'npx' })
+    await expect(connect('srv-notion')).rejects.toThrow(/may not use the notion MCP server/)
+  })
+
+  it('gives an existing owner bot rows for the access it already had, so nothing it could do stops', async () => {
     const runtime = makeFakeRuntime()
     const { token, payload } = issueSessionCapabilityToken({
       principalKind: 'bot',
@@ -666,25 +719,25 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
       agentBrokerChannel: true
     }
 
-    // No explicit row in bot_connector_permissions for bot-a: legacy bot.google === true works smoothly
+    // Its first use writes the rows; bot.google === true becomes Gmail auto-write.
     await expect(
       invokeMethod(
         GOOGLE_WRITE_METHODS,
         'google.gmail.send',
-        { botToken: token, ref: 'draft-legacy' },
+        { botToken: token, ref: 'draft-existing' },
         agentCtx
       )
     ).resolves.toEqual({ sent: true })
     expect(sendGmailDraft).toHaveBeenCalledTimes(1)
 
-    // No explicit row for slack: legacy owner Bot connector.act works smoothly
+    // The Slack baseline row still allows posting.
     await expect(
       CONNECTOR_ACT_METHOD.handler(
         {
           sessionId: 'sess-a',
           verb: 'post',
           ref: 'slack:T1:C1',
-          args: { text: 'legacy owner post' }
+          args: { text: 'owner post' }
         },
         agentCtx as never
       )

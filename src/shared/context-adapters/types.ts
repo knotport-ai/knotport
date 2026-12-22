@@ -111,6 +111,9 @@ export type ContextConnectionSummary = {
   accountLabel: string
   status: ContextConnectionStatus
   capabilities: ContextConnectorCapabilities
+  /** The computer's own sign-in, which every bot and terminal here uses. Disconnecting it needs a
+   *  `scope`; absent for one only the connector vault holds, and from an older host. */
+  hostSignIn?: true
   indexedItemCount?: number
   lastSyncedAt?: number
   lastError?: string
@@ -141,12 +144,43 @@ export type ContextConnectConnectorResult =
       reason: string
     }
 
+/** How far a disconnect reaches. Turning a connector off for one bot is its own permission row. */
+export const CONTEXT_DISCONNECT_SCOPES = ['this_computer', 'provider'] as const
+
+export type ContextDisconnectScope = (typeof CONTEXT_DISCONNECT_SCOPES)[number]
+
+/** Who a connector grant belongs to. External MCP clients share the bots' table and policy. */
+export const CONNECTOR_PRINCIPAL_TYPES = ['bot', 'external_client'] as const
+
+export type ConnectorPrincipalType = (typeof CONNECTOR_PRINCIPAL_TYPES)[number]
+
+/**
+ * How a grant row came to be. `explicit`: the owner set it. `preset`: written with a built-in bot
+ * (the Superagent's read access) before the owner connected anything. `baseline`: the standing
+ * default of a bot nobody configured, which covers its live tools but never the context index or a
+ * brokered raw credential.
+ */
+export const CONNECTOR_GRANT_ORIGINS = ['explicit', 'preset', 'baseline'] as const
+
+export type ConnectorGrantOrigin = (typeof CONNECTOR_GRANT_ORIGINS)[number]
+
+/** What a grant is narrowed to; an absent field is no narrowing, an empty list is nothing. */
+export type ConnectorGrantScope = {
+  accounts?: readonly string[]
+  mcpServers?: readonly string[]
+  /** GitHub writes reach every repository; only a baseline or migrated row carries it. */
+  allRepos?: true
+}
+
 export type BotConnectorPermissionRecord = {
   botId: string
   connectorId: ContextConnectorId
   mode: BotConnectorPermissionMode
   /** Normalized `owner/repo` lowercase allowlist for GitHub write actions. */
   allowedRepos?: readonly string[]
+  /** Absent from hosts that predate the single grant table. */
+  scope?: ConnectorGrantScope
+  origin?: ConnectorGrantOrigin
   updatedAt: number
 }
 
@@ -169,6 +203,7 @@ export type ContextAccessReason =
   | 'write_forbidden'
   | 'non_owner_denied'
   | 'repo_not_allowed'
+  | 'account_not_allowed'
 
 export type ContextAccessDecision =
   | {
@@ -187,7 +222,12 @@ export type ContextAccessDecision =
   | {
       allowed: false
       decision: 'deny'
-      reason: 'connector_off' | 'write_forbidden' | 'non_owner_denied' | 'repo_not_allowed'
+      reason:
+        | 'connector_off'
+        | 'write_forbidden'
+        | 'non_owner_denied'
+        | 'repo_not_allowed'
+        | 'account_not_allowed'
       mode: BotConnectorPermissionMode
     }
 

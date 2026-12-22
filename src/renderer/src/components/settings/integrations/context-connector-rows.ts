@@ -1,4 +1,4 @@
-import { getIntlLocale } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { useTranslate } from '@/i18n/use-translate'
 import type {
   ContextConnectionSummary,
@@ -9,6 +9,8 @@ import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 type RegisteredConnectorMeta = {
   id: ContextConnectorId
   displayName: string
+  /** For a row whose name says more than its brand. */
+  nameKey?: string
   anchorId: string
   subtitleKey: string
   subtitleFallback: string
@@ -38,10 +40,11 @@ const REGISTERED_CONNECTORS: readonly RegisteredConnectorMeta[] = [
   },
   {
     id: 'slack',
-    displayName: 'Slack',
+    displayName: 'Slack history (read-only token)',
+    nameKey: 'settings.contextConnectors.slackHistoryName',
     anchorId: INTEGRATION_SETTING_TARGET_IDS.slack,
     subtitleKey: 'settings.contextConnectors.hints.slack',
-    subtitleFallback: 'Channels, threads, and direct messages'
+    subtitleFallback: "For search only. A bot's own Slack app is set up in its panel."
   },
   {
     id: 'timneh',
@@ -84,7 +87,16 @@ export function formatSyncTimestamp(
 
 export function connectorDisplayName(connectorId: ContextConnectorId): string {
   const found = REGISTERED_CONNECTORS.find((entry) => entry.id === connectorId)
-  return found ? found.displayName : String(connectorId)
+  if (!found) {
+    return String(connectorId)
+  }
+  return found.nameKey ? translate(found.nameKey, found.displayName) : found.displayName
+}
+
+/** A connected row's name: the host's own, unless the row says more than its brand. */
+export function connectionDisplayName(connection: ContextConnectionSummary): string {
+  const found = REGISTERED_CONNECTORS.find((entry) => entry.id === connection.connectorId)
+  return found?.nameKey ? connectorDisplayName(found.id) : connection.displayName
 }
 
 type ConnectorRowEntry =

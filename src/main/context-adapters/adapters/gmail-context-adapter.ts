@@ -11,7 +11,9 @@ import type {
   ContextSyncResult,
   ContextWriteResult
 } from '../context-adapter'
+import { ConnectorCredentials, ConnectorHttpError } from '../connector-credentials'
 import type { ContextVault } from '../context-vault'
+import type { HostCredentials } from '../host-credential-resolver'
 import {
   extractGmailMessageId,
   GmailHistoryPayloadSchema,
@@ -40,6 +42,8 @@ export type GmailHttpClient = {
 
 export type GmailContextAdapterOptions = {
   vault: ContextVault
+  /** The computer's own sign-ins; without them every account is the vault's. */
+  host?: HostCredentials
   httpClient?: GmailHttpClient
 }
 
@@ -70,13 +74,21 @@ export class GmailContextAdapter implements ContextAdapter {
   }
 
   private readonly vault: ContextVault
+  private readonly credentials: ConnectorCredentials
   private readonly httpClient: GmailHttpClient
 
   constructor(options: GmailContextAdapterOptions) {
     this.vault = options.vault
+    this.credentials = new ConnectorCredentials(
+      this.id,
+      this.displayName,
+      options.vault,
+      options.host
+    )
     this.httpClient = options.httpClient ?? defaultGmailHttpClient
   }
 
+  /** Keeps a token the owner typed for an account this computer isn't signed in to. */
   async connect(params: Record<string, unknown>): Promise<ContextAdapterStatus> {
     const accountId = String(params.accountId ?? '').trim()
     const accessToken = String(params.accessToken ?? '').trim()
@@ -118,21 +130,20 @@ export class GmailContextAdapter implements ContextAdapter {
   }
 
   async status(accountId?: string): Promise<readonly ContextAdapterStatus[]> {
-    const accounts = await this.vault.listAccountsForConnector('gmail')
-    const filtered = accountId
-      ? accounts.filter((account) => account.accountId === accountId)
-      : accounts
-    return filtered.map((account) => ({
-      connectorId: 'gmail',
-      accountId: account.accountId,
-      accountLabel: account.accountLabel,
-      status: account.status
-    }))
+    return this.credentials.accounts(accountId)
   }
 
   async syncIncremental(accountId: string, cursor: string | null): Promise<ContextSyncResult> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.syncIncrementalWith(accessToken, accountId, cursor)
+    )
+  }
 
+  private async syncIncrementalWith(
+    accessToken: string,
+    accountId: string,
+    cursor: string | null
+  ): Promise<ContextSyncResult> {
     if (cursor === null) {
       const profile = await this.getJson(
         `${GMAIL_API_BASE}/profile`,
@@ -178,7 +189,10 @@ export class GmailContextAdapter implements ContextAdapter {
     }
 
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Gmail history sync failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `Gmail history sync failed with HTTP ${response.status}`,
+        response.status
+      )
     }
 
     const historyPayload = GmailHistoryPayloadSchema.parse(await response.json())
@@ -203,7 +217,16 @@ export class GmailContextAdapter implements ContextAdapter {
   }
 
   async search(accountId: string, query: ContextQuery): Promise<readonly ContextItem[]> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.searchWith(accessToken, accountId, query)
+    )
+  }
+
+  private async searchWith(
+    accessToken: string,
+    accountId: string,
+    query: ContextQuery
+  ): Promise<readonly ContextItem[]> {
     const url = new URL(`${GMAIL_API_BASE}/messages`)
     if (query.query.trim().length > 0) {
       url.searchParams.set('q', query.query.trim())
@@ -218,7 +241,16 @@ export class GmailContextAdapter implements ContextAdapter {
   }
 
   async getItem(accountId: string, itemId: string): Promise<ContextItem | null> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.getItemWith(accessToken, accountId, itemId)
+    )
+  }
+
+  private async getItemWith(
+    accessToken: string,
+    accountId: string,
+    itemId: string
+  ): Promise<ContextItem | null> {
     const messageId = extractGmailMessageId(itemId)
     const response = await this.httpClient.request({
       method: 'GET',
@@ -229,28 +261,24 @@ export class GmailContextAdapter implements ContextAdapter {
       return null
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Gmail message fetch failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `Gmail message fetch failed with HTTP ${response.status}`,
+        response.status
+      )
     }
     const payload = GmailMessagePayloadSchema.parse(await response.json())
     return normalizeGmailMessage(accountId, payload)
   }
 
   async executeWrite(accountId: string, action: ContextWriteAction): Promise<ContextWriteResult> {
-    const accessToken = await this.requireAccessToken(accountId)
-    return executeGmailWriteAction({
-      accountId,
-      accessToken,
-      action,
-      postJson: (url, token, body, schema) => this.postJson(url, token, body, schema)
-    })
-  }
-
-  private async requireAccessToken(accountId: string): Promise<string> {
-    const credential = await this.vault.getCredential('gmail', accountId)
-    if (!credential?.accessToken) {
-      throw new Error(`Gmail account "${accountId}" is not connected`)
-    }
-    return credential.accessToken
+    return this.credentials.withToken(accountId, (accessToken) =>
+      executeGmailWriteAction({
+        accountId,
+        accessToken,
+        action,
+        postJson: (url, token, body, schema) => this.postJson(url, token, body, schema)
+      })
+    )
   }
 
   private async fetchMessages(
@@ -273,7 +301,10 @@ export class GmailContextAdapter implements ContextAdapter {
   private async getJson<T>(url: string, accessToken: string, schema: z.ZodType<T>): Promise<T> {
     const response = await this.httpClient.request({ method: 'GET', url, accessToken })
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Gmail API GET failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `Gmail API GET failed with HTTP ${response.status}`,
+        response.status
+      )
     }
     return schema.parse(await response.json())
   }
@@ -286,7 +317,10 @@ export class GmailContextAdapter implements ContextAdapter {
   ): Promise<T> {
     const response = await this.httpClient.request({ method: 'POST', url, accessToken, body })
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Gmail API POST failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `Gmail API POST failed with HTTP ${response.status}`,
+        response.status
+      )
     }
     return schema.parse(await response.json())
   }

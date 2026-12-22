@@ -11,7 +11,9 @@ import type {
   ContextSyncResult,
   ContextWriteResult
 } from '../context-adapter'
+import { ConnectorCredentials, ConnectorHttpError } from '../connector-credentials'
 import type { ContextVault } from '../context-vault'
+import type { HostCredentials } from '../host-credential-resolver'
 import {
   LinearIssuesSyncResponseSchema,
   normalizeLinearIssueAndComments
@@ -69,6 +71,8 @@ export type LinearHttpClient = {
 
 export type LinearContextAdapterOptions = {
   vault: ContextVault
+  /** The computer's own sign-ins; without them every account is the vault's. */
+  host?: HostCredentials
   httpClient?: LinearHttpClient
 }
 
@@ -100,13 +104,21 @@ export class LinearContextAdapter implements ContextAdapter {
   }
 
   private readonly vault: ContextVault
+  private readonly credentials: ConnectorCredentials
   private readonly httpClient: LinearHttpClient
 
   constructor(options: LinearContextAdapterOptions) {
     this.vault = options.vault
+    this.credentials = new ConnectorCredentials(
+      this.id,
+      this.displayName,
+      options.vault,
+      options.host
+    )
     this.httpClient = options.httpClient ?? defaultLinearHttpClient
   }
 
+  /** Keeps a token the owner typed for an account this computer isn't signed in to. */
   async connect(params: Record<string, unknown>): Promise<ContextAdapterStatus> {
     const accountId = String(params.accountId ?? '').trim()
     const accessToken = String(params.accessToken ?? '').trim()
@@ -147,20 +159,20 @@ export class LinearContextAdapter implements ContextAdapter {
   }
 
   async status(accountId?: string): Promise<readonly ContextAdapterStatus[]> {
-    const accounts = await this.vault.listAccountsForConnector('linear')
-    const filtered = accountId
-      ? accounts.filter((account) => account.accountId === accountId)
-      : accounts
-    return filtered.map((account) => ({
-      connectorId: 'linear',
-      accountId: account.accountId,
-      accountLabel: account.accountLabel,
-      status: account.status
-    }))
+    return this.credentials.accounts(accountId)
   }
 
   async syncIncremental(accountId: string, cursor: string | null): Promise<ContextSyncResult> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.syncIncrementalWith(accessToken, accountId, cursor)
+    )
+  }
+
+  private async syncIncrementalWith(
+    accessToken: string,
+    accountId: string,
+    cursor: string | null
+  ): Promise<ContextSyncResult> {
     const response = await this.postGraphql(
       accessToken,
       SYNC_ISSUES_QUERY,
@@ -208,7 +220,16 @@ export class LinearContextAdapter implements ContextAdapter {
   }
 
   async executeWrite(accountId: string, action: ContextWriteAction): Promise<ContextWriteResult> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.executeWriteWith(accessToken, accountId, action)
+    )
+  }
+
+  private async executeWriteWith(
+    accessToken: string,
+    accountId: string,
+    action: ContextWriteAction
+  ): Promise<ContextWriteResult> {
     return executeLinearWriteAction({
       accountId,
       accessToken,
@@ -216,14 +237,6 @@ export class LinearContextAdapter implements ContextAdapter {
       postGraphql: (token, query, variables, schema) =>
         this.postGraphql(token, query, variables, schema)
     })
-  }
-
-  private async requireAccessToken(accountId: string): Promise<string> {
-    const credential = await this.vault.getCredential('linear', accountId)
-    if (!credential?.accessToken) {
-      throw new Error(`Linear account "${accountId}" is not connected`)
-    }
-    return credential.accessToken
   }
 
   private async postGraphql<T extends { errors?: { message: string }[] }>(
@@ -239,7 +252,10 @@ export class LinearContextAdapter implements ContextAdapter {
       variables
     })
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Linear GraphQL request failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `Linear GraphQL request failed with HTTP ${response.status}`,
+        response.status
+      )
     }
     const parsed = schema.parse(await response.json())
     if (parsed.errors && parsed.errors.length > 0) {

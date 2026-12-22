@@ -30881,7 +30881,7 @@
       "noBotsOnComputer": "No bots on this computer yet.",
       "appConnections": {
         "title": "App connections",
-        "description": "Connect Google, GitHub, Linear, Slack, and Timneh once in Integrations, then set each bot's access in its panel.",
+        "description": "Sign in to Google, GitHub, and Linear once on this computer, then set each bot's access in its panel. A bot's own Slack app is set up there too.",
         "openIntegrations": "Open Integrations"
       },
       "permissionSameAsChatsResolvedDescription": "Starts like any new chat (currently {{mode}}).",
@@ -32592,8 +32592,13 @@
         "google": "Gmail, Calendar, and Drive",
         "github": "Pull requests, issues, and repository context",
         "linear": "Issues, projects, and workspace context",
-        "slack": "Channels, threads, and direct messages",
+        "slack": "For search only. A bot's own Slack app is set up in its panel.",
         "timneh": "Personal local memory node"
+      },
+      "slackHistoryName": "Slack history (read-only token)",
+      "signOut": {
+        "title": "Sign out of {{name}}?",
+        "description": "This signs {{account}} out of this computer. Every bot, terminal, and app here that uses it stops until you sign in again. To stop one bot, change its access in its panel instead."
       }
     },
     "remoteMcp": {

@@ -78,7 +78,6 @@ export async function enforceGitHubPolicy(
       targetRepo,
       actsFor: context.agentPrincipal?.actsFor ?? 'owner',
       tainted: context.agentPrincipal?.tainted === true,
-      legacyAllowed: true,
       payload
     })
   } catch (error) {

@@ -160,6 +160,8 @@ afterEach(async () => {
   }
 })
 
+const NOW = 1_800_000_000_000
+
 describe('KnotportEgressProxyDaemon live Rust proxy E2E', () => {
   const guardBin = resolveKnotportGuardBinary()
   const runUnixLive = process.platform !== 'win32' && Boolean(guardBin)
@@ -232,8 +234,8 @@ describe('KnotportEgressProxyDaemon live Rust proxy E2E', () => {
         grantedScopes: ['repo'],
         status: 'connected',
         metadata: {},
-        connectedAt: Date.now(),
-        updatedAt: Date.now()
+        connectedAt: NOW,
+        updatedAt: NOW
       })
 
       const bridge = new EgressProxyContextVaultBridge({ vault, daemon })
@@ -459,7 +461,7 @@ describe('KnotportEgressProxyDaemon live Rust proxy E2E', () => {
         cipher: null,
         allowPlaintextFallback: true
       })
-      const now = Date.now()
+      const now = NOW
       const secrets: Record<string, string> = {
         github: 'gho_secret_github',
         linear: 'lin_api_secret_linear',
@@ -483,15 +485,29 @@ describe('KnotportEgressProxyDaemon live Rust proxy E2E', () => {
       const bridge = new EgressProxyContextVaultBridge({
         vault,
         daemon,
-        getBotPermissions: () => [
-          { botId: 'bot_multi', connectorId: 'github', mode: 'read', updatedAt: now },
-          { botId: 'bot_multi', connectorId: 'linear', mode: 'read', updatedAt: now },
-          { botId: 'bot_multi', connectorId: 'slack', mode: 'off', updatedAt: now },
-          { botId: 'bot_multi', connectorId: 'gmail', mode: 'read', updatedAt: now }
+        getBotPermissions: (botId) => [
+          { botId, connectorId: 'github', mode: 'auto_write', updatedAt: now },
+          // The proxy can't tell a read from a write, so only Auto write hands over the account.
+          { botId, connectorId: 'linear', mode: 'ask_on_write', updatedAt: now },
+          { botId, connectorId: 'slack', mode: 'auto_write', origin: 'baseline', updatedAt: now },
+          {
+            botId,
+            connectorId: 'gmail',
+            mode: 'auto_write',
+            scope: { accounts: [botId === 'bot_multi' ? 'acct_gmail' : 'other@test'] },
+            updatedAt: now
+          }
         ]
       })
+      const byDefault = await bridge.brokerBotCredentials({ botId: 'bot_multi' })
+      expect(Object.keys(byDefault.placeholdersByConnector)).toEqual(['gmail'])
+      const outOfScope = await bridge.brokerBotCredentials({ botId: 'bot_other' })
+      expect(outOfScope.descriptors).toEqual([])
 
-      const result = await bridge.brokerBotCredentials({ botId: 'bot_multi' })
+      const result = await bridge.brokerBotCredentials({
+        botId: 'bot_multi',
+        permittedConnectors: ['github', 'linear', 'gmail']
+      })
       expect(Object.keys(result.placeholdersByConnector).sort()).toEqual([
         'github',
         'gmail',
@@ -515,8 +531,9 @@ describe('KnotportEgressProxyDaemon live Rust proxy E2E', () => {
       expect(health?.allowedDomains).toContain('gmail.googleapis.com')
       expect(health?.allowedDomains).toContain('www.googleapis.com')
 
-      const revoked = await bridge.revokeBotProxySecrets('bot_multi')
-      expect(revoked.removed).toBe(4)
+      // Signing one account out of the computer takes its token back from every bot.
+      await bridge.revokeAccountSecrets('ACCT_gmail')
+      expect(bridge.listBotBrokeredSecrets('bot_multi')).toEqual([])
       const healthAfter = await daemon.health()
       expect(healthAfter?.ruleCount).toBe(0)
       expect(healthAfter?.allowedDomains).not.toContain('api.linear.app')

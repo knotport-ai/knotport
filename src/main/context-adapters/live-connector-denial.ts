@@ -16,6 +16,8 @@ export function formatLiveConnectorDenialMessage(
       return `Connector "${String(input.connector)}" is Read-only for bot "${input.botId}"; write "${input.actionKind}"${target} is blocked.`
     case 'repo_not_allowed':
       return `GitHub write "${input.actionKind}"${target} is blocked: repository is not in bot "${input.botId}"'s allowedRepos allowlist.`
+    case 'account_not_allowed':
+      return `Connector "${String(input.connector)}" is limited to other accounts for bot "${input.botId}" (${input.actionKind}${target}).`
     case 'requires_write_approval':
       return `Write "${input.actionKind}" on "${String(input.connector)}"${target} requires owner confirmation (approval request ${approvalRequestId ?? 'queued'}).`
   }

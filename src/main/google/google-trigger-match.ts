@@ -36,6 +36,8 @@ export type GoogleRuleSources = {
   bots(): readonly Pick<Bot, 'id' | 'google' | 'googleAccounts'>[]
   /** Accounts signed in here that Google still accepts. */
   accounts(): string[] | Promise<string[]>
+  /** Whether the bot's grant covers that Google source; a Gmail set to Off starts nothing. */
+  mayListen?(botId: string, source: AutomationGoogleTrigger['source']): boolean
   /** Where a rule without an account listens. */
   defaultAccount(): Promise<GoogleDefaultAccount>
 }
@@ -47,7 +49,9 @@ export async function currentGoogleRuleTargets(
   const accounts = await sources.accounts()
   return {
     fallback,
-    targets: googleRuleTargets(sources.automations(), sources.bots(), accounts, fallback)
+    targets: googleRuleTargets(sources.automations(), sources.bots(), accounts, fallback).filter(
+      ({ botId, rule }) => sources.mayListen?.(botId, rule.source) !== false
+    )
   }
 }
 

@@ -12,6 +12,14 @@ import {
   ContextAdaptersSyncConnectorParams
 } from '../../../../shared/rpc-contract/context-adapters-params'
 import { getContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
+import { isAppleSource } from '../../../../shared/bots/apple-events'
+import { HOST_MCP_CONNECTOR } from '../../../context-adapters/connector-grants'
+import { toPermissionRecord } from '../../../context-adapters/connector-grant-store'
+import {
+  grantsOfBot,
+  refreshBotGrantFields
+} from '../../../context-adapters/connector-policy-store'
+import { forgetConnectorAccount } from '../../../security/egress-proxy-context-vault'
 import { connectContextConnector } from '../../../context-adapters/context-connector-connect'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import { ownerOnly } from './bots-caller-gates'
@@ -50,10 +58,8 @@ export const CONTEXT_ADAPTER_METHODS = [
     share: 'not-shared',
     params: ContextAdaptersGetBotPermissionsParams,
     handler: async (params) => {
-      const runtime = getContextAdapterRuntime()
-      return {
-        permissions: runtime.indexDb.getBotPermissions(params.botId)
-      }
+      const grants = grantsOfBot(params.botId)
+      return { permissions: grants.list(params.botId).map(toPermissionRecord) }
     }
   }),
   defineMethod({
@@ -63,15 +69,22 @@ export const CONTEXT_ADAPTER_METHODS = [
     params: ContextAdaptersSetBotPermissionParams,
     handler: async (params, ctx) => {
       assertLocalOwnerCaller(ctx, 'change bot connector permissions')
-      const runtime = getContextAdapterRuntime()
-      const record = runtime.indexDb.setBotPermission(
+      if (params.connectorId === HOST_MCP_CONNECTOR) {
+        // That switch also ends running chats' relay access, which a row alone would not.
+        throw new InvalidArgumentError("Change MCP servers from the bot's own settings.")
+      }
+      if (isAppleSource(params.connectorId) && params.mode !== 'off') {
+        // Only the Mac's own prompt, in the front window, starts an Apple grant.
+        throw new InvalidArgumentError('Connect Apple sources from Connectors on this Mac.')
+      }
+      const grant = grantsOfBot(params.botId).setOwnerMode(
         params.botId,
         params.connectorId,
         params.mode,
-        undefined,
-        params.allowedRepos !== undefined ? { allowedRepos: params.allowedRepos } : undefined
+        params.allowedRepos !== undefined ? { allowedRepos: params.allowedRepos } : {}
       )
-      return { permission: record }
+      refreshBotGrantFields(params.botId)
+      return { permission: toPermissionRecord(grant) }
     }
   }),
   defineMethod({
@@ -104,7 +117,9 @@ export const CONTEXT_ADAPTER_METHODS = [
     handler: async (params, ctx) => {
       assertLocalOwnerCaller(ctx, 'disconnect context connectors')
       const runtime = getContextAdapterRuntime()
-      await runtime.registry.disconnectAccount(params.connectorId, params.accountId)
+      const { connectorId, accountId, scope } = params
+      await runtime.registry.disconnectAccount(connectorId, accountId, scope)
+      await forgetConnectorAccount(connectorId, accountId)
       return { ok: true }
     }
   }),

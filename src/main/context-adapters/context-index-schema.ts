@@ -1,11 +1,9 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import {
-  BOT_CONNECTOR_PERMISSION_MODES,
-  type BotConnectorPermissionRecord,
-  type ContextAuditRecord,
-  type ContextItem,
-  type WriteApprovalRequest
+import type {
+  ContextAuditRecord,
+  ContextItem,
+  WriteApprovalRequest
 } from '../../shared/context-adapters/types'
 
 export const CONTEXT_INDEX_SCHEMA_SQL = `
@@ -57,7 +55,15 @@ export const CONTEXT_INDEX_SCHEMA_SQL = `
     mode TEXT NOT NULL,
     allowed_repos_json TEXT,
     updated_at INTEGER NOT NULL,
+    principal_type TEXT NOT NULL DEFAULT 'bot',
+    scope_json TEXT,
+    origin TEXT NOT NULL DEFAULT 'explicit',
     PRIMARY KEY (bot_id, connector_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS connector_grant_seeds (
+    principal_key TEXT PRIMARY KEY,
+    seeded_at INTEGER NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS context_audit_log (
@@ -136,23 +142,6 @@ export const SyncCursorRowSchema = lazyZodSchema(() =>
   })
 )
 
-export const PermissionModeRowSchema = lazyZodSchema(() =>
-  z.object({
-    mode: z.enum(BOT_CONNECTOR_PERMISSION_MODES),
-    allowed_repos_json: z.string().nullable().optional()
-  })
-)
-
-export const PermissionRowSchema = lazyZodSchema(() =>
-  z.object({
-    bot_id: z.string(),
-    connector_id: z.string(),
-    mode: z.enum(BOT_CONNECTOR_PERMISSION_MODES),
-    allowed_repos_json: z.string().nullable().optional(),
-    updated_at: z.number()
-  })
-)
-
 export const AuditRowSchema = lazyZodSchema(() =>
   z.object({
     id: z.string(),
@@ -167,7 +156,8 @@ export const AuditRowSchema = lazyZodSchema(() =>
       'connector_off',
       'write_forbidden',
       'non_owner_denied',
-      'repo_not_allowed'
+      'repo_not_allowed',
+      'account_not_allowed'
     ]),
     caller_is_owner: z.number(),
     purpose: z.string().nullable()
@@ -230,22 +220,6 @@ export function mapItemRow(row: z.infer<typeof ContextItemRowSchema>): ContextIt
     sourceUrl: row.source_url ?? undefined,
     threadId: row.thread_id ?? undefined,
     metadata: parseJsonRecord(row.metadata_json),
-    updatedAt: row.updated_at
-  }
-}
-
-export function mapPermissionRow(
-  row: z.infer<typeof PermissionRowSchema>
-): BotConnectorPermissionRecord {
-  const allowedRepos =
-    row.allowed_repos_json !== null && row.allowed_repos_json !== undefined
-      ? parseJsonStringArray(row.allowed_repos_json)
-      : undefined
-  return {
-    botId: row.bot_id,
-    connectorId: row.connector_id,
-    mode: row.mode,
-    ...(allowedRepos !== undefined ? { allowedRepos } : {}),
     updatedAt: row.updated_at
   }
 }

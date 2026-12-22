@@ -9,6 +9,8 @@ import {
   botToolsEpoch,
   type BotLaunchedTools
 } from '../bots/bot-tools-revision'
+import { withGrantFields, type GrantBot } from '../context-adapters/connector-grants'
+import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { onMcpHostListSignInChanged } from './mcp-host-list-sign-in'
 import { botToolRelay, type BotToolRelay } from '../bots/tool-relay/bot-tool-relay'
 import {
@@ -97,6 +99,16 @@ export function botMcpLaunchPolicy(bot: Pick<Bot, 'hostMcpServers' | 'allowedMcp
   }
 }
 
+/** The bot as the grant table has it. Unreadable, its chat still starts, without the host's servers. */
+function withStoredGrants(bot: GrantBot): Pick<Bot, 'hostMcpServers' | 'allowedMcpServers'> {
+  try {
+    return withGrantFields(grantsOfBot(bot), bot)
+  } catch (error) {
+    console.warn('[mcp-servers] could not read what this bot may use', error)
+    return {}
+  }
+}
+
 function filterHostReadByAllowlist(
   read: HostRead | undefined,
   allowedNames: ReadonlySet<string> | null
@@ -130,7 +142,7 @@ function filterHostReadByAllowlist(
  * when the host list couldn't be read.
  */
 export async function sessionMcpLaunchTools(
-  bot: Pick<Bot, 'id' | 'hostMcpServers' | 'allowedMcpServers'> | null,
+  bot: GrantBot | null,
   record: LaunchRecord,
   launchDirectory: string,
   deps: {
@@ -158,7 +170,7 @@ export async function sessionMcpLaunchTools(
   if (bot) {
     const hostGen = relay.hostRevocationGeneration?.(bot.id)
     const own = await readBotLaunchServers(launchDirectory)
-    const policy = botMcpLaunchPolicy(bot)
+    const policy = botMcpLaunchPolicy(withStoredGrants(bot))
     // A bot's home isn't one of the user's workspaces: it follows the "later" workspace default.
     const rawRead = policy.allowHostList
       ? await hostServersFor(record.provider, { key: null }, deps.hostFolder)

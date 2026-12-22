@@ -7,6 +7,8 @@ import {
   botGoogleConnectState,
   type GoogleBotConnectState
 } from '../../shared/google/google-bot-connect-state'
+import { botGoogleOn } from '../context-adapters/connector-grants'
+import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { resolveGoogleConnect } from '../google/google-connect-slot'
 import {
   BOT_TOKEN_ENDED,
@@ -16,8 +18,8 @@ import {
 } from './bot-of-caller'
 
 /** Null when the bot may use Google; else the one sentence to act on. A non-bot caller is the owner. */
-export function botGoogleRefusal(bot: Pick<Bot, 'name' | 'google'> | null): string | null {
-  if (!bot || bot.google === true) {
+export function botGoogleRefusal(bot: Bot | null): string | null {
+  if (!bot || botGoogleOn(grantsOfBot(bot), bot.id)) {
     return null
   }
   return `Google is off for ${bot.name}. Run \`knotport bot connectors --offer google\` to ask your owner.`

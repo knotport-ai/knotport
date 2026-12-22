@@ -28,6 +28,13 @@ export type BotControllerDependencies = {
   /** Drops what this host keeps for a bot outside its record (its Look around), once it is deleted;
    *  the delete answers after it, so teammates' devices are ended by then. */
   forgetBot?: (botId: string) => Promise<void>
+  /** The host's connector grant table, which holds what a bot's Google and MCP fields only show. */
+  connectorGrants?: {
+    /** The owner changed those fields: write the table before the record is saved. */
+    edited: (before: Bot, after: Bot) => void
+    /** The record with those fields as the table has them; the same object when nothing differs. */
+    shown: (bot: Bot) => Bot
+  }
   /** Initializes read-only Unified Context Layer connector permissions for built-in Chief-of-Staff bots. */
   setDefaultConnectorReadPermissions?: (
     botId: string,

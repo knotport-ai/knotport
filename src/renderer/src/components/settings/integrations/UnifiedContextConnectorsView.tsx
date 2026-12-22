@@ -14,6 +14,7 @@ import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 import { StatusBadge } from '@/components/ui/status-badge'
 import {
   formatSyncTimestamp,
+  connectionDisplayName,
   connectorDisplayName,
   buildConnectorRows
 } from './context-connector-rows'
@@ -52,7 +53,7 @@ export type UnifiedContextConnectorsViewProps = {
   connectorDetails?: Partial<Record<ContextConnectorId, React.ReactNode>>
   onConnect?: (connectorId: ContextConnectorId) => void
   onSync?: (connectorId: ContextConnectorId, accountId: string) => void
-  onDisconnect?: (connectorId: ContextConnectorId, accountId: string) => void
+  onDisconnect?: (connection: ContextConnectionSummary) => void
   onApproveWrite?: (requestId: string) => void
   onRejectWrite?: (requestId: string) => void
 }
@@ -148,7 +149,7 @@ export function UnifiedContextConnectorsView({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="truncate text-sm font-medium text-foreground">
-                          {entry.meta.displayName}
+                          {connectorDisplayName(entry.meta.id)}
                         </span>
                         <ConnectionStatusBadge status="disconnected" />
                       </div>
@@ -206,7 +207,7 @@ export function UnifiedContextConnectorsView({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="truncate text-sm font-medium text-foreground">
-                        {connection.displayName}
+                        {connectionDisplayName(connection)}
                       </span>
                       <ConnectionStatusBadge status={isSyncing ? 'syncing' : connection.status} />
                     </div>
@@ -263,7 +264,7 @@ export function UnifiedContextConnectorsView({
                     variant="ghost-muted-destructive"
                     size="xs"
                     disabled={isSyncing || isDisconnecting}
-                    onClick={() => onDisconnect?.(connection.connectorId, connection.accountId)}
+                    onClick={() => onDisconnect?.(connection)}
                   >
                     <Unlink className="size-3" />
                     {t('settings.contextConnectors.disconnect', 'Disconnect')}

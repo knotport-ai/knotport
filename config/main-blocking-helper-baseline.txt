@@ -357,7 +357,6 @@
 2 src/main/connector-cloud/connector-host-install.ts
 5 src/main/connector-cloud/connector-token-mint.ts
 1 src/main/connector-cloud/connector-turn-outbox-file.ts # Windows only: the addon load (realpathSync, once per process) and a sync DACL read per staged file, plus a second after a failed check; I/O is async
-1 src/main/context-adapters/context-connector-resolvers.ts
 3 src/main/context-adapters/context-index-db.ts
 6 src/main/copilot/hook-service.ts
 4 src/main/core-desktop/desktop-core-composition.ts # moved unchanged from main-process-ready-runtime.ts (one-shot startup composition)

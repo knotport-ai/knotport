@@ -7,6 +7,11 @@ import { ContextApprovalQueue } from './context-approval-queue'
 import { ContextDispatcher } from './context-dispatcher'
 import { ContextIndexDb } from './context-index-db'
 import { ContextVault } from './context-vault'
+import {
+  NO_HOST_CREDENTIALS,
+  type HostCredentialResolver,
+  type HostCredentials
+} from './host-credential-resolver'
 import type { ContextAdapterRuntime } from './context-adapter-runtime'
 import { connectContextConnector } from './context-connector-connect'
 import type { FetchLike } from './context-connector-verifiers'
@@ -19,17 +24,19 @@ import { TimnehContextAdapter, type TimnehLocalDetector } from './adapters/timne
 function createTestRuntime(options: {
   vaultRootDir: string
   timnehDetectLocal?: TimnehLocalDetector
+  host?: HostCredentials
 }): ContextAdapterRuntime {
+  const host = options.host ?? NO_HOST_CREDENTIALS
   const vault = new ContextVault({
     rootDir: options.vaultRootDir,
     cipher: null,
     allowPlaintextFallback: true
   })
   const indexDb = new ContextIndexDb(':memory:')
-  const registry = new ContextAdapterRegistry(indexDb, vault)
-  const gmailAdapter = new GmailContextAdapter({ vault })
-  const githubAdapter = new GitHubContextAdapter({ vault })
-  const linearAdapter = new LinearContextAdapter({ vault })
+  const registry = new ContextAdapterRegistry(indexDb, vault, host)
+  const gmailAdapter = new GmailContextAdapter({ vault, host })
+  const githubAdapter = new GitHubContextAdapter({ vault, host })
+  const linearAdapter = new LinearContextAdapter({ vault, host })
   const slackAdapter = new SlackContextAdapter({ vault })
   const timnehAdapter = new TimnehContextAdapter({
     vault,
@@ -44,6 +51,7 @@ function createTestRuntime(options: {
   const dispatcher = new ContextDispatcher(indexDb, registry, approvalQueue)
   return {
     vault,
+    host,
     indexDb,
     registry,
     approvalQueue,
@@ -53,6 +61,21 @@ function createTestRuntime(options: {
     linearAdapter,
     slackAdapter,
     timnehAdapter
+  }
+}
+
+function signedIn(...accountIds: string[]): HostCredentialResolver {
+  const accounts = new Set(accountIds)
+  return {
+    listAccounts: async () =>
+      [...accounts].map((accountId) => ({
+        accountId,
+        accountLabel: `@${accountId}`,
+        status: 'connected'
+      })),
+    resolve: async () => 'host-token',
+    disconnect: async (accountId) => void accounts.delete(accountId),
+    isCopy: async () => true
   }
 }
 
@@ -158,30 +181,53 @@ describe('connectContextConnector', () => {
     expect(stored?.accessToken).toBe(secretToken)
   })
 
-  it('auto-reuses GitHub CLI token when available', async () => {
-    const cliToken = 'gho_cli_token_456'
-    const result = await connectContextConnector(
+  it('refers to the sign-in this computer already has and stores nothing', async () => {
+    runtime.indexDb.close()
+    runtime = createTestRuntime({
+      vaultRootDir: join(tempDir, 'vault-host'),
+      host: { github: signedIn('devuser'), gmail: signedIn('me@acme.dev') }
+    })
+    const github = await connectContextConnector(runtime, {
+      connectorId: 'github',
+      mode: 'auto',
+      skipInitialSync: true
+    })
+    expect(github).toMatchObject({
+      status: 'connected',
+      connection: { accountId: 'devuser', hostSignIn: true }
+    })
+
+    // Typing a token for an account the computer has adds no second copy either.
+    const gmail = await connectContextConnector(
       runtime,
+      { connectorId: 'gmail', mode: 'token', accessToken: 'ya29_typed', skipInitialSync: true },
       {
-        connectorId: 'github',
-        mode: 'auto',
-        skipInitialSync: true
-      },
-      {
-        resolveGitHubCliToken: async () => cliToken,
         httpFetch: async () => ({
           status: 200,
-          json: async () => ({ login: 'devuser', name: null })
+          json: async () => ({ emailAddress: 'Me@Acme.dev' })
         })
       }
     )
+    expect(gmail).toMatchObject({ connection: { accountId: 'me@acme.dev', hostSignIn: true } })
+    expect(await runtime.vault.listAccounts()).toEqual([])
+  })
 
-    expect(result.status).toBe('connected')
-    if (result.status !== 'connected') {
-      return
-    }
-    expect(result.connection.accountId).toBe('devuser')
-    expect(JSON.stringify(result)).not.toContain(cliToken)
+  it('signs a host account out only for a caller that says so', async () => {
+    runtime.indexDb.close()
+    runtime = createTestRuntime({
+      vaultRootDir: join(tempDir, 'vault-sign-out'),
+      host: { github: signedIn('devuser') }
+    })
+    await expect(runtime.registry.disconnectAccount('github', 'devuser')).rejects.toThrow(
+      /shared by every bot/
+    )
+    expect(await runtime.registry.listConnections()).toHaveLength(1)
+
+    await runtime.registry.disconnectAccount('github', 'devuser', 'this_computer')
+    expect(await runtime.registry.listConnections()).toEqual([])
+    await expect(runtime.githubAdapter.search('devuser', { query: '' })).rejects.toThrow(
+      'is not connected'
+    )
   })
 
   it('connects Linear with API key and stores credential in vault without leaking', async () => {

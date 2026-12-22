@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { GOOGLE_OWNER_ONLY, hostGoogleBotState } from '../../../bots/bot-google-access'
+import { _resetLiveConnectorPolicyTestFallbackForTests } from '../../../context-adapters/connector-policy-store'
 import { googleCallerAccount } from '../google-caller-api'
 import { GOOGLE_METHODS } from './google'
 
@@ -44,6 +45,8 @@ vi.mock('../../../google/google-connect-slot', () => ({
 }))
 
 function runtime(bot: { google: boolean; googleAccounts?: string[] }) {
+  // Every runtime here has its own Scout, so none starts with another's grants.
+  _resetLiveConnectorPolicyTestFallbackForTests()
   let saved = { id: 'scout', name: 'Scout', members: [], ...bot }
   return {
     bots: {

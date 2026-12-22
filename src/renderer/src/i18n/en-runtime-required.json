@@ -32,7 +32,9 @@
   },
   "activityInbox": {
     "rowCount_one": "{{count}} item",
-    "rowCount_other": "{{count}} items"
+    "rowCount_other": "{{count}} items",
+    "toDo": "To do",
+    "unreadCount": "{{count}} unread"
   },
   "agentCliUpdate": {
     "antigravityProduct": "Antigravity CLI",
@@ -102,6 +104,9 @@
       "wslTranscriptFsProcessFailed": "WSL transcript files are temporarily unavailable because the filesystem helper process failed ({{detail}}). Try again shortly or restart Knotport if the issue continues.",
       "wslTranscriptFsSlow": "WSL transcript files are temporarily unavailable because filesystem access is taking too long. Try again shortly or restart Knotport if the issue continues."
     }
+  },
+  "appRail": {
+    "activityUnread": "Activity, {{count}} unread"
   },
   "auto": {
     "components": {
@@ -1936,6 +1941,10 @@
         "waitWokeAtDeadline": "Wait {{name}} woke at its deadline",
         "waitWokeOn": "Wait {{name}} woke when {{event}}"
       },
+      "ask": {
+        "requestChanges": "Request changes",
+        "requestChangesDetail": "Hands it back to the bot with your notes."
+      },
       "chat": {
         "youAccepted": "You accepted {{items}}",
         "youAcceptedMany": "You accepted {{count}} items: {{items}}",
@@ -2697,6 +2706,11 @@
       "keywordProfile": "browser profile",
       "keywordSignIn": "sign in"
     },
+    "mobile": {
+      "popover": {
+        "gatewayRoute": "Gateways · {{route}}"
+      }
+    },
     "native-chat": {
       "agentMessage": {
         "foldedCount_one": "{{count}} messages",
@@ -2984,6 +2998,9 @@
       "connectorOffer": {
         "connectedIn": "Connected in {{places}}",
         "heading": "Connect a service"
+      },
+      "drop": {
+        "title": "Drop to attach to this chat"
       },
       "failureWords": {
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
@@ -3534,6 +3551,11 @@
       }
     },
     "settings": {
+      "nativeChat": {
+        "scrollToLatestOnSendCopy": "Sending while scrolled up jumps to the latest message and follows the reply. Turn off to keep your place.",
+        "scrollToLatestOnSendSearchPosition": "position",
+        "scrollToLatestOnSendTitle": "Scroll to latest when sending"
+      },
       "voice": {
         "language": {
           "zh": "中文"
@@ -3796,6 +3818,12 @@
     },
     "workspaceFallback": "workspace"
   },
+  "people": {
+    "chat": {
+      "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
+      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access."
+    }
+  },
   "perfNotices": {
     "hiddenTabs": {
       "descriptionOneHour_one": "You have {{count}} tab you haven't viewed in over an hour. Turn on Memory Saver to free up its memory.",
@@ -4026,7 +4054,7 @@
         "github": "Pull requests, issues, and repository context",
         "google": "Gmail, Calendar, and Drive",
         "linear": "Issues, projects, and workspace context",
-        "slack": "Channels, threads, and direct messages",
+        "slack": "For search only. A bot's own Slack app is set up in its panel.",
         "timneh": "Personal local memory node"
       },
       "search": {
@@ -4035,7 +4063,8 @@
         "gmail": "gmail",
         "slack": "slack",
         "timneh": "timneh"
-      }
+      },
+      "slackHistoryName": "Slack history (read-only token)"
     },
     "deleteAccount": {
       "confirmEmailLabel": "Type <email>{{email}}</email> to confirm",

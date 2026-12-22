@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { errorMessage } from '../../../../../shared/errors/error-message'
@@ -44,6 +45,7 @@ export function UnifiedContextConnectorsSection({
   connectorDetails?: Partial<Record<ContextConnectorId, React.ReactNode>>
 }): React.JSX.Element {
   const t = useTranslate()
+  const confirm = useConfirmationDialog()
   const [connections, setConnections] = useState<ContextConnectionSummary[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<WriteApprovalRequest[]>([])
   const [connectingConnectorId, setConnectingConnectorId] = useState<ContextConnectorId | null>(
@@ -249,12 +251,31 @@ export function UnifiedContextConnectorsSection({
       })
   }
 
-  const handleDisconnect = (connectorId: ContextConnectorId, accountId: string): void => {
+  const handleDisconnect = async (connection: ContextConnectionSummary): Promise<void> => {
+    const { connectorId, accountId, hostSignIn } = connection
+    const name = connectorDisplayName(connectorId)
+    if (
+      hostSignIn &&
+      !(await confirm({
+        title: t('settings.contextConnectors.signOut.title', 'Sign out of {{name}}?', { name }),
+        description: t(
+          'settings.contextConnectors.signOut.description',
+          'This signs {{account}} out of this computer. Every bot, terminal, and app here that uses it stops until you sign in again. To stop one bot, change its access in its panel instead.',
+          { account: connection.accountLabel }
+        ),
+        confirmLabel: t('bots.connect.signOut.action', 'Sign out'),
+        confirmVariant: 'destructive',
+        surface: 'security'
+      }))
+    ) {
+      return
+    }
     const key = `${String(connectorId)}:${accountId}`
     setDisconnectingKey(key)
     void callRuntimeRpc(hostScope.target, 'contextAdapters.disconnectConnector', {
       connectorId,
-      accountId
+      accountId,
+      ...(hostSignIn ? { scope: 'this_computer' } : {})
     })
       .then(() => {
         toast.success(t('settings.contextConnectors.disconnectSuccess', 'Connector disconnected'))
@@ -312,7 +333,7 @@ export function UnifiedContextConnectorsSection({
         connectorDetails={connectorDetails}
         onConnect={handleConnect}
         onSync={handleSync}
-        onDisconnect={handleDisconnect}
+        onDisconnect={(connection) => void handleDisconnect(connection)}
         onApproveWrite={handleApproveWrite}
         onRejectWrite={handleRejectWrite}
       />

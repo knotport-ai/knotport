@@ -13,6 +13,7 @@ import type {
 import { hardenSqliteDatabaseFiles } from '../sqlite/harden-database-files'
 import { configureSqliteDefaults, ensureSqliteParentDir } from '../sqlite/incremental-auto-vacuum'
 import SyncDatabase from '../sqlite/sync-database'
+import { ConnectorGrantStore, toPermissionRecord } from './connector-grant-store'
 import {
   ContextIndexGovernanceStore,
   type ApprovalResolutionDetails
@@ -49,6 +50,8 @@ export function defaultContextIndexDbPath(): string {
 export class ContextIndexDb {
   private readonly db: SyncDatabase
   private readonly governance: ContextIndexGovernanceStore
+  /** Every connector grant on this host, for bots and external clients alike. */
+  readonly grants: ConnectorGrantStore
 
   constructor(dbPath: string = defaultContextIndexDbPath()) {
     ensureSqliteParentDir(dbPath)
@@ -57,6 +60,7 @@ export class ContextIndexDb {
     this.db.exec(CONTEXT_INDEX_SCHEMA_SQL)
     hardenSqliteDatabaseFiles(dbPath)
     this.governance = new ContextIndexGovernanceStore(this.db)
+    this.grants = new ConnectorGrantStore(this.db)
   }
 
   private runInTransaction<T>(fn: () => T): T {
@@ -242,7 +246,8 @@ export class ContextIndexDb {
   }
 
   deleteByAccount(connectorId: ContextConnectorId, accountId: string): number {
-    return this.deleteItemsWhere('connector_id = ? AND account_id = ?', [
+    // Emails and logins: the caller's spelling may differ from the one indexed.
+    return this.deleteItemsWhere('connector_id = ? AND account_id = ? COLLATE NOCASE', [
       String(connectorId),
       accountId
     ])
@@ -266,16 +271,10 @@ export class ContextIndexDb {
   }
 
   getBotPermission = (botId: string, connectorId: ContextConnectorId): BotConnectorPermissionMode =>
-    this.governance.getBotPermission(botId, connectorId)
-
-  getBotPermissionConfig = (botId: string, connectorId: ContextConnectorId) =>
-    this.governance.getBotPermissionConfig(botId, connectorId)
-
-  findBotPermissionConfig = (botId: string, connectorId: ContextConnectorId) =>
-    this.governance.findBotPermissionConfig(botId, connectorId)
+    this.grants.find(botId, connectorId)?.mode ?? 'off'
 
   getBotPermissions = (botId: string): BotConnectorPermissionRecord[] =>
-    this.governance.getBotPermissions(botId)
+    this.grants.list(botId).map(toPermissionRecord)
 
   setBotPermission = (
     botId: string,
@@ -284,7 +283,7 @@ export class ContextIndexDb {
     updatedAt?: number,
     options?: { allowedRepos?: readonly string[] }
   ): BotConnectorPermissionRecord =>
-    this.governance.setBotPermission(botId, connectorId, mode, updatedAt, options)
+    toPermissionRecord(this.grants.setOwnerMode(botId, connectorId, mode, options, updatedAt))
 
   recordAudit = (record: ContextAuditRecord): void => this.governance.recordAudit(record)
   listAuditLogs = (botId?: string, limit?: number): ContextAuditRecord[] =>

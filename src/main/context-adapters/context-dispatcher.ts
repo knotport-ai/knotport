@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   evaluateBotConnectorAccess,
+  namesAllowedAccount,
   type ContextAccessReason,
   type ContextCallerContext,
   type ContextConnectorId,
@@ -10,6 +11,7 @@ import {
   type WriteApprovalRequest
 } from '../../shared/context-adapters'
 import { GITHUB_BROKER_MERGE_ACTION } from '../../shared/security/github-broker-contract'
+import type { ConnectorGrant } from './connector-grant-store'
 import type { ContextWriteResult } from './context-adapter'
 import type { ContextAdapterRegistry } from './context-adapter-registry'
 import type { ContextApprovalQueue } from './context-approval-queue'
@@ -46,14 +48,15 @@ export class ContextDispatcher {
   }): Promise<ContextSearchResponse> {
     const requestedConnectors = this.resolveTargetConnectors(params.query.connectorIds)
     const allowedConnectors: ContextConnectorId[] = []
+    const accountsByConnector = new Map<ContextConnectorId, readonly string[]>()
     let lastDenyReason: ContextAccessReason = 'connector_off'
 
     for (const connectorId of requestedConnectors) {
-      const mode = this.indexDb.getBotPermission(params.botId, connectorId)
+      const grant = this.indexGrant(params.botId, connectorId)
       const decision = evaluateBotConnectorAccess({
         botId: params.botId,
         connectorId,
-        mode,
+        mode: grant?.mode,
         operation: 'read',
         caller: params.caller
       })
@@ -70,6 +73,9 @@ export class ContextDispatcher {
       })
       if (decision.allowed) {
         allowedConnectors.push(connectorId)
+        if (grant?.scope.accounts !== undefined) {
+          accountsByConnector.set(connectorId, grant.scope.accounts)
+        }
       } else {
         lastDenyReason = decision.reason
       }
@@ -83,7 +89,13 @@ export class ContextDispatcher {
       ...params.query,
       connectorIds: allowedConnectors
     })
-    return { status: 'ok', hits }
+    return {
+      status: 'ok',
+      hits: hits.filter(({ item }) => {
+        const accounts = accountsByConnector.get(item.connectorId)
+        return accounts === undefined || namesAllowedAccount(accounts, item.accountId)
+      })
+    }
   }
 
   async contextGet(params: {
@@ -93,11 +105,15 @@ export class ContextDispatcher {
     accountId?: string
     caller: ContextCallerContext
   }): Promise<ContextGetResponse> {
-    const mode = this.indexDb.getBotPermission(params.botId, params.connectorId)
+    const cached = this.indexDb.getItem(params.itemId)
+    const cachedItem = cached?.connectorId === params.connectorId ? cached : null
+    const grant = this.indexGrant(params.botId, params.connectorId)
     const decision = evaluateBotConnectorAccess({
       botId: params.botId,
       connectorId: params.connectorId,
-      mode,
+      mode: grant?.mode,
+      accounts: grant?.scope.accounts,
+      accountId: cachedItem?.accountId ?? params.accountId,
       operation: 'read',
       caller: params.caller
     })
@@ -117,9 +133,8 @@ export class ContextDispatcher {
       return { status: 'denied', reason: decision.reason }
     }
 
-    const cached = this.indexDb.getItem(params.itemId)
-    if (cached && cached.connectorId === params.connectorId) {
-      return { status: 'ok', item: cached }
+    if (cachedItem) {
+      return { status: 'ok', item: cachedItem }
     }
 
     const adapter = this.registry.get(params.connectorId)
@@ -142,12 +157,14 @@ export class ContextDispatcher {
     if (params.action.action === GITHUB_BROKER_MERGE_ACTION) {
       throw new Error('Request a pull request merge through the GitHub broker')
     }
-    const permission = this.indexDb.getBotPermissionConfig(params.botId, params.action.connectorId)
+    const grant = this.indexGrant(params.botId, params.action.connectorId)
     const decision = evaluateBotConnectorAccess({
       botId: params.botId,
       connectorId: params.action.connectorId,
-      mode: permission.mode,
-      allowedRepos: permission.allowedRepos,
+      mode: grant?.mode,
+      allowedRepos: grant?.allowedRepos,
+      accounts: grant?.scope.accounts,
+      accountId: params.action.accountId,
       operation: 'write',
       caller: params.caller,
       writeAction: params.action
@@ -190,10 +207,17 @@ export class ContextDispatcher {
     }
     const accountId = params.action.accountId ?? 'default'
     const result = await adapter.executeWrite(accountId, params.action, {
-      ...(permission.allowedRepos !== undefined ? { allowedRepos: permission.allowedRepos } : {}),
-      ...(permission.mode === 'auto_write' ? { requireRepoAllowlist: true } : {})
+      ...(grant?.allowedRepos !== undefined ? { allowedRepos: grant.allowedRepos } : {}),
+      ...(grant?.mode === 'auto_write' ? { requireRepoAllowlist: true } : {})
     })
     return { status: 'executed', result }
+  }
+
+  /** A baseline row covers a bot's live tools only: the index holds the owner's whole history, so it
+   *  opens on a row somebody chose. */
+  private indexGrant(botId: string, connectorId: ContextConnectorId): ConnectorGrant | null {
+    const grant = this.indexDb.grants.find(botId, connectorId)
+    return grant?.origin === 'baseline' ? null : grant
   }
 
   private resolveTargetConnectors(

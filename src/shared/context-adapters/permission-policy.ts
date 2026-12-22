@@ -78,6 +78,21 @@ export type EvaluateBotConnectorAccessInput = {
   writeAction?: ContextWriteAction
   /** Explicit per-bot GitHub repository allowlist (`owner/repo`, case-insensitive). */
   allowedRepos?: readonly string[] | null
+  /** The accounts the grant is narrowed to; absent is every account. */
+  accounts?: readonly string[]
+  /** The account this call acts as. A narrowed grant refuses a call that names none. */
+  accountId?: string
+  /** The grant row itself records reach to every repository (a baseline or migrated bot). */
+  allRepos?: boolean
+}
+
+/** Account ids are emails and logins, which no provider tells apart by case. */
+export function namesAllowedAccount(
+  accounts: readonly string[],
+  accountId: string | undefined
+): boolean {
+  const wanted = accountId?.trim().toLowerCase()
+  return Boolean(wanted) && accounts.some((account) => account.trim().toLowerCase() === wanted)
 }
 
 function isPrivateConnectorDeniedForCaller(
@@ -138,6 +153,15 @@ export function evaluateBotConnectorAccess(
     }
   }
 
+  if (input.accounts !== undefined && !namesAllowedAccount(input.accounts, input.accountId)) {
+    return {
+      allowed: false,
+      decision: 'deny',
+      reason: 'account_not_allowed',
+      mode
+    }
+  }
+
   if (input.operation === 'read') {
     return {
       allowed: true,
@@ -163,8 +187,8 @@ export function evaluateBotConnectorAccess(
       : []
     const targetRepo = extractGitHubWriteRepoSlug(input.writeAction)
 
-    // Never allow unpinned wildcard auto_write across all GitHub repos, and always enforce any configured allowlist.
-    if (mode === 'auto_write') {
+    // Never infer wildcard auto_write across all GitHub repos (only a row that says so has it), and always enforce any configured allowlist.
+    if (mode === 'auto_write' && !(input.allRepos === true && !hasExplicitAllowlist)) {
       if (
         normalizedAllowlist.length === 0 ||
         !targetRepo ||
@@ -208,15 +232,4 @@ export function evaluateBotConnectorAccess(
     reason: 'allowed',
     mode: 'auto_write'
   }
-}
-
-/**
- * Legacy Google-connected Bot migration rule:
- * Bots with existing unattended automations keep `auto_write`; all other legacy
- * Google-connected Bots migrate to `ask_on_write`.
- */
-export function resolveMigratedGoogleBotPermission(
-  hasUnattendedAutomations: boolean
-): 'auto_write' | 'ask_on_write' {
-  return hasUnattendedAutomations ? 'auto_write' : 'ask_on_write'
 }

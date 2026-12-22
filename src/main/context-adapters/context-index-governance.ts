@@ -1,10 +1,6 @@
 import type { SQLInputValue } from 'node:sqlite'
-import { normalizeAllowedGitHubRepos } from '../../shared/context-adapters/permission-policy'
 import type {
-  BotConnectorPermissionMode,
-  BotConnectorPermissionRecord,
   ContextAuditRecord,
-  ContextConnectorId,
   WriteApprovalRequest,
   WriteApprovalStatus
 } from '../../shared/context-adapters/types'
@@ -13,11 +9,7 @@ import {
   ApprovalRowSchema,
   AuditRowSchema,
   mapApprovalRow,
-  mapAuditRow,
-  mapPermissionRow,
-  parseJsonStringArray,
-  PermissionModeRowSchema,
-  PermissionRowSchema
+  mapAuditRow
 } from './context-index-schema'
 
 export type ApprovalResolutionDetails = {
@@ -26,24 +18,10 @@ export type ApprovalResolutionDetails = {
   executionError?: string
 }
 
-/** Persists per-bot permissions, audit logs, and write approval requests in the context SQLite DB. */
+/** Persists audit logs and write approval requests in the context SQLite DB. */
 export class ContextIndexGovernanceStore {
   constructor(private readonly db: SyncDatabase) {
     this.ensureApprovalRequestColumns()
-    this.ensurePermissionColumns()
-  }
-
-  private ensurePermissionColumns(): void {
-    const rows = this.db.prepare('PRAGMA table_info(bot_connector_permissions)').all()
-    const existing = new Set<string>()
-    for (const row of rows) {
-      if (row && typeof row === 'object' && 'name' in row && typeof row.name === 'string') {
-        existing.add(row.name)
-      }
-    }
-    if (!existing.has('allowed_repos_json')) {
-      this.db.exec('ALTER TABLE bot_connector_permissions ADD COLUMN allowed_repos_json TEXT')
-    }
   }
 
   private ensureApprovalRequestColumns(): void {
@@ -64,88 +42,6 @@ export class ContextIndexGovernanceStore {
       if (!existing.has(column)) {
         this.db.exec(`ALTER TABLE write_approval_requests ADD COLUMN ${column} ${columnType}`)
       }
-    }
-  }
-
-  getBotPermission(botId: string, connectorId: ContextConnectorId): BotConnectorPermissionMode {
-    return this.getBotPermissionConfig(botId, connectorId).mode
-  }
-
-  getBotPermissionConfig(
-    botId: string,
-    connectorId: ContextConnectorId
-  ): { mode: BotConnectorPermissionMode; allowedRepos?: string[] } {
-    return this.findBotPermissionConfig(botId, connectorId) ?? { mode: 'off' }
-  }
-
-  /** Returns the persisted row when explicitly configured for `(botId, connectorId)`, or `null` if unset. */
-  findBotPermissionConfig(
-    botId: string,
-    connectorId: ContextConnectorId
-  ): { mode: BotConnectorPermissionMode; allowedRepos?: string[] } | null {
-    const raw = this.db
-      .prepare(
-        'SELECT mode, allowed_repos_json FROM bot_connector_permissions WHERE bot_id = ? AND connector_id = ?'
-      )
-      .get(botId, String(connectorId))
-    const parsed = PermissionModeRowSchema.safeParse(raw)
-    if (!parsed.success) {
-      return null
-    }
-    const allowedRepos =
-      parsed.data.allowed_repos_json !== null && parsed.data.allowed_repos_json !== undefined
-        ? normalizeAllowedGitHubRepos(parseJsonStringArray(parsed.data.allowed_repos_json))
-        : undefined
-    return {
-      mode: parsed.data.mode,
-      ...(allowedRepos !== undefined ? { allowedRepos } : {})
-    }
-  }
-
-  getBotPermissions(botId: string): BotConnectorPermissionRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM bot_connector_permissions WHERE bot_id = ? ORDER BY connector_id ASC')
-      .all(botId)
-    const records: BotConnectorPermissionRecord[] = []
-    for (const raw of rows) {
-      const parsed = PermissionRowSchema.safeParse(raw)
-      if (parsed.success) {
-        records.push(mapPermissionRow(parsed.data))
-      }
-    }
-    return records
-  }
-
-  setBotPermission(
-    botId: string,
-    connectorId: ContextConnectorId,
-    mode: BotConnectorPermissionMode,
-    updatedAt: number = Date.now(),
-    options?: { allowedRepos?: readonly string[] }
-  ): BotConnectorPermissionRecord {
-    const normalizedAllowedRepos =
-      options?.allowedRepos !== undefined
-        ? normalizeAllowedGitHubRepos(options.allowedRepos)
-        : undefined
-    const allowedReposJson =
-      normalizedAllowedRepos !== undefined ? JSON.stringify(normalizedAllowedRepos) : null
-    this.db
-      .prepare(
-        `INSERT INTO bot_connector_permissions (bot_id, connector_id, mode, allowed_repos_json, updated_at)
-         VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(bot_id, connector_id) DO UPDATE SET
-           mode = excluded.mode,
-           allowed_repos_json = COALESCE(excluded.allowed_repos_json, bot_connector_permissions.allowed_repos_json),
-           updated_at = excluded.updated_at`
-      )
-      .run(botId, String(connectorId), mode, allowedReposJson, updatedAt)
-    const persisted = this.getBotPermissionConfig(botId, connectorId)
-    return {
-      botId,
-      connectorId,
-      mode: persisted.mode,
-      ...(persisted.allowedRepos !== undefined ? { allowedRepos: persisted.allowedRepos } : {}),
-      updatedAt
     }
   }
 

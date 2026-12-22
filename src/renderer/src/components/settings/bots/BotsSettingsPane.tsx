@@ -119,7 +119,7 @@ export function BotsSettingsPane({
           label={t('settings.bots.appConnections.title', 'App connections')}
           description={t(
             'settings.bots.appConnections.description',
-            "Connect Google, GitHub, Linear, Slack, and Timneh once in Integrations, then set each bot's access in its panel."
+            "Sign in to Google, GitHub, and Linear once on this computer, then set each bot's access in its panel. A bot's own Slack app is set up there too."
           )}
           control={
             <Button
