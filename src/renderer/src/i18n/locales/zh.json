@@ -31655,6 +31655,7 @@
       "directMessage": "私聊",
       "failedBotSignature": "未发送。无法验证机器人指令的签名。",
       "botHostUnavailable": "机器人暂时不可用。请让它的主人检查运行机器人的电脑。",
+      "botRunFailed": "{{bot}} 未能回复，再次 @ 即可重试。",
       "botOwnershipForbidden": "这个机器人属于其他账号。请选择当前账号的机器人。",
       "failedBotNotInDirectChat": "这个机器人在当前聊天中不可用。请从提及列表中选择机器人。",
       "failedBotAskOwner": "只有主人才可以提及这个机器人。请让主人开放权限。",
