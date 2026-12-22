@@ -13,11 +13,12 @@ import {
   enforceLiveConnectorPermission,
   LiveConnectorPolicyError
 } from '../../context-adapters/live-connector-policy-gate'
+import { botGoogleGrantAccess } from '../../context-adapters/connector-grants'
+import { grantsOfBot } from '../../context-adapters/connector-policy-store'
 import { googleApi, type GoogleApi } from '../../google/google-api-client'
 import { listGoogleAccounts, readGoogleDefaultAccount } from '../../google/google-credential-store'
 import { gmailLinksAccount } from '../../google/google-gmail-ref'
 import {
-  botGoogleAccess,
   botGoogleAccountFilter,
   botGoogleDefault,
   botMayUseGoogleAccount,
@@ -71,11 +72,12 @@ export async function googleApiForCaller(
     ? undefined
     : await gmailLinksAccount(
         gmailRefs.filter((ref) => ref !== undefined),
-        () => callerGoogleAccounts(params, context)
+        () => callerGoogleAccounts(params, context, policyAction?.connector)
       )
   const resolvedAccount = await googleCallerAccount(
     linked ? { ...params, account: linked } : params,
-    context
+    context,
+    policyAction?.connector
   )
   if (caller.kind === 'bot') {
     let actsFor: 'owner' | 'non_owner' = caller.principal?.actsFor ?? 'owner'
@@ -94,7 +96,7 @@ export async function googleApiForCaller(
         actsFor,
         tainted: caller.principal?.tainted === true,
         accountId: resolvedAccount,
-        legacyAllowed: caller.bot.google === true
+        bot: caller.bot
       })
     } catch (error) {
       if (error instanceof LiveConnectorPolicyError) {
@@ -107,7 +109,11 @@ export async function googleApiForCaller(
 }
 
 /** The connected accounts this caller may name: a bot limited to some sees only those. */
-async function callerGoogleAccounts(params: GoogleCaller, context: RpcContext): Promise<string[]> {
+async function callerGoogleAccounts(
+  params: GoogleCaller,
+  context: RpcContext,
+  connector?: GoogleConnectorKind
+): Promise<string[]> {
   const caller = botOfToken(
     context.runtime,
     params.botToken,
@@ -116,7 +122,11 @@ async function callerGoogleAccounts(params: GoogleCaller, context: RpcContext): 
     callerTokenContext(context)
   )
   const mayUse =
-    caller.kind === 'bot' ? botGoogleAccountFilter(botGoogleAccess(caller.bot)) : undefined
+    caller.kind === 'bot'
+      ? botGoogleAccountFilter(
+          botGoogleGrantAccess(grantsOfBot(caller.bot), caller.bot.id, connector)
+        )
+      : undefined
   const emails = (await listGoogleAccounts()).map((entry) => entry.email)
   return mayUse ? emails.filter(mayUse) : emails
 }
@@ -128,7 +138,8 @@ async function callerGoogleAccounts(params: GoogleCaller, context: RpcContext): 
 export async function googleCallerAccount(
   params: GoogleCaller & { account?: string },
   context: Pick<RpcContext, 'runtime' | 'pairedDeviceId'> &
-    Partial<Pick<RpcContext, 'caller' | 'agentPrincipal' | 'agentBrokerChannel'>>
+    Partial<Pick<RpcContext, 'caller' | 'agentPrincipal' | 'agentBrokerChannel'>>,
+  connector?: GoogleConnectorKind
 ): Promise<string | undefined> {
   const caller = botOfToken(
     context.runtime,
@@ -143,7 +154,10 @@ export async function googleCallerAccount(
   if (caller.kind === 'ended') {
     throw new InvalidArgumentError(BOT_TOKEN_ENDED)
   }
-  const access = caller.kind === 'bot' ? botGoogleAccess(caller.bot) : null
+  const access =
+    caller.kind === 'bot'
+      ? botGoogleGrantAccess(grantsOfBot(caller.bot), caller.bot.id, connector)
+      : null
   if (caller.kind !== 'bot' || access?.kind !== 'some') {
     return params.account
   }

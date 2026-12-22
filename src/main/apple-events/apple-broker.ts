@@ -14,6 +14,7 @@ import {
   type AppleAuthorization,
   type AppleOperationInput
 } from '../../shared/bots/apple-events'
+import type { AppleGrants } from './apple-grant-table'
 import type { SelectedFolders } from './selected-folders'
 
 export type AppleEntity = 'calendar' | 'reminders' | 'contacts'
@@ -48,22 +49,54 @@ type Dependencies = {
   folders?: SelectedFolders
   pickFolder?: () => Promise<string | undefined>
   receipts: string
+  /** Where grants are kept across restarts; absent, they end with this broker. */
+  grants?: AppleGrants
 }
 const refused = () => new Error('Apple access is unavailable. Check Connectors on the Mac.')
 export type Validate = () => Promise<void>
 
-/** Desktop session grants stay in this owner window's broker. Revoking also invalidates pending work. */
+/**
+ * Runs a bot's Apple work under the owner's grant, read again at every step: revoking it anywhere, or
+ * granting it anew, invalidates pending work.
+ */
 export class AppleBroker {
-  private readonly grants = new Map<string, symbol>()
+  private readonly grants = new Map<string, { token: symbol; writtenAt: number | null }>()
   private readonly requests = new Map<string, symbol>()
   private readonly pending = new Map<string, { digest: string; result: Promise<unknown> }>()
   constructor(private readonly deps: Dependencies) {}
   private key(job: Pick<AppleJob, 'botId' | 'source'>) {
     return JSON.stringify([job.botId, job.source])
   }
+  /** This grant's identity: another one, however alike, is not the grant a job started under. */
+  private grantOf(job: Pick<AppleJob, 'botId' | 'source'>): symbol | undefined {
+    const key = this.key(job)
+    const known = this.grants.get(key)
+    if (!this.deps.grants) {
+      return known?.token
+    }
+    const writtenAt = this.deps.grants.granted(job.botId, job.source)
+    if (writtenAt === null) {
+      this.grants.delete(key)
+      return undefined
+    }
+    if (known?.writtenAt === writtenAt) {
+      return known.token
+    }
+    const token = Symbol()
+    this.grants.set(key, { token, writtenAt })
+    return token
+  }
+  private grant(job: Pick<AppleJob, 'botId' | 'source'>, token: symbol): void {
+    this.deps.grants?.grant(job.botId, job.source)
+    const writtenAt = this.deps.grants?.granted(job.botId, job.source) ?? null
+    this.grants.set(this.key(job), { token, writtenAt })
+  }
+  private revoke(job: Pick<AppleJob, 'botId' | 'source'>): void {
+    this.grants.delete(this.key(job))
+    this.deps.grants?.revoke(job.botId, job.source)
+  }
   async status(job: Pick<AppleJob, 'botId' | 'source'>): Promise<AppleStatus> {
     const { native, folders } = this.deps
-    const key = this.key(job)
     if (job.source === 'selected-folders') {
       if (!folders) {
         return unsupportedApple
@@ -71,12 +104,12 @@ export class AppleBroker {
       const selected = await folders.status(job.botId)
       return {
         authorization: selected.some((folder) => folder.available) ? 'fullAccess' : 'notDetermined',
-        granted: this.grants.has(key),
+        granted: this.grantOf(job) !== undefined,
         folders: selected
       }
     }
     const authorization = await native.getAuthorizationStatus(entityOf(job.source))
-    return { authorization, granted: this.grants.has(key) }
+    return { authorization, granted: this.grantOf(job) !== undefined }
   }
   async access(
     request: AppleAccessRequest,
@@ -92,7 +125,7 @@ export class AppleBroker {
     const key = this.key(request)
     if (request.action === 'disconnect') {
       this.requests.delete(key)
-      this.grants.delete(key)
+      this.revoke(request)
     } else if (request.source === 'selected-folders') {
       await this.accessFolders(request, foreground, current)
     } else if (request.action === 'settings') {
@@ -111,7 +144,7 @@ export class AppleBroker {
         }
         const after = await this.status(request)
         if (current() && this.requests.get(key) === token && after.authorization === 'fullAccess') {
-          this.grants.set(key, token)
+          this.grant(request, token)
         }
       } finally {
         if (this.requests.get(key) === token) {
@@ -135,7 +168,7 @@ export class AppleBroker {
     if (request.action === 'removeFolder') {
       this.requests.delete(key)
       if (!folders.remove(request.botId, request.folderId)) {
-        this.grants.delete(key)
+        this.revoke(request)
       }
       return
     }
@@ -158,7 +191,7 @@ export class AppleBroker {
       }
       const after = await this.status(request)
       if (request.action === 'connect' && pending() && after.authorization === 'fullAccess') {
-        this.grants.set(key, token)
+        this.grant(request, token)
       }
     } finally {
       if (this.requests.get(key) === token) {
@@ -170,13 +203,13 @@ export class AppleBroker {
   async run(job: AppleJob, validate: Validate): Promise<unknown> {
     const op = AppleJobSchema.parse(job).operation
     const key = this.key(job)
-    const grant = this.grants.get(key)
+    const grant = this.grantOf(job)
     const check = async () => {
       await validate()
       const status = await this.status(job)
       if (
         !grant ||
-        this.grants.get(key) !== grant ||
+        this.grantOf(job) !== grant ||
         !appleReady(status) ||
         (op &&
           'folderId' in op &&

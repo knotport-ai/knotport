@@ -7,7 +7,12 @@ import type {
   ContextConnectorId
 } from '../../shared/context-adapters/types'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
+import { namesAllowedAccount } from '../../shared/context-adapters/permission-policy'
+import { ConnectorCredentials } from '../context-adapters/connector-credentials'
+import { GOOGLE_GRANT_CONNECTORS } from '../context-adapters/connector-grants'
+import { resolvePolicyStore } from '../context-adapters/connector-policy-store'
 import type { ContextVault } from '../context-adapters/context-vault'
+import { sameAccount, type HostCredentials } from '../context-adapters/host-credential-resolver'
 import {
   getEgressProxyDaemon,
   type EgressProxyEnv,
@@ -70,7 +75,7 @@ export type BrokeredSecretDescriptor = {
 
 export type BrokerBotCredentialsInput = {
   botId: string
-  /** Explicit connector allowlist; if omitted, resolves non-'off' connectors from ContextIndexDb. */
+  /** Explicit connector allowlist; if omitted, the grants a raw credential can't exceed. */
   permittedConnectors?: readonly ContextConnectorId[]
   /** Optional explicit account IDs per connector; otherwise selects the first connected account. */
   accountIdsByConnector?: Readonly<Partial<Record<string, string>>>
@@ -92,8 +97,20 @@ export type BrokeredBotCredentialsResult = {
 
 export type EgressProxyContextVaultBridgeOptions = {
   vault?: ContextVault
+  /** The computer's own sign-ins; given with `vault`, else both are the shared runtime's. */
+  host?: HostCredentials
   daemon?: KnotportEgressProxyDaemon
   getBotPermissions?: (botId: string) => BotConnectorPermissionRecord[]
+}
+
+/** The proxy checks a host, never a method or repository, so only a grant without those limits may
+ *  hand a bot its account's raw reach. GitHub always has them: its own broker serves that. */
+function mayHoldRawCredential(permission: BotConnectorPermissionRecord): boolean {
+  return (
+    permission.mode === 'auto_write' &&
+    permission.origin !== 'baseline' &&
+    permission.connectorId !== 'github'
+  )
 }
 
 export function mintOpaquePlaceholderToken(): string {
@@ -107,31 +124,36 @@ function resolveConnectorSpec(connectorId: ContextConnectorId): ConnectorEgressT
 
 export class EgressProxyContextVaultBridge {
   private readonly explicitVault?: ContextVault
+  private readonly explicitHost?: HostCredentials
   private readonly explicitDaemon?: KnotportEgressProxyDaemon
   private readonly explicitGetBotPermissions?: (botId: string) => BotConnectorPermissionRecord[]
   private readonly activeByBot = new Map<string, BrokeredSecretDescriptor[]>()
 
   constructor(options: EgressProxyContextVaultBridgeOptions = {}) {
     this.explicitVault = options.vault
+    this.explicitHost = options.host
     this.explicitDaemon = options.daemon
     this.explicitGetBotPermissions = options.getBotPermissions
   }
 
-  private getVault(): ContextVault {
-    return this.explicitVault ?? getContextAdapterRuntime().vault
+  private credentialsOf(connectorId: ContextConnectorId): ConnectorCredentials {
+    const name = String(connectorId)
+    if (this.explicitVault) {
+      return new ConnectorCredentials(connectorId, name, this.explicitVault, this.explicitHost)
+    }
+    const { vault, host } = getContextAdapterRuntime()
+    return new ConnectorCredentials(connectorId, name, vault, host)
   }
 
   private getDaemon(): KnotportEgressProxyDaemon {
     return this.explicitDaemon ?? getEgressProxyDaemon()
   }
 
-  private resolvePermittedConnectors(botId: string): ContextConnectorId[] {
+  private permissionsOf(botId: string): BotConnectorPermissionRecord[] {
     const reader =
       this.explicitGetBotPermissions ??
-      ((id: string) => getContextAdapterRuntime().indexDb.getBotPermissions(id))
+      ((id: string) => resolvePolicyStore().indexDb.getBotPermissions(id))
     return reader(botId)
-      .filter((perm) => perm.mode !== 'off')
-      .map((perm) => perm.connectorId)
   }
 
   /**
@@ -160,12 +182,11 @@ export class EgressProxyContextVaultBridge {
       }
     }
 
+    const permissions = this.permissionsOf(input.botId)
     const connectors =
       input.permittedConnectors !== undefined
         ? [...input.permittedConnectors]
-        : this.resolvePermittedConnectors(input.botId)
-
-    const vault = this.getVault()
+        : permissions.filter(mayHoldRawCredential).map((permission) => permission.connectorId)
     const placeholdersByConnector: Record<string, string> = {}
     const descriptors: BrokeredSecretDescriptor[] = []
     const allowConnectorHosts = input.allowConnectorHosts !== false
@@ -176,20 +197,21 @@ export class EgressProxyContextVaultBridge {
         continue
       }
 
-      const explicitAccountId = input.accountIdsByConnector?.[String(connectorId)]
-      let accountId = explicitAccountId
-      if (!accountId) {
-        const accounts = await vault.listAccountsForConnector(connectorId)
-        const connected = accounts.find((acc) => acc.status === 'connected')
-        accountId = connected?.accountId
-      }
-      if (!accountId) {
+      const scope = permissions.find((entry) => entry.connectorId === connectorId)?.scope?.accounts
+      const credentials = this.credentialsOf(connectorId)
+      const account = (
+        await credentials.accounts(input.accountIdsByConnector?.[String(connectorId)])
+      ).find(
+        (entry) =>
+          entry.status === 'connected' &&
+          (scope === undefined || namesAllowedAccount(scope, entry.accountId))
+      )
+      if (!account) {
         continue
       }
-
-      const record = await vault.getCredential(connectorId, accountId)
-      const accessToken = record?.accessToken?.trim()
-      if (!record || record.status !== 'connected' || !accessToken) {
+      const { accountId } = account
+      const accessToken = (await credentials.token(accountId).catch(() => '')).trim()
+      if (!accessToken) {
         continue
       }
 
@@ -277,6 +299,15 @@ export class EgressProxyContextVaultBridge {
     }
   }
 
+  /** Wipes a signed-out account from every bot that held it. The proxy drops a bot's rules together,
+   *  so its other connectors are brokered again at its next launch. */
+  async revokeAccountSecrets(accountId: string): Promise<void> {
+    const holders = [...this.activeByBot].filter(([, held]) =>
+      held.some((secret) => sameAccount(secret.accountId, accountId))
+    )
+    await Promise.all(holders.map(([botId]) => this.revokeBotProxySecrets(botId)))
+  }
+
   listBotBrokeredSecrets(botId: string): readonly BrokeredSecretDescriptor[] {
     return this.activeByBot.get(botId) ?? []
   }
@@ -307,4 +338,18 @@ export function _setEgressProxyContextVaultBridgeForTests(
   bridge: EgressProxyContextVaultBridge | null
 ): void {
   sharedBridge = bridge
+}
+
+/** An account left this computer: its indexed items go, and no sandbox keeps its token. */
+export async function forgetConnectorAccount(
+  connectorId: ContextConnectorId,
+  accountId: string
+): Promise<void> {
+  const { indexDb } = resolvePolicyStore()
+  // One Google sign-in serves all three of its connectors.
+  const shared = GOOGLE_GRANT_CONNECTORS.some((entry) => entry === connectorId)
+  for (const entry of shared ? GOOGLE_GRANT_CONNECTORS : [connectorId]) {
+    indexDb.deleteByAccount(entry, accountId)
+  }
+  await sharedBridge?.revokeAccountSecrets(accountId)
 }

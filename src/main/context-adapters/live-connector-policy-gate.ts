@@ -13,15 +13,16 @@ import type {
   WriteApprovalRequest
 } from '../../shared/context-adapters/types'
 import { GITHUB_BROKER_MERGE_ACTION } from '../../shared/security/github-broker-contract'
+import type { GrantBot } from './connector-grants'
 import {
-  getContextAdapterRuntime,
-  peekContextAdapterRuntime,
-  type ContextAdapterRuntime
-} from './context-adapter-runtime'
-import { ContextIndexDb } from './context-index-db'
+  grantsOfBot,
+  resolvePolicyStore,
+  type ConnectorPolicyStore
+} from './connector-policy-store'
 import { formatLiveConnectorDenialMessage, parseGitHubTargetRepo } from './live-connector-denial'
 
 export { parseGitHubTargetRepo }
+export { _resetLiveConnectorPolicyTestFallbackForTests } from './connector-policy-store'
 
 export type LiveConnectorPolicyErrorCode =
   | 'connector_permission_denied'
@@ -50,10 +51,9 @@ export type LiveConnectorPolicyInput = {
   accountId?: string
   payload?: Record<string, unknown>
   summary?: string
-  /** Honors existing legacy owner-bot grants when no explicit 4-pill row exists yet. */
-  legacyAllowed?: boolean
-  contextRuntime?: Pick<ContextAdapterRuntime, 'indexDb'> &
-    Partial<Pick<ContextAdapterRuntime, 'approvalQueue'>>
+  /** The bot's record when the caller holds it; otherwise the host's bots are asked. */
+  bot?: GrantBot
+  contextRuntime?: ConnectorPolicyStore
 }
 
 export type LiveConnectorPolicyResult =
@@ -84,32 +84,6 @@ const HIGH_IMPACT_GITHUB_WRITE_ACTIONS: ReadonlySet<string> = new Set([
   'github.setPRAutoMerge',
   'approve_pr'
 ])
-
-let testFallbackIndexDb: ContextIndexDb | null = null
-
-function resolvePolicyStore(
-  override?: LiveConnectorPolicyInput['contextRuntime']
-): Pick<ContextAdapterRuntime, 'indexDb'> & Partial<Pick<ContextAdapterRuntime, 'approvalQueue'>> {
-  if (override) {
-    return override
-  }
-  const active = peekContextAdapterRuntime()
-  if (active) {
-    return active
-  }
-  if (process.env.VITEST === 'true') {
-    if (!testFallbackIndexDb) {
-      testFallbackIndexDb = new ContextIndexDb(':memory:')
-    }
-    return { indexDb: testFallbackIndexDb }
-  }
-  return getContextAdapterRuntime()
-}
-
-export function _resetLiveConnectorPolicyTestFallbackForTests(): void {
-  testFallbackIndexDb?.close()
-  testFallbackIndexDb = null
-}
 
 function isHighImpactGitHubWrite(
   connector: ContextConnectorId,
@@ -151,7 +125,10 @@ export function evaluateLiveConnectorPermission(
   input: LiveConnectorPolicyInput
 ): LiveConnectorPolicyResult {
   const { indexDb, approvalQueue } = resolvePolicyStore(input.contextRuntime)
-  const explicit = indexDb.findBotPermissionConfig(input.botId, input.connector)
+  const grant = grantsOfBot(input.bot ?? input.botId, input.contextRuntime).find(
+    input.botId,
+    input.connector
+  )
   const tainted = input.tainted === true
 
   const payload: Record<string, unknown> = {
@@ -172,52 +149,27 @@ export function evaluateLiveConnectorPermission(
         }
       : undefined
 
-  let decision: ContextAccessDecision
-  if (input.actsFor === 'non_owner') {
-    decision = evaluateBotConnectorAccess({
-      botId: input.botId,
-      connectorId: input.connector,
-      mode: explicit?.mode ?? 'off',
-      allowedRepos: explicit?.allowedRepos,
-      operation: input.operation,
-      caller: { isOwner: false, purpose: input.actionKind },
-      writeAction
-    })
-  } else if (explicit !== null) {
-    const effectiveMode: BotConnectorPermissionMode =
-      tainted && explicit.mode === 'auto_write' ? 'ask_on_write' : explicit.mode
-    decision = evaluateBotConnectorAccess({
-      botId: input.botId,
-      connectorId: input.connector,
-      mode: effectiveMode,
-      allowedRepos: explicit.allowedRepos,
-      operation: input.operation,
-      caller: { isOwner: true, purpose: input.actionKind },
-      writeAction
-    })
-    if (
-      decision.decision === 'allow' &&
-      input.operation === 'write' &&
-      isHighImpactGitHubWrite(input.connector, input.actionKind, writeAction)
-    ) {
-      decision = buildApprovalDecision(input, payload, summary)
-    }
-  } else if (input.legacyAllowed === true) {
-    const mustAsk =
-      input.operation === 'write' &&
-      (tainted || isHighImpactGitHubWrite(input.connector, input.actionKind, writeAction))
-    decision = mustAsk
-      ? buildApprovalDecision(input, payload, summary)
-      : { allowed: true, decision: 'allow', reason: 'allowed', mode: 'auto_write' }
-  } else {
-    decision = evaluateBotConnectorAccess({
-      botId: input.botId,
-      connectorId: input.connector,
-      mode: 'off',
-      operation: input.operation,
-      caller: { isOwner: true, purpose: input.actionKind },
-      writeAction
-    })
+  const isOwner = input.actsFor === 'owner'
+  // No row is Off: every bot has its rows, and only a bot this host doesn't know lacks them.
+  const mode = grant?.mode ?? 'off'
+  let decision = evaluateBotConnectorAccess({
+    botId: input.botId,
+    connectorId: input.connector,
+    mode: isOwner && tainted && mode === 'auto_write' ? 'ask_on_write' : mode,
+    allowedRepos: grant?.allowedRepos,
+    allRepos: grant?.scope.allRepos,
+    accounts: grant?.scope.accounts,
+    accountId: input.accountId,
+    operation: input.operation,
+    caller: { isOwner, purpose: input.actionKind },
+    writeAction
+  })
+  if (
+    decision.decision === 'allow' &&
+    input.operation === 'write' &&
+    isHighImpactGitHubWrite(input.connector, input.actionKind, writeAction)
+  ) {
+    decision = buildApprovalDecision(input, payload, summary)
   }
 
   const purposeParts = [input.actionKind]
@@ -289,13 +241,12 @@ export function enforceLiveConnectorPermission(
   )
 }
 
-/** Checks if an explicit 4-pill policy row is configured for `(botId, connector)`. */
+/** Whether the owner (or a built-in bot's preset) set this connector, rather than the baseline. */
 export function hasExplicitBotConnectorPermission(
-  botId: string,
+  bot: GrantBot,
   connector: ContextConnectorId,
-  contextRuntime?: LiveConnectorPolicyInput['contextRuntime']
+  contextRuntime?: ConnectorPolicyStore
 ): boolean {
-  return (
-    resolvePolicyStore(contextRuntime).indexDb.findBotPermissionConfig(botId, connector) !== null
-  )
+  const grant = grantsOfBot(bot, contextRuntime).find(bot.id, connector)
+  return grant !== null && grant.origin !== 'baseline'
 }

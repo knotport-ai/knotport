@@ -16,6 +16,8 @@ import {
   sessionMcpLaunchTools,
   type SessionLaunchedTools
 } from '../mcp-servers/session-mcp-launch'
+import { botHostMcpGrantAccess } from '../context-adapters/connector-grants'
+import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
 import { botFirstRunRules, botSessionAgent } from './bot-preamble'
@@ -217,12 +219,10 @@ export function botStructuredSessionWiring(
           ...(spawnToken ? { spawnToken } : {}),
           isHostMcpEnabled: () => {
             const current = botOfRecord(record)
-            if (!current) {
-              return false
-            }
-            return Array.isArray(current.allowedMcpServers)
-              ? current.allowedMcpServers.length > 0
-              : current.hostMcpServers === true
+            return (
+              current !== null &&
+              botHostMcpGrantAccess(grantsOfBot(current), current.id).kind !== 'off'
+            )
           }
         }
       )

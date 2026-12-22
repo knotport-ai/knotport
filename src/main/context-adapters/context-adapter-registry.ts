@@ -1,10 +1,16 @@
 import type {
   ContextConnectionSummary,
-  ContextConnectorId
+  ContextConnectorId,
+  ContextDisconnectScope
 } from '../../shared/context-adapters/types'
 import type { ContextAdapter } from './context-adapter'
 import type { ContextIndexDb } from './context-index-db'
 import type { ContextVault } from './context-vault'
+import {
+  findHostAccount,
+  NO_HOST_CREDENTIALS,
+  type HostCredentials
+} from './host-credential-resolver'
 
 export type SyncAccountResult = {
   connectorId: ContextConnectorId
@@ -19,7 +25,8 @@ export class ContextAdapterRegistry {
 
   constructor(
     private readonly indexDb: ContextIndexDb,
-    private readonly vault: ContextVault
+    private readonly vault: ContextVault,
+    private readonly host: HostCredentials = NO_HOST_CREDENTIALS
   ) {}
 
   register(adapter: ContextAdapter): void {
@@ -47,6 +54,7 @@ export class ContextAdapterRegistry {
           accountLabel: entry.accountLabel,
           status: entry.status,
           capabilities: adapter.capabilities,
+          ...(entry.hostSignIn ? { hostSignIn: true as const } : {}),
           indexedItemCount: this.indexDb.countItems(adapter.id, entry.accountId),
           lastSyncedAt: cursor?.lastSyncedAt ?? undefined,
           lastError: entry.lastError ?? cursor?.lastError ?? undefined
@@ -96,7 +104,24 @@ export class ContextAdapterRegistry {
     }
   }
 
-  async disconnectAccount(connectorId: ContextConnectorId, accountId: string): Promise<void> {
+  /**
+   * Ends one account. The computer's own sign-in serves every bot, terminal and client, so ending it
+   * needs `scope` to say so: a caller that only knows "disconnect this connector" is refused.
+   */
+  async disconnectAccount(
+    connectorId: ContextConnectorId,
+    accountId: string,
+    scope?: ContextDisconnectScope
+  ): Promise<void> {
+    const own = await findHostAccount(this.host, connectorId, accountId)
+    if (own) {
+      if (!scope) {
+        throw new Error(
+          'This account is shared by every bot and terminal on this computer. Update Knotport to disconnect it, or turn it off for one bot.'
+        )
+      }
+      await own.resolver.disconnect(own.account.accountId, { revoke: scope === 'provider' })
+    }
     const adapter = this.adapters.get(connectorId)
     if (adapter) {
       await adapter.disconnect(accountId)

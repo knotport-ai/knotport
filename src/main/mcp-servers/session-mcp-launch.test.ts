@@ -103,7 +103,7 @@ describe('the MCP servers a chat launches with', () => {
     await writeBotToolServers(botFolder, [own])
     const launchBot = (hostMcpServers: boolean) =>
       sessionMcpLaunchTools(
-        { id: 'scout', hostMcpServers },
+        { id: hostMcpServers ? 'opted-in' : 'scout', hostMcpServers },
         session('claude', 'folder:h'),
         botFolder,
         {

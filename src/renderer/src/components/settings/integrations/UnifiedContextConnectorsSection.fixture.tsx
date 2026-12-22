@@ -59,10 +59,8 @@ function InteractiveOverview(): React.JSX.Element {
   const [approvals, setApprovals] = useState<WriteApprovalRequest[]>(SEEDED_APPROVALS)
   const [dialogConnector, setDialogConnector] = useState<ContextConnectorId | null>(null)
 
-  const handleDisconnect = (connectorId: ContextConnectorId, accountId: string): void => {
-    setConnections((current) =>
-      current.filter((item) => !(item.connectorId === connectorId && item.accountId === accountId))
-    )
+  const handleDisconnect = (connection: ContextConnectionSummary): void => {
+    setConnections((current) => current.filter((item) => item !== connection))
   }
 
   const handleResolve = (requestId: string): void => {

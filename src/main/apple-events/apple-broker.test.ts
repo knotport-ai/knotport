@@ -10,7 +10,10 @@ import {
   type AppleAuthorization,
   type AppleJob
 } from '../../shared/bots/apple-events'
+import { ContextIndexDb } from '../context-adapters/context-index-db'
 import { AppleBroker, authorization, supportsEventKit } from './apple-broker'
+import { appleGrantTable } from './apple-grant-table'
+import { SelectedFolders } from './selected-folders'
 
 const dirs: string[] = []
 afterEach(async () => {
@@ -201,4 +204,42 @@ it('requires a stable ID and original occurrence when updating an event', () => 
       occurrenceStart: dates.start
     }).success
   ).toBe(true)
+})
+
+it('keeps a grant and its folders for the next launch, and ends work when it is revoked elsewhere', async () => {
+  const { deps, native } = await desktop()
+  const indexDb = new ContextIndexDb(':memory:')
+  const grants = appleGrantTable(() => indexDb.grants)
+  const launch = () => new AppleBroker({ ...deps, grants })
+  const read: AppleJob = { ...job, operation: { action: 'listCalendars' } }
+  await launch().access(connect, active)
+
+  const next = launch()
+  expect((await next.status(card)).granted).toBe(true)
+  await next.run(read, current)
+  expect(indexDb.grants.find('b', 'apple-calendar')?.mode).toBe('ask_on_write')
+
+  // Another window turns it off, then on again, while the Mac is still reading.
+  native.perform.mockImplementationOnce(async () => {
+    indexDb.setBotPermission('b', 'apple-calendar', 'off', 1)
+    indexDb.setBotPermission('b', 'apple-calendar', 'ask_on_write', 2)
+    return { id: 'event' }
+  })
+  await expect(next.run(read, current)).rejects.toThrow()
+  indexDb.setBotPermission('b', 'apple-calendar', 'off')
+  await expect(launch().run(read, current)).rejects.toThrow()
+
+  const folder = { id: 'f1', name: 'Notes', path: '/picked/notes', pin: '1:2:3:4' }
+  grants.saveFolders('b', [folder])
+  expect(grants.granted('b', 'selected-folders')).toBeNull()
+  let sameFolder = true
+  const folders = new SelectedFolders('/home', async () => sameFolder, grants)
+  expect(await folders.status('b')).toEqual([{ id: 'f1', name: 'Notes', available: true }])
+  sameFolder = false
+  await expect(
+    folders.run('b', { action: 'listFolderEntries', folderId: 'f1', path: '', depth: 1, limit: 5 })
+  ).rejects.toThrow()
+  expect(folders.remove('b', 'f1')).toBe(0)
+  expect(grants.folders('b')).toEqual([])
+  indexDb.close()
 })

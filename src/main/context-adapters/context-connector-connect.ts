@@ -5,11 +5,9 @@ import type {
   ContextConnectorId
 } from '../../shared/context-adapters/types'
 import type { ContextAdapterRuntime } from './context-adapter-runtime'
+import { sameAccount } from './host-credential-resolver'
 import {
   defaultIsGoogleOAuthConfigured,
-  defaultResolveGitHubCliToken,
-  defaultResolveGoogleExistingToken,
-  defaultResolveLinearExistingToken,
   defaultStartGoogleOAuth
 } from './context-connector-resolvers'
 import {
@@ -34,13 +32,6 @@ export type ConnectConnectorInput = {
 
 export type ConnectConnectorDeps = {
   httpFetch?: FetchLike
-  resolveGitHubCliToken?: () => Promise<string | null>
-  resolveLinearExistingToken?: () => Promise<{ token: string; label?: string } | null>
-  resolveGoogleExistingToken?: () => Promise<{
-    accessToken: string
-    refreshToken: string | null
-    email: string
-  } | null>
   isGoogleOAuthConfigured?: () => Promise<boolean>
   startGoogleOAuth?: () => Promise<{ flowId: string; authorizeUrl?: string } | null>
 }
@@ -65,7 +56,7 @@ async function finalizeConnection(
 
   const connections = await runtime.registry.listConnections()
   const connection = connections.find(
-    (entry) => entry.connectorId === connectorId && entry.accountId === accountId
+    (entry) => entry.connectorId === connectorId && sameAccount(entry.accountId, accountId)
   )
   if (!connection) {
     throw new Error(`Connected ${String(connectorId)} account "${accountId}" could not be loaded.`)
@@ -86,12 +77,27 @@ function sanitizeConnectionSummary(summary: ContextConnectionSummary): ContextCo
     accountLabel: summary.accountLabel,
     status: summary.status,
     capabilities: { ...summary.capabilities },
+    ...(summary.hostSignIn ? { hostSignIn: true as const } : {}),
     ...(summary.indexedItemCount !== undefined
       ? { indexedItemCount: summary.indexedItemCount }
       : {}),
     ...(summary.lastSyncedAt !== undefined ? { lastSyncedAt: summary.lastSyncedAt } : {}),
     ...(summary.lastError !== undefined ? { lastError: summary.lastError } : {})
   }
+}
+
+/** The computer's own sign-in to refer to: the one named, else its default. Nothing is stored. */
+async function hostAccountToConnect(
+  runtime: ContextAdapterRuntime,
+  connectorId: ContextConnectorId,
+  accountId: string | undefined
+): Promise<string | null> {
+  const accounts = (await runtime.host[connectorId]?.listAccounts()) ?? []
+  const usable = accounts.filter((account) => account.status === 'connected')
+  const wanted = accountId
+    ? usable.find((account) => sameAccount(account.accountId, accountId))
+    : usable[0]
+  return wanted?.accountId ?? null
 }
 
 export async function connectContextConnector(
@@ -131,10 +137,12 @@ export async function connectContextConnector(
     }
 
     case 'github': {
-      const resolveCli = deps.resolveGitHubCliToken ?? defaultResolveGitHubCliToken
-      const token = explicitToken || (mode === 'auto' ? ((await resolveCli()) ?? '') : '')
-      if (!token) {
+      if (!explicitToken) {
         if (mode === 'auto') {
+          const own = await hostAccountToConnect(runtime, 'github', explicitAccountId)
+          if (own) {
+            return finalizeConnection(runtime, 'github', own, skipInitialSync)
+          }
           return {
             status: 'needs_credentials',
             connectorId: 'github',
@@ -145,19 +153,24 @@ export async function connectContextConnector(
         }
         throw new Error('GitHub personal access token is required.')
       }
-      const identity = await verifyGitHubToken(token, deps.httpFetch)
+      const identity = await verifyGitHubToken(explicitToken, deps.httpFetch)
+      const own = await hostAccountToConnect(runtime, 'github', identity.accountId)
+      if (own) {
+        return finalizeConnection(runtime, 'github', own, skipInitialSync)
+      }
       const accountId = explicitAccountId ?? identity.accountId
       const accountLabel = explicitAccountLabel ?? identity.accountLabel
-      await runtime.githubAdapter.connect({ accountId, accountLabel, accessToken: token })
+      await runtime.githubAdapter.connect({ accountId, accountLabel, accessToken: explicitToken })
       return finalizeConnection(runtime, 'github', accountId, skipInitialSync)
     }
 
     case 'linear': {
-      const resolveExisting = deps.resolveLinearExistingToken ?? defaultResolveLinearExistingToken
-      const existing = !explicitToken && mode === 'auto' ? await resolveExisting() : null
-      const token = explicitToken || existing?.token || ''
-      if (!token) {
+      if (!explicitToken) {
         if (mode === 'auto') {
+          const own = await hostAccountToConnect(runtime, 'linear', explicitAccountId)
+          if (own) {
+            return finalizeConnection(runtime, 'linear', own, skipInitialSync)
+          }
           return {
             status: 'needs_credentials',
             connectorId: 'linear',
@@ -167,15 +180,20 @@ export async function connectContextConnector(
         }
         throw new Error('Linear API key is required.')
       }
-      const identity = await verifyLinearToken(token, deps.httpFetch)
+      const identity = await verifyLinearToken(explicitToken, deps.httpFetch)
+      const saveOnHost = runtime.host.linear?.connect
+      if (saveOnHost) {
+        // The computer keeps Linear keys itself, so a typed one serves its own Linear view too.
+        const saved = await saveOnHost(explicitToken)
+        return finalizeConnection(runtime, 'linear', saved, skipInitialSync)
+      }
       const accountId = explicitAccountId ?? identity.accountId
-      const accountLabel = explicitAccountLabel ?? existing?.label ?? identity.accountLabel
-      await runtime.linearAdapter.connect({ accountId, accountLabel, accessToken: token })
+      const accountLabel = explicitAccountLabel ?? identity.accountLabel
+      await runtime.linearAdapter.connect({ accountId, accountLabel, accessToken: explicitToken })
       return finalizeConnection(runtime, 'linear', accountId, skipInitialSync)
     }
 
     case 'gmail': {
-      const resolveExisting = deps.resolveGoogleExistingToken ?? defaultResolveGoogleExistingToken
       const checkOAuth = deps.isGoogleOAuthConfigured ?? defaultIsGoogleOAuthConfigured
       const startOAuth = deps.startGoogleOAuth ?? defaultStartGoogleOAuth
 
@@ -196,11 +214,12 @@ export async function connectContextConnector(
         }
       }
 
-      const existing = !explicitToken && mode === 'auto' ? await resolveExisting() : null
-      const token = explicitToken || existing?.accessToken || ''
-      const refreshToken = explicitRefreshToken ?? existing?.refreshToken ?? null
-      if (!token) {
+      if (!explicitToken) {
         if (mode === 'auto') {
+          const own = await hostAccountToConnect(runtime, 'gmail', explicitAccountId)
+          if (own) {
+            return finalizeConnection(runtime, 'gmail', own, skipInitialSync)
+          }
           const oauthAvailable = await checkOAuth()
           return {
             status: 'needs_credentials',
@@ -213,14 +232,18 @@ export async function connectContextConnector(
         }
         throw new Error('Gmail OAuth access token is required.')
       }
-      const identity = await verifyGmailToken(token, deps.httpFetch)
-      const accountId = explicitAccountId ?? existing?.email ?? identity.accountId
-      const accountLabel = explicitAccountLabel ?? existing?.email ?? identity.accountLabel
+      const identity = await verifyGmailToken(explicitToken, deps.httpFetch)
+      const own = await hostAccountToConnect(runtime, 'gmail', identity.accountId)
+      if (own) {
+        return finalizeConnection(runtime, 'gmail', own, skipInitialSync)
+      }
+      const accountId = explicitAccountId ?? identity.accountId
+      const accountLabel = explicitAccountLabel ?? identity.accountLabel
       await runtime.gmailAdapter.connect({
         accountId,
         accountLabel,
-        accessToken: token,
-        refreshToken
+        accessToken: explicitToken,
+        refreshToken: explicitRefreshToken
       })
       return finalizeConnection(runtime, 'gmail', accountId, skipInitialSync)
     }

@@ -19,6 +19,8 @@ import {
 } from '../../shared/bots/apple-events'
 import { translateMain as t } from '../i18n/main-i18n'
 import { AppleBroker, authorization, supportsEventKit, type AppleNative } from './apple-broker'
+import { appleGrantTable } from './apple-grant-table'
+import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
 import { SelectedFolders } from './selected-folders'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { eligibleAppleBot, installAppleRoute } from './apple-route'
@@ -150,12 +152,19 @@ export function desktopAppleBroker(attached?: WebContents): AppleBroker | undefi
       ? window
       : undefined
   }
+  // An attached window's bots live on another computer: their grants on this Mac end with the window.
+  const grants = attached
+    ? undefined
+    : appleGrantTable(() => getContextAdapterRuntime().indexDb.grants)
   return new AppleBroker({
+    ...(grants && { grants }),
     native: nativeApi(eventKit, localRead),
     receipts: join(app.getPath('userData'), 'apple-write-receipts'),
     ...(localRead && {
-      folders: new SelectedFolders(app.getPath('home'), (request) =>
-        localRead({ entity: 'folders', ...request })
+      folders: new SelectedFolders(
+        app.getPath('home'),
+        (request) => localRead({ entity: 'folders', ...request }),
+        grants
       ),
       pickFolder: async () => {
         const window = focusedOwnerWindow()

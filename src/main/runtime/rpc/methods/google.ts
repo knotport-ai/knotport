@@ -6,6 +6,7 @@ import { readGoogleStatus } from './google-status-read'
 import { GOOGLE_OWNER_ONLY, readGoogleRefusal } from '../../../bots/bot-google-access'
 import { botOfToken } from '../../../bots/bot-of-caller'
 import type { GoogleConnect } from '../../../google/google-connect'
+import { forgetConnectorAccount } from '../../../security/egress-proxy-context-vault'
 import { resolveGoogleConnect } from '../../../google/google-connect-slot'
 import type { GoogleStatusView } from '../../../../shared/google/google-connect-types'
 import {
@@ -208,7 +209,9 @@ export const GOOGLE_METHODS = [
     handler: async ({ botToken, account, revoke }, ctx) => {
       refuseFromBot(botToken, ctx)
       const connect = await google()
-      return connect.disconnect(await pickAccount(connect, account), revoke === true)
+      const removed = await connect.disconnect(await pickAccount(connect, account), revoke === true)
+      await forgetConnectorAccount('gmail', removed.removed)
+      return removed
     }
   }),
   defineMethod({

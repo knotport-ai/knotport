@@ -63,7 +63,6 @@ export function requestGithubBrokerMerge(
       targetRepo: data.data.repo,
       accountId: data.data.account,
       actsFor: 'owner',
-      legacyAllowed: true,
       summary: `Merge ${data.data.repo}#${data.data.pullNumber} at ${data.data.head} using ${plan.method}`,
       payload: data.data
     })

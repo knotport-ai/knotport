@@ -28,6 +28,7 @@ import { botOfferCreation } from './bot-offer-creation'
 import { defaultBotCreation } from './default-bot-creation'
 import { assertBotOwnsHome, botHomeFolder, writeBotHome } from './bot-home'
 import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
+import { editsBotGrants } from '../context-adapters/connector-grants'
 import { BotMemoryLedgerStore } from './memory/ledger-store'
 import { stampBotLinkOwners } from '../../shared/bot-link-owners'
 import { botForManualPicture, readBotHomePicture, writeBotAvatarImage } from './bot-avatar-revision'
@@ -199,6 +200,9 @@ export class BotController {
       if (next.name !== bot.name) {
         store.updateFolderWorkspace(bot.folderWorkspaceId, { name: next.name })
       }
+      if (editsBotGrants(updates)) {
+        this.deps.connectorGrants?.edited(bot, next)
+      }
       store.saveBot(next)
       if (
         updates.projectGitHubIssueRepo !== undefined ||
@@ -212,6 +216,18 @@ export class BotController {
         this.deps.botAgentChanged?.(next)
       }
       return next
+    })
+  }
+
+  /** Not a user edit: the grant table changed, so the record's copy for older clients follows it. */
+  refreshGrantFields(botId: string): Promise<void> {
+    return this.serialize(async () => {
+      const bot = this.list().find((entry) => entry.id === botId)
+      const next = bot && this.deps.connectorGrants?.shown(bot)
+      if (next && next !== bot) {
+        requireBotStore(this.deps.getStore()).saveBot(next)
+        this.deps.notifyBotsWritten(false)
+      }
     })
   }
 

@@ -4,9 +4,10 @@ import type { GoogleConnect } from '../../../google/google-connect'
 import type { GoogleStatusView } from '../../../../shared/google/google-connect-types'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 import type { botOfToken } from '../../../bots/bot-of-caller'
+import { botGoogleGrantAccess } from '../../../context-adapters/connector-grants'
+import { grantsOfBot } from '../../../context-adapters/connector-policy-store'
 import { readGoogleDefaultAccount } from '../../../google/google-credential-store'
 import {
-  botGoogleAccess,
   botGoogleAccountFilter,
   botGoogleDefault,
   type BotGoogleAccess
@@ -46,7 +47,8 @@ export async function readGoogleStatus(
   runtime: KnotportRuntimeService,
   caller: ReturnType<typeof botOfToken>
 ): Promise<GoogleStatusView> {
-  const access = caller.kind === 'bot' ? botGoogleAccess(caller.bot) : null
+  const access =
+    caller.kind === 'bot' ? botGoogleGrantAccess(grantsOfBot(caller.bot), caller.bot.id) : null
   const only = access ? botGoogleAccountFilter(access) : undefined
   const [accounts, clientKey] = check
     ? await Promise.all([connect.checkAccounts(only), connect.checkClient()])

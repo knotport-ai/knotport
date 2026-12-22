@@ -2006,7 +2006,7 @@
       "noBotsOnComputer": "這台電腦上還沒有機器人。",
       "appConnections": {
         "title": "應用程式連線",
-        "description": "在整合中統一連接 Google、GitHub、Linear、Slack 和 Timneh，然後在每個機器人的面板中設定其存取權限。",
+        "description": "在這台電腦上登入一次 Google、GitHub 和 Linear，然後在每個機器人的面板中設定其存取權限。機器人自己的 Slack 應用程式也在那裡設定。",
         "openIntegrations": "開啟整合"
       },
       "fallbacks": {
@@ -2677,8 +2677,13 @@
         "google": "Gmail、日曆和雲端硬碟",
         "github": "提取要求、議題與儲存庫上下文",
         "linear": "議題、專案與工作區上下文",
-        "slack": "頻道、討論串與私訊",
+        "slack": "僅用於搜尋。機器人自己的 Slack 應用程式在其面板中設定。",
         "timneh": "本機個人記憶節點"
+      },
+      "slackHistoryName": "Slack 歷史記錄（唯讀權杖）",
+      "signOut": {
+        "title": "登出 {{name}}？",
+        "description": "這會在這台電腦上登出 {{account}}。這裡使用它的所有機器人、終端機和應用程式都會停止，直到你重新登入。如果只想停用某個機器人，請在其面板中變更存取權限。"
       }
     },
     "profileCard": {

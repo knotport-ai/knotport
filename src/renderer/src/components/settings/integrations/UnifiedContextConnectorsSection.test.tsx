@@ -6,6 +6,7 @@ import type {
   ContextConnectionSummary,
   WriteApprovalRequest
 } from '../../../../../shared/context-adapters/types'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import {
   UnifiedContextConnectorsSection,
   UnifiedContextConnectorsView
@@ -134,7 +135,7 @@ describe('UnifiedContextConnectorsView', () => {
     expect(screen.getByText('Gmail')).toBeTruthy()
     expect(screen.getByText('GitHub')).toBeTruthy()
     expect(screen.getByText('Linear')).toBeTruthy()
-    expect(screen.getByText('Slack')).toBeTruthy()
+    expect(screen.getByText('Slack history (read-only token)')).toBeTruthy()
     expect(screen.getByText('Timneh')).toBeTruthy()
     expect(screen.getByText('342 items indexed')).toBeTruthy()
     expect(screen.getByText('128 items indexed')).toBeTruthy()
@@ -156,7 +157,7 @@ describe('UnifiedContextConnectorsView', () => {
 
     const disconnectButtons = screen.getAllByRole('button', { name: 'Disconnect' })
     fireEvent.click(disconnectButtons[1])
-    expect(onDisconnect).toHaveBeenCalledWith('github', 'acme-org')
+    expect(onDisconnect).toHaveBeenCalledWith(CONNECTIONS[1])
   })
 
   it('renders pending write approvals and invokes approve/reject callbacks', () => {
@@ -222,7 +223,9 @@ describe('UnifiedContextConnectorsSection connect flow', () => {
       }
     )
 
-    render(<UnifiedContextConnectorsSection hostScope={hostScope} />)
+    render(<UnifiedContextConnectorsSection hostScope={hostScope} />, {
+      wrapper: ConfirmationDialogProvider
+    })
 
     const connectButtons = await screen.findAllByRole('button', { name: 'Connect' })
     expect(connectButtons).toHaveLength(5)
@@ -278,13 +281,15 @@ describe('UnifiedContextConnectorsSection connect flow', () => {
       }
     )
 
-    render(<UnifiedContextConnectorsSection hostScope={hostScope} />)
+    render(<UnifiedContextConnectorsSection hostScope={hostScope} />, {
+      wrapper: ConfirmationDialogProvider
+    })
 
     const connectButtons = await screen.findAllByRole('button', { name: 'Connect' })
     // Order: Gmail(0), GitHub(1), Linear(2), Slack(3), Timneh(4)
     fireEvent.click(connectButtons[3])
 
-    const dialogHeading = await screen.findByText('Connect Slack')
+    const dialogHeading = await screen.findByText('Connect Slack history (read-only token)')
     expect(dialogHeading).toBeTruthy()
 
     const tokenInput = screen.getByLabelText('OAuth token')
@@ -306,5 +311,36 @@ describe('UnifiedContextConnectorsSection connect flow', () => {
     expect(screen.getByText('44 items indexed')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Sync now' })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Disconnect' })).toHaveLength(1)
+  })
+  it('asks before signing this computer out, and only then', async () => {
+    const [gmail, github] = CONNECTIONS
+    callRuntimeRpcMock.mockImplementation(async (_target, method: string) =>
+      method === 'contextAdapters.listConnections'
+        ? { connections: [gmail, { ...github, hostSignIn: true }] }
+        : { approvals: [] }
+    )
+    render(<UnifiedContextConnectorsSection hostScope={hostScope} />, {
+      wrapper: ConfirmationDialogProvider
+    })
+    const disconnects = () =>
+      callRuntimeRpcMock.mock.calls
+        .filter(([, method]) => method === 'contextAdapters.disconnectConnector')
+        .map(([, , params]) => params)
+
+    const [vaultRow, hostRow] = await screen.findAllByRole('button', { name: 'Disconnect' })
+    fireEvent.click(hostRow!)
+    await screen.findByText(/Every bot, terminal, and app here that uses it stops/)
+    expect(disconnects()).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() =>
+      expect(disconnects()).toEqual([
+        { connectorId: 'github', accountId: 'acme-org', scope: 'this_computer' }
+      ])
+    )
+
+    fireEvent.click(vaultRow!)
+    await waitFor(() =>
+      expect(disconnects()[1]).toEqual({ connectorId: 'gmail', accountId: 'alex@acme.dev' })
+    )
   })
 })

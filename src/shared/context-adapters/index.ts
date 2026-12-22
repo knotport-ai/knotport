@@ -1,6 +1,6 @@
 export * from './types'
 export {
   evaluateBotConnectorAccess,
-  resolveMigratedGoogleBotPermission,
+  namesAllowedAccount,
   type EvaluateBotConnectorAccessInput
 } from './permission-policy'

@@ -1,6 +1,10 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { BOT_CONNECTOR_PERMISSION_MODES, CONTEXT_CONNECT_MODES } from '../context-adapters/types'
+import {
+  BOT_CONNECTOR_PERMISSION_MODES,
+  CONTEXT_CONNECT_MODES,
+  CONTEXT_DISCONNECT_SCOPES
+} from '../context-adapters/types'
 import { OptionalString } from './rpc-param-primitives'
 
 const BoundedId = (max: number) => z.string().trim().min(1).max(max)
@@ -46,7 +50,9 @@ export const ContextAdaptersSyncConnectorParams = lazyZodSchema(() =>
 export const ContextAdaptersDisconnectConnectorParams = lazyZodSchema(() =>
   z.object({
     connectorId: BoundedId(64),
-    accountId: BoundedId(256)
+    accountId: BoundedId(256),
+    /** Required for an account the computer itself is signed in to. */
+    scope: z.enum(CONTEXT_DISCONNECT_SCOPES).optional()
   })
 )
 

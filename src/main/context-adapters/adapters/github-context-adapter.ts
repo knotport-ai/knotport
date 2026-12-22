@@ -12,7 +12,9 @@ import type {
   ContextWriteExecutionOptions,
   ContextWriteResult
 } from '../context-adapter'
+import { ConnectorCredentials, ConnectorHttpError } from '../connector-credentials'
 import type { ContextVault } from '../context-vault'
+import type { HostCredentials } from '../host-credential-resolver'
 import {
   GitHubIssueListSchema,
   GitHubNotificationListSchema,
@@ -39,6 +41,8 @@ export type GitHubHttpClient = {
 
 export type GitHubContextAdapterOptions = {
   vault: ContextVault
+  /** The computer's own sign-ins; without them every account is the vault's. */
+  host?: HostCredentials
   httpClient?: GitHubHttpClient
 }
 
@@ -71,13 +75,21 @@ export class GitHubContextAdapter implements ContextAdapter {
   }
 
   private readonly vault: ContextVault
+  private readonly credentials: ConnectorCredentials
   private readonly httpClient: GitHubHttpClient
 
   constructor(options: GitHubContextAdapterOptions) {
     this.vault = options.vault
+    this.credentials = new ConnectorCredentials(
+      this.id,
+      this.displayName,
+      options.vault,
+      options.host
+    )
     this.httpClient = options.httpClient ?? defaultGitHubHttpClient
   }
 
+  /** Keeps a token the owner typed for an account this computer isn't signed in to. */
   async connect(params: Record<string, unknown>): Promise<ContextAdapterStatus> {
     const accountId = String(params.accountId ?? '').trim()
     const accessToken = String(params.accessToken ?? '').trim()
@@ -118,21 +130,20 @@ export class GitHubContextAdapter implements ContextAdapter {
   }
 
   async status(accountId?: string): Promise<readonly ContextAdapterStatus[]> {
-    const accounts = await this.vault.listAccountsForConnector('github')
-    const filtered = accountId
-      ? accounts.filter((account) => account.accountId === accountId)
-      : accounts
-    return filtered.map((account) => ({
-      connectorId: 'github',
-      accountId: account.accountId,
-      accountLabel: account.accountLabel,
-      status: account.status
-    }))
+    return this.credentials.accounts(accountId)
   }
 
   async syncIncremental(accountId: string, cursor: string | null): Promise<ContextSyncResult> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.syncIncrementalWith(accessToken, accountId, cursor)
+    )
+  }
 
+  private async syncIncrementalWith(
+    accessToken: string,
+    accountId: string,
+    cursor: string | null
+  ): Promise<ContextSyncResult> {
     const issuesUrl = new URL(`${GITHUB_API_BASE}/issues`)
     issuesUrl.searchParams.set('filter', 'all')
     issuesUrl.searchParams.set('state', 'all')
@@ -200,7 +211,17 @@ export class GitHubContextAdapter implements ContextAdapter {
     action: ContextWriteAction,
     options?: ContextWriteExecutionOptions
   ): Promise<ContextWriteResult> {
-    const accessToken = await this.requireAccessToken(accountId)
+    return this.credentials.withToken(accountId, (accessToken) =>
+      this.executeWriteWith(accessToken, accountId, action, options)
+    )
+  }
+
+  private async executeWriteWith(
+    accessToken: string,
+    accountId: string,
+    action: ContextWriteAction,
+    options?: ContextWriteExecutionOptions
+  ): Promise<ContextWriteResult> {
     return executeGitHubWriteAction({
       accountId,
       accessToken,
@@ -211,18 +232,13 @@ export class GitHubContextAdapter implements ContextAdapter {
     })
   }
 
-  private async requireAccessToken(accountId: string): Promise<string> {
-    const credential = await this.vault.getCredential('github', accountId)
-    if (!credential?.accessToken) {
-      throw new Error(`GitHub account "${accountId}" is not connected`)
-    }
-    return credential.accessToken
-  }
-
   private async getJson<T>(url: string, accessToken: string, schema: z.ZodType<T>): Promise<T> {
     const response = await this.httpClient.request({ method: 'GET', url, accessToken })
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`GitHub API GET failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `GitHub API GET failed with HTTP ${response.status}`,
+        response.status
+      )
     }
     return schema.parse(await response.json())
   }
@@ -235,7 +251,10 @@ export class GitHubContextAdapter implements ContextAdapter {
   ): Promise<T> {
     const response = await this.httpClient.request({ method: 'POST', url, accessToken, body })
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`GitHub API POST failed with HTTP ${response.status}`)
+      throw new ConnectorHttpError(
+        `GitHub API POST failed with HTTP ${response.status}`,
+        response.status
+      )
     }
     return schema.parse(await response.json())
   }

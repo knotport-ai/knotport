@@ -5,6 +5,7 @@ import type { BotShareCreateDeps } from '../../../bots/sharing/bot-share-create'
 import type { BotTemplateCreateDeps } from '../../../bots/bot-template-create'
 import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
 import { getContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
+import { presetReadGrants } from '../../../context-adapters/connector-grants'
 import type { KnotportRuntimeService } from '../../knotport-runtime'
 
 export function botShareCreateDeps(
@@ -16,12 +17,8 @@ export function botShareCreateDeps(
     filesystem: localBotHomeFilesystem,
     botsRoot: () => botsRootFolder(),
     reviewed: async (reviewId) => (await runtime.botShares()).reviewed(reviewId),
-    setDefaultConnectorReadPermissions: (botId, connectorIds) => {
-      const indexDb = getContextAdapterRuntime().indexDb
-      for (const connectorId of connectorIds) {
-        indexDb.setBotPermission(botId, connectorId, 'read')
-      }
-    },
+    setDefaultConnectorReadPermissions: (botId, connectorIds) =>
+      presetReadGrants(getContextAdapterRuntime().indexDb.grants, botId, connectorIds),
     createPausedSchedule: async (bot, schedule) => {
       await runtime.createAutomation(
         {

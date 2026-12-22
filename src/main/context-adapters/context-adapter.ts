@@ -26,6 +26,7 @@ export type ContextAdapterStatus = {
   accountId: string
   accountLabel: string
   status: ContextConnectionStatus
+  hostSignIn?: true
   lastError?: string
 }
 

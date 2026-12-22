@@ -1,0 +1,84 @@
+// Where connector policy is read from, and the one door every reader goes through: a bot has its
+// explicit rows before anything judges it, so a missing row always means Off.
+import { getContextAdapterRuntime, peekContextAdapterRuntime } from './context-adapter-runtime'
+import type { ContextAdapterRuntime } from './context-adapter-runtime'
+import type { ConnectorGrantStore } from './connector-grant-store'
+import { honorRecordedOff, seedBotGrants, withGrantFields, type GrantBot } from './connector-grants'
+import { ContextIndexDb } from './context-index-db'
+
+export type ConnectorPolicyStore = Pick<ContextAdapterRuntime, 'indexDb'> &
+  Partial<Pick<ContextAdapterRuntime, 'approvalQueue'>>
+
+export type ConnectorGrantBots = {
+  find: (botId: string) => GrantBot | undefined
+  /** The table changed what the bot's record says: save the record again. */
+  refresh: (botId: string) => void
+}
+
+let bots: ConnectorGrantBots | null = null
+/** The bots each open table was checked for since this process started. */
+const checkedBots = new WeakMap<ConnectorGrantStore, Set<string>>()
+let testFallbackIndexDb: ContextIndexDb | null = null
+
+/** The host's bots, handed in by the runtime that owns them. */
+export function installConnectorGrantBots(source: ConnectorGrantBots): ConnectorGrantBots {
+  bots = source
+  return source
+}
+
+export function resolvePolicyStore(override?: ConnectorPolicyStore): ConnectorPolicyStore {
+  if (override) {
+    return override
+  }
+  const active = peekContextAdapterRuntime()
+  if (active) {
+    return active
+  }
+  if (process.env.VITEST === 'true') {
+    testFallbackIndexDb ??= new ContextIndexDb(':memory:')
+    return { indexDb: testFallbackIndexDb }
+  }
+  return getContextAdapterRuntime()
+}
+
+export function _resetLiveConnectorPolicyTestFallbackForTests(): void {
+  testFallbackIndexDb?.close()
+  testFallbackIndexDb = null
+}
+
+/** The grant table with this bot's rows in it. `bot` when the caller holds its record already. */
+export function grantsOfBot(
+  bot: GrantBot | string,
+  override?: ConnectorPolicyStore
+): ConnectorGrantStore {
+  const store = resolvePolicyStore(override).indexDb.grants
+  const botId = typeof bot === 'string' ? bot : bot.id
+  const checked = checkedBots.get(store) ?? new Set<string>()
+  checkedBots.set(store, checked)
+  if (checked.has(botId)) {
+    return store
+  }
+  const record = typeof bot === 'string' ? bots?.find(bot) : bot
+  if (record) {
+    checked.add(botId)
+    if (!seedBotGrants(store, record)) {
+      honorRecordedOff(store, record)
+    }
+    if (withGrantFields(store, record) !== record) {
+      bots?.refresh(botId)
+    }
+  }
+  return store
+}
+
+/** A deleted bot's grants go with it. */
+export function forgetBotGrants(botId: string): void {
+  const store = resolvePolicyStore().indexDb.grants
+  store.remove(botId)
+  checkedBots.get(store)?.delete(botId)
+}
+
+/** After the owner changes a row directly, the bot's record follows it. */
+export function refreshBotGrantFields(botId: string): void {
+  bots?.refresh(botId)
+}

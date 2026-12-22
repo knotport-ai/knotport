@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateBotConnectorAccess, resolveMigratedGoogleBotPermission } from './permission-policy'
+import { evaluateBotConnectorAccess } from './permission-policy'
 
 describe('evaluateBotConnectorAccess', () => {
   const ownerCaller = { isOwner: true, purpose: 'Morning briefing' }
@@ -212,15 +212,5 @@ describe('evaluateBotConnectorAccess', () => {
       reason: 'requires_write_approval',
       mode: 'ask_on_write'
     })
-  })
-})
-
-describe('resolveMigratedGoogleBotPermission', () => {
-  it('keeps auto_write for bots with existing unattended automations', () => {
-    expect(resolveMigratedGoogleBotPermission(true)).toBe('auto_write')
-  })
-
-  it('migrates all other legacy Google-connected bots to ask_on_write', () => {
-    expect(resolveMigratedGoogleBotPermission(false)).toBe('ask_on_write')
   })
 })

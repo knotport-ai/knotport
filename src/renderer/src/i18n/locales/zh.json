@@ -1564,7 +1564,7 @@
       "noBotsOnComputer": "这台电脑上还没有机器人。",
       "appConnections": {
         "title": "应用连接",
-        "description": "在集成中统一连接 Google、GitHub、Linear、Slack 和 Timneh，然后在每个机器人的面板中设置其访问权限。",
+        "description": "在这台电脑上登录一次 Google、GitHub 和 Linear，然后在每个机器人的面板中设置其访问权限。机器人自己的 Slack 应用也在那里设置。",
         "openIntegrations": "打开集成"
       },
       "fallbacks": {
@@ -1911,8 +1911,13 @@
         "google": "Gmail、日历和云端硬盘",
         "github": "拉取请求、议题和仓库上下文",
         "linear": "议题、项目和工作区上下文",
-        "slack": "频道、会话和私信",
+        "slack": "仅用于搜索。机器人自己的 Slack 应用在其面板中设置。",
         "timneh": "本地个人记忆节点"
+      },
+      "slackHistoryName": "Slack 历史记录（只读令牌）",
+      "signOut": {
+        "title": "退出 {{name}}？",
+        "description": "这会在这台电脑上退出 {{account}}。这里使用它的所有机器人、终端和应用都会停止，直到你重新登录。如果只想停用某个机器人，请在其面板中更改访问权限。"
       }
     },
     "profileCard": {

@@ -44,6 +44,16 @@ import { runtimeBotItems } from '../bots/runtime-bot-items'
 import { botItemOfReport } from '../bots/bot-item-report-fact'
 import { botItemOwnerOfMail } from '../bots/bot-item-owner-admission'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
+import {
+  presetReadGrants,
+  recordBotGrantEdit,
+  withGrantFields
+} from '../context-adapters/connector-grants'
+import {
+  forgetBotGrants,
+  grantsOfBot,
+  installConnectorGrantBots
+} from '../context-adapters/connector-policy-store'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
 
 export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeamShare {
@@ -119,13 +129,24 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
       this.bots.memory.removed(botId)
       await this.forgetSharedBot(botId)
       void this.bots.slackIcons.forget(botId).catch(() => undefined)
+      forgetBotGrants(botId)
+    },
+    connectorGrants: {
+      edited: (before, after) => recordBotGrantEdit(grantsOfBot(before), before, after),
+      shown: (bot) => withGrantFields(grantsOfBot(bot), bot)
     },
     setDefaultConnectorReadPermissions: (botId, connectorIds) => {
-      const indexDb = getContextAdapterRuntime().indexDb
-      for (const connectorId of connectorIds) {
-        indexDb.setBotPermission(botId, connectorId, 'read')
-      }
+      presetReadGrants(getContextAdapterRuntime().indexDb.grants, botId, connectorIds)
     }
+  })
+
+  /** How the grant table finds this host's bots and tells their records it changed. */
+  readonly connectorGrantBots = installConnectorGrantBots({
+    find: (botId) => this.bots.list().find((bot) => bot.id === botId),
+    refresh: (botId) =>
+      void this.bots.refreshGrantFields(botId).catch((error: unknown) => {
+        console.warn("[bots] could not refresh a bot's connector fields", error)
+      })
   })
 
   private readonly shareServices = new LazyBotShareServices({

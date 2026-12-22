@@ -4,9 +4,10 @@ import { basename, dirname, isAbsolute } from 'node:path'
 import { z } from 'zod'
 import { APPLE_FOLDER_LIMIT } from '../../shared/bots/apple-local-read'
 import type { AppleOperationInput, AppleStatus } from '../../shared/bots/apple-events'
+import type { GrantedFolder } from '../context-adapters/connector-grant-store'
+import type { AppleGrants } from './apple-grant-table'
 
 type FolderOperation = Extract<AppleOperationInput, { folderId: string }>
-type Root = { id: string; name: string; path: string; pin: string }
 type Request =
   | { kind: 'inspect'; root: string }
   | { kind: 'available'; root: string; pin: string }
@@ -16,15 +17,25 @@ const unavailable = () => new Error('This folder is missing or no longer selecte
 const invalidSelection = () => new Error('Choose a specific folder inside your home or a drive.')
 
 export class SelectedFolders {
-  private readonly roots = new Map<string, Map<string, Root>>()
+  private readonly roots = new Map<string, Map<string, GrantedFolder>>()
 
   constructor(
     private readonly home: string,
-    private readonly read: (request: Request) => Promise<unknown>
+    private readonly read: (request: Request) => Promise<unknown>,
+    /** Keeps the picks across restarts. A kept one is still read only while its pin matches. */
+    private readonly saved?: Pick<AppleGrants, 'folders' | 'saveFolders'>
   ) {}
 
   private rootMap(botId: string) {
-    return this.roots.get(botId) ?? new Map<string, Root>()
+    const known = this.roots.get(botId)
+    if (known) {
+      return known
+    }
+    const roots = new Map((this.saved?.folders(botId) ?? []).map((root) => [root.id, root]))
+    if (roots.size > 0) {
+      this.roots.set(botId, roots)
+    }
+    return roots
   }
 
   async status(botId: string): Promise<NonNullable<AppleStatus['folders']>> {
@@ -40,7 +51,7 @@ export class SelectedFolders {
     )
   }
 
-  private async available(root: Root) {
+  private async available(root: GrantedFolder) {
     return (await this.read({ kind: 'available', root: root.path, pin: root.pin })) === true
   }
 
@@ -72,6 +83,7 @@ export class SelectedFolders {
     const id = randomUUID()
     roots.set(id, { id, path, pin: pin.data, name: basename(path) })
     this.roots.set(botId, roots)
+    this.saved?.saveFolders(botId, [...roots.values()])
   }
 
   private async isHomeOrAncestor(pin: string) {
@@ -94,12 +106,14 @@ export class SelectedFolders {
   }
 
   remove(botId: string, id: string) {
-    const roots = this.roots.get(botId)
-    roots?.delete(id)
-    if (!roots?.size) {
+    const roots = this.rootMap(botId)
+    if (roots.delete(id)) {
+      this.saved?.saveFolders(botId, [...roots.values()])
+    }
+    if (roots.size === 0) {
       this.roots.delete(botId)
     }
-    return roots?.size ?? 0
+    return roots.size
   }
 
   async run(botId: string, op: FolderOperation): Promise<unknown> {
