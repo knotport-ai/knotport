@@ -245,6 +245,7 @@ function ConnectorsPage(
           tools={tools}
           composio={composio}
           githubInstallUrl={githubInstallUrl}
+          googleSignedOut={google.status?.accounts?.length === 0}
           hasWebhooks={props.webhooksRow !== null}
           onAskInChat={props.onAskInChat}
         />
@@ -257,7 +258,7 @@ function ConnectorsPage(
       linear: linear.view,
       githubState,
       githubOff: github.view.status === 'failed' && github.view.error === BOT_GITHUB_OFF,
-      googleEmails: (google.status?.accounts ?? []).map((account) => account.email),
+      googleEmails: google.status?.accounts?.map((account) => account.email) ?? null,
       composio,
       tools: tools.tools ? { own: tools.tools.own, problems: tools.problems } : null,
       webhooksRow: props.webhooksRow,

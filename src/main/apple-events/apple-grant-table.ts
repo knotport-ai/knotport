@@ -1,5 +1,5 @@
 // The owner's Apple grants, kept in the one connector grant table so they outlive the app's window.
-import type { AppleSource } from '../../shared/bots/apple-events'
+import { APPLE_GRANT_MODES, type AppleSource } from '../../shared/bots/apple-events'
 import type { ConnectorGrantStore, GrantedFolder } from '../context-adapters/connector-grant-store'
 
 /** Where a broker keeps its grants. Without one they last as long as the broker. */
@@ -12,15 +12,11 @@ export type AppleGrants = {
   saveFolders: (botId: string, folders: readonly GrantedFolder[]) => void
 }
 
-/** What a grant lets the bot do; the Mac still shows every Calendar and Reminders change first. */
-const GRANTED_MODE = {
-  'apple-calendar': 'ask_on_write',
-  'apple-reminders': 'ask_on_write',
-  'apple-contacts': 'read',
-  'selected-folders': 'read'
-} as const satisfies Record<AppleSource, string>
-
-export function appleGrantTable(store: () => ConnectorGrantStore): AppleGrants {
+/** `connected`: the owner connected a source for one bot, so the others may follow. */
+export function appleGrantTable(
+  store: () => ConnectorGrantStore,
+  connected: (source: AppleSource) => void = () => {}
+): AppleGrants {
   const write = (
     botId: string,
     source: AppleSource,
@@ -32,7 +28,7 @@ export function appleGrantTable(store: () => ConnectorGrantStore): AppleGrants {
       const on = change.on ?? (row !== null && row.mode !== 'off')
       const folders = change.folders ?? row?.scope.folders
       table.put(botId, source, {
-        mode: on ? GRANTED_MODE[source] : 'off',
+        mode: on ? APPLE_GRANT_MODES[source] : 'off',
         scope: folders && folders.length > 0 ? { folders } : {}
       })
     })
@@ -42,7 +38,10 @@ export function appleGrantTable(store: () => ConnectorGrantStore): AppleGrants {
       const row = store().find(botId, source)
       return row && row.mode !== 'off' ? row.updatedAt : null
     },
-    grant: (botId, source) => write(botId, source, { on: true }),
+    grant: (botId, source) => {
+      write(botId, source, { on: true })
+      connected(source)
+    },
     revoke: (botId, source) => write(botId, source, { on: false }),
     folders: (botId) => store().find(botId, 'selected-folders')?.scope.folders ?? [],
     saveFolders: (botId, folders) => write(botId, 'selected-folders', { folders })

@@ -2,6 +2,7 @@
 // each one through Knotport. The agents' files are only read: sharing copies a server into Knotport's
 // own list and names it in a grant.
 import type { BotToolServer } from '../../shared/bot-tools'
+import { botMcpServers, type BotMcpServerFields } from '../../shared/bots/bot-mcp-servers'
 import type {
   DiscoveredLocalMcp,
   DiscoveredMcpAnswer,
@@ -18,6 +19,8 @@ export type DiscoveredServer = { row: AgentMcpServerRow; server: BotToolServer }
 export type ShareCandidate = Omit<McpShareTarget, 'shared' | 'blocked'> & {
   /** Names of Knotport's servers it reaches; `'all'` for every one, now and later. */
   reaches: 'all' | readonly string[]
+  /** With `'all'`, the servers turned off for it. */
+  except?: readonly string[]
   /** Names of servers it loads by itself. */
   ownNames: readonly string[]
 }
@@ -35,18 +38,19 @@ export const clientCandidate = (
   ownNames
 })
 
-export const botCandidate = (bot: {
-  id: string
-  name: string
-  hostMcpServers?: boolean
-  allowedMcpServers?: readonly string[]
-}): ShareCandidate => ({
-  kind: 'bot',
-  id: bot.id,
-  label: bot.name,
-  reaches: bot.allowedMcpServers ?? (bot.hostMcpServers ? 'all' : []),
-  ownNames: []
-})
+export function botCandidate(
+  bot: { id: string; name: string } & BotMcpServerFields
+): ShareCandidate {
+  const servers = botMcpServers(bot)
+  return {
+    kind: 'bot',
+    id: bot.id,
+    label: bot.name,
+    reaches: servers.kind === 'all' ? 'all' : servers.kind === 'some' ? servers.servers : [],
+    ...(servers.kind === 'all' ? { except: servers.except } : {}),
+    ownNames: []
+  }
+}
 
 const sameProgram = (left: BotToolServer, right: BotToolServer): boolean =>
   'url' in left
@@ -85,8 +89,10 @@ export function discoveredRow(
     agents: row.agents,
     projectNames: row.projectNames,
     shareable: row.movable,
-    targets: candidates.map(({ reaches, ownNames, ...target }): McpShareTarget => {
-      const shared = copy !== undefined && (reaches === 'all' || reaches.includes(copy.name))
+    targets: candidates.map(({ reaches, except, ownNames, ...target }): McpShareTarget => {
+      const shared =
+        copy !== undefined &&
+        (reaches === 'all' ? !except?.includes(copy.name) : reaches.includes(copy.name))
       const own = ownNames.includes(row.name) || (target.agent && row.agents.includes(target.agent))
       // An attached agent isn't in one of Knotport's workspaces, so a folder's server never reaches it.
       const folder = target.kind === 'client' && row.projectNames.length > 0

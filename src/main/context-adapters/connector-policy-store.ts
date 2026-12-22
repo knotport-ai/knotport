@@ -4,6 +4,7 @@ import { getContextAdapterRuntime, peekContextAdapterRuntime } from './context-a
 import type { ContextAdapterRuntime } from './context-adapter-runtime'
 import type { ConnectorGrantStore } from './connector-grant-store'
 import { honorRecordedOff, seedBotGrants, withGrantFields, type GrantBot } from './connector-grants'
+import { shareAppleSource, shareConnections } from './shared-connections'
 import { migrateGrantDefaults } from './grant-defaults-migration'
 import { ContextIndexDb } from './context-index-db'
 
@@ -80,6 +81,7 @@ export function grantsOfBot(
     if (!seedBotGrants(store, record)) {
       honorRecordedOff(store, record)
     }
+    shareConnections(store, record)
     if (withGrantFields(store, record) !== record) {
       bots?.refresh(botId)
     }
@@ -97,6 +99,13 @@ export function forgetBotGrants(botId: string): void {
   const store = resolvePolicyStore().indexDb.grants
   store.remove(botId)
   checkedBots.get(store)?.delete(botId)
+}
+
+/** The owner connected Mac data for one bot, so every bot of this host may use it. */
+export function shareAppleWithEveryBot(source: string): void {
+  if (bots) {
+    shareAppleSource(resolvePolicyStore().indexDb.grants, source, bots.list())
+  }
 }
 
 /** After the owner changes a row directly, the bot's record follows it. */

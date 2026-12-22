@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotAppsCatalog, type BotAppsStep } from './apps/BotAppsCatalog'
 import type { Bot } from '../../../../shared/bot-types'
+import type { SharedMcpAdd } from '../settings/integrations/SharedMcpServerDialogs'
 import { GoogleAccountsStep, useGoogleSignedInFor } from './google/GoogleAccountsChoice'
 import { type BotConnectorId, manageConnectors } from './bot-connector-descriptions'
 
@@ -20,13 +21,16 @@ export function AddConnectorDialog({
   open,
   onOpenChange,
   initial,
-  onAdd
+  onAdd,
+  onAddSharedMcp
 }: {
   bot: Bot
   initial?: 'composio' | 'custom'
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdd: (connector: BotConnectorId) => void
+  /** Adds an MCP server for every bot; absent where one added here is the bot's own. */
+  onAddSharedMcp?: (start: SharedMcpAdd) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [step, setStep] = useState<BotAppsStep | null>(
@@ -85,6 +89,7 @@ export function AddConnectorDialog({
             onAdd={(connector) =>
               connector === 'google' && googleSignedIn ? setGoogleStep(true) : onAdd(connector)
             }
+            onAddSharedMcp={onAddSharedMcp}
             step={step}
             setStep={setStep}
           />

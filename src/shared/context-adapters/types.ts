@@ -186,6 +186,8 @@ export type ConnectorGrantOrigin = (typeof CONNECTOR_GRANT_ORIGINS)[number]
 export type ConnectorGrantScope = {
   accounts?: readonly string[]
   mcpServers?: readonly string[]
+  /** The host's servers a bot that takes all of them doesn't: its owner turned these off. */
+  mcpServersOff?: readonly string[]
   /** GitHub writes reach every repository; only a baseline or migrated row carries it. */
   allRepos?: true
   /** The agent's own server for the same service, which an external client uses instead. */

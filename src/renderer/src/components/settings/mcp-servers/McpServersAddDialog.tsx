@@ -1,6 +1,6 @@
 // Add an MCP server: the catalog bots use for apps, filtered by the same chips, then the step an Add
 // opens (a site to pick, Custom server). A server that needs a sign-in goes on to its browser sign-in.
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -54,6 +54,19 @@ function customStart(entry: McpServerCatalogEntry): Step {
     },
     headerPrefixes: Object.fromEntries(headers.map((row) => [row.key, row.value]))
   }
+}
+
+/** The step a dialog opened from elsewhere starts at: the catalog entry picked there, or `custom`. */
+export type McpServerStart = McpServerCatalogEntry['id']
+
+function firstStep(start: McpServerStart | undefined): Step | null {
+  const entry = MCP_SERVER_CATALOG.find(({ id }) => id === start)
+  if (!entry) {
+    return start === undefined ? null : { kind: 'custom' }
+  }
+  return entry.headers
+    ? customStart(entry)
+    : { kind: entry.variable ? 'variable' : 'adding', entry }
 }
 
 function Catalog({
@@ -149,6 +162,8 @@ export function McpServersAddDialog({
   onOpenChange,
   onSignIn,
   onManage,
+  onAdded,
+  start,
   workspaces
 }: {
   target: RuntimeClientTarget
@@ -157,11 +172,14 @@ export function McpServersAddDialog({
   onOpenChange: (open: boolean) => void
   onSignIn: (server: McpSignInServer) => void
   onManage: (server: McpServerView) => void
+  onAdded?: (servers: readonly McpServerView[]) => void
+  /** Skips the catalog; the dialog is mounted for each opening, and leaving the step closes it. */
+  start?: McpServerStart
   /** Where an added server is on from the start (a repo's "Add a server for this repo"). */
   workspaces?: McpServerWorkspaces
 }): React.JSX.Element {
   const t = useTranslate()
-  const [step, setStep] = useState<Step | null>(null)
+  const [step, setStep] = useState<Step | null>(() => firstStep(start))
   // Each opening's adds answer only that opening: one from before a close must not close or reset a later one.
   const opening = useRef(0)
   const close = (): void => {
@@ -169,9 +187,11 @@ export function McpServersAddDialog({
     onOpenChange(false)
     setStep(null)
   }
+  const leaveStep = (): void => (start === undefined ? setStep(null) : close())
   /** After an add: on to its sign-in when Knotport signs in to it, else done. */
   const added = (server: McpServerView): void => {
     close()
+    onAdded?.([server])
     if (mcpServerNeedsSignIn(server)) {
       onSignIn({ id: server.id, name: server.name, detail: server.detail })
       return
@@ -193,11 +213,19 @@ export function McpServersAddDialog({
       (error: unknown) => {
         toast.error(botToolErrorMessage(error))
         if (opening.current === asked) {
-          setStep(null)
+          leaveStep()
         }
       }
     )
   }
+  // Once per mount: a server picked elsewhere is added straight away.
+  const startAdded = useRef(false)
+  useEffect(() => {
+    if (step?.kind === 'adding' && start !== undefined && !startAdded.current) {
+      startAdded.current = true
+      addEntry(step.entry, step.entry.url)
+    }
+  })
   const pickEntry = (entry: McpServerCatalogEntry): void => {
     if (entry.headers) {
       setStep(customStart(entry))
@@ -232,6 +260,7 @@ export function McpServersAddDialog({
                 return
               }
               close()
+              onAdded?.(addedServers)
               void showMcpServerChangeToast(
                 target,
                 t('settings.mcpServers.toast.addedMany', '{{count}} servers added', {
@@ -240,12 +269,12 @@ export function McpServersAddDialog({
                 })
               )
             }}
-            onCancel={() => setStep(null)}
+            onCancel={leaveStep}
           />
         ) : step?.kind === 'variable' ? (
           <>
             <DialogTitle className="sr-only">{title}</DialogTitle>
-            <BotAppStepHeader onBack={() => setStep(null)} onClose={close} />
+            <BotAppStepHeader onBack={leaveStep} onClose={close} />
             <BotAppUrlVariableForm
               className="px-6 pt-1 pb-6"
               app={{

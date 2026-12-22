@@ -2817,7 +2817,8 @@
       "apple": {
         "alwaysAsks": "這台 Mac 會在每次變更前詢問",
         "connectFirst": "請在這台 Mac 的「連接器」中連接 Apple 資料來源。",
-        "thisMac": "在這台 Mac 上"
+        "thisMac": "在這台 Mac 上",
+        "readOnly": "Knotport 只讀取此內容"
       },
       "attach": {
         "already": "{{agent}} 已經接入。",
@@ -2837,7 +2838,7 @@
       },
       "description": "這台電腦共享的帳號、代理程式和 MCP 伺服器。",
       "discovered": {
-        "description": "來自你的代理程式自己的設定。Knotport 只讀取這些檔案，從不變更。共享時會將副本加入 Knotport 的 MCP 伺服器。",
+        "description": "來自你的代理程式自己的設定。Knotport 只讀取這些檔案，從不變更。共享時會將副本新增到上方的共用 MCP 伺服器，供所有機器人使用。",
         "empty": "在你的代理程式設定中找不到 MCP 伺服器。",
         "foundIn": "位於 {{agents}}",
         "inAgents": "位於 {{count}} 個代理程式",
@@ -2907,7 +2908,7 @@
         "title": "撤銷對 {{name}} 的存取",
         "which": "哪個機器人或代理程式"
       },
-      "sameSetting": "在這裡變更存取權限，與在機器人自己的「連接器」面板中變更是同一項設定。",
+      "sameSetting": "你在這裡連接的內容預設對所有機器人開啟，直到你為某個機器人關閉。機器人自己的「連接器」分頁顯示相同的帳號和伺服器，在任一處變更都是同一項設定。",
       "search": {
         "accounts": "帳號",
         "agents": "代理程式",
@@ -2972,6 +2973,13 @@
         "repositories_other": "{{count}} 個儲存庫",
         "signedOut": "帳號已登出",
         "yielding": "讓位給它自己的「{{name}}」"
+      },
+      "shared": {
+        "title": "共用的 MCP 伺服器",
+        "description": "在這裡或從任何機器人新增，預設對所有機器人開啟，直到你為某個機器人關閉。其他人可以提問的機器人預設關閉。",
+        "empty": "還沒有共用的 MCP 伺服器。",
+        "signIn": "登入",
+        "serverForBot": "{{bot}} 的 {{server}}"
       }
     }
   },
@@ -27751,7 +27759,9 @@
       "tab": "連接器",
       "emptyNote": "讓大家在 Slack、GitHub 和 Linear 中聯絡 {{name}}，並讓它使用你的 Google 服務和其他應用程式。",
       "add": "新增",
-      "needYou_other": "{{count}} 個需要你"
+      "needYou_other": "{{count}} 個需要你",
+      "onlyThisBot": "僅 {{name}}",
+      "ownServers": "僅 {{name}} 的 MCP 伺服器"
     },
     "files": {
       "tab": "檔案"
@@ -30786,6 +30796,15 @@
       "moveDown": "下移 {{agent}}",
       "moveUp": "上移 {{agent}}",
       "remove": "移除 {{agent}}"
+    },
+    "shared": {
+      "heading": "所有機器人共用",
+      "allBots": "查看所有機器人",
+      "note": "連接一次，所有機器人都能使用。你在這裡的變更只影響 {{name}}。",
+      "othersCanAsk": "其他人可以向 {{name}} 提問，因此 Google、這台 Mac 的資料和 MCP 伺服器預設關閉。",
+      "notConnected": "未連接",
+      "offForAgent": "已在 MCP 伺服器中對 {{agent}} 關閉",
+      "workspacesOnly": "已在 MCP 伺服器中限定為部分工作區"
     }
   },
   "plugins": {

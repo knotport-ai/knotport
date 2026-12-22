@@ -114,6 +114,7 @@ const BOT_B = {
 
 function makeFakeRuntime() {
   return {
+    notifyBotsChanged: vi.fn(),
     bots: {
       enabled: () => true,
       list: () => [BOT_A, BOT_B]
@@ -694,7 +695,15 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
         { id, agent: 'claude', workspaceId: null, botToken: token },
         { folder }
       )
-    adapterRuntime.indexDb.grants.markSeeded('bot-a')
+    // Every server on this computer reaches a bot until its owner turns one, or all, off for it.
+    await expect(connect('srv-notion')).resolves.toMatchObject({ on: true })
+    adapterRuntime.indexDb.grants.put('bot-a', 'host_mcp', {
+      mode: 'auto_write',
+      scope: { mcpServersOff: ['notion'] }
+    })
+    await expect(connect('srv-linear')).resolves.toMatchObject({ on: true })
+    await expect(connect('srv-notion')).rejects.toThrow(/may not use the notion MCP server/)
+    adapterRuntime.indexDb.grants.put('bot-a', 'host_mcp', { mode: 'off' })
     await expect(connect('srv-linear')).rejects.toThrow(/doesn’t use this host’s MCP servers/)
     adapterRuntime.indexDb.grants.put('bot-a', 'host_mcp', {
       mode: 'auto_write',

@@ -18,6 +18,7 @@ import {
   type ComposioActions
 } from './BotAppComposio'
 import { BotAppsAddedList, type BotAddedSources } from './BotAppsAdded'
+import type { SharedConnectionOption } from '../shared-connections/use-shared-connection-rows'
 import type { BotAppsView } from './BotAppsChips'
 import { CustomAppRow, type CustomApp, type DirectRow } from './BotAppsRows'
 
@@ -29,6 +30,7 @@ export function BotAppsList({
   renderDirect,
   custom,
   onCustom,
+  shared,
   added,
   onManage,
   composio,
@@ -44,6 +46,8 @@ export function BotAppsList({
   renderDirect: (row: DirectRow) => React.JSX.Element
   custom: readonly CustomApp[]
   onCustom: (id: CustomApp['id']) => void
+  /** Accounts and servers the whole computer shares; none where this view can't connect them. */
+  shared: readonly SharedConnectionOption[]
   added: BotAddedSources
   onManage: (entryKey?: string) => void
   composio: ComposioBotView
@@ -99,7 +103,9 @@ export function BotAppsList({
         ? custom.filter((app) => matchesAppQuery(query, app.name, app.line))
         : []
     const where = view === 'all' || view === 'composio' || view === 'custom' ? 'all' : view
-    const found = hits.length + customHits.length
+    const sharedHits =
+      view === 'all' ? shared.filter((row) => matchesAppQuery(query, row.name, row.line)) : []
+    const found = sharedHits.length + hits.length + customHits.length
     const composioGroup =
       view !== 'custom' ? (
         <ComposioSearchGroup
@@ -120,6 +126,9 @@ export function BotAppsList({
           <section aria-label={appsTitle}>
             <BotAppCaption title={appsTitle} count={found} />
             <BotAppGrid>
+              {sharedHits.map(({ key, row }) => (
+                <React.Fragment key={key}>{row}</React.Fragment>
+              ))}
               {hits.map(renderDirect)}
               {customHits.map(customRow)}
             </BotAppGrid>
@@ -163,6 +172,39 @@ export function BotAppsList({
   const ordered = BOT_APP_CATEGORIES.flatMap((category) =>
     direct.filter((row) => row.app.category === category)
   )
+  if (shared.length > 0) {
+    const everyBot = t('bots.shared.heading', 'Shared with every bot')
+    const onlyBot = t('bots.connectors.onlyThisBot', 'Only {{name}}', { name: bot.name })
+    const servers = t('settings.connections.shared.title', 'Shared MCP servers')
+    const identities = ordered.filter((row) => row.app.route === 'connector')
+    return (
+      <>
+        <section aria-label={everyBot}>
+          <BotAppCaption title={everyBot} />
+          <BotAppGrid>
+            {shared.map(({ key, row }) => (
+              <React.Fragment key={key}>{row}</React.Fragment>
+            ))}
+          </BotAppGrid>
+        </section>
+        <section aria-label={onlyBot}>
+          <BotAppCaption title={onlyBot} />
+          <BotAppGrid>
+            {identities.map(renderDirect)}
+            {custom.filter(({ id }) => id === 'webhooks').map(customRow)}
+          </BotAppGrid>
+        </section>
+        <section aria-label={servers}>
+          <BotAppCaption title={servers} />
+          <BotAppGrid>
+            {ordered.filter((row) => row.app.route === 'mcp').map(renderDirect)}
+            {custom.filter(({ id }) => id === 'url').map(customRow)}
+          </BotAppGrid>
+        </section>
+        {composioSection}
+      </>
+    )
+  }
   return (
     <>
       {ordered.length > 0 ? (

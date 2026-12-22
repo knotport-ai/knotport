@@ -19,6 +19,13 @@ export type AppleSource = (typeof APPLE_SOURCES)[number]
 export function isAppleSource(id: string): id is AppleSource {
   return APPLE_SOURCES.some((source) => source === id)
 }
+/** What each grant lets a bot do; the Mac still shows every Calendar and Reminders change first. */
+export const APPLE_GRANT_MODES = {
+  'apple-calendar': 'ask_on_write',
+  'apple-reminders': 'ask_on_write',
+  'apple-contacts': 'read',
+  'selected-folders': 'read'
+} as const satisfies Record<AppleSource, string>
 export const AppleAuthorizationSchema = lazyZodSchema(() =>
   z.enum(['notDetermined', 'fullAccess', 'writeOnly', 'denied', 'restricted', 'unsupported'])
 )

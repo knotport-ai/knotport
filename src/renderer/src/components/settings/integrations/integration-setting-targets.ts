@@ -5,6 +5,7 @@ export const INTEGRATION_SETTING_TARGET_IDS = {
   contextConnectors: 'integrations-context-connectors',
   botIdentities: 'integrations-bot-identities',
   externalAgents: 'integrations-external-agents',
+  sharedMcp: 'integrations-shared-mcp',
   discoveredMcp: 'integrations-discovered-mcp',
   google: 'integrations-google',
   github: 'integrations-github',

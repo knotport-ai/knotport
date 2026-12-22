@@ -11,6 +11,7 @@ import { botHomeFolder } from '../bots/bot-home'
 import type { BotLookAroundStore } from '../bots/bot-look-around-store'
 import { botOfCaller, botOfToken, type BotTokenCallerContext } from '../bots/bot-of-caller'
 import { UNAUTHORIZED_AGENT_CALLER_CODE } from '../security/session-capability-token'
+import { takesMcpServer } from '../../shared/bots/bot-mcp-servers'
 import { botHostMcpGrantAccess } from '../context-adapters/connector-grants'
 import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
@@ -59,8 +60,8 @@ function callerTarget(
   workspace: { key: string | null }
   relayOwner: string
   botFolder: string | undefined
-  /** The servers a bot is limited to, by name; null for all of them. */
-  onlyServers: readonly string[] | null
+  /** Whether the caller takes the server of that name. */
+  takes: (name: string) => boolean
 } {
   if (caller.pairedDeviceId !== undefined) {
     throw notForCaller('Only agents on this host connect to its MCP servers.')
@@ -104,7 +105,7 @@ function callerTarget(
       workspace: { key: null },
       relayOwner: bot.id,
       botFolder: botHomeFolder(bot),
-      onlyServers: access.kind === 'some' ? access.servers : null
+      takes: (name) => takesMcpServer(access, name)
     }
   }
   return {
@@ -113,7 +114,7 @@ function callerTarget(
     },
     relayOwner: MCP_HOST_LIST_RELAY_OWNER,
     botFolder: undefined,
-    onlyServers: null
+    takes: () => true
   }
 }
 
@@ -135,7 +136,7 @@ export async function mcpServerConnection(
     folder?: string
   } = {}
 ): Promise<McpServerConnection> {
-  const { workspace, relayOwner, onlyServers } = callerTarget(runtime, caller)
+  const { workspace, relayOwner, takes } = callerTarget(runtime, caller)
   const relay = deps.relay ?? botToolRelay
   const hostGen = relay.hostRevocationGeneration?.(relayOwner)
   const folder = deps.folder ?? mcpHostListFolder()
@@ -146,7 +147,7 @@ export async function mcpServerConnection(
   ) {
     return { on: false }
   }
-  if (onlyServers && !onlyServers.includes(server.name)) {
+  if (!takes(server.name)) {
     throw notForCaller(`This bot may not use the ${server.name} MCP server.`)
   }
   const viaRelay = async (address: (origin: string) => string) => {
@@ -154,7 +155,7 @@ export async function mcpServerConnection(
     const latest = callerTarget(runtime, caller)
     if (
       latest.relayOwner !== relayOwner ||
-      (latest.onlyServers && !latest.onlyServers.includes(server.name)) ||
+      !latest.takes(server.name) ||
       (hostGen !== undefined && relay.hostRevocationGeneration?.(latest.relayOwner) !== hostGen)
     ) {
       throw notForCaller('This bot no longer uses this host’s MCP servers.')

@@ -247,7 +247,8 @@ describe('the table as every reader reaches it', () => {
     })
     const store = grantsOfBot('scout')
     expect(botGoogleGrantAccess(store, 'scout')).toEqual({ kind: 'all' })
-    expect(refresh).not.toHaveBeenCalled()
+    // Its record says it takes the host's MCP servers, which it now does.
+    expect(refresh).toHaveBeenCalledExactlyOnceWith('scout')
 
     forgetBotGrants('scout')
     expect(store.list('scout')).toEqual([])

@@ -20115,7 +20115,9 @@
       "toolsGroup": "Tools (MCP)",
       "addMore": "Add more",
       "customServer": "Custom MCP server",
-      "offline": "Host offline. Reconnect the host to manage connectors."
+      "offline": "Host offline. Reconnect the host to manage connectors.",
+      "onlyThisBot": "Only {{name}}",
+      "ownServers": "MCP servers only for {{name}}"
     },
     "deepLink": {
       "itemMissing": "That item isn't on this computer.",
@@ -23177,6 +23179,15 @@
       "moveDown": "Move {{agent}} down",
       "moveUp": "Move {{agent}} up",
       "remove": "Remove {{agent}}"
+    },
+    "shared": {
+      "heading": "Shared with every bot",
+      "allBots": "See all bots",
+      "note": "Connect once and every bot can use it. What you change here is only for {{name}}.",
+      "othersCanAsk": "Others can ask {{name}}, so Google, this Mac’s data and MCP servers start off.",
+      "notConnected": "Not connected",
+      "offForAgent": "Off for {{agent}} in MCP servers",
+      "workspacesOnly": "Limited to some workspaces in MCP servers"
     }
   },
   "browser": {
@@ -24749,7 +24760,8 @@
         "uploadingFile": "Uploading {{name}}…",
         "viewAttachment": "View image",
         "workspaceAttachmentMismatch": "Files can only be attached to their source workspace.",
-        "worktreeNotReady": "Worktree not ready — try again in a moment."
+        "worktreeNotReady": "Worktree not ready — try again in a moment.",
+        "attachmentPreparationFailed": "An attachment could not be prepared. Attach it again and retry."
       },
       "composerErrors": {
         "commandTakesNoArguments": "Use /{{name}} without arguments.",
@@ -32879,7 +32891,8 @@
       "apple": {
         "alwaysAsks": "This Mac asks before each change",
         "connectFirst": "Connect Apple sources from Connectors on this Mac.",
-        "thisMac": "On this Mac"
+        "thisMac": "On this Mac",
+        "readOnly": "Knotport only reads this"
       },
       "attach": {
         "already": "{{agent}} is already attached.",
@@ -32899,7 +32912,7 @@
       },
       "description": "Accounts, agents and MCP servers this computer shares.",
       "discovered": {
-        "description": "Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to Knotport’s MCP servers.",
+        "description": "Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to the shared MCP servers above, for every bot.",
         "empty": "No MCP servers found in your agents’ settings.",
         "foundIn": "Found in {{agents}}",
         "inAgents": "In {{count}} agents",
@@ -32969,7 +32982,7 @@
         "title": "Revoke access to {{name}}",
         "which": "Which bot or agent"
       },
-      "sameSetting": "Changing an access here is the same setting as in a bot’s own Connectors panel.",
+      "sameSetting": "What you connect here is on for every bot until you turn it off for one. A bot’s own Connectors tab shows the same accounts and servers, and a change in either place is the same setting.",
       "search": {
         "accounts": "accounts",
         "agents": "agents",
@@ -33034,6 +33047,13 @@
         "repositories_other": "{{count}} repositories",
         "signedOut": "Account signed out",
         "yielding": "Yielding to its own “{{name}}”"
+      },
+      "shared": {
+        "title": "Shared MCP servers",
+        "signIn": "Sign in",
+        "serverForBot": "{{server}} for {{bot}}",
+        "description": "Added here or from any bot, and on for every bot until you turn one off. A bot that others can ask starts with them off.",
+        "empty": "No shared MCP servers yet."
       }
     }
   },

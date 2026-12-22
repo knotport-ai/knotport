@@ -12,11 +12,13 @@ import {
   ContextAdaptersSyncConnectorParams
 } from '../../../../shared/rpc-contract/context-adapters-params'
 import { getContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
-import { isAppleSource } from '../../../../shared/bots/apple-events'
+import { APPLE_GRANT_MODES, isAppleSource } from '../../../../shared/bots/apple-events'
 import { HOST_MCP_CONNECTOR } from '../../../context-adapters/connector-grants'
+import { appleConnected, isSharedAppleSource } from '../../../context-adapters/shared-connections'
 import {
   ConnectorGrantRefusal,
-  toPermissionRecord
+  toPermissionRecord,
+  type ConnectorGrantStore
 } from '../../../context-adapters/connector-grant-store'
 import {
   grantsOfBot,
@@ -53,6 +55,28 @@ function ownerGrant<T>(write: () => T): T {
   } catch (error) {
     throw error instanceof ConnectorGrantRefusal ? new InvalidArgumentError(error.message) : error
   }
+}
+
+/**
+ * Mac data already connected for some bot may be turned on for another where the owner manages access:
+ * the window itself, never a command, which an agent's shell could run. Contacts are only ever read,
+ * nothing skips the Mac's own question before a change, and a bot shared with a teammate gets none.
+ */
+function mayTurnAppleOn(
+  grants: ConnectorGrantStore,
+  { botId, connectorId, mode }: { botId: string; connectorId: string; mode: string },
+  ctx: RpcContext
+): boolean {
+  const bot = ctx.runtime.bots.list().find(({ id }) => id === botId)
+  return (
+    ctx.caller?.kind === 'desktop' &&
+    bot !== undefined &&
+    !bot.shareViewer &&
+    !bot.shares?.length &&
+    isSharedAppleSource(connectorId) &&
+    mode === APPLE_GRANT_MODES[connectorId] &&
+    appleConnected(grants, connectorId)
+  )
 }
 
 /** The owner's window, or the owner's own phone; both answer the same waiting requests. */
@@ -108,12 +132,17 @@ export const CONTEXT_ADAPTER_METHODS = [
         // That switch also ends running chats' relay access, which a row alone would not.
         throw new InvalidArgumentError("Change MCP servers from the bot's own settings.")
       }
-      if (isAppleSource(params.connectorId) && params.mode !== 'off') {
+      const grants = grantsOfBot(params.botId)
+      if (
+        isAppleSource(params.connectorId) &&
+        params.mode !== 'off' &&
+        !mayTurnAppleOn(grants, params, ctx)
+      ) {
         // Only the Mac's own prompt, in the front window, starts an Apple grant.
         throw new InvalidArgumentError('Connect Apple sources from Connectors on this Mac.')
       }
       const grant = ownerGrant(() =>
-        grantsOfBot(params.botId).setOwnerMode(
+        grants.setOwnerMode(
           params.botId,
           params.connectorId,
           params.mode,
@@ -121,6 +150,8 @@ export const CONTEXT_ADAPTER_METHODS = [
         )
       )
       refreshBotGrantFields(params.botId)
+      // Every page listing who uses an account reads it again.
+      ctx.runtime.notifyBotsChanged({ botIds: [params.botId], kinds: ['settings'] })
       return { permission: toPermissionRecord(grant) }
     }
   }),
@@ -132,7 +163,11 @@ export const CONTEXT_ADAPTER_METHODS = [
     handler: async (params, ctx) => {
       assertLocalOwnerCaller(ctx, 'connect context connectors')
       const runtime = getContextAdapterRuntime()
-      return await connectContextConnector(runtime, params)
+      const result = await connectContextConnector(runtime, params)
+      if (result.status === 'connected') {
+        ctx.runtime.notifyBotsChanged({ kinds: ['settings'] })
+      }
+      return result
     }
   }),
   defineMethod({
@@ -157,6 +192,7 @@ export const CONTEXT_ADAPTER_METHODS = [
       const { connectorId, accountId, scope } = params
       await runtime.registry.disconnectAccount(connectorId, accountId, scope)
       await forgetConnectorAccount(connectorId, accountId)
+      ctx.runtime.notifyBotsChanged({ kinds: ['settings'] })
       return { ok: true }
     }
   }),

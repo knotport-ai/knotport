@@ -2086,7 +2086,8 @@
       "apple": {
         "alwaysAsks": "这台 Mac 会在每次更改前询问",
         "connectFirst": "请在这台 Mac 的“连接器”中连接 Apple 数据源。",
-        "thisMac": "在这台 Mac 上"
+        "thisMac": "在这台 Mac 上",
+        "readOnly": "Knotport 只读取此内容"
       },
       "attach": {
         "already": "{{agent}} 已经接入。",
@@ -2106,7 +2107,7 @@
       },
       "description": "这台电脑共享的账号、智能体和 MCP 服务器。",
       "discovered": {
-        "description": "来自你的智能体自己的设置。Knotport 只读取这些文件，从不更改。共享时会将副本添加到 Knotport 的 MCP 服务器。",
+        "description": "来自你的智能体自己的设置。Knotport 只读取这些文件，从不更改。共享时会将副本添加到上方的共享 MCP 服务器，供所有机器人使用。",
         "empty": "在你的智能体设置中未找到 MCP 服务器。",
         "foundIn": "位于 {{agents}}",
         "inAgents": "位于 {{count}} 个智能体",
@@ -2176,7 +2177,7 @@
         "title": "撤销对 {{name}} 的访问",
         "which": "哪个机器人或智能体"
       },
-      "sameSetting": "在这里更改访问权限，与在机器人自己的“连接器”面板中更改是同一项设置。",
+      "sameSetting": "你在这里连接的内容默认对所有机器人开启，直到你为某个机器人关闭。机器人自己的“连接器”标签页显示相同的账号和服务器，在任一处更改都是同一项设置。",
       "search": {
         "accounts": "账号",
         "agents": "智能体",
@@ -2241,6 +2242,13 @@
         "repositories_other": "{{count}} 个仓库",
         "signedOut": "账号已退出登录",
         "yielding": "让位给它自己的“{{name}}”"
+      },
+      "shared": {
+        "title": "共享的 MCP 服务器",
+        "description": "在这里或从任何机器人添加，默认对所有机器人开启，直到你为某个机器人关闭。其他人可以提问的机器人默认关闭。",
+        "empty": "还没有共享的 MCP 服务器。",
+        "signIn": "登录",
+        "serverForBot": "{{bot}} 的 {{server}}"
       }
     }
   },
@@ -27907,7 +27915,9 @@
       "emptyNote": "让大家在 Slack、GitHub 和 Linear 中联系 {{name}}，并让它在你的 Google 及其他应用中工作",
       "add": "添加",
       "needYou_one": "{{count}} 个需要你",
-      "needYou_other": "{{count}} 个需要你"
+      "needYou_other": "{{count}} 个需要你",
+      "onlyThisBot": "仅 {{name}}",
+      "ownServers": "仅 {{name}} 的 MCP 服务器"
     },
     "files": {
       "tab": "文件"
@@ -31427,6 +31437,15 @@
       "moveDown": "下移 {{agent}}",
       "moveUp": "上移 {{agent}}",
       "remove": "移除 {{agent}}"
+    },
+    "shared": {
+      "heading": "所有机器人共享",
+      "allBots": "查看所有机器人",
+      "note": "连接一次，所有机器人都能使用。你在这里的更改只影响 {{name}}。",
+      "othersCanAsk": "其他人可以向 {{name}} 提问，因此 Google、这台 Mac 的数据和 MCP 服务器默认关闭。",
+      "notConnected": "未连接",
+      "offForAgent": "已在 MCP 服务器中对 {{agent}} 关闭",
+      "workspacesOnly": "已在 MCP 服务器中限定为部分工作区"
     }
   },
   "speechModelUpdate": {

@@ -74,7 +74,7 @@ async function toolNames(bot: Bot, home: string) {
   ])
   const names = new Set(own?.servers.map(({ name }) => name))
   for (const { server } of host?.entries ?? []) {
-    if (!policy.allowedNames || policy.allowedNames.has(server.name)) {
+    if (!policy.takes || policy.takes(server.name)) {
       names.add(server.name)
     }
   }

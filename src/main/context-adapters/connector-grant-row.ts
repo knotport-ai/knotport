@@ -38,6 +38,7 @@ const ScopeSchema = lazyZodSchema(() =>
   z.object({
     accounts: z.array(z.string()).optional(),
     mcpServers: z.array(z.string()).optional(),
+    mcpServersOff: z.array(z.string()).optional(),
     allRepos: z.literal(true).optional(),
     yieldedTo: z.string().optional(),
     resumeMode: z.enum(BOT_CONNECTOR_PERMISSION_MODES).optional(),

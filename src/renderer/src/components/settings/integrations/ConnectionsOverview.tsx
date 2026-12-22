@@ -17,8 +17,10 @@ import { ExternalAgentsGroup } from './ExternalAgentsGroup'
 import { HostSharedAccountsGroup } from './HostSharedAccountsGroup'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 import { POPULAR_AGENTS } from './popular-agents'
+import { SharedMcpServersGroup } from './SharedMcpServersGroup'
 import { useAccountUsage } from './use-account-usage'
 import { useClaudeAccountSwitch, useKnotportAccountSwitch } from './use-cloud-account-switch-hint'
+import { useConnectionsLiveSync } from './use-connections-live-sync'
 import { useDiscoveredMcp } from './use-discovered-mcp'
 import { useExternalAgents } from './use-external-agents'
 import { useHostConnections } from './use-host-connections'
@@ -46,6 +48,7 @@ export function ConnectionsOverview({
 }): React.JSX.Element {
   const t = useTranslate()
   const remote = hostScope.target.kind === 'environment'
+  useConnectionsLiveSync(hostScope)
   const host = useHostConnections(hostScope)
   const usage = useAccountUsage(hostScope)
   const agents = useExternalAgents(hostScope)
@@ -93,6 +96,7 @@ export function ConnectionsOverview({
         connectorDetails={connectorDetails}
         onAttach={setAttaching}
       />
+      <SharedMcpServersGroup hostScope={hostScope} />
       <BotIdentitiesGroup
         bots={bots}
         usage={usage.usage}
@@ -129,7 +133,7 @@ export function ConnectionsOverview({
       <p className="text-settings-detail leading-5 text-badge-neutral">
         {t(
           'settings.connections.sameSetting',
-          'Changing an access here is the same setting as in a bot’s own Connectors panel.'
+          'What you connect here is on for every bot until you turn it off for one. A bot’s own Connectors tab shows the same accounts and servers, and a change in either place is the same setting.'
         )}
       </p>
       {host.dialog}

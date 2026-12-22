@@ -1,6 +1,6 @@
 import type { Translate } from '@/i18n/use-translate'
 import { appleConsentDetails } from '@/components/native-chat/apple-connector-presentation'
-import { isAppleSource } from '../../../../../shared/bots/apple-events'
+import { APPLE_GRANT_MODES, isAppleSource } from '../../../../../shared/bots/apple-events'
 import type { BotConnectorPermissionMode } from '../../../../../shared/context-adapters/types'
 import { hubToolGroupName, isHubToolGroup } from '../../../../../shared/mcp-hub/hub-tool-groups'
 import { connectorDisplayName } from './context-connector-rows'
@@ -41,7 +41,7 @@ export function permissionModeName(mode: BotConnectorPermissionMode, t: Translat
 
 type Refused = Partial<Record<BotConnectorPermissionMode, string>>
 
-/** Apple data is turned on only at this Mac's own prompt, and every change to it asks. */
+/** Apple data has one way on, set by the Mac, and it asks before every change. */
 export function refusedModes(
   connectorId: string,
   principal: 'bot' | 'external_client',
@@ -54,9 +54,9 @@ export function refusedModes(
   if (principal === 'external_client') {
     return { auto_write: asks }
   }
-  const onThisMac = t(
-    'settings.connections.apple.connectFirst',
-    'Connect Apple sources from Connectors on this Mac.'
-  )
-  return { read: onThisMac, ask_on_write: onThisMac, auto_write: onThisMac }
+  if (APPLE_GRANT_MODES[connectorId] === 'read') {
+    const readOnly = t('settings.connections.apple.readOnly', 'Knotport only reads this')
+    return { ask_on_write: readOnly, auto_write: readOnly }
+  }
+  return { read: asks, auto_write: asks }
 }

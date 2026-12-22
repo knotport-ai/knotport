@@ -45,7 +45,14 @@ const PHONE: Partial<RpcContext> = {
   caller: { kind: 'paired-device', deviceId: 'phone-1' }
 }
 
-type TestBot = { id: string; name: string; folder: string; allowedMcpServers?: string[] }
+type TestBot = {
+  id: string
+  name: string
+  folder: string
+  hostMcpServers?: boolean
+  allowedMcpServers?: string[]
+  blockedMcpServers?: string[]
+}
 let home: string
 let context: ContextAdapterRuntime
 let bot: TestBot
@@ -182,6 +189,22 @@ describe("the agents' own servers", () => {
     await share(false)
     expect(bot.allowedMcpServers).toBeUndefined()
     expect(await hashes()).toEqual(before)
+  })
+
+  it('shares with every bot from any one of them, and stops for that one alone', async () => {
+    bot = { ...bot, hostMcpServers: true }
+    const share = async (on: boolean) =>
+      call('mcpHub.discovered.share', {
+        key: await keyOf('search', 'codex'),
+        target: { kind: 'bot', id: 'inbox' },
+        on
+      })
+    await share(true)
+    expect((await hostMcpServers()).map(({ name }) => name)).toEqual(['search'])
+    expect(bot.allowedMcpServers).toBeUndefined()
+    await share(false)
+    expect(bot).toMatchObject({ hostMcpServers: true, blockedMcpServers: ['search'] })
+    expect((await hostMcpServers()).map(({ name }) => name)).toEqual(['search'])
   })
 
   it('refuses an agent that has its own of that name', async () => {

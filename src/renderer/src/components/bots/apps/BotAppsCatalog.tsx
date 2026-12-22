@@ -33,6 +33,9 @@ import { BotAppStepHeader } from './BotAppStepParts'
 import { ComposioAccountStep, WebhooksStep } from './BotAppSteps'
 import { CustomAppStep } from './BotAppUrlStep'
 import { composioSignedIn, type ComposioActions, type ComposioPick } from './BotAppComposio'
+import { botTakesMcpServer } from '../../../../../shared/bots/bot-mcp-servers'
+import type { SharedMcpAdd } from '../../settings/integrations/SharedMcpServerDialogs'
+import { useSharedConnectionRows } from '../shared-connections/use-shared-connection-rows'
 import { useBotConnectorEntries } from '../bot-connector-entries'
 import { BotAppsAddedButton, type BotAddedSources } from './BotAppsAdded'
 import { BotAppsChips, type BotAppsView } from './BotAppsChips'
@@ -65,6 +68,7 @@ export function BotAppsCatalog({
   onOpenChange,
   onManage,
   onAdd,
+  onAddSharedMcp,
   step,
   setStep
 }: {
@@ -75,6 +79,7 @@ export function BotAppsCatalog({
   /** Closes the dialog for the bot's Connectors tab, where every app it has is a row. */
   onManage: (entryKey?: string) => void
   onAdd: (connector: BotConnector['id']) => void
+  onAddSharedMcp?: (start: SharedMcpAdd) => void
   step: BotAppsStep | null
   setStep: (step: BotAppsStep | null) => void
 }): React.JSX.Element {
@@ -103,15 +108,24 @@ export function BotAppsCatalog({
   const webhooks = state.catalog.find((connector) => connector.id === 'webhooks')
   // Which apps the bot has, from its tools alone: no check starts its servers.
   const toolApps = botToolApps(useBotTools(bot, 'none').view)
+  const sharedAccounts = useSharedConnectionRows(bot, {
+    onSetUpGoogle: () => onAdd('google'),
+    onManage: manage
+  })
+  const { mcp } = sharedAccounts
   // A connector shows once it can be added or when the bot already has it.
   const direct: DirectRow[] = DIRECT_APPS.flatMap((app): DirectRow[] => {
     if (app.route === 'mcp') {
       const tool = toolApps.find((entry) => entry.app?.id === app.id)?.tool
-      const tag = tool && botMcpAppUrlTag(app, tool.detail)
-      return [{ app, name: app.name, added: tool !== undefined, tag: tag ?? undefined }]
+      const server = mcp.servers?.find(({ name }) => name === app.id)
+      const added = tool !== undefined || (server !== undefined && botTakesMcpServer(bot, app.id))
+      const detail = tool?.detail ?? server?.detail
+      const tag = detail && botMcpAppUrlTag(app, detail)
+      return [{ app, name: app.name, added, tag: tag || undefined }]
     }
     const connector = state.catalog.find((entry) => entry.id === app.connector)
-    if (!connector) {
+    // Google is an account every bot shares, so it is listed with those.
+    if (!connector || (app.connector === 'google' && sharedAccounts.rows.length > 0)) {
       return []
     }
     const added = state.added(connector)
@@ -254,20 +268,29 @@ export function BotAppsCatalog({
     )
   }
 
+  const addMcp = (app: Extract<BotDirectApp, { route: 'mcp' }>): void => {
+    const server = mcp.servers?.find(({ name }) => name === app.id)
+    if (server) {
+      // Already on this computer and only off for this bot.
+      void mcp.setForBot(bot, server, true)
+    } else if (onAddSharedMcp) {
+      onAddSharedMcp(app.id)
+    } else {
+      setStep({ kind: 'mcp', app })
+    }
+  }
   const directRow = (row: DirectRow): React.JSX.Element => (
     <DirectAppRow
       key={row.name}
       bot={bot}
       row={row}
-      onAdd={(picked) =>
-        'connector' in picked
-          ? onAdd(picked.connector.id)
-          : setStep({ kind: 'mcp', app: picked.app })
-      }
+      onAdd={(picked) => ('connector' in picked ? onAdd(picked.connector.id) : addMcp(picked.app))}
       onAnother={onAdd}
       onManage={(picked) => {
         if (picked.app.route === 'mcp') {
-          onManage(`app:${picked.app.id}`)
+          const { id } = picked.app
+          const own = toolApps.some((entry) => entry.app?.id === id)
+          onManage(own ? `app:${id}` : undefined)
           return
         }
         const connector = picked.app.connector
@@ -290,7 +313,8 @@ export function BotAppsCatalog({
       entryKey: composioKey(slug)
     }))
   }
-  const addByUrl = (): void => setStep({ kind: 'custom' })
+  const addByUrl = (): void =>
+    onAddSharedMcp ? onAddSharedMcp('custom') : setStep({ kind: 'custom' })
   const noMatch = (where: 'all' | 'mine' | BotAppCategory): React.JSX.Element => (
     <BotAppsNoMatch
       where={where}
@@ -355,7 +379,8 @@ export function BotAppsCatalog({
         direct={direct}
         renderDirect={directRow}
         custom={custom}
-        onCustom={(id) => setStep({ kind: id === 'url' ? 'custom' : 'webhooks' })}
+        onCustom={(id) => (id === 'url' ? addByUrl() : setStep({ kind: 'webhooks' }))}
+        shared={sharedAccounts.rows}
         added={added}
         onManage={onManage}
         composio={composio}
@@ -363,6 +388,7 @@ export function BotAppsCatalog({
         onBrowseAll={browseAll}
         noMatch={noMatch}
       />
+      {sharedAccounts.dialog}
     </AppsCatalogFrame>
   )
 }

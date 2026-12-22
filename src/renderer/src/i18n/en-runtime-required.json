@@ -1785,11 +1785,27 @@
       },
       "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time."
     },
+    "connector": {
+      "google": {
+        "openConnection": "Open Google connection"
+      }
+    },
     "connectors": {
       "customServer": "Custom MCP server",
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you",
       "toolsGroup": "Tools (MCP)"
+    },
+    "contextAccess": {
+      "accountStatus": "Account status",
+      "ownerOnlyNote": "Personal context is only available on your turns.",
+      "sharedMode": "Bot access applies to all accounts listed here.",
+      "status": {
+        "connected": "Connected",
+        "error": "Sync error",
+        "needsReauth": "Needs reconnect",
+        "syncing": "Syncing"
+      }
     },
     "failures": {
       "attachmentExpired": "{{names}}: this attachment expired. Attach it again.",
@@ -4087,6 +4103,9 @@
       }
     },
     "connections": {
+      "apple": {
+        "connectFirst": "Connect Apple sources from Connectors on this Mac."
+      },
       "identities": {
         "alsoShared_one": "Also uses {{count}} shared account",
         "alsoShared_other": "Also uses {{count}} shared accounts"

@@ -20,6 +20,8 @@ export function externalClientPrincipalKey(clientId: string): string {
   return `${EXTERNAL_CLIENT_KEY_PREFIX}${clientId}`
 }
 
+const sharedConnectionsKey = (principalKey: string): string => `shared_connections:${principalKey}`
+
 /** The external client a principal key names; null for a bot's. */
 export function externalClientIdOf(principalKey: string): string | null {
   return principalKey.startsWith(EXTERNAL_CLIENT_KEY_PREFIX)
@@ -42,10 +44,11 @@ export type OwnerModeOptions = {
 
 /** The client view of a grant: folder paths and restore state stay on the host. */
 export function toPermissionRecord(grant: ConnectorGrant): BotConnectorPermissionRecord {
-  const { accounts, mcpServers, allRepos, yieldedTo } = grant.scope
+  const { accounts, mcpServers, mcpServersOff, allRepos, yieldedTo } = grant.scope
   const scope: ConnectorGrantScope = {
     ...(accounts ? { accounts } : {}),
     ...(mcpServers ? { mcpServers } : {}),
+    ...(mcpServersOff ? { mcpServersOff } : {}),
     ...(allRepos ? { allRepos } : {}),
     ...(yieldedTo ? { yieldedTo } : {})
   }
@@ -236,6 +239,15 @@ export class ConnectorGrantStore {
     )
   }
 
+  /** Whether this bot was given the connections every bot shares. */
+  sharesConnections(principalKey: string): boolean {
+    return this.meta(sharedConnectionsKey(principalKey)) !== null
+  }
+
+  markSharesConnections(principalKey: string): void {
+    this.setMeta(sharedConnectionsKey(principalKey), new Date().toISOString())
+  }
+
   markSeeded(principalKey: string, now: number = Date.now()): void {
     this.db
       .prepare(
@@ -265,6 +277,9 @@ export class ConnectorGrantStore {
     this.transact(() => {
       this.db.prepare('DELETE FROM bot_connector_permissions WHERE bot_id = ?').run(principalKey)
       this.db.prepare('DELETE FROM connector_grant_seeds WHERE principal_key = ?').run(principalKey)
+      this.db
+        .prepare('DELETE FROM connector_grant_meta WHERE key = ?')
+        .run(sharedConnectionsKey(principalKey))
     })
   }
 

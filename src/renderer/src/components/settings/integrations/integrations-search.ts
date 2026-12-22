@@ -135,11 +135,23 @@ export const getIntegrationsPaneSearchEntries = createLocalizedCatalog(
       ])
     },
     {
+      targetSectionId: INTEGRATION_SETTING_TARGET_IDS.sharedMcp,
+      title: translate('settings.connections.shared.title', 'Shared MCP servers'),
+      description: translate(
+        'settings.connections.shared.description',
+        'Added here or from any bot, and on for every bot until you turn one off. A bot that others can ask starts with them off.'
+      ),
+      keywords: kw([
+        ['settings.integrations.search.mcp', 'mcp'],
+        ['settings.connections.search.share', 'share']
+      ])
+    },
+    {
       targetSectionId: INTEGRATION_SETTING_TARGET_IDS.discoveredMcp,
       title: translate('settings.connections.discovered.title', 'Discovered local MCP servers'),
       description: translate(
         'settings.connections.discovered.description',
-        'Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to Knotport’s MCP servers.'
+        'Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to the shared MCP servers above, for every bot.'
       ),
       keywords: kw([
         ['settings.integrations.search.mcp', 'mcp'],

@@ -3,6 +3,7 @@ import { useIntegrationCardPresentation } from './integration-card-presentation'
 import googleMark from '@/assets/connector-brands/google.svg'
 import slackMark from '@/assets/connector-brands/slack.svg'
 import gitlabMark from '@/assets/connector-brands/gitlab.svg'
+import timnehMark from '@/assets/connector-brands/timneh.svg'
 import calendarMark from '@/assets/google-products/calendar.svg'
 import driveMark from '@/assets/google-products/drive.svg'
 import { Plug } from 'lucide-react'
@@ -16,7 +17,6 @@ import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { RemoteMcpIcon } from '@/components/icons/RemoteMcpIcon'
 import { SlackIcon } from '@/components/icons/SlackIcon'
-import { TimnehIcon } from '@/components/icons/TimnehIcon'
 import { cn } from '@/lib/class-names'
 
 export type IntegrationIconId =
@@ -56,7 +56,8 @@ export function IntegrationGlyph({
     case 'slack':
       return <SlackIcon className={className} />
     case 'timneh':
-      return <TimnehIcon className={className} />
+      // Its mark is the parrot's own colors on light and dark alike, with no one-color version.
+      return <img src={timnehMark} alt="" className={className} draggable={false} />
     case 'gitlab':
       return <GitLabIcon className={className} />
     case 'bitbucket':
@@ -80,7 +81,8 @@ const marks: Partial<Record<IntegrationIconId, string>> = {
   google_calendar: calendarMark,
   google_drive: driveMark,
   slack: slackMark,
-  gitlab: gitlabMark
+  gitlab: gitlabMark,
+  timneh: timnehMark
 }
 const colors: Partial<Record<IntegrationIconId, string>> = {
   linear: 'text-theme-accent',

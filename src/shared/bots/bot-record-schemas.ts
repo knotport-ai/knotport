@@ -260,11 +260,13 @@ export const BotSchema = lazyZodSchema(() =>
     /** The accounts it may use while `google` is on; absent is every account, now and later. A malformed
      *  list reads as none, never as every account. */
     googleAccounts: z.array(z.string().min(1).max(320)).max(100).optional().catch([]),
-    /** Its sessions also take the host's MCP server list (and so its sign-ins); absent is off. Only
-     *  bots.tools.setHostMcpServers sets it, never the bot itself. Older hosts drop it. */
+    /** Its sessions also take the host's MCP server list (and so its sign-ins); absent is off. Its
+     *  owner sets it, or the default every bot gets once; never the bot itself. Older hosts drop it. */
     hostMcpServers: z.boolean().optional().catch(undefined),
     /** Explicit per-bot allowlist of host MCP server names; absent falls back to `hostMcpServers`. */
     allowedMcpServers: z.array(z.string().min(1).max(128)).max(100).optional().catch(undefined),
+    /** Host MCP servers turned off for this bot while `hostMcpServers` is on. */
+    blockedMcpServers: z.array(z.string().min(1).max(128)).max(100).optional().catch(undefined),
     /** Projects (repo ids) whose skills the bot loads when a chat starts; absent is none. */
     skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
     /** Optional bound Project id; absent keeps the bot as a standalone folder bot. Older hosts drop it. */

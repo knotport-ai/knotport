@@ -15,6 +15,8 @@ import { GitHubIcon } from '../icons/GitHubIcon'
 import { GoogleIcon } from '../icons/GoogleIcon'
 import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
+import { botTarget } from '@/lib/bot-hosts'
+import { useGoogleHost } from './google/google-connect-client'
 import { useWebhooksConnector } from './webhooks/use-webhooks-connector'
 
 export type BotConnector = {
@@ -85,6 +87,9 @@ export function useBotConnectorState(bot: Bot): {
   const webhooks = useWebhooksConnector(bot)
   // Slack, Linear and GitHub set up on the bot's host; an older one can't from here.
   const setUpHere = useBotHostHas(bot.hostId, BOTS_CONNECTORS_RUNTIME_CAPABILITY)
+  // On for every bot from the start, so it counts once someone is signed in.
+  const google = useGoogleHost(botTarget(bot), bot.google === true)
+  const noGoogleAccount = google.status === 'ready' && google.google.accounts.length === 0
   return {
     catalog: BOT_CONNECTORS.filter(
       (connector) =>
@@ -96,7 +101,9 @@ export function useBotConnectorState(bot: Bot): {
         ? webhooks !== null
         : accountAvailable(connector) && (setUpHere || connector.id === 'google'),
     added: (connector) =>
-      connector.id === 'webhooks' ? webhooks === 'added' : connectorAdded(bot, connector.id)
+      connector.id === 'webhooks'
+        ? webhooks === 'added'
+        : connectorAdded(bot, connector.id) && !(connector.id === 'google' && noGoogleAccount)
   }
 }
 

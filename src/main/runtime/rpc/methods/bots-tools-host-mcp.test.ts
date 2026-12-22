@@ -140,3 +140,22 @@ it('grants only the reviewed server without enabling the full list', async () =>
     hostMcpServers: undefined
   })
 })
+
+it('turns one server off for a bot that takes them all, keeping the others and later ones', async () => {
+  const revoke = vi.spyOn(botToolRelay, 'revokeHostMcp').mockResolvedValue()
+  const params = { botId: BOT.id, enabled: false, serverId: 'one', serverName: 'Notes' }
+  const everything = { ...BOT, hostMcpServers: true }
+  const { context, update } = contextFor({ kind: 'desktop' }, everything)
+  await expect(setHostMcpServers!.handler(params, context)).resolves.toEqual({
+    hostMcpServers: true
+  })
+  const saved = await update.mock.results[0]!.value
+  expect(saved).toMatchObject({ hostMcpServers: true, blockedMcpServers: ['Notes'] })
+  expect(revoke).toHaveBeenCalledOnce()
+
+  const again = contextFor({ kind: 'desktop' }, saved)
+  await setHostMcpServers!.handler({ ...params, enabled: true }, again.context)
+  const back = await again.update.mock.results[0]!.value
+  expect(back.hostMcpServers).toBe(true)
+  expect(back.blockedMcpServers).toBeUndefined()
+})

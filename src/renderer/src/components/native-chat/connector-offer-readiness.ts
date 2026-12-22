@@ -12,6 +12,7 @@ import { botLinearWorkspaces, botSlackApps, type Bot } from '../../../../shared/
 import type { ConnectorGroup, ConnectorOffer } from '../../../../shared/bots/bot-connector-offer'
 import type { AgentSessionMcpResult } from '../../../../shared/agent-session/options/protocol/agent-session-mcp'
 import { normalizeMcpAgentId } from '../../../../shared/mcp-servers/mcp-servers'
+import { botTakesMcpServer } from '../../../../shared/bots/bot-mcp-servers'
 
 export async function mcpConnected(
   bot: Bot,
@@ -31,7 +32,7 @@ export async function mcpConnected(
     const agent = normalizeMcpAgentId(bot.agent)
     return (
       !!server &&
-      (bot.allowedMcpServers?.includes(server.name) ?? bot.hostMcpServers === true) &&
+      botTakesMcpServer(bot, server.name) &&
       server.workspaces.later &&
       !server.agentsOff.includes(agent) &&
       !list.agentProblems?.[agent] &&

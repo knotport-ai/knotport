@@ -13,7 +13,8 @@ export const BOT_DEFAULT_MODES = {
   network: 'ask_on_write',
   gmail: 'ask_on_write',
   google_calendar: 'ask_on_write',
-  google_drive: 'ask_on_write'
+  google_drive: 'ask_on_write',
+  timneh: 'ask_on_write'
 } as const satisfies Readonly<Record<string, BotConnectorPermissionMode>>
 
 /** What a newly attached external agent starts with. The host's other MCP servers are shared only by

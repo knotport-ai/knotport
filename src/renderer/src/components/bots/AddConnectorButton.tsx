@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { LazyAddConnectorDialog } from './lazy-bot-dialogs'
+import type { SharedMcpAdd } from '../settings/integrations/SharedMcpServerDialogs'
+import { SharedMcpAddFlow, useAddsSharedMcp } from './shared-connections/SharedMcpAddFlow'
 import { useConnectorSetup } from './ConnectorSetupDialogs'
 import { takeConnectorSetup, useConnectorSetupWaiting } from './connector-setup-handoff'
 import type { Bot } from '../../../../shared/bot-types'
@@ -15,6 +17,8 @@ export function AddConnectorButton({
 }): React.JSX.Element {
   const [initial, setInitial] = useState<'composio' | 'custom' | undefined>()
   const [open, setOpen] = useState(false)
+  const [addingMcp, setAddingMcp] = useState<SharedMcpAdd | null>(null)
+  const addsSharedMcp = useAddsSharedMcp(bot)
   const setup = useConnectorSetup(bot)
   // A setup started in Settings for this bot continues here, on its page.
   const handedOff = useConnectorSetupWaiting(bot)
@@ -35,6 +39,10 @@ export function AddConnectorButton({
           setOpen(true)
         },
         (target) => {
+          if (target === 'custom' && addsSharedMcp) {
+            setAddingMcp('custom')
+            return
+          }
           setInitial(target)
           setOpen(true)
         }
@@ -49,7 +57,18 @@ export function AddConnectorButton({
             setOpen(false)
             setup.start(connector)
           }}
+          onAddSharedMcp={
+            addsSharedMcp
+              ? (start) => {
+                  setOpen(false)
+                  setAddingMcp(start)
+                }
+              : undefined
+          }
         />
+      ) : null}
+      {addingMcp ? (
+        <SharedMcpAddFlow bot={bot} start={addingMcp} onClose={() => setAddingMcp(null)} />
       ) : null}
       {setup.dialogs}
     </>

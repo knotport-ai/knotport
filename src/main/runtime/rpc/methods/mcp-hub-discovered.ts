@@ -4,6 +4,7 @@ import {
   ConnectionsReadParams,
   McpDiscoveredShareParams
 } from '../../../../shared/rpc-contract/connections-params'
+import { botTakesMcpServer, withMcpServer } from '../../../../shared/bots/bot-mcp-servers'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { advanceBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
@@ -24,22 +25,23 @@ import { copyAgentMcpServer, importAgentMcpServer } from './mcp-servers-import'
 const access = { permission: 'workspace', share: 'not-shared' } as const
 
 /** A bot's servers live on its record, and its running chats take a change on their next turn. */
-async function setBotServers(
+async function setBotServer(
   runtime: KnotportRuntimeService,
   botId: string,
-  names: readonly string[]
+  name: string,
+  on: boolean
 ): Promise<void> {
-  const before = runtime.bots.list().find((bot) => bot.id === botId)
-  const bot = await runtime.bots.update(botId, () => ({
-    allowedMcpServers: names.length > 0 ? [...names] : undefined,
-    hostMcpServers: undefined
-  }))
+  let changed = false
+  const bot = await runtime.bots.update(botId, (current) => {
+    changed = botTakesMcpServer(current, name) !== on
+    return changed ? withMcpServer(current, name, on) : {}
+  })
+  if (!changed) {
+    return
+  }
   const home = botHomeFolder(bot)
   advanceBotToolsEpoch(home)
-  const lost =
-    before?.hostMcpServers === true ||
-    before?.allowedMcpServers?.some((name) => !names.includes(name)) === true
-  if (lost) {
+  if (!on) {
     await botToolRelay.revokeHostMcp(botId, home)
   }
 }
@@ -85,20 +87,21 @@ export const MCP_HUB_DISCOVERED_METHODS = [
         )
         copy = (await hostMcpServers()).find(({ name }) => name === server.name)
       }
+      if (copy && target.kind === 'bot') {
+        // The list serves every bot, so the copy reached the others too; this sets the one named.
+        await setBotServer(runtime, target.id, copy.name, on)
+        return connectionsDiscoveredMcp(runtime)
+      }
       const candidate = await shareCandidate(runtime, target)
       if (copy && candidate) {
         const names = reachAfter(candidate.reaches, copy.name, on, await hostMcpServers())
-        if (target.kind === 'bot') {
-          await setBotServers(runtime, target.id, names)
-        } else {
-          const kept = (
-            await hubClientsAdmin().view(hubClientsAdmin().find(target.id))
-          ).groups.find(({ group }) => group === 'host_mcp')?.mode
-          await hubClientsAdmin().setGrant(target.id, 'host_mcp', {
-            mode: names.length === 0 ? 'off' : kept && kept !== 'off' ? kept : 'ask_on_write',
-            mcpServers: names
-          })
-        }
+        const kept = (await hubClientsAdmin().view(hubClientsAdmin().find(target.id))).groups.find(
+          ({ group }) => group === 'host_mcp'
+        )?.mode
+        await hubClientsAdmin().setGrant(target.id, 'host_mcp', {
+          mode: names.length === 0 ? 'off' : kept && kept !== 'off' ? kept : 'ask_on_write',
+          mcpServers: names
+        })
       }
       return connectionsDiscoveredMcp(runtime)
     }

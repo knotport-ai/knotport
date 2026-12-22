@@ -39,7 +39,7 @@ export function DiscoveredMcpGroup({
       title={t('settings.connections.discovered.title', 'Discovered local MCP servers')}
       description={t(
         'settings.connections.discovered.description',
-        'Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to Knotport’s MCP servers.'
+        'Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to the shared MCP servers above, for every bot.'
       )}
       action={
         remote ? undefined : (

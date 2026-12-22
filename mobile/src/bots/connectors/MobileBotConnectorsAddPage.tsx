@@ -25,6 +25,8 @@ export function MobileBotConnectorsAddPage(props: {
   composio: ReturnType<typeof useMobileComposio>
   /** GitHub's install page, where the owner picks another org. */
   githubInstallUrl: string | null
+  /** Nobody is signed in to Google on the host, so it still needs its setup. */
+  googleSignedOut: boolean
   hasWebhooks: boolean
   onAskInChat?: ((draft: string) => void) | null
 }) {
@@ -76,7 +78,7 @@ export function MobileBotConnectorsAddPage(props: {
         },
         {
           id: 'google',
-          added: props.bot.google === true,
+          added: props.bot.google === true && !props.googleSignedOut,
           add: () => props.setPage({ kind: 'google-connect', from: props.page }),
           manage: list
         },

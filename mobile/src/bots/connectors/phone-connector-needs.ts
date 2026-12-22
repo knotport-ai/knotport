@@ -125,7 +125,7 @@ export function usePhoneConnectorNeeds({
           slack: slack.view,
           linear: linear.view,
           githubState: github.view.status === 'ready' ? github.view.value : null,
-          googleEmails: (google.status?.accounts ?? []).map((account) => account.email),
+          googleEmails: google.status?.accounts?.map((account) => account.email) ?? null,
           composio,
           tools,
           hostName,
