@@ -26,7 +26,7 @@ describe('linear_not_connected recovery', () => {
     expect(text).toContain('selected by --environment build-vm')
     // The Settings card changes the host its Host menu names, so the text must say to pick it.
     expect(text).toContain(
-      'Settings > Integrations > Linear, with that server picked in the Host menu'
+      'Settings > Connections > Linear, with that server picked in the Host menu'
     )
     // Run on the server: `local` overrides a pairing its shell inherits, and no binary name is assumed.
     expect(text).toContain('`linear connect --environment local`')

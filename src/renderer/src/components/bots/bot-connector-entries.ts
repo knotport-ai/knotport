@@ -128,8 +128,12 @@ export function botConnectorEntries(
         github.status === 'ready' && github.github.account ? github.github.installations : [],
       needsOwner: gitHubCardFace(github, null).status?.tone === 'attention'
     },
+    // Google is on for every bot from the start, so with nobody signed in there is nothing to list.
     google:
-      google.status === 'loading' ? null : { emails: accounts.map((account) => account.email) },
+      google.status === 'loading' ||
+      (google.status === 'ready' && google.google.accounts.length === 0)
+        ? null
+        : { emails: accounts.map((account) => account.email) },
     composio: {
       key: composio.status?.key,
       added: composio.status?.added === true,

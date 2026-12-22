@@ -2,6 +2,7 @@ import {
   getRuntimeMetadataPath,
   type RuntimeMetadata
 } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
+import { onHubHttpEndpoint } from '../../../mcp-hub/hub-http-endpoint'
 import { readRuntimeMetadataAsync } from './runtime-metadata'
 
 /** Reclaim dead runtime metadata so CLI can find this still-serving process (#7848); macOS may purge Chromium's lock socket from TMPDIR after 3 days.
@@ -83,9 +84,14 @@ export function watchRuntimeMetadataOwnership(
   )
   // Discovery bookkeeping must not keep the process alive.
   timer.unref?.()
+  // The hub starts listening after the metadata is first written.
+  const stopFollowingHub = onHubHttpEndpoint(options.republish)
   return {
     check,
-    stop: () => clearInterval(timer)
+    stop: () => {
+      stopFollowingHub()
+      clearInterval(timer)
+    }
   }
 }
 

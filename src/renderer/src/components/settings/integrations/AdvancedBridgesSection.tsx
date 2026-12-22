@@ -20,10 +20,8 @@ import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
-import {
-  getAdvancedBridgesSearchEntries,
-  INTEGRATION_SETTING_TARGET_IDS
-} from './integrations-search'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
+import { getAdvancedBridgesSearchEntries } from './integrations-search'
 import { RemoteMcpIntegrationCard } from './RemoteMcpIntegrationCard'
 
 function hostScopeExecutionHostId(hostScope: SettingsHostScope): ExecutionHostId {

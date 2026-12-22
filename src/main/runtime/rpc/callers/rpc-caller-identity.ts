@@ -24,6 +24,12 @@ export type RpcCallerIdentity =
   /** A paired phone or remote desktop, by its device subject, which survives credential rotation.
    *  `agent`: the knotport CLI calling with that device's pairing (`--environment`), not the person using it. */
   | { kind: 'paired-device'; deviceId: string; agent?: true }
+  /** This host running a write its owner approved. `digest` binds it to the approved arguments. */
+  | { kind: 'approved-write'; requestId: string; digest: string; principalKey: string }
+  /** This host running a tool call an external client's grant allows. */
+  | { kind: 'mcp-hub'; clientId: string }
+
+export type ApprovedWriteCaller = Extract<RpcCallerIdentity, { kind: 'approved-write' }>
 
 export const DESKTOP_RPC_CALLER: RpcCallerIdentity = { kind: 'desktop' }
 /** Stamped by the owner-token runtime socket, which only the local `knotport` CLI holds. */
@@ -77,5 +83,9 @@ export function rpcCallerOperationKey(caller: RpcCallerIdentity): string {
       return 'trusted-local:desktop'
     case 'paired-device':
       return caller.deviceId
+    case 'approved-write':
+      return `approved-write:${caller.requestId}`
+    case 'mcp-hub':
+      return `mcp-hub:${caller.clientId}`
   }
 }

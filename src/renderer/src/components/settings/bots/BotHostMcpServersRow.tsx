@@ -11,6 +11,7 @@ import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
 import { changed } from '@/components/bots/bot-tools-revision'
 import type { Bot } from '../../../../../shared/bot-types'
+import { botMcpServers, botTakesMcpServer } from '../../../../../shared/bots/bot-mcp-servers'
 import {
   isMcpServerOnInWorkspace,
   normalizeMcpAgentId
@@ -49,10 +50,9 @@ function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
   }
 
   // Only servers enabled for this bot's agent AND enabled outside specific workspaces (later === true).
+  const off = botMcpServers(bot).kind === 'off'
   const agentAllowed = list.servers.filter(
-    (server) =>
-      !server.agentsOff.includes(agentId) &&
-      (!bot.allowedMcpServers || bot.allowedMcpServers.includes(server.name))
+    (server) => !server.agentsOff.includes(agentId) && (off || botTakesMcpServer(bot, server.name))
   )
   const names = agentAllowed
     .filter((server) => isMcpServerOnInWorkspace(server.workspaces, null))

@@ -1565,7 +1565,7 @@
       "appConnections": {
         "title": "应用连接",
         "description": "在这台电脑上登录一次 Google、GitHub 和 Linear，然后在每个机器人的面板中设置其访问权限。机器人自己的 Slack 应用也在那里设置。",
-        "openIntegrations": "打开集成"
+        "openIntegrations": "打开连接"
       },
       "fallbacks": {
         "title": "备用模型",
@@ -1844,7 +1844,6 @@
     },
     "contextConnectors": {
       "title": "统一上下文连接器",
-      "description": "为此配置文件连接一次外部工具。索引内容将加密保存在本地存储中。",
       "indexedCount": "已索引 {{count}} 项",
       "neverSynced": "尚未同步",
       "syncedJustNow": "刚刚同步",
@@ -1855,15 +1854,6 @@
       "disconnect": "断开连接",
       "syncSuccess": "连接器已同步",
       "disconnectSuccess": "已断开连接器",
-      "pendingApprovalsBadge": "{{count}} 项待审批",
-      "pendingApprovalsTitle": "待审批的写入操作",
-      "pendingApprovalsDescription": "在 Bot 对已连接工具执行写入操作前进行审核。",
-      "approvalBotLabel": "Bot {{botId}}",
-      "approve": "批准",
-      "reject": "拒绝",
-      "approveSuccess": "已批准并执行写入操作",
-      "rejectSuccess": "已拒绝写入操作",
-      "perBotCrossLinkNote": "各个 Bot 的访问级别（关闭、只读、写入前询问、自动写入）可在 Bot 右侧面板中单独配置。",
       "status": {
         "connected": "已连接",
         "disconnected": "未连接",
@@ -1878,7 +1868,6 @@
         "timneh": "timneh",
         "approvals": "审批"
       },
-      "pendingApprovalsBadgePlural": "{{count}} 项待审批",
       "connect": "连接",
       "connecting": "正在连接…",
       "connectSuccess": "已连接 {{name}}",
@@ -1906,7 +1895,6 @@
         "showToken": "显示令牌",
         "hideToken": "隐藏令牌"
       },
-      "connectedAppsTitle": "已连接应用",
       "hints": {
         "google": "Gmail、日历和云端硬盘",
         "github": "拉取请求、议题和仓库上下文",
@@ -1915,10 +1903,7 @@
         "timneh": "本地个人记忆节点"
       },
       "slackHistoryName": "Slack 历史记录（只读令牌）",
-      "signOut": {
-        "title": "退出 {{name}}？",
-        "description": "这会在这台电脑上退出 {{account}}。这里使用它的所有机器人、终端和应用都会停止，直到你重新登录。如果只想停用某个机器人，请在其面板中更改访问权限。"
-      }
+      "signOut": {}
     },
     "profileCard": {
       "aboutHeading": "简介",
@@ -2055,6 +2040,217 @@
     },
     "skills": {
       "openSkillsLocalDescription": "浏览代理加载的技能、显示其文件或将其删除。"
+    },
+    "connections": {
+      "accounts": {
+        "description": "在这台电脑上登录一次，供你允许的机器人和智能体使用。",
+        "title": "本机共享账号"
+      },
+      "agents": {
+        "attach": "接入",
+        "attachAny": "接入智能体",
+        "attached": "已接入",
+        "attachNamed": "接入 {{name}}",
+        "description": "Knotport 之外的智能体，通过 Knotport 使用这台电脑的账号。",
+        "detach": "断开接入…",
+        "detachConfirm": "断开接入",
+        "detachNote": "从 {{file}} 中移除 Knotport 的条目，{{name}} 将不能再使用你的账号。该文件的其他内容不变。",
+        "detachTitle": "断开 {{name}} 的接入？",
+        "editedLeave": "保留文件",
+        "editedNote": "{{name}} 已不能使用你的账号。你改过 {{file}} 中 Knotport 的条目，所以它保持原样。",
+        "editedRemove": "仍然移除",
+        "editedTitle": "移除你改过的条目？",
+        "empty": "让 Claude Code、Codex 或 Cursor 使用这台电脑上的账号。读取立即可用；每次更改都等你在这里或手机上批准。它们看不到任何令牌。",
+        "entryDescription": "Knotport 写入的内容。密钥已隐藏；重新接入可更换它。",
+        "entryTitle": "{{name}} 的配置条目",
+        "everyServer": "Knotport 列表中的所有服务器",
+        "http": "本地 HTTP",
+        "itsFile": "它的 MCP 文件",
+        "lastUsed": "上次使用：{{when}}",
+        "name": "名称",
+        "neverUsed": "尚未使用",
+        "noServers": "无",
+        "rename": "重命名…",
+        "renameConfirm": "重命名",
+        "renameTitle": "重命名 {{name}}",
+        "serve": "改由 Knotport 提供",
+        "served": "由 Knotport 提供",
+        "serveNote": "{{agent}} 会看到两套 {{group}} 工具，除非你在那边关闭它自己的服务器。Knotport 不会改动它。",
+        "serveTitle": "改由 Knotport 提供 {{group}}？",
+        "sharedServers": "共享的 MCP 服务器",
+        "showEntry": "显示配置条目",
+        "stdio": "命令行",
+        "title": "外部智能体",
+        "yieldAgain": "重新让出"
+      },
+      "apple": {
+        "alwaysAsks": "这台 Mac 会在每次更改前询问",
+        "connectFirst": "请在这台 Mac 的“连接器”中连接 Apple 数据源。",
+        "thisMac": "在这台 Mac 上",
+        "readOnly": "Knotport 只读取此内容"
+      },
+      "attach": {
+        "already": "{{agent}} 已经接入。",
+        "confirm": "添加到 {{agent}}",
+        "done": "已添加到 {{agent}}。重启它以加载 Knotport 的工具。",
+        "oneEntry": "Knotport 只添加一个条目，不改动该文件的其他内容。",
+        "pick": "选择要使用这台电脑账号的智能体。",
+        "serveInstead": "改由 Knotport 提供",
+        "skipped": "已跳过：{{agent}} 已有自己的“{{name}}”",
+        "willSee": "它能看到的内容"
+      },
+      "cloud": {
+        "detail": "Claude 云端连接器",
+        "note": "Claude 云端连接器。它属于你的 Claude 账号，只有 Claude 能使用。Knotport 不会更改或复制它。要让其他智能体使用同一服务，请共享上方这台电脑的账号。",
+        "only": "仅限 Claude",
+        "useShared": "使用共享账号"
+      },
+      "description": "这台电脑共享的账号、智能体和 MCP 服务器。",
+      "discovered": {
+        "description": "来自你的智能体自己的设置。Knotport 只读取这些文件，从不更改。共享时会将副本添加到上方的共享 MCP 服务器，供所有机器人使用。",
+        "empty": "在你的智能体设置中未找到 MCP 服务器。",
+        "foundIn": "位于 {{agents}}",
+        "inAgents": "位于 {{count}} 个智能体",
+        "project": "项目：{{names}}",
+        "rescan": "重新扫描",
+        "sharedWith": "已共享给 {{names}}",
+        "title": "发现的本地 MCP 服务器",
+        "unknownFolder": "属于 Knotport 不知道的文件夹，因此无法共享。",
+        "unreadable": "Knotport 无法读取 {{agents}} 的 MCP 设置，因此这里缺少它们的服务器。"
+      },
+      "ghCliConnected": "gh CLI 已连接",
+      "google": {
+        "calendar": "日历",
+        "drive": "云端硬盘",
+        "mail": "邮件"
+      },
+      "identities": {
+        "alsoShared_one": "还使用 {{count}} 个共享账号",
+        "alsoShared_other": "还使用 {{count}} 个共享账号",
+        "description": "属于单个机器人，不与其他机器人、智能体或你的终端共享。",
+        "empty": "所有机器人都使用这台电脑共享的账号。",
+        "manage": "管理",
+        "manageNamed": "管理 {{bot}} 的 {{app}}",
+        "signIn": "需要登录",
+        "title": "机器人身份"
+      },
+      "needsYou": {
+        "badge": "{{count}} 项等待中",
+        "count_one": "{{count}} 个请求等待中",
+        "count_other": "{{count}} 个请求等待中",
+        "description": "在你于此处、聊天或手机上批准之前，不会发送任何内容。",
+        "details": "将发送的内容",
+        "someBot": "这台电脑上的一个机器人",
+        "title": "需要你",
+        "wants": "{{requester}} 想要：{{summary}}"
+      },
+      "repos": {
+        "invalid": "请使用 owner/name 格式。",
+        "label": "{{name}} 无需询问即可更改的仓库",
+        "lastConfirm": "移除",
+        "lastDescription": "{{name}} 将恢复为“写入前询问”。",
+        "lastTitle": "移除最后一个仓库？",
+        "limit": "限制…",
+        "needed": "GitHub 的自动写入至少需要一个仓库。合并和批准仍会每次询问。",
+        "note": "其他仓库的更改会被拒绝。合并和批准仍会每次询问。",
+        "placeholder": "owner/name",
+        "remove": "移除 {{repo}}"
+      },
+      "revoke": {
+        "action": "撤销…",
+        "elsewhere": "无法从这里撤销 {{name}}。请在你的 {{name}} 设置中撤销。",
+        "ghWarning": "这也会让终端中的 gh 退出登录。在你重新运行 gh auth login 之前，这台电脑上使用 {{account}} 的 Git 推送、gh 命令以及所有机器人和智能体都会停止工作。",
+        "githubElsewhere": "无法从这里撤销 GitHub。请打开 GitHub → Settings → Applications 撤销 GitHub CLI。",
+        "how": "撤销范围",
+        "knotportOnlyNote": "从 Knotport 移除登录，所有机器人和智能体都会受影响。",
+        "noPrincipal": "目前没有机器人或智能体能使用此账号。",
+        "onePrincipal": "停用一个机器人或智能体",
+        "onePrincipalNote": "关闭它的访问权限。账号保持登录。",
+        "openGitHub": "打开 GitHub",
+        "provider": "在 {{name}} 撤销",
+        "providerNote": "在这里退出登录，并终止 Knotport 在 {{name}} 的访问，使该登录的任何副本都失效。",
+        "revoke": "撤销",
+        "signOut": "退出登录",
+        "signOutGh": "退出 GitHub 和 gh",
+        "stopAccess": "停止访问",
+        "thisComputer": "在这台电脑上退出登录",
+        "thisComputerNote": "移除这里的登录，所有机器人、智能体和你的终端都会受影响。",
+        "title": "撤销对 {{name}} 的访问",
+        "which": "哪个机器人或智能体"
+      },
+      "sameSetting": "你在这里连接的内容默认对所有机器人开启，直到你为某个机器人关闭。机器人自己的“连接器”标签页显示相同的账号和服务器，在任一处更改都是同一项设置。",
+      "search": {
+        "accounts": "账号",
+        "agents": "智能体",
+        "allowlist": "允许列表",
+        "attach": "接入",
+        "bots": "机器人",
+        "codex": "codex",
+        "connections": "连接",
+        "cursor": "cursor",
+        "identities": "身份",
+        "integrations": "集成",
+        "revoke": "撤销",
+        "share": "共享"
+      },
+      "share": {
+        "action": "共享",
+        "folder": "仅在其项目中可用",
+        "named": "共享 {{name}}",
+        "nobody": "请先接入智能体或添加机器人",
+        "own": "已有自己的"
+      },
+      "showAccess": "谁可以使用 {{name}}",
+      "switched": {
+        "dismiss": "忽略",
+        "eachBot": "每个机器人",
+        "note": "你已切换到 {{account}}。云端连接器跟随账号：打开一次 {{agent}} 以唤醒它们，或改为通过 Knotport 共享这台电脑上的账号。",
+        "otherAccount": "另一个账号",
+        "wake": "立即唤醒"
+      },
+      "tag": {
+        "knotportOnly": "仅 Knotport",
+        "knotportOnlyNote": "只有 Knotport 保存此登录。你的终端不使用它。",
+        "thisComputer": "本机",
+        "thisComputerNote": "已在这台电脑上登录。机器人、智能体和你的终端共用此登录。"
+      },
+      "time": {
+        "daysAgo": "{{count}} 天前",
+        "hoursAgo": "{{count}} 小时前",
+        "justNow": "刚刚",
+        "minutesAgo": "{{count}} 分钟前"
+      },
+      "title": "连接",
+      "unavailable": {
+        "local": "Knotport 无法读取此内容。请重新打开设置再试。",
+        "remote": "请在那台电脑上打开最新版 Knotport 来管理这些内容。"
+      },
+      "usage": {
+        "accessLabel": "{{name}} 对 {{connector}} 的访问权限",
+        "accounts": "{{total}} 个账号中的 {{chosen}} 个",
+        "agents_one": "{{count}} 个智能体",
+        "agents_other": "{{count}} 个智能体",
+        "agentsHeading": "智能体",
+        "allReposBefore": "所有仓库（沿用之前的设置）",
+        "bots_one": "{{count}} 个机器人",
+        "bots_other": "{{count}} 个机器人",
+        "botsHeading": "机器人",
+        "default": "默认",
+        "none": "还没有机器人或智能体使用此账号。",
+        "notAttached": "未接入",
+        "otherAccount": "其他账号",
+        "repositories_one": "{{count}} 个仓库",
+        "repositories_other": "{{count}} 个仓库",
+        "signedOut": "账号已退出登录",
+        "yielding": "让位给它自己的“{{name}}”"
+      },
+      "shared": {
+        "title": "共享的 MCP 服务器",
+        "description": "在这里或从任何机器人添加，默认对所有机器人开启，直到你为某个机器人关闭。其他人可以提问的机器人默认关闭。",
+        "empty": "还没有共享的 MCP 服务器。",
+        "signIn": "登录",
+        "serverForBot": "{{bot}} 的 {{server}}"
+      }
     }
   },
   "menu": {
@@ -3278,8 +3474,6 @@
         "85f4fd7710": "任务来源",
         "ab4b21b58e": "分支命名、基础引用和 Git AI Author",
         "09607cb0fe": "Git 和源代码控制",
-        "33a5e1d597": "为你的配置文件和机器人连接应用、Git 托管平台和桥接服务。",
-        "2b043783ef": "集成",
         "2cd4ea75da": "工作区默认值、应用设置与维护",
         "13241992bd": "通用",
         "724c440e72": "入门",
@@ -9779,8 +9973,6 @@
           "b79b5b31e9": "Shell、渲染器、会话和终端行为",
           "3de4bbb841": "终端",
           "cfa34f4465": "分支命名、基础引用和 Git AI Author",
-          "b07041697f": "为你的配置文件和机器人连接应用、Git 托管平台和桥接服务。",
-          "c9ca101a3b": "集成",
           "f9b77539fd": "工作区默认值、应用设置与维护",
           "7807c11c4d": "通用",
           "5063bb47a5": "语音",
@@ -10026,11 +10218,11 @@
           "7c5d7fdc20": "GitLab",
           "e14063e727": "GitHub",
           "connectProviderTitle": "连接 {{provider}}",
-          "connectCodeHostDescription": "在集成中安装并验证 CLI，以便 Knotport 加载议题",
-          "connectionCheckUnavailable": "Knotport 无法检查此连接，请重试，或打开“集成”查看设置详情",
+          "connectCodeHostDescription": "在连接中安装并验证 CLI，以便 Knotport 加载议题",
+          "connectionCheckUnavailable": "Knotport 无法检查此连接，请重试，或打开“连接”查看设置详情",
           "retryConnection": "重试",
-          "openIntegrations": "集成",
-          "connectInIntegrations": "打开集成",
+          "openIntegrations": "连接",
+          "connectInIntegrations": "打开连接",
           "githubDescription": "浏览 GitHub 议题并从中启动工作区",
           "gitlabDescription": "浏览 GitLab 议题并从中启动工作区",
           "linearDescription": "连接 Linear、安装代理技能并将其显示在任务中",
@@ -10040,7 +10232,7 @@
           "incompleteBannerBody": "隐藏不用的提供商，或展开卡片完成其中的步骤",
           "providersDescription": "每张卡片会引导你完成连接与任务显示，Linear 还包括技能设置",
           "integrationsHint": "各提供商的凭据也可在",
-          "integrationsLink": "集成",
+          "integrationsLink": "连接",
           "skillHint": " 中管理，连接 Linear 后，可到设置 → Linear 查看使用示例",
           "incompleteBannerBodyWithLinear": "隐藏不用的提供商，或展开卡片完成其中的步骤，Linear 需要 API 访问权限、代理技能，并在任务中显示",
           "30255b39dc": "任务提供者"
@@ -12701,7 +12893,7 @@
           "howToUse": "提示词示例",
           "howToUseDescription": "点击卡片即可复制提示词，安装技能后，请在关联 Linear 的工作区中使用",
           "manageConnectionHint": "可在此查看已连接的 Linear 工作区和 API 密钥：",
-          "manageConnectionLink": "集成"
+          "manageConnectionLink": "连接"
         },
         "MobileRelayBetaNotice": {
           "notice": "Knotport 网关目前处于测试阶段"
@@ -16035,7 +16227,7 @@
           "showMoreAgents": "显示另外 {{value0}} 个代理→"
         },
         "IntegrationsStep": {
-          "277f30eb34": "Linear、GitLab、Bitbucket、Azure DevOps 和 Gitea 位于“设置”>“集成”中",
+          "277f30eb34": "Linear、GitLab、Bitbucket、Azure DevOps 和 Gitea 位于“设置”>“连接”中",
           "3a3e360289": "更多任务来源",
           "80e3ce0bc9": "重新检查",
           "04ef416712": "添加 Linear 访问",
@@ -24688,10 +24880,10 @@
     "createReviewFailure": {
       "authRequiredCommand": "{{providerName}} 未通过身份验证。下一步：在此环境中运行 {{command}}",
       "authRequiredVariable": "{{providerName}} 未通过身份验证。下一步：在此环境中设置 {{variable}}",
-      "authRequiredBitbucket": "Bitbucket 未通过身份验证。下一步：在“设置 > 集成”中连接 Bitbucket，或在此环境中设置 KNOTPORT_BITBUCKET_*",
+      "authRequiredBitbucket": "Bitbucket 未通过身份验证。下一步：在“设置 > 连接”中连接 Bitbucket，或在此环境中设置 KNOTPORT_BITBUCKET_*",
       "signInHintCommand": "在此环境中运行 {{command}}",
       "signInHintVariable": "在此环境中设置 {{variable}}",
-      "signInHintBitbucket": "在“设置 > 集成”中连接 Bitbucket",
+      "signInHintBitbucket": "在“设置 > 连接”中连接 Bitbucket",
       "dirty": "请在创建 {{reviewLabel}} 之前提交或放弃本地更改",
       "detachedHead": "请在创建 {{reviewLabel}} 之前切换到某个分支",
       "defaultBranch": "请在创建 {{reviewLabel}} 之前选择功能分支",
@@ -24732,7 +24924,9 @@
         "stackRegistrationUnavailable": "PR 已创建，但此仓库不支持 GitHub 堆栈",
         "stackRegistrationFailed": "PR 已创建，但 GitHub 无法将其添加到堆栈。请重试以完成堆栈注册"
       },
-      "baseHeadTitleRequired": "必须提供基础分支、源分支和标题"
+      "baseHeadTitleRequired": "必须提供基础分支、源分支和标题",
+      "authRequiredGitea": "Gitea 未通过身份验证。下一步：在此环境中设置 KNOTPORT_GITEA_TOKEN，并在“设置 > 连接”中填写 Gitea 服务器 URL（或设置 KNOTPORT_GITEA_API_BASE_URL）",
+      "signInHintGitea": "设置 KNOTPORT_GITEA_TOKEN，并在“设置 > 连接”中填写 Gitea 服务器 URL"
     },
     "model": {
       "auto": "自动",
@@ -27722,7 +27916,9 @@
       "emptyNote": "让大家在 Slack、GitHub 和 Linear 中联系 {{name}}，并让它在你的 Google 及其他应用中工作",
       "add": "添加",
       "needYou_one": "{{count}} 个需要你",
-      "needYou_other": "{{count}} 个需要你"
+      "needYou_other": "{{count}} 个需要你",
+      "onlyThisBot": "仅 {{name}}",
+      "ownServers": "仅 {{name}} 的 MCP 服务器"
     },
     "files": {
       "tab": "文件"
@@ -31075,7 +31271,8 @@
       "accessAsked": "{{person}} 请求使用 {{bot}}",
       "webhookNeedsLook": "{{bot}} 的 Webhook 需要查看",
       "webhookRefusals": "“{{automation}}”在过去 10 分钟内拒绝了 {{refused}} 次调用。如果这些调用不在预期内，请暂停它",
-      "webhookHourlyCap": "“{{automation}}”已达到每小时 {{limit}} 次运行的上限，其余调用会排队等待。要停止它们，请暂停它"
+      "webhookHourlyCap": "“{{automation}}”已达到每小时 {{limit}} 次运行的上限，其余调用会排队等待。要停止它们，请暂停它",
+      "writeAsked": "{{asker}} 需要你批准"
     },
     "tools": {
       "pasteInvalid": "粘贴的内容无效",
@@ -31241,6 +31438,15 @@
       "moveDown": "下移 {{agent}}",
       "moveUp": "上移 {{agent}}",
       "remove": "移除 {{agent}}"
+    },
+    "shared": {
+      "heading": "所有机器人共享",
+      "allBots": "查看所有机器人",
+      "note": "连接一次，所有机器人都能使用。你在这里的更改只影响 {{name}}。",
+      "othersCanAsk": "其他人可以向 {{name}} 提问，因此 Google、这台 Mac 的数据和 MCP 服务器默认关闭。",
+      "notConnected": "未连接",
+      "offForAgent": "已在 MCP 服务器中对 {{agent}} 关闭",
+      "workspacesOnly": "已在 MCP 服务器中限定为部分工作区"
     }
   },
   "speechModelUpdate": {
@@ -32247,7 +32453,7 @@
       },
       "connectorsPermissions": {
         "summary": "连接 Gmail、GitHub、Linear 或 Slack 等工具，并设置 Bot 的访问权限。",
-        "connect": "在“集成”中连接你的工具。",
+        "connect": "在“连接”中连接你的工具。",
         "access": "为每个 Bot 选择关闭、读取、写入前询问或自动写入。"
       },
       "botsItems": {
@@ -32304,7 +32510,7 @@
       "summary": "每个配置文件只需连接一次，索引内容将加密保存在本地。",
       "perBotTitle": "按 Bot 粒度控制权限",
       "perBotDescription": "在 Bot 右侧面板或设置中调整每个 Bot 的访问权限：",
-      "openIntegrations": "打开集成设置"
+      "openIntegrations": "打开连接设置"
     },
     "groups": {
       "peopleBotsTitle": "人与 Bot 同处一个群组",
@@ -32719,5 +32925,24 @@
     "nameOnly": "仅文件名",
     "collapse": "收起",
     "preview": "预览"
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "账号",
+        "bcc": "密送",
+        "cc": "抄送",
+        "end": "结束",
+        "message": "内容",
+        "name": "名称",
+        "number": "编号",
+        "repo": "仓库",
+        "start": "开始",
+        "subject": "主题",
+        "title": "标题",
+        "to": "收件人",
+        "with": "参与者"
+      }
+    }
   }
 }

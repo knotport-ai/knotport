@@ -2,7 +2,6 @@
 // Grok's TOML holds them in one marker block per Knotport; the other agents' JSON can't carry a marker,
 // so an entry there is Knotport's only while it still holds exactly what Knotport wrote (the ledger's copy).
 import { isDeepStrictEqual } from 'node:util'
-import type { McpFileAgent } from '../../../shared/mcp-servers/mcp-servers'
 import {
   agentMcpConfigEntry,
   hasKnotportBridgeCommand,
@@ -14,50 +13,112 @@ import {
   type ManagedTomlMarkers
 } from '../../agent-hooks/installation/configuration/managed-toml-ownership'
 import { escapeTomlBasicString } from '../../codex/configuration/toml/config-toml-syntax'
+import {
+  agentMcpServerBlocks,
+  type AgentMcpServerBlock,
+  type McpConfigAgent
+} from '../agent-configs/agent-mcp-config-locations'
 import { parseAgentMcpConfigText, valueAtKeyPath } from '../agent-configs/agent-mcp-config-read'
 import { insertJsonProperties } from '../agent-configs/json-property-insertion'
 import {
   removeEmptyJsonObjectProperty,
   removeJsonProperties
 } from '../agent-configs/json-property-removal'
-import { mcpHostServerNameOfEntry, type McpAgentFileEntry } from './mcp-agent-file-entry'
+import {
+  mcpHostServerNameOfEntry,
+  type McpAgentFileEntry,
+  type McpAgentFileUrlEntry
+} from './mcp-agent-file-entry'
 
 export type McpAgentFileFormat = 'toml' | 'json'
 
-/** The servers' table in each agent's file. */
-const SERVERS_KEY: Record<McpFileAgent, string> = {
-  grok: 'mcp_servers',
-  cursor: 'mcpServers',
-  droid: 'mcpServers',
-  antigravity: 'mcpServers'
-}
-
 export type McpAgentFileEdit = {
-  agent: McpFileAgent
+  agent: McpConfigAgent
   format: McpAgentFileFormat
   markers: ManagedTomlMarkers
 }
 
-/** How the entry is spelled in the agent's file: Droid wants its transport named. */
+/** The servers' table in the agent's file, whose place can depend on what the file already holds. */
+function serversTable(
+  edit: Pick<McpAgentFileEdit, 'agent' | 'format'>,
+  parsed: Record<string, unknown> | null
+): AgentMcpServerBlock {
+  const location = { agent: edit.agent, path: '', format: edit.format, scope: 'user' as const }
+  const [table] = agentMcpServerBlocks(location, parsed ?? {}, () => true)
+  if (!table) {
+    throw new Error(`${edit.agent} keeps no MCP servers in a file`)
+  }
+  return table
+}
+
+/** The key path of the file's servers. */
+export const mcpAgentFileServersPath = (edit: McpAgentFileEdit, text: string): string[] =>
+  serversTable(edit, parseAgentMcpConfigText(text, edit.format)).path
+
+/** How the entry is spelled in the agent's file. */
 export function mcpAgentFileValue(
-  agent: McpFileAgent,
-  entry: McpAgentFileEntry
+  agent: McpConfigAgent,
+  entry: McpAgentFileEntry | McpAgentFileUrlEntry
 ): Record<string, unknown> {
-  return agent === 'droid' ? { type: 'stdio', ...entry } : { ...entry }
+  if ('url' in entry) {
+    switch (agent) {
+      case 'codex':
+        return { url: entry.url, http_headers: entry.headers }
+      case 'gemini':
+        return { httpUrl: entry.url, headers: entry.headers }
+      case 'opencode':
+        return { type: 'remote', ...entry }
+      case 'copilot':
+        return { type: 'http', ...entry, tools: ['*'] }
+      case 'claude':
+      case 'droid':
+        return { type: 'http', ...entry }
+      case 'antigravity':
+        return { serverUrl: entry.url, headers: entry.headers }
+      case 'amp':
+      case 'cursor':
+      case 'grok':
+      case 'pi':
+        return { ...entry }
+    }
+  }
+  switch (agent) {
+    case 'opencode':
+      return { type: 'local', command: [entry.command, ...entry.args], environment: entry.env }
+    case 'copilot':
+      return { type: 'local', ...entry, tools: ['*'] }
+    case 'claude':
+    case 'droid':
+      return { type: 'stdio', ...entry }
+    case 'amp':
+    case 'antigravity':
+    case 'codex':
+    case 'cursor':
+    case 'gemini':
+    case 'grok':
+    case 'pi':
+      return { ...entry }
+  }
+}
+
+const isTable = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The file's servers as written, by name. */
+export function mcpAgentFileServers(
+  edit: Pick<McpAgentFileEdit, 'agent' | 'format'>,
+  text: string
+): Record<string, unknown> {
+  const parsed = parseAgentMcpConfigText(text, edit.format)
+  const servers = valueAtKeyPath(parsed, serversTable(edit, parsed).path)
+  return isTable(servers) ? servers : {}
 }
 
 /** The file's server names; null when the text doesn't parse as its format. */
 export function mcpAgentFileServerNames(edit: McpAgentFileEdit, text: string): Set<string> | null {
-  const parsed = parseAgentMcpConfigText(text, edit.format)
-  if (!parsed) {
-    return null
-  }
-  const servers = valueAtKeyPath(parsed, [SERVERS_KEY[edit.agent]])
-  return new Set(
-    typeof servers === 'object' && servers !== null && !Array.isArray(servers)
-      ? Object.keys(servers)
-      : []
-  )
+  return parseAgentMcpConfigText(text, edit.format)
+    ? new Set(Object.keys(mcpAgentFileServers(edit, text)))
+    : null
 }
 
 /** The file's names that hold another Knotport's bridge entry (one pinned to another data folder). */
@@ -66,14 +127,9 @@ export function otherKnotportsServerNames(
   text: string,
   userDataPath: string
 ): Set<string> {
-  const parsed = parseAgentMcpConfigText(text, edit.format)
-  const servers = valueAtKeyPath(parsed, [SERVERS_KEY[edit.agent]])
-  if (typeof servers !== 'object' || servers === null || Array.isArray(servers)) {
-    return new Set()
-  }
   const dialect = edit.format === 'toml' ? 'grok-toml' : 'mcp-json'
   return new Set(
-    Object.entries(servers).flatMap(([name, raw]) => {
+    Object.entries(mcpAgentFileServers(edit, text)).flatMap(([name, raw]) => {
       const entry = agentMcpConfigEntry(name, raw, dialect)
       const server = entry?.server
       return server &&
@@ -104,16 +160,11 @@ export function hasOwnJsonEntries(
   text: string,
   userDataPath: string
 ): boolean {
-  if (edit.format !== 'json') {
-    return false
-  }
-  const parsed = parseAgentMcpConfigText(text, 'json')
-  const servers = valueAtKeyPath(parsed, [SERVERS_KEY[edit.agent]])
-  if (!parsed || typeof servers !== 'object' || servers === null || Array.isArray(servers)) {
-    return false
-  }
-  return Object.entries(servers).some(([name, value]) =>
-    isUnrecordedOwnJsonEntry(name, value, userDataPath)
+  return (
+    edit.format === 'json' &&
+    Object.entries(mcpAgentFileServers(edit, text)).some(([name, value]) =>
+      isUnrecordedOwnJsonEntry(name, value, userDataPath)
+    )
   )
 }
 
@@ -135,13 +186,8 @@ export function withoutKnotportEntries(
     const blocks = findManagedTomlBlocks(text, edit.markers).filter((block) => block.terminated)
     return stripManagedTomlRegions(text, blocks).text
   }
-  const key = SERVERS_KEY[edit.agent]
-  const parsed = parseAgentMcpConfigText(text, 'json')
-  const servers = valueAtKeyPath(parsed, [key])
-  if (!parsed || typeof servers !== 'object' || servers === null || Array.isArray(servers)) {
-    return text
-  }
-  const ours = Object.entries(servers)
+  const { path } = serversTable(edit, parseAgentMcpConfigText(text, 'json'))
+  const ours = Object.entries(mcpAgentFileServers(edit, text))
     .filter(
       ([name, value]) =>
         (Object.hasOwn(owned, name) && isDeepStrictEqual(value, owned[name])) ||
@@ -150,21 +196,27 @@ export function withoutKnotportEntries(
           isUnrecordedOwnJsonEntry(name, value, unrecordedUserDataPath))
     )
     .map(([name]) => name)
-  const next = removeJsonProperties(text, [key], ours)
-  return addedTable ? removeEmptyJsonObjectProperty(next, [key]) : next
+  const next = removeJsonProperties(text, path, ours)
+  return addedTable ? removeEmptyJsonObjectProperty(next, path) : next
 }
 
 const tomlString = (value: string): string => `"${escapeTomlBasicString(value)}"`
 
-function tomlTable(name: string, entry: McpAgentFileEntry, eol: string): string {
-  const env = Object.entries(entry.env)
-    .map(([key, value]) => `${key} = ${tomlString(value)}`)
-    .join(', ')
+function tomlValue(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(tomlValue).join(', ')}]`
+  }
+  return isTable(value)
+    ? `{ ${Object.entries(value)
+        .map(([key, item]) => `${key} = ${tomlValue(item)}`)
+        .join(', ')} }`
+    : tomlString(String(value))
+}
+
+function tomlTable(name: string, value: Record<string, unknown>, eol: string): string {
   return [
     `[mcp_servers.${name}]`,
-    `command = ${tomlString(entry.command)}`,
-    `args = [${entry.args.map(tomlString).join(', ')}]`,
-    `env = { ${env} }`
+    ...Object.entries(value).map(([key, item]) => `${key} = ${tomlValue(item)}`)
   ].join(eol)
 }
 
@@ -175,35 +227,38 @@ function tomlTable(name: string, entry: McpAgentFileEntry, eol: string): string 
 export function withKnotportEntries(
   edit: McpAgentFileEdit,
   base: string | null,
-  entries: ReadonlyMap<string, McpAgentFileEntry>
+  entries: ReadonlyMap<string, McpAgentFileEntry | McpAgentFileUrlEntry>
 ): string | null {
+  const values = [...entries].map(
+    ([name, entry]) => [name, mcpAgentFileValue(edit.agent, entry)] as const
+  )
   if (edit.format === 'toml') {
     const text = base ?? ''
     const eol = text.includes('\r\n') ? '\r\n' : '\n'
-    const tables = [...entries].map(([name, entry]) => tomlTable(name, entry, eol))
+    const tables = values.map(([name, value]) => tomlTable(name, value, eol))
     const block = [edit.markers.startMarker, tables.join(eol + eol), edit.markers.endMarker].join(
       eol
     )
     const lead = text === '' ? '' : text.endsWith('\n') ? eol : eol + eol
     return `${text}${lead}${block}${eol}`
   }
-  const key = SERVERS_KEY[edit.agent]
-  const values = [...entries].map(
-    ([name, entry]) => [name, mcpAgentFileValue(edit.agent, entry)] as const
-  )
-  if (base === null) {
-    return `${JSON.stringify({ [key]: Object.fromEntries(values) }, null, 2)}\n`
+  const { path } = serversTable(edit, base === null ? null : parseAgentMcpConfigText(base, 'json'))
+  if (base !== null && hasMcpServersTable(edit, base)) {
+    return insertJsonProperties(base, path, values)
   }
-  return hasMcpServersTable(edit, base)
-    ? insertJsonProperties(base, [key], values)
-    : insertJsonProperties(base, [], [[key, Object.fromEntries(values)]])
+  // A missing table is always a top-level key: only a file that has the nested one is read there.
+  const table = [[path[0] ?? '', Object.fromEntries(values)]] as const
+  return base === null
+    ? `${JSON.stringify(Object.fromEntries(table), null, 2)}\n`
+    : insertJsonProperties(base, [], table)
 }
 
 /** Whether the file already has a servers' table (Knotport's TOML block never adds one). */
 export function hasMcpServersTable(edit: McpAgentFileEdit, text: string): boolean {
   const parsed = parseAgentMcpConfigText(text, edit.format)
   return (
-    edit.format === 'toml' || (parsed !== null && Object.hasOwn(parsed, SERVERS_KEY[edit.agent]))
+    edit.format === 'toml' ||
+    (parsed !== null && valueAtKeyPath(parsed, serversTable(edit, parsed).path) !== undefined)
   )
 }
 

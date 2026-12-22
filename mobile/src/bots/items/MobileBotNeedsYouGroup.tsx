@@ -31,6 +31,8 @@ import type { PairedServerAskCard } from '../../../../src/shared/rpc-contract/pa
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { pairedServerAskRowText } from '../../session/native-chat/input/prompts/paired-server-ask-prompt'
 import { MobileBotRowAge } from './MobileBotItemRow'
+import { MobileWriteApprovalRow } from './MobileWriteApprovalRow'
+import type { PhoneWriteApproval } from './phone-write-approval-operations'
 
 export type { PhoneAskOwner }
 
@@ -170,6 +172,7 @@ export function MobileBotNeedsYouGroup({
   renderItem,
   onOpenAsk,
   onDeclineAccess,
+  onDeclineWrite,
   ownerOf,
   client,
   hostName,
@@ -189,6 +192,8 @@ export function MobileBotNeedsYouGroup({
   onOpenAsk: (ask: PhoneAsk) => void
   /** Declines an access request; resolves whether the host took it. */
   onDeclineAccess?: (request: ConnectorAccessRequest) => Promise<boolean>
+  /** Declines a waiting connector write. */
+  onDeclineWrite?: (request: PhoneWriteApproval) => void
   /** The host's client, which the rows' answers and a chat's Skip go through. */
   client: RpcClient | null
   hostName: string
@@ -203,6 +208,7 @@ export function MobileBotNeedsYouGroup({
   // Answered asks already left `asks`.
   const unanswered = useNeedsYouUnanswered(items, needsYouItemKey)
   const answer = useNeedsYouAnswer(showToast)
+  const declineWrite = (request: PhoneWriteApproval) => () => onDeclineWrite?.(request)
   // Items are questions too: after the chats' asks, before access and sign-ins.
   const rows: Row[] = [
     ...asks.filter((ask) => !last(ask)).map(askRow),
@@ -246,6 +252,16 @@ export function MobileBotNeedsYouGroup({
                     now={now}
                     disabled={disabled}
                     onOpen={row.ask.open.pairedAsk.home ? () => onOpenAsk(row.ask!) : null}
+                  />
+                ) : row.ask?.open && 'write' in row.ask.open ? (
+                  <MobileWriteApprovalRow
+                    key={row.key}
+                    title={row.ask.title}
+                    request={row.ask.open.write}
+                    now={now}
+                    disabled={disabled}
+                    onOpen={() => onOpenAsk(row.ask!)}
+                    onDecline={onDeclineWrite && declineWrite(row.ask.open.write)}
                   />
                 ) : row.ask?.open && 'access' in row.ask.open ? (
                   <AccessAskRow

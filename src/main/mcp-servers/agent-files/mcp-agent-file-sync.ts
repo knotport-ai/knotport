@@ -2,22 +2,18 @@
 // user allows it per agent, Knotport keeps one `knotport mcp connect` entry per server there (on for that
 // agent), and takes them back out when the server goes, is turned off for the agent, or the consent
 // is withdrawn. Entries another Knotport or the user owns are never touched.
-import { mkdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import { isBlankFileContent } from '../../../shared/file-content/blank-file-content'
 import { MCP_FILE_AGENTS, type McpFileAgent } from '../../../shared/mcp-servers/mcp-servers'
 import { thisAppKnotportCliLauncher } from '../../cli/launchers/this-app-knotport-cli-launcher'
 import {
   readAgentConfigBackupText,
   readAgentConfigText,
-  removeAgentConfigIfUnchanged,
-  restoreHeldAgentConfig,
-  writeAgentConfigIfUnchanged,
-  type AgentConfigRemoval
+  restoreHeldAgentConfig
 } from '../agent-configs/agent-config-file-write'
+import { publishAgentConfig } from '../agent-configs/agent-config-publish'
 import {
   agentMcpConfigLocations,
   type AgentMcpConfigContext
@@ -45,6 +41,8 @@ import {
   withoutKnotportEntries,
   type McpAgentFileEdit
 } from './mcp-agent-file-text'
+
+type FileAgentEdit = McpAgentFileEdit & { agent: McpFileAgent }
 
 /** A file that changes under every attempt is left for the next change to sync. */
 const ATTEMPTS = 3
@@ -100,7 +98,7 @@ async function syncAgentFile(
   if (!location) {
     return
   }
-  const edit: McpAgentFileEdit = {
+  const edit: FileAgentEdit = {
     agent,
     format: location.format,
     markers: mcpAgentFileMarkers(deps.userDataPath)
@@ -117,7 +115,7 @@ async function syncAgentFile(
 
 async function syncFile(
   path: string,
-  edit: McpAgentFileEdit,
+  edit: FileAgentEdit,
   wanted: ReadonlyMap<string, McpAgentFileEntry>,
   deps: McpAgentFileSyncDeps
 ): Promise<void> {
@@ -162,7 +160,7 @@ function editBase(
 /** False when the file changed while it was being written, so the caller reads it again. */
 async function syncFileOnce(
   path: string,
-  edit: McpAgentFileEdit,
+  edit: FileAgentEdit,
   wanted: ReadonlyMap<string, McpAgentFileEntry>,
   deps: McpAgentFileSyncDeps
 ): Promise<boolean> {
@@ -254,7 +252,10 @@ async function syncFileOnce(
       : added
   if (
     next !== current &&
-    !(await publish(path, next, current, { held, emptyText: edit.format === 'toml' ? '' : '{}\n' }))
+    !(await publishAgentConfig(path, next, current, {
+      held,
+      emptyText: edit.format === 'toml' ? '' : '{}\n'
+    }))
   ) {
     return false
   }
@@ -274,30 +275,6 @@ async function syncFileOnce(
       : null
   )
   return true
-}
-
-/** Writes `next` (null deletes the file) only while the file still holds `current`. */
-async function publish(
-  path: string,
-  next: string | null,
-  current: string | null,
-  removal: AgentConfigRemoval
-): Promise<boolean> {
-  if (current === null) {
-    await mkdir(dirname(path), { recursive: true })
-    try {
-      await writeFile(path, next ?? '', { flag: 'wx', mode: 0o600, flush: true })
-      return true
-    } catch (error) {
-      if (errnoCodeOrUnknown(error) === 'EEXIST') {
-        return false
-      }
-      throw error
-    }
-  }
-  return next === null
-    ? await removeAgentConfigIfUnchanged(path, current, removal)
-    : await writeAgentConfigIfUnchanged(path, next, current)
 }
 
 /**

@@ -58,7 +58,10 @@ const inputVariants = cva('', {
     focusFeedback: {
       default: '',
       border: 'focus-visible:border-ring/70 focus-visible:ring-0',
-      quiet: 'focus-visible:border-border focus-visible:ring-0'
+      quiet: 'focus-visible:border-border focus-visible:ring-0',
+      // The field around it shows focus by its fill, and says what is wrong in words. Important, since
+      // Settings draws its focus outline and invalid ring outside Tailwind's layers.
+      field: 'shadow-none! outline-none! focus-visible:ring-0'
     }
   },
   compoundVariants: [{ density: 'compact', surface: 'default', className: 'bg-input/50' }],

@@ -6,6 +6,7 @@ import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { announceGoogleAccounts } from './google-accounts-changed'
 import { googleSignInRunError } from './google-copy'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -53,8 +54,10 @@ function publish(target: RuntimeClientTarget, view: GoogleHostView, read: number
     return
   }
   inFlightReadOf.delete(key)
+  const before = views.get(key)?.view
   views.set(key, { view, read, pending: false })
   notify()
+  announceGoogleAccounts(before, view)
 }
 function notify(): void {
   for (const listener of listeners) {

@@ -47,7 +47,9 @@ const REASON_LABELS: Readonly<Record<ContextAccessReason, string>> = {
   write_forbidden: 'Write access blocked by policy',
   non_owner_denied: 'Blocked for non-owner caller',
   repo_not_allowed: 'Repository outside allowlist',
-  account_not_allowed: 'Account outside allowlist'
+  account_not_allowed: 'Account outside allowlist',
+  approval_mismatch: 'Request changed after it was approved',
+  client_revoked: 'External agent was removed'
 }
 
 const VERDICT_STYLE = {

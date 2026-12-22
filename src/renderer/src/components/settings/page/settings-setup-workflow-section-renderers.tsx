@@ -146,10 +146,10 @@ export function renderIntegrationsSettingsSection(
   return (
     <SettingsSection
       id="integrations"
-      title={t('auto.components.settings.Settings.c9ca101a3b', 'Integrations')}
+      title={t('settings.connections.title', 'Connections')}
       description={t(
-        'auto.components.settings.Settings.b07041697f',
-        'Manage the services you and your bots use.'
+        'settings.connections.description',
+        'Accounts, agents and MCP servers this computer shares.'
       )}
       searchEntries={navigation.getSectionSearchEntries('integrations')}
     >

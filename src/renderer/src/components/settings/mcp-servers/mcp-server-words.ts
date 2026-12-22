@@ -2,7 +2,12 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { BotToolProblem } from '../../../../../shared/bot-tools'
 import { botToolSignInUnreadable } from '../../../../../shared/bot-tool-sign-in'
-import type { McpAgentProblem, McpServer } from '../../../../../shared/mcp-servers/mcp-servers'
+import {
+  isMcpServerOnInWorkspace,
+  normalizeMcpAgentId,
+  type McpAgentProblem,
+  type McpServer
+} from '../../../../../shared/mcp-servers/mcp-servers'
 import { MCP_SERVER_CATALOG } from '../../../../../shared/mcp-servers/mcp-server-catalog'
 import { botToolTitle } from '../../../../../shared/bots/bot-tool-labels'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
@@ -177,4 +182,21 @@ export function mcpAgentLabel(agent: string): string {
 /** "Claude Code, Codex and Gemini CLI". */
 export function mcpAgentNames(agents: readonly string[], locale: string): string {
   return new Intl.ListFormat(locale, { type: 'conjunction' }).format(agents.map(mcpAgentLabel))
+}
+
+/** Why the list itself keeps a server from a bot, whose own switch can't undo that; null when it doesn't. */
+export function mcpServerKeptFromBot(
+  server: Pick<McpServer, 'agentsOff' | 'workspaces'>,
+  bot: { agent: string },
+  t: Translate
+): string | null {
+  const agent = normalizeMcpAgentId(bot.agent)
+  if (server.agentsOff.includes(agent)) {
+    return t('bots.shared.offForAgent', 'Off for {{agent}} in MCP servers', {
+      agent: mcpAgentLabel(agent)
+    })
+  }
+  return isMcpServerOnInWorkspace(server.workspaces, null)
+    ? null
+    : t('bots.shared.workspacesOnly', 'Limited to some workspaces in MCP servers')
 }

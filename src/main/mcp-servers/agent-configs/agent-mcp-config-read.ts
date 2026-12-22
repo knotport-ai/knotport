@@ -38,6 +38,8 @@ export type AgentMcpConfigName = {
   scope: AgentMcpConfigLocation['scope']
   /** Claude's per-folder servers in its user file. */
   projectPath?: string
+  /** The URL or command line the entry names, even one Knotport can't carry; never its headers or env. */
+  detail?: string
   /** Switched off by a file-wide list (an entry's own flag shows on its server). */
   disabled: boolean
 }
@@ -48,6 +50,16 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** A copy of the object's own keys only, so nothing reads through its prototype. */
 function record(value: unknown): Record<string, unknown> | null {
   return isRecord(value) ? Object.fromEntries(Object.entries(value)) : null
+}
+
+/** The entry's URL, or its command line, however its agent spells it. */
+function entryDetail(raw: unknown): string | undefined {
+  if (!isRecord(raw)) {
+    return undefined
+  }
+  const url = [raw.url, raw.httpUrl, raw.serverUrl].find((value) => typeof value === 'string')
+  const words = [raw.command, raw.args].flat().filter((word) => typeof word === 'string')
+  return url ?? (words.length > 0 ? words.join(' ') : undefined)
 }
 
 /** The file's parsed top level, or null when it doesn't parse as its format. */
@@ -255,15 +267,19 @@ export async function readAgentMcpServerNames(
       const blocks = agentMcpServerBlocks(location, parsed, options.skipProject ?? (() => false))
       return {
         names: blocks.flatMap((block) =>
-          Object.entries(record(valueAtKeyPath(parsed, block.path)) ?? {}).map(([name, raw]) => ({
-            name,
-            scope: location.scope,
-            ...(block.projectPath ? { projectPath: block.projectPath } : {}),
-            // Parsed config is plain data, so its own flags are read in place.
-            disabled:
-              (block.disabledNames?.has(name) ?? false) ||
-              (isRecord(raw) && agentMcpConfigEntryDisabled(raw, block.dialect))
-          }))
+          Object.entries(record(valueAtKeyPath(parsed, block.path)) ?? {}).map(([name, raw]) => {
+            const detail = entryDetail(raw)
+            return {
+              name,
+              scope: location.scope,
+              ...(block.projectPath ? { projectPath: block.projectPath } : {}),
+              ...(detail ? { detail } : {}),
+              // Parsed config is plain data, so its own flags are read in place.
+              disabled:
+                (block.disabledNames?.has(name) ?? false) ||
+                (isRecord(raw) && agentMcpConfigEntryDisabled(raw, block.dialect))
+            }
+          })
         ),
         servers: serversInBlocks(location, parsed, blocks, true),
         folderDisabled: blocks.flatMap((block) =>

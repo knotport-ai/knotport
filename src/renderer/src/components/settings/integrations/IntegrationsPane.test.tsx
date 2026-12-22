@@ -6,6 +6,7 @@ import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/co
 import { getProviderRuntimeContextKey } from '@/runtime/hosts/observations/provider-runtime-context'
 import { useAppStore } from '@/store'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
+import { requestSettingsTargetReveal } from '../section-layout/settings-target-highlight'
 import { IntegrationsPane } from './IntegrationsPane'
 
 const callRuntimeRpcMock = vi.fn()
@@ -64,9 +65,6 @@ beforeEach(() => {
     if (method === 'contextAdapters.listConnections') {
       return { connections: [] }
     }
-    if (method === 'contextAdapters.listPendingApprovals') {
-      return { approvals: [] }
-    }
     if (method === 'bots.composio.key') {
       return { key: 'none', hint: null }
     }
@@ -115,13 +113,13 @@ function renderPane() {
 }
 
 describe('IntegrationsPane', () => {
-  it('renders Connected apps, More Git hosts, and unified icon badges with zero duplicate GitHub/Linear cards', async () => {
+  it('renders the shared accounts, More Git hosts, and unified icon badges with zero duplicate GitHub/Linear cards', async () => {
     const { container } = renderPane()
 
-    expect(screen.getByText('Connected apps')).toBeTruthy()
+    expect(screen.getByText('Host shared accounts')).toBeTruthy()
     expect(screen.getByText('More Git hosts')).toBeTruthy()
     const groups = container.querySelectorAll('[data-settings-group-card]')
-    expect(groups).toHaveLength(3)
+    expect(groups).toHaveLength(5)
     for (const group of groups) {
       expect(group.classList.contains('border')).toBe(false)
       expect(group.classList.contains('bg-settings-surface')).toBe(false)
@@ -134,8 +132,16 @@ describe('IntegrationsPane', () => {
     expect(screen.getAllByText('GitHub')).toHaveLength(1)
     expect(screen.getAllByText('Linear')).toHaveLength(1)
 
-    // Embedded GitHub CLI & Linear task-provider controls stay accessible under their unified entries.
-    expect(screen.getByTestId('github-cli-subrow')).toBeTruthy()
+    // The gh CLI and Linear's issue tracker wait inside their closed rows, which open to them.
+    for (const [subrow, name] of [
+      ['github-cli-subrow', 'GitHub'],
+      ['linear-task-provider-subrow', 'Linear']
+    ] as const) {
+      const closed = screen.getByTestId(subrow).closest('[inert]')
+      expect(closed).not.toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: `Who can use ${name}` }))
+      expect(screen.getByTestId(subrow).closest('[inert]')).toBeNull()
+    }
     expect(screen.getByTestId('composio-status-pill').getAttribute('data-slot')).toBe(
       'status-badge'
     )
@@ -143,9 +149,8 @@ describe('IntegrationsPane', () => {
       'status-badge'
     )
     expect(screen.getByText('PR reviews and checks (gh CLI)')).toBeTruthy()
-    expect(screen.getByTestId('linear-task-provider-subrow')).toBeTruthy()
     expect(screen.getByText('Issue tracker')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add Linear access' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Connect · Issue tracker' })).toBeTruthy()
 
     // All 11 integrations share the unified bare 20 px brand column.
     const expectedBadges = [
@@ -168,6 +173,18 @@ describe('IntegrationsPane', () => {
       expect(badge?.className).not.toContain('ring-1')
       expect(badge?.querySelector('img,svg')).not.toBeNull()
     }
+  })
+
+  it('opens Linear’s row for a jump to its issue tracker', () => {
+    renderPane()
+    const subrow = screen.getByTestId('linear-task-provider-subrow')
+    act(() => requestSettingsTargetReveal(subrow))
+    expect(
+      screen.getByRole('button', { name: 'Who can use Linear' }).getAttribute('aria-expanded')
+    ).toBe('true')
+    expect(
+      screen.getByRole('button', { name: 'Issue tracker' }).getAttribute('aria-expanded')
+    ).toBe('true')
   })
 
   it('collapses Advanced bridges by default and expands on click or matching Settings Search', async () => {

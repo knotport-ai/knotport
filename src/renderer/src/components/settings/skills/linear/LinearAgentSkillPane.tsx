@@ -148,7 +148,7 @@ export function LinearAgentSkillPane(): React.JSX.Element {
           className="h-auto p-0 text-xs align-baseline"
           onClick={openIntegrationSettings}
         >
-          {t('auto.components.settings.LinearAgentSkillPane.manageConnectionLink', 'Integrations')}
+          {t('auto.components.settings.LinearAgentSkillPane.manageConnectionLink', 'Connections')}
         </Button>
       </p>
 

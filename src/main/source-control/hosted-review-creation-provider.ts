@@ -96,7 +96,7 @@ export function reviewCopy(provider: HostedReviewProvider): {
       shortLabel: 'PR',
       reviewLabel: 'pull request',
       providerName: 'Gitea',
-      authInstruction: 'Set KNOTPORT_GITEA_TOKEN and Gitea server URL in Settings > Integrations'
+      authInstruction: 'Set KNOTPORT_GITEA_TOKEN and Gitea server URL in Settings > Connections'
     }
   }
   if (provider === 'bitbucket') {
@@ -104,7 +104,7 @@ export function reviewCopy(provider: HostedReviewProvider): {
       shortLabel: 'PR',
       reviewLabel: 'pull request',
       providerName: 'Bitbucket',
-      authInstruction: 'Connect Bitbucket in Settings > Integrations'
+      authInstruction: 'Connect Bitbucket in Settings > Connections'
     }
   }
   return {

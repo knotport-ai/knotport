@@ -118,6 +118,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     ['contextAdapters.'],
     async () => (await import('./context-adapters')).CONTEXT_ADAPTER_METHODS
   ),
+  group(['mcpHub.'], async () => (await import('./mcp-hub')).MCP_HUB_METHODS),
   group(['collab.'], async () => (await import('./collab')).COLLAB_METHODS),
   group(['cos.'], async () => (await import('./chief-of-staff')).COS_METHODS),
   group(

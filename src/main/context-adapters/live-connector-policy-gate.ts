@@ -1,27 +1,39 @@
 import { randomUUID } from 'node:crypto'
+import { getActiveApprovedWrite } from '../runtime/rpc/callers/active-call'
+import type { ApprovedWriteCaller } from '../runtime/rpc/callers/rpc-caller-identity'
 import {
   evaluateBotConnectorAccess,
   isGitHubPrApproveAction
 } from '../../shared/context-adapters/permission-policy'
+import { writeActionSummary } from '../../shared/context-adapters/write-action-summary'
 import type {
-  BotConnectorPermissionMode,
   ContextAccessDecision,
   ContextAccessReason,
   ContextConnectorId,
-  ContextOperation,
   ContextWriteAction,
   WriteApprovalRequest
 } from '../../shared/context-adapters/types'
 import { GITHUB_BROKER_MERGE_ACTION } from '../../shared/security/github-broker-contract'
 import type { GrantBot } from './connector-grants'
 import {
+  botName,
   grantsOfBot,
   resolvePolicyStore,
   type ConnectorPolicyStore
 } from './connector-policy-store'
+import type {
+  LiveConnectorPolicyInput,
+  LiveConnectorPolicyResult
+} from './live-connector-policy-input'
 import { formatLiveConnectorDenialMessage, parseGitHubTargetRepo } from './live-connector-denial'
+import { approvalDigest, approvalReplay, enqueueWriteApproval } from './write-approval-enqueue'
 
 export { parseGitHubTargetRepo }
+export { externalClientPolicyInput } from './live-connector-policy-input'
+export type {
+  LiveConnectorPolicyInput,
+  LiveConnectorPolicyResult
+} from './live-connector-policy-input'
 export { _resetLiveConnectorPolicyTestFallbackForTests } from './connector-policy-store'
 
 export type LiveConnectorPolicyErrorCode =
@@ -39,43 +51,6 @@ export class LiveConnectorPolicyError extends Error {
     this.name = 'LiveConnectorPolicyError'
   }
 }
-
-export type LiveConnectorPolicyInput = {
-  botId: string
-  connector: ContextConnectorId
-  operation: ContextOperation
-  actionKind: string
-  targetRepo?: string | null
-  actsFor: 'owner' | 'non_owner'
-  tainted?: boolean
-  accountId?: string
-  payload?: Record<string, unknown>
-  summary?: string
-  /** The bot's record when the caller holds it; otherwise the host's bots are asked. */
-  bot?: GrantBot
-  contextRuntime?: ConnectorPolicyStore
-}
-
-export type LiveConnectorPolicyResult =
-  | {
-      allowed: true
-      decision: 'allow'
-      reason: 'allowed'
-      mode: BotConnectorPermissionMode
-    }
-  | {
-      allowed: false
-      decision: 'requires_approval'
-      reason: 'requires_write_approval'
-      mode: 'ask_on_write'
-      approvalRequest: WriteApprovalRequest
-    }
-  | {
-      allowed: false
-      decision: 'deny'
-      reason: Exclude<ContextAccessReason, 'allowed' | 'requires_write_approval'>
-      mode: BotConnectorPermissionMode
-    }
 
 const HIGH_IMPACT_GITHUB_WRITE_ACTIONS: ReadonlySet<string> = new Set([
   GITHUB_BROKER_MERGE_ACTION,
@@ -117,6 +92,35 @@ function buildApprovalDecision(
   }
 }
 
+type ApprovalAsk = Omit<WriteApprovalRequest, 'id' | 'status' | 'createdAt'>
+
+const UNASKABLE_WRITE =
+  'This action cannot be approved yet; set the connector to Auto write to allow it.'
+
+/** The GitHub broker's merge has its own runner; every other approved write runs its replay. */
+function canRunApproved(input: LiveConnectorPolicyInput): boolean {
+  return input.replay !== undefined || input.actionKind === GITHUB_BROKER_MERGE_ACTION
+}
+
+/**
+ * The gate a write was stopped at runs again when its approval does. It opens only for the call the
+ * owner approved, while that request is being run; the executor has already checked the grant.
+ */
+function approvedDecision(
+  approved: ApprovedWriteCaller,
+  ask: ApprovalAsk,
+  indexDb: ConnectorPolicyStore['indexDb'],
+  judged: ContextAccessDecision
+): ContextAccessDecision {
+  const matches =
+    approved.principalKey === ask.botId &&
+    indexDb.getApprovalRequest(approved.requestId)?.status === 'approved' &&
+    approvalDigest(ask) === approved.digest
+  return matches
+    ? { allowed: true, decision: 'allow', reason: 'allowed', mode: judged.mode }
+    : { allowed: false, decision: 'deny', reason: 'approval_mismatch', mode: judged.mode }
+}
+
 /**
  * Evaluates the 4-pill connector policy (`off | read | ask_on_write | auto_write`), GitHub
  * `allowedRepos`, non-owner isolation, and taint downgrade, recording every decision in `context_audit_log`.
@@ -124,11 +128,16 @@ function buildApprovalDecision(
 export function evaluateLiveConnectorPermission(
   input: LiveConnectorPolicyInput
 ): LiveConnectorPolicyResult {
-  const { indexDb, approvalQueue } = resolvePolicyStore(input.contextRuntime)
-  const grant = grantsOfBot(input.bot ?? input.botId, input.contextRuntime).find(
-    input.botId,
-    input.connector
-  )
+  const store = resolvePolicyStore(input.contextRuntime)
+  const { indexDb } = store
+  const principalType = input.principalType ?? 'bot'
+  const principalKey = input.principalKey ?? input.botId
+  // A bot's rows are made on first read; an external client has its own from the moment it attached.
+  const grants =
+    principalType === 'external_client'
+      ? indexDb.grants
+      : grantsOfBot(input.bot ?? input.botId, input.contextRuntime)
+  const grant = grants.find(principalKey, input.connector)
   const tainted = input.tainted === true
 
   const payload: Record<string, unknown> = {
@@ -137,6 +146,7 @@ export function evaluateLiveConnectorPermission(
   }
   const summary =
     input.summary ??
+    (input.replay ? writeActionSummary(input.replay.method, payload) : null) ??
     `${input.actionKind} on ${String(input.connector)}${input.targetRepo ? ` (${input.targetRepo})` : ''}`
   const writeAction: ContextWriteAction | undefined =
     input.operation === 'write'
@@ -152,8 +162,9 @@ export function evaluateLiveConnectorPermission(
   const isOwner = input.actsFor === 'owner'
   // No row is Off: every bot has its rows, and only a bot this host doesn't know lacks them.
   const mode = grant?.mode ?? 'off'
-  let decision = evaluateBotConnectorAccess({
-    botId: input.botId,
+  let unaskable: true | undefined
+  let decision: ContextAccessDecision = evaluateBotConnectorAccess({
+    botId: principalKey,
     connectorId: input.connector,
     mode: isOwner && tainted && mode === 'auto_write' ? 'ask_on_write' : mode,
     allowedRepos: grant?.allowedRepos,
@@ -167,9 +178,29 @@ export function evaluateLiveConnectorPermission(
   if (
     decision.decision === 'allow' &&
     input.operation === 'write' &&
-    isHighImpactGitHubWrite(input.connector, input.actionKind, writeAction)
+    (input.alwaysAsk === true ||
+      isHighImpactGitHubWrite(input.connector, input.actionKind, writeAction))
   ) {
     decision = buildApprovalDecision(input, payload, summary)
+  }
+  const ask: ApprovalAsk = {
+    botId: principalKey,
+    principalType,
+    requesterLabel: input.requesterLabel ?? input.bot?.name ?? botName(input.botId),
+    connectorId: input.connector,
+    accountId: input.accountId,
+    action: input.actionKind,
+    payload,
+    summary,
+    ...(input.replay ? { replay: approvalReplay(input.replay.method, input.replay.params) } : {}),
+    ...(input.originSessionId ? { originSessionId: input.originSessionId } : {})
+  }
+  const approved = input.operation === 'write' ? getActiveApprovedWrite() : undefined
+  if (approved) {
+    decision = approvedDecision(approved, ask, indexDb, decision)
+  } else if (decision.decision === 'requires_approval' && !canRunApproved(input)) {
+    decision = { allowed: false, decision: 'deny', reason: 'write_forbidden', mode }
+    unaskable = true
   }
 
   const purposeParts = [input.actionKind]
@@ -182,7 +213,8 @@ export function evaluateLiveConnectorPermission(
   indexDb.recordAudit({
     id: randomUUID(),
     timestamp: Date.now(),
-    botId: input.botId,
+    botId: principalKey,
+    principalType,
     connectorId: input.connector,
     operation: input.operation,
     decision: decision.decision,
@@ -195,18 +227,7 @@ export function evaluateLiveConnectorPermission(
     return decision
   }
   if (decision.decision === 'requires_approval') {
-    const approvalRequest: WriteApprovalRequest = approvalQueue
-      ? approvalQueue.enqueue(decision.approvalRequest)
-      : (() => {
-          const created: WriteApprovalRequest = {
-            ...decision.approvalRequest,
-            id: randomUUID(),
-            status: 'pending',
-            createdAt: Date.now()
-          }
-          indexDb.saveApprovalRequest(created)
-          return created
-        })()
+    const approvalRequest = enqueueWriteApproval(store, ask)
     return {
       allowed: false,
       decision: 'requires_approval',
@@ -215,7 +236,15 @@ export function evaluateLiveConnectorPermission(
       approvalRequest
     }
   }
-  return decision
+  return {
+    ...decision,
+    ...(unaskable ? { unaskable } : {}),
+    ...(decision.reason === 'repo_not_allowed' &&
+    mode === 'auto_write' &&
+    !grant?.allowedRepos?.length
+      ? { needsRepoAllowlist: true }
+      : {})
+  }
 }
 
 /** Mandatory live connector enforcement gate: throws `LiveConnectorPolicyError` on deny or pending approval. */
@@ -230,14 +259,20 @@ export function enforceLiveConnectorPermission(
     throw new LiveConnectorPolicyError(
       'connector_approval_required',
       result.reason,
-      formatLiveConnectorDenialMessage(input, result.reason, result.approvalRequest.id),
+      formatLiveConnectorDenialMessage(input, result.reason, {
+        approvalRequestId: result.approvalRequest.id
+      }),
       result.approvalRequest
     )
   }
   throw new LiveConnectorPolicyError(
     'connector_permission_denied',
     result.reason,
-    formatLiveConnectorDenialMessage(input, result.reason)
+    result.unaskable
+      ? UNASKABLE_WRITE
+      : formatLiveConnectorDenialMessage(input, result.reason, {
+          needsRepoAllowlist: result.needsRepoAllowlist
+        })
   )
 }
 

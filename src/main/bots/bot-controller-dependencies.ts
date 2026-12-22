@@ -30,6 +30,8 @@ export type BotControllerDependencies = {
   forgetBot?: (botId: string) => Promise<void>
   /** The host's connector grant table, which holds what a bot's Google and MCP fields only show. */
   connectorGrants?: {
+    /** A bot is about to be made: whatever tells the bots before it apart must be on the table. */
+    beforeNewBot?: () => void
     /** The owner changed those fields: write the table before the record is saved. */
     edited: (before: Bot, after: Bot) => void
     /** The record with those fields as the table has them; the same object when nothing differs. */

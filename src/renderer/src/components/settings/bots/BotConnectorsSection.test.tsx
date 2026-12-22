@@ -116,7 +116,8 @@ it('lists unconnected Apple services under On this Mac as standard connector row
   ]) {
     const row = name.closest('.group\\/header')
     expect(row?.className).toBe(googleRow?.className)
-    expect(row?.querySelector('.lucide-chevron-right')).toBeTruthy()
+    // Only a row that opens something ends in a chevron; a fix ends on the same edge without one.
+    expect(row?.querySelector('.lucide-chevron-right') !== null).toBe(name !== reminders)
   }
   expect(container.querySelector('[data-connector-card]')).toBeNull()
   expect(screen.queryByRole('button', { name: /^Connect( Apple)?$/ })).toBeNull()

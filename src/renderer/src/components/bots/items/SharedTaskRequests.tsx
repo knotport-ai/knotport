@@ -7,6 +7,7 @@ import type { ChatTask } from '../../../../../shared/bots/bot-chat-tasks'
 import { botItemOwnerActionLabel } from '../../../../../shared/bots/bot-item-owner-action'
 import type { BotItemStatusGlyphKind } from '../../../../../shared/bots/bot-item-status-glyphs'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
+import { writeApprovalDetails } from '../../../../../shared/context-adapters/write-approval-details'
 import { useBotOwnChatTree } from '../use-bot-chat-tree'
 import { chatNeedsYouEntries, chatSharedAsks, type ChatNeedsYouEntry } from './chat-needs-you'
 import { PendingDecisionPill } from './PendingDecisionPill'
@@ -28,6 +29,7 @@ type ChatPlace = {
 
 type Place = ChatPlace | { pendingFor: string | null }
 
+const SHOWN_DETAILS = 4
 const NO_NUMBERS: readonly number[] = []
 const NO_TASKS: readonly ChatTask[] = []
 const NO_ASKS: readonly ChatNeedsYouEntry[] = []
@@ -69,6 +71,11 @@ function ConnectorApprovalCard({ request }: { request: WriteApprovalRequest }): 
   const [settled, setSettled] = useState<string | null>(null)
   const status = request.status === 'expired' ? 'expired' : settled
   const { glyph, label } = connectorApprovalStatus(status, t)
+  // The account is on the line above.
+  const details = writeApprovalDetails({ ...request, accountId: undefined }, t).slice(
+    0,
+    SHOWN_DETAILS
+  )
 
   const decide = async (approve: boolean): Promise<void> => {
     if (busy || status !== null) {
@@ -96,9 +103,20 @@ function ConnectorApprovalCard({ request }: { request: WriteApprovalRequest }): 
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <div className="font-medium leading-4.5 text-foreground">{request.summary}</div>
         <div className="text-2xs leading-4 text-muted-foreground">
-          {request.connectorId} · {request.action}
-          {request.accountId ? ` · ${request.accountId}` : ''}
+          {[request.requesterLabel, request.connectorId, request.accountId]
+            .filter(Boolean)
+            .join(' · ')}
         </div>
+        {details.length > 0 ? (
+          <dl className="mt-0.5 text-2xs leading-4">
+            {details.map((detail) => (
+              <div key={detail.field} className="flex gap-1.5">
+                <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
+                <dd className="line-clamp-3 min-w-0 text-foreground">{detail.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
       <span role="status" className="sr-only">
         {status === null ? null : label}

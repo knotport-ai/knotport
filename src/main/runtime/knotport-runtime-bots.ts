@@ -50,6 +50,7 @@ import {
   withGrantFields
 } from '../context-adapters/connector-grants'
 import {
+  ensureGrantDefaults,
   forgetBotGrants,
   grantsOfBot,
   installConnectorGrantBots
@@ -132,6 +133,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
       forgetBotGrants(botId)
     },
     connectorGrants: {
+      beforeNewBot: () => ensureGrantDefaults(),
       edited: (before, after) => recordBotGrantEdit(grantsOfBot(before), before, after),
       shown: (bot) => withGrantFields(grantsOfBot(bot), bot)
     },
@@ -143,6 +145,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
   /** How the grant table finds this host's bots and tells their records it changed. */
   readonly connectorGrantBots = installConnectorGrantBots({
     find: (botId) => this.bots.list().find((bot) => bot.id === botId),
+    list: () => this.bots.list(),
     refresh: (botId) =>
       void this.bots.refreshGrantFields(botId).catch((error: unknown) => {
         console.warn("[bots] could not refresh a bot's connector fields", error)
@@ -308,6 +311,11 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
   /** The agents shared with this computer's account changed. Sent with no bots of its own too: a
    *  phone listing those agents reads the notice. */
   readonly notifySharedBotsChanged = (): void => this.emitBotsChanged({ kinds: ['bot'] })
+
+  /** A connector write began or stopped waiting for the owner; who asked, when a bot did. Sent with
+   *  no bots here too: an external client's requests show in the same places. */
+  readonly notifyWriteApprovalsChanged = (botIds: readonly string[]): void =>
+    this.emitBotsChanged({ kinds: ['items'], botIds })
 
   private emitBotsChanged(scope: BotChangeScope): void {
     this.notifier?.botsChanged?.(scope)

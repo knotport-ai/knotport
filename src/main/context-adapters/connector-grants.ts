@@ -1,8 +1,14 @@
 // What the single grant table means for a bot: the rows a bot starts with, what the owner's Google and
 // MCP switches write, and the read-only fields older clients still find on the bot's record.
 import type { Bot } from '../../shared/bot-types'
+import { botMcpServers, type BotMcpServers } from '../../shared/bots/bot-mcp-servers'
+import { GOOGLE_CONNECTORS } from '../../shared/connections/connection-views'
 import { isChiefOfStaffBot } from '../../shared/bots/chief-of-staff-policy'
-import type { ContextConnectorId } from '../../shared/context-adapters/types'
+import type {
+  BotConnectorPermissionMode,
+  ContextConnectorId
+} from '../../shared/context-adapters/types'
+import { BOT_DEFAULT_MODES, GRANT_DEFAULTS_EPOCH } from '../../shared/mcp-hub/hub-defaults'
 import { googleEmailKey, type BotGoogleAccess } from '../../shared/google/google-bot-accounts'
 import type {
   ConnectorGrant,
@@ -10,9 +16,30 @@ import type {
   ConnectorGrantWrite
 } from './connector-grant-store'
 
-export const GOOGLE_GRANT_CONNECTORS = ['gmail', 'google_calendar', 'google_drive'] as const
+export const GOOGLE_GRANT_CONNECTORS = GOOGLE_CONNECTORS
 export const HOST_MCP_CONNECTOR = 'host_mcp'
 export const NETWORK_CONNECTOR = 'network'
+
+export const GRANT_DEFAULTS_EPOCH_KEY = 'defaults_epoch'
+
+/** True once every bot from before the asking defaults has its rows, so an unseeded one is new. */
+export function grantDefaultsMigrated(store: ConnectorGrantStore): boolean {
+  return store.meta(GRANT_DEFAULTS_EPOCH_KEY) === GRANT_DEFAULTS_EPOCH
+}
+
+/** What a connector is granted when nothing says otherwise: asking before each write, since
+ *  `migrateGrantDefaults` gave every earlier bot what it had. A Superagent only reads. */
+export function defaultMode(
+  store: ConnectorGrantStore,
+  bot: GrantBot,
+  connector: keyof typeof BOT_DEFAULT_MODES
+): BotConnectorPermissionMode {
+  return grantDefaultsMigrated(store)
+    ? isChiefOfStaffBot(bot)
+      ? 'read'
+      : BOT_DEFAULT_MODES[connector]
+    : 'auto_write'
+}
 
 /** The live tools every bot has had from the start: its owner's gh and Linear, posting where it was
  *  woken, and publishing pages. They are rows like any other, so the owner can turn each one off. */
@@ -20,22 +47,25 @@ const BASELINE_CONNECTORS = ['github', 'linear', 'slack', NETWORK_CONNECTOR] as 
 
 export type BotGrantFields = Pick<
   Bot,
-  'google' | 'googleAccounts' | 'hostMcpServers' | 'allowedMcpServers'
+  'google' | 'googleAccounts' | 'hostMcpServers' | 'allowedMcpServers' | 'blockedMcpServers'
 >
-export type GrantBot = BotGrantFields & Pick<Bot, 'id'> & Partial<Pick<Bot, 'chiefOfStaff'>>
+export type GrantBot = BotGrantFields &
+  Pick<Bot, 'id'> &
+  Partial<Pick<Bot, 'chiefOfStaff' | 'name' | 'members' | 'shares'>>
 
 const BOT_GRANT_FIELDS = [
   'google',
   'googleAccounts',
   'hostMcpServers',
-  'allowedMcpServers'
+  'allowedMcpServers',
+  'blockedMcpServers'
 ] as const satisfies readonly (keyof BotGrantFields)[]
 
 export function editsBotGrants(updates: Partial<BotGrantFields>): boolean {
   return BOT_GRANT_FIELDS.some((field) => field in updates)
 }
 
-function googleRows(store: ConnectorGrantStore, botId: string): ConnectorGrant[] {
+export function googleRows(store: ConnectorGrantStore, botId: string): ConnectorGrant[] {
   return GOOGLE_GRANT_CONNECTORS.flatMap((connector) => store.find(botId, connector) ?? [])
 }
 
@@ -63,10 +93,9 @@ function turnGoogleOn(store: ConnectorGrantStore, bot: GrantBot): void {
   const rows = googleRows(store, bot.id)
   const wasOn = googleAllowed(rows)
   const accounts = accountScope(bot)
-  // With nothing to go by, on is what it always was: full use, or read for a Superagent.
   const nothingKept = rows.every((row) => row.mode === 'off' && row.scope.resumeMode === undefined)
-  const fresh = isChiefOfStaffBot(bot) ? 'read' : 'auto_write'
   for (const connector of GOOGLE_GRANT_CONNECTORS) {
+    const fresh = isChiefOfStaffBot(bot) ? 'read' : defaultMode(store, bot, connector)
     const row = rows.find((entry) => entry.connectorId === connector)
     if (!row) {
       if (!wasOn && !store.has(bot.id, connector)) {
@@ -100,12 +129,16 @@ function turnGoogleOff(store: ConnectorGrantStore, botId: string): void {
   }
 }
 
-function hostMcpGrant(bot: BotGrantFields): ConnectorGrantWrite | null {
+export function hostMcpGrant(bot: BotGrantFields): ConnectorGrantWrite | null {
   if (bot.allowedMcpServers) {
     const mcpServers = bot.allowedMcpServers
     return { mode: mcpServers.length > 0 ? 'auto_write' : 'off', scope: { mcpServers } }
   }
-  return bot.hostMcpServers === true ? { mode: 'auto_write' } : null
+  if (bot.hostMcpServers !== true) {
+    return null
+  }
+  const mcpServersOff = bot.blockedMcpServers ?? []
+  return { mode: 'auto_write', ...(mcpServersOff.length > 0 ? { scope: { mcpServersOff } } : {}) }
 }
 
 /** Moves a bot saved with Google switches of its own onto the table, changing nothing it can do. */
@@ -115,7 +148,7 @@ function adoptGoogleFields(store: ConnectorGrantStore, bot: GrantBot): void {
     for (const connector of GOOGLE_GRANT_CONNECTORS) {
       if (!store.has(bot.id, connector)) {
         store.put(bot.id, connector, {
-          mode: 'auto_write',
+          mode: defaultMode(store, bot, connector),
           scope: accountScope(bot),
           origin: 'baseline'
         })
@@ -153,9 +186,11 @@ export function seedBotGrants(store: ConnectorGrantStore, bot: GrantBot): boolea
     for (const connector of BASELINE_CONNECTORS) {
       if (!store.has(bot.id, connector)) {
         store.put(bot.id, connector, {
-          mode: 'auto_write',
+          mode: defaultMode(store, bot, connector),
           origin: 'baseline',
-          ...(connector === 'github' ? { scope: { allRepos: true as const } } : {})
+          ...(connector === 'github' && !grantDefaultsMigrated(store)
+            ? { scope: { allRepos: true as const } }
+            : {})
         })
       }
     }
@@ -202,7 +237,8 @@ export function recordBotGrantEdit(
     }
     if (
       before.hostMcpServers !== after.hostMcpServers ||
-      before.allowedMcpServers !== after.allowedMcpServers
+      before.allowedMcpServers !== after.allowedMcpServers ||
+      before.blockedMcpServers !== after.blockedMcpServers
     ) {
       store.put(after.id, HOST_MCP_CONNECTOR, hostMcpGrant(after) ?? { mode: 'off' })
     }
@@ -244,18 +280,17 @@ export function botGoogleGrantAccess(
     : { kind: 'some', accounts: accounts.map(googleEmailKey) }
 }
 
-export type HostMcpAccess =
-  | { kind: 'off' }
-  | { kind: 'all' }
-  | { kind: 'some'; servers: readonly string[] }
-
-export function botHostMcpGrantAccess(store: ConnectorGrantStore, botId: string): HostMcpAccess {
+export function botHostMcpGrantAccess(store: ConnectorGrantStore, botId: string): BotMcpServers {
   const row = store.find(botId, HOST_MCP_CONNECTOR)
   if (!row || row.mode === 'off') {
     return { kind: 'off' }
   }
-  const servers = row.scope.mcpServers
-  return servers === undefined ? { kind: 'all' } : { kind: 'some', servers }
+  const { mcpServers, mcpServersOff } = row.scope
+  return botMcpServers(
+    mcpServers
+      ? { allowedMcpServers: [...mcpServers] }
+      : { hostMcpServers: true, blockedMcpServers: [...(mcpServersOff ?? [])] }
+  )
 }
 
 /** The bot's record with the table's answer in the fields older clients read; the same object when
@@ -268,10 +303,12 @@ export function withGrantFields<T extends GrantBot>(store: ConnectorGrantStore, 
     : undefined
   const hostMcp = store.find(bot.id, HOST_MCP_CONNECTOR)
   const servers = hostMcp?.scope.mcpServers
+  const serversOff = hostMcp && hostMcp.mode !== 'off' ? hostMcp.scope.mcpServersOff : undefined
   const next: BotGrantFields = {
     google: on ? true : bot.google === undefined ? undefined : false,
     googleAccounts: accounts ? [...accounts] : undefined,
     allowedMcpServers: servers ? [...servers] : undefined,
+    blockedMcpServers: serversOff?.length ? [...serversOff] : undefined,
     // A server list replaces the host-wide switch, which then says nothing.
     hostMcpServers: servers
       ? bot.hostMcpServers

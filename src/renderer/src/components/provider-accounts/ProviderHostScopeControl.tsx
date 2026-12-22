@@ -2,6 +2,8 @@ import { ServerCog } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/index'
 import type { ProviderHostScope } from './provider-account-scope'
+import { cn } from '@/lib/class-names'
+import { useIntegrationCardPresentation } from '../integrations/presentation/integration-card-presentation'
 import { useTranslate } from '@/i18n/use-translate'
 
 type ProviderHostScopeControlProps = {
@@ -19,6 +21,7 @@ export function ProviderHostScopeControl({
   followsHostPicker
 }: ProviderHostScopeControlProps): React.JSX.Element {
   const t = useTranslate()
+  const hub = useIntegrationCardPresentation() === 'hub'
   const openSettingsPage = useAppStore((state) => state.openSettingsPage)
   const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
 
@@ -46,7 +49,8 @@ export function ProviderHostScopeControl({
             type="button"
             variant="ghost"
             size="sm"
-            className="shrink-0"
+            // On a hub list, its text ends on the list's edge like every row's.
+            className={cn('shrink-0', hub && '-mr-2.5')}
             onClick={openHostsSettings}
           >
             <ServerCog className="size-3.5" />

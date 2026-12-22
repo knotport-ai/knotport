@@ -1,27 +1,17 @@
 // Where each agent keeps its own MCP servers on this host, and how each file spells them.
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
+import {
+  MCP_CONFIG_AGENTS,
+  type McpConfigAgent
+} from '../../../shared/mcp-servers/mcp-config-agents'
 import type { AgentMcpConfigDialect } from '../../../shared/mcp/agent-mcp-config-entry'
 import { antigravityKnotportHomeFolder } from '../../antigravity/antigravity-agy-knotport-home'
 import { resolveClaudeGlobalConfigFile } from '../../claude/configuration/claude-folder-trust-file'
 import { readUserClaudeConfigDir } from '../../claude-accounts/profiles/claude-profile-paths'
 import { hasCustomCodexHomeOverride } from '../../codex/configuration/homes/codex-real-home-path'
 
-/** The agents whose own MCP config Knotport reads, in the order merged rows name them. */
-export const MCP_CONFIG_AGENTS = [
-  'claude',
-  'codex',
-  'opencode',
-  'gemini',
-  'copilot',
-  'pi',
-  'grok',
-  'cursor',
-  'droid',
-  'amp',
-  'antigravity'
-] as const
-export type McpConfigAgent = (typeof MCP_CONFIG_AGENTS)[number]
+export { MCP_CONFIG_AGENTS, type McpConfigAgent }
 
 export type AgentMcpConfigLocation = {
   agent: McpConfigAgent

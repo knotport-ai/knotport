@@ -122,7 +122,7 @@ export function ConnectorsPermissionsStepPanel(): React.JSX.Element {
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" onClick={openIntegrations}>
           <Settings2 className="size-3.5" />
-          {t('quickTips.connectors.openIntegrations', 'Open Integrations settings')}
+          {t('quickTips.connectors.openIntegrations', 'Open Connections settings')}
         </Button>
       </div>
     </div>

@@ -4,7 +4,8 @@ import type {
   ContextConnectionSummary,
   ContextConnectorId
 } from '../../../../../shared/context-adapters/types'
-import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
+import { connectorsOfAccount } from '../../../../../shared/connections/connection-views'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 
 type RegisteredConnectorMeta = {
   id: ContextConnectorId
@@ -93,16 +94,20 @@ export function connectorDisplayName(connectorId: ContextConnectorId): string {
   return found.nameKey ? translate(found.nameKey, found.displayName) : found.displayName
 }
 
-/** A connected row's name: the host's own, unless the row says more than its brand. */
+/** A connected row's name: the host's own, unless the row says more than its brand or one service. */
 export function connectionDisplayName(connection: ContextConnectionSummary): string {
   const found = REGISTERED_CONNECTORS.find((entry) => entry.id === connection.connectorId)
-  return found?.nameKey ? connectorDisplayName(found.id) : connection.displayName
+  return found && (found.nameKey || found.id === 'gmail')
+    ? connectorDisplayName(found.id)
+    : connection.displayName
 }
 
 type ConnectorRowEntry =
   | {
       kind: 'connected'
       connection: ContextConnectionSummary
+      /** How many accounts of its service are signed in. */
+      accountCount: number
       anchorId?: string
       showDetails: boolean
     }
@@ -111,30 +116,30 @@ type ConnectorRowEntry =
 export function buildConnectorRows(
   connections: readonly ContextConnectionSummary[]
 ): ConnectorRowEntry[] {
-  const rows: ConnectorRowEntry[] = []
-  const seen = new Set<string>()
-
-  for (const meta of REGISTERED_CONNECTORS) {
-    const matching = connections.filter((conn) => conn.connectorId === meta.id)
-    if (matching.length > 0) {
-      matching.forEach((connection, index) => {
-        rows.push({
+  // A Google sign-in is one row whatever it serves.
+  const listed = connections.filter(
+    ({ connectorId }) =>
+      connectorId === 'gmail' || !connectorsOfAccount('gmail').includes(String(connectorId))
+  )
+  const known = REGISTERED_CONNECTORS.flatMap((meta): ConnectorRowEntry[] => {
+    const matching = listed.filter((connection) => connection.connectorId === meta.id)
+    return matching.length > 0
+      ? matching.map((connection, index) => ({
           kind: 'connected',
           connection,
+          accountCount: matching.length,
           anchorId: index === 0 ? meta.anchorId : undefined,
           showDetails: index === matching.length - 1
-        })
-      })
-    } else {
-      rows.push({ kind: 'unconnected', meta, anchorId: meta.anchorId, showDetails: true })
-    }
-    seen.add(String(meta.id))
-  }
-
-  for (const connection of connections) {
-    if (!seen.has(String(connection.connectorId))) {
-      rows.push({ kind: 'connected', connection, showDetails: true })
-    }
-  }
-  return rows
+        }))
+      : [{ kind: 'unconnected', meta, anchorId: meta.anchorId, showDetails: true }]
+  })
+  const others = listed
+    .filter((connection) => !REGISTERED_CONNECTORS.some(({ id }) => id === connection.connectorId))
+    .map((connection): ConnectorRowEntry => ({
+      kind: 'connected',
+      connection,
+      accountCount: 1,
+      showDetails: true
+    }))
+  return [...known, ...others]
 }

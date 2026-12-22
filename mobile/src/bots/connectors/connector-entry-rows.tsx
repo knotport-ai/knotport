@@ -63,8 +63,8 @@ export type ConnectorRowsInput = {
   linear: PhoneLinearView
   githubState: ConnectorGitHubState | null
   githubOff?: boolean
-  /** The emails of the host's Google accounts read so far. */
-  googleEmails: readonly string[]
+  /** The emails of the host's Google accounts; null until read. */
+  googleEmails: readonly string[] | null
   composio: MobileComposio
   /** The bot's tools and their check; null until read. */
   tools: { own: readonly PhoneOwnTool[]; problems: Record<string, BotToolProblem> | null } | null
@@ -112,8 +112,9 @@ export function phoneConnectorEntries(input: PhoneConnectorSources): PhoneConnec
       installations: input.githubState?.account ? input.githubState.installations : [],
       needsOwner: githubStatus(input.githubState, [], t) !== undefined
     },
-    // Listed before Google is read, as the phone always has: its page says what's wrong.
-    google: { emails: input.googleEmails },
+    // Listed before Google is read, as the phone always has: its page says what's wrong. It is on for
+    // every bot from the start, so with nobody signed in there is nothing to list.
+    google: input.googleEmails?.length === 0 ? null : { emails: input.googleEmails ?? [] },
     composio: {
       key: input.composio.status?.key,
       added: input.composio.status?.added === true,
@@ -253,7 +254,7 @@ export function connectorRows(input: ConnectorRowsInput): ReactNode[] {
             key={entry.key}
             leading={<MobileConnectorLogo source="google" size={ICON} />}
             title={title}
-            subtitle={input.googleEmails.length > 0 ? input.googleEmails.join(', ') : undefined}
+            subtitle={input.googleEmails?.join(', ')}
             subtitleLines={1}
             navigates
             onPress={() => setPage({ kind: 'google' })}

@@ -8,6 +8,7 @@ import {
 } from '../agent-launch/permissions/agent-chat-permission-mode'
 import { chatAsksNoApprovals } from '../agent-launch/permissions/agent-chat-permission-support'
 import type { Bot } from '../bot-types'
+import { botMcpServers, type BotMcpServerFields } from './bot-mcp-servers'
 import { botAccessCopy, type BotAccessCopyId } from './bot-access-copy'
 import type { GoogleAccountView } from '../google/google-connect-types'
 import type { GoogleService } from '../google/google-scopes'
@@ -124,15 +125,16 @@ const CONFINEMENT_SUPPORTED_AGENTS: ReadonlySet<string> = new Set([
 ])
 
 /** Resolves the effective MCP reach scope for a bot. */
-export function botMcpReachScope(
-  bot: Pick<Bot, 'hostMcpServers' | 'allowedMcpServers'>
-): BotMcpReachScope {
-  if (Array.isArray(bot.allowedMcpServers)) {
-    return bot.allowedMcpServers.length > 0
-      ? { scope: 'allowlist', servers: bot.allowedMcpServers }
-      : { scope: 'none' }
+export function botMcpReachScope(bot: BotMcpServerFields): BotMcpReachScope {
+  const taken = botMcpServers(bot)
+  switch (taken.kind) {
+    case 'off':
+      return { scope: 'none' }
+    case 'all':
+      return { scope: 'host-all' }
+    case 'some':
+      return { scope: 'allowlist', servers: taken.servers }
   }
-  return bot.hostMcpServers === true ? { scope: 'host-all' } : { scope: 'none' }
 }
 
 /** What anyone who can ask the bot reaches through it. `google`: the areas it reaches; [] for none;

@@ -33,7 +33,7 @@ afterEach(() => {
 })
 
 describe('BotsSettingsPane', () => {
-  it('removes duplicated Connectors/Google/Composio blocks and shows the Open Integrations cross-link', () => {
+  it('removes duplicated Connectors/Google/Composio blocks and shows the Open Connections cross-link', () => {
     const openSettingsTarget = vi.fn()
     useAppStore.setState({ openSettingsTarget })
 
@@ -70,7 +70,7 @@ describe('BotsSettingsPane', () => {
       )
     ).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: /Open Integrations/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Open Connections/ }))
     expect(openSettingsTarget).toHaveBeenCalledWith({ pane: 'integrations', repoId: null })
   })
 })

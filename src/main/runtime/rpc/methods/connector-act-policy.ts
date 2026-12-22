@@ -5,6 +5,7 @@ import type { ConnectorTurnFor } from '../../../../shared/connectors/connector-c
 import type { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { sameSession } from '../../../bots/bot-turn-for'
+import { CONNECTOR_ACT_REPLAY_METHOD } from '../../../context-adapters/approved-write-executor'
 import {
   enforceLiveConnectorPermission,
   hasExplicitBotConnectorPermission,
@@ -89,9 +90,15 @@ export function resolveConnectorActBot(sessionId: string, context: RpcContext) {
   return bot
 }
 
+/** A file's bytes go from the calling CLI in later steps, so nothing here could send them again. */
+function movesFileBytes(args: z.infer<typeof ConnectorAct>['args']): boolean {
+  return Boolean(args.upload || args.stream || args.stage || args.files)
+}
+
 /** Enforces the 4-pill connector policy and GitHub `allowedRepos` allowlist on `connector.act`. */
 export function enforceConnectorActPolicy(input: {
   bot: Bot
+  sessionId: string
   verb: z.infer<typeof ConnectorAct>['verb']
   args: z.infer<typeof ConnectorAct>['args']
   place?: string
@@ -133,8 +140,23 @@ export function enforceConnectorActPolicy(input: {
       payload: {
         verb: input.verb,
         ...(input.place ? { ref: input.place } : {}),
+        ...(input.args.text ? { text: input.args.text } : {}),
         ...(targetRepo ? { repo: targetRepo } : {})
-      }
+      },
+      originSessionId: input.sessionId,
+      ...(movesFileBytes(input.args)
+        ? {}
+        : {
+            replay: {
+              method: CONNECTOR_ACT_REPLAY_METHOD,
+              params: {
+                sessionId: input.sessionId,
+                verb: input.verb,
+                ...(input.ref ? { ref: input.ref } : {}),
+                args: input.args
+              }
+            }
+          })
     })
   } catch (error) {
     if (error instanceof LiveConnectorPolicyError) {

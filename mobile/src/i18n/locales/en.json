@@ -8466,6 +8466,17 @@
     "homeSwitch": {
       "mobileDescription": "This chat keeps its messages, workers and mail, and switches to {{agent}} after any running reply. New chats and automations that follow {{name}} use it too.",
       "mobileKept": "Other chats, Slack threads, shared chats, groups and automations with their own agent keep theirs."
+    },
+    "writeApproval": {
+      "agent": "An agent",
+      "approveOnce": "Approve once",
+      "decline": "Decline",
+      "declined": "Declined",
+      "done": "Approved and done",
+      "expired": "This request expired.",
+      "failed": "Approved, but it failed: {{error}}",
+      "gone": "It was already answered.",
+      "title": "{{asker}} wants to make a change"
     }
   },
   "mobileWebShell": {
@@ -9249,6 +9260,25 @@
     "menu": {
       "upload": "Upload a picture",
       "useFace": "Use the generated face"
+    }
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "Account",
+        "bcc": "Bcc",
+        "cc": "Cc",
+        "end": "Ends",
+        "message": "Message",
+        "name": "Name",
+        "number": "Number",
+        "repo": "Repository",
+        "start": "Starts",
+        "subject": "Subject",
+        "title": "Title",
+        "to": "To",
+        "with": "With"
+      }
     }
   }
 }

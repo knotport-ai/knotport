@@ -455,6 +455,7 @@ import {
   CollabConsensusProposeParams,
   CollabConsensusReadParams,
   CollabNoParams,
+  CollabProjectParams,
   CollabSignalSetParams
 } from './collab-params'
 import {
@@ -481,6 +482,7 @@ import {
   SetValue,
   TypeText
 } from './computer/computer-schemas-params'
+import { ConnectionsReadParams, McpDiscoveredShareParams } from './connections-params'
 import {
   ConnectorAct,
   ConnectorLeaveThread,
@@ -695,6 +697,7 @@ import {
   CalendarUpdateParams,
   GmailDraftParams,
   GmailModifyParams,
+  GmailSendMessageParams,
   GmailSendParams
 } from './google-write-params'
 import {
@@ -767,6 +770,20 @@ import {
 } from './linear/linear-params'
 import { CreateProject } from './linear/linear-project-create-params'
 import { LinkPreviewGetParams } from './link-preview/link-preview-params'
+import {
+  McpHubApprovalStatusParams,
+  McpHubCallToolParams,
+  McpHubClientsAttachParams,
+  McpHubClientsDetachParams,
+  McpHubClientsEntryParams,
+  McpHubClientsListParams,
+  McpHubClientsRenameParams,
+  McpHubClientsSetGrantParams,
+  McpHubClientsSetManagedParams,
+  McpHubDoctorParams,
+  McpHubListToolsParams,
+  McpHubScanCollisionsParams
+} from './mcp-hub-params'
 import {
   McpServerAdd,
   McpServerAgentFilesAllow,
@@ -1557,6 +1574,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.groups.send': BotGroupSend,
   'bots.groups.stop': BotGroupStop,
   'bots.groups.update': BotGroupUpdate,
+  'bots.identities.list': ConnectionsReadParams,
   'bots.import.done': BotImportDoneCard,
   'bots.import.plan': BotImportPlanCard,
   'bots.import.sources': BotImportSources,
@@ -1808,7 +1826,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'collab.consensus.propose': CollabConsensusProposeParams,
   'collab.consensus.read': CollabConsensusReadParams,
   'collab.signal.clear': CollabNoParams,
-  'collab.signal.list': CollabNoParams,
+  'collab.signal.list': CollabProjectParams,
   'collab.signal.set': CollabSignalSetParams,
   'collaboration.botOutputs.propose': CollaborationBotOutputProposeParams,
   'collaboration.botOutputs.status': CollaborationBotOutputStatusParams,
@@ -1840,6 +1858,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'contextAdapters.connectConnector': ContextAdaptersConnectConnectorParams,
   'contextAdapters.disconnectConnector': ContextAdaptersDisconnectConnectorParams,
   'contextAdapters.getBotPermissions': ContextAdaptersGetBotPermissionsParams,
+  'contextAdapters.listAccountUsage': ConnectionsReadParams,
   'contextAdapters.listAuditLogs': ContextAdaptersListAuditLogsParams,
   'contextAdapters.listConnections': ContextAdaptersListConnectionsParams,
   'contextAdapters.listPendingApprovals': ContextAdaptersListPendingApprovalsParams,
@@ -2110,6 +2129,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'google.gmail.read': GmailReadParams,
   'google.gmail.search': GmailSearchParams,
   'google.gmail.send': GmailSendParams,
+  'google.gmail.sendMessage': GmailSendMessageParams,
   'google.sheets.append': SheetsAppendParams,
   'google.sheets.create': SheetsCreateParams,
   'google.sheets.read': SheetsReadParams,
@@ -2214,6 +2234,20 @@ export const RPC_PARAMS_BY_METHOD = {
   'managedServer.update': ManagedServerUpdate,
   'markdown.readTab': ReadMarkdownTab,
   'markdown.saveTab': SaveMarkdownTab,
+  'mcpHub.approvalStatus': McpHubApprovalStatusParams,
+  'mcpHub.callTool': McpHubCallToolParams,
+  'mcpHub.clients.attach': McpHubClientsAttachParams,
+  'mcpHub.clients.detach': McpHubClientsDetachParams,
+  'mcpHub.clients.entry': McpHubClientsEntryParams,
+  'mcpHub.clients.list': McpHubClientsListParams,
+  'mcpHub.clients.rename': McpHubClientsRenameParams,
+  'mcpHub.clients.setGrant': McpHubClientsSetGrantParams,
+  'mcpHub.clients.setManaged': McpHubClientsSetManagedParams,
+  'mcpHub.discovered.list': ConnectionsReadParams,
+  'mcpHub.discovered.share': McpDiscoveredShareParams,
+  'mcpHub.doctor': McpHubDoctorParams,
+  'mcpHub.listTools': McpHubListToolsParams,
+  'mcpHub.scanCollisions': McpHubScanCollisionsParams,
   'mcpServers.add': McpServerAdd,
   'mcpServers.agentFiles.allow': McpServerAgentFilesAllow,
   'mcpServers.cancelProblems': McpServerProblemsCancel,

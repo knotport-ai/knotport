@@ -22,6 +22,8 @@ export type RuntimeMetadata = {
   agentBrokerTransport?: RuntimeTransportMetadata
   authToken: string | null
   startedAt: number
+  /** Where MCP clients reach the hub over HTTP, while it listens. */
+  mcpHubEndpoint?: string
 }
 
 // Read both legacy singular transport and the newer transports array for older CLI metadata files.

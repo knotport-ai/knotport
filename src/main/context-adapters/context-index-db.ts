@@ -10,9 +10,11 @@ import type {
   WriteApprovalRequest,
   WriteApprovalStatus
 } from '../../shared/context-adapters/types'
+import { ExternalClientStore } from '../mcp-hub/external-client-store'
 import { hardenSqliteDatabaseFiles } from '../sqlite/harden-database-files'
 import { configureSqliteDefaults, ensureSqliteParentDir } from '../sqlite/incremental-auto-vacuum'
 import SyncDatabase from '../sqlite/sync-database'
+import { CONNECTOR_GRANT_SCHEMA_SQL } from './connector-grant-schema'
 import { ConnectorGrantStore, toPermissionRecord } from './connector-grant-store'
 import {
   ContextIndexGovernanceStore,
@@ -52,15 +54,19 @@ export class ContextIndexDb {
   private readonly governance: ContextIndexGovernanceStore
   /** Every connector grant on this host, for bots and external clients alike. */
   readonly grants: ConnectorGrantStore
+  /** The agents outside Knotport attached to this host. */
+  readonly externalClients: ExternalClientStore
 
   constructor(dbPath: string = defaultContextIndexDbPath()) {
     ensureSqliteParentDir(dbPath)
     this.db = new SyncDatabase(dbPath)
     configureSqliteDefaults(this.db, dbPath)
     this.db.exec(CONTEXT_INDEX_SCHEMA_SQL)
+    this.db.exec(CONNECTOR_GRANT_SCHEMA_SQL)
     hardenSqliteDatabaseFiles(dbPath)
     this.governance = new ContextIndexGovernanceStore(this.db)
     this.grants = new ConnectorGrantStore(this.db)
+    this.externalClients = new ExternalClientStore(this.db)
   }
 
   private runInTransaction<T>(fn: () => T): T {
@@ -292,6 +298,11 @@ export class ContextIndexDb {
     this.governance.saveApprovalRequest(request)
   getApprovalRequest = (id: string): WriteApprovalRequest | null =>
     this.governance.getApprovalRequest(id)
+  findPendingApproval = (
+    principalKey: string,
+    digest: string,
+    now: number = Date.now()
+  ): WriteApprovalRequest | null => this.governance.findPendingApproval(principalKey, digest, now)
   listApprovalRequests = (botId?: string, status?: WriteApprovalStatus): WriteApprovalRequest[] =>
     this.governance.listApprovalRequests(botId, status)
   resolveApprovalRequest = (

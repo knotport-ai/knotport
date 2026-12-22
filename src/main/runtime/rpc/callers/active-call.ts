@@ -1,6 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { isKnotportSessionId } from '../../../../shared/agent-session/identity/knotport-session-address'
-import { isLocalCliRpcCaller, type RpcCallerIdentity } from './rpc-caller-identity'
+import {
+  isLocalCliRpcCaller,
+  type ApprovedWriteCaller,
+  type RpcCallerIdentity
+} from './rpc-caller-identity'
 
 type ActiveRpcCall = {
   caller: RpcCallerIdentity | undefined
@@ -34,6 +38,12 @@ export function runWithActiveRpcCaller<T>(
 /** The caller of the RPC handler this code runs under; undefined outside any handler. */
 export function getActiveRpcCaller(): RpcCallerIdentity | undefined {
   return activeCall.getStore()?.caller
+}
+
+/** The approved write this code runs for; undefined in every other call. */
+export function getActiveApprovedWrite(): ApprovedWriteCaller | undefined {
+  const caller = getActiveRpcCaller()
+  return caller?.kind === 'approved-write' ? caller : undefined
 }
 
 export function getActiveRpcClientInstanceId(): string | undefined {

@@ -9,6 +9,7 @@ import type {
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
 import { namesAllowedAccount } from '../../shared/context-adapters/permission-policy'
 import { ConnectorCredentials } from '../context-adapters/connector-credentials'
+import { externalClientIdOf } from '../context-adapters/connector-grant-store'
 import { GOOGLE_GRANT_CONNECTORS } from '../context-adapters/connector-grants'
 import { resolvePolicyStore } from '../context-adapters/connector-policy-store'
 import type { ContextVault } from '../context-adapters/context-vault'
@@ -150,9 +151,7 @@ export class EgressProxyContextVaultBridge {
   }
 
   private permissionsOf(botId: string): BotConnectorPermissionRecord[] {
-    const reader =
-      this.explicitGetBotPermissions ??
-      ((id: string) => resolvePolicyStore().indexDb.getBotPermissions(id))
+    const reader = this.explicitGetBotPermissions ?? resolvePolicyStore().indexDb.getBotPermissions
     return reader(botId)
   }
 
@@ -172,7 +171,8 @@ export class EgressProxyContextVaultBridge {
       }
     }
 
-    if (!daemon.isRunning()) {
+    // An agent outside Knotport only ever gets results, whatever its grants say.
+    if (!daemon.isRunning() || externalClientIdOf(input.botId) !== null) {
       return {
         botId: input.botId,
         proxyEnv,

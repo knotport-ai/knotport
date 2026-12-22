@@ -1785,11 +1785,27 @@
       },
       "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time."
     },
+    "connector": {
+      "google": {
+        "openConnection": "Open Google connection"
+      }
+    },
     "connectors": {
       "customServer": "Custom MCP server",
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you",
       "toolsGroup": "Tools (MCP)"
+    },
+    "contextAccess": {
+      "accountStatus": "Account status",
+      "ownerOnlyNote": "Personal context is only available on your turns.",
+      "sharedMode": "Bot access applies to all accounts listed here.",
+      "status": {
+        "connected": "Connected",
+        "error": "Sync error",
+        "needsReauth": "Needs reconnect",
+        "syncing": "Syncing"
+      }
     },
     "failures": {
       "attachmentExpired": "{{names}}: this attachment expired. Attach it again.",
@@ -2015,7 +2031,8 @@
       "turnEnded": "\"{{automation}}\" ended before it finished.",
       "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
-      "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it."
+      "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it.",
+      "writeAsked": "{{asker}} needs your approval"
     },
     "options": {
       "activeFilters_one": "Bot options ({{count}} filter active)",
@@ -4083,6 +4100,41 @@
         "imported_other": "Imported {{count}} passwords",
         "neverHeading_one": "Never saved for {{count}} site",
         "neverHeading_other": "Never saved for {{count}} sites"
+      }
+    },
+    "connections": {
+      "apple": {
+        "connectFirst": "Connect Apple sources from Connectors on this Mac."
+      },
+      "identities": {
+        "alsoShared_one": "Also uses {{count}} shared account",
+        "alsoShared_other": "Also uses {{count}} shared accounts"
+      },
+      "needsYou": {
+        "count_one": "{{count}} request waiting",
+        "count_other": "{{count}} requests waiting"
+      },
+      "search": {
+        "accounts": "accounts",
+        "agents": "agents",
+        "allowlist": "allowlist",
+        "attach": "attach",
+        "bots": "bots",
+        "codex": "codex",
+        "connections": "connections",
+        "cursor": "cursor",
+        "identities": "identities",
+        "integrations": "integrations",
+        "revoke": "revoke",
+        "share": "share"
+      },
+      "usage": {
+        "agents_one": "{{count}} agent",
+        "agents_other": "{{count}} agents",
+        "bots_one": "{{count}} bot",
+        "bots_other": "{{count}} bots",
+        "repositories_one": "{{count}} repository",
+        "repositories_other": "{{count}} repositories"
       }
     },
     "contextConnectors": {

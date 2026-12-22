@@ -133,12 +133,12 @@ describe('per-Bot MCP allowlist and default --strict-mcp-config (P1-3)', () => {
   it('supports per-bot allowedMcpServers and defaults bot launches to strictMcpConfig: true', async () => {
     expect(botMcpLaunchPolicy({ hostMcpServers: false })).toEqual({
       allowHostList: false,
-      allowedNames: null,
+      takes: null,
       strictMcpConfig: true
     })
     expect(botMcpLaunchPolicy({ hostMcpServers: true })).toEqual({
       allowHostList: true,
-      allowedNames: null,
+      takes: null,
       strictMcpConfig: true
     })
     const allowlistPolicy = botMcpLaunchPolicy({
@@ -146,7 +146,10 @@ describe('per-Bot MCP allowlist and default --strict-mcp-config (P1-3)', () => {
       allowedMcpServers: ['linear', 'github']
     })
     expect(allowlistPolicy.allowHostList).toBe(true)
-    expect([...(allowlistPolicy.allowedNames ?? [])]).toEqual(['linear', 'github'])
+    expect(['linear', 'github', 'stripe'].filter((name) => allowlistPolicy.takes?.(name))).toEqual([
+      'linear',
+      'github'
+    ])
     expect(allowlistPolicy.strictMcpConfig).toBe(true)
 
     const botFolder = makeTempDir()

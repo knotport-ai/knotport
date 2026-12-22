@@ -33,6 +33,16 @@ function accountIdOf(workspace: LinearWorkspace): string {
   return workspace.organizationUrlKey?.trim() || workspace.email?.trim() || workspace.id
 }
 
+/** Each connected workspace by the id grants name and the one Linear's methods take, active first. */
+export async function linearHostAccounts(): Promise<{ id: string; argument: string }[]> {
+  const { activeWorkspaceId, workspaces } = await getWorkspaceState()
+  return workspaces
+    .map((workspace) => ({ id: accountIdOf(workspace), argument: workspace.id }))
+    .sort(
+      (a, b) => Number(b.argument === activeWorkspaceId) - Number(a.argument === activeWorkspaceId)
+    )
+}
+
 /** The account ids a Linear sign-out ends: one workspace's, or every one's. */
 export async function linearAccountIds(workspaceId?: string): Promise<string[]> {
   return (await getWorkspaceState()).workspaces

@@ -15,7 +15,7 @@ import {
 function enforceArtifactPublishPolicy(
   context: RpcContext,
   actionKind: string,
-  payload?: Record<string, unknown>
+  params: Record<string, unknown>
 ): void {
   if (context.agentBrokerChannel === true && !context.agentPrincipal) {
     throw new InvalidArgumentError(BOT_TOKEN_UNAUTHORIZED)
@@ -31,6 +31,7 @@ function enforceArtifactPublishPolicy(
   if (!bot) {
     return
   }
+  const { content: _content, ...payload } = params
   try {
     enforceLiveConnectorPermission({
       botId: bot.id,
@@ -39,7 +40,10 @@ function enforceArtifactPublishPolicy(
       actionKind,
       actsFor: context.agentPrincipal?.actsFor ?? 'owner',
       tainted: context.agentPrincipal?.tainted === true,
-      payload
+      ...(resolvedSessionId ? { originSessionId: resolvedSessionId } : {}),
+      // The card names the file; its content, up to megabytes, is stored once, in the replay.
+      payload,
+      replay: { method: actionKind, params }
     })
   } catch (error) {
     if (error instanceof LiveConnectorPolicyError) {
@@ -70,7 +74,7 @@ export const ARTIFACT_METHODS = [
     share: 'not-shared',
     params: WriteRequest,
     handler: (params, context) => {
-      enforceArtifactPublishPolicy(context, 'artifacts.share', { fileName: params.fileName })
+      enforceArtifactPublishPolicy(context, 'artifacts.share', params)
       return context.runtime.shareArtifact(params)
     }
   }),
@@ -80,7 +84,7 @@ export const ARTIFACT_METHODS = [
     share: 'not-shared',
     params: WriteRequest,
     handler: (params, context) => {
-      enforceArtifactPublishPolicy(context, 'artifacts.publish', { fileName: params.fileName })
+      enforceArtifactPublishPolicy(context, 'artifacts.publish', params)
       return context.runtime.publishArtifact(params)
     }
   }),
@@ -90,7 +94,7 @@ export const ARTIFACT_METHODS = [
     share: 'not-shared',
     params: WriteRequest,
     handler: (params, context) => {
-      enforceArtifactPublishPolicy(context, 'artifacts.update', { fileName: params.fileName })
+      enforceArtifactPublishPolicy(context, 'artifacts.update', params)
       return context.runtime.updateArtifact(params)
     }
   }),
@@ -100,7 +104,7 @@ export const ARTIFACT_METHODS = [
     share: 'not-shared',
     params: SourceRequest,
     handler: (params, context) => {
-      enforceArtifactPublishPolicy(context, 'artifacts.unshare', { sourceKey: params.sourceKey })
+      enforceArtifactPublishPolicy(context, 'artifacts.unshare', params)
       return context.runtime.unshareArtifact(params)
     }
   }),
@@ -110,7 +114,7 @@ export const ARTIFACT_METHODS = [
     share: 'not-shared',
     params: ArtifactsDeleteParams,
     handler: (params, context) => {
-      enforceArtifactPublishPolicy(context, 'artifacts.delete', { id: params.id })
+      enforceArtifactPublishPolicy(context, 'artifacts.delete', params)
       return context.runtime.deleteArtifact(params.id, params)
     }
   })

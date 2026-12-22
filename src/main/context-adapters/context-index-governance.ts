@@ -9,7 +9,8 @@ import {
   ApprovalRowSchema,
   AuditRowSchema,
   mapApprovalRow,
-  mapAuditRow
+  mapAuditRow,
+  replayJson
 } from './context-index-schema'
 
 export type ApprovalResolutionDetails = {
@@ -21,26 +22,31 @@ export type ApprovalResolutionDetails = {
 /** Persists audit logs and write approval requests in the context SQLite DB. */
 export class ContextIndexGovernanceStore {
   constructor(private readonly db: SyncDatabase) {
-    this.ensureApprovalRequestColumns()
+    this.ensureColumns('write_approval_requests', [
+      ['expires_at', 'INTEGER'],
+      ['rejection_reason', 'TEXT'],
+      ['execution_result_json', 'TEXT'],
+      ['execution_error', 'TEXT'],
+      ['principal_type', "TEXT NOT NULL DEFAULT 'bot'"],
+      ['requester_label', 'TEXT'],
+      ['replay_json', 'TEXT'],
+      ['digest', 'TEXT'],
+      ['origin_session_id', 'TEXT']
+    ])
+    this.ensureColumns('context_audit_log', [['principal_type', "TEXT NOT NULL DEFAULT 'bot'"]])
   }
 
-  private ensureApprovalRequestColumns(): void {
-    const rows = this.db.prepare('PRAGMA table_info(write_approval_requests)').all()
+  /** New columns are only added, so an older Knotport opening the same file keeps working. */
+  private ensureColumns(table: string, columns: readonly (readonly [string, string])[]): void {
     const existing = new Set<string>()
-    for (const row of rows) {
+    for (const row of this.db.prepare(`PRAGMA table_info(${table})`).all()) {
       if (row && typeof row === 'object' && 'name' in row && typeof row.name === 'string') {
         existing.add(row.name)
       }
     }
-    const migrations: readonly (readonly [string, string])[] = [
-      ['expires_at', 'INTEGER'],
-      ['rejection_reason', 'TEXT'],
-      ['execution_result_json', 'TEXT'],
-      ['execution_error', 'TEXT']
-    ]
-    for (const [column, columnType] of migrations) {
+    for (const [column, columnType] of columns) {
       if (!existing.has(column)) {
-        this.db.exec(`ALTER TABLE write_approval_requests ADD COLUMN ${column} ${columnType}`)
+        this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${columnType}`)
       }
     }
   }
@@ -49,8 +55,9 @@ export class ContextIndexGovernanceStore {
     this.db
       .prepare(
         `INSERT INTO context_audit_log (
-           id, timestamp, bot_id, connector_id, operation, decision, reason, caller_is_owner, purpose
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           id, timestamp, bot_id, connector_id, operation, decision, reason, caller_is_owner,
+           purpose, principal_type
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         record.id,
@@ -61,7 +68,8 @@ export class ContextIndexGovernanceStore {
         record.decision,
         record.reason,
         record.callerIsOwner ? 1 : 0,
-        record.purpose ?? null
+        record.purpose ?? null,
+        record.principalType ?? 'bot'
       )
   }
 
@@ -69,11 +77,11 @@ export class ContextIndexGovernanceStore {
     const rows = botId
       ? this.db
           .prepare(
-            'SELECT * FROM context_audit_log WHERE bot_id = ? ORDER BY timestamp DESC LIMIT ?'
+            'SELECT * FROM context_audit_log WHERE bot_id = ? ORDER BY timestamp DESC, rowid DESC LIMIT ?'
           )
           .all(botId, limit)
       : this.db
-          .prepare('SELECT * FROM context_audit_log ORDER BY timestamp DESC LIMIT ?')
+          .prepare('SELECT * FROM context_audit_log ORDER BY timestamp DESC, rowid DESC LIMIT ?')
           .all(limit)
     const records: ContextAuditRecord[] = []
     for (const raw of rows) {
@@ -91,8 +99,9 @@ export class ContextIndexGovernanceStore {
         `INSERT INTO write_approval_requests (
            id, bot_id, connector_id, account_id, action, payload_json, summary,
            idempotency_key, status, created_at, expires_at, resolved_at,
-           rejection_reason, execution_result_json, execution_error
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           rejection_reason, execution_result_json, execution_error,
+           principal_type, requester_label, replay_json, digest, origin_session_id
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         request.id,
@@ -109,8 +118,31 @@ export class ContextIndexGovernanceStore {
         request.resolvedAt ?? null,
         request.rejectionReason ?? null,
         request.executionResult ? JSON.stringify(request.executionResult) : null,
-        request.executionError ?? null
+        request.executionError ?? null,
+        request.principalType ?? 'bot',
+        request.requesterLabel ?? null,
+        request.replay ? replayJson(request.replay) : null,
+        request.digest ?? null,
+        request.originSessionId ?? null
       )
+  }
+
+  /** The principal's request still waiting for the owner to approve these exact bytes. */
+  findPendingApproval(
+    principalKey: string,
+    digest: string,
+    now: number
+  ): WriteApprovalRequest | null {
+    const raw = this.db
+      .prepare(
+        `SELECT * FROM write_approval_requests
+         WHERE bot_id = ? AND digest = ? AND status = 'pending'
+           AND (expires_at IS NULL OR expires_at > ?)
+         ORDER BY created_at DESC LIMIT 1`
+      )
+      .get(principalKey, digest, now)
+    const parsed = ApprovalRowSchema.safeParse(raw)
+    return parsed.success ? mapApprovalRow(parsed.data) : null
   }
 
   getApprovalRequest(id: string): WriteApprovalRequest | null {

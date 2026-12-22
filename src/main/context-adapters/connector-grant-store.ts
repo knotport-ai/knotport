@@ -1,114 +1,56 @@
-import { z } from 'zod'
 import { normalizeAllowedGitHubRepos } from '../../shared/context-adapters/permission-policy'
-import {
-  BOT_CONNECTOR_PERMISSION_MODES,
-  CONNECTOR_GRANT_ORIGINS,
-  CONNECTOR_PRINCIPAL_TYPES,
-  type BotConnectorPermissionMode,
-  type BotConnectorPermissionRecord,
-  type ConnectorGrantOrigin,
-  type ConnectorGrantScope,
-  type ConnectorPrincipalType,
-  type ContextConnectorId
+import type {
+  BotConnectorPermissionMode,
+  BotConnectorPermissionRecord,
+  ConnectorGrantScope,
+  ConnectorPrincipalType,
+  ContextConnectorId
 } from '../../shared/context-adapters/types'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type SyncDatabase from '../sqlite/sync-database'
-import { parseJsonStringArray } from './context-index-schema'
+import { toGrant, type ConnectorGrant } from './connector-grant-row'
 
-/** A folder the owner picked on this Mac. Its path never leaves the host's own process. */
-export type GrantedFolder = { id: string; name: string; path: string; pin: string }
-
-export type StoredGrantScope = ConnectorGrantScope & {
-  /** What turning Google off replaced, so turning it on again restores a Read-only bot as Read-only. */
-  resumeMode?: BotConnectorPermissionMode
-  folders?: readonly GrantedFolder[]
-}
-
-export type ConnectorGrant = {
-  /** The bot's id, or `external_client:<id>`, so no two kinds of principal can share a row. */
-  principalKey: string
-  principalType: ConnectorPrincipalType
-  connectorId: ContextConnectorId
-  mode: BotConnectorPermissionMode
-  allowedRepos?: readonly string[]
-  scope: StoredGrantScope
-  origin: ConnectorGrantOrigin
-  updatedAt: number
-}
+export type { ConnectorGrant, GrantedFolder, StoredGrantScope } from './connector-grant-row'
 
 export type ConnectorGrantWrite = Pick<ConnectorGrant, 'mode'> &
   Partial<Pick<ConnectorGrant, 'allowedRepos' | 'scope' | 'origin' | 'principalType'>>
 
+const EXTERNAL_CLIENT_KEY_PREFIX = 'external_client:'
+
 export function externalClientPrincipalKey(clientId: string): string {
-  return `external_client:${clientId}`
+  return `${EXTERNAL_CLIENT_KEY_PREFIX}${clientId}`
 }
 
-const ScopeSchema = lazyZodSchema(() =>
-  z.object({
-    accounts: z.array(z.string()).optional(),
-    mcpServers: z.array(z.string()).optional(),
-    allRepos: z.literal(true).optional(),
-    resumeMode: z.enum(BOT_CONNECTOR_PERMISSION_MODES).optional(),
-    folders: z
-      .array(z.object({ id: z.string(), name: z.string(), path: z.string(), pin: z.string() }))
-      .optional()
-  })
-)
+const sharedConnectionsKey = (principalKey: string): string => `shared_connections:${principalKey}`
 
-const GrantRowSchema = lazyZodSchema(() =>
-  z.object({
-    bot_id: z.string(),
-    connector_id: z.string(),
-    mode: z.enum(BOT_CONNECTOR_PERMISSION_MODES),
-    allowed_repos_json: z.string().nullable(),
-    updated_at: z.number(),
-    principal_type: z.enum(CONNECTOR_PRINCIPAL_TYPES),
-    scope_json: z.string().nullable(),
-    origin: z.enum(CONNECTOR_GRANT_ORIGINS)
-  })
-)
-
-/** Null when a stored scope can't be read: the row must then grant nothing, never everything. */
-function parseScope(raw: string | null): StoredGrantScope | null {
-  if (raw === null) {
-    return {}
-  }
-  try {
-    const parsed = ScopeSchema.safeParse(JSON.parse(raw))
-    return parsed.success ? parsed.data : null
-  } catch {
-    return null
-  }
+/** The external client a principal key names; null for a bot's. */
+export function externalClientIdOf(principalKey: string): string | null {
+  return principalKey.startsWith(EXTERNAL_CLIENT_KEY_PREFIX)
+    ? principalKey.slice(EXTERNAL_CLIENT_KEY_PREFIX.length)
+    : null
 }
 
-function toGrant(raw: unknown): ConnectorGrant | null {
-  const parsed = GrantRowSchema.safeParse(raw)
-  if (!parsed.success) {
-    return null
-  }
-  const row = parsed.data
-  const scope = parseScope(row.scope_json)
-  return {
-    principalKey: row.bot_id,
-    principalType: row.principal_type,
-    connectorId: row.connector_id,
-    mode: scope === null ? 'off' : row.mode,
-    ...(row.allowed_repos_json !== null
-      ? { allowedRepos: normalizeAllowedGitHubRepos(parseJsonStringArray(row.allowed_repos_json)) }
-      : {}),
-    scope: scope ?? {},
-    origin: row.origin,
-    updatedAt: row.updated_at
-  }
+/** The owner's pick can't be stored, said in words that name the fix. */
+export class ConnectorGrantRefusal extends Error {}
+
+const GITHUB_AUTO_WRITE_NEEDS_REPOS =
+  'Auto write on GitHub needs a repository allowlist. Add the repositories it may change first.'
+
+/** What the owner sets beside a mode; what is left out keeps its value. */
+export type OwnerModeOptions = {
+  allowedRepos?: readonly string[]
+  accounts?: readonly string[]
+  mcpServers?: readonly string[]
 }
 
 /** The client view of a grant: folder paths and restore state stay on the host. */
 export function toPermissionRecord(grant: ConnectorGrant): BotConnectorPermissionRecord {
-  const { accounts, mcpServers, allRepos } = grant.scope
+  const { accounts, mcpServers, mcpServersOff, allRepos, yieldedTo } = grant.scope
   const scope: ConnectorGrantScope = {
     ...(accounts ? { accounts } : {}),
     ...(mcpServers ? { mcpServers } : {}),
-    ...(allRepos ? { allRepos } : {})
+    ...(mcpServersOff ? { mcpServersOff } : {}),
+    ...(allRepos ? { allRepos } : {}),
+    ...(yieldedTo ? { yieldedTo } : {})
   }
   return {
     botId: grant.principalKey,
@@ -164,6 +106,23 @@ export class ConnectorGrantStore {
     return this.db
       .prepare('SELECT * FROM bot_connector_permissions WHERE bot_id = ? ORDER BY connector_id ASC')
       .all(principalKey)
+      .flatMap((row) => toGrant(row) ?? [])
+  }
+
+  /** Every principal's row for one connector: who uses this account. */
+  listForConnector(connectorId: ContextConnectorId): ConnectorGrant[] {
+    return this.db
+      .prepare('SELECT * FROM bot_connector_permissions WHERE connector_id = ? ORDER BY bot_id ASC')
+      .all(String(connectorId))
+      .flatMap((row) => toGrant(row) ?? [])
+  }
+
+  listByPrincipalType(principalType: ConnectorPrincipalType): ConnectorGrant[] {
+    return this.db
+      .prepare(
+        'SELECT * FROM bot_connector_permissions WHERE principal_type = ? ORDER BY bot_id, connector_id'
+      )
+      .all(principalType)
       .flatMap((row) => toGrant(row) ?? [])
   }
 
@@ -227,29 +186,45 @@ export class ConnectorGrantStore {
 
   /**
    * The owner's pick of a mode. It keeps the row's accounts and repository allowlist, but a changed
-   * mode drops the inherited reach to every repository: only an allowlist gives auto-write then.
+   * mode drops the inherited reach to every repository: only an allowlist gives auto-write then, so
+   * Auto write on GitHub without one is refused.
    */
   setOwnerMode(
     principalKey: string,
     connectorId: ContextConnectorId,
     mode: BotConnectorPermissionMode,
-    options: { allowedRepos?: readonly string[] } = {},
+    options: OwnerModeOptions = {},
     updatedAt?: number
   ): ConnectorGrant {
     return this.transact(() => {
       const current = this.find(principalKey, connectorId)
-      const { resumeMode: _resume, allRepos, ...scope } = current?.scope ?? {}
-      const allowedRepos = options.allowedRepos ?? current?.allowedRepos
+      const { resumeMode: _resume, yieldedTo: _yielded, allRepos, ...scope } = current?.scope ?? {}
+      const listed = options.allowedRepos ?? current?.allowedRepos
+      // An emptied list lifts the limit; a stored empty one would refuse every repository.
+      const allowedRepos = listed?.length === 0 ? undefined : listed
       const keepsAllRepos = allRepos && current?.mode === mode && allowedRepos === undefined
+      if (
+        connectorId === 'github' &&
+        mode === 'auto_write' &&
+        !keepsAllRepos &&
+        normalizeAllowedGitHubRepos(allowedRepos).length === 0
+      ) {
+        throw new ConnectorGrantRefusal(GITHUB_AUTO_WRITE_NEEDS_REPOS)
+      }
       return this.put(
         principalKey,
         connectorId,
         {
           mode,
           ...(allowedRepos !== undefined ? { allowedRepos } : {}),
-          scope: { ...scope, ...(keepsAllRepos ? { allRepos: true } : {}) },
+          scope: {
+            ...scope,
+            ...(options.accounts ? { accounts: options.accounts } : {}),
+            ...(options.mcpServers ? { mcpServers: options.mcpServers } : {}),
+            ...(keepsAllRepos ? { allRepos: true } : {})
+          },
           origin: 'explicit',
-          ...(current ? { principalType: current.principalType } : {})
+          principalType: externalClientIdOf(principalKey) === null ? 'bot' : 'external_client'
         },
         updatedAt
       )
@@ -264,6 +239,15 @@ export class ConnectorGrantStore {
     )
   }
 
+  /** Whether this bot was given the connections every bot shares. */
+  sharesConnections(principalKey: string): boolean {
+    return this.meta(sharedConnectionsKey(principalKey)) !== null
+  }
+
+  markSharesConnections(principalKey: string): void {
+    this.setMeta(sharedConnectionsKey(principalKey), new Date().toISOString())
+  }
+
   markSeeded(principalKey: string, now: number = Date.now()): void {
     this.db
       .prepare(
@@ -272,11 +256,30 @@ export class ConnectorGrantStore {
       .run(principalKey, now)
   }
 
+  meta(key: string): string | null {
+    const row = this.db.prepare('SELECT value FROM connector_grant_meta WHERE key = ?').get(key)
+    return row && typeof row === 'object' && 'value' in row && typeof row.value === 'string'
+      ? row.value
+      : null
+  }
+
+  setMeta(key: string, value: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO connector_grant_meta (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run(key, value)
+  }
+
   /** Forgets a deleted principal, so its grants can't outlive it. */
   remove(principalKey: string): void {
     this.transact(() => {
       this.db.prepare('DELETE FROM bot_connector_permissions WHERE bot_id = ?').run(principalKey)
       this.db.prepare('DELETE FROM connector_grant_seeds WHERE principal_key = ?').run(principalKey)
+      this.db
+        .prepare('DELETE FROM connector_grant_meta WHERE key = ?')
+        .run(sharedConnectionsKey(principalKey))
     })
   }
 

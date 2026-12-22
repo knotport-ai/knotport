@@ -13,17 +13,14 @@ import { openMcpServersSettings } from '../settings/navigation/open-mcp-servers-
 import { useSettingsHostLabel } from '../settings/host-scope/use-host-setting'
 import { botToolErrorMessage } from '../bots/bot-tools-client'
 import { changed } from '../bots/bot-tools-revision'
-import { normalizeMcpAgentId, type McpServer } from '../../../../shared/mcp-servers/mcp-servers'
+import { normalizeMcpAgentId } from '../../../../shared/mcp-servers/mcp-servers'
 import type { Bot } from '../../../../shared/bot-types'
+import { botTakesMcpServer } from '../../../../shared/bots/bot-mcp-servers'
 import { CompactConnectorCard } from './ConnectorConsentDialog'
 import { NativeChatCardStatus } from './NativeChatCardFrame'
 import { NativeChatBotKickoffContext } from './native-chat-bot-kickoff-view'
 import { useNativeChatOffer } from './NativeChatOfferActions'
 import { mcpConnected } from './connector-offer-readiness'
-
-function granted(bot: Bot, server: McpServer): boolean {
-  return bot.allowedMcpServers?.includes(server.name) ?? bot.hostMcpServers === true
-}
 
 export function NativeChatMcpOfferCard({
   bot,
@@ -50,7 +47,7 @@ export function NativeChatMcpOfferCard({
   const sessionId = chat?.sessionId
   const answering = useNativeChatOffer(bot.id, messageId)
   useEffect(() => {
-    if (!sessionId || !server || !granted(bot, server)) {
+    if (!sessionId || !server || !botTakesMcpServer(bot, server.name)) {
       onReady?.(false)
       return
     }
@@ -76,7 +73,7 @@ export function NativeChatMcpOfferCard({
   const blocked =
     server.agentsOff.includes(agent) || !server.workspaces.later || !!list?.agentProblems?.[agent]
   const needsSignIn = server.signIn && server.signIn.state !== 'signed-in'
-  const enabled = granted(bot, server) && !blocked && !needsSignIn
+  const enabled = botTakesMcpServer(bot, server.name) && !blocked && !needsSignIn
   const connect = async () => {
     if (blocked) {
       openMcpServersSettings(target, serverId)

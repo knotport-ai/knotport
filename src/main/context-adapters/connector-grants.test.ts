@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncDatabase from '../sqlite/sync-database'
-import { externalClientPrincipalKey, toPermissionRecord } from './connector-grant-store'
+import {
+  ConnectorGrantRefusal,
+  externalClientPrincipalKey,
+  toPermissionRecord
+} from './connector-grant-store'
 import {
   botGoogleGrantAccess,
   botHostMcpGrantAccess,
@@ -141,13 +145,14 @@ describe('moving bots onto the one grant table', () => {
 describe('what a baseline grant covers', () => {
   const bot: GrantBot = { id: 'scout' }
   const repo = { targetRepo: 'acme/app' }
+  const replay = { method: 'github.mergePR', params: { repo: 'acme/app', prNumber: 1 } }
 
   it('writes anywhere the owner can, but still asks for merges and tainted turns', () => {
     expect(decide(bot, 'github', 'write', repo)).toMatchObject({ allowed: true })
-    expect(decide(bot, 'github', 'write', { ...repo, actionKind: 'github.mergePR' })).toMatchObject(
-      { decision: 'requires_approval' }
-    )
-    expect(decide(bot, 'linear', 'write', { tainted: true })).toMatchObject({
+    expect(
+      decide(bot, 'github', 'write', { ...repo, replay, actionKind: 'github.mergePR' })
+    ).toMatchObject({ decision: 'requires_approval' })
+    expect(decide(bot, 'linear', 'write', { replay, tainted: true })).toMatchObject({
       decision: 'requires_approval'
     })
     expect(decide(bot, 'linear', 'read', { actsFor: 'non_owner' })).toMatchObject({
@@ -159,9 +164,34 @@ describe('what a baseline grant covers', () => {
   it('drops its reach to every repository once the owner picks a mode', () => {
     decide(bot, 'github', 'read')
     indexDb.setBotPermission('scout', 'github', 'read')
-    indexDb.setBotPermission('scout', 'github', 'auto_write')
-    expect(decide(bot, 'github', 'write', repo)).toMatchObject({ reason: 'repo_not_allowed' })
+    expect(() => indexDb.setBotPermission('scout', 'github', 'auto_write')).toThrow(
+      'needs a repository allowlist'
+    )
+    expect(decide(bot, 'github', 'write', repo)).toMatchObject({ reason: 'write_forbidden' })
     expect(hasExplicitBotConnectorPermission(bot, 'github', { indexDb })).toBe(true)
+  })
+})
+
+describe('an emptied repository list', () => {
+  it('lifts the limit on a grant that asks, and never leaves Auto write without one', () => {
+    const { grants } = indexDb
+    grants.setOwnerMode('scout', 'github', 'auto_write', { allowedRepos: ['owner/repo'] })
+    expect(() =>
+      grants.setOwnerMode('scout', 'github', 'auto_write', { allowedRepos: [] })
+    ).toThrow(ConnectorGrantRefusal)
+    expect(grants.find('scout', 'github')?.allowedRepos).toEqual(['owner/repo'])
+
+    grants.setOwnerMode('scout', 'github', 'ask_on_write', { allowedRepos: [] })
+    expect(grants.find('scout', 'github')?.allowedRepos).toBeUndefined()
+    expect(decide({ id: 'scout' }, 'github', 'read').allowed).toBe(true)
+    expect(
+      decide({ id: 'scout' }, 'github', 'write', {
+        targetRepo: 'owner/other',
+        replay: { method: 'github.comment', params: { repo: 'owner/other', number: 1 } }
+      })
+    ).toMatchObject({
+      decision: 'requires_approval'
+    })
   })
 })
 
@@ -210,10 +240,15 @@ describe('the table as every reader reaches it', () => {
   it('moves a bot over on first read, tells its record, and forgets it when deleted', () => {
     const bot: GrantBot = { id: 'scout', google: true }
     const refresh = vi.fn()
-    installConnectorGrantBots({ find: (id) => (id === bot.id ? bot : undefined), refresh })
+    installConnectorGrantBots({
+      find: (id) => (id === bot.id ? bot : undefined),
+      list: () => [bot],
+      refresh
+    })
     const store = grantsOfBot('scout')
     expect(botGoogleGrantAccess(store, 'scout')).toEqual({ kind: 'all' })
-    expect(refresh).not.toHaveBeenCalled()
+    // Its record says it takes the host's MCP servers, which it now does.
+    expect(refresh).toHaveBeenCalledExactlyOnceWith('scout')
 
     forgetBotGrants('scout')
     expect(store.list('scout')).toEqual([])

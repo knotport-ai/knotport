@@ -136,8 +136,18 @@ function stubPermissions() {
         }
       }
     }
-    if (request.method === 'contextAdapters.getBotPermissions') {
-      return { ok: true, result: { permissions: [{ connectorId: 'gmail', mode: 'read' }] } }
+    if (request.method === 'contextAdapters.listAccountUsage') {
+      const principals = [empty, slackOnly].map(({ id, name }) => ({
+        id,
+        type: 'bot',
+        label: name,
+        mode: 'read',
+        isDefault: false
+      }))
+      return {
+        ok: true,
+        result: { accounts: [{ connectorId: 'gmail', accountId: 'studio', principals }] }
+      }
     }
     return call(request)
   })

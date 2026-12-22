@@ -30,7 +30,7 @@ async function ucpService(): Promise<UcpService> {
 function enforceNetworkPublishPolicy(
   context: RpcContext,
   actionKind: string,
-  payload?: Record<string, unknown>
+  params: Record<string, unknown>
 ): void {
   if (context.agentBrokerChannel === true && !context.agentPrincipal) {
     throw new InvalidArgumentError(BOT_TOKEN_UNAUTHORIZED)
@@ -54,7 +54,9 @@ function enforceNetworkPublishPolicy(
       actionKind,
       actsFor: context.agentPrincipal?.actsFor ?? 'owner',
       tainted: context.agentPrincipal?.tainted === true,
-      payload
+      ...(resolvedSessionId ? { originSessionId: resolvedSessionId } : {}),
+      payload: params,
+      replay: { method: actionKind, params }
     })
   } catch (error) {
     if (error instanceof LiveConnectorPolicyError) {
@@ -71,10 +73,7 @@ export const UCP_METHODS = [
     share: 'not-shared',
     params: UcpPublishResourceParams,
     handler: async (params, context) => {
-      enforceNetworkPublishPolicy(context, 'ucp.resources.publish', {
-        visibility: params.visibility_tier,
-        slug: params.resource_slug
-      })
+      enforceNetworkPublishPolicy(context, 'ucp.resources.publish', params)
       return (await ucpService()).publishResource(params)
     }
   }),
@@ -98,7 +97,7 @@ export const UCP_METHODS = [
     share: 'not-shared',
     params: UcpUpdateResourceParams,
     handler: async ({ resourceId, patch }, context) => {
-      enforceNetworkPublishPolicy(context, 'ucp.resources.update', { resourceId })
+      enforceNetworkPublishPolicy(context, 'ucp.resources.update', { resourceId, patch })
       return (await ucpService()).updateResource(resourceId, patch)
     }
   }),

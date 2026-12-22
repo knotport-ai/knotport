@@ -2,7 +2,11 @@
 // tools in its home folder, and the host's list for every session (a bot only when it opts in),
 // filtered by the session's agent and workspace.
 import { mcpServerWorkspaceKeyOf } from '../../shared/mcp-servers/mcp-servers'
-import type { Bot } from '../../shared/bot-types'
+import {
+  botMcpServers,
+  takesMcpServer,
+  type BotMcpServerFields
+} from '../../shared/bots/bot-mcp-servers'
 import { currentBotToolsRevision, readBotLaunchServers } from '../bots/bot-tools-file'
 import {
   advanceBotToolsEpoch,
@@ -77,30 +81,28 @@ async function hostServersFor(
   }
 }
 
-/** Resolves whether a bot takes host MCP servers, optional per-server allowlist, and strict isolation. */
-export function botMcpLaunchPolicy(bot: Pick<Bot, 'hostMcpServers' | 'allowedMcpServers'>): {
+type TakesServer = (name: string) => boolean
+
+/** Whether a bot takes host MCP servers, which ones (null for every one it may take), and strict isolation. */
+export function botMcpLaunchPolicy(bot: BotMcpServerFields): {
   allowHostList: boolean
-  allowedNames: ReadonlySet<string> | null
+  takes: TakesServer | null
   strictMcpConfig: boolean
 } {
-  if (Array.isArray(bot.allowedMcpServers)) {
-    const allowedNames = new Set(bot.allowedMcpServers.map((name) => name.trim()).filter(Boolean))
-    return {
-      allowHostList: allowedNames.size > 0,
-      allowedNames,
-      strictMcpConfig: true
-    }
-  }
+  const servers = botMcpServers(bot)
   return {
-    allowHostList: bot.hostMcpServers === true,
-    allowedNames: null,
+    allowHostList: servers.kind !== 'off',
+    takes:
+      servers.kind === 'off' || (servers.kind === 'all' && servers.except.length === 0)
+        ? null
+        : (name) => takesMcpServer(servers, name),
     // Bots default to strict MCP isolation so ambient global agent MCP configs do not leak silently.
     strictMcpConfig: true
   }
 }
 
 /** The bot as the grant table has it. Unreadable, its chat still starts, without the host's servers. */
-function withStoredGrants(bot: GrantBot): Pick<Bot, 'hostMcpServers' | 'allowedMcpServers'> {
+function withStoredGrants(bot: GrantBot): BotMcpServerFields {
   try {
     return withGrantFields(grantsOfBot(bot), bot)
   } catch (error) {
@@ -109,19 +111,16 @@ function withStoredGrants(bot: GrantBot): Pick<Bot, 'hostMcpServers' | 'allowedM
   }
 }
 
-function filterHostReadByAllowlist(
-  read: HostRead | undefined,
-  allowedNames: ReadonlySet<string> | null
-): HostRead | undefined {
-  if (!read || allowedNames === null) {
+function onlyTaken(read: HostRead | undefined, takes: TakesServer | null): HostRead | undefined {
+  if (!read || takes === null) {
     return read
   }
-  const servers = read.host.servers.filter((server) => allowedNames.has(server.name))
+  const servers = read.host.servers.filter((server) => takes(server.name))
   const sharedProcesses = read.host.sharedProcesses
-    ? new Map([...read.host.sharedProcesses.entries()].filter(([name]) => allowedNames.has(name)))
+    ? new Map([...read.host.sharedProcesses.entries()].filter(([name]) => takes(name)))
     : undefined
   const digests = Object.fromEntries(
-    Object.entries(read.launched.digests).filter(([name]) => allowedNames.has(name))
+    Object.entries(read.launched.digests).filter(([name]) => takes(name))
   )
   return {
     host: {
@@ -175,7 +174,7 @@ export async function sessionMcpLaunchTools(
     const rawRead = policy.allowHostList
       ? await hostServersFor(record.provider, { key: null }, deps.hostFolder)
       : undefined
-    const read = filterHostReadByAllowlist(rawRead, policy.allowedNames)
+    const read = onlyTaken(rawRead, policy.takes)
     // Re-check opt-in and revocation right before granting so a concurrent disable cannot be undone.
     const stillEnabled =
       policy.allowHostList &&

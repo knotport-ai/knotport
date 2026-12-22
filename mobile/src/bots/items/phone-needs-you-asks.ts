@@ -26,6 +26,7 @@ import {
 import type { RouteBot } from '../use-route-bot'
 import { botOthersWorkScope, type BotOthersWork } from '../../../../src/shared/bots/bot-others-work'
 import { isOthersAsk } from './phone-ask-owner'
+import type { PhoneWriteApproval } from './phone-write-approval-operations'
 import type { PhoneBotItems } from './use-phone-bot-items'
 import { chatSessionId, useChatPrompts, type PhoneChatPrompt } from './use-phone-chat-prompts'
 import {
@@ -54,6 +55,8 @@ export type PhoneAsk = {
     /** `coordinator`: the session of the chat it works for, whose approvals stream lists its prompts. */
     | { worker: BotChatTreeWorker; coordinator: string }
     | { access: ConnectorAccessRequest }
+    /** A connector write that waits for the owner's Approve once. */
+    | { write: PhoneWriteApproval }
     /** Every connector that needs a sign-in or fix, one row for them all. */
     | { connectors: readonly PhoneConnectorNeed[] }
     /** A paired server's agent waiting to message the bot: its card waits in the Home chat, null
@@ -71,7 +74,7 @@ export type PhoneWorkerAsk = {
   at?: number
 }
 
-/** Approvals first, then the rest: chats and their workers in the tree's order (needs-you first, then
+/** Approvals first, connector writes leading them, then the rest: chats and their workers in the tree's order (needs-you first, then
  *  newest), then access requests, then the connectors' one ask. */
 export function phoneNeedsYouAsks(
   chats: readonly BotChatTreeChat[],
@@ -80,9 +83,20 @@ export function phoneNeedsYouAsks(
   chatPrompt: (chat: BotChatTreeChat) => PhoneChatPrompt | undefined,
   connectors: readonly PhoneConnectorNeed[],
   accessRequests: readonly ConnectorAccessRequest[],
-  pairedAsks: readonly PairedServerAskCard[] = []
+  pairedAsks: readonly PairedServerAskCard[] = [],
+  writes: readonly PhoneWriteApproval[] = []
 ): PhoneAsk[] {
-  const asks: PhoneAsk[] = []
+  const asks: PhoneAsk[] = writes.map((request) => ({
+    key: `write:${request.id}`,
+    approval: true,
+    title: request.requesterLabel ?? request.summary,
+    worker: null,
+    number: null,
+    tool: null,
+    question: null,
+    at: request.createdAt,
+    open: { write: request }
+  }))
   for (const chat of chats) {
     if (chat.closed) {
       continue
@@ -180,6 +194,9 @@ export type PhoneAskOpeners = {
   access: (request: ConnectorAccessRequest) => void
   /** Declines a request; resolves whether the host took it. Absent where no request is listed. */
   decline?: (request: ConnectorAccessRequest) => Promise<boolean>
+  /** Absent where no connector write is listed, as in a group. */
+  write?: (request: PhoneWriteApproval) => void
+  declineWrite?: (request: PhoneWriteApproval) => void
   /** Absent where no connector is listed, as in a group. */
   connector?: (page: ConnectorPage) => void
 }
@@ -199,6 +216,8 @@ function openAsk(ask: PhoneAsk, openers: PhoneAskOpeners): void {
     openers.worker(ask.open.worker)
   } else if ('access' in ask.open) {
     openers.access(ask.open.access)
+  } else if ('write' in ask.open) {
+    openers.write?.(ask.open.write)
   } else if ('connectors' in ask.open) {
     // One opens its own page; several, the Connectors list that shows them all.
     const [only, ...rest] = ask.open.connectors
@@ -224,6 +243,7 @@ export const needsYouItemKey = (item: BotItem): string =>
 const NO_CONNECTORS: readonly PhoneConnectorNeed[] = []
 const NO_ITEMS: readonly BotItem[] = []
 const NO_PAIRED_ASKS: readonly PairedServerAskCard[] = []
+const NO_WRITES: readonly PhoneWriteApproval[] = []
 // The panel lists the cards; they are answered in the Home chat.
 const ignoreAnswerError = (): void => {}
 
@@ -236,6 +256,7 @@ export function usePhoneNeedsYouAsks({
   access,
   connectors = NO_CONNECTORS,
   pairedAsks = NO_PAIRED_ASKS,
+  writes = NO_WRITES,
   itemCount,
   others
 }: {
@@ -253,6 +274,8 @@ export function usePhoneNeedsYouAsks({
   connectors?: readonly PhoneConnectorNeed[]
   /** Paired servers' agents waiting to message the bot; a group lists none. */
   pairedAsks?: readonly PairedServerAskCard[]
+  /** Connector writes waiting on the owner; a group lists none. */
+  writes?: readonly PhoneWriteApproval[]
   /** Needs you items that aren't stale, unfiltered. */
   itemCount: number
   /** Other people's work, which the count leaves out; the list keeps every ask. */
@@ -270,9 +293,10 @@ export function usePhoneNeedsYouAsks({
       chatPrompt,
       connectors,
       accessRequests ?? [],
-      pairedAsks
+      pairedAsks,
+      writes
     )
-  }, [chats, workers, items, chatPrompt, connectors, accessRequests, pairedAsks])
+  }, [chats, workers, items, chatPrompt, connectors, accessRequests, pairedAsks, writes])
   // Answered here: gone from the list and its count until the reads move on or a newer approval opens.
   const asks = useNeedsYouUnanswered(all, needsYouAskKey, needsYouAskWorker)
   const scope = useMemo(() => botOthersWorkScope(others), [others])
@@ -298,6 +322,7 @@ export function usePhonePanelNeedsYouAsks({
     hostName: string
     online: boolean
     accessRequests: Pick<BotAccessRequests, 'requests'> | null
+    writes: readonly PhoneWriteApproval[]
     /** The Needs you count the bot list carries, until the panel reads the items. */
     listNeedsYou: number
   }
@@ -315,6 +340,7 @@ export function usePhonePanelNeedsYouAsks({
     workers: routeBot.activity?.workers,
     items: read,
     access: panel.accessRequests,
+    writes: panel.writes,
     connectors: usePhoneConnectorNeeds({ client, hostName, ...routeBot }),
     ...(others ? { others } : {}),
     pairedAsks: useMobilePairedServerAsks({

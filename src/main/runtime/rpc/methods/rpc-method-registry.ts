@@ -14,6 +14,7 @@ import { CONNECTOR_SLACK_MIRROR_METHODS } from './connectors/connector-slack-mir
 import { GOOGLE_METHODS } from './google'
 import { CONTEXT_ADAPTER_METHODS } from './context-adapters'
 import { COLLAB_METHODS } from './collab'
+import { MCP_HUB_METHODS } from './mcp-hub'
 import { COS_METHODS } from './chief-of-staff'
 import { SECURITY_EGRESS_METHODS } from './security-egress'
 import { P2P_METHODS } from './p2p/p2p-methods'
@@ -215,6 +216,7 @@ const SERVICE_RPC_METHODS = [
   ...P2P_METHODS,
   ...COS_METHODS,
   ...COLLAB_METHODS,
+  ...MCP_HUB_METHODS,
   ...FRICTION_METHODS,
   ...SECURITY_DEVICE_AUTHORITY_METHODS
 ] as const

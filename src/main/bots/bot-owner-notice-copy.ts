@@ -10,6 +10,7 @@ export const BOT_OWNER_NOTICE_COPY = {
   sessionRefused: '"{{automation}}" couldn\'t start.',
   askedYou: '{{bot}} asked you',
   accessAsked: '{{person}} asked to use {{bot}}',
+  writeAsked: '{{asker}} needs your approval',
   webhookNeedsLook: "{{bot}}'s webhook needs a look",
   webhookRefusals:
     '"{{automation}}" refused {{refused}} calls in the last 10 minutes. If you don\'t expect them, pause it.',

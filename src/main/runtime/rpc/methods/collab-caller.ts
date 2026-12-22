@@ -6,13 +6,15 @@ import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import type { CollabCaller } from '../../../collab/collab-raised-conflicts'
 import { projectById, projectOfWorktree } from '../../../collab/collab-project-resolver'
+import { externalClientIdOf } from '../../../context-adapters/connector-grant-store'
+import { getContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
 import { isSessionTainted } from '../../../security/taint-policy'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import { readAgentSessionRecordStore } from '../../orchestration/addressing/session-lineage/structured-session-lineage'
 import { InvalidArgumentError, type RpcContext } from '../core'
 
 type Context = Pick<RpcContext, 'runtime' | 'orchestrationCaller' | 'pairedDeviceId'> &
-  Partial<Pick<RpcContext, 'orchestrationCompatibilityEvidence'>>
+  Partial<Pick<RpcContext, 'orchestrationCompatibilityEvidence' | 'caller'>>
 
 type VerifiedAgent = Omit<CollabCaller, 'project' | 'taskId' | 'label'> & {
   handle: string
@@ -75,8 +77,43 @@ function verifiedTerminal({
   }
 }
 
+/** The external client this host runs a call for; it works in no checkout, so it names its Project. */
+function externalClientCaller(context: Context, projectId: string | undefined) {
+  const { caller } = context
+  const clientId =
+    caller?.kind === 'mcp-hub'
+      ? caller.clientId
+      : caller?.kind === 'approved-write'
+        ? externalClientIdOf(caller.principalKey)
+        : null
+  if (clientId === null) {
+    if (projectId !== undefined) {
+      throw new InvalidArgumentError('An agent in Knotport works in its own Project.')
+    }
+    return null
+  }
+  const project = projectId ? projectById(context.runtime.requireStore(), projectId) : null
+  if (!project) {
+    throw new InvalidArgumentError('Name a Project on this computer by its id.')
+  }
+  return {
+    project,
+    paneKey: `mcp:${clientId}`,
+    sessionId: null,
+    address: null,
+    worktreeId: '',
+    taskId: null,
+    label:
+      getContextAdapterRuntime().indexDb.externalClients.get(clientId)?.label ?? 'External agent'
+  } satisfies CollabCaller
+}
+
 /** The calling agent and its Project, or null when either cannot be told. */
-export function collabCaller(context: Context): CollabCaller | null {
+export function collabCaller(context: Context, projectId?: string): CollabCaller | null {
+  const client = externalClientCaller(context, projectId)
+  if (client) {
+    return client
+  }
   if (context.pairedDeviceId !== undefined || context.orchestrationCaller?.kind === 'peer') {
     return null
   }
@@ -108,8 +145,8 @@ export function collabCaller(context: Context): CollabCaller | null {
 }
 
 /** The caller of a write; the refusal says which half is missing. */
-export function collabWriter(context: Context): CollabCaller {
-  const caller = collabCaller(context)
+export function collabWriter(context: Context, projectId?: string): CollabCaller {
+  const caller = collabCaller(context, projectId)
   if (caller) {
     return caller
   }

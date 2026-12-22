@@ -2,24 +2,7 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { SettingsSearchEntry } from '../search/settings-search'
-import { LINEAR_INTEGRATION_SECTION_ID } from '../../integrations/task-trackers/task-provider-integration-section-ids'
-
-// Provider rows carry these ids so search results can scroll to and highlight them.
-export const INTEGRATION_SETTING_TARGET_IDS = {
-  contextConnectors: 'integrations-context-connectors',
-  google: 'integrations-google',
-  github: 'integrations-github',
-  linear: LINEAR_INTEGRATION_SECTION_ID,
-  slack: 'integrations-slack',
-  timneh: 'integrations-timneh',
-  gitlab: 'integrations-gitlab',
-  bitbucket: 'integrations-bitbucket',
-  azuredevops: 'integrations-azure-devops',
-  gitea: 'integrations-gitea',
-  advancedBridges: 'integrations-advanced-bridges',
-  remoteMcp: 'integrations-remote-mcp',
-  composio: 'integrations-composio'
-} as const
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 
 function kw(entries: readonly [key: string, fallback: string][]): string[] {
   return entries.flatMap(([key, fallback]) => translateSearchKeyword(key, fallback))
@@ -106,15 +89,74 @@ export const getIntegrationsPaneSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     {
       targetSectionId: INTEGRATION_SETTING_TARGET_IDS.contextConnectors,
-      title: translate('settings.contextConnectors.connectedAppsTitle', 'Connected apps'),
+      title: translate('settings.connections.accounts.title', 'Host shared accounts'),
       description: translate(
-        'settings.contextConnectors.description',
-        'Connect external tools once for this profile. Indexed items stay local in encrypted storage.'
+        'settings.connections.accounts.description',
+        'Signed in once on this computer, and used by the bots and agents you allow.'
       ),
       keywords: kw([
+        ['settings.connections.search.connections', 'connections'],
+        ['settings.connections.search.integrations', 'integrations'],
+        ['settings.connections.search.accounts', 'accounts'],
+        ['settings.connections.search.revoke', 'revoke'],
+        ['settings.connections.search.allowlist', 'allowlist'],
         ['settings.bots.connectors', 'connectors'],
         ['settings.contextConnectors.search.context', 'context'],
         ['settings.contextConnectors.search.approvals', 'approvals']
+      ])
+    },
+    {
+      targetSectionId: INTEGRATION_SETTING_TARGET_IDS.botIdentities,
+      title: translate('settings.connections.identities.title', 'Bot identities'),
+      description: translate(
+        'settings.connections.identities.description',
+        'Belongs to one bot. Not shared with other bots, agents or your terminal.'
+      ),
+      keywords: kw([
+        ['settings.connections.search.identities', 'identities'],
+        ['settings.connections.search.accounts', 'accounts'],
+        ['settings.connections.search.bots', 'bots']
+      ])
+    },
+    {
+      targetSectionId: INTEGRATION_SETTING_TARGET_IDS.externalAgents,
+      title: translate('settings.connections.agents.title', 'External agents'),
+      description: translate(
+        'settings.connections.agents.description',
+        'Agents outside Knotport that use this computer’s accounts through it.'
+      ),
+      keywords: kw([
+        ['settings.connections.search.agents', 'agents'],
+        ['settings.connections.search.attach', 'attach'],
+        ['settings.integrations.search.mcp', 'mcp'],
+        ['settings.remoteMcp.search.claude', 'claude'],
+        ['settings.connections.search.codex', 'codex'],
+        ['settings.connections.search.cursor', 'cursor']
+      ])
+    },
+    {
+      targetSectionId: INTEGRATION_SETTING_TARGET_IDS.sharedMcp,
+      title: translate('settings.connections.shared.title', 'Shared MCP servers'),
+      description: translate(
+        'settings.connections.shared.description',
+        'Added here or from any bot, and on for every bot until you turn one off. A bot that others can ask starts with them off.'
+      ),
+      keywords: kw([
+        ['settings.integrations.search.mcp', 'mcp'],
+        ['settings.connections.search.share', 'share']
+      ])
+    },
+    {
+      targetSectionId: INTEGRATION_SETTING_TARGET_IDS.discoveredMcp,
+      title: translate('settings.connections.discovered.title', 'Discovered local MCP servers'),
+      description: translate(
+        'settings.connections.discovered.description',
+        'Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to the shared MCP servers above, for every bot.'
+      ),
+      keywords: kw([
+        ['settings.integrations.search.mcp', 'mcp'],
+        ['settings.connections.search.agents', 'agents'],
+        ['settings.connections.search.share', 'share']
       ])
     },
     {

@@ -237,7 +237,10 @@ export function BotConnectorPageRow({
             <Button
               variant="ghost"
               size="xs"
-              className="relative h-auto max-w-[42%] whitespace-normal [overflow-wrap:anywhere]"
+              className={cn(
+                'relative h-auto max-w-[42%] whitespace-normal [overflow-wrap:anywhere]',
+                !interactive && '-mr-2'
+              )}
               disabled={props.fix.disabled}
               aria-label={interactive ? undefined : `${props.fix.label} · ${nameText}`}
               onClick={() => {
@@ -255,13 +258,12 @@ export function BotConnectorPageRow({
             <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground" />
           ) : null}
           {props.trailing}
-          <ChevronRight
-            aria-hidden
-            className={cn(
-              'pointer-events-none size-4 shrink-0 text-muted-foreground group-hover/header:text-foreground',
-              !interactive && 'invisible'
-            )}
-          />
+          {interactive ? (
+            <ChevronRight
+              aria-hidden
+              className="pointer-events-none -mr-1.5 size-4 shrink-0 text-muted-foreground group-hover/header:text-foreground"
+            />
+          ) : null}
         </div>
       )}
       <div hidden={!shown} className={shown ? 'flex flex-col' : undefined}>

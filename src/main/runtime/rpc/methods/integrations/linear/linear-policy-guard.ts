@@ -8,13 +8,14 @@ import {
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { InvalidArgumentError, type RpcContext } from '../../../core'
 
-/** Enforces the 4-pill Linear connector policy and look-around read-only bounds for Bot/agent callers. */
+/**
+ * Enforces the 4-pill Linear connector policy and look-around read-only bounds for Bot/agent callers.
+ * `actionKind` is the calling method's own name and `params` its own params, which an approval runs again.
+ */
 export function enforceLinearPolicy(
-  context: RpcContext,
-  operation: ContextOperation,
-  actionKind: string,
-  callerSessionId?: string,
-  payload?: Record<string, unknown>
+  ...[context, operation, actionKind, params, callerSessionId]:
+    | [RpcContext, Extract<ContextOperation, 'read'>, string]
+    | [RpcContext, Extract<ContextOperation, 'write'>, string, Record<string, unknown>, string?]
 ): void {
   if (context.agentBrokerChannel === true && !context.agentPrincipal) {
     throw new InvalidArgumentError(BOT_TOKEN_UNAUTHORIZED)
@@ -53,7 +54,8 @@ export function enforceLinearPolicy(
       actionKind,
       actsFor: context.agentPrincipal?.actsFor ?? 'owner',
       tainted: context.agentPrincipal?.tainted === true,
-      payload
+      ...(resolvedSessionId ? { originSessionId: resolvedSessionId } : {}),
+      ...(params ? { payload: params, replay: { method: actionKind, params } } : {})
     })
   } catch (error) {
     if (error instanceof LiveConnectorPolicyError) {

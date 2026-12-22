@@ -19,7 +19,7 @@ export function authRequiredDetail(
   if (provider === 'bitbucket') {
     return t(
       'sourceControl.createReviewFailure.authRequiredBitbucket',
-      'Bitbucket is not authenticated. Next step: connect Bitbucket in Settings > Integrations, or set KNOTPORT_BITBUCKET_* in this environment.'
+      'Bitbucket is not authenticated. Next step: connect Bitbucket in Settings > Connections, or set KNOTPORT_BITBUCKET_* in this environment.'
     )
   }
   if (provider === 'github' || provider === 'gitlab') {
@@ -33,7 +33,7 @@ export function authRequiredDetail(
     // Token alone no longer authenticates: the token is only sent to the configured server origin.
     return t(
       'sourceControl.createReviewFailure.authRequiredGitea',
-      'Gitea is not authenticated. Next step: set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Integrations (or KNOTPORT_GITEA_API_BASE_URL) in this environment.'
+      'Gitea is not authenticated. Next step: set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Connections (or KNOTPORT_GITEA_API_BASE_URL) in this environment.'
     )
   }
   return t(
@@ -52,7 +52,7 @@ export function hostedReviewSignInHint(
   if (supported === 'bitbucket') {
     return t(
       'sourceControl.createReviewFailure.signInHintBitbucket',
-      'Connect Bitbucket in Settings > Integrations'
+      'Connect Bitbucket in Settings > Connections'
     )
   }
   if (supported === 'github' || supported === 'gitlab') {
@@ -65,7 +65,7 @@ export function hostedReviewSignInHint(
   if (supported === 'gitea') {
     return t(
       'sourceControl.createReviewFailure.signInHintGitea',
-      'Set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Integrations'
+      'Set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Connections'
     )
   }
   return t(

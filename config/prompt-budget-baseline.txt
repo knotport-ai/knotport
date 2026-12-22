@@ -12,6 +12,7 @@
 30 skill-guides/knotport-cli/references/collab.md
 46 skill-guides/knotport-cli/references/composio.md
 111 skill-guides/knotport-cli/references/google-setup.md
+19 skill-guides/knotport-cli/references/mcp-hub.md
 198 skill-guides/knotport-cli/references/plugins.md
 40 skill-guides/knotport-cli/references/skill-sharing.md
 68 skill-guides/knotport-cli/references/slack-cards.md

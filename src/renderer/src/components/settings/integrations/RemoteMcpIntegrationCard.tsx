@@ -6,7 +6,7 @@ import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-te
 import { useTranslate } from '@/i18n/use-translate'
 import { IntegrationIconBadge } from '../../integrations/presentation/IntegrationIconBadge'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
-import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 import { resolveRemoteMcpEndpoint } from './remote-mcp-endpoint'
 import { StatusBadge } from '@/components/ui/status-badge'
 

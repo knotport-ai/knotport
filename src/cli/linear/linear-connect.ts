@@ -14,7 +14,7 @@ type LinearConnectResult =
 // Linear API keys are about 50 characters; the cap only stops a wrong file from being sent.
 const LINEAR_API_KEY_MAX_LENGTH = 1024
 
-// Same RPC as Settings > Integrations > Linear; the key is saved on this host.
+// Same RPC as Settings > Connections > Linear; the key is saved on this host.
 export const runLinearConnect: CommandHandler = async ({ client, flags, json }) => {
   const server = describeRemoteServerSelection(flags)
   if (server) {

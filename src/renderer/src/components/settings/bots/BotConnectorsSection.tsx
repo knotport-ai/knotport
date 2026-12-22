@@ -28,7 +28,10 @@ import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
 import { BotCloudSignInNotice } from '@/components/bots/BotCloudSignInNotice'
 import { BotConnectorsHostNotice } from '@/components/bots/BotConnectorsHostNotice'
-import { BotContextAccessSection } from '@/components/bots/context-access/BotContextAccessSection'
+import {
+  BotSharedConnections,
+  useBotSharedConnections
+} from '@/components/bots/shared-connections/BotSharedConnections'
 import {
   BotConnectorPageShown,
   BotConnectorRowKey,
@@ -170,6 +173,15 @@ export function BotConnectorsSection({
   )?.problem
   const appleEntries = useAppleConnectorEntries(bot, !readOnly && !offline)
   const entries = [...inventoryEntries, ...appleEntries]
+  // A teammate's view of a shared agent never reads the owner's own accounts.
+  const sharesHost = !bot.shareViewer
+  const shared = useBotSharedConnections(bot, sharesHost)
+  // Set in the shared list above; here only its own page shows, and a sign-in to fix.
+  const inSharedList = (entry: ConnectorEntry): boolean =>
+    sharesHost &&
+    ((entry.kind === 'google' && !entry.needsOwner && shared.host.connections.some(isGoogle)) ||
+      (entry.kind === 'apple' && !entry.failed && shared.apple.includes(entry.key)) ||
+      (entry.kind === 'inherited-mcp' && !entry.tool && shared.mcp.servers !== null))
   const page = useBotConnectorPage(bot, entries, [
     ...inventory.unresolved,
     ...(webhooks === null ? ['webhooks'] : []),
@@ -207,13 +219,44 @@ export function BotConnectorsSection({
   // Keyed by host and bot too, so showing another bot gives each of its rows a fresh mount.
   // A flat keyed list preserves mounted dialogs and focus even when a fix moves a row.
   const rows: React.ReactNode[] = []
+  const rowOf = (entry: ConnectorEntry): React.JSX.Element => {
+    const rowKey = botConnectorRowKey(bot, entry.key)
+    return entry.kind === 'apple' ? (
+      <BotAppleConnectorRow key={rowKey} rowKey={rowKey} bot={bot} entry={entry} page={page} />
+    ) : (
+      <BotConnectorEntryRow
+        key={rowKey}
+        bot={bot}
+        entry={entry}
+        providerProblem={providerProblem}
+      />
+    )
+  }
   const labels = {
     attention: t('bots.connectors.attention', 'Needs attention'),
-    connected: t('bots.connectors.connectedGroup', 'Connected'),
-    tools: t('bots.connector.mcp.heading', 'MCP servers'),
+    connected: sharesHost
+      ? t('bots.connectors.onlyThisBot', 'Only {{name}}', { name: bot.name })
+      : t('bots.connectors.connectedGroup', 'Connected'),
+    tools: sharesHost
+      ? t('bots.connectors.ownServers', 'MCP servers only for {{name}}', { name: bot.name })
+      : t('bots.connector.mcp.heading', 'MCP servers'),
     local: t('bots.connectors.localGroup', 'On this Mac')
   }
-  const groups = connectorGroups(entries)
+  const sharedSection = sharesHost ? (
+    <div key="shared" hidden={page !== null}>
+      <BotSharedConnections
+        bot={bot}
+        shared={shared}
+        disabled={readOnly || offline}
+        heading={connectorGroupHeading}
+        googleHasPage={inventoryEntries.some((entry) => entry.kind === 'google')}
+      />
+    </div>
+  ) : null
+  const groups = connectorGroups(entries.filter((entry) => !inSharedList(entry)))
+  if (groups[0]?.group !== 'attention') {
+    rows.push(sharedSection)
+  }
   for (const { group, entries: members } of groups) {
     if (page === null) {
       rows.push(
@@ -222,22 +265,17 @@ export function BotConnectorsSection({
         </h4>
       )
     }
-    for (const entry of members) {
-      const rowKey = botConnectorRowKey(bot, entry.key)
-      rows.push(
-        entry.kind === 'apple' ? (
-          <BotAppleConnectorRow key={rowKey} rowKey={rowKey} bot={bot} entry={entry} page={page} />
-        ) : (
-          <BotConnectorEntryRow
-            key={rowKey}
-            bot={bot}
-            entry={entry}
-            providerProblem={providerProblem}
-          />
-        )
-      )
+    rows.push(...members.map(rowOf))
+    if (group === 'attention') {
+      rows.push(sharedSection)
     }
   }
+  // A shared connection's own page: Google's accounts for this bot, or a Mac source's permission.
+  rows.push(
+    ...entries
+      .filter((entry) => inSharedList(entry) && botConnectorRowKey(bot, entry.key) === page)
+      .map(rowOf)
+  )
   const onKeyDown = (event: React.KeyboardEvent): void => {
     // Esc from within the page (not a menu or dialog it opened, which take their own) goes back.
     if (
@@ -272,19 +310,7 @@ export function BotConnectorsSection({
             }
           >
             <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
-            {entries.length === 0 ? <NoConnectors bot={bot} onAdd={null} /> : null}
-            <div hidden={page !== null} className={settingsPage ? 'mx-2' : undefined}>
-              <BotContextAccessSection
-                bot={bot}
-                readOnly={readOnly || offline}
-                settingsPage={settingsPage}
-                googleRowKey={
-                  inventoryEntries.some((entry) => entry.kind === 'google')
-                    ? botConnectorRowKey(bot, 'google')
-                    : undefined
-                }
-              />
-            </div>
+            {entries.length === 0 && !sharesHost ? <NoConnectors bot={bot} onAdd={null} /> : null}
             {page === null && !readOnly && !offline ? (
               <div>
                 <h4 className={connectorGroupHeading}>
@@ -295,18 +321,20 @@ export function BotConnectorsSection({
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {t('bots.connector.management.browseComposio', 'Browse Composio apps')}
                   </span>
-                  <Plus className="size-4 shrink-0 text-muted-foreground" />
+                  <Plus className="-mr-[3px] size-4 shrink-0 text-muted-foreground" />
                 </button>
                 <button type="button" className={addRow} onClick={() => shortcut('custom')}>
                   <Server className="size-5 text-theme-accent" />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {t('bots.connector.management.addMcpServer', 'Add MCP server')}
                   </span>
-                  <Plus className="size-4 shrink-0 text-muted-foreground" />
+                  <Plus className="-mr-[3px] size-4 shrink-0 text-muted-foreground" />
                 </button>
               </div>
             ) : null}
           </BotConnectorList>
+          {shared.dialogs.dialogs}
+          {shared.host.dialog}
         </section>
       )}
     />
@@ -319,6 +347,8 @@ const connectorGroupHeading =
   'mx-2 mt-5 border-b border-settings-divider pb-2 text-sm font-semibold first:mt-3'
 
 type ConnectorEntry = DesktopConnectorEntry | ReturnType<typeof useAppleConnectorEntries>[number]
+
+const isGoogle = ({ connectorId }: { connectorId: unknown }): boolean => connectorId === 'gmail'
 
 function connectorGroup(entry: ConnectorEntry) {
   if (entry.kind === 'apple') {

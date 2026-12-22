@@ -20,6 +20,7 @@ import {
 import { translateMain as t } from '../i18n/main-i18n'
 import { AppleBroker, authorization, supportsEventKit, type AppleNative } from './apple-broker'
 import { appleGrantTable } from './apple-grant-table'
+import { shareAppleWithEveryBot } from '../context-adapters/connector-policy-store'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
 import { SelectedFolders } from './selected-folders'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
@@ -155,7 +156,7 @@ export function desktopAppleBroker(attached?: WebContents): AppleBroker | undefi
   // An attached window's bots live on another computer: their grants on this Mac end with the window.
   const grants = attached
     ? undefined
-    : appleGrantTable(() => getContextAdapterRuntime().indexDb.grants)
+    : appleGrantTable(() => getContextAdapterRuntime().indexDb.grants, shareAppleWithEveryBot)
   return new AppleBroker({
     ...(grants && { grants }),
     native: nativeApi(eventKit, localRead),
