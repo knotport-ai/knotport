@@ -104,6 +104,7 @@ export async function runClaimedBotTurn(args: {
     await ensureRunItem()
   }
 
+  let steering = claimed.frozen_identity.discussion?.steering_messages ?? []
   const heartbeat = createRunHeartbeatController({
     runId: claimed.run_id,
     leaseToken: claimed.lease_token,
@@ -111,6 +112,9 @@ export async function runClaimedBotTurn(args: {
     heartbeatAgentRun: deps.api.heartbeatAgentRun,
     isActive: args.isActive,
     onCanceled: () => args.onCancel(claimed.run_id),
+    onRunUpdated: (updated) => {
+      steering = updated.frozen_identity.discussion?.steering_messages ?? steering
+    },
     heartbeatIntervalMs: deps.heartbeatIntervalMs,
     stepThrottleMs: deps.stepThrottleMs,
     now: deps.now
@@ -128,6 +132,7 @@ export async function runClaimedBotTurn(args: {
       bot,
       claimed,
       discussion,
+      steering: () => steering,
       deps,
       port: deps.discussions,
       projector,

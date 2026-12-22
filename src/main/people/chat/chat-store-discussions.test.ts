@@ -93,6 +93,34 @@ describe('discussions in the local chat store', () => {
     store.close()
   })
 
+  it('counts and previews the reply the bot leaves in the main chat once both agree', () => {
+    const store = openDiscussion(AVA)
+    postTurns(store, 6)
+    const { delegation_id: id, to_bot_id } = makeBotDelegation()
+    store.applySyncBatch(
+      [
+        makeSyncEvent(20, 'message.created', {
+          message: {
+            ...makeServerMessage(20, BEN, 'Finance keeps 60k.'),
+            kind: 'bot_reply',
+            sender_kind: 'bot',
+            sender_bot_id: to_bot_id,
+            metadata: {
+              discussion_outcome: { id, topic: 'Split the launch budget', status: 'agreed' }
+            }
+          },
+          conversation: makeConversation({ latestSeq: 20 })
+        })
+      ],
+      'v2.cursor.20',
+      20
+    )
+    const view = store.getConversationView(CONV_ID)
+    expect(view?.unreadCount).toBe(2)
+    expect(view?.lastMessage?.body).toBe('Finance keeps 60k.')
+    store.close()
+  })
+
   it('still counts and previews an ordinary message after the turns', () => {
     const store = openDiscussion(AVA)
     postTurns(store, 2)

@@ -31503,7 +31503,6 @@
       "loading": "Chargement des tours…",
       "loadFailed": "Impossible de charger tous les tours.",
       "retry": "Réessayer",
-      "readOnly": "Seuls les deux bots peuvent écrire ici.",
       "hideTurns": "Masquer les tours",
       "showTurns": "Afficher les tours",
       "cardLabel": "Discussion : {{topic}}",

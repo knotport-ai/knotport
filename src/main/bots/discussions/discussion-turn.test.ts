@@ -47,6 +47,40 @@ describe('a discussion turn', () => {
     expect(run.labels).toContain('Reading the discussion')
   })
 
+  it('tells the bot what a person asked of it in the main chat, and still holds private answers', async () => {
+    const run = makeDiscussionRun({
+      responses: [CONSULT, reply('Parquet, since ours is 40 GB.')],
+      steering: [{ message_id: 'm1', sender_name: 'Ann', body: '@Self Bot share the size' }]
+    })
+    const done = run.start()
+    expect(await run.pending()).toMatchObject({ kind: 'discussion_disclosure' })
+    expect(run.turns[0]!.prompt).toContain('- "Ann": "@Self Bot share the size"')
+    expect(run.turns[0]!.policy).toMatchObject({ confined: true, isOwnerRequest: false })
+    expect(run.sent()).toEqual([])
+    run.answerOnCard({ decision: 'approve' })
+    await done
+    expect(run.sent()).toHaveLength(1)
+  })
+
+  it('writes the turn again when guidance arrives while it is being written', async () => {
+    const run = makeDiscussionRun({
+      responses: [
+        async () => {
+          await run.steer({ message_id: 'm1', sender_name: 'Ann', body: '@Self Bot use Parquet' })
+          return reply('Let us use CSV.', true)
+        },
+        reply('Parquet, then.')
+      ],
+      heartbeatMs: 5
+    })
+    await run.start()
+    expect(run.turns[0]!.prompt).not.toContain('use Parquet')
+    expect(run.turns[1]!.prompt).toContain('- "Ann": "@Self Bot use Parquet"')
+    expect(run.turns[1]!.prompt).toContain('nothing of this turn is sent yet')
+    expect(run.sent().map(({ body }) => body)).toEqual(['Parquet, then.'])
+    expect(run.port.conclude).not.toHaveBeenCalled()
+  })
+
   it('does not let the first turn conclude', async () => {
     const run = makeDiscussionRun({ responses: [reply('Use CSV.', true)], turnIndex: 1 })
     await run.start()

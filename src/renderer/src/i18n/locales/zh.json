@@ -32203,7 +32203,6 @@
       "loading": "正在加载轮次…",
       "loadFailed": "未能加载全部轮次。",
       "retry": "重试",
-      "readOnly": "只有这两个 Bot 可以在此发言。",
       "hideTurns": "收起轮次",
       "showTurns": "展开轮次",
       "cardLabel": "讨论：{{topic}}",

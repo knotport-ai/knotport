@@ -30,6 +30,8 @@ import {
 const CAL = AccountIdSchema.parse('acct_0a1b2c3d4e5f60718293a4b5c6d7e8f9')
 const TOPIC = 'Split the launch budget'
 const RESULT = 'Finance keeps 60k and marketing gets 40k.'
+const ASK = 'Please split the launch budget between you.'
+const STEER = '@Marketing keep the launch event, whatever else goes.'
 const turnTexts = [1, 2, 3, 4, 5, 6].map((turn) => `Turn ${turn} of the talk`)
 
 function openedGroup(viewer: typeof AVA) {
@@ -60,7 +62,13 @@ function discussionStream(cloud: PeopleCloud) {
   const push = (type: string, payload: Record<string, unknown>): void => {
     state.events.push(makeSyncEvent(state.events.length + 1, type, payload))
   }
-  const store = (message: MessageSnapshot): void => {
+  /** Places a message last in the conversation, whatever number its fixture has. */
+  const store = (fixture: MessageSnapshot): void => {
+    const message = {
+      ...fixture,
+      conversation_sequence: state.messages.length + 1,
+      created_at: new Date().toISOString()
+    }
     state.messages.push(message)
     state.conversations = state.conversations.map((conversation) => ({
       ...conversation,
@@ -68,6 +76,9 @@ function discussionStream(cloud: PeopleCloud) {
     }))
     push('message.created', { message, conversation: state.conversations[0] })
   }
+  // Past the numbers the card and its turns are made from.
+  const mainChat = (text: string): MessageSnapshot =>
+    makeServerMessage(state.messages.length + 50, BEN, text)
   const snapshot = (
     discussion: Partial<DiscussionSnapshot>,
     overrides: Partial<DelegationSnapshot> = {}
@@ -123,11 +134,40 @@ function discussionStream(cloud: PeopleCloud) {
         { state: 'accepted' }
       )
     },
-    conclude: () =>
+    say: (text: string) => store(mainChat(text)),
+    /** Someone mentioned a bot of the pair in the main chat, so the paused discussion goes on. */
+    steer: () => {
+      store(mainChat(STEER))
+      update({ turn_count: 6, turn_budget: 12 }, { state: 'accepted' })
+    },
+    conclude: () => {
+      // The service closes the discussion and posts its outcome to the main chat together.
+      const outcome: MessageSnapshot = {
+        ...mainChat(RESULT),
+        sender_account_id: AVA,
+        kind: 'bot_reply',
+        sender_kind: 'bot',
+        sender_bot_id: BotIdSchema.parse('bot_ava'),
+        metadata: {
+          discussion_outcome: {
+            id: makeBotDelegation().delegation_id,
+            topic: TOPIC,
+            status: 'agreed'
+          }
+        }
+      }
+      store(outcome)
       update(
-        { phase: 'closed', outcome: 'concluded', turn_count: 6, next_speaker_bot_id: null },
+        {
+          phase: 'closed',
+          outcome: 'concluded',
+          turn_count: 6,
+          next_speaker_bot_id: null,
+          outcome_message_id: outcome.id
+        },
         { state: 'done', result_text: RESULT, settled_at: new Date().toISOString() }
       )
+    }
   }
 }
 
@@ -177,7 +217,7 @@ test.describe('a member who owns neither bot', () => {
           page.evaluate(async (id) => {
             const snapshot = await window.api.chat.snapshot()
             const group =
-              snapshot.status === 'ready' ? snapshot.groups.find((entry) => entry.id === id) : null
+              snapshot.status === 'ready' ? snapshot.groups?.find((entry) => entry.id === id) : null
             return group?.unreadCount
           }, CONV_ID),
         sync
@@ -201,10 +241,19 @@ test('an owner reads the turns under one card and sees it conclude in place', as
   await signInToPeopleCloud(electronApp, page)
   await expect(groupRow(page)).toBeVisible(sync)
   const discussion = discussionStream(cloud)
+  discussion.say(ASK)
   discussion.open()
   await groupRow(page).click()
   const card = page.getByRole('group', { name: `Discussion: ${TOPIC}` })
   await expect(card).toHaveCount(1, sync)
+  const rowOf = (text: string) => page.locator('[data-contact-message]', { hasText: text })
+  await expect(rowOf(ASK)).toBeVisible()
+  // The two bots share one square, where and as large as the avatar of the message above.
+  const boxOf = async (locator: ReturnType<typeof rowOf>) => (await locator.boundingBox())!
+  const avatar = await boxOf(rowOf(ASK).locator('img').first())
+  const square = await boxOf(card.locator('[data-discussion-pair-avatar]'))
+  expect([square.width, square.height]).toEqual([24, 24])
+  expect([square.x, square.width, square.height]).toEqual([avatar.x, avatar.width, avatar.height])
 
   turnTexts.forEach((text, index) => discussion.turn(index + 1, text))
   await expect(card.locator('[data-discussion-status]')).toHaveText('Paused after 6 turns', sync)
@@ -220,11 +269,38 @@ test('an owner reads the turns under one card and sees it conclude in place', as
     await expect(turns.nth(index)).toContainText(text)
   }
   await expect(card.getByRole('textbox')).toHaveCount(0)
+  await expect(card).not.toContainText('can post here')
+  // Only the chat itself scrolls, so no turn is cut at the edge of a box inside the card.
+  expect(
+    await card.evaluate((node) =>
+      [node, ...node.querySelectorAll('ol, li, li *')].every(
+        (part) => getComputedStyle(part).overflowY !== 'auto'
+      )
+    )
+  ).toBe(true)
   await card.getByRole('button', { name: 'Hide turns' }).click()
   await expect(page.getByText('of the talk')).toHaveCount(0)
+
+  // A person steers it from the main chat: their message stays there and the discussion goes on.
+  discussion.steer()
+  await expect(card.locator('[data-discussion-status]')).toHaveText(
+    'Discussing · turn 7 of 12',
+    sync
+  )
+  await expect(rowOf(STEER)).toBeVisible()
+  await expect(card).not.toContainText(STEER)
 
   discussion.conclude()
   await expect(card.locator('[data-discussion-status]')).toHaveText('Agreed', sync)
   await expect(card.locator('[data-discussion-result]')).toHaveText(RESULT)
   await expect(card.locator('[data-discussion-actions]')).toHaveCount(0)
+  // The outcome is also a plain reply of the bot's in the main chat, below the card.
+  const outcome = page.locator('[data-native-chat-message-author="agent"]', { hasText: RESULT })
+  await expect(outcome).toHaveCount(1)
+  await expect(outcome).toContainText('Finance')
+  expect((await boxOf(outcome)).y).toBeGreaterThan((await boxOf(card)).y)
+  await expect(groupRow(page)).toContainText(RESULT, sync)
+  await card.getByRole('button', { name: 'Show turns' }).click()
+  await expect(turns).toHaveCount(6)
+  await expect(card.locator('[data-discussion-result]')).toHaveCount(0)
 })

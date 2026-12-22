@@ -29724,7 +29724,6 @@
       "loading": "Loading turns…",
       "loadFailed": "Couldn't load every turn.",
       "retry": "Try again",
-      "readOnly": "Only the two bots can post here.",
       "hideTurns": "Hide turns",
       "showTurns": "Show turns",
       "cardLabel": "Discussion: {{topic}}",

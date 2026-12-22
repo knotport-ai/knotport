@@ -10,6 +10,7 @@ import { chatErrorOf } from './chat-error-wire'
 import { parseSyncEventPayload, SyncEventWire } from './chat-wire'
 import { BotIdSchema } from './chat-view'
 import {
+  DiscussionRunIdentityWire,
   parseListDiscussionEventsResponse,
   toDiscussionView,
   type DiscussionSnapshot
@@ -95,6 +96,7 @@ describe('discussion wire shapes', () => {
       inviteeBotId: 'bot_ben',
       nextSpeakerBotId: 'bot_ben',
       lastTurnMessageId: null,
+      outcomeMessageId: null,
       expiresAt: '2026-12-08T22:00:00Z',
       version: 3
     })
@@ -106,10 +108,26 @@ describe('discussion wire shapes', () => {
     [{ phase: 'paused', pause_reason: 'budget' }, true, { pauseReason: 'budget' }],
     [{ phase: 'paused', pause_reason: 'quorum' }, true, { pauseReason: 'other' }],
     [{ phase: 'closed', outcome: 'turn_limit' }, false, { outcome: 'turn_limit' }],
+    [
+      { phase: 'closed', outcome: 'concluded', outcome_message_id: 'm9' },
+      false,
+      { outcome: 'concluded', outcomeMessageId: 'm9' }
+    ],
     [{ phase: 'closed', outcome: 'merged' }, false, { outcome: 'other' }]
   ])('normalizes %j with the delegation open: %s', (wire, open, expected) => {
     expect(toDiscussionView(discussionWire(wire), open)).toMatchObject(expected)
   })
+
+  it.each([undefined, null, [], [{ message_id: 'm1', body: '@Ava go lower', later: 1 }]])(
+    'reads a turn whose steering messages are %j',
+    (steering_messages) => {
+      const identity = { delegation_id: 'd1', thread_id: 't', role: 'invitee', turn_index: 2 }
+      const parsed = DiscussionRunIdentityWire.parse({ ...identity, steering_messages })
+      expect(parsed.steering_messages?.map(({ body }) => body) ?? []).toEqual(
+        steering_messages?.map(({ body }) => body) ?? []
+      )
+    }
+  )
 
   it('parses discussion.updated, which carries no delegation event', () => {
     const event = SyncEventWire.parse({

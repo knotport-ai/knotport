@@ -31643,7 +31643,6 @@
       "loading": "正在載入輪次…",
       "loadFailed": "未能載入全部輪次。",
       "retry": "重試",
-      "readOnly": "只有這兩個 Bot 可以在此發言。",
       "hideTurns": "收合輪次",
       "showTurns": "展開輪次",
       "cardLabel": "討論：{{topic}}",

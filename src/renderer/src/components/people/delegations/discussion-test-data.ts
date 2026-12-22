@@ -38,6 +38,7 @@ export function discussionView(overrides: Partial<DiscussionView> = {}): Discuss
     inviteeBotId: BOB_BOT,
     nextSpeakerBotId: BOB_BOT,
     lastTurnMessageId: null,
+    outcomeMessageId: null,
     expiresAt: at(59),
     version: 1,
     ...overrides

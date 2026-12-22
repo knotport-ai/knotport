@@ -10,7 +10,8 @@ import type { DelegationView } from '../../../../../shared/conversations/delegat
 import type { DiscussionView } from '../../../../../shared/conversations/discussion'
 import type { AccountId } from '../../../../../shared/conversations/people'
 import type { DelegationParticipantDisplay } from '../../conversations/InlineDelegationBlock'
-import { DelegationParticipantAvatar } from '../../conversations/InlineDelegationSlots'
+import { CHAT_MESSAGE_AVATAR_SLOT_CLASS, CHAT_MESSAGE_ROW_CLASS } from '../ContactChatMessageRow'
+import { DiscussionPairAvatar } from './DiscussionPairAvatar'
 import { DiscussionStepLine } from './DiscussionStepLine'
 import { DiscussionTurnList, type DiscussionTurnsView } from './DiscussionTurnList'
 import {
@@ -73,13 +74,13 @@ export function InlineDiscussionCard({
       aria-label={t('people.discussion.cardLabel', 'Discussion: {{topic}}', { topic })}
       data-inline-discussion={delegation.id}
       data-discussion-phase={discussion.phase}
-      className="relative flex w-full flex-col py-0.5 pl-3 before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-muted-foreground/30"
+      // The bar hangs in the margin, so the picture and text keep a message's own columns.
+      className="relative flex w-full flex-col py-0.5 before:absolute before:inset-y-1 before:-left-3 before:w-0.5 before:rounded-full before:bg-muted-foreground/30"
     >
-      <div className="flex min-w-0 items-start gap-2">
-        <span className="flex h-5 shrink-0 items-center -space-x-1" aria-hidden>
-          <DelegationParticipantAvatar participant={sender} size="xs" />
-          <DelegationParticipantAvatar participant={receiver} size="xs" />
-        </span>
+      <div className={cn(CHAT_MESSAGE_ROW_CLASS, 'min-w-0')}>
+        <div className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>
+          <DiscussionPairAvatar sender={sender} receiver={receiver} />
+        </div>
         <div className="min-w-0 flex-1">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -137,14 +138,27 @@ export function InlineDiscussionCard({
           />
         </Button>
       </div>
-      {result ? <DiscussionResult key={result} text={result} /> : null}
-      {expanded ? (
-        <DiscussionTurnList
-          id={turnsId}
-          view={turns}
-          participantOf={(botId) => (botId === sender.id ? sender : receiver)}
-        />
-      ) : null}
+      {/* Under the title: the picture's width and the gap beside it. */}
+      <div className="pl-8.5">
+        {!result ? null : !discussion.outcomeMessageId ? (
+          <DiscussionResult key={result} text={result} />
+        ) : expanded ? null : (
+          // The bot's reply in the chat says it in full.
+          <p
+            data-discussion-result=""
+            className="m-0 truncate pt-0.5 text-sm leading-relaxed text-chat-foreground"
+          >
+            {result}
+          </p>
+        )}
+        {expanded ? (
+          <DiscussionTurnList
+            id={turnsId}
+            view={turns}
+            participantOf={(botId) => (botId === sender.id ? sender : receiver)}
+          />
+        ) : null}
+      </div>
     </div>
   )
 }

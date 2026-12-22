@@ -6,6 +6,7 @@ import {
   ConversationIdSchema,
   ServerMessageIdSchema
 } from '../../../shared/conversations/chat-view'
+import type { DiscussionSteeringMessage } from '../../../shared/conversations/discussion'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import type { SyncAuth } from '../../people/people-sync-client'
 import { makeTestBot } from '../bot.test-fixture'
@@ -50,6 +51,8 @@ export function makeDiscussionRun(options: {
   withPort?: boolean
   agent?: BotAgent
   failoverTo?: BotAgent
+  steering?: DiscussionSteeringMessage[]
+  heartbeatMs?: number
 }) {
   const turnIndex = options.turnIndex ?? 3
   const requester = options.requester ?? PEER_OWNER
@@ -84,7 +87,8 @@ export function makeDiscussionRun(options: {
         turn_budget: 6,
         max_turns: 20,
         peer_bot_id: PEER_BOT,
-        origin_message_id: ORIGIN
+        origin_message_id: ORIGIN,
+        ...(options.steering ? { steering_messages: options.steering } : {})
       }
     },
     state: 'claimed',
@@ -152,7 +156,7 @@ export function makeDiscussionRun(options: {
     claimAgentRun: vi.fn(async () => claimed),
     heartbeatAgentRun: vi.fn(async (_auth: SyncAuth, args: { stepLabel?: string | null }) => {
       labels.push(args.stepLabel ?? '')
-      return claimed
+      return structuredClone(claimed)
     }),
     completeAgentRun: vi.fn(async () => ({
       ...claimed,
@@ -200,12 +204,20 @@ export function makeDiscussionRun(options: {
     ...(options.withPort === false ? {} : { discussions: port }),
     approvalRegistry: registry,
     stepThrottleMs: 0,
+    ...(options.heartbeatMs ? { heartbeatIntervalMs: options.heartbeatMs } : {}),
     stopSession: vi.fn(async () => undefined),
     onTurnFailed,
     onError: vi.fn()
   }
   const runner = new SharedGroupBotRunner(deps)
   return {
+    /** Someone mentions the bot in the main chat while its turn runs. */
+    steer: async (message: DiscussionSteeringMessage) => {
+      const { discussion } = claimed.frozen_identity
+      discussion!.steering_messages = [...(discussion!.steering_messages ?? []), message]
+      const beats = api.heartbeatAgentRun.mock.calls.length
+      await vi.waitUntil(() => api.heartbeatAgentRun.mock.calls.length > beats)
+    },
     runner,
     api,
     delegations,

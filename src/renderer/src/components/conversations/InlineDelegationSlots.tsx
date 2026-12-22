@@ -23,24 +23,31 @@ export function DelegationParticipantAvatar({
   size
 }: {
   participant: DelegationParticipantDisplay
-  size: 'xs' | 'sm'
+  /** `message` is a chat message sender's own size. */
+  size: 'xs' | 'sm' | 'message'
 }): React.JSX.Element {
   const bots = useBots(participant.kind === 'bot')
   const dimClass =
     size === 'xs'
       ? 'size-3.5 rounded-[2.5px] border-0 text-3xs'
-      : 'size-6 rounded-[4px] border-0 text-xs'
+      : size === 'sm'
+        ? 'size-6 rounded-[4px] border-0 text-xs'
+        : 'size-6 rounded-[17%] border-0 text-2xs'
   if (participant.kind === 'bot') {
-    const localBot = !participant.avatarUrl
-      ? bots.find((entry) => entry.id === participant.id)
-      : undefined
+    // This computer's own bot draws the face its messages have, over the copy the chat carries.
+    const localBot = bots.find((entry) => entry.id === participant.id)
     if (localBot) {
       return <BotAvatar bot={localBot} className={dimClass} />
     }
-    const src =
-      participant.avatarUrl ??
-      generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
-    return <BotAvatarTile src={src} fallback={botInitial(participant.name)} className={dimClass} />
+    const face = generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
+    return (
+      <BotAvatarTile
+        src={participant.avatarUrl ?? face}
+        fallbackSrc={face}
+        fallback={botInitial(participant.name)}
+        className={dimClass}
+      />
+    )
   }
   return (
     <PersonAvatar

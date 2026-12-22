@@ -74,6 +74,11 @@ describe('readDiscussionTranscript', () => {
     expect(history).toHaveBeenCalledTimes(2)
   })
 
+  it('goes by the sender when one bot speaks twice in a row', async () => {
+    const { result } = read([[turn(1, 'bot_self'), turn(2, 'bot_self'), turn(3, 'bot_peer')]])
+    expect((await result).turns.map(({ own }) => own)).toEqual([true, true, false])
+  })
+
   it('leaves out turns not written by the pair, of another discussion, deleted, or still to come', async () => {
     const { result } = read([
       [

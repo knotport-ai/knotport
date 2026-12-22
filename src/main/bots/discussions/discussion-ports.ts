@@ -1,7 +1,10 @@
 // What a discussion turn needs of the desktop, and what the turn itself carries through its steps.
 import type { Bot } from '../../../shared/bot-types'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
-import type { DiscussionRunIdentity } from '../../../shared/conversations/discussion'
+import type {
+  DiscussionRunIdentity,
+  DiscussionSteeringMessage
+} from '../../../shared/conversations/discussion'
 import type { BotItemsPeopleScope } from '../bot-items-people-scope'
 import type { ResolvedTurnToolPolicy } from '../shared-groups/non-owner-tool-policy'
 import type { RunHeartbeatController } from '../shared-groups/shared-group-bot-heartbeat'
@@ -64,6 +67,8 @@ export type DiscussionRun = {
   bot: Bot
   claimed: ClaimedAgentRunSnapshot
   discussion: DiscussionRunIdentity
+  /** What people asked of the two bots in the main chat, which grows while the turn runs. */
+  steering: () => readonly DiscussionSteeringMessage[]
   deps: SharedGroupBotRunnerDeps
   port: DiscussionsPort
   projector: SharedGroupBotItemProjector | null

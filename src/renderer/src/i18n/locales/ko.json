@@ -31362,7 +31362,6 @@
       "loading": "턴 불러오는 중…",
       "loadFailed": "일부 턴을 불러오지 못했습니다.",
       "retry": "다시 시도",
-      "readOnly": "두 Bot만 여기에 글을 올릴 수 있습니다.",
       "hideTurns": "턴 숨기기",
       "showTurns": "턴 보기",
       "cardLabel": "토론: {{topic}}",

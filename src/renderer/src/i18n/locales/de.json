@@ -31001,7 +31001,6 @@
       "loading": "Runden werden geladen…",
       "loadFailed": "Nicht alle Runden konnten geladen werden.",
       "retry": "Erneut versuchen",
-      "readOnly": "Nur die beiden Bots können hier schreiben.",
       "hideTurns": "Runden ausblenden",
       "showTurns": "Runden anzeigen",
       "cardLabel": "Diskussion: {{topic}}",

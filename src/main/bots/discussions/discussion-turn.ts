@@ -28,6 +28,7 @@ import {
   DISCUSSION_CONSULTS_PER_DISCUSSION,
   DISCUSSION_CONSULTS_PER_TURN,
   DISCUSSION_HOST_NOTES,
+  newGuidancePrompt,
   ownerAnswerPrompt
 } from './discussion-turn-prompt'
 import {
@@ -36,8 +37,11 @@ import {
   settleQuietDiscussionRun
 } from './discussion-settlement'
 
-/** Bounds one run whatever the envoy answers: its reply, 2 consults, 1 question, and a few retries. */
-const MAX_PROMPTS_PER_TURN = 10
+/** Bounds one run whatever the envoy answers: its reply, 2 consults, 1 question, 2 rewrites, and a few
+ *  retries. */
+const MAX_PROMPTS_PER_TURN = 12
+/** How often guidance that arrives mid-turn may send a written reply back; the next turn has it anyway. */
+const MAX_STEERED_REWRITES = 2
 
 export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   const { claimed, deps, discussion, heartbeat, isActive, policy } = run
@@ -77,10 +81,17 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   }
 
   const consents = ledger.records.filter((record) => record.kind === 'consent')
+  const heardGuidance = new Set<string>()
+  const newGuidance = () => {
+    const fresh = run.steering().filter(({ message_id: id }) => !heardGuidance.has(id))
+    fresh.forEach(({ message_id: id }) => heardGuidance.add(id))
+    return fresh
+  }
   const prompt = createEnvoy(
     run,
     buildDiscussionTurnPrompt({
       discussion,
+      steering: newGuidance(),
       transcript,
       policy,
       specialists: run.port.specialists(claimed.bot_id),
@@ -94,6 +105,7 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   let reminded = false
   let refused = false
   let approvals = 0
+  let rewrites = 0
 
   for (let step = 0; step < MAX_PROMPTS_PER_TURN; step += 1) {
     heartbeat.pushLabel('Writing a reply')
@@ -164,6 +176,15 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
         nextNote = DISCUSSION_HOST_NOTES.ownerSilent
       }
       continue
+    }
+
+    if (rewrites < MAX_STEERED_REWRITES) {
+      const guidance = newGuidance()
+      if (guidance.length > 0) {
+        rewrites += 1
+        nextNote = newGuidancePrompt(guidance, policy)
+        continue
+      }
     }
 
     // The first turn opens the discussion, so it can't also be what both agreed on.

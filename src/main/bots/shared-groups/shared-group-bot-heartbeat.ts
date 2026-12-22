@@ -37,6 +37,8 @@ export function createRunHeartbeatController(args: {
   heartbeatAgentRun: RunHeartbeatFn
   isActive: () => boolean
   onCanceled: () => Promise<void>
+  /** The run as the server has it now, which may carry more than when it was claimed. */
+  onRunUpdated?: (run: ClaimedAgentRunSnapshot) => void
   heartbeatIntervalMs?: number
   stepThrottleMs?: number
   now?: () => number
@@ -69,7 +71,7 @@ export function createRunHeartbeatController(args: {
     lastSentAt = now()
     pendingLabel = null
     try {
-      await args.withAuth((auth) =>
+      const sent = await args.withAuth((auth) =>
         args.heartbeatAgentRun(auth, {
           runId: args.runId,
           leaseToken: args.leaseToken,
@@ -77,6 +79,9 @@ export function createRunHeartbeatController(args: {
           stepLabel: label
         })
       )
+      if (sent.status === 'ok') {
+        args.onRunUpdated?.(sent.value)
+      }
     } catch (error) {
       if (error instanceof ChatRequestError && error.errorCode === 'RUN_CANCELED') {
         await args.onCanceled()

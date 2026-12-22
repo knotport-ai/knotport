@@ -5,6 +5,7 @@ import type {
   MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { groupBotAvatarSrc } from '../bots/BotGroupMosaic'
 import {
   InlineDelegationBlock,
   type DelegationParticipantDisplay
@@ -52,6 +53,8 @@ export function ContactChatDelegationRow({
         kind: 'bot',
         id: botId,
         name: member?.displayName ?? botId,
+        avatarUrl:
+          member?.avatarDescriptor.source === 'uploaded' ? groupBotAvatarSrc(member) : null,
         avatarSeed: member?.avatarDescriptor.seed ?? botId,
         ownerName: acctId === accountId ? null : person.name
       }

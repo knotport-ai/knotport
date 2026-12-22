@@ -31513,7 +31513,6 @@
       "loading": "Cargando turnos…",
       "loadFailed": "No se pudieron cargar todos los turnos.",
       "retry": "Reintentar",
-      "readOnly": "Solo los dos bots pueden publicar aquí.",
       "hideTurns": "Ocultar turnos",
       "showTurns": "Mostrar turnos",
       "cardLabel": "Discusión: {{topic}}",

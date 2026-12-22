@@ -12,6 +12,7 @@ import { resetDiscussionCardExpansionForTest } from './discussion-card-expansion
 import {
   ALICE,
   BOB,
+  BOB_BOT,
   CAROL,
   chatMessage,
   discussionDelegation,
@@ -208,7 +209,9 @@ describe('turns', () => {
     )
     // It stops at the card's own message even though older history remains.
     expect(groupHistory).toHaveBeenCalledTimes(2)
-    expect(screen.getByText('Only the two bots can post here.')).toBeTruthy()
+    expect(card().textContent).not.toContain('can post here')
+    // No box of its own to scroll, so nothing is cut at its edge.
+    expect(list.className).not.toMatch(/overflow|max-h/)
     expect(within(card()).queryByRole('textbox')).toBeNull()
 
     const toggle = screen.getByRole('button', { name: 'Hide turns' })
@@ -233,6 +236,13 @@ describe('turns', () => {
     expect(screen.queryByText("Couldn't load every turn.")).toBeNull()
   })
 
+  it('names each speaker by its message, also when one bot speaks twice in a row', () => {
+    const again = { ...turnMessage(2), senderBotId: BOB_BOT, senderId: BOB }
+    expect(
+      selectDiscussionTurns([turnMessage(1), again, turnMessage(3)], discussionDelegation())
+    ).toMatchObject([{ botId: BOB_BOT }, { botId: BOB_BOT }, { botId: BOB_BOT }])
+  })
+
   it('counts only the two bots, whatever another message claims', () => {
     const forged: MessageView[] = [
       { ...turnMessage(2, 'person'), senderKind: 'person', senderBotId: null },
@@ -249,7 +259,7 @@ describe('turns', () => {
   })
 })
 
-it('updates in place, shows the live step, and ends with the conclusion', async () => {
+it('updates in place, shows the live step, and ends with why it was declined', async () => {
   runs.list = [
     {
       botId: 'bot_bob',
@@ -270,12 +280,12 @@ it('updates in place, shows the live step, and ends with the conclusion', async 
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(60)
   update(
     discussionDelegation(
-      { phase: 'closed', outcome: 'concluded', version: 7, turnCount: 6 },
-      { state: 'done', resultText: long }
+      { phase: 'closed', outcome: 'stopped', version: 7, turnCount: 6 },
+      { state: 'declined', declineReason: long }
     )
   )
   expect(card()).toBe(node)
-  expect(container.querySelector('[data-discussion-status]')?.textContent).toBe('Agreed')
+  expect(container.querySelector('[data-discussion-status]')?.textContent).toBe('Ended')
   expect(container.querySelector('[data-discussion-step]')).toBeNull()
   const result = container.querySelector('[data-discussion-result]')!
   expect(result.className).toContain('line-clamp-3')
@@ -286,10 +296,34 @@ it('updates in place, shows the live step, and ends with the conclusion', async 
   height.mockReturnValue(60)
   update(
     discussionDelegation(
-      { phase: 'closed', outcome: 'concluded', version: 8, turnCount: 6 },
-      { state: 'done', resultText: `${long} Agreed.` }
+      { phase: 'closed', outcome: 'stopped', version: 8, turnCount: 6 },
+      { state: 'declined', declineReason: `${long} Agreed.` }
     )
   )
   await waitFor(() => expect(container.textContent).toContain('60k. Agreed.'))
   expect(screen.queryByRole('button', { name: /Show (more|less)/ })).toBeNull()
+})
+
+it('previews an agreement on one line while folded, and leaves it to the turns once open', async () => {
+  const conclusion = 'Finance keeps 60k and marketing gets 40k.'
+  installChat({
+    groupHistory: ok({
+      messages: [ORIGIN, turnMessage(1), turnMessage(2, conclusion)],
+      hasMore: false,
+      nextBeforeSequence: null
+    })
+  })
+  show(
+    discussionDelegation(
+      { phase: 'closed', outcome: 'concluded', turnCount: 2, outcomeMessageId: 'reply' },
+      { state: 'done', resultText: conclusion }
+    )
+  )
+  expect(card().querySelector('[data-discussion-status]')?.textContent).toBe('Agreed')
+  expect(screen.getByText(conclusion).className).toContain('truncate')
+  expect(actionNames()).toEqual(['Show turns'])
+  fireEvent.click(screen.getByRole('button', { name: 'Show turns' }))
+  await screen.findByText('Turn text 1')
+  expect(card().querySelector('[data-discussion-result]')).toBeNull()
+  expect(screen.getAllByText(conclusion)).toHaveLength(1)
 })

@@ -25,6 +25,8 @@ export const DiscussionSnapshotWire = lazyZodSchema(() =>
     invitee_bot_id: z.string(),
     next_speaker_bot_id: z.string().nullable().optional(),
     last_turn_message_id: z.string().nullable().optional(),
+    /** The main-chat message that reports the conclusion, once the server has posted one. */
+    outcome_message_id: z.string().nullable().optional(),
     expires_at: z.string(),
     version: z.number().int().positive()
   })
@@ -39,6 +41,18 @@ export const CreateDiscussionInputWire = lazyZodSchema(() =>
 )
 export type CreateDiscussionInput = z.infer<typeof CreateDiscussionInputWire>
 
+/** What a person wrote in the main chat, mentioning one of the two bots, to steer their discussion. */
+export const DiscussionSteeringMessageWire = lazyZodSchema(() =>
+  z.object({
+    message_id: z.string(),
+    sender_user_id: z.string().nullable().optional(),
+    sender_name: z.string().nullable().optional(),
+    body: z.string(),
+    created_at: z.string().nullable().optional()
+  })
+)
+export type DiscussionSteeringMessage = z.infer<typeof DiscussionSteeringMessageWire>
+
 export const DiscussionRunIdentityWire = lazyZodSchema(() =>
   z.object({
     delegation_id: z.string().min(1),
@@ -51,7 +65,8 @@ export const DiscussionRunIdentityWire = lazyZodSchema(() =>
     peer_bot_id: z.string().optional(),
     peer_owner_account_id: z.string().optional(),
     initiator_account_id: z.string().optional(),
-    origin_message_id: z.string().optional()
+    origin_message_id: z.string().optional(),
+    steering_messages: z.array(DiscussionSteeringMessageWire).nullable().optional()
   })
 )
 export type DiscussionRunIdentity = z.infer<typeof DiscussionRunIdentityWire>
@@ -90,6 +105,7 @@ export type DiscussionView = {
   inviteeBotId: string
   nextSpeakerBotId: string | null
   lastTurnMessageId: string | null
+  outcomeMessageId: string | null
   expiresAt: string
   version: number
 }
@@ -140,6 +156,7 @@ export function toDiscussionView(
     inviteeBotId: wire.invitee_bot_id,
     nextSpeakerBotId: wire.next_speaker_bot_id ?? null,
     lastTurnMessageId: wire.last_turn_message_id ?? null,
+    outcomeMessageId: wire.outcome_message_id ?? null,
     expiresAt: wire.expires_at,
     version: wire.version
   }

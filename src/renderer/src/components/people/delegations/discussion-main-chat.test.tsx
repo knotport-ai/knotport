@@ -43,13 +43,13 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-function showGroup(delegations = [delegation]) {
+function showGroup(delegations = [delegation], shown = messages) {
   return render(
     <TooltipProvider>
       <UnifiedGroupChatView
         group={GROUP}
         accountId={ALICE}
-        messages={messages}
+        messages={shown}
         localBots={[]}
         delegations={delegations}
         activeRuns={[
@@ -81,6 +81,20 @@ it('shows a group one card and none of its turns, runs or thread tabs', () => {
   }
   expect(screen.getByText('Morning all')).toBeTruthy()
   expect(container.querySelector('[data-anchored-agent-runs]')).toBeNull()
+})
+
+it('shows the reply that follows an agreement as an ordinary message of that bot', () => {
+  const outcome = chatMessage(9, 'Finance keeps 60k.', {
+    senderKind: 'bot',
+    senderBotId: BOB_BOT,
+    kind: 'bot_reply',
+    metadata: { discussion_outcome: { id: delegation.id, status: 'agreed' } }
+  })
+  const { container } = showGroup([delegation], [ORIGIN, ...turns, outcome])
+  const row = container.querySelector(`[data-contact-message="${outcome.clientId}"]`)!
+  expect(row.textContent).toContain('Marketing')
+  expect(row.textContent).toContain('Finance keeps 60k.')
+  expect(row.closest('[data-inline-discussion]')).toBeNull()
 })
 
 it('keeps the turns out of the main chat before the discussion itself has arrived', () => {

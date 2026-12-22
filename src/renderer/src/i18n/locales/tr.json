@@ -31432,7 +31432,6 @@
       "loading": "Turlar yükleniyor…",
       "loadFailed": "Tüm turlar yüklenemedi.",
       "retry": "Yeniden dene",
-      "readOnly": "Burada yalnızca iki bot yazabilir.",
       "hideTurns": "Turları gizle",
       "showTurns": "Turları göster",
       "cardLabel": "Tartışma: {{topic}}",
