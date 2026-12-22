@@ -40,7 +40,10 @@ import type {
   DelegationTargetInput,
   DelegationView
 } from '../../../shared/conversations/delegation-wire'
-import type { DiscussionEventView } from '../../../shared/conversations/discussion'
+import type {
+  DiscussionEventView,
+  DiscussionSteeringView
+} from '../../../shared/conversations/discussion'
 
 /** Direct 1:1 and unified group People messaging over the local per-account SQLite store and `/v2/chat/*` sync stream. */
 /** `expectedVersion` is the discussion's own version. */
@@ -172,9 +175,13 @@ export type ChatApi = {
     state?: 'open' | 'settled' | 'all'
     limit?: number
   }) => Promise<ChatResult<DelegationView[]>>
-  getDelegation: (args: {
-    delegationId: DelegationId
-  }) => Promise<ChatResult<{ delegation: DelegationView; events: DelegationEventView[] }>>
+  getDelegation: (args: { delegationId: DelegationId }) => Promise<
+    ChatResult<{
+      delegation: DelegationView
+      events: DelegationEventView[]
+      steering: DiscussionSteeringView[]
+    }>
+  >
   createDelegation: (args: {
     conversationId: ConversationId
     from?: DelegationSenderInput

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ChatApi } from '../../../../../preload/api/chat/chat-api'
 import {
-  ComposerBotMentionProvider,
+  useProvideComposerBotMention,
   type ComposerBotMention
 } from '../../conversations/composer-bot-mention'
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
@@ -19,6 +19,7 @@ import {
   BOB,
   BOB_BOT,
   CAROL,
+  CHAT,
   chatMessage,
   discussionDelegation,
   GROUP,
@@ -59,17 +60,20 @@ function show(
   viewer: AccountId = ALICE,
   mentionBot: ComposerBotMention | null = vi.fn()
 ) {
+  const Composer = (): null => {
+    useProvideComposerBotMention(CHAT, mentionBot)
+    return null
+  }
   const node = (next: DelegationView): React.JSX.Element => (
     <TooltipProvider>
-      <ComposerBotMentionProvider value={mentionBot}>
-        <GroupDiscussionRow
-          message={ORIGIN}
-          delegation={next}
-          group={GROUP}
-          accountId={viewer}
-          localBots={[]}
-        />
-      </ComposerBotMentionProvider>
+      <Composer />
+      <GroupDiscussionRow
+        message={ORIGIN}
+        delegation={next}
+        group={GROUP}
+        accountId={viewer}
+        localBots={[]}
+      />
     </TooltipProvider>
   )
   const view = render(node(delegation))

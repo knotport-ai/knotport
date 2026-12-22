@@ -32815,6 +32815,43 @@
       "fileCount": "{{count}} 个文件",
       "attachmentCount": "{{count}} 个附件",
       "fromSender": "{{sender}}：{{text}}"
+    },
+    "item": {
+      "participants": "参与者",
+      "loadFailed": "未能加载全部动态。",
+      "loading": "正在加载动态…",
+      "step": {
+        "asked": "询问了 {{name}}",
+        "handedOff": "将此事交给了 {{name}}",
+        "accepted": "已接受",
+        "askedBack": "反问了一个问题",
+        "answered": "已回答",
+        "completed": "已完成",
+        "declined": "已拒绝",
+        "passed": "将此事转给了 {{name}}",
+        "failed": "未能完成",
+        "withdrawn": "已撤回",
+        "opened": "与 {{name}} 开启了讨论",
+        "turn": "写了第 {{turn}} 轮",
+        "proposed": "提出了方案",
+        "steered": "引导了讨论",
+        "paused": "暂停了讨论",
+        "resumed": "继续了讨论",
+        "extended": "增加了轮次",
+        "approved": "已同意",
+        "ended": "结束了讨论",
+        "reported": "在聊天中作了说明",
+        "nextTurn": "将写下一轮",
+        "working": "正在处理",
+        "awaitsYourRestart": "等待你继续",
+        "awaitsRestart": "等待 {{name}} 继续",
+        "awaitsYourAnswer": "等待你回答",
+        "awaitsAnswer": "等待 {{name}} 回答",
+        "awaitsYou": "等待你",
+        "awaits": "等待 {{name}}",
+        "pausedBudget": "已暂停：轮次已用完",
+        "pausedStalled": "已暂停：下一个 Bot 不可用"
+      }
     }
   },
   "cmdJ": {

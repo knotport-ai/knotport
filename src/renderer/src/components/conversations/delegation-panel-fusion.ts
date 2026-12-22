@@ -2,7 +2,7 @@
 // merges chat delegations into `Needs you` / `Working` / `Waiting` / `Done` buckets while
 // deduplicating any Bot-targeted delegation that already has a linked `BotItem`
 // (`item.links` containing `{ kind: 'delegation', ref: delegation.id }`).
-import type { BotItem } from '../../../../shared/bots/bot-items'
+import type { BotItem, BotItemStatus } from '../../../../shared/bots/bot-items'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
   discussionAwaitsApprovalBy,
@@ -84,6 +84,36 @@ export function delegationPanelBucket(
   }
   // Otherwise waiting on someone else.
   return 'waiting'
+}
+
+/** The status an item's glyph and name show for a delegation. */
+export function delegationItemStatus(
+  delegation: DelegationView,
+  viewerAccountId: AccountId
+): BotItemStatus {
+  const bucket = delegationPanelBucket(delegation, viewerAccountId)
+  if (bucket !== 'done') {
+    return bucket
+  }
+  const { state } = delegation
+  return state === 'declined' || state === 'withdrawn' || state === 'failed' ? 'canceled' : 'done'
+}
+
+/** Whether a discussion's own row stands for this item its bot keeps about it. The item holds none of
+ *  the discussion's history, so it shows only while it asks its owner something of its own. */
+export function discussionSpeaksForItem(
+  item: Pick<BotItem, 'links' | 'status'>,
+  delegations: ReadonlyMap<string, DelegationView>,
+  viewerAccountId: AccountId
+): boolean {
+  return item.links.some(({ kind, ref }) => {
+    const discussion = kind === 'delegation' ? delegations.get(ref)?.discussion : null
+    return (
+      Boolean(discussion) &&
+      (item.status !== 'needs_you' ||
+        (discussion?.phase === 'paused' && discussionAwaitsApprovalBy(discussion, viewerAccountId)))
+    )
+  })
 }
 
 export function fuseDelegationsWithBotItems(

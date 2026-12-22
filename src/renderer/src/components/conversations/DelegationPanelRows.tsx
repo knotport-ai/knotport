@@ -3,37 +3,19 @@
 // (Bot-targeted delegations with a linked BotItem stay represented once by that BotItem).
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
-import { RowAgeColumn } from '@/components/ui/row-age-column'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { BotItemStatus } from '../../../../shared/bots/bot-items'
+import { formatBotItemNumber } from '../../../../shared/bots/bot-items'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
-import { BotItemStatusIcon } from '../bots/items/BotItemStatusIcon'
 import { BotPanelSectionHeader } from '../bots/BotPanelSection'
 import { delegationRowStatus } from '../people/delegations/discussion-status'
 import type { DelegationPanelBucket, FusedDelegationsResult } from './delegation-panel-fusion'
+import { DelegationItemRow, type DelegationItemList } from './DelegationItemRow'
 import type { InlineDelegationActions } from './InlineDelegationBlock'
 
 const BUCKET_ORDER: readonly DelegationPanelBucket[] = ['needs_you', 'working', 'waiting', 'done']
-
-function bucketStatusIcon(
-  bucket: DelegationPanelBucket,
-  state: DelegationView['state']
-): BotItemStatus {
-  if (bucket === 'needs_you') {
-    return 'needs_you'
-  }
-  if (bucket === 'working') {
-    return 'working'
-  }
-  if (bucket === 'waiting') {
-    return 'waiting'
-  }
-  return state === 'declined' || state === 'withdrawn' || state === 'failed' ? 'canceled' : 'done'
-}
 
 export function DelegationPanelRows({
   fused,
@@ -42,8 +24,7 @@ export function DelegationPanelRows({
   resolveBotName,
   busyId,
   actions,
-  singleLine = false,
-  now
+  list
 }: {
   fused: FusedDelegationsResult
   viewerAccountId: AccountId
@@ -51,9 +32,8 @@ export function DelegationPanelRows({
   resolveBotName: (botId: string) => string
   busyId: string | null
   actions: InlineDelegationActions
-  /** Render crisp single-line rows matching Bot Home (no second subtitle line). */
-  singleLine?: boolean
-  now?: number
+  /** Numbered one-line rows that open, as Bot Home draws its items. */
+  list?: DelegationItemList
 }): React.JSX.Element | null {
   const t = useTranslate()
   const total =
@@ -65,6 +45,16 @@ export function DelegationPanelRows({
   if (total === 0) {
     return null
   }
+
+  const singleLine = list !== undefined
+  // As wide as the widest number, so every title starts in one column.
+  const style: React.CSSProperties & { '--bot-item-number-chars'?: number } = list
+    ? {
+        '--bot-item-number-chars': Math.max(
+          ...[...list.numbers.values()].map((number) => formatBotItemNumber(number).length)
+        )
+      }
+    : {}
 
   const bucketTitle = (bucket: DelegationPanelBucket): string => {
     switch (bucket) {
@@ -90,6 +80,7 @@ export function DelegationPanelRows({
   return (
     <div
       data-delegation-panel-sections=""
+      style={style}
       className={cn('flex flex-col', singleLine ? 'gap-2' : 'gap-3')}
     >
       {BUCKET_ORDER.map((bucket) => {
@@ -116,7 +107,6 @@ export function DelegationPanelRows({
                 <DelegationPanelRow
                   key={delegation.id}
                   delegation={delegation}
-                  bucket={bucket}
                   viewerAccountId={viewerAccountId}
                   fromName={
                     delegation.fromKind === 'bot' && delegation.fromBotId
@@ -136,8 +126,7 @@ export function DelegationPanelRows({
                   )}
                   busy={busyId === delegation.id}
                   actions={actions}
-                  singleLine={singleLine}
-                  now={now}
+                  list={list}
                 />
               ))}
             </div>
@@ -150,18 +139,15 @@ export function DelegationPanelRows({
 
 function DelegationPanelRow({
   delegation,
-  bucket,
   viewerAccountId,
   fromName,
   toName,
   discussionStatus,
   busy,
   actions,
-  singleLine,
-  now
+  list
 }: {
   delegation: DelegationView
-  bucket: DelegationPanelBucket
   viewerAccountId: AccountId
   fromName: string
   toName: string
@@ -169,11 +155,9 @@ function DelegationPanelRow({
   discussionStatus: string | null
   busy: boolean
   actions: InlineDelegationActions
-  singleLine: boolean
-  now?: number
+  list?: DelegationItemList
 }): React.JSX.Element {
   const t = useTranslate()
-  const intlLocale = useIntlLocale()
   const isTargetPerson =
     delegation.toKind === 'person' && delegation.toAccountId === viewerAccountId
   const subject = formatPlainTextPreview(delegation.subject) || delegation.subject
@@ -188,62 +172,16 @@ function DelegationPanelRow({
             ? t('conversations.delegation.panel.toTarget', 'To {{name}}', { name: toName })
             : t('conversations.delegation.panel.fromSender', 'From {{name}}', { name: fromName })
 
-  if (singleLine) {
-    const updatedMs = Date.parse(delegation.updatedAt)
-    const canAct = isTargetPerson && delegation.state === 'requested'
-    const closed = bucket === 'done'
-    const tooltip = subtitle ? `${subject} · ${subtitle}` : subject
+  if (list) {
     return (
-      <div
-        data-delegation-panel-row={delegation.id}
-        data-single-line-row=""
-        title={tooltip}
-        className="group/delegation flex min-w-0 items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent"
-      >
-        <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-          <BotItemStatusIcon status={bucketStatusIcon(bucket, delegation.state)} />
-        </span>
-        <span
-          className={cn(
-            'min-w-0 flex-1 truncate text-[13px] leading-5',
-            closed ? 'text-muted-foreground' : 'text-foreground'
-          )}
-        >
-          {subject}
-        </span>
-        {canAct ? (
-          <span className="flex shrink-0 items-center gap-0.5">
-            {actions.onAccept ? (
-              <Button
-                type="button"
-                variant="ghost-on-accent"
-                size="icon-xs"
-                aria-label={t('conversations.delegation.accept', 'Accept')}
-                disabled={busy}
-                onClick={() => void actions.onAccept?.(delegation)}
-              >
-                <Check className="size-3.5" aria-hidden />
-              </Button>
-            ) : null}
-            {actions.onDecline ? (
-              <Button
-                type="button"
-                variant="ghost-on-accent"
-                size="icon-xs"
-                aria-label={t('conversations.delegation.decline', 'Decline')}
-                disabled={busy}
-                onClick={() => void actions.onDecline?.(delegation)}
-              >
-                <X className="size-3.5" aria-hidden />
-              </Button>
-            ) : null}
-          </span>
-        ) : now !== undefined && Number.isFinite(updatedMs) ? (
-          <RowAgeColumn className="@max-[284px]:hidden">
-            {formatUiShortTimeAgo(updatedMs, intlLocale, now)}
-          </RowAgeColumn>
-        ) : null}
-      </div>
+      <DelegationItemRow
+        delegation={delegation}
+        viewerAccountId={viewerAccountId}
+        subtitle={subtitle}
+        busy={busy}
+        actions={actions}
+        list={list}
+      />
     )
   }
 

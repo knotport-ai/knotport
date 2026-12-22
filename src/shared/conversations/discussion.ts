@@ -20,6 +20,18 @@ const DiscussionApprovalWire = lazyZodSchema(() =>
   })
 )
 
+/** What a person wrote in the main chat, mentioning one of the two bots, to steer their discussion. */
+export const DiscussionSteeringMessageWire = lazyZodSchema(() =>
+  z.object({
+    message_id: z.string(),
+    sender_user_id: z.string().nullable().optional(),
+    sender_name: z.string().nullable().optional(),
+    body: z.string(),
+    created_at: z.string().nullable().optional()
+  })
+)
+export type DiscussionSteeringMessage = z.infer<typeof DiscussionSteeringMessageWire>
+
 // Open strings on purpose: a value a later server adds must never make a whole snapshot unreadable.
 export const DiscussionSnapshotWire = lazyZodSchema(() =>
   z.object({
@@ -38,6 +50,8 @@ export const DiscussionSnapshotWire = lazyZodSchema(() =>
     /** The main-chat message that reports the conclusion, once the server has posted one. */
     outcome_message_id: z.string().nullable().optional(),
     approval: DiscussionApprovalWire.nullable().optional(),
+    /** The latest ones, and only where one delegation is read by itself. */
+    steering_messages: z.array(DiscussionSteeringMessageWire).nullable().optional(),
     expires_at: z.string(),
     version: z.number().int().positive()
   })
@@ -51,18 +65,6 @@ export const CreateDiscussionInputWire = lazyZodSchema(() =>
   })
 )
 export type CreateDiscussionInput = z.infer<typeof CreateDiscussionInputWire>
-
-/** What a person wrote in the main chat, mentioning one of the two bots, to steer their discussion. */
-export const DiscussionSteeringMessageWire = lazyZodSchema(() =>
-  z.object({
-    message_id: z.string(),
-    sender_user_id: z.string().nullable().optional(),
-    sender_name: z.string().nullable().optional(),
-    body: z.string(),
-    created_at: z.string().nullable().optional()
-  })
-)
-export type DiscussionSteeringMessage = z.infer<typeof DiscussionSteeringMessageWire>
 
 export const DiscussionRunIdentityWire = lazyZodSchema(() =>
   z.object({
@@ -159,6 +161,24 @@ export type DiscussionEventView = {
   turnIndex: number | null
   payload: Record<string, unknown>
   createdAt: string
+}
+
+export type DiscussionSteeringView = {
+  messageId: string
+  accountId: string | null
+  text: string
+  createdAt: string | null
+}
+
+export function discussionSteeringOf(
+  wire: DiscussionSnapshot | null | undefined
+): DiscussionSteeringView[] {
+  return (wire?.steering_messages ?? []).map((message) => ({
+    messageId: message.message_id,
+    accountId: message.sender_user_id ?? null,
+    text: message.body,
+    createdAt: message.created_at ?? null
+  }))
 }
 
 const PAUSE_REASONS = ['budget', 'owner', 'admin', 'stalled', 'approval'] as const

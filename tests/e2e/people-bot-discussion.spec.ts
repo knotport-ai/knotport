@@ -14,7 +14,11 @@ import {
   makeServerMessage,
   makeSyncEvent
 } from '../../src/main/people/chat/chat-store-test-fixtures'
-import { BotIdSchema } from '../../src/shared/conversations/chat-view'
+import {
+  BotIdSchema,
+  DelegationIdSchema,
+  ServerMessageIdSchema
+} from '../../src/shared/conversations/chat-view'
 import type { MessageSnapshot } from '../../src/shared/conversations/chat-wire'
 import type { DiscussionSnapshot } from '../../src/shared/conversations/discussion'
 import type { DelegationSnapshot } from '../../src/shared/conversations/delegation-wire'
@@ -60,19 +64,68 @@ function openedGroup(viewer: typeof AVA) {
   }
 }
 
+/** Something Ben asked of Ava before the discussion. */
+function makeRequest(
+  index: number,
+  subject: string,
+  overrides: Partial<DelegationSnapshot>
+): DelegationSnapshot {
+  const day = `2026-12-0${7 + index}T09:00:00.000000Z`
+  return makeBotDelegation({
+    delegation_id: DelegationIdSchema.parse(`0193a700-1111-7000-8000-00000000010${index}`),
+    origin_message_id: ServerMessageIdSchema.parse(`0193a5e1-1b20-7000-9c01-00000000010${index}`),
+    client_operation_id: `0193a700-1111-7000-8000-00000000020${index}`,
+    from_kind: 'person',
+    from_account_id: BEN,
+    from_bot_id: null,
+    to_kind: 'person',
+    to_account_id: AVA,
+    to_bot_id: null,
+    purpose: 'handoff',
+    subject,
+    created_at: day,
+    updated_at: day,
+    ...overrides
+  })
+}
+
 /** Opens the discussion, then writes its turns, as the service would announce them. */
 function discussionStream(cloud: PeopleCloud) {
   const { state } = cloud
+  const earlier = state.delegations
   let version = 0
+  // Everything is a minute after what came before it, the last of it close to now.
+  let clock = Date.now() - 20 * 60_000
+  const nextMoment = (): string => new Date((clock += 60_000)).toISOString()
+  let opened = nextMoment()
+  const ledger = (
+    kind: string,
+    actor: { account?: string; bot?: string } = {},
+    rest: { turn_index?: number; payload?: Record<string, unknown> } = {}
+  ): void => {
+    state.discussionEvents = [
+      ...(state.discussionEvents ?? []),
+      {
+        event_id: `event-${state.discussionEvents?.length ?? 0}`,
+        event_kind: kind,
+        actor_kind: actor.bot ? 'bot' : actor.account ? 'person' : 'system',
+        actor_account_id: actor.account ?? null,
+        actor_bot_id: actor.bot ?? null,
+        created_at: new Date(clock).toISOString(),
+        ...rest
+      }
+    ]
+  }
+  const steering: NonNullable<DiscussionSnapshot['steering_messages']> = []
   const push = (type: string, payload: Record<string, unknown>): void => {
     state.events.push(makeSyncEvent(state.events.length + 1, type, payload))
   }
   /** Places a message last in the conversation, whatever number its fixture has. */
-  const store = (fixture: MessageSnapshot): void => {
+  const store = (fixture: MessageSnapshot): MessageSnapshot => {
     const message = {
       ...fixture,
       conversation_sequence: state.messages.length + 1,
-      created_at: new Date().toISOString()
+      created_at: nextMoment()
     }
     state.messages.push(message)
     state.conversations = state.conversations.map((conversation) => ({
@@ -80,6 +133,7 @@ function discussionStream(cloud: PeopleCloud) {
       latest_message_sequence: message.conversation_sequence
     }))
     push('message.created', { message, conversation: state.conversations[0] })
+    return message
   }
   // Past the numbers the card and its turns are made from.
   const mainChat = (text: string): MessageSnapshot =>
@@ -91,10 +145,12 @@ function discussionStream(cloud: PeopleCloud) {
     version += 1
     const delegation = makeBotDelegation({
       version,
-      discussion: makeDiscussion({ version, ...discussion }),
+      created_at: opened,
+      updated_at: new Date(clock).toISOString(),
+      discussion: makeDiscussion({ version, steering_messages: steering, ...discussion }),
       ...overrides
     })
-    state.delegations = [delegation]
+    state.delegations = [delegation, ...earlier]
     return delegation
   }
   const update = (...args: Parameters<typeof snapshot>): DelegationSnapshot => {
@@ -123,6 +179,8 @@ function discussionStream(cloud: PeopleCloud) {
   })
   return {
     open: () => {
+      // The moment its card is posted, just below.
+      opened = new Date(clock + 60_000).toISOString()
       const delegation = snapshot({})
       const message: MessageSnapshot = {
         ...makeServerMessage(1, AVA, TOPIC),
@@ -136,6 +194,7 @@ function discussionStream(cloud: PeopleCloud) {
         }
       }
       store(message)
+      ledger('opened', { account: AVA, bot: 'bot_ava' })
       push('delegation.created', {
         delegation,
         event: makeDelegationEvent(delegation),
@@ -143,8 +202,12 @@ function discussionStream(cloud: PeopleCloud) {
       })
     },
     turn: (turn: number, text: string) => {
-      const message = makeDiscussionTurn(turn, text)
-      store(message)
+      const message = store(makeDiscussionTurn(turn, text))
+      ledger(
+        'turn_posted',
+        turn % 2 === 1 ? { account: BEN, bot: 'bot_ben' } : { account: AVA, bot: 'bot_ava' },
+        { turn_index: turn, payload: { message_id: message.id } }
+      )
       const speaker = turn % 2 === 1 ? 'bot_ava' : 'bot_ben'
       update(
         turn === 6
@@ -160,19 +223,31 @@ function discussionStream(cloud: PeopleCloud) {
       )
     },
     say: (text: string) => store(mainChat(text)),
+    /** Someone mentioned a bot of the pair while the two still talked. */
+    guide: (text: string) => {
+      const { id, body, created_at } = store(mainChat(text))
+      steering.push({ message_id: id, sender_user_id: BEN, sender_name: 'Ben', body, created_at })
+      update({ turn_count: 2 }, { state: 'accepted' })
+    },
     /** The bots agree on something both owners have to approve, and the opening bot says so. */
     propose: () => {
-      store(makeDiscussionTurn(4, PROPOSAL))
+      const proposal = store(makeDiscussionTurn(4, PROPOSAL))
+      const actor = { account: AVA, bot: 'bot_ava' }
+      ledger('turn_posted', actor, { turn_index: 4, payload: { message_id: proposal.id } })
+      ledger('paused', {}, { turn_index: 4, payload: { reason: 'approval' } })
       update(awaiting(), { state: 'accepted' })
-      store(reportOf(ASK_APPROVAL, 'awaiting_approval'))
+      const report = store(reportOf(ASK_APPROVAL, 'awaiting_approval'))
+      ledger('reported', actor, { payload: { message_id: report.id } })
     },
     approve: (accountId: typeof AVA): DelegationSnapshot => {
-      approved.push({ account_id: accountId, approved_at: new Date().toISOString() })
+      approved.push({ account_id: accountId, approved_at: nextMoment() })
+      ledger('approved', { account: accountId }, { turn_index: 4 })
       if (approved.length < 2) {
         return update(awaiting(), { state: 'accepted' })
       }
-      const outcome = reportOf(CONFIRMED, 'agreed')
-      store(outcome)
+      ledger('closed', { account: accountId }, { payload: { outcome: 'concluded' } })
+      const outcome = store(reportOf(CONFIRMED, 'agreed'))
+      ledger('reported', { account: AVA, bot: 'bot_ava' }, { payload: { message_id: outcome.id } })
       return update(
         {
           ...awaiting(),
@@ -407,4 +482,89 @@ test('an agreement that spends money counts once both owners approved it', async
   await expect(reports).toHaveCount(2, sync)
   await expect(reports.last()).toContainText(CONFIRMED)
   await expect(page.locator('[data-native-chat-root]').getByText(CONFIRMED)).toHaveCount(1)
+})
+
+test.describe('the items panel of a group', () => {
+  const earlier = [
+    makeRequest(1, 'Book the March 3 venue', {
+      state: 'done',
+      result_text: 'Booked until 10 pm.',
+      settled_at: '2026-12-08T09:20:00.000000Z'
+    }),
+    makeRequest(2, 'Send the final guest list', { state: 'requested' })
+  ]
+
+  test('numbers its items and opens one on who did what', async ({
+    cloud,
+    electronApp,
+    sharedPage: page
+  }) => {
+    cloud.state.delegations = earlier
+    await signInToPeopleCloud(electronApp, page)
+    await expect(groupRow(page)).toBeVisible(sync)
+    const discussion = discussionStream(cloud)
+    cloud.state.onDiscussionControl = () => discussion.approve(AVA)
+    discussion.say(ASK)
+    discussion.open()
+    turnTexts.slice(0, 2).forEach((text, index) => discussion.turn(index + 1, text))
+    discussion.guide(STEER)
+    discussion.turn(3, turnTexts[2]!)
+    discussion.propose()
+    await groupRow(page).click()
+
+    const rows = page.locator('[data-delegation-panel-row]')
+    const row = rows.filter({ hasText: TOPIC })
+    await expect(row).toContainText('#3', sync)
+    await expect(rows.filter({ hasText: 'guest list' })).toContainText('#2')
+    const closed = page.locator('[data-delegation-panel-bucket="done"]')
+    await expect(closed.locator('[data-delegation-panel-row]')).toContainText('#1')
+    await expect(row.locator('[data-participant="bot_ava"] img')).toBeVisible()
+    await expect(row.locator('[data-participant="bot_ben"] img')).toBeVisible()
+
+    await row.locator('[data-delegation-item-open]').click()
+    const pane = page.locator('[data-delegation-item]')
+    await expect(pane.getByRole('heading', { name: `#3 ${TOPIC}` })).toBeVisible()
+    await expect(pane.locator('[data-delegation-item-status]')).toHaveText('Needs you')
+    const steps = pane.locator('[data-chain-step]')
+    const kinds = () =>
+      steps.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-chain-step')))
+    const talked = ['opened', 'turn', 'turn', 'steered', 'turn', 'proposed', 'reported']
+    await expect.poll(kinds, sync).toEqual([...talked, 'awaitsApproval', 'awaitsApproval'])
+    await expect(steps.nth(3)).toContainText('Ben steered the discussion')
+    await expect(steps.nth(3)).toContainText('keep the launch event')
+    await expect(steps.nth(5)).toContainText(PROPOSAL)
+    await expect(steps.nth(7)).toHaveText('Waiting for your approval')
+    await expect(steps.nth(8)).toHaveText('Waiting for Ben to approve')
+    // Everyone who did something is drawn, each with a picture of their own.
+    expect(await steps.locator('img').count()).toBe(9)
+    expect(
+      await steps
+        .locator('img')
+        .evaluateAll((images) => new Set(images.map((image) => image.getAttribute('src'))).size)
+    ).toBe(4)
+
+    const composer = page.locator('[data-native-chat-root] textarea').last()
+    await pane.getByRole('button', { name: 'Request changes', exact: true }).click()
+    await expect(composer).toHaveValue('@Finance ')
+    await composer.fill('')
+
+    await pane.getByRole('button', { name: 'Approve', exact: true }).click()
+    await expect.poll(kinds, sync).toEqual([...talked, 'approved', 'awaitsApproval'])
+    await expect(steps.nth(7)).toContainText('Ava approved')
+    await expect(pane.locator('[data-discussion-actions]')).toHaveCount(1)
+
+    discussion.approve(BEN)
+    await expect
+      .poll(kinds, sync)
+      .toEqual([...talked, 'approved', 'approved', 'settled', 'reported'])
+    await expect(steps.nth(8)).toContainText('Ben approved')
+    await expect(steps.nth(9)).toContainText('Agreed · Confirmed by Ava and Ben')
+    await expect(steps.last()).toContainText(CONFIRMED)
+    await expect(pane.locator('[data-discussion-actions]')).toHaveCount(0)
+
+    await pane.press('Escape')
+    await expect(pane).toHaveCount(0)
+    await expect(closed.locator('[data-delegation-panel-row]')).toHaveCount(2)
+    await expect(row.locator('[data-delegation-item-open]')).toBeFocused()
+  })
 })

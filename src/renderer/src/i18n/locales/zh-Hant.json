@@ -32254,6 +32254,43 @@
       "fileCount": "{{count}} 個檔案",
       "attachmentCount": "{{count}} 個附件",
       "fromSender": "{{sender}}：{{text}}"
+    },
+    "item": {
+      "participants": "參與者",
+      "loadFailed": "無法載入全部動態。",
+      "loading": "正在載入動態…",
+      "step": {
+        "asked": "詢問了 {{name}}",
+        "handedOff": "將此事交給了 {{name}}",
+        "accepted": "已接受",
+        "askedBack": "反問了一個問題",
+        "answered": "已回答",
+        "completed": "已完成",
+        "declined": "已拒絕",
+        "passed": "將此事轉給了 {{name}}",
+        "failed": "未能完成",
+        "withdrawn": "已撤回",
+        "opened": "與 {{name}} 開啟了討論",
+        "turn": "寫了第 {{turn}} 輪",
+        "proposed": "提出了方案",
+        "steered": "引導了討論",
+        "paused": "暫停了討論",
+        "resumed": "繼續了討論",
+        "extended": "增加了輪次",
+        "approved": "已同意",
+        "ended": "結束了討論",
+        "reported": "在聊天中作了說明",
+        "nextTurn": "將寫下一輪",
+        "working": "正在處理",
+        "awaitsYourRestart": "等待你繼續",
+        "awaitsRestart": "等待 {{name}} 繼續",
+        "awaitsYourAnswer": "等待你回答",
+        "awaitsAnswer": "等待 {{name}} 回答",
+        "awaitsYou": "等待你",
+        "awaits": "等待 {{name}}",
+        "pausedBudget": "已暫停：輪次已用完",
+        "pausedStalled": "已暫停：下一個 Bot 無法使用"
+      }
     }
   },
   "cmdJ": {

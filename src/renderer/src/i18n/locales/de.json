@@ -31427,6 +31427,43 @@
     },
     "jump": {
       "messageNotLoaded": "Die Nachricht konnte im geladenen Verlauf nicht gefunden werden."
+    },
+    "item": {
+      "participants": "Beteiligte",
+      "loadFailed": "Die Aktivität konnte nicht vollständig geladen werden.",
+      "loading": "Aktivität wird geladen…",
+      "step": {
+        "asked": "hat {{name}} gefragt",
+        "handedOff": "hat das an {{name}} übergeben",
+        "accepted": "hat angenommen",
+        "askedBack": "hat zurückgefragt",
+        "answered": "hat geantwortet",
+        "completed": "hat das erledigt",
+        "declined": "hat abgelehnt",
+        "passed": "hat das an {{name}} weitergegeben",
+        "failed": "konnte das nicht abschließen",
+        "withdrawn": "hat das zurückgezogen",
+        "opened": "hat eine Diskussion mit {{name}} eröffnet",
+        "turn": "hat Runde {{turn}} geschrieben",
+        "proposed": "hat eine Einigung vorgeschlagen",
+        "steered": "hat die Diskussion gelenkt",
+        "paused": "hat die Diskussion pausiert",
+        "resumed": "hat die Diskussion fortgesetzt",
+        "extended": "hat weitere Runden hinzugefügt",
+        "approved": "hat zugestimmt",
+        "ended": "hat die Diskussion beendet",
+        "reported": "hat den Chat informiert",
+        "nextTurn": "schreibt die nächste Runde",
+        "working": "arbeitet daran",
+        "awaitsYourRestart": "Wartet darauf, dass du fortfährst",
+        "awaitsRestart": "Wartet auf Fortsetzung durch {{name}}",
+        "awaitsYourAnswer": "Wartet auf deine Antwort",
+        "awaitsAnswer": "Wartet auf Antwort von {{name}}",
+        "awaitsYou": "Wartet auf dich",
+        "awaits": "Wartet auf {{name}}",
+        "pausedBudget": "Pausiert: keine Runden mehr",
+        "pausedStalled": "Pausiert: Der nächste Bot war nicht verfügbar"
+      }
     }
   },
   "voice": {

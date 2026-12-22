@@ -31929,6 +31929,43 @@
     },
     "jump": {
       "messageNotLoaded": "Impossible de trouver le message dans l'historique chargé."
+    },
+    "item": {
+      "participants": "Participants",
+      "loadFailed": "Impossible de charger toute l’activité.",
+      "loading": "Chargement de l’activité…",
+      "step": {
+        "asked": "a interrogé {{name}}",
+        "handedOff": "a confié ceci à {{name}}",
+        "accepted": "a accepté",
+        "askedBack": "a posé une question en retour",
+        "answered": "a répondu",
+        "completed": "a terminé",
+        "declined": "a refusé",
+        "passed": "a transmis ceci à {{name}}",
+        "failed": "n’a pas pu terminer",
+        "withdrawn": "a retiré ceci",
+        "opened": "a ouvert une discussion avec {{name}}",
+        "turn": "a écrit le tour {{turn}}",
+        "proposed": "a proposé un accord",
+        "steered": "a orienté la discussion",
+        "paused": "a mis la discussion en pause",
+        "resumed": "a repris la discussion",
+        "extended": "a ajouté des tours",
+        "approved": "a approuvé",
+        "ended": "a mis fin à la discussion",
+        "reported": "a informé le chat",
+        "nextTurn": "écrit le prochain tour",
+        "working": "y travaille",
+        "awaitsYourRestart": "En attente de votre reprise",
+        "awaitsRestart": "En attente de la reprise par {{name}}",
+        "awaitsYourAnswer": "En attente de votre réponse",
+        "awaitsAnswer": "En attente de la réponse de {{name}}",
+        "awaitsYou": "En attente de vous",
+        "awaits": "En attente de {{name}}",
+        "pausedBudget": "En pause : plus de tours",
+        "pausedStalled": "En pause : le Bot suivant était indisponible"
+      }
     }
   },
   "voice": {

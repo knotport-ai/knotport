@@ -28025,6 +28025,43 @@
       "fileCount": "{{count}} Files",
       "attachmentCount": "{{count}} Attachments",
       "fromSender": "{{sender}}: {{text}}"
+    },
+    "item": {
+      "participants": "Participants",
+      "loadFailed": "Couldn't load all of the activity.",
+      "loading": "Loading activity…",
+      "step": {
+        "asked": "asked {{name}}",
+        "handedOff": "handed this to {{name}}",
+        "accepted": "accepted",
+        "askedBack": "asked back",
+        "answered": "answered",
+        "completed": "finished this",
+        "declined": "declined",
+        "passed": "passed this to {{name}}",
+        "failed": "couldn't finish",
+        "withdrawn": "withdrew this",
+        "opened": "opened a discussion with {{name}}",
+        "turn": "wrote turn {{turn}}",
+        "proposed": "proposed an agreement",
+        "steered": "steered the discussion",
+        "paused": "paused the discussion",
+        "resumed": "continued the discussion",
+        "extended": "added more turns",
+        "approved": "approved",
+        "ended": "ended the discussion",
+        "reported": "told the chat",
+        "nextTurn": "writes the next turn",
+        "working": "is working on it",
+        "awaitsYourRestart": "Waiting for you to continue it",
+        "awaitsRestart": "Waiting for {{name}} to continue it",
+        "awaitsYourAnswer": "Waiting for your answer",
+        "awaitsAnswer": "Waiting for {{name}} to answer",
+        "awaitsYou": "Waiting for you",
+        "awaits": "Waiting for {{name}}",
+        "pausedBudget": "Paused: out of turns",
+        "pausedStalled": "Paused: the next Bot was unavailable"
+      }
     }
   },
   "crashReport": {

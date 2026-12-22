@@ -421,6 +421,7 @@ describe('SharedBotApprovalCard and inline approval integration', () => {
           memberBots={[LOCAL_BOT]}
           allBots={[LOCAL_BOT]}
           resolvePersonName={() => 'Riya Patel'}
+          personOf={() => ({ name: 'You', avatarUrl: null })}
           resolveBotName={() => 'Remember anything'}
         />
       </TooltipProvider>

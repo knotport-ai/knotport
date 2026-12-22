@@ -32360,6 +32360,43 @@
     },
     "jump": {
       "messageNotLoaded": "Não foi possível localizar a mensagem no histórico carregado."
+    },
+    "item": {
+      "participants": "Participantes",
+      "loadFailed": "Não foi possível carregar toda a atividade.",
+      "loading": "Carregando atividade…",
+      "step": {
+        "asked": "perguntou a {{name}}",
+        "handedOff": "passou isto para {{name}}",
+        "accepted": "aceitou",
+        "askedBack": "respondeu com uma pergunta",
+        "answered": "respondeu",
+        "completed": "concluiu isto",
+        "declined": "recusou",
+        "passed": "repassou isto para {{name}}",
+        "failed": "não conseguiu concluir",
+        "withdrawn": "retirou isto",
+        "opened": "abriu uma discussão com {{name}}",
+        "turn": "escreveu o turno {{turn}}",
+        "proposed": "propôs um acordo",
+        "steered": "orientou a discussão",
+        "paused": "pausou a discussão",
+        "resumed": "continuou a discussão",
+        "extended": "adicionou mais turnos",
+        "approved": "aprovou",
+        "ended": "encerrou a discussão",
+        "reported": "informou o chat",
+        "nextTurn": "escreve o próximo turno",
+        "working": "está trabalhando nisto",
+        "awaitsYourRestart": "Aguardando você continuar",
+        "awaitsRestart": "Aguardando {{name}} continuar",
+        "awaitsYourAnswer": "Aguardando sua resposta",
+        "awaitsAnswer": "Aguardando a resposta de {{name}}",
+        "awaitsYou": "Aguardando você",
+        "awaits": "Aguardando {{name}}",
+        "pausedBudget": "Pausada: sem mais turnos",
+        "pausedStalled": "Pausada: o próximo Bot estava indisponível"
+      }
     }
   },
   "voice": {

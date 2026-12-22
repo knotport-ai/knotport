@@ -8,6 +8,8 @@ import type {
   MessageSnapshot,
   SyncEventSnapshot
 } from '../../../../src/shared/conversations/chat-wire'
+import type * as z from 'zod'
+import type { DiscussionEventWire } from '../../../../src/shared/conversations/discussion'
 import type { DelegationSnapshot } from '../../../../src/shared/conversations/delegation-wire'
 
 export type PeopleCloudState = {
@@ -18,6 +20,8 @@ export type PeopleCloudState = {
   delegations: DelegationSnapshot[]
   /** Everything after the first load, in stream order. */
   events: SyncEventSnapshot[]
+  /** The discussion's own ledger, oldest first. */
+  discussionEvents?: z.input<typeof DiscussionEventWire>[]
   /** What the service does when the person under test moves a discussion, such as `approve`. */
   onDiscussionControl?: (action: string) => DelegationSnapshot
 }
@@ -152,7 +156,12 @@ function replyTo(
     method === 'GET' &&
     /^\/v2\/chat\/delegations\/[^/]+\/discussion\/events$/.test(url.pathname)
   ) {
-    return ok({ events: [] })
+    return ok({ events: state.discussionEvents ?? [] })
+  }
+  const delegationId = /^\/v2\/chat\/delegations\/([^/]+)$/.exec(url.pathname)?.[1]
+  const delegation = state.delegations.find((entry) => entry.delegation_id === delegationId)
+  if (method === 'GET' && delegation) {
+    return ok({ delegation, events: [] })
   }
   const control = /^\/v2\/chat\/delegations\/[^/]+\/discussion\/(\w+)$/.exec(url.pathname)
   if (method === 'POST' && control && state.onDiscussionControl) {

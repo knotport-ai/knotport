@@ -136,4 +136,17 @@ describe('discussion controls', () => {
     })
     expect(String(request.mock.calls[0]![0])).toContain('/discussion/events')
   })
+
+  it('reads what people wrote to steer it along with the delegation', async () => {
+    const steering = { message_id: 'm1', sender_user_id: AVA, body: 'Keep the event' }
+    const { bridge } = await setup(() =>
+      Response.json({ delegation: snapshot(5, { steering_messages: [steering] }), events: [] })
+    )
+    expect(await bridge.get({ delegationId })).toMatchObject({
+      ok: true,
+      value: {
+        steering: [{ messageId: 'm1', accountId: AVA, text: 'Keep the event', createdAt: null }]
+      }
+    })
+  })
 })

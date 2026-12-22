@@ -34,7 +34,7 @@ export function ConversationDiscussionCard({
   )
   const turns = useDiscussionTurns(delegation, kind, expanded)
   const { busy, actions } = useDiscussionControls(delegation, personName(viewerAccountId))
-  const mentionBot = useComposerBotMention()
+  const mentionBot = useComposerBotMention(delegation.conversationId)
   const actorAccountId = useDiscussionActor(delegation)
   const runs = useChatAgentRuns(delegation.conversationId)
   const { discussion, fromBotId, toBotId } = delegation

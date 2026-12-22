@@ -307,7 +307,8 @@ export function useDirectChatBotMentions({
     syncTrigger,
     openTriggerForText,
     pickBot,
-    mentionBot,
+    /** Null where nothing can be written. */
+    mentionBot: peerUnavailable ? null : mentionBot,
     handlePermissionChoice,
     consumeMentionsForSend,
     handleMentionKeyDown

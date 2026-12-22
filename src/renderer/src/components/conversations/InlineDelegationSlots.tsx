@@ -18,21 +18,26 @@ import type { DelegationParticipantDisplay, InlineDelegationActions } from './In
 
 export type InlineInputMode = null | 'ask_back' | 'complete' | 'decline'
 
+type ParticipantAvatarSize = 'xs' | 'sm' | 'message' | 'row' | 'item'
+
+const PARTICIPANT_AVATAR_CLASS: Record<ParticipantAvatarSize, string> = {
+  xs: 'size-3.5 rounded-[2.5px] border-0 text-3xs',
+  sm: 'size-6 rounded-[4px] border-0 text-xs',
+  message: 'size-6 rounded-[17%] border-0 text-2xs',
+  row: 'size-4 text-[9px]',
+  item: 'size-5 text-2xs'
+}
+
 export function DelegationParticipantAvatar({
   participant,
   size
 }: {
   participant: DelegationParticipantDisplay
-  /** `message` is a chat message sender's own size. */
-  size: 'xs' | 'sm' | 'message'
+  /** `message` is a chat message sender's own size; `row` and `item` are those of the Items list and an open item. */
+  size: ParticipantAvatarSize
 }): React.JSX.Element {
   const bots = useBots(participant.kind === 'bot')
-  const dimClass =
-    size === 'xs'
-      ? 'size-3.5 rounded-[2.5px] border-0 text-3xs'
-      : size === 'sm'
-        ? 'size-6 rounded-[4px] border-0 text-xs'
-        : 'size-6 rounded-[17%] border-0 text-2xs'
+  const dimClass = PARTICIPANT_AVATAR_CLASS[size]
   if (participant.kind === 'bot') {
     // This computer's own bot draws the face its messages have, over the copy the chat carries.
     const localBot = bots.find((entry) => entry.id === participant.id)

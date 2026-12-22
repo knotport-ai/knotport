@@ -18,7 +18,11 @@ import {
   type DelegationView,
   type ParsedChatSyncEvent
 } from '../../../shared/conversations/chat-wire'
-import type { CreateDiscussionInput } from '../../../shared/conversations/discussion'
+import {
+  discussionSteeringOf,
+  type CreateDiscussionInput,
+  type DiscussionSteeringView
+} from '../../../shared/conversations/discussion'
 import type { WithSyncAuth } from '../people-service'
 import { listDelegationsLocalFirst } from './chat-local-first-ops'
 import {
@@ -112,9 +116,13 @@ export class ChatServiceDelegationBridge {
     return this.run((ctx) => listDelegationsLocalFirst(ctx, args))
   }
 
-  get(args: {
-    delegationId: DelegationId
-  }): Promise<ChatResult<{ delegation: DelegationView; events: DelegationEventView[] }>> {
+  get(args: { delegationId: DelegationId }): Promise<
+    ChatResult<{
+      delegation: DelegationView
+      events: DelegationEventView[]
+      steering: DiscussionSteeringView[]
+    }>
+  > {
     return this.run(async ({ session, client, withAuth, cb }) => {
       const fetched = await callChatApi(session, withAuth, cb, (auth) =>
         client.getDelegation(auth, args)
@@ -128,13 +136,14 @@ export class ChatServiceDelegationBridge {
           ok: true,
           value: {
             delegation: view,
-            events: fetched.value.events.map(projectDelegationEventSnapshot)
+            events: fetched.value.events.map(projectDelegationEventSnapshot),
+            steering: discussionSteeringOf(fetched.value.delegation.discussion)
           }
         }
       }
       const cached = await session.store.getDelegation(args.delegationId)
       if (cached) {
-        return { ok: true, value: { delegation: cached, events: [] } }
+        return { ok: true, value: { delegation: cached, events: [], steering: [] } }
       }
       return fetched
     })

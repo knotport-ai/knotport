@@ -31018,6 +31018,43 @@
     },
     "jump": {
       "messageNotLoaded": "読み込み済みの履歴内でメッセージが見つかりませんでした。"
+    },
+    "item": {
+      "participants": "参加者",
+      "loadFailed": "アクティビティをすべて読み込めませんでした。",
+      "loading": "アクティビティを読み込み中…",
+      "step": {
+        "asked": "が{{name}}に質問しました",
+        "handedOff": "が{{name}}に引き継ぎました",
+        "accepted": "が承諾しました",
+        "askedBack": "が聞き返しました",
+        "answered": "が回答しました",
+        "completed": "が完了しました",
+        "declined": "が却下しました",
+        "passed": "が{{name}}に渡しました",
+        "failed": "は完了できませんでした",
+        "withdrawn": "が取り下げました",
+        "opened": "が{{name}}とのディスカッションを開始しました",
+        "turn": "がターン{{turn}}を書きました",
+        "proposed": "が合意案を出しました",
+        "steered": "が方向を示しました",
+        "paused": "がディスカッションを一時停止しました",
+        "resumed": "がディスカッションを再開しました",
+        "extended": "がターンを追加しました",
+        "approved": "が承認しました",
+        "ended": "がディスカッションを終了しました",
+        "reported": "がチャットに報告しました",
+        "nextTurn": "が次のターンを書きます",
+        "working": "が対応中です",
+        "awaitsYourRestart": "あなたの再開待ち",
+        "awaitsRestart": "{{name}}の再開待ち",
+        "awaitsYourAnswer": "あなたの回答待ち",
+        "awaitsAnswer": "{{name}}の回答待ち",
+        "awaitsYou": "あなたの対応待ち",
+        "awaits": "{{name}}の対応待ち",
+        "pausedBudget": "一時停止中: ターンを使い切りました",
+        "pausedStalled": "一時停止中: 次のBotが利用できませんでした"
+      }
     }
   },
   "voice": {

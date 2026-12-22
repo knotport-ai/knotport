@@ -31788,6 +31788,43 @@
     },
     "jump": {
       "messageNotLoaded": "불러온 기록에서 메시지를 찾을 수 없습니다."
+    },
+    "item": {
+      "participants": "참여자",
+      "loadFailed": "활동을 모두 불러오지 못했습니다.",
+      "loading": "활동 불러오는 중…",
+      "step": {
+        "asked": "님이 {{name}}에게 질문함",
+        "handedOff": "님이 {{name}}에게 넘김",
+        "accepted": "님이 수락함",
+        "askedBack": "님이 되물음",
+        "answered": "님이 답변함",
+        "completed": "님이 완료함",
+        "declined": "님이 거절함",
+        "passed": "님이 {{name}}에게 전달함",
+        "failed": "님이 완료하지 못함",
+        "withdrawn": "님이 철회함",
+        "opened": "님이 {{name}}와(과) 토론을 시작함",
+        "turn": "님이 {{turn}}번째 턴을 작성함",
+        "proposed": "님이 합의안을 제안함",
+        "steered": "님이 토론 방향을 제시함",
+        "paused": "님이 토론을 일시 중지함",
+        "resumed": "님이 토론을 계속함",
+        "extended": "님이 턴을 추가함",
+        "approved": "님이 승인함",
+        "ended": "님이 토론을 종료함",
+        "reported": "님이 채팅에 알림",
+        "nextTurn": "님이 다음 턴을 작성함",
+        "working": "님이 작업 중",
+        "awaitsYourRestart": "회원님이 계속하기를 기다리는 중",
+        "awaitsRestart": "{{name}} 님이 계속하기를 기다리는 중",
+        "awaitsYourAnswer": "회원님의 답변을 기다리는 중",
+        "awaitsAnswer": "{{name}} 님의 답변을 기다리는 중",
+        "awaitsYou": "회원님을 기다리는 중",
+        "awaits": "{{name}} 님을 기다리는 중",
+        "pausedBudget": "일시 중지됨: 남은 턴 없음",
+        "pausedStalled": "일시 중지됨: 다음 Bot 사용 불가"
+      }
     }
   },
   "voice": {

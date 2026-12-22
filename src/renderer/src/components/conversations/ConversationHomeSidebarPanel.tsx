@@ -60,6 +60,7 @@ function ContactHomeSidebar({
     peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === accountId
       ? peopleSnapshot.contacts.find((c) => c.id === personId)
       : undefined
+  const myName = peopleSnapshot.kind === 'ready' ? peopleSnapshot.myName : undefined
   const now = useNow(60_000, person?.presence.kind === 'offline')
   const chatStore = getChatClientStore()
   const chatSnapshot = useSyncExternalStore(chatStore.subscribe, chatStore.getSnapshot)
@@ -116,6 +117,14 @@ function ContactHomeSidebar({
       botMembers={conversation?.botMembers}
       allBots={allBots}
       resolvePersonName={(id) => (id === accountId ? t('people.chat.you', 'You') : displayName)}
+      personOf={(id) =>
+        id === personId
+          ? {
+              name: displayName,
+              avatarUrl: person?.face.kind === 'picture' ? person.face.src : null
+            }
+          : { name: myName ?? t('people.chat.you', 'You'), avatarUrl: null }
+      }
       resolveBotName={(botId) =>
         conversation?.botMembers?.find((b) => b.botId === botId)?.displayName ??
         allBots.find((b) => b.id === botId)?.name ??
@@ -201,6 +210,13 @@ function GroupHomeSidebar({
           ? t('people.chat.you', 'You')
           : (group?.members.find((m) => m.accountId === id)?.displayName ?? id)
       }
+      personOf={(id) => {
+        const member = group?.members.find((m) => m.accountId === id)
+        return {
+          name: member?.displayName || t('people.discussion.unknownPerson', 'Someone'),
+          avatarUrl: member?.avatarUrl ?? null
+        }
+      }}
       resolveBotName={(botId) =>
         group?.botMembers.find((b) => b.botId === botId)?.displayName ??
         allBots.find((b) => b.id === botId)?.name ??

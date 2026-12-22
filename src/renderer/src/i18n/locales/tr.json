@@ -31858,6 +31858,43 @@
     },
     "jump": {
       "messageNotLoaded": "Mesaj yüklenen geçmişte bulunamadı."
+    },
+    "item": {
+      "participants": "Katılımcılar",
+      "loadFailed": "Etkinliğin tamamı yüklenemedi.",
+      "loading": "Etkinlik yükleniyor…",
+      "step": {
+        "asked": "şu kişiye sordu: {{name}}",
+        "handedOff": "bunu şuna devretti: {{name}}",
+        "accepted": "kabul etti",
+        "askedBack": "geri soru sordu",
+        "answered": "yanıtladı",
+        "completed": "bunu tamamladı",
+        "declined": "reddetti",
+        "passed": "bunu şuna aktardı: {{name}}",
+        "failed": "tamamlayamadı",
+        "withdrawn": "bunu geri çekti",
+        "opened": "şununla tartışma başlattı: {{name}}",
+        "turn": "{{turn}}. turu yazdı",
+        "proposed": "bir anlaşma önerdi",
+        "steered": "tartışmayı yönlendirdi",
+        "paused": "tartışmayı duraklattı",
+        "resumed": "tartışmaya devam etti",
+        "extended": "tur ekledi",
+        "approved": "onayladı",
+        "ended": "tartışmayı bitirdi",
+        "reported": "sohbete bildirdi",
+        "nextTurn": "sonraki turu yazıyor",
+        "working": "üzerinde çalışıyor",
+        "awaitsYourRestart": "Devam etmeniz bekleniyor",
+        "awaitsRestart": "Devam etmesi bekleniyor: {{name}}",
+        "awaitsYourAnswer": "Yanıtınız bekleniyor",
+        "awaitsAnswer": "Yanıtı bekleniyor: {{name}}",
+        "awaitsYou": "Siz bekleniyorsunuz",
+        "awaits": "Bekleniyor: {{name}}",
+        "pausedBudget": "Duraklatıldı: tur kalmadı",
+        "pausedStalled": "Duraklatıldı: sonraki Bot kullanılamıyordu"
+      }
     }
   },
   "voice": {
