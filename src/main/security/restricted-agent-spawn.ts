@@ -26,6 +26,14 @@ import {
 } from './universal-agent-sandbox-policy'
 import { isWorkspaceSandboxEnabled } from './restricted-workspace-policy'
 
+const CONFINED_CLAUDE_MODEL_HOSTS = ['api.anthropic.com']
+
+/** Keeps a confined CLI's scratch files in its own folder: the shared temp folders hold other chats' output. */
+function confinedTempEnv(confinedDir: string): Record<string, string> {
+  const dir = join(confinedDir, '.tmp')
+  return { TMPDIR: dir, CLAUDE_CODE_TMPDIR: dir }
+}
+
 export function restrictedAgentSpawn(
   input: WrapAgentSpawnInput,
   platform: NodeJS.Platform
@@ -150,6 +158,8 @@ export function restrictedAgentSpawn(
     baseEnv,
     { agentBroker, ownerSession, platform, profile, shimsEnabled: shimResult !== null }
   )
+  const confinedDir =
+    profile === 'confined-chat' ? (input.conversationScopeDir ?? input.cwd ?? null) : null
   const envWithBasePath: Record<string, string> = {
     ...(baseEnv.PATH === undefined && process.env.PATH ? { PATH: process.env.PATH } : {}),
     ...baseEnv
@@ -160,6 +170,7 @@ export function restrictedAgentSpawn(
   const finalEnv: Record<string, string> = {
     ...envWithShims,
     ...ownerWrites?.env,
+    ...(confinedDir && platform === 'darwin' ? confinedTempEnv(confinedDir) : {}),
     [Shims.KNOTPORT_GUARD_BIN_ENV]: guardBinaryPath,
     [Shims.KNOTPORT_GUARD_POLICY_JSON_ENV]: execPolicyJson
   }
@@ -202,8 +213,10 @@ export function restrictedAgentSpawn(
     botHomes: input.botHomes,
     readSiblingBots: ownerSession,
     ownerGhConfig,
-    confinedDir:
-      profile === 'confined-chat' ? (input.conversationScopeDir ?? input.cwd ?? null) : null,
+    confinedDir,
+    ...(confinedDir && platform === 'darwin' && agent === 'claude'
+      ? { modelHosts: CONFINED_CLAUDE_MODEL_HOSTS }
+      : {}),
     extraDeniedSecretPaths: effectiveDeniedReadPaths,
     immutablePolicyPaths: buildImmutablePolicyPaths(
       [input.cwd, scope.botHomeDir, input.conversationScopeDir, ...writableRoots],

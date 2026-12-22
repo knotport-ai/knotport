@@ -2,6 +2,7 @@ import { preparedLaunchRoots } from '../../../security/universal-agent-sandbox-r
 import { prepareSandboxHostWrites } from '../../../security/owner-host-writable-roots'
 import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { restrictGithubBroker } from '../../../security/workspace-github-broker-launch'
+import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import {
   ensureConfinedSandboxCwd,
@@ -218,8 +219,13 @@ export function composeStructuredLaunch<L>(
       cliRuntimeCommand
     })
     const program = sandbox?.agentCommand ?? sandbox?.agentId ?? definition.agent
+    const restricted = process.platform !== 'win32' && !isVerifiedLocalOwnerExecution(sandbox)
+    if (restricted) {
+      // The spawn itself is synchronous and refuses a restricted agent whose guard was never prepared.
+      await prepareWorkspaceSandbox()
+    }
     const [roots, hostWrites] =
-      sandbox && process.platform !== 'win32' && !isVerifiedLocalOwnerExecution(sandbox)
+      sandbox && restricted
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
             prepareSandboxHostWrites({ ...sandbox, sessionId: identity.sessionId }, child.env)

@@ -117,6 +117,11 @@ pub struct SandboxConfig {
     pub agent_broker_socket: Option<PathBuf>,
     #[serde(default)]
     pub egress_proxy_port: Option<u16>,
+    /// The only hosts a macOS confined chat may reach, through a proxy that lives as long as it does.
+    #[serde(default)]
+    pub model_hosts: Vec<String>,
+    #[serde(skip)]
+    pub model_proxy_port: Option<u16>,
     #[serde(default = "default_true")]
     pub allow_localhost_dev_ports: bool,
     #[serde(default)]
@@ -153,6 +158,8 @@ impl SandboxConfig {
             owner_control_socket: None,
             agent_broker_socket: None,
             egress_proxy_port: None,
+            model_hosts: vec![],
+            model_proxy_port: None,
             allow_localhost_dev_ports: true,
             env_allowlist: Vec::new(),
         }
@@ -307,6 +314,9 @@ pub fn compile_seatbelt_profile(config: &SandboxConfig) -> Result<String, Sandbo
             "/dev/urandom",
             "/dev/random",
             "/private/etc/localtime",
+            // System data the Claude CLI's runtime crashes without.
+            "/private/var/db/timezone",
+            "/usr/share/icu",
         ] {
             let esc = escape_sbpl(sys)?;
             lines.push(format!("(allow file-read* (subpath \"{esc}\"))"));
@@ -319,6 +329,11 @@ pub fn compile_seatbelt_profile(config: &SandboxConfig) -> Result<String, Sandbo
         }
         append_macos_protected_paths(config, &mut lines)?;
         lines.push("(deny network*)".to_string());
+        if let Some(port) = config.model_proxy_port {
+            lines.push(format!(
+                "(allow network-outbound (remote ip \"localhost:{port}\"))"
+            ));
+        }
         return Ok(lines.join("\n") + "\n");
     }
 
@@ -709,7 +724,8 @@ pub fn run_sandboxed_output(
     args: &[String],
     cwd: Option<&Path>,
 ) -> Result<Output, SandboxError> {
-    let mut cmd = build_sandboxed_command(config, program, args, cwd)?;
+    let (config, _proxy) = with_model_proxy(config)?;
+    let mut cmd = build_sandboxed_command(&config, program, args, cwd)?;
     Ok(cmd.command.output()?)
 }
 
@@ -720,8 +736,43 @@ pub fn run_sandboxed_status(
     args: &[String],
     cwd: Option<&Path>,
 ) -> Result<ExitStatus, SandboxError> {
-    let mut cmd = build_sandboxed_command(config, program, args, cwd)?;
+    let (config, _proxy) = with_model_proxy(config)?;
+    let mut cmd = build_sandboxed_command(&config, program, args, cwd)?;
     Ok(cmd.command.status()?)
+}
+
+type ModelProxy = (crate::proxy::RunningProxy, tokio::runtime::Runtime);
+
+/// Starts a macOS confined chat's proxy to its model hosts, running until the returned handle drops.
+fn with_model_proxy(
+    config: &SandboxConfig,
+) -> Result<(SandboxConfig, Option<ModelProxy>), SandboxError> {
+    let mut config = config.clone();
+    if !cfg!(target_os = "macos")
+        || config.profile != SandboxProfile::ConfinedChat
+        || config.model_hosts.is_empty()
+    {
+        return Ok((config, None));
+    }
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()?;
+    let proxy = runtime
+        .block_on(crate::proxy::start_proxy(
+            ([127, 0, 0, 1], 0).into(),
+            crate::proxy::ProxyConfig {
+                allowed_domains: config.model_hosts.clone(),
+                secret_rules: Vec::new(),
+                audit_events: Default::default(),
+            },
+        ))
+        .map_err(std::io::Error::other)?;
+    let port = proxy.addr().port();
+    config.model_proxy_port = Some(port);
+    // Also names the proxy in the child's environment.
+    config.egress_proxy_port = Some(port);
+    Ok((config, Some((proxy, runtime))))
 }
 
 struct SandboxCommand {
@@ -849,6 +900,8 @@ mod tests {
             owner_control_socket: None,
             agent_broker_socket: None,
             egress_proxy_port: Some(18080),
+            model_hosts: vec![],
+            model_proxy_port: None,
             allow_localhost_dev_ports: true,
             env_allowlist: vec!["CUSTOM_ALLOWED".into(), "GH_TOKEN".into()],
         };
@@ -903,6 +956,8 @@ mod tests {
                 owner_control_socket: Some(PathBuf::from("/tmp/knotport-owner.sock")),
                 agent_broker_socket: None,
                 egress_proxy_port: Some(19000),
+                model_hosts: vec![],
+                model_proxy_port: None,
                 allow_localhost_dev_ports: true,
                 env_allowlist: vec![],
             };
@@ -1076,6 +1131,8 @@ mod tests {
             owner_control_socket: None,
             agent_broker_socket: None,
             egress_proxy_port: None,
+            model_hosts: vec![],
+            model_proxy_port: None,
             allow_localhost_dev_ports: true,
             env_allowlist: vec![],
         };
@@ -1131,6 +1188,107 @@ mod tests {
             std::fs::read_to_string(&policy_file).expect("read policy"),
             "# Immutable agent policy\n"
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn confined_chat_reaches_only_its_model_hosts_and_its_own_folder() {
+        use std::io::{Read, Write};
+
+        let fixture = tempdir().unwrap();
+        let root = fixture.path().canonicalize().unwrap();
+        let home = root.join("home");
+        let scope = root.join("scope");
+        for dir in [
+            ".ssh",
+            ".aws",
+            ".config/gh",
+            ".claude",
+            ".codex",
+            "Library/Keychains",
+        ] {
+            std::fs::create_dir_all(home.join(dir)).unwrap();
+            std::fs::write(home.join(dir).join("private"), "synthetic").unwrap();
+        }
+        std::fs::create_dir_all(&scope).unwrap();
+        let probe = scope.join("probe");
+        let compiled = Command::new(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
+            .arg(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sandbox_file_access.rs"),
+            )
+            .arg("-o")
+            .arg(&probe)
+            .status()
+            .unwrap();
+        assert!(compiled.success());
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let _ = stream.read(&mut [0; 1024]);
+                let _ = stream.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nmodel",
+                );
+            }
+        });
+
+        let config: SandboxConfig = serde_json::from_value(serde_json::json!({
+            "profile": "confined-chat", "home_dir": home, "confined_dir": scope,
+            "model_hosts": ["127.0.0.1"], "readable_roots": [home], "writable_roots": [home]
+        }))
+        .unwrap();
+        let run = |config: &SandboxConfig, program: &str, args: &[String]| {
+            run_sandboxed_output(config, program, args, Some(&scope)).unwrap()
+        };
+        let access = |mode: &str, path: PathBuf| {
+            run(
+                &config,
+                probe.to_str().unwrap(),
+                &[mode.into(), path.display().to_string()],
+            )
+            .status
+            .success()
+        };
+        assert!(access("write", scope.join("reply")));
+        for dir in [
+            ".ssh",
+            ".aws",
+            ".config/gh",
+            ".claude",
+            ".codex",
+            "Library/Keychains",
+        ] {
+            assert!(!access("read", home.join(dir).join("private")), "{dir}");
+            assert!(!access("write", home.join(dir).join("private")), "{dir}");
+        }
+        assert!(!access("write", root.join("outside")));
+
+        let fetch = |config: &SandboxConfig, mode: &str, host: &str| {
+            let out = run(
+                config,
+                probe.to_str().unwrap(),
+                &[mode.into(), format!("{host}:{port}")],
+            );
+            String::from_utf8_lossy(&out.stdout).into_owned()
+        };
+        let unsandboxed = Command::new(&probe)
+            .args(["direct".into(), format!("127.0.0.1:{port}")])
+            .output()
+            .unwrap();
+        assert!(String::from_utf8_lossy(&unsandboxed.stdout).ends_with("model"));
+        assert!(fetch(&config, "proxied", "127.0.0.1").ends_with("model"));
+        // Neither another host through the proxy nor a direct connection gets out.
+        assert!(fetch(&config, "proxied", "localhost").contains("EGRESS_DOMAIN_BLOCKED"));
+        assert_eq!(fetch(&config, "direct", "127.0.0.1"), "");
+        // Without a model host nothing does, whatever shared proxy the policy names.
+        let offline = SandboxConfig {
+            model_hosts: vec![],
+            egress_proxy_port: Some(port),
+            ..config.clone()
+        };
+        assert_eq!(fetch(&offline, "direct", "127.0.0.1"), "");
     }
 
     #[cfg(target_os = "macos")]

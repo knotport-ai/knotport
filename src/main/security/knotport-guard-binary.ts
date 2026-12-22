@@ -63,6 +63,7 @@ export type GuardSandboxPolicy = {
   ownerControlSocket?: string | null
   agentBrokerSocket?: string | null
   egressProxyPort?: number | null
+  modelHosts?: readonly string[]
   allowLocalhostDevPorts?: boolean
   envAllowlist?: readonly string[]
   cwd?: string
@@ -218,6 +219,7 @@ export function serializeSandboxConfig(policy: GuardSandboxPolicy): string {
     owner_control_socket: policy.ownerControlSocket ?? null,
     agent_broker_socket: policy.agentBrokerSocket ?? null,
     egress_proxy_port: policy.egressProxyPort ?? null,
+    ...(policy.modelHosts?.length ? { model_hosts: policy.modelHosts } : {}),
     allow_localhost_dev_ports: policy.allowLocalhostDevPorts ?? true,
     env_allowlist: policy.envAllowlist ? [...policy.envAllowlist] : []
   })
