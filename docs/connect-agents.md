@@ -21,12 +21,12 @@ The entry holds a client token. It is **not a provider credential**: it works on
 
 Each service has one of four settings for each agent.
 
-| Setting | What the agent can do                                      |
-| ------- | ---------------------------------------------------------- |
-| `off`   | Nothing. It doesn't see the service's tools.               |
-| `read`  | Read only.                                                 |
-| `ask`   | Read, and write after you approve that write. The default. |
-| `auto`  | Read and write without asking.                             |
+| Setting | What the agent can do                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------- |
+| `off`   | Nothing. It doesn't see the service's tools.                                                            |
+| `read`  | Read only.                                                                                              |
+| `ask`   | Read, and write after you approve that write. The default, except for Apple data and other MCP servers. |
+| `auto`  | Read and write without asking.                                                                          |
 
 ```bash
 knotport mcp clients
@@ -34,7 +34,7 @@ knotport mcp grant claude gmail read
 knotport mcp grant codex github auto --repo owner/repo
 ```
 
-`auto`, and any setting but `off` for Apple Calendar, Reminders or Contacts, can only be turned on in an interactive terminal or in Settings → Connections; elsewhere it is refused, even with `--yes`. `off`, `read` and `ask` for the other services need no terminal. Knotport keeps a record of each changed setting.
+Apple Calendar, Reminders and Contacts start `off`, even when Knotport may already read them on this Mac. `auto`, and any setting but `off` for Apple Calendar, Reminders or Contacts, can only be turned on in an interactive terminal or in Settings → Connections; elsewhere it is refused, even with `--yes`. `off`, `read` and `ask` for the other services need no terminal. Attaching an agent again with Apple access you kept through `detach --keep-grants` needs a terminal too. Knotport keeps a record of each changed setting.
 
 `auto` on GitHub needs a list of repositories. Some actions ask every time, even under `auto`: merging a pull request, sharing a Drive file, deleting a calendar event, and any change to Apple Calendar or Reminders.
 

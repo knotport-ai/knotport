@@ -12,7 +12,7 @@ KNOTPORT mcp doctor [<client>]             # exits 1 and says what to fix
 KNOTPORT mcp detach <client>
 ```
 
-- Default is `ask`: a write waits in the user's Needs you. `auto`, and any access to an `apple-` group, is refused outside an interactive terminal even with `--yes`: ask the user to run it themselves or use Settings → Connections. `auto` on `github` also needs a `--repo` list.
+- Default is `ask`: a write waits in the user's Needs you. `apple-` groups and `host_mcp` start `off`. `auto`, and any access to an `apple-` group, is refused outside an interactive terminal even with `--yes`: ask the user to run it themselves or use Settings → Connections. `auto` on `github` also needs a `--repo` list.
 - `attach` changes only Knotport's own entry. When it reports a service as left to the agent, that is intended; run `manage` only if the user wants both.
 - Always show the `--dry-run` result before attaching for someone.
 

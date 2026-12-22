@@ -1,11 +1,6 @@
 import type { BotConnectorPermissionMode } from '../../shared/context-adapters/types'
 import type { HubClientGroupView, HubClientView } from '../../shared/mcp-hub/hub-client-views'
-import { EXTERNAL_CLIENT_DEFAULT_MODES } from '../../shared/mcp-hub/hub-defaults'
-import {
-  hubToolGroupName,
-  widensHubAccess,
-  type HubToolGroup
-} from '../../shared/mcp-hub/hub-tool-groups'
+import { hubToolGroupName, widensHubAccess } from '../../shared/mcp-hub/hub-tool-groups'
 import { getRepeatedStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
@@ -63,29 +58,21 @@ function modeFlag(value: string): BotConnectorPermissionMode {
   return mode
 }
 
-const appleQuestion = (named: string, group: HubToolGroup): string =>
-  `Let ${named} use ${hubToolGroupName(group)} on this Mac?`
-
 const setManaged =
   (managed: boolean): CommandHandler =>
   async ({ client, flags, json }) => {
     const group = hubGroupFlag(getRequiredStringFlag(flags, 'group'))
-    const named = getRequiredStringFlag(flags, 'client')
-    // Serving a group gives it its starting access, which for Apple's is more than off.
-    if (
-      managed &&
-      widensHubAccess(group, EXTERNAL_CLIENT_DEFAULT_MODES[group]) &&
-      !(await ownerConfirmsWidening(flags, json, appleQuestion(named, group)))
-    ) {
-      return
-    }
     const response = await client.call<HubClientView>('mcpHub.clients.setManaged', {
-      client: named,
+      client: getRequiredStringFlag(flags, 'client'),
       group,
       managed
     })
     printResult(response, json, (view) => {
-      const own = view.groups.find((entry) => entry.group === group)?.own?.to.name
+      const served = view.groups.find((entry) => entry.group === group)
+      const own = served?.own?.to.name
+      if (managed && served?.mode === 'off') {
+        return `Knotport now serves ${hubToolGroupName(group)} to ${view.label}, but it starts off. Run knotport mcp grant ${view.id} ${group} read to turn it on.`
+      }
       return managed
         ? `Knotport now serves ${hubToolGroupName(group)} to ${view.label}. It will see two sets of tools for it unless you turn its own "${own}" off yourself.`
         : `${hubToolGroupName(group)} is left to ${view.label}'s own "${own}".`
@@ -111,7 +98,7 @@ export const MCP_CLIENTS_HANDLERS: Record<string, CommandHandler> = {
     const question =
       mode === 'auto_write'
         ? `Let ${named} change ${hubToolGroupName(group)} without asking you each time?`
-        : appleQuestion(named, group)
+        : `Let ${named} use ${hubToolGroupName(group)} on this Mac?`
     if (widens && !(await ownerConfirmsWidening(flags, json, question))) {
       return
     }

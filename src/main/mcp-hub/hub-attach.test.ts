@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
+import { isAppleSource } from '../../shared/bots/apple-events'
+import { HUB_TOOL_GROUPS, type HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import type { ContextApprovalQueue } from '../context-adapters/context-approval-queue'
 import type { ContextIndexDb } from '../context-adapters/context-index-db'
 import { externalClientPrincipalKey } from '../context-adapters/connector-grant-store'
@@ -13,7 +14,15 @@ import { HubAttach, type HubAttachRequest } from './hub-attach'
 import { HubClientsAdmin } from './hub-clients-admin'
 import { liveHubYields } from './hub-collision-scan'
 
-const GROUPS: HubToolGroup[] = ['gmail', 'github', 'linear', 'knotport_chat', 'host_mcp']
+const APPLE_GROUPS = HUB_TOOL_GROUPS.filter(isAppleSource)
+const GROUPS: HubToolGroup[] = [
+  'gmail',
+  'github',
+  'linear',
+  ...APPLE_GROUPS,
+  'knotport_chat',
+  'host_mcp'
+]
 const LAUNCHER = '/opt/knotport/bin/knotport'
 const URL_OF_HUB = 'http://127.0.0.1:41999/mcp'
 
@@ -154,7 +163,7 @@ describe('attaching an agent', () => {
       { group: 'gmail', to: { kind: 'claude-cloud', name: 'claude.ai Gmail' } },
       { group: 'github', to: { kind: 'local-mcp', name: 'github' } }
     ])
-    // The host's other servers start off, so attaching doesn't claim to offer them.
+    // This Mac's Apple data and the host's other servers start off, so attaching doesn't claim to offer them.
     expect(offered).toEqual(['linear', 'knotport_chat'])
     const key = externalClientPrincipalKey(clientId)
     expect(db.grants.find(key, 'github')).toMatchObject({
@@ -177,6 +186,40 @@ describe('attaching an agent', () => {
     ).toMatchObject({
       mcpServers: { github: { type: 'http' }, weather: { command: 'weather-mcp' } }
     })
+  })
+
+  it.each(APPLE_GROUPS)('leaves %s off until the owner turns it on', async (source) => {
+    const modeOf = (clientId = '') =>
+      db.grants.find(externalClientPrincipalKey(clientId), source)?.mode
+    const first = await run('codex')
+    expect(first.offered).not.toContain(source)
+    expect(modeOf(first.clientId)).toBe('off')
+
+    // An access the owner gave ends with the attachment, unless they keep it.
+    await admin.setGrant('codex', source, { mode: 'read' })
+    await admin.detach('codex', {})
+    const again = await run('codex')
+    expect(again.offered).not.toContain(source)
+    expect(modeOf(again.clientId)).toBe('off')
+
+    // Kept access shows in the plan, which names a client only while it is attached.
+    await admin.setGrant('codex', source, { mode: 'read' })
+    expect((await run('codex', { dryRun: true, rotate: true })).clientId).toBe(again.clientId)
+    await admin.detach('codex', { keepGrants: true })
+    const plan = await run('codex', { dryRun: true })
+    expect(plan.offered).toContain(source)
+    expect(plan.clientId).toBeUndefined()
+  })
+
+  it("serves an Apple group in place of the agent's own server, still off", async () => {
+    await put('cursor', '{ "mcpServers": { "apple-calendar": { "command": "cal" } } }')
+    const { clientId = '', offered, skipped } = await run('cursor', { manage: ['apple-calendar'] })
+    expect([...offered, ...skipped.map(({ group }) => group)]).not.toContain('apple-calendar')
+    const key = externalClientPrincipalKey(clientId)
+    expect(db.grants.find(key, 'apple-calendar')?.mode).toBe('off')
+    await admin.setManaged(clientId, 'apple-calendar', false)
+    await admin.setManaged(clientId, 'apple-calendar', true)
+    expect(db.grants.find(key, 'apple-calendar')?.mode).toBe('off')
   })
 
   it("never touches a server of the user's that has Knotport's name", async () => {

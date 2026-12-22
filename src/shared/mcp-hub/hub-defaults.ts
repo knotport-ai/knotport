@@ -17,8 +17,8 @@ export const BOT_DEFAULT_MODES = {
   timneh: 'ask_on_write'
 } as const satisfies Readonly<Record<string, BotConnectorPermissionMode>>
 
-/** What a newly attached external agent starts with. The host's other MCP servers are shared only by
- *  the owner's own choice. */
+/** What a newly attached external agent starts with. This Mac's Apple data and the host's other MCP
+ *  servers are shared only by the owner's own choice. */
 export const EXTERNAL_CLIENT_DEFAULT_MODES: Readonly<
   Record<HubToolGroup, BotConnectorPermissionMode>
 > = {
@@ -28,9 +28,9 @@ export const EXTERNAL_CLIENT_DEFAULT_MODES: Readonly<
   github: 'ask_on_write',
   linear: 'ask_on_write',
   slack: 'ask_on_write',
-  'apple-calendar': 'ask_on_write',
-  'apple-reminders': 'ask_on_write',
-  'apple-contacts': 'ask_on_write',
+  'apple-calendar': 'off',
+  'apple-reminders': 'off',
+  'apple-contacts': 'off',
   knotport_chat: 'ask_on_write',
   knotport_tasks: 'ask_on_write',
   knotport_collab: 'ask_on_write',

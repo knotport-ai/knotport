@@ -20,8 +20,8 @@ export function putClientDefault(
   })
 }
 
-/** Gives a newly attached external agent its rows: asking before each write for what this host has,
- *  and off where the agent already has its own way to the service. */
+/** Gives a newly attached external agent its rows: the default for each group this host has, and
+ *  off where the agent already has its own way to the service. */
 export function seedExternalClientGrants(
   store: ConnectorGrantStore,
   clientId: string,

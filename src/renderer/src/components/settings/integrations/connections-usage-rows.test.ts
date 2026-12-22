@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Translate } from '@/i18n/use-translate'
 import { translate } from '@/i18n/i18n'
 import type { ConnectionPrincipal } from '../../../../../shared/connections/connection-views'
+import { refusedModes } from './connection-names'
 import { USAGE } from './connections-pane.test-fixture'
 import { usageLines, usageNote, usageSummary, type UsageLine } from './connections-usage-rows'
 
@@ -79,4 +80,10 @@ describe('usageNote', () => {
   it('says an account is signed out instead of its defaults', () => {
     expect(usageNote(line({ isDefault: true }), 1, true, t)).toBe('Account signed out')
   })
+})
+
+it('lets the owner turn Apple data on for an agent, but never unasked', () => {
+  for (const source of ['apple-calendar', 'apple-reminders', 'apple-contacts']) {
+    expect(Object.keys(refusedModes(source, 'external_client', t))).toEqual(['auto_write'])
+  }
 })

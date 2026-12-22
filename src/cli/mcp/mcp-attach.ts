@@ -1,15 +1,11 @@
+import { isAppleSource } from '../../shared/bots/apple-events'
 import type {
   HubAttachAnswer,
   HubDetachAnswer,
   HubSkippedGroup
 } from '../../shared/mcp-hub/hub-client-views'
 import { EXTERNAL_CLIENT_TRANSPORTS } from '../../shared/mcp-hub/hub-clients'
-import { EXTERNAL_CLIENT_DEFAULT_MODES } from '../../shared/mcp-hub/hub-defaults'
-import {
-  hubToolGroupName,
-  widensHubAccess,
-  type HubToolGroup
-} from '../../shared/mcp-hub/hub-tool-groups'
+import { hubToolGroupName, type HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import {
   getOptionalStringFlag,
   getRepeatedStringFlag,
@@ -113,11 +109,9 @@ export const MCP_ATTACH_HANDLERS: Record<string, CommandHandler> = {
       // On stderr, so --json output stays one document.
       console.error(await projectFileWarning(projectPath, planned.result.file))
     }
-    const confirms = manage.some((group) =>
-      widensHubAccess(group, EXTERNAL_CLIENT_DEFAULT_MODES[group])
-    )
-      ? ownerConfirmsWidening
-      : ownerConfirms
+    // Apple access starts off, so a detached agent is offered it only from choices kept for it.
+    const regainsApple = !planned.result.clientId && planned.result.offered.some(isAppleSource)
+    const confirms = regainsApple ? ownerConfirmsWidening : ownerConfirms
     const nothingToAsk = planned.result.status === 'already_attached'
     if (
       !dryRun &&

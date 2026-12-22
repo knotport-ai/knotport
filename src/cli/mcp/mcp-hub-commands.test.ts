@@ -99,8 +99,7 @@ it.each([
   ['mcp grant', { client: 'claude', group: 'gmail', access: 'auto' }],
   ['mcp grant', { client: 'claude', group: 'github', access: 'auto', repo: 'owner/repo' }],
   ['mcp grant', { client: 'claude', group: 'apple-calendar', access: 'read' }],
-  ['mcp grant', { client: 'claude', group: 'apple-contacts', access: 'ask' }],
-  ['mcp manage', { client: 'claude', group: 'apple-reminders' }]
+  ['mcp grant', { client: 'claude', group: 'apple-contacts', access: 'ask' }]
 ] as const)('%s %o is refused without a terminal, --yes or not', async (command, flags) => {
   call.mockResolvedValue({ result: { label: 'Claude Code', groups: [], lastSeenAt: null } })
   for (const more of [{ yes: false }, { yes: true }]) {
@@ -118,12 +117,30 @@ it.each([
   expect(call).toHaveBeenCalledTimes(1)
 })
 
-it('attaches with an Apple group taken over only at a terminal', async () => {
-  call.mockResolvedValue({ result: PLAN })
-  await expect(
-    run('mcp attach', { agent: 'claude', yes: true, manage: 'apple-calendar' })
-  ).rejects.toThrow('interactive terminal')
+it('attaches an agent again with the Apple access kept for it only at a terminal', async () => {
+  const kept: HubAttachAnswer = { ...PLAN, offered: ['gmail', 'apple-calendar'] }
+  call.mockResolvedValue({ result: kept })
+  await expect(run('mcp attach', { agent: 'claude', yes: true })).rejects.toThrow(
+    'interactive terminal'
+  )
   expect(call.mock.calls.every(([, params]) => params.dryRun === true)).toBe(true)
+  terminal(true)
+  await run('mcp attach', { agent: 'claude', yes: true })
+  expect(call.mock.lastCall?.[1]).toMatchObject({ dryRun: false })
+
+  // A new token for an agent attached now gives it nothing more.
+  terminal(false)
+  call.mockResolvedValue({ result: { ...kept, clientId: 'ext_1' } })
+  await run('mcp attach', { agent: 'claude', yes: true, rotate: true })
+  expect(call.mock.lastCall?.[1]).toMatchObject({ dryRun: false })
+})
+
+it('says that an Apple group served from now on starts off', async () => {
+  const own = { to: { kind: 'local-mcp', name: 'apple-mcp' }, managed: true }
+  const groups = [{ group: 'apple-calendar', mode: 'off', isDefault: true, own }]
+  call.mockResolvedValue({ result: { id: 'ext_1', label: 'Claude Code', groups } })
+  await run('mcp manage', { client: 'claude', group: 'apple-calendar' })
+  expect(printed()).toContain('starts off. Run knotport mcp grant ext_1 apple-calendar read')
 })
 
 it('fails the doctor when something needs fixing', async () => {

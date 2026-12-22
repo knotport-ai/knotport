@@ -213,7 +213,7 @@ export class HubAttach {
       )
     }
     if (request.dryRun) {
-      return answer('planned', entryName, shownEntry)
+      return answer('planned', entryName, shownEntry, attached?.id)
     }
 
     const client =

@@ -34,7 +34,7 @@ export type HubAttachAnswer = {
   status: 'planned' | 'attached' | 'rotated' | 'already_attached'
   agent: string
   label: string
-  /** Absent for a plan. */
+  /** In a plan, only for an agent that is attached now. */
   clientId?: string
   file: string
   entryName: string

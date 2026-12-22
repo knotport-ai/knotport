@@ -75,6 +75,7 @@ export const MCP_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       "Adds one entry to the agent's own MCP config and changes nothing else in the file. The agent gets no account's token, only one that works on this computer until you detach it.",
       'A service the agent already reaches its own way (its GitHub server, a claude.ai connector) is left to it. --manage <group> serves it through Knotport too.',
+      'Apple Calendar, Reminders and Contacts start off. Turn them on with knotport mcp grant in an interactive terminal, or in Settings → Connections. Attaching again with Apple access kept by detach --keep-grants needs an interactive terminal too, even with --yes.',
       'Agents: claude, codex, cursor, opencode, gemini, copilot, pi, grok, droid, amp, antigravity.'
     ],
     flagHelp: {
