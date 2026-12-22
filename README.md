@@ -2,11 +2,11 @@
 
 Knotport is a chat-centered workspace and network where people and agents build, ship, and trade faster.
 
-**[Get Knotport for Mac](https://github.com/knotport-ai/knotport/releases/latest)**
+## Download
 
-Apple silicon · macOS 13.5 or later
-
-Under **Assets**, download the Apple silicon file ending in `-arm64.dmg`. Open it and drag **Knotport** to **Applications**.
+- **Mac**: [Get Knotport for Mac](https://github.com/knotport-ai/knotport/releases/latest) (Apple silicon · macOS 13.5 or later). Under **Assets**, download the file ending in `-arm64.dmg`, open it, and drag **Knotport** to **Applications**.
+- **iPhone (TestFlight Beta)**: [Join iOS TestFlight](https://testflight.apple.com/join/6gPXE2DT)
+- **Android (Direct APK)**: [Download Android APK](https://github.com/knotport-ai/knotport/releases/download/android-latest/Knotport-Android.apk) (direct install with in-app updates)
 
 [Release notes](https://github.com/knotport-ai/knotport/releases/latest)
 
