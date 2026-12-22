@@ -78,7 +78,8 @@ export const MCP_COMMAND_SPECS: CommandSpec[] = [
       'Agents: claude, codex, cursor, opencode, gemini, copilot, pi, grok, droid, amp, antigravity.'
     ],
     flagHelp: {
-      scope: '--scope <user|project>  Your own config (default), or the file this folder shares',
+      scope:
+        '--scope <user|project>  Your own config (default), or the file this folder shares (it then holds a client token: keep it out of git)',
       transport: '--transport <kind>      stdio (default) or http',
       label: '--label <name>          The name its approval requests show',
       manage: '--manage <group>        Serve a group the agent already reaches itself; repeatable',
@@ -126,13 +127,14 @@ export const MCP_COMMAND_SPECS: CommandSpec[] = [
     repeatableFlags: ['repo', 'account'],
     positionalArgs: ['client', 'group', 'access'],
     notes: [
-      'auto lets the agent write without asking, so it needs your confirmation; on github it also needs a --repo allowlist.',
+      'auto lets the agent write without asking, and an apple- group opens data on this Mac, so both need your confirmation in an interactive terminal: --yes alone is refused elsewhere. You can also change them in Settings → Connections.',
+      'auto on github also needs a --repo allowlist.',
       'Groups: gmail, google_calendar, google_drive, github, linear, apple-calendar, apple-reminders, apple-contacts, knotport_chat, knotport_tasks, knotport_collab, host_mcp.'
     ],
     flagHelp: {
       repo: '--repo <owner/name>     A repository it may write to; repeatable',
       account: '--account <id>          An account it may act as; repeatable (default: any)',
-      yes: '--yes                   Confirm without asking'
+      yes: '--yes                   Confirm without asking; for auto and apple- groups, only in a terminal'
     },
     examples: [
       'knotport mcp grant claude gmail read',

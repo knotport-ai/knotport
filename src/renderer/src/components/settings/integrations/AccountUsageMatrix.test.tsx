@@ -126,6 +126,16 @@ describe('GitHub repositories', () => {
     )
   })
 
+  it('shows focus by the caret and the fill around it, never a ring', async () => {
+    renderConnections()
+    await openAccount('GitHub')
+    const field = await repoField('Release Bot')
+    // Settings draws these two outside Tailwind's layers, so only an important class turns them off.
+    expect(field.className).toContain('outline-none!')
+    expect(field.className).toContain('shadow-none!')
+    expect(field.parentElement?.className).toContain('focus-within:bg-accent/40')
+  })
+
   it('refuses a name that is not a repository, where it was typed', async () => {
     renderConnections()
     await openAccount('GitHub')

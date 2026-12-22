@@ -213,6 +213,60 @@ describe('attaching an agent', () => {
     expect(db.grants.listByPrincipalType('external_client')).toEqual([])
   })
 
+  it.each(['setToken', 'setEntry', 'setYields'] as const)(
+    'leaves the file and its records alone when %s fails',
+    async (step) => {
+      await put('claude', CLAUDE)
+      vi.spyOn(db.externalClients, step).mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+      await expect(run('claude')).rejects.toThrow('disk full')
+      expect(await read('claude')).toBe(CLAUDE)
+      expect(db.externalClients.list()).toEqual([])
+      expect(db.grants.listByPrincipalType('external_client')).toEqual([])
+
+      const { clientId } = await run('claude')
+      const attached = await read('claude')
+      vi.spyOn(db.externalClients, step).mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+      await expect(run('claude', { rotate: true })).rejects.toThrow('disk full')
+      expect(await read('claude')).toBe(attached)
+      expect(db.externalClients.authenticate(tokenIn(attached))?.id).toBe(clientId)
+    }
+  )
+
+  it('keeps the old token working when a new one cannot be written', async () => {
+    await put('claude', CLAUDE)
+    const { clientId = '' } = await run('claude')
+    const attached = await read('claude')
+    const before = db.externalClients.get(clientId)
+    vi.spyOn(publishing, 'publishAgentConfig').mockRejectedValueOnce(new Error('disk full'))
+    await expect(run('claude', { rotate: true, label: 'Other' })).rejects.toThrow('disk full')
+    expect(await read('claude')).toBe(attached)
+    expect(db.externalClients.authenticate(tokenIn(attached))?.id).toBe(clientId)
+    expect(db.externalClients.get(clientId)).toEqual(before)
+
+    await admin.detach('claude', { keepGrants: true })
+    vi.spyOn(publishing, 'publishAgentConfig').mockRejectedValueOnce(new Error('disk full'))
+    await expect(run('claude')).rejects.toThrow('disk full')
+    expect(db.externalClients.list()).toEqual([])
+  })
+
+  it('knows the token before the file holds it', async () => {
+    await put('claude', CLAUDE)
+    const real = publishing.publishAgentConfig
+    const known: (string | undefined)[] = []
+    vi.spyOn(publishing, 'publishAgentConfig').mockImplementationOnce(
+      async (path, next, ...rest) => {
+        known.push(db.externalClients.authenticate(tokenIn(next ?? ''))?.id)
+        return real(path, next, ...rest)
+      }
+    )
+    const { clientId } = await run('claude')
+    expect(known).toEqual([clientId])
+  })
+
   it('keeps a save that lands between its read and its write', async () => {
     await put('cursor', CURSOR)
     const real = publishing.publishAgentConfig

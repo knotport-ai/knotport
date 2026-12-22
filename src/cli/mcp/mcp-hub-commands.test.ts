@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { HubAttachAnswer } from '../../shared/mcp-hub/hub-client-views'
 import type { RuntimeClient } from '../runtime/client'
 import { MCP_ATTACH_HANDLERS } from './mcp-attach'
@@ -18,6 +18,7 @@ const PLAN: HubAttachAnswer = {
 
 const call = vi.fn()
 const log = vi.spyOn(console, 'log')
+const warn = vi.spyOn(console, 'error')
 const HANDLERS = { ...MCP_ATTACH_HANDLERS, ...MCP_CLIENTS_HANDLERS, ...MCP_DOCTOR_HANDLERS }
 const run = (command: string, flags: Record<string, string | boolean>) =>
   HANDLERS[command]!({
@@ -27,11 +28,29 @@ const run = (command: string, flags: Record<string, string | boolean>) =>
     cwd: '/work/app',
     json: false
   })
+const terminal = (is: boolean): void => {
+  for (const stream of [process.stdin, process.stdout]) {
+    Object.defineProperty(stream, 'isTTY', { value: is, configurable: true })
+  }
+}
 const printed = (): string => log.mock.calls.flat().join('\n')
 
 beforeEach(() => {
   log.mockReset().mockImplementation(() => undefined)
+  warn.mockReset().mockImplementation(() => undefined)
   call.mockReset()
+  terminal(false)
+})
+const streams = [process.stdin, process.stdout].map(
+  (stream) => [stream, Object.getOwnPropertyDescriptor(stream, 'isTTY')] as const
+)
+afterAll(() => {
+  for (const [stream, own] of streams) {
+    Reflect.deleteProperty(stream, 'isTTY')
+    if (own) {
+      Object.defineProperty(stream, 'isTTY', own)
+    }
+  }
 })
 afterEach(() => {
   process.exitCode = undefined
@@ -57,26 +76,54 @@ it('attaches with --yes, in the project only when told to', async () => {
     expect.objectContaining({ manage: ['github'], projectPath: '/work/app', dryRun: false })
   )
   expect(printed()).toContain('Attached Claude Code as ext_1')
+  expect(warn.mock.calls.flat().join()).toContain('holds a client token')
 })
 
-it('asks before an agent may write without asking', async () => {
-  await expect(
-    run('mcp grant', { client: 'claude', group: 'github', access: 'auto', repo: 'owner/repo' })
-  ).rejects.toThrow('Add --yes')
-  await expect(
-    run('mcp grant', { client: 'claude', group: 'apple-calendar', access: 'read' })
-  ).rejects.toThrow('Add --yes')
+it('narrows, or sets what needs no yes, without a terminal', async () => {
   await expect(
     run('mcp grant', { client: 'claude', group: 'gmail', access: 'write' })
   ).rejects.toThrow('off, read, ask, auto')
   expect(call).not.toHaveBeenCalled()
   call.mockResolvedValue({ result: { label: 'Claude Code', groups: [], lastSeenAt: null } })
+  await run('mcp grant', { client: 'claude', group: 'apple-calendar', access: 'off' })
+  await run('mcp grant', { client: 'claude', group: 'gmail', access: 'ask' })
   await run('mcp grant', { client: 'claude', group: 'gmail', access: 'read' })
   expect(call).toHaveBeenCalledWith('mcpHub.clients.setGrant', {
     client: 'claude',
     group: 'gmail',
     mode: 'read'
   })
+})
+
+it.each([
+  ['mcp grant', { client: 'claude', group: 'gmail', access: 'auto' }],
+  ['mcp grant', { client: 'claude', group: 'github', access: 'auto', repo: 'owner/repo' }],
+  ['mcp grant', { client: 'claude', group: 'apple-calendar', access: 'read' }],
+  ['mcp grant', { client: 'claude', group: 'apple-contacts', access: 'ask' }],
+  ['mcp manage', { client: 'claude', group: 'apple-reminders' }]
+] as const)('%s %o is refused without a terminal, --yes or not', async (command, flags) => {
+  call.mockResolvedValue({ result: { label: 'Claude Code', groups: [], lastSeenAt: null } })
+  for (const more of [{ yes: false }, { yes: true }]) {
+    await expect(run(command, { ...flags, ...more })).rejects.toThrow(
+      /interactive terminal, even with --yes[^]*Settings → Connections/
+    )
+  }
+  // A terminal on one side only is a pipe, not a person.
+  Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
+  await expect(run(command, { ...flags, yes: true })).rejects.toThrow('interactive terminal')
+  expect(call).not.toHaveBeenCalled()
+
+  terminal(true)
+  await run(command, { ...flags, yes: true })
+  expect(call).toHaveBeenCalledTimes(1)
+})
+
+it('attaches with an Apple group taken over only at a terminal', async () => {
+  call.mockResolvedValue({ result: PLAN })
+  await expect(
+    run('mcp attach', { agent: 'claude', yes: true, manage: 'apple-calendar' })
+  ).rejects.toThrow('interactive terminal')
+  expect(call.mock.calls.every(([, params]) => params.dryRun === true)).toBe(true)
 })
 
 it('fails the doctor when something needs fixing', async () => {

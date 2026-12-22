@@ -1,4 +1,9 @@
-import { hubToolGroupName, type HubToolGroup } from '../../../../shared/mcp-hub/hub-tool-groups'
+import type { BotConnectorPermissionMode } from '../../../../shared/context-adapters/types'
+import {
+  hubToolGroupName,
+  widensHubAccess,
+  type HubToolGroup
+} from '../../../../shared/mcp-hub/hub-tool-groups'
 import {
   McpHubClientsAttachParams,
   McpHubClientsDetachParams,
@@ -10,7 +15,6 @@ import {
   McpHubDoctorParams,
   McpHubScanCollisionsParams
 } from '../../../../shared/rpc-contract/mcp-hub-params'
-import { isAppleSource } from '../../../../shared/bots/apple-events'
 import { ConnectorGrantRefusal } from '../../../context-adapters/connector-grant-store'
 import { HubAttachRefusal } from '../../../mcp-hub/hub-config-file'
 import { mcpConfigAgent, scanHubCollisions } from '../../../mcp-hub/hub-collision-scan'
@@ -44,13 +48,12 @@ function configAgent(agent: string) {
 function confirmWidening(
   ctx: RpcContext,
   group: HubToolGroup,
-  mode: string,
+  mode: BotConnectorPermissionMode,
   confirmed: boolean | undefined
 ): void {
-  const widens = mode === 'auto_write' || (mode !== 'off' && isAppleSource(group))
-  if (widens && ctx.caller?.kind !== 'desktop' && confirmed !== true) {
+  if (widensHubAccess(group, mode) && ctx.caller?.kind !== 'desktop' && confirmed !== true) {
     throw new InvalidArgumentError(
-      `Giving an agent ${hubToolGroupName(group)} this way needs your confirmation. Run it in a terminal and answer, or add --yes.`
+      `Giving an agent ${hubToolGroupName(group)} this way needs your confirmation. Run knotport mcp grant in an interactive terminal, or change it in Settings → Connections.`
     )
   }
 }

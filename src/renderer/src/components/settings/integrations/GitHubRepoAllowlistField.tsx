@@ -94,6 +94,7 @@ export function GitHubRepoAllowlistField({
         <Input
           surface="inline"
           density="row"
+          focusFeedback="field"
           ref={input}
           value={typed}
           // Kept enabled so typing one repository after another never loses the caret.

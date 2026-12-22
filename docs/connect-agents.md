@@ -13,7 +13,7 @@ knotport mcp attach claude
 
 Use `codex`, `cursor`, `opencode`, `gemini`, `copilot`, `pi`, `grok`, `droid`, `amp` or `antigravity` in the same way. Start a new session in the agent afterwards.
 
-Attaching adds one entry, named `knotport`, to the agent's own MCP config. Everything else in the file stays as it was. Add `--scope project` to use the file that the current folder shares; its token then sits in that file, so don't commit it. Add `--transport http` for an agent that can't start a command.
+Attaching adds one entry, named `knotport`, to the agent's own MCP config. Everything else in the file stays as it was. Add `--scope project` to use the file that the current folder shares; its token then sits in that file, so don't commit or share it. Knotport warns you, and says so when git tracks the file or doesn't ignore it. Add `--transport http` for an agent that can't start a command.
 
 The entry holds a client token. It is **not a provider credential**: it works only with Knotport, only on this computer, and only until you detach the agent.
 
@@ -33,6 +33,8 @@ knotport mcp clients
 knotport mcp grant claude gmail read
 knotport mcp grant codex github auto --repo owner/repo
 ```
+
+`auto`, and any setting but `off` for Apple Calendar, Reminders or Contacts, can only be turned on in an interactive terminal or in Settings → Connections; elsewhere it is refused, even with `--yes`. `off`, `read` and `ask` for the other services need no terminal. Knotport keeps a record of each changed setting.
 
 `auto` on GitHub needs a list of repositories. Some actions ask every time, even under `auto`: merging a pull request, sharing a Drive file, deleting a calendar event, and any change to Apple Calendar or Reminders.
 

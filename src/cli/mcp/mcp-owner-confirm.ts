@@ -24,3 +24,21 @@ export async function ownerConfirms(
   process.exitCode = 1
   return false
 }
+
+/**
+ * The owner's yes to an agent acting unasked, or reaching this Mac's Apple data. An attached agent
+ * can run this CLI from its own shell, so `--yes` counts only at a terminal.
+ */
+export async function ownerConfirmsWidening(
+  flags: Map<string, string | boolean>,
+  json: boolean,
+  question: string
+): Promise<boolean> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new RuntimeClientError(
+      'confirmation_required',
+      `${question}\nNothing was changed. Widening what an agent may do needs an interactive terminal, even with --yes. Run this in a terminal yourself, or change it in Settings → Connections in the Knotport app.`
+    )
+  }
+  return ownerConfirms(flags, json, question)
+}

@@ -176,6 +176,32 @@ export class ExternalClientStore {
       .run(hashOf(token), id)
   }
 
+  /** Remembers the client as it is; the answer puts it back. */
+  snapshot(id: string): () => void {
+    const row = ClientRowSchema.parse(
+      this.db.prepare('SELECT * FROM connector_external_clients WHERE id = ?').get(id)
+    )
+    return () => {
+      this.db
+        .prepare(
+          `UPDATE connector_external_clients
+           SET label = ?, transport = ?, config_path = ?, entry_name = ?, entry_proof_json = ?,
+               token_hash = ?, yields_json = ?, revoked_at = ? WHERE id = ?`
+        )
+        .run(
+          row.label,
+          row.transport,
+          row.config_path,
+          row.entry_name,
+          row.entry_proof_json,
+          row.token_hash,
+          row.yields_json,
+          row.revoked_at,
+          id
+        )
+    }
+  }
+
   /** Where the client's entry stands; null once it is out of the file. */
   setEntry(
     id: string,

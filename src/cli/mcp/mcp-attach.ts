@@ -4,7 +4,12 @@ import type {
   HubSkippedGroup
 } from '../../shared/mcp-hub/hub-client-views'
 import { EXTERNAL_CLIENT_TRANSPORTS } from '../../shared/mcp-hub/hub-clients'
-import { hubToolGroupName, type HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
+import { EXTERNAL_CLIENT_DEFAULT_MODES } from '../../shared/mcp-hub/hub-defaults'
+import {
+  hubToolGroupName,
+  widensHubAccess,
+  type HubToolGroup
+} from '../../shared/mcp-hub/hub-tool-groups'
 import {
   getOptionalStringFlag,
   getRepeatedStringFlag,
@@ -14,7 +19,8 @@ import {
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { hubGroupFlag } from './mcp-hub-groups'
-import { ownerConfirms } from './mcp-owner-confirm'
+import { ownerConfirms, ownerConfirmsWidening } from './mcp-owner-confirm'
+import { projectFileWarning } from './mcp-project-file-warning'
 
 const names = (groups: readonly HubToolGroup[]): string =>
   groups.map(hubToolGroupName).join(', ') || 'nothing yet'
@@ -90,23 +96,33 @@ export const MCP_ATTACH_HANDLERS: Record<string, CommandHandler> = {
   'mcp attach': async ({ client, flags, cwd, json }) => {
     const label = getOptionalStringFlag(flags, 'label')
     const projectPath = projectFlag(flags, cwd)
+    const manage = getRepeatedStringFlag(flags, 'manage').map(hubGroupFlag)
     const params = {
       agent: getRequiredStringFlag(flags, 'agent'),
       transport: transportFlag(flags),
       ...(projectPath ? { projectPath } : {}),
       ...(label ? { label } : {}),
-      manage: getRepeatedStringFlag(flags, 'manage').map(hubGroupFlag),
+      manage,
       rotate: flags.get('rotate') === true
     }
     const attach = (dryRun: boolean) =>
       client.call<HubAttachAnswer>('mcpHub.clients.attach', { ...params, dryRun })
     const dryRun = flags.get('dry-run') === true
     const planned = await attach(true)
+    if (projectPath) {
+      // On stderr, so --json output stays one document.
+      console.error(await projectFileWarning(projectPath, planned.result.file))
+    }
+    const confirms = manage.some((group) =>
+      widensHubAccess(group, EXTERNAL_CLIENT_DEFAULT_MODES[group])
+    )
+      ? ownerConfirmsWidening
+      : ownerConfirms
     const nothingToAsk = planned.result.status === 'already_attached'
     if (
       !dryRun &&
       !nothingToAsk &&
-      !(await ownerConfirms(flags, json, `${planText(planned.result)}\nAttach?`))
+      !(await confirms(flags, json, `${planText(planned.result)}\nAttach?`))
     ) {
       return
     }

@@ -153,7 +153,7 @@ describe('sharing', () => {
     expect(
       mcpServerSafeDetail({
         name: 'b',
-        command: '/Users/me/bin/npx',
+        command: '/opt/example/bin/npx',
         args: ['-y', '@scope/server', '--token', 's3cret'],
         env: { KEY: 's3cret' }
       })

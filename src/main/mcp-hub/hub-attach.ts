@@ -35,8 +35,7 @@ import {
   hubEntryState,
   withHubEntry,
   withoutHubEntry,
-  type HubConfigEntry,
-  type HubEntryProof
+  type HubConfigEntry
 } from './hub-config-entry'
 import {
   editHubFile,
@@ -225,7 +224,12 @@ export class HubAttach {
     if (!known) {
       seedExternalClientGrants(grants, client.id, groups, yields)
     }
-    const written: { proof?: HubEntryProof } = {}
+    const undo = known
+      ? this.clients.snapshot(known.id)
+      : () => {
+          this.clients.forget(client.id)
+          grants.remove(externalClientPrincipalKey(client.id))
+        }
     try {
       await editHubFile(location, this.deps.userDataPath, (text) => {
         const without =
@@ -236,27 +240,26 @@ export class HubAttach {
             `${location.path} changed and can't hold Knotport's entry, so it was left as it is.`
           )
         }
-        written.proof = next.proof
+        // Saved before the file is written: a token in the file is then always one Knotport knows,
+        // even when the app stops in between.
+        const { proof } = next
+        grants.transact(() => {
+          this.clients.setEntry(client.id, {
+            configPath: location.path,
+            entryName,
+            transport,
+            proof
+          })
+          this.clients.setToken(client.id, token)
+          this.clients.setLabel(client.id, label)
+          this.clients.setYields(client.id, yields)
+        })
         return next.text
       })
     } catch (error) {
-      if (!known) {
-        this.clients.forget(client.id)
-        grants.remove(externalClientPrincipalKey(client.id))
-      }
+      undo()
       throw error
     }
-    if (written.proof) {
-      this.clients.setEntry(client.id, {
-        configPath: location.path,
-        entryName,
-        transport,
-        proof: written.proof
-      })
-    }
-    this.clients.setToken(client.id, token)
-    this.clients.setLabel(client.id, label)
-    this.clients.setYields(client.id, yields)
     if (known) {
       for (const group of request.manage ?? []) {
         putClientDefault(grants, client.id, group, yields[group])

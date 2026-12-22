@@ -25,6 +25,7 @@ import {
   removeHubEntry,
   type HubFiles
 } from './hub-config-file'
+import { withGrantModeAudit } from './hub-grant-audit'
 import type { HubAccount } from './hub-tool-call'
 
 export type HubClientsAdminDeps = {
@@ -151,7 +152,9 @@ export class HubClientsAdmin {
     }
     await this.assertAccounts(group, change.accounts)
     const { mode, ...options } = change
-    this.grants.setOwnerMode(externalClientPrincipalKey(client.id), group, mode, options)
+    withGrantModeAudit(this.deps.store.indexDb, client.id, group, (principalKey) =>
+      this.grants.setOwnerMode(principalKey, group, mode, options)
+    )
     return this.view(client)
   }
 
@@ -183,7 +186,9 @@ export class HubClientsAdmin {
     }
     const next = { ...own, managed }
     this.clients.setYields(client.id, { ...yields, [group]: next })
-    putClientDefault(this.grants, client.id, group, next)
+    withGrantModeAudit(this.deps.store.indexDb, client.id, group, () =>
+      putClientDefault(this.grants, client.id, group, next)
+    )
     return this.view(this.find(client.id))
   }
 

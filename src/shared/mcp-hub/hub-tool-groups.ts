@@ -1,3 +1,6 @@
+import { isAppleSource } from '../bots/apple-events'
+import type { BotConnectorPermissionMode } from '../context-adapters/types'
+
 /** The groups a Knotport MCP client is granted, each judged by the grant row of the same name. The
  *  account groups reuse the connector ids bots are granted. */
 export const HUB_TOOL_GROUPS = [
@@ -42,3 +45,9 @@ const GROUP_NAMES: Readonly<Record<HubToolGroup, string>> = {
 
 /** The name a person knows the group by; product names, so the same in every language. */
 export const hubToolGroupName = (group: HubToolGroup): string => GROUP_NAMES[group]
+
+/** Whether this lets an agent act unasked, or reach this Mac's own Apple data: the owner's to give
+ *  in person. */
+export function widensHubAccess(group: HubToolGroup, mode: BotConnectorPermissionMode): boolean {
+  return mode === 'auto_write' || (mode !== 'off' && isAppleSource(group))
+}

@@ -90,7 +90,9 @@ describe('who decides which agents use Knotport', () => {
       { group: 'apple-calendar', mode: 'read' }
     ]) {
       const params = { client: 'claude', ...change }
-      await expect(call('mcpHub.clients.setGrant', params, SHELL)).rejects.toThrow('confirmation')
+      await expect(call('mcpHub.clients.setGrant', params, SHELL)).rejects.toThrow(
+        'interactive terminal'
+      )
       await call('mcpHub.clients.setGrant', { ...params, confirmed: true }, SHELL)
       await call('mcpHub.clients.setGrant', params, WINDOW)
     }

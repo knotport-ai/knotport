@@ -1,13 +1,17 @@
-import { isAppleSource } from '../../shared/bots/apple-events'
 import type { BotConnectorPermissionMode } from '../../shared/context-adapters/types'
 import type { HubClientGroupView, HubClientView } from '../../shared/mcp-hub/hub-client-views'
-import { hubToolGroupName } from '../../shared/mcp-hub/hub-tool-groups'
+import { EXTERNAL_CLIENT_DEFAULT_MODES } from '../../shared/mcp-hub/hub-defaults'
+import {
+  hubToolGroupName,
+  widensHubAccess,
+  type HubToolGroup
+} from '../../shared/mcp-hub/hub-tool-groups'
 import { getRepeatedStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { hubGroupFlag } from './mcp-hub-groups'
-import { ownerConfirms } from './mcp-owner-confirm'
+import { ownerConfirmsWidening } from './mcp-owner-confirm'
 
 /** The words a person types for each mode. */
 const MODES: Readonly<Record<string, BotConnectorPermissionMode>> = {
@@ -59,12 +63,24 @@ function modeFlag(value: string): BotConnectorPermissionMode {
   return mode
 }
 
+const appleQuestion = (named: string, group: HubToolGroup): string =>
+  `Let ${named} use ${hubToolGroupName(group)} on this Mac?`
+
 const setManaged =
   (managed: boolean): CommandHandler =>
   async ({ client, flags, json }) => {
     const group = hubGroupFlag(getRequiredStringFlag(flags, 'group'))
+    const named = getRequiredStringFlag(flags, 'client')
+    // Serving a group gives it its starting access, which for Apple's is more than off.
+    if (
+      managed &&
+      widensHubAccess(group, EXTERNAL_CLIENT_DEFAULT_MODES[group]) &&
+      !(await ownerConfirmsWidening(flags, json, appleQuestion(named, group)))
+    ) {
+      return
+    }
     const response = await client.call<HubClientView>('mcpHub.clients.setManaged', {
-      client: getRequiredStringFlag(flags, 'client'),
+      client: named,
       group,
       managed
     })
@@ -91,12 +107,12 @@ export const MCP_CLIENTS_HANDLERS: Record<string, CommandHandler> = {
     const named = getRequiredStringFlag(flags, 'client')
     const allowedRepos = getRepeatedStringFlag(flags, 'repo')
     const accounts = getRepeatedStringFlag(flags, 'account')
-    const widens = mode === 'auto_write' || (mode !== 'off' && isAppleSource(group))
+    const widens = widensHubAccess(group, mode)
     const question =
       mode === 'auto_write'
         ? `Let ${named} change ${hubToolGroupName(group)} without asking you each time?`
-        : `Let ${named} use ${hubToolGroupName(group)} on this Mac?`
-    if (widens && !(await ownerConfirms(flags, json, question))) {
+        : appleQuestion(named, group)
+    if (widens && !(await ownerConfirmsWidening(flags, json, question))) {
       return
     }
     const response = await client.call<HubClientView>('mcpHub.clients.setGrant', {
