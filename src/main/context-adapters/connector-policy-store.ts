@@ -71,6 +71,11 @@ export function grantsOfBot(
   return store
 }
 
+/** The bot's name, for the owner to read; undefined for one this host doesn't know. */
+export function botName(botId: string): string | undefined {
+  return bots?.find(botId)?.name
+}
+
 /** A deleted bot's grants go with it. */
 export function forgetBotGrants(botId: string): void {
   const store = resolvePolicyStore().indexDb.grants

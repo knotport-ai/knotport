@@ -31075,7 +31075,8 @@
       "accessAsked": "{{person}} 请求使用 {{bot}}",
       "webhookNeedsLook": "{{bot}} 的 Webhook 需要查看",
       "webhookRefusals": "“{{automation}}”在过去 10 分钟内拒绝了 {{refused}} 次调用。如果这些调用不在预期内，请暂停它",
-      "webhookHourlyCap": "“{{automation}}”已达到每小时 {{limit}} 次运行的上限，其余调用会排队等待。要停止它们，请暂停它"
+      "webhookHourlyCap": "“{{automation}}”已达到每小时 {{limit}} 次运行的上限，其余调用会排队等待。要停止它们，请暂停它",
+      "writeAsked": "{{asker}} 需要你批准"
     },
     "tools": {
       "pasteInvalid": "粘贴的内容无效",

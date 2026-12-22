@@ -309,6 +309,11 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
    *  phone listing those agents reads the notice. */
   readonly notifySharedBotsChanged = (): void => this.emitBotsChanged({ kinds: ['bot'] })
 
+  /** A connector write began or stopped waiting for the owner; who asked, when a bot did. Sent with
+   *  no bots here too: an external client's requests show in the same places. */
+  readonly notifyWriteApprovalsChanged = (botIds: readonly string[]): void =>
+    this.emitBotsChanged({ kinds: ['items'], botIds })
+
   private emitBotsChanged(scope: BotChangeScope): void {
     this.notifier?.botsChanged?.(scope)
     this.emitClientEvent({ type: 'botsChanged', ...scope })

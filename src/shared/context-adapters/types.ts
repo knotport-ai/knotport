@@ -73,15 +73,31 @@ export type WriteApprovalStatus =
   | 'failed'
   | 'expired'
 
+/** The host method an approved request runs, with the exact arguments the owner approved. */
+export type WriteApprovalReplay = {
+  method: string
+  params: Record<string, unknown>
+}
+
 export type WriteApprovalRequest = {
   id: string
+  /** The asking principal's key: a bot's id, or `external_client:<id>`. */
   botId: string
+  /** Absent from hosts that predate external clients: a bot. */
+  principalType?: ConnectorPrincipalType
+  /** The asker's display name when it asked, never an id. */
+  requesterLabel?: string
   connectorId: ContextConnectorId
   accountId?: string
   action: string
   payload: Record<string, unknown>
   summary: string
   idempotencyKey?: string
+  replay?: WriteApprovalReplay
+  /** Binds the approval to who asked, where it acts and what it runs. */
+  digest?: string
+  /** The chat that asked, told how it ended. */
+  originSessionId?: string
   status: WriteApprovalStatus
   createdAt: number
   expiresAt?: number
@@ -204,6 +220,10 @@ export type ContextAccessReason =
   | 'non_owner_denied'
   | 'repo_not_allowed'
   | 'account_not_allowed'
+  /** What would run isn't what the owner approved. */
+  | 'approval_mismatch'
+  /** The external client that asked was removed. */
+  | 'client_revoked'
 
 export type ContextAccessDecision =
   | {
@@ -228,6 +248,8 @@ export type ContextAccessDecision =
         | 'non_owner_denied'
         | 'repo_not_allowed'
         | 'account_not_allowed'
+        | 'approval_mismatch'
+        | 'client_revoked'
       mode: BotConnectorPermissionMode
     }
 
@@ -235,6 +257,8 @@ export type ContextAuditRecord = {
   id: string
   timestamp: number
   botId: string
+  /** Absent from rows written before external clients: a bot. */
+  principalType?: ConnectorPrincipalType
   connectorId: ContextConnectorId
   operation: ContextOperation
   decision: 'allow' | 'deny' | 'requires_approval'

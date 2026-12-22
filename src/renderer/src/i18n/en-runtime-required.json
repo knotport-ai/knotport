@@ -2015,7 +2015,8 @@
       "turnEnded": "\"{{automation}}\" ended before it finished.",
       "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
-      "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it."
+      "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it.",
+      "writeAsked": "{{asker}} needs your approval"
     },
     "options": {
       "activeFilters_one": "Bot options ({{count}} filter active)",

@@ -292,6 +292,11 @@ export class ContextIndexDb {
     this.governance.saveApprovalRequest(request)
   getApprovalRequest = (id: string): WriteApprovalRequest | null =>
     this.governance.getApprovalRequest(id)
+  findPendingApproval = (
+    principalKey: string,
+    digest: string,
+    now: number = Date.now()
+  ): WriteApprovalRequest | null => this.governance.findPendingApproval(principalKey, digest, now)
   listApprovalRequests = (botId?: string, status?: WriteApprovalStatus): WriteApprovalRequest[] =>
     this.governance.listApprovalRequests(botId, status)
   resolveApprovalRequest = (

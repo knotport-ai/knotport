@@ -3,6 +3,7 @@ import type {
   ContextConnectorId,
   ContextDisconnectScope
 } from '../../shared/context-adapters/types'
+import { ConnectorCredentials } from './connector-credentials'
 import type { ContextAdapter } from './context-adapter'
 import type { ContextIndexDb } from './context-index-db'
 import type { ContextVault } from './context-vault'
@@ -39,6 +40,17 @@ export class ContextAdapterRegistry {
 
   list(): readonly ContextAdapter[] {
     return [...this.adapters.values()]
+  }
+
+  /** Whether this computer can act as the account right now. */
+  async isAccountConnected(connectorId: ContextConnectorId, accountId: string): Promise<boolean> {
+    const accounts = await new ConnectorCredentials(
+      connectorId,
+      this.adapters.get(connectorId)?.displayName ?? String(connectorId),
+      this.vault,
+      this.host
+    ).accounts(accountId)
+    return accounts.some((account) => account.status === 'connected')
   }
 
   async listConnections(): Promise<ContextConnectionSummary[]> {

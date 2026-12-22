@@ -22,7 +22,9 @@ export const GITHUB_ISSUE_METHODS = [
         'github.uploadAttachment',
         params.target.kind === 'slug'
           ? { ownerRepo: { owner: params.target.owner, repo: params.target.repo } }
-          : { repo: params.target.repo, ownerRepo: params.target.ownerRepo }
+          : { repo: params.target.repo, ownerRepo: params.target.ownerRepo },
+        // The upload's bytes belong to this caller and are gone by the time an owner answers.
+        null
       )
       return ctx.runtime.uploadGitHubAttachment(
         params,
@@ -50,7 +52,7 @@ export const GITHUB_ISSUE_METHODS = [
     share: 'not-shared',
     params: CreateIssue,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.createIssue', { repo: params.repo })
+      await enforceGitHubPolicy(ctx, 'write', 'github.createIssue', { repo: params.repo }, params)
       const fields =
         params.labels !== undefined || params.assignees !== undefined
           ? { labels: params.labels, assignees: params.assignees }
@@ -66,10 +68,16 @@ export const GITHUB_ISSUE_METHODS = [
     share: 'not-shared',
     params: UpdateIssue,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.updateIssue', {
-        repo: params.repo,
-        ownerRepo: params.ownerRepo
-      })
+      await enforceGitHubPolicy(
+        ctx,
+        'write',
+        'github.updateIssue',
+        {
+          repo: params.repo,
+          ownerRepo: params.ownerRepo
+        },
+        params
+      )
       return ctx.runtime.updateRepoIssue(
         params.repo,
         params.number,
@@ -84,10 +92,16 @@ export const GITHUB_ISSUE_METHODS = [
     share: 'not-shared',
     params: IssueComment,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.addIssueComment', {
-        repo: params.repo,
-        prRepo: params.prRepo
-      })
+      await enforceGitHubPolicy(
+        ctx,
+        'write',
+        'github.addIssueComment',
+        {
+          repo: params.repo,
+          prRepo: params.prRepo
+        },
+        params
+      )
       return params.type
         ? ctx.runtime.addRepoIssueComment(
             params.repo,

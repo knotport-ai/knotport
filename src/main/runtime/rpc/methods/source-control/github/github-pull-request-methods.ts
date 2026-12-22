@@ -71,10 +71,16 @@ export const GITHUB_PULL_REQUEST_METHODS = [
     share: 'not-shared',
     params: RerunPullRequestChecks,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.rerunPRChecks', {
-        repo: params.repo,
-        prRepo: params.prRepo
-      })
+      await enforceGitHubPolicy(
+        ctx,
+        'write',
+        'github.rerunPRChecks',
+        {
+          repo: params.repo,
+          prRepo: params.prRepo
+        },
+        params
+      )
       return ctx.runtime.rerunRepoPRChecks(params.repo, params.prNumber, {
         headSha: params.headSha,
         failedOnly: params.failedOnly,
@@ -103,10 +109,16 @@ export const GITHUB_PULL_REQUEST_METHODS = [
     share: 'not-shared',
     params: PRCommentReaction,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.setPRCommentReaction', {
-        repo: params.repo,
-        prRepo: params.prRepo
-      })
+      await enforceGitHubPolicy(
+        ctx,
+        'write',
+        'github.setPRCommentReaction',
+        {
+          repo: params.repo,
+          prRepo: params.prRepo
+        },
+        params
+      )
       return ctx.runtime.setRepoPRCommentReaction(
         params.repo,
         params.reactionSubjectId,
@@ -143,10 +155,16 @@ export const GITHUB_PULL_REQUEST_METHODS = [
     share: 'not-shared',
     params: ReviewThread,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.resolveReviewThread', {
-        repo: params.repo,
-        prRepo: params.prRepo
-      })
+      await enforceGitHubPolicy(
+        ctx,
+        'write',
+        'github.resolveReviewThread',
+        {
+          repo: params.repo,
+          prRepo: params.prRepo
+        },
+        params
+      )
       return ctx.runtime.resolveRepoReviewThread(
         params.repo,
         params.threadId,
@@ -161,10 +179,16 @@ export const GITHUB_PULL_REQUEST_METHODS = [
     share: 'not-shared',
     params: PullRequestFileViewed,
     handler: async (params, ctx) => {
-      await enforceGitHubPolicy(ctx, 'write', 'github.setPRFileViewed', {
-        repo: params.repo,
-        prRepo: params.prRepo
-      })
+      await enforceGitHubPolicy(
+        ctx,
+        'write',
+        'github.setPRFileViewed',
+        {
+          repo: params.repo,
+          prRepo: params.prRepo
+        },
+        params
+      )
       return ctx.runtime.setRepoPRFileViewed(params.repo, {
         prRepo: params.prRepo ?? null,
         pullRequestId: params.pullRequestId,

@@ -8,7 +8,7 @@ export const LINEAR_PROJECT_CREATE_METHOD = defineMethod({
   share: 'not-shared',
   params: CreateProject,
   handler: async (params, context) => {
-    enforceLinearPolicy(context, 'write', 'linear.createProject')
+    enforceLinearPolicy(context, 'write', 'linear.createProject', params)
     return context.runtime.linearCreateProject(
       {
         name: params.name.trim(),

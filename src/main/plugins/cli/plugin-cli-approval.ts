@@ -7,7 +7,10 @@ import {
   type PluginApprovalAction
 } from '../../../shared/plugins/approval/plugin-cli-approval'
 import type { PluginConsentRequest } from '../../../shared/plugins/approval/plugin-consent-request'
-import type { RpcCallerIdentity } from '../../runtime/rpc/callers/rpc-caller-identity'
+import {
+  rpcCallerOperationKey,
+  type RpcCallerIdentity
+} from '../../runtime/rpc/callers/rpc-caller-identity'
 import type { PluginAuditEntry } from '../logging/plugin-audit-log'
 import type { ValidDiscoveredPlugin } from '../discovery/plugin-discovery'
 
@@ -56,6 +59,10 @@ export function pluginCliAuditActor(caller: RpcCallerIdentity | undefined): `cli
       return `cli:paired-device:${caller.deviceId}`
     case 'desktop':
       return 'cli:desktop'
+    // Neither runs a plugin command; the audit still says who if one ever does.
+    case 'approved-write':
+    case 'mcp-hub':
+      return `cli:${rpcCallerOperationKey(caller)}`
   }
 }
 

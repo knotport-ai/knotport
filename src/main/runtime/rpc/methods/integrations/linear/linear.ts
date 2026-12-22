@@ -93,7 +93,7 @@ export const LINEAR_METHODS = [
     share: 'not-shared',
     params: CreateIssue,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.createIssue')
+      enforceLinearPolicy(context, 'write', 'linear.createIssue', params)
       return context.runtime.linearCreateIssue(
         params.teamId.trim(),
         params.title.trim(),
@@ -126,7 +126,7 @@ export const LINEAR_METHODS = [
     share: 'not-shared',
     params: IssueUpdate,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.updateIssue')
+      enforceLinearPolicy(context, 'write', 'linear.updateIssue', params)
       return context.runtime.linearUpdateIssue(params.id.trim(), params.updates, params.workspaceId)
     }
   }),
@@ -136,7 +136,7 @@ export const LINEAR_METHODS = [
     share: 'not-shared',
     params: IssueComment,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.addIssueComment')
+      enforceLinearPolicy(context, 'write', 'linear.addIssueComment', params)
       return context.runtime.linearAddIssueComment(
         params.issueId.trim(),
         params.body.trim(),

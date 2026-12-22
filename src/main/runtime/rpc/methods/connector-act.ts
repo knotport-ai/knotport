@@ -253,6 +253,7 @@ export async function actAsBot(
   const toSlack = actionGoesToSlack({ verb, ref, title: args.title, conversation })
   enforceConnectorActPolicy({
     bot,
+    sessionId,
     verb,
     args,
     place,

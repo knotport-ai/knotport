@@ -22,7 +22,9 @@ export type BotGrantFields = Pick<
   Bot,
   'google' | 'googleAccounts' | 'hostMcpServers' | 'allowedMcpServers'
 >
-export type GrantBot = BotGrantFields & Pick<Bot, 'id'> & Partial<Pick<Bot, 'chiefOfStaff'>>
+export type GrantBot = BotGrantFields &
+  Pick<Bot, 'id'> &
+  Partial<Pick<Bot, 'chiefOfStaff' | 'name'>>
 
 const BOT_GRANT_FIELDS = [
   'google',

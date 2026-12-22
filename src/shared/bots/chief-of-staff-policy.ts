@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { redactCredentialTokens } from '../security/credential-redaction'
 
 export const CHIEF_OF_STAFF_SCOPES = [
   'bots',
@@ -171,35 +172,15 @@ export function isChiefOfStaffAuthorized(input: {
   return evaluateChiefOfStaffAuthorization(input).allowed
 }
 
-const TOKEN_SECRET_PATTERNS: readonly RegExp[] = [
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
-  /\b(?:sk|pk)_(?:live|test|proj|ant|or)_[A-Za-z0-9\-_]{10,}\b/g,
-  /\bsk-[A-Za-z0-9\-_]{16,}\b/g,
-  /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{16,}\b/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g,
-  /\blina_api_[A-Za-z0-9]{16,}\b/g,
-  /\bAIza[0-9A-Za-z\-_]{20,}\b/g,
-  /\bAKIA[0-9A-Z]{16}\b/g,
-  /\bkp_sct_v1\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\b/g,
-  /\beyJ[A-Za-z0-9\-_]{10,}\.[A-Za-z0-9\-_]{10,}\.[A-Za-z0-9\-_]{10,}\b/g
-]
-
-const BEARER_SECRET_PATTERN = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi
-
 const KEY_VALUE_SECRET_PATTERN =
   /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret[_-]?key|auth[_-]?token|token)\s*([:=])\s*(['"]?)[^\s'",;]{6,}\3/gi
 
 /** Scrubs credential- and token-like substrings before returning text in Chief-of-Staff digests. */
 export function redactChiefOfStaffText(text: string): string {
-  let result = text.replace(BEARER_SECRET_PATTERN, 'Bearer [REDACTED]')
-  for (const pattern of TOKEN_SECRET_PATTERNS) {
-    result = result.replace(pattern, '[REDACTED]')
-  }
-  result = result.replace(
+  return redactCredentialTokens(text, '[REDACTED]').replace(
     KEY_VALUE_SECRET_PATTERN,
     (_match, keyName: string, separator: string) => `${keyName}${separator}[REDACTED]`
   )
-  return result
 }
 
 export function boundedRedactedPreview(

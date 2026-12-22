@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import type {
-  ContextAuditRecord,
-  ContextItem,
-  WriteApprovalRequest
+import {
+  CONNECTOR_PRINCIPAL_TYPES,
+  type ContextAuditRecord,
+  type ContextItem,
+  type WriteApprovalReplay,
+  type WriteApprovalRequest
 } from '../../shared/context-adapters/types'
 
 export const CONTEXT_INDEX_SCHEMA_SQL = `
@@ -75,7 +77,8 @@ export const CONTEXT_INDEX_SCHEMA_SQL = `
     decision TEXT NOT NULL,
     reason TEXT NOT NULL,
     caller_is_owner INTEGER NOT NULL,
-    purpose TEXT
+    purpose TEXT,
+    principal_type TEXT NOT NULL DEFAULT 'bot'
   );
 
   CREATE TABLE IF NOT EXISTS write_approval_requests (
@@ -93,7 +96,12 @@ export const CONTEXT_INDEX_SCHEMA_SQL = `
     resolved_at INTEGER,
     rejection_reason TEXT,
     execution_result_json TEXT,
-    execution_error TEXT
+    execution_error TEXT,
+    principal_type TEXT NOT NULL DEFAULT 'bot',
+    requester_label TEXT,
+    replay_json TEXT,
+    digest TEXT,
+    origin_session_id TEXT
   );
 `
 
@@ -157,10 +165,13 @@ export const AuditRowSchema = lazyZodSchema(() =>
       'write_forbidden',
       'non_owner_denied',
       'repo_not_allowed',
-      'account_not_allowed'
+      'account_not_allowed',
+      'approval_mismatch',
+      'client_revoked'
     ]),
     caller_is_owner: z.number(),
-    purpose: z.string().nullable()
+    purpose: z.string().nullable(),
+    principal_type: z.enum(CONNECTOR_PRINCIPAL_TYPES)
   })
 )
 
@@ -180,9 +191,41 @@ export const ApprovalRowSchema = lazyZodSchema(() =>
     resolved_at: z.number().nullable(),
     rejection_reason: z.string().nullable().optional(),
     execution_result_json: z.string().nullable().optional(),
-    execution_error: z.string().nullable().optional()
+    execution_error: z.string().nullable().optional(),
+    principal_type: z.enum(CONNECTOR_PRINCIPAL_TYPES),
+    requester_label: z.string().nullable(),
+    replay_json: z.string().nullable(),
+    digest: z.string().nullable(),
+    origin_session_id: z.string().nullable()
   })
 )
+
+const REPLAY_SCHEMA_VERSION = 1
+
+const ReplaySchema = lazyZodSchema(() =>
+  z.object({
+    schemaVersion: z.literal(REPLAY_SCHEMA_VERSION),
+    method: z.string(),
+    params: z.record(z.string(), z.unknown())
+  })
+)
+
+export function replayJson(replay: WriteApprovalReplay): string {
+  return JSON.stringify({ schemaVersion: REPLAY_SCHEMA_VERSION, ...replay })
+}
+
+/** Undefined for a replay this build can't read: that request must never run as something else. */
+function parseReplay(raw: string | null): WriteApprovalReplay | undefined {
+  if (raw === null) {
+    return undefined
+  }
+  try {
+    const parsed = ReplaySchema.safeParse(JSON.parse(raw))
+    return parsed.success ? { method: parsed.data.method, params: parsed.data.params } : undefined
+  } catch {
+    return undefined
+  }
+}
 
 const StringArraySchema = lazyZodSchema(() => z.array(z.string()))
 const RecordSchema = lazyZodSchema(() => z.record(z.string(), z.unknown()))
@@ -234,11 +277,13 @@ export function mapAuditRow(row: z.infer<typeof AuditRowSchema>): ContextAuditRe
     decision: row.decision,
     reason: row.reason,
     callerIsOwner: row.caller_is_owner === 1,
-    purpose: row.purpose ?? undefined
+    purpose: row.purpose ?? undefined,
+    principalType: row.principal_type
   }
 }
 
 export function mapApprovalRow(row: z.infer<typeof ApprovalRowSchema>): WriteApprovalRequest {
+  const replay = parseReplay(row.replay_json)
   return {
     id: row.id,
     botId: row.bot_id,
@@ -257,7 +302,12 @@ export function mapApprovalRow(row: z.infer<typeof ApprovalRowSchema>): WriteApp
       row.execution_result_json !== null && row.execution_result_json !== undefined
         ? parseJsonRecord(row.execution_result_json)
         : undefined,
-    executionError: row.execution_error ?? undefined
+    executionError: row.execution_error ?? undefined,
+    principalType: row.principal_type,
+    ...(row.requester_label !== null ? { requesterLabel: row.requester_label } : {}),
+    ...(replay ? { replay } : {}),
+    ...(row.digest !== null ? { digest: row.digest } : {}),
+    ...(row.origin_session_id !== null ? { originSessionId: row.origin_session_id } : {})
   }
 }
 

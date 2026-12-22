@@ -141,13 +141,14 @@ describe('moving bots onto the one grant table', () => {
 describe('what a baseline grant covers', () => {
   const bot: GrantBot = { id: 'scout' }
   const repo = { targetRepo: 'acme/app' }
+  const replay = { method: 'github.mergePR', params: { repo: 'acme/app', prNumber: 1 } }
 
   it('writes anywhere the owner can, but still asks for merges and tainted turns', () => {
     expect(decide(bot, 'github', 'write', repo)).toMatchObject({ allowed: true })
-    expect(decide(bot, 'github', 'write', { ...repo, actionKind: 'github.mergePR' })).toMatchObject(
-      { decision: 'requires_approval' }
-    )
-    expect(decide(bot, 'linear', 'write', { tainted: true })).toMatchObject({
+    expect(
+      decide(bot, 'github', 'write', { ...repo, replay, actionKind: 'github.mergePR' })
+    ).toMatchObject({ decision: 'requires_approval' })
+    expect(decide(bot, 'linear', 'write', { replay, tainted: true })).toMatchObject({
       decision: 'requires_approval'
     })
     expect(decide(bot, 'linear', 'read', { actsFor: 'non_owner' })).toMatchObject({

@@ -1,10 +1,10 @@
 import type { ContextAccessReason } from '../../shared/context-adapters/types'
-import type { LiveConnectorPolicyInput } from './live-connector-policy-gate'
+import type { LiveConnectorPolicyInput } from './live-connector-policy-input'
 
 export function formatLiveConnectorDenialMessage(
   input: Pick<LiveConnectorPolicyInput, 'botId' | 'connector' | 'actionKind' | 'targetRepo'>,
   reason: Exclude<ContextAccessReason, 'allowed'>,
-  approvalRequestId?: string
+  about: { approvalRequestId?: string; needsRepoAllowlist?: boolean } = {}
 ): string {
   const target = input.targetRepo ? ` on ${input.targetRepo}` : ''
   switch (reason) {
@@ -15,11 +15,18 @@ export function formatLiveConnectorDenialMessage(
     case 'write_forbidden':
       return `Connector "${String(input.connector)}" is Read-only for bot "${input.botId}"; write "${input.actionKind}"${target} is blocked.`
     case 'repo_not_allowed':
+      if (about.needsRepoAllowlist) {
+        return `Auto write on GitHub needs a repository allowlist, so "${input.actionKind}"${target} is blocked.`
+      }
       return `GitHub write "${input.actionKind}"${target} is blocked: repository is not in bot "${input.botId}"'s allowedRepos allowlist.`
     case 'account_not_allowed':
       return `Connector "${String(input.connector)}" is limited to other accounts for bot "${input.botId}" (${input.actionKind}${target}).`
     case 'requires_write_approval':
-      return `Write "${input.actionKind}" on "${String(input.connector)}"${target} requires owner confirmation (approval request ${approvalRequestId ?? 'queued'}).`
+      return `Write "${input.actionKind}" on "${String(input.connector)}"${target} requires owner confirmation (approval request ${about.approvalRequestId ?? 'queued'}).`
+    case 'approval_mismatch':
+      return `Write "${input.actionKind}"${target} isn't what the owner approved, so it was not run. Ask again.`
+    case 'client_revoked':
+      return 'This Knotport connection was removed. Run knotport mcp attach again.'
   }
 }
 

@@ -35,7 +35,17 @@ export type GoogleConnectorKind = 'gmail' | 'google_calendar' | 'google_drive'
 export type GooglePolicyAction = {
   connector: GoogleConnectorKind
   operation: ContextOperation
+  /** The RPC method's own name: approving a write runs that method again with the same params. */
   actionKind: string
+}
+
+/** The account an approval is pinned to, so changing the default later can't redirect it. */
+async function approvalAccount(resolved: string | undefined): Promise<string | undefined> {
+  if (resolved) {
+    return resolved
+  }
+  const preferred = await readGoogleDefaultAccount()
+  return 'email' in preferred ? (preferred.email ?? undefined) : undefined
 }
 
 function callerTokenContext(
@@ -87,16 +97,29 @@ export async function googleApiForCaller(
         actsFor = 'non_owner'
       }
     }
+    const operation = policyAction?.operation ?? 'read'
+    const account = operation === 'write' ? await approvalAccount(resolvedAccount) : resolvedAccount
+    const originSessionId = caller.principal?.sessionId ?? params.callerSessionId
     try {
       enforceLiveConnectorPermission({
         botId: caller.bot.id,
         connector: policyAction?.connector ?? 'gmail',
-        operation: policyAction?.operation ?? 'read',
+        operation,
         actionKind: policyAction?.actionKind ?? 'google.api',
         actsFor,
         tainted: caller.principal?.tainted === true,
-        accountId: resolvedAccount,
-        bot: caller.bot
+        accountId: account,
+        bot: caller.bot,
+        ...(originSessionId ? { originSessionId } : {}),
+        ...(policyAction && operation === 'write'
+          ? {
+              payload: { ...params },
+              replay: {
+                method: policyAction.actionKind,
+                params: { ...params, ...(account ? { account } : {}) }
+              }
+            }
+          : {})
       })
     } catch (error) {
       if (error instanceof LiveConnectorPolicyError) {

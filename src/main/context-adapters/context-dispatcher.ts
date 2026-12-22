@@ -16,6 +16,7 @@ import type { ContextWriteResult } from './context-adapter'
 import type { ContextAdapterRegistry } from './context-adapter-registry'
 import type { ContextApprovalQueue } from './context-approval-queue'
 import type { ContextIndexDb, ContextSearchHit } from './context-index-db'
+import { enqueueWriteApproval } from './write-approval-enqueue'
 
 export type ContextSearchResponse =
   | { status: 'ok'; hits: ContextSearchHit[] }
@@ -186,18 +187,13 @@ export class ContextDispatcher {
     }
 
     if (decision.decision === 'requires_approval') {
-      const approvalRequest = this.approvalQueue
-        ? this.approvalQueue.enqueue(decision.approvalRequest)
-        : (() => {
-            const created: WriteApprovalRequest = {
-              ...decision.approvalRequest,
-              id: randomUUID(),
-              status: 'pending',
-              createdAt: Date.now()
-            }
-            this.indexDb.saveApprovalRequest(created)
-            return created
-          })()
+      const approvalRequest = enqueueWriteApproval(
+        {
+          indexDb: this.indexDb,
+          ...(this.approvalQueue ? { approvalQueue: this.approvalQueue } : {})
+        },
+        decision.approvalRequest
+      )
       return { status: 'requires_approval', approvalRequest }
     }
 

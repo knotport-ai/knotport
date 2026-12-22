@@ -45,7 +45,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearSaveIssue,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.saveIssue')
+      enforceLinearPolicy(context, 'write', 'linear.saveIssue', params)
       return context.runtime.linearSaveIssue(
         { ...params, writeId: parseLinearWriteId(params.writeId) },
         context.signal
@@ -152,7 +152,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearIssueSetState,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.issueSetState')
+      enforceLinearPolicy(context, 'write', 'linear.issueSetState', params)
       return context.runtime.linearIssueSetState(params, context.signal)
     }
   }),
@@ -162,7 +162,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearIssueUpdateTask,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.issueUpdateTask')
+      enforceLinearPolicy(context, 'write', 'linear.issueUpdateTask', params)
       return context.runtime.linearIssueUpdateTask(params, context.signal)
     }
   }),
@@ -172,7 +172,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearIssueRelationWrite,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.issueRelationWrite')
+      enforceLinearPolicy(context, 'write', 'linear.issueRelationWrite', params)
       return context.runtime.linearIssueRelationWrite(params, context.signal)
     }
   }),
@@ -182,7 +182,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearIssueAddComment,
     handler: async ({ callerSessionId, ...params }, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.issueAddComment', callerSessionId)
+      enforceLinearPolicy(context, 'write', 'linear.issueAddComment', params, callerSessionId)
       const { runtime, signal, pairedDeviceId } = context
       const write = await readBotWriteTurn(runtime, callerSessionId, pairedDeviceId).catch(
         (error: unknown) => {
@@ -214,7 +214,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearCommentEdit,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.commentEdit')
+      enforceLinearPolicy(context, 'write', 'linear.commentEdit', params)
       return context.runtime.linearCommentEdit(params, context.signal)
     }
   }),
@@ -224,7 +224,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearCommentDelete,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.commentDelete')
+      enforceLinearPolicy(context, 'write', 'linear.commentDelete', params)
       return context.runtime.linearCommentDelete(params, context.signal)
     }
   }),
@@ -234,7 +234,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearIssueAttachLink,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.issueAttachLink')
+      enforceLinearPolicy(context, 'write', 'linear.issueAttachLink', params)
       return context.runtime.linearIssueAttachLink(
         { ...params, writeId: parseLinearWriteId(params.writeId) },
         context.signal
@@ -247,7 +247,7 @@ export const LINEAR_AGENT_ACCESS_METHODS = [
     share: 'not-shared',
     params: LinearIssueCreate,
     handler: async (params, context) => {
-      enforceLinearPolicy(context, 'write', 'linear.issueCreate')
+      enforceLinearPolicy(context, 'write', 'linear.issueCreate', params)
       return context.runtime.linearIssueCreate(
         { ...params, writeId: parseLinearWriteId(params.writeId) },
         context.signal

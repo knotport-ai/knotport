@@ -30,13 +30,21 @@ function repoRefToSlug(ref: GitHubRepoRef): string | null {
   return parseGitHubTargetRepo(`${ref.owner}/${ref.repo}`)
 }
 
-/** Enforces the 4-pill GitHub connector policy (including `allowedRepos` and forced approval for PR merges) for Bot/agent callers. */
+/**
+ * Enforces the 4-pill GitHub connector policy (including `allowedRepos` and forced approval for PR
+ * merges) for Bot/agent callers. `actionKind` is the calling method's own name and `params` its own
+ * params, which an approval runs again; null for a write that can't be repeated.
+ */
 export async function enforceGitHubPolicy(
-  context: RpcContext,
-  operation: ContextOperation,
-  actionKind: string,
-  repoTarget: GitHubPolicyRepoTarget,
-  payload?: Record<string, unknown>
+  ...[context, operation, actionKind, repoTarget, params]:
+    | [RpcContext, Extract<ContextOperation, 'read'>, string, GitHubPolicyRepoTarget]
+    | [
+        RpcContext,
+        Extract<ContextOperation, 'write'>,
+        string,
+        GitHubPolicyRepoTarget,
+        Record<string, unknown> | null
+      ]
 ): Promise<void> {
   if (context.agentBrokerChannel === true && !context.agentPrincipal) {
     throw new InvalidArgumentError(BOT_TOKEN_UNAUTHORIZED)
@@ -78,7 +86,8 @@ export async function enforceGitHubPolicy(
       targetRepo,
       actsFor: context.agentPrincipal?.actsFor ?? 'owner',
       tainted: context.agentPrincipal?.tainted === true,
-      payload
+      ...(resolvedSessionId ? { originSessionId: resolvedSessionId } : {}),
+      ...(params ? { payload: params, replay: { method: actionKind, params } } : {})
     })
   } catch (error) {
     if (error instanceof LiveConnectorPolicyError) {

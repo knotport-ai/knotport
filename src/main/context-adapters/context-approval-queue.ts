@@ -1,10 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import type {
+  ContextAccessReason,
   ContextCallerContext,
-  ContextWriteAction,
   WriteApprovalRequest
 } from '../../shared/context-adapters/types'
-import { GITHUB_BROKER_MERGE_ACTION } from '../../shared/security/github-broker-contract'
+import { redactCredentialTokens } from '../../shared/security/credential-redaction'
+import {
+  ApprovedWriteRefusal,
+  executeApprovedWrite,
+  type ApprovedWriteExecutorDeps
+} from './approved-write-executor'
+import { ApprovalSettlementWaiters } from './approval-settlement-waiters'
+import { approvedWriteHost, type ApprovedWriteHost } from './approved-write-host'
 import type { ContextWriteResult } from './context-adapter'
 import type { ContextAdapterRegistry } from './context-adapter-registry'
 import type { ContextIndexDb } from './context-index-db'
@@ -38,7 +45,13 @@ export type ContextApprovalQueueOptions = {
   indexDb: ContextIndexDb
   registry: ContextAdapterRegistry
   defaultTtlMs?: number
+  /** Tests hand one in; otherwise the running host's. */
+  host?: ApprovedWriteHost
+  replayers?: ApprovedWriteExecutorDeps['replayers']
 }
+
+/** Where the owner answered from, kept in the audit log. */
+export type ApprovalAnswerDevice = 'desktop' | 'phone'
 
 function isAuthorizedOwnerCaller(caller: ContextCallerContext): boolean {
   return caller.isOwner === true && caller.isGroup !== true && caller.isExternalSandbox !== true
@@ -54,8 +67,9 @@ export class ContextApprovalQueue {
   private readonly defaultTtlMs: number
   private readonly pendingCache = new Map<string, WriteApprovalRequest>()
   private readonly inFlight = new Set<string>()
+  private readonly settlements = new ApprovalSettlementWaiters()
 
-  constructor(options: ContextApprovalQueueOptions) {
+  constructor(private readonly options: ContextApprovalQueueOptions) {
     this.indexDb = options.indexDb
     this.registry = options.registry
     this.defaultTtlMs = options.defaultTtlMs ?? DEFAULT_APPROVAL_TTL_MS
@@ -64,24 +78,66 @@ export class ContextApprovalQueue {
     }
   }
 
+  private get host(): ApprovedWriteHost | null {
+    return this.options.host ?? approvedWriteHost()
+  }
+
   enqueue(input: EnqueueApprovalInput): WriteApprovalRequest {
     const createdAt = input.createdAt ?? Date.now()
     const request: WriteApprovalRequest = {
+      ...input,
       id: input.id ?? randomUUID(),
-      botId: input.botId,
-      connectorId: input.connectorId,
-      accountId: input.accountId,
-      action: input.action,
-      payload: input.payload,
-      summary: input.summary,
-      idempotencyKey: input.idempotencyKey,
       status: 'pending',
       createdAt,
       expiresAt: input.expiresAt ?? createdAt + this.defaultTtlMs
     }
     this.indexDb.saveApprovalRequest(request)
     this.pendingCache.set(request.id, request)
+    this.host?.asked(request)
     return request
+  }
+
+  /** Every way a request ends goes through here once, so its waiters and its asker hear it. */
+  private settle(request: WriteApprovalRequest): void {
+    this.pendingCache.delete(request.id)
+    this.settlements.settled(request.id)
+    this.host?.settled(request)
+  }
+
+  private expire(request: WriteApprovalRequest, now: number): WriteApprovalRequest {
+    const claimed = this.indexDb.transitionApprovalStatus(request.id, 'pending', 'expired', now)
+    this.pendingCache.delete(request.id)
+    const expired = this.indexDb.getApprovalRequest(request.id) ?? {
+      ...request,
+      status: 'expired' as const,
+      resolvedAt: now
+    }
+    if (claimed) {
+      this.settle(expired)
+    }
+    return expired
+  }
+
+  /** The request once it ended, or as it stands when `waitMs` runs out or `signal` aborts. */
+  async waitForSettlement(
+    requestId: string,
+    waitMs: number,
+    signal?: AbortSignal
+  ): Promise<WriteApprovalRequest | null> {
+    const deadline = Date.now() + waitMs
+    for (;;) {
+      const now = Date.now()
+      const stored = this.indexDb.getApprovalRequest(requestId)
+      const latest =
+        stored?.status === 'pending' && stored.expiresAt !== undefined && now >= stored.expiresAt
+          ? this.expire(stored, now)
+          : stored
+      const waiting = latest?.status === 'pending' || latest?.status === 'approved'
+      if (!waiting || now >= deadline || signal?.aborted) {
+        return latest
+      }
+      await this.settlements.next(requestId, deadline - now, signal)
+    }
   }
 
   getRequest(requestId: string): WriteApprovalRequest | null {
@@ -94,8 +150,7 @@ export class ContextApprovalQueue {
     const active: WriteApprovalRequest[] = []
     for (const request of rows) {
       if (request.expiresAt !== undefined && now >= request.expiresAt) {
-        this.indexDb.resolveApprovalRequest(request.id, 'expired', now)
-        this.pendingCache.delete(request.id)
+        this.expire(request, now)
         continue
       }
       this.pendingCache.set(request.id, request)
@@ -109,23 +164,14 @@ export class ContextApprovalQueue {
     caller: ContextCallerContext
     version?: number
     now?: number
+    approvedVia?: ApprovalAnswerDevice
   }): Promise<ApproveWriteResult> {
     const now = params.now ?? Date.now()
     const existing = this.getRequest(params.requestId)
 
     if (!isAuthorizedOwnerCaller(params.caller)) {
       if (existing) {
-        this.indexDb.recordAudit({
-          id: randomUUID(),
-          timestamp: now,
-          botId: existing.botId,
-          connectorId: existing.connectorId,
-          operation: 'write',
-          decision: 'deny',
-          reason: 'non_owner_denied',
-          callerIsOwner: false,
-          purpose: `approval_attempt:${existing.id}`
-        })
+        this.auditAnswer(existing, `approval_attempt:${existing.id}`, now, 'non_owner_denied')
       }
       return {
         status: 'unauthorized',
@@ -147,14 +193,7 @@ export class ContextApprovalQueue {
     }
 
     if (existing.expiresAt !== undefined && now >= existing.expiresAt) {
-      this.indexDb.resolveApprovalRequest(existing.id, 'expired', now)
-      this.pendingCache.delete(existing.id)
-      const expired = this.indexDb.getApprovalRequest(existing.id) ?? {
-        ...existing,
-        status: 'expired' as const,
-        resolvedAt: now
-      }
-      return { status: 'expired', request: expired }
+      return { status: 'expired', request: this.expire(existing, now) }
     }
 
     const claimed = this.indexDb.transitionApprovalStatus(existing.id, 'pending', 'approved', now)
@@ -167,81 +206,75 @@ export class ContextApprovalQueue {
     this.inFlight.add(existing.id)
     this.pendingCache.delete(existing.id)
 
+    const via = params.approvedVia ? ` | via=${params.approvedVia}` : ''
     try {
-      const result = await this.executeApprovedRequest(existing)
+      // From the table, never the cached copy: the digest must be checked against what is stored.
+      const stored = this.indexDb.getApprovalRequest(existing.id) ?? existing
+      const result = await executeApprovedWrite(
+        { ...stored, status: 'approved' },
+        {
+          indexDb: this.indexDb,
+          registry: this.registry,
+          host: this.host,
+          ...(this.options.replayers ? { replayers: this.options.replayers } : {})
+        }
+      )
       const completedAt = Date.now()
       this.indexDb.resolveApprovalRequest(existing.id, 'executed', completedAt, {
         executionResult: result.data
       })
-      this.indexDb.recordAudit({
-        id: randomUUID(),
-        timestamp: completedAt,
-        botId: existing.botId,
-        connectorId: existing.connectorId,
-        operation: 'write',
-        decision: 'allow',
-        reason: 'allowed',
-        callerIsOwner: true,
-        purpose: `approved_write:${existing.id}`
-      })
+      this.auditAnswer(existing, `approved_write:${existing.id}${via}`, completedAt)
       const updated = this.indexDb.getApprovalRequest(existing.id) ?? {
         ...existing,
         status: 'executed' as const,
         resolvedAt: completedAt,
         executionResult: result.data
       }
+      this.settle(updated)
       return { status: 'executed', request: updated, result }
     } catch (error) {
       const failedAt = Date.now()
-      const message = error instanceof Error ? error.message : String(error)
+      const message = redactCredentialTokens(error instanceof Error ? error.message : String(error))
       this.indexDb.resolveApprovalRequest(existing.id, 'failed', failedAt, {
         executionError: message
       })
-      this.indexDb.recordAudit({
-        id: randomUUID(),
-        timestamp: failedAt,
-        botId: existing.botId,
-        connectorId: existing.connectorId,
-        operation: 'write',
-        decision: 'allow',
-        reason: 'allowed',
-        callerIsOwner: true,
-        purpose: `approved_write_failed:${existing.id}`
-      })
+      this.auditAnswer(
+        existing,
+        `approved_write_failed:${existing.id}${via}`,
+        failedAt,
+        error instanceof ApprovedWriteRefusal ? error.reason : 'allowed'
+      )
       const updated = this.indexDb.getApprovalRequest(existing.id) ?? {
         ...existing,
         status: 'failed' as const,
         resolvedAt: failedAt,
         executionError: message
       }
+      this.settle(updated)
       return { status: 'failed', request: updated, error: message }
     } finally {
       this.inFlight.delete(existing.id)
     }
   }
 
-  private async executeApprovedRequest(
-    existing: WriteApprovalRequest
-  ): Promise<ContextWriteResult> {
-    if (existing.connectorId === 'github' && existing.action === GITHUB_BROKER_MERGE_ACTION) {
-      const { executeApprovedGithubBrokerMerge } =
-        await import('../security/github-broker-merge.js')
-      return await executeApprovedGithubBrokerMerge({ ...existing, status: 'approved' })
-    }
-    const adapter = this.registry.get(existing.connectorId)
-    if (!adapter) {
-      throw new Error(`Context adapter not registered: ${String(existing.connectorId)}`)
-    }
-    const accountId = existing.accountId ?? 'default'
-    const writeAction: ContextWriteAction = {
-      connectorId: existing.connectorId,
-      accountId,
-      action: existing.action,
-      payload: existing.payload,
-      summary: existing.summary,
-      idempotencyKey: existing.idempotencyKey ?? existing.id
-    }
-    return await adapter.executeWrite(accountId, writeAction)
+  private auditAnswer(
+    request: WriteApprovalRequest,
+    purpose: string,
+    timestamp: number,
+    reason: ContextAccessReason = 'allowed'
+  ): void {
+    this.indexDb.recordAudit({
+      id: randomUUID(),
+      timestamp,
+      botId: request.botId,
+      principalType: request.principalType,
+      connectorId: request.connectorId,
+      operation: 'write',
+      decision: reason === 'allowed' ? 'allow' : 'deny',
+      reason,
+      callerIsOwner: reason !== 'non_owner_denied',
+      purpose
+    })
   }
 
   rejectWriteRequest(params: {
@@ -250,23 +283,14 @@ export class ContextApprovalQueue {
     version?: number
     reason?: string
     now?: number
+    approvedVia?: ApprovalAnswerDevice
   }): RejectWriteResult {
     const now = params.now ?? Date.now()
     const existing = this.getRequest(params.requestId)
 
     if (!isAuthorizedOwnerCaller(params.caller)) {
       if (existing) {
-        this.indexDb.recordAudit({
-          id: randomUUID(),
-          timestamp: now,
-          botId: existing.botId,
-          connectorId: existing.connectorId,
-          operation: 'write',
-          decision: 'deny',
-          reason: 'non_owner_denied',
-          callerIsOwner: false,
-          purpose: `rejection_attempt:${existing.id}`
-        })
+        this.auditAnswer(existing, `rejection_attempt:${existing.id}`, now, 'non_owner_denied')
       }
       return {
         status: 'unauthorized',
@@ -298,19 +322,13 @@ export class ContextApprovalQueue {
     this.indexDb.resolveApprovalRequest(existing.id, 'rejected', now, {
       rejectionReason: params.reason
     })
-    this.indexDb.recordAudit({
-      id: randomUUID(),
-      timestamp: now,
-      botId: existing.botId,
-      connectorId: existing.connectorId,
-      operation: 'write',
-      decision: 'deny',
-      reason: 'requires_write_approval',
-      callerIsOwner: true,
-      purpose: params.reason
-        ? `rejected_write:${existing.id}:${params.reason}`
-        : `rejected_write:${existing.id}`
-    })
+    const via = params.approvedVia ? ` | via=${params.approvedVia}` : ''
+    this.auditAnswer(
+      existing,
+      `rejected_write:${existing.id}${params.reason ? `:${params.reason}` : ''}${via}`,
+      now,
+      'requires_write_approval'
+    )
 
     const updated = this.indexDb.getApprovalRequest(existing.id) ?? {
       ...existing,
@@ -318,6 +336,7 @@ export class ContextApprovalQueue {
       resolvedAt: now,
       rejectionReason: params.reason
     }
+    this.settle(updated)
     return { status: 'rejected', request: updated }
   }
 }
