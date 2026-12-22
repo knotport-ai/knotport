@@ -1,6 +1,9 @@
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { TaskRow } from '../../db/orchestration-records'
-import { buildDispatchPreamble } from '../../workers/launch/worker-dispatch-preamble'
+import {
+  buildDispatchPreamble,
+  type PreambleParams
+} from '../../workers/launch/worker-dispatch-preamble'
 import {
   buildWindowsDispatchBriefPointerForTarget,
   shouldUseWindowsDispatchBriefPointer
@@ -58,6 +61,8 @@ export async function listAvailableWorkerTerminals(
   }
 }
 
+export type ActiveConsensusReader = (handle: string) => PreambleParams['activeConsensus']
+
 export async function dispatchTaskToWorker(params: {
   db: OrchestrationDb
   runtime: CoordinatorRuntime
@@ -68,6 +73,7 @@ export async function dispatchTaskToWorker(params: {
   worktree: string | undefined
   onLog: (msg: string) => void
   meterLine?: (dispatchId: string) => Promise<string>
+  activeConsensus?: ActiveConsensusReader
   // Return circuit breaks to the coordinator that owns the failed-task list.
   onCircuitBroken: (taskId: string) => void
   nestedWorkerMaxDepth: number
@@ -107,6 +113,7 @@ export async function dispatchTaskToWorker(params: {
   const meterLine = await params.meterLine?.(dispatch.id).catch(() => undefined)
   const preamble = buildDispatchPreamble({
     meterLine,
+    activeConsensus: params.activeConsensus?.(targetHandle),
     taskId: task.id,
     dispatchId: dispatch.id,
     canDispatchSubWorkers: dispatch.depth < params.nestedWorkerMaxDepth,

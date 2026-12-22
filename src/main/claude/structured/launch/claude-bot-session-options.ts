@@ -15,6 +15,7 @@ import {
 } from '../../claude-structured-read-only-options'
 import type { GuardExecPolicy } from '../../../security/knotport-guard-bridge'
 import { requiresShellGuard } from '../../../security/ordinary-owner-authority'
+import { createClaudeConsensusPreToolUseHook } from './claude-consensus-hook'
 import { createClaudeShellGuardPreToolUseHook } from '../../../security/shell-command-guard'
 
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
@@ -47,30 +48,30 @@ export async function claudeBotSessionOptions(
         .join('\n\n')
     : own
   const enforceShellGuard = basis.shellGuardPolicy || requiresShellGuard(shellContext?.sessionId)
+  const preToolUse = [
+    ...(enforceShellGuard
+      ? [
+          createClaudeShellGuardPreToolUseHook({
+            profile: 'workspace-yolo',
+            ...(tools.botId ? { botId: tools.botId } : {}),
+            ...(shellContext?.sessionId ? { sessionId: shellContext.sessionId } : {}),
+            ...(shellContext?.cwd
+              ? { writableRoots: [shellContext.cwd], readableRoots: [shellContext.cwd] }
+              : {}),
+            ...basis.shellGuardPolicy
+          })
+        ]
+      : []),
+    ...(shellContext?.sessionId
+      ? [createClaudeConsensusPreToolUseHook(shellContext.sessionId)]
+      : [])
+  ]
   const restrictionOptions: ClaudeReadOnlyOptions = basis.confinedPolicy
     ? claudeConfinedNonOwnerOptions(basis.confinedPolicy)
     : basis.readOnly
       ? claudeReadOnlyOptions(basis.readOnly)
-      : enforceShellGuard
-        ? {
-            hooks: {
-              PreToolUse: [
-                {
-                  hooks: [
-                    createClaudeShellGuardPreToolUseHook({
-                      profile: 'workspace-yolo',
-                      ...(tools.botId ? { botId: tools.botId } : {}),
-                      ...(shellContext?.sessionId ? { sessionId: shellContext.sessionId } : {}),
-                      ...(shellContext?.cwd
-                        ? { writableRoots: [shellContext.cwd], readableRoots: [shellContext.cwd] }
-                        : {}),
-                      ...basis.shellGuardPolicy
-                    })
-                  ]
-                }
-              ]
-            }
-          }
+      : preToolUse.length > 0
+        ? { hooks: { PreToolUse: [{ hooks: preToolUse }] } }
         : {}
   return {
     ...(instructions

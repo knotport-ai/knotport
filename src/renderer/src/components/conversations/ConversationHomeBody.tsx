@@ -5,12 +5,6 @@ import { flashBotItemPaneRim } from '@/components/terminal-pane/input/focus/focu
 import { useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { botRefKey } from '@/lib/bot-hosts'
-import { useAppStore } from '@/store'
-import {
-  conversationOriginKey,
-  type ConversationAssociatedTab,
-  type ConversationOrigin
-} from '@/store/slices/ui/conversation-associated-tabs'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
 import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
@@ -33,11 +27,9 @@ import {
   ConversationHomeHeader,
   ConversationHomeTaskForm
 } from './ConversationHomeAssociatedTabsSection'
+import { ConversationHomeConsensusSection } from './ConversationHomeConsensusSection'
 import { DelegationPanelRows } from './DelegationPanelRows'
-import {
-  collectConversationScopedChatIds,
-  filterConversationAssociatedTabs
-} from './conversation-item-scoping'
+import { collectConversationScopedChatIds } from './conversation-item-scoping'
 import { publishConversationNeedsYou } from './conversation-needs-you-store'
 import { useConversationScopedTasks } from './conversation-scope-tasks'
 import {
@@ -45,7 +37,10 @@ import {
   groupConversationScopedTasks
 } from './ConversationScopedTasksSection'
 import { fuseDelegationsWithBotItems } from './delegation-panel-fusion'
+import { openConflictItemOnBotPage } from './open-conflict-item'
+import { useConversationConsensus } from './use-conversation-consensus'
 import { useConversationDelegations } from './use-conversation-delegations'
+import { useConversationHomeTabs } from './use-conversation-home-tabs'
 import { useConversationScopedBotItems } from './use-conversation-scoped-bot-items'
 import { useConversationTabStatuses } from './use-conversation-tab-statuses'
 import {
@@ -60,7 +55,6 @@ import {
   useConversationHomeApprovals
 } from './ConversationHomeApprovalsSection'
 
-const EMPTY_ASSOCIATED_TABS: readonly ConversationAssociatedTab[] = []
 const EMPTY_SESSION_IDS: readonly string[] = []
 const EMPTY_BOTS: readonly Bot[] = []
 
@@ -107,29 +101,12 @@ export function ConversationHomeBody({
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [returnTo, setReturnTo] = useState<string | null>(null)
 
-  const origin = useMemo<ConversationOrigin>(
-    () => ({
-      kind: scopeKind,
-      accountId,
-      originId: scopeId,
-      conversationId: conversationId ?? null
-    }),
-    [accountId, conversationId, scopeId, scopeKind]
-  )
-  const originKey = conversationOriginKey(origin)
-  const rawAssociatedTabs = useAppStore(
-    (s) => s.conversationAssociatedTabsByKey[originKey] ?? EMPTY_ASSOCIATED_TABS
-  )
-  const associatedTabs = useMemo(
-    () =>
-      filterConversationAssociatedTabs(rawAssociatedTabs, {
-        originKind: scopeKind,
-        accountId,
-        originId: scopeId,
-        conversationId: conversationId ?? null
-      }),
-    [accountId, conversationId, rawAssociatedTabs, scopeId, scopeKind]
-  )
+  const { origin, associatedTabs } = useConversationHomeTabs({
+    scopeKind,
+    scopeId,
+    accountId,
+    conversationId
+  })
   const tabStatuses = useConversationTabStatuses(associatedTabs)
 
   const candidateBots = useMemo(
@@ -182,6 +159,12 @@ export function ConversationHomeBody({
     () => groupConversationScopedTasks(scopedTasks.tasks, needsYouOnly),
     [needsYouOnly, scopedTasks.tasks]
   )
+
+  const consensus = useConversationConsensus({
+    memberBots,
+    associatedTabs,
+    ownSessionIds: boundSessionIds
+  })
 
   const { visibleTabs: visibleAssociatedTabs, needsYouCount: associatedNeedsYouCount } = useMemo(
     () =>
@@ -270,7 +253,9 @@ export function ConversationHomeBody({
     !hasBotRows &&
     visibleAssociatedTabs.length === 0 &&
     !hasDelegationRows &&
-    !hasScopedTasks
+    !hasScopedTasks &&
+    consensus.consensus.length === 0 &&
+    consensus.signals.length === 0
   const showFilterButton = candidateBots.length > 0 && (merged.hasAnyScopedItems || Boolean(named))
 
   const submitNewTask = async (event: React.FormEvent): Promise<void> => {
@@ -415,6 +400,16 @@ export function ConversationHomeBody({
               onRemove={scopedTasks.removeTask}
             />
           ) : null}
+
+          <ConversationHomeConsensusSection
+            consensus={consensus}
+            now={clock}
+            onOpenItem={(needsYou) =>
+              merged.botOfUid(needsYou.itemUid)
+                ? openItem(needsYou.itemUid)
+                : openConflictItemOnBotPage(needsYou)
+            }
+          />
 
           {isEmpty ? (
             <ConversationHomeEmptyState

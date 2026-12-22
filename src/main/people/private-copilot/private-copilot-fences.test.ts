@@ -89,7 +89,12 @@ describe('GroupPrivateCopilotService — hard fences and rate/concurrency/cost l
       } else if (trigger === 'disable') {
         h.service.setConfig({ conversationId: SHARED_GROUP_ID, enabled: false })
       } else {
-        h.setAccount(ACCOUNT_B, makeChatSnapshot(ACCOUNT_B, [makeGroupView({ members: [{ accountId: ACCOUNT_B, displayName: 'Bob' }] })]))
+        h.setAccount(
+          ACCOUNT_B,
+          makeChatSnapshot(ACCOUNT_B, [
+            makeGroupView({ members: [{ accountId: ACCOUNT_B, displayName: 'Bob' }] })
+          ])
+        )
       }
 
       expect(signals[0]?.aborted).toBe(true)

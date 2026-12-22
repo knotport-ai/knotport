@@ -175,6 +175,7 @@ const KNOTPORT_CLI_MARKDOWN = [
   "| Action gate                                                                                                                  | Reference                                |",
   "| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |",
   "| Driving Knotport's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries          | `references/browser.md`                  |",
+  "| Working where other agents may be changing the same Project: saying what you rely on, reading or disputing what was agreed   | `references/collab.md`                   |",
   "| Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`              |",
   "| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`                     |",
   "| Using a card when a chart, structured table or visual comparison clarifies a Slack reply                                     | `references/slack-cards.md`              |",
@@ -660,6 +661,41 @@ const KNOTPORT_CLI_BROWSER_REFERENCE_MARKDOWN = [
   "- `browser_dialog_open` / `browser_dialog_opened`: the page has a JavaScript alert, confirm or prompt open, and the error quotes it. Answer it with `KNOTPORT dialog accept` (`--text` for a prompt; without it a prompt takes its default) or `KNOTPORT dialog dismiss` before any other command on that page; a command that opened it may already have taken effect, so check before repeating it.",
   "- `browser_focus_guard_unavailable` or `browser_user_composing` (the message starts \"Knotport could not protect the user's keyboard focus\" or \"The user is typing with an input method\"): the refused step was not sent. Retry a `click`, `fill`, `clear`, `focus` or `select-all` as is. For `type`, `keypress` and other multi-key input, read the field first: keys before the refused one may have landed. A focus refusal naming `missing_page` or `missing_renderer` means no Knotport window shows the page, so run `KNOTPORT tab list --json` instead of retrying.",
   "- `browser_host_unavailable`: the desktop hosting the page is offline. Bring it back, or recreate the page with server placement if the work must outlive the desktop session.",
+  "",
+].join('\n')
+
+// oxfmt-ignore
+const KNOTPORT_CLI_COLLAB_REFERENCE_MARKDOWN = [
+  "# Working beside other agents",
+  "",
+  "Other agents may be changing the same Project right now, in this checkout or another. They stay out",
+  "of your way through what you say here, and you stay out of theirs the same way. Knotport compares",
+  "designs, not files: two agents can edit one file in peace, and collide without sharing any.",
+  "",
+  "```text",
+  "KNOTPORT collab signal set --intent '<text>' [--touching '<text>']... [--assumes '<text>']... [--state exploring|editing|verifying|parked] --json",
+  "KNOTPORT collab signal clear --json",
+  "KNOTPORT collab signal list --json",
+  "KNOTPORT collab consensus read [<id>] [--search '<text>'] --json",
+  "KNOTPORT collab consensus propose --claim '<text>' [--why '<text>'] [--rejected '<text>']... [--weight working|firm] [--supersedes <id>] --json",
+  "KNOTPORT collab consensus challenge (<id> | --signal <id>) --because '<text>' [--propose '<text>'] --json",
+  "```",
+  "",
+  "- `signal set`: when you start something others may depend on or be affected by, say in your own",
+  "  words what you are changing and what you take for granted. Write it the way you would tell a",
+  "  colleague; paths and categories are not needed. Set it again when your plan changes. It expires",
+  "  after two hours and ends with your session.",
+  "- `consensus read`: your brief may already list what the Project agreed on. Look an entry up when",
+  "  one line is not enough to judge whether it applies to you.",
+  "- `consensus propose`: for a decision that should bind others, or you later on. Say why, and what",
+  "  you turned down. It takes effect once the owner agrees; keep working in the meantime.",
+  "- `consensus challenge`: when your task conflicts with something agreed, or with another agent's",
+  "  signal, do not work around it. Say why, then go on with the parts that do not depend on it.",
+  "",
+  "When a write is refused with `[knotport-consensus:#N]`, that file is inside a conflict the owner has",
+  "not decided yet. Other files are free. Knotport tells you once it is settled.",
+  "",
+  "Never put secrets here. All of it stays on this computer.",
   "",
 ].join('\n')
 
@@ -5133,7 +5169,7 @@ export const BUNDLED_SKILL_GUIDES = [
     description: "Operate Knotport-managed worktrees, folder contexts, terminals, repos, automations, worktree comments, and Knotport's embedded browser through the `knotport` CLI. Use when the user says \"$knotport-cli\", \"Knotport worktree\", \"child worktree\", \"spawn codex/claude in a worktree\", \"read/wait/send Knotport terminal\", \"handoff\" / \"handover\" / \"give this to another agent\", \"ask/tell/message another agent\" (including an agent on a paired Knotport server), or \"Knotport browser\". Also use for opening, testing, screenshotting, or checking how a local or external web page renders while working in Knotport, unless the user or project names another browser tool; plain HTTP or API calls (curl, fetch) do not need it. Prefer it over raw git worktree, ad hoc PTYs, or Computer Use when Knotport state is involved. Use Computer Use only when a visible window needs GUI control that a CLI, filesystem, or API cannot do.",
     markdown: KNOTPORT_CLI_MARKDOWN,
     aliases: [],
-    references: [{ name: "artifacts", markdown: KNOTPORT_CLI_ARTIFACTS_REFERENCE_MARKDOWN }, { name: "automations", markdown: KNOTPORT_CLI_AUTOMATIONS_REFERENCE_MARKDOWN }, { name: "bot-import", markdown: KNOTPORT_CLI_BOT_IMPORT_REFERENCE_MARKDOWN }, { name: "bots", markdown: KNOTPORT_CLI_BOTS_REFERENCE_MARKDOWN }, { name: "browser", markdown: KNOTPORT_CLI_BROWSER_REFERENCE_MARKDOWN }, { name: "composio", markdown: KNOTPORT_CLI_COMPOSIO_REFERENCE_MARKDOWN }, { name: "google-setup", markdown: KNOTPORT_CLI_GOOGLE_SETUP_REFERENCE_MARKDOWN }, { name: "paired-hosts-and-devices", markdown: KNOTPORT_CLI_PAIRED_HOSTS_AND_DEVICES_REFERENCE_MARKDOWN }, { name: "plugins", markdown: KNOTPORT_CLI_PLUGINS_REFERENCE_MARKDOWN }, { name: "skill-sharing", markdown: KNOTPORT_CLI_SKILL_SHARING_REFERENCE_MARKDOWN }, { name: "slack-cards", markdown: KNOTPORT_CLI_SLACK_CARDS_REFERENCE_MARKDOWN }],
+    references: [{ name: "artifacts", markdown: KNOTPORT_CLI_ARTIFACTS_REFERENCE_MARKDOWN }, { name: "automations", markdown: KNOTPORT_CLI_AUTOMATIONS_REFERENCE_MARKDOWN }, { name: "bot-import", markdown: KNOTPORT_CLI_BOT_IMPORT_REFERENCE_MARKDOWN }, { name: "bots", markdown: KNOTPORT_CLI_BOTS_REFERENCE_MARKDOWN }, { name: "browser", markdown: KNOTPORT_CLI_BROWSER_REFERENCE_MARKDOWN }, { name: "collab", markdown: KNOTPORT_CLI_COLLAB_REFERENCE_MARKDOWN }, { name: "composio", markdown: KNOTPORT_CLI_COMPOSIO_REFERENCE_MARKDOWN }, { name: "google-setup", markdown: KNOTPORT_CLI_GOOGLE_SETUP_REFERENCE_MARKDOWN }, { name: "paired-hosts-and-devices", markdown: KNOTPORT_CLI_PAIRED_HOSTS_AND_DEVICES_REFERENCE_MARKDOWN }, { name: "plugins", markdown: KNOTPORT_CLI_PLUGINS_REFERENCE_MARKDOWN }, { name: "skill-sharing", markdown: KNOTPORT_CLI_SKILL_SHARING_REFERENCE_MARKDOWN }, { name: "slack-cards", markdown: KNOTPORT_CLI_SLACK_CARDS_REFERENCE_MARKDOWN }],
     cards: [{ name: "deliver-to-owner", topic: "knotport-cli", summary: "Handing finished work to the owner with bot item deliver, setting Needs you with --intent, and keeping deliverable ownership on the item.", bytes: 2116, markdown: KNOTPORT_CLI_DELIVER_TO_OWNER_CARD_MARKDOWN }, { name: "report-status", topic: "knotport-cli", summary: "Answering status questions from bot item list, worker-show, and worktree ps without starting new workers.", bytes: 1539, markdown: KNOTPORT_CLI_REPORT_STATUS_CARD_MARKDOWN }]
   },
   {

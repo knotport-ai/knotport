@@ -428,6 +428,11 @@
           }
         }
       },
+      "mobile": {
+        "MobileHero": {
+          "directAddressHint": "Optional. Pick the Wi‑Fi or Tailscale address your phone should use when nearby — usually faster than Relay. Relay still works when you’re away."
+        }
+      },
       "onboarding": {
         "AgentStep": {
           "showMoreAgents": "Show {{value0}} more agents →",
@@ -2709,6 +2714,10 @@
     "mobile": {
       "popover": {
         "gatewayRoute": "Gateways · {{route}}"
+      },
+      "route": {
+        "addGatewayHint": "Add a gateway to reach this computer from anywhere.",
+        "localChoice": "Same network selected for this pairing code."
       }
     },
     "native-chat": {

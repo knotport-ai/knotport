@@ -34,6 +34,7 @@ import type { AgentMessageSource } from '../../../../../../../../shared/agent-se
 import type { WorkerTurnStartObservation } from './worker-start-turn-observation'
 import { STRUCTURED_AGENT_SESSION_STARTUP_CEILING_MS } from '../../../../../../../native-chat/agent-session-wire/startup/structured-agent-session-startup-attempt-contract'
 import type { createStructuredWorkerSessionForWorktree } from '../placement/worker-placement-topology'
+import { readActiveConsensusForWorker } from '../../../../../../../collab/collab-preamble'
 import { readDispatchMeterLine } from '../../../../../../orchestration/meter/host-meter'
 
 type StructuredSession = Awaited<ReturnType<typeof createStructuredWorkerSessionForWorktree>> | null
@@ -80,6 +81,7 @@ export async function deliverWorkerDispatchPreamble(args: {
   const harnessProfile = dispatchRow?.harness_profile ?? null
   const preamble = buildDispatchPreamble({
     meterLine,
+    activeConsensus: readActiveConsensusForWorker(runtime, terminalHandle),
     canDispatchSubWorkers:
       args.dispatchDepth <
       harnessNestedWorkerMaxDepth(runtime.getNestedWorkerMaxDepth(), harnessProfile),

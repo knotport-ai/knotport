@@ -190,7 +190,8 @@ export async function runClaimedBotTurn(args: {
             conversationId: claimed.conversation_id,
             conversationKind: context.kind,
             scopeId: context.scopeId,
-            title: context.title
+            title: context.title,
+            projectId: bot.projectId ?? undefined
           })
           .catch(() => null)
       : null

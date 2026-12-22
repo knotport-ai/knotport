@@ -31105,7 +31105,24 @@
       "privateBot": "私人機器人",
       "removeTask": "刪除任務",
       "taskPlaceholder": "為此對話新增任務…",
-      "toggleTaskStatus": "切換任務狀態"
+      "toggleTaskStatus": "切換任務狀態",
+      "consensus": {
+        "title": "共識",
+        "agree": "同意",
+        "later": "稍後",
+        "proposedHint": "提議，等你確認",
+        "conflictHint": "需要你決定",
+        "activeNow": "正在進行",
+        "more": "還有 {{count}} 條",
+        "stateExploring": "探索中",
+        "stateEditing": "編輯中",
+        "stateVerifying": "驗證中",
+        "stateParked": "已擱置",
+        "continueSeparately": "先各自繼續（已知分歧）",
+        "notAConflict": "不是衝突",
+        "goWith": "採用 {{label}} 的方案",
+        "adoptProposal": "採納提議"
+      }
     },
     "devicePendingReview": {
       "action": "前往帳號設定驗證",

@@ -285,7 +285,8 @@ export async function installDesktopPeople({
     nearby,
     canonicalBotHost,
     accountService,
-    privateCopilot
+    privateCopilot,
+    getRuntime
   )
   const stopBotWrites = getRuntime()?.onBotsWritten(onBotsWritten)
   const stopInvalidation = onKnotportCloudSessionInvalidated(() => {

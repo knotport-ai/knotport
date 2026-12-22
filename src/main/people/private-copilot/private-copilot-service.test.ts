@@ -317,9 +317,9 @@ describe('GroupPrivateCopilotService — core behavior, account isolation & dedu
     })
     expect(canceled).toEqual({ ok: true, canceled: true })
     expect(h.cancelSessionSpy).toHaveBeenCalledWith('delegated-subthread-1')
-    expect(h.openPeopleStore(ACCOUNT_A, SHARED_GROUP_ID).get(delegated.task.botItemUid)?.status).toBe(
-      'canceled'
-    )
+    expect(
+      h.openPeopleStore(ACCOUNT_A, SHARED_GROUP_ID).get(delegated.task.botItemUid)?.status
+    ).toBe('canceled')
   })
 
   it('dismisses all pending suggestions atomically while preserving dedupe and account isolation fences', async () => {

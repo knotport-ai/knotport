@@ -1,24 +1,13 @@
 // Bounded, read-only, zero-tool autonomous message evaluation for Your Copilot.
-import { randomUUID } from 'node:crypto'
-import { mkdtemp, rmdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import type { Bot } from '../../../shared/bot-types'
 import type { ConversationId, MessageView } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { PrivateCopilotConversationKind } from '../../../shared/conversations/private-copilot'
 import { untrustedContent } from '../../../shared/quoted-text-fence'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
-import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
-import type { listeningCatalog } from '../../speech/listening-catalog'
-import { runGenerationRequest } from '../../text-generation/agent-generation-request'
 import {
-  prepareLocalCommitMessageAgentEnv,
-  type CommitMessageAgentEnvironmentResolvers
-} from '../../text-generation/execution/commit-message-agent-environment'
-import { spawnSourceControlAgent } from '../../text-generation/execution/source-control-agent-launch'
-import { cancelLocalGeneration } from '../../text-generation/execution/source-control-generation-lanes'
-import { resolvePrivateCopilotEvaluationModel } from './private-copilot-superagent'
+  runPrivateCopilotGeneration,
+  type PrivateCopilotGenerationDeps
+} from './private-copilot-generation'
 
 // Structural-only check: message must contain at least one Unicode letter or digit
 // (filters out empty, whitespace-only, pure punctuation, and emoji-only messages in any language).
@@ -95,7 +84,10 @@ function cleanLine(value: unknown, maxChars: number): string {
   if (typeof value !== 'string') {
     return ''
   }
-  const normalized = value.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const normalized = value
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   return sliceAtCodeUnitLimit(normalized, maxChars)
 }
 
@@ -207,51 +199,20 @@ export function parsePrivateCopilotDecision(
  * When no signed-in model is available or the call fails, skips cleanly without fabricating
  * canned template suggestions.
  */
-export function createDefaultPrivateCopilotEvaluator(deps: {
-  getRuntime?: () => KnotportRuntimeService | null
-  getSettings: () => Parameters<typeof listeningCatalog>[0] | null
-  listLocalBots?: () => readonly Bot[]
-  resolvers?: CommitMessageAgentEnvironmentResolvers
-}): PrivateCopilotEvaluator {
+export function createDefaultPrivateCopilotEvaluator(
+  deps: PrivateCopilotGenerationDeps
+): PrivateCopilotEvaluator {
   return async (input) => {
-    input.signal.throwIfAborted()
-    const params = await resolvePrivateCopilotEvaluationModel({
-      runtime: deps.getRuntime?.() ?? null,
-      settings: deps.getSettings(),
-      bots: deps.listLocalBots?.() ?? [],
-      preferredBotId: input.preferredBotId
+    const rawOutput = await runPrivateCopilotGeneration({
+      prompt: buildPrivateCopilotPrompt(input),
+      signal: input.signal,
+      preferredBotId: input.preferredBotId,
+      deps
     })
-    if (!params) {
-      return { action: 'skip' }
-    }
-    const ready = await prepareLocalCommitMessageAgentEnv(params.agentId, deps.resolvers).catch(
-      () => ({ ok: false as const })
-    )
-    if (!ready.ok || input.signal.aborted) {
-      return { action: 'skip' }
-    }
-    const cwd = await mkdtemp(join(tmpdir(), 'knotport-private-copilot-'))
-    const laneId = randomUUID()
-    const cancel = (): void => cancelLocalGeneration('dictation-cleanup', cwd, laneId)
-    input.signal.addEventListener('abort', cancel, { once: true })
-    try {
-      input.signal.throwIfAborted()
-      const result = await runGenerationRequest({
-        params,
-        target: { kind: 'local', cwd, laneId, env: ready.env },
-        operation: 'dictation-cleanup',
-        spawnAgent: spawnSourceControlAgent,
-        shouldExecute: () => !input.signal.aborted,
-        prompt: buildPrivateCopilotPrompt(input)
-      })
-      input.signal.throwIfAborted()
-      if (!result.success) {
-        return { action: 'skip' }
+    return (
+      (rawOutput === null ? null : parsePrivateCopilotDecision(rawOutput, input.triggerKind)) ?? {
+        action: 'skip'
       }
-      return parsePrivateCopilotDecision(result.rawOutput, input.triggerKind) ?? { action: 'skip' }
-    } finally {
-      input.signal.removeEventListener('abort', cancel)
-      await rmdir(cwd).catch(() => undefined)
-    }
+    )
   }
 }

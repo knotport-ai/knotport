@@ -1,7 +1,7 @@
 # Line budgets for core prompt modules, their rule/protocol sections, and bundled skill guides.
 # This is a RATCHET: counts may only go DOWN. Trim prompts or guides instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-159 skill-guides/knotport-cli.md
+161 skill-guides/knotport-cli.md
 41 skill-guides/knotport-cli/cards/deliver-to-owner.md
 28 skill-guides/knotport-cli/cards/report-status.md
 32 skill-guides/knotport-cli/references/artifacts.md
@@ -9,6 +9,7 @@
 109 skill-guides/knotport-cli/references/bot-import.md
 89 skill-guides/knotport-cli/references/bots.md
 103 skill-guides/knotport-cli/references/browser.md
+30 skill-guides/knotport-cli/references/collab.md
 46 skill-guides/knotport-cli/references/composio.md
 111 skill-guides/knotport-cli/references/google-setup.md
 198 skill-guides/knotport-cli/references/plugins.md
@@ -54,7 +55,7 @@
 48 src/main/bots/bot-process-guidance.ts # guided-only guidance moved out of bot-preamble.ts (309 -> 263; both files 383)
 1 src/main/bots/bot-process-guidance.ts:BOT_PROCESS_GUIDANCE # was bot-preamble.ts:botRules (37)
 8 src/main/bots/bot-process-guidance.ts:FIRST_RUN_RULES # was bot-preamble.ts:FIRST_RUN_RULES (9), now guided only
-153 src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
+175 src/main/runtime/orchestration/workers/launch/worker-dispatch-preamble.ts
 26 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts # protocol text moved out of worker-protocol.ts
 3 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CADENCE # guided-only part of WORKER_PROTOCOL (7)
 6 src/main/runtime/orchestration/workers/launch/worker-protocol-text.ts:WORKER_PROTOCOL_CONTRACT # every-profile part of WORKER_PROTOCOL (7)

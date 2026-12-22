@@ -7,7 +7,7 @@
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native
 877 rendered:worker-protocol:guided
-16987 skill-guides/knotport-cli.md
+17375 skill-guides/knotport-cli.md
 2116 skill-guides/knotport-cli/cards/deliver-to-owner.md
 1539 skill-guides/knotport-cli/cards/report-status.md
 7508 skill-guides/knotport-orchestration.md

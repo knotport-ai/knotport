@@ -3,6 +3,7 @@ import { startingDispatchCreator } from '../runs/dispatch-creator'
 import { gateCreateAccess, gateResolveAccess, inspectedRunAccess } from '../access/run-access-rules'
 import type { GateStatus } from '../../../../orchestration/db/orchestration-records'
 import { Coordinator } from '../../../../orchestration/coordinator/coordinator'
+import { readActiveConsensusForWorker } from '../../../../../collab/collab-preamble'
 import { readDispatchMeterLine } from '../../../../orchestration/meter/host-meter'
 import {
   GateCreateParams,
@@ -38,7 +39,8 @@ export const ORCHESTRATION_GATE_METHODS = [
         pollIntervalMs: params.pollIntervalMs,
         maxConcurrent: params.maxConcurrent,
         worktree: params.worktree,
-        meterLine: (dispatchId) => readDispatchMeterLine(runtime, dispatchId, { briefing: true })
+        meterLine: (dispatchId) => readDispatchMeterLine(runtime, dispatchId, { briefing: true }),
+        activeConsensus: (handle) => readActiveConsensusForWorker(runtime, handle)
       })
 
       activeCoordinator = coordinator

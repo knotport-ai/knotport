@@ -7,6 +7,7 @@ import {
   pluginHookWanted,
   runPluginHook
 } from '../../plugins/hooks/plugin-hook-dispatch'
+import { collabWriteRefusal } from '../collab-hook-ports'
 import { readAgentToolCall, type AgentToolCallOwner } from './agent-tool-call-reader'
 import { requiresShellGuard } from '../../security/ordinary-owner-authority'
 import { evaluateShellToolGuard } from '../../security/shell-command-guard'
@@ -67,6 +68,17 @@ export async function answerAgentToolPluginHooks(
           permissionDecisionReason: `[knotport-guard:${guardVerdict.rule}] ${guardVerdict.reason}`
         })
       }
+    }
+    const refusal = await collabWriteRefusal({
+      paneKey,
+      worktreeId: owner.worktreeId ?? null,
+      toolInput: call.payload.input
+    })
+    if (refusal) {
+      return claudePreToolUse({
+        permissionDecision: 'deny',
+        permissionDecisionReason: refusal
+      })
     }
   }
   if (!wantsBefore) {

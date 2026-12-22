@@ -1,5 +1,6 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
+import { COLLAB_MAIL_SENDER } from '../../../../../shared/collab/collab-mail-sender'
 import { AGENT_MAIL_NOTE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -137,7 +138,7 @@ export function withConversationNotes(
       ? `[Knotport: your final message and \`${cliCommand} bot reply\` (with any files) go to ${bound.place}.]`
       : `[Knotport: this mail did not come from ${bound.place}, so your final message stays in Knotport.]`
   const placed = [{ type: 'text' as const, text: place ? `${text}\n\n${place}` : text }]
-  if (sender === BOT_ITEM_MAIL_SENDER || bound?.answersThere) {
+  if (sender === BOT_ITEM_MAIL_SENDER || sender === COLLAB_MAIL_SENDER || bound?.answersThere) {
     return [placed]
   }
   // Keep the complete fallback on queued cards until the receiving context is known.

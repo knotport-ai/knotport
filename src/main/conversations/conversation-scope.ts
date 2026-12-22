@@ -83,6 +83,14 @@ export function sanitizeConversationScopeId(rawId: string): string {
   return prefix ? `${prefix}-${digest}` : `scope-${digest}`
 }
 
+/** Holds a Project's shared consensus, beside the scoped chat folders. */
+export function projectConsensusScopeFolder(
+  projectId: string,
+  root: string = conversationScopesRootFolder()
+): string {
+  return join(root, `project-${sanitizeConversationScopeId(projectId)}`)
+}
+
 export function conversationScopeFolderName(kind: ConversationScopeKind, scopeId: string): string {
   return `${kind}-${sanitizeConversationScopeId(scopeId)}`
 }

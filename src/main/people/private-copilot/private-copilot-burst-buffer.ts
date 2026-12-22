@@ -1,27 +1,27 @@
 // Per-conversation short-window burst coalescing buffer for Your Copilot.
 // Combines rapid sequential messages into one evaluation and clears immediately on fence events.
 import type { ConversationId, MessageView } from '../../../shared/conversations/chat-view'
-import { canonicalSourceMessageKey } from '../../../shared/conversations/private-copilot'
 
 export const DEFAULT_BURST_DEBOUNCE_MS = 2_000
 const MAX_BURST_MESSAGES = 6
 
-type PendingBurst = {
-  messages: MessageView[]
+type PendingBurst<T> = {
+  messages: T[]
   keys: Set<string>
   timer: ReturnType<typeof setTimeout> | null
 }
 
-export class PrivateCopilotBurstBuffer {
-  private readonly pending = new Map<string, PendingBurst>()
+export class PrivateCopilotBurstBuffer<T = MessageView, K extends string = ConversationId> {
+  private readonly pending = new Map<string, PendingBurst<T>>()
 
   constructor(
     private readonly debounceMs: number,
-    private readonly onFlush: (conversationId: ConversationId, messages: readonly MessageView[]) => void
+    private readonly onFlush: (conversationId: K, messages: readonly T[]) => void,
+    private readonly keyOf: (item: T) => string
   ) {}
 
-  enqueue(conversationId: ConversationId, message: MessageView): void {
-    const key = canonicalSourceMessageKey(message)
+  enqueue(conversationId: K, message: T): void {
+    const key = this.keyOf(message)
     if (this.debounceMs <= 0) {
       this.onFlush(conversationId, [message])
       return
@@ -52,7 +52,7 @@ export class PrivateCopilotBurstBuffer {
     bucket.timer.unref?.()
   }
 
-  clearConversation(conversationId: ConversationId): void {
+  clearConversation(conversationId: K): void {
     const bucket = this.pending.get(conversationId)
     if (!bucket) {
       return
@@ -72,7 +72,7 @@ export class PrivateCopilotBurstBuffer {
     this.pending.clear()
   }
 
-  pendingCount(conversationId?: ConversationId): number {
+  pendingCount(conversationId?: K): number {
     if (conversationId) {
       return this.pending.get(conversationId)?.messages.length ?? 0
     }

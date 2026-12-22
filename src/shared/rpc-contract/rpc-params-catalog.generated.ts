@@ -449,6 +449,13 @@ import {
   StartImageUpload
 } from './clipboard/clipboard-params'
 import {
+  CollabConsensusChallengeParams,
+  CollabConsensusProposeParams,
+  CollabConsensusReadParams,
+  CollabNoParams,
+  CollabSignalSetParams
+} from './collab-params'
+import {
   CollaborationBotOutputProposeParams,
   CollaborationBotOutputStatusParams
 } from './collaboration/collaboration-bot-output-params'
@@ -1793,6 +1800,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'clipboard.commitImageUpload': CommitImageUpload,
   'clipboard.saveImageAsTempFile': SaveImageAsTempFile,
   'clipboard.startImageUpload': StartImageUpload,
+  'collab.consensus.challenge': CollabConsensusChallengeParams,
+  'collab.consensus.propose': CollabConsensusProposeParams,
+  'collab.consensus.read': CollabConsensusReadParams,
+  'collab.signal.clear': CollabNoParams,
+  'collab.signal.list': CollabNoParams,
+  'collab.signal.set': CollabSignalSetParams,
   'collaboration.botOutputs.propose': CollaborationBotOutputProposeParams,
   'collaboration.botOutputs.status': CollaborationBotOutputStatusParams,
   'computer.capabilities': ComputerCapabilitiesParams,

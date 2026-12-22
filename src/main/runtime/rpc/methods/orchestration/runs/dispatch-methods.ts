@@ -32,7 +32,11 @@ import {
 import { sendChatTask } from '../chat-task-delivery'
 import { dispatchTaskSource } from '../../../../orchestration/coordinator/dispatch/dispatch-task-source'
 import { readDispatchTokenUsage } from '../../../../orchestration/db/token-usage/dispatch-token-usage-read'
-import { readDispatchMeterLine } from '../../../../orchestration/meter/host-meter'
+import {
+  callerMayReadHostMeter,
+  readDispatchMeterLine
+} from '../../../../orchestration/meter/host-meter'
+import { readActiveConsensusForWorker } from '../../../../../collab/collab-preamble'
 import type { TerminalAgent } from '../../../../../../shared/agent-status/identity/terminal-agent'
 
 export const ORCHESTRATION_DISPATCH_METHODS = [
@@ -54,7 +58,9 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         runtime,
         revalidateLegacyCoordinator,
         orchestrationMutation,
-        callerScope
+        callerScope,
+        caller,
+        agentPrincipal
       },
       { task }
     ) => {
@@ -75,6 +81,9 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           maxDepth
         )
         const preamble = buildDispatchPreamble({
+          ...(callerMayReadHostMeter({ caller, callerScope, agentPrincipal })
+            ? { activeConsensus: readActiveConsensusForWorker(runtime, assignee) }
+            : {}),
           taskId: task.id,
           dispatchId: 'ctx_dryrun',
           canDispatchSubWorkers: previewDepth < maxDepth,
@@ -177,7 +186,12 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
       )
       const preamble = buildDispatchPreamble({
         // Injected into this host's own agent; a preview or a later read stays meter-free.
-        ...(params.inject ? { meterLine: await readDispatchMeterLine(runtime, ctx.id) } : {}),
+        ...(params.inject
+          ? {
+              meterLine: await readDispatchMeterLine(runtime, ctx.id),
+              activeConsensus: readActiveConsensusForWorker(runtime, to)
+            }
+          : {}),
         taskId: task.id,
         dispatchId: ctx.id,
         canDispatchSubWorkers:
@@ -267,7 +281,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
     share: 'not-shared',
     params: DispatchShowParams,
     access: { kind: 'reads', targets: { task: 'task' } },
-    handler: (params, { runtime }) => {
+    handler: (params, { runtime, ...caller }) => {
       const db = runtime.getOrchestrationDb()
       if (!params.task) {
         throw new Error('Missing --task')
@@ -287,6 +301,9 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           ? formatKnotportSessionAddress(ctx.creator_knotport_session_id)
           : knotportSessionIdOrHandle((ctx ? ctx.creator_handle : params.from) ?? 'coordinator', db)
         const preamble = buildDispatchPreamble({
+          ...(ctx && callerMayReadHostMeter(caller)
+            ? { activeConsensus: readActiveConsensusForWorker(runtime, workerHandle) }
+            : {}),
           taskId: task.id,
           // Use the real Dispatch id for matching previews; use a placeholder before dispatch.
           dispatchId: ctx?.id ?? 'ctx_preview',

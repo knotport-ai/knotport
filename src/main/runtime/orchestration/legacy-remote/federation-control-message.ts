@@ -1,5 +1,6 @@
 import { MESSAGE_TYPES, type MessagePriority, type MessageType } from '../db/orchestration-records'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../shared/bots/bot-item-mail-sender'
+import { COLLAB_MAIL_SENDER } from '../../../../shared/collab/collab-mail-sender'
 import { callerMailProvenance } from '../db/messages/message-knotport-provenance'
 import type { OrchestrationDb } from '../db/orchestration-db'
 import { OrchestrationError } from '../orchestration-error'
@@ -70,7 +71,8 @@ export function importFederatedControlMessage(
   db.requireRun(attachment.home_run_id)
   const parsed = parseFederatedControlMessage(params.payload)
   // An older home may have queued the reserved sender; refusing it here would stall the relay behind it.
-  const message = parsed.from === BOT_ITEM_MAIL_SENDER ? { ...parsed, from: 'unknown' } : parsed
+  const reserved = parsed.from === BOT_ITEM_MAIL_SENDER || parsed.from === COLLAB_MAIL_SENDER
+  const message = reserved ? { ...parsed, from: 'unknown' } : parsed
   const recipient = `dispatch:${params.dispatchId}`
   const existing = db.getMessageById(params.messageId)
   if (existing) {

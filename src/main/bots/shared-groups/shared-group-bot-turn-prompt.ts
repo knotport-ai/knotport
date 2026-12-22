@@ -51,6 +51,8 @@ export type ConversationMemoryScopeContext = {
   memoryFilePath: string
   filesDir: string
   existingMemory?: string | null
+  /** What the bot's Project agreed on, for the owner's own turns. */
+  consensusFilePath?: string | null
 }
 
 export type PermittedPeerBotSummary = {
@@ -196,6 +198,11 @@ export function buildSharedConversationTurnPrompt(input: SharedTurnPromptInput):
           `scope_dir: ${input.memoryScope.scopeDir}`,
           `memory_file: ${input.memoryScope.memoryFilePath}`,
           `files_dir: ${input.memoryScope.filesDir}`,
+          ...(input.memoryScope.consensusFilePath
+            ? [
+                `project_consensus_file: ${input.memoryScope.consensusFilePath} (what this Project agreed on, read-only)`
+              ]
+            : []),
           'Store and update conversation-scoped notes or durable memory for this chat in memory_file (or memory/<topic>.md under scope_dir), and place conversation-scoped artifacts in files_dir so notes stay scoped to this conversation and do not leak across unrelated chats.',
           ...(input.memoryScope.existingMemory?.trim()
             ? [

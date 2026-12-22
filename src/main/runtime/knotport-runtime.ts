@@ -6,7 +6,7 @@ import * as botGroupRemote from '../bots/bot-group-remote-answers'
 import { chatReplyFollowUp } from './rpc/methods/orchestration/messaging/reply-follow-up'
 import type { SessionOptionValue } from '../../shared/native-chat/input/native-chat-session-options'
 import { botSessionHooks } from '../bots/bot-turn-ended'
-import { installWorkerProviderFailover } from '../providers/failover/worker-provider-failover-registry'
+import { installRuntimeServices } from './installed-runtime-services'
 import type { RuntimeLinearCommandSurface } from './integrations/linear/runtime-linear-command-surface'
 import { installRuntimeLinearCommandSurface } from './integrations/linear/runtime-linear-command-surface'
 import { publishNativeChatPreferenceChanges } from './agent-session/launch/runtime-native-chat-preference-events'
@@ -214,7 +214,7 @@ class KnotportRuntimeService extends KnotportRuntimeWithClosedTabReopen {
     publishEveryonesActivityMarkChanges(this.store, (event) => this.emitClientEvent(event))
     announceAgentCliUpdatesFinished((event) => this.emitClientEvent(event))
     this.botSessions = botSessionHooks(this)
-    installWorkerProviderFailover(this)
+    installRuntimeServices(this)
     this.botChatTreeIndex = runtimeBotChatTreeIndex(this)
     watchPairedServerAskListening(this, this.store?.onSettingsChanged?.bind(this.store))
     this.automation.botChat = botGroups.withGroupRoomChats(this, this.automation.botChat)

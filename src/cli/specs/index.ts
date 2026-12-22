@@ -1,4 +1,5 @@
 import type { CommandSpec } from '../discovery/command-spec'
+import { COLLAB_COMMAND_SPECS } from './collab'
 import { ACCOUNT_COMMAND_SPECS } from './account'
 import { AUTH_COMMAND_SPECS } from './auth'
 import { BROWSER_ADVANCED_COMMAND_SPECS } from './browser-advanced'
@@ -108,6 +109,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...PAIR_COMMAND_SPECS,
   ...NETWORK_COMMAND_SPECS,
   ...CHIEF_OF_STAFF_COMMAND_SPECS,
+  ...COLLAB_COMMAND_SPECS,
   ...HARNESS_COMMAND_SPECS,
   ...FRICTION_COMMAND_SPECS,
   ...VERIFY_COMMAND_SPECS

@@ -1,3 +1,4 @@
+import { retryDeferredCollabGates } from '../../../collab/collab-decision-gates'
 import type { OrchestrationDb } from '../db/orchestration-db'
 import { totalTaskCount } from '../db/tasks/task-status-queries'
 import type { MessageRow, CoordinatorStatus } from '../db/orchestration-records'
@@ -11,6 +12,7 @@ import {
 } from './decision-gates/coordinator-decision-gates'
 import {
   dispatchTaskToWorker,
+  type ActiveConsensusReader,
   listAvailableWorkerTerminals
 } from './dispatch/coordinator-task-dispatch'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../../../../shared/orchestration/workers/nested-worker-depth'
@@ -24,6 +26,8 @@ export type CoordinatorOptions = {
   onLog?: (msg: string) => void
   /** The Live Resource Meter for a Dispatch's brief; absent: briefs go without one. */
   meterLine?: (dispatchId: string) => Promise<string>
+  /** What the worker's Project agreed on; absent: briefs go without it. */
+  activeConsensus?: ActiveConsensusReader
 }
 
 type CoordinatorState = {
@@ -42,10 +46,13 @@ export class Coordinator {
   private runtime: CoordinatorRuntime
   private state: CoordinatorState
   private stopped = false
-  private opts: Required<Omit<CoordinatorOptions, 'onLog' | 'worktree' | 'meterLine'>> & {
+  private opts: Required<
+    Omit<CoordinatorOptions, 'onLog' | 'worktree' | 'meterLine' | 'activeConsensus'>
+  > & {
     onLog: (msg: string) => void
     worktree?: string
     meterLine?: (dispatchId: string) => Promise<string>
+    activeConsensus?: ActiveConsensusReader
   }
 
   constructor(db: OrchestrationDb, runtime: CoordinatorRuntime, options: CoordinatorOptions) {
@@ -58,7 +65,8 @@ export class Coordinator {
       maxConcurrent: options.maxConcurrent ?? MAX_CONCURRENT_DEFAULT,
       worktree: options.worktree,
       onLog: options.onLog ?? (() => {}),
-      meterLine: options.meterLine
+      meterLine: options.meterLine,
+      activeConsensus: options.activeConsensus
     }
     this.state = {
       runId: '',
@@ -167,6 +175,7 @@ export class Coordinator {
   private async tick(): Promise<boolean> {
     this.processMessages()
     this.processEscalations()
+    retryDeferredCollabGates(this.db)
     reblockTasksWithPendingGates(this.db)
     await this.dispatchReadyTasks()
     return this.checkConvergence()
@@ -297,6 +306,7 @@ export class Coordinator {
             this.runtime.getNestedWorkerMaxDepth?.() ?? NESTED_WORKER_MAX_DEPTH_DEFAULT,
           onLog: this.opts.onLog,
           meterLine: this.opts.meterLine,
+          activeConsensus: this.opts.activeConsensus,
           onCircuitBroken: (taskId) => this.state.failedTasks.push(taskId),
           starter: this.db.getCoordinatorRun(this.state.runId)?.starter_person ?? null
         })

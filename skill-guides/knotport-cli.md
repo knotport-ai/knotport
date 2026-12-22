@@ -149,6 +149,7 @@ Load on demand with `KNOTPORT skills get knotport-cli --reference references/<fi
 | Action gate                                                                                                                  | Reference                                |
 | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Driving Knotport's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries          | `references/browser.md`                  |
+| Working where other agents may be changing the same Project: saying what you rely on, reading or disputing what was agreed   | `references/collab.md`                   |
 | Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`              |
 | Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`                     |
 | Using a card when a chart, structured table or visual comparison clarifies a Slack reply                                     | `references/slack-cards.md`              |

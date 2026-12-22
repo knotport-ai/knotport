@@ -4,10 +4,6 @@ import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-ru
 // the real Knotport Bot structured session runtime with live step streaming and Bot Items.
 import type { Bot } from '../../../shared/bot-types'
 import type { AccountId } from '../../../shared/conversations/people'
-import {
-  ensureAccountConversationScope,
-  readConversationScopeMemory
-} from '../../conversations/conversation-scope'
 import type { ChatService } from '../../people/chat/chat-service'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
@@ -19,6 +15,7 @@ import {
   createRuntimeBotItemsPort,
   type DesktopBotRuntimeAdapter
 } from './desktop-bot-runtime-adapter'
+import { resolveDesktopBotConversationScope } from './desktop-bot-conversation-scope'
 import {
   createDesktopBotSessionBindings,
   createDesktopDelegationItemBridge,
@@ -199,23 +196,15 @@ export function createDesktopSharedGroupBotRunner(deps: {
       isCurrent,
       deps.readSharedOwnerAbout
     ),
-    resolveConversationScope: async ({ conversationId, conversationKind, scopeId, title }) => {
+    resolveConversationScope: async (request) => {
       const snapshot = deps.chat.snapshot()
-      if (snapshot.status !== 'ready' || !isCurrent()) {
-        return null
-      }
-      const scope = await ensureAccountConversationScope(snapshot.accountId, {
-        kind: conversationKind === 'group' ? 'group' : 'people',
-        scopeId: scopeId ?? conversationId,
-        title
-      })
-      const existingMemory = await readConversationScopeMemory(scope.memoryFilePath)
-      return {
-        scopeDir: scope.scopeDir,
-        memoryFilePath: scope.memoryFilePath,
-        filesDir: scope.filesDir,
-        existingMemory
-      }
+      return snapshot.status === 'ready' && isCurrent()
+        ? resolveDesktopBotConversationScope(
+            deps.getRuntime?.() ?? null,
+            snapshot.accountId,
+            request
+          )
+        : null
     },
     executeTurn: async (input) => {
       if (!isCurrent()) {
