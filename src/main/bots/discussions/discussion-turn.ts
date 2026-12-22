@@ -3,6 +3,10 @@
 // comes back for the owner, and never settles the delegation until the discussion concludes.
 import { resolveDeliverableBotReply } from '../../../shared/bot-quiet-result'
 import { DISCUSSION_TURN_MAX_CHARS } from '../../../shared/conversations/discussion'
+import {
+  assertConfinedBotAgentSupported,
+  sharedTurnModelPlan
+} from '../shared-groups/non-owner-confinement-enforcement'
 import { isConfinedTurnPolicy } from '../shared-groups/non-owner-tool-policy'
 import { publishClaimedBotReply } from '../shared-groups/shared-group-bot-reply-publication'
 import { acceptRunDelegation } from '../shared-groups/shared-group-bot-delegation-lifecycle'
@@ -44,6 +48,15 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   if (policy.discussionId !== discussion.delegation_id) {
     throw new Error('Refused a discussion turn without a session of its own.')
   }
+  // Before anyone is asked anything: an agent that keeps its own web access could carry a private answer
+  // out past the owner's approval, so it never gets one.
+  const plan = sharedTurnModelPlan(
+    run.bot,
+    policy,
+    claimed.conversation_id,
+    deps.resolveModelPolicy
+  )
+  assertConfinedBotAgentSupported(plan.primary.agent, policy)
   heartbeat.pushLabel('Reading the discussion')
   const transcript = await run.port.readTranscript(claimed)
   const ledger = await openLedger(run)
@@ -153,7 +166,8 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
       continue
     }
 
-    let { final } = directive
+    // The first turn opens the discussion, so it can't also be what both agreed on.
+    let final = directive.final && discussion.turn_index > 1
     const outgoing = await approveOutgoing(run, {
       text: truncateAtSentence(
         directive.text,

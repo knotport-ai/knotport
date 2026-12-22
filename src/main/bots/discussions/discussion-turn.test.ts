@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { DiscussionLedgerRecord } from './discussion-ledger-table'
 import {
   CONSENT,
@@ -47,6 +47,13 @@ describe('a discussion turn', () => {
     expect(run.labels).toContain('Reading the discussion')
   })
 
+  it('does not let the first turn conclude', async () => {
+    const run = makeDiscussionRun({ responses: [reply('Use CSV.', true)], turnIndex: 1 })
+    await run.start()
+    expect(run.sent()[0]!.metadata).not.toHaveProperty('discussion_final')
+    expect(run.port.conclude).not.toHaveBeenCalled()
+  })
+
   it('closes the discussion on the text it concluded with', async () => {
     const run = makeDiscussionRun({ responses: [reply('Both use CSV.', true)] })
     await run.start()
@@ -88,14 +95,57 @@ describe('a discussion turn', () => {
     expect(run.ledger.at(-1)).toMatchObject({ kind: 'outgoing', level: 'L1', decision: 'shared' })
   })
 
-  it('takes the owner’s own words from the Bot Item in place of the bot’s', async () => {
+  it('sends a text typed on the Bot Item only once the owner has seen it as the turn', async () => {
     const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')] })
     const done = run.start()
     await run.pending()
-    run.answerOnItem({ text: "Share this with Ann's Bot? → It is large." })
+    run.answerOnItem({ text: "Share this with Ann's Bot? → It is large enough for Parquet." })
+    await vi.waitUntil(() => run.registry.list()[0]?.promptId === `disclose:${RUN_ID}:2`)
+    expect(run.registry.list()[0]!.requestText).toBe('It is large enough for Parquet.')
+    expect(run.sent()).toEqual([])
+    run.answerOnItem({ text: 'Share' })
     await done
-    expect(run.sent()[0]!.body).toBe('It is large.')
+    expect(run.sent().map(({ body }) => body)).toEqual(['It is large enough for Parquet.'])
     expect(run.ledger.at(-1)).toMatchObject({ decision: 'edited' })
+  })
+
+  it.each(['ok', 'Yes', 'yes, send it', '\u597d\u7684', '\ud83d\udc4d'])(
+    'never sends the short reply "%s" from the Bot Item, and asks again',
+    async (text) => {
+      const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')] })
+      const done = run.start()
+      await run.pending()
+      run.answerOnItem({ text })
+      await vi.waitUntil(() => run.registry.list()[0]?.promptId === `disclose:${RUN_ID}:2`)
+      expect(run.registry.list()[0]!.requestText).toBe('It is 40 GB.')
+      expect(JSON.stringify(run.items.set.mock.calls.at(-1))).toContain('Your reply was not sent.')
+      expect(run.sent()).toEqual([])
+      run.answerOnItem({ text: ' share. ' })
+      await done
+      expect(run.sent().map(({ body }) => body)).toEqual(['It is 40 GB.'])
+    }
+  )
+
+  it('takes no "Share" for blocked text, typed or edited in, and checks what replaces it', async () => {
+    const run = makeDiscussionRun({ responses: [reply('It is in /Users/olive/export.csv')] })
+    const done = run.start()
+    const next = async (count: number): Promise<void> => {
+      await vi.waitUntil(() => run.registry.list()[0]?.promptId === `disclose:${RUN_ID}:${count}`)
+      expect(run.registry.list()[0]!.disclosure?.blocked).toBe(true)
+      expect(run.sent()).toEqual([])
+    }
+    await next(1)
+    run.answerOnItem({ text: 'Share' })
+    await next(2)
+    run.answerOnCard({ decision: 'approve', guidance: 'Share' })
+    await next(3)
+    run.answerOnItem({ text: 'You can find it at ~/export.csv today.' })
+    await next(4)
+    run.answerOnItem({ text: 'keep private' })
+    await vi.waitUntil(() => run.turns.length === 2)
+    await done
+    expect(run.sent()).toEqual([])
+    expect(run.ledger.at(-1)).toMatchObject({ level: 'L2', decision: 'kept_private' })
   })
 
   it('asks the bot for another version when kept private, then sends a fixed line', async () => {
@@ -253,6 +303,44 @@ describe('consent to a discussion', () => {
     await run.start()
     expect(run.turns[0]!.prompt).toContain('We can wait two weeks')
     expect(run.registry.list()).toEqual([])
+  })
+})
+
+describe('the agent behind a discussion turn', () => {
+  it.each(['antigravity', 'openai-dots', 'gemini'] as const)(
+    'refuses %s before it reads, asks or consults anything',
+    async (agent) => {
+      const run = makeDiscussionRun({ responses: [CONSULT], agent, ledger: [] })
+      await run.start()
+      expect(run.turns).toEqual([])
+      expect(run.port.consult).not.toHaveBeenCalled()
+      expect(run.port.readTranscript).not.toHaveBeenCalled()
+      expect(run.registry.list()).toEqual([])
+      expect(run.sent()).toEqual([])
+      expect(run.onTurnFailed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'CONFINED_AGENT_UNSUPPORTED' })
+        })
+      )
+    }
+  )
+
+  it.each([
+    ['antigravity', 1],
+    ['codex', 2]
+  ] as const)('fails over to %s only when it is reply-only', async (agent, prompts) => {
+    const run = makeDiscussionRun({
+      responses: [
+        () => {
+          throw new Error('You have hit your usage limit.')
+        },
+        reply('Use CSV.')
+      ],
+      failoverTo: agent
+    })
+    await run.start()
+    expect(run.turns).toHaveLength(prompts)
+    expect(run.sent()).toHaveLength(prompts - 1)
   })
 })
 

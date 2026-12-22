@@ -213,12 +213,12 @@ export function resolveTurnToolPolicy(
 
   const toolsCutOff = isUcpTurn || hardensNonOwnerTurns()
   const discussionId = frozenIdentity.discussion?.delegation_id
-  // A discussion turn may know private things, and a web request would carry them past the owner.
+  // A discussion turn may know private things. Where tools are cut off, the web is too, so no request
+  // carries them past the owner.
   const allowPublicWeb =
     !isUcpTurn &&
-    !discussionId &&
     options.allowPublicWeb !== false &&
-    !(toolsCutOff && options.restrictOwnerToConversation)
+    !(toolsCutOff && (options.restrictOwnerToConversation || discussionId))
   const allowBotHomeMemoryRead =
     !isUcpTurn &&
     !options.restrictOwnerToConversation &&

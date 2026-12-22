@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { BotAgent } from '../../../shared/bot-types'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import {
   BotIdSchema,
@@ -47,6 +48,8 @@ export function makeDiscussionRun(options: {
   specialists?: { id: string; name: string }[]
   ownerWaitMs?: number
   withPort?: boolean
+  agent?: BotAgent
+  failoverTo?: BotAgent
 }) {
   const turnIndex = options.turnIndex ?? 3
   const requester = options.requester ?? PEER_OWNER
@@ -162,7 +165,9 @@ export function makeDiscussionRun(options: {
   }
   const onTurnFailed = vi.fn()
   const deps: SharedGroupBotRunnerDeps = {
-    listBots: () => [makeTestBot({ id: SELF_BOT, name: 'Self Bot', agent: 'claude' })],
+    listBots: () => [
+      makeTestBot({ id: SELF_BOT, name: 'Self Bot', agent: options.agent ?? 'claude' })
+    ],
     getDeviceId: () => 'dev_1',
     withAuth: async (call) => ({ status: 'ok', value: await call(AUTH) }),
     api,
@@ -184,6 +189,12 @@ export function makeDiscussionRun(options: {
       }
       return { replyText: typeof next === 'string' ? next : await next() }
     },
+    ...(options.failoverTo
+      ? {
+          resolveFailoverProvider: async ({ reason }) =>
+            reason === 'reactive' ? { agent: options.failoverTo!, notice: 'Switched.' } : null
+        }
+      : {}),
     botItems: items,
     delegations,
     ...(options.withPort === false ? {} : { discussions: port }),

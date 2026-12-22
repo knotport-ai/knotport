@@ -62,7 +62,7 @@ const SOFT_PATTERNS: readonly (readonly [DisclosureReason, RegExp])[] = [
 ]
 
 // Scripts written without spaces count each character, so a copied passage is found there too.
-function wordsOf(text: string): string[] {
+export function wordsOf(text: string): string[] {
   return (
     text
       .normalize('NFKC')

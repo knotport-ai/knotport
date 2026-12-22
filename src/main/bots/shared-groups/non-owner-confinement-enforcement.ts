@@ -6,6 +6,7 @@ import {
 } from '../../providers/failover/bot-turn-failure-classification'
 import type { Bot } from '../../../shared/bot-types'
 import {
+  botFallbacks,
   planBotTurnModels,
   type BotConversationModelPolicy,
   type BotTurnModelPlan
@@ -19,6 +20,10 @@ export const CONFINED_BOT_AGENT_BACKENDS: ReadonlySet<string> = new Set([
   'antigravity',
   'openai-dots'
 ])
+
+/** The agents whose confined session can also be held to writing text: no tool, web search or MCP server.
+ *  The others keep their own web access, which a sandbox does not take away. */
+const REPLY_ONLY_BOT_AGENT_BACKENDS: ReadonlySet<string> = new Set(['claude', 'codex'])
 
 /** Whether a turn is held to someone other than the owner, or to its conversation. This is host-side
  *  identity: it decides what the host answers, and says nothing about which tools the model has. */
@@ -59,13 +64,47 @@ export function supportsHardConfinedBotAgent(agent: string): boolean {
   return CONFINED_BOT_AGENT_BACKENDS.has(agent)
 }
 
+/** Whether `agent` can cut its tools off as far as `policy` asks. A discussion turn is driven by another
+ *  person's bot and may hold what the owner's other bots said in private, so it needs a reply-only session. */
+function cutsToolsOffFor(
+  agent: string,
+  policy: ResolvedTurnToolPolicy | null | undefined
+): boolean {
+  return (
+    supportsHardConfinedBotAgent(agent) &&
+    (policy?.discussionId === undefined || REPLY_ONLY_BOT_AGENT_BACKENDS.has(agent))
+  )
+}
+
+/** Whether `agent` may run a turn under `policy`: any agent may, unless the turn's tools are cut off. */
+export function agentEnforcesTurnPolicy(
+  agent: string,
+  policy: ResolvedTurnToolPolicy | null | undefined
+): boolean {
+  return !enforcesToolConfinement(policy) || cutsToolsOffFor(agent, policy)
+}
+
+/** Whether any setup the owner gave this bot can take part in a discussion. Only a build that cuts
+ *  tools off limits which agents can. */
+export function botCanDiscuss(bot: Pick<Bot, 'agent' | 'fallbacks'>): boolean {
+  return (
+    !hardensNonOwnerTurns() ||
+    [bot, ...botFallbacks(bot)].some(({ agent }) => REPLY_ONLY_BOT_AGENT_BACKENDS.has(agent))
+  )
+}
+
+export const DISCUSSION_AGENT_UNSUPPORTED =
+  "This Bot can't take part in discussions with its current agent, because that agent can't be kept off the web and other tools. Switch it to Claude or Codex."
+
 export class UnsupportedConfinedBotAgentError extends Error {
   readonly code = 'CONFINED_AGENT_UNSUPPORTED'
   readonly agent: string
   readonly userMessage: string
 
-  constructor(agent: string) {
-    const userMessage = `I can't answer non-owner mentions while this Bot is using the "${agent}" backend because it cannot enforce process-level sandbox and tool isolation. Ask the Bot owner to switch it to Claude, Codex, Antigravity, or OpenAI Dots.`
+  constructor(agent: string, discussion = false) {
+    const userMessage = discussion
+      ? DISCUSSION_AGENT_UNSUPPORTED
+      : `I can't answer non-owner mentions while this Bot is using the "${agent}" backend because it cannot enforce process-level sandbox and tool isolation. Ask the Bot owner to switch it to Claude, Codex, Antigravity, or OpenAI Dots.`
     super(`Refused confined non-owner turn on unsupported agent backend "${agent}": ${userMessage}`)
     this.name = 'UnsupportedConfinedBotAgentError'
     this.agent = agent
@@ -96,7 +135,9 @@ export function sharedTurnModelPlan(
   const planned = planBotTurnModels(
     bot,
     conversationId === undefined ? null : readModelPolicy?.(bot.id, conversationId),
-    enforcesToolConfinement(turnPolicy) ? supportsHardConfinedBotAgent : undefined
+    enforcesToolConfinement(turnPolicy)
+      ? (agent) => agentEnforcesTurnPolicy(agent, turnPolicy)
+      : undefined
   )
   if (!planned.ok) {
     throw new ModelPolicyConfinementError()
@@ -114,8 +155,8 @@ export function assertConfinedBotAgentSupported(
     policy === undefined
       ? hardensNonOwnerTurns(workspaceSandboxEnabled)
       : enforcesToolConfinement(policy, workspaceSandboxEnabled)
-  if (enforced && !supportsHardConfinedBotAgent(agent)) {
-    throw new UnsupportedConfinedBotAgentError(agent)
+  if (enforced && !cutsToolsOffFor(agent, policy)) {
+    throw new UnsupportedConfinedBotAgentError(agent, policy?.discussionId !== undefined)
   }
 }
 

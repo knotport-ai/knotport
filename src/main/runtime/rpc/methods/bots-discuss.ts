@@ -5,6 +5,10 @@ import type { DiscussionErrorCode } from '../../../../shared/conversations/discu
 import { BotDiscussParams } from '../../../../shared/rpc-contract/bots-delegate-params'
 import { resolveDesktopBotDisplayName } from '../../../bots/shared-groups/desktop-shared-group-bot-context'
 import { createRuntimeDiscussionLedger } from '../../../bots/shared-groups/people-bot-items-port'
+import {
+  botCanDiscuss,
+  DISCUSSION_AGENT_UNSUPPORTED
+} from '../../../bots/shared-groups/non-owner-confinement-enforcement'
 import { getActiveChatService } from '../../../people/chat/chat-service-slot'
 import { defineMethod, InvalidArgumentError } from '../core'
 import { resolvePeerBotCall } from './bots-peer-call-target'
@@ -13,7 +17,7 @@ import { resolvePeerBotCall } from './bots-peer-call-target'
 export function discussionRefusalText(code: DiscussionErrorCode, peerName: string): string {
   switch (code) {
     case 'DISCUSSION_PEER_UNSUPPORTED':
-      return `${peerName} needs a newer Knotport to take part in discussions.`
+      return `${peerName} can't take part in discussions. It needs a newer Knotport, running on Claude or Codex.`
     case 'DISCUSSION_ALREADY_OPEN':
       return 'These two bots already have an open discussion here.'
     case 'DISCUSSION_LIMIT':
@@ -66,10 +70,17 @@ export const BOT_DISCUSS_METHOD = defineMethod({
   share: 'not-shared',
   params: BotDiscussParams,
   handler: async (params, context) => {
-    const { fromBotId, toBotId, conversationId } = await resolvePeerBotCall(params, context, {
-      confined: 'Confined non-owner sessions cannot open bot-to-bot discussions.',
-      self: 'A bot cannot discuss with itself.'
-    })
+    const { senderBot, fromBotId, toBotId, conversationId } = await resolvePeerBotCall(
+      params,
+      context,
+      {
+        confined: 'Confined non-owner sessions cannot open bot-to-bot discussions.',
+        self: 'A bot cannot discuss with itself.'
+      }
+    )
+    if (!botCanDiscuss(senderBot)) {
+      throw new InvalidArgumentError(DISCUSSION_AGENT_UNSUPPORTED)
+    }
     const chat = getActiveChatService()
     if (!chat) {
       throw new InvalidArgumentError('Knotport Cloud chat is not connected.')

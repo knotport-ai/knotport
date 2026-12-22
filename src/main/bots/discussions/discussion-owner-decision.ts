@@ -18,6 +18,7 @@ import {
   classifyOutgoing,
   DISCLOSURE_REASON_TEXT,
   privateInstructionsOf,
+  wordsOf,
   type OutgoingClassification
 } from './discussion-disclosure'
 import { DISCUSSION_TURN_MAX_CHARS } from '../../../shared/conversations/discussion'
@@ -62,12 +63,28 @@ function ownerReplyText(raw: string, question: string): string {
   return (raw.startsWith(prefix) ? raw.slice(prefix.length) : raw).trim()
 }
 
+/** A shorter reply on the item is an answer to the question, never the turn itself. */
+const MIN_REPLACEMENT_WORDS = 4
+
+const NOT_SENT_NOTE = `Your reply was not sent. Choose one of the options, or write the full text to send.`
+const YOUR_TEXT_NOTE = 'This is your text. Nothing is sent until you share it.'
+
+/** The option a text names, offered or not, so its label is never taken for the turn. */
+function labelIn(text: string): typeof SHARE_LABEL | typeof KEEP_PRIVATE_LABEL | null {
+  const said = wordsOf(text).join(' ')
+  return (
+    ([SHARE_LABEL, KEEP_PRIVATE_LABEL] as const).find((label) => label.toLowerCase() === said) ??
+    null
+  )
+}
+
 type OwnerDecision =
   | { kind: 'aborted' }
   | { kind: 'timed_out' }
   | { kind: 'declined' }
   | { kind: 'accepted' }
-  | { kind: 'text'; text: string }
+  /** `item` is a reply typed where nothing showed it as the text to send. */
+  | { kind: 'text'; text: string; from: 'card' | 'item' }
 
 async function askOwner(
   run: DiscussionRun,
@@ -87,6 +104,7 @@ async function askOwner(
 ): Promise<OwnerDecision> {
   const { claimed, deps, projector, sessionId, bot } = run
   const botId = claimed.bot_id
+  let from: 'card' | 'item' = 'card'
   return whileOwnerDecides(run.discussion.delegation_id, botId, async () => {
     const itemUid = await run.ensureRunItem()
     const questionEventId =
@@ -138,10 +156,11 @@ async function askOwner(
         if (!answer) {
           return null
         }
-        const picked = ask.options.find((option) => option.toLowerCase() === answer.toLowerCase())
+        const picked = ask.options.find((option) => option === labelIn(answer))
         if (picked) {
           return { decision: picked === KEEP_PRIVATE_LABEL ? 'deny' : 'approve' }
         }
+        from = 'item'
         return { decision: 'approve', guidance: answer }
       },
       timeoutMs: run.port.ownerWaitMs ?? DISCUSSION_OWNER_WAIT_MS
@@ -157,7 +176,7 @@ async function askOwner(
       return { kind: 'declined' }
     }
     const text = guidance?.trim()
-    return text ? { kind: 'text', text } : { kind: 'accepted' }
+    return text ? { kind: 'text', text, from } : { kind: 'accepted' }
   })
 }
 
@@ -228,11 +247,13 @@ export async function approveOutgoing(
   const ownerGuidance = privateInstructionsOf(ledger)
   let text = args.text
   let written: 'bot' | 'owner' = 'bot'
+  let confirmed = true
+  let note: string | null = null
   while (true) {
     const classification = classifyOutgoing({ text, ledger })
     const blocked = classification.level === 'L2'
-    // The owner's own words need no second approval, only the same hard limits.
-    if (classification.level === 'L0' || (written === 'owner' && !blocked)) {
+    // Words the owner sent as the turn need no second approval, only the same hard limits.
+    if (confirmed && (classification.level === 'L0' || (written === 'owner' && !blocked))) {
       return {
         text: sanitizeExternalBotReply(text, { ownerGuidance }),
         classification,
@@ -245,7 +266,7 @@ export async function approveOutgoing(
       promptId: args.nextPromptId(),
       kind: 'discussion_disclosure',
       question: `Share this with ${args.peerOwnerName}'s Bot?`,
-      context: [text, basis].filter(Boolean).join('\n\n'),
+      context: [note, text, basis].filter(Boolean).join('\n\n'),
       detail: basis,
       requestText: text,
       disclosure,
@@ -266,11 +287,29 @@ export async function approveOutgoing(
         return {
           text: sanitizeExternalBotReply(text, { ownerGuidance }),
           classification,
-          decision: 'shared'
+          decision: written === 'owner' ? 'edited' : 'shared'
         }
-      case 'text':
+      case 'text': {
+        const label = labelIn(answer.text)
+        if (label === KEEP_PRIVATE_LABEL) {
+          return { text: null, classification, decision: 'kept_private' }
+        }
+        // A "Share" that was not on offer, "ok" or "yes" is no turn: the owner is asked again, with the
+        // same text.
+        if (
+          label ||
+          (answer.from === 'item' && wordsOf(answer.text).length < MIN_REPLACEMENT_WORDS)
+        ) {
+          note = NOT_SENT_NOTE
+          confirmed = false
+          continue
+        }
         text = truncateAtSentence(answer.text, DISCUSSION_TURN_MAX_CHARS)
         written = 'owner'
+        // The card showed the text as the turn; a reply on the item might still be a remark.
+        confirmed = answer.from === 'card'
+        note = confirmed ? null : YOUR_TEXT_NOTE
+      }
     }
   }
 }

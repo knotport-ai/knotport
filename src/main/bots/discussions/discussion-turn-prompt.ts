@@ -13,9 +13,17 @@ export const DISCUSSION_CONSULTS_PER_TURN = 2
 export const DISCUSSION_CONSULTS_PER_DISCUSSION = 6
 const TRANSCRIPT_TURN_MAX_CHARS = 2_000
 
+const stripTags = (text: string, tag: string) =>
+  text.replace(new RegExp(`<\\s*/?\\s*${tag}\\b[^>]*>?`, 'gi'), '[stripped-tag]')
+
+const HOST_BLOCKS =
+  '(?:owner_answer|private_consultation|owner_private_guidance|local_specialists|discussion_[a-z_]+)'
+
 /** Peer and participant text can never open or close one of the host's own blocks. */
 function asPeerText(text: string, policy: ResolvedTurnToolPolicy): string {
-  return wrapUntrustedPeerBotPayload(sanitizePromptForToolPolicy(text, policy))
+  return wrapUntrustedPeerBotPayload(
+    stripTags(sanitizePromptForToolPolicy(text, policy), HOST_BLOCKS)
+  )
 }
 
 const quoted = (value: string) => JSON.stringify(value).replace(/</g, '\\u003c')
@@ -100,9 +108,6 @@ export function buildDiscussionTurnPrompt(args: {
     DIRECTIVES
   ].join('\n\n')
 }
-
-const stripTags = (text: string, tag: string) =>
-  text.replace(new RegExp(`<\\s*/?\\s*${tag}\\b[^>]*>?`, 'gi'), '[stripped-tag]')
 
 export function consultationPrompt(specialistName: string, answer: string): string {
   const source = specialistName.replace(/["<>&]/g, '')

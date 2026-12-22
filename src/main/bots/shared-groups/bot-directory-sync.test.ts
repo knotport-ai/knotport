@@ -52,6 +52,19 @@ it('announces that its bots understand discussions, without which the server ref
   expect(registerBots.mock.calls[0]?.[1].bots[0]?.capabilities).toMatchObject({ bot_discussion: 1 })
 })
 
+it('announces discussions only for a bot that can hold them without web access', async () => {
+  const { directory, registerBots } = setup({
+    listBots: () => [
+      { ...bot, id: 'dots', agent: 'openai-dots' },
+      { ...bot, id: 'chained', agent: 'antigravity', fallbacks: [{ agent: 'codex' }] }
+    ]
+  })
+  await directory.onSignedIn()
+  const [dots, chained] = registerBots.mock.calls[0]![1].bots
+  expect(dots!.capabilities).toEqual({ web_search: true })
+  expect(chained!.capabilities).toMatchObject({ bot_discussion: 1 })
+})
+
 it('publishes the initial sync, without flicker on keepalive, and clears on sign-out', async () => {
   const { directory, states } = setup()
   expect(directory.snapshot().syncState).toBe('idle')

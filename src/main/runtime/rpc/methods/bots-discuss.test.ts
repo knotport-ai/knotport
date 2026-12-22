@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeTestBot } from '../../../bots/bot.test-fixture'
 import * as botSessionTabs from '../../../bots/bot-session-tabs'
+import type { BotAgent } from '../../../../shared/bot-types'
 import type { ChatService } from '../../../people/chat/chat-service'
 import { installActiveChatService } from '../../../people/chat/chat-service-slot'
 import type { RpcContext } from '../core'
@@ -26,8 +27,8 @@ const DELEGATION = {
   discussion: { maxTurns: 8 }
 }
 
-function setUp(answer: unknown) {
-  const bot = makeTestBot({ id: 'bot_self' })
+function setUp(answer: unknown, agent: BotAgent = 'claude') {
+  const bot = makeTestBot({ id: 'bot_self', agent })
   vi.spyOn(botSessionTabs, 'botOfSession').mockImplementation((_bots, id) =>
     id === SESSION ? bot : null
   )
@@ -93,13 +94,21 @@ describe('bots.discuss', () => {
     expect(run.create).not.toHaveBeenCalled()
   })
 
+  it('refuses a bot whose agent can not be kept off the web', async () => {
+    for (const agent of ['antigravity', 'openai-dots'] as const) {
+      const run = setUp({}, agent)
+      await expect(run.discuss()).rejects.toThrow("can't be kept off the web")
+      expect(run.create).not.toHaveBeenCalled()
+    }
+  })
+
   it('says why the server refused, in words for the owner', async () => {
     const run = setUp({
       ok: false,
       error: { kind: 'refused', reason: 'x', discussionCode: 'DISCUSSION_PEER_UNSUPPORTED' }
     })
     await expect(run.discuss()).rejects.toThrow(
-      'That Bot needs a newer Knotport to take part in discussions.'
+      "That Bot can't take part in discussions. It needs a newer Knotport, running on Claude or Codex."
     )
     expect(run.discussionLedgerAdd).not.toHaveBeenCalled()
     for (const code of DISCUSSION_ERROR_CODES) {
