@@ -11,7 +11,7 @@ export const LINEAR_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
       'Reads the key from stdin so it never lands in shell history or a process list.',
-      'Each Knotport host keeps its own Linear connection. For a paired server, add it in Knotport (Settings > Integrations > Linear, with that server picked in the Host menu) or run this command on the server itself.'
+      'Each Knotport host keeps its own Linear connection. For a paired server, add it in Knotport (Settings > Connections > Linear, with that server picked in the Host menu) or run this command on the server itself.'
     ],
     examples: [
       'printf %s "$LINEAR_API_KEY" | knotport linear connect',

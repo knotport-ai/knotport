@@ -5817,7 +5817,7 @@
           "0b4a7d23ab": "Signing in",
           "217beb0658": "GitHub",
           "27743304b1": "Linear",
-          "277f30eb34": "Linear, GitLab, Bitbucket, Azure DevOps, and Gitea live in Settings > Integrations.",
+          "277f30eb34": "Linear, GitLab, Bitbucket, Azure DevOps, and Gitea live in Settings > Connections.",
           "3a3e360289": "More task sources",
           "4983ae7433": "Add Linear access with a Personal API key. Full-access keys can show every team the key owner can access.",
           "50db38cf4b": "Pull requests, issues, and check status.",
@@ -8902,7 +8902,7 @@
           "howToUse": "Example prompts",
           "howToUseDescription": "Click a card to copy a prompt. Use these in a Linear-linked worktree after the skill is installed.",
           "manageConnectionHint": "Review connected Linear workspaces and API keys in",
-          "manageConnectionLink": "Integrations",
+          "manageConnectionLink": "Connections",
           "skillTitle": "Linear skill",
           "title": "Linear"
         },
@@ -10362,14 +10362,12 @@
           "a737a4bb22": "Find and customize keyboard shortcuts.",
           "acc7bbdefd": "Press Esc again to exit settings",
           "ad9788036f": "Choose how links open and manage browser data.",
-          "b07041697f": "Manage the services you and your bots use.",
           "b79b5b31e9": "Choose your shell and how terminal sessions behave.",
           "c0900fa64a": "Task sources",
           "c2bb9fc528": "Floating workspace",
           "c2ee313198": "Use SSH to work with files, terminals and Git remotely.",
           "c46215ea03": "Browser",
           "c7ad095d96": "Loading settings...",
-          "c9ca101a3b": "Integrations",
           "cfa34f4465": "Set branch names, base refs and Git AI Author preferences.",
           "d09b9d8f00": "Git & source control",
           "d0b7021d64": "Choose how to select and paste text.",
@@ -10733,10 +10731,10 @@
           "09ae2d7c51": "Linear",
           "30255b39dc": "Task providers",
           "7c5d7fdc20": "GitLab",
-          "connectCodeHostDescription": "Install and authenticate the CLI under Integrations so Knotport can load issues.",
-          "connectInIntegrations": "Open Integrations",
+          "connectCodeHostDescription": "Install and authenticate the CLI under Connections so Knotport can load issues.",
+          "connectInIntegrations": "Open Connections",
           "connectProviderTitle": "Connect {{provider}}",
-          "connectionCheckUnavailable": "Knotport couldn't check this connection. Try again, or open Integrations for setup details.",
+          "connectionCheckUnavailable": "Knotport couldn't check this connection. Try again, or open Connections for setup details.",
           "e14063e727": "GitHub",
           "githubDescription": "Browse GitHub issues and start workspaces from them.",
           "gitlabDescription": "Browse GitLab issues and start workspaces from them.",
@@ -10744,9 +10742,9 @@
           "incompleteBannerBodyWithLinear": "Hide providers you do not use, or expand a card and finish its steps. For Linear: API access, the agent skill, and Show in Tasks.",
           "incompleteBannerTitle": "Some visible providers still need setup",
           "integrationsHint": "Credentials for all providers also live under",
-          "integrationsLink": "Integrations",
+          "integrationsLink": "Connections",
           "linearDescription": "Connect Linear, install the agent skill, and show it in Tasks.",
-          "openIntegrations": "Integrations",
+          "openIntegrations": "Connections",
           "providersDescription": "Each card walks through connection (and skill, for Linear) plus whether it appears in Tasks.",
           "retryConnection": "Try again",
           "setupDescription": "Finish connect + visibility for each provider in one place. Linear also needs the agent skill so coding agents can read and update tickets. At least one provider must stay visible.",
@@ -17826,12 +17824,10 @@
         "1e761cff2b": "Mobile Emulator",
         "1f452cbd4c": "Selection and editing behavior.",
         "225071c560": "Experimental",
-        "2b043783ef": "Integrations",
         "2cd4ea75da": "Workspace defaults, app setup, and maintenance.",
         "2d0659f6f0": "Global terminal, browser, and markdown tabs.",
         "2eece16ad1": "Notifications",
         "31e57d1c70": "Use existing machines over SSH for files, terminals, Git, and workspaces.",
-        "33a5e1d597": "Connect apps, Git hosts, and bridges for your profile and bots.",
         "3d65d3f1b9": "Configure mobile emulator support for Knotport and coding agents.",
         "3fc3db144f": "Quick Commands",
         "40d80bad8a": "Beta",
@@ -31022,7 +31018,7 @@
       "appConnections": {
         "title": "App connections",
         "description": "Sign in to Google, GitHub, and Linear once on this computer, then set each bot's access in its panel. A bot's own Slack app is set up there too.",
-        "openIntegrations": "Open Integrations"
+        "openIntegrations": "Open Connections"
       },
       "permissionSameAsChatsResolvedDescription": "Starts like any new chat (currently {{mode}}).",
       "botPreferences": "Manage settings for {{name}}.",
@@ -32665,7 +32661,6 @@
     },
     "contextConnectors": {
       "title": "Unified context connectors",
-      "description": "Connect external tools once for this profile. Indexed items stay local in encrypted storage.",
       "indexedCount": "{{count}} items indexed",
       "neverSynced": "Not synced yet",
       "syncedJustNow": "Synced just now",
@@ -32676,15 +32671,6 @@
       "disconnect": "Disconnect",
       "syncSuccess": "Connector synced",
       "disconnectSuccess": "Connector disconnected",
-      "pendingApprovalsBadge": "{{count}} pending approval",
-      "pendingApprovalsTitle": "Pending write approvals",
-      "pendingApprovalsDescription": "Review queued bot write actions before they execute against connected tools.",
-      "approvalBotLabel": "Bot {{botId}}",
-      "approve": "Approve",
-      "reject": "Reject",
-      "approveSuccess": "Write action approved and executed",
-      "rejectSuccess": "Write action rejected",
-      "perBotCrossLinkNote": "Individual bot access levels (Off, Read, Ask on write, Auto write) are configured per bot in the bot right panel.",
       "status": {
         "connected": "Connected",
         "disconnected": "Disconnected",
@@ -32699,7 +32685,6 @@
         "timneh": "timneh",
         "approvals": "approvals"
       },
-      "pendingApprovalsBadgePlural": "{{count}} pending approvals",
       "connect": "Connect",
       "connecting": "Connecting…",
       "connectSuccess": "{{name}} connected",
@@ -32727,7 +32712,6 @@
         "showToken": "Show token",
         "hideToken": "Hide token"
       },
-      "connectedAppsTitle": "Connected apps",
       "hints": {
         "google": "Gmail, Calendar, and Drive",
         "github": "Pull requests, issues, and repository context",
@@ -32736,10 +32720,7 @@
         "timneh": "Personal local memory node"
       },
       "slackHistoryName": "Slack history (read-only token)",
-      "signOut": {
-        "title": "Sign out of {{name}}?",
-        "description": "This signs {{account}} out of this computer. Every bot, terminal, and app here that uses it stops until you sign in again. To stop one bot, change its access in its panel instead."
-      }
+      "signOut": {}
     },
     "remoteMcp": {
       "title": "Remote MCP Server (ChatGPT / Claude)",
@@ -32852,7 +32833,209 @@
       "revokeOwnerBotExecution": "Remove owner Bot access",
       "approveOwnerBotExecution": "Allow owner Bot access"
     },
-    "quickTipsDescription": "Learn the essentials of Knotport step by step."
+    "quickTipsDescription": "Learn the essentials of Knotport step by step.",
+    "connections": {
+      "accounts": {
+        "description": "Signed in once on this computer, and used by the bots and agents you allow.",
+        "title": "Host shared accounts"
+      },
+      "agents": {
+        "attach": "Attach",
+        "attachAny": "Attach an agent",
+        "attached": "Attached",
+        "attachNamed": "Attach {{name}}",
+        "description": "Agents outside Knotport that use this computer’s accounts through it.",
+        "detach": "Detach…",
+        "detachConfirm": "Detach",
+        "detachNote": "Removes Knotport’s entry from {{file}} and stops {{name}} from using your accounts. Nothing else in that file changes.",
+        "detachTitle": "Detach {{name}}?",
+        "editedLeave": "Leave the file",
+        "editedNote": "{{name}} can no longer use your accounts. You changed Knotport’s entry in {{file}}, so it was left as it is.",
+        "editedRemove": "Remove it anyway",
+        "editedTitle": "Remove the entry you changed?",
+        "empty": "Let Claude Code, Codex or Cursor use the accounts on this computer. Reads work at once; every change waits for your approval here or on your phone. They never see a token.",
+        "entryDescription": "What Knotport wrote. The key is hidden; attach again to replace it.",
+        "entryTitle": "Setup entry for {{name}}",
+        "everyServer": "Every server on Knotport’s list",
+        "http": "Local HTTP",
+        "itsFile": "its MCP file",
+        "lastUsed": "Last used: {{when}}",
+        "name": "Name",
+        "neverUsed": "Not used yet",
+        "noServers": "None",
+        "rename": "Rename…",
+        "renameConfirm": "Rename",
+        "renameTitle": "Rename {{name}}",
+        "serve": "Serve through Knotport",
+        "served": "Served through Knotport",
+        "serveNote": "{{agent}} will see two sets of {{group}} tools unless you turn its own server off there. Knotport won’t change it.",
+        "serveTitle": "Serve {{group}} through Knotport?",
+        "sharedServers": "Shared MCP servers",
+        "showEntry": "Show setup entry",
+        "stdio": "Command line",
+        "title": "External agents",
+        "yieldAgain": "Yield again"
+      },
+      "apple": {
+        "alwaysAsks": "This Mac asks before each change",
+        "connectFirst": "Connect Apple sources from Connectors on this Mac.",
+        "thisMac": "On this Mac"
+      },
+      "attach": {
+        "already": "{{agent}} is already attached.",
+        "confirm": "Add to {{agent}}",
+        "done": "Added to {{agent}}. Restart it to load Knotport’s tools.",
+        "oneEntry": "Knotport adds one entry and changes nothing else in this file.",
+        "pick": "Pick the agent that should use this computer’s accounts.",
+        "serveInstead": "Serve through Knotport instead",
+        "skipped": "Skipped: {{agent}} already has its own “{{name}}”",
+        "willSee": "What it will see"
+      },
+      "cloud": {
+        "detail": "Claude cloud connector",
+        "note": "A Claude cloud connector. It lives in your Claude account, so only Claude can use it. Knotport doesn’t change or copy it. To use the same service from other agents, share this computer’s account above.",
+        "only": "Claude-only",
+        "useShared": "Use the shared account"
+      },
+      "description": "Accounts, agents and MCP servers this computer shares.",
+      "discovered": {
+        "description": "Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to Knotport’s MCP servers.",
+        "empty": "No MCP servers found in your agents’ settings.",
+        "foundIn": "Found in {{agents}}",
+        "inAgents": "In {{count}} agents",
+        "project": "Project: {{names}}",
+        "rescan": "Rescan",
+        "sharedWith": "Shared with {{names}}",
+        "title": "Discovered local MCP servers",
+        "unknownFolder": "Belongs to a folder Knotport doesn’t know, so it can’t be shared.",
+        "unreadable": "Knotport couldn’t read the MCP settings of {{agents}}, so their servers are missing here."
+      },
+      "google": {
+        "calendar": "Calendar",
+        "drive": "Drive",
+        "mail": "Mail"
+      },
+      "identities": {
+        "alsoShared_one": "Also uses {{count}} shared account",
+        "alsoShared_other": "Also uses {{count}} shared accounts",
+        "description": "Belongs to one bot. Not shared with other bots, agents or your terminal.",
+        "empty": "Every bot uses the accounts shared from this computer.",
+        "manage": "Manage",
+        "manageNamed": "Manage {{app}} of {{bot}}",
+        "signIn": "Needs sign-in",
+        "title": "Bot identities"
+      },
+      "needsYou": {
+        "badge": "{{count}} waiting",
+        "count_one": "{{count}} request waiting",
+        "count_other": "{{count}} requests waiting",
+        "description": "Nothing is sent until you approve it here, in the chat or on your phone.",
+        "details": "What it will send",
+        "someBot": "A bot on this computer",
+        "title": "Needs you",
+        "wants": "{{requester}} wants to {{summary}}"
+      },
+      "repos": {
+        "invalid": "Use owner/name.",
+        "label": "Repositories {{name}} may change without asking",
+        "lastConfirm": "Remove",
+        "lastDescription": "{{name}} goes back to Ask on write.",
+        "lastTitle": "Remove the last repository?",
+        "limit": "Limit…",
+        "needed": "Auto write on GitHub needs at least one repository. Merges and approvals still ask every time.",
+        "note": "Changes elsewhere are refused. Merges and approvals still ask every time.",
+        "placeholder": "owner/name",
+        "remove": "Remove {{repo}}"
+      },
+      "revoke": {
+        "action": "Revoke…",
+        "elsewhere": "{{name}} can’t be revoked from here. Revoke it in your {{name}} settings.",
+        "ghWarning": "This also signs out gh in your terminal. Git pushes, gh commands and every bot and agent using {{account}} on this computer stop working until you run gh auth login again.",
+        "githubElsewhere": "GitHub can’t be revoked from here. Open GitHub → Settings → Applications to revoke GitHub CLI.",
+        "how": "How far to go",
+        "knotportOnlyNote": "Removes the sign-in from Knotport for every bot and agent.",
+        "noPrincipal": "No bot or agent can use this account now.",
+        "onePrincipal": "Stop one bot or agent",
+        "onePrincipalNote": "Turns its access off. The account stays signed in.",
+        "openGitHub": "Open GitHub",
+        "provider": "Revoke at {{name}}",
+        "providerNote": "Signs out here and ends Knotport’s access at {{name}}, so no copy of the sign-in works anywhere.",
+        "revoke": "Revoke",
+        "signOut": "Sign out",
+        "signOutGh": "Sign out of GitHub and gh",
+        "stopAccess": "Stop access",
+        "thisComputer": "Sign out on this computer",
+        "thisComputerNote": "Removes the sign-in here for every bot, every agent and your terminal.",
+        "title": "Revoke access to {{name}}",
+        "which": "Which bot or agent"
+      },
+      "sameSetting": "Changing an access here is the same setting as in a bot’s own Connectors panel.",
+      "search": {
+        "accounts": "accounts",
+        "agents": "agents",
+        "allowlist": "allowlist",
+        "attach": "attach",
+        "bots": "bots",
+        "codex": "codex",
+        "connections": "connections",
+        "cursor": "cursor",
+        "identities": "identities",
+        "integrations": "integrations",
+        "revoke": "revoke",
+        "share": "share"
+      },
+      "share": {
+        "action": "Share",
+        "folder": "Only works in its project",
+        "named": "Share {{name}}",
+        "nobody": "Attach an agent or add a bot first",
+        "own": "Already has its own"
+      },
+      "showAccess": "Who can use {{name}}",
+      "switched": {
+        "dismiss": "Dismiss",
+        "eachBot": "each bot",
+        "note": "You switched to {{account}}. Cloud connectors follow the account: open {{agent}} once to wake them, or share the accounts on this computer through Knotport instead.",
+        "otherAccount": "another account",
+        "wake": "Wake now"
+      },
+      "tag": {
+        "knotportOnly": "Knotport only",
+        "knotportOnlyNote": "Only Knotport holds this sign-in. Your terminal does not use it.",
+        "thisComputer": "This computer",
+        "thisComputerNote": "Signed in on this computer. Bots, agents and your terminal share this sign-in."
+      },
+      "time": {
+        "daysAgo": "{{count}} d ago",
+        "hoursAgo": "{{count}} h ago",
+        "justNow": "Just now",
+        "minutesAgo": "{{count}} min ago"
+      },
+      "title": "Connections",
+      "unavailable": {
+        "local": "Knotport couldn’t read this. Reopen Settings to try again.",
+        "remote": "Open the latest Knotport on that computer to manage these."
+      },
+      "usage": {
+        "accessLabel": "{{name}} access to {{connector}}",
+        "accounts": "{{chosen}} of {{total}} accounts",
+        "agents_one": "{{count}} agent",
+        "agents_other": "{{count}} agents",
+        "agentsHeading": "Agents",
+        "allReposBefore": "All repositories (from before)",
+        "bots_one": "{{count}} bot",
+        "bots_other": "{{count}} bots",
+        "botsHeading": "Bots",
+        "default": "Default",
+        "none": "No bot or agent uses this account yet.",
+        "notAttached": "Not attached",
+        "otherAccount": "Another account",
+        "repositories_one": "{{count}} repository",
+        "repositories_other": "{{count}} repositories",
+        "signedOut": "Account signed out",
+        "yielding": "Yielding to its own “{{name}}”"
+      }
+    }
   },
   "shell": {
     "uncConfirm": {
@@ -33170,9 +33353,9 @@
       "updateHost": "Update Knotport on {{host}} to switch branches from here."
     },
     "createReviewFailure": {
-      "authRequiredBitbucket": "Bitbucket is not authenticated. Next step: connect Bitbucket in Settings > Integrations, or set KNOTPORT_BITBUCKET_* in this environment.",
+      "authRequiredBitbucket": "Bitbucket is not authenticated. Next step: connect Bitbucket in Settings > Connections, or set KNOTPORT_BITBUCKET_* in this environment.",
       "authRequiredCommand": "{{providerName}} is not authenticated. Next step: run {{command}} in this environment.",
-      "authRequiredGitea": "Gitea is not authenticated. Next step: set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Integrations (or KNOTPORT_GITEA_API_BASE_URL) in this environment.",
+      "authRequiredGitea": "Gitea is not authenticated. Next step: set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Connections (or KNOTPORT_GITEA_API_BASE_URL) in this environment.",
       "authRequiredVariable": "{{providerName}} is not authenticated. Next step: set {{variable}} in this environment.",
       "baseHeadTitleRequired": "base branch, head branch, and title are required.",
       "baseNotOnRemote": "the base branch hasn't been pushed to the remote. Choose a pushed base or push it first.",
@@ -33195,9 +33378,9 @@
       "repositoryNotFound": "{{providerName}} could not find the repository. Check that the credential has write access to it.",
       "reviewLookupUnavailable": "Knotport could not confirm whether this branch already has a {{reviewLabel}}. Retry once the {{providerName}} lookup succeeds.",
       "sameBaseBranch": "choose a different base branch before creating a {{reviewLabel}}.",
-      "signInHintBitbucket": "Connect Bitbucket in Settings > Integrations",
+      "signInHintBitbucket": "Connect Bitbucket in Settings > Connections",
       "signInHintCommand": "Run {{command}} in this environment",
-      "signInHintGitea": "Set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Integrations",
+      "signInHintGitea": "Set KNOTPORT_GITEA_TOKEN and your Gitea server URL in Settings > Connections",
       "signInHintVariable": "Set {{variable}} in this environment",
       "stacked": {
         "stackConflict": "The pull request already belongs to a different GitHub stack.",
@@ -34875,7 +35058,7 @@
       },
       "connectorsPermissions": {
         "summary": "Connect tools like Gmail, GitHub, Linear, or Slack and scope Bot access.",
-        "connect": "Connect your tools under Integrations.",
+        "connect": "Connect your tools under Connections.",
         "access": "Choose Off, Read, Ask on write, or Auto write for each Bot."
       },
       "botsItems": {
@@ -34932,7 +35115,7 @@
       "summary": "Connect once per profile so indexed items stay local in encrypted storage.",
       "perBotTitle": "Per-Bot permission pills",
       "perBotDescription": "Choose how much access each Bot gets in its right panel or settings:",
-      "openIntegrations": "Open Integrations settings"
+      "openIntegrations": "Open Connections settings"
     },
     "groups": {
       "peopleBotsTitle": "People and Bots in one Group",

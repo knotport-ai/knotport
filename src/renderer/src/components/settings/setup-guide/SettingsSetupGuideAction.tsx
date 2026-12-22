@@ -34,7 +34,7 @@ export function SettingsSetupGuideAction({
     'profile-people': t('quickTips.profilePeople.openSettings', 'Open Profile Card settings'),
     'connectors-permissions': t(
       'quickTips.connectors.openIntegrations',
-      'Open Integrations settings'
+      'Open Connections settings'
     ),
     'bots-items': t('quickTips.botsItems.openBotSettings', 'Open Bot settings'),
     'ucp-network': t('quickTips.ucp.openNetworkButton', 'Open Network')

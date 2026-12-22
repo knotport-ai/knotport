@@ -2007,7 +2007,7 @@
       "appConnections": {
         "title": "應用程式連線",
         "description": "在這台電腦上登入一次 Google、GitHub 和 Linear，然後在每個機器人的面板中設定其存取權限。機器人自己的 Slack 應用程式也在那裡設定。",
-        "openIntegrations": "開啟整合"
+        "openIntegrations": "開啟連線"
       },
       "fallbacks": {
         "title": "備用模型",
@@ -2610,7 +2610,6 @@
     },
     "contextConnectors": {
       "title": "統一上下文連接器",
-      "description": "為此設定檔連接一次外部工具。索引內容會加密儲存在本機儲存空間中。",
       "indexedCount": "已索引 {{count}} 項",
       "neverSynced": "尚未同步",
       "syncedJustNow": "剛剛同步",
@@ -2621,15 +2620,6 @@
       "disconnect": "中斷連線",
       "syncSuccess": "連接器已同步",
       "disconnectSuccess": "已中斷連接器",
-      "pendingApprovalsBadge": "{{count}} 項待核准",
-      "pendingApprovalsTitle": "待核准的寫入操作",
-      "pendingApprovalsDescription": "在 Bot 對已連接工具執行寫入操作前進行審核。",
-      "approvalBotLabel": "Bot {{botId}}",
-      "approve": "核准",
-      "reject": "拒絕",
-      "approveSuccess": "已核准並執行寫入操作",
-      "rejectSuccess": "已拒絕寫入操作",
-      "perBotCrossLinkNote": "各個 Bot 的存取層級（關閉、唯讀、寫入前詢問、自動寫入）可在 Bot 右側面板中個別設定。",
       "status": {
         "connected": "已連線",
         "disconnected": "未連線",
@@ -2644,7 +2634,6 @@
         "timneh": "timneh",
         "approvals": "核准"
       },
-      "pendingApprovalsBadgePlural": "{{count}} 項待核准",
       "connect": "連線",
       "connecting": "正在連線…",
       "connectSuccess": "已連線 {{name}}",
@@ -2672,7 +2661,6 @@
         "showToken": "顯示權杖",
         "hideToken": "隱藏權杖"
       },
-      "connectedAppsTitle": "已連接的應用程式",
       "hints": {
         "google": "Gmail、日曆和雲端硬碟",
         "github": "提取要求、議題與儲存庫上下文",
@@ -2681,10 +2669,7 @@
         "timneh": "本機個人記憶節點"
       },
       "slackHistoryName": "Slack 歷史記錄（唯讀權杖）",
-      "signOut": {
-        "title": "登出 {{name}}？",
-        "description": "這會在這台電腦上登出 {{account}}。這裡使用它的所有機器人、終端機和應用程式都會停止，直到你重新登入。如果只想停用某個機器人，請在其面板中變更存取權限。"
-      }
+      "signOut": {}
     },
     "profileCard": {
       "aboutHeading": "簡介",
@@ -2786,6 +2771,208 @@
     },
     "skills": {
       "openSkillsLocalDescription": "瀏覽代理程式載入的技能、顯示其檔案或將其刪除。"
+    },
+    "connections": {
+      "accounts": {
+        "description": "在這台電腦上登入一次，供你允許的機器人和代理程式使用。",
+        "title": "本機共享帳號"
+      },
+      "agents": {
+        "attach": "接入",
+        "attachAny": "接入代理程式",
+        "attached": "已接入",
+        "attachNamed": "接入 {{name}}",
+        "description": "Knotport 以外的代理程式，透過 Knotport 使用這台電腦的帳號。",
+        "detach": "中斷接入…",
+        "detachConfirm": "中斷接入",
+        "detachNote": "從 {{file}} 中移除 Knotport 的項目，{{name}} 將不能再使用你的帳號。該檔案的其他內容不變。",
+        "detachTitle": "中斷 {{name}} 的接入？",
+        "editedLeave": "保留檔案",
+        "editedNote": "{{name}} 已不能使用你的帳號。你改過 {{file}} 中 Knotport 的項目，所以它保持原樣。",
+        "editedRemove": "仍然移除",
+        "editedTitle": "移除你改過的項目？",
+        "empty": "讓 Claude Code、Codex 或 Cursor 使用這台電腦上的帳號。讀取立即可用；每次變更都等你在這裡或手機上核准。它們看不到任何權杖。",
+        "entryDescription": "Knotport 寫入的內容。金鑰已隱藏；重新接入可更換它。",
+        "entryTitle": "{{name}} 的設定項目",
+        "everyServer": "Knotport 清單中的所有伺服器",
+        "http": "本機 HTTP",
+        "itsFile": "它的 MCP 檔案",
+        "lastUsed": "上次使用：{{when}}",
+        "name": "名稱",
+        "neverUsed": "尚未使用",
+        "noServers": "無",
+        "rename": "重新命名…",
+        "renameConfirm": "重新命名",
+        "renameTitle": "重新命名 {{name}}",
+        "serve": "改由 Knotport 提供",
+        "served": "由 Knotport 提供",
+        "serveNote": "{{agent}} 會看到兩套 {{group}} 工具，除非你在那邊關閉它自己的伺服器。Knotport 不會更動它。",
+        "serveTitle": "改由 Knotport 提供 {{group}}？",
+        "sharedServers": "共享的 MCP 伺服器",
+        "showEntry": "顯示設定項目",
+        "stdio": "命令列",
+        "title": "外部代理程式",
+        "yieldAgain": "重新讓出"
+      },
+      "apple": {
+        "alwaysAsks": "這台 Mac 會在每次變更前詢問",
+        "connectFirst": "請在這台 Mac 的「連接器」中連接 Apple 資料來源。",
+        "thisMac": "在這台 Mac 上"
+      },
+      "attach": {
+        "already": "{{agent}} 已經接入。",
+        "confirm": "加入 {{agent}}",
+        "done": "已加入 {{agent}}。重新啟動它以載入 Knotport 的工具。",
+        "oneEntry": "Knotport 只新增一個項目，不更動該檔案的其他內容。",
+        "pick": "選擇要使用這台電腦帳號的代理程式。",
+        "serveInstead": "改由 Knotport 提供",
+        "skipped": "已略過：{{agent}} 已有自己的「{{name}}」",
+        "willSee": "它能看到的內容"
+      },
+      "cloud": {
+        "detail": "Claude 雲端連接器",
+        "note": "Claude 雲端連接器。它屬於你的 Claude 帳號，只有 Claude 能使用。Knotport 不會變更或複製它。要讓其他代理程式使用同一服務，請共享上方這台電腦的帳號。",
+        "only": "僅限 Claude",
+        "useShared": "使用共享帳號"
+      },
+      "description": "這台電腦共享的帳號、代理程式和 MCP 伺服器。",
+      "discovered": {
+        "description": "來自你的代理程式自己的設定。Knotport 只讀取這些檔案，從不變更。共享時會將副本加入 Knotport 的 MCP 伺服器。",
+        "empty": "在你的代理程式設定中找不到 MCP 伺服器。",
+        "foundIn": "位於 {{agents}}",
+        "inAgents": "位於 {{count}} 個代理程式",
+        "project": "專案：{{names}}",
+        "rescan": "重新掃描",
+        "sharedWith": "已共享給 {{names}}",
+        "title": "發現的本機 MCP 伺服器",
+        "unknownFolder": "屬於 Knotport 不知道的資料夾，因此無法共享。",
+        "unreadable": "Knotport 無法讀取 {{agents}} 的 MCP 設定，因此這裡缺少它們的伺服器。"
+      },
+      "google": {
+        "calendar": "日曆",
+        "drive": "雲端硬碟",
+        "mail": "郵件"
+      },
+      "identities": {
+        "alsoShared_one": "還使用 {{count}} 個共享帳號",
+        "alsoShared_other": "還使用 {{count}} 個共享帳號",
+        "description": "屬於單一機器人，不與其他機器人、代理程式或你的終端機共享。",
+        "empty": "所有機器人都使用這台電腦共享的帳號。",
+        "manage": "管理",
+        "manageNamed": "管理 {{bot}} 的 {{app}}",
+        "signIn": "需要登入",
+        "title": "機器人身分"
+      },
+      "needsYou": {
+        "badge": "{{count}} 項等待中",
+        "count_one": "{{count}} 個請求等待中",
+        "count_other": "{{count}} 個請求等待中",
+        "description": "在你於此處、聊天或手機上核准之前，不會傳送任何內容。",
+        "details": "將傳送的內容",
+        "someBot": "這台電腦上的一個機器人",
+        "title": "需要你",
+        "wants": "{{requester}} 想要：{{summary}}"
+      },
+      "repos": {
+        "invalid": "請使用 owner/name 格式。",
+        "label": "{{name}} 無需詢問即可變更的儲存庫",
+        "lastConfirm": "移除",
+        "lastDescription": "{{name}} 將恢復為「寫入前詢問」。",
+        "lastTitle": "移除最後一個儲存庫？",
+        "limit": "限制…",
+        "needed": "GitHub 的自動寫入至少需要一個儲存庫。合併和核准仍會每次詢問。",
+        "note": "其他儲存庫的變更會被拒絕。合併和核准仍會每次詢問。",
+        "placeholder": "owner/name",
+        "remove": "移除 {{repo}}"
+      },
+      "revoke": {
+        "action": "撤銷…",
+        "elsewhere": "無法從這裡撤銷 {{name}}。請在你的 {{name}} 設定中撤銷。",
+        "ghWarning": "這也會讓終端機中的 gh 登出。在你重新執行 gh auth login 之前，這台電腦上使用 {{account}} 的 Git 推送、gh 命令以及所有機器人和代理程式都會停止運作。",
+        "githubElsewhere": "無法從這裡撤銷 GitHub。請開啟 GitHub → Settings → Applications 撤銷 GitHub CLI。",
+        "how": "撤銷範圍",
+        "knotportOnlyNote": "從 Knotport 移除登入，所有機器人和代理程式都會受影響。",
+        "noPrincipal": "目前沒有機器人或代理程式能使用此帳號。",
+        "onePrincipal": "停用一個機器人或代理程式",
+        "onePrincipalNote": "關閉它的存取權限。帳號保持登入。",
+        "openGitHub": "開啟 GitHub",
+        "provider": "在 {{name}} 撤銷",
+        "providerNote": "在這裡登出，並終止 Knotport 在 {{name}} 的存取，使該登入的任何副本都失效。",
+        "revoke": "撤銷",
+        "signOut": "登出",
+        "signOutGh": "登出 GitHub 和 gh",
+        "stopAccess": "停止存取",
+        "thisComputer": "在這台電腦上登出",
+        "thisComputerNote": "移除這裡的登入，所有機器人、代理程式和你的終端機都會受影響。",
+        "title": "撤銷對 {{name}} 的存取",
+        "which": "哪個機器人或代理程式"
+      },
+      "sameSetting": "在這裡變更存取權限，與在機器人自己的「連接器」面板中變更是同一項設定。",
+      "search": {
+        "accounts": "帳號",
+        "agents": "代理程式",
+        "allowlist": "允許清單",
+        "attach": "接入",
+        "bots": "機器人",
+        "codex": "codex",
+        "connections": "連線",
+        "cursor": "cursor",
+        "identities": "身分",
+        "integrations": "整合",
+        "revoke": "撤銷",
+        "share": "共享"
+      },
+      "share": {
+        "action": "共享",
+        "folder": "僅在其專案中可用",
+        "named": "共享 {{name}}",
+        "nobody": "請先接入代理程式或新增機器人",
+        "own": "已有自己的"
+      },
+      "showAccess": "誰可以使用 {{name}}",
+      "switched": {
+        "dismiss": "忽略",
+        "eachBot": "每個機器人",
+        "note": "你已切換到 {{account}}。雲端連接器跟隨帳號：開啟一次 {{agent}} 以喚醒它們，或改為透過 Knotport 共享這台電腦上的帳號。",
+        "otherAccount": "另一個帳號",
+        "wake": "立即喚醒"
+      },
+      "tag": {
+        "knotportOnly": "僅 Knotport",
+        "knotportOnlyNote": "只有 Knotport 保存此登入。你的終端機不使用它。",
+        "thisComputer": "本機",
+        "thisComputerNote": "已在這台電腦上登入。機器人、代理程式和你的終端機共用此登入。"
+      },
+      "time": {
+        "daysAgo": "{{count}} 天前",
+        "hoursAgo": "{{count}} 小時前",
+        "justNow": "剛剛",
+        "minutesAgo": "{{count}} 分鐘前"
+      },
+      "title": "連線",
+      "unavailable": {
+        "local": "Knotport 無法讀取此內容。請重新開啟設定再試。",
+        "remote": "請在那台電腦上開啟最新版 Knotport 來管理這些內容。"
+      },
+      "usage": {
+        "accessLabel": "{{name}} 對 {{connector}} 的存取權限",
+        "accounts": "{{total}} 個帳號中的 {{chosen}} 個",
+        "agents_one": "{{count}} 個代理程式",
+        "agents_other": "{{count}} 個代理程式",
+        "agentsHeading": "代理程式",
+        "allReposBefore": "所有儲存庫（沿用先前的設定）",
+        "bots_one": "{{count}} 個機器人",
+        "bots_other": "{{count}} 個機器人",
+        "botsHeading": "機器人",
+        "default": "預設",
+        "none": "還沒有機器人或代理程式使用此帳號。",
+        "notAttached": "未接入",
+        "otherAccount": "其他帳號",
+        "repositories_one": "{{count}} 個儲存庫",
+        "repositories_other": "{{count}} 個儲存庫",
+        "signedOut": "帳號已登出",
+        "yielding": "讓位給它自己的「{{name}}」"
+      }
     }
   },
   "menu": {
@@ -4008,8 +4195,6 @@
         "85f4fd7710": "任務來源",
         "ab4b21b58e": "分支命名、基礎參照和 Git AI Author。",
         "09607cb0fe": "Git 和原始碼控制",
-        "33a5e1d597": "為你的設定檔與機器人連接應用程式、Git 託管平台與橋接服務。",
-        "2b043783ef": "整合",
         "2cd4ea75da": "工作區預設值、應用程式設定和維護。",
         "13241992bd": "一般",
         "724c440e72": "入門",
@@ -10588,8 +10773,6 @@
           "b79b5b31e9": "Shell、算繪器、工作階段和終端機行為。",
           "3de4bbb841": "終端機",
           "cfa34f4465": "分支命名、基底參照和 Git AI Author。",
-          "b07041697f": "為你的設定檔與機器人連接應用程式、Git 託管平台與橋接服務。",
-          "c9ca101a3b": "整合",
           "f9b77539fd": "工作區預設值、應用程式設定和維護。",
           "7807c11c4d": "一般",
           "5063bb47a5": "語音",
@@ -10835,11 +11018,11 @@
           "7c5d7fdc20": "GitLab",
           "e14063e727": "GitHub",
           "connectProviderTitle": "連線 {{provider}}",
-          "connectCodeHostDescription": "在整合中安裝並驗證 CLI，以便 Knotport 載入議題。",
-          "connectionCheckUnavailable": "Knotport 無法檢查此連線。請重試，或開啟「整合」檢視設定詳情。",
+          "connectCodeHostDescription": "在連線中安裝並驗證 CLI，以便 Knotport 載入議題。",
+          "connectionCheckUnavailable": "Knotport 無法檢查此連線。請重試，或開啟「連線」檢視設定詳情。",
           "retryConnection": "重試",
-          "openIntegrations": "整合",
-          "connectInIntegrations": "開啟整合",
+          "openIntegrations": "連線",
+          "connectInIntegrations": "開啟連線",
           "githubDescription": "瀏覽 GitHub 議題並從中啟動工作區。",
           "gitlabDescription": "瀏覽 GitLab 議題並從中啟動工作區。",
           "linearDescription": "連線 Linear、安裝代理程式技能並將其顯示在任務中。",
@@ -10849,7 +11032,7 @@
           "incompleteBannerBody": "隱藏不使用的供應商，或展開卡片並完成其中的步驟。",
           "providersDescription": "每張卡片都會引導你完成連線、任務顯示設定；Linear 還包括技能設定。",
           "integrationsHint": "所有供應商的憑證也可在此管理：",
-          "integrationsLink": "整合",
+          "integrationsLink": "連線",
           "skillHint": "。連線 Linear 後，可在設定 → Linear 中檢視使用示例。",
           "incompleteBannerBodyWithLinear": "隱藏不使用的供應商，或展開卡片並完成其中的步驟。Linear 需要 API 存取權限、代理程式技能以及在任務中顯示。",
           "30255b39dc": "任務提供者"
@@ -13410,7 +13593,7 @@
           "howToUse": "提示詞範例",
           "howToUseDescription": "點選卡片即可複製提示詞。安裝技能後，請在關聯 Linear 的工作樹中使用。",
           "manageConnectionHint": "檢視已連線的 Linear 工作區和 API 金鑰，請前往",
-          "manageConnectionLink": "整合"
+          "manageConnectionLink": "連線"
         },
         "MobileRelayBetaNotice": {
           "notice": "Knotport 閘道目前處於測試階段。"
@@ -16714,7 +16897,7 @@
           "showMoreAgents": "再顯示 {{value0}} 個代理程式 →"
         },
         "IntegrationsStep": {
-          "277f30eb34": "Linear、GitLab、Bitbucket、Azure DevOps 和 Gitea 位於「設定」>「整合」中。",
+          "277f30eb34": "Linear、GitLab、Bitbucket、Azure DevOps 和 Gitea 位於「設定」>「連線」中。",
           "3a3e360289": "更多任務來源",
           "80e3ce0bc9": "重新檢查",
           "04ef416712": "新增 Linear 存取",
@@ -24591,10 +24774,10 @@
     "createReviewFailure": {
       "authRequiredCommand": "{{providerName}} 尚未通過身分驗證。下一步：在此環境中執行 {{command}}。",
       "authRequiredVariable": "{{providerName}} 尚未通過身分驗證。下一步：在此環境中設定 {{variable}}。",
-      "authRequiredBitbucket": "Bitbucket 尚未通過身分驗證。下一步：在「設定 > 整合」中連結 Bitbucket，或在此環境中設定 KNOTPORT_BITBUCKET_*。",
+      "authRequiredBitbucket": "Bitbucket 尚未通過身分驗證。下一步：在「設定 > 連線」中連結 Bitbucket，或在此環境中設定 KNOTPORT_BITBUCKET_*。",
       "signInHintCommand": "在此環境中執行 {{command}}",
       "signInHintVariable": "在此環境中設定 {{variable}}",
-      "signInHintBitbucket": "在「設定 > 整合」中連結 Bitbucket",
+      "signInHintBitbucket": "在「設定 > 連線」中連結 Bitbucket",
       "dirty": "請先提交或捨棄本機變更，再建立 {{reviewLabel}}。",
       "detachedHead": "請先切換至分支，再建立 {{reviewLabel}}。",
       "defaultBranch": "請先選擇功能分支，再建立 {{reviewLabel}}。",
@@ -24635,7 +24818,9 @@
         "stackRegistrationUnavailable": "PR 已建立，但此存放庫無法使用 GitHub 堆疊。",
         "stackRegistrationFailed": "PR 已建立，但 GitHub 無法將其加入堆疊。請重試以完成堆疊註冊。"
       },
-      "baseHeadTitleRequired": "必須提供基底分支、來源分支和標題。"
+      "baseHeadTitleRequired": "必須提供基底分支、來源分支和標題。",
+      "authRequiredGitea": "Gitea 尚未通過身分驗證。下一步：在此環境中設定 KNOTPORT_GITEA_TOKEN，並在「設定 > 連線」中填寫 Gitea 伺服器 URL（或設定 KNOTPORT_GITEA_API_BASE_URL）。",
+      "signInHintGitea": "設定 KNOTPORT_GITEA_TOKEN，並在「設定 > 連線」中填寫 Gitea 伺服器 URL"
     },
     "model": {
       "auto": "自動",
@@ -31687,7 +31872,7 @@
       },
       "connectorsPermissions": {
         "summary": "連接 Gmail、GitHub、Linear 或 Slack 等工具，並設定 Bot 的存取權限。",
-        "connect": "在「整合」中連接你的工具。",
+        "connect": "在「連線」中連接你的工具。",
         "access": "為每個 Bot 選擇關閉、讀取、寫入前詢問或自動寫入。"
       },
       "botsItems": {
@@ -31744,7 +31929,7 @@
       "summary": "每個設定檔只需連接一次，索引資料會加密保存在本機。",
       "perBotTitle": "依 Bot 設定權限按鈕",
       "perBotDescription": "在每個 Bot 的右側面板或設定中調整存取層級：",
-      "openIntegrations": "開啟整合設定"
+      "openIntegrations": "開啟連線設定"
     },
     "groups": {
       "peopleBotsTitle": "聯絡人與 Bot 同聚群組",

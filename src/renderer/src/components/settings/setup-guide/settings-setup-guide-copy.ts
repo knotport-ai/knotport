@@ -67,7 +67,7 @@ export function getSettingsSetupGuideCopy(
         tips: [
           t(
             'quickTips.settingsList.connectorsPermissions.connect',
-            'Connect your tools under Integrations.'
+            'Connect your tools under Connections.'
           ),
           t(
             'quickTips.settingsList.connectorsPermissions.access',

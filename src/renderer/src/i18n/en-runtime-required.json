@@ -4086,6 +4086,38 @@
         "neverHeading_other": "Never saved for {{count}} sites"
       }
     },
+    "connections": {
+      "identities": {
+        "alsoShared_one": "Also uses {{count}} shared account",
+        "alsoShared_other": "Also uses {{count}} shared accounts"
+      },
+      "needsYou": {
+        "count_one": "{{count}} request waiting",
+        "count_other": "{{count}} requests waiting"
+      },
+      "search": {
+        "accounts": "accounts",
+        "agents": "agents",
+        "allowlist": "allowlist",
+        "attach": "attach",
+        "bots": "bots",
+        "codex": "codex",
+        "connections": "connections",
+        "cursor": "cursor",
+        "identities": "identities",
+        "integrations": "integrations",
+        "revoke": "revoke",
+        "share": "share"
+      },
+      "usage": {
+        "agents_one": "{{count}} agent",
+        "agents_other": "{{count}} agents",
+        "bots_one": "{{count}} bot",
+        "bots_other": "{{count}} bots",
+        "repositories_one": "{{count}} repository",
+        "repositories_other": "{{count}} repositories"
+      }
+    },
     "contextConnectors": {
       "hints": {
         "github": "Pull requests, issues, and repository context",

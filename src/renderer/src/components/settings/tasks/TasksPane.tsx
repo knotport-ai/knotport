@@ -224,7 +224,7 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
           className="h-auto p-0 text-xs align-baseline"
           onClick={() => openIntegrations()}
         >
-          {t('auto.components.settings.TasksPane.integrationsLink', 'Integrations')}
+          {t('auto.components.settings.TasksPane.integrationsLink', 'Connections')}
         </Button>
         {t(
           'auto.components.settings.TasksPane.skillHint',

@@ -171,7 +171,7 @@ describe('Quick tips unified modal', () => {
       for (const modeLabel of ['Off', 'Read', 'Ask on write', 'Auto write']) {
         expect(screen.getByRole('radio', { name: modeLabel })).toBeTruthy()
       }
-      fireEvent.click(screen.getByText('Open Integrations settings'))
+      fireEvent.click(screen.getByText('Open Connections settings'))
       expect(openSettingsTarget).toHaveBeenCalledWith({ pane: 'integrations', repoId: null })
 
       act(() => {

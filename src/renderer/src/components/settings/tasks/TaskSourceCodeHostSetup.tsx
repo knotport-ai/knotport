@@ -16,11 +16,11 @@ export function CodeHostSetupSteps(
   const connectionDescription = props.unavailable
     ? t(
         'auto.components.settings.TasksPane.connectionCheckUnavailable',
-        "Knotport couldn't check this connection. Try again, or open Integrations for setup details."
+        "Knotport couldn't check this connection. Try again, or open Connections for setup details."
       )
     : t(
         'auto.components.settings.TasksPane.connectCodeHostDescription',
-        'Install and authenticate the CLI under Integrations so Knotport can load issues.'
+        'Install and authenticate the CLI under Connections so Knotport can load issues.'
       )
 
   return (
@@ -44,11 +44,8 @@ export function CodeHostSetupSteps(
             {props.unavailable
               ? t('auto.components.settings.TasksPane.retryConnection', 'Try again')
               : props.connected
-                ? t('auto.components.settings.TasksPane.openIntegrations', 'Integrations')
-                : t(
-                    'auto.components.settings.TasksPane.connectInIntegrations',
-                    'Open Integrations'
-                  )}
+                ? t('auto.components.settings.TasksPane.openIntegrations', 'Connections')
+                : t('auto.components.settings.TasksPane.connectInIntegrations', 'Open Connections')}
           </Button>
         }
       />

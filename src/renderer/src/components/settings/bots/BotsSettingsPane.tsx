@@ -128,7 +128,7 @@ export function BotsSettingsPane({
               size="xs"
               onClick={() => openSettingsTarget({ pane: 'integrations', repoId: null })}
             >
-              {t('settings.bots.appConnections.openIntegrations', 'Open Integrations')}
+              {t('settings.bots.appConnections.openIntegrations', 'Open Connections')}
               <ArrowRight className="size-3" aria-hidden="true" />
             </Button>
           }

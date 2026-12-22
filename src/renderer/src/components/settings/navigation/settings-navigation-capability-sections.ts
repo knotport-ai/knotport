@@ -223,10 +223,10 @@ export function buildSetupSettingsSections(
       : []),
     {
       id: 'integrations',
-      title: t('auto.hooks.useSettingsNavigationMetadata.2b043783ef', 'Integrations'),
+      title: t('settings.connections.title', 'Connections'),
       description: t(
-        'auto.hooks.useSettingsNavigationMetadata.33a5e1d597',
-        'Connect apps, Git hosts, and bridges for your profile and bots.'
+        'settings.connections.description',
+        'Accounts, agents and MCP servers this computer shares.'
       ),
       icon: Blocks,
       searchEntries: getIntegrationsPaneSearchEntries(),
