@@ -31824,6 +31824,12 @@
         "awaits": "{{name}} 님을 기다리는 중",
         "pausedBudget": "일시 중지됨: 남은 턴 없음",
         "pausedStalled": "일시 중지됨: 다음 Bot 사용 불가"
+      },
+      "ask": {
+        "approve": "이 합의안을 승인할까요?",
+        "continue": "이 토론을 계속할까요?",
+        "accept": "이 요청을 수락할까요?",
+        "cannotWrite": "지금은 이 채팅에 메시지를 쓸 수 없습니다."
       }
     }
   },

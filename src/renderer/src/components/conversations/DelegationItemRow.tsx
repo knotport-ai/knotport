@@ -1,5 +1,5 @@
 // One delegation or discussion in the panel, in the shape of a bot item's row: faces, status, number,
-// title and age, and the whole row opens it.
+// title and age, what it asks the viewer while it needs them, and the whole row opens it.
 import { useLayoutEffect, useRef } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,8 +10,12 @@ import { cn } from '@/lib/class-names'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
+import { BotRowHoverCard } from '../bots/BotPanelRow'
 import { BotItemNumberColumn } from '../bots/items/BotItemNumberColumn'
+import { BotItemOwnerActionLine, BotItemQuestionCard } from '../bots/items/BotItemOwnerAction'
 import { BotItemStatusGlyph } from '../bots/items/BotItemStatusGlyph'
+import { BOT_ITEM_ROW_HOVER_ACTIONS } from '../bots/items/bot-item-row-hover-actions'
+import { delegationRowQuestion } from './delegation-item-ask'
 import { delegationFrom, delegationTo } from './delegation-item-chain-step'
 import { delegationItemStatus } from './delegation-panel-fusion'
 import type { ParticipantOf } from './delegation-participants'
@@ -64,41 +68,71 @@ export function DelegationItemRow({
   const participants = [delegationFrom(delegation), delegationTo(delegation)].flatMap(
     (actor) => list.participantOf(actor) ?? []
   )
+  const question = delegationRowQuestion(delegation, viewerAccountId, t)
   return (
     <div
       data-delegation-panel-row={delegation.id}
-      data-single-line-row=""
-      className="group/delegation flex min-w-0 items-center gap-1 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent"
+      data-single-line-row={question ? undefined : ''}
+      className="group/item relative flex min-w-0 items-start gap-1 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[data-state=open]]:bg-accent"
     >
       <DelegationItemFaces participants={participants} />
-      <button
-        ref={open}
-        type="button"
-        data-delegation-item-open=""
-        title={subtitle ? `${subject} · ${subtitle}` : subject}
-        className="flex min-w-0 flex-1 cursor-pointer items-center rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        onClick={() => list.onOpen(delegation)}
-      >
-        <span className="mr-0.5 flex h-5 w-4 shrink-0 items-center justify-center">
-          <BotItemStatusGlyph status={status} />
-        </span>
-        <BotItemNumberColumn number={list.numbers.get(delegation.id) ?? 0} />
-        <span
-          className={cn(
-            'min-w-0 flex-1 truncate text-[13px] leading-5',
-            closed ? 'text-muted-foreground' : 'text-foreground'
-          )}
+      <div className="relative min-w-0 flex-1">
+        <BotRowHoverCard
+          variant={question ? 'peek' : undefined}
+          card={
+            question ? (
+              <BotItemQuestionCard
+                title={subject}
+                number={list.numbers.get(delegation.id)}
+                question={question}
+              />
+            ) : null
+          }
         >
-          {subject}
-        </span>
-        {!canAct && Number.isFinite(updatedAt) ? (
-          <RowAgeColumn className="ml-2 @max-[284px]:hidden">
-            {formatUiShortTimeAgo(updatedAt, intlLocale, list.now)}
-          </RowAgeColumn>
-        ) : null}
-      </button>
+          <button
+            ref={open}
+            type="button"
+            data-delegation-item-open=""
+            title={question ? undefined : subtitle ? `${subject} · ${subtitle}` : subject}
+            className="block w-full min-w-0 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            onClick={() => list.onOpen(delegation)}
+          >
+            <span className="flex min-w-0 items-start">
+              <span className="mr-0.5 flex h-5 w-4 shrink-0 items-center justify-center">
+                <BotItemStatusGlyph status={status} />
+              </span>
+              <BotItemNumberColumn number={list.numbers.get(delegation.id) ?? 0} />
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 truncate text-[13px] leading-5',
+                      closed ? 'text-muted-foreground' : 'text-foreground'
+                    )}
+                  >
+                    {subject}
+                  </span>
+                  {Number.isFinite(updatedAt) ? (
+                    <RowAgeColumn
+                      className={
+                        canAct
+                          ? 'group-hover/item:invisible group-has-[:focus-visible]/item:invisible'
+                          : undefined
+                      }
+                      ageClassName="@max-[284px]:hidden"
+                    >
+                      {formatUiShortTimeAgo(updatedAt, intlLocale, list.now)}
+                    </RowAgeColumn>
+                  ) : null}
+                </span>
+                {question ? <BotItemOwnerActionLine question={question} /> : null}
+              </span>
+            </span>
+          </button>
+        </BotRowHoverCard>
+      </div>
       {canAct ? (
-        <span className="flex shrink-0 items-center gap-0.5">
+        <span className={cn(BOT_ITEM_ROW_HOVER_ACTIONS, 'gap-0.5')}>
           {actions.onAccept ? (
             <Button
               type="button"

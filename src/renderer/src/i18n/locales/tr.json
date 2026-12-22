@@ -31894,6 +31894,12 @@
         "awaits": "Bekleniyor: {{name}}",
         "pausedBudget": "Duraklatıldı: tur kalmadı",
         "pausedStalled": "Duraklatıldı: sonraki Bot kullanılamıyordu"
+      },
+      "ask": {
+        "approve": "Bu anlaşma onaylansın mı?",
+        "continue": "Bu tartışmaya devam edilsin mi?",
+        "accept": "Bu istek kabul edilsin mi?",
+        "cannotWrite": "Şu anda bu sohbete yazamazsınız."
       }
     }
   },

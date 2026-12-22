@@ -31463,6 +31463,12 @@
         "awaits": "Wartet auf {{name}}",
         "pausedBudget": "Pausiert: keine Runden mehr",
         "pausedStalled": "Pausiert: Der nächste Bot war nicht verfügbar"
+      },
+      "ask": {
+        "approve": "Dieser Einigung zustimmen?",
+        "continue": "Diese Diskussion fortsetzen?",
+        "accept": "Diese Anfrage annehmen?",
+        "cannotWrite": "Du kannst in diesem Chat gerade nicht schreiben."
       }
     }
   },

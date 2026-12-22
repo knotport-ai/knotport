@@ -87,6 +87,10 @@ function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
     listDiscussionEvents: ok([]),
     groupHistory: ok({ messages: [], hasMore: false, nextBeforeSequence: null }),
     approveDiscussion: ok(null),
+    closeDiscussion: ok(null),
+    resumeDiscussion: ok(null),
+    askBackDelegation: ok(delegations[0]),
+    answerDelegation: ok(delegations[0]),
     acceptDelegation: ok(delegations[0])
   }
   Object.assign(window, { api: { chat } })
@@ -125,6 +129,13 @@ function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
     )
   return { ...view, chat, row, steps }
 }
+
+const choiceButtons = (ask: HTMLElement): HTMLElement[] => [
+  ...ask.querySelectorAll<HTMLElement>('[data-bot-item-choices] button')
+]
+const choices = (ask: HTMLElement) => choiceButtons(ask).map(({ title }) => title)
+const choice = (ask: HTMLElement, label: string): HTMLElement =>
+  choiceButtons(ask).find(({ title }) => title === label)!
 
 async function open(view: ReturnType<typeof show>, id: string): Promise<HTMLElement> {
   await waitFor(() => expect(view.row(id)).not.toBeNull())
@@ -190,19 +201,34 @@ it('opens a discussion on its decision chain, with what the owner can do', async
   const pane = await open(view, talk.id)
   expect(pane.querySelector('h2')?.textContent).toBe('#1 Split the launch budget')
   expect(pane.querySelector('[data-delegation-item-status]')?.textContent).toBe('Needs you')
-  await waitFor(() => expect(view.steps()).toEqual(['opened', 'approved', 'awaitsApproval']))
+  await waitFor(() => expect(view.steps()).toEqual(['opened', 'approved']))
   expect(pane.textContent).toContain('Finance opened a discussion with Marketing')
   expect(pane.textContent).toContain('Bob approved')
-  expect(pane.querySelector('[data-chain-step="awaitsApproval"]')?.textContent).toBe(
-    'Waiting for your approval'
-  )
+  // The question stands last, as a bot item's does, and only once.
+  const ask = pane.querySelector<HTMLElement>('[data-delegation-ask="approval"]')!
+  expect(ask.parentElement?.parentElement?.lastElementChild).toBe(ask.parentElement)
+  expect(ask.dataset.itemActivityTone).toBe('owner-action')
+  expect(ask.textContent).toContain('Decision needed')
+  expect(ask.textContent).toContain('Approve this agreement?')
+  expect(choices(ask)).toEqual(['Approve', 'Request changes', 'Decline'])
+  expect(pane.querySelector('[data-discussion-actions]')).toBeNull()
+  expect(pane.textContent).not.toContain('Waiting for your approval')
   const pictures = [...pane.querySelectorAll<HTMLImageElement>('[data-chain-step] img')]
-  expect(new Set(pictures.map(({ src }) => src)).size).toBe(3)
+  expect(new Set(pictures.map(({ src }) => src)).size).toBe(2)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
+  fireEvent.click(choice(ask, 'Request changes'))
   expect(mentionBot).toHaveBeenCalledWith({ botId: ALICE_BOT, name: 'Finance' })
-  expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  // Their own words go the same way, and never count as an approval.
+  const other = screen.getByRole('textbox', { name: 'Other answer' })
+  fireEvent.change(other, { target: { value: 'Keep $10k back' } })
+  fireEvent.keyDown(other, { key: 'Enter' })
+  expect(mentionBot).toHaveBeenLastCalledWith({
+    botId: ALICE_BOT,
+    name: 'Finance',
+    words: 'Keep $10k back'
+  })
+  expect(view.chat.approveDiscussion).not.toHaveBeenCalled()
+  fireEvent.click(choice(ask, 'Approve'))
   await waitFor(() => expect(view.chat.approveDiscussion).toHaveBeenCalledOnce())
 
   fireEvent.keyDown(pane, { key: 'Escape' })
@@ -223,7 +249,54 @@ it('opens a request to the viewer with its answer beside it', async () => {
   const pane = await open(view, request('requested').id)
   expect(pane.textContent).toContain('For the launch')
   expect(pane.textContent).toContain('Bob asked Alice')
-  expect(pane.textContent).toContain('Waiting for you')
-  fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
+  const ask = pane.querySelector<HTMLElement>('[data-delegation-ask="request"]')!
+  expect(ask.textContent).toContain('Accept this request?')
+  expect(choices(ask)).toEqual(['Accept', 'Decline'])
+  fireEvent.click(choice(ask, 'Accept'))
   await waitFor(() => expect(view.chat.acceptDelegation).toHaveBeenCalledOnce())
+})
+
+it('asks the owner whose turn stopped to continue or end the discussion', async () => {
+  const talk = discussionDelegation({
+    phase: 'paused',
+    pauseReason: 'owner',
+    nextSpeakerBotId: ALICE_BOT
+  })
+  const view = show([talk])
+  const pane = await open(view, talk.id)
+  const ask = pane.querySelector<HTMLElement>('[data-delegation-ask="restart"]')!
+  expect(choices(ask)).toEqual(['Continue', 'End'])
+  fireEvent.click(choice(ask, 'Continue'))
+  await waitFor(() => expect(view.chat.resumeDiscussion).toHaveBeenCalledOnce())
+})
+
+it('takes the answer to a question back in the card that asks it', async () => {
+  const asked: DelegationView = {
+    ...request('asked_back'),
+    fromAccountId: ALICE,
+    toAccountId: BOB,
+    questionText: 'For how many people?'
+  }
+  const view = show([asked])
+  const pane = await open(view, asked.id)
+  const ask = pane.querySelector<HTMLElement>('[data-delegation-ask="answer"]')!
+  expect(ask.textContent).toContain('Needs you')
+  expect(ask.textContent).toContain('For how many people?')
+  expect(view.steps()).toEqual(['asked'])
+  fireEvent.change(screen.getByRole('textbox', { name: 'Your answer…' }), {
+    target: { value: 'Forty' }
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+  await waitFor(() => expect(view.chat.answerDelegation).toHaveBeenCalledOnce())
+})
+
+it('says in the list what an item needs, as a bot item row does', async () => {
+  const talk = awaiting()
+  const view = show([talk, request('done')])
+  await waitFor(() => expect(view.row(talk.id)).not.toBeNull())
+  expect(view.row(talk.id)!.querySelector('[data-bot-item-owner-action]')?.textContent).toBe(
+    'Approve this agreement?'
+  )
+  const settled = view.row(request('done').id)!
+  expect(settled.querySelector('[data-bot-item-owner-action]')).toBeNull()
 })

@@ -529,27 +529,40 @@ test.describe('the items panel of a group', () => {
     const kinds = () =>
       steps.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-chain-step')))
     const talked = ['opened', 'turn', 'turn', 'steered', 'turn', 'proposed', 'reported']
-    await expect.poll(kinds, sync).toEqual([...talked, 'awaitsApproval', 'awaitsApproval'])
+    // While it needs its owner, the proposal is the card that asks them, last, as in a bot's item.
+    const before = talked.filter((kind) => kind !== 'proposed')
+    await expect.poll(kinds, sync).toEqual([...before, 'awaitsApproval'])
     await expect(steps.nth(3)).toContainText('Ben steered the discussion')
     await expect(steps.nth(3)).toContainText('keep the launch event')
-    await expect(steps.nth(5)).toContainText(PROPOSAL)
-    await expect(steps.nth(7)).toHaveText('Waiting for your approval')
-    await expect(steps.nth(8)).toHaveText('Waiting for Ben to approve')
-    // Everyone who did something is drawn, each with a picture of their own.
-    expect(await steps.locator('img').count()).toBe(9)
+    await expect(steps.nth(6)).toHaveText('Waiting for Ben to approve')
+    const ask = pane.locator('[data-delegation-ask="approval"]')
+    await expect(ask).toBeInViewport({ ratio: 0.9 })
+    await expect(ask).toContainText('Decision needed')
+    await expect(ask).toContainText(PROPOSAL)
+    await expect(ask).toContainText('Approve this agreement?')
+    await expect(pane.locator('[data-discussion-actions]')).toHaveCount(0)
+    // Everyone who did something is drawn, each with a picture of their own; Ava has not yet.
+    const faces = pane.locator('[data-chain-step] img, [data-delegation-ask] img')
+    expect(await faces.count()).toBe(8)
     expect(
-      await steps
-        .locator('img')
+      await faces
+
         .evaluateAll((images) => new Set(images.map((image) => image.getAttribute('src'))).size)
-    ).toBe(4)
+    ).toBe(3)
 
     const composer = page.locator('[data-native-chat-root] textarea').last()
-    await pane.getByRole('button', { name: 'Request changes', exact: true }).click()
+    await ask.getByTitle('Request changes', { exact: true }).click()
     await expect(composer).toHaveValue('@Finance ')
     await composer.fill('')
+    await ask.getByRole('textbox', { name: 'Other answer' }).fill('Keep $10k back.')
+    await page.keyboard.press('Enter')
+    await expect(composer).toHaveValue('@Finance Keep $10k back.')
+    await composer.fill('')
 
-    await pane.getByRole('button', { name: 'Approve', exact: true }).click()
+    await ask.getByTitle('Approve', { exact: true }).click()
     await expect.poll(kinds, sync).toEqual([...talked, 'approved', 'awaitsApproval'])
+    await expect(ask).toHaveCount(0)
+    await expect(steps.nth(5)).toContainText(PROPOSAL)
     await expect(steps.nth(7)).toContainText('Ava approved')
     await expect(pane.locator('[data-discussion-actions]')).toHaveCount(1)
 

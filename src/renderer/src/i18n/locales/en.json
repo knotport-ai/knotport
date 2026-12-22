@@ -28061,6 +28061,12 @@
         "awaits": "Waiting for {{name}}",
         "pausedBudget": "Paused: out of turns",
         "pausedStalled": "Paused: the next Bot was unavailable"
+      },
+      "ask": {
+        "approve": "Approve this agreement?",
+        "continue": "Continue this discussion?",
+        "accept": "Accept this request?",
+        "cannotWrite": "You can't write in this chat right now."
       }
     }
   },

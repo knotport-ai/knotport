@@ -32290,6 +32290,12 @@
         "awaits": "等待 {{name}}",
         "pausedBudget": "已暫停：輪次已用完",
         "pausedStalled": "已暫停：下一個 Bot 無法使用"
+      },
+      "ask": {
+        "approve": "同意這個方案嗎？",
+        "continue": "繼續這次討論嗎？",
+        "accept": "接受這個請求嗎？",
+        "cannotWrite": "目前無法在此聊天中傳送訊息。"
       }
     }
   },

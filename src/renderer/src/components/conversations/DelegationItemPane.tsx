@@ -1,12 +1,12 @@
 // One delegation or discussion opened from the panel, laid out as an opened bot item: number, title and
 // status at the top, who takes part, then everything that led to where it stands.
-import { useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { BotIdSchema } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
+import type { DiscussionView } from '../../../../shared/conversations/discussion'
 import { AccountIdSchema, type AccountId } from '../../../../shared/conversations/people'
 import { formatBotItemNumber } from '../../../../shared/bots/bot-items'
 import { BotItemClampedText } from '../bots/items/BotItemClampedText'
@@ -21,7 +21,15 @@ import { DiscussionPairAvatar } from '../people/delegations/DiscussionPairAvatar
 import { discussionPairOf, discussionStatusText } from '../people/delegations/discussion-status'
 import { useDiscussionControls } from '../people/delegations/use-discussion-controls'
 import { useComposerBotMention } from './composer-bot-mention'
-import { delegationFrom, delegationTo, type ChainActor } from './delegation-item-chain-step'
+import { delegationAskKind, splitDelegationAsk } from './delegation-item-ask'
+import {
+  bot,
+  delegationFrom,
+  delegationTo,
+  timeOf,
+  type ChainActor
+} from './delegation-item-chain-step'
+import { DelegationAskCard } from './DelegationAskCard'
 import { delegationItemStatus } from './delegation-panel-fusion'
 import type { ParticipantOf } from './delegation-participants'
 import { DelegationItemStep } from './DelegationItemStep'
@@ -73,6 +81,27 @@ export function DelegationItemPane({
   const to = participantOf(delegationTo(delegation))
   const title = discussion?.topic.trim() || delegation.subject
   const status = delegationItemStatus(delegation, viewerAccountId)
+  const viewerName = nameOf({ kind: 'person', accountId: viewerAccountId })
+  const askKind = delegationAskKind(delegation, viewerAccountId)
+  const { history, source } = splitDelegationAsk(steps, askKind, viewerAccountId)
+  const ownBotId =
+    viewerAccountId === delegation.fromAccountId ? delegation.fromBotId : delegation.toBotId
+  const ownBot =
+    ownBotId && [delegation.fromAccountId, delegation.toAccountId].includes(viewerAccountId)
+      ? participantOf(bot(ownBotId))
+      : null
+  // A request comes from whoever made it; a stopped discussion is put to its owner by their own bot.
+  const asker = source ? participantOf(source.actor) : askKind === 'request' ? from : ownBot
+
+  // Opens on what it asks, which is last, as a bot item does; read once, it stays where the viewer is.
+  const scroller = useRef<HTMLDivElement | null>(null)
+  const opensOnAsk = useRef(askKind !== null)
+  useLayoutEffect(() => {
+    if (opensOnAsk.current && !loading) {
+      opensOnAsk.current = false
+      scroller.current?.scrollTo({ top: scroller.current.scrollHeight })
+    }
+  }, [loading])
 
   // Who paused or ended it, which only its history says.
   const last = steps.findLast(({ kind: step }) => ['paused', 'ended', 'declined'].includes(step))
@@ -109,6 +138,7 @@ export function DelegationItemPane({
     <BotItemPaneFrame walk={NO_WALK} offline={false} onBack={onBack}>
       {() => (
         <div
+          ref={scroller}
           data-delegation-item={delegation.id}
           className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
         >
@@ -135,24 +165,26 @@ export function DelegationItemPane({
                 <BotItemStatusGlyph status={status} />
                 {botItemStatusName(status, t)}
               </span>
-              {line ? (
+              {/* What the viewer's own card asks is not said twice. */}
+              {line && askKind !== 'approval' ? (
                 <span title={line} className="min-w-0 truncate" data-discussion-status="">
                   {line}
                 </span>
               ) : null}
               <NativeChatMessageTimestamp
                 timestamp={Date.parse(delegation.createdAt)}
-                className="ml-auto shrink-0 text-2xs text-muted-foreground"
+                className={cn('shrink-0 text-2xs text-muted-foreground', !askKind && 'ml-auto')}
               />
             </div>
-            <DelegationItemControls
-              delegation={delegation}
-              viewerAccountId={viewerAccountId}
-              viewerName={nameOf({ kind: 'person', accountId: viewerAccountId })}
-              participantOf={participantOf}
-              busy={busy}
-              actions={actions}
-            />
+            {discussion && !askKind ? (
+              <DiscussionItemControls
+                delegation={delegation}
+                discussion={discussion}
+                viewerAccountId={viewerAccountId}
+                viewerName={viewerName}
+                ownBot={ownBot}
+              />
+            ) : null}
           </div>
           <div className={cn('flex flex-col gap-2.5 pt-2', BOT_ITEM_GUTTER)}>
             {!discussion && delegation.details.trim() ? (
@@ -183,7 +215,7 @@ export function DelegationItemPane({
                 aria-label={t('bots.items.view.activity', 'Activity')}
                 className="@container/item-activity relative flex flex-col before:absolute before:inset-y-2 before:left-[21.5px] before:w-px before:bg-foreground/[0.08]"
               >
-                {steps.map((step) => {
+                {history.map((step) => {
                   const actor = participantOf(step.actor)
                   return (
                     <DelegationItemStep
@@ -206,6 +238,25 @@ export function DelegationItemPane({
                     />
                   )
                 })}
+                {askKind ? (
+                  <DelegationAskCard
+                    key={askKind}
+                    delegation={delegation}
+                    kind={askKind}
+                    asker={asker}
+                    at={
+                      source?.at ??
+                      timeOf(askKind === 'request' ? delegation.createdAt : delegation.updatedAt) ??
+                      0
+                    }
+                    context={askKind === 'approval' ? (source?.text ?? '') : ''}
+                    ownBot={ownBot}
+                    viewerAccountId={viewerAccountId}
+                    viewerName={viewerName}
+                    busy={busy}
+                    actions={actions}
+                  />
+                ) : null}
               </div>
               {failed ? (
                 <div className="flex items-center gap-1.5 px-3 pt-1 text-xs text-muted-foreground">
@@ -227,98 +278,38 @@ export function DelegationItemPane({
   )
 }
 
-/** What the viewer can do now, or nothing where it is not theirs to move. */
-function DelegationItemControls({
+/** What the viewer can do with a discussion that waits for nothing from them. */
+function DiscussionItemControls({
   delegation,
+  discussion,
   viewerAccountId,
   viewerName,
-  participantOf,
-  busy,
-  actions
-}: Pick<
-  DelegationItemPaneProps,
-  'delegation' | 'viewerAccountId' | 'participantOf' | 'busy' | 'actions'
-> & { viewerName: string }): React.JSX.Element | null {
-  const t = useTranslate()
+  ownBot
+}: Pick<DelegationItemPaneProps, 'delegation' | 'viewerAccountId'> & {
+  discussion: DiscussionView
+  viewerName: string
+  ownBot: DelegationParticipantDisplay | null
+}): React.JSX.Element {
   const controls = useDiscussionControls(delegation, viewerName)
   const mentionBot = useComposerBotMention(delegation.conversationId)
-  const [answer, setAnswer] = useState('')
-  const { discussion, fromAccountId, toAccountId, fromBotId, toBotId, state } = delegation
-
-  if (discussion) {
-    const ownBotId =
-      viewerAccountId === fromAccountId
-        ? fromBotId
-        : viewerAccountId === toAccountId
-          ? toBotId
-          : null
-    const ownBot = ownBotId ? participantOf({ kind: 'bot', botId: ownBotId }) : null
-    return (
-      <div className="-ml-1.5 flex flex-wrap empty:hidden">
-        <DiscussionActionRow
-          delegation={delegation}
-          discussion={discussion}
-          viewerAccountId={viewerAccountId}
-          viewerIsGroupAdmin={false}
-          busy={controls.busy}
-          actions={{
-            ...controls.actions,
-            ...(ownBot && mentionBot
-              ? {
-                  onRequestChanges: () =>
-                    mentionBot({ botId: BotIdSchema.parse(ownBot.id), name: ownBot.name })
-                }
-              : {})
-          }}
-        />
-      </div>
-    )
-  }
-  if (state === 'requested' && delegation.toKind === 'person' && toAccountId === viewerAccountId) {
-    return (
-      <div className="-ml-1.5 flex items-center gap-0.5">
-        <Button
-          type="button"
-          variant="ghost-muted"
-          size="xs"
-          disabled={busy}
-          onClick={() => void actions.onAccept?.(delegation)}
-        >
-          {t('conversations.delegation.accept', 'Accept')}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost-muted"
-          size="xs"
-          disabled={busy}
-          onClick={() => void actions.onDecline?.(delegation)}
-        >
-          {t('conversations.delegation.decline', 'Decline')}
-        </Button>
-      </div>
-    )
-  }
-  if (state === 'asked_back' && fromAccountId === viewerAccountId) {
-    return (
-      <form
-        className="flex items-center gap-1"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void actions.onAnswer?.(delegation, answer.trim())
+  return (
+    <div className="-ml-1.5 flex flex-wrap empty:hidden">
+      <DiscussionActionRow
+        delegation={delegation}
+        discussion={discussion}
+        viewerAccountId={viewerAccountId}
+        viewerIsGroupAdmin={false}
+        busy={controls.busy}
+        actions={{
+          ...controls.actions,
+          ...(ownBot && mentionBot
+            ? {
+                onRequestChanges: () =>
+                  mentionBot({ botId: BotIdSchema.parse(ownBot.id), name: ownBot.name })
+              }
+            : {})
         }}
-      >
-        <Input
-          value={answer}
-          onChange={(event) => setAnswer(event.target.value)}
-          placeholder={t('conversations.delegation.answerPlaceholder', 'Reply to continue…')}
-          disabled={busy}
-          className="h-7 flex-1"
-        />
-        <Button type="submit" variant="ghost-muted" size="xs" disabled={busy || !answer.trim()}>
-          {t('conversations.delegation.replyButton', 'Reply')}
-        </Button>
-      </form>
-    )
-  }
-  return null
+      />
+    </div>
+  )
 }

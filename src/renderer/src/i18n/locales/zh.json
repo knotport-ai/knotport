@@ -32851,6 +32851,12 @@
         "awaits": "等待 {{name}}",
         "pausedBudget": "已暂停：轮次已用完",
         "pausedStalled": "已暂停：下一个 Bot 不可用"
+      },
+      "ask": {
+        "approve": "同意这个方案吗？",
+        "continue": "继续这次讨论吗？",
+        "accept": "接受这个请求吗？",
+        "cannotWrite": "当前无法在此聊天中发送消息。"
       }
     }
   },

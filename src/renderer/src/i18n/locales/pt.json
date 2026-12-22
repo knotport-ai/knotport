@@ -32396,6 +32396,12 @@
         "awaits": "Aguardando {{name}}",
         "pausedBudget": "Pausada: sem mais turnos",
         "pausedStalled": "Pausada: o próximo Bot estava indisponível"
+      },
+      "ask": {
+        "approve": "Aprovar este acordo?",
+        "continue": "Continuar esta discussão?",
+        "accept": "Aceitar esta solicitação?",
+        "cannotWrite": "Não é possível escrever neste chat agora."
       }
     }
   },

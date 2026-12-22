@@ -3,7 +3,8 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { BotId, ConversationId } from '../../../../shared/conversations/chat-view'
 
-export type ComposerBotMention = (bot: { botId: BotId; name: string }) => void
+/** `words` follow the mention, before anything already written. */
+export type ComposerBotMention = (bot: { botId: BotId; name: string; words?: string }) => void
 
 /** The open composers of each chat, the last shown one last. */
 const composers = new Map<ConversationId, readonly ComposerBotMention[]>()
