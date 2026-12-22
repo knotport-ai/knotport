@@ -173,17 +173,20 @@ function PrivateChatFixtureShell({
         </div>
       </div>
 
-      <PrivateModeChatPane
-        person={PEER}
-        peerEndpointId={PEER_ENDPOINT}
-        status={status}
-        client={fixtureClient}
-        initialMessages={messages}
-        initialFiles={files}
-        safetyDialogOpen={safetyOpen}
-        onSafetyDialogOpenChange={setSafetyOpen}
-        onStatusChange={setStatus}
-      />
+      {/* The chat surface the app mounts this pane in: the dock fits itself to it. */}
+      <div data-native-chat-root="true" className="relative flex min-h-0 flex-1 flex-col">
+        <PrivateModeChatPane
+          person={PEER}
+          peerEndpointId={PEER_ENDPOINT}
+          status={status}
+          client={fixtureClient}
+          initialMessages={messages}
+          initialFiles={files}
+          safetyDialogOpen={safetyOpen}
+          onSafetyDialogOpenChange={setSafetyOpen}
+          onStatusChange={setStatus}
+        />
+      </div>
     </div>
   )
 }

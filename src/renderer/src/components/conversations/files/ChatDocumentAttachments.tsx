@@ -14,6 +14,10 @@ import {
 import { ChatAttachmentTypeIcon } from '../../native-chat/files/ChatAttachmentTypeIcon'
 import type { ChatDocuments } from './use-chat-documents'
 
+/** Staged file chips in every people composer: three whole rows, then it scrolls. */
+export const STAGED_DOCUMENTS_CLASS =
+  'scrollbar-sleek scrollbar-sleek-persistent mb-1.5 flex max-h-[92px] flex-wrap items-center gap-1.5 overflow-y-auto pt-0.5 pr-1 pl-0.5'
+
 export function AddChatDocumentButton({
   documents
 }: {
@@ -81,11 +85,7 @@ export function StagedChatDocuments({
     return null
   }
   return (
-    <ul
-      data-staged-chat-documents=""
-      className="scrollbar-sleek mb-1.5 flex max-h-[88px] flex-wrap items-center gap-1.5 overflow-y-auto pt-0.5 pr-1 pl-0.5"
-      aria-busy={documents.busy}
-    >
+    <ul data-staged-chat-documents="" className={STAGED_DOCUMENTS_CLASS} aria-busy={documents.busy}>
       {documents.files.map(({ selection }) => (
         <StagedFileChip
           key={selection.selectionHandle}

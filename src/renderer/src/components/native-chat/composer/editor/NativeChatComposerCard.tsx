@@ -15,6 +15,8 @@ export const COMPOSER_CARD_RADIUS = 'rounded-[22px]'
 export const COMPOSER_CARD_PADDING = 'pt-[11px] pr-3 pb-[9px] pl-[15px]'
 /** Shared single-line idle editor minimum height (24px desktop, 40px touch). */
 export const COMPOSER_EDITOR_MIN_HEIGHT = 'min-h-6 pointer-coarse:min-h-10'
+/** Shared editor cap: grows with its text to eight whole lines, then scrolls inside. */
+export const COMPOSER_EDITOR_MAX_HEIGHT = 'max-h-[8lh]'
 /** Shared toolbar row spacing below the editor inside docked composer cards. */
 export const COMPOSER_TOOLBAR_ROW_OFFSET = 'mt-2 -ml-1'
 /** Shared outer footer strip geometry below docked composer cards (4px gap + 22px row). */

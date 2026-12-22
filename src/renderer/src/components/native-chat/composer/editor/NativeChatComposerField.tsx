@@ -296,7 +296,11 @@ export function NativeChatComposerField({
             onDone={focusComposer}
           />
           {imageAttachments.length > 0 ? (
-            <div className="mb-2 flex flex-wrap gap-2 px-1 pt-1.5">
+            <div
+              data-native-chat-composer-images=""
+              // Two whole rows of thumbnails, then it scrolls, so many images leave the text its room.
+              className="scrollbar-sleek scrollbar-sleek-persistent mb-2 flex max-h-[126px] flex-wrap gap-2 overflow-y-auto pt-1.5 pr-1.5 pl-1"
+            >
               {imageAttachments.map((attachment, index) => (
                 <NativeChatImageAttachmentPreview
                   key={attachment.id}

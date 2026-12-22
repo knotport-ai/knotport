@@ -12,6 +12,7 @@ import { NativeChatComposerFooter } from '../../native-chat/composer/controls/Na
 import { NativeChatComposerPrimaryButton } from '../../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../../native-chat/composer/controls/NativeChatDictationButton'
 import {
+  COMPOSER_EDITOR_MAX_HEIGHT,
   COMPOSER_EDITOR_MIN_HEIGHT,
   COMPOSER_TOOLBAR_ROW_OFFSET,
   NativeChatComposerCard,
@@ -25,7 +26,10 @@ import { appendVoiceTranscript } from '../../voice/voice-transcription'
 import { ChatImageAttachmentStrip } from '../composer/ChatImageAttachmentStrip'
 import { MentionHighlightTextarea } from '../composer/MentionHighlightTextarea'
 import { extractAllFilesFromClipboard } from '../../conversations/files/chat-file-intake'
-import { StagedFileChip } from '../../conversations/files/ChatDocumentAttachments'
+import {
+  STAGED_DOCUMENTS_CLASS,
+  StagedFileChip
+} from '../../conversations/files/ChatDocumentAttachments'
 import { ConversationQuotePreviewBar } from '../../conversations/message-actions/ConversationQuotePreviewBar'
 import type { MessageQuoteReference } from '../../conversations/message-actions/message-quote-model'
 import type { MentionLabelHint } from '../message-mention-segments'
@@ -168,10 +172,7 @@ export function PrivateModeComposer({
               />
             ) : null}
             {stagedFiles.length > 0 && onRemoveStagedFile ? (
-              <ul
-                data-staged-chat-documents=""
-                className="scrollbar-sleek mb-1.5 flex max-h-[88px] flex-wrap items-center gap-1.5 overflow-y-auto pt-0.5 pr-1 pl-0.5"
-              >
+              <ul data-staged-chat-documents="" className={STAGED_DOCUMENTS_CLASS}>
                 {stagedFiles.map((file) => (
                   <StagedFileChip
                     key={file.id}
@@ -258,7 +259,7 @@ export function PrivateModeComposer({
                     onSend()
                   }
                 }}
-                className={`scrollbar-sleek ${COMPOSER_EDITOR_MIN_HEIGHT} max-h-40 w-full resize-none bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60`}
+                className={`${COMPOSER_EDITOR_MIN_HEIGHT} ${COMPOSER_EDITOR_MAX_HEIGHT} w-full bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60`}
               />
               <div
                 className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}

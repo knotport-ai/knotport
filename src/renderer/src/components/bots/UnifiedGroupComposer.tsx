@@ -18,6 +18,7 @@ import { NativeChatComposerFooter } from '../native-chat/composer/controls/Nativ
 import { NativeChatComposerPrimaryButton } from '../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../native-chat/composer/controls/NativeChatDictationButton'
 import {
+  COMPOSER_EDITOR_MAX_HEIGHT,
   COMPOSER_EDITOR_MIN_HEIGHT,
   COMPOSER_TOOLBAR_ROW_OFFSET,
   NativeChatComposerCard,
@@ -196,12 +197,12 @@ export function UnifiedGroupComposer({
             {quotedMessage ? (
               <ConversationQuotePreviewBar quote={quotedMessage} onCancel={onClearQuote} />
             ) : null}
-            <StagedChatDocuments documents={documents} />
             <ChatImageAttachmentStrip
               attachments={images}
               onRemove={onRemoveImage}
               notice={imageNotice}
             />
+            <StagedChatDocuments documents={documents} />
             <VoiceRecordingRail
               state={voiceRecorder.state}
               readLevel={voiceRecorder.readLevel}
@@ -249,7 +250,9 @@ export function UnifiedGroupComposer({
                 }}
                 className={cn(
                   COMPOSER_EDITOR_MIN_HEIGHT,
-                  'scrollbar-sleek max-h-[calc(8lh+0.5rem)] w-full resize-none overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong placeholder:text-muted-foreground outline-none'
+                  COMPOSER_EDITOR_MAX_HEIGHT,
+                  // A long group name must not open the empty composer to a second line.
+                  'w-full bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong placeholder:truncate placeholder:text-muted-foreground outline-none'
                 )}
               />
               <div

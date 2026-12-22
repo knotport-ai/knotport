@@ -17,6 +17,7 @@ import { NativeChatComposerFooter } from '../native-chat/composer/controls/Nativ
 import { NativeChatComposerPrimaryButton } from '../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../native-chat/composer/controls/NativeChatDictationButton'
 import {
+  COMPOSER_EDITOR_MAX_HEIGHT,
   COMPOSER_EDITOR_MIN_HEIGHT,
   COMPOSER_TOOLBAR_ROW_OFFSET,
   NativeChatComposerCard,
@@ -267,7 +268,8 @@ export function ContactChatComposer({
                 }}
                 className={cn(
                   COMPOSER_EDITOR_MIN_HEIGHT,
-                  'scrollbar-sleek max-h-[calc(8lh+0.5rem)] w-full overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none'
+                  COMPOSER_EDITOR_MAX_HEIGHT,
+                  'scrollbar-sleek w-full overflow-y-auto bg-transparent px-0 py-0 text-sm leading-[1.45] text-chat-foreground-strong outline-none'
                 )}
               />
               <div
