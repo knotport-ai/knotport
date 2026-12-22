@@ -253,7 +253,8 @@ function isLive(options: BotItemsListLoadOptions): boolean {
 }
 
 /** The named items, a read per `listPage` of them; null when a host before `uids` answered whole
- *  (a Closed cursor, or an item not asked for) or nothing will take them. Counts are the last read's;
+ *  (a Closed cursor, or an item not asked for) or nothing will take them. Counts and older
+ *  deliveries are the last read's;
  *  the seen mark the first's, which every row read after it is at least as new as. */
 async function readNamed(
   call: BotItemsListCall,
@@ -262,7 +263,7 @@ async function readNamed(
 ): Promise<BotItemsListRead | null> {
   let first: BotItemsListRead | null = null
   const items: BotItem[] = []
-  let counts: BotItemsListRead['counts'] = {}
+  let last: BotItemsListRead | null = null
   // A page's worth per call, as large an answer as a Closed page (a paired connection caps its size).
   for (let at = 0; at < uids.length; at += BOT_ITEM_LIMITS.listPage) {
     if (first && !live()) {
@@ -276,9 +277,9 @@ async function readNamed(
     }
     first ??= answer
     items.push(...answer.items)
-    counts = answer.counts
+    last = answer
   }
-  return first && { ...first, items, counts }
+  return last && first && { ...last, items, seenEventId: first.seenEventId }
 }
 
 /** The uids the parts name, the worker-linked part as the loaded items that link a worker now. */
@@ -321,6 +322,7 @@ function sameFirstPage(previous: BotItemsListRead, first: BotItemsListRead): boo
   return (
     reuseEqualJson(head, first.items) === head &&
     reuseEqualJson(previous.counts, first.counts) === previous.counts &&
-    previous.seenEventId === first.seenEventId
+    previous.seenEventId === first.seenEventId &&
+    reuseEqualJson(previous.olderDeliveries, first.olderDeliveries) === previous.olderDeliveries
   )
 }

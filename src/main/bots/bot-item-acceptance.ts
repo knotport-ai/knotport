@@ -114,17 +114,17 @@ export function readBotItemCloseFacts(
         break
       }
       case 'status':
-        if (
-          event.actor.kind === 'owner' &&
-          event.data.to === 'done' &&
-          event.data.cause === 'accept'
-        ) {
+        if (event.actor.kind === 'owner' && event.data.to === 'done') {
           const delivery =
             typeof event.data.delivery === 'string'
               ? parseBotItemEventId(event.data.delivery)
               : null
-          facts.acceptance = { ...moment, delivery }
-          ledger.accepted(event, delivery)
+          if (event.data.cause === 'accept') {
+            facts.acceptance = { ...moment, delivery }
+            ledger.accepted(event, delivery)
+          } else if (event.data.cause === 'dismissed') {
+            ledger.dismissed(event, delivery)
+          }
         }
         break
       case 'edited': {

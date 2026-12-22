@@ -227,7 +227,14 @@ export class CollabNeedsYouBridge {
       this.ports.onReply(projectId, id, String(reply.data.text))
       return
     }
-    if (!record || record.status === 'done' || record.status === 'canceled') {
+    const dismissed = events
+      .slice(lastAsk + 1)
+      .some((event) => event.actor.kind === 'owner' && event.data.cause === 'dismissed')
+    if (dismissed) {
+      // The item only held this question, so nothing is left for the bot to carry on with.
+      await this.closeItem(items, entry.needsYou, 'Dismissed.')
+    }
+    if (dismissed || !record || record.status === 'done' || record.status === 'canceled') {
       // The card went away without a decision; the sidebar row offers the choices instead.
       this.unwatch(itemUid)
       this.ports.link(projectId, id, null)

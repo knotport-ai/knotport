@@ -1,5 +1,5 @@
 // `bots.items.owner.*`: the owner's panel, on the desktop or a paired phone; an agent's CLI is refused.
-// Every comment and status change mails the item's chat, one mail per action and chat; a snooze mails none.
+// Every comment and status change mails the item's chat, one mail per action and chat; a snooze or a dismissal mails none.
 import {
   BOT_ITEM_LIMITS,
   BOT_ITEM_STATUSES,
@@ -10,13 +10,13 @@ import {
   BotItemsOwnerList,
   BotItemsOwnerMark,
   BotItemsOwnerOpened,
-  BotItemsOwnerRename,
   BotItemsOwnerRouteRequest,
   BotItemsOwnerSnooze,
   BotItemsOwnerStatus
 } from '../../../../shared/rpc-contract/bots-items-params'
 import { chooseBotRequestTask } from './orchestration/messaging/bot-request-task'
 import { BOT_ITEMS_OWNER_AUTO_CLOSE } from './bots-items-owner-auto-close'
+import { BOT_ITEMS_OWNER_DISMISS } from './bots-items-owner-dismiss'
 import { BotItemError } from '../../../bots/bot-item-error'
 import {
   mergeBotItemActivityMarks,
@@ -30,6 +30,7 @@ import {
   withBotItemMarkWrites
 } from './bots-items-owner-mark-prune'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from './bots-items-owner-comment'
+import { BOT_ITEMS_OWNER_RENAME } from './bots-items-owner-rename'
 import { SHARED_TASK_APPROVAL_METHODS } from './shared-task-approvals'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
@@ -43,7 +44,12 @@ import {
 import { botItemListScope, botItemsOfPeople } from '../../../bots/bot-item-access'
 import { parseCursor, resolveItem } from './bots-items-write-support'
 import { itemsAccess } from './bots-items-caller'
-import { allOpenItems, BOT_ITEMS_OWNER_SHOW, ownerViews } from './bots-items-owner-reads'
+import {
+  allOpenItems,
+  BOT_ITEMS_OWNER_SHOW,
+  olderDeliveries,
+  ownerViews
+} from './bots-items-owner-reads'
 import { peopleItemsAccess } from './bots-items-people'
 import { botItemCountsForClient, botItemsForClient } from './bots-items-waiting-compat'
 
@@ -94,6 +100,7 @@ const LIST = defineMethod({
       return {
         items: await read(named.items),
         counts: botItemCountsForClient(named.counts, context),
+        ...(await olderDeliveries(store, params.botId, chat)),
         seenEventId: seenEventId()
       }
     }
@@ -117,6 +124,7 @@ const LIST = defineMethod({
     return {
       items: await read([...stillOpen, ...closedRows]),
       counts: botItemCountsForClient(closed.counts, context),
+      ...(await olderDeliveries(store, params.botId, chat)),
       seenEventId: seenEventId(),
       ...(closed.items.length > pageSize && lastClosed
         ? { nextClosedCursor: `${lastClosed.lastActivityAt}:${lastClosed.number}` }
@@ -133,25 +141,6 @@ const ROUTE_REQUEST = defineMethod({
   handler: async ({ messageId, botId, uid }, context) => {
     ownerActor(context)
     return chooseBotRequestTask(context.runtime, messageId, { botId, uid })
-  }
-})
-
-const RENAME = defineMethod({
-  name: 'bots.items.owner.rename',
-  permission: 'workspace',
-  share: 'not-shared',
-  params: BotItemsOwnerRename,
-  handler: async ({ botId, item, title, expectedVersion }, context) => {
-    const actor = ownerActor(context)
-    const { botItems } = context.runtime
-    const store = botItems.store()
-    const record = await resolveItem(store, item)
-    assertItemsOfBot(botId, [record])
-    const result = await store.ownerRename(record.uid, title, expectedVersion, actor)
-    if (result.eventId !== null) {
-      botItems.changed([record])
-    }
-    return { title: title.trim() }
   }
 })
 
@@ -314,13 +303,14 @@ const MARK = defineMethod({
 export const BOT_ITEMS_OWNER_METHODS = [
   LIST,
   BOT_ITEMS_OWNER_SHOW,
-  RENAME,
+  BOT_ITEMS_OWNER_RENAME,
   ROUTE_REQUEST,
   BOT_ITEM_OWNER_COMMENT_METHOD,
   ...SHARED_TASK_APPROVAL_METHODS,
   STATUS,
   BOT_ITEMS_OWNER_AUTO_CLOSE,
   SNOOZE,
+  BOT_ITEMS_OWNER_DISMISS,
   OPENED,
   MARK
 ]

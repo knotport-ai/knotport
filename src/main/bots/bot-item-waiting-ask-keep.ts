@@ -199,6 +199,17 @@ export function skippedQuestionsOf(
   })
 }
 
+/** The ask's questions no answer closed, by their first line: what a dismissal ends unanswered. */
+export function openQuestionsOf(db: SyncDatabase, uid: string, ask: number): string[] {
+  const entry = botItemQuestionPairing(
+    { status: 'working' },
+    askEvents(db, uid, ask)
+  ).questions.get(botItemEventId(ask))
+  return (entry?.shape.decisions ?? []).flatMap((decision, index) =>
+    entry?.answers[index] === null ? [botItemQuestionLine(decision.question)] : []
+  )
+}
+
 /** Keeps a pairing only while it read the item's newest event: one a write landed after stays unkept. */
 function keepWaitingAsk(db: SyncDatabase, uid: string, paired: PairedWaitingAsk): void {
   db.prepare(

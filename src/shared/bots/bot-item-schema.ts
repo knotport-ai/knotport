@@ -235,14 +235,23 @@ export type BotItemsListRead = {
   /** The newest event the owner had seen when the tab was last opened. */
   seenEventId: string
   nextClosedCursor?: string
+  /** Deliveries still waiting though their chat has since settled a later one, each with the question
+   *  to dismiss. Absent when there are none, or from a host before Dismiss. */
+  olderDeliveries?: BotItemOlderDelivery[]
 }
+
+export type BotItemOlderDelivery = { uid: string; questionId: string }
 
 export const BotItemsListReadSchema: z.ZodType<BotItemsListRead, unknown> = lazyZodSchema(() =>
   z.looseObject({
     items: salvagingArray(BotItemSchema),
     counts: z.partialRecord(statusSchema, z.number()).catch({}),
     seenEventId: z.string(),
-    nextClosedCursor: salvagedOptional('nextClosedCursor', z.string())
+    nextClosedCursor: salvagedOptional('nextClosedCursor', z.string()),
+    olderDeliveries: salvagedOptional(
+      'olderDeliveries',
+      z.array(z.object({ uid: z.string(), questionId: z.string() }))
+    )
   })
 )
 

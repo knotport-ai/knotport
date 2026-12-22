@@ -1955,6 +1955,8 @@
         "youAcceptedMany": "You accepted {{count}} items: {{items}}",
         "youCanceled": "You canceled {{items}}",
         "youCanceledMany": "You canceled {{count}} items: {{items}}",
+        "youDismissed": "You dismissed {{items}}",
+        "youDismissedMany": "You dismissed {{count}} items: {{items}}",
         "youMarked": "You marked {{items}} done",
         "youMarkedManyDone": "You marked {{count}} items done: {{items}}",
         "youMoved": "You moved {{items}} to {{status}}",

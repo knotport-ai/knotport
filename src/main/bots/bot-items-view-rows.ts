@@ -19,6 +19,8 @@ export type BotItemViewRows = {
   items: BotItemRecord[]
   links: Record<string, BotItemLinkRecord[]>
   reviews?: Record<string, string>
+  /** In progress items whose latest status change is the owner dismissing their question. */
+  dismissed?: string[]
   questions: Record<string, BotItemEventRecord & { openLines?: number[] }>
   /** Waiting items' status events, whose note says what each waits on. */
   waits: Record<string, BotItemEventRecord>
@@ -126,6 +128,19 @@ export function readBotItemViewRows(
       reviews[text(row, 'item_uid')] = text(row, 'revision')
     }
   }
+  const working = items.flatMap((item) => (item.status === 'working' ? [item.uid] : []))
+  const dismissed =
+    working.length === 0
+      ? []
+      : db
+          .prepare(
+            `SELECT value AS uid FROM json_each(?) WHERE (
+               SELECT json_extract(data, '$.cause') FROM item_events
+                WHERE item_uid = value AND kind = 'status' ORDER BY id DESC LIMIT 1
+             ) = 'dismissed'`
+          )
+          .all(JSON.stringify(working))
+          .map((row) => text(row, 'uid'))
   const questions: BotItemViewRows['questions'] = {}
   const waits: Record<string, BotItemEventRecord> = {}
   const questionIds = new Set(items.flatMap((item) => item.questionEvent ?? []))
@@ -180,6 +195,7 @@ export function readBotItemViewRows(
     waits,
     othersLast,
     waitingAsks,
+    ...(dismissed.length > 0 ? { dismissed } : {}),
     ...(Object.keys(startedIns).length > 0 ? { startedIns } : {})
   }
 }

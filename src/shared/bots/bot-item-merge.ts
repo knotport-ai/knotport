@@ -67,7 +67,13 @@ export function mergeNamedBotItems(
   const added = [...fresh.values()].filter(loaded)
   same &&= items.every(loaded)
   const counts = reuseEqualJson(previous.counts, named.counts)
-  if (same && added.length === 0 && counts === previous.counts) {
+  const older = olderDeliveriesRead(previous, named)
+  if (
+    same &&
+    added.length === 0 &&
+    counts === previous.counts &&
+    older.olderDeliveries === previous.olderDeliveries
+  ) {
     return previous.seenEventId === named.seenEventId
       ? previous
       : { ...previous, seenEventId: named.seenEventId }
@@ -89,9 +95,10 @@ export function mergeNamedBotItems(
     page.length < ordered.length && end
       ? `${end.lastActivityAt}:${end.number}`
       : previous.nextClosedCursor
-  const { nextClosedCursor: _old, ...rest } = previous
+  const { nextClosedCursor: _old, olderDeliveries: _older, ...rest } = previous
   return {
     ...rest,
+    ...older,
     items: page,
     counts,
     seenEventId: named.seenEventId,
@@ -113,13 +120,23 @@ export function appendBotItemsClosedPage(
     fresh.delete(item.uid)
     return next ? reuseEqualJson(item, next) : item
   })
-  const { nextClosedCursor: _old, ...rest } = previous
+  const { nextClosedCursor: _old, olderDeliveries: _older, ...rest } = previous
   return {
     ...rest,
+    ...olderDeliveriesRead(previous, page),
     items: [...items, ...fresh.values()],
     counts: reuseEqualJson(previous.counts, page.counts),
     ...(page.nextClosedCursor ? { nextClosedCursor: page.nextClosedCursor } : {})
   }
+}
+
+/** The newest read's older deliveries (every answer names them all), keeping the last read's when equal. */
+function olderDeliveriesRead(
+  previous: BotItemsListRead,
+  read: BotItemsListRead
+): Pick<BotItemsListRead, 'olderDeliveries'> {
+  const older = read.olderDeliveries
+  return older ? { olderDeliveries: reuseEqualJson(previous.olderDeliveries, older) } : {}
 }
 
 /** A Closed cursor's place: `at:number` of the last row before it. */

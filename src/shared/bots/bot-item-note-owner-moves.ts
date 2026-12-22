@@ -15,6 +15,12 @@ export function ownerMovedManyWords(
   t: Translate
 ): string {
   const count = moves.length
+  if (moves.every((entry) => entry.cause === 'dismissed')) {
+    return t('bots.items.chat.youDismissedMany', 'You dismissed {{count}} items: {{items}}', {
+      items,
+      count
+    })
+  }
   if (to === 'done' && moves.every((entry) => entry.cause === 'accept')) {
     return t('bots.items.chat.youAcceptedMany', 'You accepted {{count}} items: {{items}}', {
       items,
@@ -41,6 +47,9 @@ export function ownerMovedManyWords(
 }
 
 export function ownerMovedWords(entry: Move, items: string, t: Translate): string {
+  if (entry.cause === 'dismissed') {
+    return t('bots.items.chat.youDismissed', 'You dismissed {{items}}', { items })
+  }
   if (entry.to === 'done' && entry.cause === 'accept') {
     return t('bots.items.chat.youAccepted', 'You accepted {{items}}', { items })
   }

@@ -93,6 +93,10 @@ export function collabTestHost({ botId = BOT }: { botId?: string | null } = {}) 
       itemStore.ownerComment(uid, words, { kind: 'owner' })
       listeners.forEach((listener) => listener([uid]))
     },
+    dismiss: (uid: string): void => {
+      itemStore.ownerDismiss([uid], { kind: 'owner' })
+      listeners.forEach((listener) => listener([uid]))
+    },
     dispose: (): void => {
       service.dispose()
       itemStore.dispose()

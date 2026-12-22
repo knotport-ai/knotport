@@ -155,6 +155,26 @@ describe('an In progress item nothing runs for', () => {
     expect(botIdleItemsNote(memo, 'chat', idle7, sessionForChat)?.text).toContain('Item 7')
   })
 
+  it('says a dismissed question once, apart from the idle and review notes', () => {
+    const memo = new Map<string, Map<number, string>>()
+    const section = botActiveWorkSection(
+      [
+        makeTestBotItem(7, { dismissed: true, chat: { id: 'chat', kind: 'home', title: null } }),
+        makeTestBotItem(8, { chat: { id: 'chat', kind: 'home', title: null } })
+      ],
+      []
+    )
+    expect(section.text).toContain('#7 in progress, owner dismissed your question')
+    const note = botIdleItemsNote(memo, 'chat', section.idle!, (id) => id)
+    expect(note?.text).toContain(
+      '#7: Owner dismissed your question: proceed with your recommendation or drop it; do not ask again unless facts change.'
+    )
+    expect(note?.text).toContain('Item 8 is In progress but nothing is running')
+    expect(note?.text).not.toContain('owner answered')
+    note?.given()
+    expect(botIdleItemsNote(memo, 'chat', section.idle!, (id) => id)).toBeNull()
+  })
+
   it('points to worker-start --terminal --item when a terminal agent is already doing the work', () => {
     const sessionForChat = (id: string) => id
     const single = botIdleItemsNote(

@@ -158,6 +158,11 @@ export const BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY = 'bots.item-accepta
 // longer decides anything. An older host ignores the field, so a client sends it only where advertised.
 export const BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY = 'bots.item-mark-prune.v1' as const
 
+// Host serves bots.items.owner.dismiss: the owner ends what an item asks without answering, with no mail
+// and no bot turn (status events with `cause: 'dismissed'`, delivery outcome `dismissed`). An older host has
+// no such method, so a client shows Dismiss only where this is advertised.
+export const BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY = 'bots.item-dismiss.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -198,5 +203,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY,
   BOTS_CREATE_OFFER_DESTINATION_RUNTIME_CAPABILITY,
   BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY,
-  BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY
+  BOTS_ITEM_MARK_PRUNE_RUNTIME_CAPABILITY,
+  BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY
 ] as const

@@ -311,6 +311,8 @@ export type BotItem = {
   waitingAsk?: string
   /** The owning bot still owes a decision about this revision. */
   review?: { kind: 'answer' | 'worker'; revision: string }
+  /** In progress since the owner dismissed its question unanswered, with no status change after it. */
+  dismissed?: true
   /** The owner let the bot close this item itself once its work clears; on single-item views only. */
   autoClose?: true
   /** The bot declared it a lookup with nothing to hand over, and no worker, PR or attachment says

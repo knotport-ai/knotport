@@ -242,7 +242,10 @@ function ownerLines(entries: readonly BotItemNoteEntry[], t: Translate): BotItem
   const lines: BotItemNoteLine[] = []
   const moves = entries.flatMap((entry) => (entry.event === 'status' ? [entry] : []))
   const to = moves[0]?.to
-  if (to !== undefined && moves.length > 1 && moves.every((entry) => entry.to === to)) {
+  // One dismissal closes deliveries and hands questions back: still one line for what the owner did.
+  const together =
+    moves.every((entry) => entry.to === to) || moves.every((entry) => entry.cause === 'dismissed')
+  if (to !== undefined && moves.length > 1 && together) {
     lines.push({
       kind: 'line',
       ...around(ownerMovedManyWords(to, moves, ITEMS, t)),

@@ -78,6 +78,14 @@ describe('the decision item of a conflict', () => {
     expect(only().state).toBe('withdrawn')
   })
 
+  it('closes a dismissed card and leaves the conflict to the sidebar', async () => {
+    host = collabTestHost()
+    const uid = await raiseCard()
+    host.dismiss(uid)
+    await vi.waitFor(() => expect(host.itemStore.get(uid)?.status).toBe('done'))
+    expect(only()).toMatchObject({ state: 'conflicting', needsYou: null })
+  })
+
   it('takes an answer given while Knotport was closed', async () => {
     host = collabTestHost()
     const uid = await raiseCard()

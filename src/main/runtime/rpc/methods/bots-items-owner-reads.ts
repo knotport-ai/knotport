@@ -71,6 +71,17 @@ export async function allOpenItems(
   }
 }
 
+/** The scope's deliveries still waiting though their chat has since settled a later one, each with the
+ *  question to dismiss; nothing at all when there are none, as an older host sends. */
+export async function olderDeliveries(
+  store: BotItemsRemote,
+  botId: string,
+  chat: Pick<BotItemListQuery, 'chatIds' | 'actsForAccounts'>
+): Promise<{ olderDeliveries?: { uid: string; questionId: string }[] }> {
+  const older = await store.olderDeliveries({ botId, ...chat })
+  return older.length > 0 ? { olderDeliveries: older } : {}
+}
+
 export const BOT_ITEMS_OWNER_SHOW = defineMethod({
   name: 'bots.items.owner.show',
   permission: 'workspace',
