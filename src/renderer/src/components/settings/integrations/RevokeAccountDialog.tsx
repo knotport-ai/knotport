@@ -113,6 +113,7 @@ export function RevokeAccountDialog({
           {choices.map((choice) => (
             <div key={choice.level} className="flex items-start gap-2.5">
               <RadioGroupItem
+                variant="dialog"
                 id={`${id}-${choice.level}`}
                 value={choice.level}
                 disabled={busy || choice.refused !== undefined}
@@ -148,7 +149,7 @@ export function RevokeAccountDialog({
                     >
                       {active.map(({ key, principal }) => (
                         <Label key={key} variant="dialog" className="min-h-8 cursor-pointer">
-                          <RadioGroupItem value={key} />
+                          <RadioGroupItem variant="dialog" value={key} />
                           {principal.type === 'bot' ? (
                             <ConnectionBotIcon botId={principal.id} />
                           ) : (

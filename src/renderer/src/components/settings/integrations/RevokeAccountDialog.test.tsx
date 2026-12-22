@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useAppStore } from '@/store'
 import { dialog, fakeHost, pickFromMenu, renderConnections } from './connections-page-test-harness'
 
 let host = fakeHost()
@@ -14,6 +15,14 @@ beforeEach(() => {
   host = fakeHost()
 })
 afterEach(cleanup)
+
+const refreshPreflightStatus = vi.fn(async () => {})
+const checkLinearConnection = vi.fn(async () => {})
+beforeEach(() => {
+  refreshPreflightStatus.mockClear()
+  checkLinearConnection.mockClear()
+  useAppStore.setState({ refreshPreflightStatus, checkLinearConnection })
+})
 
 const GH_NOTE = /This also signs out gh in your terminal/
 
@@ -77,6 +86,8 @@ describe('revoking an account', () => {
         { connectorId: 'github', accountId: 'octo-owner', scope: 'this_computer' }
       ])
     )
+    // The gh CLI row under the account reads the same sign-in, so it is asked again.
+    await waitFor(() => expect(refreshPreflightStatus).toHaveBeenCalledWith({ force: true }))
   })
 
   it('turns signing out off when an environment variable holds the sign-in', async () => {
@@ -101,5 +112,7 @@ describe('revoking an account', () => {
     await waitFor(() =>
       expect(disconnects()).toEqual([{ connectorId: 'linear', accountId: 'example-workspace' }])
     )
+    await waitFor(() => expect(checkLinearConnection).toHaveBeenCalledWith(true))
+    expect(refreshPreflightStatus).not.toHaveBeenCalled()
   })
 })

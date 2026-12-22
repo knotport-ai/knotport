@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { errorMessage } from '../../../../../shared/errors/error-message'
 import type {
@@ -250,6 +251,13 @@ export function useHostConnections(hostScope: SettingsHostScope): HostConnection
     })
     toast.success(t('settings.contextConnectors.disconnectSuccess', 'Connector disconnected'))
     announceConnectionsChange()
+    // The rows for the gh CLI and the issue tracker use the same sign-in, and read it on their own.
+    const store = useAppStore.getState()
+    if (connectorId === 'github') {
+      void store.refreshPreflightStatus({ force: true })
+    } else if (connectorId === 'linear') {
+      void store.checkLinearConnection(true)
+    }
   }
 
   return {
