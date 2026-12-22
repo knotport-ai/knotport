@@ -210,7 +210,18 @@ describe('discussions in the local chat store', () => {
     store.close()
   })
 
-  it('adds the discussion column to a version 5 store and keeps its delegations', async () => {
+  it('keeps the number the service gave a delegation when an older reader sends none', () => {
+    const store = openDiscussion(BEN)
+    const id = makeBotDelegation().delegation_id
+    expect(store.getDelegation(id)?.itemNumber).toBeUndefined()
+    store.upsertDelegation(makeBotDelegation({ version: 2, item_number: 7 }))
+    expect(store.getDelegation(id)?.itemNumber).toBe(7)
+    store.upsertDelegation(makeBotDelegation({ version: 3 }))
+    expect(store.getDelegation(id)?.itemNumber).toBe(7)
+    store.close()
+  })
+
+  it('adds the newer delegation columns to a version 5 store and keeps its delegations', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'knotport-discussion-migration-'))
     tempDirs.push(dir)
     const path = chatStoreDatabasePath(dir, AVA)
@@ -219,6 +230,7 @@ describe('discussions in the local chat store', () => {
     created.close()
     const old = new SyncDatabase(path)
     old.exec('ALTER TABLE delegation DROP COLUMN discussion_json')
+    old.exec('ALTER TABLE delegation DROP COLUMN item_number')
     old.pragma('user_version = 5')
     old.close()
 
@@ -226,8 +238,11 @@ describe('discussions in the local chat store', () => {
     const id = makeBotDelegation().delegation_id
     expect(store.getDelegation(id)?.subject).toBe('Split the launch budget')
     expect(store.getDelegation(id)?.discussion).toBeUndefined()
-    store.upsertDelegation(makeBotDelegation({ version: 2, discussion: makeDiscussion() }))
+    store.upsertDelegation(
+      makeBotDelegation({ version: 2, item_number: 3, discussion: makeDiscussion() })
+    )
     expect(store.getDelegation(id)?.discussion?.turnBudget).toBe(6)
+    expect(store.getDelegation(id)?.itemNumber).toBe(3)
     store.close()
   })
 })

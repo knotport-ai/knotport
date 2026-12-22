@@ -36,6 +36,7 @@ export const CHAT_IPC_CHANNELS = {
   acceptDelegation: 'chat:acceptDelegation',
   askBackDelegation: 'chat:askBackDelegation',
   answerDelegation: 'chat:answerDelegation',
+  commentDelegation: 'chat:commentDelegation',
   completeDelegation: 'chat:completeDelegation',
   declineDelegation: 'chat:declineDelegation',
   passToPersonDelegation: 'chat:passToPersonDelegation',

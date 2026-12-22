@@ -2,6 +2,7 @@
 // the words of its turns and reports, which are ordinary messages of the chat.
 import { useEffect, useMemo, useState } from 'react'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
+import type { DelegationCommentView } from '../../../../shared/conversations/delegation-comment'
 import type {
   DelegationEventView,
   DelegationView
@@ -21,6 +22,7 @@ type Ledgers = {
   delegationEvents: readonly DelegationEventView[]
   discussionEvents: readonly DiscussionEventView[]
   steering: readonly DiscussionSteeringView[]
+  comments: readonly DelegationCommentView[]
 }
 
 const NO_MESSAGES: readonly MessageView[] = []
@@ -97,6 +99,7 @@ export function useDelegationItemHistory(
             id,
             delegationEvents: request.ok ? request.value.events : (kept?.delegationEvents ?? []),
             steering: request.ok ? request.value.steering : (kept?.steering ?? []),
+            comments: request.ok ? request.value.comments : (kept?.comments ?? []),
             discussionEvents: talkEvents?.ok ? talkEvents.value : (kept?.discussionEvents ?? [])
           }
         })
@@ -131,6 +134,7 @@ export function useDelegationItemHistory(
         ...message,
         text: whole.get(message.messageId)?.body ?? message.text
       })),
+      comments: own?.comments ?? [],
       reports: selectDiscussionReports(messages, delegation)
     })
   }, [cached, delegation, own, pushed, talk.turns])

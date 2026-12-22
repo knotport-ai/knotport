@@ -10,6 +10,7 @@ import {
   InlineDelegationBlock,
   type DelegationParticipantDisplay
 } from '../conversations/InlineDelegationBlock'
+import { delegationItemNumbers } from '../conversations/delegation-item-numbers'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import { DirectDiscussionCard } from './delegations/DirectDiscussionCard'
 import type { ContactView } from './people-view-model'
@@ -74,6 +75,7 @@ export function ContactChatDelegationRow({
     return (
       <DirectDiscussionCard
         delegation={delegation}
+        number={delegationItemNumbers(delegations.delegations).get(delegation.id) ?? 0}
         conversation={conversation}
         accountId={accountId}
         person={person}

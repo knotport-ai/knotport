@@ -8,6 +8,7 @@ import {
   DelegationIdSchema,
   ServerMessageIdSchema
 } from '../../shared/conversations/chat-view'
+import { DELEGATION_COMMENT_MAX_CHARS } from '../../shared/conversations/delegation-comment'
 import {
   DELEGATION_MAX_SUBJECT_CHARS,
   DelegationPurposeWire,
@@ -58,6 +59,12 @@ const AnswerDelegationArgs = lazyZodSchema(() =>
     answerText: z.string().trim().min(1).max(32_768),
     expectedFromState: DelegationStateWire.optional(),
     expectedVersion: z.number().int().min(1).optional()
+  })
+)
+const CommentDelegationArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    text: z.string().trim().min(1).max(DELEGATION_COMMENT_MAX_CHARS)
   })
 )
 const CompleteDelegationArgs = lazyZodSchema(() =>
@@ -122,6 +129,9 @@ export function registerChatDelegationHandlers(
   )
   ipc.handle(CHAT_IPC_CHANNELS.answerDelegation, (_event, raw: unknown) =>
     chat.delegations.answer(AnswerDelegationArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.commentDelegation, (_event, raw: unknown) =>
+    chat.delegations.discussion.comment(CommentDelegationArgs.parse(raw))
   )
   ipc.handle(CHAT_IPC_CHANNELS.completeDelegation, (_event, raw: unknown) =>
     chat.delegations.complete(CompleteDelegationArgs.parse(raw))

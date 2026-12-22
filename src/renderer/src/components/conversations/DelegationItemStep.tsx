@@ -51,6 +51,8 @@ function stepWords({ step, target, status, question, t }: StepWords): string {
       return t('conversations.item.step.proposed', 'proposed an agreement')
     case 'steered':
       return t('conversations.item.step.steered', 'steered the discussion')
+    case 'commented':
+      return t('conversations.item.step.commented', 'commented')
     case 'paused':
       return t('conversations.item.step.paused', 'paused the discussion')
     case 'resumed':
@@ -112,6 +114,7 @@ function waitWords(kind: ChainStep['kind'], name: string, viewer: boolean, t: Tr
     case 'turn':
     case 'proposed':
     case 'steered':
+    case 'commented':
     case 'paused':
     case 'resumed':
     case 'extended':

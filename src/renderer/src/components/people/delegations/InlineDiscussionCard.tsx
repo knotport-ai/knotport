@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
 import type { DiscussionView } from '../../../../../shared/conversations/discussion'
 import type { AccountId } from '../../../../../shared/conversations/people'
@@ -24,6 +25,8 @@ import {
 import type { DiscussionActions } from './use-discussion-controls'
 
 export type InlineDiscussionCardProps = {
+  /** Its number in the chat's own list of items. */
+  number: number
   delegation: DelegationView
   discussion: DiscussionView
   viewerAccountId: AccountId
@@ -44,6 +47,7 @@ export type InlineDiscussionCardProps = {
 }
 
 export function InlineDiscussionCard({
+  number,
   delegation,
   discussion,
   viewerAccountId,
@@ -86,6 +90,12 @@ export function InlineDiscussionCard({
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="truncate text-sm leading-5 font-medium text-chat-foreground">
+                <span
+                  data-discussion-number=""
+                  className="font-normal tabular-nums text-chat-foreground-faint"
+                >
+                  {formatBotItemNumber(number)}
+                </span>{' '}
                 {topic}
               </div>
             </TooltipTrigger>

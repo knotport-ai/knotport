@@ -13,6 +13,7 @@ import {
   ALICE,
   ALICE_BOT,
   BOB,
+  BOB_BOT,
   CAROL,
   CHAT,
   discussionDelegation,
@@ -69,9 +70,15 @@ const request = (state: DelegationView['state']): DelegationView =>
   )
 
 const ok = (value: unknown) => vi.fn(async (_args?: unknown) => ({ ok: true, value }))
+const post = vi.fn()
 const mentionBot = vi.fn()
+const mention = (botId: string, label: string) => [{ kind: 'bot', botId, label }]
 
-function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
+function show(
+  delegations: DelegationView[],
+  viewer: AccountId = ALICE,
+  botMembers = GROUP.botMembers
+) {
   const chat = {
     snapshot: async () => ({ status: 'ready', accountId: viewer, conversationsByPeer: {} }),
     onChanged: () => () => {},
@@ -81,7 +88,8 @@ function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
       value: {
         delegation: delegations.find(({ id }) => id === delegationId),
         events: [],
-        steering: []
+        steering: [],
+        comments: []
       }
     })),
     listDiscussionEvents: ok([]),
@@ -89,6 +97,7 @@ function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
     approveDiscussion: ok(null),
     closeDiscussion: ok(null),
     resumeDiscussion: ok(null),
+    commentDelegation: ok(delegations[0]),
     askBackDelegation: ok(delegations[0]),
     answerDelegation: ok(delegations[0]),
     acceptDelegation: ok(delegations[0])
@@ -98,7 +107,7 @@ function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
   const nameOf = (id: string): string =>
     GROUP.members.find(({ accountId }) => accountId === id)?.displayName ?? id
   const Composer = (): null => {
-    useProvideComposerBotMention(CHAT, mentionBot)
+    useProvideComposerBotMention(CHAT, mentionBot, post)
     return null
   }
   const view = render(
@@ -114,7 +123,7 @@ function show(delegations: DelegationView[], viewer: AccountId = ALICE) {
         subtitle=""
         avatar={null}
         memberBots={viewer === ALICE ? [OWN_BOT] : []}
-        botMembers={GROUP.botMembers}
+        botMembers={botMembers}
         resolvePersonName={nameOf}
         personOf={(id) => ({ name: nameOf(id), avatarUrl: null })}
         resolveBotName={(id) => id}
@@ -137,6 +146,18 @@ const choices = (ask: HTMLElement) => choiceButtons(ask).map(({ title }) => titl
 const choice = (ask: HTMLElement, label: string): HTMLElement =>
   choiceButtons(ask).find(({ title }) => title === label)!
 
+const box = (pane: HTMLElement): HTMLElement =>
+  pane.querySelector<HTMLElement>('[data-bot-item-composer-column]')!
+
+/** Types in the box docked under the item, and sends. */
+function write(pane: HTMLElement, words: string): void {
+  const input = box(pane).querySelector<HTMLElement>('[contenteditable="true"]')!
+  fireEvent.paste(input, {
+    clipboardData: { getData: () => words, types: ['text/plain'], files: [], items: [] }
+  })
+  fireEvent.keyDown(input, { key: 'Enter' })
+}
+
 async function open(view: ReturnType<typeof show>, id: string): Promise<HTMLElement> {
   await waitFor(() => expect(view.row(id)).not.toBeNull())
   fireEvent.click(view.row(id)!.querySelector('[data-delegation-item-open]')!)
@@ -145,6 +166,7 @@ async function open(view: ReturnType<typeof show>, id: string): Promise<HTMLElem
 
 beforeEach(() => {
   items.list = []
+  post.mockReset()
   mentionBot.mockReset()
 })
 afterEach(() => {
@@ -217,16 +239,14 @@ it('opens a discussion on its decision chain, with what the owner can do', async
   expect(new Set(pictures.map(({ src }) => src)).size).toBe(2)
 
   fireEvent.click(choice(ask, 'Request changes'))
-  expect(mentionBot).toHaveBeenCalledWith({ botId: ALICE_BOT, name: 'Finance' })
+  // Only a message to the own bot has the two of them talk it over again.
+  expect(mentionBot).toHaveBeenCalledExactlyOnceWith({ botId: ALICE_BOT, name: 'Finance' })
+  expect(post).not.toHaveBeenCalled()
   // Their own words go the same way, and never count as an approval.
   const other = screen.getByRole('textbox', { name: 'Other answer' })
   fireEvent.change(other, { target: { value: 'Keep $10k back' } })
   fireEvent.keyDown(other, { key: 'Enter' })
-  expect(mentionBot).toHaveBeenLastCalledWith({
-    botId: ALICE_BOT,
-    name: 'Finance',
-    words: 'Keep $10k back'
-  })
+  expect(post).toHaveBeenLastCalledWith('@Finance Keep $10k back', mention(ALICE_BOT, 'Finance'))
   expect(view.chat.approveDiscussion).not.toHaveBeenCalled()
   fireEvent.click(choice(ask, 'Approve'))
   await waitFor(() => expect(view.chat.approveDiscussion).toHaveBeenCalledOnce())
@@ -241,7 +261,47 @@ it('gives a member who owns neither bot nothing to press', async () => {
   const view = show([talk], CAROL)
   const pane = await open(view, talk.id)
   expect(pane.textContent).toContain('Waiting for Bob to approve')
-  expect([...pane.querySelectorAll('button')].map(({ textContent }) => textContent)).toEqual([])
+  expect(pane.querySelector('[data-delegation-ask], [data-discussion-actions]')).toBeNull()
+  // What they say goes to the bot that opened it.
+  write(pane, 'Mind the deadline')
+  expect(post).toHaveBeenCalledWith('@Finance Mind the deadline', mention(ALICE_BOT, 'Finance'))
+})
+
+it('takes a comment from any member, also where both bots listen to their owners alone', async () => {
+  const talk = awaiting(ALICE)
+  const ownersOnly = GROUP.botMembers.map((bot) => ({ ...bot, mentionableBy: 'owner' as const }))
+  const numbered = show([{ ...talk, itemNumber: 7 }], CAROL, ownersOnly)
+  const pane = await open(numbered, talk.id)
+  expect(pane.querySelector('h2')?.textContent).toBe('#7 Split the launch budget')
+  write(pane, 'Mind the deadline')
+  const comment = { delegationId: talk.id, text: 'Mind the deadline' }
+  expect(numbered.chat.commentDelegation).toHaveBeenCalledExactlyOnceWith(comment)
+  expect(post).not.toHaveBeenCalled()
+  cleanup()
+
+  // An older service keeps no comments: a plain message to the people, about the item of that number.
+  const older = show([talk], CAROL, ownersOnly)
+  write(await open(older, talk.id), 'Mind the deadline')
+  expect(post).toHaveBeenCalledExactlyOnceWith('#1 Mind the deadline', undefined)
+  expect(older.chat.commentDelegation).not.toHaveBeenCalled()
+})
+
+it('keeps words about a closed item with it, and puts back in the box what did not arrive', async () => {
+  const closed = discussionDelegation(
+    { phase: 'closed', outcome: 'concluded' },
+    { state: 'done', itemNumber: 2 }
+  )
+  const view = show([closed])
+  const failed = { ok: false, value: null, error: { kind: 'offline' } }
+  view.chat.commentDelegation.mockResolvedValueOnce(failed)
+  const pane = await open(view, closed.id)
+  write(pane, 'Book it for March')
+  expect(view.chat.commentDelegation).toHaveBeenCalledOnce()
+  await waitFor(() => expect(box(pane).textContent).toContain('Book it for March'))
+  fireEvent.keyDown(box(pane).querySelector('[contenteditable="true"]')!, { key: 'Enter' })
+  expect(view.chat.commentDelegation).toHaveBeenCalledTimes(2)
+  await waitFor(() => expect(box(pane).textContent).not.toContain('Book it for March'))
+  expect(post).not.toHaveBeenCalled()
 })
 
 it('opens a request to the viewer with its answer beside it', async () => {
@@ -283,11 +343,13 @@ it('takes the answer to a question back in the card that asks it', async () => {
   expect(ask.textContent).toContain('Needs you')
   expect(ask.textContent).toContain('For how many people?')
   expect(view.steps()).toEqual(['asked'])
-  fireEvent.change(screen.getByRole('textbox', { name: 'Your answer…' }), {
-    target: { value: 'Forty' }
-  })
-  fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
-  await waitFor(() => expect(view.chat.answerDelegation).toHaveBeenCalledOnce())
+  write(pane, 'Forty')
+  await waitFor(() =>
+    expect(view.chat.answerDelegation).toHaveBeenCalledWith(
+      expect.objectContaining({ answerText: 'Forty' })
+    )
+  )
+  expect(post).not.toHaveBeenCalled()
 })
 
 it('says in the list what an item needs, as a bot item row does', async () => {
@@ -299,4 +361,48 @@ it('says in the list what an item needs, as a bot item row does', async () => {
   )
   const settled = view.row(request('done').id)!
   expect(settled.querySelector('[data-bot-item-owner-action]')).toBeNull()
+})
+
+it('sends an owner the same comment while the agreement still waits for them', async () => {
+  const talk = { ...awaiting(), itemNumber: 3 }
+  const view = show([talk])
+  const pane = await open(view, talk.id)
+  write(pane, '@Finance mind the deadline')
+  const comment = { delegationId: talk.id, text: '@Finance mind the deadline' }
+  expect(view.chat.commentDelegation).toHaveBeenCalledExactlyOnceWith(comment)
+  expect(post).not.toHaveBeenCalled()
+  // Another answer on the card is one: it goes to the bots as a request for changes does.
+  const other = screen.getByRole('textbox', { name: 'Other answer' })
+  fireEvent.change(other, { target: { value: 'Keep $10k back' } })
+  fireEvent.keyDown(other, { key: 'Enter' })
+  expect(post).toHaveBeenCalledExactlyOnceWith(
+    '@Finance Keep $10k back',
+    mention(ALICE_BOT, 'Finance')
+  )
+})
+
+it('steers through the chat where an older service keeps no comments', async () => {
+  const view = show([awaiting()])
+  const pane = await open(view, awaiting().id)
+  expect(box(pane).textContent).toContain('Item #1')
+  write(pane, 'Move $5k to ads')
+  expect(post).toHaveBeenLastCalledWith('@Finance Move $5k to ads', mention(ALICE_BOT, 'Finance'))
+  expect(box(pane).textContent).not.toContain('Move $5k')
+  write(pane, '@Marketing what about print?')
+  expect(post).toHaveBeenLastCalledWith(
+    '@Marketing what about print?',
+    mention(BOB_BOT, 'Marketing')
+  )
+  expect(view.chat.approveDiscussion).not.toHaveBeenCalled()
+})
+
+it('steps through the section it opened from', async () => {
+  const talk = awaiting()
+  const view = show([talk, request('requested')])
+  const pane = await open(view, talk.id)
+  expect(box(pane).textContent).toContain('1 / 2')
+  fireEvent.click(screen.getByRole('button', { name: 'Next item' }))
+  expect(view.container.querySelector('[data-delegation-item] h2')?.textContent).toContain(
+    'Book the venue'
+  )
 })

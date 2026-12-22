@@ -193,7 +193,7 @@ export function UnifiedGroupChatView({
       onSend(...args)
     }
   })
-  useProvideComposerBotMention(group.id, isClosed ? null : mentionBot)
+  useProvideComposerBotMention(group.id, isClosed ? null : mentionBot, onSend)
   const focusComposerInput = useCallback(() => {
     inputRef.current?.focus()
   }, [])

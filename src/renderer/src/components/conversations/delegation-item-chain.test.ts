@@ -49,6 +49,7 @@ const chain = (input: Partial<DelegationChainInput>): ChainStep[] =>
     discussionEvents: [],
     turns: [],
     steering: [],
+    comments: [],
     reports: [],
     ...input
   })
@@ -268,4 +269,26 @@ describe('a request between people', () => {
     ])
     expect(steps[1]?.text).toBe('Booked')
   })
+})
+
+it('keeps what people wrote under an item in its place, as guidance only where the bots got it', () => {
+  const said = (id: string, minute: number, steers: boolean) => ({
+    id,
+    accountId: BOB,
+    text: `Words ${id}`,
+    steers,
+    createdAt: at(minute)
+  })
+  const comments = [said('c1', 1, true), said('c2', 2, false)]
+  const written = (steps: ChainStep[]) =>
+    steps.flatMap(({ key, kind, text }) => (key.startsWith('comment:') ? [[kind, text]] : []))
+  const expected = [
+    ['steered', 'Words c1'],
+    ['commented', 'Words c2']
+  ]
+  expect(written(chain({ comments }))).toEqual(expected)
+  const request = discussionDelegation({}, { discussion: null })
+  const steps = chain({ delegation: request, comments })
+  expect(written(steps)).toEqual(expected)
+  expect(steps.at(-1)?.at).toBeNull()
 })

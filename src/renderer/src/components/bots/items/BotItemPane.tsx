@@ -27,7 +27,7 @@ const PENDING_NOTICE_DELAY_MS = 400
 export type BotItemPaneSlots = {
   comment: React.RefObject<BotItemCommentBoxHandle | null>
   nav: React.ReactNode
-  onShown: (item: BotItem) => void
+  onShown: (item: Pick<BotItem, 'uid' | 'title'>) => void
   onLoading: () => (() => void) | undefined
 }
 
@@ -133,7 +133,7 @@ export function BotItemPaneFrame({
       focusAfterStep(root.current, comment.current, from)
     }
   })
-  const onShown = useLatestHandler((item: BotItem): void => {
+  const onShown = useLatestHandler((item: Pick<BotItem, 'uid' | 'title'>): void => {
     const now = shown.current
     if (now.opening) {
       // The open itself, shown now or late: not announced.

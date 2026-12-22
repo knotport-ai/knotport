@@ -127,6 +127,7 @@ export function DelegationPanelRows({
                   busy={busyId === delegation.id}
                   actions={actions}
                   list={list}
+                  section={rows}
                 />
               ))}
             </div>
@@ -145,7 +146,8 @@ function DelegationPanelRow({
   discussionStatus,
   busy,
   actions,
-  list
+  list,
+  section
 }: {
   delegation: DelegationView
   viewerAccountId: AccountId
@@ -156,6 +158,7 @@ function DelegationPanelRow({
   busy: boolean
   actions: InlineDelegationActions
   list?: DelegationItemList
+  section: readonly DelegationView[]
 }): React.JSX.Element {
   const t = useTranslate()
   const isTargetPerson =
@@ -181,6 +184,7 @@ function DelegationPanelRow({
         busy={busy}
         actions={actions}
         list={list}
+        section={section}
       />
     )
   }

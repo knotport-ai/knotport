@@ -5,6 +5,7 @@ import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { ConversationId, GroupBotMemberView } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { isMentionableGroupBot } from '../bots/unified-group-mentions'
 import { delegationItemNumbers } from './delegation-item-numbers'
 import { discussionSpeaksForItem } from './delegation-panel-fusion'
 import {
@@ -14,6 +15,7 @@ import {
 } from './delegation-participants'
 import type { DelegationItemPaneProps } from './DelegationItemPane'
 import type { DelegationItemList } from './DelegationItemRow'
+import { useDelegationItemWalk } from './use-delegation-item-walk'
 import { useConversationDelegations } from './use-conversation-delegations'
 
 const NO_BOTS: readonly GroupBotMemberView[] = []
@@ -36,7 +38,6 @@ export function useConversationDelegationItems({
   now: number
 }) {
   const { delegations, busyId, actions } = useConversationDelegations(conversationId)
-  const [openId, setOpenId] = useState<string | null>(null)
   const [returnId, setReturnId] = useState<string | null>(null)
   const numbers = useMemo(() => delegationItemNumbers(delegations), [delegations])
   const byId = useMemo(
@@ -48,8 +49,19 @@ export function useConversationDelegationItems({
     [accountId, byId]
   )
   const participantOf: ParticipantOf = participantResolver({ personOf, botMembers, botName })
-  const onOpen = useLatestHandler((delegation: DelegationView): void => setOpenId(delegation.id))
-  const opened = openId === null ? undefined : byId.get(openId)
+  const canMention = (botId: string): boolean => {
+    const member = botMembers.find((entry) => entry.botId === botId)
+    return member !== undefined && isMentionableGroupBot(member, accountId)
+  }
+  const walk = useDelegationItemWalk(byId)
+  const onOpen: DelegationItemList['onOpen'] = useLatestHandler(
+    ({ id }, section: readonly DelegationView[]) =>
+      walk.openFrom(
+        id,
+        section.map((entry) => entry.id)
+      )
+  )
+  const opened = walk.uid === null ? undefined : byId.get(walk.uid)
   const list: DelegationItemList = { numbers, participantOf, onOpen, focusId: returnId, now }
   const pane: DelegationItemPaneProps | null = opened
     ? {
@@ -58,11 +70,13 @@ export function useConversationDelegationItems({
         viewerAccountId: accountId,
         kind: scopeKind === 'group' ? 'group' : 'direct',
         participantOf,
+        canMention,
+        walk,
         busy: busyId === opened.id,
         actions,
         onBack: () => {
           setReturnId(opened.id)
-          setOpenId(null)
+          walk.close()
         }
       }
     : null

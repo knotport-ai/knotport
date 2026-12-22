@@ -31878,6 +31878,7 @@
         "turn": "{{turn}}. turu yazdı",
         "proposed": "bir anlaşma önerdi",
         "steered": "tartışmayı yönlendirdi",
+        "commented": "yorum yaptı",
         "paused": "tartışmayı duraklattı",
         "resumed": "tartışmaya devam etti",
         "extended": "tur ekledi",

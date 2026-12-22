@@ -28045,6 +28045,7 @@
         "turn": "wrote turn {{turn}}",
         "proposed": "proposed an agreement",
         "steered": "steered the discussion",
+        "commented": "commented",
         "paused": "paused the discussion",
         "resumed": "continued the discussion",
         "extended": "added more turns",

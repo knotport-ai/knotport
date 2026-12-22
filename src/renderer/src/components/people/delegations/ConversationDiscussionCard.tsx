@@ -13,6 +13,7 @@ import { useDiscussionTurns } from './use-discussion-turns'
 
 export type ConversationDiscussionCardProps = {
   delegation: DelegationView
+  number: number
   kind: 'direct' | 'group'
   viewerAccountId: AccountId
   viewerIsGroupAdmin?: boolean
@@ -22,6 +23,7 @@ export type ConversationDiscussionCardProps = {
 
 export function ConversationDiscussionCard({
   delegation,
+  number,
   kind,
   viewerAccountId,
   viewerIsGroupAdmin = false,
@@ -59,6 +61,7 @@ export function ConversationDiscussionCard({
     <div className="py-1.5">
       <InlineDiscussionCard
         delegation={delegation}
+        number={number}
         discussion={discussion}
         viewerAccountId={viewerAccountId}
         viewerIsGroupAdmin={viewerIsGroupAdmin}

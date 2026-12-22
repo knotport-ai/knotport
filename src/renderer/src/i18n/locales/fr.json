@@ -31949,6 +31949,7 @@
         "turn": "a écrit le tour {{turn}}",
         "proposed": "a proposé un accord",
         "steered": "a orienté la discussion",
+        "commented": "a commenté",
         "paused": "a mis la discussion en pause",
         "resumed": "a repris la discussion",
         "extended": "a ajouté des tours",

@@ -1,4 +1,5 @@
 // One step of what happened in a delegation or discussion, and what its history is read from.
+import type { DelegationCommentView } from '../../../../shared/conversations/delegation-comment'
 import type {
   DelegationEventView,
   DelegationView
@@ -29,6 +30,7 @@ export type ChainStepKind =
   | 'turn'
   | 'proposed'
   | 'steered'
+  | 'commented'
   | 'paused'
   | 'resumed'
   | 'extended'
@@ -66,6 +68,8 @@ export type DelegationChainInput = {
   discussionEvents: readonly DiscussionEventView[]
   turns: readonly DiscussionTurn[]
   steering: readonly DiscussionSteeringView[]
+  /** What people wrote under the item itself. */
+  comments: readonly DelegationCommentView[]
   /** What the opening bot told the chat about it. */
   reports: readonly ChainReport[]
 }
@@ -106,6 +110,15 @@ export const delegationFrom = (delegation: DelegationView): ChainActor =>
 
 export const delegationTo = (delegation: DelegationView): ChainActor =>
   partyOf(delegation.toKind, delegation.toAccountId, delegation.toBotId)
+
+export const commentSteps = (comments: readonly DelegationCommentView[]): ChainStep[] =>
+  comments.map(({ id, accountId, text, steers, createdAt }) => ({
+    key: `comment:${id}`,
+    kind: steers ? 'steered' : 'commented',
+    actor: person(accountId),
+    at: timeOf(createdAt),
+    ...words(text)
+  }))
 
 /** Oldest first; what has no time yet stays last, in the order given. */
 export function inOrder(steps: readonly ChainStep[]): ChainStep[] {

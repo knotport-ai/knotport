@@ -28,7 +28,8 @@ import {
   peopleCloudEnv,
   signInToPeopleCloud,
   startPeopleCloud,
-  type PeopleCloud
+  type PeopleCloud,
+  type SentMessage
 } from './desktop/electron-fixtures/people-cloud'
 
 const CAL = AccountIdSchema.parse('acct_0a1b2c3d4e5f60718293a4b5c6d7e8f9')
@@ -90,7 +91,7 @@ function makeRequest(
 }
 
 /** Opens the discussion, then writes its turns, as the service would announce them. */
-function discussionStream(cloud: PeopleCloud) {
+function discussionStream(cloud: PeopleCloud, itemNumber?: number) {
   const { state } = cloud
   const earlier = state.delegations
   let version = 0
@@ -116,6 +117,7 @@ function discussionStream(cloud: PeopleCloud) {
       }
     ]
   }
+  const comments: NonNullable<DelegationSnapshot['comments']> = []
   const steering: NonNullable<DiscussionSnapshot['steering_messages']> = []
   const push = (type: string, payload: Record<string, unknown>): void => {
     state.events.push(makeSyncEvent(state.events.length + 1, type, payload))
@@ -147,6 +149,7 @@ function discussionStream(cloud: PeopleCloud) {
       version,
       created_at: opened,
       updated_at: new Date(clock).toISOString(),
+      ...(itemNumber ? { item_number: itemNumber, comments } : {}),
       discussion: makeDiscussion({ version, steering_messages: steering, ...discussion }),
       ...overrides
     })
@@ -177,6 +180,11 @@ function discussionStream(cloud: PeopleCloud) {
     next_speaker_bot_id: 'bot_ben',
     approval: { required_account_ids: [AVA, BEN], approved: [...approved] }
   })
+  const guide = (message: MessageSnapshot, from: string): void => {
+    const { id, body, created_at } = message
+    const sender_name = from === BEN ? 'Ben' : from === AVA ? 'Ava' : 'Cal'
+    steering.push({ message_id: id, sender_user_id: from, sender_name, body, created_at })
+  }
   return {
     open: () => {
       // The moment its card is posted, just below.
@@ -225,9 +233,43 @@ function discussionStream(cloud: PeopleCloud) {
     say: (text: string) => store(mainChat(text)),
     /** Someone mentioned a bot of the pair while the two still talked. */
     guide: (text: string) => {
-      const { id, body, created_at } = store(mainChat(text))
-      steering.push({ message_id: id, sender_user_id: BEN, sender_name: 'Ben', body, created_at })
+      guide(store(mainChat(text)), BEN)
       update({ turn_count: 2 }, { state: 'accepted' })
+    },
+    /** The viewer's own message arrives. One that mentions a bot of the pair sets them talking again. */
+    receive: (sent: SentMessage): MessageSnapshot => {
+      const message = store({ ...mainChat(sent.body), ...sent, sender_account_id: state.accountId })
+      const mentioned = sent.mentions?.find((mention) => mention.kind === 'bot')
+      if (mentioned?.kind === 'bot') {
+        guide(message, state.accountId)
+        const payload = { steering_message_id: message.id }
+        ledger('resumed', { account: state.accountId }, { payload })
+        update({ turn_count: 4, next_speaker_bot_id: mentioned.bot_id }, { state: 'accepted' })
+      }
+      return message
+    },
+    /** The viewer wrote under the item. The bots get it only where they listen to the viewer. */
+    comment: (body: string, steers: boolean): DelegationSnapshot => {
+      comments.push({
+        comment_id: `comment-${comments.length}`,
+        actor_account_id: state.accountId,
+        body,
+        steers,
+        created_at: nextMoment()
+      })
+      if (steers) {
+        // The service lists it with the chat's guidance too; it is drawn once.
+        const { comment_id, created_at } = comments.at(-1)!
+        const sender_user_id = state.accountId
+        steering.push({
+          message_id: comment_id,
+          sender_user_id,
+          body,
+          created_at,
+          source: 'comment'
+        })
+      }
+      return update(awaiting(), { state: 'accepted' })
     },
     /** The bots agree on something both owners have to approve, and the opening bot says so. */
     propose: () => {
@@ -281,6 +323,50 @@ function discussionStream(cloud: PeopleCloud) {
       )
     }
   }
+}
+
+/** Types in the box docked under the opened item of an older service, which has only the chat. */
+async function steerFromItem(page: Page, cloud: PeopleCloud, viewerName: string): Promise<void> {
+  const discussion = discussionStream(cloud)
+  const sent: SentMessage[] = []
+  cloud.state.onMessage = (message) => {
+    sent.push(message)
+    return discussion.receive(message)
+  }
+  discussion.open()
+  turnTexts.slice(0, 3).forEach((text, index) => discussion.turn(index + 1, text))
+  discussion.propose()
+  await groupRow(page).click()
+  await page.locator('[data-delegation-item-open]').first().click(sync)
+  const pane = page.locator('[data-delegation-item]')
+  const box = pane.locator('[data-bot-item-composer-column]')
+  await expect(box).toBeInViewport({ ratio: 1 })
+  await expect(box).toContainText('Item #1')
+  await expect(pane.locator('[data-delegation-participants]')).toBeInViewport({ ratio: 1 })
+  await expect(pane.locator('[data-chain-step="reported"]')).toHaveCount(1, sync)
+  const input = box.locator('[contenteditable="true"]')
+  await input.click()
+  await page.keyboard.type('Keep $10k back.')
+  await page.keyboard.press('Enter')
+
+  await expect(input).toHaveText('')
+  const steered = pane.locator('[data-chain-step="steered"]')
+  await expect(steered).toContainText(`${viewerName} steered the discussion`, sync)
+  await expect(steered).toContainText('@Finance Keep $10k back.')
+  await expect(steered.locator('img')).toHaveCount(1)
+  await expect(pane.locator('[data-chain-step]').last()).toHaveAttribute(
+    'data-chain-step',
+    'nextTurn'
+  )
+  await expect(pane.locator('[data-delegation-ask]')).toHaveCount(0)
+  expect(sent.map(({ body, mentions }) => [body, mentions])).toEqual([
+    ['@Finance Keep $10k back.', [expect.objectContaining({ kind: 'bot', bot_id: 'bot_ava' })]]
+  ])
+  // The chat has it too, once, and its own composer was left alone.
+  await expect(
+    page.locator('[data-contact-message]', { hasText: '@Finance Keep $10k back.' })
+  ).toHaveCount(1)
+  await expect(page.locator('[data-native-chat-root] textarea').last()).toHaveValue('')
 }
 
 const test = base.extend<{ viewer: typeof AVA; cloud: PeopleCloud }>({
@@ -342,6 +428,48 @@ test.describe('a member who owns neither bot', () => {
     await expect(page.locator('[data-discussion-status]')).toHaveText('Paused after 6 turns', sync)
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0)
     await expect(page.locator('[data-conversation-thread-row]')).toHaveCount(0)
+  })
+
+  test('steers through the chat where the service keeps no comments', async ({
+    cloud,
+    electronApp,
+    sharedPage: page
+  }) => {
+    await signInToPeopleCloud(electronApp, page)
+    await expect(groupRow(page)).toBeVisible(sync)
+    await steerFromItem(page, cloud, 'Cal')
+  })
+
+  test('comments on an item whose bots listen to their owners alone', async ({
+    cloud,
+    electronApp,
+    sharedPage: page
+  }) => {
+    cloud.state.conversations = cloud.state.conversations.map((conversation) => ({
+      ...conversation,
+      bot_members: conversation.bot_members?.map((bot) => ({ ...bot, mentionable_by: 'owner' }))
+    }))
+    await signInToPeopleCloud(electronApp, page)
+    await expect(groupRow(page)).toBeVisible(sync)
+    const discussion = discussionStream(cloud, 7)
+    cloud.state.onComment = (text) => discussion.comment(text, false)
+    discussion.open()
+    discussion.propose()
+    await groupRow(page).click()
+    await expect(page.locator('[data-discussion-number]')).toHaveText('#7', sync)
+    await page.locator('[data-delegation-item-open]').click(sync)
+    const pane = page.locator('[data-delegation-item]')
+    await expect(pane.getByRole('heading', { name: `#7 ${TOPIC}` })).toBeVisible()
+    await pane.locator('[data-bot-item-composer-column] [contenteditable="true"]').click()
+    await page.keyboard.type('Mind the deadline')
+    await page.keyboard.press('Enter')
+    const comment = pane.locator('[data-chain-step="commented"]')
+    await expect(comment).toContainText('Cal commented', sync)
+    await expect(comment).toContainText('Mind the deadline')
+    await expect(comment.locator('img')).toHaveCount(1)
+    // It says something about the item and leaves the item itself as it was.
+    await expect(pane).toContainText('Waiting for Ava and Ben to approve')
+    await expect(page.locator('[data-contact-message]', { hasText: 'Mind the' })).toHaveCount(0)
   })
 
   test('reads what waits for approval, and may not approve it', async ({
@@ -494,6 +622,48 @@ test.describe('the items panel of a group', () => {
     makeRequest(2, 'Send the final guest list', { state: 'requested' })
   ]
 
+  test('steers a discussion from the box docked under it', async ({
+    cloud,
+    electronApp,
+    sharedPage: page
+  }) => {
+    await signInToPeopleCloud(electronApp, page)
+    await expect(groupRow(page)).toBeVisible(sync)
+    const discussion = discussionStream(cloud, 3)
+    const sent: string[] = []
+    cloud.state.onComment = (text) => {
+      sent.push(text)
+      return discussion.comment(text, true)
+    }
+    discussion.open()
+    turnTexts.slice(0, 3).forEach((text, index) => discussion.turn(index + 1, text))
+    discussion.propose()
+    await groupRow(page).click()
+    await page.locator('[data-delegation-item-open]').click(sync)
+    const pane = page.locator('[data-delegation-item]')
+    const box = pane.locator('[data-bot-item-composer-column]')
+    const ask = pane.locator('[data-delegation-ask="approval"]')
+    await expect(ask).toBeInViewport({ ratio: 0.9 })
+    await expect(box).toBeInViewport({ ratio: 1 })
+    await expect(box).toContainText('Item #3')
+    await expect(pane.locator('[data-delegation-participants]')).toBeInViewport({ ratio: 1 })
+    const input = box.locator('[contenteditable="true"]')
+    await input.click()
+    await page.keyboard.type('Keep $10k back.')
+    await page.keyboard.press('Enter')
+
+    await expect(input).toHaveText('')
+    const steered = pane.locator('[data-chain-step="steered"]')
+    await expect(steered).toHaveCount(1, sync)
+    await expect(steered).toContainText('Ava steered the discussion')
+    await expect(steered).toContainText('Keep $10k back.')
+    await expect(steered.locator('img')).toHaveCount(1)
+    expect(sent).toEqual(['Keep $10k back.'])
+    // Guidance decides nothing: the agreement still waits, and the chat got no message.
+    await expect(ask.getByTitle('Approve', { exact: true })).toBeVisible()
+    await expect(page.locator('[data-contact-message]', { hasText: '$10k' })).toHaveCount(0)
+  })
+
   test('numbers its items and opens one on who did what', async ({
     cloud,
     electronApp,
@@ -516,6 +686,8 @@ test.describe('the items panel of a group', () => {
     const row = rows.filter({ hasText: TOPIC })
     await expect(row).toContainText('#3', sync)
     await expect(rows.filter({ hasText: 'guest list' })).toContainText('#2')
+    const card = page.getByRole('group', { name: `Discussion: ${TOPIC}` })
+    await expect(card).toContainText(`#3 ${TOPIC}`)
     const closed = page.locator('[data-delegation-panel-bucket="done"]')
     await expect(closed.locator('[data-delegation-panel-row]')).toContainText('#1')
     await expect(row.locator('[data-participant="bot_ava"] img')).toBeVisible()
@@ -545,19 +717,17 @@ test.describe('the items panel of a group', () => {
     const faces = pane.locator('[data-chain-step] img, [data-delegation-ask] img')
     expect(await faces.count()).toBe(8)
     expect(
-      await faces
-
-        .evaluateAll((images) => new Set(images.map((image) => image.getAttribute('src'))).size)
+      await faces.evaluateAll(
+        (images) => new Set(images.map((image) => image.getAttribute('src'))).size
+      )
     ).toBe(3)
 
     const composer = page.locator('[data-native-chat-root] textarea').last()
     await ask.getByTitle('Request changes', { exact: true }).click()
     await expect(composer).toHaveValue('@Finance ')
+    await expect(composer).toBeFocused()
     await composer.fill('')
-    await ask.getByRole('textbox', { name: 'Other answer' }).fill('Keep $10k back.')
-    await page.keyboard.press('Enter')
-    await expect(composer).toHaveValue('@Finance Keep $10k back.')
-    await composer.fill('')
+    await expect(pane.locator('[data-delegation-participants]')).toBeInViewport({ ratio: 1 })
 
     await ask.getByTitle('Approve', { exact: true }).click()
     await expect.poll(kinds, sync).toEqual([...talked, 'approved', 'awaitsApproval'])
@@ -575,7 +745,8 @@ test.describe('the items panel of a group', () => {
     await expect(steps.last()).toContainText(CONFIRMED)
     await expect(pane.locator('[data-discussion-actions]')).toHaveCount(0)
 
-    await pane.press('Escape')
+    // The card left with its button; the item still has the keys.
+    await page.keyboard.press('Escape')
     await expect(pane).toHaveCount(0)
     await expect(closed.locator('[data-delegation-panel-row]')).toHaveCount(2)
     await expect(row.locator('[data-delegation-item-open]')).toBeFocused()

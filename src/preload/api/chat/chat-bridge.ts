@@ -52,6 +52,7 @@ export const chatApi = {
   acceptDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.acceptDelegation, args),
   askBackDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.askBackDelegation, args),
   answerDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.answerDelegation, args),
+  commentDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.commentDelegation, args),
   completeDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.completeDelegation, args),
   declineDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.declineDelegation, args),
   passToPersonDelegation: (args) =>

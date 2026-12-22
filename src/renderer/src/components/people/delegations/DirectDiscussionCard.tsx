@@ -10,12 +10,14 @@ import { ConversationDiscussionCard } from './ConversationDiscussionCard'
 
 export function DirectDiscussionCard({
   delegation,
+  number,
   accountId,
   person,
   conversation,
   botDisplay
 }: {
   delegation: DelegationView
+  number: number
   accountId: AccountId
   person: ContactView
   conversation: DirectConversationView | null
@@ -29,6 +31,7 @@ export function DirectDiscussionCard({
     <ConversationDiscussionCard
       key={conversation?.id}
       delegation={delegation}
+      number={number}
       kind="direct"
       viewerAccountId={accountId}
       personName={(id) =>

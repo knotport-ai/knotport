@@ -61,7 +61,7 @@ function show(
   mentionBot: ComposerBotMention | null = vi.fn()
 ) {
   const Composer = (): null => {
-    useProvideComposerBotMention(CHAT, mentionBot)
+    useProvideComposerBotMention(CHAT, mentionBot, () => {})
     return null
   }
   const node = (next: DelegationView): React.JSX.Element => (
@@ -70,6 +70,7 @@ function show(
       <GroupDiscussionRow
         message={ORIGIN}
         delegation={next}
+        number={3}
         group={GROUP}
         accountId={viewer}
         localBots={[]}
@@ -143,6 +144,7 @@ describe('who may do what', () => {
         <GroupDiscussionRow
           message={ORIGIN}
           delegation={active}
+          number={3}
           group={{ ...GROUP, members: [member] }}
           accountId={CAROL}
           localBots={[]}

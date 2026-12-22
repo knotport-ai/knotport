@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/conversations/discussion'
 import {
   bot,
+  commentSteps,
   inOrder,
   PAIR,
   person,
@@ -26,7 +27,7 @@ export function discussionChain(
   const events = [...input.discussionEvents].sort(
     (left, right) => (timeOf(left.createdAt) ?? 0) - (timeOf(right.createdAt) ?? 0)
   )
-  const steps: ChainStep[] = []
+  const steps = commentSteps(input.comments)
   const starter = bot(discussion.initiatorBotId)
   const invited = bot(discussion.inviteeBotId)
 

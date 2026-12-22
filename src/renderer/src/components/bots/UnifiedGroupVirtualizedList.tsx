@@ -13,6 +13,7 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { delegationItemNumbers } from '../conversations/delegation-item-numbers'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
@@ -106,6 +107,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
 }): React.JSX.Element {
   const t = useTranslate()
   const discussionOf = useDiscussionLookup(delegations)
+  const itemNumbers = useMemo(() => delegationItemNumbers(delegations), [delegations])
   const botMemberById = useMemo(
     () => new Map(group.botMembers.map((bot) => [bot.botId, bot])),
     [group.botMembers]
@@ -173,6 +175,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
         <GroupDiscussionRow
           message={message}
           delegation={discussion}
+          number={itemNumbers.get(discussion.id) ?? 0}
           group={group}
           accountId={accountId}
           localBots={localBots}

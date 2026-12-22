@@ -9,6 +9,7 @@ import {
   answerDelegationBody,
   askBackDelegationBody,
   closeDiscussionBody,
+  commentDelegationBody,
   completeDelegationBody,
   createDelegationBody,
   declineDelegationBody,
@@ -200,6 +201,19 @@ export function chatSyncDelegationRoutes(call: HttpCall) {
           'POST',
           `/v2/chat/delegations/${enc(args.delegationId)}/answer`,
           answerDelegationBody(args.clientOperationId, args.answerText, args)
+        )
+      ),
+
+    commentDelegation: async (
+      auth: SyncAuth,
+      args: { delegationId: DelegationId; clientOperationId: string; text: string }
+    ): Promise<DiscussionMutationResponse> =>
+      parseDiscussionMutationResponse(
+        await call(
+          auth,
+          'POST',
+          `/v2/chat/delegations/${enc(args.delegationId)}/comments`,
+          commentDelegationBody(args.clientOperationId, args.text)
         )
       ),
 

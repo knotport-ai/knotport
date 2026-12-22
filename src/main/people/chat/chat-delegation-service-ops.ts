@@ -10,7 +10,7 @@ import type {
 } from '../../../shared/conversations/chat-view'
 import {
   projectDelegationEventSnapshot,
-  type DelegationEventView,
+  type DelegationDetailView,
   type DelegationPurpose,
   type DelegationSenderInput,
   type DelegationState,
@@ -18,10 +18,10 @@ import {
   type DelegationView,
   type ParsedChatSyncEvent
 } from '../../../shared/conversations/chat-wire'
+import { delegationCommentsOf } from '../../../shared/conversations/delegation-comment'
 import {
   discussionSteeringOf,
-  type CreateDiscussionInput,
-  type DiscussionSteeringView
+  type CreateDiscussionInput
 } from '../../../shared/conversations/discussion'
 import type { WithSyncAuth } from '../people-service'
 import { listDelegationsLocalFirst } from './chat-local-first-ops'
@@ -116,13 +116,7 @@ export class ChatServiceDelegationBridge {
     return this.run((ctx) => listDelegationsLocalFirst(ctx, args))
   }
 
-  get(args: { delegationId: DelegationId }): Promise<
-    ChatResult<{
-      delegation: DelegationView
-      events: DelegationEventView[]
-      steering: DiscussionSteeringView[]
-    }>
-  > {
+  get(args: { delegationId: DelegationId }): Promise<ChatResult<DelegationDetailView>> {
     return this.run(async ({ session, client, withAuth, cb }) => {
       const fetched = await callChatApi(session, withAuth, cb, (auth) =>
         client.getDelegation(auth, args)
@@ -137,13 +131,14 @@ export class ChatServiceDelegationBridge {
           value: {
             delegation: view,
             events: fetched.value.events.map(projectDelegationEventSnapshot),
-            steering: discussionSteeringOf(fetched.value.delegation.discussion)
+            steering: discussionSteeringOf(fetched.value.delegation.discussion),
+            comments: delegationCommentsOf(fetched.value.delegation.comments)
           }
         }
       }
       const cached = await session.store.getDelegation(args.delegationId)
       if (cached) {
-        return { ok: true, value: { delegation: cached, events: [], steering: [] } }
+        return { ok: true, value: { delegation: cached, events: [], steering: [], comments: [] } }
       }
       return fetched
     })

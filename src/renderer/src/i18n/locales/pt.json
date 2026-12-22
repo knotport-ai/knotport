@@ -32380,6 +32380,7 @@
         "turn": "escreveu o turno {{turn}}",
         "proposed": "propôs um acordo",
         "steered": "orientou a discussão",
+        "commented": "comentou",
         "paused": "pausou a discussão",
         "resumed": "continuou a discussão",
         "extended": "adicionou mais turnos",

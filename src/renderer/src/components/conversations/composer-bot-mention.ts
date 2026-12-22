@@ -1,16 +1,23 @@
-// Lets a chat's transcript and its side panel start a message to a bot in that chat's own composer.
+// Lets a chat's transcript and its side panel start a message to a bot in that chat's own composer, or
+// send one as the composer does.
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
-import type { BotId, ConversationId } from '../../../../shared/conversations/chat-view'
+import type {
+  BotId,
+  ConversationId,
+  MessageMentionView
+} from '../../../../shared/conversations/chat-view'
 
-/** `words` follow the mention, before anything already written. */
-export type ComposerBotMention = (bot: { botId: BotId; name: string; words?: string }) => void
+export type ComposerBotMention = (bot: { botId: BotId; name: string }) => void
+/** Sends a message to the chat itself, past the composer's own draft. */
+export type ComposerPost = (text: string, mentions?: MessageMentionView[]) => void
+type ChatComposer = { mentionBot: ComposerBotMention; post: ComposerPost }
 
 /** The open composers of each chat, the last shown one last. */
-const composers = new Map<ConversationId, readonly ComposerBotMention[]>()
+const composers = new Map<ConversationId, readonly ChatComposer[]>()
 const listeners = new Set<() => void>()
 
-function setComposers(id: ConversationId, next: readonly ComposerBotMention[]): void {
+function setComposers(id: ConversationId, next: readonly ChatComposer[]): void {
   if (next.length > 0) {
     composers.set(id, next)
   } else {
@@ -24,28 +31,41 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** Null where nothing can be written, such as a closed group. */
+/** `mentionBot` is null where nothing can be written, such as a closed group. */
 export function useProvideComposerBotMention(
   conversationId: ConversationId | null | undefined,
-  mentionBot: ComposerBotMention | null
+  mentionBot: ComposerBotMention | null,
+  post: ComposerPost
 ): void {
-  const latest = useLatestHandler<Parameters<ComposerBotMention>, void>((bot) => mentionBot?.(bot))
+  const mention = useLatestHandler<Parameters<ComposerBotMention>, void>((bot) => mentionBot?.(bot))
+  const send = useLatestHandler(post)
   const writable = mentionBot !== null
   useEffect(() => {
     if (!conversationId || !writable) {
       return
     }
-    const own: ComposerBotMention = (bot) => latest(bot)
+    const own: ChatComposer = {
+      mentionBot: (bot) => mention(bot),
+      post: (text, mentions) => send(text, mentions)
+    }
     setComposers(conversationId, [...(composers.get(conversationId) ?? []), own])
     return () =>
       setComposers(
         conversationId,
-        (composers.get(conversationId) ?? []).filter((mention) => mention !== own)
+        (composers.get(conversationId) ?? []).filter((composer) => composer !== own)
       )
-  }, [conversationId, latest, writable])
+  }, [conversationId, mention, send, writable])
+}
+
+function useChatComposer(conversationId: ConversationId): ChatComposer | null {
+  const read = useCallback(() => composers.get(conversationId)?.at(-1) ?? null, [conversationId])
+  return useSyncExternalStore(subscribe, read, read)
 }
 
 export function useComposerBotMention(conversationId: ConversationId): ComposerBotMention | null {
-  const read = useCallback(() => composers.get(conversationId)?.at(-1) ?? null, [conversationId])
-  return useSyncExternalStore(subscribe, read, read)
+  return useChatComposer(conversationId)?.mentionBot ?? null
+}
+
+export function useComposerPost(conversationId: ConversationId): ComposerPost | null {
+  return useChatComposer(conversationId)?.post ?? null
 }

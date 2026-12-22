@@ -7,6 +7,7 @@ import { extractUnifiedGroupRailItems } from '@/components/bots/rail/group-messa
 import { filterAgentRunsForThread } from '@/components/conversations/message-actions/message-quote-model'
 import { buildConversationTranscriptSlots } from '@/lib/list-interaction/chat-transcript-window/conversation-transcript-slots'
 import { computeHydratedThreadsFromMessages } from '@/store/slices/ui/conversation-threads-hydration'
+import { DelegationIdSchema } from '../../../../../shared/conversations/chat-view'
 import type { ContactView } from '../people-view-model'
 import { ContactChatDelegationRow } from '../ContactChatDelegationRow'
 import { buildDiscussionLookup } from './discussion-of-message'
@@ -81,6 +82,22 @@ it('shows a group one card and none of its turns, runs or thread tabs', () => {
   }
   expect(screen.getByText('Morning all')).toBeTruthy()
   expect(container.querySelector('[data-anchored-agent-runs]')).toBeNull()
+})
+
+it('numbers the card as the items panel does: the service first, else the order they were made', () => {
+  const older = discussionDelegation(
+    {},
+    {
+      id: DelegationIdSchema.parse('0193a600-1122-7000-8abc-0011223344b1'),
+      originMessageId: chatMessage(20, '').serverId!,
+      createdAt: '2026-12-07T00:00:00Z'
+    }
+  )
+  const number = (container: HTMLElement) =>
+    container.querySelector('[data-discussion-number]')?.textContent
+  expect(number(showGroup([delegation, older]).container)).toBe('#2')
+  cleanup()
+  expect(number(showGroup([{ ...delegation, itemNumber: 9 }, older]).container)).toBe('#9')
 })
 
 it('shows the reply that follows an agreement as an ordinary message of that bot', () => {
@@ -177,6 +194,7 @@ it('draws the same card in a one-to-one chat', () => {
     </TooltipProvider>
   )
   expect(container.querySelectorAll('[data-inline-discussion]')).toHaveLength(1)
+  expect(container.querySelector('[data-discussion-number]')?.textContent).toBe('#1')
   expect(container.querySelector('[data-discussion-status]')?.textContent).toBe(
     'Discussing · turn 4 of 6'
   )

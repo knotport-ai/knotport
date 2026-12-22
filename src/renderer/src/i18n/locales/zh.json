@@ -32835,6 +32835,7 @@
         "turn": "写了第 {{turn}} 轮",
         "proposed": "提出了方案",
         "steered": "引导了讨论",
+        "commented": "发表了评论",
         "paused": "暂停了讨论",
         "resumed": "继续了讨论",
         "extended": "增加了轮次",

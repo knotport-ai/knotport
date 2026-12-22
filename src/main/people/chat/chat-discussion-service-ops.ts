@@ -92,6 +92,13 @@ export class ChatServiceDiscussionBridge {
     )
   }
 
+  /** Words about any delegation, with or without a discussion, from anyone in its chat. */
+  comment(args: { delegationId: DelegationId; text: string }): Promise<ChatResult<DelegationView>> {
+    return this.control(args.delegationId, (client, auth, clientOperationId) =>
+      client.commentDelegation(auth, { ...args, clientOperationId })
+    )
+  }
+
   listEvents(args: { delegationId: DelegationId }): Promise<ChatResult<DiscussionEventView[]>> {
     return this.run(({ session, client, withAuth, cb }) =>
       callChatApi(session, withAuth, cb, (auth) => client.listDiscussionEvents(auth, args))

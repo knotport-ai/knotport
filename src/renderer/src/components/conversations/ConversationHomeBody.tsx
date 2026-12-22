@@ -289,7 +289,7 @@ export function ConversationHomeBody({
           named
         />
       ) : delegations.pane ? (
-        <DelegationItemPane key={delegations.pane.delegation.id} {...delegations.pane} />
+        <DelegationItemPane {...delegations.pane} />
       ) : (
         <div
           data-conversation-home-panel={tabScopeKey}

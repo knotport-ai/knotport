@@ -86,6 +86,13 @@ export function answerDelegationBody(
   }
 }
 
+export function commentDelegationBody(
+  clientOperationId: string,
+  text: string
+): Record<string, unknown> {
+  return { client_operation_id: UuidStringSchema.parse(clientOperationId), body: text }
+}
+
 export function completeDelegationBody(
   clientOperationId: string,
   args: { resultText?: string | null; resultAttachmentIds?: readonly string[] },

@@ -14,12 +14,14 @@ import { ConversationDiscussionCard } from './ConversationDiscussionCard'
 export function GroupDiscussionRow({
   message,
   delegation,
+  number,
   group,
   accountId,
   localBots
 }: {
   message: MessageView
   delegation: DelegationView
+  number: number
   group: GroupConversationView
   accountId: AccountId
   localBots: readonly Bot[]
@@ -47,6 +49,7 @@ export function GroupDiscussionRow({
     <div data-contact-message={message.clientId}>
       <ConversationDiscussionCard
         delegation={delegation}
+        number={number}
         kind="group"
         viewerAccountId={accountId}
         viewerIsGroupAdmin={viewerRole === 'owner' || viewerRole === 'admin'}

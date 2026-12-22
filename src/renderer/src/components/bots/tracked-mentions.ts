@@ -200,11 +200,11 @@ export function selectBoundedPendingMentions<M extends { label?: string }>(args:
 
 /** Starts a draft with a bot's mention, tracked as if picked, before anything already written. */
 export function prependBotMention(
-  { botId, name, words }: { botId: BotId; name: string; words?: string },
+  { botId, name }: { botId: BotId; name: string },
   draft: string,
   existing: readonly TrackedMention<MessageMentionView>[]
 ): { text: string; tracked: TrackedMention<MessageMentionView>[] } {
-  const text = `@${name} ${[words, draft].filter(Boolean).join('\n')}`
+  const text = `@${name} ${draft}`
   return {
     text,
     tracked: recordTrackedMentionsOnPick<MessageMentionView>({

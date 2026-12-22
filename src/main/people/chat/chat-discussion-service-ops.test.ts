@@ -137,15 +137,39 @@ describe('discussion controls', () => {
     expect(String(request.mock.calls[0]![0])).toContain('/discussion/events')
   })
 
+  it('sends a comment on a delegation to its own route', async () => {
+    const { bridge, request } = await setup(() => Response.json({ delegation: snapshot(5, {}) }))
+    expect(await bridge.discussion.comment({ delegationId, text: 'Mind the cost' })).toMatchObject({
+      ok: true
+    })
+    const [url, init] = request.mock.calls[0]!
+    expect(String(url)).toMatch(/\/v2\/chat\/delegations\/[^/]+\/comments$/)
+    expect(JSON.parse(String(init?.body))).toMatchObject({ body: 'Mind the cost' })
+  })
+
   it('reads what people wrote to steer it along with the delegation', async () => {
     const steering = { message_id: 'm1', sender_user_id: AVA, body: 'Keep the event' }
+    const created_at = '2026-12-07T22:00:00Z'
+    const comment = {
+      comment_id: 'c1',
+      actor_account_id: AVA,
+      body: 'Mind',
+      steers: true,
+      created_at
+    }
+    // The service lists a comment that steers in both places.
+    const both = [steering, { ...steering, message_id: 'c1', source: 'comment' }]
     const { bridge } = await setup(() =>
-      Response.json({ delegation: snapshot(5, { steering_messages: [steering] }), events: [] })
+      Response.json({
+        delegation: { ...snapshot(5, { steering_messages: both }), comments: [comment] },
+        events: []
+      })
     )
     expect(await bridge.get({ delegationId })).toMatchObject({
       ok: true,
       value: {
-        steering: [{ messageId: 'm1', accountId: AVA, text: 'Keep the event', createdAt: null }]
+        steering: [{ messageId: 'm1', accountId: AVA, text: 'Keep the event', createdAt: null }],
+        comments: [{ id: 'c1', accountId: AVA, text: 'Mind', steers: true, createdAt: created_at }]
       }
     })
   })

@@ -31447,6 +31447,7 @@
         "turn": "hat Runde {{turn}} geschrieben",
         "proposed": "hat eine Einigung vorgeschlagen",
         "steered": "hat die Diskussion gelenkt",
+        "commented": "hat kommentiert",
         "paused": "hat die Diskussion pausiert",
         "resumed": "hat die Diskussion fortgesetzt",
         "extended": "hat weitere Runden hinzugefügt",

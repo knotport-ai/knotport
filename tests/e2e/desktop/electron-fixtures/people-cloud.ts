@@ -12,6 +12,8 @@ import type * as z from 'zod'
 import type { DiscussionEventWire } from '../../../../src/shared/conversations/discussion'
 import type { DelegationSnapshot } from '../../../../src/shared/conversations/delegation-wire'
 
+export type SentMessage = Pick<MessageSnapshot, 'body' | 'client_message_id' | 'mentions'>
+
 export type PeopleCloudState = {
   accountId: string
   displayName: string
@@ -24,6 +26,10 @@ export type PeopleCloudState = {
   discussionEvents?: z.input<typeof DiscussionEventWire>[]
   /** What the service does when the person under test moves a discussion, such as `approve`. */
   onDiscussionControl?: (action: string) => DelegationSnapshot
+  /** What the service does with a message the person under test sends; it answers with what it stored. */
+  onMessage?: (sent: SentMessage) => MessageSnapshot
+  /** What the service does with a comment under an item. */
+  onComment?: (text: string) => DelegationSnapshot
 }
 
 export type PeopleCloud = {
@@ -140,6 +146,10 @@ function replyTo(
     if (method === 'GET' && resource === '/bots') {
       return ok({ bots: conversation?.bot_members ?? [] })
     }
+    if (method === 'POST' && resource === '/messages' && state.onMessage) {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the app's own send body.
+      return ok({ message: state.onMessage(body as SentMessage) })
+    }
     if (method === 'POST' && (resource === '/read' || resource === '/delivered')) {
       const sequence = Number(body.sequence ?? 0)
       return ok({
@@ -162,6 +172,9 @@ function replyTo(
   const delegation = state.delegations.find((entry) => entry.delegation_id === delegationId)
   if (method === 'GET' && delegation) {
     return ok({ delegation, events: [] })
+  }
+  if (method === 'POST' && url.pathname.endsWith('/comments') && state.onComment) {
+    return ok({ delegation: state.onComment(String(body.body)) })
   }
   const control = /^\/v2\/chat\/delegations\/[^/]+\/discussion\/(\w+)$/.exec(url.pathname)
   if (method === 'POST' && control && state.onDiscussionControl) {

@@ -26,7 +26,8 @@ import type { InlineDelegationActions } from './InlineDelegationBlock'
 export type DelegationItemList = {
   numbers: ReadonlyMap<string, number>
   participantOf: ParticipantOf
-  onOpen: (delegation: DelegationView) => void
+  /** `section`: the rows it stands among, which the opened item steps through. */
+  onOpen: (delegation: DelegationView, section: readonly DelegationView[]) => void
   /** The row to focus as the list shows: the one Back returns to. */
   focusId: string | null
   now: number
@@ -38,7 +39,8 @@ export function DelegationItemRow({
   subtitle,
   busy,
   actions,
-  list
+  list,
+  section
 }: {
   delegation: DelegationView
   viewerAccountId: AccountId
@@ -47,6 +49,7 @@ export function DelegationItemRow({
   busy: boolean
   actions: InlineDelegationActions
   list: DelegationItemList
+  section: readonly DelegationView[]
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -95,7 +98,7 @@ export function DelegationItemRow({
             data-delegation-item-open=""
             title={question ? undefined : subtitle ? `${subject} · ${subtitle}` : subject}
             className="block w-full min-w-0 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onClick={() => list.onOpen(delegation)}
+            onClick={() => list.onOpen(delegation, section)}
           >
             <span className="flex min-w-0 items-start">
               <span className="mr-0.5 flex h-5 w-4 shrink-0 items-center justify-center">

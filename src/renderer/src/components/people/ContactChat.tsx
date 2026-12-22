@@ -132,7 +132,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     drafts,
     setHasDraftText
   })
-  useProvideComposerBotMention(chat.conversation?.id, botMentions.mentionBot)
+  useProvideComposerBotMention(chat.conversation?.id, botMentions.mentionBot, chat.send)
 
   const surfaceMenu = useDirectChatSurfaceMenu({
     accountId,

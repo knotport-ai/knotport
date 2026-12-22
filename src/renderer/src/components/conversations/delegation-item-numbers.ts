@@ -1,8 +1,8 @@
-// A chat's delegations have no number of their own on the server, so each takes its place in the order
-// they were made: the same for everyone who reads the same chat, whatever its status is now.
+// The number of each of a chat's delegations: the service's own where it counts them, else its place in
+// the order they were made, the same for everyone who reads the same chat whatever its status is now.
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 
-type Numbered = Pick<DelegationView, 'id' | 'createdAt'>
+type Numbered = Pick<DelegationView, 'id' | 'createdAt' | 'itemNumber'>
 
 export function delegationItemNumbers(
   delegations: readonly Numbered[]
@@ -14,6 +14,6 @@ export function delegationItemNumbers(
         (left, right) =>
           made(left) - made(right) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
       )
-      .map((delegation, index) => [delegation.id, index + 1])
+      .map(({ id, itemNumber }, index) => [id, itemNumber ?? index + 1])
   )
 }

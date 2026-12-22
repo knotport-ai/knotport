@@ -83,6 +83,7 @@ function parseDelegationRow(row: Record<string, unknown>): DelegationView {
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     settledAt: row.settled_at ? String(row.settled_at) : null,
+    ...(row.item_number ? { itemNumber: Number(row.item_number) } : {}),
     ...(discussion ? { discussion } : {})
   }
 }
@@ -99,7 +100,8 @@ export function upsertDelegationInDb(
        purpose, subject, details, pass_to_owner,
        state, resume_to, question_text, question_asker_kind, question_asker_id,
        result_text, result_attachment_ids_json, decline_reason,
-       version, created_at, updated_at, settled_at, discussion_json
+       version, created_at, updated_at, settled_at, discussion_json,
+       item_number
      ) VALUES (
        ?, ?, ?, ?,
        ?, ?, ?,
@@ -107,7 +109,8 @@ export function upsertDelegationInDb(
        ?, ?, ?, ?,
        ?, ?, ?, ?, ?,
        ?, ?, ?,
-       ?, ?, ?, ?, ?
+       ?, ?, ?, ?, ?,
+       ?
      )
      ON CONFLICT(id) DO UPDATE SET
        to_kind = excluded.to_kind,
@@ -126,7 +129,8 @@ export function upsertDelegationInDb(
        version = excluded.version,
        updated_at = excluded.updated_at,
        settled_at = excluded.settled_at,
-       discussion_json = COALESCE(excluded.discussion_json, delegation.discussion_json)
+       discussion_json = COALESCE(excluded.discussion_json, delegation.discussion_json),
+       item_number = COALESCE(excluded.item_number, delegation.item_number)
      WHERE excluded.version >= delegation.version`
   ).run(
     snapshot.delegation_id,
@@ -156,7 +160,8 @@ export function upsertDelegationInDb(
     snapshot.created_at,
     snapshot.updated_at,
     snapshot.settled_at,
-    snapshot.discussion ? JSON.stringify(snapshot.discussion) : null
+    snapshot.discussion ? JSON.stringify(snapshot.discussion) : null,
+    snapshot.item_number ?? null
   )
   return getDelegationInDb(db, snapshot.delegation_id)!
 }

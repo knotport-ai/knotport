@@ -3,6 +3,7 @@
 import type { DelegationEventView } from '../../../../shared/conversations/delegation-wire'
 import {
   bot,
+  commentSteps,
   delegationFrom,
   delegationTo,
   inOrder,
@@ -32,7 +33,11 @@ const REQUEST_STEPS: Record<DelegationEventView['eventKind'], ChainStepKind> = {
   withdrawn: 'withdrawn'
 }
 
-function requestChain({ delegation, delegationEvents }: DelegationChainInput): ChainStep[] {
+function requestChain({
+  delegation,
+  delegationEvents,
+  comments
+}: DelegationChainInput): ChainStep[] {
   const from = delegationFrom(delegation)
   const to = delegationTo(delegation)
   const steps = delegationEvents.map((event): ChainStep => {
@@ -101,5 +106,5 @@ function requestChain({ delegation, delegationEvents }: DelegationChainInput): C
       steps.push({ key: 'next', kind: 'working', actor: to, at: null })
       break
   }
-  return inOrder(steps)
+  return inOrder([...steps, ...commentSteps(comments)])
 }

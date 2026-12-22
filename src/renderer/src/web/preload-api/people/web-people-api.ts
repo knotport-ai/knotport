@@ -72,6 +72,7 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       acceptDelegation: () => Promise.resolve(OFF),
       askBackDelegation: () => Promise.resolve(OFF),
       answerDelegation: () => Promise.resolve(OFF),
+      commentDelegation: () => Promise.resolve(OFF),
       completeDelegation: () => Promise.resolve(OFF),
       declineDelegation: () => Promise.resolve(OFF),
       passToPersonDelegation: () => Promise.resolve(OFF),

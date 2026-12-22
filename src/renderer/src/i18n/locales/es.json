@@ -31959,6 +31959,7 @@
         "turn": "escribió el turno {{turn}}",
         "proposed": "propuso un acuerdo",
         "steered": "orientó la discusión",
+        "commented": "comentó",
         "paused": "pausó la discusión",
         "resumed": "continuó la discusión",
         "extended": "añadió más turnos",

@@ -27,7 +27,9 @@ export const DiscussionSteeringMessageWire = lazyZodSchema(() =>
     sender_user_id: z.string().nullable().optional(),
     sender_name: z.string().nullable().optional(),
     body: z.string(),
-    created_at: z.string().nullable().optional()
+    created_at: z.string().nullable().optional(),
+    /** `comment` when it was written under the item and not in the main chat. */
+    source: z.string().nullable().optional()
   })
 )
 export type DiscussionSteeringMessage = z.infer<typeof DiscussionSteeringMessageWire>
@@ -170,15 +172,19 @@ export type DiscussionSteeringView = {
   createdAt: string | null
 }
 
+/** The main chat's messages alone: a comment is read from the delegation's own list. */
 export function discussionSteeringOf(
   wire: DiscussionSnapshot | null | undefined
 ): DiscussionSteeringView[] {
-  return (wire?.steering_messages ?? []).map((message) => ({
-    messageId: message.message_id,
-    accountId: message.sender_user_id ?? null,
-    text: message.body,
-    createdAt: message.created_at ?? null
-  }))
+  const messages = wire?.steering_messages ?? []
+  return messages
+    .filter(({ source }) => source !== 'comment')
+    .map((message) => ({
+      messageId: message.message_id,
+      accountId: message.sender_user_id ?? null,
+      text: message.body,
+      createdAt: message.created_at ?? null
+    }))
 }
 
 const PAUSE_REASONS = ['budget', 'owner', 'admin', 'stalled', 'approval'] as const

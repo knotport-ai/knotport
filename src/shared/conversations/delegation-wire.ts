@@ -31,7 +31,13 @@ import {
   DelegationResumeStateWire,
   DelegationEventKindWire
 } from './delegation-input-wire'
-import { DiscussionSnapshotWire, toDiscussionView, type DiscussionView } from './discussion'
+import { DelegationCommentWire, type DelegationCommentView } from './delegation-comment'
+import {
+  DiscussionSnapshotWire,
+  toDiscussionView,
+  type DiscussionSteeringView,
+  type DiscussionView
+} from './discussion'
 export {
   DELEGATION_MAX_SUBJECT_CHARS,
   DELEGATION_MAX_DETAILS_BYTES,
@@ -82,6 +88,10 @@ export const DelegationSnapshotWire = lazyZodSchema(() =>
     created_at: z.string(),
     updated_at: z.string(),
     settled_at: z.string().nullable(),
+    /** Its place among the chat's delegations. An older service does not count them. */
+    item_number: z.number().int().min(1).nullable().optional(),
+    /** Only where one delegation is read by itself; absent says nothing about whether there are any. */
+    comments: z.array(DelegationCommentWire).nullable().optional(),
     /** Present when this delegation carries a bounded bot-to-bot discussion. */
     discussion: DiscussionSnapshotWire.nullable().optional()
   })
@@ -186,6 +196,7 @@ export type DelegationView = {
   createdAt: string
   updatedAt: string
   settledAt: string | null
+  itemNumber?: number
   discussion?: DiscussionView | null
 }
 
@@ -201,6 +212,14 @@ export type DelegationEventView = {
   toState: DelegationState
   payload: Record<string, unknown>
   createdAt: string
+}
+
+/** One delegation read by itself, with what people wrote about it. */
+export type DelegationDetailView = {
+  delegation: DelegationView
+  events: DelegationEventView[]
+  steering: DiscussionSteeringView[]
+  comments: DelegationCommentView[]
 }
 
 export function projectDelegationSnapshot(snapshot: DelegationSnapshot): DelegationView {
@@ -235,6 +254,7 @@ export function projectDelegationSnapshot(snapshot: DelegationSnapshot): Delegat
     createdAt: snapshot.created_at,
     updatedAt: snapshot.updated_at,
     settledAt: snapshot.settled_at,
+    ...(snapshot.item_number ? { itemNumber: snapshot.item_number } : {}),
     ...(snapshot.discussion
       ? {
           discussion: toDiscussionView(snapshot.discussion, isOpenDelegationState(snapshot.state))

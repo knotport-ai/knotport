@@ -46,14 +46,13 @@ import {
 } from './use-bot-item-comment-box-handle'
 
 export type { BotItemCommentBoxHandle }
-import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItemReplyMarkState } from '../../../../../shared/bots/bot-item-reply-target'
+import { BOT_ITEM_LIMITS, formatBotItemNumber } from '../../../../../shared/bots/bot-items'
 import {
-  BOT_ITEM_LIMITS,
-  formatBotItemNumber,
-  type BotItem
-} from '../../../../../shared/bots/bot-items'
-import { botItemCommentDraftScope } from './bot-item-comment-draft'
+  botItemCommentDraftScope,
+  type BotItemCommentBot,
+  type BotItemCommentSubject
+} from './bot-item-comment-draft'
 import { useKeepFloatingTerminalTriggerClear } from '../../floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import { BOT_ITEM_BOX_COLUMN, BOT_ITEM_BOX_PADDING } from './bot-item-gutter'
 import { BotItemComposerFooter } from './BotItemStepper'
@@ -73,7 +72,7 @@ type BotItemCommentBoxProps = Parameters<typeof BotItemCommentField>[0]
 
 export function BotItemCommentBox(props: BotItemCommentBoxProps): React.JSX.Element {
   return (
-    <BotItemCommentRoom bot={props.bot}>
+    <BotItemCommentRoom bot={props.wordsOnly ? null : props.bot}>
       <BotItemCommentField {...props} />
     </BotItemCommentRoom>
   )
@@ -88,10 +87,11 @@ function BotItemCommentField({
   nav,
   question,
   replyMark,
+  wordsOnly = false,
   ref
 }: {
-  bot: Bot
-  item: BotItem
+  bot: BotItemCommentBot
+  item: BotItemCommentSubject
   /** The bot's folder workspace and host, which file drops and uploads resolve against. */
   attachTo: BotItemCommentAttachTarget | null
   /** Takes the comment and its question line, or null for a standalone comment. */
@@ -102,6 +102,8 @@ function BotItemCommentField({
   question?: BotItemWaitingLine | null
   /** Keeps standalone comment mode with the draft. */
   replyMark?: BotItemReplyMarkState
+  /** Sent as a chat message: the `@` and `/` lists of the bot's own folder stay closed. */
+  wordsOnly?: boolean
   /** The item pane's previous / next stepper, rendered in the outer footer strip below the composer box. */
   nav?: React.ReactNode
   ref?: Ref<BotItemCommentBoxHandle>
@@ -128,6 +130,7 @@ function BotItemCommentField({
     notices,
     setNotice,
     isComposing: ime.isComposing,
+    disabled: wordsOnly,
     input,
     setDraft,
     setCaret,
@@ -246,13 +249,10 @@ function BotItemCommentField({
       return
     }
     const preparation = input.prepare()
-    const limit = preparation
-      ? onSend(input.text, input.paths, answerLine?.id ?? null, skills, preparation)
-      : onSend(input.text, input.paths, answerLine?.id ?? null, skills)
+    const words = [input.text, input.paths, answerLine?.id ?? null, skills] as const
+    const limit = preparation ? onSend(...words, preparation) : onSend(...words)
     if (limit) {
       preparation?.release()
-    }
-    if (limit) {
       setNotice(botItemHeldAnswersLimitNotice(t, limit))
       return
     }
