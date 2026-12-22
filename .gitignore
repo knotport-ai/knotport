@@ -105,6 +105,7 @@ docs/**
 !docs/bug-reproductions/**
 !docs/STYLEGUIDE.md
 !docs/development.md
+!docs/connect-agents.md
 !docs/styleguide/
 !docs/styleguide/**
 !docs/agents-md-refs/

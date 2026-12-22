@@ -99,6 +99,7 @@ function hostAccounts(): HostCredentialResolver {
 }
 
 function fakeRuntime() {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the approved methods read only these members of the runtime.
   return {
     getRuntimeId: () => 'runtime-test',
     bots: { enabled: () => true, list: () => bots },

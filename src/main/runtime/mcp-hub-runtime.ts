@@ -1,6 +1,6 @@
 // Connects the Knotport MCP hub to this host: its accounts, its open repositories and its own methods.
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
@@ -95,8 +95,10 @@ export function hubHttpFrontOf(runtime: KnotportRuntimeService): HubHttpFront {
 /** After startup: listens again when a client's entry names the address. A host nobody attached an
  *  agent to opens neither the grant table nor a port for it. Answers what stops it. */
 export function serveHubHttpWhenUsed(runtime: KnotportRuntimeService): () => void {
-  const timer = setTimeout(() => {
-    if (!existsSync(defaultContextIndexDbPath())) {
+  let stopped = false
+  const timer = setTimeout(async () => {
+    const used = await stat(defaultContextIndexDbPath()).catch(() => null)
+    if (!used || stopped) {
       return
     }
     const clients = getContextAdapterRuntime().indexDb.externalClients.list()
@@ -110,6 +112,7 @@ export function serveHubHttpWhenUsed(runtime: KnotportRuntimeService): () => voi
   }, AFTER_STARTUP_MS)
   timer.unref()
   return () => {
+    stopped = true
     clearTimeout(timer)
     fronts.get(runtime)?.close()
     hubHostMcpOf(runtime).close()

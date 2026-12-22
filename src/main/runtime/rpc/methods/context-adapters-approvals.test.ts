@@ -31,10 +31,14 @@ const REFUSED: [string, Partial<RpcContext>][] = [
   ],
   [
     "a teammate's share",
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only the kind.
     { callerScope: { kind: 'bot-share', deviceId: 'd', shareId: 's' } as never }
   ],
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers only ask whether there is a plugin.
   ['a plugin', { plugin: { id: 'p' } as never }],
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers only ask whether there is an agent.
   ['an agent session', { agentPrincipal: { kind: 'session', sessionId: 's' } as never }],
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only the kind.
   ['a write already approved', { caller: { kind: 'approved-write' } as never }],
   ['an external agent through the hub', { caller: { kind: 'mcp-hub', clientId: 'ext_1' } }]
 ]
@@ -50,6 +54,7 @@ function call(name: string, params: unknown, context: Partial<RpcContext>): Prom
   const runtime = { bots: { list: () => [{ id: 'b1' }, { id: 'super', chiefOfStaff: {} }] } }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only the runtime's bots.
   const full = { runtime, ...context } as unknown as RpcContext
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each case gives its method the parameters it takes.
   return (async (): Promise<unknown> => await method.handler(params as never, full))()
 }
 
@@ -68,6 +73,7 @@ beforeEach(() => {
   db = new ContextIndexDb(':memory:')
   queue = new ContextApprovalQueue({
     indexDb: db,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: no request here is run, so the registry reads nothing.
     registry: new ContextAdapterRegistry(db, {} as never)
   })
   held.queue = queue
@@ -92,6 +98,7 @@ describe('approving writes from the phone', () => {
       principalType: 'external_client',
       replay: { method: 'google.gmail.sendMessage', params: { body: 'x'.repeat(9_000) } }
     })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the answer is what the method is declared to return.
     const { approvals } = (await call(APPROVAL_METHODS[0]!, {}, PHONE)) as {
       approvals: { needsYouBotId: string; replay: { params: { body: string } } }[]
     }

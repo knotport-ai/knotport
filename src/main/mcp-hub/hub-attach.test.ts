@@ -53,13 +53,12 @@ let db: ContextIndexDb
 let attach: HubAttach
 let admin: HubClientsAdmin
 
-const pathOf = (agent: McpConfigAgent): string =>
-  join(
-    home,
-    { claude: '.claude.json', codex: '.codex/config.toml', cursor: '.cursor/mcp.json' }[
-      agent as 'claude' | 'codex' | 'cursor'
-    ]
-  )
+const FILES: Partial<Record<McpConfigAgent, string>> = {
+  claude: '.claude.json',
+  codex: '.codex/config.toml',
+  cursor: '.cursor/mcp.json'
+}
+const pathOf = (agent: McpConfigAgent): string => join(home, FILES[agent] ?? agent)
 const read = (agent: McpConfigAgent): Promise<string> => readFile(pathOf(agent), 'utf8')
 async function put(agent: McpConfigAgent, text: string): Promise<void> {
   await mkdir(dirname(pathOf(agent)), { recursive: true })

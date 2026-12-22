@@ -34,6 +34,7 @@ function outcomeLine(answer: { status: string; error?: string } | null, t: Trans
     case 'already_resolved':
     case 'not_found':
       return t('bots.writeApproval.gone', 'It was already answered.')
+    case undefined:
     default:
       return t('common.loadError.generic', 'Something went wrong. Try again.')
   }

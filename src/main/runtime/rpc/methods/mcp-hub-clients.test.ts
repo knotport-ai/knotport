@@ -24,13 +24,16 @@ const PHONE: Partial<RpcContext> = {
   caller: { kind: 'paired-device', deviceId: 'phone-1' }
 }
 const AGENTS: [string, Partial<RpcContext>][] = [
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only the kind.
   ['an agent session', { caller: { kind: 'agent-session' } as never }],
   ['a brokered agent', { ...SHELL, agentBrokerChannel: true }],
   [
     "an agent session's shell",
     { ...SHELL, orchestrationCompatibilityEvidence: { agentSessionId: 's' } }
   ],
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers only ask whether there is a plugin.
   ['a plugin', { ...WINDOW, plugin: { key: 'p' } as never }],
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only the kind.
   ['an approved write', { caller: { kind: 'approved-write' } as never }],
   ['the hub itself', { caller: { kind: 'mcp-hub', clientId: 'ext_1' } }],
   [
@@ -52,6 +55,7 @@ function call(name: string, params: unknown, context: Partial<RpcContext>): Prom
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only the caller.
   const full = { runtime: {}, ...context } as unknown as RpcContext
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each case gives its method the parameters it takes.
   return (async (): Promise<unknown> => await method.handler(params as never, full))()
 }
 

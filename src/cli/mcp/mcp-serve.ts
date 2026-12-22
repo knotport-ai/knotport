@@ -15,7 +15,8 @@ import { RuntimeClient } from '../runtime/client'
 /** Room for the call itself after the longest wait for the owner. */
 const CALL_TIMEOUT_MS = 60_000
 /** An agent asks for the tools once, so a Knotport opened later is announced to it. */
-const REOPENED_CHECK_MS = 10_000
+const REOPENED_CHECK_MS = 5_000
+const REOPENED_CHECK_MAX_MS = 60_000
 
 const NOT_RUNNING: HubCallAnswer = {
   kind: 'result',
@@ -90,14 +91,25 @@ export async function runMcpServe(args: readonly string[]): Promise<void> {
     }
   }
   await serveHubOverStdio(endpoint, readKnotportCliVersion() ?? '0.0.0', (toolsChanged) => {
-    const watch = setInterval(() => {
-      if (!reached) {
-        void listTools()
-          .then(toolsChanged)
-          .catch(() => undefined)
-      }
-    }, REOPENED_CHECK_MS)
-    return () => clearInterval(watch)
+    let watch: NodeJS.Timeout | undefined
+    const checkIn = (ms: number): void => {
+      watch = setTimeout(async () => {
+        const opened =
+          reached ||
+          (await listTools()
+            .then(toolsChanged)
+            .then(() => true)
+            .catch(() => false))
+        if (!opened && watch) {
+          checkIn(Math.min(ms * 1.5, REOPENED_CHECK_MAX_MS))
+        }
+      }, ms)
+    }
+    checkIn(REOPENED_CHECK_MS)
+    return () => {
+      clearTimeout(watch)
+      watch = undefined
+    }
   })
 }
 

@@ -153,7 +153,8 @@ it('reads, then writes only after the owner approves, and prints no token', asyn
     expect(asked.structuredContent).toMatchObject({ status: 'waiting_for_owner' })
     expect(saveGmailDraft).not.toHaveBeenCalled()
 
-    const { approvalId } = asked.structuredContent as { approvalId: string }
+    const [{ id: approvalId }] = context.approvalQueue.listPendingApprovals()
+    expect(asked.structuredContent).toMatchObject({ approvalId })
     expect(context.approvalQueue.getRequest(approvalId)?.botId).toBe(
       externalClientPrincipalKey(clientId)
     )

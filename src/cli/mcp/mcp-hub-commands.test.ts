@@ -21,6 +21,7 @@ const log = vi.spyOn(console, 'log')
 const HANDLERS = { ...MCP_ATTACH_HANDLERS, ...MCP_CLIENTS_HANDLERS, ...MCP_DOCTOR_HANDLERS }
 const run = (command: string, flags: Record<string, string | boolean>) =>
   HANDLERS[command]!({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers use only the client's call.
     client: { call } as unknown as RuntimeClient,
     flags: new Map(Object.entries(flags)),
     cwd: '/work/app',

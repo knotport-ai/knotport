@@ -75,7 +75,10 @@ export function mcpAgentFileValue(
         return { type: 'http', ...entry }
       case 'antigravity':
         return { serverUrl: entry.url, headers: entry.headers }
-      default:
+      case 'amp':
+      case 'cursor':
+      case 'grok':
+      case 'pi':
         return { ...entry }
     }
   }
@@ -87,7 +90,13 @@ export function mcpAgentFileValue(
     case 'claude':
     case 'droid':
       return { type: 'stdio', ...entry }
-    default:
+    case 'amp':
+    case 'antigravity':
+    case 'codex':
+    case 'cursor':
+    case 'gemini':
+    case 'grok':
+    case 'pi':
       return { ...entry }
   }
 }

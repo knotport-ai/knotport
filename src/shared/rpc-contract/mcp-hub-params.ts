@@ -5,10 +5,10 @@ import { HUB_APPROVAL_WAIT_MAX_MS } from '../mcp-hub/hub-defaults'
 import { HUB_TOOL_GROUPS } from '../mcp-hub/hub-tool-groups'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-const clientToken = z.string().min(1).max(512)
+const clientToken = lazyZodSchema(() => z.string().min(1).max(512))
 /** Where the agent runs, whose own MCP config may already serve a group. */
-const cwd = z.string().max(4_096).optional()
-const waitMs = z.number().int().min(0).max(HUB_APPROVAL_WAIT_MAX_MS).optional()
+const cwd = lazyZodSchema(() => z.string().max(4_096).optional())
+const waitMs = lazyZodSchema(() => z.number().int().min(0).max(HUB_APPROVAL_WAIT_MAX_MS).optional())
 
 export const McpHubListToolsParams = lazyZodSchema(() => z.object({ clientToken, cwd }))
 
@@ -26,11 +26,11 @@ export const McpHubApprovalStatusParams = lazyZodSchema(() =>
   z.object({ clientToken, approvalId: z.string().min(1).max(200), waitMs })
 )
 
-const group = z.enum(HUB_TOOL_GROUPS)
+const group = lazyZodSchema(() => z.enum(HUB_TOOL_GROUPS))
 /** A client's id, or the agent when it is attached once. */
-const client = z.string().min(1).max(200)
+const client = lazyZodSchema(() => z.string().min(1).max(200))
 /** The owner said yes to a change that lets an agent act without asking each time. */
-const confirmed = z.boolean().optional()
+const confirmed = lazyZodSchema(() => z.boolean().optional())
 
 export const McpHubClientsListParams = lazyZodSchema(() => z.object({}))
 
