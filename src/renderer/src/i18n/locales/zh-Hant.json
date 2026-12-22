@@ -28528,6 +28528,8 @@
         "pickCustom": "自訂時間"
       },
       "ask": {
+        "changesBelow": "要求修改…",
+        "changesBelowHint": "在下方的回覆框中寫明要修改的內容",
         "notSentYet": "尚未傳送",
         "recommended": "建議",
         "replaced": "代理程式提出了新問題。請先閱讀，再回覆。",
@@ -28569,6 +28571,12 @@
         "workerFailed": "工作者失敗",
         "workerStopped": "工作者已停止",
         "workerUnknown": "工作者狀態不明"
+      },
+      "dismiss": {
+        "action": "忽略",
+        "hint": "直接清除，不會通知機器人",
+        "quietly": "不通知機器人",
+        "some": "忽略「需要你」中的 {{count}} 項"
       }
     },
     "search": {

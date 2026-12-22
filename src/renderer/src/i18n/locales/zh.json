@@ -28969,6 +28969,8 @@
         "pickCustom": "自定义时间"
       },
       "ask": {
+        "changesBelow": "要求修改…",
+        "changesBelowHint": "在下方的回复框中写明要修改的内容",
         "notSentYet": "尚未发送",
         "recommended": "推荐",
         "suggested": "建议",
@@ -29008,6 +29010,12 @@
         "workerFailed": "工作者失败",
         "workerStopped": "工作者已停止",
         "workerUnknown": "工作者状态未知"
+      },
+      "dismiss": {
+        "action": "忽略",
+        "hint": "直接清除，不会通知 bot",
+        "quietly": "不通知 bot",
+        "some": "忽略“需要你”中的 {{count}} 项"
       }
     },
     "usageLimit": {

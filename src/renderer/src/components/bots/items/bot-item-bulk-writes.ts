@@ -1,5 +1,8 @@
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
-import { BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
+import {
+  BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY,
+  BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY
+} from '../../../../../shared/bot-runtime-capabilities'
 import { botItemStatusFields } from '../../../../../shared/bots/bot-item-status-fields'
 import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
 import { botHostTakes } from '../bot-host-capability'
@@ -58,4 +61,42 @@ export function snoozeBotItems(
     items: items.map(({ uid: item, othersLastEventId }) => ({ item, othersLastEventId })),
     until
   })
+}
+
+/** Whether the bot's host has Dismiss; an older one, or one not known to, shows no such action. */
+export function botTakesDismiss(bot: BotRef): boolean {
+  return botHostTakes(bot, BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY)
+}
+
+/** Dismisses what these items ask, in one write that mails nobody: a delivery closes without being
+ *  accepted, a question ends unanswered. `questionIds`: by uid, the question each showed, so the host
+ *  refuses to dismiss a newer one. */
+export function dismissBotItems(
+  bot: BotRef,
+  uids: readonly string[],
+  questionIds: Readonly<Record<string, string>> = {}
+): Promise<unknown> {
+  return callBotRpc(bot, 'bots.items.owner.dismiss', {
+    botId: bot.id,
+    items: uids,
+    ...(Object.keys(questionIds).length > 0 ? { questionIds } : {})
+  })
+}
+
+/** Dismisses the questions these rows show, one write per bot. */
+export async function dismissShownBotItems(
+  items: readonly BotItem[],
+  botOf: (item: BotItem) => BotRef
+): Promise<void> {
+  await Promise.all(
+    botItemsByBot(items, botOf).map(([bot, mine]) =>
+      dismissBotItems(
+        bot,
+        mine.map((item) => item.uid),
+        Object.fromEntries(
+          mine.flatMap((item) => (item.question ? [[item.uid, item.question.eventId]] : []))
+        )
+      )
+    )
+  )
 }

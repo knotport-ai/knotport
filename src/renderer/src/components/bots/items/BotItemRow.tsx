@@ -1,4 +1,5 @@
-// Hover or keyboard focus swaps the age for Done, Snooze, and Cancel on open items.
+// Hover or keyboard focus swaps the age for Done, Snooze, and Cancel on open items; Needs you items show
+// Dismiss in Cancel's place, whose menu keeps Canceled.
 import { memo, useId } from 'react'
 import { Check, Clock, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { BotItemDiffChip } from './BotItemDiffChip'
 import { useBotItemWorktreeChanges } from './use-bot-item-worktree-changes'
 import { isRichBotItemPreview } from './bot-item-hover-tier'
+import { botTakesDismiss } from './bot-item-bulk-writes'
 import { sameBotItemForRow } from './bot-item-row-equality'
 
 type BotItemRowProps = {
@@ -81,7 +83,7 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   )
 }
 
-export type BotItemRowAction = { kind: 'open' } | { kind: 'done' } | { kind: 'cancel' }
+export type BotItemRowAction = { kind: 'open' | 'done' | 'cancel' | 'dismiss' }
 
 function BotItemRowView({
   item,
@@ -107,9 +109,13 @@ function BotItemRowView({
   const closed = item.status === 'done' || item.status === 'canceled'
   const doneLabel = t('bots.items.row.done', 'Done')
   const snoozeLabel = t('bots.items.snooze.menu', 'Snooze')
-  const cancelLabel = t('bots.items.row.cancel', 'Cancel')
+  const itemBot = bot ?? face
+  const dismissable = item.status === 'needs_you' && itemBot !== null && botTakesDismiss(itemBot)
+  const endLabel = dismissable
+    ? t('bots.items.dismiss.action', 'Dismiss')
+    : t('bots.items.row.cancel', 'Cancel')
   const viewChangedLabel = t('codeTools.viewChangedFiles', 'View changed files')
-  const workerChanges = useBotItemWorktreeChanges(item, bot ?? face)
+  const workerChanges = useBotItemWorktreeChanges(item, itemBot)
   const question = !stale && !snoozed && item.status === 'needs_you' ? item.question : null
   // In progress or closed: a peek when it links work, read from the list alone so the hover never
   // changes shape when the item's full read lands; otherwise its whole title, with nothing read.
@@ -298,15 +304,15 @@ function BotItemRowView({
                 <Button
                   variant="ghost-on-accent"
                   size="icon-xs"
-                  aria-label={cancelLabel}
+                  aria-label={endLabel}
                   tabIndex={tabbable ? undefined : -1}
-                  onClick={() => onAction(item, { kind: 'cancel' })}
+                  onClick={() => onAction(item, { kind: dismissable ? 'dismiss' : 'cancel' })}
                 >
                   <X className="size-3.5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
-                {cancelLabel}
+                {endLabel}
               </TooltipContent>
             </Tooltip>
           </span>

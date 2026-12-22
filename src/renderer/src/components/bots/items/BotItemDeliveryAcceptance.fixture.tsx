@@ -40,7 +40,8 @@ function DeliveryAcceptance(): React.JSX.Element {
           send: () => {},
           edit: () => {},
           restore: () => true,
-          type: () => reply.current?.focus()
+          type: () => reply.current?.focus(),
+          dismiss: () => {}
         }}
       />
       <textarea

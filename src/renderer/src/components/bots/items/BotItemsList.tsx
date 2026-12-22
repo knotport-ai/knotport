@@ -19,7 +19,7 @@ import { BotItemGroup } from './BotItemGroup'
 import type { BotItemRowAction } from './BotItemRow'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemSelectionPill } from './BotItemSelectionPill'
-import { botItemsByBot, setBotItemsStatus } from './use-bot-items'
+import { botItemsByBot, dismissShownBotItems, setBotItemsStatus } from './bot-item-bulk-writes'
 import { useBotItemSnoozing } from './BotItemSnooze'
 import { BOT_ITEMS_SCROLLER_ATTR, useBotItemsViewport } from './bot-items-viewport'
 import { listOwner, type BotItemsListMembers } from './bot-items-list-owner'
@@ -136,6 +136,15 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
     }
   }
 
+  const dismiss = async (items: readonly BotItem[]): Promise<void> => {
+    try {
+      await dismissShownBotItems(items, botOf)
+      setSelected(new Set())
+    } catch (error) {
+      toast.error(botErrorMessage(error))
+    }
+  }
+
   const notes = useBotItemStatusNotes((items, to, note) => void move(items, to, note))
 
   const act = useLatestHandler((item: BotItem, action: BotItemRowAction): void => {
@@ -143,6 +152,8 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
       onOpen(item)
     } else if (action.kind === 'done') {
       void move([item], 'done')
+    } else if (action.kind === 'dismiss') {
+      void dismiss([item])
     } else {
       void move([item], 'canceled')
     }
@@ -183,6 +194,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
             snoozing={snoozing}
             botOf={botOf}
             onMove={(to) => notes.move(selectedItems, to)}
+            onDismiss={(items) => void dismiss(items)}
             onClear={() => setSelected(new Set())}
           />
         ) : null}

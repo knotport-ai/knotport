@@ -1,5 +1,6 @@
 // The pill that floats at the list's foot while rows are checked: "N selected · Move to · ×". A move
-// is one write: one mail, one turn for the bot. Move to also snoozes the open ones, which mails nobody.
+// is one write: one mail, one turn for the bot. Move to also dismisses what waits on the owner and
+// snoozes the open ones, which mails nobody.
 import { ChevronUp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +23,7 @@ import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { botItemPickName } from './bot-item-status-name'
 import type { BotRef } from '@/lib/bot-hosts'
 import { botHostTakes } from '../bot-host-capability'
+import { botTakesDismiss } from './bot-item-bulk-writes'
 import { BOTS_ITEM_WAITING_CAPABILITY } from '../../../../../shared/bot-runtime-capabilities'
 
 export function BotItemSelectionPill({
@@ -29,6 +31,7 @@ export function BotItemSelectionPill({
   snoozing,
   botOf,
   onMove,
+  onDismiss,
   onClear
 }: {
   items: readonly BotItem[]
@@ -37,11 +40,15 @@ export function BotItemSelectionPill({
   botOf: (item: BotItem) => BotRef
   /** Waiting asks what it waits on first; every other move is at once. */
   onMove: (to: BotItemStatus) => void
+  onDismiss: (items: readonly BotItem[]) => void
   onClear: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const count = items.length
   const open = items.filter((item) => isOpenBotItemStatus(item.status))
+  const dismissable = items.filter(
+    (item) => item.status === 'needs_you' && botTakesDismiss(botOf(item))
+  )
   const waiting = items.every((item) => botHostTakes(botOf(item), BOTS_ITEM_WAITING_CAPABILITY))
   return (
     <div className="sticky bottom-2 z-10 mx-auto flex items-center gap-0.5 rounded-full bg-popover py-0.5 pl-3 pr-1 text-xs shadow-lg">
@@ -73,6 +80,21 @@ export function BotItemSelectionPill({
           {open.length > 0 ? (
             <>
               <DropdownMenuSeparator />
+              <DropdownMenuLabel>
+                {t('bots.items.dismiss.quietly', 'Without notifying the bot')}
+              </DropdownMenuLabel>
+              {dismissable.length > 0 ? (
+                <DropdownMenuItem onSelect={() => onDismiss(dismissable)}>
+                  <span className="flex w-4 justify-center">
+                    <X className="size-3.5" />
+                  </span>
+                  {dismissable.length === count
+                    ? t('bots.items.dismiss.action', 'Dismiss')
+                    : t('bots.items.dismiss.some', 'Dismiss {{count}} in Needs you', {
+                        count: dismissable.length
+                      })}
+                </DropdownMenuItem>
+              ) : null}
               <BotItemSnoozeMenuItems items={open} snoozing={snoozing} />
             </>
           ) : null}

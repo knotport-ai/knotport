@@ -1,10 +1,13 @@
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, X } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
+import { botErrorMessage } from '@/components/bots/bot-presentation'
+import { botTakesDismiss, dismissBotItems } from '@/components/bots/items/bot-item-bulk-writes'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
 import {
   BotDecisionLabel,
@@ -70,6 +73,13 @@ export function NativeChatBotNeedsYouCard({
     anchor.questionId
   )
   const status = item?.status
+  const dismissLabel = t('bots.items.dismiss.action', 'Dismiss')
+  const dismiss = (): void => {
+    const uid = anchor.uid
+    void dismissBotItems(bot, [uid], question ? { [uid]: question.eventId } : {}).catch(
+      (error: unknown) => toast.error(botErrorMessage(error))
+    )
+  }
   const open = status === 'needs_you'
   const done = status === 'done' || status === 'canceled'
   const prompts = question?.decisions?.map((d) => d.question).join('\n')
@@ -85,7 +95,7 @@ export function NativeChatBotNeedsYouCard({
       data-revealed-bot-item={anchor.uid === revealed ? '' : undefined}
       className={cn(
         // Sized like the chat around it: the question in chat text, the rest in the one-line rows' step.
-        'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-2.5 text-chat-foreground-strong',
+        'group/decision flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-2.5 text-chat-foreground-strong',
         open
           ? 'bg-agent-question/7'
           : done
@@ -125,6 +135,18 @@ export function NativeChatBotNeedsYouCard({
         ) : null}
       </div>
       <div className="ml-auto flex items-center gap-1 text-xs font-medium">
+        {open && !unavailable && botTakesDismiss(bot) ? (
+          // First, its place kept while hidden: Review stays on the cards' right edge.
+          <button
+            type="button"
+            aria-label={dismissLabel}
+            title={t('bots.items.dismiss.hint', 'Clears it without notifying the bot')}
+            className="flex size-6 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-foreground/5 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/decision:opacity-100 [@media(hover:none)]:opacity-100"
+            onClick={dismiss}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        ) : null}
         {open ? (
           <button
             type="button"

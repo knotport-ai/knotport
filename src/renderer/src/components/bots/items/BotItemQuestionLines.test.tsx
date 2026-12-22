@@ -212,3 +212,34 @@ it('shows an unconfirmed failure as unsent while other questions remain open', (
   expect(screen.queryByText(/Sending/)).toBeNull()
   expect(screen.getAllByRole('textbox')).toHaveLength(1)
 })
+
+it('offers Dismiss once per ask, on its last open line, and without reply rows too', () => {
+  const dismiss = vi.fn()
+  const actions = {
+    send: vi.fn(),
+    edit: vi.fn(),
+    restore: () => true,
+    type: vi.fn(),
+    dismiss
+  }
+  const lines = (prompts: string[], options: { label: string }[], waiting = true) => (
+    <BotItemQuestionLines
+      shape={botItemQuestionShape({
+        text: 'Plan',
+        ask: { questions: prompts.map((prompt) => ({ prompt, options })) }
+      })}
+      askId="q1"
+      waiting={waiting}
+      actions={waiting ? actions : undefined}
+    />
+  )
+  const { rerender } = render(lines(['Files?', 'Ship?'], [{ label: 'Yes' }]))
+  const [only, ...rest] = screen.getAllByRole('button', { name: 'Dismiss' })
+  expect(rest).toEqual([])
+  expect(screen.getAllByRole('group').at(-1)!.contains(only!)).toBe(true)
+  rerender(lines(['Which region?'], []))
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+  expect(dismiss).toHaveBeenCalledOnce()
+  rerender(lines(['Which region?'], [], false))
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
+})

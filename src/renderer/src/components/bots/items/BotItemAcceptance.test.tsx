@@ -47,6 +47,7 @@ it('shows a delivery as ready for the owner’s acceptance, not merely for verif
 it('offers one acceptance action and moves feedback to the existing composer without submitting', () => {
   const send = vi.fn()
   const edit = vi.fn()
+  const dismiss = vi.fn()
   const typed = vi.fn((words: string | undefined) => {
     expect(words).toBe('')
     screen.getByRole('textbox', { name: 'Reply' }).focus()
@@ -73,7 +74,7 @@ it('offers one acceptance action and moves feedback to the existing composer wit
             }
           })
         }}
-        quickReplies={{ send, edit, type: typed, restore: () => true }}
+        quickReplies={{ send, edit, type: typed, restore: () => true, dismiss }}
       />
       <textarea aria-label="Reply" defaultValue="Keep this draft" />
     </>,
@@ -88,13 +89,14 @@ it('offers one acceptance action and moves feedback to the existing composer wit
     expect(link.textContent).toBe(name)
     expect(link.querySelector('svg')?.getAttribute('data-file-type')).toBe(name.split('.').at(-1))
   }
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Or write feedback below to request changes' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: 'Request changes…' }))
   expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Reply' }))
   expect(screen.getByRole('textbox', { name: 'Reply' })).toHaveProperty('value', 'Keep this draft')
   expect(send).not.toHaveBeenCalled()
   expect(edit).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+  expect(dismiss).toHaveBeenCalledOnce()
+  expect(send).not.toHaveBeenCalled()
   fireEvent.click(accept)
   expect(send).toHaveBeenCalledWith('Accept')
 })

@@ -47,3 +47,26 @@ it('clears its own Other… field once the answer goes', () => {
   expect(onOther).toHaveBeenCalledWith('my words')
   expect(field.value).toBe('')
 })
+
+it('ends the Other… row with Dismiss, which sends no answer', () => {
+  const [onPick, onOther, onDismiss] = [vi.fn(), vi.fn(), vi.fn()]
+  const rows = (dismiss?: () => void) => (
+    <BotItemQuickReplyRows
+      question="Merge it now?"
+      quickReplies={[{ label: 'Merge it', recommended: true }]}
+      onPick={onPick}
+      onOther={onOther}
+      onAnswerInBox={() => {}}
+      onDismiss={dismiss}
+    />
+  )
+  const { rerender } = render(rows(onDismiss))
+  const dismiss = screen.getByRole('button', { name: 'Dismiss' })
+  expect(screen.getByRole('textbox').parentElement?.lastElementChild).toBe(dismiss)
+  fireEvent.click(dismiss)
+  expect(onDismiss).toHaveBeenCalledOnce()
+  expect(onPick).not.toHaveBeenCalled()
+  expect(onOther).not.toHaveBeenCalled()
+  rerender(rows())
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
+})

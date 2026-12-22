@@ -9,6 +9,7 @@ import { MirroredTaskCard } from './MirroredTaskCard'
 import { specialistBot as bot, makeSharedView } from './shared-task.test-fixture'
 import { sendDecision, resetDecisionWrites, optimisticNeedsYou } from './decision-writes'
 import * as store from './shared-task-requests-store'
+import * as hosts from '@/lib/bot-hosts'
 import * as read from './use-bot-items'
 import { readFileSync } from 'node:fs'
 
@@ -134,4 +135,26 @@ it('keeps mirrored pending answers scoped to their original bot and task', async
   })
   expect(container.querySelectorAll('form')).toHaveLength(1)
   expect(container.querySelector('[data-item-answer]')?.textContent).not.toContain(write.words)
+})
+
+it('dismisses the question the chat card shows, and only while it waits', async () => {
+  const open = { ...item, uid: 'uid-dismissed' }
+  const show = vi.spyOn(read, 'showBotItem').mockResolvedValue({ item: open, events: [] })
+  const call = vi.spyOn(hosts, 'callBotRpc').mockResolvedValue({ items: [] })
+  const card = (uid: string) => (
+    <NativeChatBotNeedsYouCard bot={bot} item={{ uid, question: question.text }} />
+  )
+  const { unmount } = render(card(open.uid))
+  fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }))
+  expect(call).toHaveBeenCalledWith(bot, 'bots.items.owner.dismiss', {
+    botId: bot.id,
+    items: [open.uid],
+    questionIds: { [open.uid]: 'e101' }
+  })
+  unmount()
+  const closed = { ...item, uid: 'uid-closed', status: 'done' as const, question: null }
+  show.mockResolvedValue({ item: closed, events: [] })
+  render(card(closed.uid))
+  expect(await screen.findByRole('button', { name: 'View' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
 })

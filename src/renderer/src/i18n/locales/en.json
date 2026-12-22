@@ -21026,6 +21026,8 @@
         "answeredCount": "{{count}} of {{total}} answered",
         "accept": "Accept and mark done",
         "acceptDetail": "Closes the item as your acceptance.",
+        "changesBelow": "Request changes…",
+        "changesBelowHint": "Write what to change in the reply box below",
         "requestChanges": "Request changes",
         "requestChangesDetail": "Hands it back to the bot with your notes.",
         "notSentYet": "not sent yet",
@@ -21315,6 +21317,12 @@
         "workerFailed": "Worker failed",
         "workerStopped": "Worker stopped",
         "workerUnknown": "Worker status unknown"
+      },
+      "dismiss": {
+        "action": "Dismiss",
+        "hint": "Clears it without notifying the bot",
+        "quietly": "Without notifying the bot",
+        "some": "Dismiss {{count}} in Needs you"
       }
     },
     "linear": {

@@ -13,6 +13,7 @@ const bot = { ...fixtureCos, name: 'Release helper' }
 const item = makeTestBotItem(571, { title: 'Shorten the guide wording', status: 'needs_you' })
 const asker = { kind: 'bot' as const, botId: fixtureCos.id, chatId: 'chat-home' }
 const actions: BotItemQuickReplyActions = {
+  dismiss: () => {},
   send: () => {},
   edit: () => {},
   restore: () => true,

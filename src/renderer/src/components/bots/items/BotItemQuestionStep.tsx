@@ -82,13 +82,15 @@ export function BotItemQuestionStep({
   index,
   actions,
   draft,
-  save
+  save,
+  onDismiss
 }: {
   decision: BotItemDecision
   index: number
   actions: BotItemQuickReplyActions
   draft?: BotItemHeldAnswer | null
   save: (draft: BotItemHeldAnswer | null) => void
+  onDismiss?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const steps = actions.steps
@@ -118,6 +120,7 @@ export function BotItemQuestionStep({
       question={question}
       quickReplies={replies}
       multi={multi === true}
+      onDismiss={onDismiss}
       onPick={(reply, edit) => {
         if (edit) {
           steps?.bind(index)

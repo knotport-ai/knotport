@@ -14,6 +14,7 @@ import {
   type BotItemAskEnd
 } from '../../../../../shared/bots/bot-item-question-answers'
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
+import { BotItemDismissButton } from './BotItemDismissButton'
 import { BotItemMarkdown } from './BotItemMarkdown'
 import { BotItemAnswerLine, BotItemQuestionStep } from './BotItemQuestionStep'
 import { BOT_ITEM_OPEN_QUESTION_BLOCK, BOT_ITEM_OPEN_QUESTION_TEXT } from './BotItemQuickReplyRows'
@@ -82,13 +83,17 @@ export function BotItemQuestionLines({
   const unsentHeld = botItemUnsentAnswers(stored.held, answered)
   const unsent = !waiting && heldScope && unsentHeld.some(Boolean) ? unsentHeld : null
   const shownEnd = botItemShownAskEnd(ended, answered)
+  const isOpen = (index: number): boolean => waiting && !answers[index] && !answered[index]
+  // Dismiss ends the whole ask, so it shows once: on its last open line.
+  const lastOpen = shape.decisions.findLastIndex((_, index) => isOpen(index))
   return (
     <div data-bot-item-question={waiting ? 'waiting' : 'closed'} className={spacing}>
       <div className={several ? 'space-y-1.5' : 'space-y-3'}>
         {shape.decisions.map((decision, index) => {
           const words = answered[index]
           // Each line waits until its own reply; the agent stops waiting when it asks again or the item closes.
-          const open = waiting && !answers[index] && !words
+          const open = isOpen(index)
+          const onDismiss = index === lastOpen ? actions?.dismiss : undefined
           // Older drafts with files or skills need the full composer. Don't
           // overwrite those attachments with the inline text-only field.
           const draft = stored.held[index]
@@ -170,6 +175,7 @@ export function BotItemQuestionLines({
                     decision={decision}
                     actions={{ ...actions, steps }}
                     draft={stored.held[index]}
+                    onDismiss={onDismiss}
                     save={(draft) => {
                       if (heldScope) {
                         saveBotItemLineDraft(heldScope, shape, index, draft)
@@ -178,6 +184,10 @@ export function BotItemQuestionLines({
                       }
                     }}
                   />
+                </div>
+              ) : onDismiss ? (
+                <div className="mt-1.5 flex justify-end">
+                  <BotItemDismissButton onDismiss={onDismiss} />
                 </div>
               ) : null}
             </div>
