@@ -1,0 +1,76 @@
+// Gives a discussion card its live run, turns and controls, for a direct chat and a group alike.
+import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
+import type { AccountId } from '../../../../../shared/conversations/people'
+import type { DelegationParticipantDisplay } from '../../conversations/InlineDelegationBlock'
+import { useChatAgentRuns } from '../use-chat-agent-runs'
+import { discussionPairOf } from './discussion-status'
+import { useDiscussionCardExpansion } from './discussion-card-expansion'
+import { InlineDiscussionCard } from './InlineDiscussionCard'
+import { useDiscussionActor, useDiscussionControls } from './use-discussion-controls'
+import { useDiscussionTurns } from './use-discussion-turns'
+
+export type ConversationDiscussionCardProps = {
+  delegation: DelegationView
+  kind: 'direct' | 'group'
+  viewerAccountId: AccountId
+  viewerIsGroupAdmin?: boolean
+  personName: (accountId: AccountId) => string
+  botDisplay: (botId: string, ownerAccountId: AccountId) => DelegationParticipantDisplay
+}
+
+export function ConversationDiscussionCard({
+  delegation,
+  kind,
+  viewerAccountId,
+  viewerIsGroupAdmin = false,
+  personName,
+  botDisplay
+}: ConversationDiscussionCardProps): React.JSX.Element | null {
+  const [expanded, setExpanded] = useDiscussionCardExpansion(
+    delegation.conversationId,
+    delegation.id
+  )
+  const turns = useDiscussionTurns(delegation, kind, expanded)
+  const { busy, actions } = useDiscussionControls(delegation, personName(viewerAccountId))
+  const actorAccountId = useDiscussionActor(delegation)
+  const runs = useChatAgentRuns(delegation.conversationId)
+  const { discussion, fromBotId, toBotId } = delegation
+  if (!discussion || !fromBotId || !toBotId) {
+    return null
+  }
+  const sender = botDisplay(fromBotId, delegation.fromAccountId)
+  const receiver = botDisplay(toBotId, delegation.toAccountId)
+  // Every turn runs on the message before it: the card's own, then the last turn.
+  const trigger = discussion.lastTurnMessageId ?? delegation.originMessageId
+  const run = runs.find(
+    ({ botId, triggerMessageId }) =>
+      botId === discussion.nextSpeakerBotId && triggerMessageId === trigger
+  )
+  return (
+    <div className="py-1.5">
+      <InlineDiscussionCard
+        delegation={delegation}
+        discussion={discussion}
+        viewerAccountId={viewerAccountId}
+        viewerIsGroupAdmin={viewerIsGroupAdmin}
+        sender={sender}
+        receiver={receiver}
+        pair={discussionPairOf(delegation, {
+          bot: (botId) => (botId === sender.id ? sender : receiver).name,
+          person: personName
+        })}
+        actor={
+          actorAccountId ? { accountId: actorAccountId, name: personName(actorAccountId) } : null
+        }
+        botStepLabel={run?.stepLabel ?? null}
+        botStartedAt={run?.startedAt ?? null}
+        botOffline={run?.state === 'offline'}
+        busy={busy}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        turns={turns}
+        actions={actions}
+      />
+    </div>
+  )
+}

@@ -5,6 +5,7 @@ import type {
 } from '../../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../../shared/conversations/people'
+import { buildDiscussionLookup } from '../../people/delegations/discussion-of-message'
 import { extractBotGroupRailItems } from './bot-group-message-rail-items'
 import {
   extractMentionedBotNames,
@@ -53,13 +54,16 @@ export function extractUnifiedGroupRailItems({
   accountId,
   messages,
   delegations = [],
-  localBots = []
+  localBots = [],
+  discussionStatus
 }: {
   group: GroupConversationView
   accountId: AccountId
   messages: readonly MessageView[]
   delegations?: readonly DelegationView[]
   localBots?: readonly Bot[]
+  /** How a discussion stands, shown until it has a result. */
+  discussionStatus?: (delegation: DelegationView) => string | null
 }): GroupMessageRailItem[] {
   const peopleById = new Map(group.members.map((member) => [member.accountId, member]))
   const botTargets = [
@@ -70,6 +74,12 @@ export function extractUnifiedGroupRailItems({
   ]
   const botById = new Map(botTargets.map((bot) => [bot.id, bot.name]))
 
+  const personOf = (id: AccountId): { name: string; avatarUrl: string | null } => {
+    const member = peopleById.get(id)
+    return { name: member?.displayName || id, avatarUrl: member?.avatarUrl ?? null }
+  }
+  const botName = (botId: string): string => botById.get(botId) ?? botId
+  const discussionOf = buildDiscussionLookup(delegations)
   const items: GroupMessageRailItem[] = []
   const byMessageId = new Map<string, GroupMessageRailItem>()
   const coveredDelegationIds = new Set<string>()
@@ -81,6 +91,20 @@ export function extractUnifiedGroupRailItems({
       message.kind === 'bot_invite_request' ||
       message.senderKind === 'system'
     ) {
+      continue
+    }
+
+    const discussion = discussionOf(message)
+    if (discussion) {
+      const status = discussionStatus?.(discussion)
+      const item = resolveDelegationRailItem(discussion, accountId, personOf, botName)
+      items.push({
+        ...item,
+        id: message.clientId,
+        scrollKey: message.clientId,
+        ...(status && !item.replyPreview ? { replyPreview: status } : {})
+      })
+      coveredDelegationIds.add(discussion.id)
       continue
     }
 
@@ -155,17 +179,7 @@ export function extractUnifiedGroupRailItems({
     ) {
       continue
     }
-    items.push(
-      resolveDelegationRailItem(
-        delegation,
-        accountId,
-        (id) => {
-          const member = peopleById.get(id)
-          return { name: member?.displayName || id, avatarUrl: member?.avatarUrl ?? null }
-        },
-        (botId) => botById.get(botId) ?? botId
-      )
-    )
+    items.push(resolveDelegationRailItem(delegation, accountId, personOf, botName))
   }
 
   return items

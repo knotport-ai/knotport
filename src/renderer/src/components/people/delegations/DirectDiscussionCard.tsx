@@ -1,0 +1,36 @@
+// The discussion card in a one-to-one chat.
+import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
+import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
+import type { AccountId } from '../../../../../shared/conversations/people'
+import type { DelegationParticipantDisplay } from '../../conversations/InlineDelegationBlock'
+import type { ContactView } from '../people-view-model'
+import { usePeople } from '../use-people'
+import { ConversationDiscussionCard } from './ConversationDiscussionCard'
+
+export function DirectDiscussionCard({
+  delegation,
+  accountId,
+  person,
+  conversation,
+  botDisplay
+}: {
+  delegation: DelegationView
+  accountId: AccountId
+  person: ContactView
+  conversation: DirectConversationView | null
+  botDisplay: (botId: string, ownerAccountId: AccountId) => DelegationParticipantDisplay
+}): React.JSX.Element {
+  // Ending a discussion writes the viewer's own name for the other person to read.
+  const { snapshot } = usePeople()
+  const viewerName = snapshot.kind === 'ready' ? snapshot.myName : undefined
+  return (
+    <ConversationDiscussionCard
+      key={conversation?.id}
+      delegation={delegation}
+      kind="direct"
+      viewerAccountId={accountId}
+      personName={(id) => (id === person.id ? person.name : (viewerName ?? accountId))}
+      botDisplay={botDisplay}
+    />
+  )
+}

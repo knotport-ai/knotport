@@ -10,6 +10,7 @@ import {
   type DelegationParticipantDisplay
 } from '../conversations/InlineDelegationBlock'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
+import { DirectDiscussionCard } from './delegations/DirectDiscussionCard'
 import type { ContactView } from './people-view-model'
 
 export function ContactChatDelegationRow({
@@ -64,6 +65,18 @@ export function ContactChatDelegationRow({
       }
     }
     return { kind: 'person', id: acctId, name: t('people.chat.you', 'You') }
+  }
+
+  if (delegation.discussion && delegation.fromBotId && delegation.toBotId) {
+    return (
+      <DirectDiscussionCard
+        delegation={delegation}
+        conversation={conversation}
+        accountId={accountId}
+        person={person}
+        botDisplay={(botId, ownerAccountId) => resolve('bot', ownerAccountId, botId)}
+      />
+    )
   }
 
   return (

@@ -114,7 +114,12 @@ export function resolveAgentRunThreadId(
   const trigger = allMessages.find(
     (msg) => msg.serverId === triggerId || msg.clientId === triggerId
   )
-  return trigger ? extractMessageThreadId(trigger.metadata) : null
+  // The message that opened a discussion triggers its first turn, whose work belongs to the discussion.
+  return trigger
+    ? (extractMessageThreadId(trigger.metadata) ??
+        extractDiscussionId(trigger.metadata) ??
+        extractDiscussionThreadId(trigger.metadata))
+    : null
 }
 
 export function filterAgentRunsForThread<

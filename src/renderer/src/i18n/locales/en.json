@@ -29695,6 +29695,44 @@
         "unavailable": "Nearby isn’t available on this network.",
         "unexpected": "Something went wrong. Try again."
       }
+    },
+    "discussion": {
+      "offline": "Offline",
+      "seconds": "{{seconds}}s",
+      "failed": "Couldn't change the discussion. Try again.",
+      "unknownPerson": "Someone",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "Paused after {{turns}} turns",
+        "pausedAdmin": "Paused by a group admin",
+        "pausedStalled": "Paused · {{bot}} is unavailable",
+        "paused": "Paused",
+        "pausedBy": "Paused by {{name}}",
+        "waitingForYou": "Paused · waiting for you",
+        "waitingForOwner": "Paused · waiting for {{name}}",
+        "agreed": "Agreed",
+        "endedBy": "Ended by {{name}}",
+        "ended": "Ended",
+        "turnLimit": "Ended at {{turns}} turns without agreement",
+        "expired": "Expired",
+        "waitingForYourBot": "Waiting for your Bot",
+        "waitingForBot": "Waiting for {{name}}'s Bot",
+        "active": "Discussing · turn {{turn}} of {{budget}}"
+      },
+      "turns": "Discussion turns",
+      "loading": "Loading turns…",
+      "loadFailed": "Couldn't load every turn.",
+      "retry": "Try again",
+      "readOnly": "Only the two bots can post here.",
+      "hideTurns": "Hide turns",
+      "showTurns": "Show turns",
+      "cardLabel": "Discussion: {{topic}}",
+      "showLess": "Show less",
+      "showMore": "Show more",
+      "stop": "Stop",
+      "pause": "Pause",
+      "continue": "Continue",
+      "end": "End"
     }
   },
   "perfNotices": {

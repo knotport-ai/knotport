@@ -13,6 +13,7 @@ import type { DelegationView } from '../../../../shared/conversations/delegation
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import { BotItemStatusIcon } from '../bots/items/BotItemStatusIcon'
 import { BotPanelSectionHeader } from '../bots/BotPanelSection'
+import { delegationRowStatus } from '../people/delegations/discussion-status'
 import type { DelegationPanelBucket, FusedDelegationsResult } from './delegation-panel-fusion'
 import type { InlineDelegationActions } from './InlineDelegationBlock'
 
@@ -127,6 +128,12 @@ export function DelegationPanelRows({
                       ? resolveBotName(delegation.toBotId)
                       : resolvePersonName(delegation.toAccountId)
                   }
+                  discussionStatus={delegationRowStatus(
+                    delegation,
+                    viewerAccountId,
+                    { bot: resolveBotName, person: resolvePersonName },
+                    t
+                  )}
                   busy={busyId === delegation.id}
                   actions={actions}
                   singleLine={singleLine}
@@ -147,6 +154,7 @@ function DelegationPanelRow({
   viewerAccountId,
   fromName,
   toName,
+  discussionStatus,
   busy,
   actions,
   singleLine,
@@ -157,6 +165,8 @@ function DelegationPanelRow({
   viewerAccountId: AccountId
   fromName: string
   toName: string
+  /** A bot-to-bot discussion's own status line, or null for any other delegation. */
+  discussionStatus: string | null
   busy: boolean
   actions: InlineDelegationActions
   singleLine: boolean
@@ -168,13 +178,15 @@ function DelegationPanelRow({
     delegation.toKind === 'person' && delegation.toAccountId === viewerAccountId
   const subject = formatPlainTextPreview(delegation.subject) || delegation.subject
   const subtitle =
-    delegation.state === 'asked_back' && delegation.questionText
-      ? formatPlainTextPreview(delegation.questionText) || delegation.questionText
-      : delegation.state === 'done' && delegation.resultText
-        ? formatPlainTextPreview(delegation.resultText) || delegation.resultText
-        : delegation.fromAccountId === viewerAccountId
-          ? t('conversations.delegation.panel.toTarget', 'To {{name}}', { name: toName })
-          : t('conversations.delegation.panel.fromSender', 'From {{name}}', { name: fromName })
+    discussionStatus !== null
+      ? discussionStatus
+      : delegation.state === 'asked_back' && delegation.questionText
+        ? formatPlainTextPreview(delegation.questionText) || delegation.questionText
+        : delegation.state === 'done' && delegation.resultText
+          ? formatPlainTextPreview(delegation.resultText) || delegation.resultText
+          : delegation.fromAccountId === viewerAccountId
+            ? t('conversations.delegation.panel.toTarget', 'To {{name}}', { name: toName })
+            : t('conversations.delegation.panel.fromSender', 'From {{name}}', { name: fromName })
 
   if (singleLine) {
     const updatedMs = Date.parse(delegation.updatedAt)

@@ -1,6 +1,9 @@
 import type { ConversationId } from '../../../../../shared/conversations/chat-view'
 import type { PersistedUIState } from '../../../../../shared/knotport-profiles/persisted-ui-state-types'
-import { extractMessageThread } from '../../../../../shared/conversations/message-thread'
+import {
+  extractDiscussionId,
+  extractMessageThread
+} from '../../../../../shared/conversations/message-thread'
 import type { AccountId } from '../../../../../shared/conversations/people'
 import type { ConversationOrigin, ConversationOriginKind } from './conversation-associated-tabs'
 
@@ -97,6 +100,10 @@ export function computeHydratedThreadsFromMessages(args: {
     }
   >()
   for (const msg of messages) {
+    // A discussion between bots is read inside its card, never as a tab or a sidebar thread.
+    if (extractDiscussionId(msg.metadata)) {
+      continue
+    }
     const meta = extractMessageThread(msg.metadata)
     const id = meta?.id ?? (msg.threadId?.trim() || null)
     if (!id) {

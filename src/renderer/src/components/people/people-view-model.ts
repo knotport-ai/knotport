@@ -131,6 +131,8 @@ export type PeopleSnapshot =
       accountId: PersonId
       /** My own Knotport ID, for others to find me. */
       myHandle: string | null
+      /** The viewer's own name, as other people see it. */
+      myName?: string
       contacts: readonly ContactView[]
       incoming: readonly ContactRequestView[]
       outgoing: readonly ContactRequestView[]

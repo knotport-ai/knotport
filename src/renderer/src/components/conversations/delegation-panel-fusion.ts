@@ -4,6 +4,10 @@
 // (`item.links` containing `{ kind: 'delegation', ref: delegation.id }`).
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { AccountId } from '../../../../shared/conversations/people'
+import {
+  discussionWaitsOnBot,
+  type DiscussionView
+} from '../../../../shared/conversations/discussion'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 
 export type DelegationPanelBucket = 'needs_you' | 'working' | 'waiting' | 'done'
@@ -20,6 +24,24 @@ export type FusedDelegationsResult = {
   additionalWorking: number
 }
 
+function discussionPanelBucket(
+  { fromBotId, fromAccountId, toBotId, toAccountId, state }: DelegationView,
+  discussion: DiscussionView,
+  viewerAccountId: AccountId
+): DelegationPanelBucket {
+  switch (discussion.phase) {
+    case 'closed':
+      return 'done'
+    case 'paused': {
+      const waitsOn = discussionWaitsOnBot(discussion)
+      const owner = waitsOn === fromBotId ? fromAccountId : waitsOn === toBotId ? toAccountId : null
+      return owner === viewerAccountId ? 'needs_you' : 'waiting'
+    }
+    case 'active':
+      return state === 'requested' && discussion.turnCount === 0 ? 'waiting' : 'working'
+  }
+}
+
 export function delegationPanelBucket(
   delegation: DelegationView,
   viewerAccountId: AccountId
@@ -31,6 +53,10 @@ export function delegationPanelBucket(
     delegation.state === 'failed'
   ) {
     return 'done'
+  }
+  const { discussion } = delegation
+  if (discussion) {
+    return discussionPanelBucket(delegation, discussion, viewerAccountId)
   }
   // Needs you: person-targeted request to viewer, or asked-back question awaiting viewer's reply.
   if (

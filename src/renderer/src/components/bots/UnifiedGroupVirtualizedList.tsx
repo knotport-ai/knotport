@@ -11,12 +11,15 @@ import type {
   GroupConversationView,
   MessageView
 } from '../../../../shared/conversations/chat-view'
+import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
 import { ChatDateDivider } from '../people/chat-date-divider'
 import { resolveAnchoredAdjacentBotReply } from '../people/ChatBotWorkingRow'
+import { GroupDiscussionRow } from '../people/delegations/GroupDiscussionRow'
+import { useDiscussionLookup } from '../people/delegations/discussion-of-message'
 import { ContactChatMessageRow, formatBotOwnerBadge } from '../people/ContactChatMessageRow'
 import type { MentionLabelHint } from '../people/message-mention-segments'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
@@ -37,6 +40,7 @@ import {
   resolveGroupBotReplyBotId
 } from './use-unified-group-transcript-virtualization'
 
+const NO_DELEGATIONS: readonly DelegationView[] = []
 const EMPTY_GROUP_RUNS: readonly UnifiedGroupAgentRunView[] = []
 
 export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualizedList({
@@ -49,6 +53,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
   accountId,
   localBots,
   visibleMessages,
+  delegations = NO_DELEGATIONS,
   byTriggerMessageKey,
   bottomRuns,
   allActiveRunIds,
@@ -74,6 +79,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
   accountId: AccountId
   localBots: readonly Bot[]
   visibleMessages: readonly MessageView[]
+  delegations?: readonly DelegationView[]
   byTriggerMessageKey: ReadonlyMap<string, readonly UnifiedGroupAgentRunView[]>
   bottomRuns: readonly UnifiedGroupAgentRunView[]
   allActiveRunIds: ReadonlySet<string>
@@ -99,6 +105,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
   }
 }): React.JSX.Element {
   const t = useTranslate()
+  const discussionOf = useDiscussionLookup(delegations)
   const botMemberById = useMemo(
     () => new Map(group.botMembers.map((bot) => [bot.botId, bot])),
     [group.botMembers]
@@ -160,6 +167,18 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
       return <UnifiedGroupEventLine message={slot.message} group={group} />
     }
     const message = slot.message
+    const discussion = discussionOf(message)
+    if (discussion) {
+      return (
+        <GroupDiscussionRow
+          message={message}
+          delegation={discussion}
+          group={group}
+          accountId={accountId}
+          localBots={localBots}
+        />
+      )
+    }
     const isBot = slot.isBot
     const botMember =
       isBot && message.senderBotId ? botMemberById.get(message.senderBotId) : undefined
