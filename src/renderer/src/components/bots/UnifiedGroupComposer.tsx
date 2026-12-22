@@ -197,12 +197,12 @@ export function UnifiedGroupComposer({
             {quotedMessage ? (
               <ConversationQuotePreviewBar quote={quotedMessage} onCancel={onClearQuote} />
             ) : null}
-            <StagedChatDocuments documents={documents} />
             <ChatImageAttachmentStrip
               attachments={images}
               onRemove={onRemoveImage}
               notice={imageNotice}
             />
+            <StagedChatDocuments documents={documents} />
             <VoiceRecordingRail
               state={voiceRecorder.state}
               readLevel={voiceRecorder.readLevel}

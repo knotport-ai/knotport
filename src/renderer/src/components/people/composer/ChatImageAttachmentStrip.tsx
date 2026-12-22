@@ -19,9 +19,10 @@ export function ChatImageAttachmentStrip({
   return (
     <div className="mb-1.5 flex flex-col gap-1">
       {attachments.length > 0 ? (
+        // Two whole rows of thumbnails, then it scrolls.
         <div
           data-chat-composer-attachments=""
-          className="scrollbar-sleek flex max-h-[104px] flex-wrap items-center gap-1.5 overflow-y-auto pt-1.5 pr-1.5 pb-0.5 pl-1"
+          className="scrollbar-sleek scrollbar-sleek-persistent flex max-h-[126px] flex-wrap items-center gap-1.5 overflow-y-auto pt-1.5 pr-1.5 pb-0.5 pl-1"
         >
           {attachments.map((image, index) => (
             <div

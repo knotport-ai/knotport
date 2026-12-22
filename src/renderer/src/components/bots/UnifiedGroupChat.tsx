@@ -39,6 +39,7 @@ import { ChatPaneFileDropOverlay } from '../conversations/files/ChatPaneFileDrop
 import { useChatComposerFileIntake } from '../conversations/files/use-chat-composer-file-intake'
 import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
 import { GroupBotAvailability } from './GroupBotAvailability'
+import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
 import { UnifiedGroupComposer } from './UnifiedGroupComposer'
 import {
   UnifiedGroupClosedFooter,
@@ -238,7 +239,7 @@ export function UnifiedGroupChatView({
             onUnpin={interactions.unpin}
           />
 
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <NativeChatDockTranscript>
             <UnifiedGroupHeader
               activePeopleCount={activePeople.length}
               activeBotsCount={activeBots.length}
@@ -303,64 +304,66 @@ export function UnifiedGroupChatView({
               onDiscard={onDiscard}
               onReply={(msg) => interactions.startQuote(msg.clientId)}
             />
-          </div>
+          </NativeChatDockTranscript>
 
-          {interactions.selectionMode ? (
-            <ConversationSelectionBar {...interactions.selectionBar} />
-          ) : null}
-          <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
-            {isClosed ? (
-              <UnifiedGroupClosedFooter group={group} />
-            ) : (
-              <UnifiedGroupComposer
-                group={group}
-                localBots={localBots}
-                inputRef={inputRef}
-                fileInputRef={composerImages.fileInputRef}
-                draft={draft}
-                isClosed={isClosed}
-                canSend={canSend}
-                mentionHints={mentionHints}
-                mentionOpen={Boolean(mentionTrigger)}
-                mentionStatus={
-                  directory ? (
-                    <GroupBotAvailability
-                      directory={directory}
-                      accountId={accountId}
-                      bots={localBots}
-                      empty={mentionCandidates.length === 0}
-                    />
-                  ) : null
-                }
-                mentionCandidates={mentionCandidates}
-                activeMentionIndex={activeMentionIndex}
-                quotedMessage={interactions.quotedMessage}
-                images={composerImages.images}
-                documents={documents}
-                imageNotice={fileIntake.notice}
-                isDraggingImages={false}
-                aboveComposer={
-                  <>
-                    <ChatDevicePendingReviewNotice />
-                    <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
-                  </>
-                }
-                onClearQuote={interactions.clearQuote}
-                onHoverMentionIndex={setMentionIndex}
-                onPickMention={pickMention}
-                onDraftChange={handleDraftChange}
-                onCaretChange={setCaret}
-                onKeyDown={handleComposerKeyDown}
-                onPasteCapture={fileIntake.handlePasteCapture}
-                onOpenImagePicker={composerImages.openImagePicker}
-                onFileInputChange={composerImages.handleFileInputChange}
-                onRemoveImage={composerImages.removeImage}
-                onInsertAtMention={insertAtMention}
-                onSendVoice={sendVoiceMessage}
-                onSubmit={submitDraft}
-              />
-            )}
-          </div>
+          <NativeChatDock keepFloatingTerminalTriggerClear>
+            {interactions.selectionMode ? (
+              <ConversationSelectionBar {...interactions.selectionBar} />
+            ) : null}
+            <div className={interactions.selectionMode ? 'hidden' : 'contents'}>
+              {isClosed ? (
+                <UnifiedGroupClosedFooter group={group} />
+              ) : (
+                <UnifiedGroupComposer
+                  group={group}
+                  localBots={localBots}
+                  inputRef={inputRef}
+                  fileInputRef={composerImages.fileInputRef}
+                  draft={draft}
+                  isClosed={isClosed}
+                  canSend={canSend}
+                  mentionHints={mentionHints}
+                  mentionOpen={Boolean(mentionTrigger)}
+                  mentionStatus={
+                    directory ? (
+                      <GroupBotAvailability
+                        directory={directory}
+                        accountId={accountId}
+                        bots={localBots}
+                        empty={mentionCandidates.length === 0}
+                      />
+                    ) : null
+                  }
+                  mentionCandidates={mentionCandidates}
+                  activeMentionIndex={activeMentionIndex}
+                  quotedMessage={interactions.quotedMessage}
+                  images={composerImages.images}
+                  documents={documents}
+                  imageNotice={fileIntake.notice}
+                  isDraggingImages={false}
+                  aboveComposer={
+                    <>
+                      <ChatDevicePendingReviewNotice />
+                      <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
+                    </>
+                  }
+                  onClearQuote={interactions.clearQuote}
+                  onHoverMentionIndex={setMentionIndex}
+                  onPickMention={pickMention}
+                  onDraftChange={handleDraftChange}
+                  onCaretChange={setCaret}
+                  onKeyDown={handleComposerKeyDown}
+                  onPasteCapture={fileIntake.handlePasteCapture}
+                  onOpenImagePicker={composerImages.openImagePicker}
+                  onFileInputChange={composerImages.handleFileInputChange}
+                  onRemoveImage={composerImages.removeImage}
+                  onInsertAtMention={insertAtMention}
+                  onSendVoice={sendVoiceMessage}
+                  onSubmit={submitDraft}
+                />
+              )}
+            </div>
+          </NativeChatDock>
           {!isClosed ? (
             <PrivateCopilotTray
               accountId={accountId}
