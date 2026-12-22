@@ -221,6 +221,8 @@ export function TabGroupHeaderStrip({
           {reserveRightTitlebarSpace ? (
             <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
           ) : null}
+          {/* A full strip still leaves this much empty room to move the floating sheet by. */}
+          {lifted ? <div className="w-10 shrink-0 self-stretch" data-peek-move-area="" /> : null}
           <TabGroupStripActions
             worktreeId={worktreeId}
             groupId={groupId}

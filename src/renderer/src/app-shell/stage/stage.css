@@ -25,12 +25,95 @@
     0 28px 84px rgb(0 0 0 / 24%),
     0 6px 20px rgb(0 0 0 / 10%);
   z-index: 41;
+  anchor-name: --knotport-stage-peek;
+}
+/* Above the portaled page (42). The no-drag box also keeps titlebars behind the sheet from moving the app window. */
+[data-peek-grips] {
+  position: fixed;
+  position-anchor: --knotport-stage-peek;
+  top: anchor(top);
+  left: anchor(left);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  z-index: 43;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+}
+/* Mostly outside the sheet: a guest page can take presses made over it, and keeps its scrollbar. */
+[data-peek-edge] {
+  position: absolute;
+  inset: -6px;
+  pointer-events: auto;
+  touch-action: none;
+}
+[data-peek-edge='n'] {
+  bottom: auto;
+  height: 8px;
+  cursor: ns-resize;
+}
+[data-peek-edge='s'] {
+  top: auto;
+  height: 8px;
+  cursor: ns-resize;
+}
+[data-peek-edge='e'] {
+  left: auto;
+  width: 8px;
+  cursor: ew-resize;
+}
+[data-peek-edge='w'] {
+  right: auto;
+  width: 8px;
+  cursor: ew-resize;
+}
+:is([data-peek-edge='ne'], [data-peek-edge='nw'], [data-peek-edge='se'], [data-peek-edge='sw']) {
+  width: 14px;
+  height: 14px;
+}
+:is([data-peek-edge='ne'], [data-peek-edge='nw']) {
+  bottom: auto;
+}
+:is([data-peek-edge='se'], [data-peek-edge='sw']) {
+  top: auto;
+}
+:is([data-peek-edge='ne'], [data-peek-edge='se']) {
+  left: auto;
+}
+:is([data-peek-edge='nw'], [data-peek-edge='sw']) {
+  right: auto;
+}
+:is([data-peek-edge='ne'], [data-peek-edge='sw']) {
+  cursor: nesw-resize;
+}
+:is([data-peek-edge='nw'], [data-peek-edge='se']) {
+  cursor: nwse-resize;
+}
+/* Covers the window during a gesture, so nothing under the pointer reacts or changes the cursor. */
+[data-peek-shield] {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  cursor: default;
+}
+:is([data-peek-shield='n'], [data-peek-shield='s']) {
+  cursor: ns-resize;
+}
+:is([data-peek-shield='e'], [data-peek-shield='w']) {
+  cursor: ew-resize;
+}
+:is([data-peek-shield='ne'], [data-peek-shield='sw']) {
+  cursor: nesw-resize;
+}
+:is([data-peek-shield='nw'], [data-peek-shield='se']) {
+  cursor: nwse-resize;
 }
 [data-stage-peek] [data-tab-group-strip-id] {
   height: 38px;
   padding-inline: 5px 8px;
   align-items: center;
   border: 0;
+  user-select: none;
+  touch-action: none;
 }
 [data-stage-peek] [data-tab-group-strip-id],
 [data-stage-peek] [data-tab-group-strip-id] * {
