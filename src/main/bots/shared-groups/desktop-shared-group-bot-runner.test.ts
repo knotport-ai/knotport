@@ -313,6 +313,7 @@ describe('createDesktopSharedGroupBotRunner', () => {
     expect(ownerPrompt).toContain('<permitted_peer_bots>')
     expect(ownerPrompt).toContain('bot_peer_open')
     expect(ownerPrompt).toContain(`bot delegate --conversation ${DM_CONV_ID}`)
+    expect(ownerPrompt).toMatch(/bot discuss --conversation .+ reply with only NO_REPLY\./)
 
     const peerPrompt = buildSharedConversationTurnPrompt({
       conversationKind: 'direct',

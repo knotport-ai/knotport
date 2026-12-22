@@ -254,7 +254,7 @@ export function buildSharedConversationTurnPrompt(input: SharedTurnPromptInput):
             (peer) => `- ${peer.name} (bot_id: ${peer.botId}, owner: ${peer.ownerDisplayName})`
           ),
           `To hand off work or ask a question directly to one of these peer Bots (renders an inline Handoff card and tracks items on both sides): ${BOT_KNOTPORT_CLI} bot delegate --conversation ${frozenIdentity.conversation_id} --to-bot <bot_id> --subject '<short subject>' --brief '<details>' [--purpose handoff|question]`,
-          `When your owner asks you to work something out with one of these peer Bots over several exchanges, open a bounded discussion instead: ${BOT_KNOTPORT_CLI} bot discuss --conversation ${frozenIdentity.conversation_id} --to <bot_id> --topic '<what to settle>' --brief '<private notes for your side, never sent>'.`,
+          `When your owner asks you to work something out with one of these peer Bots over several exchanges, open a bounded discussion instead: ${BOT_KNOTPORT_CLI} bot discuss --conversation ${frozenIdentity.conversation_id} --to <bot_id> --topic '<what to settle>' --brief '<private notes for your side, never sent>'. Its card already shows everyone here that it started and how it goes, so once it is open reply with only ${BOT_QUIET_MARKER}.`,
           'Use bot delegate for a single question or task.',
           '</permitted_peer_bots>'
         ].join('\n')
