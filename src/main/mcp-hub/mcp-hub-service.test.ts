@@ -6,7 +6,7 @@ import type { BotConnectorPermissionMode } from '../../shared/context-adapters/t
 import { TOKEN_SAMPLES } from '../../shared/security/credential-samples.fixture'
 import { installApprovedWriteHost } from '../context-adapters/approved-write-host'
 import { externalClientPrincipalKey } from '../context-adapters/connector-grant-store'
-import { seedExternalClientGrants } from '../context-adapters/connector-grants'
+import { seedExternalClientGrants } from '../context-adapters/external-client-grants'
 import {
   createContextAdapterRuntime,
   type ContextAdapterRuntime

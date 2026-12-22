@@ -4,6 +4,7 @@ import {
   McpHubListToolsParams
 } from '../../../../shared/rpc-contract/mcp-hub-params'
 import { mcpHubOf } from '../../mcp-hub-runtime'
+import { MCP_HUB_CLIENT_METHODS } from './mcp-hub-clients'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
 /** The client's token is what allows a call; it opens the hub on this computer and nowhere else. */
@@ -28,9 +29,9 @@ export const MCP_HUB_METHODS = [
     name: 'mcpHub.listTools',
     ...access,
     params: McpHubListToolsParams,
-    handler: async ({ clientToken }, ctx) => {
+    handler: async ({ clientToken, cwd }, ctx) => {
       onThisComputerOnly(ctx)
-      return { tools: await mcpHubOf(ctx.runtime).listTools(clientToken) }
+      return { tools: await mcpHubOf(ctx.runtime).listTools(clientToken, cwd ?? null) }
     }
   }),
   defineMethod({
@@ -50,5 +51,6 @@ export const MCP_HUB_METHODS = [
       onThisComputerOnly(ctx)
       return mcpHubOf(ctx.runtime).approvalStatus(params, ctx.signal)
     }
-  })
+  }),
+  ...MCP_HUB_CLIENT_METHODS
 ] as const

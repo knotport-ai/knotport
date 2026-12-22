@@ -1,5 +1,6 @@
 // One MCP server entry as an agent's own config (or a pasted config) spells it, read into Knotport's
 // server shape. An entry Knotport can't carry faithfully reads as null, so it stays in the agent.
+import { HUB_CLIENT_TOKEN_PREFIX } from '../mcp-hub/hub-defaults'
 import {
   BOT_TOOL_NAME_PATTERN,
   BotToolServerSchema,
@@ -297,8 +298,7 @@ export function agentMcpServerMergeKey(configName: string, server: BotToolServer
 
 const KNOTPORT_LAUNCHER = /(^|[\\/])knotport(-[a-z]+)?(\.(cmd|exe))?$/i
 
-/** Whether the server runs Knotport's own `knotport mcp connect` / `knotport mcp exec` bridge command. */
-export function hasKnotportBridgeCommand(server: BotToolServer): boolean {
+function runsKnotportMcp(server: BotToolServer, commands: ReadonlySet<string>): boolean {
   if ('url' in server) {
     return false
   }
@@ -307,17 +307,31 @@ export function hasKnotportBridgeCommand(server: BotToolServer): boolean {
     (word, index) =>
       KNOTPORT_LAUNCHER.test(word) &&
       words[index + 1] === 'mcp' &&
-      (words[index + 2] === 'connect' || words[index + 2] === 'exec')
+      commands.has(words[index + 2] ?? '')
   )
 }
 
+const BRIDGE_COMMANDS: ReadonlySet<string> = new Set(['connect', 'exec'])
+const HUB_COMMANDS: ReadonlySet<string> = new Set(['serve'])
+
+/** Whether the server runs Knotport's own `knotport mcp connect` / `knotport mcp exec` bridge command. */
+export const hasKnotportBridgeCommand = (server: BotToolServer): boolean =>
+  runsKnotportMcp(server, BRIDGE_COMMANDS)
+
 /**
- * An entry Knotport keeps in an agent's file itself: the `knotport mcp connect` / `knotport mcp exec` bridge,
- * possibly behind `cmd /c`, which pins Knotport's data folder. Never listed as the agent's own.
+ * An entry Knotport keeps in an agent's file itself: one of its `knotport mcp` commands, possibly behind
+ * `cmd /c`, which pins Knotport's data folder, or its hub's address with a client token. Never listed as
+ * the agent's own.
  */
 export function isKnotportOwnedAgentMcpServer(server: BotToolServer): boolean {
   if ('url' in server) {
-    return false
+    return Object.values(server.headers ?? {}).some((value) =>
+      value.startsWith(`Bearer ${HUB_CLIENT_TOKEN_PREFIX}`)
+    )
   }
-  return server.env?.KNOTPORT_USER_DATA_PATH !== undefined || hasKnotportBridgeCommand(server)
+  return (
+    server.env?.KNOTPORT_USER_DATA_PATH !== undefined ||
+    hasKnotportBridgeCommand(server) ||
+    runsKnotportMcp(server, HUB_COMMANDS)
+  )
 }

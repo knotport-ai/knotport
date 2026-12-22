@@ -1,6 +1,7 @@
 // Connects the Knotport MCP hub to this host: its accounts, its open repositories and its own methods.
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
@@ -9,9 +10,18 @@ import { defaultContextIndexDbPath } from '../context-adapters/context-index-db'
 import { HubHttpFront } from '../mcp-hub/hub-http-front'
 import { setHubHttpEndpoint } from '../mcp-hub/hub-http-endpoint'
 import type { HubAccount, HubRepo } from '../mcp-hub/hub-tool-call'
+import { liveHubYields } from '../mcp-hub/hub-collision-scan'
+import type { AgentMcpConfigContext } from '../mcp-servers/agent-configs/agent-mcp-config-locations'
 import { McpHubService } from '../mcp-hub/mcp-hub-service'
 import type { KnotportRuntimeService } from './knotport-runtime'
 import { inProcessOwnerCall } from './rpc/in-process-owner-call'
+
+/** Where this host's agents keep their own MCP servers. */
+export const hubConfigContext = (): AgentMcpConfigContext => ({
+  homeDir: homedir(),
+  env: process.env,
+  platform: process.platform
+})
 
 const AFTER_STARTUP_MS = 3_000
 
@@ -113,7 +123,7 @@ export function mcpHubOf(runtime: KnotportRuntimeService): McpHubService {
     store: getContextAdapterRuntime(),
     accountsOf: hubAccountsOf,
     repoOf: (slug, issues) => hubRepoOf(runtime, slug, issues),
-    yieldsOf: async (client) => client.yields,
+    yieldsOf: (client, cwd) => liveHubYields(client, hubConfigContext(), cwd),
     run: ({ method, params }, client, signal) =>
       call(method, params, { kind: 'mcp-hub', clientId: client.id }, signal)
   })

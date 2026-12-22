@@ -41,8 +41,8 @@ export type McpHubDeps = HubCallFacts & {
   store: ConnectorPolicyStore & { approvalQueue: ContextApprovalQueue }
   /** Runs one of the host's methods as the owner, for this client. */
   run: (call: HubToolCall, client: ExternalClient, signal?: AbortSignal) => Promise<unknown>
-  /** The groups the agent already reaches its own way, as of now. */
-  yieldsOf: (client: ExternalClient) => Promise<HubYields>
+  /** The groups the agent already reaches its own way, as of now, where it runs. */
+  yieldsOf: (client: ExternalClient, cwd: string | null) => Promise<HubYields>
   hostMcp?: HubHostMcp
 }
 
@@ -51,6 +51,8 @@ export type HubCallRequest = {
   name: string
   arguments?: Record<string, unknown>
   waitMs?: number
+  /** Where the agent runs. */
+  cwd?: string
 }
 
 const result = (value: HubToolResult): HubCallAnswer => ({ kind: 'result', result: value })
@@ -79,12 +81,12 @@ export class McpHubService {
     return this.deps.store.indexDb.grants.find(externalClientPrincipalKey(client.id), group)
   }
 
-  async listTools(clientToken: string): Promise<HubListedTool[]> {
+  async listTools(clientToken: string, cwd: string | null = null): Promise<HubListedTool[]> {
     const client = this.client(clientToken)
     if (!client) {
       return []
     }
-    const yields = await this.deps.yieldsOf(client)
+    const yields = await this.deps.yieldsOf(client, cwd)
     const offered = HUB_TOOL_CATALOG.filter((tool) => {
       const mode = this.grant(client, tool.group)?.mode ?? 'off'
       return (
@@ -120,7 +122,7 @@ export class McpHubService {
     const args = request.arguments ?? {}
     try {
       if (request.name === HUB_WHOAMI_TOOL) {
-        const yields = await this.deps.yieldsOf(client)
+        const yields = await this.deps.yieldsOf(client, request.cwd ?? null)
         const grants = this.deps.store.indexDb.grants.list(externalClientPrincipalKey(client.id))
         return result(hubToolAnswer(hubWhoami(client, grants, yields)))
       }
@@ -134,7 +136,7 @@ export class McpHubService {
       }
       const tool = hubTool(request.name)
       return tool
-        ? result(await this.callCatalogTool(client, tool, args, request.waitMs, signal))
+        ? result(await this.callCatalogTool(client, tool, args, request, signal))
         : await this.callHostMcp(client, request.name, args, request.waitMs, signal)
     } catch (error) {
       return result(hubToolError(messageOf(error)))
@@ -155,10 +157,10 @@ export class McpHubService {
     client: ExternalClient,
     tool: HubToolSpec,
     args: Record<string, unknown>,
-    waitMs: number | undefined,
+    { waitMs, cwd }: HubCallRequest,
     signal: AbortSignal | undefined
   ): Promise<HubToolResult> {
-    const own = yielded(await this.deps.yieldsOf(client), tool.group)
+    const own = yielded(await this.deps.yieldsOf(client, cwd ?? null), tool.group)
     if (own) {
       return hubToolError(
         `${hubToolGroupName(tool.group)} is left to this agent's own "${own.to.name}". Use that. ${changeIt(client)}`

@@ -772,7 +772,14 @@ import { LinkPreviewGetParams } from './link-preview/link-preview-params'
 import {
   McpHubApprovalStatusParams,
   McpHubCallToolParams,
-  McpHubListToolsParams
+  McpHubClientsAttachParams,
+  McpHubClientsDetachParams,
+  McpHubClientsListParams,
+  McpHubClientsSetGrantParams,
+  McpHubClientsSetManagedParams,
+  McpHubDoctorParams,
+  McpHubListToolsParams,
+  McpHubScanCollisionsParams
 } from './mcp-hub-params'
 import {
   McpServerAdd,
@@ -2224,7 +2231,14 @@ export const RPC_PARAMS_BY_METHOD = {
   'markdown.saveTab': SaveMarkdownTab,
   'mcpHub.approvalStatus': McpHubApprovalStatusParams,
   'mcpHub.callTool': McpHubCallToolParams,
+  'mcpHub.clients.attach': McpHubClientsAttachParams,
+  'mcpHub.clients.detach': McpHubClientsDetachParams,
+  'mcpHub.clients.list': McpHubClientsListParams,
+  'mcpHub.clients.setGrant': McpHubClientsSetGrantParams,
+  'mcpHub.clients.setManaged': McpHubClientsSetManagedParams,
+  'mcpHub.doctor': McpHubDoctorParams,
   'mcpHub.listTools': McpHubListToolsParams,
+  'mcpHub.scanCollisions': McpHubScanCollisionsParams,
   'mcpServers.add': McpServerAdd,
   'mcpServers.agentFiles.allow': McpServerAgentFilesAllow,
   'mcpServers.cancelProblems': McpServerProblemsCancel,

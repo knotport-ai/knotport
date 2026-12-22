@@ -5,8 +5,11 @@ import type { HubEndpoint } from '../../main/mcp-hub/hub-mcp-server'
 import { serveHubOverStdio } from '../../main/mcp-hub/hub-stdio-server'
 import { HUB_APPROVAL_WAIT_MS, HUB_CLIENT_TOKEN_ENV } from '../../shared/mcp-hub/hub-defaults'
 import type { HubCallAnswer, HubListedTool } from '../../shared/mcp-hub/hub-tool-result'
+import { isAgentBrokerEnv } from '../../shared/security/agent-capability-env'
 import { redactCredentialTokens } from '../../shared/security/credential-redaction'
+import { getOptionalStringFlag } from '../arguments/flags'
 import { readKnotportCliVersion } from '../cli-version'
+import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClient } from '../runtime/client'
 
 /** Room for the call itself after the longest wait for the owner. */
@@ -39,9 +42,13 @@ function complain(error: unknown): void {
 }
 
 export async function runMcpServe(args: readonly string[]): Promise<void> {
-  const clientToken = process.env[HUB_CLIENT_TOKEN_ENV]
+  // A bot or worker that loads its agent's own config has its own, often narrower, access already.
+  const inKnotportSession = isAgentBrokerEnv()
+  const clientToken = inKnotportSession ? undefined : process.env[HUB_CLIENT_TOKEN_ENV]
   const waitMs = waitMsOf(args)
-  if (!clientToken) {
+  if (inKnotportSession) {
+    complain(new Error('A Knotport session uses the access Knotport gave it, not this entry.'))
+  } else if (!clientToken) {
     complain(new Error('This entry has no client token. Run knotport mcp attach again.'))
   }
   let reached = !clientToken
@@ -66,7 +73,13 @@ export async function runMcpServe(args: readonly string[]): Promise<void> {
       try {
         const { result } = await knotport().call<HubCallAnswer>(
           'mcpHub.callTool',
-          { clientToken: clientToken ?? '', name, arguments: toolArguments, waitMs },
+          {
+            clientToken: clientToken ?? '',
+            name,
+            arguments: toolArguments,
+            waitMs,
+            cwd: process.cwd()
+          },
           { timeoutMs: waitMs + CALL_TIMEOUT_MS, signal }
         )
         return result
@@ -86,4 +99,12 @@ export async function runMcpServe(args: readonly string[]): Promise<void> {
     }, REOPENED_CHECK_MS)
     return () => clearInterval(watch)
   })
+}
+
+/** `cli/index.ts` serves before the CLI loads; this is the same entry reached the long way round. */
+export const MCP_SERVE_HANDLERS: Record<string, CommandHandler> = {
+  'mcp serve': ({ flags }) => {
+    const waitMs = getOptionalStringFlag(flags, 'wait-ms')
+    return runMcpServe(waitMs ? ['--wait-ms', waitMs] : [])
+  }
 }

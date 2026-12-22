@@ -12,6 +12,7 @@ import {
 } from '../../shared/mcp-hub/hub-clients'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type SyncDatabase from '../sqlite/sync-database'
+import { HubEntryProofSchema, type HubEntryProof } from './hub-config-entry'
 
 /** An agent outside Knotport that reaches this host's accounts through `knotport mcp`. */
 export type ExternalClient = {
@@ -21,7 +22,9 @@ export type ExternalClient = {
   label: string
   transport: ExternalClientTransport
   configPath: string | null
+  /** Null once the entry is out of that file. */
   entryName: string | null
+  entryProof: HubEntryProof | null
   yields: HubYields
   createdAt: number
   lastSeenAt: number | null
@@ -36,6 +39,7 @@ const ClientRowSchema = lazyZodSchema(() =>
     transport: z.enum(EXTERNAL_CLIENT_TRANSPORTS),
     config_path: z.string().nullable(),
     entry_name: z.string().nullable(),
+    entry_proof_json: z.string().nullable(),
     token_hash: z.string(),
     yields_json: z.string().nullable(),
     created_at: z.number(),
@@ -44,20 +48,20 @@ const ClientRowSchema = lazyZodSchema(() =>
   })
 )
 
-function parseYields(raw: string | null): HubYields {
+function parsed<T>(schema: z.ZodType<T>, raw: string | null): T | null {
   try {
-    return HubYieldsSchema.parse(JSON.parse(raw ?? '{}'))
+    return raw === null ? null : schema.parse(JSON.parse(raw))
   } catch {
-    return {}
+    return null
   }
 }
 
 function toClient(raw: unknown): ExternalClient | null {
-  const parsed = ClientRowSchema.safeParse(raw)
-  if (!parsed.success) {
+  const read = ClientRowSchema.safeParse(raw)
+  if (!read.success) {
     return null
   }
-  const row = parsed.data
+  const row = read.data
   return {
     id: row.id,
     agent: row.agent,
@@ -65,7 +69,8 @@ function toClient(raw: unknown): ExternalClient | null {
     transport: row.transport,
     configPath: row.config_path,
     entryName: row.entry_name,
-    yields: parseYields(row.yields_json),
+    entryProof: parsed(HubEntryProofSchema, row.entry_proof_json),
+    yields: parsed(HubYieldsSchema, row.yields_json) ?? {},
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
     revokedAt: row.revoked_at
@@ -74,7 +79,7 @@ function toClient(raw: unknown): ExternalClient | null {
 
 const hashOf = (token: string): string => createHash('sha256').update(token).digest('hex')
 
-function mintToken(clientId: string): string {
+export function mintHubToken(clientId: string): string {
   return `${HUB_CLIENT_TOKEN_PREFIX}${clientId}.${randomBytes(32).toString('base64url')}`
 }
 
@@ -96,7 +101,7 @@ export class ExternalClientStore {
 
   create(input: NewExternalClient, now = Date.now()): { client: ExternalClient; token: string } {
     const id = `ext_${randomBytes(9).toString('base64url')}`
-    const token = mintToken(id)
+    const token = mintHubToken(id)
     const client: ExternalClient = {
       id,
       agent: input.agent,
@@ -104,6 +109,7 @@ export class ExternalClientStore {
       transport: input.transport,
       configPath: input.configPath ?? null,
       entryName: input.entryName ?? null,
+      entryProof: null,
       yields: input.yields ?? {},
       createdAt: now,
       lastSeenAt: null,
@@ -161,19 +167,53 @@ export class ExternalClientStore {
     return stored.length === given.length && timingSafeEqual(stored, given) ? toClient(row) : null
   }
 
-  /** Replaces the client's token; the one before it stops working now. */
-  rotateToken(id: string): string {
-    const token = mintToken(id)
+  /** Makes `token` the client's only one, whether or not the client was removed before. */
+  setToken(id: string, token: string): void {
     this.db
-      .prepare('UPDATE connector_external_clients SET token_hash = ? WHERE id = ?')
+      .prepare(
+        'UPDATE connector_external_clients SET token_hash = ?, revoked_at = NULL WHERE id = ?'
+      )
       .run(hashOf(token), id)
-    return token
   }
 
-  setEntry(id: string, entry: { configPath: string; entryName: string }): void {
+  /** Where the client's entry stands; null once it is out of the file. */
+  setEntry(
+    id: string,
+    entry: {
+      configPath: string
+      entryName: string
+      transport: ExternalClientTransport
+      proof: HubEntryProof
+    } | null
+  ): void {
+    if (entry === null) {
+      this.db
+        .prepare(
+          'UPDATE connector_external_clients SET entry_name = NULL, entry_proof_json = NULL WHERE id = ?'
+        )
+        .run(id)
+      return
+    }
     this.db
-      .prepare('UPDATE connector_external_clients SET config_path = ?, entry_name = ? WHERE id = ?')
-      .run(entry.configPath, entry.entryName, id)
+      .prepare(
+        `UPDATE connector_external_clients
+         SET config_path = ?, entry_name = ?, transport = ?, entry_proof_json = ? WHERE id = ?`
+      )
+      .run(entry.configPath, entry.entryName, entry.transport, JSON.stringify(entry.proof), id)
+  }
+
+  setLabel(id: string, label: string): void {
+    this.db.prepare('UPDATE connector_external_clients SET label = ? WHERE id = ?').run(label, id)
+  }
+
+  /** Removed clients, newest first: one can still have its entry or its grants. */
+  listRevoked(): ExternalClient[] {
+    return this.db
+      .prepare(
+        'SELECT * FROM connector_external_clients WHERE revoked_at IS NOT NULL ORDER BY revoked_at DESC, rowid DESC'
+      )
+      .all()
+      .flatMap((row) => toClient(row) ?? [])
   }
 
   setYields(id: string, yields: HubYields): void {

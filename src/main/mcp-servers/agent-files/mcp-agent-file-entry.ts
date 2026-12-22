@@ -3,11 +3,14 @@
 // build and the installed app each answer for their own list.
 import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
+import { HUB_CLIENT_TOKEN_ENV } from '../../../shared/mcp-hub/hub-defaults'
 import type { McpFileAgent } from '../../../shared/mcp-servers/mcp-servers'
 import type { ManagedTomlMarkers } from '../../agent-hooks/installation/configuration/managed-toml-ownership'
 import { cmdShimArgument } from '../../bots/bot-tools-claude'
 
 export type McpAgentFileEntry = { command: string; args: string[]; env: Record<string, string> }
+/** An entry the agent reaches at an address instead of starting. */
+export type McpAgentFileUrlEntry = { url: string; headers: Record<string, string> }
 
 /** The Knotport instance the entries belong to: its data folder and its CLI launcher. */
 export type McpAgentFileInstance = { userDataPath: string; launcher: string }
@@ -18,8 +21,30 @@ export function mcpAgentFileEntry(
   agent: McpFileAgent,
   platform: NodeJS.Platform
 ): McpAgentFileEntry {
-  const args = ['mcp', 'connect', serverId, '--agent', agent]
-  const env = { KNOTPORT_USER_DATA_PATH: instance.userDataPath }
+  return cliEntry(instance, ['mcp', 'connect', serverId, '--agent', agent], {}, platform)
+}
+
+/** The hub's one entry in an agent's own file. */
+export function mcpHubFileEntry(
+  instance: McpAgentFileInstance,
+  client: { id: string; token: string },
+  platform: NodeJS.Platform
+): McpAgentFileEntry {
+  return cliEntry(
+    instance,
+    ['mcp', 'serve', '--client', client.id],
+    { [HUB_CLIENT_TOKEN_ENV]: client.token },
+    platform
+  )
+}
+
+function cliEntry(
+  instance: McpAgentFileInstance,
+  args: string[],
+  extraEnv: Record<string, string>,
+  platform: NodeJS.Platform
+): McpAgentFileEntry {
+  const env = { KNOTPORT_USER_DATA_PATH: instance.userDataPath, ...extraEnv }
   // A dev build's launcher is a .cmd script, which the agents can only start through cmd.
   return platform === 'win32' && /\.(cmd|bat)$/i.test(instance.launcher)
     ? { command: 'cmd', args: ['/c', instance.launcher, ...args.map(cmdShimArgument)], env }
@@ -63,11 +88,14 @@ export function mcpAgentFileHeldPath(path: string, userDataPath: string): string
   return `${path}.knotport-held-${instanceHash(userDataPath).slice(0, 12)}`
 }
 
-/** The marker lines around this instance's block in a TOML file. */
-export function mcpAgentFileMarkers(userDataPath: string): ManagedTomlMarkers {
+/** The marker lines around this instance's block in a TOML file; its hub entry has a block of its own. */
+export function mcpAgentFileMarkers(
+  userDataPath: string,
+  block: 'SERVERS' | 'HUB' = 'SERVERS'
+): ManagedTomlMarkers {
   const tag = instanceHash(userDataPath).slice(0, 12)
   return {
-    startMarker: `# BEGIN KNOTPORT MCP SERVERS ${tag}`,
-    endMarker: `# END KNOTPORT MCP SERVERS ${tag}`
+    startMarker: `# BEGIN KNOTPORT MCP ${block} ${tag}`,
+    endMarker: `# END KNOTPORT MCP ${block} ${tag}`
   }
 }

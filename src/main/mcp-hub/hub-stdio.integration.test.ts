@@ -10,7 +10,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { HUB_CLIENT_TOKEN_ENV } from '../../shared/mcp-hub/hub-defaults'
 import { TOKEN_SAMPLES } from '../../shared/security/credential-samples.fixture'
 import { externalClientPrincipalKey } from '../context-adapters/connector-grant-store'
-import { seedExternalClientGrants } from '../context-adapters/connector-grants'
+import { seedExternalClientGrants } from '../context-adapters/external-client-grants'
 import {
   _setContextAdapterRuntimeForTests,
   createContextAdapterRuntime,

@@ -29,6 +29,7 @@ export const CONNECTOR_GRANT_SCHEMA_SQL = `
     transport TEXT NOT NULL,
     config_path TEXT,
     entry_name TEXT,
+    entry_proof_json TEXT,
     token_hash TEXT NOT NULL,
     yields_json TEXT,
     created_at INTEGER NOT NULL,

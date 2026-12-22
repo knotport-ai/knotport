@@ -3,7 +3,7 @@ import {
   ConnectorGrantRefusal,
   externalClientPrincipalKey
 } from '../context-adapters/connector-grant-store'
-import { seedExternalClientGrants } from '../context-adapters/connector-grants'
+import { seedExternalClientGrants } from '../context-adapters/external-client-grants'
 import { ContextIndexDb } from '../context-adapters/context-index-db'
 import {
   evaluateLiveConnectorPermission,
@@ -11,6 +11,7 @@ import {
 } from '../context-adapters/live-connector-policy-gate'
 import { EgressProxyContextVaultBridge } from '../security/egress-proxy-context-vault'
 import type { KnotportEgressProxyDaemon } from '../security/egress-proxy-daemon'
+import { mintHubToken } from './external-client-store'
 
 let db: ContextIndexDb
 beforeEach(() => {
@@ -30,7 +31,9 @@ describe('ExternalClientStore', () => {
     for (const wrong of ['', 'kp_mcp_v1.', `${token}x`, `kp_mcp_v1.${client.id}.nope`]) {
       expect(db.externalClients.authenticate(wrong)).toBeNull()
     }
-    const next = db.externalClients.rotateToken(client.id)
+    const next = mintHubToken(client.id)
+    db.externalClients.setToken(client.id, next)
+    expect(db.externalClients.authenticate(next)?.id).toBe(client.id)
     expect(db.externalClients.authenticate(token)).toBeNull()
     db.externalClients.revoke(client.id)
     expect(db.externalClients.authenticate(next)).toBeNull()
