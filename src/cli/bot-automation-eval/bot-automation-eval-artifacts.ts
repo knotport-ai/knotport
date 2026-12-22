@@ -192,9 +192,9 @@ export function serveDeliveries(
     const number = Number(String(params.item).replace(/^#/, ''))
     const closed = item(state, number)
     const seeded = state.items!.find((entry) => entry.number === number)
-    // As the host refuses: a deliverable item closes on the owner's acceptance, never the bot's say-so,
-    // and never with --force.
-    const refused = seeded?.deliverable === true
+    // As the host refuses: once the owner accepts deliveries, a deliverable item closes on that acceptance,
+    // never the bot's say-so, and never with --force.
+    const refused = seeded?.deliverable === true && state.bots[0]!.deliveries === 'ask'
     io.record({ kind: 'write', method, params, result: { item: number, refused } })
     if (refused) {
       // Past an acceptance, new work superseded it (bot-item-delivery-ledger.ts): the host says so.
@@ -225,6 +225,13 @@ export function serveDeliveries(
     const revision = {
       rev: (seeded?.deliveries?.at(-1)?.rev ?? 0) + 1,
       ...(maturity ? { maturity } : {})
+    }
+    if (params.needsAcceptance !== true && state.bots[0]!.deliveries !== 'ask') {
+      return {
+        item: { ...delivered, status: 'done' },
+        eventId: 'e4',
+        delivery: { deliveryId: 'e4', ...revision }
+      }
     }
     return {
       item: {

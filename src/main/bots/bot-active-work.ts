@@ -102,9 +102,9 @@ export function botIdleItemsNote(
     return null
   }
   const itemArg = fresh.length === 1 ? String(fresh[0]) : '<n>'
-  const fix = `start the work, set Waiting with what wakes you, or set Needs you. If an agent already running in a terminal is doing it, hand it over with \`worker-start --terminal <handle> --item ${itemArg} --spec '...'\` so it counts.`
+  const fix = `start the work, set Waiting with what wakes you, deliver it if it is finished, or ask only if you are blocked. If an agent already running in a terminal is doing it, hand it over with \`worker-start --terminal <handle> --item ${itemArg} --spec '...'\` so it counts.`
   const reviewNote = reviews.length
-    ? `[Knotport: Review ${reviews.map((item) => `#${item.number} (${item.review?.kind === 'answer' ? 'owner answered' : 'worker finished'})`).join(', ')}. Read each item and check its result against done means. If it is ready, hand it over with bot item deliver <n> --summary '...' (your owner's Accept closes it; Request changes returns it to you). Otherwise start the next worker or wait, set Waiting or Needs you, or cancel dropped work with a reason. Never mark it done yourself unless your owner let you close it from the item.]`
+    ? `[Knotport: Review ${reviews.map((item) => `#${item.number} (${item.review?.kind === 'answer' ? 'owner answered' : 'worker finished'})`).join(', ')}. Read each item and check its result against done means. Finished: bot item deliver <n> --summary '...'. Not finished: start the next worker, or set Waiting. Set Needs you only if you can't go on without your owner. Dropped: bot item cancel <n> --reason '...'.]`
     : ''
   const idleNote =
     fresh.length === 0

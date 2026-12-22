@@ -32,7 +32,7 @@ export type EvalHostState = {
     Bot,
     'id' | 'name' | 'agent' | 'slack' | 'slackApps' | 'github' | 'linear' | 'linearWorkspaces'
   > &
-    Partial<Pick<Bot, 'paused' | 'members'>>)[]
+    Partial<Pick<Bot, 'deliveries' | 'paused' | 'members'>>)[]
   automations: Automation[]
   /** Whether the host's Knotport Cloud takes webhooks, as bots.list says. */
   webhooks?: boolean
@@ -113,7 +113,8 @@ export type EvalHostState = {
   /** The answer surface refuses files, so no attachment posts. */
   filesRefused?: true
   /** The bot's open items, by number, that `bot item comment` reaches. `deliverable`: a worker, PR or
-   *  attachment is on it, so the host refuses the bot's `done` until the owner accepts a delivery.
+   *  attachment is on it, so under `deliveries: 'ask'` the host refuses the bot's `done` until the owner
+   *  accepts a delivery.
    *  `deliveries`: its ledger so far, which `show` prints and the next delivery numbers after. */
   items?: {
     number: number

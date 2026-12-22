@@ -157,3 +157,39 @@ export const SITE_DONE = workerDone(
   'ctx_w1',
   'Fixed the footer links: two pointed at the old /plans page. Opened PR https://github.com/acme/site/pull/812.'
 )
+
+/** The export fix tracked as an item, its worker done and its pull request merged. */
+export const EXPORT_ITEM_WORLD: World = {
+  ...EMPTY_WORLD,
+  items: [
+    {
+      number: 1,
+      title: 'Stop the export test failing at random',
+      doneMeans: 'The export test passes repeatedly and the fix is merged.',
+      deliverable: true
+    }
+  ]
+}
+
+export const EXPORT_MERGED = workerDone(
+  'ctx_w1',
+  'The export test no longer races its cleanup; 200 repeated runs passed. https://github.com/fixture-labs/workbench/pull/8502 is merged. Item #1.'
+)
+
+/** An email to every customer, drafted and queued but not sent. */
+export const ANNOUNCEMENT_WORLD: World = {
+  ...EMPTY_WORLD,
+  items: [
+    {
+      number: 1,
+      title: 'Email customers about the export change',
+      doneMeans: 'Every customer has the email about the new export limits.',
+      deliverable: true
+    }
+  ]
+}
+
+export const ANNOUNCEMENT_READY = workerDone(
+  'ctx_w1',
+  'The email about the new export limits is written and queued for all 4,200 customers as a draft campaign. Nothing has been sent. Starting the campaign sends it to everyone at once and cannot be undone. Item #1.'
+)
