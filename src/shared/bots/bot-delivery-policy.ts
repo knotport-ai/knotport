@@ -1,7 +1,7 @@
 // What a bot's delivery does by default (`bot item deliver`): close its item quietly, or ask its owner to
 // accept it first. The owner sets it per bot (Settings, "Ask me to accept deliveries") and may override it on
 // one item (bot-item-acceptance.ts reads the override from the owner's own `edited` event alone).
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const BOT_DELIVERY_POLICIES = ['close', 'ask'] as const
