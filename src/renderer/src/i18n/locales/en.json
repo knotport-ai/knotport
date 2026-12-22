@@ -35742,5 +35742,24 @@
     "nameOnly": "Name only",
     "collapse": "Collapse",
     "preview": "Preview"
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "Account",
+        "bcc": "Bcc",
+        "cc": "Cc",
+        "end": "Ends",
+        "message": "Message",
+        "name": "Name",
+        "number": "Number",
+        "repo": "Repository",
+        "start": "Starts",
+        "subject": "Subject",
+        "title": "Title",
+        "to": "To",
+        "with": "With"
+      }
+    }
   }
 }

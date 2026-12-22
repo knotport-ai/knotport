@@ -32150,5 +32150,24 @@
     "nameOnly": "僅檔名",
     "collapse": "收合",
     "preview": "預覽"
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "帳號",
+        "bcc": "密件副本",
+        "cc": "副本",
+        "end": "結束",
+        "message": "內容",
+        "name": "名稱",
+        "number": "編號",
+        "repo": "儲存庫",
+        "start": "開始",
+        "subject": "主旨",
+        "title": "標題",
+        "to": "收件人",
+        "with": "參與者"
+      }
+    }
   }
 }

@@ -5,6 +5,7 @@ import {
   evaluateBotConnectorAccess,
   isGitHubPrApproveAction
 } from '../../shared/context-adapters/permission-policy'
+import { writeActionSummary } from '../../shared/context-adapters/write-action-summary'
 import type {
   ContextAccessDecision,
   ContextAccessReason,
@@ -145,6 +146,7 @@ export function evaluateLiveConnectorPermission(
   }
   const summary =
     input.summary ??
+    (input.replay ? writeActionSummary(input.replay.method, payload) : null) ??
     `${input.actionKind} on ${String(input.connector)}${input.targetRepo ? ` (${input.targetRepo})` : ''}`
   const writeAction: ContextWriteAction | undefined =
     input.operation === 'write'

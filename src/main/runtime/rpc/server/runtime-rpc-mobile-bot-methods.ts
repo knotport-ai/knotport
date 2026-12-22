@@ -138,6 +138,10 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.upNext.seen',
   'bots.upNext.unseen',
   'bots.update',
+  // Connector writes waiting on the owner, whichever agent asked; every other contextAdapters method stays off the phone.
+  'contextAdapters.approveWriteRequest',
+  'contextAdapters.listPendingApprovals',
+  'contextAdapters.rejectWriteRequest',
   'google.bot.set',
   'google.client.export',
   'google.client.import',

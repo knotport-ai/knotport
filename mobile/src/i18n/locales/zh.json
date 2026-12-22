@@ -8709,6 +8709,17 @@
     "negotiations": {
       "waitingOnYou": "等待你处理",
       "answered": "已回答"
+    },
+    "writeApproval": {
+      "agent": "一个智能体",
+      "approveOnce": "批准一次",
+      "decline": "拒绝",
+      "declined": "已拒绝",
+      "done": "已批准并完成",
+      "expired": "此请求已过期。",
+      "failed": "已批准，但执行失败：{{error}}",
+      "gone": "该请求已处理。",
+      "title": "{{asker}} 想进行一项更改"
     }
   },
   "hostMutation": {
@@ -8962,6 +8973,25 @@
     "menu": {
       "upload": "上传图片",
       "useFace": "使用生成的头像"
+    }
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "账号",
+        "bcc": "密送",
+        "cc": "抄送",
+        "end": "结束",
+        "message": "内容",
+        "name": "名称",
+        "number": "编号",
+        "repo": "仓库",
+        "start": "开始",
+        "subject": "主题",
+        "title": "标题",
+        "to": "收件人",
+        "with": "参与者"
+      }
     }
   }
 }

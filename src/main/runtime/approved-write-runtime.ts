@@ -13,6 +13,7 @@ import {
   installApprovedWriteHost,
   type ApprovedWriteHost
 } from '../context-adapters/approved-write-host'
+import { approvalNeedsYouBot } from '../context-adapters/write-approval-owner-view'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
 import type { KnotportRuntimeService } from './knotport-runtime'
 import { runWithActiveRpcCaller } from './rpc/callers/active-call'
@@ -76,14 +77,12 @@ async function tellAskingBot(
 }
 
 function tellOwner(runtime: KnotportRuntimeService, request: WriteApprovalRequest): void {
-  const bot = isBotRequest(request)
-    ? runtime.bots.list().find((entry) => entry.id === request.botId)
-    : undefined
+  const bot = approvalNeedsYouBot(request, runtime.bots.list())
   runtimeBotOwnerNotice(runtime).notify({
     id: writeApprovalNoticeId(request.id),
     title: botOwnerNoticeText('writeAsked', { asker: request.requesterLabel ?? 'An agent' }),
     body: redactCredentialTokens(request.summary),
-    // A phone's tap opens the bot's Chat; an external client has none, so it opens Knotport.
+    // A phone's tap opens the bot whose Needs you lists the request.
     ...(bot ? { worktreeId: folderWorkspaceKey(bot.folderWorkspaceId) } : {}),
     ...(bot?.chatSessionId ? { paneKey: chatPaneKey(bot.chatSessionId) } : {})
   })

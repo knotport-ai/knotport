@@ -32720,5 +32720,24 @@
     "nameOnly": "仅文件名",
     "collapse": "收起",
     "preview": "预览"
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "账号",
+        "bcc": "密送",
+        "cc": "抄送",
+        "end": "结束",
+        "message": "内容",
+        "name": "名称",
+        "number": "编号",
+        "repo": "仓库",
+        "start": "开始",
+        "subject": "主题",
+        "title": "标题",
+        "to": "收件人",
+        "with": "参与者"
+      }
+    }
   }
 }

@@ -45,11 +45,13 @@ import { useBotItemMoves } from './items/use-bot-item-moves'
 import { usePhoneBotItems } from './items/use-phone-bot-items'
 import { usePhoneBotItemWalk } from './items/use-phone-bot-item-walk'
 import { openBotItemWorker } from './items/bot-item-worker-open'
+import { useWriteApprovalPage } from './items/MobileWriteApprovalDecision'
+import { usePhoneWriteApprovals } from './items/use-phone-write-approvals'
 import { useBotAccessDecisionPage } from './MobileBotAccessDecision'
 import { useBotPanelAutomations } from './use-bot-panel-automations'
 import { useMobileBotChatDelete } from './MobileBotChatDelete'
 
-type PanelPage = 'settings' | 'access' | `item:${string}` | `automation:${string}`
+type PanelPage = 'settings' | 'access' | 'write' | `item:${string}` | `automation:${string}`
 
 export type BotPanelOpen =
   | { tab: 'items' }
@@ -157,10 +159,18 @@ export function MobileBotPanel(props: {
     bot,
     showToast
   )
+  const writeApprovals = usePhoneWriteApprovals({
+    client: props.client,
+    botId: bot.id,
+    visible: props.shown,
+    reads: props.routeBot.itemReads,
+    showToast
+  })
+  const write = useWriteApprovalPage(writeApprovals, pager)
   const deleteChat = useMobileBotChatDelete(props, automations.present, showToast)
   const { asks, count: needsYou } = usePhonePanelNeedsYouAsks({
     client: props.shown && pager.page !== 'settings' ? props.client : null,
-    panel: { ...props, accessRequests },
+    panel: { ...props, accessRequests, writes: writeApprovals.requests },
     chats: tree.kind === 'tree' ? tree.chats : null,
     items,
     staleDays,
@@ -249,6 +259,8 @@ export function MobileBotPanel(props: {
             access: access.review,
             decline: async (request) =>
               (await accessRequests?.decide(request, 'declined')) ?? false,
+            write: write.review,
+            declineWrite: (request) => void writeApprovals.decide(request, false),
             connector: showSettings
           }}
           client={props.client}
@@ -341,6 +353,8 @@ export function MobileBotPanel(props: {
       </SheetPageScroll>
     ) : page === 'access' ? (
       access.page
+    ) : page === 'write' ? (
+      write.page
     ) : page?.startsWith('automation:') ? (
       automations.page(page.slice('automation:'.length))
     ) : shownItem ? (

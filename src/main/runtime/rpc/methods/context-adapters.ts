@@ -22,7 +22,9 @@ import {
 import { forgetConnectorAccount } from '../../../security/egress-proxy-context-vault'
 import { connectContextConnector } from '../../../context-adapters/context-connector-connect'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
-import { ownerOnly } from './bots-caller-gates'
+import type { ApprovalAnswerDevice } from '../../../context-adapters/context-approval-queue'
+import { approvalOwnerView } from '../../../context-adapters/write-approval-owner-view'
+import { ownerOnly, ownerOrOwnPhoneOnly } from './bots-caller-gates'
 
 function assertLocalOwnerCaller(ctx: RpcContext, actionLabel: string): void {
   const refusal = `Only the local host owner may ${actionLabel}`
@@ -33,10 +35,30 @@ function assertLocalOwnerCaller(ctx: RpcContext, actionLabel: string): void {
     ctx.callerScope !== undefined ||
     ctx.pairedDeviceId !== undefined ||
     ctx.caller?.kind === 'paired-device' ||
+    ctx.caller?.kind === 'approved-write' ||
+    ctx.caller?.kind === 'mcp-hub' ||
     ctx.plugin !== undefined
   ) {
     throw new InvalidArgumentError(refusal)
   }
+}
+
+/** The owner's window, or the owner's own phone; both answer the same waiting requests. */
+function assertOwnerOrOwnPhone(ctx: RpcContext, actionLabel: string): ApprovalAnswerDevice {
+  const refusal = `Only the host owner may ${actionLabel}`
+  ownerOrOwnPhoneOnly(ctx, refusal)
+  const phone = ctx.pairedDeviceId !== undefined || ctx.caller?.kind === 'paired-device'
+  if (
+    ctx.agentPrincipal !== undefined ||
+    ctx.agentBrokerChannel === true ||
+    ctx.plugin !== undefined ||
+    // An approved or hub call runs with the owner's reach, and must never approve the next one.
+    ctx.caller?.kind === 'approved-write' ||
+    ctx.caller?.kind === 'mcp-hub'
+  ) {
+    throw new InvalidArgumentError(refusal)
+  }
+  return phone ? 'phone' : 'desktop'
 }
 
 export const CONTEXT_ADAPTER_METHODS = [
@@ -150,10 +172,12 @@ export const CONTEXT_ADAPTER_METHODS = [
     share: 'not-shared',
     params: ContextAdaptersListPendingApprovalsParams,
     handler: async (params, ctx) => {
-      assertLocalOwnerCaller(ctx, 'list pending write approvals')
+      assertOwnerOrOwnPhone(ctx, 'list pending write approvals')
       const runtime = getContextAdapterRuntime()
       return {
-        approvals: runtime.approvalQueue.listPendingApprovals({ botId: params.botId })
+        approvals: runtime.approvalQueue
+          .listPendingApprovals({ botId: params.botId })
+          .map((request) => approvalOwnerView(request, ctx.runtime.bots.list()))
       }
     }
   }),
@@ -163,12 +187,13 @@ export const CONTEXT_ADAPTER_METHODS = [
     share: 'not-shared',
     params: ContextAdaptersApproveWriteRequestParams,
     handler: async (params, ctx) => {
-      assertLocalOwnerCaller(ctx, 'approve write requests')
+      const approvedVia = assertOwnerOrOwnPhone(ctx, 'approve write requests')
       const runtime = getContextAdapterRuntime()
       return await runtime.approvalQueue.approveWriteRequest({
         requestId: params.requestId,
         version: params.version,
-        caller: { isOwner: true }
+        caller: { isOwner: true },
+        approvedVia
       })
     }
   }),
@@ -178,13 +203,14 @@ export const CONTEXT_ADAPTER_METHODS = [
     share: 'not-shared',
     params: ContextAdaptersRejectWriteRequestParams,
     handler: async (params, ctx) => {
-      assertLocalOwnerCaller(ctx, 'reject write requests')
+      const approvedVia = assertOwnerOrOwnPhone(ctx, 'reject write requests')
       const runtime = getContextAdapterRuntime()
       return runtime.approvalQueue.rejectWriteRequest({
         requestId: params.requestId,
         version: params.version,
         caller: { isOwner: true },
-        reason: params.reason
+        reason: params.reason,
+        approvedVia
       })
     }
   }),

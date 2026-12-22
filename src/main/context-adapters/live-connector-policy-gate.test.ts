@@ -495,7 +495,7 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
           { botId: 'bot-a', connectorId: 'github', mode: 'auto_write' },
           ctx
         )
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(
           CONTEXT_ADAPTER_METHODS,
@@ -503,7 +503,7 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
           { requestId: 'req-1' },
           ctx
         )
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(
           CONTEXT_ADAPTER_METHODS,
@@ -511,22 +511,22 @@ describe('P0-1B & P0-2: Live connector policy gate and RPC authorization', () =>
           { requestId: 'req-1' },
           ctx
         )
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(CONTEXT_ADAPTER_METHODS, 'contextAdapters.search', { query: 'secret' }, ctx)
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(CONTEXT_ADAPTER_METHODS, 'contextAdapters.listAuditLogs', {}, ctx)
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(WEBHOOK_METHODS, 'webhooks.reveal', { hookId: 'h1' }, ctx)
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(WEBHOOK_METHODS, 'webhooks.rotate', { hookId: 'h1', stopNow: true }, ctx)
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
       await expect(
         invokeMethod(WEBHOOK_METHODS, 'webhooks.secret', { hookId: 'h1', mode: 'generate' }, ctx)
-      ).rejects.toThrow(/Only the local host owner/)
+      ).rejects.toThrow(/Only the (local )?host owner/)
     }
 
     // Desktop owner caller succeeds on setBotPermission and listAuditLogs

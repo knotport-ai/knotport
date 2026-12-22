@@ -8364,6 +8364,17 @@
     "negotiations": {
       "waitingOnYou": "等待你處理",
       "answered": "已回答"
+    },
+    "writeApproval": {
+      "agent": "一個代理程式",
+      "approveOnce": "核准一次",
+      "decline": "拒絕",
+      "declined": "已拒絕",
+      "done": "已核准並完成",
+      "expired": "此請求已過期。",
+      "failed": "已核准，但執行失敗：{{error}}",
+      "gone": "此請求已處理。",
+      "title": "{{asker}} 想進行一項變更"
     }
   },
   "hostMutation": {
@@ -8560,6 +8571,25 @@
     "menu": {
       "upload": "上傳圖片",
       "useFace": "使用產生的頭像"
+    }
+  },
+  "connectors": {
+    "approval": {
+      "field": {
+        "account": "帳號",
+        "bcc": "密件副本",
+        "cc": "副本",
+        "end": "結束",
+        "message": "內容",
+        "name": "名稱",
+        "number": "編號",
+        "repo": "儲存庫",
+        "start": "開始",
+        "subject": "主旨",
+        "title": "標題",
+        "to": "收件人",
+        "with": "參與者"
+      }
     }
   }
 }

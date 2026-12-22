@@ -12,6 +12,7 @@ import {
 import { dismissBotItemQuestionNotice } from '../../../bots/bot-item-question-notice'
 import { actingTeammateOf } from '../../../bots/team-share/bot-share-chats'
 import { peekContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
+import { approvalOwnerView } from '../../../context-adapters/write-approval-owner-view'
 import { defineMethod, InvalidArgumentError } from '../core'
 import { ownerActor } from './bots-items-owner-person'
 import { peopleItemsAccess } from './bots-items-people'
@@ -86,7 +87,10 @@ export const BOT_ITEMS_OWNER_SHARED_REQUESTS = defineMethod({
       referencedNumbers: params.referencedNumbers,
       sessionId: params.sessionId
     })
-    const approvals = peekContextAdapterRuntime()?.approvalQueue.listPendingApprovals() ?? []
+    const bots = context.runtime.bots.list()
+    const approvals = (peekContextAdapterRuntime()?.approvalQueue.listPendingApprovals() ?? []).map(
+      (request) => approvalOwnerView(request, bots)
+    )
     return { tasks, approvals }
   }
 })

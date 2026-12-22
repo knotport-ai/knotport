@@ -77,11 +77,11 @@ export class ContextIndexGovernanceStore {
     const rows = botId
       ? this.db
           .prepare(
-            'SELECT * FROM context_audit_log WHERE bot_id = ? ORDER BY timestamp DESC LIMIT ?'
+            'SELECT * FROM context_audit_log WHERE bot_id = ? ORDER BY timestamp DESC, rowid DESC LIMIT ?'
           )
           .all(botId, limit)
       : this.db
-          .prepare('SELECT * FROM context_audit_log ORDER BY timestamp DESC LIMIT ?')
+          .prepare('SELECT * FROM context_audit_log ORDER BY timestamp DESC, rowid DESC LIMIT ?')
           .all(limit)
     const records: ContextAuditRecord[] = []
     for (const raw of rows) {

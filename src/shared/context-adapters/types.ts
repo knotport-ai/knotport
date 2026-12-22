@@ -98,6 +98,8 @@ export type WriteApprovalRequest = {
   digest?: string
   /** The chat that asked, told how it ended. */
   originSessionId?: string
+  /** On a request a client reads: the bot whose Needs you lists it on a phone. Never stored. */
+  needsYouBotId?: string
   status: WriteApprovalStatus
   createdAt: number
   expiresAt?: number
