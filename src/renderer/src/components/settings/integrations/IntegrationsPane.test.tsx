@@ -64,9 +64,6 @@ beforeEach(() => {
     if (method === 'contextAdapters.listConnections') {
       return { connections: [] }
     }
-    if (method === 'contextAdapters.listPendingApprovals') {
-      return { approvals: [] }
-    }
     if (method === 'bots.composio.key') {
       return { key: 'none', hint: null }
     }
@@ -115,13 +112,13 @@ function renderPane() {
 }
 
 describe('IntegrationsPane', () => {
-  it('renders Connected apps, More Git hosts, and unified icon badges with zero duplicate GitHub/Linear cards', async () => {
+  it('renders the shared accounts, More Git hosts, and unified icon badges with zero duplicate GitHub/Linear cards', async () => {
     const { container } = renderPane()
 
-    expect(screen.getByText('Connected apps')).toBeTruthy()
+    expect(screen.getByText('Host shared accounts')).toBeTruthy()
     expect(screen.getByText('More Git hosts')).toBeTruthy()
     const groups = container.querySelectorAll('[data-settings-group-card]')
-    expect(groups).toHaveLength(3)
+    expect(groups).toHaveLength(5)
     for (const group of groups) {
       expect(group.classList.contains('border')).toBe(false)
       expect(group.classList.contains('bg-settings-surface')).toBe(false)

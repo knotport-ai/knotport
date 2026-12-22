@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { errorMessage } from '../../../../../shared/errors/error-message'
@@ -8,24 +7,15 @@ import type {
   ContextConnectConnectorResult,
   ContextConnectionSummary,
   ContextConnectorId,
-  WriteApprovalRequest
+  ContextDisconnectScope
 } from '../../../../../shared/context-adapters/types'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import {
   ConnectContextAdapterDialog,
   type ConnectConnectorDialogSubmission
 } from './ConnectContextAdapterDialog'
-import { connectorDisplayName, UnifiedContextConnectorsView } from './UnifiedContextConnectorsView'
-
-export {
-  UnifiedContextConnectorsView,
-  type UnifiedContextConnectorsViewProps
-} from './UnifiedContextConnectorsView'
-export {
-  ConnectContextAdapterDialog,
-  type ConnectConnectorDialogSubmission,
-  type ConnectContextAdapterDialogProps
-} from './ConnectContextAdapterDialog'
+import { announceConnectionsChange, onConnectionsChange } from './connections-changed'
+import { connectorDisplayName } from './context-connector-rows'
 
 type ConnectDialogState = {
   connectorId: ContextConnectorId
@@ -37,41 +27,37 @@ type ConnectDialogState = {
   startingOAuth: boolean
 }
 
-export function UnifiedContextConnectorsSection({
-  hostScope,
-  connectorDetails
-}: {
-  hostScope: SettingsHostScope
-  connectorDetails?: Partial<Record<ContextConnectorId, React.ReactNode>>
-}): React.JSX.Element {
+export type HostConnections = {
+  connections: readonly ContextConnectionSummary[]
+  connectingConnectorId: ContextConnectorId | null
+  /** `connectorId:accountId` of the account being synced. */
+  syncingKey: string | null
+  connect: (connectorId: ContextConnectorId) => void
+  sync: (connectorId: ContextConnectorId, accountId: string) => void
+  /** Rejects with the host's reason. */
+  disconnect: (connection: ContextConnectionSummary, scope: ContextDisconnectScope) => Promise<void>
+  /** Asks for a key when signing in needs one. */
+  dialog: React.JSX.Element
+}
+
+/** The accounts this host is signed in to, and signing in, syncing and signing out. */
+export function useHostConnections(hostScope: SettingsHostScope): HostConnections {
   const t = useTranslate()
-  const confirm = useConfirmationDialog()
   const [connections, setConnections] = useState<ContextConnectionSummary[]>([])
-  const [pendingApprovals, setPendingApprovals] = useState<WriteApprovalRequest[]>([])
   const [connectingConnectorId, setConnectingConnectorId] = useState<ContextConnectorId | null>(
     null
   )
   const [connectDialog, setConnectDialog] = useState<ConnectDialogState | null>(null)
   const [syncingKey, setSyncingKey] = useState<string | null>(null)
-  const [disconnectingKey, setDisconnectingKey] = useState<string | null>(null)
-  const [resolvingApprovalId, setResolvingApprovalId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
-      const [connectionsRes, approvalsRes] = await Promise.all([
-        callRuntimeRpc<{ connections: ContextConnectionSummary[] }>(
-          hostScope.target,
-          'contextAdapters.listConnections',
-          {}
-        ),
-        callRuntimeRpc<{ approvals: WriteApprovalRequest[] }>(
-          hostScope.target,
-          'contextAdapters.listPendingApprovals',
-          {}
-        ).catch(() => ({ approvals: [] as WriteApprovalRequest[] }))
-      ])
-      setConnections(connectionsRes.connections ?? [])
-      setPendingApprovals(approvalsRes.approvals ?? [])
+      const answer = await callRuntimeRpc<{ connections: ContextConnectionSummary[] }>(
+        hostScope.target,
+        'contextAdapters.listConnections',
+        {}
+      )
+      setConnections(answer.connections ?? [])
     } catch {
       // Older or unavailable host runtime: show default unconnected list quietly.
     }
@@ -79,9 +65,10 @@ export function UnifiedContextConnectorsSection({
 
   useEffect(() => {
     if (!hostScope.available) {
-      return
+      return undefined
     }
     void refresh()
+    return onConnectionsChange(() => void refresh())
   }, [hostScope.available, refresh])
 
   const notifyConnected = (
@@ -105,7 +92,7 @@ export function UnifiedContextConnectorsSection({
       .then((result) => {
         if (result.status === 'connected') {
           notifyConnected(connectorId, result)
-          return refresh()
+          return announceConnectionsChange()
         }
         if (result.status === 'needs_credentials') {
           setConnectDialog({
@@ -158,7 +145,7 @@ export function UnifiedContextConnectorsSection({
         if (result.status === 'connected') {
           setConnectDialog(null)
           notifyConnected(submission.connectorId, result)
-          return refresh()
+          return announceConnectionsChange()
         }
         setConnectDialog((current) =>
           current ? { ...current, submitting: false, error: result.reason } : current
@@ -185,7 +172,7 @@ export function UnifiedContextConnectorsSection({
         if (result.status === 'connected') {
           setConnectDialog(null)
           notifyConnected(connectorId, result)
-          return refresh()
+          return announceConnectionsChange()
         }
         if (result.status === 'oauth_started') {
           setConnectDialog((current) =>
@@ -218,7 +205,7 @@ export function UnifiedContextConnectorsSection({
         if (result.status === 'connected') {
           setConnectDialog(null)
           notifyConnected(connectorId, result)
-          return refresh()
+          return announceConnectionsChange()
         }
         setConnectDialog((current) =>
           current ? { ...current, submitting: false, error: result.reason } : current
@@ -241,7 +228,7 @@ export function UnifiedContextConnectorsSection({
     })
       .then(() => {
         toast.success(t('settings.contextConnectors.syncSuccess', 'Connector synced'))
-        return refresh()
+        return announceConnectionsChange()
       })
       .catch((error: unknown) => {
         toast.error(errorMessage(error))
@@ -251,93 +238,28 @@ export function UnifiedContextConnectorsSection({
       })
   }
 
-  const handleDisconnect = async (connection: ContextConnectionSummary): Promise<void> => {
-    const { connectorId, accountId, hostSignIn } = connection
-    const name = connectorDisplayName(connectorId)
-    if (
-      hostSignIn &&
-      !(await confirm({
-        title: t('settings.contextConnectors.signOut.title', 'Sign out of {{name}}?', { name }),
-        description: t(
-          'settings.contextConnectors.signOut.description',
-          'This signs {{account}} out of this computer. Every bot, terminal, and app here that uses it stops until you sign in again. To stop one bot, change its access in its panel instead.',
-          { account: connection.accountLabel }
-        ),
-        confirmLabel: t('bots.connect.signOut.action', 'Sign out'),
-        confirmVariant: 'destructive',
-        surface: 'security'
-      }))
-    ) {
-      return
-    }
-    const key = `${String(connectorId)}:${accountId}`
-    setDisconnectingKey(key)
-    void callRuntimeRpc(hostScope.target, 'contextAdapters.disconnectConnector', {
+  const disconnect: HostConnections['disconnect'] = async (
+    { connectorId, accountId, hostSignIn },
+    scope
+  ) => {
+    await callRuntimeRpc(hostScope.target, 'contextAdapters.disconnectConnector', {
       connectorId,
       accountId,
-      ...(hostSignIn ? { scope: 'this_computer' } : {})
+      // An account only Knotport holds has no other place to sign out of.
+      ...(hostSignIn ? { scope } : {})
     })
-      .then(() => {
-        toast.success(t('settings.contextConnectors.disconnectSuccess', 'Connector disconnected'))
-        return refresh()
-      })
-      .catch((error: unknown) => {
-        toast.error(errorMessage(error))
-      })
-      .finally(() => {
-        setDisconnectingKey((current) => (current === key ? null : current))
-      })
+    toast.success(t('settings.contextConnectors.disconnectSuccess', 'Connector disconnected'))
+    announceConnectionsChange()
   }
 
-  const handleApproveWrite = (requestId: string): void => {
-    setResolvingApprovalId(requestId)
-    void callRuntimeRpc(hostScope.target, 'contextAdapters.approveWriteRequest', { requestId })
-      .then(() => {
-        toast.success(
-          t('settings.contextConnectors.approveSuccess', 'Write action approved and executed')
-        )
-        return refresh()
-      })
-      .catch((error: unknown) => {
-        toast.error(errorMessage(error))
-      })
-      .finally(() => {
-        setResolvingApprovalId((current) => (current === requestId ? null : current))
-      })
-  }
-
-  const handleRejectWrite = (requestId: string): void => {
-    setResolvingApprovalId(requestId)
-    void callRuntimeRpc(hostScope.target, 'contextAdapters.rejectWriteRequest', { requestId })
-      .then(() => {
-        toast.success(t('settings.contextConnectors.rejectSuccess', 'Write action rejected'))
-        return refresh()
-      })
-      .catch((error: unknown) => {
-        toast.error(errorMessage(error))
-      })
-      .finally(() => {
-        setResolvingApprovalId((current) => (current === requestId ? null : current))
-      })
-  }
-
-  return (
-    <>
-      <UnifiedContextConnectorsView
-        connections={connections}
-        pendingApprovals={pendingApprovals}
-        connectingConnectorId={connectingConnectorId}
-        syncingKey={syncingKey}
-        disconnectingKey={disconnectingKey}
-        resolvingApprovalId={resolvingApprovalId}
-        connectorDetails={connectorDetails}
-        onConnect={handleConnect}
-        onSync={handleSync}
-        onDisconnect={(connection) => void handleDisconnect(connection)}
-        onApproveWrite={handleApproveWrite}
-        onRejectWrite={handleRejectWrite}
-      />
-
+  return {
+    connections,
+    connectingConnectorId,
+    syncingKey,
+    connect: handleConnect,
+    sync: handleSync,
+    disconnect,
+    dialog: (
       <ConnectContextAdapterDialog
         open={connectDialog !== null}
         connectorId={connectDialog?.connectorId ?? null}
@@ -357,6 +279,6 @@ export function UnifiedContextConnectorsSection({
         onStartOAuth={handleStartOAuth}
         onRetryAutoConnect={handleRetryAutoConnect}
       />
-    </>
-  )
+    )
+  }
 }

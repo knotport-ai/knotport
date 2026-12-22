@@ -1,0 +1,135 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { PLAN } from './connections-pane.test-fixture'
+import {
+  dialog,
+  fakeHost,
+  openAccount,
+  pickFromMenu,
+  renderConnections
+} from './connections-page-test-harness'
+import { setupEntryText } from './SetupEntry'
+
+let host = fakeHost()
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
+  callRuntimeRpc: (target: unknown, method: string, params?: Record<string, unknown>) =>
+    host.call(target, method, params)
+}))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+
+beforeEach(() => {
+  host = fakeHost()
+})
+afterEach(cleanup)
+
+const FULL_TOKEN = 'kp_mcp_v1.abcdefghijklmnopqrstuvwxyz'
+const expectNoToken = (): void => expect(document.body.textContent).not.toMatch(/kp_mcp_v1\.[^…"]/)
+const more = (name: string): Promise<HTMLElement> =>
+  screen.findByRole('button', { name: `More actions for ${name}` })
+
+describe('attaching an agent', () => {
+  it('shows what would be written and seen, and writes only once agreed', async () => {
+    host = fakeHost({
+      'mcpHub.clients.attach': {
+        ...PLAN,
+        entry: { ...PLAN.entry, env: { KNOTPORT_MCP_TOKEN: FULL_TOKEN } }
+      }
+    })
+    renderConnections()
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach an agent' }))
+    const steps = await dialog()
+    fireEvent.click(steps.getByRole('button', { name: 'Cursor' }))
+    expect(await steps.findByText('~/.cursor/mcp.json')).toBeTruthy()
+    expect(steps.getByText('Skipped: Cursor already has its own “linear”')).toBeTruthy()
+    expect(steps.getAllByText('Ask on write')).toHaveLength(PLAN.offered.length)
+    expectNoToken()
+    expect(host.calls('mcpHub.clients.attach')).toEqual([{ agent: 'cursor', dryRun: true }])
+
+    fireEvent.click(steps.getByRole('switch', { name: 'Linear: Serve through Knotport instead' }))
+    fireEvent.click(steps.getByRole('button', { name: 'Add to Cursor' }))
+    await waitFor(() =>
+      expect(host.calls('mcpHub.clients.attach')[1]).toEqual({
+        agent: 'cursor',
+        manage: ['linear']
+      })
+    )
+  })
+
+  it('shows why the host cannot attach it', async () => {
+    host = fakeHost({
+      'mcpHub.clients.attach': () => {
+        throw new Error('Cursor’s settings are not valid JSON.')
+      }
+    })
+    renderConnections()
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach an agent' }))
+    const steps = await dialog()
+    fireEvent.click(steps.getByRole('button', { name: 'Cursor' }))
+    expect(await steps.findByText('Cursor’s settings are not valid JSON.')).toBeTruthy()
+    expect(steps.getByRole('button', { name: 'Add to Cursor' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
+describe('an attached agent', () => {
+  it('serves a service it has its own server for only after the owner agrees', async () => {
+    renderConnections()
+    await openAccount('Claude Code')
+    fireEvent.click(await screen.findByRole('button', { name: 'Serve through Knotport' }))
+    const asked = await dialog()
+    expect(asked.getByText(/will see two sets of GitHub tools/)).toBeTruthy()
+    expect(host.calls('mcpHub.clients.setManaged')).toEqual([])
+    fireEvent.click(asked.getByRole('button', { name: 'Serve through Knotport' }))
+    await waitFor(() =>
+      expect(host.calls('mcpHub.clients.setManaged')).toEqual([
+        { client: 'ext_claude', group: 'github', managed: true }
+      ])
+    )
+  })
+
+  it('hides the key in its setup entry', async () => {
+    host = fakeHost({
+      'mcpHub.clients.entry': {
+        file: '~/.claude.json',
+        entryName: 'knotport',
+        entry: { command: 'knotport', env: { KNOTPORT_MCP_TOKEN: FULL_TOKEN } }
+      }
+    })
+    renderConnections()
+    await pickFromMenu(await more('Claude Code'), 'Show setup entry')
+    expect(await (await dialog()).findByText(/KNOTPORT_MCP_TOKEN/)).toBeTruthy()
+    expectNoToken()
+    expect(setupEntryText('knotport', { url: `http://x/?k=${FULL_TOKEN}` })).toContain(
+      'kp_mcp_v1.…'
+    )
+  })
+
+  it('is detached after the owner agrees', async () => {
+    host = fakeHost({ 'mcpHub.clients.detach': { entry: 'removed' } })
+    renderConnections()
+    await pickFromMenu(await more('Codex'), 'Detach…')
+    const asked = await dialog()
+    expect(
+      asked.getByText(
+        'Removes Knotport’s entry from ~/.codex/config.toml and stops Codex from using your accounts. Nothing else in that file changes.'
+      )
+    ).toBeTruthy()
+    fireEvent.click(asked.getByRole('button', { name: 'Detach' }))
+    await waitFor(() =>
+      expect(host.calls('mcpHub.clients.detach')).toEqual([{ client: 'ext_codex' }])
+    )
+  })
+
+  it.each([
+    ['Remove it anyway', [{ client: 'ext_codex' }, { client: 'ext_codex', force: true }]],
+    ['Leave the file', [{ client: 'ext_codex' }]]
+  ])('asks about an entry the owner changed: %s', async (choice, expected) => {
+    host = fakeHost({ 'mcpHub.clients.detach': { entry: 'edited' } })
+    renderConnections()
+    await pickFromMenu(await more('Codex'), 'Detach…')
+    fireEvent.click((await dialog()).getByRole('button', { name: 'Detach' }))
+    fireEvent.click(await screen.findByRole('button', { name: choice }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(host.calls('mcpHub.clients.detach')).toEqual(expected)
+  })
+})

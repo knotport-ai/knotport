@@ -10,8 +10,8 @@ import { IntegrationCardPresentationProvider } from '../../integrations/presenta
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { AdvancedBridgesSection } from './AdvancedBridgesSection'
-import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
-import { UnifiedContextConnectorsSection } from './UnifiedContextConnectorsSection'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
+import { ConnectionsOverview } from './ConnectionsOverview'
 import { useTranslate } from '@/i18n/use-translate'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 
@@ -42,7 +42,7 @@ export function IntegrationsPane({
   return (
     <IntegrationCardPresentationProvider value="hub">
       <div className="space-y-7">
-        <UnifiedContextConnectorsSection
+        <ConnectionsOverview
           hostScope={hostScope}
           connectorDetails={{
             github: <GitHubCliEmbeddedDetails />,
