@@ -29014,6 +29014,8 @@
       "dismiss": {
         "action": "忽略",
         "hint": "直接清除，不会通知 bot",
+        "older": "清除较早的交付（{{count}}）",
+        "olderHint": "忽略所在聊天中已有后续交付完结的较早交付，不会通知 bot",
         "quietly": "不通知 bot",
         "some": "忽略“需要你”中的 {{count}} 项"
       }

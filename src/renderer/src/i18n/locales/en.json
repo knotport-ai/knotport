@@ -21321,6 +21321,8 @@
       "dismiss": {
         "action": "Dismiss",
         "hint": "Clears it without notifying the bot",
+        "older": "Clear older deliveries ({{count}})",
+        "olderHint": "Dismisses deliveries whose chat has since settled a later one, without notifying the bot",
         "quietly": "Without notifying the bot",
         "some": "Dismiss {{count}} in Needs you"
       }

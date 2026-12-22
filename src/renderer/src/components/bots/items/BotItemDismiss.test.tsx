@@ -9,6 +9,7 @@ import { botItemAskText, botItemQuestionView } from '../../../../../shared/bots/
 import { botItemDeliveryAsk } from '../../../../../shared/bots/bot-item-delivery'
 import { BOT_ITEM_NO_FILTER } from '../../../../../shared/bots/bot-item-groups'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
+import type { BotItemOlderDelivery } from '../../../../../shared/bots/bot-item-schema'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
 
@@ -49,8 +50,14 @@ function delivery(number: number): BotItem {
   })
 }
 
-function Section({ items }: { items: BotItem[] }): React.JSX.Element {
-  const read = { items, counts: {}, seenEventId: 'e0' }
+function Section({
+  items,
+  olderDeliveries
+}: {
+  items: BotItem[]
+  olderDeliveries?: BotItemOlderDelivery[]
+}): React.JSX.Element {
+  const read = { items, counts: {}, seenEventId: 'e0', ...(olderDeliveries && { olderDeliveries }) }
   return (
     <BotItemsSection
       bot={BOT}
@@ -69,8 +76,8 @@ function Section({ items }: { items: BotItem[] }): React.JSX.Element {
   )
 }
 
-const show = (items: BotItem[]) => {
-  const { container } = render(<Section items={items} />, {
+const show = (items: BotItem[], olderDeliveries?: BotItemOlderDelivery[]) => {
+  const { container } = render(<Section items={items} olderDeliveries={olderDeliveries} />, {
     wrapper: TooltipProvider
   })
   return (number: number) => container.querySelector(`[data-bot-item="${number}"]`)!
@@ -90,11 +97,47 @@ it('offers Dismiss in place of Cancel on Needs you rows alone', () => {
   )
 })
 
-it('keeps Cancel for a host without Dismiss', () => {
+it('keeps Cancel, and clears nothing, for a host without Dismiss', () => {
   host.takes.mockReturnValue(false)
-  const row = show([delivery(21)])
+  const row = show([delivery(21)], [{ uid: delivery(21).uid, questionId: 'e21' }])
   expect(row(21).querySelector('[aria-label="Cancel"]')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Clear older deliveries/ })).toBeNull()
+})
+
+it('clears every older delivery in one write, counting only those still waiting on it', async () => {
+  const [first, second, latest] = [delivery(21), delivery(22), delivery(23)]
+  show(
+    [first, second, latest],
+    [
+      { uid: first.uid, questionId: 'e21' },
+      { uid: second.uid, questionId: 'e22' },
+      // The bot has asked again since, and one left Needs you.
+      { uid: latest.uid, questionId: 'e2' },
+      { uid: 'gone', questionId: 'e9' }
+    ]
+  )
+  const clear = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Clear older deliveries (2)'
+  })
+  fireEvent.click(clear)
+  expect(clear.disabled).toBe(true)
+  expect(host.call).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: BOT.id }),
+    'bots.items.owner.dismiss',
+    {
+      botId: BOT.id,
+      // In the order the list shows them.
+      items: [second.uid, first.uid],
+      questionIds: { [first.uid]: 'e21', [second.uid]: 'e22' }
+    }
+  )
+  await waitFor(() => expect(clear.disabled).toBe(false))
+})
+
+it('shows no clear action when nothing is older', () => {
+  show([delivery(21)])
+  expect(screen.queryByRole('button', { name: /Clear older deliveries/ })).toBeNull()
 })
 
 it('dismisses the checked Needs you items from Move to, leaving the others', async () => {

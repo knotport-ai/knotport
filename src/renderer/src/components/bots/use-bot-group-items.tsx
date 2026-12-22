@@ -25,6 +25,7 @@ import {
   type BotItemsShownList
 } from './items/use-bot-items-shown-list'
 import type { BotItemWalkList } from './items/use-bot-item-walk'
+import type { BotItemOlderDelivery } from '../../../../shared/bots/bot-item-schema'
 
 /** One member as the group panel reads it. */
 type MemberRead = {
@@ -199,6 +200,8 @@ export type BotGroupItems = {
   reads: readonly MemberRead[]
   /** Loaded items, the filter's bots only; Needs you only applied. */
   shown: readonly BotItem[]
+  /** Each shown member's older deliveries, as its host names them. */
+  olderDeliveries: readonly BotItemOlderDelivery[]
   needs: readonly BotNeedView[]
   stoppedForSignIn: readonly StoppedForSignIn[]
   itemOf: (dispatchId: string) => BotItem | null
@@ -348,6 +351,10 @@ export function useBotGroupItems(
     failedRetry: failed?.retry ?? null,
     reads,
     shown: useMemo(() => shownReads.flatMap((read) => read.list.shown), [shownReads]),
+    olderDeliveries: useMemo(
+      () => shownReads.flatMap((read) => read.list.read?.olderDeliveries ?? []),
+      [shownReads]
+    ),
     needs,
     stoppedForSignIn: useMemo(
       () => shownReads.flatMap((read) => read.stoppedForSignIn),

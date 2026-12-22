@@ -1,6 +1,7 @@
 // Strictly conversation-scoped Bot item reader for People 1:1 DMs and unified Group chats.
 // Reads ONLY items whose chat/session ID belongs to this exact conversation (never a Bot's
 // global Home Chat, dev, or other unrelated chats) and never pulls bot-global `useBotNow` asks.
+import type { BotItemOlderDelivery } from '../../../../shared/bots/bot-item-schema'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -179,6 +180,7 @@ export type ConversationScopedBotItemsResult = {
   ready: boolean
   failedRetry: (() => void) | null
   shown: readonly BotItem[]
+  olderDeliveries: readonly BotItemOlderDelivery[]
   hasAnyScopedItems: boolean
   itemOf: (dispatchId: string) => BotItem | null
   botOf: (item: BotItem) => ScopedBot
@@ -328,6 +330,10 @@ export function useConversationScopedBotItems({
     [reads]
   )
   const shown = useMemo(() => shownReads.flatMap((read) => read.shown), [shownReads])
+  const olderDeliveries = useMemo(
+    () => shownReads.flatMap((read) => read.read?.olderDeliveries ?? []),
+    [shownReads]
+  )
   const hasAnyScopedItems = useMemo(
     () => reads.some((read) => read.scopedItems.length > 0),
     [reads]
@@ -344,6 +350,7 @@ export function useConversationScopedBotItems({
     ready,
     failedRetry: failed?.retry ?? null,
     shown,
+    olderDeliveries,
     hasAnyScopedItems,
     itemOf,
     botOf: (item) => botById.get(item.owner.botId)!,
