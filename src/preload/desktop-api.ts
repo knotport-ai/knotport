@@ -61,6 +61,7 @@ import { sharedBotApprovalsApi } from './api/shared-bot-approvals-bridge'
 import { peopleApi } from './api/people/people-bridge'
 import { p2pApi } from './api/p2p/p2p-bridge'
 import { chatApi } from './api/chat/chat-bridge'
+import { collabApi } from './api/collab/collab-bridge'
 import { collaborationApi } from './api/collaboration/collaboration-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
 import { petApi } from './api/pets/pet-bridge'
@@ -182,6 +183,7 @@ export const desktopApi = {
   people: peopleApi,
   p2p: p2pApi,
   chat: chatApi,
+  collab: collabApi,
   collaboration: collaborationApi,
   skills: skillsApi,
   pet: petApi,

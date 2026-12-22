@@ -33,6 +33,7 @@ import {
 import { CollabNeedsYouBridge, type CollabNeedsYouPorts } from './collab-needs-you-bridge'
 import {
   collabPathRoots,
+  projectById,
   projectOfWorktree,
   type CollabProject,
   type CollabProjectStore
@@ -240,6 +241,11 @@ export class CollabService implements CollabHookPorts {
   projectOf(worktreeId: string): CollabProject | null {
     const store = this.deps.projects()
     return store ? projectOfWorktree(store, worktreeId) : null
+  }
+
+  hasProject(projectId: string): boolean {
+    const store = this.deps.projects()
+    return store !== null && projectById(store, projectId) !== null
   }
 
   retryDeferredGates(db: OrchestrationDb): void {

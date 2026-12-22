@@ -31781,7 +31781,24 @@
       "privateBot": "私有机器人",
       "removeTask": "删除任务",
       "taskPlaceholder": "为此对话添加任务…",
-      "toggleTaskStatus": "切换任务状态"
+      "toggleTaskStatus": "切换任务状态",
+      "consensus": {
+        "title": "共识",
+        "agree": "同意",
+        "later": "稍后",
+        "proposedHint": "提议，等你确认",
+        "conflictHint": "需要你决定",
+        "activeNow": "正在进行",
+        "more": "还有 {{count}} 条",
+        "stateExploring": "探索中",
+        "stateEditing": "编辑中",
+        "stateVerifying": "验证中",
+        "stateParked": "已搁置",
+        "continueSeparately": "先各自继续（已知分歧）",
+        "notAConflict": "不是冲突",
+        "goWith": "采用 {{label}} 的方案",
+        "adoptProposal": "采纳提议"
+      }
     },
     "devicePendingReview": {
       "action": "前往账号设置验证",

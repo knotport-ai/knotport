@@ -54,7 +54,7 @@ const calls = vi.fn(async (_method: string, _params?: unknown) => ({}))
 beforeEach(() => {
   printed = []
   calls.mockReset()
-  vi.spyOn(client, 'call').mockImplementation(calls as unknown as typeof client.call)
+  Object.assign(client, { call: calls })
   calls.mockImplementation(async (method: string) => ({
     ok: true,
     id: 'call',

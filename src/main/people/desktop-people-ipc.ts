@@ -1,7 +1,9 @@
 import type { ChatChangedEvent } from '../../shared/conversations/chat-view'
 import type { PeopleSnapshot } from '../../shared/conversations/people'
 import type { PrivateCopilotChangedEvent } from '../../shared/conversations/private-copilot'
+import { collabServiceOf } from '../collab/collab-runtime'
 import { broadcastChatChanged, registerChatHandlers } from '../ipc/chat'
+import { registerCollabHandlers } from '../ipc/collab'
 import {
   broadcastPrivateCopilotChanged,
   registerPrivateCopilotHandlers
@@ -20,6 +22,7 @@ import {
 import type { KnotportAccountService } from '../knotport-profiles/knotport-account-service'
 import { registerDesktopKnotportProfileChannels } from '../knotportd/desktop-host/knotportd-desktop-profiles'
 import { activePrivateBotApprovalAllowed } from '../p2p/p2p-runtime'
+import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { ChatService } from './chat/chat-service'
 import type { PeopleService } from './people-service'
 import type { NearbyPeopleService } from './nearby/nearby-people-service'
@@ -31,7 +34,8 @@ export function registerDesktopPeopleIpc(
   nearby: NearbyPeopleService,
   canonicalBotHost: boolean,
   accountService?: KnotportAccountService | null,
-  privateCopilot?: GroupPrivateCopilotService | null
+  privateCopilot?: GroupPrivateCopilotService | null,
+  getRuntime: () => KnotportRuntimeService | null = () => null
 ): () => void {
   const windowIpc = desktopSocialWindowIpc(people.currentDesktopSocialSession)
   registerPeopleHandlers(people, windowIpc)
@@ -40,6 +44,10 @@ export function registerDesktopPeopleIpc(
   if (privateCopilot) {
     registerPrivateCopilotHandlers(privateCopilot, windowIpc)
   }
+  const stopCollab = registerCollabHandlers(() => {
+    const runtime = getRuntime()
+    return runtime ? collabServiceOf(runtime) : null
+  }, windowIpc)
   const canonicalIpc = canonicalBotHost ? createCanonicalDesktopHost(people) : undefined
   if (canonicalIpc) {
     registerPeopleHandlers(people, canonicalIpc)
@@ -72,6 +80,7 @@ export function registerDesktopPeopleIpc(
     closeCanonicalDesktopHost(people)
     stopCanonicalProfiles?.()
     stopApprovals()
+    stopCollab()
   }
 }
 

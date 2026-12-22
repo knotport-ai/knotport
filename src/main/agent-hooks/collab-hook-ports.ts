@@ -9,6 +9,8 @@ export type CollabHookPorts = {
     worktreeId: string | null
     toolInput: unknown
   }) => Promise<string | null>
+  /** The pane a session Knotport runs itself speaks as, the same one its signals carry. */
+  paneOfSession?: (sessionId: string) => { paneKey: string; worktreeId: string } | null
 }
 
 let ports: CollabHookPorts | null = null
@@ -25,4 +27,12 @@ export async function collabWriteRefusal(
   write: Parameters<CollabHookPorts['checkWrite']>[0]
 ): Promise<string | null> {
   return ports && write.paneKey ? ports.checkWrite(write) : null
+}
+
+export async function collabSessionWriteRefusal(write: {
+  sessionId: string
+  toolInput: unknown
+}): Promise<string | null> {
+  const pane = ports?.paneOfSession?.(write.sessionId)
+  return pane ? collabWriteRefusal({ ...pane, toolInput: write.toolInput }) : null
 }

@@ -74,6 +74,7 @@ import type { SharedBotApprovalsApi } from './api/shared-bot-approvals-api'
 import type { PeopleApi } from './api/people/people-api'
 import type { P2pApi } from './api/p2p/p2p-api'
 import type { ChatApi } from './api/chat/chat-api'
+import type { CollabApi } from './api/collab/collab-api'
 import type { CollaborationApi } from './api/collaboration/collaboration-bridge'
 import type { SpeechApi } from './api/speech/speech-api'
 import type {
@@ -170,6 +171,8 @@ export type PreloadApi = {
   people: PeopleApi
   p2p?: P2pApi
   chat: ChatApi
+  /** Absent where the window has no local host of its own. */
+  collab?: CollabApi
   collaboration?: CollaborationApi
   skills: SkillsApi
   pet: PetApi

@@ -52,6 +52,20 @@ export function consensusIndexLines(
   }
 }
 
+/** What still matters, in reading order: open conflicts, agreed entries in use, then proposals. */
+export function currentConsensus(
+  folded: FoldedConsensus,
+  nowMs: number
+): Record<'conflicting' | 'active' | 'proposed', ConsensusEntry[]> {
+  const inState = (state: ConsensusEntry['state']): ConsensusEntry[] =>
+    folded.entries.filter((entry) => entry.state === state).sort(byConsensusUse)
+  return {
+    conflicting: inState('conflicting'),
+    active: activeConsensusForIndex(folded, nowMs),
+    proposed: inState('proposed')
+  }
+}
+
 /** The `CONSENSUS.md` beside the ledger. Regenerated on every write, so hand edits do not last. */
 export function renderConsensusMarkdown(
   folded: FoldedConsensus,
@@ -70,12 +84,11 @@ export function renderConsensusMarkdown(
           }),
           ''
         ]
-  const inState = (state: ConsensusEntry['state']): ConsensusEntry[] =>
-    folded.entries.filter((entry) => entry.state === state).sort(byConsensusUse)
+  const { conflicting, active, proposed } = currentConsensus(folded, nowMs)
   const body = [
-    ...section('Conflicting', inState('conflicting')),
-    ...section('Active', activeConsensusForIndex(folded, nowMs)),
-    ...section('Proposed', inState('proposed'))
+    ...section('Conflicting', conflicting),
+    ...section('Active', active),
+    ...section('Proposed', proposed)
   ]
   return [
     '# Consensus',

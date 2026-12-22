@@ -29443,7 +29443,24 @@
       "privateBot": "Private bot",
       "removeTask": "Remove task",
       "taskPlaceholder": "Add a task for this chat…",
-      "toggleTaskStatus": "Advance task status"
+      "toggleTaskStatus": "Advance task status",
+      "consensus": {
+        "title": "Consensus",
+        "agree": "Agree",
+        "later": "Later",
+        "proposedHint": "Proposed, waiting for you",
+        "conflictHint": "Needs your decision",
+        "activeNow": "Active now",
+        "more": "{{count}} more",
+        "stateExploring": "exploring",
+        "stateEditing": "editing",
+        "stateVerifying": "verifying",
+        "stateParked": "parked",
+        "continueSeparately": "Continue separately (known divergence)",
+        "notAConflict": "Not a conflict",
+        "goWith": "Go with {{label}}",
+        "adoptProposal": "Adopt the proposal"
+      }
     },
     "devicePendingReview": {
       "action": "Verify in Account Settings",
