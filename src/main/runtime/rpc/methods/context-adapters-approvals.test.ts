@@ -17,6 +17,8 @@ const APPROVAL_METHODS = [
   'contextAdapters.approveWriteRequest',
   'contextAdapters.rejectWriteRequest'
 ]
+// A phone may also read who uses each account. It has its own tests, and changes nothing.
+const PHONE_METHODS = [...APPROVAL_METHODS, 'contextAdapters.listAccountUsage']
 
 const PHONE: Partial<RpcContext> = {
   pairedDeviceId: 'phone-1',
@@ -119,8 +121,8 @@ describe('approving writes from the phone', () => {
 
   it('keeps every other context adapter method off the phone', async () => {
     for (const { name } of CONTEXT_ADAPTER_METHODS) {
-      expect(MOBILE_RPC_METHOD_ALLOWLIST.has(name), name).toBe(APPROVAL_METHODS.includes(name))
-      if (!APPROVAL_METHODS.includes(name)) {
+      expect(MOBILE_RPC_METHOD_ALLOWLIST.has(name), name).toBe(PHONE_METHODS.includes(name))
+      if (!PHONE_METHODS.includes(name)) {
         await expect(call(name, {}, PHONE), name).rejects.toThrow()
       }
     }
