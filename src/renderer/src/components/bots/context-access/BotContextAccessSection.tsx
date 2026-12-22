@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button'
 export type BotContextAccessRowData = {
   connection: ContextConnectionSummary
   mode: BotConnectorPermissionMode
+  /** Nobody has chosen this access; it is what a new bot starts with. */
+  isDefault?: boolean
 }
 
 function StatusIndicator({
@@ -82,7 +84,7 @@ export function BotContextAccessCard({
       </h4>
       <div>
         {Array.from(accounts.values()).map((group) => {
-          const { connection, mode } = group[0]!
+          const { connection, mode, isDefault } = group[0]!
           return (
             <div key={connection.connectorId} className="flex min-h-[52px] items-start gap-3 py-2">
               {connection.connectorId === 'gmail' ? (
@@ -130,6 +132,9 @@ export function BotContextAccessCard({
                   saving={pendingConnectorIds?.has(connection.connectorId) ?? false}
                   onChange={(nextMode) => onChangeMode(connection.connectorId, nextMode)}
                 />
+                {isDefault ? (
+                  <span>{t('settings.connections.usage.default', 'Default')}</span>
+                ) : null}
               </div>
             </div>
           )
@@ -156,6 +161,7 @@ export function BotContextAccessSection({
 }): React.JSX.Element | null {
   const [connections, setConnections] = useState<ContextConnectionSummary[]>([])
   const [permissions, setPermissions] = useState<Record<string, BotConnectorPermissionMode>>({})
+  const [defaults, setDefaults] = useState<ReadonlySet<string>>(() => new Set())
   const [pendingConnectorIds, setPendingConnectorIds] = useState<ReadonlySet<ContextConnectorId>>(
     () => new Set()
   )
@@ -184,6 +190,13 @@ export function BotContextAccessSection({
           map[String(entry.connectorId)] = entry.mode
         }
         setPermissions(map)
+        setDefaults(
+          new Set(
+            (permissionsRes.permissions ?? [])
+              .filter(({ origin }) => origin === 'baseline')
+              .map(({ connectorId }) => String(connectorId))
+          )
+        )
       })
       .catch(() => {
         // Older host or unpaired runtime: keep section hidden.
@@ -199,7 +212,8 @@ export function BotContextAccessSection({
 
   const rows: BotContextAccessRowData[] = connections.map((connection) => ({
     connection,
-    mode: permissions[String(connection.connectorId)] ?? 'off'
+    mode: permissions[String(connection.connectorId)] ?? 'off',
+    isDefault: defaults.has(String(connection.connectorId))
   }))
 
   const handleChangeMode = (
@@ -214,6 +228,11 @@ export function BotContextAccessSection({
       'contextAdapters.setBotPermission',
       { botId: bot.id, connectorId, mode }
     )
+      .then(() =>
+        setDefaults(
+          (current) => new Set([...current].filter((entry) => entry !== String(connectorId)))
+        )
+      )
       .catch((error: unknown) => {
         setPermissions((current) => ({ ...current, [String(connectorId)]: previous }))
         toast.error(botErrorMessage(error))

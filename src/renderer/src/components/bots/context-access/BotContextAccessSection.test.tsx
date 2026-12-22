@@ -88,3 +88,17 @@ it('disables pending permissions and restores the last saved mode on failure', a
   expect(trigger.hasAttribute('disabled')).toBe(false)
   expect(error).toHaveBeenCalledOnce()
 })
+
+it('says an access nobody chose is the default, until the owner picks one', async () => {
+  vi.spyOn(hosts, 'callBotRpc')
+    .mockResolvedValueOnce({ connections: [connection] })
+    .mockResolvedValueOnce({
+      permissions: [{ connectorId: 'gmail', mode: 'ask_on_write', origin: 'baseline' }]
+    })
+    .mockResolvedValueOnce({})
+  render(<BotContextAccessSection bot={empty} settingsPage />)
+  expect(await screen.findByText('Default')).toBeTruthy()
+  fireEvent.pointerDown(screen.getByRole('button', { name: /Bot access for Gmail/ }), { button: 0 })
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: /^Read/ }))
+  await waitFor(() => expect(screen.queryByText('Default')).toBeNull())
+})

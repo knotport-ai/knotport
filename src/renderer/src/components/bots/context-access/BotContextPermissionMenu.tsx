@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,13 +18,22 @@ export function BotContextPermissionMenu({
   value,
   onChange,
   disabled,
-  saving
+  saving,
+  label,
+  refused,
+  quiet = false
 }: {
   connectorName: string
   value: BotConnectorPermissionMode
   onChange: (mode: BotConnectorPermissionMode) => void
   disabled: boolean
   saving: boolean
+  /** Names whose access this is where a page lists many; the bot's own panel has only one. */
+  label?: string
+  /** Modes that can't be picked here, each with why. */
+  refused?: Partial<Record<BotConnectorPermissionMode, string>>
+  /** No fill at rest, for a line of a list. */
+  quiet?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const labels = {
@@ -38,9 +48,11 @@ export function BotContextPermissionMenu({
     ask_on_write: t('bots.contextAccess.menu.askOnWrite', 'Ask before making changes.'),
     auto_write: t('bots.contextAccess.menu.autoWrite', 'Make changes without asking.')
   }
-  const name = t('bots.contextAccess.botAccessFor', 'Bot access for {{name}}', {
-    name: connectorName
-  })
+  const name =
+    label ??
+    t('bots.contextAccess.botAccessFor', 'Bot access for {{name}}', {
+      name: connectorName
+    })
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild disabled={disabled || saving}>
@@ -48,7 +60,10 @@ export function BotContextPermissionMenu({
           type="button"
           aria-busy={saving}
           aria-label={`${name}, ${labels[value]}`}
-          className="inline-flex min-h-[30px] max-w-full min-w-[69px] items-center justify-between gap-1 rounded-[9px] bg-foreground/5 px-2 text-left text-settings-body font-medium [overflow-wrap:anywhere] hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=open]:bg-foreground/10"
+          className={cn(
+            'inline-flex min-h-[30px] max-w-full min-w-[69px] items-center justify-between gap-1 rounded-[9px] px-2 text-left text-settings-body font-medium [overflow-wrap:anywhere] hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=open]:bg-foreground/10',
+            !quiet && 'bg-foreground/5'
+          )}
         >
           {labels[value]}
           <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -67,7 +82,7 @@ export function BotContextPermissionMenu({
           value={value}
           onValueChange={(next) => {
             const mode = BOT_CONNECTOR_PERMISSION_MODES.find((item) => item === next)
-            if (!disabled && !saving && mode && mode !== value) {
+            if (!disabled && !saving && mode && mode !== value && !refused?.[mode]) {
               onChange(mode)
             }
           }}
@@ -78,13 +93,13 @@ export function BotContextPermissionMenu({
               value={mode}
               textValue={labels[mode]}
               indicator="trailing-check"
-              disabled={disabled || saving}
+              disabled={disabled || saving || refused?.[mode] !== undefined}
               className="min-h-[50px]"
             >
               <span className="flex flex-col gap-px">
                 <span className="text-[13px] leading-[18px] font-medium">{labels[mode]}</span>
                 <span className="text-settings-detail leading-4 text-muted-foreground">
-                  {hints[mode]}
+                  {refused?.[mode] ?? hints[mode]}
                 </span>
               </span>
             </DropdownMenuRadioItem>
