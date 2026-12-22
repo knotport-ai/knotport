@@ -17,6 +17,7 @@ import {
   CalendarUpdateParams,
   GmailDraftParams,
   GmailModifyParams,
+  GmailSendMessageParams,
   GmailSendParams
 } from '../../../../shared/rpc-contract/google-write-params'
 import { defineMethod } from '../core'
@@ -52,6 +53,25 @@ export const GOOGLE_WRITE_METHODS = [
         }),
         params.ref
       )
+  }),
+  defineMethod({
+    name: 'google.gmail.sendMessage',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: GmailSendMessageParams,
+    handler: async (params, context) => {
+      const api = await googleApiForCaller(params, context, [params.replyTo, params.forward], {
+        connector: 'gmail',
+        operation: 'write',
+        actionKind: 'google.gmail.sendMessage'
+      })
+      const body = await attributedGoogleText(params.body, params, context)
+      const draft = await saveGmailDraft(api, {
+        ...params,
+        ...(body === undefined ? {} : { body })
+      })
+      return sendGmailDraft(api, draft.ref)
+    }
   }),
   defineMethod({
     name: 'google.gmail.modify',

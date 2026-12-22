@@ -26,6 +26,9 @@ export const GmailDraftParams = lazyZodSchema(() =>
   })
 )
 
+/** A whole message sent at once, so whoever approves it approves these words. */
+export const GmailSendMessageParams = lazyZodSchema(() => GmailDraftParams.omit({ draft: true }))
+
 export const GmailSendParams = lazyZodSchema(() =>
   z.object({ ...GoogleCallParams, ref: GoogleRef })
 )

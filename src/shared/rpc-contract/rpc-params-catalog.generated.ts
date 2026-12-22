@@ -455,6 +455,7 @@ import {
   CollabConsensusProposeParams,
   CollabConsensusReadParams,
   CollabNoParams,
+  CollabProjectParams,
   CollabSignalSetParams
 } from './collab-params'
 import {
@@ -695,6 +696,7 @@ import {
   CalendarUpdateParams,
   GmailDraftParams,
   GmailModifyParams,
+  GmailSendMessageParams,
   GmailSendParams
 } from './google-write-params'
 import {
@@ -767,6 +769,11 @@ import {
 } from './linear/linear-params'
 import { CreateProject } from './linear/linear-project-create-params'
 import { LinkPreviewGetParams } from './link-preview/link-preview-params'
+import {
+  McpHubApprovalStatusParams,
+  McpHubCallToolParams,
+  McpHubListToolsParams
+} from './mcp-hub-params'
 import {
   McpServerAdd,
   McpServerAgentFilesAllow,
@@ -1808,7 +1815,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'collab.consensus.propose': CollabConsensusProposeParams,
   'collab.consensus.read': CollabConsensusReadParams,
   'collab.signal.clear': CollabNoParams,
-  'collab.signal.list': CollabNoParams,
+  'collab.signal.list': CollabProjectParams,
   'collab.signal.set': CollabSignalSetParams,
   'collaboration.botOutputs.propose': CollaborationBotOutputProposeParams,
   'collaboration.botOutputs.status': CollaborationBotOutputStatusParams,
@@ -2110,6 +2117,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'google.gmail.read': GmailReadParams,
   'google.gmail.search': GmailSearchParams,
   'google.gmail.send': GmailSendParams,
+  'google.gmail.sendMessage': GmailSendMessageParams,
   'google.sheets.append': SheetsAppendParams,
   'google.sheets.create': SheetsCreateParams,
   'google.sheets.read': SheetsReadParams,
@@ -2214,6 +2222,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'managedServer.update': ManagedServerUpdate,
   'markdown.readTab': ReadMarkdownTab,
   'markdown.saveTab': SaveMarkdownTab,
+  'mcpHub.approvalStatus': McpHubApprovalStatusParams,
+  'mcpHub.callTool': McpHubCallToolParams,
+  'mcpHub.listTools': McpHubListToolsParams,
   'mcpServers.add': McpServerAdd,
   'mcpServers.agentFiles.allow': McpServerAgentFilesAllow,
   'mcpServers.cancelProblems': McpServerProblemsCancel,

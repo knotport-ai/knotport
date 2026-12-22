@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isDurableMutation } from '../../../shared/orchestration/orchestration-rpc-contract'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { RpcCallerIdentity } from './callers/rpc-caller-identity'
 import type { RpcDispatcher } from './dispatcher'
@@ -43,7 +44,14 @@ export function inProcessOwnerCall(runtime: KnotportRuntimeService): OwnerCall {
     const dispatcher = await loading
     let thrown: unknown
     const response = await dispatcher.dispatch(
-      { id: randomUUID(), authToken: 'in-process', method, params },
+      {
+        id: randomUUID(),
+        authToken: 'in-process',
+        method,
+        params,
+        // Such a method sends nothing without a request id to keep its receipt under.
+        ...(isDurableMutation(method, params) ? { orchestrationRequestId: randomUUID() } : {})
+      },
       {
         caller,
         ...(signal ? { signal } : {}),

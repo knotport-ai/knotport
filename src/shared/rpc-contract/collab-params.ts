@@ -30,8 +30,13 @@ export const CollabSignalSetParams = lazyZodSchema(() =>
 
 export const CollabNoParams = lazyZodSchema(() => z.object({}))
 
+/** The Project, for a client that runs in no checkout of its own; an agent here works in its own. */
+const project = words('project', 200).optional()
+
+export const CollabProjectParams = lazyZodSchema(() => z.object({ project }))
+
 export const CollabConsensusReadParams = lazyZodSchema(() =>
-  z.object({ id: EntryRef.optional(), search: words('--search', 200).optional() })
+  z.object({ id: EntryRef.optional(), search: words('--search', 200).optional(), project })
 )
 
 export const CollabConsensusProposeParams = lazyZodSchema(() =>
@@ -46,7 +51,8 @@ export const CollabConsensusProposeParams = lazyZodSchema(() =>
       )
       .default([]),
     weight: z.enum(CONSENSUS_WEIGHTS).default('working'),
-    supersedes: EntryRef.optional()
+    supersedes: EntryRef.optional(),
+    project
   })
 )
 

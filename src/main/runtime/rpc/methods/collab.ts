@@ -13,6 +13,7 @@ import {
   CollabConsensusProposeParams,
   CollabConsensusReadParams,
   CollabNoParams,
+  CollabProjectParams,
   CollabSignalSetParams
 } from '../../../../shared/rpc-contract/collab-params'
 import { collabServiceOf } from '../../../collab/collab-runtime'
@@ -102,9 +103,9 @@ export const COLLAB_METHODS = [
   defineMethod({
     name: 'collab.signal.list',
     ...access,
-    params: CollabNoParams,
-    handler: (_params, context) => {
-      const caller = collabCaller(context)
+    params: CollabProjectParams,
+    handler: ({ project }, context) => {
+      const caller = collabCaller(context, project)
       const signals = caller ? collabServiceOf(context.runtime).signals.list(caller.project.id) : []
       return { signals: signals.map((signal) => signalView(signal, caller?.paneKey ?? '')) }
     }
@@ -114,7 +115,7 @@ export const COLLAB_METHODS = [
     ...access,
     params: CollabConsensusReadParams,
     handler: (params, context) => {
-      const caller = collabCaller(context)
+      const caller = collabCaller(context, params.project)
       if (!caller) {
         return { lines: [], more: 0, consensus: null }
       }
@@ -141,9 +142,9 @@ export const COLLAB_METHODS = [
     name: 'collab.consensus.propose',
     ...access,
     params: CollabConsensusProposeParams,
-    handler: (params, context) => {
-      const caller = collabWriter(context)
-      const entry = refusable(() => collabServiceOf(context.runtime).propose(caller, params))
+    handler: ({ project, ...proposal }, context) => {
+      const caller = collabWriter(context, project)
+      const entry = refusable(() => collabServiceOf(context.runtime).propose(caller, proposal))
       return { consensus: consensusView(entry) }
     }
   }),

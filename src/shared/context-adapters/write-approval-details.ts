@@ -25,8 +25,14 @@ const LABELS = {
   account: (t: Translate) => t('connectors.approval.field.account', 'Account')
 } as const
 
-/** Ids that mean something to a machine only. */
-const HIDDEN: ReadonlySet<string> = new Set(['writeId', 'postId', 'sessionId'])
+/** Ids that mean something to a machine only, and the repository a second time. */
+const HIDDEN: ReadonlySet<string> = new Set([
+  'writeId',
+  'postId',
+  'sessionId',
+  'ownerRepo',
+  'prRepo'
+])
 
 /** `parentIssueId` as `Parent issue id`: these are a tool's own argument names, never translated. */
 function argumentName(field: string): string {
@@ -62,10 +68,13 @@ export function writeApprovalDetails(
     ...(typeof request.payload.repo === 'string' ? { repo: request.payload.repo } : {}),
     ...(request.accountId ? { account: request.accountId } : {})
   }
-  // A connector post keeps what it says one level down.
-  const { args, ...top } = params
+  // A connector post and an Apple change keep what they say one level down.
+  const { args, operation, ...top } = params
+  const inner = args ?? operation
   const fields: Record<string, unknown> =
-    args !== null && typeof args === 'object' && !Array.isArray(args) ? { ...top, ...args } : params
+    inner !== null && typeof inner === 'object' && !Array.isArray(inner)
+      ? { ...top, ...inner }
+      : params
   const known = Object.entries(LABELS).flatMap(([field, label]) =>
     field in fields ? [{ field, label: label(t), value: shown(fields[field]) }] : []
   )
