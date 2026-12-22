@@ -107,6 +107,7 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
       const conversation = host.deps.store.getConversation(params.sessionId)
       const result = {
         ...options,
+        ...(conversation ? { agent: conversation.provider } : {}),
         sessionNeverStarted: conversation?.neverStarted,
         ...(conversation &&
         idleSwitchCallerAllowed(ctx) &&

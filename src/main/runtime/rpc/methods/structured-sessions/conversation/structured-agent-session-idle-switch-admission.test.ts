@@ -310,7 +310,12 @@ describe('agentSession.switchProvider mobile routing and caller enforcement', ()
     AGENT_SESSION_IDLE_SWITCH_PROVIDER_CAPABILITY
   ]
 
-  function setupSwitchFixture(sessionId: string) {
+  function setupSwitchFixture(
+    sessionId: string,
+    record: { provider: string; committedProviderSwitches?: readonly unknown[] } = {
+      provider: 'codex'
+    }
+  ) {
     const switchProvider = vi.fn(async () => ({
       ok: true as const,
       replayed: false as const,
@@ -318,7 +323,7 @@ describe('agentSession.switchProvider mobile routing and caller enforcement', ()
     }))
     const conversation = {
       sessionId,
-      provider: 'codex',
+      ...record,
       location: {
         executionHostId: LOCAL_EXECUTION_HOST_ID,
         wslDistro: null,
@@ -327,7 +332,7 @@ describe('agentSession.switchProvider mobile routing and caller enforcement', ()
       }
     }
     const host = Object.assign(hostStub(), {
-      sessionAgent: vi.fn(() => 'codex'),
+      sessionAgent: vi.fn(() => record.provider),
       mutations: { switchProvider }
     })
     Reflect.set(host, 'deps', {
@@ -384,7 +389,7 @@ describe('agentSession.switchProvider mobile routing and caller enforcement', ()
     )
     expect(optionsReply).toMatchObject({
       ok: true,
-      result: { canSwitchIdlePersonalChat: true, canStageBusySwitch: true }
+      result: { agent: 'codex', canSwitchIdlePersonalChat: true, canStageBusySwitch: true }
     })
 
     const switchReply = await rpc.dispatch(
@@ -402,6 +407,33 @@ describe('agentSession.switchProvider mobile routing and caller enforcement', ()
       expect.objectContaining({ clientKind: 'mobile', userClient: 'mobile' }),
       expect.objectContaining({ agent: 'claude', idleOnly: true, whenBusy: 'after-turn' })
     )
+  })
+
+  it('names the current agent of a switched side chat in agentSession.options', async () => {
+    const { rpc } = setupSwitchFixture(BOT_TOPIC_SESSION, {
+      provider: 'claude',
+      committedProviderSwitches: [{ fromProvider: 'codex', toProvider: 'claude' }]
+    })
+    const readOptions = (clientCapabilities: string[]) =>
+      rpc.dispatch(request('agentSession.options', { sessionId: BOT_TOPIC_SESSION }), {
+        pairedDeviceId: 'phone-1',
+        clientKind: 'mobile',
+        callerScope: { kind: 'mobile', delegated: false },
+        clientCapabilities
+      })
+
+    expect(await readOptions(mobileCaps)).toMatchObject({
+      ok: true,
+      result: { agent: 'claude', canSwitchIdlePersonalChat: true, hasSwitchedAgent: true }
+    })
+
+    // A phone that cannot switch still learns which agent the chat runs.
+    const withoutSwitching = await readOptions([
+      STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+      CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
+    ])
+    expect(withoutSwitching).toMatchObject({ ok: true, result: { agent: 'claude' } })
+    expect(withoutSwitching).not.toHaveProperty('result.canSwitchIdlePersonalChat')
   })
 
   it('refuses teammates, local-cli, and uncapable mobile phones from switching providers', async () => {

@@ -20,6 +20,9 @@ export type AgentSessionAcceptedInputSources = Partial<
 /** Provider-reported choices and effective next-turn values. Additive read-only
  *  surface so older hosts can reject it without changing structured v1 writes. */
 export type AgentSessionOptionsResult = {
+  /** The chat's current agent, which a provider switch can move off its bot's default.
+   *  Absent means an older host or unknown conversation. */
+  agent?: string
   /** This host verified that account selection moves this chat with its history intact. */
   canSwitchAccount?: boolean
   canSwitchIdlePersonalChat?: true
