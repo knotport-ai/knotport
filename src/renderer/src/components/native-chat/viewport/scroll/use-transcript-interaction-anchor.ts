@@ -9,16 +9,33 @@ function requiredEndRoom(target: number, height: number, content: number): numbe
   return Math.max(0, Math.ceil(target + height - content))
 }
 
+/** Content that must stay in view below the viewport top for a position to be worth holding. */
+const MIN_VISIBLE_PX = 96
+
+function minVisible(height: number): number {
+  return Math.min(height, MIN_VISIBLE_PX)
+}
+
+/** Reserved room never stands in for the transcript: past this offset the reader sees only padding. */
+function insideContent(target: number, height: number, content: number): boolean {
+  return target <= Math.max(0, content - minVisible(height))
+}
+
+/** Reads null once the bookmarked row unmounts, because the old offset no longer describes it. */
 function bookmark(scroller: HTMLElement, offset = scroller.scrollTop) {
   const top = scroller.getBoundingClientRect().top
   const row = Array.from(scroller.querySelectorAll(ROW)).find(
     (node) => node.getBoundingClientRect().bottom > top
   )
   const start = row && row.getBoundingClientRect().top + scroller.scrollTop - offset
-  return () =>
-    row && start !== undefined && scroller.contains(row)
+  return () => {
+    if (!row || start === undefined) {
+      return offset
+    }
+    return scroller.contains(row)
       ? scroller.scrollTop + row.getBoundingClientRect().top - start
-      : offset
+      : null
+  }
 }
 
 /** Capture before React folds an option or swaps out a prompt. Keep navigation and
@@ -29,19 +46,25 @@ export function useTranscriptInteractionAnchor(
   visible = true,
   followingRef?: RefObject<boolean>
 ) {
-  const active = useRef<{ restore: () => boolean; release: () => void } | null>(null)
+  const active = useRef<{
+    restore: () => boolean
+    release: () => void
+    endRoom: () => number
+  } | null>(null)
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     const pane = scroller?.closest(PANE)
     if (!visible || !scroller || !pane) {
       return
     }
-    let read: (() => number) | null = null
+    let read: (() => number | null) | null = null
     let room = 0
     let timeout = 0
     let height = scroller.clientHeight
     let paneHeight = pane.clientHeight
     let offset = scroller.scrollTop
+    const contentHeight = () => scroller.scrollHeight - room
+    let content = contentHeight()
     const stop = () => {
       window.clearTimeout(timeout)
       mutations.disconnect()
@@ -54,17 +77,24 @@ export function useTranscriptInteractionAnchor(
       room = px
       scroller.style.paddingBottom = px ? `${px}px` : ''
     }
+    const observe = () => {
+      offset = scroller.scrollTop
+      content = contentHeight()
+    }
     const release = () => {
       stop()
       setRoom(0)
       height = scroller.clientHeight
-      offset = scroller.scrollTop
+      observe()
     }
     const trim = () => {
-      if (room) {
-        setRoom(
-          requiredEndRoom(scroller.scrollTop, scroller.clientHeight, scroller.scrollHeight - room)
-        )
+      if (!room || !scroller.clientHeight) {
+        return
+      }
+      if (insideContent(scroller.scrollTop, scroller.clientHeight, contentHeight())) {
+        setRoom(requiredEndRoom(scroller.scrollTop, scroller.clientHeight, contentHeight()))
+      } else {
+        release()
       }
     }
     const restore = () => {
@@ -84,21 +114,33 @@ export function useTranscriptInteractionAnchor(
       }
       if (!read && !dockResized) {
         trim()
-        offset = scroller.scrollTop
+        observe()
         return false
       }
-      const target = Math.max(0, read?.() ?? offset)
+      const position = read ? read() : offset
+      const target = Math.max(0, position ?? 0)
+      // Let the browser clamp to the content end when the held position is gone.
+      if (position === null || !insideContent(target, height, contentHeight())) {
+        release()
+        return false
+      }
       // Reserve the entire pending contraction up front. The browser samples
       // CSS height transitions before animation frames and resize observers.
       const step = pane.querySelector<HTMLElement>('[data-native-chat-dock-animating]')
       const remaining = step?.style.height.endsWith('px')
         ? Math.max(0, step.offsetHeight - Number.parseFloat(step.style.height))
         : 0
-      setRoom(requiredEndRoom(target, height + remaining, scroller.scrollHeight - room))
+      // Padding taller than the scroller would stretch it, and each pass would then reserve more.
+      setRoom(
+        Math.min(
+          requiredEndRoom(target, height + remaining, contentHeight()),
+          height - minVisible(height)
+        )
+      )
       if (Math.abs(scroller.scrollTop - target) > 0.5) {
         scroller.scrollTop = target
       }
-      offset = scroller.scrollTop
+      observe()
       return true
     }
     // A child can commit without rendering the list. Correct a clamp before the
@@ -159,7 +201,10 @@ export function useTranscriptInteractionAnchor(
         attributeFilter: ['style', 'hidden', 'class']
       })
       // Includes delayed single-choice advance and the resulting disclosure animation.
-      timeout = window.setTimeout(stop, 600)
+      timeout = window.setTimeout(() => {
+        stop()
+        trim()
+      }, 600)
     }
     // Review and queue controls can arrive or disappear without a local click.
     // The browser may have clamped already, so use the last observed offset.
@@ -171,6 +216,13 @@ export function useTranscriptInteractionAnchor(
         scroller.clientHeight !== height &&
         pane.clientHeight === paneHeight
       ) {
+        // A fold larger than the dock's change moved the reader, so the last offset is stale.
+        if (content - contentHeight() > Math.abs(scroller.clientHeight - height)) {
+          height = scroller.clientHeight
+          trim()
+          observe()
+          return
+        }
         hold(offset)
         restore()
       }
@@ -198,13 +250,13 @@ export function useTranscriptInteractionAnchor(
           restore()
         }
         if (!read && height === scroller.clientHeight) {
-          offset = scroller.scrollTop
+          observe()
           trim()
         }
       },
       options
     )
-    active.current = { restore, release }
+    active.current = { restore, release, endRoom: () => room }
     return () => {
       dockChanges.disconnect()
       controller.abort()
@@ -214,5 +266,6 @@ export function useTranscriptInteractionAnchor(
   }, [scrollRef, key, visible, followingRef])
   const preserve = useCallback(() => active.current?.restore() ?? false, [])
   const reset = useCallback(() => active.current?.release(), [])
-  return { preserve, reset }
+  const endRoom = useCallback(() => active.current?.endRoom() ?? 0, [])
+  return { preserve, reset, endRoom }
 }

@@ -32,6 +32,10 @@ import { nextKeyedTranscriptState } from '../keyed-transcript-state'
 /** Overscan by row because chat rows vary widely in height and rendering cost. */
 export const NATIVE_CHAT_WINDOW_OVERSCAN = 6
 
+/** A pane can mount before it has a height. Without one the virtualizer returns no rows at all,
+ * not even the pinned tail, so assume a modest viewport until the first positive measurement. */
+const INITIAL_RECT = { width: 0, height: 600 }
+
 export function useNativeChatTranscriptWindow({
   scrollRef,
   slots,
@@ -113,6 +117,7 @@ export function useNativeChatTranscriptWindow({
           notify(rect)
         }
       }),
+    initialRect: INITIAL_RECT,
     estimateSize,
     getItemKey,
     initialMeasurementsCache,

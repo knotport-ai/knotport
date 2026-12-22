@@ -3,6 +3,7 @@ import { openBotItem } from '@/components/bots/items/bot-item-open'
 import { makeTestBotItem } from '../../../../../../shared/bots/bot-item.test-fixture'
 import type { BotItemEvent } from '../../../../../../shared/bots/bot-items'
 import { appendSendHistory, fixtureSend, sendDecision } from './native-chat-send-fixture'
+import { appendSettlingHistory, fixtureSettle } from './native-chat-settling-fixture'
 import { fixtureReconnectStorm } from './native-chat-reconnect-fixture'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { defineFixture } from '@/component-fixtures/component-fixture'
@@ -39,7 +40,7 @@ const tab = makeStructuredChatTab({
 
 // Drive the full workspace with synthetic journal and queue data. The attached web viewer
 // only hydrates history, so use the desktop subscription path for streaming revisions.
-function setup(send = false, activity = false) {
+function setup(send = false, activity = false, settling = false) {
   const now = Date.now()
   Reflect.set(window.api, 'app', { ...window.api.app, attachedDesktop: false })
   Reflect.set(window.api.people, 'nearby', undefined)
@@ -102,6 +103,9 @@ function setup(send = false, activity = false) {
   }
   if (send) {
     appendSendHistory(items, now)
+  }
+  if (settling) {
+    appendSettlingHistory(items, now)
   }
   const tail = items.at(-1)!
   const report = [
@@ -183,7 +187,11 @@ function setup(send = false, activity = false) {
           : runtime.call(request)
     })
   }
-  const connect = send ? fixtureSend(page) : fixtureReconnectStorm(page)
+  const connect = send
+    ? fixtureSend(page)
+    : settling
+      ? fixtureSettle(page)
+      : fixtureReconnectStorm(page)
   Reflect.set(window.api, 'runtime', {
     ...window.api.runtime,
     getStatus: async () => createCompatibleRuntimeStatusResponse('fixture').result,
@@ -238,10 +246,10 @@ function ActivityWorkspace() {
   return <ChatWorkspaceFixture />
 }
 
-function streamingFixture(send: boolean, activity = false) {
+function streamingFixture(send: boolean, activity = false, settling = false) {
   return defineFixture({
     width: 1240,
-    setup: () => setup(send, activity),
+    setup: () => setup(send, activity, settling),
     store: {
       ...botPanelPage(true, send ? null : 'working'),
       workspaceSessionReady: true,
@@ -267,3 +275,4 @@ function streamingFixture(send: boolean, activity = false) {
 export const long = streamingFixture(false)
 export const sending = streamingFixture(true)
 export const taskActivity = streamingFixture(false, true)
+export const settling = streamingFixture(false, false, true)

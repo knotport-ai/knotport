@@ -12,7 +12,7 @@ export function useConversationScroll(
   marks?: ProgrammaticScrollMarks,
   cancelReveal?: () => void
 ) {
-  const { preserve, reset } = useTranscriptInteractionAnchor(
+  const { preserve, reset, endRoom } = useTranscriptInteractionAnchor(
     scrollRef,
     threadKey,
     true,
@@ -24,6 +24,7 @@ export function useConversationScroll(
     threadKey,
     onChange,
     beforeAlign: preserve,
+    endRoom,
     isProgrammaticScroll: (event, viewport) =>
       marks?.consume(event, viewport.scrollTop, scrollEnd(viewport)) ?? false
   })

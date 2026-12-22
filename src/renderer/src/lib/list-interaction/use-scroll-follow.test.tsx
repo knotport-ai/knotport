@@ -5,7 +5,7 @@ import { useScrollFollow } from './use-scroll-follow'
 
 afterEach(cleanup)
 
-function mount() {
+function mount(endRoom?: () => number) {
   const viewport = document.createElement('div')
   document.body.append(viewport)
   const size = { height: 400, content: 2000 }
@@ -22,7 +22,7 @@ function mount() {
     }
   })
   const ref = { current: viewport }
-  const follow = renderHook(() => useScrollFollow({ scrollRef: ref }))
+  const follow = renderHook(() => useScrollFollow({ scrollRef: ref, endRoom }))
   return { ...follow, viewport, size }
 }
 
@@ -66,4 +66,24 @@ it('follows through a programmatic offset and a composer resize, then yields to 
 
   act(() => result.current.resume())
   expect(viewport.scrollTop + size.height).toBe(size.content)
+})
+
+it('measures Jump to latest from the content end instead of the reserved room', () => {
+  let room = 0
+  const { viewport, size, result } = mount(() => room)
+  act(() => result.current.pause())
+  expect(result.current.showJump).toBe(false)
+
+  // The content folds above a held reader, and reserved room makes up the rest of the range.
+  size.content = 1300
+  room = 700
+  size.content += room
+  expect(viewport.scrollTop + size.height).toBe(size.content)
+  act(() => result.current.sync())
+  expect(result.current.showJump).toBe(true)
+
+  // At the content end, the room below is not unread content.
+  viewport.scrollTop = 900
+  act(() => result.current.sync())
+  expect(result.current.showJump).toBe(false)
 })

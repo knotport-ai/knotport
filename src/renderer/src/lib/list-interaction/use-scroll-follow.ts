@@ -19,6 +19,8 @@ type ScrollFollowOptions = {
   isProgrammaticScroll?: (event: Event, viewport: HTMLElement) => boolean
   /** Allow a surface to maintain a separate reader anchor or defer a pending navigation. */
   beforeAlign?: () => boolean
+  /** Blank space the caller reserves below the content, which Jump to latest must not count. */
+  endRoom?: () => number
   onLayout?: () => void
   /** A hidden/revealed virtualized surface may need to restore its offset before committing. */
   alignOnCommit?: boolean
@@ -42,7 +44,7 @@ export function useScrollFollow(options: ScrollFollowOptions) {
   const previousKey = useRef(options.threadKey)
 
   const sync = useCallback(() => {
-    const { scrollRef, active = true, onChange } = committed.current
+    const { scrollRef, active = true, onChange, endRoom } = committed.current
     if (reported.current !== followingRef.current) {
       reported.current = followingRef.current
       onChange?.(followingRef.current)
@@ -53,7 +55,9 @@ export function useScrollFollow(options: ScrollFollowOptions) {
       !followingRef.current &&
       viewport !== null &&
       viewport.clientHeight > 0 &&
-      scrollEnd(viewport) - viewport.scrollTop > SCROLL_FOLLOW_THRESHOLD_PX
+      // Reserved room can also leave the reader below the content end.
+      Math.abs(scrollEnd(viewport) - (endRoom?.() ?? 0) - viewport.scrollTop) >
+        SCROLL_FOLLOW_THRESHOLD_PX
     if (shown.current !== next) {
       shown.current = next
       setShowJump(next)

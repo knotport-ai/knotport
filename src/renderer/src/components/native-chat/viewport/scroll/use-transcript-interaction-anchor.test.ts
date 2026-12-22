@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { cleanup, renderHook } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { useTranscriptInteractionAnchor } from './use-transcript-interaction-anchor'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   document.body.replaceChildren()
 })
 
@@ -13,12 +14,14 @@ function mount(top: number) {
   pane.dataset.nativeChatRoot = ''
   const scroll = document.createElement('div')
   const button = document.createElement('button')
-  pane.append(scroll)
+  const dock = document.createElement('div')
+  dock.dataset.nativeChatDock = ''
+  pane.append(scroll, dock)
   scroll.append(button)
   document.body.append(pane)
   const size = { height: 400, content: 1000 }
   Object.defineProperties(scroll, {
-    clientHeight: { get: () => size.height },
+    clientHeight: { configurable: true, get: () => size.height },
     scrollHeight: { get: () => size.content + (Number.parseFloat(scroll.style.paddingBottom) || 0) }
   })
   scroll.scrollTop = top
@@ -26,7 +29,7 @@ function mount(top: number) {
   const hook = renderHook((key: string) => useTranscriptInteractionAnchor(ref, key), {
     initialProps: 'first'
   })
-  return { scroll, button, size, hook }
+  return { scroll, button, dock, size, hook }
 }
 
 it.each([600, 570, 200])('holds offset %i across a browser clamp and a growing tail', (top) => {
@@ -83,4 +86,90 @@ it('lets Jump to latest override a settling action', () => {
   jump.click()
   expect(scroll.style.paddingBottom).toBe('')
   expect(hook.result.current.preserve()).toBe(false)
+})
+
+it('never parks the reader in reserved room when the content shrinks past them', () => {
+  const { scroll, button, size, hook } = mount(600)
+  button.click()
+  size.content = 300
+  scroll.scrollTop = 0
+  expect(hook.result.current.preserve()).toBe(false)
+  expect(scroll.scrollTop).toBeLessThan(size.content)
+  expect(hook.result.current.endRoom()).toBe(0)
+  expect(scroll.style.paddingBottom).toBe('')
+})
+
+it.each([
+  [300, 0],
+  [700, 260]
+])(
+  'does not hold a stale offset when the dock resizes as content folds to %i',
+  async (content, clamped) => {
+    const { scroll, dock, size, hook } = mount(600)
+    size.height = 440
+    size.content = content
+    scroll.scrollTop = clamped
+    dock.append(document.createElement('div'))
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(scroll.scrollTop).toBe(clamped)
+    expect(hook.result.current.preserve()).toBe(false)
+    expect(scroll.scrollTop).toBe(clamped)
+    expect(scroll.style.paddingBottom).toBe('')
+  }
+)
+
+it('still holds the offset when only the dock resizes', async () => {
+  const { scroll, dock, size } = mount(600)
+  size.height = 440
+  scroll.scrollTop = 560
+  dock.append(document.createElement('div'))
+  await vi.waitFor(() => expect(scroll.scrollTop).toBe(600))
+  expect(scroll.style.paddingBottom).toBe('40px')
+})
+
+it('releases the position when the bookmarked row unmounts', () => {
+  const { scroll, button, size, hook } = mount(600)
+  const row = document.createElement('div')
+  row.dataset.nativeChatRowKey = 'work'
+  row.getBoundingClientRect = () => new DOMRect(0, 0, 600, 200)
+  scroll.append(row)
+  button.click()
+  row.remove()
+  size.content = 960
+  scroll.scrollTop = 560
+  expect(hook.result.current.preserve()).toBe(false)
+  expect(scroll.scrollTop).toBe(560)
+  expect(scroll.style.paddingBottom).toBe('')
+})
+
+it('drops room the content no longer reaches once the interaction settles', () => {
+  vi.useFakeTimers()
+  const { scroll, button, size, hook } = mount(600)
+  button.click()
+  size.content = 920
+  hook.result.current.preserve()
+  expect(hook.result.current.endRoom()).toBe(80)
+  size.content = 300
+  vi.advanceTimersByTime(600)
+  expect(scroll.style.paddingBottom).toBe('')
+})
+
+it('keeps the room shorter than the scroller while a tall dock animates away', () => {
+  const { scroll, button, dock, size, hook } = mount(600)
+  const step = document.createElement('div')
+  step.dataset.nativeChatDockAnimating = ''
+  step.style.height = '0px'
+  Object.defineProperty(step, 'offsetHeight', { value: 300 })
+  dock.append(step)
+  // A border-box scroller cannot be shorter than its own padding.
+  Object.defineProperty(scroll, 'clientHeight', {
+    get: () => Math.max(size.height, Number.parseFloat(scroll.style.paddingBottom) || 0)
+  })
+  button.click()
+  size.content = 720
+  for (let pass = 0; pass < 5; pass++) {
+    expect(hook.result.current.preserve()).toBe(true)
+  }
+  expect(scroll.scrollTop).toBe(600)
+  expect(scroll.clientHeight).toBe(400)
 })

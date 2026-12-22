@@ -109,6 +109,25 @@ describe('useNativeChatViewportAlign', () => {
     vi.unstubAllGlobals()
   })
 
+  it('mounts the tail row when the pane has no height yet', () => {
+    const scroller = document.createElement('div')
+    let keys: unknown[] = []
+    function Harness() {
+      const scrollRef = useRef<HTMLDivElement | null>(scroller)
+      const { virtualItems } = useNativeChatTranscriptWindow({
+        scrollRef,
+        slots: rows(range('r', 40)),
+        isVisible: true,
+        revealIndex: -1
+      })
+      keys = virtualItems.map((item) => item.key)
+      return null
+    }
+    render(<Harness />)
+    expect(keys).toContain('subagent-head:r39')
+    expect(keys.length).toBeLessThan(40)
+  })
+
   it('keeps the live window mounted through a zero-height dock layout and accepts the next resize', () => {
     const observers = new Set<() => void>()
     vi.stubGlobal(
