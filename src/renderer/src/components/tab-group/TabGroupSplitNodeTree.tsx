@@ -1,4 +1,5 @@
 import { useWindowStage } from '@/app-shell/stage/stage-context'
+import { StageSheet } from '@/app-shell/stage/StageSheet'
 import { dockRatio, CHAT_MIN, TOOL_MIN } from '@/app-shell/stage/spatial-budget'
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '../../store/index'
@@ -127,10 +128,8 @@ function SplitNode({
           }
         />
       )}
-      <div
-        data-stage-peek={peek ? '' : undefined}
-        data-paints-over-native-views={peek ? '' : undefined}
-        className="flex min-w-0 min-h-0 overflow-hidden"
+      <StageSheet
+        peek={peek}
         style={{
           flex: `${1 - ratio} 1 0%`,
           display: parked ? 'none' : undefined,
@@ -150,7 +149,7 @@ function SplitNode({
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
         />
-      </div>
+      </StageSheet>
     </div>
   )
 }
