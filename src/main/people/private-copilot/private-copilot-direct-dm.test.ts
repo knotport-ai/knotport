@@ -46,12 +46,16 @@ describe('1:1 human DM — structural pre-filter, autonomous evaluation, bursts,
   it('uses a strictly structural pre-filter without hardcoded keyword/length rules and never fabricates canned fallback cards', async () => {
     // Concise human messages in any language (including owner messages) are passed to the agent
     expect(shouldEvaluateIncomingMessage(makeIncomingMessage({ body: ZH_BURST_1 }))).toBe(true)
-    expect(shouldEvaluateIncomingMessage(makeIncomingMessage({ body: ZH_MEETING_QUESTION }))).toBe(true)
+    expect(shouldEvaluateIncomingMessage(makeIncomingMessage({ body: ZH_MEETING_QUESTION }))).toBe(
+      true
+    )
     expect(shouldEvaluateIncomingMessage(makeIncomingMessage({ body: ZH_REVIEW_PR }))).toBe(true)
     expect(shouldEvaluateIncomingMessage(makeIncomingMessage({ body: '3pm?' }))).toBe(true)
     expect(shouldEvaluateIncomingMessage(makeIncomingMessage({ body: 'PR #42' }))).toBe(true)
     expect(
-      shouldEvaluateIncomingMessage(makeIncomingMessage({ senderId: ACCOUNT_A, body: ZH_OWNER_PROMISE }))
+      shouldEvaluateIncomingMessage(
+        makeIncomingMessage({ senderId: ACCOUNT_A, body: ZH_OWNER_PROMISE })
+      )
     ).toBe(true)
 
     // Strictly structural skips ONLY: deleted, bot/system, non-text, empty/whitespace, punctuation/emoji-only
@@ -146,7 +150,9 @@ describe('1:1 human DM — structural pre-filter, autonomous evaluation, bursts,
     }
     const suggestions = snap.conversations[DIRECT_DM_ID]!.suggestions
     expect(suggestions).toHaveLength(1)
-    expect(suggestions[0]!.sourceLink).toContain(`knotport://people/direct/${DIRECT_DM_ID}/message/`)
+    expect(suggestions[0]!.sourceLink).toContain(
+      `knotport://people/direct/${DIRECT_DM_ID}/message/`
+    )
 
     // Replaying any of the 3 burst messages produces zero new evaluations (atomic dedupe)
     h.service.handleChatEvent({

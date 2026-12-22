@@ -80,7 +80,9 @@ export async function resolvePrivateCopilotEvaluationModel(deps: {
     const exactMatch = [...catalog.values()].find(
       (entry) =>
         entry.agentId === verified.agent &&
-        (!verifiedModel || entry.model === verifiedModel || entry.model.startsWith(`${verifiedModel}-`))
+        (!verifiedModel ||
+          entry.model === verifiedModel ||
+          entry.model.startsWith(`${verifiedModel}-`))
     )
     if (exactMatch) {
       return exactMatch
@@ -89,7 +91,9 @@ export async function resolvePrivateCopilotEvaluationModel(deps: {
     return providerMatch ?? null
   }
 
-  return (preferredLabel ? catalog.get(preferredLabel) : undefined) ?? [...catalog.values()][0] ?? null
+  return (
+    (preferredLabel ? catalog.get(preferredLabel) : undefined) ?? [...catalog.values()][0] ?? null
+  )
 }
 
 /**
@@ -149,5 +153,7 @@ export async function readSuperagentOwnerMemory(deps: {
     return null
   }
   const limit = deps.maxChars ?? MAX_OWNER_MEMORY_CHARS
-  return trimmed.length <= limit ? trimmed : `${sliceAtCodeUnitLimit(trimmed, limit - 1).trimEnd()}…`
+  return trimmed.length <= limit
+    ? trimmed
+    : `${sliceAtCodeUnitLimit(trimmed, limit - 1).trimEnd()}…`
 }

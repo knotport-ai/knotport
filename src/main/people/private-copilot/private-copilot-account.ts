@@ -9,11 +9,12 @@ import type {
   MessageView
 } from '../../../shared/conversations/chat-view'
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
-import type {
-  PrivateCopilotChangedEvent,
-  PrivateCopilotConversationSnapshot,
-  PrivateCopilotLimitState,
-  PrivateCopilotSnapshot
+import {
+  canonicalSourceMessageKey,
+  type PrivateCopilotChangedEvent,
+  type PrivateCopilotConversationSnapshot,
+  type PrivateCopilotLimitState,
+  type PrivateCopilotSnapshot
 } from '../../../shared/conversations/private-copilot'
 import {
   DEFAULT_BURST_DEBOUNCE_MS,
@@ -84,7 +85,8 @@ export abstract class PrivateCopilotAccount {
     this.now = ports.now ?? Date.now
     this.bursts = new PrivateCopilotBurstBuffer(
       ports.burstDebounceMs ?? DEFAULT_BURST_DEBOUNCE_MS,
-      (conversationId, messages) => this.flushBurst(conversationId, messages)
+      (conversationId, messages) => this.flushBurst(conversationId, messages),
+      canonicalSourceMessageKey
     )
     this.accountChanged()
   }

@@ -112,11 +112,7 @@ export class PrivateCopilotRateWindow {
   private readonly perConversation = new Map<string, number[]>()
   private globalTimestamps: number[] = []
 
-  canAdmit(
-    conversationId: ConversationId,
-    nowMs: number,
-    limits: PrivateCopilotLimits
-  ): boolean {
+  canAdmit(conversationId: string, nowMs: number, limits: PrivateCopilotLimits): boolean {
     const cutoff = nowMs - limits.rateWindowMs
     this.globalTimestamps = this.globalTimestamps.filter((ts) => ts > cutoff)
     if (this.globalTimestamps.length >= limits.maxEvaluationsPerWindowGlobal) {
@@ -127,7 +123,7 @@ export class PrivateCopilotRateWindow {
     return conv.length < limits.maxEvaluationsPerWindowPerConversation
   }
 
-  record(conversationId: ConversationId, nowMs: number): void {
+  record(conversationId: string, nowMs: number): void {
     this.globalTimestamps.push(nowMs)
     const conv = this.perConversation.get(conversationId) ?? []
     conv.push(nowMs)

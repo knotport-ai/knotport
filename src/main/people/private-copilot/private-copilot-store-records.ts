@@ -8,11 +8,7 @@ import type {
   PrivateCopilotTaskStatus
 } from '../../../shared/conversations/private-copilot'
 import type SyncDatabase from '../../sqlite/sync-database'
-import {
-  mapNotificationRow,
-  mapSuggestionRow,
-  mapTaskRow
-} from './private-copilot-store-rows'
+import { mapNotificationRow, mapSuggestionRow, mapTaskRow } from './private-copilot-store-rows'
 
 export class PrivateCopilotStoreRecords {
   constructor(protected readonly db: SyncDatabase) {}
