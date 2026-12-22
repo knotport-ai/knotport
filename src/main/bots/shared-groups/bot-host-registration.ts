@@ -4,7 +4,12 @@ import type {
   BotHostOperation,
   BotHostSyncResult
 } from '../../../shared/conversations/bot-host-wire'
-import { parseBotHostSync } from '../../../shared/conversations/bot-host-wire'
+import {
+  parseBotHostReclaim,
+  parseBotHostSync,
+  type BotHostReclaimResult
+} from '../../../shared/conversations/bot-host-wire'
+import type { BotId } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { OwnerCommandSigner } from '../../security/owner-command-signer'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
@@ -33,6 +38,7 @@ type BotHostPayloads = PreviewBotHostPayloads & {
   activate: Record<string, never>
   sync: Pick<RegisterBotsRequest, 'bots' | 'removed_bot_ids'>
   deactivate: Record<string, never>
+  reclaim: { bot_ids: readonly BotId[] }
   claim_legacy: NonNullable<BotHostSyncResult['legacy_claim']>
   register_collaboration_workspace: { targetId: string; label: string }
   check_collaboration_share: {
@@ -108,6 +114,18 @@ export class BotHostRegistration extends SignedBotHostWindow {
       return parseBotHostSync(await this.send(auth, accountId, 'sync', payload, isCurrent))
     }
     return snapshot
+  }
+
+  /** Moves this account's bots here from hosts that are offline. The server refuses any live host. */
+  async reclaim(
+    auth: SyncAuth,
+    accountId: AccountId,
+    botIds: readonly BotId[],
+    isCurrent: () => boolean
+  ): Promise<BotHostReclaimResult> {
+    return parseBotHostReclaim(
+      await this.send(auth, accountId, 'reclaim', { bot_ids: botIds }, isCurrent)
+    )
   }
 
   readonly preview = createPreviewBotHostRoutes(

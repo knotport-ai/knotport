@@ -1,4 +1,3 @@
-import type { Bot } from '../../../shared/bot-types'
 import type { BotId } from '../../../shared/conversations/chat-view'
 import type {
   BotDirectoryBlock,
@@ -15,36 +14,14 @@ import {
   shouldAutoRetryFailure,
   traceDirectorySync
 } from './bot-directory-status'
+import { isUnreadableSigningKeyError } from '../../security/owner-command-signer-storage'
 import { AccountIdSchema } from '../../../shared/conversations/people'
-import type { BotHostRegistration } from './bot-host-registration'
-import type { WithSyncAuth } from '../../people/people-service'
 import {
   buildRegisterBotsRequest,
-  type BotDirectoryRegisterFn
+  type BotDirectoryRegistration
 } from './bot-directory-register-payload'
 import { registerDirectoryPass } from './bot-directory-pass'
-import type { createPreviewBotDirectory } from './preview-bot-directory'
-
-export type BotDirectorySyncDeps = {
-  listBots: () => readonly Bot[]
-  withAuth: WithSyncAuth
-  registerBots: BotDirectoryRegisterFn
-  getDeviceId?: () => string | null
-  getAccountId?: () => string | null
-  hostRegistration?: BotHostRegistration
-  isSignedIn: () => boolean
-  /** `KNOTPORT_BOT_DIRECTORY_SYNC=off`: never register, so another host keeps the bots' routing. */
-  off?: boolean
-  preview?: Pick<
-    ReturnType<typeof createPreviewBotDirectory>,
-    'hasEntries' | 'hasPendingWork' | 'snapshot' | 'resetInspection' | 'sync'
-  >
-  debounceMs?: number
-  keepaliveMs?: number
-  /** First automatic retry after a transient failure. Doubles per failure up to one minute. */
-  retryMs?: number
-  onRegisteredBotsChanged?: () => void
-}
+import type { BotDirectorySyncDeps } from './bot-directory-sync-deps'
 
 /**
  * The single source of truth for which local bots People can route to. Every reader (direct
@@ -70,6 +47,10 @@ export abstract class BotDirectoryRegistrationState {
   private failure: BotDirectoryFailure | null = null
   private retryAt: number | null = null
   private localCount = 0
+  private refused: BotDirectoryRegistration['refused']
+  private signingKeyUnreadable = false
+  /** The account whose owner asked to move its offline bots here. Outlives a sign-in it may need. */
+  protected rebindAccount: string | null = null
   protected syncingAccount: string | null = null
   protected failures = 0
   protected accountGeneration = 0
@@ -95,6 +76,8 @@ export abstract class BotDirectoryRegistrationState {
         : this.registeredLocalIds,
       off: this.deps.off ?? false,
       blockedBy: this.blockedBy,
+      ...(this.refused?.bots ? { refusedBots: this.refused.bots } : {}),
+      ...(this.signingKeyUnreadable && this.canRebind() ? { signingKeyReplaceable: true } : {}),
       ...(previewEnrollment ? { previewEnrollment } : {})
     }
   }
@@ -149,7 +132,10 @@ export abstract class BotDirectoryRegistrationState {
             canActivateHost: this.canActivateHost,
             skipUnownedBots: this.skipUnownedBots,
             isCurrent,
-            onOwnershipRefused: () => (ownershipRefused = isCurrent())
+            onOwnershipRefused: () => (ownershipRefused = isCurrent()),
+            ...(this.rebindAccount !== null && this.rebindAccount === this.syncingAccount
+              ? { reclaim: { attempted: () => (this.rebindAccount = null) } }
+              : {})
           })
         )
         if (!isCurrent()) {
@@ -169,7 +155,7 @@ export abstract class BotDirectoryRegistrationState {
         for (const id of currentBotIds) {
           this.knownBotIds.add(id)
         }
-        const { ids, blockedBy, renewed, canActivateHost } = result.value
+        const { ids, blockedBy, renewed, canActivateHost, refused } = result.value
         this.renewedIds = renewed
         this.canActivateHost = canActivateHost
         // A successful HTTP response can still omit requested cards. Preview has its own admission rules.
@@ -187,7 +173,9 @@ export abstract class BotDirectoryRegistrationState {
           [...ids].sort(),
           blockedBy,
           blockedBy ? 'failed' : 'ready',
-          blockFailure(blockedBy)
+          blockFailure(blockedBy),
+          undefined,
+          refused
         )
       } catch (error) {
         if (!isCurrent()) {
@@ -231,7 +219,8 @@ export abstract class BotDirectoryRegistrationState {
     blockedBy: BotDirectoryBlock | null,
     state: BotDirectorySyncState,
     failure: BotDirectoryFailure | null = null,
-    error?: unknown
+    error?: unknown,
+    refused?: BotDirectoryRegistration['refused']
   ): void {
     const changed =
       state !== this.state ||
@@ -246,15 +235,37 @@ export abstract class BotDirectoryRegistrationState {
     this.blockedBy = blockedBy
     this.state = state
     this.failure = failure
+    // Keep the reasons on screen while the same bots are checked again.
+    this.refused = state === 'syncing' ? this.refused : refused
+    this.signingKeyUnreadable = isUnreadableSigningKeyError(error)
     const retryInMs = state === 'failed' && this.willRetry() ? this.nextDelayMs() : null
     this.retryAt = retryInMs === null ? null : Date.now() + retryInMs
     const accountMatch =
       this.syncingAccount !== null &&
       this.syncingAccount === this.deps.getAccountId?.() &&
       blockedBy !== 'account'
-    traceDirectorySync(state, failure, this.localCount, ids.length, accountMatch, error, retryInMs)
+    traceDirectorySync(
+      state,
+      failure,
+      this.localCount,
+      ids.length,
+      accountMatch,
+      error,
+      retryInMs,
+      refused
+    )
     // A new retry time is a state change for the picker even when the failure repeats.
     this.deps.onRegisteredBotsChanged?.()
+  }
+
+  protected canRebind(): boolean {
+    return Boolean(
+      !this.disposed &&
+      !this.deps.off &&
+      !this.deps.preview &&
+      this.deps.hostRegistration &&
+      this.deps.isSignedIn()
+    )
   }
 
   private willRetry(): boolean {

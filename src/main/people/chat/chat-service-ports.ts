@@ -9,5 +9,6 @@ export type ChatServicePorts = ChatSessionRunnerPorts & {
   onContactRemarkUpdated?: (accountId: string) => void
   onAccountDeleted?: () => void
   refreshBotDirectory?: (manual: boolean) => Promise<void>
+  rebindBots?: (replaceUnreadableKey: boolean) => Promise<boolean>
   botDirectory?: () => Extract<ChatSnapshot, { status: 'ready' }>['botDirectory']
 }

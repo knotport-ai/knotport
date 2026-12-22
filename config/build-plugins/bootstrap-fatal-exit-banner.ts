@@ -26,7 +26,12 @@ export function createBootstrapFatalExitBanner(): string {
   const resolveDefaultBootstrapFatalLogPath = () => {
     let directory
     try {
-      directory = require('electron').app.getPath('userData')
+      const { app } = require('electron')
+      // An unpackaged run starts with the installed app's folder, before it selects its own.
+      directory = app.isPackaged
+        ? app.getPath('userData')
+        : process.env.KNOTPORT_DEV_USER_DATA_PATH ||
+          require('node:path').join(app.getPath('appData'), 'knotport-dev')
     } catch {
       // Why: a bootstrap fault can predate a usable app object; temp still outlives the process.
       directory = require('node:os').tmpdir()

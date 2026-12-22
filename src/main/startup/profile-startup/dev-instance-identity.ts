@@ -16,7 +16,7 @@ export type DevInstanceIdentity = AppIdentity & {
   appName: string
 }
 
-/** Electron fixes the Keychain service before ready. Rename dev only; packaged forks must retain their CFBundleName-derived encryption keys. */
+/** Electron fixes the Keychain service before ready. Rename dev only; packaged forks must keep the manifest name their secrets are sealed under. */
 export function shouldApplyPreReadyAppName(identity: Pick<AppIdentity, 'isDev'>): boolean {
   return identity.isDev
 }

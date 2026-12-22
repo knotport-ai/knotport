@@ -4,7 +4,7 @@ import { botFaceSeed } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
 import { BotIdSchema, type BotId } from '../../../shared/conversations/chat-view'
 import type { BotAccessScope, RegisteredBotSnapshot } from '../../../shared/conversations/chat-wire'
-import type { BotDirectoryBlock } from '../../../shared/conversations/bot-host-wire'
+import type { BotDirectoryBlock, RefusedBot } from '../../../shared/conversations/bot-host-wire'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type {
   RegisterBotPayload,
@@ -19,6 +19,8 @@ export type BotDirectoryRegisterFn = (
 export type BotDirectoryRegistration = {
   ids: readonly BotId[]
   blockedBy: BotDirectoryBlock | null
+  /** Only the signed host protocol says which bots it refused. */
+  refused?: { ids: readonly BotId[]; bots?: readonly RefusedBot[] }
 }
 
 const MAX_DISPLAY_NAME_LENGTH = 120

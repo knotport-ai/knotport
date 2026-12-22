@@ -101,6 +101,7 @@ export function createBenchChatApi(datasets: BenchChatDataset[]): {
   const apiStub = {
     snapshot: () => Promise.resolve(buildSnapshot()),
     refreshBotDirectory: () => Promise.resolve(true),
+    rebindBots: () => Promise.resolve(false),
     onChanged: (cb: (event: ChatChangedEvent) => void) => {
       listeners.add(cb)
       return () => {

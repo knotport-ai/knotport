@@ -32,10 +32,17 @@ export type PersistedSigningKey = {
 export type OwnerCommandSigningKeyErrorCode =
   | 'secret_store_unavailable'
   | 'unseal_failed'
-  | 'recovery_exhausted'
   | 'invalid_key_file'
   | 'key_not_ready'
   | 'key_mismatch'
+
+/** The key file is there but its contents cannot be read, so only its owner can decide to replace it. */
+export function isUnreadableSigningKeyError(error: unknown): boolean {
+  return (
+    error instanceof OwnerCommandSigningKeyError &&
+    (error.code === 'unseal_failed' || error.code === 'invalid_key_file')
+  )
+}
 
 export class OwnerCommandSigningKeyError extends Error {
   readonly code?: OwnerCommandSigningKeyErrorCode
@@ -88,7 +95,8 @@ export function decodeSigningKeyMaterial(payload: PersistedSigningKey) {
   const key = keyObjectFromSeed(Buffer.from(payload.privateKeySeedHex, 'hex'))
   if (key.publicKeyRaw.toString('hex') !== payload.publicKeyHex) {
     throw new OwnerCommandSigningKeyError(
-      'Persisted Ed25519 public key does not match private seed'
+      'Persisted Ed25519 public key does not match private seed',
+      { code: 'invalid_key_file' }
     )
   }
   return key
@@ -104,7 +112,7 @@ export function sealSigningKey(
     : `${RAW_FILE_PREFIX}${Buffer.from(serialized, 'utf8').toString('base64')}\n`
 }
 
-export function isSealedSigningKey(content: string): boolean {
+function isSealedSigningKey(content: string): boolean {
   return content.trim().startsWith(SAFE_STORAGE_PREFIX)
 }
 

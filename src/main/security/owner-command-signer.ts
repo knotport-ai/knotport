@@ -1,15 +1,11 @@
-import {
-  createPublicKey,
-  randomBytes,
-  sign as cryptoSign,
-  verify as cryptoVerify
-} from 'node:crypto'
+import { randomBytes, sign as cryptoSign } from 'node:crypto'
 import type { BotHostChallenge, BotHostOperation } from '../../shared/conversations/bot-host-wire'
 import type { NearbySignedPayload } from '../../shared/conversations/nearby-people-proof'
 import type { ExpectedRuntimeSource } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { getSecretStore, hasSecretStore } from '../../shared/secure-storage/secret-store'
 import { botHostKeyId, previewBotAdmissionSigner, signBotHostOperation } from './bot-host-signature'
 import { signLocalRuntimeOwnerProof } from './local-runtime-owner-proof'
+import { signOwnerQueueFact, verifyOwnerQueueFact } from './local-owner-queue-fact'
 import {
   LEGACY_DEVICE_SIGNING_KEY_PATH,
   deviceKeyProofMessage,
@@ -34,7 +30,11 @@ import type {
   SignedOwnerCommand,
   SignOwnerCommandInput
 } from './owner-command-signer-types'
-import { loadDeviceKey, readOwnerSigningKey } from './owner-signing-key-loader'
+import {
+  loadDeviceKey,
+  readOwnerSigningKey,
+  replaceUnreadableOwnerSigningKey
+} from './owner-signing-key-loader'
 
 export {
   OwnerCommandSigningKeyError,
@@ -60,7 +60,6 @@ export class OwnerCommandSigner {
   private canonicalKey: LoadedKey | null = null
   private canonicalCheck: symbol | null = null
   private loading?: Promise<void>
-  private readonly recoveredPaths = new Map<string, number>()
 
   constructor(options: OwnerCommandSignerOptions = {}) {
     this.configuredFilePath = options.filePath
@@ -105,16 +104,28 @@ export class OwnerCommandSigner {
       this.loaded()
       return
     }
+    await this.track(readOwnerSigningKey, filePath)
+  }
+
+  /** Only for an owner who confirmed it: the cloud treats the new key as another computer. */
+  async replaceUnreadableKey(): Promise<void> {
+    await this.loading?.catch(() => undefined)
+    const filePath = this.configuredFilePath ?? installationDeviceSigningKeyPath()
+    if (this.cached?.filePath !== filePath) {
+      await this.track(replaceUnreadableOwnerSigningKey, filePath)
+    }
+  }
+
+  private async track(load: typeof readOwnerSigningKey, filePath: string): Promise<void> {
     let pending!: Promise<void>
-    pending = readOwnerSigningKey(
+    pending = load({
       filePath,
-      this.legacyFilePath,
-      () => this.secretStore(),
-      this.configuredDeviceId,
-      this.nowUnixSecs,
-      this.recoveredPaths,
-      () => this.loading === pending
-    ).then(({ key }) => {
+      legacyFilePath: this.legacyFilePath,
+      store: () => this.secretStore(),
+      configuredDeviceId: this.configuredDeviceId,
+      nowUnixSecs: this.nowUnixSecs,
+      isCurrent: () => this.loading === pending
+    }).then((key) => {
       if (this.loading !== pending) {
         throw new OwnerCommandSigningKeyError('The signing key load was cancelled')
       }
@@ -171,27 +182,12 @@ export class OwnerCommandSigner {
 
   /** Host-only provenance for a specific saved queue card. This never loads or creates a key. */
   signLocalOwnerQueueFact(fact: string): string | undefined {
-    const key = this.canonicalKey
-    return key
-      ? cryptoSign(
-          null,
-          Buffer.from(`knotport-local-owner-queue/v1\0${fact}`),
-          key.privateKey
-        ).toString('base64url')
-      : undefined
+    return this.canonicalKey ? signOwnerQueueFact(this.canonicalKey.privateKey, fact) : undefined
   }
 
   verifyLocalOwnerQueueFact(fact: string, signature: string): boolean {
-    const key = this.canonicalKey
     return Boolean(
-      key &&
-      /^[A-Za-z0-9_-]{86}$/.test(signature) &&
-      cryptoVerify(
-        null,
-        Buffer.from(`knotport-local-owner-queue/v1\0${fact}`),
-        createPublicKey(key.privateKey),
-        Buffer.from(signature, 'base64url')
-      )
+      this.canonicalKey && verifyOwnerQueueFact(this.canonicalKey.privateKey, fact, signature)
     )
   }
 

@@ -45,6 +45,11 @@ import type {
 export type ChatApi = {
   snapshot: () => Promise<ChatSnapshot>
   refreshBotDirectory: (args: { expectedAccountId: AccountId; manual: boolean }) => Promise<boolean>
+  /** Moves this account's bots here from an offline computer. True once it is done or needs a sign-in. */
+  rebindBots: (args: {
+    expectedAccountId: AccountId
+    replaceUnreadableKey: boolean
+  }) => Promise<boolean>
   onChanged: (callback: (event: ChatChangedEvent) => void) => () => void
   open: (args: {
     person: AccountId

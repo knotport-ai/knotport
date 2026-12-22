@@ -46,8 +46,8 @@ afterEach(async () => {
   }
 })
 
-describe('OwnerCommandSigner undecryptable device-signing-key.enc recovery', () => {
-  it('requires a verified new sign-in to sync bots after recovering a signing key', async () => {
+describe('OwnerCommandSigner with an unreadable device-signing-key.enc', () => {
+  it('needs the owner, then a verified sign-in, before bots sync under a replaced signing key', async () => {
     const path = join(makeTempDir('kp-recovered-host-'), 'device-signing-key.enc')
     const oldSigner = new OwnerCommandSigner({
       filePath: path,
@@ -118,11 +118,18 @@ describe('OwnerCommandSigner undecryptable device-signing-key.enc recovery', () 
         value: await callback({ baseUrl, accessToken: 'synthetic-session' })
       }),
       registerBots,
-      hostRegistration
+      hostRegistration,
+      replaceUnreadableKey: () => recovered.replaceUnreadableKey()
     })
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       await directory.onSignedIn()
+      expect(directory.snapshot()).toMatchObject({
+        failure: 'signing_key_unavailable',
+        blockedBy: null,
+        signingKeyReplaceable: true
+      })
+      expect(await directory.rebind(true)).toBe(true)
       expect(directory.snapshot()).toMatchObject({
         failure: 'activation_required',
         blockedBy: 'sign-in',
@@ -157,98 +164,108 @@ describe('OwnerCommandSigner undecryptable device-signing-key.enc recovery', () 
     }
   })
 
-  it('quarantines an undecryptable key to a 0o600 .unreadable.bak backup, persists a fresh keypair, and reloads cleanly', async () => {
-    const dir = makeTempDir('kp-key-recover-')
+  it('never changes the host key or the file when the saved key cannot be read', async () => {
+    const dir = makeTempDir('kp-key-unreadable-')
     const keyPath = join(dir, 'device-signing-key.enc')
-    const oldStore = makePrefixedSecretStore('OLD_KEYCHAIN_ENTRY:')
-    const newStore = makePrefixedSecretStore('NEW_KEYCHAIN_ENTRY:')
-
-    const oldSigner = new OwnerCommandSigner({
+    const legacyFilePath = join(dir, 'legacy.enc')
+    const original = new OwnerCommandSigner({
       filePath: keyPath,
-      deviceId: 'dev-mac-1',
-      secretStore: oldStore,
-      nowUnixSecs: () => 1_760_000_000
+      secretStore: makePrefixedSecretStore('ORIGINAL:')
     })
-    await oldSigner.ensurePersisted()
-    const oldPub = oldSigner.getOrCreateDeviceSigningPublicKey()
-    const oldCiphertext = readFileSync(keyPath, 'utf8')
+    await original.ensurePersisted()
+    const hostKeyId = original.getOrCreateBotHostKeyId()
+    const sealed = readFileSync(keyPath, 'utf8')
+    // A readable legacy key is not a substitute either: it is a different identity.
+    const otherStore = makePrefixedSecretStore('OTHER:')
+    await new OwnerCommandSigner({
+      filePath: legacyFilePath,
+      secretStore: otherStore
+    }).ensurePersisted()
+    const files = readdirSync(dir).sort()
 
+    // Every launch and every retry within one launch.
+    for (let launch = 0; launch < 3; launch += 1) {
+      const signer = new OwnerCommandSigner({
+        filePath: keyPath,
+        legacyFilePath,
+        secretStore: otherStore
+      })
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await expect(signer.ensurePersisted()).rejects.toMatchObject({
+          name: 'OwnerCommandSigningKeyError',
+          code: 'unseal_failed'
+        })
+        expect(() => signer.getOrCreateBotHostKeyId()).toThrow(OwnerCommandSigningKeyError)
+        signer.clearCache()
+      }
+    }
+    expect(readFileSync(keyPath, 'utf8')).toBe(sealed)
+    expect(readdirSync(dir).sort()).toEqual(files)
+
+    const restored = new OwnerCommandSigner({
+      filePath: keyPath,
+      secretStore: makePrefixedSecretStore('ORIGINAL:')
+    })
+    await restored.ensurePersisted()
+    expect(restored.getOrCreateBotHostKeyId()).toBe(hostKeyId)
+  })
+
+  it.each([
+    ['an empty file', ''],
+    ['an unknown format', 'not a key\n'],
+    ['a damaged payload', `raw1:${Buffer.from('{}').toString('base64')}\n`]
+  ])('keeps %s in place', async (_label, content) => {
+    const dir = makeTempDir('kp-key-damaged-')
+    const keyPath = join(dir, 'device-signing-key.enc')
+    writeFileSync(keyPath, content, { mode: 0o600 })
+    const signer = new OwnerCommandSigner({
+      filePath: keyPath,
+      secretStore: makePrefixedSecretStore('KEY:')
+    })
+    await expect(signer.ensurePersisted()).rejects.toMatchObject({ code: 'invalid_key_file' })
+    expect(readFileSync(keyPath, 'utf8')).toBe(content)
+    expect(readdirSync(dir)).toEqual(['device-signing-key.enc'])
+  })
+
+  it('replaces an unreadable key only on request, keeping the old file as a private backup', async () => {
+    const dir = makeTempDir('kp-key-replace-')
+    const keyPath = join(dir, 'device-signing-key.enc')
+    const newStore = makePrefixedSecretStore('NEW:')
+    const old = new OwnerCommandSigner({
+      filePath: keyPath,
+      secretStore: makePrefixedSecretStore('OLD:')
+    })
+    await old.ensurePersisted()
+    const oldCiphertext = readFileSync(keyPath, 'utf8')
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
-      const recoveredSigner = new OwnerCommandSigner({
-        filePath: keyPath,
-        deviceId: 'dev-mac-1',
-        secretStore: newStore,
-        nowUnixSecs: () => 1_760_000_500
-      })
-      await recoveredSigner.ensurePersisted()
-      const newPub = recoveredSigner.getOrCreateDeviceSigningPublicKey()
-      expect(newPub).not.toBe(oldPub)
-      expect(Buffer.from(newPub, 'base64')).toHaveLength(32)
-
-      const files = readdirSync(dir)
-      const backups = files.filter((name) => name.endsWith('.unreadable.bak'))
+      const signer = new OwnerCommandSigner({ filePath: keyPath, secretStore: newStore })
+      await signer.replaceUnreadableKey()
+      const hostKeyId = signer.getOrCreateBotHostKeyId()
+      expect(hostKeyId).not.toBe(old.getOrCreateBotHostKeyId())
+      const backups = readdirSync(dir).filter((name) => name.endsWith('.unreadable.bak'))
       expect(backups).toHaveLength(1)
-      const backupPath = join(dir, backups[0]!)
-      expect(readFileSync(backupPath, 'utf8')).toBe(oldCiphertext)
+      expect(readFileSync(join(dir, backups[0]!), 'utf8')).toBe(oldCiphertext)
       if (process.platform !== 'win32') {
-        expect(statSync(backupPath).mode & 0o777).toBe(0o600)
+        expect(statSync(join(dir, backups[0]!)).mode & 0o777).toBe(0o600)
         expect(statSync(keyPath).mode & 0o777).toBe(0o600)
       }
-
-      // Structured log must never leak key material or raw ciphertext.
       const logged = JSON.stringify(warnSpy.mock.calls)
-      expect(logged).toContain('device_signing_key_recovered')
-      expect(logged).toContain('unseal_failed')
+      expect(logged).toContain('device_signing_key_replaced')
       expect(logged).not.toContain(oldCiphertext.trim())
       expect(logged).not.toContain('privateKeySeedHex')
 
-      // Subsequent restarts reload the fresh keypair cleanly with zero new backups.
-      const nextInstance = new OwnerCommandSigner({
-        filePath: keyPath,
-        deviceId: 'dev-mac-1',
-        secretStore: newStore
-      })
-      await nextInstance.ensurePersisted()
-      expect(nextInstance.getOrCreateDeviceSigningPublicKey()).toBe(newPub)
-      expect(readdirSync(dir).filter((name) => name.endsWith('.unreadable.bak'))).toHaveLength(1)
+      // A readable key is never replaced, even when asked.
+      const restarted = new OwnerCommandSigner({ filePath: keyPath, secretStore: newStore })
+      await restarted.replaceUnreadableKey()
+      expect(restarted.getOrCreateBotHostKeyId()).toBe(hostKeyId)
+      expect(readdirSync(dir)).toHaveLength(2)
     } finally {
       warnSpy.mockRestore()
     }
   })
 
-  it('guards against infinite regeneration loops when the key file becomes unreadable again', async () => {
-    const dir = makeTempDir('kp-key-loop-guard-')
-    const keyPath = join(dir, 'device-signing-key.enc')
-    const store = makePrefixedSecretStore('ACTIVE_KEYCHAIN:')
-    writeFileSync(keyPath, 'ss1:Y29ycnVwdGVkLWNpcGhlcnRleHQ=\n', { mode: 0o600 })
-
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    try {
-      const signer = new OwnerCommandSigner({
-        filePath: keyPath,
-        deviceId: 'dev-mac-loop',
-        secretStore: store,
-        nowUnixSecs: () => 1_760_001_000
-      })
-      await signer.ensurePersisted()
-      expect(readdirSync(dir).filter((name) => name.endsWith('.unreadable.bak'))).toHaveLength(1)
-
-      // Simulate external corruption again after cache clear on the same signer instance.
-      signer.clearCache()
-      writeFileSync(keyPath, 'ss1:Y29ycnVwdGVkLWFnYWlu\n', { mode: 0o600 })
-      await expect(signer.ensurePersisted()).rejects.toMatchObject({
-        name: 'OwnerCommandSigningKeyError',
-        code: 'recovery_exhausted'
-      })
-      // Must not have created a second backup or entered a regeneration loop.
-      expect(readdirSync(dir).filter((name) => name.endsWith('.unreadable.bak'))).toHaveLength(1)
-    } finally {
-      warnSpy.mockRestore()
-    }
-  })
-
-  it('fails closed without quarantining when SecretStore is unavailable or cannot round-trip', async () => {
+  it('refuses to replace a key while secure storage is unavailable or cannot read back', async () => {
     const dir = makeTempDir('kp-key-fail-closed-')
     const keyPath = join(dir, 'device-signing-key.enc')
     const originalContent = 'ss1:c2VhbGVkLWtleQ==\n'
@@ -259,10 +276,12 @@ describe('OwnerCommandSigner undecryptable device-signing-key.enc recovery', () 
       filePath: keyPath,
       secretStore: makePrefixedSecretStore('KEY:', false)
     })
-    await expect(unavailableSigner.ensurePersisted()).rejects.toMatchObject({
-      name: 'OwnerCommandSigningKeyError',
-      code: 'secret_store_unavailable'
-    })
+    for (const attempt of ['ensurePersisted', 'replaceUnreadableKey'] as const) {
+      await expect(unavailableSigner[attempt]()).rejects.toMatchObject({
+        name: 'OwnerCommandSigningKeyError',
+        code: 'secret_store_unavailable'
+      })
+    }
     expect(readFileSync(keyPath, 'utf8')).toBe(originalContent)
     expect(readdirSync(dir).filter((name) => name.endsWith('.unreadable.bak'))).toHaveLength(0)
 
@@ -275,7 +294,9 @@ describe('OwnerCommandSigner undecryptable device-signing-key.enc recovery', () 
       }
     }
     const brokenSigner = new OwnerCommandSigner({ filePath: keyPath, secretStore: brokenStore })
-    await expect(brokenSigner.ensurePersisted()).rejects.toThrow(OwnerCommandSigningKeyError)
+    await expect(brokenSigner.replaceUnreadableKey()).rejects.toMatchObject({
+      code: 'secret_store_unavailable'
+    })
     expect(readFileSync(keyPath, 'utf8')).toBe(originalContent)
     expect(readdirSync(dir).filter((name) => name.endsWith('.unreadable.bak'))).toHaveLength(0)
   })

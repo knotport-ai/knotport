@@ -41,15 +41,18 @@ describe('ChatService end-to-end orchestration', () => {
     closeAllChatWorkerStores()
   })
 
-  it('refuses directory refresh for an absent or different account', async () => {
+  it('refuses a directory refresh or rebind for an absent or different account', async () => {
     const refreshBotDirectory = vi.fn(async () => {})
+    const rebindBots = vi.fn(async () => true)
     const service = new ChatService({
       client: chatSyncClient(new FakeChatCloud().fetch),
       account: () => AVA,
-      withAuth: async () => ({ status: 'off' }),
+      // Never settles, so the session stays open for every check below.
+      withAuth: () => new Promise(() => {}),
       openStore: (account) => inProcessChatStoreSession(account),
       onChanged: () => {},
-      refreshBotDirectory
+      refreshBotDirectory,
+      rebindBots
     })
     closers.push(() => service.close())
     expect(await service.refreshBotDirectory(AVA, false)).toBe(false)
@@ -58,6 +61,10 @@ describe('ChatService end-to-end orchestration', () => {
     expect(refreshBotDirectory).not.toHaveBeenCalled()
     expect(await service.refreshBotDirectory(AVA, true)).toBe(true)
     expect(refreshBotDirectory).toHaveBeenCalledWith(true)
+    expect(await service.rebindBots(BEN, true)).toBe(false)
+    expect(rebindBots).not.toHaveBeenCalled()
+    expect(await service.rebindBots(AVA, true)).toBe(true)
+    expect(rebindBots).toHaveBeenCalledExactlyOnceWith(true)
   })
 
   it('delivers realtime messages, advances monotonic delivered and read receipts, recovers expired cursors, and handles 4410 account deletion', async () => {

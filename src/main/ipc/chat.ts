@@ -29,6 +29,9 @@ import { CHAT_OFF_RESULT } from '../people/chat/chat-session-runner'
 const RefreshDirectoryArgs = lazyZodSchema(() =>
   z.strictObject({ expectedAccountId: AccountIdSchema, manual: z.boolean() })
 )
+const RebindBotsArgs = lazyZodSchema(() =>
+  z.strictObject({ expectedAccountId: AccountIdSchema, replaceUnreadableKey: z.boolean() })
+)
 const OpenArgs = lazyZodSchema(() =>
   z.object({ person: AccountIdSchema, expectedAccountId: AccountIdSchema.optional() })
 )
@@ -183,6 +186,10 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
   ipc.handle(CHAT_IPC_CHANNELS.refreshBotDirectory, (_event, raw: unknown) => {
     const { expectedAccountId, manual } = RefreshDirectoryArgs.parse(raw)
     return chat.refreshBotDirectory(expectedAccountId, manual)
+  })
+  ipc.handle(CHAT_IPC_CHANNELS.rebindBots, (_event, raw: unknown) => {
+    const { expectedAccountId, replaceUnreadableKey } = RebindBotsArgs.parse(raw)
+    return chat.rebindBots(expectedAccountId, replaceUnreadableKey)
   })
   ipc.handle(CHAT_IPC_CHANNELS.open, (_event, raw: unknown) => {
     const { person, expectedAccountId } = OpenArgs.parse(raw)

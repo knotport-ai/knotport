@@ -307,6 +307,8 @@ export function useDirectChat(
     refreshBotDirectory,
     botDirectoryOff: botDirectory?.off ?? false,
     botDirectoryBlock: botDirectory?.blockedBy ?? null,
+    botDirectoryRefusedBots: botDirectory?.refusedBots,
+    botDirectoryKeyReplaceable: botDirectory?.signingKeyReplaceable,
     previewEnrollment: botDirectory?.previewEnrollment,
     loadingInitial,
     loadingEarlier,
