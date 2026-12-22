@@ -21810,6 +21810,10 @@
       "itemsDeliveries": {
         "detail": "Off, an item closes when its result is delivered.",
         "title": "Ask me to accept deliveries"
+      },
+      "discussionConsult": {
+        "title": "Let my other bots consult this bot during discussions",
+        "detail": "Read-only and private. You approve what they share with another person's bot."
       }
     },
     "setup": {
@@ -29417,7 +29421,35 @@
       "editedAt": "Edited {{time}}",
       "botSyncSigningKeyUnavailable": "Couldn’t unlock this computer’s signing key for cloud sync.",
       "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
-      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access."
+      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "internal instructions",
+          "privateKey": "a private key",
+          "credential": "a credential or secret",
+          "localPath": "a file path on this computer",
+          "ownerInstructions": "your private instructions",
+          "consultQuote": "a long passage copied from another bot's private answer",
+          "consulted": "a local bot's private answer",
+          "ownerAnswer": "your answer",
+          "amount": "an amount of money",
+          "moneyPercentage": "a percentage about money",
+          "email": "an email address",
+          "phone": "a phone number",
+          "schedule": "a deadline, launch or release date",
+          "pathLike": "text that looks like a path"
+        },
+        "basedOn": "Based on: {{sources}}",
+        "blocked": "Can't be shared as written. It contains: {{items}}",
+        "mentions": "It mentions: {{items}}",
+        "title": "Share this with {{owner}}'s Bot?",
+        "editLabel": "Text to send",
+        "share": "Share",
+        "edit": "Edit",
+        "sendEdited": "Send edited text",
+        "cancelEdit": "Cancel",
+        "keepPrivate": "Keep private"
+      }
     },
     "error": {
       "cantAccept": "This request can no longer be accepted.",

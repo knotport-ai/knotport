@@ -1,12 +1,13 @@
 // Whether an outgoing discussion turn may leave this computer. Decided from what the host recorded and
 // from the text itself; the model's own view of what is sensitive is never an input.
+import type { DisclosureReason } from '../../../shared/bots/shared-bot-pending-approvals'
 import { findSensitiveText } from '../shared-groups/outbound-reply-sanitizer'
 import type { DiscussionLedgerRecord } from './discussion-ledger-table'
 
 /** L0 goes out, L1 waits for the owner, L2 is never sent as written. */
 export type DisclosureLevel = 'L0' | 'L1' | 'L2'
 
-export const DISCLOSURE_REASON_TEXT = {
+export const DISCLOSURE_REASON_TEXT: Record<DisclosureReason, string> = {
   internal_markup: 'internal instructions',
   private_key: 'a private key',
   credential: 'a credential or secret',
@@ -21,9 +22,7 @@ export const DISCLOSURE_REASON_TEXT = {
   phone: 'a phone number',
   schedule: 'a deadline, launch or release date',
   path_like: 'text that looks like a path'
-} as const
-
-export type DisclosureReason = keyof typeof DISCLOSURE_REASON_TEXT
+}
 
 export type OutgoingClassification = { level: DisclosureLevel; reasons: DisclosureReason[] }
 

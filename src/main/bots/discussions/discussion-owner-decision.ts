@@ -1,6 +1,9 @@
 // Holds a discussion turn for the bot's own owner: which local bot answer may go out, and the envoy's
 // questions. Asked on the discussion's Bot Item and on the in-chat card, and never shown to the peer.
-import type { SharedBotPendingApprovalKind } from '../../../shared/bots/shared-bot-pending-approvals'
+import type {
+  SharedBotDisclosureBasis,
+  SharedBotPendingApprovalKind
+} from '../../../shared/bots/shared-bot-pending-approvals'
 import { raceOwnerApproval } from '../shared-groups/owner-approval-race'
 import {
   sharedBotPendingApprovals,
@@ -15,10 +18,10 @@ import {
   classifyOutgoing,
   DISCLOSURE_REASON_TEXT,
   privateInstructionsOf,
-  type DisclosureReason,
   type OutgoingClassification
 } from './discussion-disclosure'
-import { DISCUSSION_TURN_MAX_CHARS, truncateAtSentence } from './discussion-directive'
+import { DISCUSSION_TURN_MAX_CHARS } from '../../../shared/conversations/discussion'
+import { truncateAtSentence } from './discussion-directive'
 import type { DiscussionLedgerRecord } from './discussion-ledger-table'
 import type { DiscussionRun } from './discussion-ports'
 
@@ -77,7 +80,7 @@ async function askOwner(
     /** On the card, which shows the text and what is said about it apart. */
     detail: string
     requestText?: string
-    blocked?: boolean
+    disclosure?: SharedBotDisclosureBasis
     options: readonly string[]
     peerOwnerName: string
   }
@@ -118,7 +121,7 @@ async function askOwner(
         detail: ask.detail,
         requesterDisplayName: ask.peerOwnerName,
         ...(ask.requestText !== undefined ? { requestText: ask.requestText } : {}),
-        ...(ask.blocked ? { disclosureBlocked: true } : {}),
+        ...(ask.disclosure ? { disclosure: ask.disclosure } : {}),
         ...(itemUid ? { itemUid } : {}),
         ...(itemNumber !== null ? { itemNumber } : {}),
         createdAt: deps.now?.() ?? Date.now()
@@ -174,31 +177,32 @@ export function askOwnerQuestion(
   })
 }
 
-function listed(reasons: readonly DisclosureReason[]): string {
-  return reasons.map((reason) => DISCLOSURE_REASON_TEXT[reason]).join(' · ')
-}
-
 /** Why the owner is asked: whose private answers may be in the text, and what the text itself shows. */
 function basisOf(
   ledger: readonly DiscussionLedgerRecord[],
   { level, reasons }: OutgoingClassification
-): string {
-  const sources = new Set(
-    ledger.flatMap((record) =>
-      record.kind === 'consult' && record.outcome === 'answered'
-        ? [record.specialistName]
-        : record.kind === 'owner_answer'
-          ? ['your answer']
-          : []
-    )
+): SharedBotDisclosureBasis {
+  const sources = ledger.flatMap((record) =>
+    record.kind === 'consult' && record.outcome === 'answered' ? [record.specialistName] : []
   )
-  const seen = reasons.filter((reason) => reason !== 'consulted' && reason !== 'owner_answer')
+  return {
+    sources: [...new Set(sources)],
+    usesOwnerAnswer: ledger.some((record) => record.kind === 'owner_answer'),
+    contains: reasons.filter((reason) => reason !== 'consulted' && reason !== 'owner_answer'),
+    blocked: level === 'L2'
+  }
+}
+
+/** The basis as the Bot Item shows it. */
+function basisText({ sources, usesOwnerAnswer, contains, blocked }: SharedBotDisclosureBasis) {
+  const from = [...sources, ...(usesOwnerAnswer ? ['your answer'] : [])]
+  const seen = contains.map((reason) => DISCLOSURE_REASON_TEXT[reason]).join(' · ')
   return [
-    ...(sources.size > 0 ? [`Based on: ${[...sources].join(' · ')}`] : []),
-    ...(level === 'L2'
-      ? [`Can't be shared as written. It contains: ${listed(seen)}`]
-      : seen.length > 0
-        ? [`It mentions: ${listed(seen)}`]
+    ...(from.length > 0 ? [`Based on: ${from.join(' · ')}`] : []),
+    ...(blocked
+      ? [`Can't be shared as written. It contains: ${seen}`]
+      : seen
+        ? [`It mentions: ${seen}`]
         : [])
   ].join('\n')
 }
@@ -235,7 +239,8 @@ export async function approveOutgoing(
         decision: written === 'owner' ? 'edited' : 'not_needed'
       }
     }
-    const basis = basisOf(ledger, classification)
+    const disclosure = basisOf(ledger, classification)
+    const basis = basisText(disclosure)
     const answer = await askOwner(run, {
       promptId: args.nextPromptId(),
       kind: 'discussion_disclosure',
@@ -243,7 +248,7 @@ export async function approveOutgoing(
       context: [text, basis].filter(Boolean).join('\n\n'),
       detail: basis,
       requestText: text,
-      blocked,
+      disclosure,
       options: blocked ? [KEEP_PRIVATE_LABEL] : [SHARE_LABEL, KEEP_PRIVATE_LABEL],
       peerOwnerName: args.peerOwnerName
     })

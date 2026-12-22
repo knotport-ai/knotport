@@ -59,6 +59,7 @@ import { BotSharingGroup } from './BotSharingPage'
 import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
+import { BotDiscussionConsultRow } from './BotDiscussionConsultRow'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotSettingsOpenAiDotRow } from './BotOpenAiDotsSettingsPage'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
@@ -100,15 +101,9 @@ function permissionLine(bot: Bot, t: ReturnType<typeof useTranslate>): string {
     : t('settings.bots.permissionSameAsChats', 'Same as chats')
 }
 
-function ScheduleGroup({
-  bot,
-  update,
-  open
-}: {
-  bot: Bot
-  update: Update
-  open: (page: BotSettingsPage) => void
-}): React.JSX.Element {
+type SettingsGroupProps = { bot: Bot; update: Update; open: (page: BotSettingsPage) => void }
+
+function ScheduleGroup({ bot, update, open }: SettingsGroupProps): React.JSX.Element {
   const t = useTranslate()
   const lookAround = botLookAround(bot)
   const tidyUp = botTidyUp(bot)
@@ -178,13 +173,7 @@ function SoulAndMemoryGroup({
   )
 }
 
-function AccessGroup({
-  bot,
-  open
-}: {
-  bot: Bot
-  open: (page: BotSettingsPage) => void
-}): React.JSX.Element {
+function AccessGroup({ bot, update, open }: SettingsGroupProps): React.JSX.Element {
   const t = useTranslate()
   const values = useAccessValues(bot)
   const { view } = useBotTools(bot, 'finished')
@@ -232,6 +221,7 @@ function AccessGroup({
         page="skills"
         onOpen={() => open('skills')}
       />
+      <BotDiscussionConsultRow bot={bot} update={update} />
     </SettingsInsetGroup>
   )
 }
@@ -389,7 +379,7 @@ export function BotSettingsRoot({
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
       {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
-      <AccessGroup bot={bot} open={open} />
+      <AccessGroup bot={bot} update={update} open={open} />
       <BotChiefOfStaffSettingsGroup bot={bot} update={update} />
       <BotSharingGroup bot={bot} open={open} />
       <NotificationsGroup bot={bot} update={update} />

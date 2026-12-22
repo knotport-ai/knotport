@@ -7,7 +7,6 @@ export type DiscussionDirective =
   | { kind: 'ask_owner'; question: string }
   | { kind: 'invalid' }
 
-export const DISCUSSION_TURN_MAX_CHARS = 1_200
 export const DISCUSSION_CONCLUSION_MAX_CHARS = 600
 const MAX_RESPONSE_CHARS = 64_000
 const MAX_QUESTION_CHARS = 4_000

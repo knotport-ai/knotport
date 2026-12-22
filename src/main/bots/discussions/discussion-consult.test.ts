@@ -6,6 +6,7 @@ import { buildConsultPrompt, consultLocalBot, discussionSpecialists } from './di
 type Watch = { emit: (event: unknown) => void; onClosed: (sessionId: string) => void }
 
 const mocks = vi.hoisted(() => ({
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the consult reads only these members, and other values stand for ones the types forbid.
   watch: null as unknown,
   start: vi.fn(async (..._args: unknown[]) => 'consult-session'),
   close: vi.fn(async (..._args: unknown[]) => undefined),
@@ -46,6 +47,7 @@ vi.mock('../shared-groups/shared-bot-pending-approvals', async (importOriginal) 
 }))
 
 const specialist = makeTestBot({ id: 'bot_data', name: 'Data Bot', allowDiscussionConsult: true })
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the consult reads only these members, and other values stand for ones the types forbid.
 const watch = () => mocks.watch as Watch
 const completion = (outcome: string) => ({
   type: 'completion',
@@ -54,6 +56,7 @@ const completion = (outcome: string) => ({
 
 function consult(options: { signal?: AbortSignal; timeoutMs?: number } = {}) {
   return consultLocalBot({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the consult reads only these members, and other values stand for ones the types forbid.
     runtime: {} as KnotportRuntimeService,
     specialist,
     question: 'How large is it?',
@@ -73,6 +76,7 @@ describe('discussionSpecialists', () => {
       specialist,
       makeTestBot({ id: 'bot_off' }),
       makeTestBot({ id: 'bot_paused', allowDiscussionConsult: true, paused: true }),
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the consult reads only these members, and other values stand for ones the types forbid.
       makeTestBot({ id: 'bot_remote', allowDiscussionConsult: true, hostId: 'ssh:box' as never }),
       makeTestBot({ id: 'bot_envoy', allowDiscussionConsult: true })
     ]

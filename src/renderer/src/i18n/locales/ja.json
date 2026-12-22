@@ -29589,7 +29589,11 @@
       "youAndOthers_one": "あなたと他 {{count}} 人",
       "youAndOthers_other": "あなたと他 {{count}} 人",
       "shareAction": "共有",
-      "sharingOn": "オン"
+      "sharingOn": "オン",
+      "discussionConsult": {
+        "title": "ディスカッション中に自分の他のBotがこのBotに相談できるようにする",
+        "detail": "読み取り専用で非公開です。他の人のBotに共有する内容はあなたが承認します。"
+      }
     },
     "failures": {
       "lookUnfinished": "前回の見回りは完了しませんでした。",
@@ -30421,7 +30425,35 @@
       "send": "メッセージを送信",
       "botSyncSigningKeyUnavailable": "クラウド同期用にこのコンピューターの署名キーをロック解除できませんでした。",
       "botLocalReadyCloudSyncPaused": "ローカルボットは利用できます。クラウド共有は再接続後に同期されます。",
-      "botLocalReadySigningKey": "ローカルボットは利用できます。リモート共有には署名キーへのアクセスが必要です。"
+      "botLocalReadySigningKey": "ローカルボットは利用できます。リモート共有には署名キーへのアクセスが必要です。",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "内部の指示",
+          "privateKey": "秘密鍵",
+          "credential": "認証情報またはシークレット",
+          "localPath": "このコンピューターのファイルパス",
+          "ownerInstructions": "あなたの非公開の指示",
+          "consultQuote": "別のBotの非公開の回答から写した長い文章",
+          "consulted": "ローカルBotの非公開の回答",
+          "ownerAnswer": "あなたの回答",
+          "amount": "金額",
+          "moneyPercentage": "金銭に関する割合",
+          "email": "メールアドレス",
+          "phone": "電話番号",
+          "schedule": "期限、公開日、リリース日",
+          "pathLike": "パスのように見える文字列"
+        },
+        "basedOn": "根拠: {{sources}}",
+        "blocked": "このままでは共有できません。含まれるもの: {{items}}",
+        "mentions": "言及されているもの: {{items}}",
+        "title": "これを{{owner}}のBotに共有しますか？",
+        "editLabel": "送信するテキスト",
+        "share": "共有",
+        "edit": "編集",
+        "sendEdited": "編集したテキストを送信",
+        "cancelEdit": "キャンセル",
+        "keepPrivate": "非公開のままにする"
+      }
     },
     "error": {
       "off": "この操作には Knotport へのサインインが必要です。",

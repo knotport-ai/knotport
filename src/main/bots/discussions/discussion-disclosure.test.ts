@@ -61,6 +61,7 @@ describe('classifyOutgoing', () => {
   })
 
   it('stays free when the specialist never answered', () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the outcome is one the ledger writes.
     const unanswered = { ...consult(''), outcome: 'no_answer' } as DiscussionLedgerRecord
     expect(classifyOutgoing({ text: 'Sounds good.', ledger: [unanswered] }).level).toBe('L0')
   })

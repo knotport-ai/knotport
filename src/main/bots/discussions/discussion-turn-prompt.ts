@@ -1,6 +1,6 @@
 // What an envoy is told for one turn of a discussion with another person's bot.
-import { sanitizePromptForToolPolicy } from '../shared-groups/non-owner-tool-policy'
 import {
+  sanitizePromptForToolPolicy,
   wrapUntrustedPeerBotPayload,
   type ResolvedTurnToolPolicy
 } from '../shared-groups/non-owner-tool-policy'

@@ -22,7 +22,9 @@ function read(pages: object[][]) {
       value: { messages: pages[page]!, hasMore, nextBeforeSequence: hasMore ? page + 1 : null }
     }
   })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the transcript reads only these members.
   const chat = { snapshot: () => ({ status: 'off' }), history } as unknown as ChatService
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the transcript reads only these members.
   const claimed = {
     conversation_id: 'c1',
     bot_id: 'bot_self',

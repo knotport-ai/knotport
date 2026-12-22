@@ -2,6 +2,7 @@
 // confined session that only writes text; the host proxies every private question it has, holds what
 // comes back for the owner, and never settles the delegation until the discussion concludes.
 import { resolveDeliverableBotReply } from '../../../shared/bot-quiet-result'
+import { DISCUSSION_TURN_MAX_CHARS } from '../../../shared/conversations/discussion'
 import { isConfinedTurnPolicy } from '../shared-groups/non-owner-tool-policy'
 import { publishClaimedBotReply } from '../shared-groups/shared-group-bot-reply-publication'
 import { acceptRunDelegation } from '../shared-groups/shared-group-bot-delegation-lifecycle'
@@ -12,7 +13,6 @@ import { openLedger } from './discussion-turn-ledger'
 import { isPrivatelyInformed } from './discussion-disclosure'
 import {
   DISCUSSION_CONCLUSION_MAX_CHARS,
-  DISCUSSION_TURN_MAX_CHARS,
   discussionPlainText,
   parseDiscussionDirective,
   truncateAtSentence

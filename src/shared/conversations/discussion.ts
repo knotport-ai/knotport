@@ -8,6 +8,7 @@ export const BOT_DISCUSSION_PROTOCOL_VERSION = 1
 export const DISCUSSION_MIN_TURNS = 2
 export const DISCUSSION_MAX_TURNS = 20
 export const DISCUSSION_MAX_TOPIC_CHARS = 240
+export const DISCUSSION_TURN_MAX_CHARS = 1_200
 
 // Open strings on purpose: a value a later server adds must never make a whole snapshot unreadable.
 export const DiscussionSnapshotWire = lazyZodSchema(() =>
@@ -104,14 +105,14 @@ export type DiscussionEventView = {
   createdAt: string
 }
 
-const PAUSE_REASONS: ReadonlySet<string> = new Set(['budget', 'owner', 'admin', 'stalled'])
-const OUTCOMES: ReadonlySet<string> = new Set(['concluded', 'stopped', 'turn_limit', 'expired'])
+const PAUSE_REASONS = ['budget', 'owner', 'admin', 'stalled'] as const
+const OUTCOMES = ['concluded', 'stopped', 'turn_limit', 'expired'] as const
 
 function knownOrOther<T extends string>(
   value: string | null | undefined,
-  known: ReadonlySet<string>
+  known: readonly T[]
 ): T | 'other' {
-  return value && known.has(value) ? (value as T) : 'other'
+  return known.find((word) => word === value) ?? 'other'
 }
 
 /** Reads a snapshot from a server that may be newer: unknown words become `other`, and an unknown phase
@@ -130,14 +131,8 @@ export function toDiscussionView(
     threadId: wire.thread_id,
     topic: wire.topic,
     phase,
-    pauseReason:
-      phase === 'paused'
-        ? knownOrOther<Exclude<DiscussionPauseReason, 'other'>>(wire.pause_reason, PAUSE_REASONS)
-        : null,
-    outcome:
-      phase === 'closed'
-        ? knownOrOther<Exclude<DiscussionOutcome, 'other'>>(wire.outcome, OUTCOMES)
-        : null,
+    pauseReason: phase === 'paused' ? knownOrOther(wire.pause_reason, PAUSE_REASONS) : null,
+    outcome: phase === 'closed' ? knownOrOther(wire.outcome, OUTCOMES) : null,
     turnCount: wire.turn_count,
     turnBudget: wire.turn_budget,
     maxTurns: wire.max_turns,
@@ -147,6 +142,22 @@ export function toDiscussionView(
     lastTurnMessageId: wire.last_turn_message_id ?? null,
     expiresAt: wire.expires_at,
     version: wire.version
+  }
+}
+
+/** The bot whose owner a paused discussion waits for, or null when neither can restart it alone. */
+export function discussionWaitsOnBot(view: DiscussionView): string | null {
+  switch (view.pauseReason) {
+    case 'budget':
+      // Either owner may continue; the one who opened it is asked, so one pause never asks twice.
+      return view.initiatorBotId
+    case 'owner':
+    case 'stalled':
+      return view.nextSpeakerBotId
+    case 'admin':
+    case 'other':
+    case null:
+      return null
   }
 }
 

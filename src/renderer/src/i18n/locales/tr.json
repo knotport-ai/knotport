@@ -28934,7 +28934,11 @@
       "accountChecking": "Kontrol ediliyor…",
       "noHome": "{{name}} botunun kişilik ve bellek dosyaları buradan açılamıyor. Bu dosyalar {{path}} konumundaki klasöründe tutulur.",
       "unreadOffline": "{{host}} yeniden bağlandığında {{file}} açılır.",
-      "items": "Öğeler"
+      "items": "Öğeler",
+      "discussionConsult": {
+        "title": "Diğer botlarımın tartışmalarda bu bota danışmasına izin ver",
+        "detail": "Salt okunur ve özel. Başka birinin botuyla paylaştıklarını siz onaylarsınız."
+      }
     },
     "share": {
       "cancelSignIn": "Oturum açmayı iptal et",
@@ -31261,7 +31265,35 @@
       "send": "Mesaj gönder",
       "botSyncSigningKeyUnavailable": "Bulut eşitlemesi için bu bilgisayarın imzalama anahtarı açılamadı.",
       "botLocalReadyCloudSyncPaused": "Yerel botlar hazır. Bulut paylaşımı yeniden bağlanıldığında eşitlenecek.",
-      "botLocalReadySigningKey": "Yerel botlar hazır. Uzaktan paylaşım için imzalama anahtarı erişimi gerekiyor."
+      "botLocalReadySigningKey": "Yerel botlar hazır. Uzaktan paylaşım için imzalama anahtarı erişimi gerekiyor.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "iç talimatlar",
+          "privateKey": "özel anahtar",
+          "credential": "kimlik bilgisi veya gizli değer",
+          "localPath": "bu bilgisayardaki bir dosya yolu",
+          "ownerInstructions": "özel talimatlarınız",
+          "consultQuote": "başka bir botun özel yanıtından kopyalanmış uzun bir bölüm",
+          "consulted": "yerel bir botun özel yanıtı",
+          "ownerAnswer": "yanıtınız",
+          "amount": "para tutarı",
+          "moneyPercentage": "parayla ilgili bir yüzde",
+          "email": "e-posta adresi",
+          "phone": "telefon numarası",
+          "schedule": "son tarih, lansman veya yayın tarihi",
+          "pathLike": "dosya yoluna benzeyen metin"
+        },
+        "basedOn": "Dayanak: {{sources}}",
+        "blocked": "Bu haliyle paylaşılamaz. İçerdikleri: {{items}}",
+        "mentions": "Bahsedilenler: {{items}}",
+        "title": "Bu, {{owner}} adlı kişinin Bot’u ile paylaşılsın mı?",
+        "editLabel": "Gönderilecek metin",
+        "share": "Paylaş",
+        "edit": "Düzenle",
+        "sendEdited": "Düzenlenen metni gönder",
+        "cancelEdit": "İptal",
+        "keepPrivate": "Gizli tut"
+      }
     },
     "error": {
       "off": "Bunu yapmak için Knotport’ta oturum açın.",

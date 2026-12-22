@@ -19,7 +19,9 @@ it('sends the flags of `knotport bot discuss` with the calling chat', async () =
   vi.stubEnv(KNOTPORT_AGENT_SESSION_ID_ENV, SESSION)
   const call = vi.fn(async () => ({ result: { delegation: DELEGATION } }))
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the command reads only these members.
   await BOT_DISCUSS_HANDLERS['bot discuss']!({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the command reads only these members.
     client: { call } as never,
     cwd: process.cwd(),
     json: false,

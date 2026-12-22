@@ -70,7 +70,8 @@ describe('a discussion turn', () => {
       promptId: `disclose:${RUN_ID}:1`,
       title: "Share this with Ann's Bot?",
       requestText: 'Ours is large, so use Parquet.',
-      detail: 'Based on: Data Bot'
+      detail: 'Based on: Data Bot',
+      disclosure: { sources: ['Data Bot'], usesOwnerAnswer: false, contains: [], blocked: false }
     })
     expect(run.sent()).toEqual([])
     expect(run.turns[1]!.prompt).toContain('It is 40 GB today.')
@@ -121,7 +122,7 @@ describe('a discussion turn', () => {
     const run = makeDiscussionRun({ responses: [reply('It is in /Users/olive/export.csv')] })
     const done = run.start()
     const first = await run.pending()
-    expect(first).toMatchObject({ disclosureBlocked: true })
+    expect(first).toMatchObject({ disclosure: { blocked: true, contains: ['local_path'] } })
     expect(first.detail).toContain('a file path on this computer')
     run.answerOnCard({ decision: 'approve' })
     await run.pending()
@@ -286,6 +287,7 @@ describe('a discussion run that does not finish', () => {
     ['as an owner request', { requester: 'owner' }],
     ['without the discussion port', { withPort: false }]
   ])('refuses to run %s', async (_name, how) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a well-formed account id.
     const owner = 'acct_11111111111111111111111111111111' as never
     const run = makeDiscussionRun({
       responses: [reply('Hi.')],

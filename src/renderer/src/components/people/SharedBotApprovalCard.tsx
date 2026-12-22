@@ -17,6 +17,7 @@ import type {
 } from '../../../../shared/bots/shared-bot-pending-approvals'
 import { botFaceSrc } from '../bots/bot-avatar-image'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
+import { SharedBotDisclosureCard } from './SharedBotDisclosureCard'
 import { SharedBotNonOwnerApprovalCard } from './SharedBotNonOwnerApprovalCard'
 import {
   respondToSharedBotApproval,
@@ -73,6 +74,16 @@ export function SharedBotApprovalCard({
   if (approval.kind === 'non_owner_request') {
     return (
       <SharedBotNonOwnerApprovalCard
+        approval={approval}
+        bot={bot}
+        compact={compact}
+        onRespond={onRespond}
+      />
+    )
+  }
+  if (approval.kind === 'discussion_disclosure') {
+    return (
+      <SharedBotDisclosureCard
         approval={approval}
         bot={bot}
         compact={compact}

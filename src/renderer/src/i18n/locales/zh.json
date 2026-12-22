@@ -30122,6 +30122,10 @@
       "itemsDeliveries": {
         "detail": "关闭时，结果交付后事项会自动关闭。",
         "title": "交付需由我接受"
+      },
+      "discussionConsult": {
+        "title": "允许我的其他 Bot 在讨论时咨询此 Bot",
+        "detail": "只读且私密。它们分享给他人 Bot 的内容由你批准。"
       }
     },
     "cloudSignIn": {
@@ -31966,7 +31970,35 @@
       "editedAt": "编辑于 {{time}}",
       "botSyncSigningKeyUnavailable": "无法解锁此电脑的签名密钥以进行云端同步。",
       "botLocalReadyCloudSyncPaused": "本地机器人已就绪，重新连接后将自动同步云端共享。",
-      "botLocalReadySigningKey": "本地机器人已就绪，远程共享需要访问签名密钥。"
+      "botLocalReadySigningKey": "本地机器人已就绪，远程共享需要访问签名密钥。",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "内部指令",
+          "privateKey": "私钥",
+          "credential": "凭据或密钥",
+          "localPath": "这台电脑上的文件路径",
+          "ownerInstructions": "你的私密指令",
+          "consultQuote": "从另一个 Bot 的私密回答中复制的长段文字",
+          "consulted": "本地 Bot 的私密回答",
+          "ownerAnswer": "你的回答",
+          "amount": "金额",
+          "moneyPercentage": "与资金相关的百分比",
+          "email": "电子邮件地址",
+          "phone": "电话号码",
+          "schedule": "截止、上线或发布日期",
+          "pathLike": "疑似路径的文字"
+        },
+        "basedOn": "依据：{{sources}}",
+        "blocked": "不能按原文分享。其中包含：{{items}}",
+        "mentions": "其中提到：{{items}}",
+        "title": "要将这段内容分享给 {{owner}} 的 Bot 吗？",
+        "editLabel": "要发送的内容",
+        "share": "分享",
+        "edit": "编辑",
+        "sendEdited": "发送编辑后的内容",
+        "cancelEdit": "取消",
+        "keepPrivate": "保密"
+      }
     },
     "error": {
       "off": "请先登录 Knotport。",

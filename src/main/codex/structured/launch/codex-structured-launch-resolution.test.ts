@@ -137,6 +137,7 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
           commandSettings: () => ({}),
           readOnly: null,
           toolFree: false,
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the launch reads only these members of the policy.
           confinedPolicy: { confined: true, ...(discussionId ? { discussionId } : {}) } as never
         },
         {

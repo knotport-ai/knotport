@@ -29811,7 +29811,11 @@
       "youAndOthers_one": "Du und {{count}} weitere Person",
       "youAndOthers_other": "Du und {{count}} weitere Personen",
       "shareAction": "Teilen",
-      "sharingOn": "Ein"
+      "sharingOn": "Ein",
+      "discussionConsult": {
+        "title": "Meine anderen Bots dürfen diesen Bot bei Diskussionen befragen",
+        "detail": "Nur lesend und privat. Du genehmigst, was sie mit dem Bot einer anderen Person teilen."
+      }
     },
     "failures": {
       "lookUnfinished": "Das letzte Umsehen wurde nicht beendet.",
@@ -30830,7 +30834,35 @@
       "send": "Nachricht senden",
       "botSyncSigningKeyUnavailable": "Der Signierschlüssel dieses Computers konnte für die Cloud-Synchronisierung nicht entsperrt werden.",
       "botLocalReadyCloudSyncPaused": "Lokale Bots sind bereit. Cloud-Freigabe wird nach erneuter Verbindung synchronisiert.",
-      "botLocalReadySigningKey": "Lokale Bots sind bereit. Für die Remote-Freigabe wird Zugriff auf den Signierschlüssel benötigt."
+      "botLocalReadySigningKey": "Lokale Bots sind bereit. Für die Remote-Freigabe wird Zugriff auf den Signierschlüssel benötigt.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "interne Anweisungen",
+          "privateKey": "einen privaten Schlüssel",
+          "credential": "Zugangsdaten oder ein Geheimnis",
+          "localPath": "einen Dateipfad auf diesem Computer",
+          "ownerInstructions": "deine privaten Anweisungen",
+          "consultQuote": "eine lange Passage aus der privaten Antwort eines anderen Bots",
+          "consulted": "die private Antwort eines lokalen Bots",
+          "ownerAnswer": "deine Antwort",
+          "amount": "einen Geldbetrag",
+          "moneyPercentage": "einen Prozentsatz zu Geld",
+          "email": "eine E-Mail-Adresse",
+          "phone": "eine Telefonnummer",
+          "schedule": "eine Frist, ein Start- oder Veröffentlichungsdatum",
+          "pathLike": "Text, der wie ein Pfad aussieht"
+        },
+        "basedOn": "Basiert auf: {{sources}}",
+        "blocked": "Kann so nicht geteilt werden. Enthält: {{items}}",
+        "mentions": "Erwähnt: {{items}}",
+        "title": "Das mit dem Bot von {{owner}} teilen?",
+        "editLabel": "Zu sendender Text",
+        "share": "Teilen",
+        "edit": "Bearbeiten",
+        "sendEdited": "Bearbeiteten Text senden",
+        "cancelEdit": "Abbrechen",
+        "keepPrivate": "Privat halten"
+      }
     },
     "error": {
       "off": "Melde dich bei Knotport an, um das zu tun.",

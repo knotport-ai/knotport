@@ -9,9 +9,11 @@ const INVITEE = BotIdSchema.parse('bot_invitee')
 
 function setUp() {
   const projector = { markWorking: vi.fn(), markWaiting: vi.fn(), markNeedsOwner: vi.fn() }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the status calls and reads only these members.
   const status = new DiscussionItemStatus(projector as unknown as SharedGroupBotItemProjector)
   const sync = (botId: typeof INITIATOR, discussion: object | undefined, state = 'accepted') =>
     status.sync(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the status calls and reads only these members.
       {
         delegation_id: 'd1',
         state,

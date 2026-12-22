@@ -34,10 +34,12 @@ function setUp(answer: unknown) {
   const create = vi.fn(async (_input: object) => answer)
   const discussionLedgerAdd = vi.fn()
   const store = vi.fn((_scope: object) => ({ discussionLedgerAdd }))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the method reads only these members.
   installActiveChatService({
     delegations: { create },
     snapshot: () => ({ status: 'off' })
   } as unknown as ChatService)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the method reads only these members.
   const context = {
     runtime: {
       bots: { assertEnabled: () => {}, list: () => [bot] },

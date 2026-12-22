@@ -313,6 +313,86 @@ it('projects shared approvals for the active member and settles all three kinds 
   expect(openDecisions(await shadow.snapshot())).toEqual([])
 })
 
+it('offers a discussion turn on the phone only when its whole text fits, and never sends a typed reason', async () => {
+  fixture.nativeHost.mockReturnValue({
+    deps: { store: { listHeldSessionIds: () => [], getConversation: () => ({ currentFence: 1 }) } },
+    subscribeTurnCompletions: () => () => {},
+    currentWork: async () => ({ actionablePrompts: () => [] }),
+    respondToPrompt: vi.fn()
+  })
+  const { runtime, nextWake } = await start()
+  const resolvers = { short: vi.fn(), long: vi.fn(), blocked: vi.fn() }
+  const texts = {
+    short: 'We can keep the event.',
+    long: 'Budget detail. '.repeat(40),
+    blocked: 'x'
+  }
+  const added = nextWake()
+  for (const id of ['short', 'long', 'blocked'] as const) {
+    sharedBotPendingApprovals.registerLocalApproval(
+      {
+        sessionId: 'shared-session',
+        promptId: id,
+        conversationId: 'conversation',
+        botId: 'bot',
+        botName: 'Sample Bot',
+        ownerAccountId: fixture.account,
+        ownerRequest: true,
+        runId: 'run',
+        createdAt: 1,
+        kind: 'discussion_disclosure',
+        title: 'Share this?',
+        requestText: texts[id],
+        disclosure: {
+          sources: [],
+          usesOwnerAnswer: false,
+          contains: [],
+          blocked: id === 'blocked'
+        }
+      },
+      resolvers[id]
+    )
+  }
+  const snapshot = await added
+  const decisionOf = (promptId: string) =>
+    openDecisions(snapshot).find(({ attention }) => attention.id.endsWith(`:${promptId}`))!
+  const choiceIds = (promptId: string) => {
+    const { attention } = decisionOf(promptId)
+    return attention.kind === 'decision' && attention.choices?.map(({ id }) => id)
+  }
+  expect(choiceIds('short')).toEqual(['approve', 'deny'])
+  expect(choiceIds('long')).toEqual(['deny'])
+  expect(choiceIds('blocked')).toEqual(['deny'])
+
+  const authority = getGatewayCommandAuthority(runtime)!
+  const answer = (promptId: string, choiceId: string) =>
+    authority.submit(
+      {
+        schemaVersion: 1,
+        type: 'answerDecision',
+        targetGatewayId: snapshot.cursor.sourceGatewayId,
+        authorityEpoch: snapshot.authorityEpoch,
+        clientOperationKey: randomUUID(),
+        expiresAt: Date.now() + 60_000,
+        attentionId: decisionOf(promptId).attention.id,
+        expectedRevision: decisionOf(promptId).revision,
+        answer: { kind: 'choice', choiceId, reason: 'not for them' }
+      },
+      {
+        id: fixture.account,
+        actor: { accountId: fixture.account, deviceId: 'phone' },
+        channel: 'pairedDevice',
+        isCurrentOwner: () => true
+      }
+    )
+  expect((await answer('long', 'approve')).status).toBe('refused')
+  expect((await answer('blocked', 'approve')).status).toBe('refused')
+  expect((await answer('short', 'approve')).status).toBe('applied')
+  expect(resolvers.short).toHaveBeenCalledExactlyOnceWith({ decision: 'approve' })
+  expect(resolvers.long).not.toHaveBeenCalled()
+  expect(resolvers.blocked).not.toHaveBeenCalled()
+})
+
 it('omits empty choices on multi-question shared approvals and refuses partial single-question answers', async () => {
   const multiQuestion: AgentJournalRenderItem = {
     itemId: 'multi-q',

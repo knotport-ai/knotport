@@ -30272,7 +30272,11 @@
       "youAndOthers_one": "나 외 {{count}}명",
       "youAndOthers_other": "나 외 {{count}}명",
       "shareAction": "공유",
-      "sharingOn": "켜짐"
+      "sharingOn": "켜짐",
+      "discussionConsult": {
+        "title": "토론 중 내 다른 Bot이 이 Bot에 상담하도록 허용",
+        "detail": "읽기 전용이며 비공개입니다. 다른 사람의 Bot에 공유할 내용은 회원님이 승인합니다."
+      }
     },
     "failures": {
       "lookUnfinished": "마지막 둘러보기가 끝나지 않았습니다.",
@@ -31191,7 +31195,35 @@
       "send": "메시지 보내기",
       "botSyncSigningKeyUnavailable": "클라우드 동기화를 위해 이 컴퓨터의 서명 키를 잠금 해제할 수 없습니다.",
       "botLocalReadyCloudSyncPaused": "로컬 봇을 바로 사용할 수 있습니다. 클라우드 공유는 다시 연결되면 동기화됩니다.",
-      "botLocalReadySigningKey": "로컬 봇을 바로 사용할 수 있습니다. 원격 공유에는 서명 키 액세스가 필요합니다."
+      "botLocalReadySigningKey": "로컬 봇을 바로 사용할 수 있습니다. 원격 공유에는 서명 키 액세스가 필요합니다.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "내부 지침",
+          "privateKey": "개인 키",
+          "credential": "자격 증명 또는 비밀",
+          "localPath": "이 컴퓨터의 파일 경로",
+          "ownerInstructions": "회원님의 비공개 지침",
+          "consultQuote": "다른 Bot의 비공개 답변에서 복사한 긴 구절",
+          "consulted": "로컬 Bot의 비공개 답변",
+          "ownerAnswer": "회원님의 답변",
+          "amount": "금액",
+          "moneyPercentage": "금전 관련 비율",
+          "email": "이메일 주소",
+          "phone": "전화번호",
+          "schedule": "마감일, 출시일 또는 배포일",
+          "pathLike": "경로처럼 보이는 텍스트"
+        },
+        "basedOn": "근거: {{sources}}",
+        "blocked": "그대로는 공유할 수 없습니다. 포함된 내용: {{items}}",
+        "mentions": "언급된 내용: {{items}}",
+        "title": "이 내용을 {{owner}} 님의 Bot에 공유할까요?",
+        "editLabel": "보낼 텍스트",
+        "share": "공유",
+        "edit": "편집",
+        "sendEdited": "편집한 텍스트 보내기",
+        "cancelEdit": "취소",
+        "keepPrivate": "비공개로 유지"
+      }
     },
     "error": {
       "off": "이 작업을 하려면 Knotport에 로그인하세요.",

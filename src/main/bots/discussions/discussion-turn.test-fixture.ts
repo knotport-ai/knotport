@@ -206,6 +206,7 @@ export function makeDiscussionRun(options: {
     registry,
     turns,
     start: () =>
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the runner reads only these members of the fixture.
       runner.handleSyncEvent({ kind: 'agent_run.queued', run: claimed } as unknown as Parameters<
         SharedGroupBotRunner['handleSyncEvent']
       >[0]),
@@ -219,6 +220,7 @@ export function makeDiscussionRun(options: {
     answerOnItem: (event: BotItemOwnerResponseEvent) => itemReply?.(event),
     sent: () =>
       api.sendBotReply.mock.calls.map(
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the runner reads only these members of the fixture.
         (call) => (call as unknown as [SyncAuth, { body: string; metadata: object }])[1]
       )
   }

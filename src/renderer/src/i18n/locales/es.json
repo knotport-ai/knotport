@@ -30442,7 +30442,11 @@
       "youAndOthers_other": "Tú y {{count}} personas más",
       "youAndOthers_many": "Tú y {{count}} personas más",
       "shareAction": "Compartir",
-      "sharingOn": "Activado"
+      "sharingOn": "Activado",
+      "discussionConsult": {
+        "title": "Permitir que mis otros bots consulten a este bot durante las discusiones",
+        "detail": "Solo lectura y privado. Tú apruebas lo que comparten con el bot de otra persona."
+      }
     },
     "failures": {
       "lookUnfinished": "La última revisión no terminó.",
@@ -31342,7 +31346,35 @@
       "send": "Enviar mensaje",
       "botSyncSigningKeyUnavailable": "No se pudo desbloquear la clave de firma de este equipo para la sincronización en la nube.",
       "botLocalReadyCloudSyncPaused": "Los bots locales están listos. El uso compartido en la nube se sincronizará al reconectar.",
-      "botLocalReadySigningKey": "Los bots locales están listos. El uso compartido remoto requiere acceso a la clave de firma."
+      "botLocalReadySigningKey": "Los bots locales están listos. El uso compartido remoto requiere acceso a la clave de firma.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "instrucciones internas",
+          "privateKey": "una clave privada",
+          "credential": "una credencial o un secreto",
+          "localPath": "una ruta de archivo de este ordenador",
+          "ownerInstructions": "tus instrucciones privadas",
+          "consultQuote": "un pasaje largo copiado de la respuesta privada de otro bot",
+          "consulted": "la respuesta privada de un bot local",
+          "ownerAnswer": "tu respuesta",
+          "amount": "una cantidad de dinero",
+          "moneyPercentage": "un porcentaje sobre dinero",
+          "email": "una dirección de correo electrónico",
+          "phone": "un número de teléfono",
+          "schedule": "una fecha límite, de lanzamiento o de publicación",
+          "pathLike": "texto que parece una ruta"
+        },
+        "basedOn": "Basado en: {{sources}}",
+        "blocked": "No se puede compartir tal cual. Contiene: {{items}}",
+        "mentions": "Menciona: {{items}}",
+        "title": "¿Compartir esto con el Bot de {{owner}}?",
+        "editLabel": "Texto que se enviará",
+        "share": "Compartir",
+        "edit": "Editar",
+        "sendEdited": "Enviar texto editado",
+        "cancelEdit": "Cancelar",
+        "keepPrivate": "Mantener en privado"
+      }
     },
     "error": {
       "off": "Inicia sesión en Knotport para hacer esto.",
