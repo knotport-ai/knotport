@@ -28243,6 +28243,7 @@
       "paused": "已暫停",
       "reading": "正在閱讀你的訊息",
       "replying": "正在回覆",
+      "activityIn": "{{text}} · 在「{{place}}」對話中",
       "replyingIn": "正在 {{place}} 中回覆",
       "replyingOn": "正在 {{place}} 上回覆",
       "waitingCount": "等待中的事件：{{count}}",

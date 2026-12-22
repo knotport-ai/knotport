@@ -21664,6 +21664,7 @@
       "reading": "Reading your message",
       "rename": "Rename",
       "replying": "Replying",
+      "activityIn": "{{text}} · in {{place}}",
       "replyingIn": "Replying in {{place}}",
       "replyingOn": "Replying on {{place}}",
       "resume": "Resume bot",

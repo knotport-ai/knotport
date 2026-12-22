@@ -26,7 +26,11 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { formatWaitTime } from './bot-wait-copy'
 import { CONNECTOR_SOURCE_ICONS } from '../native-chat/NativeChatConnectorAskerTag'
 import { selectBotRowLine, type BotRowLine, type BotRowPlace } from './bot-row-activity-line'
-import { botRowLineText, botRowReplyingAt } from '../../../../shared/bots/bot-row-line'
+import {
+  botRowActivityAt,
+  botRowLineText,
+  botRowReplyingAt
+} from '../../../../shared/bots/bot-row-line'
 import { countLiveBotWorkspaces } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { useBotStatusWorkerWorkspaces, useLiveWorkspaceStatuses } from './use-bot-worker-statuses'
 import { useBotOthersWorkScope, useBotOwnChats } from '@/lib/bot-own-work'
@@ -183,7 +187,7 @@ export function useBotRowLine(
     },
     t
   )
-  const limit = botRowLimit(stop, line, busy, bot.chatSessionId, t)
+  const limit = botRowLimit(stop, line, busy, bot.chatSessionId, links, t)
   return { line, limit, now, needsYou: hasNeedsYou, needsYouCount, activeTaskCount, workers }
 }
 
@@ -255,30 +259,15 @@ export function BotRowLineText({
     return <>{botHostDownText(t, down)}</>
   }
   if (limit) {
-    return (
-      <>
-        {limit.place ? (
-          <>
-            <span className="font-medium text-foreground">{limit.place}</span>
-            {' · '}
-          </>
-        ) : null}
-        {usageLimitStopText(t, limit.stop)}
-      </>
-    )
+    const stopText = usageLimitStopText(t, limit.stop)
+    return limit.place ? <ActivityAtLabel place={limit.place} text={stopText} /> : <>{stopText}</>
   }
   if (line?.kind === 'activity' && line.place) {
     const cleanText = formatPlainTextPreview(line.text)
-    return (
-      <>
-        <BotRowPlaceLabel place={line.place} />
-        {cleanText ? (
-          <>
-            {' · '}
-            {cleanText}
-          </>
-        ) : null}
-      </>
+    return cleanText ? (
+      <ActivityAtLabel place={line.place} text={cleanText} />
+    ) : (
+      <BotRowPlaceLabel place={line.place} />
     )
   }
   if (line?.kind === 'replying' && line.place) {
@@ -339,7 +328,17 @@ const PLACE_SLOT = '\u0000'
 
 function ReplyingAtLabel({ place }: { place: BotRowPlace }): React.JSX.Element {
   const t = useTranslate()
-  const [before = '', after = ''] = botRowReplyingAt(t, place, PLACE_SLOT).split(PLACE_SLOT)
+  return <PlaceInWords place={place} words={botRowReplyingAt(t, place, PLACE_SLOT)} />
+}
+
+function ActivityAtLabel({ place, text }: { place: BotRowPlace; text: string }): React.JSX.Element {
+  const t = useTranslate()
+  return <PlaceInWords place={place} words={botRowActivityAt(t, place, text, PLACE_SLOT)} />
+}
+
+/** `words` with the place's label and icon where they hold `PLACE_SLOT`. */
+function PlaceInWords({ place, words }: { place: BotRowPlace; words: string }): React.JSX.Element {
+  const [before = '', after = ''] = words.split(PLACE_SLOT)
   return (
     <>
       {before}

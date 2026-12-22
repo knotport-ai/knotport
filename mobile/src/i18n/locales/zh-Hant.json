@@ -7662,6 +7662,7 @@
       "newDraft": "設定一個自動化，用來 "
     },
     "row": {
+      "activityIn": "{{text}} · 在「{{place}}」對話中",
       "replyingIn": "正在 {{place}} 中回覆",
       "replyingOn": "正在 {{place}} 上回覆",
       "paused": "已暫停",

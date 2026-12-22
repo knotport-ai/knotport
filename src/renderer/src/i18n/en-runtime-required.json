@@ -2036,6 +2036,7 @@
       "working_other": "{{count}} working"
     },
     "row": {
+      "activityIn": "{{text}} · in {{place}}",
       "reading": "Reading your message",
       "replying": "Replying",
       "replyingIn": "Replying in {{place}}",

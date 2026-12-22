@@ -62,7 +62,7 @@ describe('sidebar rows and notifications strip raw and truncated Markdown defens
         />
       </p>
     )
-    expect(screen.getByTestId('bot-line').textContent).toBe('C UFishAI · Curren...')
+    expect(screen.getByTestId('bot-line').textContent).toBe('Curren... · in C UFishAI')
 
     rerender(
       <p data-testid="bot-line">

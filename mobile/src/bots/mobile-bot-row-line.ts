@@ -2,6 +2,7 @@
 // home's agent rows as the phone's list reports them.
 import type { RuntimeWorktreeAgentRow } from '../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import {
+  botRowActivityAt,
   botRowLineText,
   botWaitTimeFormat,
   selectBotRowLine,
@@ -116,6 +117,8 @@ export function mobileBotRowLimitText(
     dot: BotRowStatus | null
     workers?: MobileBotRowFacts['line']['workers']
     chatSessionId: string | null | undefined
+    /** Its threads, where the row reads them: a stop in one keeps its place first. */
+    links?: MobileBotRowFacts['line']['links']
   },
   now: number,
   t: Translate,
@@ -127,14 +130,13 @@ export function mobileBotRowLimitText(
     dot === 'permission' ||
     (workers?.working ?? 0) > 0 ||
     (workers?.permission ?? 0) > 0
-  const limit = botRowLimit(stop, line, busy, bot.chatSessionId, t)
+  const limit = botRowLimit(stop, line, busy, bot.chatSessionId, bot.links ?? [], t)
   if (!limit) {
     return null
   }
   const place = limit.stop.sessionId === bot.chatSessionId ? null : limit.place
-  return [place, mobileUsageLimitStopText(limit.stop, now, t, intlLocale)]
-    .filter(Boolean)
-    .join(' · ')
+  const text = mobileUsageLimitStopText(limit.stop, now, t, intlLocale)
+  return place ? botRowActivityAt(t, place, text) : text
 }
 
 /** A room's row line, the same on Home and a computer's page: its newest post, else how many are in it

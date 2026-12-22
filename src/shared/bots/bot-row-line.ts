@@ -224,6 +224,19 @@ export function botRowReplyingAt(t: Translate, place: BotRowPlace, label = place
     : t('bots.row.replyingOn', 'Replying on {{place}}', { place: label })
 }
 
+/** Words said about a place. A thread's service mark leads its place. A side chat has no mark and can be
+ *  titled with a person's name, so its place follows the words, never reading as the bot's owner. */
+export function botRowActivityAt(
+  t: Translate,
+  place: BotRowPlace,
+  text: string,
+  label = place.label
+): string {
+  return place.source === null
+    ? t('bots.row.activityIn', '{{text}} · in {{place}}', { text, place: label })
+    : `${label} · ${text}`
+}
+
 /** The line's words, the same on both apps; each passes its own translate and wait-time format. */
 export function botRowLineText(
   line: BotRowLine,
@@ -240,7 +253,7 @@ export function botRowLineText(
     case 'replying':
       return line.place ? botRowReplyingAt(t, line.place) : t('bots.row.replying', 'Replying')
     case 'activity':
-      return line.place ? `${line.place.label} · ${line.text}` : line.text
+      return line.place ? botRowActivityAt(t, line.place, line.text) : line.text
     case 'needYouElsewhere':
       return t('bots.panel.needYou', '{{count}} need you', {
         count: line.count,

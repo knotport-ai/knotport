@@ -8621,6 +8621,7 @@
       "noMessages": "暂无消息"
     },
     "row": {
+      "activityIn": "{{text}} · 在「{{place}}」会话中",
       "replyingIn": "正在 {{place}} 中回复",
       "replyingOn": "正在 {{place}} 上回复",
       "paused": "已暂停",
