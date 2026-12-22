@@ -112,6 +112,7 @@ export function useConversationOutgoing({
           serverId: null,
           serverSeq: null,
           senderId: accountId,
+          senderKind: 'person',
           body,
           mentions,
           metadata,

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, vi } from 'vitest'
 import {
   ClientMessageIdSchema,
   ConversationIdSchema,
@@ -106,6 +106,39 @@ describe('chat-transcript-window slot model and height estimates', () => {
     expect(resolveSingleImageDisplaySize(640, 480)).toEqual({ width: 320, height: 240 })
   })
 
+  it('estimates own and peer rows close to their rendered height', () => {
+    const line = makeMessage(1, { body: 'Verified the latest build.' })
+    // One 14px line: 4px margin + 4px row padding + 16px bubble padding + 20.3px text.
+    expect(
+      Math.abs(estimateConversationMessageHeight(line, false, false, true) - 44)
+    ).toBeLessThanOrEqual(4)
+    expect(estimateConversationMessageHeight(line, true, false, true)).toBe(57)
+    expect(estimateConversationMessageHeight(line, false)).toBe(45)
+    expect(estimateConversationMessageHeight(line, true)).toBe(77)
+  })
+
+  it('counts CJK characters as two columns when estimating wrapped lines', () => {
+    const height = (body: string): number =>
+      estimateConversationMessageHeight(makeMessage(1, { body }), false, false, true)
+    const twoLines = height('first\nsecond')
+    expect(height('汉'.repeat(60))).toBe(twoLines)
+    expect(height('汉'.repeat(37))).toBe(height('one line'))
+    expect(height('a'.repeat(60))).toBe(height('one line'))
+  })
+
+  it('passes row ownership to the slot height estimate', () => {
+    const own = makeMessage(2, { body: 'Verified the latest build.' })
+    const peer = makeMessage(3, { body: 'Verified the latest build.' })
+    const { slots } = buildConversationTranscriptSlots({
+      messages: [own, peer],
+      accountId: ME,
+      isSystemMessage: () => false,
+      trackedAnchorKeys: new Set(),
+      hasBottomRuns: false
+    })
+    expect(slots.slice(1).map((slot) => slot.estimatedHeight)).toEqual([57, 77])
+  })
+
   it('keeps virtualization threshold at 150 rows', () => {
     expect(CONVERSATION_VIRTUALIZE_MIN_ROWS).toBe(150)
   })
@@ -179,6 +212,78 @@ describe('chat-transcript-window resize compensation and hidden 0x0 guard', () =
     } as unknown as Parameters<typeof measureVisibleConversationRowElement>[2]
 
     expect(measureVisibleConversationRowElement(el, zeroEntry, fakeInstance)).toBe(132)
+  })
+})
+
+describe('chat-transcript-window mount measurement', () => {
+  const ESTIMATE = 59
+  const COUNT = 3
+
+  function mountRow({
+    index,
+    height = 44,
+    width = 600,
+    cached,
+    useCachedMeasurements = false
+  }: {
+    index: number
+    height?: number
+    width?: number
+    cached?: number
+    useCachedMeasurements?: boolean
+  }) {
+    const element = document.createElement('div')
+    const readLayout = vi
+      .spyOn(element, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, width, height))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub supplies only indexFromElement, itemSizeCache, and options read by measureVisibleConversationRowElement.
+    const instance = {
+      indexFromElement: () => index,
+      itemSizeCache: new Map(cached === undefined ? [] : [[`k${index}`, cached]]),
+      options: {
+        count: COUNT,
+        useCachedMeasurements,
+        getItemKey: (i: number) => `k${i}`,
+        estimateSize: () => ESTIMATE
+      }
+    } as unknown as Parameters<typeof measureVisibleConversationRowElement>[2]
+    return {
+      size: measureVisibleConversationRowElement(element, undefined, instance),
+      readLayout
+    }
+  }
+
+  it('measures an uncached tail row synchronously, rounded like ResizeObserver', () => {
+    expect(mountRow({ index: COUNT - 1 }).size).toBe(44)
+    expect(mountRow({ index: COUNT - 1, height: 44.3 }).size).toBe(44)
+    expect(mountRow({ index: COUNT - 1, height: 38.84 }).size).toBe(39)
+  })
+
+  it('keeps uncached non-tail rows at their estimate without reading layout', () => {
+    for (const index of [0, COUNT - 2]) {
+      const { size, readLayout } = mountRow({ index })
+      expect(size).toBe(ESTIMATE)
+      expect(readLayout).not.toHaveBeenCalled()
+    }
+  })
+
+  it('reuses a cached tail size without reading layout', () => {
+    const { size, readLayout } = mountRow({ index: COUNT - 1, cached: 65 })
+    expect(size).toBe(65)
+    expect(readLayout).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the estimate for a hidden 0x0 tail row', () => {
+    expect(mountRow({ index: COUNT - 1, width: 0, height: 0 }).size).toBe(ESTIMATE)
+  })
+
+  it('never reads layout while cached measurements are forced', () => {
+    const cachedRow = mountRow({ index: COUNT - 1, cached: 65, useCachedMeasurements: true })
+    const uncachedRow = mountRow({ index: COUNT - 1, useCachedMeasurements: true })
+    expect(cachedRow.size).toBe(65)
+    expect(uncachedRow.size).toBe(ESTIMATE)
+    expect(cachedRow.readLayout).not.toHaveBeenCalled()
+    expect(uncachedRow.readLayout).not.toHaveBeenCalled()
   })
 })
 

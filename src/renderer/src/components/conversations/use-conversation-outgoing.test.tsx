@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { buildConversationTranscriptSlots } from '@/lib/list-interaction/chat-transcript-window'
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { useConversationOutgoing } from './use-conversation-outgoing'
@@ -88,4 +89,39 @@ it('retries a refused local row with its original client ID', async () => {
   expect(post.mock.calls).toHaveLength(2)
   expect(post.mock.calls[0]).toEqual(post.mock.calls[1])
   expect(view.result.current.messages[0]?.clientId).toBe(failed.clientId)
+})
+
+it('groups consecutive sends the same way before and after the outbox records them', () => {
+  const view = renderHook(
+    ({ messages }: { messages: readonly MessageView[] }) =>
+      useConversationOutgoing({
+        accountId,
+        conversationId,
+        messages,
+        post: () => new Promise(() => {}),
+        onRecorded: vi.fn(),
+        retryRecorded: vi.fn(),
+        discardRecorded: vi.fn()
+      }),
+    { initialProps: { messages: [] as readonly MessageView[] } }
+  )
+  const headers = (): boolean[] =>
+    buildConversationTranscriptSlots({
+      messages: view.result.current.messages,
+      accountId,
+      isSystemMessage: () => false,
+      trackedAnchorKeys: new Set(),
+      hasBottomRuns: false
+    }).slots.flatMap((slot) => (slot.kind === 'message' ? [slot.showHeader] : []))
+  // The outbox always names the sender kind.
+  const record = (message: MessageView): MessageView => ({ ...message, senderKind: 'person' })
+
+  act(() => void view.result.current.send('First'))
+  const first = record(view.result.current.messages[0]!)
+  view.rerender({ messages: [first] })
+  act(() => void view.result.current.send('Second'))
+  expect(headers()).toEqual([true, false])
+
+  view.rerender({ messages: [first, record(view.result.current.messages[1]!)] })
+  expect(headers()).toEqual([true, false])
 })

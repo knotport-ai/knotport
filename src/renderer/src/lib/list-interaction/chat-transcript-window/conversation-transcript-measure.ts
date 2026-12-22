@@ -1,12 +1,13 @@
 // Zero-forced-layout measurement and above-viewport-only resize compensation helpers for virtualized transcripts.
-import { measureElement as defaultMeasureElement, type Virtualizer } from '@tanstack/react-virtual'
+import type { Virtualizer } from '@tanstack/react-virtual'
 
 const UNSEEN_SCROLL_PX = 2
 type VirtualizerInstance = Virtualizer<HTMLDivElement, Element>
 
 /**
  * Guard against measuring hidden/0x0 elements (PR #220 Invariant 3) and avoid synchronous forced
- * layout during scroll or seeded-cache mount when ResizeObserver will report exact box sizes.
+ * layout during scroll or seeded-cache mount when ResizeObserver will report exact box sizes. An
+ * uncached tail row is the one exception, so an appended message paints at its final height.
  */
 export function measureVisibleConversationRowElement(
   element: Element,
@@ -30,8 +31,10 @@ export function measureVisibleConversationRowElement(
     if (cached !== undefined) {
       return cached
     }
-    // Avoid synchronous forced layout during mount/scroll when ResizeObserver will report exact box sizes.
-    if (typeof ResizeObserver !== 'undefined') {
+    // Only the tail row is worth a forced layout: painting an appended message at its estimated height
+    // makes the transcript jump a frame later. Other rows wait for ResizeObserver to stay layout-free.
+    const isTail = index === instance.options.count - 1
+    if (!isTail && typeof ResizeObserver !== 'undefined') {
       return instance.options.estimateSize(index)
     }
   }
@@ -39,7 +42,8 @@ export function measureVisibleConversationRowElement(
   if (rect.width <= 0 || rect.height <= 0) {
     return instance.itemSizeCache.get(key) ?? instance.options.estimateSize(index)
   }
-  return defaultMeasureElement(element, entry, instance)
+  // Round like the ResizeObserver path so its first report is not a follow-up 1px resize.
+  return Math.round(rect.height)
 }
 
 /** Compensate only rows strictly above the viewport, never a reveal target's initial measure or backward scroll. */
