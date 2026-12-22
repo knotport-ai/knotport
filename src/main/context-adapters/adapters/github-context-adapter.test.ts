@@ -163,8 +163,8 @@ describe('GitHubContextAdapter', () => {
 
     await adapter.connect({ accountId: 'acme-gh', accessToken: 'ghp_test_token' })
 
-    // Unpinned auto_write without allowedRepos MUST be denied.
-    db.setBotPermission('bot-1', 'github', 'auto_write')
+    // A stored auto_write without allowedRepos, which the owner can no longer pick, MUST be denied.
+    db.grants.put('bot-1', 'github', { mode: 'auto_write' })
     const unpinnedRes = await dispatcher.contextWrite({
       botId: 'bot-1',
       caller: { isOwner: true },

@@ -6,7 +6,14 @@ import type {
   BotConnectorPermissionMode,
   ContextConnectorId
 } from '../../shared/context-adapters/types'
-import { BOT_DEFAULT_MODES, GRANT_DEFAULTS_EPOCH } from '../../shared/mcp-hub/hub-defaults'
+import type { HubYields } from '../../shared/mcp-hub/hub-clients'
+import {
+  BOT_DEFAULT_MODES,
+  EXTERNAL_CLIENT_DEFAULT_MODES,
+  GRANT_DEFAULTS_EPOCH
+} from '../../shared/mcp-hub/hub-defaults'
+import type { HubToolGroup } from '../../shared/mcp-hub/hub-tool-groups'
+import { externalClientPrincipalKey } from './connector-grant-store'
 import { googleEmailKey, type BotGoogleAccess } from '../../shared/google/google-bot-accounts'
 import type {
   ConnectorGrant,
@@ -194,6 +201,29 @@ export function seedBotGrants(store: ConnectorGrantStore, bot: GrantBot): boolea
     }
     store.markSeeded(bot.id)
     return true
+  })
+}
+
+/** Gives a newly attached external agent its rows: asking before each write for what this host has,
+ *  and off where the agent already has its own way to the service. */
+export function seedExternalClientGrants(
+  store: ConnectorGrantStore,
+  clientId: string,
+  groups: readonly HubToolGroup[],
+  yields: HubYields = {}
+): void {
+  const principalKey = externalClientPrincipalKey(clientId)
+  store.transact(() => {
+    for (const group of groups) {
+      const yielded = yields[group]
+      store.put(principalKey, group, {
+        mode: yielded && !yielded.managed ? 'off' : EXTERNAL_CLIENT_DEFAULT_MODES[group],
+        origin: 'baseline',
+        principalType: 'external_client',
+        ...(yielded && !yielded.managed ? { scope: { yieldedTo: yielded.to.name } } : {})
+      })
+    }
+    store.markSeeded(principalKey)
   })
 }
 

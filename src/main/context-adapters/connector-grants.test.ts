@@ -160,8 +160,10 @@ describe('what a baseline grant covers', () => {
   it('drops its reach to every repository once the owner picks a mode', () => {
     decide(bot, 'github', 'read')
     indexDb.setBotPermission('scout', 'github', 'read')
-    indexDb.setBotPermission('scout', 'github', 'auto_write')
-    expect(decide(bot, 'github', 'write', repo)).toMatchObject({ reason: 'repo_not_allowed' })
+    expect(() => indexDb.setBotPermission('scout', 'github', 'auto_write')).toThrow(
+      'needs a repository allowlist'
+    )
+    expect(decide(bot, 'github', 'write', repo)).toMatchObject({ reason: 'write_forbidden' })
     expect(hasExplicitBotConnectorPermission(bot, 'github', { indexDb })).toBe(true)
   })
 })

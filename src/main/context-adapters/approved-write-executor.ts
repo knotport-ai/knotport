@@ -12,6 +12,7 @@ import type { ApprovedWriteCaller } from '../runtime/rpc/callers/rpc-caller-iden
 import type { ApprovedWriteHost } from './approved-write-host'
 import type { ContextWriteResult } from './context-adapter'
 import type { ContextAdapterRegistry } from './context-adapter-registry'
+import { externalClientIdOf } from './connector-grant-store'
 import type { ContextIndexDb } from './context-index-db'
 import { approvalDigest } from './write-approval-enqueue'
 
@@ -86,8 +87,13 @@ async function assertStillAllowed(
   if (request.digest !== undefined && approvalDigest(request) !== request.digest) {
     refuse(request, 'approval_mismatch')
   }
-  const external = request.principalType === 'external_client'
-  if (!external && host && !host.hasBot(request.botId)) {
+  const clientId = externalClientIdOf(request.botId)
+  if (clientId !== null) {
+    const client = indexDb.externalClients.get(clientId)
+    if (!client || client.revokedAt !== null) {
+      refuse(request, 'client_revoked')
+    }
+  } else if (host && !host.hasBot(request.botId)) {
     throw new ApprovedWriteRefusal(
       'connector_off',
       'The bot that asked was deleted. Nothing was done.'

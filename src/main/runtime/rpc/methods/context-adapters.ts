@@ -14,7 +14,10 @@ import {
 import { getContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
 import { isAppleSource } from '../../../../shared/bots/apple-events'
 import { HOST_MCP_CONNECTOR } from '../../../context-adapters/connector-grants'
-import { toPermissionRecord } from '../../../context-adapters/connector-grant-store'
+import {
+  ConnectorGrantRefusal,
+  toPermissionRecord
+} from '../../../context-adapters/connector-grant-store'
 import {
   grantsOfBot,
   refreshBotGrantFields
@@ -40,6 +43,14 @@ function assertLocalOwnerCaller(ctx: RpcContext, actionLabel: string): void {
     ctx.plugin !== undefined
   ) {
     throw new InvalidArgumentError(refusal)
+  }
+}
+
+function ownerGrant<T>(write: () => T): T {
+  try {
+    return write()
+  } catch (error) {
+    throw error instanceof ConnectorGrantRefusal ? new InvalidArgumentError(error.message) : error
   }
 }
 
@@ -99,11 +110,13 @@ export const CONTEXT_ADAPTER_METHODS = [
         // Only the Mac's own prompt, in the front window, starts an Apple grant.
         throw new InvalidArgumentError('Connect Apple sources from Connectors on this Mac.')
       }
-      const grant = grantsOfBot(params.botId).setOwnerMode(
-        params.botId,
-        params.connectorId,
-        params.mode,
-        params.allowedRepos !== undefined ? { allowedRepos: params.allowedRepos } : {}
+      const grant = ownerGrant(() =>
+        grantsOfBot(params.botId).setOwnerMode(
+          params.botId,
+          params.connectorId,
+          params.mode,
+          params.allowedRepos !== undefined ? { allowedRepos: params.allowedRepos } : {}
+        )
       )
       refreshBotGrantFields(params.botId)
       return { permission: toPermissionRecord(grant) }

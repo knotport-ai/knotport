@@ -188,6 +188,8 @@ export type ConnectorGrantScope = {
   mcpServers?: readonly string[]
   /** GitHub writes reach every repository; only a baseline or migrated row carries it. */
   allRepos?: true
+  /** The agent's own server for the same service, which an external client uses instead. */
+  yieldedTo?: string
 }
 
 export type BotConnectorPermissionRecord = {
