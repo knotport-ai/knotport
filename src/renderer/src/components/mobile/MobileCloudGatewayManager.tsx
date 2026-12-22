@@ -1,5 +1,5 @@
 import { cloudGatewayCopy, gatewayServiceDescription, type View } from './cloud-gateway-copy'
-import { Code2, Globe, Link2, Plus, Server } from 'lucide-react'
+import { Cloud, Code2, Link2, Plus, Server } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -297,7 +297,7 @@ export function MobileCloudGatewayManager({
                       'components.mobile.gateways.service.choice',
                       'Recommended. Ready with your Knotport account, free to start, nothing to install.'
                     ),
-                    <Globe className="size-4" aria-hidden="true" />,
+                    <Cloud className="size-4" aria-hidden="true" />,
                     { kind: 'service' }
                   )
                 : null}
