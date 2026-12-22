@@ -1,7 +1,7 @@
 // SQLite schema and migrations for per-account direct and unified group chat.
 import type SyncDatabase from '../../sqlite/sync-database'
 
-export const CHAT_STORE_SCHEMA_VERSION = 5
+export const CHAT_STORE_SCHEMA_VERSION = 6
 
 export const CHAT_STORE_DDL = `
 CREATE TABLE IF NOT EXISTS sync_head (
@@ -172,7 +172,8 @@ CREATE TABLE IF NOT EXISTS delegation (
   version INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  settled_at TEXT
+  settled_at TEXT,
+  discussion_json TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_delegation_conv
@@ -290,6 +291,17 @@ export function migrateChatStoreSchema(db: SyncDatabase): void {
     }
     if (!columns.has('body_format')) {
       db.exec('ALTER TABLE message ADD COLUMN body_format TEXT')
+    }
+  }
+  if (currentVersion < 6) {
+    const columns = new Set(
+      db
+        .prepare('PRAGMA table_info(delegation)')
+        .all()
+        .map((row) => row.name)
+    )
+    if (!columns.has('discussion_json')) {
+      db.exec('ALTER TABLE delegation ADD COLUMN discussion_json TEXT')
     }
   }
   db.pragma(`user_version = ${CHAT_STORE_SCHEMA_VERSION}`)

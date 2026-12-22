@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { AccountId } from './people'
 import type { BotDirectoryView } from './bot-host-wire'
+import type { DiscussionErrorCode } from './discussion'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -263,7 +264,7 @@ export type MessageReaderView = {
 export type ChatError =
   | { kind: 'off' }
   | { kind: 'not-found' }
-  | { kind: 'refused'; reason: MessageFailureReason }
+  | { kind: 'refused'; reason: MessageFailureReason; discussionCode?: DiscussionErrorCode }
   | { kind: 'rate-limited'; retryAfterSeconds: number }
   | { kind: 'unreachable' }
 

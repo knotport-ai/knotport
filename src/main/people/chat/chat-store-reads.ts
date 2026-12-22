@@ -34,6 +34,15 @@ export {
   listPendingCursorAcksInDb
 } from './chat-store-history-ops'
 
+// Rows that count and preview as main-chat activity. A discussion's turns live inside its card, so only
+// the card's own origin message (which carries `discussion_thread_id` instead) is one of them. Only a bot's
+// own top-level `discussion_id` marks a turn: the server strips that key from what people send, so the
+// same word nested or in a text must never hide a message.
+const MAIN_CHAT_ROW_SQL = `metadata_json NOT LIKE '%"bot_invite_requested"%'
+         AND NOT (sender_kind = 'bot' AND CASE WHEN json_valid(metadata_json)
+           THEN COALESCE(json_type(metadata_json, '$.discussion_id'), '') = 'text' ELSE 0 END)
+         AND lower(trim(body)) != 'asked to bring a bot'`
+
 function readUnreadAndLastMessageInDb(
   db: SyncDatabase,
   accountId: AccountId,
@@ -45,8 +54,7 @@ function readUnreadAndLastMessageInDb(
        WHERE conv_id = ? AND server_seq IS NOT NULL AND server_seq > ?
          AND (sender != ? OR sender_kind != 'person')
          AND kind NOT IN ('event', 'bot_invite_request')
-         AND metadata_json NOT LIKE '%"bot_invite_requested"%'
-         AND lower(trim(body)) != 'asked to bring a bot'`
+         AND ${MAIN_CHAT_ROW_SQL}`
     )
     .get(conv.id, conv.readSeq, accountId)
   const unreadCount = Number(unreadRow?.count ?? 0)
@@ -56,8 +64,7 @@ function readUnreadAndLastMessageInDb(
       `SELECT ${MESSAGE_COLUMNS} FROM message
        WHERE conv_id = ? AND server_seq IS NOT NULL
          AND kind != 'bot_invite_request'
-         AND metadata_json NOT LIKE '%"bot_invite_requested"%'
-         AND lower(trim(body)) != 'asked to bring a bot'
+         AND ${MAIN_CHAT_ROW_SQL}
        ORDER BY server_seq DESC LIMIT 1`
     )
     .get(conv.id)
@@ -66,8 +73,7 @@ function readUnreadAndLastMessageInDb(
       `SELECT ${MESSAGE_COLUMNS} FROM message
        WHERE conv_id = ? AND server_seq IS NULL
          AND kind != 'bot_invite_request'
-         AND metadata_json NOT LIKE '%"bot_invite_requested"%'
-         AND lower(trim(body)) != 'asked to bring a bot'
+         AND ${MAIN_CHAT_ROW_SQL}
        ORDER BY local_order DESC LIMIT 1`
     )
     .get(conv.id)

@@ -58,6 +58,11 @@ export const chatApi = {
     ipcRenderer.invoke(CHAT_IPC_CHANNELS.passToPersonDelegation, args),
   failDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.failDelegation, args),
   withdrawDelegation: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.withdrawDelegation, args),
+  pauseDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.pauseDiscussion, args),
+  resumeDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.resumeDiscussion, args),
+  extendDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.extendDiscussion, args),
+  closeDiscussion: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.closeDiscussion, args),
+  listDiscussionEvents: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.listDiscussionEvents, args),
   ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args),
   privateCopilotSnapshot: () => ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.snapshot),
   onPrivateCopilotChanged: (callback) => {

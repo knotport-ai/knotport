@@ -86,6 +86,21 @@ const PassToPersonDelegationArgs = lazyZodSchema(() =>
   })
 )
 
+const DiscussionControlArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    expectedVersion: z.number().int().min(1).optional()
+  })
+)
+const CloseDiscussionArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    expectedVersion: z.number().int().min(1).optional(),
+    outcome: z.enum(['concluded', 'stopped']),
+    resultText: z.string().trim().min(1).max(32_768)
+  })
+)
+
 export function registerChatDelegationHandlers(
   chat: ChatService,
   ipc: IpcHandleRegistrar = ipcMain
@@ -122,5 +137,22 @@ export function registerChatDelegationHandlers(
   )
   ipc.handle(CHAT_IPC_CHANNELS.withdrawDelegation, (_event, raw: unknown) =>
     chat.delegations.withdraw(DelegationIdArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.pauseDiscussion, (_event, raw: unknown) =>
+    chat.delegations.discussion.pause(DiscussionControlArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.resumeDiscussion, (_event, raw: unknown) =>
+    chat.delegations.discussion.resume(DiscussionControlArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.extendDiscussion, (_event, raw: unknown) =>
+    chat.delegations.discussion.extend(DiscussionControlArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.closeDiscussion, (_event, raw: unknown) =>
+    chat.delegations.discussion.close(CloseDiscussionArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.listDiscussionEvents, (_event, raw: unknown) =>
+    chat.delegations.discussion.listEvents({
+      delegationId: DelegationIdArgs.parse(raw).delegationId
+    })
   )
 }

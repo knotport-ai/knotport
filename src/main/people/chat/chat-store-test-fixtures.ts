@@ -11,6 +11,7 @@ import type {
   MessageSnapshot,
   SyncEventSnapshot
 } from '../../../shared/conversations/chat-wire'
+import type { DiscussionSnapshot } from '../../../shared/conversations/discussion'
 import type {
   DelegationEventSnapshot,
   DelegationSnapshot
@@ -163,6 +164,48 @@ export function makeBotDelegation(overrides: Partial<DelegationSnapshot> = {}): 
     updated_at: '2026-12-07T22:00:01.000000Z',
     settled_at: null,
     ...overrides
+  }
+}
+
+export function makeDiscussion(overrides: Partial<DiscussionSnapshot> = {}): DiscussionSnapshot {
+  return {
+    thread_id: 'disc_0193a70011117000800000000001',
+    topic: 'Split the launch budget',
+    phase: 'active',
+    pause_reason: null,
+    outcome: null,
+    turn_count: 0,
+    turn_budget: 6,
+    max_turns: 20,
+    initiator_bot_id: 'bot_ava',
+    invitee_bot_id: 'bot_ben',
+    next_speaker_bot_id: 'bot_ben',
+    last_turn_message_id: null,
+    expires_at: '2026-12-08T22:00:01.000000Z',
+    version: 1,
+    ...overrides
+  }
+}
+
+/** Turn `turn` of the fixture discussion, as the server stamps it. */
+export function makeDiscussionTurn(turn: number, body = `Turn ${turn}`): MessageSnapshot {
+  const fromInvitee = turn % 2 === 1
+  const delegation = makeBotDelegation()
+  return {
+    ...makeServerMessage(turn + 1, fromInvitee ? BEN : AVA, body),
+    kind: 'bot_reply',
+    sender_kind: 'bot',
+    sender_bot_id: BotIdSchema.parse(fromInvitee ? 'bot_ben' : 'bot_ava'),
+    metadata: {
+      thread: {
+        version: 1,
+        id: makeDiscussion().thread_id,
+        title: 'Split the launch budget',
+        anchor_message_id: delegation.origin_message_id
+      },
+      discussion_id: delegation.delegation_id,
+      discussion_turn: turn
+    }
   }
 }
 

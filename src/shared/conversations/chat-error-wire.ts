@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { ChatError, MessageFailureReason } from './chat-view'
+import { discussionErrorCodeOf } from './discussion'
 
 const ChatDomainErrorWire = lazyZodSchema(() =>
   z.object({
@@ -98,6 +99,7 @@ const FAILURE_REASONS = new Map<string, MessageFailureReason>([
   ['DELEGATION_DISABLED', 'delegation-disabled'],
   ['DELEGATION_PASS_NOT_ALLOWED', 'delegation-pass-not-allowed'],
   ['DELEGATION_STATE_CONFLICT', 'delegation-state-conflict'],
+  ['DISCUSSION_STATE_CONFLICT', 'delegation-state-conflict'],
   ['INVALID_REQUEST', 'rejected'],
   ['RESERVED_MESSAGE_KIND', 'rejected'],
   ['UNSUPPORTED_BODY_FORMAT', 'rejected'],
@@ -153,12 +155,18 @@ export function chatErrorOf(
   if (
     (status === 404 && code !== 'BOT_NOT_FOUND') ||
     code === 'CHAT_ENTITY_NOT_FOUND' ||
-    code === 'DELEGATION_NOT_FOUND'
+    code === 'DELEGATION_NOT_FOUND' ||
+    code === 'DISCUSSION_NOT_FOUND'
   ) {
     return { kind: 'not-found' }
   }
   if (isTerminalChatSendStatus(status)) {
-    return { kind: 'refused', reason: messageFailureReasonOf(status, code) }
+    const discussionCode = discussionErrorCodeOf(code)
+    return {
+      kind: 'refused',
+      reason: messageFailureReasonOf(status, code),
+      ...(discussionCode ? { discussionCode } : {})
+    }
   }
   return { kind: 'unreachable' }
 }

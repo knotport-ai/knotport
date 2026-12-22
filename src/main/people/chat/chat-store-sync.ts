@@ -178,7 +178,11 @@ export function applySyncBatchInDb(
       ) {
         touched.add(parsed.cursor.conversation_id)
       }
-    } else if (parsed.kind === 'delegation.created' || parsed.kind === 'delegation.updated') {
+    } else if (
+      parsed.kind === 'delegation.created' ||
+      parsed.kind === 'delegation.updated' ||
+      parsed.kind === 'discussion.updated'
+    ) {
       upsertDelegationInDb(db, parsed.delegation)
       touched.add(parsed.delegation.conversation_id)
     } else if (parsed.kind === 'membership.left' || parsed.kind === 'membership.removed') {

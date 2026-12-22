@@ -16,6 +16,12 @@ import {
   type DelegationSnapshot,
   type DelegationView
 } from '../../../shared/conversations/delegation-wire'
+import { isOpenDelegationState } from '../../../shared/conversations/delegation-state'
+import {
+  DiscussionSnapshotWire,
+  toDiscussionView,
+  type DiscussionView
+} from '../../../shared/conversations/discussion'
 import type SyncDatabase from '../../sqlite/sync-database'
 
 function parseAttachmentIds(raw: unknown): string[] {
@@ -30,7 +36,21 @@ function parseAttachmentIds(raw: unknown): string[] {
   }
 }
 
+function parseDiscussion(raw: unknown, delegationOpen: boolean): DiscussionView | null {
+  if (typeof raw !== 'string' || !raw) {
+    return null
+  }
+  try {
+    const parsed = DiscussionSnapshotWire.safeParse(JSON.parse(raw))
+    return parsed.success ? toDiscussionView(parsed.data, delegationOpen) : null
+  } catch {
+    return null
+  }
+}
+
 function parseDelegationRow(row: Record<string, unknown>): DelegationView {
+  const state = DelegationStateWire.parse(String(row.state))
+  const discussion = parseDiscussion(row.discussion_json, isOpenDelegationState(state))
   return {
     id: DelegationIdSchema.parse(String(row.id)),
     conversationId: ConversationIdSchema.parse(String(row.conv_id)),
@@ -49,7 +69,7 @@ function parseDelegationRow(row: Record<string, unknown>): DelegationView {
     subject: String(row.subject),
     details: String(row.details ?? ''),
     passToOwner: Number(row.pass_to_owner) !== 0,
-    state: DelegationStateWire.parse(String(row.state)),
+    state,
     resumeTo: row.resume_to ? DelegationResumeStateWire.parse(String(row.resume_to)) : null,
     questionText: row.question_text ? String(row.question_text) : null,
     questionAskerKind: row.question_asker_kind
@@ -62,7 +82,8 @@ function parseDelegationRow(row: Record<string, unknown>): DelegationView {
     version: Number(row.version),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
-    settledAt: row.settled_at ? String(row.settled_at) : null
+    settledAt: row.settled_at ? String(row.settled_at) : null,
+    ...(discussion ? { discussion } : {})
   }
 }
 
@@ -78,7 +99,7 @@ export function upsertDelegationInDb(
        purpose, subject, details, pass_to_owner,
        state, resume_to, question_text, question_asker_kind, question_asker_id,
        result_text, result_attachment_ids_json, decline_reason,
-       version, created_at, updated_at, settled_at
+       version, created_at, updated_at, settled_at, discussion_json
      ) VALUES (
        ?, ?, ?, ?,
        ?, ?, ?,
@@ -86,7 +107,7 @@ export function upsertDelegationInDb(
        ?, ?, ?, ?,
        ?, ?, ?, ?, ?,
        ?, ?, ?,
-       ?, ?, ?, ?
+       ?, ?, ?, ?, ?
      )
      ON CONFLICT(id) DO UPDATE SET
        to_kind = excluded.to_kind,
@@ -104,7 +125,8 @@ export function upsertDelegationInDb(
        decline_reason = excluded.decline_reason,
        version = excluded.version,
        updated_at = excluded.updated_at,
-       settled_at = excluded.settled_at
+       settled_at = excluded.settled_at,
+       discussion_json = COALESCE(excluded.discussion_json, delegation.discussion_json)
      WHERE excluded.version >= delegation.version`
   ).run(
     snapshot.delegation_id,
@@ -133,7 +155,8 @@ export function upsertDelegationInDb(
     snapshot.version,
     snapshot.created_at,
     snapshot.updated_at,
-    snapshot.settled_at
+    snapshot.settled_at,
+    snapshot.discussion ? JSON.stringify(snapshot.discussion) : null
   )
   return getDelegationInDb(db, snapshot.delegation_id)!
 }

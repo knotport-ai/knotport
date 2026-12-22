@@ -18,6 +18,7 @@ import {
 } from './agent-run-wire'
 import {
   DelegationSyncEventPayloadWire,
+  DiscussionMutationResponseWire,
   type DelegationEventSnapshot,
   type DelegationSnapshot
 } from './delegation-wire'
@@ -99,6 +100,7 @@ export type ParsedChatSyncEvent =
       delegation: DelegationSnapshot
       event: DelegationEventSnapshot
     }
+  | { kind: 'discussion.updated'; delegation: DelegationSnapshot }
   | { kind: 'unknown'; type: string; critical: boolean }
 
 export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncEvent {
@@ -199,6 +201,11 @@ export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncE
         event: parsed.event
       }
     }
+    case 'discussion.updated':
+      return {
+        kind: 'discussion.updated',
+        delegation: DiscussionMutationResponseWire.parse(event.payload).delegation
+      }
     default:
       return { kind: 'unknown', type: event.type, critical: event.critical }
   }

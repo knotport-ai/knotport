@@ -68,6 +68,33 @@ export function extractMessageThreadId(metadata?: Record<string, unknown> | null
   return extractMessageThread(metadata)?.id ?? null
 }
 
+/** The discussion a message is a turn of. Turns are read inside the discussion's card only. */
+export function extractDiscussionId(metadata?: Record<string, unknown> | null): string | null {
+  return trimOrNull(metadata?.discussion_id)
+}
+
+/** Whether a message is one bot's turn in a discussion, which only its card shows. Same rule as the local
+ *  store's unread count: a person's message is never one, whatever its metadata says. */
+export function isDiscussionTurn(message: {
+  senderKind?: string | null
+  metadata?: Record<string, unknown> | null
+}): boolean {
+  return message.senderKind === 'bot' && extractDiscussionId(message.metadata) !== null
+}
+
+/** The discussion thread an origin card opened; the card itself stays an ordinary main-chat message. */
+export function extractDiscussionThreadId(
+  metadata?: Record<string, unknown> | null
+): string | null {
+  return trimOrNull(metadata?.discussion_thread_id)
+}
+
+/** A turn's 1-based place in its discussion, or null when the message does not carry one. */
+export function extractDiscussionTurn(metadata?: Record<string, unknown> | null): number | null {
+  const turn = metadata?.discussion_turn
+  return typeof turn === 'number' && Number.isInteger(turn) && turn > 0 ? turn : null
+}
+
 export function resolveAgentRunThreadId(
   run: { threadId?: string | null; triggerMessageId?: string | null },
   allMessages: readonly {

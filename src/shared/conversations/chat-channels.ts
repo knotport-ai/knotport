@@ -41,5 +41,10 @@ export const CHAT_IPC_CHANNELS = {
   passToPersonDelegation: 'chat:passToPersonDelegation',
   failDelegation: 'chat:failDelegation',
   withdrawDelegation: 'chat:withdrawDelegation',
+  pauseDiscussion: 'chat:pauseDiscussion',
+  resumeDiscussion: 'chat:resumeDiscussion',
+  extendDiscussion: 'chat:extendDiscussion',
+  closeDiscussion: 'chat:closeDiscussion',
+  listDiscussionEvents: 'chat:listDiscussionEvents',
   ensureScope: 'chat:ensureScope'
 } as const
