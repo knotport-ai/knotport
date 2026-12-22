@@ -102,4 +102,52 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
 
     expect(state.reserved).toEqual(['docs', 'account-srv', 'project-srv'])
   })
+
+  it('runs a discussion turn as reply only, with no web, commands or MCP servers', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'codex-discussion-'))
+    roots.push(root)
+    state.homeDir = join(root, 'home')
+    const accountHome = join(root, 'account')
+    mkdirSync(accountHome, { recursive: true })
+    const environment = { KNOTPORT_CODEX_HOME: accountHome }
+    const record = {
+      ...agentSessionRecordFixture(),
+      provider: 'codex',
+      providerHandleChain: [],
+      accountHome: agentSessionAccountHome(CODEX_STRUCTURED_AGENT, accountHome)
+    }
+    const launch = (discussionId?: string) =>
+      codexStructuredLaunchPart({
+        resolveLaunchArgs: () => [],
+        savedSession: { hasProviderTurn: async () => false },
+        resolveCommand: () => ({ command: 'codex', prefixArgs: [] })
+      })(
+        {
+          record,
+          launchDirectory: async () => root,
+          baseEnvironment: async () => environment,
+          launchEnv: () => ({}),
+          environment: async () => environment,
+          visuals: async () => null,
+          instructions: async () => null,
+          toolServers: async () => SessionMcpTools.none,
+          linkedSkills: async () => NO_LINKED_SKILLS,
+          ownSkills: async () => [],
+          linkedSkillsRefused: () => {},
+          commandSettings: () => ({}),
+          readOnly: null,
+          toolFree: false,
+          confinedPolicy: { confined: true, ...(discussionId ? { discussionId } : {}) } as never
+        },
+        {
+          sessionId: record.sessionId,
+          workspaceId: record.location.workspaceId,
+          hostId: record.location.executionHostId,
+          agent: 'codex',
+          providerHandle: null
+        }
+      )
+    expect(JSON.stringify(await launch('d1'))).toContain('"readOnly":"reply-only"')
+    expect(JSON.stringify(await launch())).not.toContain('reply-only')
+  })
 })

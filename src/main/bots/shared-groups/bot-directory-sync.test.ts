@@ -46,6 +46,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('announces that its bots understand discussions, without which the server refuses one', async () => {
+  const { directory, registerBots } = setup()
+  await directory.onSignedIn()
+  expect(registerBots.mock.calls[0]?.[1].bots[0]?.capabilities).toMatchObject({ bot_discussion: 1 })
+})
+
 it('publishes the initial sync, without flicker on keepalive, and clears on sign-out', async () => {
   const { directory, states } = setup()
   expect(directory.snapshot().syncState).toBe('idle')

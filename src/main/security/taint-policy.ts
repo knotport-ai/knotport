@@ -8,6 +8,8 @@ export type TaintReason =
   | 'external_connector'
   | 'non_owner_turn'
   | 'bot_handoff'
+  /** A question that came out of a discussion with another person's bot. */
+  | 'peer_bot_discussion'
   | (string & {})
 
 export type TaintSink =

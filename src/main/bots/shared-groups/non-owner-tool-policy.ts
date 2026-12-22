@@ -21,6 +21,8 @@ export {
   UnsupportedConfinedBotAgentError
 } from './non-owner-confinement-enforcement'
 
+export { wrapUntrustedPeerBotPayload, wrapUntrustedUcpPayload } from './untrusted-payload-envelope'
+
 export type NonOwnerMemoryScope = 'conversation_only' | 'conversation_and_memory_summary'
 
 export type NonOwnerPolicyOptions = {
@@ -54,12 +56,6 @@ const UCP_TRIGGER_KINDS: ReadonlySet<string> = new Set([
 
 export function isUcpTriggerKind(triggerKind: string): boolean {
   return UCP_TRIGGER_KINDS.has(triggerKind)
-}
-
-/** Wraps untrusted external UCP text inside explicit data delimiters for prompt-injection defense. */
-export function wrapUntrustedUcpPayload(payload: string): string {
-  const sanitized = payload.replace(/<\/?untrusted_external_ucp_payload>/gi, '[stripped-tag]')
-  return `<untrusted_external_ucp_payload>\n${sanitized}\n</untrusted_external_ucp_payload>`
 }
 
 export const NON_OWNER_DISALLOWED_TOOLS = [
@@ -117,6 +113,8 @@ export type ResolvedTurnToolPolicy = Readonly<{
   allowedTools: readonly string[] | null
   /** Scoped UCP resource ID when running a UCP turn; null for standard chat turns. */
   ucpResourceId: string | null
+  /** The bot-to-bot discussion this turn belongs to, which has a confined session of its own. */
+  discussionId?: string
   allowedCapabilities: readonly string[]
   /** Value for `items.acts_for_accounts` (`null` for owner requests, `[requester]` for non-owner). */
   actsForAccounts: readonly AccountId[] | null
@@ -214,8 +212,11 @@ export function resolveTurnToolPolicy(
   }
 
   const toolsCutOff = isUcpTurn || hardensNonOwnerTurns()
+  const discussionId = frozenIdentity.discussion?.delegation_id
+  // A discussion turn may know private things, and a web request would carry them past the owner.
   const allowPublicWeb =
     !isUcpTurn &&
+    !discussionId &&
     options.allowPublicWeb !== false &&
     !(toolsCutOff && options.restrictOwnerToConversation)
   const allowBotHomeMemoryRead =
@@ -266,6 +267,7 @@ export function resolveTurnToolPolicy(
     disallowedTools: Object.freeze(toolsCutOff ? [...NON_OWNER_DISALLOWED_TOOLS] : []),
     allowedTools,
     ucpResourceId: isUcpTurn ? (frozenIdentity.ucp_resource_id ?? null) : null,
+    ...(discussionId ? { discussionId } : {}),
     allowedCapabilities: Object.freeze(allowedCapabilities),
     actsForAccounts: Object.freeze([frozenIdentity.requester_account_id]),
     actsFor: Object.freeze([

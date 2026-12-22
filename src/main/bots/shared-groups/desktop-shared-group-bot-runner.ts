@@ -30,6 +30,7 @@ import {
 } from './shared-bot-pending-approvals'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import { SharedGroupBotRunner } from './shared-group-bot-runner'
+import { createDesktopDiscussionsPort } from '../discussions/desktop-discussions'
 import { createDesktopDelegationsPort } from './shared-group-bot-delegation-lifecycle'
 import { resolveBotFailoverProvider } from '../bot-provider-failover'
 import { botOwnerNoticeHandlers } from '../bot-owner-failover-notice'
@@ -252,6 +253,14 @@ export function createDesktopSharedGroupBotRunner(deps: {
     },
     ...(botItems ? { botItems } : {}),
     ...(delegations ? { delegations } : {}),
+    discussions: createDesktopDiscussionsPort({
+      chat: deps.chat,
+      cancelAgentRun: (runId) =>
+        deps.withAuth((auth) => deps.chatClient.cancelAgentRun(auth, { runId })),
+      listBots: deps.listBots,
+      getRuntime: () => deps.getRuntime?.() ?? null,
+      resolveAccountName: deps.resolveAccountName
+    }),
     trustStore: deps.trustStore ?? desktopNonOwnerTrustStore,
     approvalRegistry: deps.approvalRegistry ?? sharedBotPendingApprovals,
     resolveBotName: (conversationId, botId) =>

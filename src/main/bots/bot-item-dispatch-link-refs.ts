@@ -44,6 +44,8 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   prWatchMarkTerminal: 'neutral',
   prWatchSync: 'neutral',
   prWatchForgetBot: 'neutral',
+  discussionLedgerAdd: 'neutral',
+  discussionLedger: 'neutral',
   // Writes that never insert rows into item_links
   set: 'write',
   deliverQuietly: 'write',

@@ -3,6 +3,7 @@
 import { botFaceSeed } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
 import { BotIdSchema, type BotId } from '../../../shared/conversations/chat-view'
+import { BOT_DISCUSSION_PROTOCOL_VERSION } from '../../../shared/conversations/discussion'
 import type { BotAccessScope, RegisteredBotSnapshot } from '../../../shared/conversations/chat-wire'
 import type { BotDirectoryBlock, RefusedBot } from '../../../shared/conversations/bot-host-wire'
 import type { SyncAuth } from '../../people/people-sync-client'
@@ -70,7 +71,7 @@ export function buildPublicBotRegisterPayload(
     agent_kind: bot.agent,
     access_scope: accessScope,
     is_default_agent: isDefaultAgent,
-    capabilities: { web_search: true }
+    capabilities: { web_search: true, bot_discussion: BOT_DISCUSSION_PROTOCOL_VERSION }
   }
 }
 

@@ -238,7 +238,7 @@ import {
   ConnectorConnectStart,
   ConnectorConnectWait
 } from './bots-connector-setup-params'
-import { BotDelegateParams } from './bots-delegate-params'
+import { BotDelegateParams, BotDiscussParams } from './bots-delegate-params'
 import { BotImportDoneCard, BotImportPlanCard, BotImportSources } from './bots-import-params'
 import {
   BotItemsAdd,
@@ -1552,6 +1552,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.createOffer': BotCreateOfferRequest,
   'bots.delegate': BotDelegateParams,
   'bots.delete': BotDelete,
+  'bots.discuss': BotDiscussParams,
   'bots.github.setDefaultBot': BotGitHubDefaultBot,
   'bots.github.state': null,
   'bots.github.unlink': BotGitHubUnlink,

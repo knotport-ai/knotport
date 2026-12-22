@@ -30,6 +30,7 @@ import type {
   SharedConversationHistoryEntry
 } from './shared-group-bot-turn-prompt'
 import type { StepEventInput } from './step-label-sanitizer'
+import type { DiscussionsPort } from '../discussions/discussion-ports'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
 import type { SharedBotPendingApprovalRegistry } from './shared-bot-pending-approvals'
 import type { OwnerCommandVerifier } from '../../security/owner-command-verifier'
@@ -178,6 +179,8 @@ export type SharedGroupBotRunnerDeps = {
   botItems?: SharedGroupBotItemsPort
   /** Optional server delegation lifecycle port so claimed delegation runs settle cleanly. */
   delegations?: SharedGroupBotDelegationsPort
+  /** What a turn of a bot-to-bot discussion needs; without it such a run fails rather than run as another. */
+  discussions?: DiscussionsPort
   policyOptions?: (bot: Bot) => NonOwnerPolicyOptions
   /** Owner-local pre-execution trust store for external requesters per Bot. */
   trustStore?: NonOwnerTrustStore
@@ -200,6 +203,8 @@ export type ActiveClaimedRunHandle = {
   botId: BotId
   delegationId?: string | null
   delegationSettled?: boolean
+  /** A turn of a discussion, whose item and delegation outlive the run. */
+  discussion?: boolean
   sessionId: string | null
   itemUid: string | null
   policy: ResolvedTurnToolPolicy | null

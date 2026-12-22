@@ -16,6 +16,7 @@ import { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import { runClaimedBotTurn, type ActiveClaimedRunHandle } from './shared-group-bot-claimed-run'
 import { createSharedBotTurnCallbacks } from './shared-group-bot-turn-callbacks'
 import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
+import { settleFailedDiscussionRun } from '../discussions/discussion-settlement'
 import { formatSanitizedBotFailureReply } from './non-owner-confinement-enforcement'
 import {
   declineRunDelegation,
@@ -100,6 +101,9 @@ export class SharedGroupBotRunner {
     if (active.sessionId && (!lead || lead.runId === runId)) {
       await this.deps.stopSession?.(active.sessionId).catch(() => undefined)
     }
+    if (active.discussion) {
+      return
+    }
     if (this.projector && active.itemUid && active.sessionId && active.policy) {
       await this.projector
         .cancelItem({
@@ -177,6 +181,7 @@ export class SharedGroupBotRunner {
       }
       claimed = claimRes.value
       active.delegationId = claimed.delegation_id ?? null
+      active.discussion = Boolean(claimed.frozen_identity.discussion)
       await runClaimedBotTurn({
         active,
         bot,
@@ -193,15 +198,18 @@ export class SharedGroupBotRunner {
       if (isSkippableClaimError(error)) {
         return
       }
-      await settleClaimedRunFailure({
-        deps: this.deps,
-        projector: this.projector,
-        active,
-        claimed,
-        botId,
-        error,
-        replyPublishFailed: error instanceof BotReplyPublishError
-      })
+      const replyPublishFailed = error instanceof BotReplyPublishError
+      await (claimed && active.discussion
+        ? settleFailedDiscussionRun({ deps: this.deps, active, claimed, error, replyPublishFailed })
+        : settleClaimedRunFailure({
+            deps: this.deps,
+            projector: this.projector,
+            active,
+            claimed,
+            botId,
+            error,
+            replyPublishFailed
+          }))
       this.deps.onError?.(error)
     } finally {
       active.heartbeat?.stop()

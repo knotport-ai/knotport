@@ -15,7 +15,11 @@ export type SharedBotPendingApprovalOption = {
   recommended?: boolean
 }
 
-export type SharedBotPendingApprovalKind = 'approval' | 'question' | 'non_owner_request'
+export type SharedBotPendingApprovalKind =
+  | 'approval'
+  | 'question'
+  | 'non_owner_request'
+  | 'discussion_disclosure'
 
 export type SharedBotNonOwnerDecision = 'approve' | 'approve_and_trust' | 'deny'
 
@@ -37,7 +41,10 @@ export type SharedBotPendingApproval = {
   requesterAccountId?: string
   requesterDisplayName?: string
   fromBotName?: string
+  /** For `discussion_disclosure`, the exact text that would go to the other person's Bot. */
   requestText?: string
+  /** A discussion turn that can't go out as written: the owner may only edit it or keep it private. */
+  disclosureBlocked?: boolean
   itemUid?: string
   itemNumber?: number
   createdAt: number
@@ -49,9 +56,10 @@ export type SharedBotApprovalRespondInput = {
   optionId?: string
   textAnswer?: string
   feedback?: string
-  /** Pre-execution non-owner request decision (only for `kind === 'non_owner_request'`). */
+  /** The decision on a `non_owner_request` or a `discussion_disclosure`. */
   decision?: SharedBotNonOwnerDecision
-  /** Strictly private owner guidance for the Bot (never sent to external requester). */
+  /** Strictly private owner guidance for the Bot (never sent to external requester); for a
+   *  `discussion_disclosure`, the owner's own text to send in place of the Bot's. */
   guidance?: string
 }
 

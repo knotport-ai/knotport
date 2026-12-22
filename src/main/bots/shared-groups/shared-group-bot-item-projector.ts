@@ -44,6 +44,7 @@ export type SharedGroupBotItemsPort = {
     ownerBotId: BotId,
     scope: BotItemsPeopleScope
   ) => Promise<string | null> | string | null
+  comment?: (uid: string, text: string, actor: BotItemBotActor) => Promise<BotItemWriteOutcome>
   getItemNumber?: (uid: string) => Promise<number | null>
   watchOwnerResponse?: (args: {
     itemUid: string
@@ -51,6 +52,8 @@ export type SharedGroupBotItemsPort = {
     onResponse: (event: BotItemOwnerResponseEvent) => void
   }) => () => void
 }
+
+export const NEEDS_OWNER_QUESTION_MAX = 200
 
 export type SharedGroupItemConversationKind = 'group' | 'direct'
 
@@ -67,7 +70,8 @@ export type ProjectRunItemStartInput = {
   ucpOrderId?: string | null
 }
 
-function truncateLine(text: string, max: number): string {
+/** One line of an item as it shows there; an owner's quick reply repeats its question that way. */
+export function truncateLine(text: string, max: number): string {
   const plain = formatPlainTextPreview(text, { maxLength: max })
   if (plain) {
     return plain
@@ -169,10 +173,13 @@ export class SharedGroupBotItemProjector {
     question: string
     context?: string
     options?: readonly string[]
+    /** Offers every option alike instead of marking the first as the one to pick. */
+    neutralOptions?: boolean
     intent: BotItemOwnerActionKind
   }): Promise<number | null> {
     const actor = this.actorOf(args.botId, args.sessionId)
-    const questionLine = truncateLine(args.question, 200) || 'Owner approval required'
+    const questionLine =
+      truncateLine(args.question, NEEDS_OWNER_QUESTION_MAX) || 'Owner approval required'
     const options = (args.options ?? [])
       .map((label) => label.trim())
       .filter((label) => label.length > 0)
@@ -188,7 +195,7 @@ export class SharedGroupBotItemProjector {
             {
               prompt: questionLine,
               options,
-              ...(options.length > 0 ? { recommended: 0 } : {})
+              ...(options.length > 0 && !args.neutralOptions ? { recommended: 0 } : {})
             }
           ],
           ...(args.context ? { context: args.context } : {}),
@@ -199,6 +206,16 @@ export class SharedGroupBotItemProjector {
       actor
     )
     return outcome.eventId ?? null
+  }
+
+  /** Adds a line to the item's own record, without moving it. */
+  async note(args: {
+    itemUid: string
+    botId: BotId
+    sessionId: string
+    text: string
+  }): Promise<void> {
+    await this.items.comment?.(args.itemUid, args.text, this.actorOf(args.botId, args.sessionId))
   }
 
   /** Moves the projected Bot Item to `waiting` when waiting on a remote requester or external check. */

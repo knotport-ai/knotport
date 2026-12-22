@@ -63,6 +63,8 @@ export const BOT_ITEMS_OPS = [
   'prWatchMarkTerminal',
   'prWatchSync',
   'prWatchForgetBot',
+  'discussionLedgerAdd',
+  'discussionLedger',
   'deleteBot'
 ] as const satisfies readonly (keyof BotItemsStore)[]
 

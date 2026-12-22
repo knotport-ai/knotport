@@ -192,7 +192,8 @@ export const BotUpdate = lazyZodSchema(() =>
         itemsStale: BotItemsStaleSchema.optional(),
         /** Only to a host advertising BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY: an older one refuses it. */
         deliveries: BotDeliveriesSchema.optional(),
-        slackMirror: z.boolean().optional()
+        slackMirror: z.boolean().optional(),
+        allowDiscussionConsult: z.boolean().optional()
       })
       // Strict so a phone's unknown key fails the phone gate instead of being dropped.
       .strict(),

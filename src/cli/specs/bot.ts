@@ -254,6 +254,28 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['bot', 'discuss'],
+    summary: "Open a bounded discussion with another person's bot in a shared DM or group",
+    usage:
+      'knotport bot discuss --to <botIdOrName> --topic <text> [--brief <text> | --brief-file <path|->] [--max-turns <2-20>] [--conversation <id>] [--owner <name>] [--from-bot <botIdOrName>] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'to',
+      'topic',
+      'brief',
+      'brief-file',
+      'max-turns',
+      'conversation',
+      'owner',
+      'from-bot'
+    ],
+    notes: [
+      'Use it when the owner wants two bots to work something out over several exchanges; use `knotport bot delegate` for one question or task.',
+      'The topic is shown to everyone in the conversation. The brief stays on this computer and only guides your side.',
+      'The two bots take turns in one folded card, and pause every few turns until an owner continues them.'
+    ]
+  },
+  {
     path: ['bot', 'look-around', 'set'],
     hidden: true,
     summary: 'Change what a bot looks for, how often, or turn Look around on or off',

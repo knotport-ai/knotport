@@ -46,7 +46,7 @@ function isFailedChatResult(value: unknown): value is { ok: false; error?: unkno
   )
 }
 
-async function runDelegationMutation(
+export async function runDelegationMutation(
   call: () => Promise<unknown>,
   onError?: (error: unknown) => void
 ): Promise<void> {
