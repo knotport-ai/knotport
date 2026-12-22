@@ -187,7 +187,7 @@ export async function runPrivateBotTurn(
     const { result } = await executeBotTurnWithFailover({
       bot,
       // The owner's local pick for this 1:1 chat, else the bot's own primary and fallbacks; a
-      // confined peer turn only ever runs where its confinement is enforced.
+      // turn whose tools are cut off only ever runs on an agent that can cut them off.
       plan: sharedTurnModelPlan(
         bot,
         turnCtx.policy,

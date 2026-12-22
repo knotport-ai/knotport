@@ -61,7 +61,33 @@ export function isVerifiedLocalOwnerExecution(
     sandbox.profile !== 'confined-chat' &&
     !sandbox.tainted &&
     !sandbox.blockOwnerHostWrites &&
+    !sandbox.sessionId?.includes('-confined-') &&
     !requiresShellGuard(sandbox.sessionId)
+  )
+}
+
+/**
+ * Whether OS isolation and tool limits are enforced on turns for people other than the owner. Regular
+ * builds leave tool choice to the model, told who is asking; Nightly hardening or an explicit
+ * workspace sandbox opts in.
+ */
+export function hardensNonOwnerTurns(workspaceSandboxEnabled?: boolean): boolean {
+  return !ordinaryOwnerBuild() || workspaceSandboxEnabled === true
+}
+
+/**
+ * A turn for someone other than the owner that runs natively, on the CLI's own model login. It is
+ * never owner execution: the session's recorded identity still decides what the host answers.
+ * Workers and unattended project chats keep their own guard requirement.
+ */
+export function isNativeNonOwnerExecution(sandbox: AgentSandboxLaunchOptions | undefined): boolean {
+  return Boolean(
+    sandbox &&
+    !hardensNonOwnerTurns(sandbox.workspaceSandboxEnabled) &&
+    (sandbox.actsFor === 'non_owner' || sandbox.profile === 'confined-chat') &&
+    sandbox.profile !== 'read-only' &&
+    !sandbox.githubWorkerDispatch &&
+    !sandbox.githubProjectUnattended
   )
 }
 
@@ -91,8 +117,5 @@ export function ordinaryOwnerToolMode(
 }
 
 export function requiresShellGuard(sessionId?: string): boolean {
-  return (
-    isNightlyOwnerHardeningEnabled() ||
-    Boolean(sessionId && (sessionId.includes('-confined-') || isSessionTainted(sessionId)))
-  )
+  return isNightlyOwnerHardeningEnabled() || Boolean(sessionId && isSessionTainted(sessionId))
 }

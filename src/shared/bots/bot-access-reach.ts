@@ -85,7 +85,7 @@ export type BotReachLine =
   | { kind: 'permission'; permission: BotStartingPermission; notes: BotAccessCopyId[] }
   | { kind: 'environment'; inheritAll: boolean }
   | { kind: 'mcp'; mcp: BotMcpReachScope }
-  | { kind: 'confinement'; supported: boolean }
+  | { kind: 'other-people' }
   | { kind: 'connector'; connector: BotAccessConnector }
   /** `area` null: Google is on, but this side can't read which services it allows. */
   | { kind: 'google'; area: GoogleReachArea | null }
@@ -118,12 +118,6 @@ export function googleReachAreas(
   )
 }
 
-const CONFINEMENT_SUPPORTED_AGENTS: ReadonlySet<string> = new Set([
-  'claude',
-  'codex',
-  'openai-dots'
-])
-
 /** Resolves the effective MCP reach scope for a bot. */
 export function botMcpReachScope(bot: BotMcpServerFields): BotMcpReachScope {
   const taken = botMcpServers(bot)
@@ -146,7 +140,7 @@ export function botAccessReach(input: {
   google: readonly GoogleReachArea[] | null
   envInheritAll?: boolean
   mcp?: BotMcpReachScope
-  includeConfinement?: boolean
+  includeOtherPeople?: boolean
 }): BotReachLine[] {
   return [
     { kind: 'computer' },
@@ -159,9 +153,7 @@ export function botAccessReach(input: {
       ? [{ kind: 'environment' as const, inheritAll: input.envInheritAll }]
       : []),
     ...(input.mcp ? [{ kind: 'mcp' as const, mcp: input.mcp }] : []),
-    ...(input.includeConfinement
-      ? [{ kind: 'confinement' as const, supported: CONFINEMENT_SUPPORTED_AGENTS.has(input.agent) }]
-      : []),
+    ...(input.includeOtherPeople ? [{ kind: 'other-people' as const }] : []),
     ...(input.connector ? [{ kind: 'connector' as const, connector: input.connector }] : []),
     ...(input.google === null
       ? [{ kind: 'google' as const, area: null }]
@@ -234,10 +226,8 @@ export function botReachLineText(
         }
       }
       return { title: copy('reachMcpNone'), detail: copy('reachMcpNoneDetail') }
-    case 'confinement':
-      return line.supported
-        ? { title: copy('reachNonOwnerConfined'), detail: copy('reachNonOwnerConfinedDetail') }
-        : { title: copy('reachNonOwnerUnconfined'), detail: copy('reachNonOwnerUnconfinedDetail') }
+    case 'other-people':
+      return { title: copy('reachNonOwner'), detail: copy('reachNonOwnerDetail') }
     case 'connector':
       return { title: copy(CONNECTOR_REACH_COPY[line.connector], { name }) }
     case 'google':

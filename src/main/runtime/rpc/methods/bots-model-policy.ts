@@ -12,6 +12,7 @@ import {
 } from '../../../../shared/rpc-contract/bots-model-policy-params'
 import { supportsHardConfinedBotAgent } from '../../../bots/shared-groups/non-owner-confinement-enforcement'
 import { defineMethod, InvalidArgumentError, notShared, type RpcContext } from '../core'
+import { hardensNonOwnerTurns } from '../../../security/ordinary-owner-authority'
 import { ownerOrOwnPhoneOnly } from './bots-caller-gates'
 
 const OWNER_ONLY = "Only the bot's owner sets its model policy in a conversation, in Knotport."
@@ -26,14 +27,18 @@ function ownedBot(context: RpcContext, botId: string): Bot {
   return bot
 }
 
-/** The policy as its owner reads it, and whether people other than the owner still get replies:
- *  their turns run only on agents that enforce confinement, which no pick widens. */
+/** The policy as its owner reads it, and whether people other than the owner still get replies: under
+ *  hardening, their turns run only on agents that can cut tools off, which no pick widens. */
 function policyView(bot: Bot, conversationId: string, policy: BotConversationModelPolicy) {
   return {
     botId: bot.id,
     conversationId,
     policy,
-    answersOthers: planBotTurnModels(bot, policy, supportsHardConfinedBotAgent).ok
+    answersOthers: planBotTurnModels(
+      bot,
+      policy,
+      hardensNonOwnerTurns() ? supportsHardConfinedBotAgent : undefined
+    ).ok
   }
 }
 

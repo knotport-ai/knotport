@@ -97,18 +97,8 @@ export function reachWords(
               Icon: Plug
             }
           : { title: copy(t, 'reachMcpNone'), detail: copy(t, 'reachMcpNoneDetail'), Icon: Plug }
-    case 'confinement':
-      return line.supported
-        ? {
-            title: copy(t, 'reachNonOwnerConfined'),
-            detail: copy(t, 'reachNonOwnerConfinedDetail'),
-            Icon: Lock
-          }
-        : {
-            title: copy(t, 'reachNonOwnerUnconfined'),
-            detail: copy(t, 'reachNonOwnerUnconfinedDetail'),
-            Icon: Lock
-          }
+    case 'other-people':
+      return { title: copy(t, 'reachNonOwner'), detail: copy(t, 'reachNonOwnerDetail'), Icon: Lock }
     case 'connector':
       return {
         title: copy(t, CONNECTOR_REACH_COPY[line.connector], { name: bot.name }),

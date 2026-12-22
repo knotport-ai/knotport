@@ -35,9 +35,12 @@ export function wrapProviderProcessLaunchWithWorkspaceSandbox<T extends Provider
     sandboxed: wrapped.sandboxed,
     shimDir: wrapped.shimDir,
     nativeOwnerExecution: wrapped.nativeOwnerExecution,
-    ...(wrapped.nativeOwnerExecution
+    ...(wrapped.nativeOwnerExecution || wrapped.envToDelete
       ? {
-          envToDelete: [...(launch.envToDelete ?? []), ...ORDINARY_OWNER_ENV_TO_DELETE]
+          envToDelete: [
+            ...(launch.envToDelete ?? []),
+            ...(wrapped.envToDelete ?? ORDINARY_OWNER_ENV_TO_DELETE)
+          ]
         }
       : {})
   }

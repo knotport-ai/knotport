@@ -43,6 +43,7 @@ import {
   verifySessionCapabilityToken
 } from './session-capability-token'
 import { createClaudeShellGuardPreToolUseHook } from './shell-command-guard'
+import { hardenForThisTest } from './nightly-hardening.test-fixture'
 
 const execFileAsync = promisify(execFile)
 
@@ -276,7 +277,8 @@ describe('knotport-guard live UX & security integration smoke tests', () => {
     )) as { hookSpecificOutput?: { permissionDecision?: string } }
     expect(askHookOut.hookSpecificOutput?.permissionDecision).toBe('ask')
 
-    // Verify HTTP Claude PreToolUse hook relay also intercepts destructive commands on restricted/confined sessions.
+    // Verify HTTP Claude PreToolUse hook relay also intercepts destructive commands under Nightly hardening.
+    hardenForThisTest()
     const relayAsk = await answerAgentToolPluginHooks(
       'claude',
       {

@@ -37,7 +37,7 @@ describe('bot-access-reach (P1-1 & P2-4)', () => {
       google: [],
       envInheritAll: false,
       mcp: botMcpReachScope({ hostMcpServers: true, allowedMcpServers: ['linear', 'github'] }),
-      includeConfinement: true
+      includeOtherPeople: true
     })
 
     const ctx = {
@@ -51,7 +51,9 @@ describe('bot-access-reach (P1-1 & P2-4)', () => {
     expect(texts.some((t) => t.title.includes('Allowed host MCP servers: linear, github'))).toBe(
       true
     )
-    expect(texts.some((t) => t.title.includes('Non-owner requests run confined'))).toBe(true)
+    expect(
+      texts.some((t) => t.title.includes('Other people’s requests can use this bot’s tools too'))
+    ).toBe(true)
     const permLine = texts.find((t) => t.title.includes('ask'))
     expect(permLine?.detail).toContain('Only the owner can approve')
   })

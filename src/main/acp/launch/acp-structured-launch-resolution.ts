@@ -243,6 +243,7 @@ export function acpStructuredLaunchPart(
     ]
     const finalized = finalizeAcpLaunchConfinement({
       confinedPolicy,
+      nonOwner: basis.nonOwner === true,
       spec: versionedSpec,
       rawArgs,
       env: withNativeChatVisualsEnv(withSessionMcpToolsEnv(launched.env, tools), visualsLoaded),

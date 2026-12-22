@@ -42,6 +42,7 @@ import {
   UnsupportedConfinedBotAgentError
 } from './non-owner-tool-policy'
 import { formatSanitizedBotFailureReply } from './shared-group-bot-runner'
+import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
 
 const OWNER_ID = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const PEER_ID = AccountIdSchema.parse('acct_22222222222222222222222222222222')
@@ -104,7 +105,8 @@ function makeBot(agent: BotAgent, permissionMode: Bot['permissionMode'] = 'full-
 }
 
 describe('P0-1 non-owner local CLI bot confinement', () => {
-  it('hard-confines Claude non-owner launches to isolated sandbox cwd with zero tools, disallowedTools, strictMcpConfig, and non-YOLO permissionMode', async () => {
+  it('under Nightly hardening, confines Claude non-owner launches to isolated sandbox cwd with zero tools, disallowedTools, strictMcpConfig, and non-YOLO permissionMode', async () => {
+    hardenForThisTest()
     const root = makeTempRoot()
     const ownerBotHome = join(root, 'owner-bot-home')
     const sandboxRoot = join(root, 'sandboxes')
@@ -195,7 +197,8 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
     })
   })
 
-  it('hard-confines Codex non-owner launches to isolated sandbox cwd with reply-only readOnly config, ask policy, and stripped user args', async () => {
+  it('under Nightly hardening, confines Codex non-owner launches to isolated sandbox cwd with reply-only readOnly config, ask policy, and stripped user args', async () => {
+    hardenForThisTest()
     const root = makeTempRoot()
     const ownerBotHome = join(root, 'owner-bot-home')
     const sandboxRoot = join(root, 'sandboxes')
@@ -262,7 +265,8 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
     expect(launch.env.OWNER_SECRET).toBeUndefined()
   })
 
-  it('hard-confines Antigravity (agy acp) non-owner launches with --sandbox, zero MCP, isolated cwd, no shared server pooling, and hard ACP permission denial while preserving owner grants', async () => {
+  it('under Nightly hardening, confines Antigravity (agy acp) non-owner launches with --sandbox, zero MCP, isolated cwd, no shared server pooling, and hard ACP permission denial while preserving owner grants', async () => {
+    hardenForThisTest()
     const root = makeTempRoot()
     const ownerBotHome = join(root, 'owner-bot-home')
     const sandboxRoot = join(root, 'sandboxes')
@@ -492,7 +496,8 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
     expect(launch.spec.prepareSessionStore).toBe(ownerLaunch.spec.prepareSessionStore)
   })
 
-  it('fails closed for unsupported local CLI backends (ACP / Gemini / OpenCode / Qwen / Goose / Copilot / Pi / Kimi) instead of launching unconfined', async () => {
+  it('under Nightly hardening, fails closed for unsupported local CLI backends (ACP / Gemini / OpenCode / Qwen / Goose / Copilot / Pi / Kimi) instead of launching unconfined', async () => {
+    hardenForThisTest()
     const root = makeTempRoot()
     const sandboxRoot = join(root, 'sandboxes')
     const policy = resolveTurnToolPolicy(makeIdentity(), { sandboxRoot })

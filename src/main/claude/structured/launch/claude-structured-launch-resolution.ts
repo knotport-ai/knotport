@@ -238,7 +238,8 @@ export function claudeStructuredLaunchPart(
         leafUuid,
         providerSessionId,
         claudeConfigDir,
-        ephemeral: basis.toolFree
+        // An earlier launch of a chat held to someone else may have kept no transcript.
+        ephemeral: basis.toolFree || basis.nonOwner === true
       }))
     // Fixed homes can be checked before the final account-routing recheck.
     const resumedWithoutRouter = router ? undefined : await resumes(accountHome.path)
@@ -322,7 +323,7 @@ export function claudeStructuredLaunchPart(
           deps.cliFlags ? deps.cliFlags.check(flag, probeLaunch, ...budget) : 'unknown',
         continuesChain,
         readOnly: basis.readOnly,
-        confined: Boolean(basis.confinedPolicy),
+        confined: Boolean(basis.confinedPolicy) || basis.nonOwner === true,
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),

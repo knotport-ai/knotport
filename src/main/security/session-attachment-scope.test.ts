@@ -18,6 +18,7 @@ import {
   hasUnsupportedOpenAiDotsAttachment,
   rejectOpenAiDotsDispatch
 } from '../openai-dots/openai-dots-session-types'
+import { hardenForThisTest } from './nightly-hardening.test-fixture'
 
 const tempDirs: string[] = []
 
@@ -92,8 +93,9 @@ describe('session-attachment-scope', () => {
   })
 
   it.skipIf(process.platform !== 'darwin' || !resolveKnotportGuardBinary())(
-    'blocks a non-owner from reading its registered bot home through Seatbelt or a host file request',
+    'under Nightly hardening, blocks a non-owner from reading its registered bot home through Seatbelt or a host file request',
     async () => {
+      hardenForThisTest()
       const root = makeTempDir('kp-non-owner-bot-home-')
       const botHomeDir = join(root, 'profile', 'bots', 'fixture')
       const conversation = join(root, 'conversation')

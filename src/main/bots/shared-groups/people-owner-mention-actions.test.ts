@@ -537,8 +537,9 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
       recentMessages: []
     })
     expect(nonOwnerPrompt).not.toContain('create a task in your Home Chat')
+    expect(nonOwnerPrompt).not.toContain('tools are disabled')
     expect(nonOwnerPrompt).toContain(
-      'Local filesystem, shell, MCP, and local worker tools are disabled'
+      'Who is asking: "External Peer", another participant, not your owner.'
     )
   })
 })

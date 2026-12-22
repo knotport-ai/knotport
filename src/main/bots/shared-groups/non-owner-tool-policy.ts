@@ -1,4 +1,6 @@
-// Security boundary: host-level process confinement for non-owner Bot turns in shared groups and DMs.
+// Who a Bot turn is held to in shared groups and DMs, and what that means for its tools. The host answers
+// a non-owner turn as a non-owner everywhere. Its tools are cut off only under hardening (see
+// `enforcesToolConfinement`); otherwise the model decides, told who is asking.
 // Derived exclusively from server-frozen `frozen_identity` (`requester_account_id !== owner_account_id`).
 // Prompt text, quoted history, or tool outputs can never escalate a confined turn to owner mode.
 import { homedir } from 'node:os'
@@ -6,11 +8,13 @@ import { isAbsolute, join, resolve, sep } from 'node:path'
 import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-acts-for'
 import type { AgentRunFrozenIdentity } from '../../../shared/conversations/agent-run-wire'
 import type { AccountId } from '../../../shared/conversations/people'
-import { isConfinedTurnPolicy } from './non-owner-confinement-enforcement'
+import { hardensNonOwnerTurns } from '../../security/ordinary-owner-authority'
+import { enforcesToolConfinement } from './non-owner-confinement-enforcement'
 
 export {
   assertConfinedBotAgentSupported,
   CONFINED_BOT_AGENT_BACKENDS,
+  enforcesToolConfinement,
   ensureConfinedSandboxCwd,
   isConfinedTurnPolicy,
   supportsHardConfinedBotAgent,
@@ -209,8 +213,11 @@ export function resolveTurnToolPolicy(
     })
   }
 
+  const toolsCutOff = isUcpTurn || hardensNonOwnerTurns()
   const allowPublicWeb =
-    !isUcpTurn && !options.restrictOwnerToConversation && options.allowPublicWeb !== false
+    !isUcpTurn &&
+    options.allowPublicWeb !== false &&
+    !(toolsCutOff && options.restrictOwnerToConversation)
   const allowBotHomeMemoryRead =
     !isUcpTurn &&
     !options.restrictOwnerToConversation &&
@@ -244,17 +251,19 @@ export function resolveTurnToolPolicy(
     requesterAccountId: frozenIdentity.requester_account_id,
     ownerAccountId: frozenIdentity.owner_account_id,
     cwd: sandboxCwd,
-    allowLocalFileRead: false,
-    allowLocalFileWrite: false,
-    allowShellExec: false,
-    allowMcpServers: false,
-    allowExtensionHooks: false,
+    allowLocalFileRead: !toolsCutOff,
+    allowLocalFileWrite: !toolsCutOff,
+    allowShellExec: !toolsCutOff,
+    allowMcpServers: !toolsCutOff,
+    allowExtensionHooks: !toolsCutOff,
+    // A CLI expands these before the model reads the message, so the model never gets to decide.
     allowAtFileExpansion: false,
+    // The host answers no worker start from a turn held to someone else.
     allowLocalWorkerDispatch: false,
     allowBotHomeMemoryRead,
     allowPublicWeb,
     canPassToOwner,
-    disallowedTools: Object.freeze([...NON_OWNER_DISALLOWED_TOOLS]),
+    disallowedTools: Object.freeze(toolsCutOff ? [...NON_OWNER_DISALLOWED_TOOLS] : []),
     allowedTools,
     ucpResourceId: isUcpTurn ? (frozenIdentity.ucp_resource_id ?? null) : null,
     allowedCapabilities: Object.freeze(allowedCapabilities),
@@ -273,9 +282,9 @@ export function resolveTurnToolPolicy(
   })
 }
 
-/** Returns true if a tool name is blocked under a confined non-owner policy. */
+/** Returns true if a tool name is blocked under a policy that cuts tools off. */
 export function isToolBlockedByPolicy(toolName: string, policy: ResolvedTurnToolPolicy): boolean {
-  if (!policy.confined) {
+  if (!enforcesToolConfinement(policy)) {
     return false
   }
   const normalized = toolName
@@ -299,7 +308,7 @@ export function filterToolsForPolicy(
   tools: readonly string[],
   policy: ResolvedTurnToolPolicy
 ): readonly string[] {
-  if (!policy.confined) {
+  if (!enforcesToolConfinement(policy)) {
     return Object.freeze([...tools])
   }
   return Object.freeze(tools.filter((tool) => !isToolBlockedByPolicy(tool, policy)))
@@ -328,12 +337,12 @@ export function applyToolPolicyToSessionLaunch(
   base: SessionLaunchConfig,
   policy: ResolvedTurnToolPolicy
 ): ConfinedSessionLaunchConfig {
-  if (!isConfinedTurnPolicy(policy)) {
+  if (!enforcesToolConfinement(policy)) {
     return Object.freeze({
-      cwd: base.cwd,
+      cwd: policy.confined ? policy.cwd : base.cwd,
       enableMcpServers: base.enableMcpServers ?? true,
       enableExtensionHooks: base.enableExtensionHooks ?? true,
-      enableAtFileExpansion: base.enableAtFileExpansion ?? true,
+      enableAtFileExpansion: policy.allowAtFileExpansion && (base.enableAtFileExpansion ?? true),
       tools: Object.freeze([...(base.tools ?? [])]),
       permissionMode: base.permissionMode ?? 'default'
     })

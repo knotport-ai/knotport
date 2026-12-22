@@ -1,6 +1,9 @@
 import { createAcpAgentConnection } from '../../process/acp-agent-connection'
 import { acpSpawnStorage } from './acp-spawn-storage'
-import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
+import {
+  isNativeNonOwnerExecution,
+  isVerifiedLocalOwnerExecution
+} from '../../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
 import { directProviderSpawnAdmission } from '../../../provider-relay/provider-relay-route'
 import {
@@ -57,7 +60,10 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
       closedBeforeSpawn()
     },
     async (releaseWindow, handoff) => {
-      if (!isVerifiedLocalOwnerExecution(launch.sandbox)) {
+      if (
+        !isVerifiedLocalOwnerExecution(launch.sandbox) &&
+        !isNativeNonOwnerExecution(launch.sandbox)
+      ) {
         await prepareWorkspaceSandbox()
       }
       const store = useSharedServer ? undefined : await storage.prepare(accountHome)

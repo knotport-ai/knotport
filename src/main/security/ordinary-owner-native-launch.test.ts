@@ -28,7 +28,7 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-it('launches verified local owner sessions natively without Guard or shims and isolates non-owner/confined/tainted sessions', async () => {
+it('launches verified local owner sessions natively without Guard or shims, and never counts another person as the owner', async () => {
   const home = (desktop.resources = await mkdtemp(join(tmpdir(), 'native-owner-launch-')))
   const installed = join(home, 'installed')
   const inheritedShim = join(home, 'old-shims')
@@ -81,17 +81,14 @@ it('launches verified local owner sessions natively without Guard or shims and i
         expect(gh.status).toBe(0)
         expect(gh.stdout.trimEnd().split('\n')).toEqual(argv)
       }
-      // Non-owner, confined, tainted, and blocked-host-write sessions stay restricted.
+      // None of these is owner execution, whatever runs natively.
       expect(isVerifiedLocalOwnerExecution({ ...input, actsFor: 'non_owner' })).toBe(false)
       expect(isVerifiedLocalOwnerExecution({ ...input, tainted: true })).toBe(false)
       expect(isVerifiedLocalOwnerExecution({ ...input, profile: 'confined-chat' })).toBe(false)
       expect(isVerifiedLocalOwnerExecution({ ...input, blockOwnerHostWrites: true })).toBe(false)
-      expect(() =>
-        wrapAgentSpawnWithWorkspaceSandbox({
-          ...input,
-          actsFor: 'non_owner'
-        })
-      ).toThrow()
+      const forOther = wrapAgentSpawnWithWorkspaceSandbox({ ...input, actsFor: 'non_owner' })
+      expect(forOther.sandboxed).toBe(false)
+      expect(forOther.nativeOwnerExecution).toBeUndefined()
     }
     expect(ordinaryOwnerToolMode('codex', 'ask', 'full-access')).toBe(false)
     expect(ordinaryOwnerToolMode('pi', 'ask', 'own')).toBe(false)

@@ -1,13 +1,18 @@
 import { preparedLaunchRoots } from '../../../security/universal-agent-sandbox-roots'
 import { prepareSandboxHostWrites } from '../../../security/owner-host-writable-roots'
-import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
+import {
+  isNativeNonOwnerExecution,
+  isVerifiedLocalOwnerExecution
+} from '../../../security/ordinary-owner-authority'
 import { restrictGithubBroker } from '../../../security/workspace-github-broker-launch'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import {
   ensureConfinedSandboxCwd,
   isConfinedTurnPolicy,
+  launchToolConfinement,
   resolveLaunchConfinementPolicy
 } from '../../../bots/shared-groups/non-owner-confinement-enforcement'
+import { formatNonOwnerSessionScenario } from '../../../bots/shared-groups/turn-scenario-context'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import {
   pinProviderRelayFront,
@@ -68,14 +73,18 @@ async function composedPart<L>(
 > {
   const read = spawnToken === undefined
   const record = admittedRecord(definition, sources.store, identity.sessionId)
-  const confinedPolicy = resolveLaunchConfinementPolicy(
+  const nonOwnerPolicy = resolveLaunchConfinementPolicy(
     record.sessionId,
-    definition.agent,
     sources.confinedSessionPolicy?.(record.sessionId)
   )
+  const sandboxOptIn = nonOwnerPolicy
+    ? (await sources.resolveSessionSandbox?.(record))?.workspaceSandboxEnabled
+    : undefined
+  // Null in a regular build: the model has its tools and decides, told who is asking.
+  const confinedPolicy = launchToolConfinement(definition.agent, nonOwnerPolicy, sandboxOptIn)
   const launchEnv = once(() => sources.resolveAgentLaunchEnv?.(definition.agent) ?? {})
-  const launchDirectory = confinedPolicy
-    ? once(async () => ensureConfinedSandboxCwd(confinedPolicy))
+  const launchDirectory = nonOwnerPolicy
+    ? once(async () => ensureConfinedSandboxCwd(nonOwnerPolicy))
     : once(() => resolveAgentSessionLaunchDirectory(sources, record))
   // The launch after one refused its daemon front gets its tools at the app's own address.
   const mayFront = canPinStructuredProviderRelayFront(record.sessionId, spawnToken)
@@ -108,15 +117,19 @@ async function composedPart<L>(
     instructions: (() => {
       let read: Promise<string | null> | null = null
       return (linkedSkills: string | null = null) =>
-        (read ??= (async () =>
-          sources.resolveInstructions
-            ? sources.resolveInstructions(
+        (read ??= (async () => {
+          const own = sources.resolveInstructions
+            ? await sources.resolveInstructions(
                 record,
                 await launchDirectory(),
                 linkedSkills,
                 definition.instructionsEachStart
               )
-            : linkedSkills)())
+            : linkedSkills
+          return nonOwnerPolicy && !confinedPolicy
+            ? [own, formatNonOwnerSessionScenario(nonOwnerPolicy)].filter(Boolean).join('\n\n')
+            : own
+        })())
     })(),
     // A read-only session gets none: Look around keeps every tool off.
     toolServers: once(async (relays: boolean = false) => {
@@ -126,8 +139,10 @@ async function composedPart<L>(
           ? SessionMcpTools.none
           : await sources.resolveToolServers(
               record,
-              cwd,
-              relays && mayFront && !(await preferLocalToolFront()),
+              // The bot's one tool grant reaches the folder its latest launch names: always its home.
+              nonOwnerPolicy ? await resolveAgentSessionLaunchDirectory(sources, record) : cwd,
+              // A turn for someone else never outlives the app that holds its frozen identity.
+              relays && !nonOwnerPolicy && mayFront && !(await preferLocalToolFront()),
               spawnToken
             )
       // An agent given a daemon start's tool front may only run under that start.
@@ -157,7 +172,8 @@ async function composedPart<L>(
     ...(readOnly ? { permissionMode: 'ask' as const } : permissionMode ? { permissionMode } : {}),
     readOnly,
     toolFree,
-    confinedPolicy
+    confinedPolicy,
+    nonOwner: nonOwnerPolicy !== null
   }
   // A launch that resolves no tools leaves no earlier launch's pin behind.
   pin(null)
@@ -219,7 +235,10 @@ export function composeStructuredLaunch<L>(
     })
     const program = sandbox?.agentCommand ?? sandbox?.agentId ?? definition.agent
     const [roots, hostWrites] =
-      sandbox && process.platform !== 'win32' && !isVerifiedLocalOwnerExecution(sandbox)
+      sandbox &&
+      process.platform !== 'win32' &&
+      !isVerifiedLocalOwnerExecution(sandbox) &&
+      !isNativeNonOwnerExecution(sandbox)
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
             prepareSandboxHostWrites({ ...sandbox, sessionId: identity.sessionId }, child.env)

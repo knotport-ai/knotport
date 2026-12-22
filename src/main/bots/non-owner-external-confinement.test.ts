@@ -12,6 +12,7 @@ import { startBotShareSession } from './team-share/bot-share-session-start'
 import { answerConversation } from '../external-conversations/external-conversation-answer'
 import type { ExternalConversationHost } from '../external-conversations/external-conversation-host'
 import type { ExternalConversationLinkStore } from '../external-conversations/external-conversation-links'
+import { hardenForThisTest } from '../security/nightly-hardening.test-fixture'
 
 function makeBot(overrides: Partial<Bot> = {}): Bot {
   return {
@@ -37,7 +38,7 @@ function makeBot(overrides: Partial<Bot> = {}): Bot {
 }
 
 describe('non-owner external connector & team-shared bot confinement (P0-4)', () => {
-  it('confines non-owner Slack, Linear, and GitHub thread requests with fail-closed turnPolicy', async () => {
+  it('holds non-owner Slack, Linear, and GitHub thread requests to their asker without cutting off tools', async () => {
     const bot = makeBot({ agent: 'claude' })
     const starts: { actsFor: unknown[]; policy: ResolvedTurnToolPolicy | undefined }[] = []
     const ensureChat = vi.fn(async () => 'owner-home-chat')
@@ -72,10 +73,12 @@ describe('non-owner external connector & team-shared bot confinement (P0-4)', ()
       expect(entry.policy).toBeDefined()
       expect(entry.policy?.confined).toBe(true)
       expect(entry.policy?.isOwnerRequest).toBe(false)
-      expect(entry.policy?.allowShellExec).toBe(false)
-      expect(entry.policy?.allowLocalFileRead).toBe(false)
-      expect(entry.policy?.allowLocalFileWrite).toBe(false)
-      expect(entry.policy?.allowMcpServers).toBe(false)
+      // Held to the asker, with the tools left to the model; the host still starts no worker for it.
+      expect(entry.policy?.allowShellExec).toBe(true)
+      expect(entry.policy?.allowLocalFileRead).toBe(true)
+      expect(entry.policy?.allowMcpServers).toBe(true)
+      expect(entry.policy?.disallowedTools).toEqual([])
+      expect(entry.policy?.allowLocalWorkerDispatch).toBe(false)
       expect(entry.policy?.cwd).toContain('shared-sandboxes')
     }
     expect(ensureChat).not.toHaveBeenCalled()
@@ -130,7 +133,8 @@ describe('non-owner external connector & team-shared bot confinement (P0-4)', ()
     expect(ensureChat).toHaveBeenCalledTimes(1)
   })
 
-  it('fails closed when a non-owner triggers a confined session on an unsupported backend (e.g. pi/gemini)', async () => {
+  it('under Nightly hardening, fails closed when a non-owner triggers a confined session on an unsupported backend (e.g. pi/gemini)', async () => {
+    hardenForThisTest()
     const bot = makeBot({ agent: 'gemini' })
     const convs = botConversations({
       bots: { enabled: () => true, list: () => [bot] },
@@ -162,7 +166,8 @@ describe('non-owner external connector & team-shared bot confinement (P0-4)', ()
     ).rejects.toBeInstanceOf(UnsupportedConfinedBotAgentError)
   })
 
-  it('confines Team-Shared Bot sessions for non-owner teammates and fails closed on unsupported agents', async () => {
+  it('under Nightly hardening, confines Team-Shared Bot sessions for non-owner teammates and fails closed on unsupported agents', async () => {
+    hardenForThisTest()
     const bot = makeBot({ agent: 'pi' })
     const runtime = {
       bots: { list: () => [bot] },

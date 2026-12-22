@@ -102,6 +102,21 @@ export function recordLaunchReadScope<
   return wrapped
 }
 
+/** A native turn for someone other than the owner: the host attaches files to its replies only from
+ *  its own conversation's folder, whatever paths the reply names. */
+export function recordConversationReadScope(input: {
+  sessionId?: string
+  cwd?: string
+  conversationScopeDir?: string | null
+}): void {
+  const folder = input.conversationScopeDir ?? input.cwd
+  recordSessionReadScope(input.sessionId, {
+    kind: 'roots',
+    roots: folder ? [folder] : [],
+    denied: []
+  })
+}
+
 /** A folder or file the guard keeps from every agent. */
 export function isGuardSecretPath(candidate: string, home: string): boolean {
   const path = resolve(candidate)

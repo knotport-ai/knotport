@@ -140,7 +140,7 @@ export function BotAccessReachList({
     google,
     envInheritAll,
     mcp: botMcpReachScope(bot),
-    includeConfinement: true
+    includeOtherPeople: true
   })
   return (
     <ul className={className ?? 'space-y-2.5 text-sm'}>

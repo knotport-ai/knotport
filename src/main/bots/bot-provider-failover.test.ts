@@ -35,6 +35,7 @@ import {
   handleBotSessionUsageLimitTurnEnd,
   preflightBotSessionSend
 } from './bot-session-provider-failover'
+import { hardenForThisTest } from '../security/nightly-hardening.test-fixture'
 
 // The process ledger is read here as a clean slate; the shared test worker keeps one module cache
 // across files, so a ledger of this file's own keeps other suites' recorded failures out.
@@ -700,7 +701,8 @@ describe('executeBotTurnWithFailover across failure causes', () => {
     expect(resolver).not.toHaveBeenCalled()
   })
 
-  it('keeps a confined turn on agents that enforce its confinement, whatever the resolver offers', async () => {
+  it('under Nightly hardening, keeps a confined turn on agents that enforce its confinement, whatever the resolver offers', async () => {
+    hardenForThisTest()
     const policy = resolveTurnToolPolicy(peerFrozenIdentity(), { ownerCwd: '/bot-home' })
     expect(policy.confined).toBe(true)
     const offeredTo: unknown[] = []
@@ -752,7 +754,8 @@ describe('executeBotTurnWithFailover across failure causes', () => {
 })
 
 describe('resolveBotFailoverProvider for a confined turn', () => {
-  it('offers a confined turn only agents that enforce its confinement, and an owner turn the healthiest', async () => {
+  it('under Nightly hardening, offers a confined turn only agents that enforce its confinement, and an owner turn the healthiest', async () => {
+    hardenForThisTest()
     const future = FIXED_NOW + 3_600_000
     const rateLimits = {
       ...createEmptyRateLimitState(),

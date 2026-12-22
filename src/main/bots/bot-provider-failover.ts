@@ -19,7 +19,7 @@ import {
 } from '../../shared/bots/provider-failover'
 import { formatUsageLimitResetClock } from '../../shared/agent-session/failures/agent-session-usage-limit'
 import {
-  isConfinedTurnPolicy,
+  enforcesToolConfinement,
   supportsHardConfinedBotAgent
 } from './shared-groups/non-owner-confinement-enforcement'
 import type { ResolvedTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
@@ -57,7 +57,7 @@ export type BotProviderFailoverChoice = {
  * and the current provider is rate-limited (or `forceSwitch` is set after a live limit error).
  * A plan's chain is walked in order first, each setup keeping its own model and options; only a
  * plan without configured fallbacks (or no plan) then picks any ready agent, most headroom first.
- * A confined turn (a non-owner mention) only ever moves to an agent that enforces its confinement.
+ * A turn whose tools are cut off (`enforcesToolConfinement`) only moves to an agent that can do so.
  */
 export async function resolveBotFailoverProvider(
   runtime: KnotportRuntimeService,
@@ -86,7 +86,7 @@ export async function resolveBotFailoverProvider(
   if (!args.forceSwitch && !seen && !isProviderRateLimited(args.currentAgent, rateLimits, now)) {
     return null
   }
-  const confined = isConfinedTurnPolicy(args.turnPolicy)
+  const confined = enforcesToolConfinement(args.turnPolicy)
   const readyAgents = (await readReadyBotAgents(runtime).catch(() => [])).filter(
     (agent) => !confined || supportsHardConfinedBotAgent(agent)
   )

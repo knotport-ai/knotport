@@ -1,4 +1,6 @@
 export {
+  hardensNonOwnerTurns,
+  isNativeNonOwnerExecution,
   isNightlyOwnerHardeningEnabled,
   isOrdinaryOwnerHome,
   isVerifiedLocalOwnerExecution,
