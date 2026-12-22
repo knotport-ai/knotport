@@ -40,8 +40,10 @@ export function resolveEffectiveSharedBotSessionId(
   const scopeKey = policy.ucpResourceId
     ? `ucp:${policy.ucpResourceId}:${policy.requesterAccountId}`
     : `peer:${policy.requesterAccountId}`
+  // A discussion remembers itself and nothing else: none of the peer's other turns, and no other one.
+  const discussionKey = policy.discussionId ? `:discussion:${policy.discussionId}` : ''
   const suffix = createHash('sha256')
-    .update(`${scopeKey}:agent:${agent}`)
+    .update(`${scopeKey}:agent:${agent}${discussionKey}`)
     .digest('hex')
     .slice(0, 12)
   return `${baseSessionId}-confined-${suffix}`

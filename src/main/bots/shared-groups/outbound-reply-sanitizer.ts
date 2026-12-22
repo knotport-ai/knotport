@@ -90,3 +90,74 @@ export function sanitizeExternalBotReply(
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
+
+const FILESYSTEM_ROOTS =
+  'applications|bin|boot|code|cores|data|dev|etc|export|home|lib\\d*|library|media|mnt|net|nix|opt|private|proc|projects|repos|root|run|sbin|scratch|srv|storage|sys|system|tmp|users|usr|var|volumes|work|workspaces?'
+
+// Any path on this computer, not only a home: one under a filesystem root, a tilde path, a file: URL, or a
+// drive or UNC path. A web route such as "/v1/items" is not one.
+const ABSOLUTE_PATH_PATTERN = new RegExp(
+  String.raw`(?:^|[^\w/.:~\\-])(?:file:\/\/\S+|~\/[\w.@-]+|\/(?:${FILESYSTEM_ROOTS})\/[\w.@~+-]+|[a-z]:\\[^\s\\]+|\\\\[^\s\\]+\\[^\s\\]+)`,
+  'im'
+)
+
+const SECRET_SHAPED_PATTERNS = [
+  // A JSON Web Token's three parts.
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/,
+  // A named secret with its value: password=…, API key: …
+  /\b(?:api[_ -]?key|access[_ -]?token|auth[_ -]?token|client[_ -]?secret|secret(?:[_ -]?key)?|password|passwd|passphrase|private[_ -]?key)\b["'`]?\s*(?:=|:|\bis\b)\s*["'`]?(?=[^\s"'`]*[\d_!@#$%^&*+=])[^\s"'`]{6,}/i,
+  // A credential inside a URL.
+  /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i
+] as const
+
+const TOKEN_CANDIDATE_PATTERN = /(?<![\w/.-])[A-Za-z0-9_-]{32,}(?![\w/-])/g
+
+/** Whether a long unbroken word mixes character classes the way a generated token does; an id spelled as a
+ *  UUID or a commit hash is not one. */
+function looksGenerated(word: string): boolean {
+  if (/^[0-9a-f-]+$/i.test(word)) {
+    return false
+  }
+  return /[a-z]/.test(word) && /[A-Z]/.test(word) && (word.match(/\d/g)?.length ?? 0) >= 3
+}
+
+export type SensitiveTextReason =
+  | 'internal_markup'
+  | 'private_key'
+  | 'credential'
+  | 'local_path'
+  | 'owner_instructions'
+
+const matchesAny = (patterns: readonly RegExp[], text: string): boolean =>
+  // `search` ignores a global pattern's lastIndex, which `test` would carry between calls.
+  patterns.some((pattern) => text.search(pattern) !== -1)
+
+/** What in `text` must never leave this computer on its own: everything `sanitizeExternalBotReply` would
+ *  remove, plus any absolute path and secret-shaped token. */
+export function findSensitiveText(
+  text: string,
+  options?: { ownerGuidance?: string | null }
+): SensitiveTextReason[] {
+  const reasons: SensitiveTextReason[] = []
+  if (matchesAny(INTERNAL_XML_BLOCKS, text)) {
+    reasons.push('internal_markup')
+  }
+  if (text.includes('PRIVATE KEY-----')) {
+    reasons.push('private_key')
+  }
+  if (
+    matchesAny(CREDENTIAL_PATTERNS, text) ||
+    matchesAny(SECRET_SHAPED_PATTERNS, text) ||
+    (text.match(TOKEN_CANDIDATE_PATTERN) ?? []).some(looksGenerated)
+  ) {
+    reasons.push('credential')
+  }
+  if (redactLocalHomePaths(text) !== text || ABSOLUTE_PATH_PATTERN.test(text)) {
+    reasons.push('local_path')
+  }
+  const guidance = options?.ownerGuidance?.trim()
+  if (guidance && stripVerbatimGuidance(text, guidance) !== text) {
+    reasons.push('owner_instructions')
+  }
+  return reasons
+}

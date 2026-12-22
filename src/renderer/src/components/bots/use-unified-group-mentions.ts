@@ -6,9 +6,11 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import type { Bot } from '../../../../shared/bot-types'
 import { registeredDirectChatBots } from '../people/direct-chat-bot-mention-resolve'
+import type { ComposerBotMention } from '../conversations/composer-bot-mention'
 import { useChatStoreSelection } from '../people/use-chat-store-selection'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
+  prependBotMention,
   reconcileTrackedMentionsOnEdit,
   recordTrackedMentionsOnPick,
   type TrackedMention
@@ -139,6 +141,22 @@ export function useUnifiedGroupMentions(args: {
     inputRef.current?.focus()
   }, [draft, handleDraftChange, inputRef, isClosed])
 
+  /** Starts the draft with this bot's mention, before anything already written. */
+  const mentionBot = useCallback<ComposerBotMention>(
+    (bot) => {
+      const { text, tracked: next } = prependBotMention(bot, lastDraftRef.current, tracked)
+      setTracked(next)
+      lastDraftRef.current = text
+      setDraft(text)
+      setCaret(text.length)
+      requestAnimationFrame(() => {
+        inputRef.current?.focus()
+        inputRef.current?.setSelectionRange(text.length, text.length)
+      })
+    },
+    [inputRef, setCaret, setDraft, tracked]
+  )
+
   const consumeMentionsForSend = useCallback(
     (trimmed: string): MessageMentionView[] | undefined => {
       const reconciled = reconcileTrackedMentionsOnEdit(lastDraftRef.current, draft, tracked)
@@ -168,6 +186,7 @@ export function useUnifiedGroupMentions(args: {
     handleDraftChange,
     pickMention,
     insertAtMention,
+    mentionBot,
     consumeMentionsForSend
   }
 }

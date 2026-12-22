@@ -262,7 +262,8 @@ export async function installDesktopPeople({
       resolveAccountName: (accountId) => {
         const snap = people.snapshot()
         return snap.status === 'ready'
-          ? (snap.contacts.find((c) => c.person.id === accountId)?.person.name ?? null)
+          ? ([snap.me, ...snap.contacts.map((c) => c.person)].find((p) => p.id === accountId)
+              ?.name ?? null)
           : null
       },
       getRuntime,

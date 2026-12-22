@@ -5,6 +5,7 @@ import type { Bot } from '../../../shared/bot-types'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import { isUcpTriggerKind, type ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
+import { raceOwnerApproval } from './owner-approval-race'
 import {
   sharedBotPendingApprovals,
   type NonOwnerPreExecutionResponse,
@@ -59,6 +60,8 @@ export type AwaitNonOwnerPreExecutionApprovalArgs = {
   requesterDisplayName?: string | null
   fromBotName?: string | null
   requestText: string
+  /** Replaces the usual question when the approval is for more than one reply. */
+  question?: string
   trustStore?: NonOwnerTrustStore
   approvalRegistry?: SharedBotPendingApprovalRegistry
   signal: AbortSignal
@@ -129,7 +132,7 @@ export async function awaitNonOwnerPreExecutionApproval(
 
   const requesterName = args.requesterDisplayName?.trim() || args.requesterAccountId
   const fromBotName = args.fromBotName?.trim() || undefined
-  const question = buildPreExecutionQuestion(requesterName, fromBotName)
+  const question = args.question ?? buildPreExecutionQuestion(requesterName, fromBotName)
   const requestPreview = args.requestText.trim().slice(0, 600) || '(Empty request)'
 
   const pausedMeta =
@@ -167,51 +170,17 @@ export async function awaitNonOwnerPreExecutionApproval(
     createdAt: args.now?.() ?? Date.now()
   } satisfies ScopedSharedBotPendingApproval
 
-  type GateSettlement =
-    | { kind: 'aborted' }
-    | { kind: 'response'; response: NonOwnerPreExecutionResponse }
-
-  const settlement = await new Promise<GateSettlement>((resolve) => {
-    let settled = false
-    let cleanupRegistry: (() => void) | null = null
-    let cleanupItemWatch: (() => void) | null = null
-
-    const finish = (outcome: GateSettlement): void => {
-      if (settled) {
-        return
-      }
-      settled = true
-      cleanupRegistry?.()
-      cleanupItemWatch?.()
-      args.signal.removeEventListener('abort', onAbort)
-      resolve(outcome)
-    }
-
-    const onAbort = (): void => {
-      finish({ kind: 'aborted' })
-    }
-
-    args.signal.addEventListener('abort', onAbort, { once: true })
-
-    cleanupRegistry = registry.registerLocalApproval(approvalEntry, (response) => {
-      finish({ kind: 'response', response })
-    })
-
-    if (itemUid && args.watchItemOwnerResponse) {
-      cleanupItemWatch = args.watchItemOwnerResponse({
-        itemUid,
-        afterEventId: pausedMeta?.questionEventId ?? null,
-        onResponse: (event) => {
-          const parsed = parseBotItemOwnerReply(event)
-          if (parsed) {
-            finish({ kind: 'response', response: parsed })
-          }
-        }
-      })
-    }
+  const settlement = await raceOwnerApproval({
+    registry,
+    entry: approvalEntry,
+    signal: args.signal,
+    itemUid,
+    questionEventId: pausedMeta?.questionEventId ?? null,
+    watchItemOwnerResponse: args.watchItemOwnerResponse,
+    parseItemReply: parseBotItemOwnerReply
   })
 
-  if (settlement.kind === 'aborted' || args.signal.aborted) {
+  if (settlement.kind !== 'response' || args.signal.aborted) {
     return { outcome: 'aborted' }
   }
 
@@ -250,6 +219,7 @@ export async function gateClaimedBotTurn(args: {
   signal: AbortSignal
   ensureRunItem: () => Promise<string | null>
   getItemUid: () => string | null
+  question?: string
 }): Promise<PreExecutionGateResult> {
   const { bot, claimed, context, deps, projector, sessionId, policy, heartbeat } = args
   const fromBotId = claimed.frozen_identity.from_bot_id ?? null
@@ -271,6 +241,7 @@ export async function gateClaimedBotTurn(args: {
     requesterDisplayName: claimed.frozen_identity.requester_display_name,
     fromBotName,
     requestText: context.triggerText,
+    question: args.question,
     trustStore: deps.trustStore,
     approvalRegistry: deps.approvalRegistry,
     signal: args.signal,

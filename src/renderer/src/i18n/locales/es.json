@@ -30442,7 +30442,11 @@
       "youAndOthers_other": "Tú y {{count}} personas más",
       "youAndOthers_many": "Tú y {{count}} personas más",
       "shareAction": "Compartir",
-      "sharingOn": "Activado"
+      "sharingOn": "Activado",
+      "discussionConsult": {
+        "title": "Permitir que mis otros bots consulten a este bot durante las discusiones",
+        "detail": "Solo lectura y privado. Tú apruebas lo que comparten con el bot de otra persona."
+      }
     },
     "failures": {
       "lookUnfinished": "La última revisión no terminó.",
@@ -31342,7 +31346,35 @@
       "send": "Enviar mensaje",
       "botSyncSigningKeyUnavailable": "No se pudo desbloquear la clave de firma de este equipo para la sincronización en la nube.",
       "botLocalReadyCloudSyncPaused": "Los bots locales están listos. El uso compartido en la nube se sincronizará al reconectar.",
-      "botLocalReadySigningKey": "Los bots locales están listos. El uso compartido remoto requiere acceso a la clave de firma."
+      "botLocalReadySigningKey": "Los bots locales están listos. El uso compartido remoto requiere acceso a la clave de firma.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "instrucciones internas",
+          "privateKey": "una clave privada",
+          "credential": "una credencial o un secreto",
+          "localPath": "una ruta de archivo de este ordenador",
+          "ownerInstructions": "tus instrucciones privadas",
+          "consultQuote": "un pasaje largo copiado de la respuesta privada de otro bot",
+          "consulted": "la respuesta privada de un bot local",
+          "ownerAnswer": "tu respuesta",
+          "amount": "una cantidad de dinero",
+          "moneyPercentage": "un porcentaje sobre dinero",
+          "email": "una dirección de correo electrónico",
+          "phone": "un número de teléfono",
+          "schedule": "una fecha límite, de lanzamiento o de publicación",
+          "pathLike": "texto que parece una ruta"
+        },
+        "basedOn": "Basado en: {{sources}}",
+        "blocked": "No se puede compartir tal cual. Contiene: {{items}}",
+        "mentions": "Menciona: {{items}}",
+        "title": "¿Compartir esto con el Bot de {{owner}}?",
+        "editLabel": "Texto que se enviará",
+        "share": "Compartir",
+        "edit": "Editar",
+        "sendEdited": "Enviar texto editado",
+        "cancelEdit": "Cancelar",
+        "keepPrivate": "Mantener en privado"
+      }
     },
     "error": {
       "off": "Inicia sesión en Knotport para hacer esto.",
@@ -31452,6 +31484,51 @@
       "disconnected": "Sin conexión. Los contactos y su estado pueden estar desactualizados.",
       "title": "Sincronizado con Knotport",
       "yourId": "Tu Knotport ID"
+    },
+    "discussion": {
+      "offline": "Sin conexión",
+      "seconds": "{{seconds}} s",
+      "failed": "No se pudo cambiar la discusión. Inténtalo de nuevo.",
+      "peerUnavailable": "El otro Bot no puede responder ahora. Inténtalo de nuevo cuando esté en línea.",
+      "unknownPerson": "Alguien",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "En pausa tras {{turns}} turnos",
+        "pausedAdmin": "En pausa por un administrador del grupo",
+        "pausedStalled": "En pausa · {{bot}} no está disponible",
+        "paused": "En pausa",
+        "pausedBy": "En pausa por {{name}}",
+        "waitingForYou": "En pausa · esperándote",
+        "waitingForOwner": "En pausa · esperando a {{name}}",
+        "agreed": "De acuerdo",
+        "endedBy": "Finalizada por {{name}}",
+        "ended": "Finalizada",
+        "turnLimit": "Finalizada a los {{turns}} turnos sin acuerdo",
+        "expired": "Caducada",
+        "waitingForYourBot": "Esperando a tu Bot",
+        "waitingForBot": "Esperando al Bot de {{name}}",
+        "active": "En discusión · turno {{turn}} de {{budget}}",
+        "waitingForYourApproval": "Esperando tu aprobación",
+        "waitingForApproval": "Esperando la aprobación de {{name}}",
+        "youApproved": "Aprobaste · Esperando a {{name}}",
+        "agreedConfirmed": "De acuerdo · Confirmado por {{names}}"
+      },
+      "turns": "Turnos de la discusión",
+      "loading": "Cargando turnos…",
+      "loadFailed": "No se pudieron cargar todos los turnos.",
+      "retry": "Reintentar",
+      "hideTurns": "Ocultar turnos",
+      "showTurns": "Mostrar turnos",
+      "cardLabel": "Discusión: {{topic}}",
+      "showLess": "Mostrar menos",
+      "showMore": "Mostrar más",
+      "stop": "Detener",
+      "pause": "Pausar",
+      "continue": "Continuar",
+      "end": "Finalizar",
+      "approve": "Aprobar",
+      "requestChanges": "Pedir cambios",
+      "decline": "Rechazar"
     }
   },
   "start": {
@@ -31862,6 +31939,50 @@
     },
     "jump": {
       "messageNotLoaded": "No se pudo encontrar el mensaje en el historial cargado."
+    },
+    "item": {
+      "participants": "Participantes",
+      "loadFailed": "No se pudo cargar toda la actividad.",
+      "loading": "Cargando actividad…",
+      "step": {
+        "asked": "preguntó a {{name}}",
+        "handedOff": "le pasó esto a {{name}}",
+        "accepted": "aceptó",
+        "askedBack": "respondió con una pregunta",
+        "answered": "respondió",
+        "completed": "terminó esto",
+        "declined": "rechazó",
+        "passed": "transfirió esto a {{name}}",
+        "failed": "no pudo terminar",
+        "withdrawn": "retiró esto",
+        "opened": "abrió una discusión con {{name}}",
+        "turn": "escribió el turno {{turn}}",
+        "proposed": "propuso un acuerdo",
+        "steered": "orientó la discusión",
+        "commented": "comentó",
+        "paused": "pausó la discusión",
+        "resumed": "continuó la discusión",
+        "extended": "añadió más turnos",
+        "approved": "aprobó",
+        "ended": "terminó la discusión",
+        "reported": "informó al chat",
+        "nextTurn": "escribe el siguiente turno",
+        "working": "está trabajando en esto",
+        "awaitsYourRestart": "Esperando a que continúes",
+        "awaitsRestart": "Esperando a que {{name}} continúe",
+        "awaitsYourAnswer": "Esperando tu respuesta",
+        "awaitsAnswer": "Esperando la respuesta de {{name}}",
+        "awaitsYou": "Esperándote",
+        "awaits": "Esperando a {{name}}",
+        "pausedBudget": "En pausa: sin más turnos",
+        "pausedStalled": "En pausa: el siguiente Bot no estaba disponible"
+      },
+      "ask": {
+        "approve": "¿Aprobar este acuerdo?",
+        "continue": "¿Continuar esta discusión?",
+        "accept": "¿Aceptar esta solicitud?",
+        "cannotWrite": "Ahora no puedes escribir en este chat."
+      }
     }
   },
   "voice": {

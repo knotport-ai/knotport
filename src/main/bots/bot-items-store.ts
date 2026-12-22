@@ -25,6 +25,11 @@ import { agentSessionAttachmentReferences } from '../native-chat/agent-session-a
 import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
+import {
+  DiscussionLedgerTable,
+  type DiscussionLedgerKey,
+  type DiscussionLedgerRecord
+} from './discussions/discussion-ledger-table'
 
 export { BotItemError }
 
@@ -36,6 +41,9 @@ const OWED_ATTACHMENT_COMMENTS = `mail = 'owed' AND kind = 'commented'
 export class BotItemsStore extends BotItemsOwner {
   private readonly needsYouCounts = new BotItemNeedsYouCounts(this.db)
   private readonly prWatches = new BotPrWatchTables(this.db, this.readOnly, (write) =>
+    this.transaction(write)
+  )
+  private readonly discussions = new DiscussionLedgerTable(this.db, (write) =>
     this.transaction(write)
   )
 
@@ -120,12 +128,20 @@ export class BotItemsStore extends BotItemsOwner {
   prWatchSync = (scope: BotPrWatchSyncScope, now = Date.now()) => this.prWatches.sync(scope, now)
   prWatchForgetBot = (botId: string) => this.prWatches.forgetBot(botId)
 
+  discussionLedgerAdd = (
+    key: DiscussionLedgerKey,
+    record: DiscussionLedgerRecord,
+    now = Date.now()
+  ): void => this.discussions.add(key, record, now)
+  discussionLedger = (key: DiscussionLedgerKey) => this.discussions.read(key)
+
   /** Hard-delete all items, events, links, and PR watches owned by a deleted bot, then reclaim freed pages. */
   deleteBot(botId: string): { items: number; events: number; links: number; prWatches: number } {
     if (this.readOnly) {
       return { items: 0, events: 0, links: 0, prWatches: 0 }
     }
     const deleted = this.transaction(() => {
+      this.discussions.forgetBot(botId)
       const events = Number(
         this.db
           .prepare(

@@ -72,11 +72,18 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       acceptDelegation: () => Promise.resolve(OFF),
       askBackDelegation: () => Promise.resolve(OFF),
       answerDelegation: () => Promise.resolve(OFF),
+      commentDelegation: () => Promise.resolve(OFF),
       completeDelegation: () => Promise.resolve(OFF),
       declineDelegation: () => Promise.resolve(OFF),
       passToPersonDelegation: () => Promise.resolve(OFF),
       failDelegation: () => Promise.resolve(OFF),
       withdrawDelegation: () => Promise.resolve(OFF),
+      pauseDiscussion: () => Promise.resolve(OFF),
+      resumeDiscussion: () => Promise.resolve(OFF),
+      extendDiscussion: () => Promise.resolve(OFF),
+      approveDiscussion: () => Promise.resolve(OFF),
+      closeDiscussion: () => Promise.resolve(OFF),
+      listDiscussionEvents: () => Promise.resolve(OFF),
       ensureScope: () =>
         Promise.resolve({
           scopeKey: '',

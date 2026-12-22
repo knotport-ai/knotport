@@ -5,11 +5,14 @@ import type {
   MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { groupBotAvatarSrc } from '../bots/BotGroupMosaic'
 import {
   InlineDelegationBlock,
   type DelegationParticipantDisplay
 } from '../conversations/InlineDelegationBlock'
+import { delegationItemNumbers } from '../conversations/delegation-item-numbers'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
+import { DirectDiscussionCard } from './delegations/DirectDiscussionCard'
 import type { ContactView } from './people-view-model'
 
 export function ContactChatDelegationRow({
@@ -51,6 +54,8 @@ export function ContactChatDelegationRow({
         kind: 'bot',
         id: botId,
         name: member?.displayName ?? botId,
+        avatarUrl:
+          member?.avatarDescriptor.source === 'uploaded' ? groupBotAvatarSrc(member) : null,
         avatarSeed: member?.avatarDescriptor.seed ?? botId,
         ownerName: acctId === accountId ? null : person.name
       }
@@ -64,6 +69,19 @@ export function ContactChatDelegationRow({
       }
     }
     return { kind: 'person', id: acctId, name: t('people.chat.you', 'You') }
+  }
+
+  if (delegation.discussion && delegation.fromBotId && delegation.toBotId) {
+    return (
+      <DirectDiscussionCard
+        delegation={delegation}
+        number={delegationItemNumbers(delegations.delegations).get(delegation.id) ?? 0}
+        conversation={conversation}
+        accountId={accountId}
+        person={person}
+        botDisplay={(botId, ownerAccountId) => resolve('bot', ownerAccountId, botId)}
+      />
+    )
   }
 
   return (

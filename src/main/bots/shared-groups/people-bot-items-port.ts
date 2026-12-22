@@ -3,6 +3,7 @@ import { BotItemError } from '../bot-item-error'
 import type { BotItemsRemote } from '../bot-items-ops'
 import type { BotItemsPeopleScope } from '../bot-items-people-scope'
 import type { BotItemsHost } from '../bot-items-runtime'
+import type { DiscussionLedgerPort } from '../discussions/discussion-ports'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 
 type ScopedStore = { scope: BotItemsPeopleScope; host: BotItemsHost; store: BotItemsRemote }
@@ -36,6 +37,12 @@ export function createRuntimeBotItemsPort(
     set: async (uid, changes, actor) => {
       const { scope, host, store } = storeFor(uid)
       const outcome = await store.set(uid, changes, actor)
+      host.people.changed(scope, [{ uid, ownerBotId: actor.botId }])
+      return outcome
+    },
+    comment: async (uid, text, actor) => {
+      const { scope, host, store } = storeFor(uid)
+      const outcome = await store.comment(uid, text, actor)
       host.people.changed(scope, [{ uid, ownerBotId: actor.botId }])
       return outcome
     },
@@ -108,5 +115,22 @@ export function createRuntimeBotItemsPort(
         stop()
       }
     }
+  }
+}
+
+/** The local record of what a bot did for its discussions, in the same file as the Items about them. */
+export function createRuntimeDiscussionLedger(
+  getRuntime: () => KnotportRuntimeService | null
+): DiscussionLedgerPort {
+  const storeOf = (scope: BotItemsPeopleScope): BotItemsRemote => {
+    const host = getRuntime()?.botItems
+    if (!host) {
+      throw new Error('Knotport runtime unavailable')
+    }
+    return host.people.store(scope)
+  }
+  return {
+    read: async (scope, key) => storeOf(scope).discussionLedger(key),
+    add: async (scope, key, record) => storeOf(scope).discussionLedgerAdd(key, record)
   }
 }

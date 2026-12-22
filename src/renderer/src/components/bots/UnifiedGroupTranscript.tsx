@@ -16,6 +16,7 @@ import type { DelegationView } from '../../../../shared/conversations/delegation
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
+import { delegationDiscussionStatus } from '../people/delegations/discussion-status'
 import { useStableRowHandlers } from '../people/use-stable-row-handlers'
 import type { MentionLabelHint } from '../people/message-mention-segments'
 import {
@@ -157,9 +158,11 @@ export function UnifiedGroupTranscript({
         accountId,
         messages: virt.visibleMessages,
         delegations,
-        localBots
+        localBots,
+        discussionStatus: (delegation) =>
+          delegationDiscussionStatus(delegation, accountId, group, t)
       }),
-    [group, accountId, virt.visibleMessages, delegations, localBots]
+    [group, accountId, virt.visibleMessages, delegations, localBots, t]
   )
   useConversationPrependAnchor(
     scrollRef,
@@ -257,6 +260,7 @@ export function UnifiedGroupTranscript({
               accountId={accountId}
               localBots={localBots}
               visibleMessages={virt.visibleMessages}
+              delegations={delegations}
               byTriggerMessageKey={virt.byTriggerMessageKey}
               bottomRuns={virt.bottomRuns}
               allActiveRunIds={virt.allActiveRunIds}

@@ -3,8 +3,10 @@
 import { botFaceSeed } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
 import { BotIdSchema, type BotId } from '../../../shared/conversations/chat-view'
+import { BOT_DISCUSSION_PROTOCOL_VERSION } from '../../../shared/conversations/discussion'
 import type { BotAccessScope, RegisteredBotSnapshot } from '../../../shared/conversations/chat-wire'
 import type { BotDirectoryBlock, RefusedBot } from '../../../shared/conversations/bot-host-wire'
+import { botCanDiscuss } from './non-owner-confinement-enforcement'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type {
   RegisterBotPayload,
@@ -51,7 +53,7 @@ function sanitizeSeed(bot: Pick<Bot, 'id' | 'avatar'>): string {
 
 /** Projects a local Bot record into the strict public registration payload. */
 export function buildPublicBotRegisterPayload(
-  bot: Pick<Bot, 'id' | 'name' | 'avatar' | 'agent' | 'paused'>,
+  bot: Pick<Bot, 'id' | 'name' | 'avatar' | 'agent' | 'paused' | 'fallbacks'>,
   isDefaultAgent = false
 ): RegisterBotPayload {
   const botId = BotIdSchema.parse(bot.id)
@@ -70,7 +72,10 @@ export function buildPublicBotRegisterPayload(
     agent_kind: bot.agent,
     access_scope: accessScope,
     is_default_agent: isDefaultAgent,
-    capabilities: { web_search: true }
+    capabilities: {
+      web_search: true,
+      ...(botCanDiscuss(bot) ? { bot_discussion: BOT_DISCUSSION_PROTOCOL_VERSION } : {})
+    }
   }
 }
 

@@ -114,6 +114,7 @@ export function peopleViewOf(snapshot: ClientSnapshot, chat?: ChatSnapshot): Peo
     connection,
     ...(snapshot.devicePendingReview ? { devicePendingReview: true } : {}),
     accountId: snapshot.me.id,
+    myName: snapshot.me.name,
     myHandle: snapshot.me.knotportId ? `@${snapshot.me.knotportId}` : null,
     contacts: snapshot.contacts.map(({ person, since }) => {
       const conv = chatReady?.conversationsByPeer[person.id]

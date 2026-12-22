@@ -200,8 +200,11 @@ export function codexStructuredLaunchPart(
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
-    const threadConfig = basis.readOnly
-      ? codexReadOnlyThreadConfig(basis.readOnly)
+    // A discussion turn only writes text: no web request or command may carry what it knows elsewhere.
+    const readOnly =
+      basis.readOnly ?? (basis.confinedPolicy?.discussionId ? ('reply-only' as const) : null)
+    const threadConfig = readOnly
+      ? codexReadOnlyThreadConfig(readOnly)
       : tools.servers.length > 0
         ? await import('../../../bots/bot-tools-codex').then(
             async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) =>
@@ -254,7 +257,7 @@ export function codexStructuredLaunchPart(
             }
           : {}),
         ...(threadConfig ? { threadConfig } : {}),
-        ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
+        ...(readOnly && threadConfig ? { readOnly } : {}),
         ...(basis.confinedPolicy || basis.nonOwner ? { confined: true as const } : {}),
         ...(basis.toolFree ? { ephemeral: true as const } : {})
       },

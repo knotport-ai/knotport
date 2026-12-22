@@ -1,6 +1,7 @@
 // Snake-case HTTP request body builders for Phase 6a chat delegation routes (`docs/api-phase6.md`).
 import { UuidStringSchema, type DelegationId, type ServerMessageId } from './chat-view'
 import type { DelegationPurpose, DelegationState } from './delegation-state'
+import { CreateDiscussionInputWire, type CreateDiscussionInput } from './discussion'
 import {
   DelegationPurposeWire,
   DelegationSenderInputWire,
@@ -33,6 +34,7 @@ export function createDelegationBody(args: {
   passToOwner?: boolean
   replyToMessageId?: ServerMessageId | null
   parentDelegationId?: DelegationId | null
+  discussion?: CreateDiscussionInput
 }): Record<string, unknown> {
   return {
     client_operation_id: UuidStringSchema.parse(args.clientOperationId),
@@ -45,7 +47,8 @@ export function createDelegationBody(args: {
     ...(args.replyToMessageId !== undefined ? { reply_to_message_id: args.replyToMessageId } : {}),
     ...(args.parentDelegationId !== undefined
       ? { parent_delegation_id: args.parentDelegationId }
-      : {})
+      : {}),
+    ...(args.discussion ? { discussion: CreateDiscussionInputWire.parse(args.discussion) } : {})
   }
 }
 
@@ -81,6 +84,13 @@ export function answerDelegationBody(
     answer_text: answerText,
     ...expectedFields(guard)
   }
+}
+
+export function commentDelegationBody(
+  clientOperationId: string,
+  text: string
+): Record<string, unknown> {
+  return { client_operation_id: UuidStringSchema.parse(clientOperationId), body: text }
 }
 
 export function completeDelegationBody(
@@ -141,5 +151,29 @@ export function withdrawDelegationBody(
   return {
     client_operation_id: UuidStringSchema.parse(clientOperationId),
     ...expectedFields(guard)
+  }
+}
+
+/** `expectedVersion` here is the discussion's own version, not the delegation's. */
+export function discussionControlBody(args: {
+  clientOperationId: string
+  expectedVersion?: number
+}): Record<string, unknown> {
+  return {
+    client_operation_id: UuidStringSchema.parse(args.clientOperationId),
+    ...(args.expectedVersion !== undefined ? { expected_version: args.expectedVersion } : {})
+  }
+}
+
+export function closeDiscussionBody(args: {
+  clientOperationId: string
+  expectedVersion?: number
+  outcome: 'concluded' | 'stopped'
+  resultText: string
+}): Record<string, unknown> {
+  return {
+    ...discussionControlBody(args),
+    outcome: args.outcome,
+    result_text: args.resultText
   }
 }

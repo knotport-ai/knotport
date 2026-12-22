@@ -1,5 +1,7 @@
 // An item's comment box draft, kept in chat's draft store so it outlives the box.
 import { botRefKey, type BotRef } from '@/lib/bot-hosts'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { BotItem } from '../../../../../shared/bots/bot-items'
 import {
   readNativeChatComposerDraft,
   subscribeToNativeChatComposerDraft
@@ -12,6 +14,10 @@ import {
   putBackBotItemReplyTarget,
   type BotItemReplyTargetStore
 } from '../../../../../shared/bots/bot-item-reply-target'
+
+/** Whom the box writes to, and what it is about: a bot's item, or a chat's delegation in its shape. */
+export type BotItemCommentBot = Pick<Bot, 'id' | 'hostId' | 'folderWorkspaceId' | 'agent' | 'name'>
+export type BotItemCommentSubject = Pick<BotItem, 'uid' | 'number' | 'chat'>
 
 export function botItemCommentDraftScope(bot: BotRef, uid: string): string {
   return `bot-item-comment:${botRefKey(bot)}:${uid}`

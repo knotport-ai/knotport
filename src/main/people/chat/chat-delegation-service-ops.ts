@@ -10,7 +10,7 @@ import type {
 } from '../../../shared/conversations/chat-view'
 import {
   projectDelegationEventSnapshot,
-  type DelegationEventView,
+  type DelegationDetailView,
   type DelegationPurpose,
   type DelegationSenderInput,
   type DelegationState,
@@ -18,6 +18,11 @@ import {
   type DelegationView,
   type ParsedChatSyncEvent
 } from '../../../shared/conversations/chat-wire'
+import { delegationCommentsOf } from '../../../shared/conversations/delegation-comment'
+import {
+  discussionSteeringOf,
+  type CreateDiscussionInput
+} from '../../../shared/conversations/discussion'
 import type { WithSyncAuth } from '../people-service'
 import { listDelegationsLocalFirst } from './chat-local-first-ops'
 import {
@@ -26,11 +31,15 @@ import {
   type ActiveChatSession,
   type ChatSessionRunnerCallbacks
 } from './chat-session-runner'
+import { ChatServiceDiscussionBridge } from './chat-discussion-service-ops'
 import type { ChatSyncClient } from './chat-sync-client'
 
-export type DelegationEventListener = (
-  event: Extract<ParsedChatSyncEvent, { kind: 'delegation.created' | 'delegation.updated' }>
-) => void
+export type DelegationChatEvent = Extract<
+  ParsedChatSyncEvent,
+  { kind: 'delegation.created' | 'delegation.updated' | 'discussion.updated' }
+>
+
+export type DelegationEventListener = (event: DelegationChatEvent) => void
 
 export type ChatDelegationOpsContext = {
   session: ActiveChatSession
@@ -47,6 +56,11 @@ type ExpectedGuard = {
 
 export class ChatServiceDelegationBridge {
   private readonly listeners = new Set<DelegationEventListener>()
+  /** Pause, resume, extend, approve and close for delegations that carry a discussion. */
+  readonly discussion = new ChatServiceDiscussionBridge(
+    (work) => this.run(work),
+    (event) => this.notify(event)
+  )
 
   constructor(private readonly getContext: () => ChatDelegationOpsContext | null) {}
 
@@ -58,16 +72,18 @@ export class ChatServiceDelegationBridge {
   callbacks(): Pick<ChatSessionRunnerCallbacks, 'onDelegationEvent'> {
     return {
       onDelegationEvent: (event) => {
-        if (event.kind === 'delegation.created' || event.kind === 'delegation.updated') {
+        if (
+          event.kind === 'delegation.created' ||
+          event.kind === 'delegation.updated' ||
+          event.kind === 'discussion.updated'
+        ) {
           this.notify(event)
         }
       }
     }
   }
 
-  private notify(
-    event: Extract<ParsedChatSyncEvent, { kind: 'delegation.created' | 'delegation.updated' }>
-  ): void {
+  private notify(event: DelegationChatEvent): void {
     for (const listener of this.listeners) {
       try {
         listener(event)
@@ -100,9 +116,7 @@ export class ChatServiceDelegationBridge {
     return this.run((ctx) => listDelegationsLocalFirst(ctx, args))
   }
 
-  get(args: {
-    delegationId: DelegationId
-  }): Promise<ChatResult<{ delegation: DelegationView; events: DelegationEventView[] }>> {
+  get(args: { delegationId: DelegationId }): Promise<ChatResult<DelegationDetailView>> {
     return this.run(async ({ session, client, withAuth, cb }) => {
       const fetched = await callChatApi(session, withAuth, cb, (auth) =>
         client.getDelegation(auth, args)
@@ -116,13 +130,15 @@ export class ChatServiceDelegationBridge {
           ok: true,
           value: {
             delegation: view,
-            events: fetched.value.events.map(projectDelegationEventSnapshot)
+            events: fetched.value.events.map(projectDelegationEventSnapshot),
+            steering: discussionSteeringOf(fetched.value.delegation.discussion),
+            comments: delegationCommentsOf(fetched.value.delegation.comments)
           }
         }
       }
       const cached = await session.store.getDelegation(args.delegationId)
       if (cached) {
-        return { ok: true, value: { delegation: cached, events: [] } }
+        return { ok: true, value: { delegation: cached, events: [], steering: [], comments: [] } }
       }
       return fetched
     })
@@ -138,6 +154,7 @@ export class ChatServiceDelegationBridge {
     passToOwner?: boolean
     replyToMessageId?: ServerMessageId | null
     parentDelegationId?: DelegationId | null
+    discussion?: CreateDiscussionInput
   }): Promise<
     ChatResult<{ delegation: DelegationView; message: MessageView | null; runId?: string }>
   > {

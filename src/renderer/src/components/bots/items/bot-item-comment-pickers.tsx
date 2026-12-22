@@ -33,9 +33,13 @@ export function BotItemCommentRoom({
   bot,
   children
 }: {
-  bot: Bot
+  /** Null where the box offers no one to pick. */
+  bot: Pick<Bot, 'folderWorkspaceId' | 'hostId'> | null
   children: ReactNode
 }): React.JSX.Element {
+  if (!bot) {
+    return <>{children}</>
+  }
   return (
     <BotWorkspaceChatRoom workspaceId={bot.folderWorkspaceId} hostId={bot.hostId} sessionId={null}>
       {children}
@@ -45,7 +49,7 @@ export function BotItemCommentRoom({
 
 /** `@` lists the bots and the bot folder's files, `/` the folder's skills. */
 export function useBotItemCommentPickers(args: {
-  bot: Bot
+  bot: Pick<Bot, 'agent' | 'name'>
   scopeKey: string
   worktreeId: string | undefined
   draft: string
@@ -53,6 +57,8 @@ export function useBotItemCommentPickers(args: {
   notices: readonly NativeChatComposerNotice[]
   setNotice: (text: string | null) => void
   isComposing: () => boolean
+  /** Offers nothing to pick. */
+  disabled: boolean
   input: RefObject<NativeChatComposerInput | null>
   setDraft: (value: string) => void
   setCaret: Dispatch<SetStateAction<number>>
@@ -69,7 +75,6 @@ export function useBotItemCommentPickers(args: {
     caret,
     agentCommands: NO_COMMANDS,
     recalledFromHistory: false,
-    disabled: false,
     textareaRef: input,
     ...editor
   })
@@ -96,7 +101,7 @@ export function useBotItemCommentPickers(args: {
 
 /** The skills a comment's pills pick, as chat sends them; null, with chat's notice, past its limit. */
 function useBotItemCommentSkills(
-  bot: Bot,
+  bot: Pick<Bot, 'agent' | 'name'>,
   setNotice: (text: string | null) => void
 ): (text: string, document: JSONContent | undefined) => BotItemCommentSkill[] | null {
   const t = useTranslate()

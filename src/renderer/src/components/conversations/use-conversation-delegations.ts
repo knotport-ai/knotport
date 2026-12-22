@@ -179,6 +179,21 @@ export function useConversationDelegations(
           })
         )
       },
+      // Nothing else about it has to wait for a comment, so it is not marked busy.
+      onComment: async (delegation, text) => {
+        const res = await getChatClientStore().api?.commentDelegation({
+          delegationId: delegation.id,
+          text
+        })
+        if (!res?.ok) {
+          if (res) {
+            toast.error(chatErrorSentence(res.error))
+          }
+          return false
+        }
+        upsertLocal(res.value)
+        return true
+      },
       onComplete: async (delegation, resultText, resultAttachmentIds) => {
         const api = getChatClientStore().api
         if (!api) {
@@ -222,7 +237,7 @@ export function useConversationDelegations(
         )
       }
     }),
-    [runAction]
+    [runAction, upsertLocal]
   )
 
   const createDelegation = useCallback(

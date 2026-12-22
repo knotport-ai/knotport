@@ -23,10 +23,7 @@ import {
   providerLimitLedger,
   type ProviderLimitLedger
 } from '../providers/failover/provider-limit-ledger'
-import {
-  enforcesToolConfinement,
-  supportsHardConfinedBotAgent
-} from './shared-groups/non-owner-confinement-enforcement'
+import { agentEnforcesTurnPolicy } from './shared-groups/non-owner-confinement-enforcement'
 import type { ResolvedTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
 
 export type ResolveBotTurnFailoverFn = (args: {
@@ -132,10 +129,9 @@ export async function executeBotTurnWithFailover<TResult>(args: {
   const wait = args.wait ?? waitBeforeRetry
   const ledger = args.ledger ?? providerLimitLedger
   const now = args.now ?? Date.now
-  const confined = enforcesToolConfinement(args.turnPolicy)
   // A turn whose tools are cut off only ever runs on an agent that can do so, whatever is offered.
   const takes = (agent: BotAgent): boolean =>
-    !triedProviders.has(agent) && (!confined || supportsHardConfinedBotAgent(agent))
+    !triedProviders.has(agent) && agentEnforcesTurnPolicy(agent, args.turnPolicy)
   const { plan } = args
   let activeBot = plan ? botOnSetup(args.bot, plan.primary) : args.bot
   let switchNotice: string | null = null

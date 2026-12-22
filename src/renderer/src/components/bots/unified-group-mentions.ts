@@ -63,7 +63,7 @@ function effectiveBotSpeakingMode(
   return bot.speakingMode === 'conversation' ? group.speakingMode : bot.speakingMode
 }
 
-function isMentionableGroupBot(
+export function isMentionableGroupBot(
   b: Pick<GroupBotMemberView, 'membershipState' | 'ownerAccountId' | 'mentionableBy'>,
   selfAccountId: AccountId | null
 ): boolean {

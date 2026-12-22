@@ -1,5 +1,6 @@
 // Pure tracked-range mention state and occurrence-safe disambiguation helpers shared across
 // 1:1 DM, Private Mode, and Unified Group chat composers.
+import type { BotId, MessageMentionView } from '../../../../shared/conversations/chat-view'
 
 export type TrackedMention<M> = {
   mention: M
@@ -195,4 +196,24 @@ export function selectBoundedPendingMentions<M extends { label?: string }>(args:
   }
 
   return args.pendingMentions.filter((_m, index) => allowedIndices.has(index))
+}
+
+/** Starts a draft with a bot's mention, tracked as if picked, before anything already written. */
+export function prependBotMention(
+  { botId, name }: { botId: BotId; name: string },
+  draft: string,
+  existing: readonly TrackedMention<MessageMentionView>[]
+): { text: string; tracked: TrackedMention<MessageMentionView>[] } {
+  const text = `@${name} ${draft}`
+  return {
+    text,
+    tracked: recordTrackedMentionsOnPick<MessageMentionView>({
+      prevText: draft,
+      nextText: text,
+      triggerStart: 0,
+      insertedName: name,
+      added: [{ kind: 'bot', botId, label: name }],
+      existing
+    })
+  }
 }

@@ -15,12 +15,13 @@ import {
   type ServerMessageId
 } from './chat-view'
 import { MessageSnapshotWire, type MessageSnapshot } from './chat-core-wire'
-import type {
-  DelegationEventKind,
-  DelegationParticipantKind,
-  DelegationPurpose,
-  DelegationResumeState,
-  DelegationState
+import {
+  isOpenDelegationState,
+  type DelegationEventKind,
+  type DelegationParticipantKind,
+  type DelegationPurpose,
+  type DelegationResumeState,
+  type DelegationState
 } from './delegation-state'
 import {
   DELEGATION_MAX_SUBJECT_CHARS,
@@ -30,6 +31,13 @@ import {
   DelegationResumeStateWire,
   DelegationEventKindWire
 } from './delegation-input-wire'
+import { DelegationCommentWire, type DelegationCommentView } from './delegation-comment'
+import {
+  DiscussionSnapshotWire,
+  toDiscussionView,
+  type DiscussionSteeringView,
+  type DiscussionView
+} from './discussion'
 export {
   DELEGATION_MAX_SUBJECT_CHARS,
   DELEGATION_MAX_DETAILS_BYTES,
@@ -79,7 +87,13 @@ export const DelegationSnapshotWire = lazyZodSchema(() =>
     version: z.number().int().min(1),
     created_at: z.string(),
     updated_at: z.string(),
-    settled_at: z.string().nullable()
+    settled_at: z.string().nullable(),
+    /** Its place among the chat's delegations. An older service does not count them. */
+    item_number: z.number().int().min(1).nullable().optional(),
+    /** Only where one delegation is read by itself; absent says nothing about whether there are any. */
+    comments: z.array(DelegationCommentWire).nullable().optional(),
+    /** Present when this delegation carries a bounded bot-to-bot discussion. */
+    discussion: DiscussionSnapshotWire.nullable().optional()
   })
 )
 export type DelegationSnapshot = z.infer<typeof DelegationSnapshotWire>
@@ -123,6 +137,12 @@ export const DelegationMutationResponseWire = lazyZodSchema(() =>
   })
 )
 export type DelegationMutationResponse = z.infer<typeof DelegationMutationResponseWire>
+
+/** Discussion controls answer with the delegation alone; their history is a ledger of its own. */
+export const DiscussionMutationResponseWire = lazyZodSchema(() =>
+  z.object({ delegation: DelegationSnapshotWire })
+)
+export type DiscussionMutationResponse = z.infer<typeof DiscussionMutationResponseWire>
 
 export const GetDelegationResponseWire = lazyZodSchema(() =>
   z.object({
@@ -176,6 +196,8 @@ export type DelegationView = {
   createdAt: string
   updatedAt: string
   settledAt: string | null
+  itemNumber?: number
+  discussion?: DiscussionView | null
 }
 
 export type DelegationEventView = {
@@ -190,6 +212,14 @@ export type DelegationEventView = {
   toState: DelegationState
   payload: Record<string, unknown>
   createdAt: string
+}
+
+/** One delegation read by itself, with what people wrote about it. */
+export type DelegationDetailView = {
+  delegation: DelegationView
+  events: DelegationEventView[]
+  steering: DiscussionSteeringView[]
+  comments: DelegationCommentView[]
 }
 
 export function projectDelegationSnapshot(snapshot: DelegationSnapshot): DelegationView {
@@ -223,7 +253,13 @@ export function projectDelegationSnapshot(snapshot: DelegationSnapshot): Delegat
     version: snapshot.version,
     createdAt: snapshot.created_at,
     updatedAt: snapshot.updated_at,
-    settledAt: snapshot.settled_at
+    settledAt: snapshot.settled_at,
+    ...(snapshot.item_number ? { itemNumber: snapshot.item_number } : {}),
+    ...(snapshot.discussion
+      ? {
+          discussion: toDiscussionView(snapshot.discussion, isOpenDelegationState(snapshot.state))
+        }
+      : {})
   }
 }
 
@@ -249,6 +285,8 @@ export const parseCreateDelegationResponse = (v: unknown): CreateDelegationRespo
   CreateDelegationResponseWire.parse(v)
 export const parseDelegationMutationResponse = (v: unknown): DelegationMutationResponse =>
   DelegationMutationResponseWire.parse(v)
+export const parseDiscussionMutationResponse = (v: unknown): DiscussionMutationResponse =>
+  DiscussionMutationResponseWire.parse(v)
 export const parseGetDelegationResponse = (v: unknown): GetDelegationResponse =>
   GetDelegationResponseWire.parse(v)
 export const parseListDelegationsResponse = (v: unknown): DelegationSnapshot[] =>

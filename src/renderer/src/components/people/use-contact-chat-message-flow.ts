@@ -18,6 +18,7 @@ import {
   buildThreadMessageMetadata,
   extractMessageThreadId
 } from '../conversations/message-actions/message-quote-model'
+import { isDiscussionTurn } from '../../../../shared/conversations/message-thread'
 import { buildAnchoredDiscussionsByMessageId } from '../conversations/message-actions/MessageDiscussionLink'
 import {
   useConversationMessageInteractions,
@@ -93,7 +94,9 @@ export function useContactChatMessageFlow({
     if (activeThread) {
       return messages.filter((msg) => extractMessageThreadId(msg.metadata) === activeThread.id)
     }
-    return messages.filter((msg) => extractMessageThreadId(msg.metadata) === null)
+    return messages.filter(
+      (msg) => extractMessageThreadId(msg.metadata) === null && !isDiscussionTurn(msg)
+    )
   }, [activeThread, messages])
 
   const messageSummaries = useMemo<ConversationMessageSummary[]>(

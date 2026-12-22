@@ -6,7 +6,8 @@ import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
 import { deterministicRunReplyMessageId } from './shared-group-bot-turn-prompt'
 
 export class BotReplyPublishError extends Error {
-  constructor() {
+  /** `rejected` when the server answered no, so the reply is certainly not in the chat. */
+  constructor(readonly rejected = false) {
     super('Could not confirm delivery of the Bot reply')
   }
 }
@@ -26,11 +27,10 @@ async function retryReplyPublication(
         throw error
       }
       traceChatSendFailure('bot-reply', error)
-      if (
-        delay === null ||
-        (error instanceof ChatRequestError && error.statusCode < 500 && error.statusCode !== 408)
-      ) {
-        throw new BotReplyPublishError()
+      const rejected =
+        error instanceof ChatRequestError && error.statusCode < 500 && error.statusCode !== 408
+      if (delay === null || rejected) {
+        throw new BotReplyPublishError(rejected)
       }
       await setTimeout(delay, undefined, { signal })
     }
@@ -43,6 +43,7 @@ export function publishClaimedBotReply({
   claimed,
   cleanReply,
   replyMetadata,
+  replyKey = claimed.run_id,
   signal,
   canPublish
 }: {
@@ -50,12 +51,14 @@ export function publishClaimedBotReply({
   claimed: ClaimedAgentRunSnapshot
   cleanReply: string
   replyMetadata: Record<string, unknown>
+  /** What makes this reply the same one on a retry, where the run ID alone does not. */
+  replyKey?: string
   signal: AbortSignal
   canPublish: () => boolean
 }): Promise<boolean> {
   const reply = {
     conversationId: claimed.conversation_id,
-    clientMessageId: deterministicRunReplyMessageId(claimed.run_id),
+    clientMessageId: deterministicRunReplyMessageId(replyKey),
     senderBotId: claimed.bot_id,
     runId: claimed.run_id,
     leaseToken: claimed.lease_token,

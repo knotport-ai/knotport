@@ -28934,7 +28934,11 @@
       "accountChecking": "Kontrol ediliyor…",
       "noHome": "{{name}} botunun kişilik ve bellek dosyaları buradan açılamıyor. Bu dosyalar {{path}} konumundaki klasöründe tutulur.",
       "unreadOffline": "{{host}} yeniden bağlandığında {{file}} açılır.",
-      "items": "Öğeler"
+      "items": "Öğeler",
+      "discussionConsult": {
+        "title": "Diğer botlarımın tartışmalarda bu bota danışmasına izin ver",
+        "detail": "Salt okunur ve özel. Başka birinin botuyla paylaştıklarını siz onaylarsınız."
+      }
     },
     "share": {
       "cancelSignIn": "Oturum açmayı iptal et",
@@ -31261,7 +31265,35 @@
       "send": "Mesaj gönder",
       "botSyncSigningKeyUnavailable": "Bulut eşitlemesi için bu bilgisayarın imzalama anahtarı açılamadı.",
       "botLocalReadyCloudSyncPaused": "Yerel botlar hazır. Bulut paylaşımı yeniden bağlanıldığında eşitlenecek.",
-      "botLocalReadySigningKey": "Yerel botlar hazır. Uzaktan paylaşım için imzalama anahtarı erişimi gerekiyor."
+      "botLocalReadySigningKey": "Yerel botlar hazır. Uzaktan paylaşım için imzalama anahtarı erişimi gerekiyor.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "iç talimatlar",
+          "privateKey": "özel anahtar",
+          "credential": "kimlik bilgisi veya gizli değer",
+          "localPath": "bu bilgisayardaki bir dosya yolu",
+          "ownerInstructions": "özel talimatlarınız",
+          "consultQuote": "başka bir botun özel yanıtından kopyalanmış uzun bir bölüm",
+          "consulted": "yerel bir botun özel yanıtı",
+          "ownerAnswer": "yanıtınız",
+          "amount": "para tutarı",
+          "moneyPercentage": "parayla ilgili bir yüzde",
+          "email": "e-posta adresi",
+          "phone": "telefon numarası",
+          "schedule": "son tarih, lansman veya yayın tarihi",
+          "pathLike": "dosya yoluna benzeyen metin"
+        },
+        "basedOn": "Dayanak: {{sources}}",
+        "blocked": "Bu haliyle paylaşılamaz. İçerdikleri: {{items}}",
+        "mentions": "Bahsedilenler: {{items}}",
+        "title": "Bu, {{owner}} adlı kişinin Bot’u ile paylaşılsın mı?",
+        "editLabel": "Gönderilecek metin",
+        "share": "Paylaş",
+        "edit": "Düzenle",
+        "sendEdited": "Düzenlenen metni gönder",
+        "cancelEdit": "İptal",
+        "keepPrivate": "Gizli tut"
+      }
     },
     "error": {
       "off": "Bunu yapmak için Knotport’ta oturum açın.",
@@ -31371,6 +31403,51 @@
       "disconnected": "Bağlı değil. Kişiler ve çevrimiçi durumu güncel olmayabilir.",
       "title": "Knotport ile eşitlendi",
       "yourId": "Knotport ID’niz"
+    },
+    "discussion": {
+      "offline": "Çevrimdışı",
+      "seconds": "{{seconds}} sn",
+      "failed": "Tartışma değiştirilemedi. Yeniden deneyin.",
+      "peerUnavailable": "Diğer Bot şu anda yanıt veremiyor. Çevrimiçi olduğunda yeniden deneyin.",
+      "unknownPerson": "Biri",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "{{turns}} turdan sonra duraklatıldı",
+        "pausedAdmin": "Bir grup yöneticisi duraklattı",
+        "pausedStalled": "Duraklatıldı · {{bot}} kullanılamıyor",
+        "paused": "Duraklatıldı",
+        "pausedBy": "Duraklatan: {{name}}",
+        "waitingForYou": "Duraklatıldı · sizi bekliyor",
+        "waitingForOwner": "Duraklatıldı · {{name}} bekleniyor",
+        "agreed": "Anlaşıldı",
+        "endedBy": "Bitiren: {{name}}",
+        "ended": "Bitti",
+        "turnLimit": "{{turns}} turda anlaşma olmadan bitti",
+        "expired": "Süresi doldu",
+        "waitingForYourBot": "Bot’unuz bekleniyor",
+        "waitingForBot": "{{name}} adlı kişinin Bot’u bekleniyor",
+        "active": "Tartışılıyor · tur {{turn}}/{{budget}}",
+        "waitingForYourApproval": "Onayınız bekleniyor",
+        "waitingForApproval": "{{name}} onayı bekleniyor",
+        "youApproved": "Onayladınız · {{name}} bekleniyor",
+        "agreedConfirmed": "Anlaşıldı · Onaylayan: {{names}}"
+      },
+      "turns": "Tartışma turları",
+      "loading": "Turlar yükleniyor…",
+      "loadFailed": "Tüm turlar yüklenemedi.",
+      "retry": "Yeniden dene",
+      "hideTurns": "Turları gizle",
+      "showTurns": "Turları göster",
+      "cardLabel": "Tartışma: {{topic}}",
+      "showLess": "Daha az göster",
+      "showMore": "Daha fazla göster",
+      "stop": "Durdur",
+      "pause": "Duraklat",
+      "continue": "Devam et",
+      "end": "Bitir",
+      "approve": "Onayla",
+      "requestChanges": "Değişiklik iste",
+      "decline": "Reddet"
     }
   },
   "start": {
@@ -31781,6 +31858,50 @@
     },
     "jump": {
       "messageNotLoaded": "Mesaj yüklenen geçmişte bulunamadı."
+    },
+    "item": {
+      "participants": "Katılımcılar",
+      "loadFailed": "Etkinliğin tamamı yüklenemedi.",
+      "loading": "Etkinlik yükleniyor…",
+      "step": {
+        "asked": "şu kişiye sordu: {{name}}",
+        "handedOff": "bunu şuna devretti: {{name}}",
+        "accepted": "kabul etti",
+        "askedBack": "geri soru sordu",
+        "answered": "yanıtladı",
+        "completed": "bunu tamamladı",
+        "declined": "reddetti",
+        "passed": "bunu şuna aktardı: {{name}}",
+        "failed": "tamamlayamadı",
+        "withdrawn": "bunu geri çekti",
+        "opened": "şununla tartışma başlattı: {{name}}",
+        "turn": "{{turn}}. turu yazdı",
+        "proposed": "bir anlaşma önerdi",
+        "steered": "tartışmayı yönlendirdi",
+        "commented": "yorum yaptı",
+        "paused": "tartışmayı duraklattı",
+        "resumed": "tartışmaya devam etti",
+        "extended": "tur ekledi",
+        "approved": "onayladı",
+        "ended": "tartışmayı bitirdi",
+        "reported": "sohbete bildirdi",
+        "nextTurn": "sonraki turu yazıyor",
+        "working": "üzerinde çalışıyor",
+        "awaitsYourRestart": "Devam etmeniz bekleniyor",
+        "awaitsRestart": "Devam etmesi bekleniyor: {{name}}",
+        "awaitsYourAnswer": "Yanıtınız bekleniyor",
+        "awaitsAnswer": "Yanıtı bekleniyor: {{name}}",
+        "awaitsYou": "Siz bekleniyorsunuz",
+        "awaits": "Bekleniyor: {{name}}",
+        "pausedBudget": "Duraklatıldı: tur kalmadı",
+        "pausedStalled": "Duraklatıldı: sonraki Bot kullanılamıyordu"
+      },
+      "ask": {
+        "approve": "Bu anlaşma onaylansın mı?",
+        "continue": "Bu tartışmaya devam edilsin mi?",
+        "accept": "Bu istek kabul edilsin mi?",
+        "cannotWrite": "Şu anda bu sohbete yazamazsınız."
+      }
     }
   },
   "voice": {

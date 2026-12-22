@@ -21810,6 +21810,10 @@
       "itemsDeliveries": {
         "detail": "Off, an item closes when its result is delivered.",
         "title": "Ask me to accept deliveries"
+      },
+      "discussionConsult": {
+        "title": "Let my other bots consult this bot during discussions",
+        "detail": "Read-only and private. You approve what they share with another person's bot."
       }
     },
     "setup": {
@@ -28021,6 +28025,50 @@
       "fileCount": "{{count}} Files",
       "attachmentCount": "{{count}} Attachments",
       "fromSender": "{{sender}}: {{text}}"
+    },
+    "item": {
+      "participants": "Participants",
+      "loadFailed": "Couldn't load all of the activity.",
+      "loading": "Loading activity…",
+      "step": {
+        "asked": "asked {{name}}",
+        "handedOff": "handed this to {{name}}",
+        "accepted": "accepted",
+        "askedBack": "asked back",
+        "answered": "answered",
+        "completed": "finished this",
+        "declined": "declined",
+        "passed": "passed this to {{name}}",
+        "failed": "couldn't finish",
+        "withdrawn": "withdrew this",
+        "opened": "opened a discussion with {{name}}",
+        "turn": "wrote turn {{turn}}",
+        "proposed": "proposed an agreement",
+        "steered": "steered the discussion",
+        "commented": "commented",
+        "paused": "paused the discussion",
+        "resumed": "continued the discussion",
+        "extended": "added more turns",
+        "approved": "approved",
+        "ended": "ended the discussion",
+        "reported": "told the chat",
+        "nextTurn": "writes the next turn",
+        "working": "is working on it",
+        "awaitsYourRestart": "Waiting for you to continue it",
+        "awaitsRestart": "Waiting for {{name}} to continue it",
+        "awaitsYourAnswer": "Waiting for your answer",
+        "awaitsAnswer": "Waiting for {{name}} to answer",
+        "awaitsYou": "Waiting for you",
+        "awaits": "Waiting for {{name}}",
+        "pausedBudget": "Paused: out of turns",
+        "pausedStalled": "Paused: the next Bot was unavailable"
+      },
+      "ask": {
+        "approve": "Approve this agreement?",
+        "continue": "Continue this discussion?",
+        "accept": "Accept this request?",
+        "cannotWrite": "You can't write in this chat right now."
+      }
     }
   },
   "crashReport": {
@@ -29417,7 +29465,35 @@
       "editedAt": "Edited {{time}}",
       "botSyncSigningKeyUnavailable": "Couldn’t unlock this computer’s signing key for cloud sync.",
       "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
-      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access."
+      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "internal instructions",
+          "privateKey": "a private key",
+          "credential": "a credential or secret",
+          "localPath": "a file path on this computer",
+          "ownerInstructions": "your private instructions",
+          "consultQuote": "a long passage copied from another bot's private answer",
+          "consulted": "a local bot's private answer",
+          "ownerAnswer": "your answer",
+          "amount": "an amount of money",
+          "moneyPercentage": "a percentage about money",
+          "email": "an email address",
+          "phone": "a phone number",
+          "schedule": "a deadline, launch or release date",
+          "pathLike": "text that looks like a path"
+        },
+        "basedOn": "Based on: {{sources}}",
+        "blocked": "Can't be shared as written. It contains: {{items}}",
+        "mentions": "It mentions: {{items}}",
+        "title": "Share this with {{owner}}'s Bot?",
+        "editLabel": "Text to send",
+        "share": "Share",
+        "edit": "Edit",
+        "sendEdited": "Send edited text",
+        "cancelEdit": "Cancel",
+        "keepPrivate": "Keep private"
+      }
     },
     "error": {
       "cantAccept": "This request can no longer be accepted.",
@@ -29663,6 +29739,51 @@
         "unavailable": "Nearby isn’t available on this network.",
         "unexpected": "Something went wrong. Try again."
       }
+    },
+    "discussion": {
+      "offline": "Offline",
+      "seconds": "{{seconds}}s",
+      "failed": "Couldn't change the discussion. Try again.",
+      "peerUnavailable": "The other Bot can't reply right now. Try again when it's online.",
+      "unknownPerson": "Someone",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "Paused after {{turns}} turns",
+        "pausedAdmin": "Paused by a group admin",
+        "pausedStalled": "Paused · {{bot}} is unavailable",
+        "paused": "Paused",
+        "pausedBy": "Paused by {{name}}",
+        "waitingForYou": "Paused · waiting for you",
+        "waitingForOwner": "Paused · waiting for {{name}}",
+        "agreed": "Agreed",
+        "endedBy": "Ended by {{name}}",
+        "ended": "Ended",
+        "turnLimit": "Ended at {{turns}} turns without agreement",
+        "expired": "Expired",
+        "waitingForYourBot": "Waiting for your Bot",
+        "waitingForBot": "Waiting for {{name}}'s Bot",
+        "active": "Discussing · turn {{turn}} of {{budget}}",
+        "waitingForYourApproval": "Waiting for your approval",
+        "waitingForApproval": "Waiting for {{name}} to approve",
+        "youApproved": "You approved · Waiting for {{name}}",
+        "agreedConfirmed": "Agreed · Confirmed by {{names}}"
+      },
+      "turns": "Discussion turns",
+      "loading": "Loading turns…",
+      "loadFailed": "Couldn't load every turn.",
+      "retry": "Try again",
+      "hideTurns": "Hide turns",
+      "showTurns": "Show turns",
+      "cardLabel": "Discussion: {{topic}}",
+      "showLess": "Show less",
+      "showMore": "Show more",
+      "stop": "Stop",
+      "pause": "Pause",
+      "continue": "Continue",
+      "end": "End",
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "decline": "Decline"
     }
   },
   "perfNotices": {

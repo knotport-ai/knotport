@@ -16,6 +16,8 @@ import { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import { runClaimedBotTurn, type ActiveClaimedRunHandle } from './shared-group-bot-claimed-run'
 import { createSharedBotTurnCallbacks } from './shared-group-bot-turn-callbacks'
 import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
+import { isDiscussionRun } from '../discussions/discussion-claimed-run'
+import { settleFailedDiscussionRun } from '../discussions/discussion-settlement'
 import { formatSanitizedBotFailureReply } from './non-owner-confinement-enforcement'
 import {
   declineRunDelegation,
@@ -57,6 +59,10 @@ export class SharedGroupBotRunner {
       return Promise.resolve()
     }
     if (event.kind === 'agent_run.queued') {
+      const active = this.activeRuns.get(event.run.run_id)
+      if (active) {
+        active.requeued = true
+      }
       return this.tryClaimAndRun(event.run.run_id, event.run.bot_id)
     }
     if (event.kind === 'agent_run.canceled') {
@@ -99,6 +105,9 @@ export class SharedGroupBotRunner {
     // A queued correction can be withdrawn without stopping the earlier run.
     if (active.sessionId && (!lead || lead.runId === runId)) {
       await this.deps.stopSession?.(active.sessionId).catch(() => undefined)
+    }
+    if (active.discussion) {
+      return
     }
     if (this.projector && active.itemUid && active.sessionId && active.policy) {
       await this.projector
@@ -177,6 +186,7 @@ export class SharedGroupBotRunner {
       }
       claimed = claimRes.value
       active.delegationId = claimed.delegation_id ?? null
+      active.discussion = isDiscussionRun(claimed)
       await runClaimedBotTurn({
         active,
         bot,
@@ -193,19 +203,27 @@ export class SharedGroupBotRunner {
       if (isSkippableClaimError(error)) {
         return
       }
-      await settleClaimedRunFailure({
-        deps: this.deps,
-        projector: this.projector,
-        active,
-        claimed,
-        botId,
-        error,
-        replyPublishFailed: error instanceof BotReplyPublishError
-      })
+      const replyPublishFailed = error instanceof BotReplyPublishError
+      await (claimed && active.discussion
+        ? settleFailedDiscussionRun({ deps: this.deps, active, claimed, error, replyPublishFailed })
+        : settleClaimedRunFailure({
+            deps: this.deps,
+            projector: this.projector,
+            active,
+            claimed,
+            botId,
+            error,
+            replyPublishFailed
+          }))
       this.deps.onError?.(error)
     } finally {
       active.heartbeat?.stop()
       this.activeRuns.delete(runId)
+    }
+    // A discussion's reports and turns about the same message share one run ID, so the next one can
+    // be queued before this one is out of hand.
+    if (active.requeued && active.discussion) {
+      await this.tryClaimAndRun(runId, botId)
     }
   }
 }

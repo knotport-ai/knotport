@@ -1,5 +1,6 @@
 import { BotIdSchema } from '../../../shared/conversations/chat-view'
 import { afterEach, expect, it, vi } from 'vitest'
+import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
 import { makeTestBot } from '../bot.test-fixture'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { setActiveSink } from '../../observability/tracer'
@@ -44,6 +45,34 @@ afterEach(() => {
     directory.dispose()
   }
   vi.useRealTimers()
+})
+
+it('announces that its bots understand discussions, without which the server refuses one', async () => {
+  const { directory, registerBots } = setup()
+  await directory.onSignedIn()
+  expect(registerBots.mock.calls[0]?.[1].bots[0]?.capabilities).toMatchObject({ bot_discussion: 1 })
+})
+
+it('announces discussions for a bot on any agent in a regular build', async () => {
+  const { directory, registerBots } = setup({
+    listBots: () => [{ ...bot, id: 'dots', agent: 'openai-dots' }]
+  })
+  await directory.onSignedIn()
+  expect(registerBots.mock.calls[0]![1].bots[0]!.capabilities).toMatchObject({ bot_discussion: 1 })
+})
+
+it('announces discussions only for a bot that can hold them without web access where tools are cut off', async () => {
+  hardenForThisTest()
+  const { directory, registerBots } = setup({
+    listBots: () => [
+      { ...bot, id: 'dots', agent: 'openai-dots' },
+      { ...bot, id: 'chained', agent: 'antigravity', fallbacks: [{ agent: 'codex' }] }
+    ]
+  })
+  await directory.onSignedIn()
+  const [dots, chained] = registerBots.mock.calls[0]![1].bots
+  expect(dots!.capabilities).toEqual({ web_search: true })
+  expect(chained!.capabilities).toMatchObject({ bot_discussion: 1 })
 })
 
 it('publishes the initial sync, without flicker on keepalive, and clears on sign-out', async () => {

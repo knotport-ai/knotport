@@ -640,6 +640,7 @@ describe('pane-focus-rim-flash for People 1:1 DMs, Groups, tabs, and right-sideb
           botMembers={botMembers}
           allBots={[TEST_BOT]}
           resolvePersonName={() => 'You'}
+          personOf={() => ({ name: 'You', avatarUrl: null })}
           resolveBotName={() => TEST_BOT.name}
         />
       </TooltipProvider>

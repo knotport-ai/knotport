@@ -7,6 +7,7 @@ import { useAppStore } from '@/store'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
 import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
 import type { Bot } from '../../../../shared/bot-types'
+import { isDiscussionTurn } from '../../../../shared/conversations/message-thread'
 import { extractVoiceAttachments } from '../../../../shared/conversations/chat-attachments'
 import type {
   ClientMessageId,
@@ -137,7 +138,9 @@ export function useUnifiedGroupMessageFlow({
     if (activeThread) {
       return messages.filter((msg) => extractMessageThreadId(msg.metadata) === activeThread.id)
     }
-    return messages.filter((msg) => extractMessageThreadId(msg.metadata) === null)
+    return messages.filter(
+      (msg) => extractMessageThreadId(msg.metadata) === null && !isDiscussionTurn(msg)
+    )
   }, [activeThread, messages])
 
   // The server lets a group's owner delete anyone's message for everyone.

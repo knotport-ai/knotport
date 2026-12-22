@@ -113,12 +113,16 @@ function dispatchDelegationSyncEvents(
     return
   }
   for (const event of events) {
-    if (!event.type.startsWith('delegation.')) {
+    if (!event.type.startsWith('delegation.') && !event.type.startsWith('discussion.')) {
       continue
     }
     try {
       const parsed = parseSyncEventPayload(event)
-      if (parsed.kind === 'delegation.created' || parsed.kind === 'delegation.updated') {
+      if (
+        parsed.kind === 'delegation.created' ||
+        parsed.kind === 'delegation.updated' ||
+        parsed.kind === 'discussion.updated'
+      ) {
         cb.onDelegationEvent(parsed)
       }
     } catch {

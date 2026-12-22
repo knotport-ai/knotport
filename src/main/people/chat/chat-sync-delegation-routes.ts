@@ -8,12 +8,16 @@ import {
   acceptDelegationBody,
   answerDelegationBody,
   askBackDelegationBody,
+  closeDiscussionBody,
+  commentDelegationBody,
   completeDelegationBody,
   createDelegationBody,
   declineDelegationBody,
+  discussionControlBody,
   failDelegationBody,
   parseCreateDelegationResponse,
   parseDelegationMutationResponse,
+  parseDiscussionMutationResponse,
   parseGetDelegationResponse,
   parseListDelegationsResponse,
   passToPersonDelegationBody,
@@ -25,8 +29,14 @@ import {
   type DelegationSnapshot,
   type DelegationState,
   type DelegationTargetInput,
+  type DiscussionMutationResponse,
   type GetDelegationResponse
 } from '../../../shared/conversations/delegation-wire'
+import {
+  parseListDiscussionEventsResponse,
+  type CreateDiscussionInput,
+  type DiscussionEventView
+} from '../../../shared/conversations/discussion'
 import type { SyncAuth } from '../people-sync-client'
 
 type HttpCall = (
@@ -44,7 +54,55 @@ type ExpectedGuard = {
 }
 
 export function chatSyncDelegationRoutes(call: HttpCall) {
+  const discussionPath = (delegationId: DelegationId, action: string) =>
+    `/v2/chat/delegations/${enc(delegationId)}/discussion/${action}`
+  const controlDiscussion = (action: 'pause' | 'resume' | 'extend' | 'approve') => {
+    return async (
+      auth: SyncAuth,
+      args: { delegationId: DelegationId; clientOperationId: string; expectedVersion?: number }
+    ): Promise<DiscussionMutationResponse> =>
+      parseDiscussionMutationResponse(
+        await call(
+          auth,
+          'POST',
+          discussionPath(args.delegationId, action),
+          discussionControlBody(args)
+        )
+      )
+  }
   return {
+    pauseDiscussion: controlDiscussion('pause'),
+    resumeDiscussion: controlDiscussion('resume'),
+    extendDiscussion: controlDiscussion('extend'),
+    approveDiscussion: controlDiscussion('approve'),
+
+    closeDiscussion: async (
+      auth: SyncAuth,
+      args: {
+        delegationId: DelegationId
+        clientOperationId: string
+        expectedVersion?: number
+        outcome: 'concluded' | 'stopped'
+        resultText: string
+      }
+    ): Promise<DiscussionMutationResponse> =>
+      parseDiscussionMutationResponse(
+        await call(
+          auth,
+          'POST',
+          discussionPath(args.delegationId, 'close'),
+          closeDiscussionBody(args)
+        )
+      ),
+
+    listDiscussionEvents: async (
+      auth: SyncAuth,
+      args: { delegationId: DelegationId }
+    ): Promise<DiscussionEventView[]> =>
+      parseListDiscussionEventsResponse(
+        await call(auth, 'GET', discussionPath(args.delegationId, 'events'))
+      ),
+
     createDelegation: async (
       auth: SyncAuth,
       args: {
@@ -58,6 +116,7 @@ export function chatSyncDelegationRoutes(call: HttpCall) {
         passToOwner?: boolean
         replyToMessageId?: ServerMessageId | null
         parentDelegationId?: DelegationId | null
+        discussion?: CreateDiscussionInput
       }
     ): Promise<CreateDelegationResponse> =>
       parseCreateDelegationResponse(
@@ -142,6 +201,19 @@ export function chatSyncDelegationRoutes(call: HttpCall) {
           'POST',
           `/v2/chat/delegations/${enc(args.delegationId)}/answer`,
           answerDelegationBody(args.clientOperationId, args.answerText, args)
+        )
+      ),
+
+    commentDelegation: async (
+      auth: SyncAuth,
+      args: { delegationId: DelegationId; clientOperationId: string; text: string }
+    ): Promise<DiscussionMutationResponse> =>
+      parseDiscussionMutationResponse(
+        await call(
+          auth,
+          'POST',
+          `/v2/chat/delegations/${enc(args.delegationId)}/comments`,
+          commentDelegationBody(args.clientOperationId, args.text)
         )
       ),
 

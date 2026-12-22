@@ -40,6 +40,7 @@ import { useChatComposerFileIntake } from '../conversations/files/use-chat-compo
 import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
 import { GroupBotAvailability } from './GroupBotAvailability'
 import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
+import { useProvideComposerBotMention } from '../conversations/composer-bot-mention'
 import { UnifiedGroupComposer } from './UnifiedGroupComposer'
 import {
   UnifiedGroupClosedFooter,
@@ -170,6 +171,7 @@ export function UnifiedGroupChatView({
     handleDraftChange,
     pickMention,
     insertAtMention,
+    mentionBot,
     editUnsentMessage,
     submitDraft,
     sendVoiceMessage,
@@ -191,6 +193,7 @@ export function UnifiedGroupChatView({
       onSend(...args)
     }
   })
+  useProvideComposerBotMention(group.id, isClosed ? null : mentionBot, onSend)
   const focusComposerInput = useCallback(() => {
     inputRef.current?.focus()
   }, [])

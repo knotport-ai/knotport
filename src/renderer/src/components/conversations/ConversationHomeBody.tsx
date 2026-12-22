@@ -28,6 +28,8 @@ import {
   ConversationHomeTaskForm
 } from './ConversationHomeAssociatedTabsSection'
 import { ConversationHomeConsensusSection } from './ConversationHomeConsensusSection'
+import { DelegationItemPane } from './DelegationItemPane'
+import type { ConversationPerson } from './delegation-participants'
 import { DelegationPanelRows } from './DelegationPanelRows'
 import { collectConversationScopedChatIds } from './conversation-item-scoping'
 import { publishConversationNeedsYou } from './conversation-needs-you-store'
@@ -39,7 +41,7 @@ import {
 import { fuseDelegationsWithBotItems } from './delegation-panel-fusion'
 import { openConflictItemOnBotPage } from './open-conflict-item'
 import { useConversationConsensus } from './use-conversation-consensus'
-import { useConversationDelegations } from './use-conversation-delegations'
+import { useConversationDelegationItems } from './use-conversation-delegation-items'
 import { useConversationHomeTabs } from './use-conversation-home-tabs'
 import { useConversationScopedBotItems } from './use-conversation-scoped-bot-items'
 import { useConversationTabStatuses } from './use-conversation-tab-statuses'
@@ -73,6 +75,7 @@ export function ConversationHomeBody({
   botMembers,
   allBots = EMPTY_BOTS,
   resolvePersonName,
+  personOf,
   resolveBotName
 }: {
   tabScopeKey: string
@@ -89,6 +92,8 @@ export function ConversationHomeBody({
   botMembers?: readonly GroupBotMemberView[]
   allBots?: readonly Bot[]
   resolvePersonName: (accountId: AccountId) => string
+  /** Someone in the chat under their own name, the viewer too. */
+  personOf: (accountId: string) => ConversationPerson
   resolveBotName: (botId: string) => string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -126,11 +131,15 @@ export function ConversationHomeBody({
     setNeedsYouOnly(next.needsYou)
   }
 
-  const delegations = useConversationDelegations(conversationId)
-  const scopedDelegationIds = useMemo(
-    () => new Set<string>(delegations.delegations.map((delegation) => delegation.id)),
-    [delegations.delegations]
-  )
+  const delegations = useConversationDelegationItems({
+    scopeKind,
+    conversationId,
+    accountId,
+    personOf,
+    botMembers,
+    botName: resolveBotName,
+    now: clock
+  })
   const scopedChatIds = useMemo(
     () =>
       collectConversationScopedChatIds({
@@ -144,7 +153,8 @@ export function ConversationHomeBody({
   const merged = useConversationScopedBotItems({
     bots: projectionBots,
     scopedChatIds,
-    scopedDelegationIds,
+    scopedDelegationIds: delegations.ids,
+    spokenFor: delegations.spokenFor,
     filter,
     now: clock
   })
@@ -217,7 +227,7 @@ export function ConversationHomeBody({
   }
 
   const openBot = walk.uid ? merged.botOfUid(walk.uid) : null
-  useBotItemBackFocus(openBot !== null, scroll)
+  useBotItemBackFocus(openBot !== null || delegations.pane !== null, scroll)
 
   const filteredBots = candidateBots.filter((bot) => filter.botIds?.includes(bot.id))
   const named = [
@@ -239,12 +249,7 @@ export function ConversationHomeBody({
     workingDelegations: buckets.working
   })
   const hasActiveWorkingRuns = activeWorkingRuns.length > 0
-  const hasDelegationRows =
-    buckets.needs_you.length +
-      buckets.working.length +
-      buckets.waiting.length +
-      buckets.done.length >
-    0
+  const hasDelegationRows = Object.values(buckets).some((rows) => rows.length > 0)
   const hasScopedTasks =
     (needsYouOnly ? scopedTasksByGroup.needs_you : scopedTasks.tasks).length > 0
   const isEmpty =
@@ -283,6 +288,8 @@ export function ConversationHomeBody({
           onBack={back}
           named
         />
+      ) : delegations.pane ? (
+        <DelegationItemPane {...delegations.pane} />
       ) : (
         <div
           data-conversation-home-panel={tabScopeKey}
@@ -343,7 +350,7 @@ export function ConversationHomeBody({
                 needBot: () => candidateBots[0]!,
                 placeOf: () => null,
                 placed: null,
-                faces: candidateBots.length > 1
+                faces: scopeKind === 'group' || candidateBots.length > 1
               }}
               groups={merged.list.groups}
               seenEventId=""
@@ -388,8 +395,7 @@ export function ConversationHomeBody({
               resolveBotName={resolveBotName}
               busyId={delegations.busyId}
               actions={delegations.actions}
-              singleLine
-              now={clock}
+              list={delegations.list}
             />
           ) : null}
 

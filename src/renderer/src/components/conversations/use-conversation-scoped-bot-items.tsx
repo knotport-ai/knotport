@@ -37,6 +37,8 @@ type ScopedMemberRead = {
   retry: () => void
   seenEventId: string
   scopedItems: readonly BotItem[]
+  /** Items the list leaves to another row, which a link in the chat can still open. */
+  spokenItems: readonly BotItem[]
   shown: readonly BotItem[]
   staleDays: number | null
   closedTotal: number
@@ -51,6 +53,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
   bot,
   scopedChatIds,
   scopedDelegationIds,
+  spokenFor,
   needsYouOnly,
   now,
   report
@@ -58,6 +61,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
   bot: ScopedBot
   scopedChatIds: readonly string[]
   scopedDelegationIds: ReadonlySet<string>
+  spokenFor: (item: BotItem) => boolean
   needsYouOnly: boolean
   now: number
   report: (botId: string, read: ScopedMemberRead | null) => void
@@ -72,11 +76,16 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
     () => ({ scopedChatIds: new Set(scopedChatIds), scopedDelegationIds, peopleConversationId }),
     [peopleConversationId, scopedChatIds, scopedDelegationIds]
   )
-  const scopedItems = useMemo(
+  const inScope = useMemo(
     () => filterConversationScopedBotItems(rawItems, itemScope),
     [itemScope, rawItems]
   )
-  const droppedOutOfScope = rawItems.length !== scopedItems.length
+  const scopedItems = useMemo(
+    () => inScope.filter((item) => !spokenFor(item)),
+    [inScope, spokenFor]
+  )
+  const spokenItems = useMemo(() => inScope.filter(spokenFor), [inScope, spokenFor])
+  const droppedOutOfScope = rawItems.length !== inScope.length
   const staleDays = botItemStaleDays(bot.itemsStale)
   const seenEventId = read?.seenEventId ?? ''
   const shown = useMemo(
@@ -99,7 +108,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
   const cursor = read?.nextClosedCursor ?? null
   const chatMore = chatRead.readMore
   const loadMore = useCallback(async (): Promise<BotItemsClosedPage> => {
-    const before = new Set(scopedItems.map((item) => item.uid))
+    const before = new Set(inScope.map((item) => item.uid))
     const end = botItemCursorPlace(cursor)
     const after = await chatMore()
     if (!after) {
@@ -108,16 +117,20 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
     const scopedAfter = filterConversationScopedBotItems(after.items, itemScope)
     return {
       items: scopedAfter.filter(
-        (item) => isClosed(item) && !before.has(item.uid) && (!end || !botItemReaches(item, end))
+        (item) =>
+          isClosed(item) &&
+          !spokenFor(item) &&
+          !before.has(item.uid) &&
+          (!end || !botItemReaches(item, end))
       ),
       more: Boolean(after.nextClosedCursor)
     }
-  }, [chatMore, cursor, itemScope, scopedItems, t])
+  }, [chatMore, cursor, inScope, itemScope, spokenFor, t])
 
   const closedTotal =
     needsYouOnly || !read || droppedOutOfScope
       ? groups.closed.length
-      : (read.counts.done ?? 0) + (read.counts.canceled ?? 0)
+      : (read.counts.done ?? 0) + (read.counts.canceled ?? 0) - spokenItems.filter(isClosed).length
   const loadMoreClosed = needsYouOnly || !cursor || droppedOutOfScope ? null : loadMore
   const closedEnded = needsYouOnly || droppedOutOfScope || (read !== null && !cursor)
   const closedEndAt =
@@ -132,6 +145,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
       retry,
       seenEventId,
       scopedItems,
+      spokenItems,
       shown,
       staleDays,
       closedTotal,
@@ -154,6 +168,7 @@ const ScopedBotMemberReader = memo(function ScopedBotMemberReader({
     report,
     retry,
     scopedItems,
+    spokenItems,
     seenEventId,
     shown,
     staleDays
@@ -195,12 +210,15 @@ export function useConversationScopedBotItems({
   bots,
   scopedChatIds,
   scopedDelegationIds,
+  spokenFor,
   filter,
   now
 }: {
   bots: readonly ScopedBot[]
   scopedChatIds: readonly string[]
   scopedDelegationIds: ReadonlySet<string>
+  /** Items another row of the panel already stands for. */
+  spokenFor: (item: BotItem) => boolean
   filter: BotItemFilter
   now: number
 }): ConversationScopedBotItemsResult {
@@ -225,6 +243,7 @@ export function useConversationScopedBotItems({
           bot={bot}
           scopedChatIds={scopedChatIds}
           scopedDelegationIds={scopedDelegationIds}
+          spokenFor={spokenFor}
           needsYouOnly={filter.needsYou}
           now={now}
           report={report}
@@ -307,7 +326,7 @@ export function useConversationScopedBotItems({
   const botByUid = useMemo(() => {
     const map = new Map<string, ScopedBot>()
     for (const read of reads) {
-      for (const item of read.scopedItems) {
+      for (const item of [...read.scopedItems, ...read.spokenItems]) {
         map.set(item.uid, read.bot)
       }
     }

@@ -21,7 +21,10 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 import { isKnotportWindowForegroundFocused } from '../knotport-window-foreground-focus'
 import { isWorktreeNotificationDeliveryMuted } from '../worktree-notification-mute'
 import { deliverAgentAttentionNotification } from '../agent-attention-notification-delivery'
-import { extractMessageThreadId } from '../../../../shared/conversations/message-thread'
+import {
+  extractMessageThreadId,
+  isDiscussionTurn
+} from '../../../../shared/conversations/message-thread'
 import { translate } from '@/i18n/i18n'
 
 export function openConversationNotice(
@@ -117,6 +120,7 @@ export function createConversationNotices() {
           message.senderKind === 'system' ||
           message.kind === 'event' ||
           isBotInviteRequestMessage(message) ||
+          isDiscussionTurn(message) ||
           (message.senderId === accountId && message.senderKind !== 'bot') ||
           (conv.mutedUntil && Date.parse(conv.mutedUntil) > Date.now())
         ) {

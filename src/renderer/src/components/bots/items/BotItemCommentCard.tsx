@@ -28,7 +28,7 @@ import { BotItemDecisionDetails } from './BotItemDecisionDetails'
 import { BotItemDismissButton } from './BotItemDismissButton'
 import { BotItemRequestChangesButton, botItemQuietDeliveryId } from './BotItemQuietDelivery'
 import { BotItemMarkdown } from './BotItemMarkdown'
-import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { BotItemNeedsYouTag } from './BotItemNeedsYouTag'
 import type { BotItemActivityEntry } from '../../../../../shared/bots/bot-item-activity'
 import {
   botItemActorName,
@@ -37,9 +37,7 @@ import {
 import { botItemQuestionLine, botItemQuestionShape } from '../../../../../shared/bots/bot-item-ask'
 import {
   botItemIsDelivery,
-  botItemOwnerActionLabel,
-  resolveBotItemOwnerActionFromEventData,
-  type BotItemOwnerActionKind
+  resolveBotItemOwnerActionFromEventData
 } from '../../../../../shared/bots/bot-item-owner-action'
 import { botItemAnswerWords } from '../../../../../shared/bots/bot-item-answer-lines'
 import { BotItemReplacesNote } from './BotItemReplacesNote'
@@ -49,30 +47,6 @@ import { botItemHeldAnswersScope } from './bot-item-held-answers'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 import { botItemDeliveryRevisionMarkOf } from '../../../../../shared/bots/bot-item-delivery-revision'
 import { BotItemDeliveryMark } from './BotItemDeliveryMark'
-
-function NeedsYouTag({
-  intent,
-  delivery = false
-}: {
-  intent: BotItemOwnerActionKind | null
-  /** A delivery for the owner's acceptance: Accept closes the item. */
-  delivery?: boolean
-}): React.JSX.Element {
-  const t = useTranslate()
-  const label = intent
-    ? botItemOwnerActionLabel(intent, t, delivery)
-    : t('bots.items.status.needsYou', 'Needs you')
-  return (
-    <span
-      data-owner-action-intent={intent ?? 'legacy'}
-      data-owner-action-delivery={delivery ? 'true' : undefined}
-      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-px text-2xs font-medium leading-4 text-agent-question-text not-dark:in-data-[item-activity-tone=owner-action]:[--agent-question-text:var(--color-orange-800)]"
-    >
-      <BotItemStatusGlyph status="needs_you" />
-      {label}
-    </span>
-  )
-}
 
 type CommentEntry = Pick<
   Extract<BotItemActivityEntry, { kind: 'comment' }>,
@@ -205,7 +179,10 @@ export function BotItemCommentCard({
       tag={
         needsAnswer ? (
           <>
-            <NeedsYouTag intent={ownerActionIntent} delivery={ownerAction?.delivery === true} />
+            <BotItemNeedsYouTag
+              intent={ownerActionIntent}
+              delivery={ownerAction?.delivery === true}
+            />
             {deliveryMark ? <BotItemDeliveryMark revision={deliveryMark} /> : null}
             <BotItemReplacesNote data={event.data} />
           </>

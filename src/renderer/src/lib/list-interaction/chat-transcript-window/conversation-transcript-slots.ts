@@ -5,6 +5,7 @@ import {
 } from '../../../../../shared/conversations/chat-attachments'
 import { chatDocumentAttachments } from '../../../../../shared/conversations/chat-document-attachments'
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
+import { extractDiscussionThreadId } from '../../../../../shared/conversations/message-thread'
 import { terminalDisplayWidth } from '../../../../../shared/terminal/display-width/terminal-display-width'
 import { extractMessageQuote } from '../../../components/conversations/message-actions/message-quote-model'
 import { chatCalendarDayKey } from '../../../components/people/chat-date-divider'
@@ -208,6 +209,8 @@ export function buildConversationTranscriptSlots({
       const prevWasSameAuthor =
         prev !== null &&
         !isSystemMessage(prev) &&
+        // A discussion's card names no sender, so the next message has to.
+        extractDiscussionThreadId(prev.metadata) === null &&
         prev.senderKind === message.senderKind &&
         (isBot ? prev.senderBotId === message.senderBotId : prev.senderId === message.senderId)
       const prevMs = prev ? Date.parse(prev.createdAt) : Number.NaN

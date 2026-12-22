@@ -745,7 +745,7 @@ describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () 
     expect(screen.queryByText('Unrelated other DM delegation')).toBeNull()
     expect(screen.queryByText('Unrelated Alex handoff')).toBeNull()
 
-    // Every rendered row is strictly single-line: NO "dev" or "handoff" second subtitle line!
+    // Every rendered row is single-line, but for the question of one that needs the viewer: NO "dev" or "handoff" second subtitle line!
     const botRow88 = container.querySelector('[data-bot-item="88"]')
     expect(botRow88).not.toBeNull()
     expect(botRow88?.textContent).not.toContain('dev')
@@ -754,7 +754,9 @@ describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () 
     expect(botRow89?.textContent).not.toContain('spawned-subchat-place')
 
     const delegationRow = container.querySelector('[data-delegation-panel-row]')
-    expect(delegationRow?.hasAttribute('data-single-line-row')).toBe(true)
+    expect(delegationRow?.querySelector('[data-bot-item-owner-action]')?.textContent).toBe(
+      'Accept this request?'
+    )
     expect(delegationRow?.querySelector('p')).toBeNull()
 
     const taskRow = container.querySelector('[data-conversation-task-row="local-task-1"]')

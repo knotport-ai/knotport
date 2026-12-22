@@ -284,4 +284,17 @@ describe('ensureSharedBotTurnSession', () => {
       )
     ).toEqual({ sessionId: onCodex, confined: true, attachKnotportMcp: false })
   })
+
+  it('gives each discussion a confined session of its own', () => {
+    const sessionFor = (discussionId?: string) =>
+      resolveEffectiveSharedBotSessionId(
+        BASE_SESSION_ID,
+        { ...policyFor('peer'), ...(discussionId ? { discussionId } : {}) },
+        'claude'
+      )
+    const first = sessionFor('d1')
+    expect(first).toMatch(/^bot-group-member-base-confined-[0-9a-f]{12}$/)
+    expect(sessionFor('d1')).toBe(first)
+    expect(new Set([first, sessionFor('d2'), sessionFor()]).size).toBe(3)
+  })
 })

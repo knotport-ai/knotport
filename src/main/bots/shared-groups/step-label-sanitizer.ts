@@ -21,6 +21,9 @@ export const ALLOWED_STEP_LABELS = [
   'Evaluating offer',
   'Preparing quote',
   'Checking availability',
+  'Reading the discussion',
+  'Consulting a local bot',
+  'Writing a reply',
   'Working'
 ] as const
 

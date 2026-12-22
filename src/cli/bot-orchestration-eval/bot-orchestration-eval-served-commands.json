@@ -20,6 +20,10 @@
       "methods": ["bots.delegate"],
       "unserved": "Delegation to another bot is outside the scripted worlds."
     },
+    "bot discuss": {
+      "methods": ["bots.discuss"],
+      "unserved": "Discussions with another person's bot are outside the scripted worlds."
+    },
     "bot item add": { "methods": ["bots.items.add"] },
     "bot item cancel": { "methods": ["bots.items.cancel"] },
     "bot item deliver": { "methods": ["bots.items.deliver"] },

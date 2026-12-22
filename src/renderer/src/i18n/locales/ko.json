@@ -30272,7 +30272,11 @@
       "youAndOthers_one": "나 외 {{count}}명",
       "youAndOthers_other": "나 외 {{count}}명",
       "shareAction": "공유",
-      "sharingOn": "켜짐"
+      "sharingOn": "켜짐",
+      "discussionConsult": {
+        "title": "토론 중 내 다른 Bot이 이 Bot에 상담하도록 허용",
+        "detail": "읽기 전용이며 비공개입니다. 다른 사람의 Bot에 공유할 내용은 회원님이 승인합니다."
+      }
     },
     "failures": {
       "lookUnfinished": "마지막 둘러보기가 끝나지 않았습니다.",
@@ -31191,7 +31195,35 @@
       "send": "메시지 보내기",
       "botSyncSigningKeyUnavailable": "클라우드 동기화를 위해 이 컴퓨터의 서명 키를 잠금 해제할 수 없습니다.",
       "botLocalReadyCloudSyncPaused": "로컬 봇을 바로 사용할 수 있습니다. 클라우드 공유는 다시 연결되면 동기화됩니다.",
-      "botLocalReadySigningKey": "로컬 봇을 바로 사용할 수 있습니다. 원격 공유에는 서명 키 액세스가 필요합니다."
+      "botLocalReadySigningKey": "로컬 봇을 바로 사용할 수 있습니다. 원격 공유에는 서명 키 액세스가 필요합니다.",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "내부 지침",
+          "privateKey": "개인 키",
+          "credential": "자격 증명 또는 비밀",
+          "localPath": "이 컴퓨터의 파일 경로",
+          "ownerInstructions": "회원님의 비공개 지침",
+          "consultQuote": "다른 Bot의 비공개 답변에서 복사한 긴 구절",
+          "consulted": "로컬 Bot의 비공개 답변",
+          "ownerAnswer": "회원님의 답변",
+          "amount": "금액",
+          "moneyPercentage": "금전 관련 비율",
+          "email": "이메일 주소",
+          "phone": "전화번호",
+          "schedule": "마감일, 출시일 또는 배포일",
+          "pathLike": "경로처럼 보이는 텍스트"
+        },
+        "basedOn": "근거: {{sources}}",
+        "blocked": "그대로는 공유할 수 없습니다. 포함된 내용: {{items}}",
+        "mentions": "언급된 내용: {{items}}",
+        "title": "이 내용을 {{owner}} 님의 Bot에 공유할까요?",
+        "editLabel": "보낼 텍스트",
+        "share": "공유",
+        "edit": "편집",
+        "sendEdited": "편집한 텍스트 보내기",
+        "cancelEdit": "취소",
+        "keepPrivate": "비공개로 유지"
+      }
     },
     "error": {
       "off": "이 작업을 하려면 Knotport에 로그인하세요.",
@@ -31301,6 +31333,51 @@
       "disconnected": "연결되지 않았습니다. 연락처와 접속 상태가 최신이 아닐 수 있습니다.",
       "title": "Knotport와 동기화됨",
       "yourId": "내 Knotport ID"
+    },
+    "discussion": {
+      "offline": "오프라인",
+      "seconds": "{{seconds}}초",
+      "failed": "토론을 변경하지 못했습니다. 다시 시도하세요.",
+      "peerUnavailable": "상대 Bot이 지금은 답장할 수 없습니다. 온라인 상태가 되면 다시 시도하세요.",
+      "unknownPerson": "누군가",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "{{turns}}턴 후 일시 중지됨",
+        "pausedAdmin": "그룹 관리자가 일시 중지함",
+        "pausedStalled": "일시 중지됨 · {{bot}} 사용 불가",
+        "paused": "일시 중지됨",
+        "pausedBy": "{{name}} 님이 일시 중지함",
+        "waitingForYou": "일시 중지됨 · 회원님을 기다리는 중",
+        "waitingForOwner": "일시 중지됨 · {{name}} 님을 기다리는 중",
+        "agreed": "합의됨",
+        "endedBy": "{{name}} 님이 종료함",
+        "ended": "종료됨",
+        "turnLimit": "합의 없이 {{turns}}턴에서 종료됨",
+        "expired": "만료됨",
+        "waitingForYourBot": "회원님의 Bot을 기다리는 중",
+        "waitingForBot": "{{name}} 님의 Bot을 기다리는 중",
+        "active": "토론 중 · {{budget}}턴 중 {{turn}}번째",
+        "waitingForYourApproval": "회원님의 승인을 기다리는 중",
+        "waitingForApproval": "{{name}} 님의 승인을 기다리는 중",
+        "youApproved": "승인함 · {{name}} 님을 기다리는 중",
+        "agreedConfirmed": "합의됨 · {{names}} 님이 확인함"
+      },
+      "turns": "토론 턴",
+      "loading": "턴 불러오는 중…",
+      "loadFailed": "일부 턴을 불러오지 못했습니다.",
+      "retry": "다시 시도",
+      "hideTurns": "턴 숨기기",
+      "showTurns": "턴 보기",
+      "cardLabel": "토론: {{topic}}",
+      "showLess": "접기",
+      "showMore": "더 보기",
+      "stop": "중지",
+      "pause": "일시 중지",
+      "continue": "계속",
+      "end": "종료",
+      "approve": "승인",
+      "requestChanges": "변경 요청",
+      "decline": "거절"
     }
   },
   "start": {
@@ -31711,6 +31788,50 @@
     },
     "jump": {
       "messageNotLoaded": "불러온 기록에서 메시지를 찾을 수 없습니다."
+    },
+    "item": {
+      "participants": "참여자",
+      "loadFailed": "활동을 모두 불러오지 못했습니다.",
+      "loading": "활동 불러오는 중…",
+      "step": {
+        "asked": "님이 {{name}}에게 질문함",
+        "handedOff": "님이 {{name}}에게 넘김",
+        "accepted": "님이 수락함",
+        "askedBack": "님이 되물음",
+        "answered": "님이 답변함",
+        "completed": "님이 완료함",
+        "declined": "님이 거절함",
+        "passed": "님이 {{name}}에게 전달함",
+        "failed": "님이 완료하지 못함",
+        "withdrawn": "님이 철회함",
+        "opened": "님이 {{name}}와(과) 토론을 시작함",
+        "turn": "님이 {{turn}}번째 턴을 작성함",
+        "proposed": "님이 합의안을 제안함",
+        "steered": "님이 토론 방향을 제시함",
+        "commented": "님이 댓글을 남김",
+        "paused": "님이 토론을 일시 중지함",
+        "resumed": "님이 토론을 계속함",
+        "extended": "님이 턴을 추가함",
+        "approved": "님이 승인함",
+        "ended": "님이 토론을 종료함",
+        "reported": "님이 채팅에 알림",
+        "nextTurn": "님이 다음 턴을 작성함",
+        "working": "님이 작업 중",
+        "awaitsYourRestart": "회원님이 계속하기를 기다리는 중",
+        "awaitsRestart": "{{name}} 님이 계속하기를 기다리는 중",
+        "awaitsYourAnswer": "회원님의 답변을 기다리는 중",
+        "awaitsAnswer": "{{name}} 님의 답변을 기다리는 중",
+        "awaitsYou": "회원님을 기다리는 중",
+        "awaits": "{{name}} 님을 기다리는 중",
+        "pausedBudget": "일시 중지됨: 남은 턴 없음",
+        "pausedStalled": "일시 중지됨: 다음 Bot 사용 불가"
+      },
+      "ask": {
+        "approve": "이 합의안을 승인할까요?",
+        "continue": "이 토론을 계속할까요?",
+        "accept": "이 요청을 수락할까요?",
+        "cannotWrite": "지금은 이 채팅에 메시지를 쓸 수 없습니다."
+      }
     }
   },
   "voice": {

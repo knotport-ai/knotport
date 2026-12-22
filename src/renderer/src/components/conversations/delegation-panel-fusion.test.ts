@@ -8,7 +8,12 @@ import {
 } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
-import { delegationPanelBucket, fuseDelegationsWithBotItems } from './delegation-panel-fusion'
+import { discussionView } from '../people/delegations/discussion-test-data'
+import {
+  delegationPanelBucket,
+  discussionSpeaksForItem,
+  fuseDelegationsWithBotItems
+} from './delegation-panel-fusion'
 
 const SHU = AccountIdSchema.parse('acct-shu')
 const LIN = AccountIdSchema.parse('acct-lin')
@@ -152,5 +157,25 @@ describe('delegation-panel-fusion', () => {
     expect(fused.buckets.waiting.map((d) => d.id)).toEqual([requestedBot.id])
     expect(fused.buckets.working.map((d) => d.id)).toEqual([acceptedBot.id])
     expect(fused.additionalWorking).toBe(1)
+  })
+
+  it('lets a discussion stand for the item about it, until that item asks its owner something', () => {
+    const approval = { requiredAccountIds: [SHU, LIN], approved: [] }
+    const speaks = (
+      status: BotItem['status'],
+      discussion: Parameters<typeof discussionView>[0] | null
+    ): boolean => {
+      const delegation = makeDelegation('07', {
+        discussion: discussion && discussionView(discussion)
+      })
+      const item = { ...makeBotItemWithDelegation('item-7', delegation.id), status }
+      return discussionSpeaksForItem(item, new Map([[delegation.id, delegation]]), SHU)
+    }
+    expect(speaks('working', {})).toBe(true)
+    expect(speaks('done', { phase: 'closed' })).toBe(true)
+    expect(speaks('needs_you', { phase: 'paused', pauseReason: 'owner' })).toBe(false)
+    expect(speaks('needs_you', { phase: 'paused', pauseReason: 'approval', approval })).toBe(true)
+    // A plain request keeps its bot's item, which holds that work.
+    expect(speaks('working', null)).toBe(false)
   })
 })

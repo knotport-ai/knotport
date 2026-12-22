@@ -30336,6 +30336,10 @@
       "itemsDeliveries": {
         "detail": "關閉時，結果交付後項目會自動關閉。",
         "title": "交付需由我接受"
+      },
+      "discussionConsult": {
+        "title": "允許我的其他 Bot 在討論時諮詢此 Bot",
+        "detail": "唯讀且私密。它們分享給他人 Bot 的內容由你核准。"
       }
     },
     "failures": {
@@ -31410,7 +31414,35 @@
       "editedAt": "編輯於 {{time}}",
       "botSyncSigningKeyUnavailable": "無法解鎖此電腦的簽章金鑰以進行雲端同步。",
       "botLocalReadyCloudSyncPaused": "本機機器人已就緒，重新連線後將自動同步雲端共享。",
-      "botLocalReadySigningKey": "本機機器人已就緒，遠端共享需要存取簽章金鑰。"
+      "botLocalReadySigningKey": "本機機器人已就緒，遠端共享需要存取簽章金鑰。",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "內部指令",
+          "privateKey": "私密金鑰",
+          "credential": "憑證或密鑰",
+          "localPath": "這台電腦上的檔案路徑",
+          "ownerInstructions": "你的私人指令",
+          "consultQuote": "從另一個 Bot 的私密回答中複製的長段文字",
+          "consulted": "本機 Bot 的私密回答",
+          "ownerAnswer": "你的回答",
+          "amount": "金額",
+          "moneyPercentage": "與金錢相關的百分比",
+          "email": "電子郵件地址",
+          "phone": "電話號碼",
+          "schedule": "截止、上線或發布日期",
+          "pathLike": "疑似路徑的文字"
+        },
+        "basedOn": "依據：{{sources}}",
+        "blocked": "無法按原文分享。其中包含：{{items}}",
+        "mentions": "其中提到：{{items}}",
+        "title": "要將這段內容分享給 {{owner}} 的 Bot 嗎？",
+        "editLabel": "要傳送的內容",
+        "share": "分享",
+        "edit": "編輯",
+        "sendEdited": "傳送編輯後的內容",
+        "cancelEdit": "取消",
+        "keepPrivate": "保密"
+      }
     },
     "error": {
       "off": "請先登入 Knotport。",
@@ -31582,6 +31614,51 @@
       "action": "前往帳號設定驗證",
       "description": "你的聯絡人安全無虞。請在帳號設定中驗證此裝置，或在已信任的裝置上確認，以同步聯絡人。",
       "title": "裝置待確認"
+    },
+    "discussion": {
+      "offline": "離線",
+      "seconds": "{{seconds}} 秒",
+      "failed": "無法變更討論，請重試。",
+      "peerUnavailable": "對方的 Bot 目前無法回覆，請等它上線後重試。",
+      "unknownPerson": "某人",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "已在 {{turns}} 輪後暫停",
+        "pausedAdmin": "已由群組管理員暫停",
+        "pausedStalled": "已暫停 · {{bot}} 無法使用",
+        "paused": "已暫停",
+        "pausedBy": "已由 {{name}} 暫停",
+        "waitingForYou": "已暫停 · 等待你處理",
+        "waitingForOwner": "已暫停 · 等待 {{name}}",
+        "agreed": "已達成共識",
+        "endedBy": "已由 {{name}} 結束",
+        "ended": "已結束",
+        "turnLimit": "進行 {{turns}} 輪後結束，未達成共識",
+        "expired": "已過期",
+        "waitingForYourBot": "等待你的 Bot",
+        "waitingForBot": "等待 {{name}} 的 Bot",
+        "active": "討論中 · 第 {{turn}} 輪，共 {{budget}} 輪",
+        "waitingForYourApproval": "等待你同意",
+        "waitingForApproval": "等待 {{name}} 同意",
+        "youApproved": "你已同意 · 等待 {{name}}",
+        "agreedConfirmed": "已達成共識 · {{names}} 已確認"
+      },
+      "turns": "討論輪次",
+      "loading": "正在載入輪次…",
+      "loadFailed": "未能載入全部輪次。",
+      "retry": "重試",
+      "hideTurns": "收合輪次",
+      "showTurns": "展開輪次",
+      "cardLabel": "討論：{{topic}}",
+      "showLess": "收合",
+      "showMore": "顯示更多",
+      "stop": "停止",
+      "pause": "暫停",
+      "continue": "繼續",
+      "end": "結束",
+      "approve": "同意",
+      "requestChanges": "要求修改",
+      "decline": "拒絕"
     }
   },
   "start": {
@@ -32177,6 +32254,50 @@
       "fileCount": "{{count}} 個檔案",
       "attachmentCount": "{{count}} 個附件",
       "fromSender": "{{sender}}：{{text}}"
+    },
+    "item": {
+      "participants": "參與者",
+      "loadFailed": "無法載入全部動態。",
+      "loading": "正在載入動態…",
+      "step": {
+        "asked": "詢問了 {{name}}",
+        "handedOff": "將此事交給了 {{name}}",
+        "accepted": "已接受",
+        "askedBack": "反問了一個問題",
+        "answered": "已回答",
+        "completed": "已完成",
+        "declined": "已拒絕",
+        "passed": "將此事轉給了 {{name}}",
+        "failed": "未能完成",
+        "withdrawn": "已撤回",
+        "opened": "與 {{name}} 開啟了討論",
+        "turn": "寫了第 {{turn}} 輪",
+        "proposed": "提出了方案",
+        "steered": "引導了討論",
+        "commented": "發表了評論",
+        "paused": "暫停了討論",
+        "resumed": "繼續了討論",
+        "extended": "增加了輪次",
+        "approved": "已同意",
+        "ended": "結束了討論",
+        "reported": "在聊天中作了說明",
+        "nextTurn": "將寫下一輪",
+        "working": "正在處理",
+        "awaitsYourRestart": "等待你繼續",
+        "awaitsRestart": "等待 {{name}} 繼續",
+        "awaitsYourAnswer": "等待你回答",
+        "awaitsAnswer": "等待 {{name}} 回答",
+        "awaitsYou": "等待你",
+        "awaits": "等待 {{name}}",
+        "pausedBudget": "已暫停：輪次已用完",
+        "pausedStalled": "已暫停：下一個 Bot 無法使用"
+      },
+      "ask": {
+        "approve": "同意這個方案嗎？",
+        "continue": "繼續這次討論嗎？",
+        "accept": "接受這個請求嗎？",
+        "cannotWrite": "目前無法在此聊天中傳送訊息。"
+      }
     }
   },
   "cmdJ": {

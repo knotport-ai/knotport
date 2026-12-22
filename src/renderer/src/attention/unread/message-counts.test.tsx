@@ -286,3 +286,24 @@ it('retains clicks through loading and offers account selection without crossing
   queue.check()
   expect(open).toHaveBeenCalledExactlyOnceWith(target, ready)
 })
+
+it('never notifies about the turns of a discussion, only about the card that opened it', () => {
+  const collect = createConversationNotices()
+  collect(snapshot(5), people, viewer, false)
+  const [turn] = applied(6)
+  const asTurn = {
+    ...turn,
+    senderKind: 'bot' as const,
+    kind: 'bot_reply' as const,
+    metadata: { discussion_id: 'delegation', discussion_turn: 1, thread: { id: 'disc_1' } }
+  }
+  expect(collect(snapshot(6), people, viewer, false, [asTurn])).toEqual([])
+
+  const [card] = applied(7)
+  const asCard = {
+    ...card,
+    kind: 'delegation' as const,
+    metadata: { delegation_id: 'delegation', discussion_thread_id: 'disc_1' }
+  }
+  expect(collect(snapshot(7), people, viewer, false, [asCard])).toHaveLength(1)
+})

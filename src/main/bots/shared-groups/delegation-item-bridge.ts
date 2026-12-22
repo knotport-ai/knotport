@@ -4,6 +4,7 @@
 import type { AccountId } from '../../../shared/conversations/people'
 import type { BotId, ConversationId, DelegationId } from '../../../shared/conversations/chat-view'
 import type { DelegationSnapshot } from '../../../shared/conversations/delegation-wire'
+import { DiscussionItemStatus } from './delegation-item-discussion'
 import { resolveTurnToolPolicy } from './non-owner-tool-policy'
 import {
   SharedGroupBotItemProjector,
@@ -36,14 +37,21 @@ export type DelegationItemBridgePorts = {
  */
 export class DelegationItemBridge {
   private readonly projector: SharedGroupBotItemProjector
+  private readonly discussions: DiscussionItemStatus
   private readonly itemUidByKey = new Map<string, string>()
 
   constructor(private readonly ports: DelegationItemBridgePorts) {
     this.projector = new SharedGroupBotItemProjector(ports.items)
+    this.discussions = new DiscussionItemStatus(this.projector, ports.resolveAccountName)
   }
 
   private cacheKey(delegationId: DelegationId, botId: BotId): string {
     return `${delegationId}:${botId}`
+  }
+
+  private settled(key: string): void {
+    this.itemUidByKey.delete(key)
+    this.discussions.forget(key)
   }
 
   private async lookupExisting(
@@ -141,6 +149,9 @@ export class DelegationItemBridge {
       return itemUid
     }
 
+    if (await this.discussions.sync(delegation, { itemUid, botId: targetBotId, sessionId })) {
+      return itemUid
+    }
     switch (delegation.state) {
       case 'requested':
       case 'accepted':
@@ -164,7 +175,7 @@ export class DelegationItemBridge {
           summary: delegation.result_text ?? 'Completed delegation.',
           policy
         })
-        this.itemUidByKey.delete(key)
+        this.settled(key)
         break
       case 'withdrawn':
         await this.projector.cancelItem({
@@ -174,7 +185,7 @@ export class DelegationItemBridge {
           reason: requesterName ? `Withdrawn by ${requesterName}` : 'Withdrawn by sender',
           policy
         })
-        this.itemUidByKey.delete(key)
+        this.settled(key)
         break
       case 'declined':
       case 'failed':
@@ -186,7 +197,7 @@ export class DelegationItemBridge {
             delegation.decline_reason ?? (delegation.state === 'failed' ? 'Failed' : 'Declined'),
           policy
         })
-        this.itemUidByKey.delete(key)
+        this.settled(key)
         break
     }
 
@@ -254,6 +265,9 @@ export class DelegationItemBridge {
       this.itemUidByKey.set(key, itemUid)
     }
 
+    if (await this.discussions.sync(delegation, { itemUid, botId: senderBotId, sessionId })) {
+      return itemUid
+    }
     switch (delegation.state) {
       case 'requested':
       case 'accepted':
@@ -282,7 +296,7 @@ export class DelegationItemBridge {
           summary: delegation.result_text ?? `Completed by ${targetName}.`,
           policy
         })
-        this.itemUidByKey.delete(key)
+        this.settled(key)
         break
       case 'withdrawn':
       case 'declined':
@@ -300,7 +314,7 @@ export class DelegationItemBridge {
                 : `Declined by ${targetName}`),
           policy
         })
-        this.itemUidByKey.delete(key)
+        this.settled(key)
         break
     }
 

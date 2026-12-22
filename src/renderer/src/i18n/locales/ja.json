@@ -29589,7 +29589,11 @@
       "youAndOthers_one": "あなたと他 {{count}} 人",
       "youAndOthers_other": "あなたと他 {{count}} 人",
       "shareAction": "共有",
-      "sharingOn": "オン"
+      "sharingOn": "オン",
+      "discussionConsult": {
+        "title": "ディスカッション中に自分の他のBotがこのBotに相談できるようにする",
+        "detail": "読み取り専用で非公開です。他の人のBotに共有する内容はあなたが承認します。"
+      }
     },
     "failures": {
       "lookUnfinished": "前回の見回りは完了しませんでした。",
@@ -30421,7 +30425,35 @@
       "send": "メッセージを送信",
       "botSyncSigningKeyUnavailable": "クラウド同期用にこのコンピューターの署名キーをロック解除できませんでした。",
       "botLocalReadyCloudSyncPaused": "ローカルボットは利用できます。クラウド共有は再接続後に同期されます。",
-      "botLocalReadySigningKey": "ローカルボットは利用できます。リモート共有には署名キーへのアクセスが必要です。"
+      "botLocalReadySigningKey": "ローカルボットは利用できます。リモート共有には署名キーへのアクセスが必要です。",
+      "disclosure": {
+        "reasons": {
+          "internalMarkup": "内部の指示",
+          "privateKey": "秘密鍵",
+          "credential": "認証情報またはシークレット",
+          "localPath": "このコンピューターのファイルパス",
+          "ownerInstructions": "あなたの非公開の指示",
+          "consultQuote": "別のBotの非公開の回答から写した長い文章",
+          "consulted": "ローカルBotの非公開の回答",
+          "ownerAnswer": "あなたの回答",
+          "amount": "金額",
+          "moneyPercentage": "金銭に関する割合",
+          "email": "メールアドレス",
+          "phone": "電話番号",
+          "schedule": "期限、公開日、リリース日",
+          "pathLike": "パスのように見える文字列"
+        },
+        "basedOn": "根拠: {{sources}}",
+        "blocked": "このままでは共有できません。含まれるもの: {{items}}",
+        "mentions": "言及されているもの: {{items}}",
+        "title": "これを{{owner}}のBotに共有しますか？",
+        "editLabel": "送信するテキスト",
+        "share": "共有",
+        "edit": "編集",
+        "sendEdited": "編集したテキストを送信",
+        "cancelEdit": "キャンセル",
+        "keepPrivate": "非公開のままにする"
+      }
     },
     "error": {
       "off": "この操作には Knotport へのサインインが必要です。",
@@ -30531,6 +30563,51 @@
       "disconnected": "未接続です。連絡先とオンライン状態は最新でない可能性があります。",
       "title": "Knotport と同期済み",
       "yourId": "あなたの Knotport ID"
+    },
+    "discussion": {
+      "offline": "オフライン",
+      "seconds": "{{seconds}}秒",
+      "failed": "ディスカッションを変更できませんでした。もう一度お試しください。",
+      "peerUnavailable": "相手のBotは現在返信できません。オンラインになってからもう一度お試しください。",
+      "unknownPerson": "だれか",
+      "unknownBot": "Bot",
+      "status": {
+        "pausedBudget": "{{turns}}ターンで一時停止",
+        "pausedAdmin": "グループ管理者が一時停止",
+        "pausedStalled": "一時停止中 · {{bot}}は利用できません",
+        "paused": "一時停止中",
+        "pausedBy": "{{name}}が一時停止",
+        "waitingForYou": "一時停止中 · あなたの対応待ち",
+        "waitingForOwner": "一時停止中 · {{name}}の対応待ち",
+        "agreed": "合意済み",
+        "endedBy": "{{name}}が終了",
+        "ended": "終了",
+        "turnLimit": "合意に至らず{{turns}}ターンで終了",
+        "expired": "期限切れ",
+        "waitingForYourBot": "あなたのBotを待っています",
+        "waitingForBot": "{{name}}のBotを待っています",
+        "active": "ディスカッション中 · {{budget}}ターン中{{turn}}ターン目",
+        "waitingForYourApproval": "あなたの承認待ち",
+        "waitingForApproval": "{{name}}の承認待ち",
+        "youApproved": "承認済み · {{name}}の承認待ち",
+        "agreedConfirmed": "合意済み · {{names}}が確認"
+      },
+      "turns": "ディスカッションのターン",
+      "loading": "ターンを読み込み中…",
+      "loadFailed": "一部のターンを読み込めませんでした。",
+      "retry": "再試行",
+      "hideTurns": "ターンを隠す",
+      "showTurns": "ターンを表示",
+      "cardLabel": "ディスカッション: {{topic}}",
+      "showLess": "折りたたむ",
+      "showMore": "もっと見る",
+      "stop": "停止",
+      "pause": "一時停止",
+      "continue": "続ける",
+      "end": "終了",
+      "approve": "承認",
+      "requestChanges": "変更を依頼",
+      "decline": "却下"
     }
   },
   "start": {
@@ -30941,6 +31018,50 @@
     },
     "jump": {
       "messageNotLoaded": "読み込み済みの履歴内でメッセージが見つかりませんでした。"
+    },
+    "item": {
+      "participants": "参加者",
+      "loadFailed": "アクティビティをすべて読み込めませんでした。",
+      "loading": "アクティビティを読み込み中…",
+      "step": {
+        "asked": "が{{name}}に質問しました",
+        "handedOff": "が{{name}}に引き継ぎました",
+        "accepted": "が承諾しました",
+        "askedBack": "が聞き返しました",
+        "answered": "が回答しました",
+        "completed": "が完了しました",
+        "declined": "が却下しました",
+        "passed": "が{{name}}に渡しました",
+        "failed": "は完了できませんでした",
+        "withdrawn": "が取り下げました",
+        "opened": "が{{name}}とのディスカッションを開始しました",
+        "turn": "がターン{{turn}}を書きました",
+        "proposed": "が合意案を出しました",
+        "steered": "が方向を示しました",
+        "commented": "がコメントしました",
+        "paused": "がディスカッションを一時停止しました",
+        "resumed": "がディスカッションを再開しました",
+        "extended": "がターンを追加しました",
+        "approved": "が承認しました",
+        "ended": "がディスカッションを終了しました",
+        "reported": "がチャットに報告しました",
+        "nextTurn": "が次のターンを書きます",
+        "working": "が対応中です",
+        "awaitsYourRestart": "あなたの再開待ち",
+        "awaitsRestart": "{{name}}の再開待ち",
+        "awaitsYourAnswer": "あなたの回答待ち",
+        "awaitsAnswer": "{{name}}の回答待ち",
+        "awaitsYou": "あなたの対応待ち",
+        "awaits": "{{name}}の対応待ち",
+        "pausedBudget": "一時停止中: ターンを使い切りました",
+        "pausedStalled": "一時停止中: 次のBotが利用できませんでした"
+      },
+      "ask": {
+        "approve": "この合意案を承認しますか？",
+        "continue": "このディスカッションを続けますか？",
+        "accept": "この依頼を承諾しますか？",
+        "cannotWrite": "現在このチャットには書き込めません。"
+      }
     }
   },
   "voice": {

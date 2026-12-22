@@ -18,10 +18,7 @@ import {
   type ProviderFailoverCause
 } from '../../shared/bots/provider-failover'
 import { formatUsageLimitResetClock } from '../../shared/agent-session/failures/agent-session-usage-limit'
-import {
-  enforcesToolConfinement,
-  supportsHardConfinedBotAgent
-} from './shared-groups/non-owner-confinement-enforcement'
+import { agentEnforcesTurnPolicy } from './shared-groups/non-owner-confinement-enforcement'
 import type { ResolvedTurnToolPolicy } from './shared-groups/non-owner-tool-policy'
 import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../../shared/agent-session/journal/agent-session-turn-notice'
 import { structuredAgentSessionPayloadFingerprint } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
@@ -86,9 +83,8 @@ export async function resolveBotFailoverProvider(
   if (!args.forceSwitch && !seen && !isProviderRateLimited(args.currentAgent, rateLimits, now)) {
     return null
   }
-  const confined = enforcesToolConfinement(args.turnPolicy)
-  const readyAgents = (await readReadyBotAgents(runtime).catch(() => [])).filter(
-    (agent) => !confined || supportsHardConfinedBotAgent(agent)
+  const readyAgents = (await readReadyBotAgents(runtime).catch(() => [])).filter((agent) =>
+    agentEnforcesTurnPolicy(agent, args.turnPolicy)
   )
   const authenticatedAgents = readyAgents.filter((agent) => agent === 'openai-dots')
   const unavailable = providerLimitLedger.unavailableAgents()
@@ -98,7 +94,7 @@ export async function resolveBotFailoverProvider(
         currentAgent: args.currentAgent,
         tried: [...(args.excludeAgents ?? [])],
         health: { readyAgents, rateLimits, unavailable, authenticatedAgents, now },
-        ...(confined ? { eligible: supportsHardConfinedBotAgent } : {})
+        eligible: (agent) => agentEnforcesTurnPolicy(agent, args.turnPolicy)
       })
     : null
   const fallback: Omit<BotProviderFailoverChoice, 'cause' | 'notice'> | null = step?.setup

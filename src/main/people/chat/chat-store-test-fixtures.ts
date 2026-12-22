@@ -1,11 +1,21 @@
 import { AccountIdSchema, type AccountId } from '../../../shared/conversations/people'
-import type { BotIdSchema } from '../../../shared/conversations/chat-view'
 import {
+  BotIdSchema,
   ClientMessageIdSchema,
   ConversationIdSchema,
+  DelegationIdSchema,
   ServerMessageIdSchema
 } from '../../../shared/conversations/chat-view'
-import type { ConversationSnapshot, MessageSnapshot } from '../../../shared/conversations/chat-wire'
+import type {
+  ConversationSnapshot,
+  MessageSnapshot,
+  SyncEventSnapshot
+} from '../../../shared/conversations/chat-wire'
+import type { DiscussionSnapshot } from '../../../shared/conversations/discussion'
+import type {
+  DelegationEventSnapshot,
+  DelegationSnapshot
+} from '../../../shared/conversations/delegation-wire'
 
 export const AVA = AccountIdSchema.parse('acct_c7ac0007bc5341eb8a4fa2e4430b6aec')
 export const BEN = AccountIdSchema.parse('acct_fc47112233445566778899aabbccdde0')
@@ -123,3 +133,118 @@ export const makeBotMember = (
   joined_at: '2026-12-09T04:05:10.000000Z',
   left_at: membershipState === 'left' ? '2026-12-09T04:09:00.000000Z' : null
 })
+
+export function makeBotDelegation(overrides: Partial<DelegationSnapshot> = {}): DelegationSnapshot {
+  return {
+    delegation_id: DelegationIdSchema.parse('0193a700-1111-7000-8000-000000000001'),
+    conversation_id: CONV_ID,
+    origin_message_id: ServerMessageIdSchema.parse('0193a5e1-1b20-7000-9c01-000000000001'),
+    client_operation_id: '0193a700-1111-7000-8000-000000000004',
+    from_kind: 'bot',
+    from_account_id: AVA,
+    from_bot_id: BotIdSchema.parse('bot_ava'),
+    to_kind: 'bot',
+    to_account_id: BEN,
+    to_bot_id: BotIdSchema.parse('bot_ben'),
+    passed_from_bot_id: null,
+    purpose: 'question',
+    subject: 'Split the launch budget',
+    details: '',
+    pass_to_owner: false,
+    state: 'requested',
+    resume_to: null,
+    question_text: null,
+    question_asker_kind: null,
+    question_asker_id: null,
+    result_text: null,
+    result_attachment_ids: [],
+    decline_reason: null,
+    version: 1,
+    created_at: '2026-12-07T22:00:01.000000Z',
+    updated_at: '2026-12-07T22:00:01.000000Z',
+    settled_at: null,
+    ...overrides
+  }
+}
+
+export function makeDiscussion(overrides: Partial<DiscussionSnapshot> = {}): DiscussionSnapshot {
+  return {
+    thread_id: 'disc_0193a70011117000800000000001',
+    topic: 'Split the launch budget',
+    phase: 'active',
+    pause_reason: null,
+    outcome: null,
+    turn_count: 0,
+    turn_budget: 6,
+    max_turns: 20,
+    initiator_bot_id: 'bot_ava',
+    invitee_bot_id: 'bot_ben',
+    next_speaker_bot_id: 'bot_ben',
+    last_turn_message_id: null,
+    expires_at: '2026-12-08T22:00:01.000000Z',
+    version: 1,
+    ...overrides
+  }
+}
+
+/** Turn `turn` of the fixture discussion, as the server stamps it. */
+export function makeDiscussionTurn(turn: number, body = `Turn ${turn}`): MessageSnapshot {
+  const fromInvitee = turn % 2 === 1
+  const delegation = makeBotDelegation()
+  return {
+    ...makeServerMessage(turn + 1, fromInvitee ? BEN : AVA, body),
+    kind: 'bot_reply',
+    sender_kind: 'bot',
+    sender_bot_id: BotIdSchema.parse(fromInvitee ? 'bot_ben' : 'bot_ava'),
+    metadata: {
+      thread: {
+        version: 1,
+        id: makeDiscussion().thread_id,
+        title: 'Split the launch budget',
+        anchor_message_id: delegation.origin_message_id
+      },
+      discussion_id: delegation.delegation_id,
+      discussion_turn: turn
+    }
+  }
+}
+
+export function makeDelegationEvent(
+  delegation: DelegationSnapshot,
+  overrides: Partial<DelegationEventSnapshot> = {}
+): DelegationEventSnapshot {
+  return {
+    event_id: '0193a700-1111-7000-8000-000000000005',
+    delegation_id: delegation.delegation_id,
+    client_operation_id: delegation.client_operation_id,
+    actor_kind: 'bot',
+    actor_account_id: delegation.from_account_id,
+    actor_bot_id: delegation.from_bot_id,
+    event_kind: 'created',
+    from_state: null,
+    to_state: delegation.state,
+    payload: {},
+    created_at: delegation.created_at,
+    ...overrides
+  }
+}
+
+export function makeSyncEvent(
+  streamSeq: number,
+  type: string,
+  payload: Record<string, unknown>,
+  critical = false
+): SyncEventSnapshot {
+  return {
+    stream_seq: streamSeq,
+    event_id: `0193a5e2-4f10-7000-8123-${streamSeq.toString(16).padStart(12, '0')}`,
+    protocol_version: 2,
+    type,
+    critical,
+    conversation_id: CONV_ID,
+    entity_id: CONV_ID,
+    entity_version: null,
+    occurred_at: '2026-12-07T22:00:01.000000Z',
+    payload
+  }
+}

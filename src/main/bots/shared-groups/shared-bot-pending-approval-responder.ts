@@ -93,7 +93,10 @@ export async function respondToSharedBotPendingApproval(
     existingEntry?.kind === 'non_owner_request' ||
     input.decision !== undefined
   ) {
-    const decision = resolveNonOwnerDecision(input)
+    // A host's own question takes its answer as text, as the Bot's do.
+    const decision =
+      resolveNonOwnerDecision(input) ??
+      (existingEntry?.kind === 'question' && input.textAnswer?.trim() ? 'approve' : null)
     if (!decision) {
       return { ok: false, error: 'A valid approval decision is required.' }
     }

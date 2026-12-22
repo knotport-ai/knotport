@@ -761,6 +761,7 @@
     "bots.createOffer",
     "bots.delegate",
     "bots.delete",
+    "bots.discuss",
     "bots.github.setDefaultBot",
     "bots.github.unlink",
     "bots.groupModelPolicy.get",

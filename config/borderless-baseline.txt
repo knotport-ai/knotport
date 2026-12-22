@@ -520,7 +520,6 @@ src/components/notifications/mac-notification-permission-card.tsx border e3877ac
 src/components/people/SharedBotApprovalCard.tsx border d527cd7bd986
 src/components/people/SharedBotApprovalCard.tsx border fe2a6a420f5d
 src/components/people/SharedBotNonOwnerApprovalCard.tsx border a7bad0f51897
-src/components/people/SharedBotNonOwnerApprovalCard.tsx border fe2a6a420f5d
 src/components/people/private-mode/PrivateBotMessageRow.tsx border 380c6505bf62
 src/components/plain-ssh-terminal/PlainSshTerminalPanelsSurface.tsx border 6ac45413eb0b
 src/components/plugins/declarative/PluginDeclarativeBox.tsx border 72c8efbfb964

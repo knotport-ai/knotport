@@ -13,6 +13,7 @@ import {
   type RunHeartbeatController
 } from './shared-group-bot-heartbeat'
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
+import { createRunItemState, hasTrackedRunWork } from './shared-group-bot-run-item'
 import {
   buildSharedConversationTurnPrompt,
   type DirectOwnerIntroduction,
@@ -25,6 +26,7 @@ import type {
   TurnItemState
 } from './shared-group-bot-runner-types'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
+import { isDiscussionRun, runClaimedDiscussion } from '../discussions/discussion-claimed-run'
 import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
 import {
   desktopOwnerCommandVerifier,
@@ -38,16 +40,6 @@ import {
 } from './shared-group-bot-delegation-lifecycle'
 
 export type { ActiveClaimedRunHandle, TurnItemState } from './shared-group-bot-runner-types'
-
-function hasTrackedRunWork(claimed: ClaimedAgentRunSnapshot): boolean {
-  return Boolean(
-    claimed.delegation_id ||
-    claimed.negotiation_id ||
-    claimed.frozen_identity.ucp_negotiation_id ||
-    claimed.checkout_id ||
-    claimed.frozen_identity.ucp_checkout_id
-  )
-}
 
 export async function runClaimedBotTurn(args: {
   active: ActiveClaimedRunHandle
@@ -105,44 +97,14 @@ export async function runClaimedBotTurn(args: {
     })
     throw new OwnerCommandVerificationError(verification.code, verification.message)
   }
-  let pendingItemCreate: Promise<string | null> | null = null
-  const ensureRunItem = (): Promise<string | null> => {
-    if (active.itemUid || !projector) {
-      return Promise.resolve(active.itemUid ?? null)
-    }
-    if (!pendingItemCreate) {
-      pendingItemCreate = projector
-        .startRunItem({
-          botId: claimed.bot_id,
-          sessionId,
-          conversationId: claimed.conversation_id,
-          conversationKind: context.kind,
-          conversationTitle: context.title,
-          triggerText: context.triggerText,
-          policy,
-          delegationId: claimed.delegation_id,
-          ucpNegotiationId: claimed.negotiation_id ?? claimed.frozen_identity.ucp_negotiation_id,
-          ucpOrderId: claimed.checkout_id ?? claimed.frozen_identity.ucp_checkout_id
-        })
-        .then((uid) => {
-          active.itemUid = uid
-          return uid
-        })
-        .finally(() => {
-          pendingItemCreate = null
-        })
-    }
-    return pendingItemCreate
-  }
-  const itemState: TurnItemState = {
-    getItemUid: () => active.itemUid,
-    ensureItemUid: ensureRunItem
-  }
+  const itemState = createRunItemState({ active, claimed, context, policy, projector, sessionId })
+  const ensureRunItem = itemState.ensureItemUid
 
   if (hasTrackedRunWork(claimed)) {
     await ensureRunItem()
   }
 
+  let steering = claimed.frozen_identity.discussion?.steering_messages ?? []
   const heartbeat = createRunHeartbeatController({
     runId: claimed.run_id,
     leaseToken: claimed.lease_token,
@@ -150,12 +112,37 @@ export async function runClaimedBotTurn(args: {
     heartbeatAgentRun: deps.api.heartbeatAgentRun,
     isActive: args.isActive,
     onCanceled: () => args.onCancel(claimed.run_id),
+    ...(isDiscussionRun(claimed) ? { onLeaseLost: () => args.onCancel(claimed.run_id) } : {}),
+    onRunUpdated: (updated) => {
+      steering = updated.frozen_identity.discussion?.steering_messages ?? steering
+    },
     heartbeatIntervalMs: deps.heartbeatIntervalMs,
     stepThrottleMs: deps.stepThrottleMs,
     now: deps.now
   })
   active.heartbeat = heartbeat
   await heartbeat.start('Reading conversation')
+
+  // Before the owner gate: a discussion asks its owner itself, once.
+  if (isDiscussionRun(claimed)) {
+    await runClaimedDiscussion({
+      active,
+      bot,
+      claimed,
+      steering: () => steering,
+      deps,
+      projector,
+      sessionId,
+      policy,
+      context,
+      heartbeat,
+      isActive: args.isActive,
+      ensureRunItem,
+      callbacksFor: (state) =>
+        args.makeTurnCallbacks(claimed.bot_id, sessionId, state ?? itemState, heartbeat)
+    })
+    return
+  }
 
   const gate = await gateClaimedBotTurn({
     bot,

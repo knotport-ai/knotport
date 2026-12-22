@@ -46,6 +46,8 @@ export type InlineDelegationActions = {
   onAccept?: (delegation: DelegationView) => void | Promise<void>
   onAskBack?: (delegation: DelegationView, questionText: string) => void | Promise<void>
   onAnswer?: (delegation: DelegationView, answerText: string) => void | Promise<void>
+  /** Words about it, kept with it; false when they did not get there. */
+  onComment?: (delegation: DelegationView, text: string) => Promise<boolean>
   onComplete?: (
     delegation: DelegationView,
     resultText: string,

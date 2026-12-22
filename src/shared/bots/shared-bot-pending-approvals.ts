@@ -15,7 +15,39 @@ export type SharedBotPendingApprovalOption = {
   recommended?: boolean
 }
 
-export type SharedBotPendingApprovalKind = 'approval' | 'question' | 'non_owner_request'
+export type SharedBotPendingApprovalKind =
+  | 'approval'
+  | 'question'
+  | 'non_owner_request'
+  | 'discussion_disclosure'
+
+/** What a discussion turn's text shows, or may be built on, that its owner should look at. */
+export type DisclosureReason =
+  | 'internal_markup'
+  | 'private_key'
+  | 'credential'
+  | 'local_path'
+  | 'owner_instructions'
+  | 'consult_quote'
+  | 'consulted'
+  | 'owner_answer'
+  | 'amount'
+  | 'money_percentage'
+  | 'email'
+  | 'phone'
+  | 'schedule'
+  | 'path_like'
+
+export type SharedBotDisclosureBasis = {
+  /** The owner's own bots whose private answers the text may use. */
+  sources: readonly string[]
+  /** The text may use what the owner told the bot. */
+  usesOwnerAnswer: boolean
+  /** What the text itself contains. */
+  contains: readonly DisclosureReason[]
+  /** It can't go out as written: the owner may only edit it or keep it private. */
+  blocked: boolean
+}
 
 export type SharedBotNonOwnerDecision = 'approve' | 'approve_and_trust' | 'deny'
 
@@ -37,7 +69,10 @@ export type SharedBotPendingApproval = {
   requesterAccountId?: string
   requesterDisplayName?: string
   fromBotName?: string
+  /** For `discussion_disclosure`, the exact text that would go to the other person's Bot. */
   requestText?: string
+  /** Why a `discussion_disclosure` is asked. */
+  disclosure?: SharedBotDisclosureBasis
   itemUid?: string
   itemNumber?: number
   createdAt: number
@@ -49,9 +84,10 @@ export type SharedBotApprovalRespondInput = {
   optionId?: string
   textAnswer?: string
   feedback?: string
-  /** Pre-execution non-owner request decision (only for `kind === 'non_owner_request'`). */
+  /** The decision on a `non_owner_request` or a `discussion_disclosure`. */
   decision?: SharedBotNonOwnerDecision
-  /** Strictly private owner guidance for the Bot (never sent to external requester). */
+  /** Strictly private owner guidance for the Bot (never sent to external requester); for a
+   *  `discussion_disclosure`, the owner's own text to send in place of the Bot's. */
   guidance?: string
 }
 
