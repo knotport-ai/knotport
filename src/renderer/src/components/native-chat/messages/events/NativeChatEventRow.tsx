@@ -27,6 +27,8 @@ export type NativeChatEventBadge =
   | 'needs-input'
   | 'queued'
   | 'done'
+  | 'paused'
+  | 'resumed'
 
 /** The row's 14px mark with its state in a badge at the bottom right: a spinner while it runs, a red ✕ when it failed. */
 export function NativeChatEventIcon({
@@ -47,6 +49,8 @@ export function NativeChatEventIcon({
           data-event-badge={badge}
           className={cn(
             'absolute -right-1 -bottom-1 flex size-2.5 items-center justify-center rounded-full bg-chat-pane',
+            // A bare dot is smaller, so more of the mark shows.
+            (badge === 'paused' || badge === 'resumed') && 'size-2',
             badgeClassName
           )}
         >
@@ -62,6 +66,13 @@ export function NativeChatEventIcon({
             <AgentQuestionIcon className="size-2 text-muted-foreground" />
           ) : badge === 'queued' || badge === 'idle' ? (
             <span className="size-2 rounded-full border-[1.5px] border-muted-foreground" />
+          ) : badge === 'paused' || badge === 'resumed' ? (
+            <span
+              className={cn(
+                'size-1.5 rounded-full',
+                badge === 'paused' ? 'bg-status-warning' : 'bg-status-success'
+              )}
+            />
           ) : (
             <span className="size-2 rounded-full bg-status-success" />
           )}
@@ -190,6 +201,7 @@ export function NativeChatEventRow({
   clampDetails = true,
   detailsAreRows = false,
   chevronInline = false,
+  controlsShown = false,
   className
 }: {
   icon: React.ReactNode
@@ -215,6 +227,8 @@ export function NativeChatEventRow({
   detailsAreRows?: boolean
   /** The chevron follows the words, always shown, as a summary row's only control. */
   chevronInline?: boolean
+  /** The action, time and chevron always show at the row's end, in line with the words. */
+  controlsShown?: boolean
   className?: string
 }): React.JSX.Element {
   const disclosure = useNativeChatDisclosure(disclosureKey, defaultOpen)
@@ -291,10 +305,11 @@ export function NativeChatEventRow({
           <span
             className={cn(
               'relative ml-auto flex h-6 shrink-0 items-center gap-1.5 pl-2',
-              "can-hover:absolute can-hover:top-0 can-hover:right-0 can-hover:bg-chat-pane can-hover:before:pointer-events-none can-hover:before:absolute can-hover:before:inset-y-0 can-hover:before:right-full can-hover:before:w-4 can-hover:before:bg-linear-to-r can-hover:before:from-transparent can-hover:before:to-chat-pane can-hover:before:content-['']",
+              !controlsShown &&
+                "can-hover:absolute can-hover:top-0 can-hover:right-0 can-hover:bg-chat-pane can-hover:before:pointer-events-none can-hover:before:absolute can-hover:before:inset-y-0 can-hover:before:right-full can-hover:before:w-4 can-hover:before:bg-linear-to-r can-hover:before:from-transparent can-hover:before:to-chat-pane can-hover:before:content-['']",
               toggles
-                ? cn('pointer-events-none', !shown && REVEAL_OPACITY)
-                : !shown && NATIVE_CHAT_EVENT_ROW_REVEAL
+                ? cn('pointer-events-none', !shown && !controlsShown && REVEAL_OPACITY)
+                : !shown && !controlsShown && NATIVE_CHAT_EVENT_ROW_REVEAL
             )}
           >
             {action ? (
@@ -302,7 +317,7 @@ export function NativeChatEventRow({
                 className={cn(
                   'flex',
                   toggles && 'pointer-events-auto',
-                  toggles && !shown && REVEAL_POINTER
+                  toggles && !shown && !controlsShown && REVEAL_POINTER
                 )}
               >
                 {action}
@@ -313,6 +328,7 @@ export function NativeChatEventRow({
                 aria-hidden
                 className={cn(
                   'pointer-events-none size-3.5 shrink-0 transition-transform [[data-native-chat-bot-fold-member]_&]:order-last [[data-native-chat-bot-fold-member]_&]:translate-x-1.25',
+                  controlsShown && 'order-last',
                   shown && 'rotate-90'
                 )}
               />

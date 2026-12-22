@@ -562,6 +562,32 @@
       "unconfirmed": "Knotport a demandé à cet agent de poursuivre après le redémarrage, mais n'a pas pu confirmer qu'il l'a fait. Vérifiez sa dernière réponse avant d'envoyer un autre message.",
       "notConnected": "Knotport n'a pas pu reconnecter ce chat après le redémarrage et n'a donc pas demandé à l'agent de poursuivre."
     },
+    "restartResume": {
+      "updated": "Knotport a été mis à jour sur {{machine}}",
+      "updatedUnnamed": "Knotport a été mis à jour",
+      "updateRestart": "Knotport a redémarré pour une mise à jour sur {{machine}}",
+      "updateRestartUnnamed": "Knotport a redémarré pour une mise à jour",
+      "quit": "Knotport a été fermé sur {{machine}}",
+      "quitUnnamed": "Knotport a été fermé",
+      "stopped": "Knotport s’est arrêté sur {{machine}}",
+      "stoppedUnnamed": "Knotport s’est arrêté",
+      "crash": "Knotport s’est arrêté de façon inattendue sur {{machine}}",
+      "crashUnnamed": "Knotport s’est arrêté de façon inattendue",
+      "reboot": "{{machine}} a redémarré",
+      "rebootUnnamed": "L’ordinateur qui exécute Knotport a redémarré",
+      "restarted": "Knotport a redémarré sur {{machine}}",
+      "restartedUnnamed": "Knotport a redémarré",
+      "resuming": "Reprise de la réponse…",
+      "resumedAutomatically": "Cette réponse a repris automatiquement",
+      "resumed": "Cette réponse a repris",
+      "paused": "Réponse en pause",
+      "failedUpdate": "Reprise impossible après la mise à jour de Knotport",
+      "failedQuit": "Reprise impossible après la fermeture de Knotport",
+      "failedCrash": "Reprise impossible après l’arrêt inattendu de Knotport",
+      "failedReboot": "Reprise impossible après le redémarrage de l’ordinateur",
+      "failedRestart": "Reprise impossible après le redémarrage de Knotport",
+      "unconfirmed": "Impossible de confirmer que cette réponse a repris"
+    },
     "sendError": {
       "dismiss": "Ignorer"
     },

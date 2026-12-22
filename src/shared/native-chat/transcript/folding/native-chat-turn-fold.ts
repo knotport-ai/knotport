@@ -6,6 +6,7 @@ import { AGENT_SESSION_COMPACTION_SKIPPED_PRESENTATION } from '../../../agent-se
 import { AGENT_SESSION_HOOK_SENT_BACK_PRESENTATION } from '../../../agent-session/journal/agent-session-hook-outcome'
 import { AGENT_SESSION_GOAL_CHECK_PRESENTATION } from '../../../agent-session/thread-goals/agent-session-goal-check-display'
 import { NATIVE_CHAT_GOAL_CHECK_SUMMARY } from '../turns/native-chat-thread-goal-rows'
+import { isAgentSessionRestartContinuationPresentation } from '../../../agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import { AGENT_SESSION_KNOTPORT_STOP_PRESENTATION } from '../../../agent-session/lifecycle/stopping/agent-session-knotport-stop'
 import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../../../agent-session/journal/agent-session-turn-notice'
 import { isAgentSessionReplyBoundaryBlock } from '../../../agent-session/journal/agent-session-reply-boundary'
@@ -137,6 +138,7 @@ function deriveTurnFoldRow(
             block.presentation === 'compaction' ||
             block.presentation === AGENT_SESSION_COMPACTION_SKIPPED_PRESENTATION ||
             block.presentation === AGENT_SESSION_KNOTPORT_STOP_PRESENTATION ||
+            isAgentSessionRestartContinuationPresentation(block.presentation) ||
             block.presentation === AGENT_SESSION_TURN_NOTICE_PRESENTATION ||
             block.presentation === AGENT_SESSION_HOOK_SENT_BACK_PRESENTATION ||
             block.presentation === AGENT_SESSION_GOAL_CHECK_PRESENTATION ||

@@ -1,12 +1,9 @@
 import type { NativeChatTextBlock } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { readWholeAgentSessionFailureFact } from '../../../../../../src/shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureSentence } from '../../../../../../src/shared/agent-session/failures/agent-session-failure-words'
-import { nativeChatKnotportStopRowText } from '../../../../../../src/shared/native-chat/transcript/continuation/native-chat-knotport-stop-words'
 import { botCodedText } from '../../../../../../src/shared/bots/bot-failure-copy'
 import { TIDY_UP_OFF_NOTE_COPY } from '../../../../../../src/shared/bots/bot-look-around-off-note'
 import type { MobileNativeChatNoticeView } from './mobile-native-chat-notice-context'
-import { nativeChatKnotportStopSay } from './native-chat-knotport-stop-copy'
-import { nativeChatRestartNoteText } from './native-chat-restart-note-copy'
 import { nativeChatUsageLimitText } from './native-chat-usage-limit-copy'
 import { mobileAgentSessionFailureSay } from '../../agent-session/agent-session-failure-copy'
 import type { Translate } from '../../../../i18n/mobile-i18n'
@@ -17,7 +14,6 @@ const BOT_CONTEXT_WORDS: Record<BotContextChange, (t: Translate) => string> = {
   memory: (t) => t('chat.botContext.memory', 'Memory edited outside this chat')
 }
 
-// The phone always reads its Knotport host as remote.
 export function noticeLineText(
   notice: NativeChatTextBlock,
   names: MobileNativeChatNoticeView,
@@ -32,15 +28,6 @@ export function noticeLineText(
       defaultValue_one: '{{count}} change'
     })
     return `${t('chat.tidyUp.tidiedMemory', 'Dream')} · ${changes}`
-  }
-  if (notice.knotportStop) {
-    const say = nativeChatKnotportStopSay(t)
-    return nativeChatKnotportStopRowText(
-      notice.knotportStop.cause,
-      names.hostName ?? say('unnamedServer'),
-      { continueAvailable: names.continuation?.continueAvailable === true, remoteHost: true },
-      say
-    )
   }
   if (notice.lookAroundOff) {
     return t(
@@ -87,5 +74,5 @@ export function noticeLineText(
       : undefined
   return failure && surface
     ? agentSessionFailureSentence(failure, surface, context, mobileAgentSessionFailureSay(t))
-    : (nativeChatRestartNoteText(notice.text, t) ?? notice.text)
+    : notice.text
 }

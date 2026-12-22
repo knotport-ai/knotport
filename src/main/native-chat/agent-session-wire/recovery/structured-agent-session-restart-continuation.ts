@@ -27,6 +27,7 @@ import { AgentSessionPreDispatchError } from '../operations/structured-agent-ses
 import { continuationEnvelopeOf } from './structured-agent-session-restart-continuation-envelope'
 import type { AgentSessionResumeMarker } from '../../../../shared/agent-session/lifecycle/resume/agent-session-resume-marker'
 import type { StructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
+import type { RestartVerdictTracker } from './structured-agent-session-restart-verdict-deadline'
 import { liftStructuredQueueRestartHold } from '../delivery/structured-agent-session-queued-pause'
 
 export { RESTART_CONTINUATION_UNANSWERED }
@@ -76,9 +77,9 @@ export type StructuredAgentSessionContinuationHost = {
 export function continuationDeps(
   host: Omit<StructuredAgentSessionContinuationHost, 'stillResumable'>,
   stillWanted: () => Promise<boolean>,
-  options?: {
-    answerWaitMs?: number
-    boundSettlement?: <T>(task: () => Promise<T>) => Promise<T>
+  /** `automatic`: the launch continues this chat on its own; absent when a person asked. */
+  options?: Partial<Pick<RestartVerdictTracker, 'answerWaitMs' | 'boundSettlement'>> & {
+    automatic?: boolean
   }
 ): StructuredAgentSessionContinuationDeps {
   return {
@@ -131,7 +132,7 @@ export function continuationDeps(
     },
     ...(options?.answerWaitMs === undefined ? {} : { answerWaitMs: options.answerWaitMs }),
     logger: host.logger,
-    note: restartNoteWriter(host),
+    note: restartNoteWriter(host, options?.automatic),
     liftRestartHold: async (sessionId) => {
       const session = host.sessions.get(sessionId)
       const fence = host.conversationFence(sessionId)

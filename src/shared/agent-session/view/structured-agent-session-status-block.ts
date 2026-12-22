@@ -4,6 +4,9 @@ import {
 } from '../../native-chat/transcript/notices/claude-model-fallback'
 import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../journal/agent-session-turn-notice'
 import { readWholeAgentSessionFailureFact } from '../failures/agent-session-failure'
+import { AGENT_SESSION_RESTART_CONTINUATION_PRESENTATION } from '../lifecycle/stopping/agent-session-restart-continuation'
+import { RESTART_CONTINUATION_ROW_PREFIX } from '../lifecycle/stopping/agent-session-stop-row-identity'
+import { parseAgentJournalItemKey } from '../journal/agent-session-journal-item-key'
 import type { AgentJournalStatusItem } from '../journal/agent-session-journal-types'
 import type { AgentJournalTurnScope } from '../journal/agent-session-journal-turn-scope'
 import { readAgentSessionKnotportStop } from '../lifecycle/stopping/agent-session-knotport-stop'
@@ -23,6 +26,15 @@ import {
   AGENT_SESSION_COMPACTION_SKIPPED_PRESENTATION,
   isAgentSessionLegacyCompactionResult
 } from '../conversation-context/agent-session-compaction'
+
+/** A restart note saved before notes named their presentation, known by who wrote it. */
+function isLegacyRestartContinuationNote(itemId: string | undefined): boolean {
+  const identity = itemId === undefined ? null : parseAgentJournalItemKey(itemId)
+  return (
+    identity?.provider === 'knotport' &&
+    identity.clientMessageId.startsWith(RESTART_CONTINUATION_ROW_PREFIX)
+  )
+}
 
 /** A status row as the line a chat paints: named fields only, so a host-only key never leaks. */
 export function structuredAgentSessionStatusBlock(
@@ -58,7 +70,9 @@ export function structuredAgentSessionStatusBlock(
     (modelFallback ? AGENT_SESSION_TURN_NOTICE_PRESENTATION : undefined) ??
     (body.tone === 'warning' && itemId !== undefined && isAgentSessionLegacyCompactionResult(itemId)
       ? AGENT_SESSION_COMPACTION_SKIPPED_PRESENTATION
-      : undefined)
+      : isLegacyRestartContinuationNote(itemId)
+        ? AGENT_SESSION_RESTART_CONTINUATION_PRESENTATION
+        : undefined)
   return {
     type: 'text',
     text: modelFallback ? claudeModelFallbackText(modelFallback) : body.text,

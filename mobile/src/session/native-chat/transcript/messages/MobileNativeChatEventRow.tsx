@@ -27,7 +27,12 @@ export function mobileNativeChatEventRowType(fontScale: number) {
   return scaledType(ROW_SIZE, fontScale, ROW_LEADING)
 }
 
-export type MobileNativeChatEventBadge = WorkerActivityBadge | 'running' | 'failed'
+export type MobileNativeChatEventBadge =
+  | WorkerActivityBadge
+  | 'running'
+  | 'failed'
+  | 'done'
+  | 'paused'
 
 /** The row's 14pt mark with its state in a badge at the bottom right: a spinner while it runs, a red ✕ when it failed. */
 export function MobileNativeChatEventIcon({
@@ -52,6 +57,8 @@ export function MobileNativeChatEventIcon({
             <View style={[styles.spinner, styles.idle]} />
           ) : badge === 'coordinator' ? (
             <MessageCircleQuestion size={8} color={colors.textMuted} strokeWidth={2} />
+          ) : badge === 'done' || badge === 'paused' ? (
+            <View style={[styles.dot, badge === 'paused' && styles.paused]} />
           ) : (
             <View style={styles.failed}>
               <X size={6} color={colors.bgBase} strokeWidth={4} />
@@ -83,6 +90,8 @@ export function MobileNativeChatEventRow({
   onLongPress,
   wordsLines = 1,
   subtitle,
+  actionAtEnd = false,
+  plainDetails = false,
   testID
 }: {
   icon: ReactNode
@@ -107,6 +116,10 @@ export function MobileNativeChatEventRow({
   wordsLines?: number
   /** A second line under the words, always shown; the action then sits at the row's end. */
   subtitle?: ReactNode
+  /** The action sits at the row's end instead of right after the words. */
+  actionAtEnd?: boolean
+  /** Details of a line or two, indented under the words with no fill. */
+  plainDetails?: boolean
   testID?: string
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
@@ -117,7 +130,7 @@ export function MobileNativeChatEventRow({
       ? t('chat.eventRow.running', 'Running')
       : badge === 'failed'
         ? t('chat.eventRow.failed', 'Failed')
-        : badge
+        : badge && badge !== 'done' && badge !== 'paused'
           ? workerActivityBadgeLabel(badge, t)
           : null
   const [open, setOpen] = useMobileNativeChatDisclosure(disclosureKey, defaultOpen)
@@ -160,10 +173,11 @@ export function MobileNativeChatEventRow({
           </Text>
           {subtitle}
         </View>
+        {actionAtEnd && !subtitle ? <View pointerEvents="none" style={styles.spacer} /> : null}
         {action ? (
           <View style={subtitle ? styles.trailing : [styles.action, line]}>{action}</View>
         ) : null}
-        {subtitle ? null : <View pointerEvents="none" style={styles.spacer} />}
+        {subtitle || actionAtEnd ? null : <View pointerEvents="none" style={styles.spacer} />}
         {toggles ? (
           <View
             pointerEvents="none"
@@ -181,7 +195,9 @@ export function MobileNativeChatEventRow({
           </Text>
         ) : null}
       </View>
-      {toggles && open ? <View style={styles.details}>{details}</View> : null}
+      {toggles && open ? (
+        <View style={[styles.details, plainDetails && styles.plainDetails]}>{details}</View>
+      ) : null}
     </View>
   )
 }
@@ -238,6 +254,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     // The quietest fill that still reads on the chat canvas, as the desktop's comment fill.
     backgroundColor: colors.bgRaised
   },
+  plainDetails: { paddingHorizontal: 0, paddingTop: 0, backgroundColor: 'transparent' },
   mark: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   markWide: { minWidth: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -253,6 +270,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   spinner: { width: 7, height: 7, borderRadius: radii.pill, borderWidth: 1.5 },
   idle: { borderColor: colors.textMuted },
+  dot: { width: 7, height: 7, borderRadius: radii.pill, backgroundColor: colors.statusGreen },
+  paused: { backgroundColor: colors.statusAmber },
   failed: {
     width: 8,
     height: 8,

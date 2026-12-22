@@ -6,6 +6,7 @@ import type { NativeChatTaskListPredecessors } from '../../../../../../src/share
 import type { NativeChatResolvedPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-resolution-receipt'
 import { isActionableStructuredAgentSessionPrompt } from '../../../../../../src/shared/agent-session/view/structured-agent-session-live-turn'
 import { nativeChatRowOffersRewind } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-rewind-eligibility'
+import type { NativeChatRestartResumeEvent } from '../../../../../../src/shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import type { NativeChatTurnStatus } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatTurnDiff } from '../../../../../../src/shared/native-chat/tools/native-chat-turn-diffs'
 import type { NativeChatActivityJoin } from '../../../../../../src/shared/native-chat/transcript/events/native-chat-activity-rows'
@@ -29,6 +30,8 @@ export type MobileNativeChatTurnRow = {
   /** The sides where this activity row touches another, which sit close. */
   activityJoin?: NativeChatActivityJoin
   foldedAway?: boolean
+  /** The restart this row draws, folded with the rows around it. */
+  restartResume?: NativeChatRestartResumeEvent
   openReasoning?: ReadonlySet<string>
   mayStillGrow: boolean
   reasoningIsLive: boolean

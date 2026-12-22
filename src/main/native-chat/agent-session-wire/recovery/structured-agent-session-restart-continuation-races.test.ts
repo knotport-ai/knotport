@@ -20,7 +20,7 @@ import {
 import { SqlAgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import { StructuredAgentSessionSendSettlement } from '../delivery/structured-agent-session-send-settlement'
 import { createStructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
-import { settledVerdict } from './structured-agent-session-continuation-verdict'
+import { restartNoteWriter, settledVerdict } from './structured-agent-session-continuation-verdict'
 import {
   continuationDeps,
   startStructuredAgentSessionContinuation,
@@ -260,6 +260,21 @@ describe('restart continuation abort and settlement race invariants', () => {
               item.body.kind === 'status' ? [item.body.text] : []
             )
           : []
+        // Structured, so no client draws the note as the agent's own words.
+        await restartNoteWriter(host, true)('chat-late-sql-accept', 'Launch note')
+        const noted = await lateSqlJournal.history({ direction: 'tail', limit: 20 })
+        expect(
+          noted.result.ok
+            ? noted.result.page.items.flatMap((item) =>
+                item.body.kind === 'status' ? [[item.body.text, item.body.presentation]] : []
+              )
+            : []
+        ).toEqual(
+          expect.arrayContaining([
+            [AGENT_SESSION_RESTART_CONTINUATION_NOTE, 'restart-continuation-requested'],
+            ['Launch note', 'restart-continuation']
+          ])
+        )
         expect(statusTexts).toContain(AGENT_SESSION_RESTART_CONTINUATION_NOTE)
         expect(statusTexts).not.toContain(AGENT_SESSION_RESTART_CONTINUATION_UNCONFIRMED_NOTE)
       }

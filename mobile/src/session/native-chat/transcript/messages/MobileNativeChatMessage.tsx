@@ -73,6 +73,7 @@ function MobileNativeChatMessageImpl({
   workRun,
   joinsWorkRun = false,
   foldedAway = false,
+  restartResume,
   openReasoning,
   structuredActivityUi = false,
   reasoningIsLive = false,
@@ -316,6 +317,7 @@ function MobileNativeChatMessageImpl({
                   onLongPress={onLongPress}
                   cardId={message.id}
                   timestamp={message.timestamp}
+                  restartResume={restartResume}
                 />
               ) : null}
               {isUser ? (

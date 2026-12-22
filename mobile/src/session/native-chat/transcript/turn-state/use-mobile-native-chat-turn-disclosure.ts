@@ -10,6 +10,7 @@ import { mobileLiveLineGate } from './mobile-native-chat-live-line-gate'
 import { nativeChatLiveLine } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-live-line'
 import { isNativeChatRowInLiveWorkingTurn } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-live-turn-membership'
 import { nativeChatTurnMembership } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
+import { foldNativeChatRestartResume } from '../../../../../../src/shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import { nativeChatMessagesWaitingBehindLiveTurn } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-messages-waiting-behind-live-turn'
 import { NATIVE_CHAT_STREAMING_ID } from '../../../../../../src/shared/native-chat/transcript/streaming/native-chat-streaming'
 import { useMobileNativeChatTranscriptRows } from './use-mobile-native-chat-transcript-rows'
@@ -139,6 +140,21 @@ export function useMobileNativeChatTurnDisclosure({
     [enabled, isWorking, liveTurnKey, turnKeys, unresolvedRowIds, rows]
   )
   const answers = useMobileNativeChatQuietAnswers({ enabled, rows, turnKeys, inLiveWorkingTurn })
+  const restarts = useMemo(
+    () =>
+      foldNativeChatRestartResume(
+        rows,
+        (index) => !answers.undrawnRows.has(index) && !quiet?.ids.has(rows[index]!.id)
+      ),
+    [answers.undrawnRows, quiet, rows]
+  )
+  const undrawnRows = useMemo(
+    () =>
+      restarts.absorbed.size === 0
+        ? answers.undrawnRows
+        : new Set([...answers.undrawnRows, ...restarts.absorbed]),
+    [answers.undrawnRows, restarts]
+  )
   const activeActivityText = enabled && isWorking ? (activityText ?? null) : null
   const activeRetry = enabled && isWorking ? (retry ?? null) : null
   const gate = mobileLiveLineGate(enabled, isWorking, active, rows, liveTurnKey, turnKeys)
@@ -181,7 +197,7 @@ export function useMobileNativeChatTurnDisclosure({
     rows,
     turnKeys,
     receipts,
-    undrawnRows: answers.undrawnRows,
+    undrawnRows,
     completedByTurn,
     expandedTurnKeys: expandedTurnIds,
     liveReasoningId,
@@ -221,10 +237,10 @@ export function useMobileNativeChatTurnDisclosure({
         ...(turnKey !== undefined && answers.actingTurns.has(turnKey)
           ? { inActingTurn: true as const }
           : {}),
-        // A bot's answer that drew only its marker keeps just its turn's bar, as a folded row does.
-        ...(fold.foldedRows.has(index) || answers.undrawnRows.has(index)
-          ? { foldedAway: true }
-          : {}),
+        // A bot's answer that drew only its marker, or a row its restart's event stands for, keeps
+        // just its turn's bar, as a folded row does.
+        ...(fold.foldedRows.has(index) || undrawnRows.has(index) ? { foldedAway: true } : {}),
+        ...(restarts.events.has(index) ? { restartResume: restarts.events.get(index) } : {}),
         // Without a user boundary, session working state remains authoritative; bridge chat knows only its synthetic stream row is live.
         activeTurnIsWorking: enabled
           ? inLiveWorkingTurn(index)
@@ -250,6 +266,8 @@ export function useMobileNativeChatTurnDisclosure({
     [
       turnKeys,
       answers,
+      undrawnRows,
+      restarts,
       summaries,
       waiting,
       quiet,

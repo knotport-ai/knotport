@@ -8,7 +8,11 @@ import { MobileNativeChatPermissionNextMessageRow } from './MobileNativeChatPerm
 import { useContext, useId, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { AlertCircle, AlertTriangle, CircleCheck, Info } from 'lucide-react-native'
-import { MobileNativeChatInterruptedContinueButton } from './MobileNativeChatInterruptedContinueButton'
+import {
+  nativeChatRestartResumeEventOf,
+  type NativeChatRestartResumeEvent
+} from '../../../../../../src/shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
+import { MobileNativeChatRestartResumeRow } from './MobileNativeChatRestartResumeRow'
 import {
   nativeChatNoticeBlock,
   nativeChatNoticeLook,
@@ -64,7 +68,8 @@ export function MobileNativeChatNoticeRow({
   fontScale,
   onLongPress,
   cardId,
-  timestamp
+  timestamp,
+  restartResume
 }: {
   blocks: readonly NativeChatBlock[]
   fontScale: number
@@ -72,6 +77,8 @@ export function MobileNativeChatNoticeRow({
   /** The row's message id, for a bot card's fold and answer. */
   cardId?: string
   timestamp?: number | null
+  /** The restart this row draws, when the transcript folded it with the rows around it. */
+  restartResume?: NativeChatRestartResumeEvent
 }): React.JSX.Element | null {
   const colors = useMobileColors()
   const styles = useThemedStyles(mobileNativeChatNoticeStylesSheet)
@@ -223,6 +230,17 @@ export function MobileNativeChatNoticeRow({
         </View>
       )
     }
+    case 'restart-resume': {
+      const event = restartResume ?? nativeChatRestartResumeEventOf(notice, timestamp ?? null)
+      return event ? (
+        <MobileNativeChatRestartResumeRow
+          event={event}
+          rowId={cardId}
+          fontScale={fontScale}
+          onLongPress={onLongPress}
+        />
+      ) : null
+    }
     case 'command-output':
       return (
         <Text
@@ -311,19 +329,12 @@ export function MobileNativeChatNoticeRow({
         scaledType(TEXT_SIZE, fontScale),
         look.tone && { color: toneColor(colors, muted ? 'notice' : look.tone) }
       ]
-      const continuation = names.continuation
-      const continueOffered =
-        continuation !== undefined &&
-        notice.knotportStop?.turnItemId !== undefined &&
-        notice.knotportStop.turnItemId === continuation.offeredTurnItemId
       const content = (
         <View style={look.tone ? styles.toneText : undefined}>
           <Text selectable={INLINE_TEXT_SELECTION} style={textStyle}>
             {shownText}
           </Text>
-          {continueOffered ? (
-            <MobileNativeChatInterruptedContinueButton onPress={continuation.continueNow} />
-          ) : signIn ? (
+          {signIn ? (
             <Pressable
               accessibilityRole="button"
               accessibilityHint={signIn.hint}

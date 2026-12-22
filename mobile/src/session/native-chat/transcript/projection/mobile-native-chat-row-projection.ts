@@ -59,6 +59,9 @@ export function equalMobileNativeChatRowContent(
     if (key === 'workRun') {
       return sameSequence(a.workRun, b.workRun, sameMessage)
     }
+    if (key === 'restartResume') {
+      return !!a.restartResume && !!b.restartResume && sameFields(a.restartResume, b.restartResume)
+    }
     if (key === 'turnStatus') {
       return !!a.turnStatus && !!b.turnStatus && sameFields(a.turnStatus, b.turnStatus)
     }

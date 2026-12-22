@@ -562,6 +562,32 @@
       "unconfirmed": "O Knotport pediu a este agente que continuasse após a reinicialização, mas não conseguiu confirmar que ele continuou. Confira a última resposta dele antes de enviar outra mensagem.",
       "notConnected": "O Knotport não conseguiu reconectar este chat após a reinicialização, por isso não pediu ao agente que continuasse."
     },
+    "restartResume": {
+      "updated": "O Knotport foi atualizado em {{machine}}",
+      "updatedUnnamed": "O Knotport foi atualizado",
+      "updateRestart": "O Knotport reiniciou para uma atualização em {{machine}}",
+      "updateRestartUnnamed": "O Knotport reiniciou para uma atualização",
+      "quit": "O Knotport foi fechado em {{machine}}",
+      "quitUnnamed": "O Knotport foi fechado",
+      "stopped": "O Knotport parou em {{machine}}",
+      "stoppedUnnamed": "O Knotport parou",
+      "crash": "O Knotport parou inesperadamente em {{machine}}",
+      "crashUnnamed": "O Knotport parou inesperadamente",
+      "reboot": "{{machine}} reiniciou",
+      "rebootUnnamed": "O computador que executa o Knotport reiniciou",
+      "restarted": "O Knotport reiniciou em {{machine}}",
+      "restartedUnnamed": "O Knotport reiniciou",
+      "resuming": "Retomando a resposta…",
+      "resumedAutomatically": "Esta resposta foi retomada automaticamente",
+      "resumed": "Esta resposta foi retomada",
+      "paused": "Resposta pausada",
+      "failedUpdate": "Não foi possível retomar após a atualização do Knotport",
+      "failedQuit": "Não foi possível retomar após o fechamento do Knotport",
+      "failedCrash": "Não foi possível retomar após a parada inesperada do Knotport",
+      "failedReboot": "Não foi possível retomar após a reinicialização do computador",
+      "failedRestart": "Não foi possível retomar após a reinicialização do Knotport",
+      "unconfirmed": "Não foi possível confirmar que esta resposta foi retomada"
+    },
     "sendError": {
       "dismiss": "Descartar"
     },

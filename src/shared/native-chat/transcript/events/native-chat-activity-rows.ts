@@ -1,7 +1,7 @@
 // One-line timeline rows (item lines, an agent's update or start, Handed to, waits, automation runs,
-// Memory updated, pull request lines) sit close where two meet, on the desktop and the phone alike;
-// anything else (a bubble, the agent's words, a turn's bar or diff, a boxed card) keeps the
-// transcript's row gap. This is the one place that says which rows are one-line rows.
+// Memory updated, pull request lines, a restart that cut a reply) sit close where two meet, on the
+// desktop and the phone alike; anything else (a bubble, the agent's words, a turn's bar or diff, a
+// boxed card) keeps the transcript's row gap. This is the one place that says which rows are one-line rows.
 import type { NativeChatMessage, NativeChatTextBlock } from '../../native-chat-types'
 import { botItemNoteIsQuiet } from '../../../bots/bot-item-note-lines'
 import { rowDrawsNothing } from '../../../bots/bot-item-note-runs'
@@ -10,7 +10,7 @@ import {
   nativeChatBotMessageCardOf,
   type NativeChatBotCardKind
 } from '../../bot-cards/native-chat-bot-card-kind'
-import { nativeChatNoticeBlock } from '../notices/native-chat-notice'
+import { nativeChatNoticeBlock, nativeChatNoticeLook } from '../notices/native-chat-notice'
 import { PULL_REQUEST_EVENT_PRESENTATION } from '../notices/native-chat-pull-request-event'
 import { CODEX_BROWSER_COMPLETION_PRESENTATION } from '../../../agent-session/journal/codex-browser-completion'
 
@@ -72,7 +72,8 @@ function noticeDrawsOneLine(notice: NativeChatTextBlock): boolean {
         notice.botContext !== undefined ||
         notice.tidyUp !== undefined ||
         notice.presentation === PULL_REQUEST_EVENT_PRESENTATION ||
-        notice.presentation === CODEX_BROWSER_COMPLETION_PRESENTATION
+        notice.presentation === CODEX_BROWSER_COMPLETION_PRESENTATION ||
+        nativeChatNoticeLook(notice).kind === 'restart-resume'
 }
 
 export type NativeChatActivityJoin = 'above' | 'below' | 'both'

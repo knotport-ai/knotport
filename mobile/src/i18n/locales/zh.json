@@ -553,6 +553,32 @@
       "unconfirmed": "重启后 Knotport 已让此智能体继续，但无法确认它是否已继续，请先查看它的最新回复，再发送下一条消息",
       "notConnected": "重启后 Knotport 无法重新连接此聊天，因此没有让智能体继续"
     },
+    "restartResume": {
+      "updated": "{{machine}} 上的 Knotport 已更新",
+      "updatedUnnamed": "Knotport 已更新",
+      "updateRestart": "{{machine}} 上的 Knotport 因更新重启",
+      "updateRestartUnnamed": "Knotport 因更新重启",
+      "quit": "{{machine}} 上的 Knotport 已关闭",
+      "quitUnnamed": "Knotport 已关闭",
+      "stopped": "{{machine}} 上的 Knotport 已停止",
+      "stoppedUnnamed": "Knotport 已停止",
+      "crash": "{{machine}} 上的 Knotport 意外停止",
+      "crashUnnamed": "Knotport 意外停止",
+      "reboot": "{{machine}} 已重启",
+      "rebootUnnamed": "运行 Knotport 的电脑已重启",
+      "restarted": "{{machine}} 上的 Knotport 已重启",
+      "restartedUnnamed": "Knotport 已重启",
+      "resuming": "正在继续回复…",
+      "resumedAutomatically": "已自动继续此回复",
+      "resumed": "已继续此回复",
+      "paused": "回复已暂停",
+      "failedUpdate": "Knotport 更新后未能自动继续",
+      "failedQuit": "Knotport 关闭后未能继续",
+      "failedCrash": "Knotport 意外停止后未能继续",
+      "failedReboot": "电脑重启后未能继续",
+      "failedRestart": "Knotport 重启后未能继续",
+      "unconfirmed": "无法确认此回复是否已继续"
+    },
     "sendError": {
       "dismiss": "关闭"
     },

@@ -39,7 +39,10 @@ import {
 } from '../../../../../shared/native-chat/transcript/continuation/native-chat-interrupted-continue'
 import type { NativeChatKnotportStopView } from '@/components/native-chat/messages/notices/native-chat-knotport-stop-context'
 import { useStructuredAgentSessionHostLabel } from '@/components/native-chat/pane/ownership/use-structured-agent-session-host-label'
-import { useNativeChatTargetRestartResuming } from '@/components/native-chat-recovery/offers/native-chat-restart-runtimes'
+import {
+  useNativeChatTargetRestartResuming,
+  useNativeChatTargetRestartRetry
+} from '@/components/native-chat-recovery/offers/native-chat-restart-runtimes'
 import { useNativeChatLaunchResumePending } from '@/components/native-chat-recovery/offers/native-chat-launch-resume-decision'
 import type { NativeChatComposerNoticeContent } from '@/components/native-chat/composer/controls/native-chat-composer-notice'
 import type { NativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/native-chat-structured-composer-transport'
@@ -86,7 +89,9 @@ export function useNativeChatInterruptedContinuation(input: {
   )
   // Suppress continuation during local launch resume; paired servers own their own chats.
   const launchPending = useNativeChatLaunchResumePending() && target.kind === 'local'
-  const resuming = useNativeChatTargetRestartResuming(target).includes(sessionId) || launchPending
+  const hostResuming = useNativeChatTargetRestartResuming(target).includes(sessionId)
+  const resuming = hostResuming || launchPending
+  const retryRestart = useNativeChatTargetRestartRetry(target, sessionId)
   // Both cuts read turn, status and request rows, so a streamed reply's text revision keeps them.
   const structureRows = rowsBesideStreamedText(input.journalItems)
   const cut = useMemo(
@@ -210,6 +215,15 @@ export function useNativeChatInterruptedContinuation(input: {
     })
   }, [offered, target, sessionId, reportComposerError, setAttempt])
   const remoteHost = target.kind === 'environment'
+  // An ask counts only while its cut is still the latest: afterwards the journal says what came of it.
+  const cutTurnItemId = cut?.turnItemId ?? null
+  const askedTurnItemId = attempt.asked === cutTurnItemId ? attempt.asked : null
+  const failedTurnItemId = failedHere ? attempt.failedOn : null
+  const working = input.isWorking
+  const restart = useMemo(
+    () => ({ resuming: hostResuming, working, askedTurnItemId, failedTurnItemId }),
+    [hostResuming, working, askedTurnItemId, failedTurnItemId]
+  )
   const view = useMemo(
     () => ({
       hostLabel,
@@ -218,6 +232,8 @@ export function useNativeChatInterruptedContinuation(input: {
       continueAvailable,
       offeredTurnItemId: offered,
       continueNow,
+      restart,
+      retryRestart,
       usageLimitRetry,
       usageLimitCut: unresolvedUsageLimitCut,
       usageLimitTurnItemId,
@@ -238,6 +254,8 @@ export function useNativeChatInterruptedContinuation(input: {
       continueAvailable,
       offered,
       continueNow,
+      restart,
+      retryRestart,
       usageLimitRetry,
       unresolvedUsageLimitCut,
       usageLimitTurnItemId,

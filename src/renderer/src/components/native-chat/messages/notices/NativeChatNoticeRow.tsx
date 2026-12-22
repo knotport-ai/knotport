@@ -9,6 +9,11 @@ import { NativeChatPermissionNextMessageRow } from './NativeChatPermissionNextMe
 import { AlertCircle, AlertTriangle, Globe, Info, Notebook } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NativeChatForkedFromRow } from './NativeChatForkedFromRow'
+import {
+  nativeChatRestartResumeEventOf,
+  type NativeChatRestartResumeEvent
+} from '../../../../../../shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
+import { NativeChatRestartResumeRow } from './NativeChatRestartResumeRow'
 import { NativeChatHarnessSwitchedRow } from './NativeChatHarnessSwitchedRow'
 import { NativeChatAutoReviewDenialRow } from './NativeChatAutoReviewDenialRow'
 import { NativeChatPullRequestEventLine } from './NativeChatPullRequestEventLine'
@@ -27,9 +32,6 @@ import {
 } from '../../../../../../shared/native-chat/transcript/notices/native-chat-notice'
 import { useNativeChatKnotportStopView } from './native-chat-knotport-stop-context'
 import { nativeChatTranscriptUsageLimitTurnItemId } from '../../usage/native-chat-usage-limit-dock-state'
-import { NativeChatInterruptedContinueButton } from '../../usage/NativeChatInterruptedContinue'
-import { nativeChatKnotportStopRowText } from '../../../../../../shared/native-chat/transcript/continuation/native-chat-knotport-stop-words'
-import { sayNativeChatKnotportStopTranslated } from './native-chat-knotport-stop-words-text'
 import { openBotSettings } from '@/components/bots/bot-settings-open'
 import {
   BOT_CONTEXT_NOTE_COPY,
@@ -74,6 +76,7 @@ export function NativeChatNoticeRow({
   agentName,
   hostAgentName,
   failoverReason,
+  restartResume,
   suppressUsageLimitRow = true
 }: {
   block: NativeChatTextBlock
@@ -85,6 +88,8 @@ export function NativeChatNoticeRow({
   hostAgentName?: string
   /** Optional usage-limit failover reason merged onto a harness-switched divider row. */
   failoverReason?: string
+  /** The restart this row draws, when the transcript folded it with the rows around it. */
+  restartResume?: NativeChatRestartResumeEvent
   /** Pure usage-limit rows live in the dock card; mixed-block system notices keep their full text. */
   suppressUsageLimitRow?: boolean
 }): React.JSX.Element {
@@ -133,6 +138,12 @@ export function NativeChatNoticeRow({
         <span>{block.text}</span>
       </div>
     )
+  }
+  if (look.kind === 'restart-resume') {
+    const event = restartResume ?? nativeChatRestartResumeEventOf(block, timestamp)
+    if (event) {
+      return <NativeChatRestartResumeRow event={event} messageId={messageId} />
+    }
   }
   if (look.kind === 'divider') {
     return (
@@ -257,34 +268,18 @@ export function NativeChatNoticeRow({
       </Details.NativeChatDetailsDisclosure>
     )
   }
-  // Name Knotport and its host as the stop cause; without host context, preserve the original words.
-  const { knotportStop } = block
-  const { hostLabel, remoteHost, continueAvailable, wslDistro } = knotportStopView
-  // A paired server with no name to show is still a remote server; its id is not a name.
-  const machine =
-    hostLabel ?? (remoteHost ? sayNativeChatKnotportStopTranslated('unnamedServer') : null)
-  const named = knotportStop !== undefined && machine !== null
-  const continueOffered =
-    knotportStop?.turnItemId !== undefined &&
-    knotportStop.turnItemId === knotportStopView.offeredTurnItemId
+  const { hostLabel, remoteHost, wslDistro } = knotportStopView
   const failure = readWholeAgentSessionFailureFact(block.failure)
-  const text = named
-    ? nativeChatKnotportStopRowText(
-        knotportStop.cause,
-        machine,
-        { continueAvailable, remoteHost },
-        sayNativeChatKnotportStopTranslated
-      )
-    : nativeChatFailureNoticeText({
-        text: block.text,
-        failure,
-        agentName,
-        hostAgentName,
-        hostLabel,
-        remoteHost,
-        wslDistro,
-        t
-      })
+  const text = nativeChatFailureNoticeText({
+    text: block.text,
+    failure,
+    agentName,
+    hostAgentName,
+    hostLabel,
+    remoteHost,
+    wslDistro,
+    t
+  })
   const failureDetail = agentSessionFailureDetailText(failure)
   // The dock's card says the chat's current stop, and a past one leaves only Antigravity's sign-in
   // offer; a current notice the card is not saying (e.g. a /compact's) keeps its full row.
@@ -292,14 +287,13 @@ export function NativeChatNoticeRow({
   if (
     suppressUsageLimitRow &&
     !inSubagentSheet &&
-    block.knotportStop === undefined &&
     failure?.kind === 'usageLimitReached' &&
     block.usageLimitTurnItemId !== nativeChatTranscriptUsageLimitTurnItemId(knotportStopView)
   ) {
     return <NativeChatNoticeAuthRecovery block={block} agentName={agentName} standalone />
   }
   const detail = failureDetail?.trim() !== text.trim() ? failureDetail : undefined
-  const tone = named ? 'notice' : look.kind === 'line' ? look.tone : null
+  const tone = look.kind === 'line' ? look.tone : null
   const Icon =
     tone === 'warning'
       ? AlertTriangle
@@ -319,9 +313,7 @@ export function NativeChatNoticeRow({
   const row = (resolved: boolean): React.JSX.Element => (
     <div
       // A usage-limit notice copies its error through the transcript's Copy message.
-      data-native-chat-message-id={
-        failure?.kind === 'usageLimitReached' && knotportStop === undefined ? messageId : undefined
-      }
+      data-native-chat-message-id={failure?.kind === 'usageLimitReached' ? messageId : undefined}
       className={cn(
         'space-y-2 text-sm text-chat-foreground',
         Icon && !resolved && 'rounded-xl border-0 bg-muted/45 px-3 py-2.5 dark:bg-muted/35',
@@ -331,16 +323,13 @@ export function NativeChatNoticeRow({
       <div className="flex items-start gap-2">
         {Icon ? <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" /> : null}
         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">{text}</p>
-        {continueOffered ? (
-          <NativeChatInterruptedContinueButton onContinue={knotportStopView.continueNow} />
-        ) : null}
       </div>
       <NativeChatSetupButton failureKind={block.failure?.kind} rowId={messageId} />
       {resolved ? null : <NativeChatNoticeAuthRecovery block={block} agentName={agentName} />}
       {details}
     </div>
   )
-  if (!named && failure?.kind === 'notSignedIn') {
+  if (failure?.kind === 'notSignedIn') {
     // The fact names the failure, so an older host's longer sentence still reads as the short one;
     // words beyond the standard sentence stay under Details.
     const hostWords = nativeChatSignInHostWords(block.text, failure, agentName)

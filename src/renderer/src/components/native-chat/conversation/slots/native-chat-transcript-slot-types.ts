@@ -6,6 +6,7 @@ import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/
 import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
 import type { NativeChatTurnDiff } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import type { NativeChatOpenedPullRequest } from '../../../../../../shared/native-chat/tools/native-chat-opened-pull-requests'
+import type { NativeChatRestartResumeEvent } from '../../../../../../shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import type { BotChatSlotFields } from './native-chat-bot-chat-folds'
 
 export type NativeChatTranscriptSlot = NativeChatMessageSlot | NativeChatSubagentHeadSlot
@@ -73,4 +74,6 @@ export type NativeChatMessageSlot = {
   followsActivity?: boolean
   /** Optional usage-limit failover reason folded from an immediately following failover notice. */
   failoverReason?: string
+  /** The restart this row draws, folded from its stop, Knotport's instruction and the notes after it. */
+  restartResume?: NativeChatRestartResumeEvent
 } & BotChatSlotFields

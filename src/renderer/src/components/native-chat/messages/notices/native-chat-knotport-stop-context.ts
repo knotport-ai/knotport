@@ -1,3 +1,4 @@
+import type { NativeChatRestartResumeLive } from '../../../../../../shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import type { UsageLimitRetry } from '../../usage/use-usage-limit-retry'
 import type { NativeChatUsageLimitCut } from '../../../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import type { NativeChatUsageLimitAutoContinueState } from '../../usage/native-chat-usage-limit-auto-continue-setting'
@@ -12,6 +13,10 @@ export type NativeChatKnotportStopView = {
   continueAvailable: boolean
   offeredTurnItemId: string | null
   continueNow: () => void
+  /** What the chat and its host are doing, for the row of the latest restart. */
+  restart?: NativeChatRestartResumeLive
+  /** Asks again for a chat the host's resume run could not continue; null when it lists none. */
+  retryRestart?: (() => void) | null
   /** The latest unresolved usage-limit cut in the journal, even while sending or temporarily blocked. */
   usageLimitRetry?: UsageLimitRetry | null
   usageLimitCut?: NativeChatUsageLimitCut | null

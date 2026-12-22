@@ -7,7 +7,6 @@ import {
 import { agentSessionFailureSentence } from '../../../../../../shared/agent-session/failures/agent-session-failure-words'
 import { structuredAgentSessionHostPlace } from '../../pane/ownership/use-structured-agent-session-host-label'
 import { agentSessionGoalControlWords } from '../../session/goals/agent-session-goal-control-words'
-import { agentSessionRestartNoteText } from './agent-session-restart-note-text'
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
 
 const REWORDABLE_FAILURE_KINDS: ReadonlySet<AgentSessionFailureFact['kind']> = new Set([
@@ -93,5 +92,5 @@ export function nativeChatFailureNoticeText({
       }
     }
   }
-  return agentSessionRestartNoteText(text, t) ?? agentSessionGoalControlWords(text)
+  return agentSessionGoalControlWords(text)
 }

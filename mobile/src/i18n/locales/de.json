@@ -555,6 +555,32 @@
       "unconfirmed": "Knotport hat diesen Agenten nach dem Neustart zum Fortfahren aufgefordert, konnte aber nicht bestätigen, dass er es getan hat. Vor einer weiteren Nachricht seine letzte Antwort prüfen.",
       "notConnected": "Knotport konnte diesen Chat nach dem Neustart nicht wiederverbinden und hat den Agenten daher nicht zum Fortfahren aufgefordert."
     },
+    "restartResume": {
+      "updated": "Knotport auf {{machine}} wurde aktualisiert",
+      "updatedUnnamed": "Knotport wurde aktualisiert",
+      "updateRestart": "Knotport auf {{machine}} wurde für ein Update neu gestartet",
+      "updateRestartUnnamed": "Knotport wurde für ein Update neu gestartet",
+      "quit": "Knotport auf {{machine}} wurde geschlossen",
+      "quitUnnamed": "Knotport wurde geschlossen",
+      "stopped": "Knotport auf {{machine}} wurde beendet",
+      "stoppedUnnamed": "Knotport wurde beendet",
+      "crash": "Knotport auf {{machine}} wurde unerwartet beendet",
+      "crashUnnamed": "Knotport wurde unerwartet beendet",
+      "reboot": "{{machine}} wurde neu gestartet",
+      "rebootUnnamed": "Der Computer, auf dem Knotport läuft, wurde neu gestartet",
+      "restarted": "Knotport auf {{machine}} wurde neu gestartet",
+      "restartedUnnamed": "Knotport wurde neu gestartet",
+      "resuming": "Antwort wird fortgesetzt…",
+      "resumedAutomatically": "Diese Antwort wurde automatisch fortgesetzt",
+      "resumed": "Diese Antwort wurde fortgesetzt",
+      "paused": "Antwort pausiert",
+      "failedUpdate": "Fortsetzen nach dem Knotport-Update fehlgeschlagen",
+      "failedQuit": "Fortsetzen nach dem Schließen von Knotport fehlgeschlagen",
+      "failedCrash": "Fortsetzen nach dem unerwarteten Ende von Knotport fehlgeschlagen",
+      "failedReboot": "Fortsetzen nach dem Neustart des Computers fehlgeschlagen",
+      "failedRestart": "Fortsetzen nach dem Neustart von Knotport fehlgeschlagen",
+      "unconfirmed": "Es ließ sich nicht bestätigen, dass diese Antwort fortgesetzt wurde"
+    },
     "sendError": {
       "dismiss": "Ausblenden"
     },

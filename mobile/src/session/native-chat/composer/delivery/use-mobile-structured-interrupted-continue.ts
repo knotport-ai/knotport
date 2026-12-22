@@ -11,6 +11,7 @@ import {
   nativeChatInterruptedContinueAccepted,
   type NativeChatInterruptedContinueAttempt
 } from '../../../../../../src/shared/native-chat/transcript/continuation/native-chat-interrupted-continue'
+import type { NativeChatRestartResumeLive } from '../../../../../../src/shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { callAgentSession } from '../../agent-session/mobile-structured-agent-session-rpc'
 import { useRouteRelaysCapability } from '../../../../worktree/execution-hosts/workspace-server-context'
@@ -22,6 +23,8 @@ export type MobileStructuredInterruptedContinue = {
   offeredTurnItemId: string | null
   continueNow: () => void
   failed: boolean
+  /** What the chat is doing, for the row of the latest restart. */
+  restart: NativeChatRestartResumeLive
   dismissFailure: () => void
 }
 
@@ -96,8 +99,22 @@ export function useMobileStructuredInterruptedContinue(
     () => updateAttempt((current) => ({ ...current, failedOn: null })),
     [updateAttempt]
   )
+  // An ask counts only while its cut is still the latest: afterwards the journal says what came of it.
+  const cutTurnItemId = cut?.turnItemId ?? null
+  const askedTurnItemId = attempt.asked === cutTurnItemId ? attempt.asked : null
+  const failedTurnItemId = failed ? attempt.failedOn : null
+  const restart = useMemo(
+    () => ({
+      // The host's resume run is not published to phones; its instruction and note are in the journal.
+      resuming: false,
+      working: isWorking,
+      askedTurnItemId,
+      failedTurnItemId
+    }),
+    [isWorking, askedTurnItemId, failedTurnItemId]
+  )
   return useMemo(
-    () => ({ continueAvailable, offeredTurnItemId, continueNow, failed, dismissFailure }),
-    [continueAvailable, offeredTurnItemId, continueNow, failed, dismissFailure]
+    () => ({ continueAvailable, offeredTurnItemId, continueNow, failed, restart, dismissFailure }),
+    [continueAvailable, offeredTurnItemId, continueNow, failed, restart, dismissFailure]
   )
 }

@@ -11,6 +11,7 @@ import {
   nativeChatTurnFoldRow
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-turn-fold'
 import { foldAdjacentProviderFailoverNotices } from './native-chat-provider-failover-fold'
+import { foldNativeChatRestartResumeSlots } from './native-chat-restart-resume-slots'
 import { nativeChatRowRendersContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 import { journalItemProvider } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import {
@@ -238,7 +239,11 @@ export function buildNativeChatTranscript(
   pushHeadsBefore(undefined)
   // Item notes cluster; a bot's chat folds its background updates instead.
   const drawn = foldAdjacentProviderFailoverNotices(
-    nativeChatGroupedSlots(nativeChatTranscriptWorkRuns(slots, typography), input, decisions)
+    nativeChatGroupedSlots(
+      nativeChatTranscriptWorkRuns(foldNativeChatRestartResumeSlots(slots, typography), typography),
+      input,
+      decisions
+    )
   )
   // One action holder per turn: its last drawn response with words, else (when folding hid them)
   // its last drawn image response. Tools and thoughts never hold them.
