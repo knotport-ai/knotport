@@ -58,7 +58,12 @@ describe('host shared accounts', () => {
     host = fakeHost({ ...NOBODY, 'contextAdapters.listConnections': { connections: [] } })
     renderConnections()
     const group = await accounts()
-    expect(within(group).getAllByRole('button', { name: 'Connect' })).toHaveLength(5)
+    const connects = within(group).getAllByRole('button', { name: 'Connect' })
+    expect(connects).toHaveLength(5)
+    // Connect alone says the service is signed out.
+    expect(connects.every((button) => button.querySelector('svg') === null)).toBe(true)
+    expect(within(group).queryByText('Disconnected')).toBeNull()
+    expect(within(group).getAllByRole('button', { name: /^Who can use/ })).toHaveLength(5)
     const badges = group.querySelectorAll('[data-integration-icon-badge]')
     expect(badges).toHaveLength(5)
     for (const badge of badges) {

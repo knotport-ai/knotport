@@ -4,7 +4,10 @@ import {
 } from '../../integrations/source-control/token-source-control-integration-cards'
 import { BitbucketIntegrationCard } from '../../integrations/source-control/bitbucket-integration-card'
 import { GitLabIntegrationCard } from '../../integrations/source-control/cli-source-control-integration-cards'
-import { GitHubCliEmbeddedDetails } from '../../integrations/source-control/github-cli-embedded-details'
+import {
+  GitHubCliEmbeddedDetails,
+  GitHubCliNote
+} from '../../integrations/source-control/github-cli-embedded-details'
 import { LinearTaskProviderEmbeddedDetails } from '../../integrations/task-trackers/linear-embedded-details'
 import { IntegrationCardPresentationProvider } from '../../integrations/presentation/integration-card-presentation'
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
@@ -48,6 +51,7 @@ export function IntegrationsPane({
             github: <GitHubCliEmbeddedDetails />,
             linear: <LinearTaskProviderEmbeddedDetails hostScope={hostScope} />
           }}
+          connectorNotes={{ github: <GitHubCliNote /> }}
         />
 
         <SettingsGroup

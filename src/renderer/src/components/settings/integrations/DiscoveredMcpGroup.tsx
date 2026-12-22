@@ -47,6 +47,7 @@ export function DiscoveredMcpGroup({
             type="button"
             variant="ghost"
             size="xs"
+            className="-mr-1.5"
             disabled={scanning}
             onClick={discovered.rescan}
           >
@@ -71,7 +72,7 @@ export function DiscoveredMcpGroup({
             </p>
           ) : null}
           {empty ? (
-            <p data-settings-row="" className="py-3.5 text-sm text-badge-neutral">
+            <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
               {t(
                 'settings.connections.discovered.empty',
                 'No MCP servers found in your agents’ settings.'

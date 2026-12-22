@@ -41,10 +41,12 @@ function accountRowId(connectorId: string): string {
 
 export function ConnectionsOverview({
   hostScope,
-  connectorDetails
+  connectorDetails,
+  connectorNotes
 }: {
   hostScope: SettingsHostScope
   connectorDetails?: Partial<Record<ContextConnectorId, React.ReactNode>>
+  connectorNotes?: Partial<Record<ContextConnectorId, React.ReactNode>>
 }): React.JSX.Element {
   const t = useTranslate()
   const remote = hostScope.target.kind === 'environment'
@@ -94,6 +96,7 @@ export function ConnectionsOverview({
         usage={usage}
         attachable={attachable}
         connectorDetails={connectorDetails}
+        connectorNotes={connectorNotes}
         onAttach={setAttaching}
       />
       <SharedMcpServersGroup hostScope={hostScope} />

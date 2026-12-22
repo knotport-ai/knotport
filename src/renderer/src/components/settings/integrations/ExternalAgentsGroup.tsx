@@ -33,7 +33,7 @@ export function ExternalAgentsGroup({
       )}
       action={
         remote ? undefined : (
-          <Button type="button" variant="ghost" size="xs" onClick={onAttach}>
+          <Button type="button" variant="ghost" size="xs" className="-mr-1.5" onClick={onAttach}>
             <Plus className="size-3.5" />
             {t('settings.connections.agents.attachAny', 'Attach an agent')}
           </Button>
@@ -43,7 +43,7 @@ export function ExternalAgentsGroup({
       {remote || (failed && clients === null) ? (
         <ConnectionsUnavailable remote={remote} />
       ) : clients?.length === 0 ? (
-        <p data-settings-row="" className="py-3.5 text-sm text-badge-neutral">
+        <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
           {t(
             'settings.connections.agents.empty',
             'Let Claude Code, Codex or Cursor use the accounts on this computer. Reads work at once; every change waits for your approval here or on your phone. They never see a token.'

@@ -2118,6 +2118,7 @@
         "unknownFolder": "属于 Knotport 不知道的文件夹，因此无法共享。",
         "unreadable": "Knotport 无法读取 {{agents}} 的 MCP 设置，因此这里缺少它们的服务器。"
       },
+      "ghCliConnected": "gh CLI 已连接",
       "google": {
         "calendar": "日历",
         "drive": "云端硬盘",

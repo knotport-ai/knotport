@@ -211,7 +211,9 @@ it('adds an MCP server from one bot’s tab for every bot, and turns it off for 
   fireEvent.click(at('alpha').getByRole('button', { name: 'Add Linear server' }))
   const forBeta = await at('beta').findByRole('switch', { name: 'Linear for Beta' })
   expect(forBeta.getAttribute('aria-checked')).toBe('true')
-  fireEvent.click(await at('settings').findByRole('button', { name: 'Who can use Linear' }))
+  // The account named Linear has a row of its own above.
+  const servers = (await at('settings').findByText('Shared MCP servers')).closest('section')
+  fireEvent.click(await within(servers!).findByRole('button', { name: 'Who can use Linear' }))
   const inSettings = await at('settings').findByRole('switch', { name: 'Linear for Beta' })
   expect(inSettings.getAttribute('aria-checked')).toBe('true')
 

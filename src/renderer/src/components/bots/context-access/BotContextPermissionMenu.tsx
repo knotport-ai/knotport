@@ -32,7 +32,7 @@ export function BotContextPermissionMenu({
   label?: string
   /** Modes that can't be picked here, each with why. */
   refused?: Partial<Record<BotConnectorPermissionMode, string>>
-  /** No fill at rest, for a line of a list. */
+  /** No fill at rest, and its chevron ends on the line's edge, for a line of a list. */
   quiet?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -61,12 +61,15 @@ export function BotContextPermissionMenu({
           aria-busy={saving}
           aria-label={`${name}, ${labels[value]}`}
           className={cn(
-            'inline-flex min-h-[30px] max-w-full min-w-[69px] items-center justify-between gap-1 rounded-[9px] px-2 text-left text-settings-body font-medium [overflow-wrap:anywhere] hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=open]:bg-foreground/10',
-            !quiet && 'bg-foreground/5'
+            'inline-flex min-h-[30px] max-w-full items-center gap-1 rounded-[9px] px-2 text-left text-settings-body font-medium whitespace-nowrap hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=open]:bg-foreground/10',
+            quiet ? '-mr-2' : 'bg-foreground/5'
           )}
         >
           {labels[value]}
-          <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <ChevronDown
+            aria-hidden
+            className={cn('size-3.5 shrink-0 text-muted-foreground', quiet && '-mr-[3px]')}
+          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

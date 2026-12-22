@@ -52,7 +52,7 @@ export function PrincipalTierLine({
           'grid min-h-8 items-center gap-x-3 gap-y-1',
           wide
             ? '@xl/usage:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]'
-            : 'grid-cols-[minmax(0,1fr)_8.5rem] @md/usage:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,13rem)]'
+            : 'grid-cols-[minmax(0,1fr)_auto] @md/usage:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(8.5rem,auto)]'
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -66,9 +66,13 @@ export function PrincipalTierLine({
             ) : null}
           </span>
         </div>
-        {access}
+        {wide ? (
+          access
+        ) : (
+          <div className="col-start-2 justify-self-end @md/usage:col-start-3">{access}</div>
+        )}
         {!wide && note ? (
-          <div className="col-span-full min-w-0 pl-[30px] text-xs text-muted-foreground wrap-anywhere @md/usage:col-span-1 @md/usage:pl-0 @md/usage:text-right">
+          <div className="col-span-full min-w-0 pl-[30px] text-xs text-muted-foreground wrap-anywhere @md/usage:col-span-1 @md/usage:col-start-2 @md/usage:row-start-1 @md/usage:pl-0 @md/usage:text-right">
             {note}
           </div>
         ) : null}

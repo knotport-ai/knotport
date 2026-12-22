@@ -2,6 +2,33 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ContextConnectionStatus } from '../../../../../shared/context-adapters/types'
 
+/** A working account says who uses it beside a green dot; any other state says itself. */
+export function ConnectionUsageStatus({
+  status,
+  summary
+}: {
+  status: ContextConnectionStatus
+  summary: string | null
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  if (status === 'needs_reauth' || status === 'disconnected') {
+    // The row's Reconnect or Connect says it.
+    return null
+  }
+  if (status !== 'connected' || summary === null) {
+    return <ConnectionStatusBadge status={status} />
+  }
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+      <span aria-hidden className="size-1.5 rounded-full bg-status-dot-success" />
+      <span className="sr-only">
+        {t('settings.contextConnectors.status.connected', 'Connected')}
+      </span>
+      {summary}
+    </span>
+  )
+}
+
 export function ConnectionStatusBadge({
   status
 }: {

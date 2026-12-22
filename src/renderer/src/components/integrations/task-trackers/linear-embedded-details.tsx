@@ -1,19 +1,9 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChevronRight,
-  ListTodo,
-  LoaderCircle,
-  Unlink
-} from 'lucide-react'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { AlertCircle, CheckCircle2, ListTodo, LoaderCircle, Unlink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Collapse } from '@/components/ui/collapse'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { taskProviderErrorMessage } from '@/lib/work-items/task-provider-error-copy'
 import { useAppStore } from '@/store/index'
 import { useSettingsTargetReveal } from '@/components/settings/section-layout/settings-target-highlight'
@@ -22,13 +12,14 @@ import type { SettingsHostScope } from '../../settings/host-scope/settings-host-
 import { UnsealedCredentialNotice } from '../../provider-accounts/UnsealedCredentialNotice'
 import { LinearAgentSkillInstallCta } from '../../skills/setup/linear-agent-skill-install-cta'
 import { useIntegrationSubordinateRowClass } from '../presentation/integration-card-presentation'
+import { ConnectionDetailRow } from '../presentation/ConnectionDetailRow'
 import { LinearApiKeyDialog } from './linear-api-key-dialog'
 import { ProviderAccountScopeRow, useLinearCardConnection } from './linear-integration-card'
 import { LINEAR_INTEGRATION_SECTION_ID } from './task-provider-integration-section-ids'
 
 type VerificationResult = { state: 'ok' | 'error'; error?: string }
 
-/** Compact Linear task-provider status & workspace controls embedded under the unified Linear row. */
+/** The Linear issue tracker's workspaces, inside Linear's open row in Connections. */
 export function LinearTaskProviderEmbeddedDetails({
   hostScope
 }: {
@@ -110,59 +101,48 @@ export function LinearTaskProviderEmbeddedDetails({
     setTestingWorkspaceId(null)
   }
 
-  const statusLabel = connected
-    ? t('auto.components.settings.task.tracker.integration.cards.statusConnected', 'Connected')
-    : unreachableNote
-      ? t('components.integrations.statusUnavailable', 'Unavailable')
-      : t(
-          'auto.components.settings.task.tracker.integration.cards.statusNotConnected',
-          'Not connected'
-        )
+  const title = t('settings.integrations.linearTaskSubrowTitle', 'Issue tracker')
+  const connect = t('settings.contextConnectors.connect', 'Connect')
   return (
     <div
       ref={revealRef}
       data-testid="linear-task-provider-subrow"
       data-settings-section={LINEAR_INTEGRATION_SECTION_ID}
-      className="mt-2 ml-8"
+      className="mt-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((current) => !current)}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ChevronRight
-            aria-hidden="true"
-            className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
-          />
-          <ListTodo className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate font-medium text-foreground">
-            {t('settings.integrations.linearTaskSubrowTitle', 'Issue tracker')}
-          </span>
-          {connected ? (
-            <span className="truncate text-muted-foreground">
-              ·{' '}
-              {t(
-                workspaces.length === 1
-                  ? 'auto.components.settings.task.tracker.integration.cards.connectedWorkspaceSingular'
-                  : 'auto.components.settings.task.tracker.integration.cards.connectedWorkspacePlural',
-                workspaces.length === 1
-                  ? '{{count}} workspace connected'
-                  : '{{count}} workspaces connected',
-                { count: workspaces.length }
-              )}
-            </span>
-          ) : null}
-        </button>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          {!checking && !unreachableNote ? (
+      <ConnectionDetailRow
+        icon={<ListTodo />}
+        name={title}
+        detail={
+          checking ? (
+            <LoaderCircle className="size-3 animate-spin" />
+          ) : connected ? (
+            t(
+              workspaces.length === 1
+                ? 'auto.components.settings.task.tracker.integration.cards.connectedWorkspaceSingular'
+                : 'auto.components.settings.task.tracker.integration.cards.connectedWorkspacePlural',
+              workspaces.length === 1
+                ? '{{count}} workspace connected'
+                : '{{count}} workspaces connected',
+              { count: workspaces.length }
+            )
+          ) : unreachableNote ? (
+            t('components.integrations.statusUnavailable', 'Unavailable')
+          ) : (
+            t(
+              'auto.components.settings.task.tracker.integration.cards.statusNotConnected',
+              'Not connected'
+            )
+          )
+        }
+        action={
+          !checking && !unreachableNote ? (
             <Button
               type="button"
               variant="ghost"
               size="xs"
               disabled={writeBlockedNote !== null}
+              aria-label={connected ? undefined : `${connect} · ${title}`}
               onClick={() => setDialogOpen(true)}
             >
               {connected
@@ -170,21 +150,13 @@ export function LinearTaskProviderEmbeddedDetails({
                     'auto.components.settings.task.tracker.integration.cards.622c224082',
                     'Add workspace access'
                   )
-                : t(
-                    'auto.components.settings.task.tracker.integration.cards.1a12e33fe5',
-                    'Add Linear access'
-                  )}
+                : connect}
             </Button>
-          ) : null}
-          {checking ? (
-            <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-          ) : (
-            <StatusBadge tone={connected ? 'success' : 'neutral'}>{statusLabel}</StatusBadge>
-          )}
-        </div>
-      </div>
-
-      <Collapse open={open} keepMounted>
+          ) : null
+        }
+        open={open}
+        onOpenChange={setOpen}
+      >
         <div className="space-y-2 pt-2.5">
           <ProviderAccountScopeRow
             scope={connection.scope}
@@ -304,7 +276,7 @@ export function LinearTaskProviderEmbeddedDetails({
           ) : null}
           <LinearAgentSkillInstallCta settings={settings} />
         </div>
-      </Collapse>
+      </ConnectionDetailRow>
 
       <LinearApiKeyDialog
         key={hostKey}

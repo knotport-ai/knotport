@@ -122,19 +122,20 @@ function UsageMatrixLine({
       }
       access={
         wide ? (
-          <div className="grid grid-cols-3 gap-1 pl-[30px] @xl/usage:pl-0">
+          <div className="pl-[30px] @xl/usage:grid @xl/usage:grid-cols-3 @xl/usage:gap-1 @xl/usage:pl-0">
             {cells.map(({ connectorId, access }) => (
-              <div key={connectorId} className="min-w-0">
-                <span
-                  aria-hidden
-                  className="block px-2 text-xs text-muted-foreground @xl/usage:hidden"
-                >
+              <div
+                key={connectorId}
+                data-usage-cell=""
+                className="flex min-h-8 min-w-0 items-center justify-between gap-3 @xl/usage:justify-end"
+              >
+                <span aria-hidden className="text-xs text-muted-foreground @xl/usage:hidden">
                   {googleServiceName(connectorId, t)}
                 </span>
                 {access ? (
                   menu(connectorId, access)
                 ) : (
-                  <span className="block px-2 py-1.5 text-xs text-muted-foreground">
+                  <span className="py-1.5 text-right text-xs text-muted-foreground">
                     {t('settings.connections.usage.otherAccount', 'Another account')}
                   </span>
                 )}
@@ -142,7 +143,7 @@ function UsageMatrixLine({
             ))}
           </div>
         ) : only?.access ? (
-          <div className="min-w-0">{menu(only.connectorId, only.access)}</div>
+          menu(only.connectorId, only.access)
         ) : null
       }
     >
@@ -176,7 +177,7 @@ function UsageHeading({
       {wide ? (
         <div aria-hidden className="hidden grid-cols-3 gap-1 @xl/usage:grid">
           {connectors.map((connectorId) => (
-            <span key={connectorId} className="px-2">
+            <span key={connectorId} className="text-right">
               {googleServiceName(connectorId, t)}
             </span>
           ))}
@@ -253,12 +254,12 @@ export function AccountUsageMatrix({
                   label={`${label}, ${absent}`}
                   icon={<ConnectionAgentIcon agent={agent} />}
                   name={label}
-                  access={<span className="px-2 text-xs text-muted-foreground">{absent}</span>}
-                  note={
+                  access={
                     <Button
                       type="button"
                       variant="ghost"
                       size="xs"
+                      className="-mr-2"
                       aria-label={t('settings.connections.agents.attachNamed', 'Attach {{name}}', {
                         name: label
                       })}

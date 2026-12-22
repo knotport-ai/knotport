@@ -321,14 +321,14 @@ export function BotConnectorsSection({
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {t('bots.connector.management.browseComposio', 'Browse Composio apps')}
                   </span>
-                  <Plus className="size-4 shrink-0 text-muted-foreground" />
+                  <Plus className="-mr-[3px] size-4 shrink-0 text-muted-foreground" />
                 </button>
                 <button type="button" className={addRow} onClick={() => shortcut('custom')}>
                   <Server className="size-5 text-theme-accent" />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {t('bots.connector.management.addMcpServer', 'Add MCP server')}
                   </span>
-                  <Plus className="size-4 shrink-0 text-muted-foreground" />
+                  <Plus className="-mr-[3px] size-4 shrink-0 text-muted-foreground" />
                 </button>
               </div>
             ) : null}

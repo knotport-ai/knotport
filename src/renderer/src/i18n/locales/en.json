@@ -32923,6 +32923,7 @@
         "unknownFolder": "Belongs to a folder Knotport doesn’t know, so it can’t be shared.",
         "unreadable": "Knotport couldn’t read the MCP settings of {{agents}}, so their servers are missing here."
       },
+      "ghCliConnected": "gh CLI connected",
       "google": {
         "calendar": "Calendar",
         "drive": "Drive",

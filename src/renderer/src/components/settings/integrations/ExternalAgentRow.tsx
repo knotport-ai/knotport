@@ -116,23 +116,21 @@ function GroupLine({
       name={service}
       note={note()}
       access={
-        <div className="min-w-0">
-          <BotContextPermissionMenu
-            quiet
-            connectorName={service}
-            label={t('settings.connections.usage.accessLabel', '{{name}} access to {{connector}}', {
-              name: client.label,
-              connector: service
-            })}
-            value={view.mode}
-            refused={refusedModes(group, 'external_client', t)}
-            disabled={yielding}
-            saving={saving}
-            onChange={(mode) =>
-              group === 'github' ? pick(mode) : agents.setAccess(client, group, { mode })
-            }
-          />
-        </div>
+        <BotContextPermissionMenu
+          quiet
+          connectorName={service}
+          label={t('settings.connections.usage.accessLabel', '{{name}} access to {{connector}}', {
+            name: client.label,
+            connector: service
+          })}
+          value={view.mode}
+          refused={refusedModes(group, 'external_client', t)}
+          disabled={yielding}
+          saving={saving}
+          onChange={(mode) =>
+            group === 'github' ? pick(mode) : agents.setAccess(client, group, { mode })
+          }
+        />
       }
     >
       {field}

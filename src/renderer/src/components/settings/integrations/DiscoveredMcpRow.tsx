@@ -50,13 +50,14 @@ function ShareMcpMenu({
           type="button"
           variant="ghost"
           size="xs"
+          className="mr-0.5"
           aria-label={t('settings.connections.share.named', 'Share {{name}}', {
             name: server.name
           })}
         >
           {sharing ? <LoadingSpinner className="size-3" /> : null}
           {t('settings.connections.share.action', 'Share')}
-          <ChevronDown className="size-3 text-muted-foreground" aria-hidden />
+          <ChevronDown className="-mr-[3px] size-3 text-muted-foreground" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-64">
@@ -191,7 +192,7 @@ export function ClaudeCloudRow({
       icon={<ConnectionAgentIcon agent="claude" />}
       name={name.replace(/^claude\.ai /i, '')}
       detail={t('settings.connections.cloud.detail', 'Claude cloud connector')}
-      status={
+      tags={
         <Tooltip>
           <TooltipTrigger asChild>
             <StatusBadge variant="tag" tabIndex={0}>

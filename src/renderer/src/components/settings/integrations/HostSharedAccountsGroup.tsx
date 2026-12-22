@@ -1,6 +1,6 @@
 // The accounts this computer is signed in to, who uses each one, and taking one away.
 import { useRef, useState } from 'react'
-import { ChevronRight, LoaderCircle, Plug, RefreshCw, Unlink } from 'lucide-react'
+import { ChevronRight, LoaderCircle, RefreshCw, Unlink } from 'lucide-react'
 import { AppleIcon } from '@/components/native-chat/apple-connector-presentation'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -22,7 +22,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { AccountUsageMatrix, type AttachableAgent } from './AccountUsageMatrix'
 import { ConnectionRow } from './ConnectionRow'
 import { connectionServiceName } from './connection-names'
-import { ConnectionStatusBadge } from './ConnectionStatusBadge'
+import { ConnectionStatusBadge, ConnectionUsageStatus } from './ConnectionStatusBadge'
 import {
   usageLines,
   usageSummary,
@@ -47,8 +47,10 @@ export type HostSharedAccountsProps = {
   host: Omit<HostConnections, 'dialog'>
   usage: AccountUsageState
   attachable?: readonly AttachableAgent[]
-  /** Controls that stay under one service's row, such as the gh CLI's state. */
+  /** A service's other controls, such as the gh CLI's, inside its open row. */
   connectorDetails?: Partial<Record<ContextConnectorId, React.ReactNode>>
+  /** What those controls add to the row's own line while it is closed. */
+  connectorNotes?: Partial<Record<ContextConnectorId, React.ReactNode>>
   onAttach?: (agent: string) => void
   /** Rows open from the start, for a captured frame. */
   initiallyOpen?: readonly string[]
@@ -85,6 +87,7 @@ export function HostSharedAccountsGroup({
   usage,
   attachable = NO_AGENTS,
   connectorDetails,
+  connectorNotes,
   onAttach,
   initiallyOpen
 }: HostSharedAccountsProps): React.JSX.Element {
@@ -154,28 +157,30 @@ export function HostSharedAccountsGroup({
         id={anchorId}
         icon={<IntegrationIconBadge bare id={connectorId} />}
         name={connectorDisplayName(connectorId)}
-        detail={subtitle}
-        status={<ConnectionStatusBadge status="disconnected" />}
+        detail={
+          <>
+            {subtitle}
+            {connectorNotes?.[connectorId]}
+          </>
+        }
         actions={
           <Button
             type="button"
             variant="ghost"
             size="xs"
+            // A button with an icon has 2px less padding; its label stays put.
+            className={connecting ? 'mr-0.5' : undefined}
             disabled={connecting}
             onClick={() => host.connect(connectorId)}
           >
-            {connecting ? (
-              <LoaderCircle className="size-3 animate-spin" />
-            ) : (
-              <Plug className="size-3" />
-            )}
+            {connecting ? <LoaderCircle className="size-3 animate-spin" /> : null}
             {connecting
               ? t('settings.contextConnectors.connecting', 'Connecting…')
               : t('settings.contextConnectors.connect', 'Connect')}
           </Button>
         }
-        footer={connectorDetails?.[connectorId]}
-        {...(usageSummary(lines, t) ? opening(rowKeyOf(account)) : {})}
+        details={connectorDetails?.[connectorId]}
+        {...opening(rowKeyOf(account))}
       >
         {matrix(account, lines, 1)}
       </ConnectionRow>
@@ -209,16 +214,34 @@ export function HostSharedAccountsGroup({
         icon={<IntegrationIconBadge bare id={connection.connectorId} />}
         name={connectionDisplayName(connection)}
         tags={<SignInTag hostSignIn={connection.hostSignIn === true} />}
-        detail={[
-          connection.accountLabel,
-          t('settings.contextConnectors.indexedCount', '{{count}} items indexed', {
-            count: connection.indexedItemCount ?? 0
-          }),
-          formatSyncTimestamp(connection.lastSyncedAt, t)
-        ].join(' · ')}
-        problem={connection.lastError}
-        summary={usageSummary(lines, t)}
-        status={<ConnectionStatusBadge status={syncing ? 'syncing' : connection.status} />}
+        detail={
+          <>
+            {[
+              connection.accountLabel,
+              ...(connection.indexedItemCount
+                ? [
+                    t('settings.contextConnectors.indexedCount', '{{count}} items indexed', {
+                      count: connection.indexedItemCount
+                    })
+                  ]
+                : []),
+              formatSyncTimestamp(connection.lastSyncedAt, t)
+            ].join(' · ')}
+            {showDetails ? connectorNotes?.[connection.connectorId] : null}
+          </>
+        }
+        problem={
+          connection.lastError ??
+          (connection.status === 'needs_reauth'
+            ? t('settings.contextConnectors.status.needsReauth', 'Needs reconnect')
+            : null)
+        }
+        status={
+          <ConnectionUsageStatus
+            status={syncing ? 'syncing' : connection.status}
+            summary={usageSummary(lines, t)}
+          />
+        }
         actions={
           connection.status === 'needs_reauth' ? (
             <Button
@@ -248,7 +271,7 @@ export function HostSharedAccountsGroup({
             </DropdownMenuItem>
           </>
         }
-        footer={showDetails ? connectorDetails?.[connection.connectorId] : null}
+        details={showDetails ? connectorDetails?.[connection.connectorId] : undefined}
         {...opening(key)}
       >
         {matrix(account, lines, accountCount)}
@@ -268,8 +291,7 @@ export function HostSharedAccountsGroup({
         icon={<AppleIcon source={connectorId} className="size-5 shrink-0" />}
         name={connectionServiceName(connectorId, t)}
         detail={t('settings.connections.apple.thisMac', 'On this Mac')}
-        summary={usageSummary(lines, t)}
-        status={<ConnectionStatusBadge status="connected" />}
+        status={<ConnectionUsageStatus status="connected" summary={usageSummary(lines, t)} />}
         {...opening(rowKeyOf(account))}
       >
         {matrix(account, lines, 1)}

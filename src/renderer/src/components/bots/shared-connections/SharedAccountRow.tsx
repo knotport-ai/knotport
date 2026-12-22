@@ -1,4 +1,4 @@
-import { LoaderCircle, Plug } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { AppleIcon } from '@/components/native-chat/apple-connector-presentation'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -82,11 +82,13 @@ export function SharedAccountRow({
       type="button"
       variant="ghost"
       size="xs"
+      // Ends its text on the row's edge; with an icon the button has 2px less padding.
+      className={connecting ? '-mr-1.5' : '-mr-2'}
       disabled={disabled || connecting}
       aria-label={`${label} · ${name}`}
       onClick={() => host.connect(connectorId)}
     >
-      {connecting ? <LoaderCircle className="animate-spin" /> : <Plug />}
+      {connecting ? <LoaderCircle className="animate-spin" /> : null}
       {label}
     </Button>
   )
@@ -109,17 +111,27 @@ export function SharedAccountRow({
             ? t('settings.connections.apple.thisMac', 'On this Mac')
             : signedIn
               ? connections.map(({ accountId, accountLabel }) => (
-                  <span key={accountId} className="block">
+                  <span key={accountId} className={connections.length > 1 ? 'block' : undefined}>
                     {accountLabel}
                   </span>
                 ))
               : t('bots.shared.notConnected', 'Not connected')}
-          {note ? <span className="block">{note}</span> : null}
+          {note ? (
+            connections.length > 1 ? (
+              <span className="block">{note}</span>
+            ) : (
+              <>
+                {' · '}
+                <span>{note}</span>
+              </>
+            )
+          ) : null}
           {pageRowKey && signedIn ? (
             <Button
               type="button"
               variant="link-muted"
               size="inlineText"
+              className="flex"
               disabled={disabled}
               aria-label={t('bots.connectors.manageNamed', 'Manage {{name}}', { name })}
               onClick={() => openBotConnectorPage(pageRowKey)}

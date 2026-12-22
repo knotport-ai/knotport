@@ -76,6 +76,60 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
+for (const [state, width] of [
+  ['populated', 1280],
+  ['empty', 1280],
+  ['accountsOpen', 1280],
+  ['accountsOpenNarrow', 480],
+  ['agentsOpen', 1280]
+] as const) {
+  test(`${state} ends every row on one edge at ${width}`, async ({ page }) => {
+    await openState(page, state, 'light', width)
+    const strays = await page.evaluate(() => {
+      /** How far a control's own ink, not its hover fill, ends from the card's inner edge. */
+      const inkRight = (element: Element): number => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        const drawn = [...element.querySelectorAll('svg *')].map(
+          (shape) => shape.getBoundingClientRect().right
+        )
+        return drawn.length > 0 ? Math.max(...drawn) : range.getBoundingClientRect().right
+      }
+      const found: string[] = []
+      for (const card of document.querySelectorAll('[data-settings-group-card]')) {
+        const edge = card.getBoundingClientRect().right - 12
+        const ends = [
+          ...card.querySelectorAll('[data-connection-rail] > :last-child:not(:empty)'),
+          ...card.querySelectorAll('li button[aria-haspopup=menu]')
+        ].filter((element) => element.getClientRects().length > 0)
+        for (const element of ends) {
+          const off = inkRight(element) - edge
+          // Google's three menus share a line; only the last one meets the edge.
+          const cell = element.closest('[data-usage-cell]')
+          if (
+            cell?.nextElementSibling &&
+            getComputedStyle(cell.parentElement!).display === 'grid'
+          ) {
+            continue
+          }
+          if (Math.abs(off) > 1.5) {
+            found.push(`${element.getAttribute('aria-label') ?? element.textContent}: ${off}`)
+          }
+        }
+        // Whatever sits before the chevron lines up too.
+        const before = [...card.querySelectorAll('[data-connection-rail]:has([aria-expanded])')]
+          .map((rail) => [...rail.children].at(-2)?.getBoundingClientRect().right)
+          .filter((right) => right !== undefined)
+        if (new Set(before.map(Math.round)).size > 1) {
+          found.push(`columns: ${before.join(', ')}`)
+        }
+      }
+      return found
+    })
+    expect(strays).toEqual([])
+  })
+}
+
 test('puts a note under its line once the card is narrow', async ({ page }) => {
   const gap = async (state: string, width: number): Promise<number> => {
     await openState(page, state, 'light', width)

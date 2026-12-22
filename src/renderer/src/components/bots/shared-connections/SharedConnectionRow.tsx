@@ -21,9 +21,7 @@ export function SharedConnectionRow({
       <div className="flex min-h-9 items-center gap-3">
         <span className="flex size-5 shrink-0 items-center justify-center">{icon}</span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium" title={name}>
-            {name}
-          </div>
+          <div className="text-sm font-medium [overflow-wrap:anywhere]">{name}</div>
           {detail ? (
             <div className="text-xs text-badge-neutral [overflow-wrap:anywhere]">{detail}</div>
           ) : null}
@@ -31,7 +29,7 @@ export function SharedConnectionRow({
             <div className="text-xs text-destructive [overflow-wrap:anywhere]">{problem}</div>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-1">{access}</div>
+        <div className="flex shrink-0 items-center gap-3">{access}</div>
       </div>
       {children ? <div className="pl-8">{children}</div> : null}
     </li>

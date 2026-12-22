@@ -23,6 +23,7 @@ import {
 import { openMcpServersSettings } from '../navigation/open-mcp-servers-settings'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { ConnectionRow } from './ConnectionRow'
+import { ConnectionUsageStatus } from './ConnectionStatusBadge'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 import { ConnectionBotIcon, PrincipalTierLine } from './PrincipalTierLine'
 import { useSharedMcpServerDialogs } from './SharedMcpServerDialogs'
@@ -62,13 +63,16 @@ export function SharedMcpServersGroup({
         }
         name={title}
         detail={mcpServerLine(server)}
-        summary={
-          using > 0
-            ? t('settings.connections.usage.bots', '{{count}} bots', {
+        status={
+          using > 0 && !mcpServerNeedsSignIn(server) ? (
+            <ConnectionUsageStatus
+              status="connected"
+              summary={t('settings.connections.usage.bots', '{{count}} bots', {
                 count: using,
                 defaultValue_one: '{{count}} bot'
-              })
-            : null
+              })}
+            />
+          ) : null
         }
         actions={
           mcpServerNeedsSignIn(server) ? (
@@ -107,7 +111,6 @@ export function SharedMcpServersGroup({
                 note={kept}
                 access={
                   <Switch
-                    className="justify-self-start"
                     checked={takes(bot, server)}
                     disabled={pending || kept !== null}
                     pending={pending ? 'saving' : undefined}
@@ -133,14 +136,20 @@ export function SharedMcpServersGroup({
           'Added here or from any bot, and on for every bot until you turn one off. A bot that others can ask starts with them off.'
         )}
         action={
-          <Button type="button" variant="ghost" size="xs" onClick={() => add('catalog')}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="-mr-1.5"
+            onClick={() => add('catalog')}
+          >
             <Plus className="size-3" />
             {t('bots.connector.management.addMcpServer', 'Add MCP server')}
           </Button>
         }
       >
         {shared.servers.length === 0 ? (
-          <p data-settings-row="" className="py-3.5 text-sm text-badge-neutral">
+          <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
             {t('settings.connections.shared.empty', 'No shared MCP servers yet.')}
           </p>
         ) : (

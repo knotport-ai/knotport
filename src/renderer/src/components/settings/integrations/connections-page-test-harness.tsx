@@ -56,6 +56,8 @@ export async function pickFromMenu(trigger: HTMLElement, item: string | RegExp):
 }
 
 export async function openAccount(name: string, index = 0): Promise<void> {
+  // Until the host answers, every service still offers Connect.
+  await screen.findAllByRole('button', { name: /^More actions for/ })
   const buttons = await screen.findAllByRole('button', { name: `Who can use ${name}` })
   const button = buttons[index]
   if (!button) {

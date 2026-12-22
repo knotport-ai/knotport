@@ -43,24 +43,25 @@ function IdentityLine({
   const bot = useBots().find((entry) => entry.id === botId)
   const name = [identity.app, identity.label].filter(Boolean).join(' · ')
   return (
-    <li className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 py-1">
+    <li className="flex min-h-9 items-center gap-3 py-1">
       <IntegrationIconBadge
         bare
         id={identity.kind === 'app' ? identity.key.slice(4) : identity.kind}
       />
-      <span className="min-w-0 flex-1 basis-40 truncate text-sm text-foreground" title={name}>
+      <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={name}>
         {name}
       </span>
-      <StatusBadge tone={identity.status === 'connected' ? 'success' : 'error'}>
-        {identity.status === 'connected'
-          ? t('settings.contextConnectors.status.connected', 'Connected')
-          : t('settings.connections.identities.signIn', 'Needs sign-in')}
-      </StatusBadge>
+      {identity.status === 'connected' ? null : (
+        <StatusBadge tone="error">
+          {t('settings.connections.identities.signIn', 'Needs sign-in')}
+        </StatusBadge>
+      )}
       {bot ? (
         <Button
           type="button"
           variant="ghost"
           size="xs"
+          className="-mr-2"
           aria-label={t(
             'settings.connections.identities.manageNamed',
             'Manage {{app}} of {{bot}}',
@@ -104,7 +105,7 @@ export function BotIdentitiesGroup({
     >
       {hint}
       {own.length === 0 ? (
-        <p data-settings-row="" className="py-3.5 text-sm text-badge-neutral">
+        <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
           {t(
             'settings.connections.identities.empty',
             'Every bot uses the accounts shared from this computer.'

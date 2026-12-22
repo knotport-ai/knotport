@@ -88,7 +88,7 @@ function NeedsYouRow({ request }: { request: WriteApprovalRequest }): React.JSX.
             ) : null}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="-mr-2 ml-auto flex shrink-0 items-center gap-1">
           <Button
             type="button"
             variant="ghost-muted"
