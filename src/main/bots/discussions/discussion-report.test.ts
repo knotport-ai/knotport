@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
 import { ChatRequestError } from '../../people/chat/chat-http-request'
 import { hasTrackedRunWork } from '../shared-groups/shared-group-bot-run-item'
 import type { DiscussionLedgerRecord } from './discussion-ledger-table'
@@ -60,7 +61,7 @@ describe('the report on a discussion', () => {
     expectNothingSettled(run)
   })
 
-  it('runs confined in the member session, never in the session of the discussion', async () => {
+  it('runs for the member in their session, never in the session of the discussion', async () => {
     const run = makeDiscussionRun({ responses: [REPORT], report: {} })
     await run.start()
     expect(run.turns[0]).toMatchObject({
@@ -70,6 +71,39 @@ describe('the report on a discussion', () => {
     })
     expect(run.turns[0]!.policy.discussionId).toBeUndefined()
     expect(run.turns[0]!.threadId).toBeUndefined()
+  })
+
+  it.each(['claude', 'codex', 'antigravity', 'gemini'] as const)(
+    'is written by %s with its own tools in a regular build',
+    async (agent) => {
+      const run = makeDiscussionRun({ responses: [REPORT], report: {}, agent })
+      await run.start()
+      expect(run.sent()).toHaveLength(1)
+      expect(run.turns[0]!.policy).toMatchObject({ allowShellExec: true, disallowedTools: [] })
+      expect(run.turns[0]!.prompt).toContain('a chat other people can read, reporting on')
+      expect(run.turns[0]!.prompt).toContain('Say only what the people in this chat can already')
+      expect(run.turns[0]!.prompt).not.toContain('other tools are off')
+    }
+  )
+
+  it('is written with tools off where a build cuts them off, and only by an agent that can', async () => {
+    hardenForThisTest()
+    const run = makeDiscussionRun({ responses: [REPORT], report: {} })
+    await run.start()
+    expect(run.sent()).toHaveLength(1)
+    expect(run.turns[0]!.policy).toMatchObject({ allowShellExec: false, allowMcpServers: false })
+    expect(run.turns[0]!.prompt).toContain('other tools are off for this turn')
+    const unable = makeDiscussionRun({ responses: [REPORT], report: {}, agent: 'gemini' })
+    await unable.start()
+    expect(unable.turns).toEqual([])
+    expect(unable.sent()).toEqual([])
+  })
+
+  it('never runs with the authority of the owner', async () => {
+    const run = makeDiscussionRun({ responses: [REPORT], report: {}, requester: OWNER })
+    await run.start()
+    expect(run.turns).toEqual([])
+    expect(run.sent()).toEqual([])
   })
 
   it('is written from what the chat can read, and never reads the private ledger', async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
 import type { DiscussionLedgerRecord } from './discussion-ledger-table'
 import {
   CONSENT,
@@ -41,10 +42,30 @@ describe('a discussion turn', () => {
     expect(run.turns[0]!.policy).toMatchObject({
       confined: true,
       isOwnerRequest: false,
+      allowShellExec: true,
+      allowPublicWeb: true,
+      disallowedTools: [],
+      discussionId: DELEGATION_ID
+    })
+    expect(run.turns[0]!.prompt).toContain('a Bot-to-Bot discussion with "Peer Bot"')
+    expect(run.turns[0]!.prompt).not.toContain('other tools are off')
+    expect(run.labels).toContain('Reading the discussion')
+  })
+
+  it('cuts tools and the web off in a build that hardens turns for other people', async () => {
+    hardenForThisTest()
+    const run = makeDiscussionRun({ responses: [reply('Let us use CSV.')] })
+    await run.start()
+    expect(run.sent()).toHaveLength(1)
+    expect(run.turns[0]!.policy).toMatchObject({
+      confined: true,
+      isOwnerRequest: false,
+      allowShellExec: false,
+      allowMcpServers: false,
       allowPublicWeb: false,
       discussionId: DELEGATION_ID
     })
-    expect(run.labels).toContain('Reading the discussion')
+    expect(run.turns[0]!.prompt).toContain('the web and other tools are off for this turn')
   })
 
   it('tells the bot what a person asked of it in the main chat, and still holds private answers', async () => {
@@ -381,9 +402,39 @@ describe('consent to a discussion', () => {
 })
 
 describe('the agent behind a discussion turn', () => {
-  it.each(['antigravity', 'openai-dots', 'gemini'] as const)(
-    'refuses %s before it reads, asks or consults anything',
+  it.each(['claude', 'codex', 'antigravity', 'openai-dots', 'gemini'] as const)(
+    'runs on %s in a regular build, and still holds a private answer for the owner',
     async (agent) => {
+      const run = makeDiscussionRun({ responses: [CONSULT, reply('It is large.')], agent })
+      const done = run.start()
+      expect(await run.pending()).toMatchObject({ kind: 'discussion_disclosure' })
+      expect(run.sent()).toEqual([])
+      run.answerOnCard({ decision: 'approve' })
+      await done
+      expect(run.turns.map(({ bot }) => bot.agent)).toEqual([agent, agent])
+      expect(run.sent()).toHaveLength(1)
+    }
+  )
+
+  it('fails over to any agent in a regular build', async () => {
+    const run = makeDiscussionRun({
+      responses: [
+        () => {
+          throw new Error('You have hit your usage limit.')
+        },
+        reply('Use CSV.')
+      ],
+      failoverTo: 'antigravity'
+    })
+    await run.start()
+    expect(run.turns).toHaveLength(2)
+    expect(run.sent()).toHaveLength(1)
+  })
+
+  it.each(['antigravity', 'openai-dots', 'gemini'] as const)(
+    'where tools are cut off, refuses %s before it reads, asks or consults anything',
+    async (agent) => {
+      hardenForThisTest()
       const run = makeDiscussionRun({ responses: [CONSULT], agent, ledger: [] })
       await run.start()
       expect(run.turns).toEqual([])
@@ -402,20 +453,24 @@ describe('the agent behind a discussion turn', () => {
   it.each([
     ['antigravity', 1],
     ['codex', 2]
-  ] as const)('fails over to %s only when it is reply-only', async (agent, prompts) => {
-    const run = makeDiscussionRun({
-      responses: [
-        () => {
-          throw new Error('You have hit your usage limit.')
-        },
-        reply('Use CSV.')
-      ],
-      failoverTo: agent
-    })
-    await run.start()
-    expect(run.turns).toHaveLength(prompts)
-    expect(run.sent()).toHaveLength(prompts - 1)
-  })
+  ] as const)(
+    'where tools are cut off, fails over to %s only when it is reply-only',
+    async (agent, prompts) => {
+      hardenForThisTest()
+      const run = makeDiscussionRun({
+        responses: [
+          () => {
+            throw new Error('You have hit your usage limit.')
+          },
+          reply('Use CSV.')
+        ],
+        failoverTo: agent
+      })
+      await run.start()
+      expect(run.turns).toHaveLength(prompts)
+      expect(run.sent()).toHaveLength(prompts - 1)
+    }
+  )
 })
 
 describe('a discussion run that does not finish', () => {

@@ -17,7 +17,7 @@ import { resolvePeerBotCall } from './bots-peer-call-target'
 export function discussionRefusalText(code: DiscussionErrorCode, peerName: string): string {
   switch (code) {
     case 'DISCUSSION_PEER_UNSUPPORTED':
-      return `${peerName} can't take part in discussions. It needs a newer Knotport, running on Claude or Codex.`
+      return `${peerName} can't take part in discussions. It needs a newer Knotport or a different agent.`
     case 'DISCUSSION_ALREADY_OPEN':
       return 'These two bots already have an open discussion here.'
     case 'DISCUSSION_LIMIT':

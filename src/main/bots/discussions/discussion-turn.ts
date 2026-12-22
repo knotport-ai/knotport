@@ -1,13 +1,12 @@
-// One turn of a bounded discussion between two people's bots, inside one leased run. The envoy is a
-// confined session that only writes text; the host proxies every private question it has, holds what
-// comes back for the owner, and never settles the delegation until the discussion concludes.
+// One turn of a bounded discussion between two people's bots, inside one leased run. The envoy has
+// a session of its own and is told whom it speaks for; the host proxies every private question it has,
+// holds what comes back for the owner, and never settles the delegation until the discussion concludes.
 import { resolveDeliverableBotReply } from '../../../shared/bot-quiet-result'
 import { DISCUSSION_TURN_MAX_CHARS } from '../../../shared/conversations/discussion'
 import {
   assertConfinedBotAgentSupported,
   sharedTurnModelPlan
 } from '../shared-groups/non-owner-confinement-enforcement'
-import { isConfinedTurnPolicy } from '../shared-groups/non-owner-tool-policy'
 import { publishClaimedBotReply } from '../shared-groups/shared-group-bot-reply-publication'
 import { acceptRunDelegation } from '../shared-groups/shared-group-bot-delegation-lifecycle'
 import { ensureConsent } from './discussion-consent'
@@ -21,6 +20,7 @@ import {
   parseDiscussionDirective,
   truncateAtSentence
 } from './discussion-directive'
+import { assertDiscussionPolicy } from './discussion-policy'
 import type { DiscussionRun } from './discussion-ports'
 import { approveOutgoing, askOwnerQuestion } from './discussion-owner-decision'
 import {
@@ -45,15 +45,12 @@ const MAX_STEERED_REWRITES = 2
 
 export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   const { claimed, deps, discussion, heartbeat, isActive, policy } = run
-  // The peer's words drive this turn, so it runs confined or not at all, whatever the identity says.
-  if (policy.isOwnerRequest || !isConfinedTurnPolicy(policy) || !policy.confined) {
-    throw new Error('Refused an unconfined discussion turn.')
-  }
+  assertDiscussionPolicy(policy)
   if (policy.discussionId !== discussion.delegation_id) {
     throw new Error('Refused a discussion turn without a session of its own.')
   }
-  // Before anyone is asked anything: an agent that keeps its own web access could carry a private answer
-  // out past the owner's approval, so it never gets one.
+  // Before anyone is asked anything: a build that cuts tools off refuses an agent that keeps its own web
+  // access, which could carry a private answer out past the owner's approval.
   const plan = sharedTurnModelPlan(
     run.bot,
     policy,

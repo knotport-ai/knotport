@@ -13,8 +13,8 @@ const INVITED = AccountIdSchema.parse('acct_22222222222222222222222222222222')
 
 function setUp() {
   const projector = { markWorking: vi.fn(), markWaiting: vi.fn(), markNeedsOwner: vi.fn() }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the status calls and reads only these members.
   const status = new DiscussionItemStatus(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the status calls and reads only these members.
     projector as unknown as SharedGroupBotItemProjector,
     (id) => (id === OPENER ? 'Olive' : 'Ann')
   )

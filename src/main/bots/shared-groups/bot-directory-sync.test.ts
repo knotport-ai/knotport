@@ -1,5 +1,6 @@
 import { BotIdSchema } from '../../../shared/conversations/chat-view'
 import { afterEach, expect, it, vi } from 'vitest'
+import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
 import { makeTestBot } from '../bot.test-fixture'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { setActiveSink } from '../../observability/tracer'
@@ -52,7 +53,16 @@ it('announces that its bots understand discussions, without which the server ref
   expect(registerBots.mock.calls[0]?.[1].bots[0]?.capabilities).toMatchObject({ bot_discussion: 1 })
 })
 
-it('announces discussions only for a bot that can hold them without web access', async () => {
+it('announces discussions for a bot on any agent in a regular build', async () => {
+  const { directory, registerBots } = setup({
+    listBots: () => [{ ...bot, id: 'dots', agent: 'openai-dots' }]
+  })
+  await directory.onSignedIn()
+  expect(registerBots.mock.calls[0]![1].bots[0]!.capabilities).toMatchObject({ bot_discussion: 1 })
+})
+
+it('announces discussions only for a bot that can hold them without web access where tools are cut off', async () => {
+  hardenForThisTest()
   const { directory, registerBots } = setup({
     listBots: () => [
       { ...bot, id: 'dots', agent: 'openai-dots' },

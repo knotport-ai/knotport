@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { hardenForThisTest } from '../../../security/nightly-hardening.test-fixture'
 import { makeTestBot } from '../../../bots/bot.test-fixture'
 import * as botSessionTabs from '../../../bots/bot-session-tabs'
 import type { BotAgent } from '../../../../shared/bot-types'
@@ -94,7 +95,16 @@ describe('bots.discuss', () => {
     expect(run.create).not.toHaveBeenCalled()
   })
 
-  it('refuses a bot whose agent can not be kept off the web', async () => {
+  it('opens one for a bot on any agent in a regular build', async () => {
+    for (const agent of ['antigravity', 'openai-dots', 'gemini'] as const) {
+      const run = setUp({ ok: true, value: { delegation: DELEGATION } }, agent)
+      await run.discuss()
+      expect(run.create).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('refuses a bot whose agent can not be kept off the web where tools are cut off', async () => {
+    hardenForThisTest()
     for (const agent of ['antigravity', 'openai-dots'] as const) {
       const run = setUp({}, agent)
       await expect(run.discuss()).rejects.toThrow("can't be kept off the web")
@@ -108,7 +118,7 @@ describe('bots.discuss', () => {
       error: { kind: 'refused', reason: 'x', discussionCode: 'DISCUSSION_PEER_UNSUPPORTED' }
     })
     await expect(run.discuss()).rejects.toThrow(
-      "That Bot can't take part in discussions. It needs a newer Knotport, running on Claude or Codex."
+      "That Bot can't take part in discussions. It needs a newer Knotport or a different agent."
     )
     expect(run.discussionLedgerAdd).not.toHaveBeenCalled()
     for (const code of DISCUSSION_ERROR_CODES) {

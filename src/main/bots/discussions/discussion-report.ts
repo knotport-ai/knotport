@@ -4,9 +4,12 @@ import type { Bot } from '../../../shared/bot-types'
 import { resolveDeliverableBotReply } from '../../../shared/bot-quiet-result'
 import type { DiscussionReportIdentity } from '../../../shared/conversations/discussion'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
-import { sharedTurnModelPlan } from '../shared-groups/non-owner-confinement-enforcement'
 import {
-  isConfinedTurnPolicy,
+  assertConfinedBotAgentSupported,
+  sharedTurnModelPlan
+} from '../shared-groups/non-owner-confinement-enforcement'
+import { formatDiscussionScenario } from '../shared-groups/turn-scenario-context'
+import {
   sanitizePromptForToolPolicy,
   type ResolvedTurnToolPolicy
 } from '../shared-groups/non-owner-tool-policy'
@@ -18,6 +21,7 @@ import {
   BotReplyPublishError,
   publishClaimedBotReply
 } from '../shared-groups/shared-group-bot-reply-publication'
+import { assertDiscussionPolicy } from './discussion-policy'
 import type { DiscussionRun, DiscussionTranscript } from './discussion-ports'
 import { settleQuietDiscussionRun } from './discussion-settlement'
 import { asPeerText, quoted, writtenGuidance, writtenTurns } from './discussion-turn-prompt'
@@ -74,6 +78,13 @@ export function buildDiscussionReportPrompt(args: {
   const result = report.result_text?.trim()
   return [
     `You are ${quoted(transcript.botName)}, the bot of ${quoted(transcript.ownerName ?? 'your owner')}. You opened a discussion with ${quoted(transcript.peerBotName)}, the bot of ${quoted(transcript.peerOwnerName)}, and now tell the people in the chat how it stands.`,
+    formatDiscussionScenario({
+      writing: 'report',
+      ownerName: transcript.ownerName ?? 'your owner',
+      peerBotName: transcript.peerBotName,
+      peerOwnerName: transcript.peerOwnerName,
+      policy
+    }),
     taskOf(report.kind),
     [
       `Write one short paragraph of at most ${REPORT_MAX_WORDS} words, in the language of the message that opened the discussion. Do not retell the discussion turn by turn.`,
@@ -93,10 +104,9 @@ export function buildDiscussionReportPrompt(args: {
 
 export async function runDiscussionReport(run: DiscussionReportRun): Promise<void> {
   const { bot, claimed, context, deps, heartbeat, isActive, policy } = run
-  // The peer's words are in the prompt, so the turn runs confined or not at all.
-  if (policy.isOwnerRequest || !isConfinedTurnPolicy(policy) || !policy.confined) {
-    throw new Error('Refused an unconfined discussion report.')
-  }
+  assertDiscussionPolicy(policy)
+  const plan = sharedTurnModelPlan(bot, policy, claimed.conversation_id, deps.resolveModelPolicy)
+  assertConfinedBotAgentSupported(plan.primary.agent, policy)
   const { signal } = run.active.controller
   heartbeat.pushLabel('Reading the discussion')
   const transcript = await run.port.readTranscript(claimed)
@@ -107,7 +117,7 @@ export async function runDiscussionReport(run: DiscussionReportRun): Promise<voi
   heartbeat.pushLabel('Writing a reply')
   const { result } = await executeBotTurnWithFailover({
     bot,
-    plan: sharedTurnModelPlan(bot, policy, claimed.conversation_id, deps.resolveModelPolicy),
+    plan,
     signal,
     resolveFailoverProvider: deps.resolveFailoverProvider,
     turnPolicy: policy,
