@@ -29,9 +29,7 @@ export function MobileGatewayPanel({
       </h3>
       <div className="divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control">
         <div className="flex items-start gap-3 p-3.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <Monitor className="size-4" aria-hidden="true" />
-          </span>
+          <Monitor className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">
               {t('components.mobile.gateways.design.direct', 'Direct connection')}
@@ -78,9 +76,7 @@ export function MobileGatewayPanel({
           </div>
         </div>
         <div className="flex items-start gap-3 p-3.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Cloud className="size-4" aria-hidden="true" />
-          </span>
+          <Cloud className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <MobileCloudGatewayManager
             status={status}
             busy={busy}

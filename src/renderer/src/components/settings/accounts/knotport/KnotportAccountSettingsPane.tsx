@@ -52,7 +52,7 @@ export function accountStatusCopy(
   if (state === 'local') {
     return t(
       'auto.components.settings.knotportAccount.signedOut',
-      'Sign in to use cloud features like Artifacts and Knotport Relay.'
+      'Sign in to use cloud features like Artifacts and Knotport Gateway.'
     )
   }
   return t('auto.components.settings.knotportAccount.checking', 'Checking account status…')

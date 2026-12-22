@@ -21,6 +21,7 @@ import {
   exchangeGatewayKeyAuthorization,
   exchangeRelayAuthorization,
   isAllowedRelayOrigin,
+  readRelayErrorCode,
   relayIdentityFromToken,
   relayRetryAfterMs,
   type RelayAuthorization
@@ -206,7 +207,10 @@ async function sendRelayAssignment(
     if (retryAfterMs !== null) {
       gate.noteRetryAfter(rateKey, retryAfterMs)
     }
-    await cancelUnreadResponseBody(response)
+    const errorCode = response.status === 403 ? await readRelayErrorCode(response) : null
+    if (response.status !== 403) {
+      await cancelUnreadResponseBody(response)
+    }
     if (input.regionCorrection && response.status === 400) {
       return await sendRelayAssignment({ ...input, regionCorrection: undefined }, gate, rateKey)
     }
@@ -216,7 +220,7 @@ async function sendRelayAssignment(
     if (input.reconnect && response.status === 400) {
       return await sendRelayAssignment({ ...input, reconnect: false }, gate, rateKey)
     }
-    throw new RelayHttpError('assignment', response.status, retryAfterMs)
+    throw new RelayHttpError('assignment', response.status, retryAfterMs, errorCode)
   }
   const parsed = AssignmentResponseSchema.safeParse(await response.json())
   if (!parsed.success || !isAllowedRelayOrigin(parsed.data.cellUrl)) {

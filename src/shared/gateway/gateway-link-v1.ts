@@ -4,13 +4,14 @@
 import { cloudGatewayPrivateHost } from './cloud-gateway-install'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { GATEWAY_LINK_CODE_PREFIX } from './gateway-link-offer'
+
+export { GATEWAY_LINK_CODE_PREFIX, GATEWAY_LINK_OFFER_LIFETIME_MS } from './gateway-link-offer'
 
 export const GATEWAY_LINK_SCHEMA_VERSION = 1
 export const GATEWAY_LINK_PATH = '/gateway-link/v1'
 export const GATEWAY_LINK_ORIGIN_PATH = `${GATEWAY_LINK_PATH}/origin`
 export const GATEWAY_LINK_TUNNEL_PATH = `${GATEWAY_LINK_PATH}/tunnel/`
-export const GATEWAY_LINK_CODE_PREFIX = 'knotport-gateway-link:'
-export const GATEWAY_LINK_OFFER_LIFETIME_MS = 10 * 60_000
 export const GATEWAY_LINK_HELLO_TIMEOUT_MS = 10_000
 export const GATEWAY_LINK_KEEPALIVE_MS = 25_000
 export const GATEWAY_LINK_MAX_STREAMS = 16

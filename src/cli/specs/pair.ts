@@ -1,5 +1,6 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { GATEWAY_LINK_OFFER_COMMAND } from '../../shared/gateway/gateway-link-offer'
 
 export const PAIR_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -70,7 +71,7 @@ export const PAIR_COMMAND_SPECS: CommandSpec[] = [
       '--off ends the link. On the cloud gateway it removes every linked computer, or the one named by --link. Use --upstream to disconnect its own upstream link.'
     ],
     examples: [
-      'knotport pair gateway --offer --address wss://gateway.example.com',
+      `${GATEWAY_LINK_OFFER_COMMAND} wss://gateway.example.com`,
       "knotport pair gateway 'knotport-gateway-link:eyJ2Ijox…'",
       'knotport pair gateway'
     ]

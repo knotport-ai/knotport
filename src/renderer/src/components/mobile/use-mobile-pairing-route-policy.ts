@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useGatewayService } from './use-gateway-service'
+import { useGatewayServiceAvailability } from './use-gateway-service-availability'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
 import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import {
@@ -79,8 +80,17 @@ export function useMobilePairingRoutePolicy(options: { hasOwnGateway: boolean })
     }
   }
 
-  const effectivePolicy: PhoneRoutePolicy =
-    relayBlocked && routePolicy === 'knotport-cloud'
+  const availability = useGatewayServiceAvailability(service.host === null)
+  // Signing in would lead nowhere yet, so a signed-out computer pairs on its own network instead of asking.
+  const nothingToSignInTo =
+    !hasOwnGateway &&
+    !relayAuthorized &&
+    service.host === null &&
+    availability !== null &&
+    availability !== 'available'
+  const effectivePolicy: PhoneRoutePolicy = nothingToSignInTo
+    ? 'same-network'
+    : relayBlocked && routePolicy === 'knotport-cloud'
       ? hasOwnGateway
         ? 'own-gateway'
         : 'same-network'

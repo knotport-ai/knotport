@@ -7,7 +7,7 @@ export const getKnotportAccountSettingsSearchEntries = createLocalizedCatalog(()
     title: translate('auto.components.settings.knotportAccount.account', 'Knotport account'),
     description: translate(
       'auto.components.settings.knotportAccount.searchDescription',
-      'Sign in or out of the account used by Artifacts and Knotport Relay.'
+      'Sign in or out of the account used by Artifacts and Knotport Gateway.'
     ),
     keywords: [
       ...translateSearchKeyword(

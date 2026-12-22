@@ -4,7 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PhoneRailButton } from '@/components/app-rail/PhoneRailButton'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import type {
+  GatewayServiceAccountResult,
+  GatewayServiceAvailability
+} from '../../../../../shared/gateway/gateway-service-account'
 import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
+import { resetGatewayAccountForTests } from '../gateway-service-account-store'
+import { resetGatewayAvailabilityForTests } from '../use-gateway-service-availability'
 import { replacePairedMobileDevices, type PairedMobileDevice } from '../paired-mobile-devices'
 import {
   getPhonePairingPopoverState,
@@ -69,6 +75,13 @@ const mobile = {
   revokeDevice: vi.fn(async () => ({ revoked: true })),
   setTaskAccess: vi.fn(async () => ({ saved: true })),
   setRoutePolicy: vi.fn(async () => ({ saved: true })),
+  gatewayServiceAvailability: vi.fn(
+    async (): Promise<GatewayServiceAvailability> => 'not-available'
+  ),
+  gatewayServiceAccount: vi.fn(async (): Promise<GatewayServiceAccountResult> => ({
+    ok: false,
+    reason: 'not-available'
+  })),
   getRelayStatus: vi.fn(async () => ({ status: 'offline' as const })),
   onRelayStatusChanged: () => () => {},
   onDevicesChanged: () => () => {},
@@ -103,6 +116,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  resetGatewayAccountForTests()
+  resetGatewayAvailabilityForTests()
   act(() => setPhonePairingPopoverOpen(false))
   useAppStore.setState(initial, true)
   vi.unstubAllGlobals()
@@ -251,7 +266,47 @@ it('shows the install QR behind Get the app and returns to the code', async () =
   expect(within(popover()).getByText('Scan with Knotport Mobile')).toBeTruthy()
 })
 
+async function routeOptions(surface: HTMLElement): Promise<(string | null)[]> {
+  const trigger = await within(surface).findByRole('button', { name: /Connection route:/i })
+  await act(async () => {
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+  })
+  const menu = await screen.findByRole('menu')
+  return Array.from(menu.querySelectorAll('[data-phone-route-option]')).map((el) =>
+    el.getAttribute('data-phone-route-option')
+  )
+}
+
+it('offers only the same network while Knotport Gateway has not opened, keeping the saved route', async () => {
+  useAppStore.setState((state) => ({
+    settings: {
+      ...state.settings!,
+      mobileGatewayServiceUrl: 'knotport',
+      mobilePairingRoutePolicy: 'knotport-cloud'
+    },
+    knotportProfileAuthStatus: {
+      activeProfileId: 'test',
+      configured: true,
+      state: 'connected',
+      persistence: 'none'
+    }
+  }))
+  const button = renderButton()
+  await act(async () => {
+    fireEvent.click(button)
+  })
+  const surface = popover()
+  expect(await within(surface).findByText('Knotport Gateway isn’t available yet')).toBeTruthy()
+  expect(within(surface).getByText('Works on the same network')).toBeTruthy()
+  expect(await routeOptions(surface)).toEqual(['same-network'])
+  expect(useAppStore.getState().settings?.mobilePairingRoutePolicy).toBe('knotport-cloud')
+  expect(document.querySelector('[data-phone-route-manage-gateways]')?.textContent).toContain(
+    'Manage gateways'
+  )
+})
+
 it('shows only 2 progressive route choices for everyday users (no own gateway) and 4 when an own gateway is linked', async () => {
+  mobile.gatewayServiceAvailability.mockResolvedValue('available')
   const button = renderButton()
   await act(async () => {
     fireEvent.click(button)
@@ -267,7 +322,7 @@ it('shows only 2 progressive route choices for everyday users (no own gateway) a
   )
   expect(options).toEqual(['auto', 'same-network'])
   expect(menu.querySelector('[data-phone-route-manage-gateways]')?.textContent).toContain(
-    'Add own gateway'
+    'Add a gateway…'
   )
 
   // Now simulate a linked Own Cloud Gateway and reopen the popover.

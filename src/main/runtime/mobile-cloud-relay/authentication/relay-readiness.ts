@@ -8,6 +8,8 @@ export type RelayUnavailableReason =
   | 'not_entitled'
   | 'identity_changed'
   | 'rate_limited'
+  /** The account's plan carries no further computer; waiting does not help. */
+  | 'host_limit'
   | 'tls_untrusted'
   | 'connect_timeout'
   | 'proxy_policy_unavailable'
@@ -68,6 +70,9 @@ export function relayUnavailableReasonFor(error: unknown): RelayUnavailableReaso
     return 'clock_skew'
   }
   if (error instanceof RelayHttpError) {
+    if (error.statusCode === 403 && error.errorCode === 'host_limit') {
+      return 'host_limit'
+    }
     return error.statusCode === 429
       ? 'rate_limited'
       : `director_${error.operation === 'token-exchange' ? 'token_exchange' : 'assignment'}_${error.statusCode}`
@@ -96,6 +101,9 @@ export function relayUnavailableReasonFor(error: unknown): RelayUnavailableReaso
   const message = error instanceof Error ? RELAY_CONTROL_MESSAGE.exec(error.message) : null
   if (message?.[1] === 'control_closed_4429') {
     return 'rate_limited'
+  }
+  if (message?.[1] === 'control_error_host_limit') {
+    return 'host_limit'
   }
   return message ? `control_${message[1].slice('control_'.length)}` : 'network'
 }
@@ -131,7 +139,8 @@ export function relayRetryFloorMs(error: unknown, priorAttempts: number): number
     return error.retryAfterMs ?? 0
   }
   const reason = relayUnavailableReasonFor(error)
-  const limitCoded = reason.startsWith('control_error_') && /limit|rate/.test(reason)
+  const limitCoded =
+    reason === 'host_limit' || (reason.startsWith('control_error_') && /limit|rate/.test(reason))
   if (!limitCoded && !(reason === 'rate_limited' && priorAttempts > 0)) {
     return 0
   }

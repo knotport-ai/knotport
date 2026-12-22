@@ -1,4 +1,4 @@
-import { LoaderCircle, MoreHorizontal, Server, Trash2, Unplug } from 'lucide-react'
+import { Check, Link2, LoaderCircle, MoreHorizontal, Server, Trash2, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -9,49 +9,126 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '../ui/dropdown-menu'
-import type { MobileGatewayStatus, RunGatewayAction } from './MobileCloudGatewayManager'
-
-const displayAddress = (url: string): string => url.replace(/^wss:\/\//, '')
+import { gatewayAddressFailure, gatewaySettleFailure } from './cloud-gateway-copy'
+import { gatewayDisplayAddress } from './gateway-entry'
+import type { MobileGatewayStatus, RunGatewayAction } from './mobile-gateway-status'
 
 function GatewayRow({
+  icon: Icon,
   name,
   detail,
-  active,
-  leading,
-  children
+  indicator,
+  working,
+  busy,
+  onUse,
+  menu,
+  onRemove
 }: {
+  icon: typeof Server
   name: string
   detail: string
-  active?: boolean
-  leading?: ReactNode
-  children?: ReactNode
+  /** The connection of the gateway in use; absent on every other row. */
+  indicator?: ReactNode
+  working: boolean
+  busy: boolean
+  onUse?: () => void
+  /** What the row can do besides Use and Remove. */
+  menu?: ReactNode
+  onRemove: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
+  const active = indicator !== undefined
   return (
-    <li className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-      <span
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground',
-          active && 'bg-primary/10 text-primary'
-        )}
-      >
-        <Server className="size-4" aria-hidden="true" />
-      </span>
+    <li
+      className="flex min-w-0 items-center gap-3 py-2.5"
+      aria-current={active ? 'true' : undefined}
+    >
+      <Icon
+        className={cn('size-5 shrink-0', !active && 'text-muted-foreground')}
+        aria-hidden="true"
+      />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="max-w-full truncate text-sm font-medium" title={name}>
             {name}
           </span>
-          {leading}
+          {active ? (
+            <>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-status-success">
+                <Check className="size-3.5" aria-hidden="true" />
+                {t('components.mobile.gateways.design.inUse', 'In use')}
+              </span>
+              <span className="text-xs text-muted-foreground" aria-hidden="true">
+                ·
+              </span>
+              {indicator}
+            </>
+          ) : null}
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground" title={detail}>
           {detail}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">{children}</div>
+      <div className="flex shrink-0 items-center gap-0.5">
+        {onUse ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="toolbar"
+            disabled={busy}
+            onClick={onUse}
+            aria-label={
+              working
+                ? undefined
+                : t('components.mobile.gateways.design.useNamed', 'Use {{name}}', { name })
+            }
+          >
+            {working ? (
+              <>
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                {t('components.mobile.gateways.connecting', 'Connecting…')}
+              </>
+            ) : (
+              t('components.mobile.gateways.design.use', 'Use')
+            )}
+          </Button>
+        ) : null}
+        {menu ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost-muted"
+                size="icon-sm"
+                disabled={busy}
+                aria-label={t('components.mobile.gateways.design.options', 'Options for {{name}}', {
+                  name
+                })}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost-muted-destructive"
+          size="icon-sm"
+          disabled={busy}
+          onClick={onRemove}
+          aria-label={t('components.mobile.gateways.design.removeNamed', 'Remove {{name}}', {
+            name
+          })}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
     </li>
   )
 }
 
+/** The person's own gateways, of which this computer uses one at a time. Nothing when there are none. */
 export function MobileCloudGatewayList({
   status,
   busy,
@@ -59,6 +136,7 @@ export function MobileCloudGatewayList({
   indicator,
   run,
   onRemove,
+  onRemoveAddress,
   onEditAddress
 }: {
   status: MobileGatewayStatus
@@ -67,222 +145,146 @@ export function MobileCloudGatewayList({
   indicator: ReactNode
   run: RunGatewayAction
   onRemove: (id: string, name: string) => void
+  onRemoveAddress: (address: string, active: boolean) => void
   onEditAddress: (url: string) => void
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const locale = useIntlLocale()
   const current = status.link
   const managed = current && !current.open ? current : null
   const saved = status.former.toSorted((a, b) => a.label.localeCompare(b.label, locale))
-  const hasAddress = status.publicUrl !== null
-  const dialingAddress = status.publicAccess && hasAddress && !current
-  const disconnect = t('components.mobile.gateways.management.disconnect', 'Disconnect')
-  const remove = t('components.mobile.gateways.former.remove', 'Remove')
-  const settleFailure = t(
-    'components.mobile.gateways.former.settleFailed',
-    'Could not update that gateway. Try again.'
-  )
-  const connecting = t('components.mobile.gateways.connecting', 'Connecting…')
-  const editAddress = t('components.mobile.gateways.management.editAddress', 'Edit address')
-  const addressMethod = t('components.mobile.gateways.design.addressMethod', 'Connect by address')
+  const address = status.publicUrl ?? (current?.open ? current.url : null)
+  if (!managed && saved.length === 0 && address === null) {
+    return null
+  }
+  const addressInUse = address !== null && !managed && (status.publicAccess || current !== null)
+  const settleFailure = gatewaySettleFailure(t)
   const disconnectionNote = t(
     'components.mobile.gateways.design.disconnected',
     'Disconnected. The gateway is saved for later.'
   )
-  const addressFailed = t(
-    'components.mobile.gateways.design.addressFailed',
-    'Couldn’t connect. Check the address and that the gateway accepts connections without a link code.'
-  )
-
-  const rowMenu = (name: string, items: ReactNode): React.JSX.Element => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={busy}
-          aria-label={t('components.mobile.gateways.design.options', 'Options for {{name}}', {
-            name
-          })}
-        >
-          <MoreHorizontal className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{items}</DropdownMenuContent>
-    </DropdownMenu>
-  )
-  const renderUseButton = (id: string, name: string, action: () => void): React.JSX.Element => (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={busy}
-      onClick={action}
-      aria-label={t('components.mobile.gateways.design.useNamed', 'Use {{name}}', { name })}
+  const switchedNote = (name: string): string =>
+    managed
+      ? t(
+          'components.mobile.gateways.design.switched',
+          'Now using {{name}}. The previous gateway keeps serving paired phones for up to 24 hours.',
+          { name }
+        )
+      : t('components.mobile.gateways.design.nowUsing', 'Now using {{name}}.', { name })
+  const disconnect = (request: Parameters<RunGatewayAction>[0]): React.JSX.Element => (
+    <DropdownMenuItem
+      onSelect={() => void run(request, settleFailure, { message: disconnectionNote })}
     >
-      {workingGateway === id ? (
-        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-      ) : null}
-      {workingGateway === id ? connecting : t('components.mobile.gateways.design.use', 'Use')}
-    </Button>
+      <Unplug className="size-4" />
+      {t('components.mobile.gateways.management.disconnect', 'Disconnect')}
+    </DropdownMenuItem>
   )
 
   return (
-    <>
-      {current || saved.length || hasAddress ? (
-        <ul className="divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control">
-          {current ? (
-            <GatewayRow
-              name={current.relayLabel}
-              detail={displayAddress(current.url)}
-              active
-              leading={indicator}
-            >
-              {rowMenu(
-                current.relayLabel,
-                managed ? (
-                  <>
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        void run(
-                          {
-                            action: 'settle',
-                            gatewayId: managed.relayGatewayId,
-                            choice: 'keep'
-                          },
-                          settleFailure,
-                          { message: disconnectionNote }
-                        )
-                      }
-                    >
-                      <Unplug className="size-4" />
-                      {disconnect}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onSelect={() => onRemove(managed.relayGatewayId, managed.relayLabel)}
-                    >
-                      <Trash2 className="size-4" />
-                      {remove}
-                    </DropdownMenuItem>
-                  </>
-                ) : (
-                  <>
-                    <DropdownMenuItem onSelect={() => onEditAddress(current.url)}>
-                      {editAddress}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        void run({ action: 'public', enabled: false }, settleFailure, {
-                          message: disconnectionNote
-                        })
-                      }
-                    >
-                      <Unplug className="size-4" />
-                      {disconnect}
-                    </DropdownMenuItem>
-                  </>
-                )
-              )}
-            </GatewayRow>
-          ) : null}
-          {saved.map(({ gatewayId, label, url, state, otherComputers, otherPhones }) => (
-            <GatewayRow
-              key={gatewayId}
-              name={label}
-              detail={
-                state === 'asking'
-                  ? t(
-                      'components.mobile.gateways.design.unused',
-                      'No other device is using this gateway.'
+    <section>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-1.5 text-xs text-muted-foreground">
+        <h3 className="font-medium">
+          {t('components.mobile.gateways.design.yourGateways', 'Your gateways')}
+        </h3>
+        <span>{t('components.mobile.gateways.design.oneAtATime', 'One in use at a time')}</span>
+      </div>
+      <ul className="divide-y divide-modal-tonal-hairline shadow-[inset_0_1px_0_var(--modal-tonal-hairline),inset_0_-1px_0_var(--modal-tonal-hairline)]">
+        {managed ? (
+          <GatewayRow
+            icon={Server}
+            name={managed.relayLabel}
+            detail={gatewayDisplayAddress(managed.url)}
+            indicator={indicator}
+            working={false}
+            busy={busy}
+            menu={disconnect({
+              action: 'settle',
+              gatewayId: managed.relayGatewayId,
+              choice: 'keep'
+            })}
+            onRemove={() => onRemove(managed.relayGatewayId, managed.relayLabel)}
+          />
+        ) : null}
+        {saved.map(({ gatewayId, label, url, state, otherComputers, otherPhones }) => (
+          <GatewayRow
+            key={gatewayId}
+            icon={Server}
+            name={label}
+            detail={
+              state === 'asking'
+                ? t(
+                    'components.mobile.gateways.design.unused',
+                    'No other device is using this gateway.'
+                  )
+                : (otherComputers ?? 0) + (otherPhones ?? 0) > 0
+                  ? t('components.mobile.gateways.design.shared', 'Still in use by other devices')
+                  : gatewayDisplayAddress(url)
+            }
+            working={workingGateway === gatewayId}
+            busy={busy}
+            onUse={() =>
+              void run(
+                { action: 'use', gatewayId },
+                t(
+                  'components.mobile.gateways.design.switchFailed',
+                  'Couldn’t connect to {{name}}. Check that the gateway is reachable and try again.',
+                  { name: label }
+                ),
+                { row: gatewayId, message: switchedNote(label) }
+              )
+            }
+            menu={
+              state === 'asking' ? (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void run({ action: 'settle', gatewayId, choice: 'keep' }, settleFailure, {
+                      routeChanged: false
+                    })
+                  }
+                >
+                  {t('components.mobile.gateways.management.keepSaved', 'Keep saved')}
+                </DropdownMenuItem>
+              ) : undefined
+            }
+            onRemove={() => onRemove(gatewayId, label)}
+          />
+        ))}
+        {address !== null ? (
+          <GatewayRow
+            icon={Link2}
+            name={gatewayDisplayAddress(address)}
+            detail={
+              addressInUse
+                ? t('components.mobile.gateways.design.addressRoute', 'Connected by address')
+                : t('components.mobile.gateways.design.addressMethod', 'Connect by address')
+            }
+            indicator={addressInUse ? indicator : undefined}
+            working={workingGateway === 'address'}
+            busy={busy}
+            onUse={
+              addressInUse
+                ? undefined
+                : () =>
+                    void run(
+                      managed
+                        ? { action: 'public', enabled: true, replace: true }
+                        : { action: 'public', enabled: true },
+                      gatewayAddressFailure(t),
+                      { row: 'address', message: switchedNote(gatewayDisplayAddress(address)) }
                     )
-                  : (otherComputers ?? 0) + (otherPhones ?? 0) > 0
-                    ? t('components.mobile.gateways.design.shared', 'Still in use by other devices')
-                    : displayAddress(url)
-              }
-            >
-              {renderUseButton(
-                gatewayId,
-                label,
-                () =>
-                  void run(
-                    { action: 'use', gatewayId },
-                    t(
-                      'components.mobile.gateways.design.switchFailed',
-                      'Couldn’t connect to {{name}}. Check that the gateway is reachable and try again.',
-                      { name: label }
-                    ),
-                    { row: gatewayId }
-                  )
-              )}
-              {rowMenu(
-                label,
-                <>
-                  {state === 'asking' ? (
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        void run({ action: 'settle', gatewayId, choice: 'keep' }, settleFailure, {
-                          routeChanged: false
-                        })
-                      }
-                    >
-                      {t('components.mobile.gateways.management.keepSaved', 'Keep saved')}
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onSelect={() => onRemove(gatewayId, label)}
-                  >
-                    <Trash2 className="size-4" />
-                    {remove}
-                  </DropdownMenuItem>
-                </>
-              )}
-            </GatewayRow>
-          ))}
-          {status.publicUrl && !current?.open && !managed ? (
-            <GatewayRow
-              name={t('components.mobile.gateways.design.addressRoute', 'Address connection')}
-              detail={displayAddress(status.publicUrl)}
-              leading={dialingAddress ? indicator : undefined}
-            >
-              {!dialingAddress
-                ? renderUseButton(
-                    'address',
-                    addressMethod,
-                    () =>
-                      void run({ action: 'public', enabled: true }, addressFailed, {
-                        row: 'address'
-                      })
-                  )
-                : null}
-              {rowMenu(
-                addressMethod,
-                <>
-                  <DropdownMenuItem onSelect={() => onEditAddress(status.publicUrl ?? '')}>
-                    {editAddress}
-                  </DropdownMenuItem>
-                  {dialingAddress ? (
-                    <DropdownMenuItem
-                      onSelect={() => void run({ action: 'public', enabled: false }, settleFailure)}
-                    >
-                      {disconnect}
-                    </DropdownMenuItem>
-                  ) : null}
-                </>
-              )}
-            </GatewayRow>
-          ) : null}
-        </ul>
-      ) : (
-        <p className="py-2 text-sm text-muted-foreground">
-          {t(
-            'components.mobile.gateways.design.empty',
-            'Add a gateway for access from another network.'
-          )}
-        </p>
-      )}
-    </>
+            }
+            menu={
+              <>
+                <DropdownMenuItem onSelect={() => onEditAddress(address)}>
+                  {t('components.mobile.gateways.management.editAddress', 'Edit address')}
+                </DropdownMenuItem>
+                {addressInUse ? disconnect({ action: 'public', enabled: false }) : null}
+              </>
+            }
+            onRemove={() => onRemoveAddress(address, addressInUse)}
+          />
+        ) : null}
+      </ul>
+    </section>
   )
 }

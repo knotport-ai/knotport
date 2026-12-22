@@ -29,7 +29,7 @@ export function noPairingAddress(
   return pairingUnavailable(
     'invalid_advertised_endpoint',
     scope === 'mobile'
-      ? `${LOOPBACK_PINNED_GUIDANCE} Or pair the phone through Knotport Relay.`
+      ? `${LOOPBACK_PINNED_GUIDANCE} Or pair the phone through Knotport Gateway.`
       : LOOPBACK_PINNED_GUIDANCE
   )
 }

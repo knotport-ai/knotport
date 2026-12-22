@@ -4,7 +4,7 @@ import {
   reachablePairingInterfaces,
   type PairingNetworkInterface
 } from '../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
-import type { MobileGatewayStatus } from './MobileCloudGatewayManager'
+import type { MobileGatewayStatus } from './mobile-gateway-status'
 
 const routeKey = (status: MobileGatewayStatus): string =>
   JSON.stringify([

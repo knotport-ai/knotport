@@ -43,7 +43,7 @@ export function MobileRelaySignInPanel({
             )
           : t(
               'auto.components.settings.MobilePairingConnectionOptions.signIn',
-              'Sign in for Relay'
+              'Sign in for Knotport Gateway'
             )}
       </KnotportSignInButton>
     </div>

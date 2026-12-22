@@ -1,4 +1,8 @@
-import type { GatewayServiceAccountResult } from '../../../shared/gateway/gateway-service-account'
+import type {
+  GatewayAllowanceRequestResult,
+  GatewayServiceAccountResult,
+  GatewayServiceAvailability
+} from '../../../shared/gateway/gateway-service-account'
 import type {
   FormerCloudGateway,
   GatewayLinkFailureReason
@@ -123,7 +127,15 @@ export const mobileApi = {
       | { action: 'settle'; gatewayId: string; choice: 'remove' | 'keep' }
       /** Goes back to a saved gateway. */
       | { action: 'use'; gatewayId: string }
-      | { action: 'public'; enabled: boolean; address?: string }
+      | {
+          action: 'public'
+          enabled: boolean
+          address?: string
+          /** With `enabled: false`: forgets the saved address, disconnecting first when in use. */
+          clear?: true
+          /** With `enabled: true`: uses the saved address in place of the linked gateway. */
+          replace?: true
+        }
   ): Promise<
     | {
         ok: true
@@ -160,8 +172,14 @@ export const mobileApi = {
   getRelayStatus: (): Promise<MobileRelayStatusDetail> =>
     ipcRenderer.invoke('mobile:getRelayStatus'),
 
-  gatewayServiceAccount: (): Promise<GatewayServiceAccountResult> =>
-    ipcRenderer.invoke('mobile:gatewayServiceAccount'),
+  gatewayServiceAccount: (args?: { trying: 'knotport' }): Promise<GatewayServiceAccountResult> =>
+    ipcRenderer.invoke('mobile:gatewayServiceAccount', args),
+
+  requestGatewayAllowance: (): Promise<GatewayAllowanceRequestResult> =>
+    ipcRenderer.invoke('mobile:requestGatewayAllowance'),
+
+  gatewayServiceAvailability: (): Promise<GatewayServiceAvailability> =>
+    ipcRenderer.invoke('mobile:gatewayServiceAvailability'),
 
   setGatewayServiceKey: (args: {
     key: string | null

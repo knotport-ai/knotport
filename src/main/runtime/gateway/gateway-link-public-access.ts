@@ -111,7 +111,7 @@ export abstract class GatewayLinkPublicAccess extends GatewayLinkLifecycle {
     })
   }
 
-  private async savePublic(next: {
+  protected async savePublic(next: {
     publicAccess: boolean
     publicUrl: string | null
   }): Promise<void> {
@@ -124,7 +124,7 @@ export abstract class GatewayLinkPublicAccess extends GatewayLinkLifecycle {
     this.publicUrl = next.publicUrl
   }
 
-  private async handshakePublic(url: string): Promise<{
+  protected async handshakePublic(url: string): Promise<{
     socket: WebSocket
     entry: GatewayLinkOriginEntry
   }> {

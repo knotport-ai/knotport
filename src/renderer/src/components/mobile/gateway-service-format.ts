@@ -24,3 +24,9 @@ export function planSummary(plan: GatewayServicePlan, locale: string, t: Transla
     }
   )
 }
+
+/** When this month's data starts over: the service counts calendar months in UTC. */
+export function nextUsageReset(now: number): number {
+  const today = new Date(now)
+  return Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1)
+}

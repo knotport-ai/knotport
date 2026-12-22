@@ -95,15 +95,18 @@ export function MobilePairingConnectionOptions({
 
   const relayCell = relayStatus.cellUrl ? relayCellLabel(relayStatus.cellUrl) : null
   const relayDescription = relayBlocked
-    ? t('settings.mobile.teamDisabledRelay', 'Knotport Relay is turned off by your team. Use LAN.')
+    ? t(
+        'settings.mobile.teamDisabledRelay',
+        'Knotport Gateway is turned off by your team. Use LAN.'
+      )
     : relayUnavailable
       ? t(
           'auto.components.settings.MobilePairingConnectionOptions.relayUnavailable',
-          'Knotport Relay isn’t available in this build. Use LAN.'
+          'Knotport Gateway isn’t available in this build. Use LAN.'
         )
       : t(
           'auto.components.settings.MobilePairingConnectionOptions.anywhereDescription',
-          'Phone can be on cellular or any Wi‑Fi. Sign-in required for Relay only.'
+          'Phone can be on cellular or any Wi‑Fi. Sign-in required for Knotport Gateway only.'
         )
 
   useKnotportProfileAuthStatusRefresh()
@@ -131,7 +134,7 @@ export function MobilePairingConnectionOptions({
           onSelect={() => onChange('automatic')}
           title={t(
             'auto.components.settings.MobilePairingConnectionOptions.anywhereTitle',
-            'Knotport Relay'
+            'Knotport Gateway'
           )}
           description={relayDescription}
           trailing={

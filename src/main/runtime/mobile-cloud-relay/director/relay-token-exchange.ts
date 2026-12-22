@@ -115,7 +115,7 @@ export function relayIdentityFromToken(relayToken: string): RelayIdentity | null
   }
 }
 
-async function readErrorCode(response: Response): Promise<string | null> {
+export async function readRelayErrorCode(response: Response): Promise<string | null> {
   try {
     const raw: unknown = await response.json()
     if (!isRecord(raw)) {
@@ -148,7 +148,7 @@ async function postRelayTokenRequest(input: {
   })
   if (!response.ok) {
     const retryAfterMs = relayRetryAfterMs(response.headers.get('retry-after'))
-    const errorCode = await readErrorCode(response)
+    const errorCode = await readRelayErrorCode(response)
     throw new RelayHttpError('token-exchange', response.status, retryAfterMs, errorCode)
   }
   const parsed = RelayTokenResponseSchema.safeParse(await response.json())
