@@ -4,7 +4,7 @@ import type { AgentSessionStatusSummary } from '../agent-session/agent-session-w
 import type { AgentSessionStatusSnapshot } from '../agent-session/view/agent-session-status-snapshot-fold'
 import { formatUsageLimitResetClock } from '../agent-session/failures/agent-session-usage-limit'
 import type { BotChatTranslate as Translate } from './bot-chat-tree'
-import type { BotRowLine } from './bot-row-line'
+import type { BotRowLine, BotRowLineLink, BotRowPlace } from './bot-row-line'
 
 /** `at`: when Knotport continues it (`auto`), else when the limit resets. */
 export type UsageLimitStop = { at: number; auto: boolean }
@@ -71,7 +71,7 @@ export function usageLimitStopText(t: Translate, stop: UsageLimitStop): string {
 
 /** A chat, worker or run stopped on its usage limit, said while nothing of the bot's works or
  *  waits on the owner; those still speak first. */
-export type BotRowLimit = { place: string | null; stop: NamedUsageLimitStop }
+export type BotRowLimit = { place: BotRowPlace | null; stop: NamedUsageLimitStop }
 
 /** Lines about live work or the owner, which a stop never covers; a past activity or a wait can be. */
 const LIVE_LINES: ReadonlySet<BotRowLine['kind']> = new Set([
@@ -88,13 +88,15 @@ export function botRowLimit(
   line: BotRowLine | null,
   busy: boolean,
   chatSessionId: string | null | undefined,
+  links: readonly Pick<BotRowLineLink, 'sessionId' | 'source'>[],
   t: Translate
 ): BotRowLimit | null {
   if (!stop || busy || (line && LIVE_LINES.has(line.kind))) {
     return null
   }
-  return {
-    place: stop.sessionId === chatSessionId ? t('bots.chats.home', 'Home Chat') : stop.name,
-    stop
+  if (stop.sessionId === chatSessionId) {
+    return { place: { source: null, label: t('bots.chats.home', 'Home Chat') }, stop }
   }
+  const source = links.find((link) => link.sessionId === stop.sessionId)?.source ?? null
+  return { place: stop.name ? { source, label: stop.name } : null, stop }
 }

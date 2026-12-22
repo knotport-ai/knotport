@@ -6728,6 +6728,7 @@
       "noMessages": "No messages yet"
     },
     "row": {
+      "activityIn": "{{text}} · in {{place}}",
       "replyingIn": "Replying in {{place}}",
       "replyingOn": "Replying on {{place}}",
       "paused": "Paused",

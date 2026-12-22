@@ -28552,6 +28552,7 @@
       "paused": "已暂停",
       "reading": "正在阅读你的消息",
       "replying": "正在回复",
+      "activityIn": "{{text}} · 在「{{place}}」会话中",
       "replyingIn": "正在 {{place}} 中回复",
       "replyingOn": "正在 {{place}} 上回复",
       "idle": "空闲",
