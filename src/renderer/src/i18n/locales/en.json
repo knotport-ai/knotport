@@ -29257,6 +29257,7 @@
       "rebindBotsToComputer": "Rebind bots to this computer",
       "rebindBotsTitle": "Rebind your bots to this computer?",
       "rebindBotsDescription": "The saved key that links your bots to this computer can’t be read. If your system asked for keychain access, allow it and retry first. Rebinding creates a new key and moves your bots to it. You may need to sign in again.",
+      "rebindOfflineBotsDescription": "The other computer may only be asleep. Rebinding moves its bots here and stops any unfinished runs. They stay in their groups and chats.",
       "rebindBotsFailed": "Couldn’t rebind your bots. Try again.",
       "botSyncing": "Syncing your bots…",
       "botCatalogLoading": "Loading bots…",

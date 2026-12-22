@@ -17,9 +17,15 @@ type GuardedApp = {
   setPath(name: 'userData', value: string): void
 }
 
-/** Release builds are stamped at compile time; every other build is null. */
+/**
+ * Release builds are stamped at compile time; every other build is null. One string, so packaging can
+ * find in the minified bundle the same value this file reads: verify-release-build-stamp.cjs.
+ */
+const BUILD_STAMP = `knotport-build-identity:${typeof KNOTPORT_BUILD_IDENTITY === 'undefined' ? null : KNOTPORT_BUILD_IDENTITY}`
+
 export function compiledBuildIdentity(): string | null {
-  return typeof KNOTPORT_BUILD_IDENTITY === 'undefined' ? null : KNOTPORT_BUILD_IDENTITY
+  const identity = BUILD_STAMP.slice(BUILD_STAMP.indexOf(':') + 1)
+  return identity === 'null' ? null : identity
 }
 
 function sharesReleaseData(path: string, releasePath: string, platform: NodeJS.Platform): boolean {

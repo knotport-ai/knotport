@@ -7,7 +7,7 @@ import type { BotDirectoryNoticeStatus } from './BotDirectoryNotice'
 import { getChatClientStore } from './chat-client-store'
 
 type BotRebind = {
-  /** `replace-key` starts a new identity for this computer, so it asks first. */
+  /** `replace-key` also starts a new identity for this computer. Both ask first. */
   action: 'reclaim' | 'replace-key' | null
   pending: boolean
   /** Shown in place of the notice after an attempt that changed nothing. */
@@ -22,6 +22,13 @@ function useRebindKeyLabel(): string {
     : t('people.chat.rebindBotsToComputer', 'Rebind bots to this computer')
 }
 
+function useReclaimLabel(): string {
+  const t = useTranslate()
+  return isMacUserAgent()
+    ? t('people.chat.rebindToMac', 'Rebind to this Mac')
+    : t('people.chat.rebindToComputer', 'Rebind to this computer')
+}
+
 /** Held by the notice, not the button: a pass in progress hides the button but not its outcome. */
 export function useBotRebind({
   off,
@@ -31,6 +38,7 @@ export function useBotRebind({
 }: BotDirectoryNoticeStatus): BotRebind {
   const t = useTranslate()
   const keyLabel = useRebindKeyLabel()
+  const reclaimLabel = useReclaimLabel()
   const confirm = useContext(ConfirmationDialogContext)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -49,19 +57,22 @@ export function useBotRebind({
     const store = getChatClientStore()
     const asked = store.getSnapshot()
     const replaceKey = action === 'replace-key'
-    if (replaceKey) {
-      const confirmed = await confirm?.({
-        title: t('people.chat.rebindBotsTitle', 'Rebind your bots to this computer?'),
-        description: t(
-          'people.chat.rebindBotsDescription',
-          'The saved key that links your bots to this computer can’t be read. If your system asked for keychain access, allow it and retry first. Rebinding creates a new key and moves your bots to it. You may need to sign in again.'
-        ),
-        confirmLabel: keyLabel,
-        aboveMenus: true
-      })
-      if (!confirmed) {
-        return
-      }
+    const confirmed = await confirm?.({
+      title: t('people.chat.rebindBotsTitle', 'Rebind your bots to this computer?'),
+      description: replaceKey
+        ? t(
+            'people.chat.rebindBotsDescription',
+            'The saved key that links your bots to this computer can’t be read. If your system asked for keychain access, allow it and retry first. Rebinding creates a new key and moves your bots to it. You may need to sign in again.'
+          )
+        : t(
+            'people.chat.rebindOfflineBotsDescription',
+            'The other computer may only be asleep. Rebinding moves its bots here and stops any unfinished runs. They stay in their groups and chats.'
+          ),
+      confirmLabel: replaceKey ? keyLabel : reclaimLabel,
+      aboveMenus: true
+    })
+    if (!confirmed) {
+      return
     }
     setPending(true)
     setFailed(false)
@@ -83,11 +94,8 @@ export function useBotRebind({
 }
 
 export function BotRebindButton({ rebind }: { rebind: BotRebind }): React.JSX.Element {
-  const t = useTranslate()
   const keyLabel = useRebindKeyLabel()
-  const reclaimLabel = isMacUserAgent()
-    ? t('people.chat.rebindToMac', 'Rebind to this Mac')
-    : t('people.chat.rebindToComputer', 'Rebind to this computer')
+  const reclaimLabel = useReclaimLabel()
   return (
     <Button
       type="button"

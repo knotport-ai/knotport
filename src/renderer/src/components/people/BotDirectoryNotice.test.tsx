@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { BotIdSchema, type BotId } from '../../../../shared/conversations/chat-view'
 import type { BotRefusalReason } from '../../../../shared/conversations/bot-host-wire'
@@ -60,11 +61,33 @@ it('offers to move bots from an offline computer and leaves once they are here',
   expect(screen.getByRole('status').textContent).toContain(
     'Some bots are linked to an offline computer.'
   )
+  // A computer that is only asleep looks the same as a lost one, so moving its bots asks first.
+  confirm.mockResolvedValueOnce(false)
+  await press('Rebind to this Mac')
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(mocks.rebindBots).not.toHaveBeenCalled()
   await press('Rebind to this Mac')
   expect(mocks.rebindBots).toHaveBeenCalledExactlyOnceWith('acct_owner', false)
-  expect(confirm).not.toHaveBeenCalled()
   rerender(notice({ blockedBy: null }))
   expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('opens the dialog and moves the bots only from its confirm button', async () => {
+  render(
+    <ConfirmationDialogProvider>
+      <BotDirectoryNotice {...refused('other_host_offline')} className="text-xs" />
+    </ConfirmationDialogProvider>
+  )
+  await press('Rebind to this Mac')
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(
+    dialog.getByText(/may only be asleep.*moves its bots here.*stay in their groups and chats/)
+  ).toBeTruthy()
+  expect(mocks.rebindBots).not.toHaveBeenCalled()
+  await act(async () => {
+    fireEvent.click(dialog.getByRole('button', { name: 'Rebind to this Mac' }))
+  })
+  expect(mocks.rebindBots).toHaveBeenCalledExactlyOnceWith('acct_owner', false)
 })
 
 it('says when a move changed nothing and keeps the action', async () => {

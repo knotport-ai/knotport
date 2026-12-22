@@ -31670,6 +31670,7 @@
       "rebindBotsToComputer": "将机器人重新绑定到此电脑",
       "rebindBotsTitle": "要将机器人重新绑定到此电脑吗？",
       "rebindBotsDescription": "无法读取将机器人关联到此电脑的已保存密钥。如果系统请求过钥匙串访问权限，请先允许并重试。重新绑定会创建新密钥，并将机器人移到新密钥下。你可能需要重新登录。",
+      "rebindOfflineBotsDescription": "另一台电脑可能只是处于睡眠状态。重新绑定会将它的机器人移到这里，并停止未完成的运行。机器人仍会保留在原有群组和对话中。",
       "rebindBotsFailed": "无法重新绑定机器人。请重试。",
       "botNotRegistered": "此机器人尚未同步。请在连接后重试。",
       "botSyncing": "正在同步你的机器人…",

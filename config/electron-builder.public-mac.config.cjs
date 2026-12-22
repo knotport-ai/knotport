@@ -5,6 +5,9 @@ const staged = require('./electron-builder.unsigned.config.cjs')
 const {
   publicMacUpdateConfig
 } = require('./scripts/release/publication/public-mac-update-config.cjs')
+const {
+  assertReleaseBuildStamp
+} = require('./scripts/release/publication/verify-release-build-stamp.cjs')
 
 const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
@@ -84,6 +87,7 @@ module.exports = {
     ) {
       throw new Error('The public Knotport macOS release requires a stable package version')
     }
+    assertReleaseBuildStamp(join(staged.directories.app, 'out', 'main'), 'stable')
     execFileSync(
       process.execPath,
       [join(__dirname, 'scripts/desktop-distribution/macos/verify-macos-release-env.mjs')],
