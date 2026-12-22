@@ -203,3 +203,25 @@ export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncE
       return { kind: 'unknown', type: event.type, critical: event.critical }
   }
 }
+
+/** Parses one event without throwing: a payload this build cannot read is handled like an event type it
+ *  does not know, so one newer value never stops the rest of a sync batch. */
+export function parseSyncEventPayloadTolerant(
+  event: SyncEventSnapshot,
+  onUnparseable?: (failure: { type: string; critical: boolean; issuePaths: string[] }) => void
+): ParsedChatSyncEvent {
+  try {
+    return parseSyncEventPayload(event)
+  } catch (error) {
+    if (!(error instanceof z.ZodError)) {
+      throw error
+    }
+    // Paths only: issue messages can quote message text.
+    onUnparseable?.({
+      type: event.type,
+      critical: event.critical,
+      issuePaths: error.issues.map((issue) => issue.path.map(String).join('.'))
+    })
+    return { kind: 'unknown', type: event.type, critical: event.critical }
+  }
+}

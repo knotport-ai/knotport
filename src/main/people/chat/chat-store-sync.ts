@@ -6,7 +6,7 @@ import {
   type MessageView
 } from '../../../shared/conversations/chat-view'
 import {
-  parseSyncEventPayload,
+  parseSyncEventPayloadTolerant,
   type ChatBootstrapResponse,
   type SyncEventSnapshot
 } from '../../../shared/conversations/chat-wire'
@@ -107,7 +107,9 @@ export function applySyncBatchInDb(
   const deliveries = new Map<ConversationId, number>()
 
   for (const event of events) {
-    const parsed = parseSyncEventPayload(event)
+    const parsed = parseSyncEventPayloadTolerant(event, (failure) =>
+      console.warn('[people-chat] sync event payload not readable:', failure)
+    )
     if (parsed.kind === 'unknown') {
       if (parsed.critical) {
         return {

@@ -56,7 +56,11 @@ export {
   type ParsedChatServiceError
 } from './chat-error-wire'
 
-export { parseSyncEventPayload, type ParsedChatSyncEvent } from './chat-sync-event-wire'
+export {
+  parseSyncEventPayload,
+  parseSyncEventPayloadTolerant,
+  type ParsedChatSyncEvent
+} from './chat-sync-event-wire'
 
 export * from './group-wire'
 export * from './group-wire-requests'
