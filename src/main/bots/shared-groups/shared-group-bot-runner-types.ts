@@ -153,7 +153,9 @@ export type SharedGroupBotRunnerDeps = {
   readConversationContext: (
     conversationId: ConversationId,
     triggerMessageId: ServerMessageId | null,
-    selfBotId?: BotId
+    selfBotId?: BotId,
+    /** The trigger's frozen place in the conversation: nothing sent after it reaches the turn. */
+    triggerSequence?: number
   ) => Promise<SharedConversationContextSnapshot>
   resolveDirectOwnerIntroduction?: (
     claimed: ClaimedAgentRunSnapshot,

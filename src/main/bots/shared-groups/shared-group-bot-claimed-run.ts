@@ -68,7 +68,8 @@ export async function runClaimedBotTurn(args: {
   const context = await deps.readConversationContext(
     claimed.conversation_id,
     claimed.trigger_message_id,
-    claimed.bot_id
+    claimed.bot_id,
+    claimed.frozen_identity.trigger_message_sequence
   )
   active.triggerThread = context.triggerThread ?? null
   active.conversation = { kind: context.kind, title: context.title }
@@ -271,12 +272,13 @@ export async function runClaimedBotTurn(args: {
     replyMetadata,
     signal: active.controller.signal,
     canPublish: () => {
-      if (!ownerIntroduction) {
+      if (!ownerIntroduction?.shared) {
         return true
       }
+      // The reply may hold the profile: it goes out only while that same profile is still shared.
       const current = readOwnerIntroduction()
       return Boolean(
-        current && (!ownerIntroduction.about || current.about === ownerIntroduction.about)
+        current?.shared && (!ownerIntroduction.about || current.about === ownerIntroduction.about)
       )
     }
   })

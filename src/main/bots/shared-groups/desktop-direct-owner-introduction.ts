@@ -2,18 +2,24 @@ import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agen
 import type { ChatSnapshot } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { ChatService } from '../../people/chat/chat-service'
+import { isOwnerIntroductionRequest } from './owner-introduction-request'
 import type {
   SharedConversationContextSnapshot,
   SharedGroupBotRunnerDeps
 } from './shared-group-bot-runner-types'
 import type { DirectOwnerIntroduction } from './shared-group-bot-turn-prompt'
 
-type ReadSharedOwnerAbout = (owner: AccountId, recipient: AccountId) => string | null
+/** The owner's profile as this contact may see it, or null when it is not shared with them. */
+export type ReadSharedOwnerProfile = (
+  owner: AccountId,
+  recipient: AccountId
+) => { about: string | null } | null
 
 export function createDesktopDirectOwnerIntroductionReader(
   chat: Pick<ChatService, 'snapshot'>,
   isCurrent: () => boolean,
-  readSharedOwnerAbout?: ReadSharedOwnerAbout
+  readSharedOwnerProfile?: ReadSharedOwnerProfile,
+  resolveAccountName?: (accountId: AccountId) => string | null
 ): NonNullable<SharedGroupBotRunnerDeps['resolveDirectOwnerIntroduction']> {
   return (claimed, context) =>
     isCurrent()
@@ -21,17 +27,22 @@ export function createDesktopDirectOwnerIntroductionReader(
           snapshot: chat.snapshot(),
           claimed,
           context,
-          readSharedOwnerAbout
+          readSharedOwnerProfile,
+          resolveAccountName
         })
       : null
 }
 
-/** Binds introduction context to the verified trigger and the current DM audience. */
+/**
+ * Binds introduction context to the verified trigger and the current DM audience. Null on every turn that
+ * is not the owner asking to be introduced here.
+ */
 function resolveDesktopDirectOwnerIntroduction(args: {
   snapshot: ChatSnapshot
   claimed: ClaimedAgentRunSnapshot
   context: SharedConversationContextSnapshot
-  readSharedOwnerAbout?: ReadSharedOwnerAbout
+  readSharedOwnerProfile?: ReadSharedOwnerProfile
+  resolveAccountName?: (accountId: AccountId) => string | null
 }): DirectOwnerIntroduction | null {
   const { snapshot, claimed, context } = args
   const identity = claimed.frozen_identity
@@ -68,13 +79,22 @@ function resolveDesktopDirectOwnerIntroduction(args: {
         member.botId === claimed.bot_id &&
         member.ownerAccountId === owner &&
         member.membershipState === 'active'
+    ) ||
+    !isOwnerIntroductionRequest(
+      context.triggerText,
+      args.resolveAccountName?.(direct.peerAccountId)
     )
   ) {
     return null
   }
+  const profile = args.readSharedOwnerProfile?.(owner, direct.peerAccountId) ?? null
+  if (!profile) {
+    return { shared: false }
+  }
   const displayName = identity.requester_display_name.trim()
   return {
+    shared: true,
     displayName: displayName && displayName !== owner ? displayName : null,
-    about: args.readSharedOwnerAbout?.(owner, direct.peerAccountId) ?? null
+    about: profile.about
   }
 }

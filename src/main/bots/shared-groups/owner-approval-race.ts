@@ -24,6 +24,8 @@ export function raceOwnerApproval(args: {
   watchItemOwnerResponse?: SharedGroupBotItemsPort['watchOwnerResponse']
   /** Null for an event that is not an answer yet. */
   parseItemReply: (event: BotItemOwnerResponseEvent) => NonOwnerPreExecutionResponse | null
+  /** Runs after a reply that was no answer, before the Item is watched for the next one. */
+  onUndecidedItemReply?: () => Promise<void>
   timeoutMs?: number
 }): Promise<OwnerApprovalSettlement> {
   const { registry, entry, signal, itemUid } = args
@@ -59,19 +61,36 @@ export function raceOwnerApproval(args: {
       registry.registerLocalApproval(entry, (response) => finish({ kind: 'response', response }))
     )
 
-    if (itemUid && args.watchItemOwnerResponse) {
-      cleanups.push(
-        args.watchItemOwnerResponse({
-          itemUid,
-          afterEventId: args.questionEventId ?? null,
-          onResponse: (event) => {
-            const response = args.parseItemReply(event)
-            if (response) {
-              finish({ kind: 'response', response })
-            }
+    // A watch reports one reply. One that is no answer leaves the owner waiting, so watch for the next.
+    const watchItem = (uid: string, afterEventId: number | null): void => {
+      const stop = args.watchItemOwnerResponse?.({
+        itemUid: uid,
+        afterEventId,
+        onResponse: (event) => {
+          if (settled) {
+            return
           }
-        })
-      )
+          const response = args.parseItemReply(event)
+          if (response) {
+            finish({ kind: 'response', response })
+            return
+          }
+          stop?.()
+          void Promise.resolve(args.onUndecidedItemReply?.())
+            .catch((error: unknown) => console.warn('[bots] asking the owner again failed', error))
+            .then(() => {
+              if (!settled) {
+                watchItem(uid, event.eventId ?? afterEventId)
+              }
+            })
+        }
+      })
+      if (stop) {
+        cleanups.push(stop)
+      }
+    }
+    if (itemUid) {
+      watchItem(itemUid, args.questionEventId ?? null)
     }
   })
 }

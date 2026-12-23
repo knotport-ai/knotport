@@ -16,6 +16,8 @@ import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 import type { BotItemsPeopleScope } from '../bot-items-people-scope'
 
 export type BotItemOwnerResponseEvent = {
+  /** The reply's place in the Item's record; a later watch starts after it. */
+  eventId?: number
   text?: string
   canceled?: boolean
 }

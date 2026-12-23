@@ -52,8 +52,8 @@ export class Run {
 
   constructor(readonly account: string) {}
 
-  /** Only the owner's already-shared About for this contact, from the current People run. */
-  sharedAboutForContact(owner: AccountId, recipient: AccountId): string | null {
+  /** The owner's profile as this contact may see it now; null when it is not shared with them. */
+  sharedProfileForContact(owner: AccountId, recipient: AccountId): { about: string | null } | null {
     const lists = this.lists
     if (
       this.account !== owner ||
@@ -67,7 +67,7 @@ export class Run {
     ) {
       return null
     }
-    return this.profileAbout
+    return { about: this.profileAbout }
   }
 }
 

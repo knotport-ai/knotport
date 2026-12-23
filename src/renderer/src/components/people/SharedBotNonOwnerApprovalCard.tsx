@@ -69,12 +69,6 @@ export function SharedBotNonOwnerApprovalCard({
           { botName: approval.botName }
         )}
         onChange={(event) => setGuidance(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            void submitDecision('approve')
-          }
-        }}
         className="h-7 min-w-0 w-full rounded-md border border-border bg-input px-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
       />
 
