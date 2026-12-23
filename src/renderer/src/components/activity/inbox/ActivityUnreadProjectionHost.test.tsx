@@ -8,7 +8,8 @@ import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-owners
 import { makeUnifiedTab } from '@/store/slices/tabs/tab-group.test-fixture'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { UnreadDockBadgeSync } from '@/attention/unread/UnreadDockBadgeSync'
-import { publishUnreadMessages, useMessageCounts } from '@/attention/unread/message-counts'
+import { publishUnreadTargets, resetMessageCountsForTests } from '@/attention/unread/message-counts'
+import { unreadTargetsOf } from '@/attention/unread/unread-target-fixture'
 import { ActivityRailButton } from '@/components/app-rail/ActivityRailButton'
 import { AppRail } from '@/components/app-rail/AppRail'
 import { MessageUnreadSync } from '@/attention/unread/MessageUnreadSync'
@@ -354,7 +355,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   resetChatClientStoreForTest()
   resetActivityUnreadProjectionForTest()
-  useMessageCounts.setState({ rows: new Map(), messages: new Map() })
+  resetMessageCountsForTests()
   localStorage.clear()
 })
 
@@ -555,7 +556,7 @@ describe('ActivityUnreadProjectionHost keeps every unread surface on one list', 
       },
       unreadAgentCompletionPanes: { [paneKeyForTab('tab-gone', 9)]: true }
     })
-    publishUnreadMessages('local/bot', 3)
+    publishUnreadTargets('local/bot', unreadTargetsOf(3))
     render(<Surfaces />)
     await waitFor(() =>
       expect(useActivityUnreadProjection.getState().allThreads.length).toBeGreaterThan(0)

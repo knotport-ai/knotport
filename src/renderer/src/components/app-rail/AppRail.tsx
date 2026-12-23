@@ -13,7 +13,8 @@ import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-gu
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
 import { WORKSPACE_LIST_REGION_ID } from './app-rail-layout'
 import { AppRailFrame } from './AppRailFrame'
-import { activateListRailItem, navigateFromRail } from './app-rail-navigation'
+import { navigateFromRail } from './app-rail-navigation'
+import { activateChatsRailItem } from './activate-chats-rail-item'
 import {
   decodeRailListState,
   selectRailListState,
@@ -299,9 +300,7 @@ export function AppRail({
                 listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
               }
               tabStop={tabStopItem === 'workspaces'}
-              onClick={() =>
-                navigateFromRail(() => activateListRailItem(useAppStore, 'workspaces'))
-              }
+              onClick={({ detail }) => navigateFromRail(() => activateChatsRailItem(detail))}
             />
           </RailItem>
           {activityInbox ? <ActivityRailButton tabStop={tabStopItem === 'activity'} /> : null}

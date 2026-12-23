@@ -11,7 +11,7 @@ import {
   resetActivityUnreadProjectionForTest,
   useActivityUnreadProjection
 } from '@/components/activity/inbox/activity-unread-projection'
-import { useMessageCounts } from './message-counts'
+import { resetMessageCountsForTests, sumUnreadTargets, useMessageCounts } from './message-counts'
 
 const data = vi.hoisted(() => ({
   bot: {
@@ -27,7 +27,7 @@ vi.mock('@/components/people/use-people', () => ({
   usePeople: () => ({ snapshot: { kind: 'off' } })
 }))
 vi.mock('@/components/people/use-chat-store-selection', () => ({
-  useChatStoreSelection: () => ({ total: 0 })
+  useChatStoreSelection: (select: (s: { status: 'off' }) => unknown) => select({ status: 'off' })
 }))
 vi.mock('@/lib/bot-catalog', () => ({
   useBots: () => [data.bot],
@@ -72,12 +72,13 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   useAppStore.setState({ settings: null })
-  useMessageCounts.setState({ rows: new Map(), messages: new Map() })
+  resetMessageCountsForTests()
   resetActivityUnreadProjectionForTest()
   localStorage.clear()
 })
 const rowCount = (): number => useMessageCounts.getState().rows.get('local/side-bot') ?? 0
-const messageCount = (): number => useMessageCounts.getState().messages.get('local/side-bot') ?? 0
+const messageCount = (): number =>
+  sumUnreadTargets(useMessageCounts.getState().targets.get('local/side-bot') ?? [])
 it('counts a hidden side-chat change on its bot row and the Dock before reveal, persists a scoped read, and never reaches the bell', async () => {
   vi.useFakeTimers()
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')

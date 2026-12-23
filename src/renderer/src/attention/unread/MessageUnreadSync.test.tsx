@@ -1,12 +1,28 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { act, cleanup, render } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MessageUnreadSync } from './MessageUnreadSync'
-import { selectUnreadMessageTotal, useMessageCounts } from './message-counts'
+import {
+  resetMessageCountsForTests,
+  selectUnreadMessageTotal,
+  selectUnreadTargets,
+  sumUnreadTargets,
+  useMessageCounts
+} from './message-counts'
+import { useAppStore } from '@/store'
+import type * as entryKeys from '@/components/bots/bot-sidebar-entry-keys'
+import type * as botHostViews from '@/lib/bot-host-views'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import { chat } from '@/components/bots/bot-sidebar-entry-fixture'
+import { DISABLED_CHIEF_OF_STAFF_CONFIG } from '../../../../shared/bots/chief-of-staff-policy'
 import { UnreadMessagePill } from './UnreadMessagePill'
 
 const data = vi.hoisted(() => ({
-  contacts: { kind: 'ready', accountId: 'viewer', contacts: [{ id: 'peer' }] },
+  contacts: {
+    kind: 'ready',
+    accountId: 'viewer',
+    contacts: [{ id: 'peer', name: 'Peer', presence: { kind: 'online' } }]
+  },
   chat: {
     status: 'ready',
     accountId: 'viewer',
@@ -14,21 +30,31 @@ const data = vi.hoisted(() => ({
     groups: [{ id: 'group', unreadCount: 3, folderWorkspaceId: 'legacy' }],
     botSessionIdsByConversation: { group: ['shared'] }
   },
-  bot: { id: 'bot', hostId: 'local', folderWorkspaceId: 'home' },
-  chats: ['first', 'second', 'shared', 'first'].map((chatId) => ({
-    chatId,
-    lastActiveAt: 1,
-    turnDone: { paneKey: chatId, at: 1 },
-    unread: true
-  }))
+  bot: { id: 'bot', hostId: 'local', folderWorkspaceId: 'home', name: 'Bot', paused: false },
+  offline: false,
+  listeners: new Set<() => void>(),
+  listening: {},
+  chats: new Array<BotChatTreeChat>()
 }))
 vi.mock('./conversation-notifications', () => ({ useConversationNotifications: () => {} }))
 vi.mock('@/components/people/use-people', () => ({
   usePeople: () => ({ snapshot: data.contacts })
 }))
-vi.mock('@/components/people/use-chat-store-selection', () => ({
-  useChatStoreSelection: (select: (s: typeof data.chat) => unknown) => select(data.chat)
-}))
+vi.mock('@/components/people/use-chat-store-selection', async () => {
+  const { useSyncExternalStore } = await import('react')
+  return {
+    useChatStoreSelection: (select: (s: typeof data.chat) => unknown) =>
+      select(
+        useSyncExternalStore(
+          (listener) => {
+            data.listeners.add(listener)
+            return () => data.listeners.delete(listener)
+          },
+          () => data.chat
+        )
+      )
+  }
+})
 vi.mock('@/lib/bot-catalog', () => ({
   useBots: () => [data.bot],
   useBotHomeWorkspaces: () => [
@@ -42,18 +68,45 @@ vi.mock('@/lib/bot-group-list', () => ({
 vi.mock('@/components/bots/use-bot-chat-tree', () => ({
   useBotChatTree: () => ({ chats: data.chats })
 }))
-vi.mock('@/components/bots/bot-sidebar-entry-keys', () => ({
+vi.mock('@/components/bots/bot-sidebar-entry-keys', async (importOriginal) => ({
+  ...(await importOriginal<typeof entryKeys>()),
   getHostKeyedBotSidebarEntries: (_bots: unknown[], groups: unknown[]) => {
     expect(groups).toHaveLength(0)
     return [{ kind: 'bot', id: 'local/bot', bot: data.bot, home: { isUnread: true } }]
   }
 }))
-vi.mock('@/store', () => ({
-  useAppStore: () => ({})
+vi.mock('@/lib/bot-host-views', async (importOriginal) => ({
+  ...(await importOriginal<typeof botHostViews>()),
+  useBotHostOffline: () => data.offline
 }))
-vi.mock('@/components/listening/listening-store', () => ({ useListening: () => 0 }))
-afterEach(cleanup)
+vi.mock('@/components/listening/listening-store', () => ({
+  useListening: (select: (s: { threads: object }) => unknown) => select({ threads: data.listening })
+}))
 
+const unreadChat = (chatId: string, extra: Partial<BotChatTreeChat> = {}): BotChatTreeChat =>
+  chat(chatId, chatId, 'side', {}, { unread: true, turnDone: { paneKey: chatId, at: 1 }, ...extra })
+
+beforeEach(() => {
+  data.offline = false
+  data.listening = {}
+  data.bot = { id: 'bot', hostId: 'local', folderWorkspaceId: 'home', name: 'Bot', paused: false }
+  data.chats = ['first', 'second', 'shared', 'first'].map((chatId) => unreadChat(chatId))
+})
+afterEach(() => {
+  cleanup()
+  resetMessageCountsForTests()
+  useAppStore.setState(useAppStore.getInitialState(), true)
+})
+
+const readConversations = (): void => {
+  const { peer } = data.chat.conversationsByPeer
+  data.chat = {
+    ...data.chat,
+    conversationsByPeer: { peer: { ...peer, unreadCount: 0 } },
+    groups: data.chat.groups.map((group) => ({ ...group, unreadCount: 0 }))
+  }
+  data.listeners.forEach((listener) => listener())
+}
 const rowTotal = (): number =>
   [...useMessageCounts.getState().rows.values()].reduce((sum, count) => sum + count, 0)
 const messageTotal = (): number => selectUnreadMessageTotal(useMessageCounts.getState())
@@ -74,16 +127,15 @@ it('publishes each bot row its own pill and one unread-conversations total, dedu
   // Conversation cursors (1 DM + 3 group) and the bot's replies are unread conversations for the Dock; they
   // are no row's pill, and the legacy group's row is no conversation.
   expect(useMessageCounts.getState().rows.has('conversations')).toBe(false)
-  expect(useMessageCounts.getState().messages.get('conversations')).toBe(4)
-  expect(useMessageCounts.getState().messages.get('local/bot')).toBe(2)
+  expect(sumUnreadTargets(useMessageCounts.getState().targets.get('conversations') ?? [])).toBe(4)
+  expect(sumUnreadTargets(useMessageCounts.getState().targets.get('local/bot') ?? [])).toBe(2)
   expect(messageTotal()).toBe(6)
   expect(rowTotal()).toBe(2)
   data.chats = [...data.chats]
   rerender(<BotRowPill />)
   expect(container.textContent).toBe('2')
   expect(messageTotal()).toBe(6)
-  data.chat.groups[0]!.unreadCount = 0
-  data.chat.conversationsByPeer.peer.unreadCount = 0
+  act(readConversations)
   data.chats = data.chats.map((chat) => ({ ...chat, unread: false }))
   rerender(<BotRowPill />)
   expect(rowTotal()).toBe(0)
@@ -92,11 +144,82 @@ it('publishes each bot row its own pill and one unread-conversations total, dedu
 })
 
 it('does not count a terminal bell on a bot home with no unread chats', () => {
-  data.chat.groups[0]!.unreadCount = 0
-  data.chat.conversationsByPeer.peer.unreadCount = 0
+  act(readConversations)
   data.chats = []
   const { container } = render(<BotRowPill />)
   expect(rowTotal()).toBe(0)
   expect(messageTotal()).toBe(0)
   expect(container.querySelector('[data-unread-message-pill]')).toBeNull()
+})
+
+const botKeys = (): string[] =>
+  selectUnreadTargets(useMessageCounts.getState()).flatMap((target) =>
+    target.kind === 'bot' ? [target.chat.chatId] : []
+  )
+
+it.each([
+  ['a finished automation run', { origin: 'automation' }],
+  ['a closed chat', { closed: true }]
+] as const)('leaves out %s, which has no row to open', (_name, extra) => {
+  data.chats = [unreadChat('listed'), unreadChat('hidden', extra)]
+  render(<BotRowPill />)
+  expect(botKeys()).toEqual(['listed'])
+  expect(messageTotal()).toBe(1)
+  expect(rowTotal()).toBe(1)
+})
+
+it('counts a /clear successor once, under the root chat its row shows', () => {
+  data.chats = [unreadChat('root', { liveSessionId: 'successor' }), unreadChat('successor')]
+  render(<BotRowPill />)
+  expect(botKeys()).toEqual(['root'])
+  expect(messageTotal()).toBe(1)
+})
+
+it('counts a former Home, which its history row still opens', () => {
+  data.chats = [unreadChat('old-home', { origin: 'home', formerHomeAt: 5 })]
+  render(<BotRowPill />)
+  expect(botKeys()).toEqual(['old-home'])
+})
+
+it('counts no cached reply of a bot whose computer cannot be reached', () => {
+  data.offline = true
+  render(<BotRowPill />)
+  expect(messageTotal()).toBe(0)
+})
+
+it('counts only Home for a bot that keeps to a single session', () => {
+  data.bot = Object.assign({}, data.bot, {
+    chiefOfStaff: { ...DISABLED_CHIEF_OF_STAFF_CONFIG, singleSession: true }
+  })
+  data.chats = [unreadChat('home', { origin: 'home' }), unreadChat('side')]
+  render(<BotRowPill />)
+  expect(botKeys()).toEqual(['home'])
+})
+
+it('counts unread Listening tips only under a chat the bot lists', () => {
+  data.chats = [chat('heard', 'heard', 'side', {})]
+  const thread = (id: string) => ({ session: { id, bot: data.bot }, unread: 2 })
+  data.listening = { heard: thread('heard'), gone: thread('gone') }
+  render(<BotRowPill />)
+  expect(botKeys()).toEqual(['heard'])
+  expect(messageTotal()).toBe(2)
+})
+
+it('stops counting a bot once Bot options hide it, and counts it again when shown', () => {
+  data.bot = { ...data.bot, paused: true }
+  const view = useAppStore.getState().botSidebarView
+  render(<BotRowPill />)
+  expect(messageTotal()).toBe(2)
+  act(() => useAppStore.setState({ botSidebarView: { ...view, hidePausedBots: true } }))
+  expect(messageTotal()).toBe(0)
+  act(() => useAppStore.setState({ botSidebarView: view, botsVisibleHostIds: [] }))
+  expect(messageTotal()).toBe(0)
+  // Hide sleeping never hides an unread bot, so it stays counted.
+  act(() =>
+    useAppStore.setState({
+      botSidebarView: { ...view, hideSleepingBots: true },
+      botsVisibleHostIds: null
+    })
+  )
+  expect(messageTotal()).toBe(2)
 })

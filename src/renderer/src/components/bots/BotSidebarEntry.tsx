@@ -1,5 +1,5 @@
 import { TopicContext } from './use-chat-topics'
-import React, { memo, useEffect, useMemo, useState } from 'react'
+import React, { memo, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { shallow } from 'zustand/shallow'
 import { SidebarFoldBody, useSidebarFoldPresence } from '@/components/sidebar/SidebarFoldBody'
 import { useAppStore } from '@/store'
@@ -20,6 +20,7 @@ import {
   isOrdinaryBotChat
 } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotHomeFrontTab } from './use-bot-sidebar-older-chats'
 import { useBotChatInactiveOptions } from './use-bot-inactive-history'
@@ -170,6 +171,29 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
   const entryKey = botSidebarEntryKey(bot)
   const reveal = useBotsRevealRequest(entryKey)
   const scrollToChat = useBotsSidebarChatScroll()
+  // Whatever hides a listed chat's row: the bot's filter, or its folded group.
+  const uncoverChat = (chat: BotChatTreeChat): void => {
+    if (!matchesFilter(chat, topics.filter, pinnedBotChatIds)) {
+      topics.setFilter('all')
+    }
+    topics.expandChat(chat)
+  }
+  const unreadChatId = reveal?.expandChat ? reveal.target.chatId : undefined
+  const unreadChat = unreadChatId
+    ? chatTree.chats.find((chat) => matchesBotChatSession(chat, unreadChatId))
+    : undefined
+  const unreadNonce = unreadChat ? reveal?.nonce : undefined
+  const uncoverUnreadChat = useEffectEvent(() => {
+    if (unreadChat) {
+      uncoverChat(unreadChat)
+    }
+  })
+  // Once per request: a fold the owner closes while the scroll settles stays closed.
+  useEffect(() => {
+    if (unreadNonce !== undefined) {
+      uncoverUnreadChat()
+    }
+  }, [unreadNonce])
   const others = useBotOthersWorkScope(bot)
   const chatActivity = useMemo(
     () =>
@@ -230,10 +254,7 @@ export const BotSidebarEntry = memo(function BotSidebarEntry({
                         if (folded) {
                           toggleBot()
                         }
-                        if (!matchesFilter(chat, topics.filter, pinnedBotChatIds)) {
-                          topics.setFilter('all')
-                        }
-                        topics.expandChat(chat)
+                        uncoverChat(chat)
                         if (chat.chatId) {
                           scrollToChat(entryKey, chat.chatId)
                         }

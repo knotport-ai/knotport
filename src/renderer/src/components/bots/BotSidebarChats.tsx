@@ -161,6 +161,16 @@ export function BotSidebarChats({
       }
     }
   }, [revealNonce, holder, setBotChatFold, bot.hostId, bot.id])
+  // A former Home draws only under Home's open history.
+  const unreadHistoryNonce =
+    reveal?.expandChat && history.some(({ chat }) => chat.chatId === revealChatId)
+      ? reveal.nonce
+      : null
+  useEffect(() => {
+    if (unreadHistoryNonce !== null) {
+      setShowHistory(true)
+    }
+  }, [unreadHistoryNonce])
   const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
   const liveLineIds = useMemo(() => botLiveWorkspaceIds(chats), [chats])
   const revealHeld = useMemo(
