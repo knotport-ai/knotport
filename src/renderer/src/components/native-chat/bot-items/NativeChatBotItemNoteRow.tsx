@@ -27,6 +27,7 @@ import {
   NativeChatTranscriptTaskLinks,
   NATIVE_CHAT_TASK_LINK,
   NATIVE_CHAT_INLINE_CHIP,
+  NATIVE_CHAT_PILL_LABEL,
   NATIVE_CHAT_ROW_SHARE
 } from '../messages/events/native-chat-inline-chip'
 import { NativeChatAgentMessageBody } from '../messages/rows/NativeChatAgentMessageBody'
@@ -98,7 +99,7 @@ export function ItemChip({
           onClick={() => openChipItem(item.uid)}
         >
           <BotItemStatusGlyph status={item.status} />
-          <span className="min-w-0 truncate">{item.title}</span>
+          <span className={NATIVE_CHAT_PILL_LABEL}>{item.title}</span>
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
@@ -125,7 +126,7 @@ function ChatChip({ chat }: { chat: BotItemNoteLineChat }): React.JSX.Element {
       }}
     >
       <MessageSquare className="size-3 shrink-0" aria-hidden />
-      <span className="min-w-0 truncate">{chat.name}</span>
+      <span className={NATIVE_CHAT_PILL_LABEL}>{chat.name}</span>
     </button>
   )
 }

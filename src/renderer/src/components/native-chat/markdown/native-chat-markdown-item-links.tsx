@@ -10,6 +10,7 @@ import type { Components, ExtraProps } from 'react-markdown'
 import type { CommentMarkdownExtension } from '@/components/comment-markdown/CommentMarkdown'
 import {
   NativeChatTranscriptTaskLinks,
+  NATIVE_CHAT_PILL_LABEL,
   NATIVE_CHAT_TASK_LINK
 } from '../messages/events/native-chat-inline-chip'
 import {
@@ -115,7 +116,11 @@ export function createNativeChatItemLinkExtension(
       isCurrent,
       markMissing
     } = useResolvedBotItemLink(home, number, sessionId)
-    const label = inTranscript ? <span className="min-w-0 truncate">{children}</span> : children
+    const label = inTranscript ? (
+      <span className={NATIVE_CHAT_PILL_LABEL}>{children}</span>
+    ) : (
+      children
+    )
     const status = inTranscript
       ? BOT_ITEM_STATUSES.find((value) => value === (resolved?.status ?? pendingStatus))
       : null
