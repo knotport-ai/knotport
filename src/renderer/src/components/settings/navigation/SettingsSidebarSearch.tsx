@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent, type RefObject, type UIEvent } from 'react'
-import { Search, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { Search } from '@/components/icons/motion-line-icons'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import { cn } from '@/lib/class-names'

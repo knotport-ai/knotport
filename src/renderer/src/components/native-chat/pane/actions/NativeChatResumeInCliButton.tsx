@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { SquareTerminal } from 'lucide-react'
+import { SquareTerminal } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'

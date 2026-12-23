@@ -1,4 +1,5 @@
-import { Mic, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
+import { Mic } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'

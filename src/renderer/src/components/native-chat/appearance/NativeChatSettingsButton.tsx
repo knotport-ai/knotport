@@ -1,4 +1,5 @@
-import { Minus, Plus, RotateCcw, Settings } from 'lucide-react'
+import { Minus, Plus, RotateCcw } from 'lucide-react'
+import { Settings } from '@/components/icons/motion-line-icons'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '../../../store/index'
 import { formatPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'

@@ -1,7 +1,8 @@
 import { MessageEditField, useMessageEdit } from '../people/message-edit'
 import { MentionComposerColumn } from './composer/MentionComposerColumn'
 // Lightweight conversation header and composer chrome for 1:1 People direct chat.
-import { ArrowUp, AtSign, X } from 'lucide-react'
+import { ArrowUp, X } from 'lucide-react'
+import { AtSign } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'

@@ -14,19 +14,19 @@ import { getWorkspaceCleanupSettingsSearchEntries } from '@/components/settings/
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
+import { BrushCleaning } from 'lucide-react'
 import {
   Blocks,
   Bot,
-  BrushCleaning,
-  CircleUserRound,
   ListChecks,
   Mic,
   MousePointerClick,
   Network,
   Plug,
-  SlidersHorizontal,
-  UserCog
-} from 'lucide-react'
+  Sliders,
+  UserCog,
+  UserRound
+} from '@/components/icons/motion-line-icons'
 import {
   showsDesktopOnlySettings,
   type SettingsNavigationBuildOptions
@@ -165,7 +165,7 @@ export function buildSetupSettingsSections(
               'settings.knotportAccount.descriptionDesktop',
               'Manage your profile, sign-in options and devices.'
             ),
-            icon: CircleUserRound,
+            icon: UserRound,
             searchEntries: getKnotportAccountSettingsSearchEntries(),
             group: 'setup'
           }
@@ -202,7 +202,7 @@ export function buildSetupSettingsSections(
         'auto.hooks.useSettingsNavigationMetadata.2cd4ea75da',
         'Workspace defaults, app setup, and maintenance.'
       ),
-      icon: SlidersHorizontal,
+      icon: Sliders,
       searchEntries: getGeneralPaneSearchEntries({ includeProjectRuntime: isLocalWindowsHost }),
       group: 'setup'
     },

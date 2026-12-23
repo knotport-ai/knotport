@@ -17,14 +17,14 @@ import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import {
   CalendarClock,
-  History,
   GitBranch,
   Globe,
+  History,
   PanelsTopLeft,
   Play,
   SquareTerminal,
   TabletSmartphone
-} from 'lucide-react'
+} from '@/components/icons/motion-line-icons'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportTasksIcon } from '@/components/icons/KnotportTasksIcon'
 import {

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { ListChecks } from 'lucide-react'
+import { ListChecks } from '@/components/icons/motion-line-icons'
 import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-guide-progress'
 
 export function SettingsSetupGuideNavRow({

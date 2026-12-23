@@ -1,4 +1,4 @@
-import { Inbox, UserPlus } from 'lucide-react'
+import { Inbox, UserPlus } from '@/components/icons/motion-line-icons'
 import {
   SidebarSectionHeader,
   type SidebarSectionFold

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { History } from 'lucide-react'
+import { History } from '@/components/icons/motion-line-icons'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'

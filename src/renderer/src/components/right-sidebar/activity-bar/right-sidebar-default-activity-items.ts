@@ -3,13 +3,13 @@ import {
   Bot,
   Files,
   GitBranch,
-  House,
-  ListChecks,
   History,
+  Home,
+  ListChecks,
   Plug,
   Users,
   Workflow
-} from 'lucide-react'
+} from '@/components/icons/motion-line-icons'
 import type { Translate } from '@/i18n/use-translate'
 import { AgentSessionHistoryIcon } from './agent-session-history-icon'
 import type { ActivityBarItem } from './activity-bar-buttons'
@@ -54,7 +54,7 @@ export function getDefaultRightSidebarActivityItems({
     },
     {
       id: 'bot-activity',
-      icon: showsHomeTab ? House : Activity,
+      icon: showsHomeTab ? Home : Activity,
       title: showsHomeTab ? t('bots.items.tab', 'Home') : t('bots.activity.title', 'Activity'),
       shortcut: '',
       botOnly: true,

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, FolderTree, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, FolderTree } from 'lucide-react'
+import { Sliders } from '@/components/icons/motion-line-icons'
 import { useShallow } from 'zustand/react/shallow'
 import {
   getRepoExecutionHostId,
@@ -155,7 +156,7 @@ function SettingsProjectGroupScriptsRow({
       className={navItemClassName(active)}
       title={pathTooltip}
     >
-      <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
+      <Sliders className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">
         {t('settings.projects.scripts', 'Scripts')}
         {showHostSuffix && hostLabel ? (

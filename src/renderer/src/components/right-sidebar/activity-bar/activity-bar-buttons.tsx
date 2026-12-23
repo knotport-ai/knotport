@@ -28,7 +28,7 @@ const LazyTopActivityOverflowMenuContent = lazyWithRetry(
 export type ActivityBarItem = {
   id: ActiveRightSidebarTab
   pluginKey?: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>
   title: string
   accessibleTitle?: string
   shortcut: string

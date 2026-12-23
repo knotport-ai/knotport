@@ -1,4 +1,4 @@
-import { Crosshair } from 'lucide-react'
+import { Crosshair } from '@/components/icons/motion-line-icons'
 import React from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

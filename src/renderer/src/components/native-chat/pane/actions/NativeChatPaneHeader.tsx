@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Columns2, MessageSquarePlus } from 'lucide-react'
+import { Columns2, MessageSquarePlus } from '@/components/icons/motion-line-icons'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

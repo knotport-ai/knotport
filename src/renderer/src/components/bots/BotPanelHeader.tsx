@@ -1,6 +1,7 @@
 // The top of a bot's Activity tab: its picture (edited in place), name, what it is doing now or does next,
 // and its settings.
-import { Copy, MoreHorizontal, Pause, Play, Settings, Share2, UserPlus } from 'lucide-react'
+import { Copy, MoreHorizontal, Pause, Play, Share2, UserPlus } from 'lucide-react'
+import { Settings } from '@/components/icons/motion-line-icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {

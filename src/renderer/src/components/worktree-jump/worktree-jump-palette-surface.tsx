@@ -204,6 +204,8 @@ export function WorktreeJumpPaletteSurface({
       )}
       <CommandList
         ref={controller.listRef}
+        // Settings results carry the motion icons; keep them still while the pointer or arrows move down the list.
+        data-kubai-still=""
         variant="palette"
         animateHeight
         aria-busy={showLoadingSkeleton || undefined}

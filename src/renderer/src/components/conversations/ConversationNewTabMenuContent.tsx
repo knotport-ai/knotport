@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import {
+  MENU_ICON_STROKE_WIDTH,
   FilePlus,
   Globe,
   MessageSquarePlus,
-  RotateCcw,
   Settings,
-  TerminalSquare
-} from 'lucide-react'
+  SquareTerminal
+} from '@/components/icons/motion-line-icons'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { OpenAgentSettingsMenuItem } from '@/components/agent/launch-menu/OpenAgentSettingsMenuItem'
 import { NewTabMenuContent } from '@/components/tab-bar/menu-fit/NewTabMenuContent'
@@ -167,7 +168,7 @@ export function ConversationNewTabMenuContent({
     {
       id: 'terminal',
       label: t('tabBar.createMenu.newTerminal', 'New terminal'),
-      icon: <TerminalSquare className="size-4" />
+      icon: <SquareTerminal className="size-4" />
     },
     {
       id: 'browser',
@@ -277,7 +278,10 @@ export function ConversationNewTabMenuContent({
               {tab.agent ? (
                 <AgentTypeIcon agentType={tab.agent} size={14} className="shrink-0" />
               ) : (
-                <MessageSquarePlus className="size-4 shrink-0 text-muted-foreground" />
+                <MessageSquarePlus
+                  className="size-4 shrink-0 text-muted-foreground"
+                  strokeWidth={MENU_ICON_STROKE_WIDTH}
+                />
               )}
               <span className="min-w-0 flex-1 truncate">{tab.title}</span>
               <span className="text-[11px] font-normal text-muted-foreground">

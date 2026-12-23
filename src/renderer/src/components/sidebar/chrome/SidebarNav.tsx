@@ -1,6 +1,6 @@
 import React from 'react'
 import { canPairMobile } from '../../mobile/mobile-availability'
-import { Search } from 'lucide-react'
+import { Search } from '@/components/icons/motion-line-icons'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'

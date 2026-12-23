@@ -25,6 +25,7 @@ const coreApp = [
   'LICENSE',
   'NOTICE',
   emojibaseLicense.file,
+  'resources/licenses/kubai-icons/LICENSE',
   'out/main/index.js',
   'out/main/daemon-entry.js',
   'out/preload/index.js',

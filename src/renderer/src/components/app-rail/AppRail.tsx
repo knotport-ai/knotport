@@ -1,5 +1,9 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CalendarClock, MessagesSquare } from 'lucide-react'
+import {
+  MENU_ICON_STROKE_WIDTH,
+  CalendarClock,
+  Messages
+} from '@/components/icons/motion-line-icons'
 import { selectUnreadMessageTotal, useMessageCounts } from '@/attention/unread/message-counts'
 import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
@@ -233,7 +237,7 @@ export function AppRail({
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.map((id) => ({
     id,
     label: destinationLabel(id),
-    icon: destinationIcon(id, 14, undefined, 'size-3.5'),
+    icon: destinationIcon(id, 14, MENU_ICON_STROKE_WIDTH, 'size-3.5'),
     shown: shownDestinationSet.has(id),
     onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
   }))
@@ -325,7 +329,7 @@ export function AppRail({
               destinations={foldedDestinations.map((id) => ({
                 id,
                 label: destinationLabel(id),
-                icon: destinationIcon(id, 14),
+                icon: destinationIcon(id, 14, MENU_ICON_STROKE_WIDTH),
                 current: destinationActive(id),
                 // Automations focuses its own title when opened.
                 ownsFocusOnOpen: id === 'automations',
@@ -358,11 +362,7 @@ function ChatRailIcon(): React.JSX.Element {
   const count = useMessageCounts(selectUnreadMessageTotal)
   return (
     <>
-      <MessagesSquare
-        size={APP_RAIL_ICON_SIZE}
-        strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-        aria-hidden
-      />
+      <Messages size={APP_RAIL_ICON_SIZE} strokeWidth={APP_RAIL_ICON_STROKE_WIDTH} aria-hidden />
       <UnreadMessagePill count={count} rail />
     </>
   )
