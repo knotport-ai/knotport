@@ -14,17 +14,24 @@ export function AppShellLeftColumn({
   layout,
   titlebarLeftControls,
   rail,
-  list
+  list,
+  statusBar
 }: {
   layout: LeftColumnLayout
   titlebarLeftControls: React.ReactNode
   rail: React.ReactNode
   list: React.ReactNode
+  /** The status strip at the foot of the list; it takes the list's width. */
+  statusBar?: React.ReactNode
 }): React.JSX.Element {
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
   // Keep both slots mounted across page changes so the list retains drafts and the rail retains focus.
   return (
-    <div data-app-left-column="" className="relative flex min-h-0 shrink-0 flex-row">
+    <div
+      data-app-left-column=""
+      data-sidebar-tinted={layout.leftSidebarStyle ? '' : undefined}
+      className="relative flex min-h-0 shrink-0 flex-row"
+    >
       {layout.showSidebar && shouldMount ? (
         <div
           className={`titlebar-left absolute top-0 left-0 z-10${
@@ -44,7 +51,7 @@ export function AppShellLeftColumn({
       {layout.showSidebar ? (
         <div
           data-left-column-list=""
-          className={`flex min-h-0 shrink-0${
+          className={`flex min-h-0 shrink-0 flex-col${
             layout.listHiddenByRailPage
               ? ' w-0 overflow-hidden'
               : shouldMount
@@ -52,7 +59,15 @@ export function AppShellLeftColumn({
                 : ''
           }`}
         >
-          {list}
+          <div className="flex min-h-0 flex-1">{list}</div>
+          {statusBar ? (
+            <div
+              className={`w-0 min-w-full shrink-0${layout.leftSidebarStyle ? ' bg-worktree-sidebar' : ''}`}
+              style={layout.leftSidebarStyle}
+            >
+              {statusBar}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

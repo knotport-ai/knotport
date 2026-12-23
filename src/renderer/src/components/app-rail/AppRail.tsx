@@ -287,13 +287,13 @@ export function AppRail({
 
   return (
     <AppRailFrame label={navigationLabel} style={style}>
-      {/* Leave room for the account button focus ring. */}
+      {/* The bottom padding puts the account picture on the line the status strip and the composers' last rows share. */}
       <div
         ref={attachToolbar}
         role="toolbar"
         aria-orientation="vertical"
         aria-label={toolsLabel}
-        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-1"
+        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-3.5"
         onKeyDownCapture={handleKeyDown}
         onFocus={handleFocus}
       >

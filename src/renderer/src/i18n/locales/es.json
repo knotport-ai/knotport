@@ -363,7 +363,8 @@
         "coral": "Coral",
         "glacier": "Azul glaciar",
         "milk": "Blanco leche",
-        "orange": "Naranja"
+        "orange": "Naranja",
+        "quiet": "Sereno"
       },
       "uiZoom": {
         "zoomOut": "Alejar",

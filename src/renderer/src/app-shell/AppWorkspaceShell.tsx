@@ -13,6 +13,8 @@ import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
 import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
+import { AppStatusBar } from './AppStatusBar'
+import { hasCustomTitleBar } from './chrome/app-window-chrome'
 import { AppRail } from '../components/app-rail/AppRail'
 import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
@@ -31,7 +33,6 @@ import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
-import { SETTINGS_SIDEBAR_WIDTH } from '../components/settings/navigation/settings-sidebar-width'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -227,18 +228,10 @@ export function AppWorkspaceShell(props: {
 
   // With a titlebar above, the content column starts at the pane panel's top edge (main.css [data-shell-card-top]).
   const contentStartsAtCardTop = !layout.leftTitlebarChromeLayout.shouldMount
-  // A full page meeting the docked rail leaves the seam to the rail's own divider, as the workspace list does.
-  const contentMeetsRail =
-    !(layout.showSidebar && layout.sidebarOpen) &&
-    !layout.workspaceChromeActive &&
-    !layout.creationLayoutActive
   const settingsActive = layout.activeView === 'settings'
-  // Under the sidebar glass the header row continues the glass over the rail, and over Settings' nav too.
-  const titlebarGlassWidth = layout.appRailWidth + (settingsActive ? SETTINGS_SIDEBAR_WIDTH : 0)
-  const titlebarGlassStyle:
-    | (React.CSSProperties & { '--titlebar-glass-width': string })
-    | undefined =
-    titlebarGlassWidth > 0 ? { '--titlebar-glass-width': `${titlebarGlassWidth}px` } : undefined
+  // Window controls and the floating left header reach over the cards' top edge (main.css [data-shell-flush-top]).
+  const cardsMeetWindowTop =
+    hasCustomTitleBar || contentStartsAtCardTop || layout.leftTitlebarChromeLayout.isFloating
 
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
@@ -252,22 +245,19 @@ export function AppWorkspaceShell(props: {
         'The app is still running. Retry the shell or use the menu to report the crash details.'
       )}
     >
-      {/* The frame draws one card around the panes (main.css [data-shell-card]) so tabs
-          and sidebar look the same either way; the content column paints nothing of its own. */}
+      {/* The frame paints the window's glass; the content column and the right sidebar are cards on it
+          (main.css [data-shell-card]). */}
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
+        data-shell-flush-top={cardsMeetWindowTop ? '' : undefined}
         data-peek-open={stage?.mode === 'peek' ? '' : undefined}
       >
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
           {!layout.leftTitlebarChromeLayout.shouldMount ? (
-            <div
-              className="titlebar"
-              data-titlebar-glass={titlebarGlassStyle ? '' : undefined}
-              style={titlebarGlassStyle}
-            >
+            <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
                 // Why: a rail page lays the left segment out as Workspaces does for the saved state, so Back/Forward
@@ -298,12 +288,12 @@ export function AppWorkspaceShell(props: {
                 />
               }
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              statusBar={<AppStatusBar floatingTerminalOpen={floatingWorkspace.open} docked />}
             />
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
               data-workspace-shell-content=""
               data-shell-card-top={contentStartsAtCardTop ? '' : undefined}
-              data-shell-content-at-rail={contentMeetsRail ? '' : undefined}
               data-shell-content-settings={settingsActive ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}

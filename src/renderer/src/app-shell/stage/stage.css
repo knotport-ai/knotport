@@ -19,7 +19,7 @@
   margin: auto;
   width: min(75vw, 1440px);
   height: min(88vh, calc(100vh - 32px));
-  background: var(--shell-frame);
+  background: var(--shell-card-surface);
   border-radius: 16px;
   box-shadow:
     0 28px 84px rgb(0 0 0 / 24%),
@@ -138,7 +138,7 @@
 }
 
 [data-browser-peek] {
-  --pane-header: color-mix(in srgb, var(--shell-frame) 56%, var(--background));
+  --pane-header: color-mix(in srgb, var(--shell-card-surface) 56%, var(--background));
 }
 
 [data-browser-peek],

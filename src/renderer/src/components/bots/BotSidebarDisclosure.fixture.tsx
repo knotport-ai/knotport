@@ -5,7 +5,7 @@ import { ActivityUnreadProjectionHost } from '@/components/activity/inbox/Activi
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { useFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
 import { LinkRoutingPreferenceDialogProvider } from '@/components/link-actions/link-routing-preference-dialog'
-import { StatusBar } from '@/components/status-bar/StatusBar'
+import { AppStatusBar } from '@/app-shell/AppStatusBar'
 import { FIXTURE_REPO, makeWorktree } from '@/components/sidebar/worktree-card-slot-fixture-seeds'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import {
@@ -42,7 +42,7 @@ function Workspace(): React.JSX.Element {
       <ConfirmationDialogProvider>
         <LinkRoutingPreferenceDialogProvider>
           <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
-          <StatusBar floatingTerminalOpen={floatingWorkspace.open} />
+          <AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />
           {pin ? <ActivityUnreadProjectionHost /> : null}
         </LinkRoutingPreferenceDialogProvider>
       </ConfirmationDialogProvider>

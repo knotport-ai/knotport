@@ -14,8 +14,8 @@ import type {
 import type { GroupConversationView } from '../../../../shared/conversations/chat-view'
 import { ConversationQuotePreviewBar } from '../conversations/message-actions/ConversationQuotePreviewBar'
 import type { MessageQuoteReference } from '../conversations/message-actions/message-quote-model'
+import { ComposerHolidayTool } from '@/components/native-chat/composer/holiday/ComposerHolidayDecoration'
 import { NativeChatAttachButton } from '../native-chat/composer/controls/NativeChatAttachButton'
-import { NativeChatComposerFooter } from '../native-chat/composer/controls/NativeChatComposerFooter'
 import { NativeChatComposerPrimaryButton } from '../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../native-chat/composer/controls/NativeChatDictationButton'
 import {
@@ -136,13 +136,14 @@ export function UnifiedGroupComposer({
     })
   }
   return (
-    <NativeChatComposerColumn>
+    <NativeChatComposerColumn contextRow={false}>
       <MentionComposerColumn
         data-group-composer-column=""
         className="relative mx-auto w-full max-w-(--chat-content-max-width)"
       >
         {aboveComposer}
         <NativeChatComposerCard
+          contextRow={false}
           voiceActive={isVoiceRailActive && !edit?.target}
           popover={
             mentionOpen && !edit?.target ? (
@@ -186,6 +187,7 @@ export function UnifiedGroupComposer({
                   >
                     <AtSign className="size-3.5" />
                   </Button>
+                  <ComposerHolidayTool />
                 </>
               }
             />
@@ -273,6 +275,7 @@ export function UnifiedGroupComposer({
                       {t('people.chat.mention', 'Mention')}
                     </TooltipContent>
                   </Tooltip>
+                  <ComposerHolidayTool />
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <NativeChatDictationButton
@@ -295,8 +298,6 @@ export function UnifiedGroupComposer({
             </div>
           </div>
         </NativeChatComposerCard>
-        {/* The bot composer's context row height, so group and bot composers end at the same line. */}
-        <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
       </MentionComposerColumn>
     </NativeChatComposerColumn>
   )

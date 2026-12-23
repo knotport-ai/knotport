@@ -778,7 +778,8 @@
         "coral": "Corail",
         "glacier": "Bleu glacier",
         "milk": "Blanc lait",
-        "orange": "Orange"
+        "orange": "Orange",
+        "quiet": "Calme"
       },
       "uiZoom": {
         "zoomOut": "Zoom arrière",

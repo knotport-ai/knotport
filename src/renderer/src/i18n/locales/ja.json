@@ -359,7 +359,8 @@
         "coral": "コーラル",
         "glacier": "グレイシャーブルー",
         "milk": "ミルクホワイト",
-        "orange": "オレンジ"
+        "orange": "オレンジ",
+        "quiet": "クワイエット"
       },
       "tilingWindowMode": {
         "title": "タイル型ウィンドウマネージャーモード",

@@ -336,13 +336,13 @@ function RightSidebarInner(): React.JSX.Element {
     >
       <div
         ref={containerRef}
-        // main.css [data-shell-card] lets the open panel reach the window's right edge.
-        data-right-sidebar-open={rightSidebarOpen || panelMounted ? '' : undefined}
+        // main.css [data-shell-card] draws the open panel as a card and drops its gap as it closes.
+        data-right-sidebar-open={rightSidebarOpen ? 'open' : panelMounted ? 'closing' : undefined}
         className={cn(
           'relative flex-shrink-0 flex flex-row',
           isResizing || stage?.mode === 'dock'
             ? 'transition-none'
-            : 'transition-[width,margin-right] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+            : 'transition-[width,margin-left] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
           // Allow the open resize handle to overflow; at width zero, clip mounted content and icons.
           rightSidebarOpen ? 'overflow-visible' : 'overflow-hidden'
         )}

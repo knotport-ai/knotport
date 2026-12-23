@@ -152,13 +152,17 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
   )
 }
 
-/** The anchored Phone pairing popover, opened from the rail's Phone button beside live chat. */
-export function PhonePairingPopoverContent(): React.JSX.Element {
+/** The anchored Phone pairing popover: it opens above the status strip's button, or beside the rail's. */
+export function PhonePairingPopoverContent({
+  side = 'right'
+}: {
+  side?: 'right' | 'top'
+}): React.JSX.Element {
   const titleId = useId()
   return (
     <PopoverContent
       id={PHONE_PAIRING_POPOVER_ID}
-      side="right"
+      side={side}
       align="end"
       sideOffset={8}
       collisionPadding={8}

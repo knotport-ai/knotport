@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ModalBoundary, OverlayBoundary } from './root-surfaces/app-root-surface-boundaries'
 import { OnboardingLanguageLoading } from '../components/onboarding/OnboardingLanguageLoading'
+import { AppStatusBar } from './AppStatusBar'
 import { useLanguageReadiness } from '../i18n/language-readiness'
 import { memo, Suspense } from 'react'
 import { createPortal } from 'react-dom'
@@ -45,9 +46,6 @@ import type { OnboardingGate } from './startup/use-onboarding-and-feature-tips'
 const QuickOpen = lazy(() => import('../components/file-actions/quick-open/QuickOpen'))
 const WorkspaceCleanupDialog = lazy(
   () => import('../components/workspace-cleanup/WorkspaceCleanupDialog')
-)
-const StatusBar = lazy(() =>
-  import('../components/status-bar/StatusBar').then((module) => ({ default: module.StatusBar }))
 )
 const SetupGuideModal = lazy(() => import('../components/setup-guide/SetupGuideModal'))
 const FeatureWallModal = lazy(() => import('../components/feature-wall/FeatureWallModal'))
@@ -130,7 +128,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
   const listening = useListening((s) => s.sequence > 0)
   const voiceEnabled = useAppStore(selectAppRootSurfaceVoiceEnabled)
   const petEnabled = useAppStore(selectAppRootSurfacePetEnabled)
-  const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const persistedUIReady = useAppStore((s) => s.persistedUIReady)
   const petVisible = useAppStore((s) => s.petVisible)
   const dictationState = useAppStore((s) => s.dictationState)
@@ -162,20 +159,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
           </OverlayBoundary>
         </Suspense>
       ) : null}
-      {statusBarVisible ? (
-        <Suspense
-          fallback={<div data-knotport-status-bar="" className="h-6 min-h-[24px] shrink-0" />}
-        >
-          <OverlayBoundary
-            boundaryId="overlay.status-bar"
-            resetKey={activeView}
-            title={t('auto.App.2e8ff36f94', 'The status bar hit an error.')}
-            description={t('auto.App.8a023cea1f', 'Retry the status bar to remount its controls.')}
-          >
-            <StatusBar floatingTerminalOpen={floatingWorkspace.open} />
-          </OverlayBoundary>
-        </Suspense>
-      ) : null}
+      <AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />
       {/* Keep Create in the entry bundle so a stale lazy chunk cannot strand users. */}
       {activeModal === 'new-workspace-composer' ? (
         <ModalBoundary boundaryId="modal.new-workspace-composer" resetKey>

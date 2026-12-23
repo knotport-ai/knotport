@@ -10,6 +10,7 @@ import { useAppStore } from '../../store/index'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
 import { associatedTabUsesWorkbench } from '@/components/conversations/ConversationAssociatedTabPane'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
+import { viewHasSidebar } from './status-bar-dock'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import {
   APP_RAIL_WIDTH,
@@ -106,8 +107,7 @@ export function useAppChromeLayout() {
   const workspaceChromeActive =
     activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
   // Activity/Space own full pages and hide the workspace sidebar.
-  const showSidebar =
-    activeView !== 'settings' && activeView !== 'activity' && activeView !== 'space'
+  const showSidebar = viewHasSidebar(activeView)
   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
   const stackedSidebarOpen =
     !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen

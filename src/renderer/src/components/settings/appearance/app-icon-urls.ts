@@ -8,6 +8,8 @@ import glacierLight from '../../../assets/app-icons/glacier-light.webp?url'
 import glacierDark from '../../../assets/app-icons/glacier-dark.webp?url'
 import milkLight from '../../../assets/app-icons/milk-light.webp?url'
 import milkDark from '../../../assets/app-icons/milk-dark.webp?url'
+import quietLight from '../../../assets/app-icons/quiet-light.webp?url'
+import quietDark from '../../../assets/app-icons/quiet-dark.webp?url'
 import {
   normalizeAppIconId,
   type AppIconId
@@ -18,7 +20,8 @@ const icons = {
   caramel: { light: caramelLight, dark: caramelDark },
   coral: { light: coralLight, dark: coralDark },
   glacier: { light: glacierLight, dark: glacierDark },
-  milk: { light: milkLight, dark: milkDark }
+  milk: { light: milkLight, dark: milkDark },
+  quiet: { light: quietLight, dark: quietDark }
 } satisfies Record<AppIconId, { light: string; dark: string }>
 
 export function getBuiltInAppIconUrl(value: unknown, isDark = false): string {

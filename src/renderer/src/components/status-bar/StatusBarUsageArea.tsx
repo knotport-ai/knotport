@@ -42,9 +42,12 @@ type StatusBarController = NonNullable<ReturnType<typeof useStatusBarController>
 
 /** The status bar's usage chips, their roster popover and the refresh button. */
 export function StatusBarUsageArea({
-  controller
+  controller,
+  docked = false
 }: {
   controller: StatusBarController
+  /** The sidebar strip is narrow, so usage gives the utility buttons more of it. */
+  docked?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [usageAreaRef, usageWidths] = useUsageRowWidths()
@@ -107,7 +110,7 @@ export function StatusBarUsageArea({
       data-usage-area=""
       className={cn(
         'relative flex flex-1 items-center overflow-clip [overflow-clip-margin:3px] text-[11px]',
-        hasVisibleUsageMeters ? 'min-w-16' : 'min-w-0'
+        !hasVisibleUsageMeters ? 'min-w-0' : docked ? 'min-w-10' : 'min-w-16'
       )}
     >
       <div data-usage-row="" className="flex shrink-0 items-center gap-3">

@@ -28,7 +28,8 @@ vi.mock('@/store/index', async () => {
       activeView: 'terminal',
       sidebarBody: 'workspaces',
       sidebarOpen: true,
-      updateStatus: { state: 'idle' }
+      updateStatus: { state: 'idle' },
+      statusBarVisible: false
     }))
   }
 })
@@ -128,6 +129,8 @@ beforeEach(() => {
   replacePairedMobileDevices([])
   useAppStore.setState({
     activeView: 'terminal',
+    // The status strip carries Phone while it is on screen; the rail takes over only without it.
+    statusBarVisible: false,
     openSettingsPage,
     openSettingsTarget,
     setActiveView: (activeView) => useAppStore.setState({ activeView }),
@@ -168,12 +171,20 @@ it('puts Phone in the bottom cluster right above the account button, never in th
   expect(phone.classList.contains('size-7')).toBe(true)
   expect(phone.classList.contains('hover:bg-worktree-sidebar-foreground/6')).toBe(true)
   expect([...phone.classList].some((token) => token.startsWith('bg-'))).toBe(false)
-  const icon = phone.querySelector('[data-phone-rail-icon]')
+  const icon = phone.querySelector('[data-phone-pairing-icon]')
   expect(icon?.getAttribute('width')).toBe('24')
   expect(icon?.getAttribute('height')).toBe('24')
   expect(icon?.getAttribute('fill')).toBe('none')
   expect(icon?.getAttribute('aria-hidden')).toBe('true')
   expect(phone.getAttribute('aria-expanded')).toBe('false')
+})
+
+it('leaves Phone to the status strip while the status bar is on', () => {
+  useAppStore.setState({ statusBarVisible: true })
+  renderRail()
+  expect(railItemIds()).not.toContain('phone')
+  act(() => setPhonePairingPopoverOpen(true))
+  expect(railItemIds()).not.toContain('phone')
 })
 
 it('shows the paired indicator only while a saved phone is present', () => {

@@ -45,7 +45,7 @@ function Scene({ chatWidth = 300 }: { chatWidth?: number }): React.JSX.Element {
             Hi, I&apos;m Marketing - X - Manager. What would you like me to work on first?
           </p>
           {/* The real composer's footprint: its box, the workspace footer row, then pb-4. */}
-          <div className="mt-auto px-3 pt-2 pb-4">
+          <div className="mt-auto px-3 pt-2 pb-[17px]">
             <div className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-muted-foreground">
               Ask anything, @ or /
               <div className="mt-2 flex items-center justify-between">
@@ -55,7 +55,7 @@ function Scene({ chatWidth = 300 }: { chatWidth?: number }): React.JSX.Element {
                 <span className="grid size-6 place-items-center rounded-full bg-muted">↑</span>
               </div>
             </div>
-            <div className="mt-1 flex h-5.5 items-center px-3 text-2xs text-muted-foreground">
+            <div className="mt-[9px] flex h-5.5 items-center px-3 text-2xs text-muted-foreground">
               main · Folder
             </div>
           </div>

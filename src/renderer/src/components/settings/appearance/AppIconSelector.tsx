@@ -23,7 +23,7 @@ export function AppIconSelector({ value, onChange }: AppIconSelectorProps): Reac
     <div
       role="radiogroup"
       aria-label={t('auto.components.settings.AppearancePane.907888cd09', 'App icon')}
-      className="mx-auto grid w-full max-w-[560px] grid-cols-5 gap-2"
+      className="mx-auto grid w-full max-w-[600px] grid-cols-6 gap-2"
     >
       {APP_ICON_OPTIONS.map(({ id, label }) => (
         // Why data-app-icon: main.css gives the option its own icon's accent, so each ring and check

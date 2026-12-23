@@ -1,10 +1,7 @@
 import React from 'react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { isWorkspaceBoardKeepOpenTarget } from './use-workspace-kanban-outside-dismiss'
-import {
-  STATUS_BAR_RESERVE_HEIGHT,
-  WORKSPACE_TOP_CHROME_HEIGHT
-} from '../../../../app-shell/chrome/workspace-chrome-metrics'
+import { workspaceDrawerInsets } from '../../../../app-shell/chrome/workspace-chrome-metrics'
 import { resolveSidebarDrawerLeftEdge } from '../../chrome/sidebar-drawer-left-edge'
 import { APP_RAIL_WIDTH } from '@/components/app-rail/app-rail-layout'
 import { trackWorkspaceBoardBounds, workspaceBoardSheetWidth } from './workspace-board-sheet-bounds'
@@ -39,7 +36,7 @@ export default function WorkspaceKanbanSheet({
     sidebarWidth,
     railWidth: APP_RAIL_WIDTH
   })
-  const drawerBottom = `${statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0}px`
+  const drawerInsets = workspaceDrawerInsets({ sidebarOpen, statusBarVisible })
   const keepOpenForOutsideEvent = (event: {
     preventDefault: () => void
     detail: { originalEvent: Event }
@@ -78,16 +75,16 @@ export default function WorkspaceKanbanSheet({
         ref={trackWorkspaceBoardBounds}
         className="workspace-kanban-sheet-content bg-worktree-sidebar p-0 sm:max-w-none"
         overlayStyle={{
-          top: WORKSPACE_TOP_CHROME_HEIGHT,
-          bottom: drawerBottom,
+          top: drawerInsets.top,
+          bottom: drawerInsets.bottom,
           left: drawerLeftCss,
           pointerEvents: 'none'
         }}
         style={{
           ...leftSidebarStyle,
           left: drawerLeftCss,
-          top: WORKSPACE_TOP_CHROME_HEIGHT,
-          bottom: drawerBottom,
+          top: drawerInsets.top,
+          bottom: drawerInsets.bottom,
           height: 'auto',
           width: workspaceBoardSheetWidth(drawerLeftCss)
         }}

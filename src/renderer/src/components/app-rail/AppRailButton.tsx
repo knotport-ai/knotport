@@ -64,7 +64,9 @@ export function AppRailButton({
         'flex size-7 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar [&>svg]:transition-opacity',
         // Why svg opacity, not an alpha color: per-stroke alpha brightens where strokes overlap.
         active
-          ? 'text-foreground'
+          ? activePage
+            ? 'text-theme-accent-ink'
+            : 'text-foreground'
           : 'text-muted-foreground data-[state=open]:text-foreground [&>svg]:opacity-80 hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 forced-colors:[&>svg]:opacity-100',
         tile &&
           (active

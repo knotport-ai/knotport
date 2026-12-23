@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -253,54 +254,102 @@ function useHolidaySeason(mode: HolidayDecorations) {
   return showHolidayDecorations(mode, today)
 }
 
+function useHolidaySwitch(): { enabled: boolean; label: string; toggle: () => void } {
+  const t = useTranslate()
+  const mode = useAppStore((state) => state.settings?.holidayDecorations ?? 'auto')
+  const updateSettings = useAppStore((state) => state.updateSettings)
+  const enabled = useHolidaySeason(mode)
+  return {
+    enabled,
+    label: enabled
+      ? t('holiday.disable', 'Turn off holiday decorations')
+      : t('holiday.enable', 'Turn on holiday decorations'),
+    toggle: () => void updateSettings({ holidayDecorations: enabled ? 'off' : 'on' })
+  }
+}
+
+function SnowflakeIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <line x1="12" y1="2.5" x2="12" y2="21.5" />
+      <line x1="3.8" y1="7.2" x2="20.2" y2="16.8" />
+      <line x1="20.2" y1="7.2" x2="3.8" y2="16.8" />
+      <polyline points="9.5 4.8 12 7.2 14.5 4.8" />
+      <polyline points="9.5 19.2 12 16.8 14.5 19.2" />
+      <polyline points="5.2 10.6 7.8 9.6 6.8 6.9" />
+      <polyline points="18.8 13.4 16.2 14.4 17.2 17.1" />
+      <polyline points="17.2 6.9 16.2 9.6 18.8 10.6" />
+      <polyline points="6.8 17.1 7.8 14.4 5.2 13.4" />
+    </svg>
+  )
+}
+
+/** The snowflake switch as a composer tool, for composers with no context row to hold it. */
+export function ComposerHolidayTool(): React.JSX.Element {
+  const { enabled, label, toggle } = useHolidaySwitch()
+  return (
+    <Button
+      type="button"
+      variant="composer-icon"
+      size="composer-icon"
+      data-composer-holiday-tool=""
+      aria-pressed={enabled}
+      aria-label={label}
+      title={label}
+      // Keep focus (and an open menu's keyboard) in the composer.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={toggle}
+    >
+      <SnowflakeIcon />
+    </Button>
+  )
+}
+
 /** The holiday decorations under a composer card: a zero-height line on the card's bottom edge.
  *  A white and ice-blue snowbank has settled along the card's bottom rim, glinting, shimmering and
  *  losing wisps of snow to the wind; snow falls softly across the strip under the card (behind the
  *  context row's labels, which stay crisp and clickable); the snowflake switch sits at the far left
  *  of that row, beside its first item. Nothing above the card changes, so the transcript, its menus
- *  and prompts never make room for them, and only the switch takes the pointer. */
-export function ComposerHolidayDecoration() {
-  const t = useTranslate()
-  const mode = useAppStore((state) => state.settings?.holidayDecorations ?? 'auto')
-  const updateSettings = useAppStore((state) => state.updateSettings)
-  const enabled = useHolidaySeason(mode)
-  const label = enabled
-    ? t('holiday.disable', 'Turn off holiday decorations')
-    : t('holiday.enable', 'Turn on holiday decorations')
+ *  and prompts never make room for them, and only the switch takes the pointer.
+ *
+ *  With no context row there is no strip to snow on: the bank lies lower in the shallower padding,
+ *  and the switch is a tool in the card's own row (ComposerHolidayTool). */
+export function ComposerHolidayDecoration({
+  contextRow = true
+}: {
+  contextRow?: boolean
+}): React.JSX.Element {
+  const { enabled, label, toggle } = useHolidaySwitch()
   return (
-    <div className="composer-holiday" data-composer-holiday="">
-      {enabled && <Snowfall />}
+    <div
+      className="composer-holiday"
+      data-composer-holiday=""
+      data-composer-holiday-low={contextRow ? undefined : ''}
+    >
+      {enabled && contextRow && <Snowfall />}
       {enabled && <Snowbank />}
-      <button
-        type="button"
-        className="snowflake-toggle"
-        aria-pressed={enabled}
-        aria-label={label}
-        title={label}
-        // Keep focus (and an open menu's keyboard) in the composer.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => void updateSettings({ holidayDecorations: enabled ? 'off' : 'on' })}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {contextRow && (
+        <button
+          type="button"
+          className="snowflake-toggle"
+          aria-pressed={enabled}
+          aria-label={label}
+          title={label}
+          // Keep focus (and an open menu's keyboard) in the composer.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={toggle}
         >
-          <line x1="12" y1="2.5" x2="12" y2="21.5" />
-          <line x1="3.8" y1="7.2" x2="20.2" y2="16.8" />
-          <line x1="20.2" y1="7.2" x2="3.8" y2="16.8" />
-          <polyline points="9.5 4.8 12 7.2 14.5 4.8" />
-          <polyline points="9.5 19.2 12 16.8 14.5 19.2" />
-          <polyline points="5.2 10.6 7.8 9.6 6.8 6.9" />
-          <polyline points="18.8 13.4 16.2 14.4 17.2 17.1" />
-          <polyline points="17.2 6.9 16.2 9.6 18.8 10.6" />
-          <polyline points="6.8 17.1 7.8 14.4 5.2 13.4" />
-        </svg>
-      </button>
+          <SnowflakeIcon />
+        </button>
+      )}
     </div>
   )
 }

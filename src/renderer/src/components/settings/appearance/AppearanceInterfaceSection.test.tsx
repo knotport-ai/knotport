@@ -52,15 +52,15 @@ describe('Appearance color mode simplification', () => {
     expect(themeEntry?.keywords).not.toContain('match terminal')
   })
 
-  it('shows all five named app icons as one radio group', () => {
+  it('shows all six named app icons as one radio group', () => {
     const onChange = vi.fn()
     render(<AppIconSelector value="coral" onChange={onChange} />)
     expect(screen.getByRole('radiogroup', { name: 'App icon' })).toBeTruthy()
     const radios = screen.getAllByRole('radio') as HTMLInputElement[]
-    expect(radios).toHaveLength(5)
+    expect(radios).toHaveLength(6)
     expect(new Set(radios.map((radio) => radio.name)).size).toBe(1)
     expect(radios.filter((radio) => radio.checked).map((radio) => radio.value)).toEqual(['coral'])
-    for (const name of ['Orange', 'Caramel', 'Coral', 'Glacier Blue', 'Milk White']) {
+    for (const name of ['Orange', 'Caramel', 'Coral', 'Glacier Blue', 'Milk White', 'Quiet']) {
       expect(screen.getByRole('radio', { name })).toBeTruthy()
     }
     fireEvent.click(screen.getByRole('radio', { name: 'Glacier Blue' }))
@@ -73,7 +73,7 @@ describe('Appearance color mode simplification', () => {
 
   it("rings and checks each option in its own icon's accent, not the foreground", () => {
     render(<AppIconSelector value="caramel" onChange={() => {}} />)
-    for (const id of ['orange', 'caramel', 'coral', 'glacier', 'milk']) {
+    for (const id of ['orange', 'caramel', 'coral', 'glacier', 'milk', 'quiet']) {
       const option = screen.getByRole('radio', { name: new RegExp(`^${id}`, 'i') })
       const label = option.closest('label')
       // main.css scopes that icon's --app-icon-accent-light/-dark to the option.

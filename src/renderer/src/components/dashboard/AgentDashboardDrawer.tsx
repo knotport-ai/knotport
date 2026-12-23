@@ -14,10 +14,7 @@ import {
   trackWorkspaceBoardBounds,
   workspaceBoardSheetWidth
 } from '../sidebar/workspace-board/surface/workspace-board-sheet-bounds'
-import {
-  STATUS_BAR_RESERVE_HEIGHT,
-  WORKSPACE_TOP_CHROME_HEIGHT
-} from '../../app-shell/chrome/workspace-chrome-metrics'
+import { workspaceDrawerInsets } from '../../app-shell/chrome/workspace-chrome-metrics'
 import { AgentDashboardSettingsMenu } from './settings/AgentDashboardSettingsMenu'
 import { useLiveDashboardSnapshot } from './snapshot/useLiveDashboardSnapshot'
 import { useAgentDashboardTelemetry } from './board/use-agent-dashboard-telemetry'
@@ -191,7 +188,7 @@ export function AgentDashboardDrawer({
     railWidth: APP_RAIL_WIDTH
   })
   // Reserve the same status-row space as App so the portal cannot cover its controls.
-  const drawerBottom = `${statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0}px`
+  const drawerInsets = workspaceDrawerInsets({ sidebarOpen, statusBarVisible })
 
   const guardSidebarInteraction = (
     event: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>
@@ -224,8 +221,8 @@ export function AgentDashboardDrawer({
         aria-describedby={undefined}
         className="workspace-kanban-sheet-content bg-worktree-sidebar p-0 sm:max-w-none"
         overlayStyle={{
-          top: WORKSPACE_TOP_CHROME_HEIGHT,
-          bottom: drawerBottom,
+          top: drawerInsets.top,
+          bottom: drawerInsets.bottom,
           left: drawerLeftCss,
           pointerEvents: 'none'
         }}
@@ -234,8 +231,8 @@ export function AgentDashboardDrawer({
           // Why: the board is a companion to the workspace sidebar, so it
           // expands from the sidebar edge instead of covering the sidebar.
           left: drawerLeftCss,
-          top: WORKSPACE_TOP_CHROME_HEIGHT,
-          bottom: drawerBottom,
+          top: drawerInsets.top,
+          bottom: drawerInsets.bottom,
           height: 'auto',
           width: workspaceBoardSheetWidth(drawerLeftCss)
         }}

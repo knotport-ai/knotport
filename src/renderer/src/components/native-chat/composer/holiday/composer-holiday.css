@@ -3,7 +3,7 @@
    moves. A white and ice-blue snowbank has settled inside the card's 9px bottom padding, under its
    controls: its underside is the card's own bottom contour, so it follows the 22px corners and never
    reaches past the card, and round each corner it thins away into the outline. Under the card lies
-   a strip: the context row (4px gap, 22px row) when the composer has one, then the dock's 16px
+   a strip: the context row (9px gap, 22px row) when the composer has one, then the dock's 17px
    bottom margin. Snow falls across that strip behind the row's labels, so the row stays crisp and
    clickable. The snowflake switch sits at the far left of the row, in its 12px inset beside the
    first item, styled like the row's own icons. Only the switch takes the pointer, and everything
@@ -23,14 +23,14 @@
   --holiday-glint-glow: rgba(92, 152, 240, 0.95);
   --holiday-switch-on: color-mix(in srgb, var(--chat-accent-ink) 82%, transparent);
   /* The strip under the card: just the dock's bottom margin, or the context row above it too. */
-  --holiday-strip: 16px;
+  --holiday-strip: 17px;
 
   position: relative;
   height: 0;
   pointer-events: none;
 }
 .composer-holiday:has(+ [data-composer-footer]) {
-  --holiday-strip: 42px;
+  --holiday-strip: 48px;
 }
 .dark .composer-holiday {
   --holiday-snow: rgba(232, 240, 255, 0.78);
@@ -188,7 +188,7 @@
   .snowflake-toggle {
     position: absolute;
     left: -11px;
-    top: 4px;
+    top: 9px;
     width: 22px;
     height: 22px;
     z-index: 1;
@@ -221,10 +221,20 @@
     height: 12px;
   }
 }
+/* No strip under the card: the bank settles half as deep, clear of the lower tool row. */
+.composer-holiday[data-composer-holiday-low] :is(.snowbank-art, .snowbank-glow, .snowbank-sparkle) {
+  transform: translateY(4px);
+}
+[data-composer-holiday-tool][aria-pressed='true'] {
+  color: color-mix(in srgb, var(--chat-accent-ink) 82%, transparent);
+}
+.dark [data-composer-holiday-tool][aria-pressed='true'] {
+  color: color-mix(in srgb, var(--chat-accent-ink) 90%, transparent);
+}
 /* With no context row, the switch keeps to the dock's bottom margin at the same left inset. */
 .composer-holiday:not(:has(+ [data-composer-footer])) .snowflake-toggle {
   top: 0;
-  height: 16px;
+  height: 17px;
 }
 @media (prefers-reduced-motion: reduce) {
   .composer-holiday {

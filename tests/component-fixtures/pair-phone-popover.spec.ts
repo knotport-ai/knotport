@@ -7,7 +7,7 @@ const fixture = 'app-rail/PhoneRailButton'
 const popover = '[data-phone-pairing-popover]'
 const tabBar = `${popover} > div > [data-slot="tabs"] > [role="tablist"]`
 const anchors = {
-  railButton: '[data-app-rail-item="phone"]',
+  phoneButton: '[data-phone-status-button]',
   popover,
   header: `${popover} > div > :first-child`,
   title: `${popover} h2`,

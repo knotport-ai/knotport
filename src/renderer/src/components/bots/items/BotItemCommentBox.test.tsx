@@ -79,11 +79,11 @@ it('renders a mirrored two-row composer card above an aligned outer footer strip
   expect(toolbarRow).not.toBeNull()
   expect(footerRow).not.toBeNull()
 
-  // Card matches NativeChatComposerCard M1 geometry (rounded-[22px], 11/12/9/15 padding) inside pt-2 pb-4 column.
+  // Card matches NativeChatComposerCard M1 geometry (rounded-[22px], 11/12/9/15 padding) inside pt-2 pb-[17px] column.
   expect(card?.className).toContain('rounded-[22px]')
   expect(card?.className).toContain('pt-[11px]')
   expect(card?.parentElement?.className).toContain('pt-2')
-  expect(card?.parentElement?.className).toContain('pb-4')
+  expect(card?.parentElement?.className).toContain('pb-[17px]')
   expect(editorRow?.className).toContain('w-full')
   expect(editorRow?.parentElement).toBe(card)
   expect(editorRow?.nextElementSibling).toBe(toolbarRow)
@@ -284,9 +284,12 @@ it('locks shared composer geometry and fixed 4px spacing across left chat, priva
     '[data-right-pane] [data-bot-item-composer-footer]'
   )!
 
-  const privateFooter = container.querySelector<HTMLElement>(
-    '[data-private-pane] [data-composer-footer]'
-  )
+  const privateGutter = container.querySelector<HTMLElement>(
+    '[data-private-pane] [data-composer-field]'
+  )!.firstElementChild!
+  const privateCard = container.querySelector<HTMLElement>(
+    '[data-private-pane] [data-native-chat-dock-pinned]'
+  )!
 
   for (const token of COMPOSER_DOCK_VERTICAL_PADDING.split(' ')) {
     expect(leftGutter.className).toContain(token)
@@ -305,6 +308,15 @@ it('locks shared composer geometry and fixed 4px spacing across left chat, priva
   for (const token of COMPOSER_FOOTER_ROW_GEOMETRY.split(' ')) {
     expect(leftFooter.className).toContain(token)
     expect(rightFooter.className).toContain(token)
-    expect(privateFooter?.className).toContain(token)
   }
+
+  // One line across every pane: the context row's center, 17 + 22 / 2, and the tool row's center where nothing sits
+  // under the card, 8 + 6 + 28 / 2, are both 28px above the pane's bottom edge, as is the 40px status strip's, 8 + 20.
+  expect(container.querySelector('[data-private-pane] [data-composer-footer]')).toBeNull()
+  expect(leftGutter.className).toContain('pb-[17px]')
+  expect(privateGutter.className).toContain('pb-2')
+  expect(privateCard.className).toContain('pb-[6px]')
+  expect(privateCard.querySelector('[data-composer-holiday-tool]')?.getAttribute('data-size')).toBe(
+    'composer-icon'
+  )
 })

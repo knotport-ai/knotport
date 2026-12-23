@@ -11,6 +11,7 @@ import {
   setPhonePairingPopoverOpen,
   type PhonePairingPopoverTab
 } from '@/components/mobile/popover/phone-pairing-popover-store'
+import { StatusBar } from '@/components/status-bar/StatusBar'
 import { AppRail } from './AppRail'
 
 const RAIL_HEIGHT_PX = 560
@@ -114,6 +115,7 @@ function setupPhoneRailFixture(deviceCount = FIXTURE_DEVICES.length): void {
   replacePairedMobileDevices(devices)
   useAppStore.setState((state) => ({
     activeView: 'terminal',
+    statusBarVisible: true,
     knotportProfileAuthStatus: SIGNED_IN_AUTH,
     fetchKnotportProfileAuthStatus: async () => SIGNED_IN_AUTH,
     ...(state.settings
@@ -182,7 +184,9 @@ function PhoneRailScene(): React.JSX.Element {
       <div className="flex w-10 shrink-0 flex-col">
         <AppRail listVisible />
       </div>
-      <div className="flex-1 bg-worktree-sidebar" />
+      <div className="flex min-w-0 flex-1 flex-col justify-end bg-worktree-sidebar">
+        <StatusBar floatingTerminalOpen={false} docked />
+      </div>
     </div>
   )
 }
