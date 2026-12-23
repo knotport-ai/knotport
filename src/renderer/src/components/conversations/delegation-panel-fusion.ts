@@ -2,6 +2,7 @@
 // merges chat delegations into `Needs you` / `Working` / `Waiting` / `Done` buckets while
 // deduplicating any Bot-targeted delegation that already has a linked `BotItem`
 // (`item.links` containing `{ kind: 'delegation', ref: delegation.id }`).
+import type { BotItemGroups } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem, BotItemStatus } from '../../../../shared/bots/bot-items'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -10,6 +11,7 @@ import {
   type DiscussionView
 } from '../../../../shared/conversations/discussion'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
+import type { LiveDelegationView } from './conversation-agent-runs'
 
 export type DelegationPanelBucket = 'needs_you' | 'working' | 'waiting' | 'done'
 
@@ -17,7 +19,7 @@ export type FusedDelegationsResult = {
   /** Non-deduplicated delegations grouped into the 4 right-panel status buckets. */
   buckets: Record<DelegationPanelBucket, DelegationView[]>
   /** Map from `BotItem.uid` -> linked `DelegationView` for enhancing deduplicated BotItem rows. */
-  delegationByItemUid: ReadonlyMap<string, DelegationView>
+  delegationByItemUid: ReadonlyMap<string, LiveDelegationView>
   /** Set of delegation IDs that were absorbed by a linked BotItem. */
   deduplicatedIds: ReadonlySet<string>
   /** Counts to add to `BotGroupPanelHeader` (`needsYou` + `working`). */
@@ -26,7 +28,7 @@ export type FusedDelegationsResult = {
 }
 
 function discussionPanelBucket(
-  { fromBotId, fromAccountId, toBotId, toAccountId, state }: DelegationView,
+  { fromBotId, fromAccountId, toBotId, toAccountId, state, botWorking }: LiveDelegationView,
   discussion: DiscussionView,
   viewerAccountId: AccountId
 ): DelegationPanelBucket {
@@ -45,12 +47,14 @@ function discussionPanelBucket(
       return owner === viewerAccountId ? 'needs_you' : 'waiting'
     }
     case 'active':
-      return state === 'requested' && discussion.turnCount === 0 ? 'waiting' : 'working'
+      return state === 'requested' && discussion.turnCount === 0 && !botWorking
+        ? 'waiting'
+        : 'working'
   }
 }
 
 export function delegationPanelBucket(
-  delegation: DelegationView,
+  delegation: LiveDelegationView,
   viewerAccountId: AccountId
 ): DelegationPanelBucket {
   if (
@@ -75,10 +79,12 @@ export function delegationPanelBucket(
     return 'needs_you'
   }
   // Working: viewer accepted it in person, or a Bot accepted and is actively handling it.
-  // Unaccepted (`requested`) Bot delegations stay in `waiting` (e.g. offline Bot or pending pickup).
+  // Unaccepted (`requested`) Bot delegations stay in `waiting` (e.g. offline Bot or pending pickup),
+  // unless the Bot already has a live run on it.
   if (
-    delegation.state === 'accepted' &&
-    (delegation.toAccountId === viewerAccountId || delegation.toKind === 'bot')
+    (delegation.state === 'accepted' &&
+      (delegation.toAccountId === viewerAccountId || delegation.toKind === 'bot')) ||
+    (delegation.state === 'requested' && delegation.toKind === 'bot' && delegation.botWorking)
   ) {
     return 'working'
   }
@@ -88,7 +94,7 @@ export function delegationPanelBucket(
 
 /** The status an item's glyph and name show for a delegation. */
 export function delegationItemStatus(
-  delegation: DelegationView,
+  delegation: LiveDelegationView,
   viewerAccountId: AccountId
 ): BotItemStatus {
   const bucket = delegationPanelBucket(delegation, viewerAccountId)
@@ -117,16 +123,16 @@ export function discussionSpeaksForItem(
 }
 
 export function fuseDelegationsWithBotItems(
-  delegations: readonly DelegationView[],
+  delegations: readonly LiveDelegationView[],
   botItems: readonly Pick<BotItem, 'uid' | 'links'>[],
   viewerAccountId: AccountId
 ): FusedDelegationsResult {
-  const byDelegationId = new Map<string, DelegationView>()
+  const byDelegationId = new Map<string, LiveDelegationView>()
   for (const d of delegations) {
     byDelegationId.set(d.id, d)
   }
 
-  const delegationByItemUid = new Map<string, DelegationView>()
+  const delegationByItemUid = new Map<string, LiveDelegationView>()
   const deduplicatedIds = new Set<string>()
   for (const item of botItems) {
     for (const link of item.links) {
@@ -161,4 +167,23 @@ export function fuseDelegationsWithBotItems(
     additionalNeedsYou: buckets.needs_you.length,
     additionalWorking: buckets.working.length
   }
+}
+
+/** An item that waits on a bot which is working on it right now stands under In progress. */
+export function groupsWithLiveDelegations(
+  groups: BotItemGroups,
+  delegationByItemUid: FusedDelegationsResult['delegationByItemUid']
+): BotItemGroups {
+  const isLive = ({ uid }: BotItem): boolean => delegationByItemUid.get(uid)?.botWorking === true
+  const live = groups.waiting.filter(isLive)
+  return live.length === 0
+    ? groups
+    : {
+        ...groups,
+        working: [
+          ...live.map((item): BotItem => ({ ...item, status: 'working', wait: null })),
+          ...groups.working
+        ],
+        waiting: groups.waiting.filter((item) => !isLive(item))
+      }
 }

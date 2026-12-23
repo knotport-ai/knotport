@@ -548,4 +548,50 @@ describe('ChatService end-to-end orchestration', () => {
     })
     expect(bridge.snapshotActiveRuns()[CONV_ID]).toBeUndefined()
   })
+
+  it('keeps the delegation a run works on, and settles a run whose host went silent', () => {
+    vi.useFakeTimers()
+    try {
+      const changed = vi.fn()
+      const bridge = new ChatServiceAgentRunBridge(() => null, changed)
+      const runId = '0193a5e1-1b20-7000-9c01-000000000201'
+      const delegationId = '0193a5e1-1b20-7000-9c01-000000000301'
+      const heartbeat = (delegation: string | null): void =>
+        bridge.dispatchAgentRunEvent({
+          kind: 'agent_run.progress',
+          progress: {
+            run_id: runId,
+            conversation_id: CONV_ID,
+            bot_id: BotIdSchema.parse('bot-ask-anything'),
+            owner_account_id: BEN,
+            trigger_message_id: null,
+            delegation_id: delegation,
+            state: 'working',
+            started_at: null,
+            step_label: 'Working',
+            lease_expires_at: null
+          }
+        })
+      const run = () => bridge.snapshotActiveRuns()[CONV_ID]?.[0]
+      heartbeat(delegationId)
+      expect(run()?.delegationId).toBe(delegationId)
+      // An event that leaves it out takes nothing back.
+      vi.advanceTimersByTime(60_000)
+      heartbeat(null)
+      vi.advanceTimersByTime(60_000)
+      expect(run()).toMatchObject({ state: 'working', delegationId })
+
+      changed.mockClear()
+      vi.advanceTimersByTime(30_000)
+      expect(run()).toMatchObject({ state: 'offline', stepLabel: null })
+      expect(changed).toHaveBeenCalledExactlyOnceWith(CONV_ID)
+
+      heartbeat(null)
+      expect(run()?.state).toBe('working')
+      bridge.clearActiveRuns()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

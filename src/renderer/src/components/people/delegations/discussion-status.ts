@@ -8,6 +8,7 @@ import {
 } from '../../../../../shared/conversations/discussion'
 import type { GroupConversationView } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
+import type { LiveDelegationView } from '../../conversations/conversation-agent-runs'
 
 export type DiscussionParticipant = {
   botId: string
@@ -46,7 +47,7 @@ export function nextSpeakerOf(
 }
 
 type StatusInput = {
-  delegation: DelegationView
+  delegation: LiveDelegationView
   discussion: DiscussionView
   pair: DiscussionPair
   viewerAccountId: AccountId
@@ -149,7 +150,7 @@ export function discussionStatusText(input: StatusInput): string {
   if (discussion.phase === 'closed') {
     return closedText(input)
   }
-  if (discussion.turnCount === 0 && delegation.state === 'requested') {
+  if (discussion.turnCount === 0 && delegation.state === 'requested' && !delegation.botWorking) {
     return pair.invitee.ownerAccountId === viewerAccountId
       ? t('people.discussion.status.waitingForYourBot', 'Waiting for your Bot')
       : t('people.discussion.status.waitingForBot', "Waiting for {{name}}'s Bot", {
@@ -195,7 +196,7 @@ export function delegationDiscussionStatus(
 }
 
 export function delegationRowStatus(
-  delegation: DelegationView,
+  delegation: LiveDelegationView,
   viewerAccountId: AccountId,
   names: Parameters<typeof discussionPairOf>[1],
   t: Translate

@@ -16,6 +16,7 @@ import type {
   ParsedChatSyncEvent
 } from '../../../shared/conversations/chat-wire'
 import type { ActiveChatSession } from './chat-session-runner'
+import { AgentRunSilenceWatch } from './agent-run-silence-watch'
 import {
   applyAgentRunSyncEvent,
   reconcileActiveAgentRuns,
@@ -35,6 +36,7 @@ export class ChatServiceAgentRunBridge {
   private readonly endedRuns = new Map<ConversationId, Map<string, EndedAgentRunView>>()
   private readonly localRunIds = new Set<string>()
   private readonly botHostOnlineByKey = new Map<string, boolean>()
+  private readonly silence = new AgentRunSilenceWatch((run) => this.settleSilentRun(run))
 
   constructor(
     private readonly getSession: () => ActiveChatSession | null,
@@ -74,6 +76,7 @@ export class ChatServiceAgentRunBridge {
     return snapshotMapValues(this.endedRuns)
   }
   clearActiveRuns(): void {
+    this.silence.clear()
     this.activeRuns.clear()
     this.endedRuns.clear()
     this.localRunIds.clear()
@@ -161,7 +164,7 @@ export class ChatServiceAgentRunBridge {
       if (!existing) {
         continue
       }
-      bucket.set(runId, {
+      this.upsertRun({
         ...existing,
         state: patch.state ?? existing.state,
         stepLabel: patch.stepLabel !== undefined ? patch.stepLabel : existing.stepLabel,
@@ -252,11 +255,29 @@ export class ChatServiceAgentRunBridge {
     const bucket = this.activeRuns.get(run.conversationId) ?? new Map<string, ActiveAgentRunView>()
     this.activeRuns.set(run.conversationId, bucket)
     bucket.set(run.runId, run)
+    this.silence.heard(run)
     return run.conversationId
+  }
+
+  /** Its host may come back and claim it again, so it reads as offline until news of it arrives. */
+  private settleSilentRun({ conversationId, runId }: ActiveAgentRunView): void {
+    const run = this.activeRuns.get(conversationId)?.get(runId)
+    if (!run) {
+      return
+    }
+    this.localRunIds.delete(runId)
+    if (this.endedRuns.get(conversationId)?.has(runId)) {
+      // A late heartbeat answer put back a run that had already ended.
+      this.removeRun(conversationId, runId)
+    } else {
+      this.upsertRun({ ...run, state: 'offline', stepLabel: null })
+    }
+    this.onActiveRunsChanged?.(conversationId)
   }
 
   private removeRun(conversationId: ConversationId, runId: string): ConversationId | null {
     this.localRunIds.delete(runId)
+    this.silence.stop(runId)
     const bucket = this.activeRuns.get(conversationId)
     if (!bucket || !bucket.delete(runId)) {
       return null

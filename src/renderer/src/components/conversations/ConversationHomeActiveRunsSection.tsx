@@ -1,9 +1,10 @@
 // Live actively-working Bot runs section for the right-sidebar Home panel.
 // Uses the canonical `isAgentRunActivelyWorking` helper so offline and queued runs never spin.
 import type React from 'react'
-import { useMemo, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { ConversationAssociatedTab } from '@/store/slices/ui/conversation-associated-tabs'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
@@ -18,6 +19,7 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import { BotPanelSectionHeader } from '../bots/BotPanelSection'
 import { getChatClientStore } from '../people/chat-client-store'
 import { useChatAgentRuns } from '../people/use-chat-agent-runs'
+import { selectVisibleAgentRuns } from './conversation-agent-runs'
 import { resolveConversationBotMembers } from './conversation-sidebar-tree-model'
 
 export function resolveConversationHomeCandidateBots(
@@ -78,7 +80,8 @@ export function useConversationHomeActiveWorkingRuns(args: {
   filterBotIds: readonly string[] | null
   needsYouOnly: boolean
   workingBotItems: readonly BotItem[]
-  workingDelegations: readonly DelegationView[]
+  /** All of the conversation's, also those a bot's item stands for. */
+  delegations: readonly DelegationView[]
 }): ActiveAgentRunView[] {
   const {
     scopeKind,
@@ -89,7 +92,7 @@ export function useConversationHomeActiveWorkingRuns(args: {
     filterBotIds,
     needsYouOnly,
     workingBotItems,
-    workingDelegations
+    delegations
   } = args
   const chatStore = getChatClientStore()
   const chatSnapshot = useSyncExternalStore(chatStore.subscribe, chatStore.getSnapshot)
@@ -115,7 +118,7 @@ export function useConversationHomeActiveWorkingRuns(args: {
         filterBotIds,
         needsYouOnly,
         workingBotItems,
-        workingDelegations
+        delegations
       }),
     [
       conversationId,
@@ -124,7 +127,7 @@ export function useConversationHomeActiveWorkingRuns(args: {
       rawActiveRuns,
       resolvedBotMembers,
       workingBotItems,
-      workingDelegations
+      delegations
     ]
   )
 }
@@ -136,7 +139,8 @@ export function selectConversationHomeActiveWorkingRuns(args: {
   filterBotIds: readonly string[] | null
   needsYouOnly: boolean
   workingBotItems: readonly BotItem[]
-  workingDelegations: readonly DelegationView[]
+  /** All of the conversation's, also those a bot's item stands for. */
+  delegations: readonly DelegationView[]
 }): ActiveAgentRunView[] {
   const {
     conversationId,
@@ -145,7 +149,7 @@ export function selectConversationHomeActiveWorkingRuns(args: {
     filterBotIds,
     needsYouOnly,
     workingBotItems,
-    workingDelegations
+    delegations
   } = args
   if (!conversationId || needsYouOnly) {
     return []
@@ -154,15 +158,11 @@ export function selectConversationHomeActiveWorkingRuns(args: {
   for (const item of workingBotItems) {
     alreadyWorkingBotIds.add(item.owner.botId)
   }
-  for (const delegation of workingDelegations) {
-    if (delegation.toKind === 'bot' && delegation.toBotId) {
-      alreadyWorkingBotIds.add(delegation.toBotId)
-    }
-  }
-  return rawActiveRuns.filter((run) => {
-    if (run.conversationId !== conversationId) {
-      return false
-    }
+  return selectVisibleAgentRuns({
+    runs: rawActiveRuns.filter((run) => run.conversationId === conversationId),
+    delegations,
+    botMembers
+  }).filter((run) => {
     if (filterBotIds && !filterBotIds.includes(run.botId)) {
       return false
     }
@@ -175,12 +175,26 @@ export function selectConversationHomeActiveWorkingRuns(args: {
 
 export function ConversationHomeActiveRunsSection({
   runs,
-  resolveBotName
+  resolveBotName,
+  revealedBotId = null,
+  onRevealed
 }: {
   runs: readonly ActiveAgentRunView[]
   resolveBotName: (botId: string) => string
+  /** The bot whose row to bring forward, once. */
+  revealedBotId?: string | null
+  onRevealed?: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const revealedRow = useRef<HTMLDivElement | null>(null)
+  const settle = useLatestHandler(() => onRevealed?.())
+  useLayoutEffect(() => {
+    if (revealedBotId !== null) {
+      revealedRow.current?.scrollIntoView?.({ block: 'nearest' })
+      revealedRow.current?.focus({ preventScroll: true })
+      settle()
+    }
+  }, [revealedBotId, settle])
   if (runs.length === 0) {
     return null
   }
@@ -194,11 +208,13 @@ export function ConversationHomeActiveRunsSection({
           return (
             <div
               key={run.runId}
+              ref={run.botId === revealedBotId ? revealedRow : undefined}
+              tabIndex={-1}
               data-conversation-home-active-run={run.runId}
               data-live-generating="true"
               data-single-line-row=""
               title={`${botName} · ${label}`}
-              className="flex min-w-0 items-center gap-2 rounded-sm px-2 py-1"
+              className="flex min-w-0 items-center gap-2 rounded-sm px-2 py-1 outline-none focus:bg-accent"
             >
               <span className="flex h-5 w-4 shrink-0 items-center justify-center">
                 <AgentWorkingSpinner className="size-2.5" />

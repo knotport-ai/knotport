@@ -19,7 +19,7 @@ import type {
   SharedGroupItemConversationKind
 } from './shared-group-bot-item-projector'
 import type { SharedConversationContextSnapshot } from './shared-group-bot-runner-types'
-import type { PermittedPeerBotSummary } from './shared-group-bot-turn-prompt'
+import type { CoMentionedBot, PermittedPeerBotSummary } from './shared-group-bot-turn-prompt'
 import { rememberPeopleBotSession } from './people-owner-turn-context'
 
 export function createDesktopBotSessionBindings(
@@ -45,7 +45,9 @@ export function createDesktopBotSessionBindings(
     const stored = await chat.agentRuns
       .getBotSessionBinding(conversationId, botId)
       .catch(() => null)
-    const resolved = isCurrent() ? (stored ?? fallback.get(`${conversationId}:${botId}`) ?? null) : null
+    const resolved = isCurrent()
+      ? (stored ?? fallback.get(`${conversationId}:${botId}`) ?? null)
+      : null
     rememberPeopleBotSession(resolved)
     return resolved
   }
@@ -240,6 +242,15 @@ export async function readDesktopConversationContext(args: {
     selfBotId,
     resolveAccountName
   })
+  const mentionedBotIds = new Set(
+    (trigger?.mentions ?? []).flatMap((entry) => (entry.kind === 'bot' ? [entry.botId] : []))
+  )
+  const coMentionedBots = ((group ?? direct)?.botMembers ?? []).flatMap(
+    ({ botId, displayName, membershipState }): CoMentionedBot[] =>
+      membershipState === 'active' && botId !== selfBotId && mentionedBotIds.has(botId)
+        ? [{ botId, name: displayName }]
+        : []
+  )
   return {
     conversationId,
     kind: group ? 'group' : 'direct',
@@ -256,6 +267,7 @@ export async function readDesktopConversationContext(args: {
       body: m.body,
       createdAt: m.createdAt
     })),
-    ...(peerBots.length > 0 ? { peerBots } : {})
+    ...(peerBots.length > 0 ? { peerBots } : {}),
+    ...(coMentionedBots.length > 0 ? { coMentionedBots } : {})
   }
 }

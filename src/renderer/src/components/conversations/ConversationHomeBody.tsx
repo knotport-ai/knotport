@@ -2,11 +2,10 @@
 // Strictly scoped to THIS conversation only, with crisp single-line rows matching Bot Home.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flashBotItemPaneRim } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
-import { useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
-import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
+import { BOT_ITEM_GROUP_IDS, BOT_ITEM_NO_FILTER } from '../../../../shared/bots/bot-item-groups'
 import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
 import type { ConversationId, GroupBotMemberView } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
@@ -41,7 +40,12 @@ import {
 import { fuseDelegationsWithBotItems } from './delegation-panel-fusion'
 import { openConflictItemOnBotPage } from './open-conflict-item'
 import { useConversationConsensus } from './use-conversation-consensus'
-import { useConversationDelegationItems } from './use-conversation-delegation-items'
+import {
+  useConversationDelegationItems,
+  useItemListWithLiveDelegations
+} from './use-conversation-delegation-items'
+import { useConversationHomeFilter } from './use-conversation-home-filter'
+import { useConversationHomeTarget } from './use-conversation-home-target'
 import { useConversationHomeTabs } from './use-conversation-home-tabs'
 import { useConversationScopedBotItems } from './use-conversation-scoped-bot-items'
 import { useConversationTabStatuses } from './use-conversation-tab-statuses'
@@ -96,12 +100,9 @@ export function ConversationHomeBody({
   personOf: (accountId: string) => ConversationPerson
   resolveBotName: (botId: string) => string
 }): React.JSX.Element {
-  const t = useTranslate()
   const clock = useNow(60_000)
   const scroll = useRef<HTMLDivElement | null>(null)
   const gutterResize = useRightSidebarGutterResize(scroll)
-  const [botIds, setBotIds] = useState<readonly string[] | null>(null)
-  const [needsYouOnly, setNeedsYouOnly] = useState(false)
   const [addingTask, setAddingTask] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [returnTo, setReturnTo] = useState<string | null>(null)
@@ -120,16 +121,10 @@ export function ConversationHomeBody({
   )
   const projectionBots = useProjectionBots(memberBots, botMembers, accountId, conversationId)
 
-  const filter: BotItemFilter = useMemo(() => {
-    const shown = botIds?.filter((id) => candidateBots.some((bot) => bot.id === id)) ?? []
-    return { chatIds: null, botIds: shown.length > 0 ? shown : null, needsYou: needsYouOnly }
-  }, [botIds, candidateBots, needsYouOnly])
-  const cleared: BotItemFilter = { chatIds: null, botIds: null, needsYou: false }
-  const setFilter = (next: BotItemFilter): void => {
+  const { filter, setFilter, clearFilter, named } = useConversationHomeFilter(candidateBots, () =>
     setReturnTo(null)
-    setBotIds(next.botIds)
-    setNeedsYouOnly(next.needsYou)
-  }
+  )
+  const needsYouOnly = filter.needsYou
 
   const delegations = useConversationDelegationItems({
     scopeKind,
@@ -163,6 +158,7 @@ export function ConversationHomeBody({
     () => fuseDelegationsWithBotItems(delegations.delegations, merged.shown, accountId),
     [accountId, delegations.delegations, merged.shown]
   )
+  const itemList = useItemListWithLiveDelegations(merged.list, fusedDelegations)
   const scopedTasks = useConversationScopedTasks({ accountId, kind: scopeKind, scopeId, title })
 
   const scopedTasksByGroup = useMemo(
@@ -207,7 +203,7 @@ export function ConversationHomeBody({
   const facePictures = useBotGroupFacePictures()
   useEffect(() => facePictures.retain(candidateBots), [candidateBots, facePictures])
 
-  const walk = useBotItemWalk(merged.list, tabScopeKey)
+  const walk = useBotItemWalk(itemList, tabScopeKey)
   const openWalk = walk.open
   const openItem = useCallback(
     (uid: string): void => {
@@ -217,23 +213,23 @@ export function ConversationHomeBody({
     [openWalk]
   )
   useBotItemsOpenRequest(candidateBots, openItem)
+  const revealed = useConversationHomeTarget({
+    conversationId,
+    workingItems: merged.list.groups.working,
+    clearFilter,
+    openItem,
+    closeItem: walk.close,
+    openDelegation: delegations.openById
+  })
   const back = (): void => {
     facePictures.retryFailed()
     const left = walk.close()
-    const listed = BOT_ITEM_GROUP_IDS.flatMap((id) =>
-      merged.list.groups[id].map((item) => item.uid)
-    )
+    const listed = BOT_ITEM_GROUP_IDS.flatMap((id) => itemList.groups[id].map((item) => item.uid))
     setReturnTo(left ? botItemWalkReturnRow(left.walk, left.uid, listed) : null)
   }
 
   const openBot = walk.uid ? merged.botOfUid(walk.uid) : null
   useBotItemBackFocus(openBot !== null || delegations.pane !== null, scroll)
-
-  const filteredBots = candidateBots.filter((bot) => filter.botIds?.includes(bot.id))
-  const named = [
-    ...(filteredBots.length > 0 ? [filteredBots.map((bot) => bot.name).join(', ')] : []),
-    ...(filter.needsYou ? [t('bots.items.filter.needsYou', 'Needs you only')] : [])
-  ].join(' · ')
 
   const hasBotRows = merged.shown.length > 0
   const { buckets } = fusedDelegations
@@ -246,7 +242,7 @@ export function ConversationHomeBody({
     filterBotIds: filter.botIds,
     needsYouOnly,
     workingBotItems: merged.list.groups.working,
-    workingDelegations: buckets.working
+    delegations: delegations.delegations
   })
   const hasActiveWorkingRuns = activeWorkingRuns.length > 0
   const hasDelegationRows = Object.values(buckets).some((rows) => rows.length > 0)
@@ -310,7 +306,7 @@ export function ConversationHomeBody({
             onFilter={setFilter}
             candidateBots={candidateBots}
             openCounts={merged.openCounts}
-            cleared={cleared}
+            cleared={BOT_ITEM_NO_FILTER}
             named={named}
             onToggleAddTask={() => setAddingTask((open) => !open)}
           />
@@ -338,6 +334,7 @@ export function ConversationHomeBody({
           <ConversationHomeActiveRunsSection
             runs={activeWorkingRuns}
             resolveBotName={resolveBotName}
+            {...revealed}
           />
 
           {hasBotRows ? (
@@ -352,7 +349,7 @@ export function ConversationHomeBody({
                 placed: null,
                 faces: scopeKind === 'group' || candidateBots.length > 1
               }}
-              groups={merged.list.groups}
+              groups={itemList.groups}
               seenEventId=""
               closedTotal={merged.list.closedTotal}
               onMoreClosed={merged.list.loadMoreClosed}
