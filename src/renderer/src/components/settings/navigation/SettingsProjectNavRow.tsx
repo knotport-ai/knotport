@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronRight, Laptop, Server, Terminal } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import { Laptop, Server, Terminal } from '@/components/icons/motion-line-icons'
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { GitHubRepositoryIdentity } from '../../../../../shared/github/repositories/repository-identity'

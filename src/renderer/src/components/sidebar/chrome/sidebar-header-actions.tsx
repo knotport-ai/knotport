@@ -1,5 +1,6 @@
 import React, { useCallback, useRef } from 'react'
-import { FolderPlus, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { FolderPlus } from '@/components/icons/motion-line-icons'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

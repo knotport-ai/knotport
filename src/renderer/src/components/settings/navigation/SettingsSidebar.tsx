@@ -200,6 +200,8 @@ export function SettingsSidebar({
   return (
     <aside
       data-settings-sidebar=""
+      // Sweeping the pointer down this long list shouldn't play one icon after another.
+      data-kubai-still=""
       // Like the workspace list: a tint paints its own fill; otherwise the nav sits on the sidebar glass.
       data-sidebar-tinted={leftSidebarStyle ? '' : undefined}
       className="flex shrink-0 flex-col bg-worktree-sidebar"

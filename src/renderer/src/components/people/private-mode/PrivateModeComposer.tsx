@@ -1,5 +1,6 @@
 import { MentionComposerColumn } from '../composer/MentionComposerColumn'
-import { ArrowUp, AtSign, Plus } from 'lucide-react'
+import { ArrowUp, Plus } from 'lucide-react'
+import { AtSign } from '@/components/icons/motion-line-icons'
 import { useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

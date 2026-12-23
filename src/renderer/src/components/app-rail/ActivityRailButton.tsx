@@ -1,5 +1,5 @@
 import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
-import { Bell } from 'lucide-react'
+import { Bell } from '@/components/icons/motion-line-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   ACTIVITY_FLOATING_POPOVER_ID,

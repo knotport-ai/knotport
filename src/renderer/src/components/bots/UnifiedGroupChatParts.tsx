@@ -1,7 +1,8 @@
 // Presentational subcomponents for `UnifiedGroupChat`: compact top-right header, system event
 // lines, pixel-aligned live agent run status / offline notices, and the strict invited-only `@`
 // mention picker.
-import { Lock, MessageSquarePlus, Users, X } from 'lucide-react'
+import { Lock, X } from 'lucide-react'
+import { MessageSquarePlus, Users } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'

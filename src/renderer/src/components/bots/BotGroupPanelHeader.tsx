@@ -2,7 +2,8 @@
 // faces) opening its member list, its name, a counts-only line, then the filter, gear and more.
 import { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
-import { Link2, Lock, LogOut, MoreHorizontal, Settings, Trash2, Users } from 'lucide-react'
+import { Link2, Lock, LogOut, MoreHorizontal, Trash2, Users } from 'lucide-react'
+import { Settings } from '@/components/icons/motion-line-icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {

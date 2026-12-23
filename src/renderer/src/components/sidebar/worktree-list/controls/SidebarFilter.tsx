@@ -5,11 +5,11 @@ import {
   FolderPlus,
   GitBranch,
   GitCommitHorizontal,
-  ListFilter,
   Moon,
   Server,
   SquareTerminal
 } from 'lucide-react'
+import { Filter } from '@/components/icons/motion-line-icons'
 import { useAppStore } from '@/store/index'
 import { Button } from '@/components/ui/button'
 import {
@@ -157,7 +157,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
               }
               data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
             >
-              <ListFilter className="size-3.5" strokeWidth={2.25} />
+              <Filter className="size-3.5" strokeWidth={2.25} />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

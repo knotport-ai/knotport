@@ -11,6 +11,7 @@ const APP_FILES = [
   'LICENSE',
   'NOTICE',
   emojibaseLicense.file,
+  'resources/licenses/kubai-icons/LICENSE',
   'resources/notification-sounds',
   'resources/plugins/declarative'
 ]

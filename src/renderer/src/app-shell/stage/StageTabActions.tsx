@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Columns2, PictureInPicture2, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { Columns2, PictureInPicture } from '@/components/icons/motion-line-icons'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -105,7 +106,7 @@ export function StageTabActions({
     }
     return (
       <StageIcon label={peekLabel} onClick={resume}>
-        <PictureInPicture2 className="size-4" />
+        <PictureInPicture className="size-4" />
       </StageIcon>
     )
   }
@@ -115,7 +116,7 @@ export function StageTabActions({
   if (!peek) {
     return (
       <StageIcon label={peekLabel} onClick={() => stage.prefer('peek')}>
-        <PictureInPicture2 className="size-4" />
+        <PictureInPicture className="size-4" />
       </StageIcon>
     )
   }

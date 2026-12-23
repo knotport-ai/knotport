@@ -1,5 +1,5 @@
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { Bot as BotIcon } from 'lucide-react'
+import { Bot as BotIcon } from '@/components/icons/motion-line-icons'
 import { translate } from '@/i18n/i18n'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { botAgentLabel } from '@/components/bots/bot-presentation'

@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react'
-import { FileDiff, Files, SquareTerminal } from 'lucide-react'
+import {
+  MENU_ICON_STROKE_WIDTH,
+  FileDiff,
+  Files,
+  SquareTerminal
+} from '@/components/icons/motion-line-icons'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import {
@@ -232,7 +237,10 @@ export function ConversationWorkspaceActions({
                   })
                 }}
               >
-                <FileDiff className="size-3.5 shrink-0 text-muted-foreground" />
+                <FileDiff
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  strokeWidth={MENU_ICON_STROKE_WIDTH}
+                />
                 <span className="min-w-0 flex-1 truncate">
                   {target.branchLabel && target.branchLabel !== target.label
                     ? `${target.label} · ${target.branchLabel}`
@@ -273,7 +281,10 @@ export function ConversationWorkspaceActions({
               key={target.key}
               onSelect={() => toggleWorkspaceFileExplorer(target.worktreeId)}
             >
-              <Files className="size-3.5 shrink-0 text-muted-foreground" />
+              <Files
+                className="size-3.5 shrink-0 text-muted-foreground"
+                strokeWidth={MENU_ICON_STROKE_WIDTH}
+              />
               <span className="min-w-0 flex-1 truncate">{target.label}</span>
             </ContextMenuItem>
           ))}
@@ -294,7 +305,10 @@ export function ConversationWorkspaceActions({
               key={target.key}
               onSelect={() => openWorkspaceTerminalTab(target.worktreeId, groupId)}
             >
-              <SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" />
+              <SquareTerminal
+                className="size-3.5 shrink-0 text-muted-foreground"
+                strokeWidth={MENU_ICON_STROKE_WIDTH}
+              />
               <span className="min-w-0 flex-1 truncate">{target.label}</span>
             </ContextMenuItem>
           ))}

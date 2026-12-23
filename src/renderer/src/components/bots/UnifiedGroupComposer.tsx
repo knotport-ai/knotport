@@ -1,6 +1,7 @@
 import { MessageEditField, useMessageEdit } from '../people/message-edit'
 import { MentionComposerColumn } from '../people/composer/MentionComposerColumn'
-import { ArrowUp, AtSign } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
+import { AtSign } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'

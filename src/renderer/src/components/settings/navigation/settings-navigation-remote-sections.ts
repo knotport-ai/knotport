@@ -18,16 +18,15 @@ import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { getRepoKindLabel, isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../shared/repository/repo-types'
+import { Cable, Lock } from 'lucide-react'
 import {
   Bug,
-  Cable,
-  FlaskConical,
-  Lock,
+  Flask,
   Server,
   ShieldCheck,
-  SlidersHorizontal,
+  Sliders,
   Wrench
-} from 'lucide-react'
+} from '@/components/icons/motion-line-icons'
 import {
   showsDesktopOnlySettings,
   type SettingsNavigationBuildOptions
@@ -175,7 +174,7 @@ export function buildRemoteSettingsSections(
         'auto.hooks.useSettingsNavigationMetadata.4a728cd56b',
         'New features that are still taking shape. Give them a try.'
       ),
-      icon: FlaskConical,
+      icon: Flask,
       searchEntries: getExperimentalPaneSearchEntries(optInOnlyExperiments),
       group: 'experimental'
     }
@@ -203,7 +202,7 @@ export function buildProjectSettingsSections(
               id: getSettingsGroupSectionId(owner.id),
               title: group.settingsLabel ?? group.name,
               description: owner.path,
-              icon: SlidersHorizontal,
+              icon: Sliders,
               searchEntries: getRepositoryGitHooksSearchEntries(owner, t, {
                 showArchive: group.supportsArchiveHooks === true
               }),
@@ -234,7 +233,7 @@ export function buildProjectSettingsSections(
         id: `repo-${representativeRepoId}`,
         title: project.displayName,
         description: `${getRepoKindLabel(project)} • ${hostSummary}`,
-        icon: SlidersHorizontal,
+        icon: Sliders,
         searchEntries,
         group: 'repositories'
       }

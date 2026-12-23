@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { UserPlus } from 'lucide-react'
+import { UserPlus } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'

@@ -4,6 +4,7 @@ import type {
   ActiveRightSidebarTab
 } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import type { CheckStatus as CoarseCheckStatus } from '../../../../../shared/github/pull-requests/pull-request-types'
+import { MENU_ICON_STROKE_WIDTH } from '@/components/icons/motion-line-icons'
 import { cn } from '@/lib/class-names'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import {
@@ -92,7 +93,7 @@ export function TopActivityOverflowMenuContent({
                 aria-current={active ? 'page' : undefined}
                 aria-label={activityItemAriaLabel(item, status, t)}
               >
-                <Icon size={14} />
+                <Icon size={14} strokeWidth={MENU_ICON_STROKE_WIDTH} />
                 <span>{item.title}</span>
                 {status && status !== 'neutral' ? (
                   <span

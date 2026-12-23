@@ -14,7 +14,14 @@ import { getStatsPaneSearchEntries } from '@/components/stats/stats-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
-import { BarChart3, Bell, Keyboard, MessageSquare, Palette, TextCursorInput } from 'lucide-react'
+import {
+  Bell,
+  ChartBar,
+  Keyboard,
+  MessageSquare,
+  Palette,
+  TextCursorInput
+} from '@/components/icons/motion-line-icons'
 import {
   showsDesktopOnlySettings,
   type SettingsNavigationBuildOptions
@@ -126,7 +133,7 @@ export function buildInterfaceSettingsSections(
         'auto.hooks.useSettingsNavigationMetadata.b351014180',
         'Knotport stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
       ),
-      icon: BarChart3,
+      icon: ChartBar,
       searchEntries: getStatsPaneSearchEntries(),
       group: 'interface'
     }

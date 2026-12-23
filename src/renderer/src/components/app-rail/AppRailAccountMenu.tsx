@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from 'react'
-import { Settings } from 'lucide-react'
+import { Settings } from '@/components/icons/motion-line-icons'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import type { KnotportProfileCloudSummary } from '../../../../shared/knotport-profiles/knotport-profiles'

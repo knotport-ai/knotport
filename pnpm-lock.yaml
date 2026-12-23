@@ -572,6 +572,9 @@ importers:
       katex:
         specifier: 0.18.10
         version: 0.18.10
+      kubai-icons-react:
+        specifier: 0.28.2
+        version: 0.28.2(@types/react@19.2.18)(react@19.2.9)
       lint-staged:
         specifier: ^16.4.0
         version: 16.4.0(patch_hash=8b5699d7691c777b17f30a933847bf4e202c455c89a39886e65dc1dc05a17854)
@@ -6144,6 +6147,18 @@ packages:
 
   koffi@3.3.6:
     resolution: {integrity: sha512-pPqCZg8o4laLvzxySGEju/T1Fd+eCJTVnJmcH6h1u98HFRoBQ9EokNuBSj3NxIQdzkEPRxPnHKjhBVkLeB+X0g==}
+
+  kubai-icons-react@0.28.2:
+    resolution: {integrity: sha512-of02nFTiuP/zWAavI33jiMjOYvpFz+Msu/xu7Z1ETE+PlaYedKNP0DteJ+uuEsa+f9sBX1c4+V7w4Kz4eDrXGA==}
+    peerDependencies:
+      '@types/react': '*'
+      react: '>=18'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  kubai-icons@0.28.2:
+    resolution: {integrity: sha512-n+3GAQ69QtoMJ8Le6Kj8XqtgU4VufG9l5c2KcY0RMWUL6IL+rVhHav2V+Q1poNI1xyRnIvcXl6C5vcIRAg4tEA==}
 
   lazy-val@1.0.5:
     resolution: {integrity: sha512-0/BnGCCfyUMkBpeDgWihanIAF9JmZhHBgUhEqzvf+adhNGLoP6TaiI5oF8oyb3I45P+PcnrqihSf01M0l0G5+Q==}
@@ -12799,6 +12814,15 @@ snapshots:
       '@koromix/koffi-win32-ia32': 3.3.6
       '@koromix/koffi-win32-x64': 3.3.6
     optional: true
+
+  kubai-icons-react@0.28.2(@types/react@19.2.18)(react@19.2.9):
+    dependencies:
+      kubai-icons: 0.28.2
+      react: 19.2.9
+    optionalDependencies:
+      '@types/react': 19.2.18
+
+  kubai-icons@0.28.2: {}
 
   lazy-val@1.0.5: {}
 

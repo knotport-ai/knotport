@@ -1,5 +1,12 @@
 import React from 'react'
-import { FilePlus, FileText, Globe, Smartphone, TerminalSquare } from 'lucide-react'
+import {
+  MENU_ICON_STROKE_WIDTH,
+  FilePlus,
+  FileText,
+  Globe,
+  Smartphone,
+  SquareTerminal
+} from '@/components/icons/motion-line-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { MobileEmulatorTabIntroCallout } from '../../emulator-pane/tab-intro/MobileEmulatorTabIntroCallout'
 import { NewTabMenuTipSlot } from '../menu-fit/NewTabMenuTipSlot'
@@ -91,7 +98,7 @@ export function TabBarStaticCreateMenu({
             id: CREATE_ROW_TERMINAL_ID,
             locked: true,
             label: t('tabBar.createMenu.newTerminal', 'New terminal'),
-            icon: <TerminalSquare className={ICON_CLASS} />,
+            icon: <SquareTerminal className={ICON_CLASS} strokeWidth={MENU_ICON_STROKE_WIDTH} />,
             actionId: 'tab.newTerminal',
             run: () => {
               queueNewActiveTerminalFocusAfterNewTabMenuClose()
@@ -105,7 +112,7 @@ export function TabBarStaticCreateMenu({
           {
             id: 'browser',
             label: t('tabBar.createMenu.newBrowserTab', 'New browser tab'),
-            icon: <Globe className={ICON_CLASS} />,
+            icon: <Globe className={ICON_CLASS} strokeWidth={MENU_ICON_STROKE_WIDTH} />,
             actionId: 'tab.newBrowser',
             run: onNewBrowserTab
           }
@@ -117,7 +124,7 @@ export function TabBarStaticCreateMenu({
           {
             id: 'markdown',
             label: t('tabBar.createMenu.newMarkdown', 'New markdown'),
-            icon: <FilePlus className={ICON_CLASS} />,
+            icon: <FilePlus className={ICON_CLASS} strokeWidth={MENU_ICON_STROKE_WIDTH} />,
             actionId: 'tab.newMarkdown',
             run: onNewFileTab
           },
@@ -145,7 +152,7 @@ export function TabBarStaticCreateMenu({
           {
             id: 'open-markdown',
             label: t('tabBar.createMenu.openFile', 'Open file…'),
-            icon: <FileText className={ICON_CLASS} />,
+            icon: <FileText className={ICON_CLASS} strokeWidth={MENU_ICON_STROKE_WIDTH} />,
             actionId: 'tab.openMarkdown',
             run: onOpenFileTab
           }
@@ -159,7 +166,7 @@ export function TabBarStaticCreateMenu({
             label: workspaceHasSimulatorTab
               ? t('tabBar.createMenu.goToMobileEmulator', 'Go to mobile emulator')
               : t('tabBar.createMenu.newMobileEmulator', 'New mobile emulator'),
-            icon: <Smartphone className={ICON_CLASS} />,
+            icon: <Smartphone className={ICON_CLASS} strokeWidth={MENU_ICON_STROKE_WIDTH} />,
             actionId: 'tab.newSimulator',
             run: onNewSimulatorTab
           }
@@ -171,7 +178,7 @@ export function TabBarStaticCreateMenu({
               // Why: the customizer is where people look for a missing icon, so it can turn the feature back on.
               id: CREATE_ROW_MOBILE_EMULATOR_ID,
               label: t('tabBar.createMenu.newMobileEmulator', 'New mobile emulator'),
-              icon: <Smartphone className={ICON_CLASS} />,
+              icon: <Smartphone className={ICON_CLASS} strokeWidth={MENU_ICON_STROKE_WIDTH} />,
               actionId: 'tab.newSimulator',
               run: () => {},
               enable: () => useAppStore.getState().updateSettings({ mobileEmulatorEnabled: true })
