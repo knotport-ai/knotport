@@ -8,7 +8,17 @@ import {
   structuredAgentSessionSendBody
 } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { randomUUID } from 'node:crypto'
-import { link, mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from 'node:fs/promises'
+import {
+  link,
+  lstat,
+  mkdir,
+  mkdtemp,
+  rename,
+  rm,
+  symlink,
+  truncate,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,6 +36,11 @@ import {
 } from './bots-attachments-owner'
 import type { BotItemRecord } from '../../../bots/bot-items-records'
 import { eventViewOf } from '../../../bots/bot-items-rows'
+import {
+  materializeSessionScopedAttachmentPath,
+  scopeMessageAttachmentsForSession,
+  SESSION_ATTACHMENTS_SCOPE_DIR_NAME
+} from '../../../security/session-attachment-scope'
 import { visibleThreadRows } from '../../gateway/gateway-visible-thread'
 
 const mocks = vi.hoisted(() => ({ mayMessage: vi.fn(() => true), historyItem: vi.fn() }))
@@ -364,5 +379,179 @@ describe('record-bound attachment downloads', () => {
     await symlink(outside, dirname(path), 'dir')
     expect(await attachments()).toEqual([])
     refusal(await request(params(file.id)), 'not_found')
+  })
+
+  describe('after a message is dispatched to its agent', () => {
+    let path: string
+    let uploadId: string
+    const scopePath = (sessionId: string) =>
+      join(root, SESSION_ATTACHMENTS_SCOPE_DIR_NAME, sessionId, uploadId, 'Photo.png')
+    const dispatchTo = (sessionId: string) =>
+      expect(materializeSessionScopedAttachmentPath(sessionId, path, root)).toBe(
+        scopePath(sessionId)
+      )
+    const expectLinks = async (count: number) => expect((await lstat(path)).nlink).toBe(count)
+
+    beforeEach(async () => {
+      path = await store.storeFile('Photo.png', Buffer.from('pixels'))
+      uploadId = dirname(path).split('/').at(-1)!
+      commentFiles.push(path)
+    })
+
+    async function expectRefused(id: string) {
+      expect(await attachments()).toEqual([])
+      refusal(await request(params(id)), 'not_found')
+    }
+
+    it('keeps the ID and the bytes readable across session links', async () => {
+      const before = await attachments()
+      expect(before).toEqual([{ id: expect.any(String), name: 'Photo.png', bytes: 6 }])
+      for (const [index, sessionId] of [CHAT, 'second-session'].entries()) {
+        dispatchTo(sessionId)
+        await expectLinks(index + 2)
+        expect(await attachments()).toEqual(before)
+        expect(await request(params(before[0].id))).toMatchObject({
+          ok: true,
+          result: { offset: 0, bytes: 6, data: Buffer.from('pixels').toString('base64') }
+        })
+      }
+    })
+
+    it('keeps every kind of file on an attachment-only message', async () => {
+      const files = await Promise.all(
+        [
+          'Quarterly report.pdf',
+          'Build.zip',
+          'Notes.md',
+          'Table.csv',
+          'worker.ts',
+          'Voice memo.m4a',
+          'Recording.wav',
+          'Clip.mp4',
+          'Photo.png'
+        ].map(async (name, index) => {
+          const bytes = Buffer.alloc(index + 1, index)
+          const stored = await store.storeFile(name, bytes)
+          return { name, bytes, path: stored, uploadId: dirname(stored).split('/').at(-1)! }
+        })
+      )
+      const body = {
+        kind: 'message' as const,
+        role: 'user' as const,
+        blocks: [],
+        fileUploads: files.map(({ uploadId, name }) => ({ uploadId, name }))
+      }
+      mocks.historyItem.mockResolvedValue({ itemId: MESSAGE, body })
+      const rows = async () => {
+        const mobileAttachments = await projectChatAttachmentMessage(CHAT, MESSAGE, body)
+        return visibleThreadRows([{ itemId: MESSAGE, body: { ...body, mobileAttachments } }])
+      }
+      const before = await rows()
+      expect(before).toHaveLength(1)
+      const projected = before[0]!.mobileAttachments!
+      expect(projected.map(({ bytes }) => bytes)).toEqual(files.map(({ bytes }) => bytes.length))
+
+      // Providers receive the files as quoted references in the text.
+      const text = files.map((file) => `@"${file.path}"`).join('\n')
+      const outgoing = { ...body, blocks: [{ type: 'text' as const, text }] }
+      scopeMessageAttachmentsForSession(CHAT, outgoing, root)
+      for (const file of files) {
+        expect((await lstat(file.path)).nlink).toBe(2)
+      }
+
+      expect(await rows()).toEqual(before)
+      for (const [index, file] of files.entries()) {
+        const input = { conversationId: CHAT, messageId: MESSAGE, offset: 0 }
+        expect(await request({ ...input, attachmentId: projected[index]!.id })).toMatchObject({
+          ok: true,
+          result: { bytes: file.bytes.length, data: file.bytes.toString('base64') }
+        })
+      }
+    })
+
+    it('keeps an image-only gateway row', async () => {
+      const body = {
+        kind: 'message' as const,
+        role: 'user' as const,
+        blocks: [{ type: 'image-ref' as const, path }]
+      }
+      const rows = async () =>
+        visibleThreadRows([
+          {
+            itemId: MESSAGE,
+            body: {
+              ...body,
+              mobileAttachments: await projectChatAttachmentMessage(CHAT, MESSAGE, body)
+            }
+          }
+        ])
+      const before = await rows()
+      expect(before).toMatchObject([
+        { id: MESSAGE, text: '', mobileAttachments: [{ name: 'Photo.png', bytes: 6 }] }
+      ])
+      dispatchTo(CHAT)
+      await expectLinks(2)
+      expect(await rows()).toEqual(before)
+    })
+
+    it.each([
+      ['outside the state directories', () => join(root, 'outside.png')],
+      ['beside the upload', () => join(dirname(path), 'Other.png')],
+      ['under another name in the scope', () => join(dirname(scopePath(CHAT)), 'Other.png')],
+      [
+        'under another upload in the scope',
+        () => join(dirname(scopePath(CHAT)), '..', randomUUID(), 'Photo.png')
+      ],
+      ['at the scope root', () => join(root, SESSION_ATTACHMENTS_SCOPE_DIR_NAME, 'Photo.png')]
+    ])('refuses a hard link %s, with or without a session link', async (_where, extraLink) => {
+      const [file] = await attachments()
+      const target = extraLink()
+      await mkdir(dirname(target), { recursive: true })
+      await link(path, target)
+      await expectRefused(file.id)
+      dispatchTo(CHAT)
+      await expectLinks(3)
+      await expectRefused(file.id)
+      await rm(target)
+      expect(await attachments()).toEqual([file])
+    })
+
+    it.each([
+      ['session', () => dirname(dirname(scopePath(CHAT))), () => join(root, 'moved')],
+      ['upload', () => dirname(scopePath(CHAT)), () => join(root, 'moved')],
+      ['file', () => scopePath(CHAT), () => join(root, 'moved.png')],
+      [
+        'scope root',
+        () => join(root, SESSION_ATTACHMENTS_SCOPE_DIR_NAME),
+        () => join(root, 'moved')
+      ]
+    ])('refuses a session link reached through a symlinked %s', async (_part, from, to) => {
+      const [file] = await attachments()
+      dispatchTo(CHAT)
+      await rename(from(), to())
+      await symlink(to(), from())
+      await expectLinks(2)
+      await expectRefused(file.id)
+    })
+
+    it('does not count one session link twice through a symlinked session', async () => {
+      const [file] = await attachments()
+      dispatchTo(CHAT)
+      await symlink(dirname(dirname(scopePath(CHAT))), dirname(dirname(scopePath('alias'))))
+      expect(await attachments()).toEqual([file])
+      await link(path, join(root, 'outside.png'))
+      await expectRefused(file.id)
+    })
+
+    it('refuses the old ID once the upload is another inode or a symlink', async () => {
+      const [file] = await attachments()
+      dispatchTo(CHAT)
+      await rm(path)
+      await writeFile(path, 'pixels')
+      refusal(await request(params(file.id)), 'not_found')
+      await rm(path)
+      await symlink(scopePath(CHAT), path)
+      await expectRefused(file.id)
+    })
   })
 })

@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto'
 import { constants, type BigIntStats } from 'node:fs'
-import { lstat, open, realpath, type FileHandle } from 'node:fs/promises'
-import { basename, extname, join, normalize } from 'node:path'
+import { lstat, open, readdir, realpath, type FileHandle } from 'node:fs/promises'
+import { basename, dirname, extname, join, normalize } from 'node:path'
 import { clampUtf8TextPrefix } from '../../../shared/text/utf8-byte-limits'
+import {
+  isSafeSessionScopeId,
+  SESSION_ATTACHMENTS_SCOPE_DIR_NAME
+} from '../../security/session-attachment-scope'
 import { parseAgentSessionAttachmentStorePath } from './agent-session-attachment-references'
 import type { MobileAttachment } from '../../../shared/rpc-contract/bot-attachment-download'
 
@@ -39,8 +43,49 @@ export type PairedAttachmentRecord = readonly [
   eventId: string
 ]
 
-function version(stats: BigIntStats): string {
-  return [stats.dev, stats.ino, stats.size, stats.mtimeNs, stats.ctimeNs].join(':')
+/** Identifies the bytes. Dispatching a message links its files into the session's scope, which
+ *  changes only `ctimeNs` and `nlink`, so neither may reach an ID a phone already holds. */
+function contentVersion(stats: BigIntStats): string {
+  return [stats.dev, stats.ino, stats.size, stats.mtimeNs].join(':')
+}
+
+/** Any change to the inode, including its links, between the checks around a read. */
+function inodeVersion(stats: BigIntStats): string {
+  return [contentVersion(stats), stats.ctimeNs, stats.nlink].join(':')
+}
+
+/** Whether every link besides the upload itself is one `materializeSessionScopedAttachmentPath`
+ *  makes. Each must be reached without symlinks, or one link could be counted twice and hide
+ *  another outside the scope directory. */
+async function hasOnlySessionScopeLinks(
+  canonicalRoot: string,
+  upload: { uploadId: string; name: string },
+  stats: BigIntStats
+): Promise<boolean> {
+  let unaccounted = stats.nlink - 1n
+  if (unaccounted === 0n) {
+    return true
+  }
+  const scopeRoot = join(dirname(canonicalRoot), SESSION_ATTACHMENTS_SCOPE_DIR_NAME)
+  for (const sessionId of await readdir(scopeRoot)) {
+    if (!isSafeSessionScopeId(sessionId)) {
+      continue
+    }
+    const path = join(scopeRoot, sessionId, upload.uploadId, upload.name)
+    const linked = await lstat(path, { bigint: true }).catch(() => null)
+    if (
+      linked?.isFile() &&
+      linked.dev === stats.dev &&
+      linked.ino === stats.ino &&
+      (await realpath(path)) === path
+    ) {
+      unaccounted -= 1n
+      if (unaccounted === 0n) {
+        return true
+      }
+    }
+  }
+  return false
 }
 
 function attachmentKey(record: PairedAttachmentRecord, uploadId: string): string {
@@ -52,7 +97,7 @@ function attachmentKey(record: PairedAttachmentRecord, uploadId: string): string
 function attachmentId(key: string, stats: BigIntStats): string {
   // The store persists an immutable upload UUID in each admitted path. Bind its public ID to this
   // record and file version so an old ID cannot continue reading after the bytes are replaced.
-  return `${key}.${createHash('sha256').update(version(stats)).digest('hex')}`
+  return `${key}.${createHash('sha256').update(contentVersion(stats)).digest('hex')}`
 }
 
 const ATTACHMENT_EXTENSIONS = new Set([
@@ -100,15 +145,18 @@ async function openPairedFile(root: string, path: string) {
     const canonicalRoot = await realpath(root)
     const entry = join(canonicalRoot, parsed.uploadId, parsed.name)
     const before = await lstat(entry, { bigint: true })
-    if (!before.isFile() || before.nlink !== 1n || (await realpath(entry)) !== entry) {
+    if (
+      !before.isFile() ||
+      (await realpath(entry)) !== entry ||
+      !(await hasOnlySessionScopeLinks(canonicalRoot, parsed, before))
+    ) {
       throw new PairedAttachmentError('not_found')
     }
     handle = await open(entry, constants.O_RDONLY | NO_FOLLOW | constants.O_NONBLOCK)
     const stats = await handle.stat({ bigint: true })
     if (
       !stats.isFile() ||
-      stats.nlink !== 1n ||
-      version(stats) !== version(before) ||
+      inodeVersion(stats) !== inodeVersion(before) ||
       (await realpath(root)) !== canonicalRoot ||
       (await realpath(entry)) !== entry
     ) {
@@ -196,10 +244,9 @@ export async function readPairedAttachmentChunk(
       }
       const after = await handle.stat({ bigint: true })
       if (
-        after.nlink !== 1n ||
-        version(after) !== version(stats) ||
+        inodeVersion(after) !== inodeVersion(stats) ||
         (await realpath(entry)) !== entry ||
-        version(await lstat(entry, { bigint: true })) !== version(after)
+        inodeVersion(await lstat(entry, { bigint: true })) !== inodeVersion(after)
       ) {
         throw new PairedAttachmentError('not_found')
       }
