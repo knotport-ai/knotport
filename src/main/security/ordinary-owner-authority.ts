@@ -46,8 +46,9 @@ export function isOrdinaryOwnerHome(bot: Bot): boolean {
 
 /**
  * Single source of truth for whether an agent spawn executes natively as a verified local owner.
- * Fails closed for non-owner turns, confined sessions, tainted sessions, revoked/blocked workers,
- * explicit sandbox opt-ins, and Nightly owner hardening builds.
+ * False for non-owner turns, confined sessions, tainted sessions, revoked/blocked workers,
+ * explicit sandbox opt-ins, and Nightly owner hardening builds. Only the last two need the guard:
+ * see `isNativeRestrictedExecution`.
  */
 export function isVerifiedLocalOwnerExecution(
   sandbox: AgentSandboxLaunchOptions | undefined
@@ -76,18 +77,18 @@ export function hardensNonOwnerTurns(workspaceSandboxEnabled?: boolean): boolean
 }
 
 /**
- * A turn for someone other than the owner that runs natively, on the CLI's own model login. It is
- * never owner execution: the session's recorded identity still decides what the host answers.
- * Workers and unattended project chats keep their own guard requirement.
+ * A launch that is not verified owner execution but still runs natively, on the CLI's own model
+ * login: someone else's turn, a tainted session such as a bot handoff, a worker, an unattended
+ * project chat, or a probe with no recorded identity. Regular builds never need knotport-guard for
+ * these. The launch gains no owner authority: the session's recorded identity and taint still decide
+ * what the host answers and which actions wait for the owner.
  */
-export function isNativeNonOwnerExecution(sandbox: AgentSandboxLaunchOptions | undefined): boolean {
-  return Boolean(
-    sandbox &&
-    !hardensNonOwnerTurns(sandbox.workspaceSandboxEnabled) &&
-    (sandbox.actsFor === 'non_owner' || sandbox.profile === 'confined-chat') &&
-    sandbox.profile !== 'read-only' &&
-    !sandbox.githubWorkerDispatch &&
-    !sandbox.githubProjectUnattended
+export function isNativeRestrictedExecution(
+  sandbox: AgentSandboxLaunchOptions | undefined
+): boolean {
+  return (
+    !hardensNonOwnerTurns(sandbox?.workspaceSandboxEnabled) &&
+    !isVerifiedLocalOwnerExecution(sandbox)
   )
 }
 

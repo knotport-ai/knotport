@@ -90,7 +90,7 @@ export type WrappedAgentSpawn = {
   sandboxed: boolean
   /** Host decision at the actual spawn boundary, independent of PATH setup. */
   nativeOwnerExecution?: true
-  /** Keys a native launch for someone else must also drop from the environment it inherits. */
+  /** Keys a native launch without owner authority must also drop from the environment it inherits. */
   envToDelete?: readonly string[]
   shimsEnabled: boolean
   shimDir: string | null

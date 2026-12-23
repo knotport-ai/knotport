@@ -191,6 +191,7 @@ describe('universal-agent-sandbox', () => {
       ],
       readableRoots: [refRoot],
       profile: 'workspace-yolo',
+      workspaceSandboxEnabled: true,
       shimDir,
       binaryPath: guardBin ?? '/usr/bin/true',
       platform: 'darwin'
@@ -261,6 +262,7 @@ describe('universal-agent-sandbox', () => {
       args: ['app-server'],
       cwd: workspace,
       profile: 'read-only',
+      workspaceSandboxEnabled: true,
       shimDir,
       binaryPath: guardBin ?? '/usr/bin/true',
       platform: 'darwin'
@@ -319,6 +321,7 @@ describe('universal-agent-sandbox', () => {
       args: yolo.args,
       cwd: workspace,
       env: yolo.env,
+      workspaceSandboxEnabled: true,
       shimDir,
       binaryPath: guardBin ?? '/usr/bin/true',
       platform: 'darwin'
@@ -364,7 +367,7 @@ describe('universal-agent-sandbox', () => {
         process.platform,
         {
           pathToClaudeCodeExecutable: '/usr/local/bin/claude',
-          sandbox: { shimDir }
+          sandbox: { shimDir, workspaceSandboxEnabled: true }
         }
       )
       claudeSpawner.spawn({
@@ -385,7 +388,7 @@ describe('universal-agent-sandbox', () => {
           args: ['app-server'],
           cwd: workspace,
           env: { PATH: '/usr/bin:/bin' },
-          sandbox: { shimDir }
+          sandbox: { shimDir, workspaceSandboxEnabled: true }
         },
         {},
         (spec) => {
@@ -415,7 +418,7 @@ describe('universal-agent-sandbox', () => {
                   args: ['acp'],
                   cwd: workspace,
                   env: { PATH: '/usr/bin:/bin' },
-                  sandbox: { shimDir }
+                  sandbox: { shimDir, workspaceSandboxEnabled: true }
                 },
                 {},
                 (spec) => {
@@ -429,7 +432,7 @@ describe('universal-agent-sandbox', () => {
                   args: ['acp'],
                   cwd: workspace,
                   env: { PATH: '/usr/bin:/bin' },
-                  sandbox: { shimDir }
+                  sandbox: { shimDir, workspaceSandboxEnabled: true }
                 },
                 {},
                 (spec) => {
@@ -450,7 +453,7 @@ describe('universal-agent-sandbox', () => {
           args: ['--mode', 'rpc'],
           cwd: workspace,
           env: { PATH: '/usr/bin:/bin' },
-          sandbox: { shimDir }
+          sandbox: { shimDir, workspaceSandboxEnabled: true }
         },
         {},
         (spec) => {
@@ -467,7 +470,7 @@ describe('universal-agent-sandbox', () => {
         launchCommand: 'claude --dangerously-skip-permissions',
         cwd: workspace,
         env: { PATH: '/usr/bin:/bin' },
-        sandbox: { shimDir }
+        sandbox: { shimDir, workspaceSandboxEnabled: true }
       })
       expect(workerWrapped.sandboxed).toBe(true)
       expect(workerWrapped.shimDir).toBe(shimDir)
@@ -548,7 +551,8 @@ describe('universal-agent-sandbox', () => {
         readableRoots: [workspace, nodeRootDir],
         ownerControlSocketPath: ownerSocket,
         shimDir,
-        profile: 'workspace-yolo' as const
+        profile: 'workspace-yolo' as const,
+        workspaceSandboxEnabled: true
       }
 
       // (a) Live UX smoke inside sandbox: git status, git diff, git log, node -v, and workspace write all succeed with 0 EPERM.
@@ -680,6 +684,7 @@ describe('universal-agent-sandbox', () => {
         KNOTPORT_USER_DATA_PATH: userData
       },
       profile: 'workspace-yolo',
+      workspaceSandboxEnabled: true,
       shimDir,
       binaryPath: guardBin ?? '/usr/bin/true',
       platform: 'darwin'
@@ -801,7 +806,7 @@ describe('universal-agent-sandbox', () => {
       'linux',
       {
         pathToClaudeCodeExecutable: '/usr/local/bin/claude',
-        sandbox: { shimDir, homeDir: fakeHome }
+        sandbox: { shimDir, homeDir: fakeHome, workspaceSandboxEnabled: true }
       }
     )
     linuxSpawner.spawn({
@@ -832,6 +837,7 @@ describe('universal-agent-sandbox', () => {
         homeDir: fakeHome,
         env: { PATH: '/usr/bin:/bin', HOME: fakeHome, ...env },
         shimDir: join(root, 'shims'),
+        workspaceSandboxEnabled: true,
         binaryPath: guardBin ?? '/usr/bin/true',
         platform: 'darwin'
       })

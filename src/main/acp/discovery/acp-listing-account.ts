@@ -3,6 +3,7 @@ import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { enterAcpListingGate } from './acp-listing-launch-gate'
 import type { ForegroundOwnerDiscovery } from '../../security/foreground-owner-discovery'
+import { ordinaryOwnerBuild } from '../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../security/workspace-sandbox-guard'
 
 /** An account a listing must not run on: its agent would otherwise sign in some other way. */
@@ -49,7 +50,7 @@ export async function enterAcpListingAccount(
   accountHome: AgentSessionAccountHome,
   foreground?: ForegroundOwnerDiscovery
 ) {
-  if (!foreground) {
+  if (!foreground && !ordinaryOwnerBuild()) {
     await prepareWorkspaceSandbox()
   }
   const gate = await enterAcpListingGate(launch.spec.launchGate, signal, accountHome)

@@ -1,10 +1,10 @@
 import {
-  isNativeNonOwnerExecution,
+  isNativeRestrictedExecution,
   isVerifiedLocalOwnerExecution
 } from './ordinary-owner-authority'
-import { recordConversationReadScope, recordLaunchReadScope } from './session-read-scope'
+import { recordLaunchReadScope, recordNativeRestrictedReadScope } from './session-read-scope'
 import { restrictedAgentSpawn } from './restricted-agent-spawn'
-import { spawnNativeNonOwner, spawnOrdinaryOwner } from './ordinary-owner-spawn'
+import { spawnNativeRestricted, spawnOrdinaryOwner } from './ordinary-owner-spawn'
 import {
   definedEnvRecord,
   KNOTPORT_WORKSPACE_SANDBOX_ENV,
@@ -26,17 +26,17 @@ export {
 }
 
 /** Verified local owner launches execute natively without Seatbelt, runtime-shims, or broker
- *  interception. In regular builds a turn for someone else also runs natively, without becoming owner
- *  execution; OS isolation for it is a Nightly or explicit opt-in. */
+ *  interception. In regular builds every other launch also runs natively, without becoming owner
+ *  execution; OS isolation for it is a Nightly or explicit opt-in, which alone needs the guard. */
 export function wrapAgentSpawnWithWorkspaceSandbox(input: WrapAgentSpawnInput): WrappedAgentSpawn {
   const platform = input.platform ?? process.platform
   if (isVerifiedLocalOwnerExecution(input)) {
     const baseEnv = definedEnvRecord(input.env)
     return recordLaunchReadScope(input, spawnOrdinaryOwner(input, baseEnv))
   }
-  if (isNativeNonOwnerExecution(input)) {
-    recordConversationReadScope(input)
-    return spawnNativeNonOwner(input, definedEnvRecord(input.env))
+  if (isNativeRestrictedExecution(input)) {
+    recordNativeRestrictedReadScope(input)
+    return spawnNativeRestricted(input, definedEnvRecord(input.env))
   }
   return recordLaunchReadScope(input, restrictedAgentSpawn(input, platform))
 }

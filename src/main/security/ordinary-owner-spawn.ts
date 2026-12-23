@@ -17,6 +17,7 @@ import {
   resolveRuntimeShimsDir,
   KNOTPORT_RUNTIME_SHIM_DIR_ENV
 } from './runtime-shims'
+import type { GuardSandboxProfile } from './knotport-guard-binary'
 import {
   passthroughAgentSpawn,
   type WrapAgentSpawnInput,
@@ -38,8 +39,8 @@ export const ORDINARY_OWNER_ENV_TO_DELETE = [
   'GITHUB_ENTERPRISE_TOKEN'
 ]
 
-/** What a native turn for someone else must not inherit from the app's own process. */
-export const NATIVE_NON_OWNER_ENV_TO_DELETE: readonly string[] = [
+/** What a native launch without owner authority must not inherit from the app's own process. */
+export const NATIVE_RESTRICTED_ENV_TO_DELETE: readonly string[] = [
   ...ORDINARY_OWNER_ENV_TO_DELETE,
   AGENT_CAPABILITY_TOKEN_ENV,
   AGENT_RPC_ENDPOINT_ENV
@@ -79,9 +80,13 @@ export function spawnOrdinaryOwner(
   }
 }
 
-/** A turn for someone other than the owner, without OS isolation. It is not owner execution, and it
- *  never carries an owner capability token. */
-export function spawnNativeNonOwner(
+function defaultProfile(input: WrapAgentSpawnInput): GuardSandboxProfile {
+  return input.actsFor === 'non_owner' ? 'confined-chat' : 'workspace-yolo'
+}
+
+/** A launch that is not verified owner execution, without OS isolation. It never carries an owner
+ *  capability token, a broker grant or a project's GitHub token. */
+export function spawnNativeRestricted(
   input: WrapAgentSpawnInput,
   env: Record<string, string>
 ): WrappedAgentSpawn {
@@ -89,8 +94,8 @@ export function spawnNativeNonOwner(
   delete native[AGENT_CAPABILITY_TOKEN_ENV]
   delete native[AGENT_RPC_ENDPOINT_ENV]
   return {
-    ...passthroughAgentSpawn(input, native, input.profile ?? 'confined-chat', [], []),
+    ...passthroughAgentSpawn(input, native, input.profile ?? defaultProfile(input), [], []),
     readableRoots: [],
-    envToDelete: NATIVE_NON_OWNER_ENV_TO_DELETE
+    envToDelete: NATIVE_RESTRICTED_ENV_TO_DELETE
   }
 }
