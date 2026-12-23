@@ -1,6 +1,9 @@
 import type { CSSProperties, JSX, ReactNode } from 'react'
-import { ArrowUp, ChevronDown, Hand, Plus, Square, X } from 'lucide-react'
-import { nativeChatPermissionModeLabel } from '@/components/native-chat/session/options/controls/native-chat-permission-mode-labels'
+import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
+import {
+  NATIVE_CHAT_PERMISSION_MODE_ICONS,
+  nativeChatPermissionModeLabel
+} from '@/components/native-chat/session/options/controls/native-chat-permission-mode-labels'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
@@ -8,6 +11,9 @@ import { CHAT_DEMO_MODEL, type ChatDemoSend } from './chat-ui-here-feature-tip-d
 
 // The smallest chat text size, so the real chat spacing fits the 22rem card the sibling visuals use.
 const CHAT_SCALE: CSSProperties & { '--chat-font-size': string } = { '--chat-font-size': '12px' }
+
+// The mock composer's Ask pill, with the real picker's icon.
+const AskIcon = NATIVE_CHAT_PERMISSION_MODE_ICONS.ask
 
 /** A miniature chat tab: the transcript is bottom-anchored above `footer` (the composer). */
 export function FeatureTipChatCard({
@@ -91,7 +97,7 @@ export function FeatureTipChatComposer({
               <Plus className="size-3.5" />
             </span>
             <span className="flex h-5.5 min-w-0 items-center gap-1 px-1.5 text-xs font-medium whitespace-nowrap">
-              <Hand className="size-3 shrink-0" />
+              <AskIcon className="size-3 shrink-0" />
               <span className="truncate">{nativeChatPermissionModeLabel('ask', t)}</span>
               <ChevronDown className="size-3 shrink-0" />
             </span>

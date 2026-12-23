@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
 import type { CSSProperties, JSX, ReactNode } from 'react'
-import { ArrowUp, ChevronDown, Eye, Hand, Plus, X } from 'lucide-react'
+import { ArrowUp, ChevronDown, Eye, Plus, X } from 'lucide-react'
 import { FlowDiagram } from '@/components/feature-tips/ChatUiHereFeatureTipVisual'
 import {
   CHAT_DEMO_FILE,
   CHAT_DEMO_MODEL,
   getChatDemoCopy
 } from '@/components/feature-tips/chat-ui-here-feature-tip-demo'
-import { nativeChatPermissionModeLabel } from '@/components/native-chat/session/options/controls/native-chat-permission-mode-labels'
+import {
+  NATIVE_CHAT_PERMISSION_MODE_ICONS,
+  nativeChatPermissionModeLabel
+} from '@/components/native-chat/session/options/controls/native-chat-permission-mode-labels'
 import { nativeChatToolRowVerb } from '@/components/native-chat/tools/lines/native-chat-tool-line-label'
 import { getTabRootStateClasses } from '@/components/tab-bar/strip/drop-indicator'
 import { composeActiveTerminalTheme } from '@/components/terminal-pane/appearance/terminal-appearance'
@@ -25,6 +28,9 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 
 // The tip's chat miniature, finished and denser so it fits a tile; nothing here animates.
 const CHAT_SCALE: CSSProperties & { '--chat-font-size': string } = { '--chat-font-size': '10px' }
+
+// The mock composer's Ask pill, with the real picker's icon.
+const AskIcon = NATIVE_CHAT_PERMISSION_MODE_ICONS.ask
 
 /** One tab in the real tab bar's active style, then its "+" button. */
 function MiniWindow({
@@ -114,7 +120,7 @@ export function ChatSurfacePreview(): JSX.Element {
             <div className="flex min-w-0 items-center gap-1 text-[9px] whitespace-nowrap text-chat-foreground-faint">
               <Plus className="size-[11px] shrink-0" />
               <span className="flex min-w-0 items-center gap-[3px] px-[3px]">
-                <Hand className="size-[9px] shrink-0" />
+                <AskIcon className="size-[9px] shrink-0" />
                 <span className="truncate">{nativeChatPermissionModeLabel('ask', t)}</span>
                 <ChevronDown className="size-[9px] shrink-0" />
               </span>

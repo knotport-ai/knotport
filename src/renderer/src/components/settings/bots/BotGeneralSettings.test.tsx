@@ -6,7 +6,7 @@ import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/co
 import { stampBotHost } from '@/lib/bot-catalog-snapshot'
 import type { AgentPickerEntry } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { Bot } from '../../../../../shared/bot-types'
-import { BotAgentSettings } from './BotGeneralSettings'
+import { BotAgentSettings, BotPermissionSettings } from './BotGeneralSettings'
 
 const ENTRIES: AgentPickerEntry[] = [
   {
@@ -151,4 +151,16 @@ it('stages provider, model, and effort locally in Bot Settings and applies direc
     })
   })
   expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+it('shows the lock and key icons beside the permission choices', () => {
+  render(<BotPermissionSettings bot={BOT} update={vi.fn()} />)
+  for (const [name, icon] of [
+    [/^Ask for approval/, 'lucide-lock'],
+    [/^Approve for me/, 'lucide-key-round'],
+    [/^Full access/, 'lucide-lock-open']
+  ] as const) {
+    const row = screen.getByRole('radio', { name })
+    expect(row.querySelector('svg')?.classList.contains(icon), icon).toBe(true)
+  }
 })

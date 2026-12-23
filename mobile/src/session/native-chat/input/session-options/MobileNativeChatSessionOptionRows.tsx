@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { ChevronDown, ShieldAlert, type LucideIcon } from 'lucide-react-native'
+import { ChevronDown, type LucideIcon } from 'lucide-react-native'
 import { pressedStyle, radii, spacing, typography } from '../../../../theme/mobile-theme'
 import { COMPOSER_CONTROL_SIZE } from '../../../../components/composer-input/composer-input-styles'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
@@ -24,6 +24,7 @@ import {
 } from '../../../../../../src/shared/native-chat/input/session-options/native-chat-session-speed-tiers'
 import { mobileNativeChatSessionOptionSay } from './native-chat-session-option-copy'
 import { mobileSessionOptionChoiceCopy } from './mobile-native-chat-session-option-labels'
+import { permissionModeIcon } from './mobile-native-chat-permission-mode-icons'
 import { orderEffortLevels } from '../../../../../../src/shared/agent-session/options/view/effort-level-order'
 import { MobileSwitch } from '../../../../components/controls/MobileSwitch'
 import { HostUpdateNotice } from '../../../../host-update-notice/HostUpdateNotice'
@@ -47,7 +48,9 @@ export function SessionOptionLockCaption(): React.JSX.Element {
   )
 }
 
-/** One target for the chat's options: the model's name (or a value), with Full access's shield. */
+const FullAccessIcon = permissionModeIcon('full-access')
+
+/** One target for the chat's options: the model's name (or a value), with Full access's icon. */
 export function ModelPill({
   primary,
   warning,
@@ -69,7 +72,7 @@ export function ModelPill({
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   // A held pick's clock never hides the full-access warning.
-  const PillIcon = Icon ?? (warning ? ShieldAlert : leading)
+  const PillIcon = Icon ?? (warning ? FullAccessIcon : leading)
   return (
     <Pressable
       accessibilityLabel={accessibleName}

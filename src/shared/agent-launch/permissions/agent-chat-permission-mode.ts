@@ -28,10 +28,10 @@ export const AGENT_CHAT_PERMISSION_MODES = [
 
 /** Desktop/mobile resolve these lucide names through their own icon packages. */
 export const AGENT_CHAT_PERMISSION_MODE_ICON_NAMES = {
-  ask: 'Hand',
+  ask: 'Lock',
   'accept-edits': 'FilePenLine',
-  auto: 'ShieldCheck',
-  'full-access': 'ShieldAlert'
+  auto: 'KeyRound',
+  'full-access': 'LockOpen'
 } as const satisfies Record<AgentChatPermissionMode, string>
 
 export type AgentChatPermissionModeIconName =

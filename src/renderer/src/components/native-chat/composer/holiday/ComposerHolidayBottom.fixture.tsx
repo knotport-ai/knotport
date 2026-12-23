@@ -233,7 +233,7 @@ const BOT_WORKTREE: Worktree = {
   lastActivityAt: 1
 }
 
-// The options a live bot chat reports: its permission mode (the shield beside Attach) and model.
+// The options a live bot chat reports: its permission mode (the icon beside Attach) and model.
 const BOT_OPTIONS: SessionOptionDescriptor[] = [
   {
     id: 'permissionMode',
