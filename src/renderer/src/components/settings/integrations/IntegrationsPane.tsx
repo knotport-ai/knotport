@@ -6,7 +6,8 @@ import { BitbucketIntegrationCard } from '../../integrations/source-control/bitb
 import { GitLabIntegrationCard } from '../../integrations/source-control/cli-source-control-integration-cards'
 import {
   GitHubCliEmbeddedDetails,
-  GitHubCliNote
+  GitHubCliNote,
+  GitHubCliStatusProvider
 } from '../../integrations/source-control/github-cli-embedded-details'
 import { LinearTaskProviderEmbeddedDetails } from '../../integrations/task-trackers/linear-embedded-details'
 import { IntegrationCardPresentationProvider } from '../../integrations/presentation/integration-card-presentation'
@@ -45,14 +46,16 @@ export function IntegrationsPane({
   return (
     <IntegrationCardPresentationProvider value="hub">
       <div className="space-y-7">
-        <ConnectionsOverview
-          hostScope={hostScope}
-          connectorDetails={{
-            github: <GitHubCliEmbeddedDetails />,
-            linear: <LinearTaskProviderEmbeddedDetails hostScope={hostScope} />
-          }}
-          connectorNotes={{ github: <GitHubCliNote /> }}
-        />
+        <GitHubCliStatusProvider>
+          <ConnectionsOverview
+            hostScope={hostScope}
+            connectorDetails={{
+              github: <GitHubCliEmbeddedDetails />,
+              linear: <LinearTaskProviderEmbeddedDetails hostScope={hostScope} />
+            }}
+            connectorNotes={{ github: <GitHubCliNote /> }}
+          />
+        </GitHubCliStatusProvider>
 
         <SettingsGroup
           openList
