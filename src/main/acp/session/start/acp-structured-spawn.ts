@@ -1,7 +1,7 @@
 import { createAcpAgentConnection } from '../../process/acp-agent-connection'
 import { acpSpawnStorage } from './acp-spawn-storage'
 import {
-  isNativeNonOwnerExecution,
+  isNativeRestrictedExecution,
   isVerifiedLocalOwnerExecution
 } from '../../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
@@ -62,7 +62,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
     async (releaseWindow, handoff) => {
       if (
         !isVerifiedLocalOwnerExecution(launch.sandbox) &&
-        !isNativeNonOwnerExecution(launch.sandbox)
+        !isNativeRestrictedExecution(launch.sandbox)
       ) {
         await prepareWorkspaceSandbox()
       }

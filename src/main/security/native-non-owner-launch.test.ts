@@ -6,7 +6,7 @@ import {
 import { GITHUB_BROKER_TOKEN_ENV } from '../../shared/security/github-broker-contract'
 import { hardenForThisTest } from './nightly-hardening.test-fixture'
 import {
-  isNativeNonOwnerExecution,
+  isNativeRestrictedExecution,
   isVerifiedLocalOwnerExecution
 } from './ordinary-owner-execution'
 import { recordedSessionReadScope } from './session-read-scope'
@@ -35,7 +35,7 @@ const input = {
 }
 
 it('runs another person’s turn natively on the CLI’s own login, without the owner’s authority', () => {
-  expect(isNativeNonOwnerExecution(input)).toBe(true)
+  expect(isNativeRestrictedExecution(input)).toBe(true)
   expect(isVerifiedLocalOwnerExecution(input)).toBe(false)
   const wrapped = wrapAgentSpawnWithWorkspaceSandbox(input)
   expect(wrapped).toMatchObject({
@@ -73,16 +73,20 @@ it('still sandboxes under an explicit workspace sandbox', () => {
 
 it('still sandboxes under Nightly hardening', () => {
   hardenForThisTest()
-  expect(isNativeNonOwnerExecution(input)).toBe(false)
+  expect(isNativeRestrictedExecution(input)).toBe(false)
   expect(wrapAgentSpawnWithWorkspaceSandbox(input).sandboxed).toBe(true)
 })
 
-it('leaves read-only chats and guarded workers on their own path', () => {
-  for (const kept of [
+it('runs read-only chats, workers and unattended project chats natively too, still without authority', () => {
+  for (const kind of [
     { profile: 'read-only' as const },
     { githubWorkerDispatch: true as const },
     { githubProjectUnattended: true as const }
   ]) {
-    expect(isNativeNonOwnerExecution({ ...input, ...kept })).toBe(false)
+    expect(isNativeRestrictedExecution({ ...input, ...kind })).toBe(true)
+    const wrapped = wrapAgentSpawnWithWorkspaceSandbox({ ...input, ...kind })
+    expect(wrapped).toMatchObject({ command: 'claude', sandboxed: false })
+    expect(wrapped.nativeOwnerExecution).toBeUndefined()
+    expect(wrapped.env[AGENT_CAPABILITY_TOKEN_ENV]).toBeUndefined()
   }
 })

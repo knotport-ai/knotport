@@ -111,6 +111,10 @@ export async function prepareWorkspaceSandbox(
         }
         if (lastCheck === check) {
           checkedGuardPath = ok ? path : null
+          if (!ok) {
+            // A check can time out on a busy computer: the next launch checks again.
+            lastCheck = undefined
+          }
         }
         return
       }

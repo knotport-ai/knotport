@@ -6,7 +6,10 @@ import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { SleepingAgentLaunchConfig } from '../../shared/agent-session/lifecycle/agent-session-resume'
 import type { AgentPermissionChoice } from '../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { ordinaryWorkerTerminalPermission } from './ordinary-worker-terminal-permissions'
-import { isVerifiedLocalOwnerExecution } from './ordinary-owner-authority'
+import {
+  isNativeRestrictedExecution,
+  isVerifiedLocalOwnerExecution
+} from './ordinary-owner-authority'
 import { parseAgentCommand } from '../../shared/agent-launch/startup/agent-command-plan'
 import { KNOTPORT_GUARDED_PATH_RESTORE } from '../../shared/shell/launch/knotport-cli-shell-path'
 import { isSensitiveInheritedEnvVar } from '../../shared/native-chat/settings/native-chat-shell-environment'
@@ -64,8 +67,9 @@ export function wrapWorkerTerminalCommandWithWorkspaceSandbox(input: {
     platform
   })
   const args = [...wrapped.args]
-  if (wrapped.nativeOwnerExecution) {
-    const removed = new Set(ORDINARY_OWNER_ENV_TO_DELETE)
+  const native = wrapped.nativeOwnerExecution === true || wrapped.envToDelete !== undefined
+  if (native) {
+    const removed = new Set(wrapped.envToDelete ?? ORDINARY_OWNER_ENV_TO_DELETE)
     for (const key of Object.keys({ ...process.env, ...baseEnv })) {
       if (isSensitiveInheritedEnvVar(key) && !Object.hasOwn(wrapped.env, key)) {
         removed.add(key)
@@ -77,7 +81,7 @@ export function wrapWorkerTerminalCommandWithWorkspaceSandbox(input: {
   }
   return {
     launchCommand:
-      wrapped.sandboxed || wrapped.shimsEnabled || wrapped.nativeOwnerExecution
+      wrapped.sandboxed || wrapped.shimsEnabled || native
         ? [wrapped.command, ...args].map(quoteShimArg).join(' ')
         : input.launchCommand,
     env: wrapped.env,
@@ -106,7 +110,8 @@ export async function withOrchestrationWorkerTerminalSandbox<
   if (!launch.command || launch.launchSource !== 'orchestration' || isRemote) {
     return launch
   }
-  if (isVerifiedLocalOwnerExecution(sandbox)) {
+  const ownerExecution = isVerifiedLocalOwnerExecution(sandbox)
+  if (ownerExecution || isNativeRestrictedExecution(sandbox)) {
     const mode = ordinaryWorkerTerminalPermission(
       agent,
       launch.launchConfig,
@@ -122,7 +127,7 @@ export async function withOrchestrationWorkerTerminalSandbox<
     }
     const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
       launchCommand: launch.command,
-      sandbox: { ...sandbox, principalKind: 'worker', actsFor: 'owner' },
+      sandbox: { ...sandbox, principalKind: 'worker' },
       cwd,
       env: launch.env,
       platform
@@ -131,7 +136,7 @@ export async function withOrchestrationWorkerTerminalSandbox<
       ...launch,
       command: wrapped.launchCommand,
       env: wrapped.env,
-      ...(mode && launch.launchConfig
+      ...(ownerExecution && mode && launch.launchConfig
         ? { launchConfig: { ...launch.launchConfig, workerPermission: mode } }
         : {})
     }

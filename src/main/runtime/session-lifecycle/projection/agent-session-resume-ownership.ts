@@ -2,6 +2,7 @@ import {
   workerResume,
   type WorkerCustody
 } from '../../orchestration/workers/launch/worker-resume-custody'
+import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
 import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
 import { prepareSandboxDirectories } from '../../../security/owner-host-writable-roots'
 import { wrapWorkerTerminalCommandWithWorkspaceSandbox } from '../../../security/worker-terminal-sandbox'
@@ -195,8 +196,10 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
       actsFor: 'owner',
       githubWorkerDispatch: true
     } as const
-    await prepareWorkspaceSandbox()
-    await prepareSandboxDirectories(sandbox, resume.env ?? {})
+    if (!isVerifiedLocalOwnerExecution(sandbox)) {
+      await prepareWorkspaceSandbox()
+      await prepareSandboxDirectories(sandbox, resume.env ?? {})
+    }
     const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({
       launchCommand: resume.command,
       env: resume.env,

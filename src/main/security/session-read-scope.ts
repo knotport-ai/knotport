@@ -2,7 +2,10 @@
 // a session named it must be one that session could have read itself.
 import { realpath } from 'node:fs/promises'
 import { basename, dirname, resolve, sep } from 'node:path'
+import { githubCredentialFiles } from './github-broker-scope'
 import type { GuardSandboxProfile } from './knotport-guard-binary'
+import { resolveSandboxSessionScope } from './session-attachment-scope'
+import type { WrapAgentSpawnInput } from './universal-agent-sandbox-policy'
 import { isSensitiveSecretPath } from './universal-agent-sandbox-roots'
 
 export type SessionReadScope =
@@ -102,13 +105,42 @@ export function recordLaunchReadScope<
   return wrapped
 }
 
-/** A native turn for someone other than the owner: the host attaches files to its replies only from
- *  its own conversation's folder, whatever paths the reply names. */
-export function recordConversationReadScope(input: {
-  sessionId?: string
-  cwd?: string
-  conversationScopeDir?: string | null
-}): void {
+/** A native launch without owner authority: the host attaches files to its replies only from the
+ *  folders its guard policy would have granted, whatever paths the reply names. Someone else's turn
+ *  gets its own conversation's folder alone. */
+export function recordNativeRestrictedReadScope(input: WrapAgentSpawnInput): void {
+  if (
+    input.actsFor === 'owner' &&
+    input.profile !== 'confined-chat' &&
+    !input.sessionId?.includes('-confined-')
+  ) {
+    const env = input.env ?? {}
+    const scope = resolveSandboxSessionScope(input, env)
+    const given = (paths: readonly (string | null | undefined)[]) =>
+      paths.filter((path): path is string => Boolean(path))
+    recordSessionReadScope(
+      input.sessionId,
+      guardSessionReadScope({
+        platform: input.platform ?? process.platform,
+        profile: input.profile ?? 'workspace-yolo',
+        confinedDir: null,
+        readableRoots: given([...(input.readableRoots ?? []), scope.sessionAttachmentScopeDir]),
+        writableRoots: given([
+          input.cwd,
+          input.conversationScopeDir,
+          input.botScratchDir,
+          ...(input.writableRoots ?? [])
+        ]),
+        botHomeDir: scope.botHomeDir,
+        deniedReadPaths: [
+          ...(input.deniedReadPaths ?? []),
+          ...githubCredentialFiles(process.env),
+          ...githubCredentialFiles(env)
+        ]
+      })
+    )
+    return
+  }
   const folder = input.conversationScopeDir ?? input.cwd
   recordSessionReadScope(input.sessionId, {
     kind: 'roots',
