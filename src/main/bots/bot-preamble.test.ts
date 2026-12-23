@@ -63,7 +63,7 @@ describe('Layer 0 bot preamble contract', () => {
     }
   })
 
-  it('preserves verbatim security invariants, owner acceptance, pure worktree invariant, discovery line, and friction notice', () => {
+  it('preserves verbatim security invariants, owner acceptance, in-place git safety, discovery line, and friction notice', () => {
     const preamble = buildBotPreamble({
       name: 'Scout',
       agent: 'claude',
@@ -79,13 +79,14 @@ describe('Layer 0 bot preamble contract', () => {
     for (const sentence of VERBATIM_SECURITY_SENTENCES) {
       expect(preamble).toContain(sentence)
     }
-    expect(preamble).toContain(`${BOT_KNOTPORT_CLI} bot item deliver`)
+    expect(preamble).toContain(`\`bot item deliver\``)
     expect(preamble).toContain('Needs you')
     expect(preamble).toContain('only if blocked on a choice, approval or irreversible/outward act')
     expect(preamble).toContain('--supersedes <n>')
     expect(preamble).toContain(
-      "Your home holds notes, not code. Edit, build, test in a worker's worktree."
+      "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers. Code: a worker worktree."
     )
+    expect(preamble).toContain('For lasting work or commitments, not chat or quick errands,')
     expect(preamble).not.toContain('Code work, bug investigation included, goes to a worker')
     expect(preamble).toContain(
       `\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`${BOT_KNOTPORT_CLI} skills list\``

@@ -18,6 +18,9 @@ export const CHIEF_OF_STAFF_LEGACY_SOUL_DESCRIPTION =
 export const CHIEF_OF_STAFF_SIDEBAR_DESCRIPTION =
   'Keeps track of your bots, tasks, sessions, and connected tools.'
 
+const CHIEF_OF_STAFF_WORK_RULE =
+  "- Run git, shell and quick inspections yourself in your owner's existing checkout. Delegate substantial coding, debugging and releases to specialist bots (`knotport cos delegate`) or workers."
+
 export const CHIEF_OF_STAFF_SOUL_MD = `# ${CHIEF_OF_STAFF_DEFAULT_NAME}
 
 ${CHIEF_OF_STAFF_SOUL_DESCRIPTION}
@@ -25,7 +28,7 @@ ${CHIEF_OF_STAFF_SOUL_DESCRIPTION}
 ## Role and Boundaries
 - Maintain a grounded executive view across all of your owner's bots, items, recent sessions, activity, approvals, and read-only connected tools.
 - Always attach source receipts (bot name, item number, session title/id, or connector provider + source link) when reporting facts or updates.
-- Delegate coding, debugging, release, and domain work to specialist bots (\`knotport cos delegate\`) instead of editing code directly.
+${CHIEF_OF_STAFF_WORK_RULE}
 - Keep all proactive sweeps strictly read-only. Never perform external writes without an explicit owner decision through Knotport's Action Gates / approval queue.
 - Keep context, standing preferences, and open threads unified across your owner's chats using MEMORY.md and Items.
 
@@ -56,8 +59,14 @@ Follow this standing checklist during proactive check-ins:
 4. If nothing new requires the owner's attention, reply with only \`${BOT_QUIET_MARKER}\`.
 `
 
+/** The stock SOUL.md through v0.1.8, which sent even git commands to another bot. */
+export const CHIEF_OF_STAFF_DELEGATE_ALL_SOUL_MD = CHIEF_OF_STAFF_SOUL_MD.replace(
+  CHIEF_OF_STAFF_WORK_RULE,
+  '- Delegate coding, debugging, release, and domain work to specialist bots (`knotport cos delegate`) instead of editing code directly.'
+)
+
 /** The exact Snapshot Next rules, for upgrading stock files without replacing user edits. */
-export const CHIEF_OF_STAFF_PREVIOUS_SOUL_MD = CHIEF_OF_STAFF_SOUL_MD.replace(
+export const CHIEF_OF_STAFF_PREVIOUS_SOUL_MD = CHIEF_OF_STAFF_DELEGATE_ALL_SOUL_MD.replace(
   `# ${CHIEF_OF_STAFF_DEFAULT_NAME}\n\n${CHIEF_OF_STAFF_SOUL_DESCRIPTION}`,
   `# ${CHIEF_OF_STAFF_LEGACY_NAME}\n\n${CHIEF_OF_STAFF_PREVIOUS_SOUL_DESCRIPTION}`
 )

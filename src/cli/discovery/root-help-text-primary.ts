@@ -128,6 +128,8 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  repo list                 List repos registered in Knotport',
   '  repo add                  Add a project to Knotport by filesystem path',
   '  repo show                 Show one registered repo',
+  "  repo status               Show each local checkout's branch, uncommitted files and stashes",
+  "  repo memory               Show Claude Code's saved notes about a project",
   "  repo set                  Set a project's display name, worktree visibility, or browser profile",
   "  repo hide                 Hide a project from Knotport's sidebar",
   "  repo unhide               Show a hidden project in Knotport's sidebar again",

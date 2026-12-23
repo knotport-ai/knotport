@@ -4,11 +4,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { EvalAgent } from '../bot-automation-eval/bot-automation-eval-host'
 import type { EvalHarnessArm } from './bot-orchestration-eval-arm-preamble'
-import type {
-  EvalCliExit,
-  EvalThreadOutcome,
-  EvalTurnOutcome
-} from './bot-orchestration-eval-conversation'
+import type { EvalThreadOutcome, EvalTurnOutcome } from './bot-orchestration-eval-conversation'
+import type { EvalCliExit } from './bot-orchestration-eval-stand-in-log'
 
 export type TrialPlanEntry = {
   step: number

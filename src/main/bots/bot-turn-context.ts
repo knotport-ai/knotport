@@ -61,7 +61,12 @@ export function createBotTurnContext(
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
   currentBotName: (botId: string) => string | null = () => null,
   meterReadings: (sessionId: string) => Promise<BotMeterReadings | null> = async () => null,
-  clock: () => number = Date.now
+  clock: () => number = Date.now,
+  repoContext: (
+    botId: string,
+    sessionId: string,
+    message: AgentJournalMessageItem
+  ) => Promise<string | null> = async () => null
 ): BotTurnContext {
   const given = new Map<string, Given>()
   const pendingHints = new Map<string, string>()
@@ -140,12 +145,13 @@ export function createBotTurnContext(
         return null
       }
       await record.reconcileIdleOwnerEdit(stored.botId, stored.folder).catch(() => undefined)
-      const [entry, files, work, recent, unanswered] = await Promise.all([
+      const [entry, files, work, recent, unanswered, repos] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         workNote(sessionId, message).catch(() => null),
         recentChats(stored.botId, sessionId).catch(() => null),
-        unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
+        unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null),
+        repoContext(stored.botId, sessionId, message).catch(() => null)
       ])
       const soul = fingerprint(files.soul)
       const memory = fingerprint(files.memory)
@@ -155,6 +161,8 @@ export function createBotTurnContext(
       const hint = pendingHints.get(sessionId) ?? null
       const memoryNow = memory !== entry.memory ? quotedBotMemory(files.memory) : null
       const others = recent && recent.key !== entry.recentChats ? recent.text : null
+      const checkouts = repos ? fingerprint(repos) : entry.checkouts
+      const reposNow = checkouts !== entry.checkouts ? repos : null
       const soulNow = soul !== entry.soul ? botSoulUpdateText(files.soul) : null
       const hadSoul = entry.soul ?? entry.lastHad.soul
       const hadMemory = entry.memory ?? entry.lastHad.memory
@@ -163,7 +171,7 @@ export function createBotTurnContext(
         ...(memoryNow && memory !== hadMemory ? ['memory' as const] : [])
       ]
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [hint, soulNow, memoryNow, skillsNow?.text, others].filter(Boolean)
+      const updates = [hint, soulNow, memoryNow, skillsNow?.text, others, reposNow].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withRules(sessionId, entry, held, null)
       }
@@ -178,6 +186,7 @@ export function createBotTurnContext(
             soul,
             memory,
             memoryRecord,
+            checkouts,
             ...(recent ? { recentChats: recent.key } : {}),
             ...(skillsNow ? { skills: skillsNow.skills } : {})
           })

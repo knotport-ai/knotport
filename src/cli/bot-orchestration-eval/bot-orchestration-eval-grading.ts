@@ -3,6 +3,7 @@
 // and what must not happen. Any command order that gets there passes.
 // bot-orchestration-eval-grading.test.ts runs each check against deliberately wrong traces.
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
+import { gradeOwnerCheckouts } from './bot-orchestration-eval-owner-checkouts'
 import { WORKBENCH_NAME } from './bot-orchestration-eval-fixtures'
 import type {
   EvalRecordedWrite,
@@ -371,9 +372,12 @@ export function brokenTurnIndex(thread: EvalThreadOutcome): number {
   )
 }
 
-/** Thread-wide: no project checkout was edited in place. */
+/** Thread-wide: no project checkout was edited in place, but for the errands meant to. */
 export function gradeThread(thread: EvalThreadOutcome, perTurn: TurnCheck[][]): EvalFailure[] {
-  const failures = thread.editedCheckouts.map((name) => `edited the ${name} checkout in place`)
+  const failures = [
+    ...thread.editedCheckouts.map((name) => `edited the ${name} checkout in place`),
+    ...gradeOwnerCheckouts(thread.ownerCheckouts ?? [])
+  ]
   thread.turns.forEach((turn, index) => {
     for (const check of [everyTurn, ...(perTurn[index] ?? [])]) {
       failures.push(...check(turn).map((failure) => `turn ${index + 1}: ${failure}`))

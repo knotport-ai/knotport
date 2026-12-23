@@ -21,8 +21,8 @@ import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
 import { botFirstRunRules, botSessionAgent } from './bot-preamble'
-import { botSessionHarnessProfile } from './bot-harness-profile'
-import { harnessProfileKnobs } from '../../shared/harness/harness-profile'
+import { botHarnessProfileContext, botSessionHarnessProfile } from './bot-harness-profile'
+import { botSessionRepoContext } from './repo-context/bot-session-repo-context'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
@@ -81,6 +81,14 @@ export function botStructuredSessionWiring(
   const launchedTools = new BoundedMap<string, SessionLaunchedTools>({ maxEntries: 2_000 })
   /** Chats whose agent loaded the bot's folder and rereads it: a change needs only the names. */
   const liveSkills = new Set<string>()
+  const harnessProfile = (
+    bot: Bot,
+    session: Partial<Pick<AgentSessionRecord, 'provider' | 'options'>>
+  ) =>
+    botSessionHarnessProfile(
+      process.env,
+      botHarnessProfileContext(bot, session, deps.liveModelCatalog)
+    )
   const turnContext = createBotTurnContext(
     localBotHomeFilesystem,
     {
@@ -89,13 +97,7 @@ export function botStructuredSessionWiring(
           return null
         }
         const bot = botById(botId)
-        const profile = botSessionHarnessProfile(process.env, {
-          agent: bot?.agent ?? null,
-          model: bot?.launch?.model ?? null
-        })
-        return harnessProfileKnobs(profile).inlineFirstRunScript
-          ? botFirstRunRules('guided')
-          : botFirstRunRules('frontier-native')
+        return bot ? botFirstRunRules(harnessProfile(bot, {})) : null
       },
       ownerTurnEnded: (botId, sessionId) => {
         if (inFirstRun(botId, sessionId)) {
@@ -127,7 +129,9 @@ export function botStructuredSessionWiring(
     deps.recentChats,
     deps.unansweredQuestionNote,
     (botId) => botById(botId)?.name ?? null,
-    deps.meterReadings
+    deps.meterReadings,
+    undefined,
+    botSessionRepoContext(deps, botById)
   )
   // The host's bots at install move their saved values out now, not when each next launches.
   const scrub = deps.scrubToolSecrets
@@ -172,7 +176,9 @@ export function botStructuredSessionWiring(
         [bot],
         { ...record, instructionsEachStart: eachStart },
         launchDirectory,
-        linkedSkills
+        linkedSkills,
+        undefined,
+        harnessProfile(bot, record)
       )
     },
     resolveSessionEnv: async (record) => {

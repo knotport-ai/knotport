@@ -110,6 +110,8 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'repo list',
       'repo add',
       'repo show',
+      'repo status',
+      'repo memory',
       'repo set',
       'repo hide',
       'repo unhide',

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import {
   BOT_HARNESS_PROFILE_ENV,
+  botHarnessProfileContext,
   botSessionHarnessProfile,
   resolveBotSessionHarnessProfile
 } from './bot-harness-profile'
@@ -110,6 +111,43 @@ describe('bot session harness profile', () => {
         { agent: 'claude', model: 'frontier-model', liveCatalog }
       )
     ).toBe('guided')
+  })
+
+  it("classifies the chat's own model, then the bot's, then the listing's default", () => {
+    const levels = [{ value: 'low' }, { value: 'high' }]
+    const listing = (agent: string) =>
+      ({
+        claude: {
+          agent: 'claude',
+          origin: 'probe' as const,
+          fetchedAt: Date.UTC(2026, 11, 18),
+          models: [
+            { id: 'opus', resolvedModel: 'claude-opus-5-5', efforts: levels, isDefault: true },
+            { id: 'haiku', resolvedModel: 'claude-haiku-5-5', efforts: [] }
+          ]
+        },
+        codex: {
+          agent: 'codex',
+          origin: 'probe' as const,
+          fetchedAt: Date.UTC(2026, 11, 18),
+          models: [{ id: 'gpt-6.2-sol', efforts: levels, isDefault: true }]
+        }
+      })[agent] ?? null
+    const profileOf = (
+      owned: Parameters<typeof botHarnessProfileContext>[0],
+      session: Parameters<typeof botHarnessProfileContext>[1]
+    ) => botSessionHarnessProfile({}, botHarnessProfileContext(owned, session, listing))
+    const pinned = { agent: 'claude' as const, launch: { model: 'haiku' } }
+
+    expect(profileOf(pinned, {})).toBe('guided')
+    expect(profileOf(pinned, { options: { model: 'claude-opus-5-5' } })).toBe('frontier-native')
+    expect(profileOf({ agent: 'claude' }, {})).toBe('frontier-native')
+    // A failover to another agent does not carry the bot's own model over.
+    expect(profileOf(pinned, { provider: 'codex' })).toBe('frontier-native')
+    expect(profileOf(pinned, { provider: 'antigravity' })).toBe('guided')
+    expect(botSessionHarnessProfile({}, botHarnessProfileContext(pinned, {}, undefined))).toBe(
+      'guided'
+    )
   })
 
   it('lets a caller pin the profile explicitly', async () => {

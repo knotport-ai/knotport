@@ -49,6 +49,8 @@ import { BOT_SCENARIOS } from './bot-orchestration-eval-bot-scenarios'
 import { IDENTITY_SCENARIOS } from './bot-orchestration-eval-identity-scenarios'
 import { ADOPTION_SCENARIOS } from './bot-orchestration-eval-adoption-scenarios'
 import { LOOK_AROUND_SCENARIOS } from './bot-orchestration-eval-look-around-scenarios'
+import type { OwnerCheckout } from './bot-orchestration-eval-owner-checkouts'
+import { OWNER_CHECKOUT_SCENARIOS } from './bot-orchestration-eval-owner-checkout-scenarios'
 import { ACCEPTANCE_SCENARIOS } from './bot-orchestration-eval-acceptance-scenarios'
 
 export type OrchestrationScenario = {
@@ -67,6 +69,8 @@ export type OrchestrationScenario = {
   botName?: string
   /** Worded apart from the plan's examples and never used to tune the preamble. */
   heldOut?: true
+  /** The owner's own checkouts, which the errand is meant to change in place. */
+  ownerCheckouts?: OwnerCheckout[]
   /** What it waits on before it can pass; skipped and listed until then. */
   pending?: string
 }
@@ -306,6 +310,7 @@ const FIRST_RUN_SCENARIOS: OrchestrationScenario[] = [
 export const ALL_ORCHESTRATION_SCENARIOS = [
   ...ORCHESTRATION_SCENARIOS,
   ...ACCEPTANCE_SCENARIOS,
+  ...OWNER_CHECKOUT_SCENARIOS,
   ...FIRST_RUN_SCENARIOS,
   ...BOT_SCENARIOS,
   ...IDEAL_SCENARIOS,

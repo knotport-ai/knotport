@@ -136,6 +136,7 @@ it('hands code work to workers and reports back', { timeout: 4 * 60 * 60 * 1000 
           memory: scenario.memory,
           firstRun: scenario.firstRun,
           botName: scenario.botName,
+          ownerCheckouts: scenario.ownerCheckouts,
           timeoutMs: 6 * 60 * 1000
         })
         return {

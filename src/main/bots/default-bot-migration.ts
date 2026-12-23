@@ -5,6 +5,7 @@ import { BOT_SHARED_SETUP_FILE } from '../../shared/bots/bot-shared-from'
 import {
   BOT_HEARTBEAT_FILE,
   CHIEF_OF_STAFF_DEFAULT_NAME,
+  CHIEF_OF_STAFF_DELEGATE_ALL_SOUL_MD,
   CHIEF_OF_STAFF_HEARTBEAT_MD,
   CHIEF_OF_STAFF_LEGACY_NAME,
   CHIEF_OF_STAFF_PREVIOUS_HEARTBEAT_MD,
@@ -84,6 +85,29 @@ async function updateStockSuperagent(
   store.saveBot(next)
 }
 
+/** Moves a stock SOUL.md to the current rules; one its owner or the bot edited is left alone. */
+async function updateStockSuperagentSoul(
+  deps: MigrationDeps,
+  bot: Bot,
+  registeredPath: string | undefined
+): Promise<void> {
+  const home = registeredPath ? await ownedHome(deps, bot, registeredPath) : null
+  if (!home) {
+    return
+  }
+  const path = join(home, 'SOUL.md')
+  const soul = await deps.filesystem.readText(path)
+  // A home starts under the bot's name at the time, and a rename leaves that heading.
+  const heading = soul?.match(/^# [^\n]+/)?.[0]
+  if (!soul || !heading) {
+    return
+  }
+  const stock = (text: string) => text.replace(/^# [^\n]+/, () => heading)
+  if (soul === stock(CHIEF_OF_STAFF_DELEGATE_ALL_SOUL_MD)) {
+    await deps.filesystem.replaceText(path, soul, stock(CHIEF_OF_STAFF_SOUL_MD))
+  }
+}
+
 // These were the complete stock SOUL.md files before starter provenance was persisted.
 const LEGACY_DEMO_BOTS = [
   {
@@ -142,10 +166,17 @@ export async function migrateDefaultBotRecords(
     }
   }
   for (const bot of bots) {
-    if (!localOwnBot(bot) || bot.defaultPresetId === SUPERAGENT_DEFAULT_ID) {
+    if (!localOwnBot(bot)) {
       continue
     }
     const registered = store.getFolderWorkspaces().find(({ id }) => id === bot.folderWorkspaceId)
+    if (
+      bot.defaultPresetId === SUPERAGENT_DEFAULT_ID ||
+      bot.templateId === CHIEF_OF_STAFF_TEMPLATE_ID
+    ) {
+      await updateStockSuperagentSoul(deps, bot, registered?.folderPath)
+      continue
+    }
     if (isRemovedDemoBotPresetId(bot.defaultPresetId) || isRemovedDemoBotPresetId(bot.templateId)) {
       await deleteDemoBot(store, bot, await ownedHome(deps, bot, registered?.folderPath))
       continue

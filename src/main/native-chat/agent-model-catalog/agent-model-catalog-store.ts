@@ -143,6 +143,18 @@ export class AgentModelCatalogStore extends CatalogAccountScopes {
     return [...this.entries.values()].some((entry) => entry.agent === agent)
   }
 
+  /** The newest listing of `agent` under any account, for reads that must not wait on a probe. */
+  latestListing(
+    agent: string
+  ): Pick<AgentModelCatalogEntry, 'agent' | 'origin' | 'fetchedAt' | 'models'> | null {
+    return [...this.entries.values()]
+      .filter((entry) => entry.agent === agent && entry.models.length > 0)
+      .reduce<AgentModelCatalogEntry | null>(
+        (newest, entry) => (newest && newest.fetchedAt >= entry.fetchedAt ? newest : entry),
+        null
+      )
+  }
+
   failureDetail = (fingerprint: string): string | null => this.failures.detail(fingerprint)
 
   hasActiveFailure = (fingerprint: string): boolean => this.failures.isActive(fingerprint)

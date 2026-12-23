@@ -12,17 +12,17 @@ The bot holding the item owns delivery to the owner, not the pull request. Handl
 
 ## Handing over finished work
 
-Deliver completed results against the item's `done means` checklist:
+A finished errand needs no item: report it, final branches and stash or uncommitted files. Deliver items against `done means`:
 
 ```text
 knotport bot item deliver <n> --summary '<what changed, where, how to verify>' --maturity <local-only|pushed|pr-open|merged|none>
 ```
 
-`--help` lists `--commit`, `--branch` and `--file`; `--supersedes <n>` closes another open item this one replaces.
+`--help` lists `--commit`, `--branch`, `--file`; `--supersedes <n>` closes the item it replaces.
 
 - Set `--maturity` honestly (`local-only` if unpushed, `none` for non-code deliverables).
 - Each delivery is the item's next revision (`v1`, `v2`, ...) and closes the item without asking your owner. If they Request changes, deliver again on the same item.
-- With a PR, worker or wait still open the item stays open: finish that, then `bot item done <n>`. Never use `done` instead of `deliver`: it leaves no summary or revision.
+- With a PR, worker or wait still open the item stays open: finish that, then `bot item done <n>`. `done` alone leaves no summary.
 
 ## When to ask for acceptance
 

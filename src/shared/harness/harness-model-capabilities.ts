@@ -44,6 +44,8 @@ export const DEFAULT_HARNESS_CAPABILITY_RULES: HarnessCapabilityRules = {
 /** The fields of a live provider listing row the classifier reads (`AgentSessionModelOption`). */
 export type HarnessLiveCatalogModel = {
   id: string
+  /** The model an alias row runs, so a chat pinned to either name finds its row. */
+  resolvedModel?: string | null
   label?: string
   isDefault?: boolean
   efforts?: readonly { value: string }[]
@@ -130,6 +132,17 @@ export function classifyHarnessModelCapabilities(
 /** Provider model IDs compare case-insensitively, ignoring surrounding whitespace. */
 export function sameHarnessModelId(left: string, right: string): boolean {
   return left.trim().toLowerCase() === right.trim().toLowerCase()
+}
+
+/** The listing row for `model`: by its ID, else the one alias row that runs it. */
+export function findListedModel(
+  models: readonly HarnessLiveCatalogModel[],
+  model: string
+): HarnessLiveCatalogModel | undefined {
+  return (
+    models.find((row) => sameHarnessModelId(row.id, model)) ??
+    models.find((row) => row.resolvedModel && sameHarnessModelId(row.resolvedModel, model))
+  )
 }
 
 /** The most specific entry for a model: an agent-scoped one beats one for every agent. */

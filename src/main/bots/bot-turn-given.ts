@@ -40,6 +40,8 @@ export type BotTurnGiven = BotTurnSkills & {
   memory: string | null
   lastHad: { soul: string | null; memory: string | null }
   recentChats: string | null
+  /** The checkouts last sent, by fingerprint. */
+  checkouts: string | null
   memoryRecord: number
   scannedThrough: number | null
   knotportRules: BotTurnRules
@@ -66,6 +68,7 @@ export function launchedBotTurnGiven(launch: {
       memory: prior?.memory ?? prior?.lastHad.memory ?? null
     },
     recentChats: null,
+    checkouts: null,
     memoryRecord: launch.memoryRecord,
     scannedThrough: null,
     skillsNow: null,

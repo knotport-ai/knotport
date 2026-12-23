@@ -5,6 +5,9 @@ import {
   type HarnessProfileInput,
   type HarnessProfileResolution
 } from '../../shared/harness/harness-profile'
+import type { Bot } from '../../shared/bot-types'
+import type { HarnessLiveModelCatalog } from '../../shared/harness/harness-model-capabilities'
+import { botSessionAgent } from './bot-preamble'
 import { BUNDLED_HARNESS_PROFILE_SNAPSHOT } from '../../shared/harness/harness-profile-catalog'
 
 /** The same variable `knotport skills get` reads, so a bot's guides and preamble agree. */
@@ -29,6 +32,21 @@ export function resolveBotSessionHarnessProfile(
     catalog: context?.catalog ?? BUNDLED_HARNESS_PROFILE_SNAPSHOT,
     liveCatalog: context?.liveCatalog ?? null
   })
+}
+
+/** What a bot's launch knows of its model: the chat's own pick, else the bot's when the chat runs on
+ *  the bot's agent; without either, the listing's default decides. */
+export function botHarnessProfileContext(
+  bot: Pick<Bot, 'agent' | 'launch'>,
+  session: { provider?: string; options?: Readonly<Record<string, string>> },
+  liveModelCatalog: ((agent: string) => HarnessLiveModelCatalog | null) | undefined
+): BotHarnessProfileContext {
+  const agent = botSessionAgent(bot.agent, session.provider)
+  return {
+    agent,
+    model: session.options?.model ?? (agent === bot.agent ? bot.launch?.model : undefined) ?? null,
+    liveCatalog: liveModelCatalog?.(agent) ?? null
+  }
 }
 
 export function botSessionHarnessProfile(

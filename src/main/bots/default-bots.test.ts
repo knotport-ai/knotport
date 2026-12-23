@@ -22,6 +22,7 @@ import {
 import {
   BOT_HEARTBEAT_FILE,
   CHIEF_OF_STAFF_HEARTBEAT_MD,
+  CHIEF_OF_STAFF_DELEGATE_ALL_SOUL_MD,
   CHIEF_OF_STAFF_PREVIOUS_HEARTBEAT_MD,
   CHIEF_OF_STAFF_PREVIOUS_SOUL_MD,
   CHIEF_OF_STAFF_TEMPLATE_ID
@@ -317,6 +318,37 @@ it.each([
     expect(search('Superagent').matches.map(({ entry }) => entry.id)).toEqual([primary.id])
   }
 )
+
+it.each([
+  { what: 'the stock rules', edit: (soul: string) => soul, moves: true },
+  {
+    what: 'a renamed heading',
+    edit: (soul: string) => soul.replace('# Superagent', '# Atlas'),
+    moves: true
+  },
+  {
+    what: "the owner's edits",
+    edit: (soul: string) => `${soul}\n- Always answer in French.\n`,
+    moves: false
+  }
+])('on reopen, handles a Superagent SOUL.md with $what', async ({ edit, moves }) => {
+  store.updateOnboarding({ closedAt: 1_700_000_000_000 })
+  const runtime = runtimeForDefaults()
+  await ensureDefaultBots(runtime)
+  const path = join(botsRootFolder(), store.getBots()[0]!.folder, 'SOUL.md')
+  const before = edit(CHIEF_OF_STAFF_DELEGATE_ALL_SOUL_MD)
+  writeFileSync(path, before)
+
+  await reopenProfile()
+  await ensureDefaultBots(runtime)
+
+  const after = readFileSync(path, 'utf8')
+  expect(after).toBe(moves ? edit(superagent.bot.soul) : before)
+  if (moves) {
+    expect(after).toContain("yourself in your owner's existing checkout")
+    expect(after).not.toContain('instead of editing code directly')
+  }
+})
 
 it('removes both stored seed and template identities, including used copies with changed names and rules', async () => {
   const ask = await bots.create({ name: 'Retired tagged bot' })

@@ -112,6 +112,7 @@ async function main(): Promise<void> {
           memory: scenario.memory,
           firstRun: scenario.firstRun,
           botName: scenario.botName,
+          ownerCheckouts: scenario.ownerCheckouts,
           timeoutMs
         })
         durationMs = Date.now() - startedAt
