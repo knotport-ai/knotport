@@ -1,7 +1,11 @@
-import { BrowserWindow, Menu, app } from 'electron'
+import { BrowserWindow, Menu, app, shell } from 'electron'
 import { formatKeybindingList } from '../../shared/keybindings/formatting'
 import { getEffectiveKeybindingsForAction } from '../../shared/keybindings/effective'
 import type { KeybindingActionId, KeybindingOverrides } from '../../shared/keybindings/types'
+import {
+  KNOTPORT_DOWNLOADS_URL,
+  updatesManuallyOnLinux
+} from '../../shared/updater/manual-linux-updates'
 import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
 import { translateMain } from '../i18n/main-i18n'
 import { createAppMenuSelectionItem, resolveNativeEditTarget } from './app-menu-selection-item'
@@ -96,10 +100,17 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     })
   }
 
-  const checkForUpdatesItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
-    click: checkForUpdatesClick
-  }
+  const checkForUpdatesItem: Electron.MenuItemConstructorOptions = updatesManuallyOnLinux(
+    process.platform
+  )
+    ? {
+        label: translateMain('menu.downloadUpdates', 'Download Updates...'),
+        click: () => void shell.openExternal(KNOTPORT_DOWNLOADS_URL)
+      }
+    : {
+        label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
+        click: checkForUpdatesClick
+      }
 
   const settingsBindings = getEffectiveKeybindingsForAction(
     'app.settings',

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# A login shell can put this launcher ahead of the session's own CLI on PATH; run the one the
+# session names. KNOTPORT_CLI_HANDOFF marks the hop so the named CLI never hands back.
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
+SESSION_CLI="${KNOTPORT_CLI_COMMAND:-}"
+if [[ $SESSION_CLI == /* ]] && [ "${KNOTPORT_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
+	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
+	[ "$(readlink -f -- "$SESSION_CLI")" != "$SELF" ]; then
+	export KNOTPORT_CLI_HANDOFF="$SESSION_CLI"
+	exec "$SESSION_CLI" "$@"
+fi
+unset KNOTPORT_CLI_HANDOFF
+
+# <app>/resources/bin/knotport-ide; /usr/bin/knotport-ide is a symlink to it.
+RESOURCES="$(dirname -- "$(dirname -- "$SELF")")"
+ELECTRON="$(dirname -- "$RESOURCES")/knotport-ide"
+CLI="$RESOURCES/app.asar.unpacked/out/cli/index.js"
+if [ ! -x "$ELECTRON" ] || [ ! -f "$CLI" ]; then
+	echo "Unable to find the Knotport app for $SELF. Reinstall Knotport." >&2
+	exit 1
+fi
+
+export KNOTPORT_NODE_OPTIONS="${NODE_OPTIONS-}"
+export KNOTPORT_NODE_REPL_EXTERNAL_MODULE="${NODE_REPL_EXTERNAL_MODULE-}"
+unset NODE_OPTIONS
+unset NODE_REPL_EXTERNAL_MODULE
+
+ELECTRON_RUN_AS_NODE=1 exec "$ELECTRON" "$CLI" "$@"

@@ -69,6 +69,9 @@
     "previousWeek": "Última leitura semanal · {{percent}} usado",
     "reset": "Reinício em {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "Baixar atualizações"
+  },
   "holiday": {
     "title": "Decorações de Natal",
     "description": "No modo automático, a neve e os enfeites aparecem acima da caixa de mensagem de 15 de dezembro a 5 de janeiro.",
@@ -1154,6 +1157,7 @@
   },
   "menu": {
     "checkForUpdates": "Verificar Atualizações...",
+    "downloadUpdates": "Baixar atualizações...",
     "settings": "Configurações",
     "exploreKnotport": "Explorar o Knotport",
     "reportCrash": "Relatar Falha...",
@@ -3140,7 +3144,9 @@
       "teamDisabledRelay": "O Knotport Gateway foi desativado pela sua equipe. Use a LAN."
     },
     "computerUse": {
-      "teamDisabled": "O Uso do Computador foi desativado pela sua equipe."
+      "teamDisabled": "O Uso do Computador foi desativado pela sua equipe.",
+      "waylandNotice": "Os agentes podem ler as janelas dos apps e usar os controles com rótulo. O Wayland bloqueia digitação e ponteiro simulados em outros apps. Entre com uma sessão X11 para ter controle total.",
+      "waylandTitle": "Limitado no Wayland"
     },
     "browserUse": {
       "teamDisabled": "O Uso do Navegador por Agente foi desativado pela sua equipe."
@@ -3321,6 +3327,10 @@
       "sharedAgent": "{{agent}} (compartilhado)"
     },
     "about": {
+      "linux": {
+        "description": "O Knotport não se atualiza sozinho no Linux. Baixe a nova versão e instale por cima desta. Seus dados são mantidos.",
+        "download": "Abrir downloads"
+      },
       "servers": {
         "readyCount": "{{value0}} prontos",
         "updateAll": "Atualizar tudo",

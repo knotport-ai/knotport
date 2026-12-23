@@ -105,6 +105,33 @@ node --experimental-transform-types --test --test-concurrency=1 config/scripts/r
 node --test config/scripts/release/publication/verify-public-mac-artifacts.mjs
 ```
 
+## Linux packages
+
+`build:linux` builds an x64 AppImage and an x64 `.deb`. Run it in the Ubuntu 20.04 container, which keeps every bundled binary on glibc 2.31. The host needs an x86_64 Docker daemon and about 20 GB of free disk:
+
+```bash
+config/docker/linux-desktop-build/build-in-container.sh
+```
+
+The packages go to `dist/Knotport-<version>-x64.AppImage` and `dist/Knotport-<version>-amd64.deb`. The build extracts both and checks every ELF file and `.node` addon against the glibc floor, refuses binaries for other platforms, and checks the desktop entry and the native helpers. To check packages again, pass them to `config/scripts/desktop-distribution/linux/verify-linux-packages.mjs`. After a full build, `pnpm run build:linux --skip-compile` repeats only the packaging.
+
+The packages carry the daemon for `linux-x64-glibc` remote hosts only. They have no update feed: Settings and the Help menu link to the downloads page instead.
+
+- **`.deb`** installs to `/opt/Knotport`, registers `knotport://` links, and adds the `knotport-ide` command. Install it with `sudo apt install ./Knotport-<version>-amd64.deb`, so that apt also installs the recommended `bubblewrap`.
+- **AppImage** includes the pinned Node for its background daemon. Without FUSE, start it with `--appimage-extract-and-run`. It does not register a desktop entry or `knotport://` links by itself. Where user namespaces are restricted, its launcher turns off Chromium's own sandbox; the `.deb` keeps it on.
+
+### Agent sandbox on Linux
+
+Agents that run in the workspace sandbox need Bubblewrap 0.8 or newer and unprivileged user namespaces. When one is missing, the refused chat names the problem under Details, and `knotport-ide vm env doctor` reports it. Ubuntu 24.04 blocks user namespaces for programs without an AppArmor profile. Turn on the one Ubuntu ships for Bubblewrap:
+
+```bash
+sudo apt install bubblewrap apparmor-profiles
+sudo ln -s /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+```
+
+Computer Use can read windows and use their labeled controls on Wayland, but typing and pointer input need an X11 session.
+
 ## Verify a change
 
 For documentation, check tracked local guide links:

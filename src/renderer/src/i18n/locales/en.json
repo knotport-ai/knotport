@@ -70,6 +70,9 @@
     "previousWeek": "Last weekly reading · {{percent}} used",
     "reset": "Reset {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "Download Updates"
+  },
   "holiday": {
     "title": "Holiday decorations",
     "description": "Auto shows snow and ornaments above the message box from December 15 to January 5.",
@@ -29124,6 +29127,7 @@
     "checkForUpdates": "Check for Updates...",
     "copy": "Copy",
     "cut": "Cut",
+    "downloadUpdates": "Download Updates...",
     "edit": "Edit",
     "exit": "Exit",
     "exploreKnotport": "Explore Knotport",
@@ -30526,6 +30530,10 @@
         "unknownVersion": "Knotport {{version}} isn't a release build, so its channel can't be changed here.",
         "unvetted": "Unvetted builds can break. Downgrades allowed."
       },
+      "linux": {
+        "description": "Knotport does not update itself on Linux. Download the new version and install it over this one. Your data stays in place.",
+        "download": "Open downloads"
+      },
       "servers": {
         "confirmMany": "Restart {{count}} servers?",
         "confirmOne": "Restart {{name}}?",
@@ -31456,7 +31464,9 @@
       "setupFailed": "Could not finish Computer Use setup. Try again in Settings → Computer Use.",
       "setupAlreadyOpen": "Computer Use setup is already open",
       "setupRecentlyOpened": "Wait a few seconds before opening Computer Use setup again",
-      "teamDisabled": "Computer Use is turned off by your team."
+      "teamDisabled": "Computer Use is turned off by your team.",
+      "waylandNotice": "Agents can read app windows and use their labeled controls. Wayland blocks simulated typing and pointer input in other apps. Sign in with an X11 session for full control.",
+      "waylandTitle": "Limited on Wayland"
     },
     "deleteAccount": {
       "blocker": {

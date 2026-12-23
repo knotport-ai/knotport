@@ -9,15 +9,17 @@ import {
   realpathSync,
   renameSync,
   rmSync,
-  statSync
+  statSync,
+  writeFileSync
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { copyPrivateTree } from '../../artifact-storage/reflink-copy/space-sharing-copy.mjs'
 import { spawnProcess } from '@knotport/process-host'
-import { preparePrAppImageTools } from './package-linux-formats-appimage.mjs'
+import { prepareAppImageTools } from './package-linux-formats-appimage.mjs'
 
 const require = createRequire(import.meta.url)
-const formats = ['AppImage', 'deb', 'rpm']
+export const LINUX_BUILDER_CONFIG = 'config/electron-builder.linux.config.cjs'
+const formats = ['AppImage', 'deb']
 
 export function linuxFormatArguments({ format, appDirectory, outputDirectory }) {
   if (!formats.includes(format)) {
@@ -25,7 +27,7 @@ export function linuxFormatArguments({ format, appDirectory, outputDirectory }) 
   }
   return [
     '--config',
-    'config/electron-builder-pr-linux.config.cjs',
+    LINUX_BUILDER_CONFIG,
     '--linux',
     format,
     '--x64',
@@ -34,9 +36,7 @@ export function linuxFormatArguments({ format, appDirectory, outputDirectory }) 
     '--prepackaged',
     appDirectory,
     '--config.directories.output',
-    outputDirectory,
-    '--config.deb.compression=gz',
-    '--config.rpm.compression=gzip'
+    outputDirectory
   ]
 }
 
@@ -62,7 +62,7 @@ function runElectronBuilder(args, environment) {
 export async function packageLinuxFormats({
   preparedDirectory = resolve('dist/linux-unpacked'),
   outputDirectory = resolve('dist'),
-  prepareAppImageTools = preparePrAppImageTools,
+  prepareTools = prepareAppImageTools,
   runBuilder = runElectronBuilder
 } = {}) {
   const marker = join(preparedDirectory, 'resources/package-type')
@@ -79,14 +79,16 @@ export async function packageLinuxFormats({
         const appDirectory = join(staging, format, 'app')
         const formatOutput = join(staging, format, 'artifacts')
         mkdirSync(join(staging, format))
-        // Preserve packaged modes; only the format metadata may be rewritten by electron-builder.
+        // Preserve packaged modes; only the format metadata differs between the copies.
         copyPrivateTree(preparedDirectory, appDirectory, { unprotect: () => {} })
+        // Builder writes this only for apps with an update feed; the app reads it either way.
+        writeFileSync(join(appDirectory, 'resources/package-type'), format)
         console.log(
           `[linux-package] ${format} copied in ${Math.round(performance.now() - startedFormatAt)}ms`
         )
         const environment =
           format === 'AppImage'
-            ? await prepareAppImageTools({ directory: join(staging, format, 'tools') })
+            ? await prepareTools({ directory: join(staging, format, 'tools') })
             : {}
         await runBuilder(
           linuxFormatArguments({ format, appDirectory, outputDirectory: formatOutput }),
@@ -133,6 +135,7 @@ export async function packageLinuxFormats({
     console.log(
       `[linux-package] all formats finished in ${Math.round(performance.now() - startedAt)}ms`
     )
+    return completed.map(({ artifact }) => join(outputDirectory, artifact))
   } finally {
     rmSync(staging, { recursive: true, force: true })
   }
@@ -140,7 +143,7 @@ export async function packageLinuxFormats({
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(import.meta.filename)) {
   if (process.platform !== 'linux' || process.arch !== 'x64') {
-    throw new Error('PR Linux packaging requires a Linux x64 host')
+    throw new Error('Linux packaging requires a Linux x64 host')
   }
   await packageLinuxFormats()
 }

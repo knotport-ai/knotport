@@ -69,6 +69,9 @@
     "previousWeek": "前回の週間枠 · {{percent}} 使用",
     "reset": "リセット日時 {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "アップデートをダウンロード"
+  },
   "holiday": {
     "title": "クリスマスの飾り",
     "description": "自動にすると、12月15日から1月5日までメッセージ入力欄の上に雪と飾りが表示されます。",
@@ -1446,7 +1449,9 @@
       "teamDisabledRelay": "Knotport Gateway はチームによってオフにされています。LAN を使用してください。"
     },
     "computerUse": {
-      "teamDisabled": "コンピュータ操作はチームによってオフにされています。"
+      "teamDisabled": "コンピュータ操作はチームによってオフにされています。",
+      "waylandNotice": "エージェントはアプリのウィンドウを読み取り、ラベル付きのコントロールを操作できます。Wayland は他のアプリへの擬似的なキー入力とポインター操作をブロックします。すべての操作を使うには X11 セッションでサインインしてください。",
+      "waylandTitle": "Wayland では機能が制限されます"
     },
     "browserUse": {
       "teamDisabled": "Browser Use はチームによってオフにされています。"
@@ -1615,6 +1620,10 @@
       "sharedAgent": "{{agent}}（共有）"
     },
     "about": {
+      "linux": {
+        "description": "Linux 版の Knotport は自動では更新されません。新しいバージョンをダウンロードして、このバージョンに上書きインストールしてください。データはそのまま残ります。",
+        "download": "ダウンロードページを開く"
+      },
       "servers": {
         "readyCount": "{{value0}} 件準備完了",
         "updateAll": "すべて更新",
@@ -1823,6 +1832,7 @@
   },
   "menu": {
     "checkForUpdates": "アップデートを確認…",
+    "downloadUpdates": "アップデートをダウンロード...",
     "settings": "設定",
     "exploreKnotport": "Knotport を探索",
     "reportCrash": "クラッシュを報告…",

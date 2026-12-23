@@ -1,65 +1,94 @@
 #!/usr/bin/env node
-
+// `pnpm run build:linux`: builds the Linux x64 AppImage and deb into dist/. Run it on the glibc
+// floor with config/docker/linux-desktop-build/build-in-container.sh; a newer host fails the floor
+// check unless its compilers stay below Ubuntu 20.04's symbol versions.
 import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { LINUX_BUILDER_CONFIG, packageLinuxFormats } from './package-linux-formats.mjs'
+import { stageLinuxPackageInputs } from './stage-linux-package-inputs.mjs'
+import { verifyLinuxPackages } from './verify-linux-packages.mjs'
 
-const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
+const root = resolve(import.meta.dirname, '../../../..')
+const TEMPLATE_TARGET = 'linux-x64-glibc'
 
-/** Select the local Linux package architecture without relying on builder defaults. */
-export function resolveLinuxBuildArch({
-  platform = process.platform,
-  hostArch = process.arch,
-  requestedArch = process.env.KNOTPORT_LINUX_BUILD_ARCH
-} = {}) {
-  const arch = requestedArch ?? (platform === 'linux' ? hostArch : 'x64')
-  if (!SUPPORTED_ARCHES.has(arch)) {
-    throw new Error(
-      `Unsupported Linux build architecture: ${arch}. Use KNOTPORT_LINUX_BUILD_ARCH=x64|arm64.`
-    )
-  }
-  return arch
-}
-
-export function buildLinuxElectronBuilderArgs(arch, extraArgs = []) {
-  if (!SUPPORTED_ARCHES.has(arch)) {
-    throw new Error(`Unsupported Linux build architecture: ${arch}`)
-  }
+/** The commands that compile everything the packages carry, in order. */
+export function linuxBuildCommands() {
   return [
-    'exec',
-    'electron-builder',
-    '--config',
-    'config/electron-builder.config.cjs',
-    '--linux',
-    'AppImage',
-    'deb',
-    'rpm',
-    `--${arch}`,
-    ...extraArgs
+    ['pnpm', 'run', 'prepare:contributor'],
+    ['pnpm', 'run', 'build:release:javascript'],
+    ['pnpm', 'run', 'build:native'],
+    ['pnpm', 'run', 'rebuild:electron'],
+    ['pnpm', 'run', 'build:knotportd-prebuilds'],
+    ['pnpm', 'run', 'build:knotportd-template', '--targets', TEMPLATE_TARGET]
   ]
 }
 
-export function runLocalLinuxBuild({
-  arch = resolveLinuxBuildArch(),
-  extraArgs = [],
-  environment = process.env,
-  execFile = execFileSync,
-  platform = process.platform,
-  cwd = resolve(import.meta.dirname, '../../../..')
-} = {}) {
-  const env = { ...environment }
-  if (arch === 'arm64') {
-    env.KNOTPORT_LINUX_ARM64_RELEASE = '1'
-  } else {
-    delete env.KNOTPORT_LINUX_ARM64_RELEASE
-  }
-  const pnpm = platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
-  execFile(pnpm, buildLinuxElectronBuilderArgs(arch, extraArgs), {
-    cwd,
-    env,
-    stdio: 'inherit'
-  })
+export function linuxDirectoryBuildCommand() {
+  return [
+    'pnpm',
+    'exec',
+    'electron-builder',
+    '--config',
+    LINUX_BUILDER_CONFIG,
+    '--linux',
+    'dir',
+    '--x64',
+    '--publish',
+    'never'
+  ]
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  runLocalLinuxBuild({ extraArgs: process.argv.slice(2) })
+export function assertLinuxBuildHost(platform = process.platform, arch = process.arch) {
+  if (platform !== 'linux' || arch !== 'x64') {
+    throw new Error(
+      'The Linux packages need a Linux x64 host. See "Linux packages" in docs/development.md'
+    )
+  }
+}
+
+export async function runLinuxBuild({ skipCompile = false } = {}) {
+  assertLinuxBuildHost()
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const identity = process.env.KNOTPORT_BUILD_IDENTITY
+  const run = ([program, ...args]) =>
+    execFileSync(program, args, { cwd: root, env: process.env, stdio: 'inherit' })
+  if (!skipCompile) {
+    linuxBuildCommands().forEach(run)
+  }
+  if (identity) {
+    const { assertReleaseBuildStamp } = createRequire(import.meta.url)(
+      '../../release/publication/verify-release-build-stamp.cjs'
+    )
+    assertReleaseBuildStamp(join(root, 'out/main'), identity)
+  }
+  const dist = join(root, 'dist')
+  const outputs = [
+    'linux-unpacked',
+    'linux-package-formats',
+    `Knotport-${version}-x64.AppImage`,
+    `Knotport-${version}-amd64.deb`
+  ]
+  for (const name of outputs) {
+    if (existsSync(join(dist, name))) {
+      rmSync(join(dist, name), { recursive: true })
+    }
+  }
+  stageLinuxPackageInputs()
+  run(linuxDirectoryBuildCommand())
+  const packages = await packageLinuxFormats({
+    preparedDirectory: join(dist, 'linux-unpacked'),
+    outputDirectory: dist
+  })
+  verifyLinuxPackages(packages)
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const args = process.argv.slice(2)
+  if (args.some((arg) => arg !== '--skip-compile')) {
+    throw new Error('Usage: pnpm run build:linux [--skip-compile]')
+  }
+  await runLinuxBuild({ skipCompile: args.includes('--skip-compile') })
 }

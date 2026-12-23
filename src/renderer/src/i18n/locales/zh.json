@@ -70,6 +70,9 @@
     "previousWeek": "上次周用量 · 已用 {{percent}}",
     "reset": "重置于 {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "下载更新"
+  },
   "holiday": {
     "title": "圣诞装扮",
     "description": "自动模式下，12 月 15 日至 1 月 5 日会在消息输入框上方显示飘雪和圣诞装饰。",
@@ -1607,7 +1610,9 @@
       "purpose": "Knotport 的计算机控制功能需要辅助功能和屏幕录制权限，以便智能体代你查看和操作本地桌面应用。",
       "review": "查看权限",
       "setupFailed": "无法完成计算机控制设置。请在“设置 → 计算机控制”中重试。",
-      "teamDisabled": "你的团队已关闭“计算机控制”"
+      "teamDisabled": "你的团队已关闭“计算机控制”",
+      "waylandNotice": "智能体可以读取应用窗口并使用带标签的控件。Wayland 会阻止向其他应用模拟键盘和指针输入。如需完整控制，请使用 X11 会话登录。",
+      "waylandTitle": "在 Wayland 下功能受限"
     },
     "browserUse": {
       "teamDisabled": "你的团队已关闭浏览器使用"
@@ -1777,6 +1782,10 @@
       "sharedAgent": "{{agent}}（共享）"
     },
     "about": {
+      "linux": {
+        "description": "Knotport 在 Linux 上不会自动更新。请下载新版本并覆盖安装，你的数据会保留。",
+        "download": "打开下载页面"
+      },
       "servers": {
         "readyCount": "{{value0}} 个就绪",
         "updateAll": "全部更新",
@@ -2255,6 +2264,7 @@
   },
   "menu": {
     "checkForUpdates": "检查更新...",
+    "downloadUpdates": "下载更新...",
     "settings": "设置",
     "exploreKnotport": "探索 Knotport",
     "reportCrash": "报告崩溃...",

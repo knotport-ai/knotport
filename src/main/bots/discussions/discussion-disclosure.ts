@@ -29,7 +29,7 @@ export type OutgoingClassification = { level: DisclosureLevel; reasons: Disclosu
 export const CONSULT_QUOTE_WORDS = 25
 
 // The escaped words are the Chinese, Japanese and Korean ones for the English beside them.
-const CURRENCY = String.raw`(?:[$€£¥₩₹₽]|\b(?:usd|eur|gbp|jpy|cny|rmb|krw|inr|sar|aed|chf|cad|aud)\b)`
+const CURRENCY = String.raw`(?:[$\u20AC\u00A3\u00A5\u20A9\u20B9\u20BD]|\b(?:usd|eur|gbp|jpy|cny|rmb|krw|inr|sar|aed|chf|cad|aud)\b)`
 const CURRENCY_WORD = String.raw`(?:dollars?|euros?|pounds?|yen|yuan|won|rupees?|riyals?|\u4e07\u5143|\u5143|\u5186|\uc6d0)`
 const AMOUNT_PATTERN = new RegExp(
   String.raw`${CURRENCY}\s*\d|\d[\d,.]*\s*(?:k|m|bn?|million|billion)?\s*(?:${CURRENCY}|${CURRENCY_WORD})`,

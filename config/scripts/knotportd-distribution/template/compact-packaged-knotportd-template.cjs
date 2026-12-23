@@ -85,10 +85,10 @@ function pruneEmptyDirs(dir, rootDir) {
  * in the desktop's copy of `knotportd-template` against `Resources/`. Only regular, non-symlink files
  * whose SHA-256 matches the template manifest are shared.
  */
-function compactPackagedKnotportdTemplate(resourcesDir) {
+function compactPackagedKnotportdTemplate(resourcesDir, targets) {
   const templateDir = join(resourcesDir, 'knotportd-template')
   const manifestPath = join(templateDir, KNOTPORTD_TEMPLATE_MANIFEST_FILENAME)
-  verifyPackagedKnotportdTemplate(resourcesDir)
+  verifyPackagedKnotportdTemplate(resourcesDir, targets)
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 
   const packagedCommonPaths = { ...manifest.packagedCommonPaths }
@@ -130,7 +130,7 @@ function compactPackagedKnotportdTemplate(resourcesDir) {
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
     pruneEmptyDirs(templateDir, templateDir)
   }
-  verifyPackagedKnotportdTemplate(resourcesDir)
+  verifyPackagedKnotportdTemplate(resourcesDir, targets)
   if (removedCount > 0) {
     console.log(
       `[compact-packaged-knotportd-template] OK — deduplicated ${removedCount} common file(s) (-${(removedBytes / (1024 * 1024)).toFixed(2)} MiB)`

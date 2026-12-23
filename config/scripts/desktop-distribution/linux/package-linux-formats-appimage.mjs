@@ -11,24 +11,24 @@ async function getPinnedTools(version) {
   return getAppImageTools(version, require('builder-util').Arch.x64)
 }
 
-export async function preparePrAppImageTools({
+export async function prepareAppImageTools({
   directory: requestedDirectory,
-  configuration = require('../../../electron-builder-pr-linux.config.cjs'),
+  configuration = require('../../../electron-builder.linux.config.cjs'),
   getTools = getPinnedTools,
   platform = process.platform,
   architecture = process.arch
 }) {
   if (platform !== 'linux' || architecture !== 'x64') {
-    throw new Error('PR AppImage compression requires a Linux x64 host')
+    throw new Error('AppImage compression requires a Linux x64 host')
   }
   if (configuration.toolsets?.appimage !== '1.0.3') {
-    throw new Error('PR AppImage compression requires pinned AppImage toolset 1.0.3')
+    throw new Error('AppImage compression requires pinned AppImage toolset 1.0.3')
   }
   if (
     configuration.compression === 'store' ||
     (configuration.appImage?.compression && configuration.appImage.compression !== 'zstd')
   ) {
-    throw new Error('PR AppImage compression requires the existing zstd configuration')
+    throw new Error('AppImage compression requires the existing zstd configuration')
   }
   // Resolve the original override before installing the private, child-only overlay.
   const tools = await getTools(configuration.toolsets.appimage)
@@ -45,7 +45,7 @@ export async function preparePrAppImageTools({
     !/^mksquashfs version 4\.6\.1(?:\s|$)/m.test(version.stdout)
   ) {
     throw new Error(
-      `PR AppImage compression requires mksquashfs 4.6.1: ${describeProcessFailure(version)}`
+      `AppImage compression requires mksquashfs 4.6.1: ${describeProcessFailure(version)}`
     )
   }
   const directory = resolve(requestedDirectory)
@@ -55,11 +55,11 @@ export async function preparePrAppImageTools({
   symlinkSync(dirname(tools.runtimeLibraries), join(directory, 'lib'))
   writeFileSync(
     join(directory, 'mksquashfs'),
-    '#!/usr/bin/env bash\nset -euo pipefail\nexec "$KNOTPORT_PR_APPIMAGE_MKSQUASHFS" "$@" -Xcompression-level 3\n',
+    '#!/usr/bin/env bash\nset -euo pipefail\nexec "$KNOTPORT_APPIMAGE_MKSQUASHFS" "$@" -Xcompression-level 3\n',
     { mode: 0o755 }
   )
   return {
     APPIMAGE_TOOLS_PATH: directory,
-    KNOTPORT_PR_APPIMAGE_MKSQUASHFS: tools.mksquashfs
+    KNOTPORT_APPIMAGE_MKSQUASHFS: tools.mksquashfs
   }
 }

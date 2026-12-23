@@ -1,5 +1,5 @@
 import React from 'react'
-import { Keyboard, Loader2, RefreshCw, RotateCw } from 'lucide-react'
+import { ExternalLink, Keyboard, Loader2, RefreshCw, RotateCw } from 'lucide-react'
 import logo from '../../../../../../resources/logo.svg'
 import { useAppStore } from '@/store/index'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -9,6 +9,11 @@ import {
   getUpdateCheckClickOptions,
   getUpdateCheckHint
 } from '@/app-shell/updates/update-check-click-options'
+import { isRemoteWebClientLocation } from '@/app-shell/platform/web-client-location'
+import {
+  KNOTPORT_DOWNLOADS_URL,
+  updatesManuallyOnLinux
+} from '../../../../../shared/updater/manual-linux-updates'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 
 const NO_UPDATE_CHECK_MODIFIERS = {
@@ -98,6 +103,9 @@ export function HelpMenuItems({
     void window.api.updater.check(getUpdateCheckClickOptions(modifiers))
   }
 
+  const manualUpdates =
+    !isRemoteWebClientLocation() && updatesManuallyOnLinux(window.api.platform?.get?.()?.platform)
+
   // Dividers that only the standalone Help menu shows.
   const innerSeparator = dividers === 'default' ? <DropdownMenuSeparator /> : null
 
@@ -114,19 +122,26 @@ export function HelpMenuItems({
         </>
       ) : null}
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        disabled={updateStatus.state === 'checking' || updateStatus.state === 'downloading'}
-        onPointerDown={handleCheckForUpdatesPointerDown}
-        onSelect={handleCheckForUpdates}
-        title={updateCheckHint}
-      >
-        {updateStatus.state === 'checking' ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
-          <RefreshCw className="size-3.5" />
-        )}
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.29c56f30ee', 'Check for Updates')}
-      </DropdownMenuItem>
+      {manualUpdates ? (
+        <DropdownMenuItem onSelect={() => void window.api.shell.openUrl(KNOTPORT_DOWNLOADS_URL)}>
+          <ExternalLink className="size-3.5" />
+          {t('helpMenu.downloadUpdates', 'Download Updates')}
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem
+          disabled={updateStatus.state === 'checking' || updateStatus.state === 'downloading'}
+          onPointerDown={handleCheckForUpdatesPointerDown}
+          onSelect={handleCheckForUpdates}
+          title={updateCheckHint}
+        >
+          {updateStatus.state === 'checking' ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="size-3.5" />
+          )}
+          {t('auto.components.sidebar.SidebarSettingsHelpMenu.29c56f30ee', 'Check for Updates')}
+        </DropdownMenuItem>
+      )}
       {innerSeparator}
       <DropdownMenuItem onSelect={onRestartKnotport} disabled={isRestartingKnotport}>
         <RotateCw className="size-3.5" />
