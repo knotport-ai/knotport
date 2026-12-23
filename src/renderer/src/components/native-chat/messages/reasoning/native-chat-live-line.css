@@ -1,0 +1,52 @@
+/* The transcript's live line grows from its spinner, and closes its own space when it goes. */
+@keyframes native-chat-live-line-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+[data-live-line-entrance='now'],
+[data-live-line-entrance='delayed'] {
+  transform-origin: 8px 50%;
+  animation: native-chat-live-line-in 280ms var(--ease-out-strong) both;
+}
+
+/* The space is held from the start, so the line's late arrival moves nothing. */
+[data-live-line-entrance='delayed'] {
+  animation-delay: 300ms;
+}
+
+@keyframes native-chat-live-line-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The column's gap closes with the line. */
+@keyframes native-chat-live-line-close {
+  to {
+    grid-template-rows: 0fr;
+    margin-top: -1rem;
+  }
+}
+
+.native-chat-live-line-leave {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation:
+    native-chat-live-line-fade 200ms var(--ease-in) forwards,
+    native-chat-live-line-close 280ms var(--ease-out-strong) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-live-line-entrance='now'],
+  [data-live-line-entrance='delayed'] {
+    animation-name: overlay-fade-in;
+    animation-duration: 120ms;
+  }
+
+  .native-chat-live-line-leave {
+    animation: none;
+  }
+}

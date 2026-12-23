@@ -1,0 +1,112 @@
+/* The turn clock: one digit rolls up as the next arrives under it, and Working gives way to Worked. */
+.native-chat-status-digit,
+.native-chat-status-word {
+  position: relative;
+  display: inline-block;
+}
+
+.native-chat-status-digit > span,
+.native-chat-status-word > span {
+  display: inline-block;
+}
+
+.native-chat-status-digit::before,
+.native-chat-status-word::before {
+  content: attr(data-was);
+  position: absolute;
+  inset: 0 auto auto 0;
+  white-space: pre;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes native-chat-digit-arrive {
+  from {
+    transform: translateY(70%);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes native-chat-digit-leave {
+  from {
+    transform: translateY(0);
+    filter: blur(0);
+  }
+
+  to {
+    transform: translateY(-70%);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes native-chat-status-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes native-chat-status-hide {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes native-chat-word-arrive {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+@keyframes native-chat-word-leave {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  to {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+.native-chat-status-digit > span {
+  animation:
+    native-chat-digit-arrive 240ms var(--ease-out-strong),
+    native-chat-status-show 160ms var(--ease-out);
+}
+
+.native-chat-status-digit::before {
+  animation:
+    native-chat-digit-leave 240ms var(--ease-out-strong),
+    native-chat-status-hide 160ms var(--ease-out);
+}
+
+.native-chat-status-word > span {
+  animation: native-chat-word-arrive 180ms var(--ease-out);
+}
+
+.native-chat-status-word::before {
+  animation: native-chat-word-leave 180ms var(--ease-out);
+}
+
+/* Offscreen the clock still ticks, but nothing moves: a paused roll would freeze two digits at once. */
+[data-animation-offscreen]:is(span) > .native-chat-status-digit > span,
+[data-animation-offscreen]:is(span) > .native-chat-status-digit::before,
+[data-animation-offscreen]:is(span) > .native-chat-status-word > span,
+[data-animation-offscreen]:is(span) > .native-chat-status-word::before {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .native-chat-status-digit > span,
+  .native-chat-status-digit::before,
+  .native-chat-status-word > span,
+  .native-chat-status-word::before {
+    animation: none;
+  }
+}

@@ -18,7 +18,7 @@ import { useNativeChatTaskListPredecessors } from './tools/use-native-chat-task-
 import { useNativeChatTurnStatus } from './conversation/turns/use-native-chat-turn-status'
 import { useNativeChatTranscriptThinking } from './conversation/turns/use-native-chat-transcript-thinking'
 import { NativeChatAwaitingInputRow } from './prompts/NativeChatAwaitingInputRow'
-import { NativeChatTurnActivityLine } from './messages/reasoning/NativeChatTurnActivityLine'
+import { NativeChatLiveLineSlot } from './messages/reasoning/NativeChatLiveLineSlot'
 import {
   NativeChatTranscriptItems,
   NativeChatWaitingTranscriptItems
@@ -380,9 +380,14 @@ export function NativeChatMessageList({
                     isFollowingEnd={transcriptScroll.isFollowingEnd}
                     newRowsMarker={newRows.marker}
                   />
-                  {liveLine ? (
-                    <NativeChatTurnActivityLine line={liveLine} context={rowContext} />
-                  ) : tailRow === 'awaiting-input' ? (
+                  <NativeChatLiveLineSlot
+                    key={transcriptKey}
+                    line={liveLine}
+                    working={working}
+                    replaced={tailRow === 'awaiting-input'}
+                    context={rowContext}
+                  />
+                  {!liveLine && tailRow === 'awaiting-input' ? (
                     <NativeChatAwaitingInputRow subject={null} pending />
                   ) : null}
                   <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
