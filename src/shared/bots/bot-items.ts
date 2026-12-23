@@ -2,6 +2,7 @@
 // item belongs to one bot and one of its chats. The host's store is the truth; this is the wire shape.
 import type { AutomationWake } from '../automations/automation-wait-label'
 import type { BotItemQuestionView } from './bot-item-ask'
+import type { BotItemLineage } from './bot-item-lineage'
 import type { BotItemDeliveryRevision } from './bot-item-delivery-revision'
 import type { BotChatPerson } from './bot-chat-tree'
 export {
@@ -338,7 +339,7 @@ export type BotItem = {
   createdAt: number
   updatedAt: number
   closedAt: number | null
-}
+} & BotItemLineage
 
 export const BOT_ITEM_STALE_DAY_CHOICES = [3, 5, 7, 14] as const
 export const BOT_ITEM_DEFAULT_STALE_DAYS = 5

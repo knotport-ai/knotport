@@ -29,6 +29,7 @@ import {
 import { prWatchCapAsk } from './bot-item-host-asks'
 import { ownerCommentAttachmentBody } from './bot-item-comment-attachment-body'
 import { agentSessionAttachmentReferences } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
+import { forgetBotItemLineage } from './bot-item-lineage-table'
 import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
@@ -174,6 +175,7 @@ export class BotItemsStore extends BotItemsOwner {
     }
     const deleted = this.transaction(() => {
       this.discussions.forgetBot(botId)
+      forgetBotItemLineage(this.db, botId)
       const events = Number(
         this.db
           .prepare(

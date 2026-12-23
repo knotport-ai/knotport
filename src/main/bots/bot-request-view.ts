@@ -4,6 +4,7 @@ import type { RunRecipient } from '../runtime/orchestration/db/runs/run-coordina
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { slackThreadPostCommand } from '../../shared/bots/bot-item-report-hint'
+import type { BotItemOrigin } from '../../shared/bots/bot-item-lineage'
 import type { BotRequestConversation, BotWakingPlace } from './bot-request-asker'
 import type { AutomationTriggeredBy, BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import type { BotRequestPurpose, CallerPrivilegeCeiling } from './bot-request-policy'
@@ -23,6 +24,8 @@ export type BotRequestRecord = {
   routedItem?: string
   /** The sender's own item the request comes from: its turn's, else its chat's only open one. */
   senderItem?: string
+  /** The shared run the request was sent from. */
+  senderRun?: BotItemOrigin & { runId: string }
   taskRouting?: 'queued' | 'choose' | 'info'
   fromBotId: string | null
   fromBotName: string | null

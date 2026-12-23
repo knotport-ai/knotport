@@ -150,7 +150,9 @@ describe('delegation-wire', () => {
         purpose: 'question',
         subject: 'Ready to ship?',
         details: 'Need final sign-off.',
-        passToOwner: false
+        passToOwner: false,
+        parentRunId: UUID_1,
+        parentItemRef: 'bot-item:item-1'
       })
     ).toEqual({
       client_operation_id: UUID_4,
@@ -159,7 +161,9 @@ describe('delegation-wire', () => {
       purpose: 'question',
       subject: 'Ready to ship?',
       details: 'Need final sign-off.',
-      pass_to_owner: false
+      pass_to_owner: false,
+      parent_run_id: UUID_1,
+      parent_item_ref: 'bot-item:item-1'
     })
 
     expect(

@@ -22,7 +22,6 @@ import { toLocalActiveRunView, toLocalEndedRunView } from './agent-run-views'
 import {
   applyAgentRunSyncEvent,
   reconcileActiveAgentRuns,
-  snapshotMapValues,
   snapshotProjectedActiveRuns
 } from './chat-service-agent-run-events'
 import { reconcileDeliveredBotReplies } from './chat-service-agent-run-reply-reconcile'
@@ -65,11 +64,11 @@ export class ChatServiceAgentRunBridge {
   }
 
   isActive(conversationId: ConversationId, runId: string): boolean {
-    return this.book.activeRuns.get(conversationId)?.has(runId) ?? false
+    return this.book.get(conversationId, runId) !== undefined
   }
 
   conversationsWithActiveRuns(): ConversationId[] {
-    return [...this.book.activeRuns.keys()]
+    return this.book.conversationsWithActiveRuns()
   }
 
   /** Takes the server's list of the conversation's open runs as they stood at `askedAt`. */
@@ -99,10 +98,15 @@ export class ChatServiceAgentRunBridge {
   snapshotActiveRuns(
     botMembersByConversation?: ReadonlyMap<ConversationId, readonly AgentRunBotMemberLike[]>
   ): Partial<Record<ConversationId, ActiveAgentRunView[]>> {
-    return snapshotProjectedActiveRuns(this.book.activeRuns, botMembersByConversation)
+    return snapshotProjectedActiveRuns(this.book, botMembersByConversation)
   }
   snapshotEndedRuns(): Partial<Record<ConversationId, EndedAgentRunView[]>> {
-    return snapshotMapValues(this.book.endedRuns)
+    return Object.fromEntries(
+      this.book.conversations().flatMap((id) => {
+        const ended = this.book.endedIn(id)
+        return ended.length > 0 ? [[id, ended]] : []
+      })
+    )
   }
   clearActiveRuns(): void {
     this.book.clear()
@@ -117,8 +121,7 @@ export class ChatServiceAgentRunBridge {
     opts?: { isBootstrap?: boolean; isPresenceSync?: boolean }
   ): ConversationId[] {
     return reconcileActiveAgentRuns({
-      activeRuns: this.book.activeRuns,
-      localRunIds: this.book.localRunIds,
+      book: this.book,
       botHostOnlineByKey: this.botHostOnlineByKey,
       conversations,
       ...opts
@@ -146,7 +149,7 @@ export class ChatServiceAgentRunBridge {
   snapshotActiveRunsForSession(): Partial<Record<ConversationId, ActiveAgentRunView[]>> {
     const s = this.getSession()
     if (!s) {
-      return snapshotProjectedActiveRuns(this.book.activeRuns)
+      return snapshotProjectedActiveRuns(this.book)
     }
     const map = new Map<ConversationId, readonly AgentRunBotMemberLike[]>()
     for (const conv of Object.values(s.store.listConversationsByPeer())) {
@@ -157,7 +160,7 @@ export class ChatServiceAgentRunBridge {
     for (const group of s.store.listGroups()) {
       map.set(group.id, group.botMembers)
     }
-    return snapshotProjectedActiveRuns(this.book.activeRuns, map)
+    return snapshotProjectedActiveRuns(this.book, map)
   }
   currentDeviceId(): string | null {
     return this.getSession()?.deviceId ?? null
@@ -171,31 +174,48 @@ export class ChatServiceAgentRunBridge {
     return () => this.realtimeConnectListeners.delete(listener)
   }
 
-  upsertLocalActiveRun(snapshot: ClaimedAgentRunSnapshot): void {
+  /** A run this computer holds the lease of: just claimed, or renewed by a heartbeat, whose answer can
+   *  come after the run ended. */
+  upsertLocalActiveRun(
+    snapshot: ClaimedAgentRunSnapshot,
+    evidence: 'claimed' | 'progress' = 'claimed'
+  ): void {
     if (!snapshot.conversation_id || !snapshot.run_id || !snapshot.bot_id) {
       return
     }
-    const existing = this.book.activeRuns.get(snapshot.conversation_id)?.get(snapshot.run_id)
-    this.book.localRunIds.add(snapshot.run_id)
-    const convId = this.book.upsertRun(toLocalActiveRunView(snapshot, existing))
-    this.onActiveRunsChanged?.(convId)
+    const existing = this.book.get(snapshot.conversation_id, snapshot.run_id)
+    const convId = this.book.upsertRun(
+      toLocalActiveRunView(snapshot, existing),
+      evidence,
+      snapshot.version
+    )
+    // Newer news can overtake the claim's answer; the run is this computer's all the same.
+    if (this.isActive(snapshot.conversation_id, snapshot.run_id)) {
+      this.book.markLocal(snapshot.run_id)
+    }
+    if (convId) {
+      this.onActiveRunsChanged?.(convId)
+    }
   }
 
   updateLocalActiveRun(
     runId: string,
     patch: { state?: 'working' | 'claimed'; stepLabel?: string | null; threadId?: string | null }
   ): void {
-    for (const [convId, bucket] of this.book.activeRuns) {
-      const existing = bucket.get(runId)
+    for (const convId of this.book.conversations()) {
+      const existing = this.book.get(convId, runId)
       if (!existing) {
         continue
       }
-      this.book.upsertRun({
-        ...existing,
-        state: patch.state ?? existing.state,
-        stepLabel: patch.stepLabel !== undefined ? patch.stepLabel : existing.stepLabel,
-        threadId: patch.threadId !== undefined ? patch.threadId : (existing.threadId ?? null)
-      })
+      this.book.upsertRun(
+        {
+          ...existing,
+          state: patch.state ?? existing.state,
+          stepLabel: patch.stepLabel !== undefined ? patch.stepLabel : existing.stepLabel,
+          threadId: patch.threadId !== undefined ? patch.threadId : (existing.threadId ?? null)
+        },
+        'progress'
+      )
       this.onActiveRunsChanged?.(convId)
       return
     }
@@ -206,14 +226,13 @@ export class ChatServiceAgentRunBridge {
     triggerMessageId: ServerMessageId,
     threadId: string | null
   ): void {
-    const bucket = threadId ? this.book.activeRuns.get(conversationId) : undefined
-    if (!bucket || !threadId) {
+    if (!threadId) {
       return
     }
     let changed = false
-    for (const [runId, existing] of bucket) {
+    for (const existing of this.book.activeIn(conversationId)) {
       if (existing.triggerMessageId === triggerMessageId && existing.threadId !== threadId) {
-        bucket.set(runId, { ...existing, threadId })
+        this.book.amendRun({ ...existing, threadId })
         changed = true
       }
     }
@@ -226,7 +245,12 @@ export class ChatServiceAgentRunBridge {
     if (!snapshot?.conversation_id || !snapshot.run_id || !snapshot.bot_id) {
       return
     }
-    const convId = this.book.recordEndedRun(snapshot.conversation_id, toLocalEndedRunView(snapshot))
+    const convId = this.book.recordEndedRun(
+      snapshot.conversation_id,
+      toLocalEndedRunView(snapshot),
+      'ended',
+      snapshot.version
+    )
     if (convId) {
       this.onActiveRunsChanged?.(convId)
     }
@@ -270,18 +294,10 @@ export class ChatServiceAgentRunBridge {
   }
 
   observeDeliveredMessages(items: readonly (MessageView | MessageSnapshot)[]): void {
-    reconcileDeliveredBotReplies(
-      items,
-      (convId, entry) => this.book.recordEndedRun(convId, entry),
-      this.book.endedRuns
-    )
+    reconcileDeliveredBotReplies(items, this.book)
   }
 
   private applyActiveRunEvent(event: ParsedChatSyncEvent): ConversationId | null {
-    return applyAgentRunSyncEvent(event, {
-      getExisting: (conversationId, runId) => this.book.get(conversationId, runId),
-      upsertRun: (run) => this.book.upsertRun(run),
-      recordEndedRun: (conversationId, entry) => this.book.recordEndedRun(conversationId, entry)
-    })
+    return applyAgentRunSyncEvent(event, this.book)
   }
 }

@@ -21,6 +21,8 @@ import {
 } from '../../../../shared/bots/bot-acts-for'
 import { runtimeBotChats } from '../../../bots/bot-chat-session'
 import { peopleOwnerTurnOriginRef } from '../../../bots/shared-groups/people-owner-turn-context'
+import { sharedRunLineage } from '../../../bots/shared-groups/shared-run-lineage'
+import { botRequestRecord } from './orchestration/messaging/bot-request-record'
 import type { RpcContext } from '../core'
 import type { BotItemWriter } from './bots-items-caller'
 import { readBotTurnStart } from './orchestration/messaging/bot-turn-origin'
@@ -177,6 +179,7 @@ async function createItem(
     status: params.status ?? 'planned',
     links,
     ...(startedIn ? { startedIn } : {}),
+    ...(writer.peopleOrigin?.runId ? { lineage: sharedRunLineage(writer.peopleOrigin) } : {}),
     ...(actsFor ? { actsFor } : {}),
     ...(params.selfClosing ? { selfClosing: true } : {})
   }
@@ -224,6 +227,7 @@ async function createItem(
       ? await botChatAddress(runtime, `bot:${target.name}`, params.chat)
       : `bot:${listening ? target.id : target.name}`
   let publish: (() => void) | undefined
+  const messageId = `msg_item_${uid.replaceAll('-', '')}`
   const sent = await sendItemRequest(context, {
     afterReceipt: listening
       ? (write) => {
@@ -234,16 +238,18 @@ async function createItem(
     newChat: listening,
     listeningModel: listening ? params.listeningModel : undefined,
     to,
-    messageId: `msg_item_${uid.replaceAll('-', '')}`,
+    messageId,
     ...botItemRequestMail({ uid, ...fields, doneMeans: params.doneMeans ?? null })
   })
   try {
     const chatId = runtime.botItems.chatRootOf(sent.landed)
     const title = runtime.botItems.chatTitleOf(chatId)
     const actsForAccounts = botItemPeopleOfChat(runtime, chatId)
+    const parentItemId = botRequestRecord(runtime.getOrchestrationDb(), messageId)?.senderItem
     const outcome = await store.add(
       {
         ...fields,
+        ...(parentItemId ? { lineage: { ...fields.lineage, parentItemId } } : {}),
         uid,
         ownerBotId: target.id,
         chatId,

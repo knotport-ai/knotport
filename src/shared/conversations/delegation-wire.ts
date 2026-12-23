@@ -14,6 +14,7 @@ import {
   type DelegationId,
   type ServerMessageId
 } from './chat-view'
+import { OriginChainWire } from './origin-chain-wire'
 import { MessageSnapshotWire, type MessageSnapshot } from './chat-core-wire'
 import {
   isOpenDelegationState,
@@ -64,6 +65,7 @@ export const DelegationSnapshotWire = lazyZodSchema(() =>
     conversation_id: ConversationIdSchema,
     origin_message_id: ServerMessageIdSchema,
     parent_delegation_id: DelegationIdSchema.nullable().optional(),
+    origin_chain: OriginChainWire,
     client_operation_id: UuidStringSchema,
     from_kind: DelegationParticipantKindWire,
     from_account_id: AccountIdSchema,

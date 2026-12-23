@@ -7,6 +7,12 @@ import { resolveDesktopBotDisplayName } from '../../../bots/shared-groups/deskto
 import { createRuntimeDiscussionLedger } from '../../../bots/shared-groups/people-bot-items-port'
 import { getActiveChatService } from '../../../people/chat/chat-service-slot'
 import { defineMethod, InvalidArgumentError } from '../core'
+import {
+  PEER_CALL_PARENT_ENDED,
+  peerCallParent,
+  peerCallParentFields,
+  recordPeerCallParent
+} from './bots-peer-call-parent'
 import { resolvePeerBotCall } from './bots-peer-call-target'
 
 /** One line the owner can act on, for each reason the server gives. */
@@ -61,11 +67,13 @@ function refusalOf(error: ChatError, peerName: string): Error {
       return new Error('Conversation or target bot was not found.')
     case 'refused':
       return new Error(
-        error.discussionReason === 'INITIATOR_VERSION_UNSUPPORTED'
-          ? 'Your bot can’t take part in discussions yet. Update Knotport on the computer that runs it.'
-          : error.discussionCode
-            ? discussionRefusalText(error.discussionCode, peerName)
-            : `Discussion refused: ${error.reason}`
+        error.parentRunEnded
+          ? PEER_CALL_PARENT_ENDED
+          : error.discussionReason === 'INITIATOR_VERSION_UNSUPPORTED'
+            ? 'Your bot can’t take part in discussions yet. Update Knotport on the computer that runs it.'
+            : error.discussionCode
+              ? discussionRefusalText(error.discussionCode, peerName)
+              : `Discussion refused: ${error.reason}`
       )
     case 'rate-limited':
       return new Error(`Rate limited. Retry after ${error.retryAfterSeconds}s.`)
@@ -93,6 +101,7 @@ export const BOT_DISCUSS_METHOD = defineMethod({
       throw new InvalidArgumentError('Knotport Cloud chat is not connected.')
     }
     const topic = params.topic.trim()
+    const parent = await peerCallParent(params, context, fromBotId)
     const res = await chat.delegations.create({
       conversationId,
       from: { kind: 'bot', bot_id: fromBotId },
@@ -103,7 +112,8 @@ export const BOT_DISCUSS_METHOD = defineMethod({
       discussion: {
         topic,
         ...(params.maxTurns !== undefined ? { max_turns: params.maxTurns } : {})
-      }
+      },
+      ...peerCallParentFields(parent)
     })
     if (!res.ok) {
       throw refusalOf(
@@ -112,6 +122,7 @@ export const BOT_DISCUSS_METHOD = defineMethod({
       )
     }
     const { delegation } = res.value
+    recordPeerCallParent(context, delegation.id, parent)
     if (!delegation.discussion) {
       // An older server keeps the question and drops the discussion, so say what really happened.
       throw new Error(

@@ -70,6 +70,7 @@ export function createKnotportRuntimeBotAdapter(
       trackSession(input.sessionId, effectiveSessionId)
       if (input.runId) {
         recordSharedBotRunSession(input.runId, input.bot.id, effectiveSessionId)
+        runtime.getOrchestrationDb?.()?.bindSharedBotRunSession?.(input.runId, effectiveSessionId)
       }
       rememberPeopleBotSession(input.sessionId)
       rememberPeopleBotSession(effectiveSessionId)

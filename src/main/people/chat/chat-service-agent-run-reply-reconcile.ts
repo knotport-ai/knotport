@@ -1,10 +1,6 @@
-import {
-  ServerMessageIdSchema,
-  type ConversationId,
-  type EndedAgentRunView,
-  type MessageView
-} from '../../../shared/conversations/chat-view'
+import { ServerMessageIdSchema, type MessageView } from '../../../shared/conversations/chat-view'
 import type { MessageSnapshot } from '../../../shared/conversations/chat-wire'
+import type { AgentRunBook } from './agent-run-book'
 
 /**
  * Clears any provisional local `replyPublishFailed` projection once the server-committed
@@ -12,11 +8,7 @@ import type { MessageSnapshot } from '../../../shared/conversations/chat-wire'
  */
 export function reconcileDeliveredBotReplies(
   items: readonly (MessageView | MessageSnapshot)[],
-  recordEndedRun: (
-    conversationId: ConversationId,
-    entry: EndedAgentRunView
-  ) => ConversationId | null,
-  endedRuns: Map<ConversationId, Map<string, EndedAgentRunView>>
+  book: Pick<AgentRunBook, 'recordEndedRun' | 'endedIn'>
 ): void {
   for (const item of items) {
     const isView = 'clientId' in item
@@ -32,7 +24,7 @@ export function reconcileDeliveredBotReplies(
       typeof rawAnswers === 'string' ? ServerMessageIdSchema.safeParse(rawAnswers) : null
     const answersId = parsed?.success ? parsed.data : null
     if (runId && botId) {
-      recordEndedRun(conversationId, {
+      book.recordEndedRun(conversationId, {
         runId,
         botId,
         outcome: 'completed',
@@ -41,18 +33,18 @@ export function reconcileDeliveredBotReplies(
       })
       continue
     }
-    const bucket = answersId ? endedRuns.get(conversationId) : undefined
-    if (!bucket) {
-      continue
-    }
-    for (const [id, entry] of bucket) {
+    for (const entry of answersId ? book.endedIn(conversationId) : []) {
       if (
         entry.triggerMessageId === answersId &&
         (!botId || entry.botId === botId) &&
         entry.replyPublishFailed
       ) {
         const { replyPublishFailed: _cleared, ...rest } = entry
-        bucket.set(id, { ...rest, outcome: 'completed', replyMessageId: serverId })
+        book.recordEndedRun(conversationId, {
+          ...rest,
+          outcome: 'completed',
+          replyMessageId: serverId
+        })
       }
     }
   }

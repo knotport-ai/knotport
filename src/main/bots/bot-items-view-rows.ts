@@ -4,6 +4,8 @@ import { botItemQuestionPairing } from '../../shared/bots/bot-item-question-answ
 import { isBackgroundSharedBotSession } from '../../shared/bots/bot-group'
 import type SyncDatabase from '../sqlite/sync-database'
 import { BOT_ITEM_EVENT_NOT_BY_VIEWER, BOT_ITEM_OWNER_VIEWER } from './bot-item-author'
+import { readBotItemLineage } from './bot-item-lineage-table'
+import type { BotItemLineage } from '../../shared/bots/bot-item-lineage'
 import {
   ITEM_DISPLAY_STATUS,
   eventRecordOf,
@@ -28,6 +30,8 @@ export type BotItemViewRows = {
   waitingAsks: Record<string, string>
   /** Originating conversation (`dm:<id>` / `group:<id>`) from `made` events of shared-session items. */
   startedIns?: Record<string, string>
+  /** What each item came from; the owner's alone to read. */
+  lineage?: Record<string, BotItemLineage>
 }
 
 /** Only multi-line asks with replies need pairing for list previews. Read them in one batch,
@@ -187,6 +191,13 @@ export function readBotItemViewRows(
       }
     }
   }
+  const lineage =
+    viewer === BOT_ITEM_OWNER_VIEWER
+      ? readBotItemLineage(
+          db,
+          items.map((item) => item.uid)
+        )
+      : {}
   return {
     items,
     links,
@@ -196,6 +207,7 @@ export function readBotItemViewRows(
     othersLast,
     waitingAsks,
     ...(dismissed.length > 0 ? { dismissed } : {}),
-    ...(Object.keys(startedIns).length > 0 ? { startedIns } : {})
+    ...(Object.keys(startedIns).length > 0 ? { startedIns } : {}),
+    ...(Object.keys(lineage).length > 0 ? { lineage } : {})
   }
 }

@@ -31,6 +31,7 @@ export const BOT_ITEMS_OPS = [
   'sharedTaskViews',
   'closes',
   'add',
+  'adoptLineage',
   'set',
   'deliverQuietly',
   'comment',

@@ -93,6 +93,7 @@ export function toLocalEndedRunView(snapshot: AgentRunSnapshot): EndedAgentRunVi
     botId: snapshot.bot_id,
     outcome,
     ...(snapshot.failure_code === BOT_REPLY_PUBLISH_FAILED && { replyPublishFailed: true }),
+    ...(outcome === 'canceled' && snapshot.cancel_code && { cancelCode: snapshot.cancel_code }),
     replyMessageId: (snapshot.reply_message_id ?? null) as ServerMessageId | null,
     triggerMessageId: snapshot.trigger_message_id ?? null
   }

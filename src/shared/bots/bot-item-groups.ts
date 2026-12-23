@@ -3,6 +3,7 @@
 // soonest back first.
 import type { BotItemsStale } from '../bot-types'
 import { shownRowCount } from '../list-overflow'
+import { rolledUpBotItems } from './bot-item-lineage'
 import {
   BOT_ITEM_DEFAULT_STALE_DAYS,
   botItemActivityAt,
@@ -135,7 +136,8 @@ export function groupBotItems(
 }
 
 /** Several bots' items in one set of groups, a group's members' merged: each item grouped by its own
- *  bot's stale setting and marked changed by its own bot's seen mark, then ordered as one bot's are. */
+ *  bot's stale setting and marked changed by its own bot's seen mark, then ordered as one bot's are.
+ *  Work one item handed on is that item's row, not a second one, unless that row is set aside. */
 export function groupBotsItems(
   bots: readonly { items: readonly BotItem[]; staleDays: number | null; seenEventId: string }[],
   now: number
@@ -149,9 +151,19 @@ export function groupBotsItems(
     stale: [],
     closed: []
   }
+  const groupByUid = new Map(
+    bots.flatMap(({ items, staleDays }) =>
+      items.map((item) => [item.uid, botItemGroupOf(item, staleDays, now)] as const)
+    )
+  )
+  const rolledUp = rolledUpBotItems(bots.flatMap(({ items }) => items))
   const unseenUids = new Set<string>()
   for (const { items, staleDays, seenEventId } of bots) {
     for (const item of items) {
+      const topGroup = groupByUid.get(rolledUp.get(item.uid) ?? '')
+      if (topGroup && topGroup !== 'snoozed' && topGroup !== 'stale') {
+        continue
+      }
       groups[botItemGroupOf(item, staleDays, now)].push(item)
       if (isBotItemUnseen(item, seenEventId)) {
         unseenUids.add(item.uid)

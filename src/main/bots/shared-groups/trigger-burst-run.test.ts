@@ -74,6 +74,14 @@ function startRunner(runs: readonly ClaimedAgentRunSnapshot[]) {
       if (outcome === 'quiet') {
         quiet.push(runId)
       }
+      return {
+        ...runs.find((run) => run.run_id === runId)!,
+        state: outcome,
+        reply_message_id: null,
+        failure_code: null,
+        completed_at: '2026-12-22T11:00:00.000Z',
+        offline_notified_at: null
+      }
     }),
     sendMessage: vi.fn(async (_auth, { runId }) => {
       replied.push(runId ?? '')

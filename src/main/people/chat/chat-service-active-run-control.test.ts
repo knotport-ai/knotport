@@ -10,7 +10,7 @@ import { botFor, FakeChatCloud } from './chat-service-cloud.test-fixture'
 import { FakeRealtimeSocket } from './chat-service-socket.test-fixture'
 import { ChatStoreWorkerClient } from './chat-store-worker-client'
 import { AVA, BEN, CONV_ID, makeServerMessage } from './chat-store-test-fixtures'
-import { chatSyncClient } from './chat-sync-client'
+import { chatSyncClient, type ChatSyncClient } from './chat-sync-client'
 import {
   closeAllChatWorkerStores,
   handleChatStoreWorkerRequest
@@ -53,8 +53,10 @@ describe('the runs a chat shows, checked against the server', () => {
   let cancelAnswer: () => Response
   let reads: string[]
   let cancels: string[]
+  let cancelBodies: unknown[]
   let cloud: FakeChatCloud
   let chat: ChatService
+  let client: ChatSyncClient
   let clock: number
   const handlers = new Map<string, (event: unknown, raw: unknown) => unknown>()
 
@@ -93,11 +95,12 @@ describe('the runs a chat shows, checked against the server', () => {
   beforeEach(async () => {
     reads = []
     cancels = []
+    cancelBodies = []
     clock = 1_000_000
     list()
     cancelAnswer = () => refusal(404, 'RUN_NOT_FOUND')
     cloud = new FakeChatCloud('group')
-    const client = chatSyncClient(async (input, init) => {
+    client = chatSyncClient(async (input, init) => {
       const url = new URL(String(input))
       if (url.pathname === ACTIVE_PATH) {
         reads.push(url.search)
@@ -105,6 +108,7 @@ describe('the runs a chat shows, checked against the server', () => {
       }
       if (url.pathname.endsWith('/cancel')) {
         cancels.push(`${init?.method} ${url.pathname}`)
+        cancelBodies.push(JSON.parse(String(init?.body)))
         return cancelAnswer()
       }
       return cloud.fetch(input, init)
@@ -235,10 +239,56 @@ describe('the runs a chat shows, checked against the server', () => {
       invoke(CHAT_IPC_CHANNELS.cancelAgentRun, { conversationId: CONV_ID, runId: RUN })
     ).resolves.toEqual({ ok: true, value: undefined })
     expect(cancels).toEqual([`POST /v1/cloud/agent-runs/${RUN}/cancel`])
+    expect(cancelBodies).toEqual([{ include_children: true }])
     expect(shown()).toEqual([])
     await expect(async () =>
       invoke(CHAT_IPC_CHANNELS.cancelAgentRun, { conversationId: CONV_ID, runId: '../x' })
     ).rejects.toThrow()
+  })
+
+  it('stops the runs a run handed on, even when that run itself has ended', async () => {
+    list(listed(RUN), listed(OTHER))
+    await chat.runControl.refresh(CONV_ID)
+    const snapshot = (runId: string, state: string) => ({
+      ...listed(runId),
+      state,
+      frozen_identity: {
+        ...listed(runId),
+        trigger_message_sequence: 1,
+        is_owner_request: false
+      }
+    })
+    cancelAnswer = () =>
+      Response.json({ run: snapshot(RUN, 'quiet'), canceled_child_run_ids: [OTHER] })
+    await expect(
+      invoke(CHAT_IPC_CHANNELS.cancelAgentRun, { conversationId: CONV_ID, runId: RUN })
+    ).resolves.toEqual({ ok: true, value: undefined })
+    expect(cancelBodies).toEqual([{ include_children: true }])
+    expect(shown().map(({ runId }) => runId)).toEqual([OTHER])
+    // The server tells of each stopped child in an event of its own.
+    chat.agentRuns.dispatchAgentRunEvent({
+      kind: 'agent_run.canceled',
+      canceled: {
+        run_id: OTHER,
+        conversation_id: CONV_ID,
+        bot_id: botFor(BEN),
+        owner_account_id: BEN,
+        trigger_message_id: trigger,
+        delegation_id: null,
+        canceled_by_account_id: AVA,
+        cancel_code: 'stopped',
+        canceled_at: '2026-12-07T22:06:00Z'
+      }
+    })
+    expect(shown()).toEqual([])
+  })
+
+  it('stops one run alone where nothing asks for the runs below it', async () => {
+    cancelAnswer = () => refusal(404, 'RUN_NOT_FOUND')
+    await expect(
+      client.cancelAgentRun({ baseUrl: 'http://127.0.0.1:27081', accessToken: AVA }, { runId: RUN })
+    ).rejects.toThrow()
+    expect(cancelBodies).toEqual([{}])
   })
 
   it('counts a run that had already ended as stopped, and says when it may not be', async () => {

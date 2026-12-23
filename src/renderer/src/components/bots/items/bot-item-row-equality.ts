@@ -55,6 +55,10 @@ const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
   review: (a, b) => a.review?.revision === b.review?.revision,
   chat: (a, b) => structuralValuesEqual(a.chat, b.chat),
   madeBy: (a, b) => structuralValuesEqual(a.madeBy, b.madeBy),
+  // Decide whether it has a row of its own.
+  parentItemId: (a, b) => a.parentItemId === b.parentItemId,
+  parentRunId: (a, b) => a.parentRunId === b.parentRunId,
+  origin: (a, b) => structuralValuesEqual(a.origin, b.origin),
   people: (a, b) => structuralValuesEqual(a.people, b.people),
   question: (a, b) => structuralValuesEqual(a.question, b.question),
   // Read by the item's own view; the row never shows it.

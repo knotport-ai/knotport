@@ -50,6 +50,8 @@ export type ChatDelegationOpsContext = {
   now?: () => number
 }
 
+type CreatedDelegation = { delegation: DelegationView; message: MessageView | null; runId?: string }
+
 type ExpectedGuard = {
   expectedFromState?: DelegationState
   expectedVersion?: number
@@ -162,50 +164,43 @@ export class ChatServiceDelegationBridge {
     passToOwner?: boolean
     replyToMessageId?: ServerMessageId | null
     parentDelegationId?: DelegationId | null
+    parentRunId?: string
+    parentItemRef?: string
     discussion?: CreateDiscussionInput
-  }): Promise<
-    ChatResult<{ delegation: DelegationView; message: MessageView | null; runId?: string }>
-  > {
-    return this.run<{ delegation: DelegationView; message: MessageView | null; runId?: string }>(
-      async ({ session, client, withAuth, cb }) => {
-        const created = await callChatApi(session, withAuth, cb, (auth) =>
-          client.createDelegation(auth, {
-            ...args,
-            clientOperationId: randomUUID()
-          })
-        )
-        if (!cb.isCurrent(session)) {
-          return CHAT_OFF_RESULT
-        }
-        if (!created.ok) {
-          return created
-        }
-        await session.store.applyHistoryPage(
-          args.conversationId,
-          [created.value.message],
-          true,
-          null
-        )
-        const view = await session.store.upsertDelegation(created.value.delegation)
-        if (!cb.isCurrent(session)) {
-          return CHAT_OFF_RESULT
-        }
-        cb.emit([args.conversationId])
-        this.notify({
-          kind: 'delegation.created',
-          delegation: created.value.delegation,
-          event: created.value.event
+  }): Promise<ChatResult<CreatedDelegation>> {
+    return this.run<CreatedDelegation>(async ({ session, client, withAuth, cb }) => {
+      const created = await callChatApi(session, withAuth, cb, (auth) =>
+        client.createDelegation(auth, {
+          ...args,
+          clientOperationId: randomUUID()
         })
-        return {
-          ok: true,
-          value: {
-            delegation: view,
-            message: null,
-            ...(created.value.run_id ? { runId: created.value.run_id } : {})
-          }
+      )
+      if (!cb.isCurrent(session)) {
+        return CHAT_OFF_RESULT
+      }
+      if (!created.ok) {
+        return created
+      }
+      await session.store.applyHistoryPage(args.conversationId, [created.value.message], true, null)
+      const view = await session.store.upsertDelegation(created.value.delegation)
+      if (!cb.isCurrent(session)) {
+        return CHAT_OFF_RESULT
+      }
+      cb.emit([args.conversationId])
+      this.notify({
+        kind: 'delegation.created',
+        delegation: created.value.delegation,
+        event: created.value.event
+      })
+      return {
+        ok: true,
+        value: {
+          delegation: view,
+          message: null,
+          ...(created.value.run_id ? { runId: created.value.run_id } : {})
         }
       }
-    )
+    })
   }
 
   private mutate(

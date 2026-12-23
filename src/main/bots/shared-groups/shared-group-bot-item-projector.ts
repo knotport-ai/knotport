@@ -2,6 +2,7 @@
 // full lifecycle as Slack/connector tasks: In progress (`working`) -> Needs you (`needs_you`)
 // or Waiting (`waiting`) -> Done (`done`) / Canceled (`canceled`).
 import { BOT_ITEM_LIMITS } from '../../../shared/bots/bot-items'
+import type { BotItemLineage } from '../../../shared/bots/bot-item-lineage'
 import type { BotItemOwnerActionKind } from '../../../shared/bots/bot-item-owner-action'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
 import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
@@ -52,6 +53,8 @@ export type SharedGroupBotItemsPort = {
     ownerBotId: BotId,
     scope: BotItemsPeopleScope
   ) => Promise<{ uid: string; open: boolean } | null>
+  /** Says what an item is part of; the first answer stands. */
+  adoptLineage?: (uid: string, lineage: BotItemLineage, scope: BotItemsPeopleScope) => Promise<void>
   comment?: (uid: string, text: string, actor: BotItemBotActor) => Promise<BotItemWriteOutcome>
   getItemNumber?: (uid: string) => Promise<number | null>
   watchOwnerResponse?: (args: {
@@ -77,6 +80,12 @@ export type ProjectRunItemStartInput = {
   policy: ResolvedTurnToolPolicy
   /** The claimed run the Item is for: a later claim of the same run goes on with the same Item. */
   runId?: string | null
+  /** The run whose work this one was handed on from. */
+  parentRunId?: string | null
+  /** The item it is part of, when the sender's bot is this owner's too. */
+  parentItemId?: string
+  /** The message that asked for it. */
+  originMessageId?: string | null
   delegationId?: string | null
   ucpNegotiationId?: string | null
   ucpOrderId?: string | null
@@ -141,11 +150,12 @@ export class SharedGroupBotItemProjector {
     botId: BotId
     sessionId: string
     scope: BotItemsPeopleScope
+    note?: string
   }): Promise<void> {
     const kept = await this.items.findRunItem?.(args.runId, args.botId, args.scope)
     if (kept?.open) {
       const actor = this.actorOf(args.botId, args.sessionId)
-      await this.items.close(kept.uid, 'canceled', 'Canceled', actor)
+      await this.items.close(kept.uid, 'canceled', args.note ?? 'Canceled', actor)
     }
   }
 
@@ -208,7 +218,19 @@ export class SharedGroupBotItemProjector {
             : []),
           ...(input.ucpOrderId ? [{ kind: 'ucp_order' as const, ref: input.ucpOrderId }] : [])
         ],
-        startedIn
+        startedIn,
+        lineage: {
+          ...(input.parentItemId ? { parentItemId: input.parentItemId } : {}),
+          // The run's own item is kept under its id; one made after that closed is still its work.
+          ...((input.parentRunId ?? input.runId)
+            ? { parentRunId: input.parentRunId ?? input.runId! }
+            : {}),
+          origin: {
+            conversationId: input.conversationId,
+            ...(input.runId ? { runId: input.runId } : {}),
+            ...(input.originMessageId ? { messageId: input.originMessageId } : {})
+          }
+        }
       },
       actor,
       scope

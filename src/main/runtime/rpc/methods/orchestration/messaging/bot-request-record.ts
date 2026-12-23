@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { getActivePeopleOwnerTurn } from '../../../../../bots/shared-groups/people-owner-turn-context'
 import { requestAskersOf } from '../../../../../bots/bot-request-askers-of'
 import type { BotItemRecord } from '../../../../../bots/bot-items-schema'
 import { botRequestChain, botRequestSendKey } from './bot-request-chain'
@@ -147,8 +148,19 @@ export function buildBotRequestRecord(
     parent?.routedItem && parent.toBotId === acting.bot?.id && !parent.group
       ? parent.routedItem
       : senderItem
+  const turn = acting.worker ? null : getActivePeopleOwnerTurn(acting.sessionId)
+  const senderRun = turn?.runId ? turn : null
   const record: BotRequestRecord = {
     ...(turnItem ? { senderItem: turnItem } : {}),
+    ...(senderRun
+      ? {
+          senderRun: {
+            runId: senderRun.runId,
+            conversationId: senderRun.conversationId,
+            ...(senderRun.triggerMessageId ? { messageId: senderRun.triggerMessageId } : {})
+          }
+        }
+      : {}),
     ...(groupScope
       ? {
           group: {

@@ -175,6 +175,7 @@ export class SentDelegationItems {
           : delegation.subject,
         subject: delegation.subject,
         policy,
+        originMessageId: delegation.origin_message_id,
         delegationId: delegation.delegation_id
       })
       this.items.remember(key, itemUid)

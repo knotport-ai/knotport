@@ -85,6 +85,57 @@ function makeFakeItemsPort() {
   return { port, added, sets, closed }
 }
 
+describe('what a handed-over item is part of', () => {
+  it('ties the receiver’s item to the sender’s, and the sender’s to the run that sent it, once', async () => {
+    const fake = makeFakeItemsPort()
+    const adoptLineage = vi.fn(async () => {})
+    const lineage = { parentRunId: 'run_1', origin: { conversationId: CONV_ID, runId: 'run_1' } }
+    const bridge = new DelegationItemBridge({
+      items: { ...fake.port, adoptLineage },
+      findItemByDelegationId: (delId, botId, scope) =>
+        fake.port.findByLink?.('delegation', delId, botId, scope) ?? null,
+      isLocalBot: () => true,
+      ownerAccountId: () => ALICE_ID,
+      resolveConversationInfo: () => ({ kind: 'group', title: 'Release room' }),
+      resolveMemberSessionId: async (_convId, botId) => `bot-group-member-${botId}`,
+      lineageOf: () => lineage
+    })
+    const both = makeDelegation({ to_account_id: ALICE_ID, state: 'accepted' })
+    await bridge.syncDelegation(both)
+    await bridge.syncDelegation({ ...both, version: 2 })
+    const scope = { accountId: ALICE_ID, conversationId: CONV_ID }
+    const uidOf = (botId: typeof BOT_A) =>
+      fake.port.findByLink?.('delegation', DEL_ID, botId, scope)
+    expect(adoptLineage.mock.calls).toEqual([
+      [uidOf(BOT_B), { parentItemId: uidOf(BOT_A) }, scope],
+      [uidOf(BOT_A), lineage, scope]
+    ])
+  })
+
+  it('ties a receiver’s item to the run another account sent it from', async () => {
+    const fake = makeFakeItemsPort()
+    const adoptLineage = vi.fn(async () => {})
+    const bridge = new DelegationItemBridge({
+      items: { ...fake.port, adoptLineage },
+      findItemByDelegationId: (delId, botId, scope) =>
+        fake.port.findByLink?.('delegation', delId, botId, scope) ?? null,
+      isLocalBot: (botId) => botId === BOT_B,
+      ownerAccountId: () => BOB_ID,
+      resolveConversationInfo: () => ({ kind: 'group', title: 'Release room' }),
+      resolveMemberSessionId: async (_convId, botId) => `bot-group-member-${botId}`
+    })
+    const uid = await bridge.syncDelegation(
+      makeDelegation({
+        to_account_id: BOB_ID,
+        origin_chain: { parent_run_id: 'run_1', parent_item_ref: null }
+      })
+    )
+    expect(adoptLineage.mock.calls).toEqual([
+      [uid, { parentRunId: 'run_1' }, { accountId: BOB_ID, conversationId: CONV_ID }]
+    ])
+  })
+})
+
 describe('DelegationItemBridge (bot_to_bot dual-side item projection)', () => {
   it('tracks sender-side waiting -> needs_you -> done item for locally owned sender Bot', async () => {
     const fake = makeFakeItemsPort()

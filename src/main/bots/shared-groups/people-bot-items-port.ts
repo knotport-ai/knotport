@@ -42,6 +42,13 @@ export function createRuntimeBotItemsPort(
       host.people.changed(scope, [{ uid, ownerBotId: actor.botId }])
       return outcome
     },
+    adoptLineage: async (uid, lineage, scope) => {
+      const { host, store } = scopedStore(scope)
+      const item = (await store.adoptLineage(uid, lineage)) ? await store.get(uid) : null
+      if (item) {
+        host.people.changed(scope, [item])
+      }
+    },
     comment: async (uid, text, actor) => {
       const { scope, host, store } = storeFor(uid)
       const outcome = await store.comment(uid, text, actor)

@@ -11,6 +11,7 @@ import {
 } from '../../shared/bots/bot-items'
 import { BotItemAskSchema, botItemAskText, type BotItemAsk } from '../../shared/bots/bot-item-ask'
 import type { BotItemOwnerActionKind } from '../../shared/bots/bot-item-owner-action'
+import type { BotItemLineage } from '../../shared/bots/bot-item-lineage'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
 import type { BotItemSibling, SupersededBotItem } from './bot-item-supersedes'
@@ -115,6 +116,8 @@ export type BotItemAddInput = {
   links: BotItemLinkInput[]
   /** The thread, issue or pull request the adding turn's work started in, kept on its `made` event. */
   startedIn?: string
+  /** The item, shared run and message it came from. */
+  lineage?: BotItemLineage
   /** Whom the adding turn acted for, when its read was firm; a close keeps it (see `madeActsFor`). */
   actsFor?: readonly BotRequestAsker[]
   /** `--self-closing`: a lookup or answer with nothing to hand over, which the bot may close itself;

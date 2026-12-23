@@ -63,6 +63,10 @@ export class DelegationItemBridge {
     // Each side has its own Item: trouble with one must not leave the other on old news.
     const [receiver] = await Promise.allSettled([this.syncReceiverBot(delegation, ownerAccountId)])
     const senderItemUid = await this.sent.sync(delegation, ownerAccountId)
+    await this.items.tie(delegation, ownerAccountId, {
+      senderItem: senderItemUid,
+      receiverItem: receiver.status === 'fulfilled' ? receiver.value : null
+    })
     if (receiver.status === 'rejected') {
       throw receiver.reason
     }
@@ -118,6 +122,7 @@ export class DelegationItemBridge {
           : delegation.subject,
         subject: delegation.subject,
         policy,
+        originMessageId: delegation.origin_message_id,
         delegationId: delegation.delegation_id
       })
       this.items.remember(key, itemUid)

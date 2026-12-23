@@ -23,6 +23,8 @@ import {
 import { BotItemSupersedes, itemRef } from './bot-item-supersedes'
 import type { BotItemRecord } from './bot-items-schema'
 import { assertBotItemAcceptance, hasBotItemDeliverableEvidence } from './bot-item-acceptance'
+import { adoptBotItemLineage } from './bot-item-lineage-table'
+import type { BotItemLineage } from '../../shared/bots/bot-item-lineage'
 import { nextBotItemDeliveryRevision } from './bot-item-delivery-ledger'
 
 export { assertBotItemVersion }
@@ -73,6 +75,14 @@ export class BotItemsEdits extends BotItemSupersedes {
       const fields = { title: { from: item.title, to: name } }
       this.writeFields(item, fields)
       return { uid, eventId: this.appendEvent(uid, 'edited', actor, { fields }, false, now) }
+    })
+  }
+
+  /** Records what an item turned out to be part of. The first answer stands; true when it wrote one. */
+  adoptLineage(uid: string, lineage: BotItemLineage): boolean {
+    return this.transaction(() => {
+      this.requireItem(uid)
+      return adoptBotItemLineage(this.db, uid, lineage)
     })
   }
 
@@ -133,6 +143,9 @@ export class BotItemsEdits extends BotItemSupersedes {
       now
     )
     this.insertLinks(uid, input.links, eventId)
+    if (input.lineage) {
+      adoptBotItemLineage(this.db, uid, input.lineage)
+    }
     const superseded = this.supersede(replaced, itemRef(this.requireItem(uid)), actor, now)
     return { uid, eventId, created: true, ...(superseded.length > 0 ? { superseded } : {}) }
   }

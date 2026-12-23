@@ -58,6 +58,8 @@ export function chatSyncDelegationRoutes(call: HttpCall) {
         passToOwner?: boolean
         replyToMessageId?: ServerMessageId | null
         parentDelegationId?: DelegationId | null
+        parentRunId?: string
+        parentItemRef?: string
         discussion?: CreateDiscussionInput
       }
     ): Promise<CreateDelegationResponse> =>

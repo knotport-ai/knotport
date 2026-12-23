@@ -80,7 +80,8 @@ export async function botItemViewsFromRows(
       lastActivityAt: item.lastActivityAt,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
-      closedAt: item.closedAt
+      closedAt: item.closedAt,
+      ...rows.lineage?.[item.uid]
     }
   })
 }

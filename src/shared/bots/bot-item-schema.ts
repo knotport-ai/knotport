@@ -112,6 +112,11 @@ const linkSchema: z.ZodType<BotItemLinkView, unknown> = lazyZodSchema(() =>
       )
     }),
     z.looseObject({ kind: z.literal('file'), ref: z.string() }),
+    // Without these a panel could not tell that an item and a delegation are the same work.
+    z.looseObject({
+      kind: z.enum(['delegation', 'ucp_negotiation', 'ucp_order']),
+      ref: z.string()
+    }),
     z.looseObject({
       kind: z.literal('automation'),
       ref: z.string(),
@@ -225,7 +230,18 @@ export const BotItemSchema: z.ZodType<BotItem, unknown> = lazyZodSchema(() =>
     lastActivityAt: z.number(),
     createdAt: z.number(),
     updatedAt: z.number(),
-    closedAt: z.number().nullable()
+    closedAt: z.number().nullable(),
+    // Hosts before lineage send none.
+    parentItemId: salvagedOptional('parentItemId', z.string()),
+    parentRunId: salvagedOptional('parentRunId', z.string()),
+    origin: salvagedOptional(
+      'origin',
+      z.looseObject({
+        conversationId: z.string(),
+        runId: salvagedOptional('runId', z.string()),
+        messageId: salvagedOptional('messageId', z.string())
+      })
+    )
   })
 )
 
