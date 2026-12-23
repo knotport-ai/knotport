@@ -161,6 +161,8 @@ export type NativeChatTurnStatus = {
   startedAt: number | null
   thinking: boolean
   workedSeconds: number | null
+  /** The turn's message is still on its way to the host, so the clock has not started. */
+  opening?: true
   /** How a settled turn ended, when the host recorded it. */
   verdict?: AgentTurnOutcome
 }

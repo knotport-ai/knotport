@@ -156,6 +156,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     <NativeChatWorkingStatus
       bot={context.turnBot}
       startedAt={status.startedAt}
+      opening={status.opening}
       workedSeconds={status.workedSeconds}
       verdict={status.verdict}
       usageLimitProvider={slot.usageLimitProvider}

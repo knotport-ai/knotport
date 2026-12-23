@@ -136,13 +136,13 @@ export function NativeChatMessageList({
   const turns = scope.conversationTurns
   const turnDiffs = useNativeChatTurnDiffs(showTurnDiffs && !turnBot ? turns : null, rowsInOrder)
   const openedPullRequests = useNativeChatTurnOpenedPullRequests(turns, rowsInOrder)
-  // The clock starts once the host has the opening message.
-  const turnWorking =
-    working && (liveTurnKey === undefined || deliveryNotices?.get(liveTurnKey)?.sending !== true)
+  // The clock starts once the host has the opening message; its bar holds its place until then.
+  const opening = liveTurnKey !== undefined && deliveryNotices?.get(liveTurnKey)?.sending === true
   const turnStatuses = useNativeChatTurnStatus({
     turnKeys,
     liveTurnKey,
-    isWorking: turnWorking,
+    isWorking: working && !opening,
+    opening,
     workingStartedAt,
     settledTurns,
     thinking: useNativeChatTranscriptThinking(journalItems, latestTurn, subagentId !== null)

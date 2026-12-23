@@ -25,6 +25,7 @@ import {
   structuredAgentSessionSendsHeld,
   subscribeToStructuredAgentSessionPendingSends
 } from './structured-agent-session-pending-sends'
+import { structuredAgentSessionSendAwaitsHost } from './structured-agent-session-send-awaits-host'
 import { noteStructuredAgentSessionFence } from './structured-agent-session-send-attempt'
 import { recoverLegacyStructuredAgentSessionOutbox } from './structured-agent-session-legacy-outbox'
 import { pendingSendsOutsideQueuedCards } from '../../../queue/structured-agent-session-sending-queued-cards'
@@ -187,6 +188,8 @@ export function useStructuredAgentSessionSends(args: {
 
   return {
     pending,
+    /** A send the chat's read has not caught up with yet, which its Stop control still covers. */
+    awaitsHost: structuredAgentSessionSendAwaitsHost(pending, cursor),
     /** A write such as a /clear keeps every send out meanwhile. */
     held,
     /** Why the last message came back to the composer, until the next send. */
