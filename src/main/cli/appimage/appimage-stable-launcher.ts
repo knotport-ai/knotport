@@ -90,7 +90,8 @@ function ensureAppImageStableLauncherFile(cacheRootPath: string): string | null 
   const launcherPath = resolveAppImageStableLauncherPath(cacheRootPath)
   const content = buildStableLauncherScript(cacheRootPath)
   try {
-    mkdirSync(dirname(launcherPath), { recursive: true })
+    // The first directory made here is the cache itself, which must be private to hold programs.
+    mkdirSync(dirname(launcherPath), { recursive: true, mode: 0o700 })
     if (!installLauncher(launcherPath, content)) {
       return null
     }

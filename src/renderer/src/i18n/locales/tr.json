@@ -69,6 +69,9 @@
     "previousWeek": "Son haftalık ölçüm · {{percent}} kullanıldı",
     "reset": "Sıfırlanma zamanı {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "Güncellemeleri indir"
+  },
   "holiday": {
     "title": "Yılbaşı süsleri",
     "description": "Otomatik modda 15 Aralık ile 5 Ocak arasında mesaj kutusunun üzerinde kar ve süsler görünür.",
@@ -1750,7 +1753,9 @@
       "teamDisabledRelay": "Knotport Gateway ekibiniz tarafından kapatıldı. LAN kullanın."
     },
     "computerUse": {
-      "teamDisabled": "Computer Use ekibiniz tarafından kapatıldı."
+      "teamDisabled": "Computer Use ekibiniz tarafından kapatıldı.",
+      "waylandNotice": "Ajanlar uygulama pencerelerini okuyabilir ve etiketli denetimleri kullanabilir. Wayland, diğer uygulamalarda simüle edilen klavye ve işaretçi girişini engeller. Tam denetim için bir X11 oturumu açın.",
+      "waylandTitle": "Wayland’da sınırlı"
     },
     "artifacts": {
       "teamDisabled": "Artifact paylaşımı ekibiniz tarafından kapatıldı."
@@ -2404,6 +2409,10 @@
       "sharedAgent": "{{agent}} (paylaşılan)"
     },
     "about": {
+      "linux": {
+        "description": "Knotport, Linux’ta kendini güncellemez. Yeni sürümü indirip bunun üzerine kurun. Verileriniz yerinde kalır.",
+        "download": "İndirmeleri aç"
+      },
       "servers": {
         "readyCount": "{{value0}} hazır",
         "updateAll": "Tümünü güncelle",
@@ -2612,6 +2621,7 @@
   },
   "menu": {
     "checkForUpdates": "Güncellemeleri Kontrol Et...",
+    "downloadUpdates": "Güncellemeleri indir...",
     "settings": "Ayarlar",
     "exploreKnotport": "Knotport'yı Keşfet",
     "reportCrash": "Çökme Bildir...",

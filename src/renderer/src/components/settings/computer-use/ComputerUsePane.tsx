@@ -14,6 +14,7 @@ import { Switch } from '../../ui/switch'
 import { Button } from '../../ui/button'
 import { PERMISSIONS } from './computer-use-permissions'
 import { ComputerUseSkillSetupPanel } from './ComputerUseSkillSetupPanel'
+import { WaylandComputerUseNotice } from './WaylandComputerUseNotice'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { COMPUTER_USE_SETTINGS_TARGET_ID } from './computer-use-search'
@@ -73,6 +74,7 @@ export function ComputerUsePane(): React.JSX.Element {
           }
         />
       </SettingsGroup>
+      {enabled ? <WaylandComputerUseNotice /> : null}
       {enabled ? <ComputerUseSetup /> : null}
     </div>
   )

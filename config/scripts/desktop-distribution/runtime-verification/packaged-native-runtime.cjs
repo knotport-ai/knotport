@@ -14,7 +14,8 @@ function nativeRuntimeFiles(platform, arch) {
   return [
     [`journal-file-lock${suffix}`, `native/journal-file-lock/.build/${arch}`],
     ...Object.entries(RUST_HELPERS)
-      .filter(([name]) => name !== 'knotport-guard' || platform === 'darwin')
+      // The Windows package ships no guard; its agents run without the workspace sandbox.
+      .filter(([name]) => name !== 'knotport-guard' || platform !== 'win32')
       .map(([name, crate]) => [`${name}${suffix}`, `${crate}/.build/${platform}-${arch}`])
   ]
 }
@@ -39,7 +40,8 @@ function verifyPackagedNativeRuntime(resourcesDir, platform, { verifySignature =
     throw new Error(`Packaged native runtime requires a regular bin directory: ${binDir}`)
   }
   const helperPaths = nativeRuntimeFiles(platform).map(([name]) => join(binDir, name))
-  const cli = platform === 'darwin' ? [join(binDir, 'knotport')] : []
+  const cliNames = { darwin: ['knotport'], linux: ['knotport-ide'] }[platform] ?? []
+  const cli = cliNames.map((name) => join(binDir, name))
   for (const file of [...helperPaths, ...cli]) {
     const stat = lstatSync(file, { throwIfNoEntry: false })
     if (!stat) {

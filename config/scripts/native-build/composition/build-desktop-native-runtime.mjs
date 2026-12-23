@@ -47,13 +47,20 @@ export function buildDesktopNativeRuntime(platform, arch) {
   }
 }
 
+export function supportsDesktopNativeRuntimeHost(platform, arch) {
+  return platform === 'darwin'
+    ? arch === 'arm64' || arch === 'x64'
+    : platform === 'linux' && arch === 'x64'
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (
     process.argv.length !== 2 ||
-    process.platform !== 'darwin' ||
-    !['arm64', 'x64'].includes(process.arch)
+    !supportsDesktopNativeRuntimeHost(process.platform, process.arch)
   ) {
-    console.error('The desktop runtime command requires a native macOS arm64 or x64 host.')
+    console.error(
+      'The desktop runtime command requires a native macOS arm64 or x64 host, or a Linux x64 host.'
+    )
     process.exitCode = 1
   } else {
     buildDesktopNativeRuntime(process.platform, process.arch)

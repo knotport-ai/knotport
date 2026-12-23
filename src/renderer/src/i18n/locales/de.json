@@ -69,6 +69,9 @@
     "previousWeek": "Letzter Wochenwert · {{percent}} genutzt",
     "reset": "Zurückgesetzt am {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "Updates herunterladen"
+  },
   "holiday": {
     "title": "Festtagsdekoration",
     "description": "Im Automatikmodus erscheinen vom 15. Dezember bis 5. Januar Schnee und Schmuck über dem Eingabefeld.",
@@ -2217,7 +2220,9 @@
       "teamDisabledRelay": "Knotport Gateway ist vom Team ausgeschaltet. LAN verwenden."
     },
     "computerUse": {
-      "teamDisabled": "Computer Use ist vom Team ausgeschaltet."
+      "teamDisabled": "Computer Use ist vom Team ausgeschaltet.",
+      "waylandNotice": "Agenten können App-Fenster lesen und beschriftete Bedienelemente nutzen. Wayland blockiert simulierte Tastatur- und Zeigereingaben in anderen Apps. Melde dich mit einer X11-Sitzung an, um alles steuern zu können.",
+      "waylandTitle": "Unter Wayland eingeschränkt"
     },
     "browserUse": {
       "teamDisabled": "Dein Team hat die Browsersteuerung durch Agenten deaktiviert."
@@ -2402,6 +2407,10 @@
       "sharedAgent": "{{agent}} (geteilt)"
     },
     "about": {
+      "linux": {
+        "description": "Knotport aktualisiert sich unter Linux nicht selbst. Lade die neue Version herunter und installiere sie über diese. Deine Daten bleiben erhalten.",
+        "download": "Downloads öffnen"
+      },
       "servers": {
         "readyCount": "{{value0}} bereit",
         "updateAll": "Alle aktualisieren",
@@ -2610,6 +2619,7 @@
   },
   "menu": {
     "checkForUpdates": "Nach Updates suchen…",
+    "downloadUpdates": "Updates herunterladen...",
     "settings": "Einstellungen",
     "exploreKnotport": "Knotport erkunden",
     "reportCrash": "Absturz melden…",

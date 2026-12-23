@@ -14,6 +14,7 @@ import {
   type EnvironmentDoctorOptions
 } from './environment-doctor-check'
 import { checkGit, probeGitCheckout, type GitCheckoutProbe } from './environment-doctor-git'
+import { checkLinuxSandbox } from './environment-doctor-linux-sandbox'
 import { checkSetup } from './environment-doctor-setup'
 
 export type {
@@ -88,8 +89,9 @@ export async function runEnvironmentDoctor(
     )
   ]
 
-  const [agentChecks, gitChecks, diskChecks] = await Promise.all([
+  const [agentChecks, sandboxChecks, gitChecks, diskChecks] = await Promise.all([
     checkAgents(root, deps),
+    checkLinuxSandbox(root, deps),
     hasGit ? checkGit(checkout, deps) : Promise.resolve([]),
     checkDisk(root, deps)
   ])
@@ -104,6 +106,7 @@ export async function runEnvironmentDoctor(
   return buildResult(root, [
     ...toolChecks,
     ...agentChecks,
+    ...sandboxChecks,
     ...gitChecks,
     ...setupChecks,
     ...diskChecks

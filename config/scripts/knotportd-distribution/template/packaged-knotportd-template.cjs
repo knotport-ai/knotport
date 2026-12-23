@@ -140,7 +140,8 @@ function resealKnotportdTemplateManifest(templateDir, signedPaths) {
 
 // Notarization requires Developer ID on nested Mach-O: afterPack signs, reseals and verifies exact shipped bytes.
 async function finalizePackagedKnotportdTemplate(resourcesDir, options) {
-  const { platform, env = process.env, signMacBinary } = options
+  // `targets` is for a package that carries part of the template; by default all of it is required.
+  const { platform, env = process.env, signMacBinary, targets } = options
   const templateDir = join(resourcesDir, KNOTPORTD_TEMPLATE_RESOURCE_DIR)
   if (!existsSync(templateDir)) {
     if (isKnotportdTemplateRequired(env)) {
@@ -150,7 +151,7 @@ async function finalizePackagedKnotportdTemplate(resourcesDir, options) {
     return { signedDarwinRipgrep: false }
   }
   // Deduplicate byte-identical ripgrep (including darwin-*) before macOS signing rewrites Mach-O bytes.
-  compactPackagedKnotportdRipgrep(resourcesDir)
+  compactPackagedKnotportdRipgrep(resourcesDir, targets)
   let signedDarwinRipgrep = false
   if (platform === 'darwin') {
     for (const rgArch of ['darwin-x64', 'darwin-arm64']) {
@@ -167,8 +168,8 @@ async function finalizePackagedKnotportdTemplate(resourcesDir, options) {
     }
     resealKnotportdTemplateManifest(templateDir, machO)
   }
-  referencePackagedKnotportdBrowser(resourcesDir)
-  compactPackagedKnotportdTemplate(resourcesDir)
+  referencePackagedKnotportdBrowser(resourcesDir, targets)
+  compactPackagedKnotportdTemplate(resourcesDir, targets)
   return { signedDarwinRipgrep }
 }
 

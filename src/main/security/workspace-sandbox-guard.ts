@@ -8,6 +8,7 @@ import {
   AgentSessionAcquisitionRefusal,
   launchPreparationFailure
 } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
+import { linuxSandboxProblem, linuxSandboxProblemText } from './linux-sandbox-problem'
 import { ensureRuntimeShimsDirAsync, resolveRuntimeShimsDir } from './runtime-shims'
 import { resolveKnotportGuardBinaryAsync, serializeSandboxConfig } from './knotport-guard-binary'
 
@@ -24,6 +25,8 @@ let lastCheck: GuardCheck | undefined
 let developmentGuardPath: string | null = null
 let preparationFailed = false
 let checkedGuardPath: string | null = null
+let linuxProblem: string | null = null
+let workingLinuxGuard: string | null = null
 
 export function requiresPackagedWorkspaceSandbox(platform = process.platform): boolean {
   return platform === 'darwin' && isPackagedDesktop()
@@ -34,22 +37,47 @@ function bundledGuardPath(): string | null {
   return resources ? join(resources, 'bin', 'knotport-guard') : null
 }
 
+function runGuardCheck(program: string) {
+  return runProcess({
+    program,
+    args: guardCheckArgs,
+    cwd: '/',
+    env: {},
+    timeoutMs: CHECK_TIMEOUT_MS
+  })
+}
+
 async function checkGuard(program: string): Promise<boolean> {
   const check = async (): Promise<boolean> => {
     try {
-      const result = await runProcess({
-        program,
-        args: guardCheckArgs,
-        cwd: '/',
-        env: {},
-        timeoutMs: CHECK_TIMEOUT_MS
-      })
+      const result = await runGuardCheck(program)
       return result.code === 0 && !result.timedOut
     } catch {
       return false
     }
   }
   return (await check()) || check()
+}
+
+/** A failure is checked again on the next launch, so installing Bubblewrap needs no restart. */
+async function findLinuxProblem(guard: string): Promise<string | null> {
+  if (workingLinuxGuard === guard) {
+    return null
+  }
+  try {
+    const result = await runGuardCheck(guard)
+    if (result.timedOut) {
+      return null
+    }
+    if (result.code !== 0) {
+      return linuxSandboxProblemText(linuxSandboxProblem(result.stderr))
+    }
+    workingLinuxGuard = guard
+    return null
+  } catch {
+    // The launch itself reports a guard that cannot run.
+    return null
+  }
 }
 
 // Synchronous provider callbacks must never perform directory setup. Share the
@@ -85,6 +113,7 @@ export async function prepareWorkspaceSandbox(
       if (guard) {
         await prepareShims(shimDir)
       }
+      linuxProblem = guard && platform === 'linux' ? await findLinuxProblem(guard) : null
       preparationFailed = false
       developmentGuardPath = guard
     } catch {
@@ -145,6 +174,9 @@ export function resolveWorkspaceSandboxGuard(
 
   if (preparationFailed) {
     throw launchPreparationFailure(new Error('Could not prepare the workspace sandbox shims.'))
+  }
+  if (platform === 'linux' && binaryPath === undefined && linuxProblem) {
+    throw launchPreparationFailure(new Error(linuxProblem))
   }
   const guard = binaryPath === undefined ? developmentGuardPath : binaryPath
   if (guard || !desktopResourcesPath() || isPackagedDesktop()) {

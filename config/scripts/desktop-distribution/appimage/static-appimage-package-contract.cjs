@@ -5,6 +5,7 @@ const EXPECTED_ARCHITECTURE_BY_FILENAME = new Map([
   ['knotport-linux.AppImage', 'x64'],
   ['knotport-linux-arm64.AppImage', 'arm64']
 ])
+const VERSIONED_FILENAME = /^Knotport-\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?-(x64|arm64)\.AppImage$/
 const APPIMAGE_MAGIC = Buffer.from([0x41, 0x49, 0x02])
 const RUNTIME_SOURCE = Buffer.from('https://github.com/AppImage/type2-runtime')
 const TARGET_ARCHITECTURE_BY_ENUM = new Map([
@@ -24,11 +25,12 @@ const MAX_DYNAMIC_BYTES = 1024 * 1024
 
 function verifyStaticAppImagePackage(filePath, targetArch) {
   const filename = basename(filePath)
-  const filenameArchitecture = EXPECTED_ARCHITECTURE_BY_FILENAME.get(filename)
+  const filenameArchitecture =
+    EXPECTED_ARCHITECTURE_BY_FILENAME.get(filename) ?? VERSIONED_FILENAME.exec(filename)?.[1]
   if (!filenameArchitecture) {
     invalid(
       filename,
-      `unsupported artifact name; expected ${[...EXPECTED_ARCHITECTURE_BY_FILENAME.keys()].join(' or ')}`
+      `unsupported artifact name; expected Knotport-<version>-<arch>.AppImage, ${[...EXPECTED_ARCHITECTURE_BY_FILENAME.keys()].join(' or ')}`
     )
   }
   const targetArchitecture = normalizeTargetArchitecture(targetArch, filename)

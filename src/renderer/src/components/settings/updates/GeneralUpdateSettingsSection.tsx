@@ -18,7 +18,9 @@ import {
 } from '../../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import { resolveAutomaticUpdateMode } from '../../../../../shared/updater/automatic-update-mode'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../../../shared/upstream-services/upstream-services'
+import { updatesManuallyOnLinux } from '../../../../../shared/updater/manual-linux-updates'
 import { getBuiltInAppIconUrl } from '../appearance/app-icon-urls'
+import { ManualLinuxUpdateRow } from './ManualLinuxUpdateRow'
 import { UpdateStatusRow } from './UpdateStatusRow'
 import { getUpdateStatusRowModel } from './update-status-row-model'
 
@@ -34,6 +36,7 @@ export function GeneralUpdateSettingsSection({
   const localPlatform = window.api.platform?.get?.()
   const supportsBackgroundChecks =
     !publicDesktop || (localPlatform?.platform === 'darwin' && localPlatform.arch === 'arm64')
+  const manualUpdates = publicDesktop && updatesManuallyOnLinux(localPlatform?.platform)
   const updateStatus = useAppStore((s) => s.updateStatus)
   // Older hosts omit error versions; retain the target for accurate failure copy. Derived state,
   // not a ref, so the render stays pure.
@@ -65,6 +68,7 @@ export function GeneralUpdateSettingsSection({
   // when the user turned checks off and the team neither sets a delay nor forces updates.
   const showUpdateDelay =
     !updatesDisabledByTeam &&
+    !manualUpdates &&
     (publicDesktop ||
       automaticUpdateMode !== 'off' ||
       teamDelayDays !== undefined ||
@@ -159,14 +163,18 @@ export function GeneralUpdateSettingsSection({
         )}
         keywords={['about', 'update', 'version', 'release notes', 'download']}
       >
-        <UpdateStatusRow
-          model={model}
-          status={updateStatus}
-          appVersion={appVersion}
-          iconUrl={getBuiltInAppIconUrl(appIcon, isDark)}
-          onDownload={handleDownload}
-          onRestart={handleRestartToUpdate}
-        />
+        {manualUpdates ? (
+          <ManualLinuxUpdateRow appVersion={appVersion} />
+        ) : (
+          <UpdateStatusRow
+            model={model}
+            status={updateStatus}
+            appVersion={appVersion}
+            iconUrl={getBuiltInAppIconUrl(appIcon, isDark)}
+            onDownload={handleDownload}
+            onRestart={handleRestartToUpdate}
+          />
+        )}
       </SearchableSetting>
       {!remoteWeb && supportsBackgroundChecks ? (
         <AutomaticUpdatesSetting checkOnly={publicDesktop} appVersion={appVersion} />

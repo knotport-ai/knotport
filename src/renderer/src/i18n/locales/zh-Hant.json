@@ -70,6 +70,9 @@
     "previousWeek": "上次每週用量 · 已用 {{percent}}",
     "reset": "重設於 {{time}}"
   },
+  "helpMenu": {
+    "downloadUpdates": "下載更新"
+  },
   "holiday": {
     "title": "聖誕裝飾",
     "description": "自動模式會在 12 月 15 日至 1 月 5 日於訊息輸入框上方顯示飄雪和聖誕裝飾。",
@@ -2191,7 +2194,9 @@
       "teamDisabledRelay": "你的團隊已關閉 Knotport 閘道。請使用區域網路。"
     },
     "computerUse": {
-      "teamDisabled": "你的團隊已關閉電腦控制。"
+      "teamDisabled": "你的團隊已關閉電腦控制。",
+      "waylandNotice": "代理可以讀取應用程式視窗並使用有標籤的控制項。Wayland 會阻擋對其他應用程式模擬鍵盤和指標輸入。如需完整控制，請使用 X11 工作階段登入。",
+      "waylandTitle": "在 Wayland 下功能受限"
     },
     "browserUse": {
       "teamDisabled": "你的團隊已關閉代理程式使用瀏覽器的功能。"
@@ -2504,6 +2509,10 @@
       "sharedAgent": "{{agent}}（共用）"
     },
     "about": {
+      "linux": {
+        "description": "Knotport 在 Linux 上不會自動更新。請下載新版本並覆蓋安裝，你的資料會保留。",
+        "download": "開啟下載頁面"
+      },
       "servers": {
         "readyCount": "{{value0}} 個就緒",
         "updateAll": "全部更新",
@@ -2986,6 +2995,7 @@
   },
   "menu": {
     "checkForUpdates": "檢查更新...",
+    "downloadUpdates": "下載更新...",
     "settings": "設定",
     "exploreKnotport": "探索 Knotport",
     "reportCrash": "傳送當機報告...",

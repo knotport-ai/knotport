@@ -356,7 +356,8 @@ function readImportedSymbols(filePath, objdumpPath) {
 
 // Gate all native binaries under root with selected/default desktop floor; missing objdump on Linux must throw rather than silently skip.
 function verifyLinuxGlibcFloor(rootDir, options = {}) {
-  const binaries = collectNativeBinaries(rootDir)
+  // Packages pass every ELF they ship; the default skips names like `helper.bin`.
+  const binaries = options.binaries ?? collectNativeBinaries(rootDir)
   const targetArch = options.targetArch
   const glibcFloor = options.glibcFloor ?? DESKTOP_GLIBC_FLOOR
   if (binaries.length === 0) {

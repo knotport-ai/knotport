@@ -14,10 +14,10 @@ function sha256(path) {
 }
 
 /** Only compact the desktop's copy; the qualified template artifact remains self-contained. */
-function compactPackagedKnotportdRipgrep(resourcesDir) {
+function compactPackagedKnotportdRipgrep(resourcesDir, targets) {
   const templateDir = join(resourcesDir, 'knotportd-template')
   const manifestPath = join(templateDir, KNOTPORTD_TEMPLATE_MANIFEST_FILENAME)
-  verifyPackagedKnotportdTemplate(resourcesDir)
+  verifyPackagedKnotportdTemplate(resourcesDir, targets)
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   let removedBytes = 0
   let compactedDarwin = false
@@ -58,7 +58,7 @@ function compactPackagedKnotportdRipgrep(resourcesDir) {
     manifest.schemaVersion = Math.max(manifest.schemaVersion ?? 3, compactedDarwin ? 5 : 4)
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
   }
-  verifyPackagedKnotportdTemplate(resourcesDir)
+  verifyPackagedKnotportdTemplate(resourcesDir, targets)
   return removedBytes
 }
 

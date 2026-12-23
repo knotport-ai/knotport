@@ -14,6 +14,11 @@ if (process.platform === 'win32') {
 
 if (process.platform === 'linux') {
   runNodeScript('config/scripts/native-build/linux/build-wayland-clipboard.mjs')
+  // The desktop packages are x64 only; other Linux hosts keep the clipboard helper alone.
+  if (process.arch === 'x64') {
+    runNodeScript('config/scripts/native-build/composition/build-desktop-native-runtime.mjs')
+    runNodeScript('config/scripts/native-build/posix/build-provider-exec.mjs')
+  }
   process.exit(0)
 }
 
