@@ -6,7 +6,6 @@ import { ListGroup, LIST_LEADING_INSET, SectionHeader } from '../../../../compon
 import { SheetHeader } from '../../../../components/nav-bar/SheetHeader'
 import { translate, type Translate } from '../../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { useMoreModelsShown } from './use-more-models-shown'
 import {
   MobileNativeChatModelSearchList,
   modelListNeedsSearch
@@ -110,7 +109,6 @@ export function MobileNativeChatSessionOptionPickers({
     }
   }, [open, hasControls, onNavigate])
   const model = snapshot.find((descriptor) => descriptor.category === 'model')
-  const moreModels = useMoreModelsShown(model)
   const permission = snapshot.find(
     (descriptor) => descriptor.id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID
   )
@@ -256,7 +254,6 @@ export function MobileNativeChatSessionOptionPickers({
         contentScrollable={!searchSheet}
         onClose={closePicker}
         onAfterClose={() => {
-          moreModels.reset()
           setSearchLayout({ page: null, search: false })
           onDrawerAfterClose?.()
         }}
@@ -290,7 +287,6 @@ export function MobileNativeChatSessionOptionPickers({
                   <MobileNativeChatModelSearchList
                     model={activeDescriptor}
                     disabled={locked(activeDescriptor)}
-                    moreChoices={moreModels}
                     onSetOption={(value) => applyOption(activeDescriptor, value)}
                   />
                 ) : (
@@ -301,7 +297,6 @@ export function MobileNativeChatSessionOptionPickers({
                         disabled: locked(activeDescriptor),
                         onSetOption: (value) => applyOption(activeDescriptor, value),
                         onInvokeAction: () => invokeAction(activeDescriptor),
-                        ...(activeDescriptor === model ? { moreChoices: moreModels } : {}),
                         ...(permissionView
                           ? {
                               choiceLeading: (value: string) =>

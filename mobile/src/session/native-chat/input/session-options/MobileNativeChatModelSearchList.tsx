@@ -9,6 +9,7 @@ import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styl
 import { useMobileColorScheme } from '../../../../theme/use-mobile-color-scheme'
 import type {
   SessionOptionDescriptor,
+  SessionOptionSelectChoice,
   SessionOptionValue
 } from '../../../../../../src/shared/native-chat/input/native-chat-session-options'
 import { nativeChatSessionChoiceLabel } from '../../../../../../src/shared/native-chat/input/session-options/native-chat-session-option-labels'
@@ -17,12 +18,7 @@ import {
   nativeChatModelSearchMatcher
 } from '../../../../../../src/shared/native-chat/input/session-options/native-chat-model-search'
 import { mobileNativeChatSessionOptionSay } from './native-chat-session-option-copy'
-import {
-  browsedSelectItems,
-  selectItemRow,
-  selectListItemKey,
-  type SelectListItem
-} from './MobileNativeChatSessionOptionRows'
+import { browsedSelectItems, selectItemRow } from './MobileNativeChatSessionOptionRows'
 
 // More than fits one sheet gets a search field; more than two sheets opens on it.
 const SEARCH_FROM = 11
@@ -43,12 +39,10 @@ export function modelListNeedsSearch(model: SessionOptionDescriptor | undefined)
 export function MobileNativeChatModelSearchList({
   model,
   disabled,
-  moreChoices,
   onSetOption
 }: {
   model: SessionOptionDescriptor
   disabled: boolean
-  moreChoices: { shown: boolean; onToggle: () => void }
   onSetOption: (value: SessionOptionValue) => void
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
@@ -60,8 +54,8 @@ export function MobileNativeChatModelSearchList({
   const [autoFocus] = useState(() => browsableCount(model) >= FOCUS_FROM)
   const choices = model.kind.type === 'select' ? model.kind.choices : []
   const matches = useMemo(() => nativeChatModelSearchMatcher(query), [query])
-  // A search lists every match, search-only and folded models included, as desktop does.
-  let items: SelectListItem[]
+  // A search lists every match, search-only models included, as desktop does.
+  let items: readonly SessionOptionSelectChoice[]
   if (matches) {
     // Built on a list's first search and reused after, not on every keystroke.
     const texts = nativeChatModelSearchIndex(choices, (choice) =>
@@ -69,7 +63,7 @@ export function MobileNativeChatModelSearchList({
     )
     items = choices.filter((choice) => matches(texts.get(choice.value) ?? ''))
   } else {
-    items = browsedSelectItems(model, moreChoices)
+    items = browsedSelectItems(model)
   }
   const pick = (value: SessionOptionValue): void => {
     Keyboard.dismiss()
@@ -85,7 +79,7 @@ export function MobileNativeChatModelSearchList({
         autoFocus={autoFocus}
         returnKeyType="done"
         onSubmitEditing={() => {
-          if (only && typeof only !== 'string' && !disabled && model.settable) {
+          if (only && !disabled && model.settable) {
             pick(only.value)
           }
         }}
@@ -102,11 +96,9 @@ export function MobileNativeChatModelSearchList({
         <FlatList
           data={items}
           extraData={colorScheme}
-          keyExtractor={selectListItemKey}
+          keyExtractor={(choice) => choice.value}
           // Rows are built as they scroll in, so a broad search over hundreds of models stays cheap.
-          renderItem={({ item }) =>
-            selectItemRow(model, item, { disabled, onSetOption: pick, moreChoices }, t)
-          }
+          renderItem={({ item }) => selectItemRow(model, item, { disabled, onSetOption: pick }, t)}
           ItemSeparatorComponent={RowSeparator}
           style={styles.group}
           initialNumToRender={16}

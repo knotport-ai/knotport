@@ -26,7 +26,10 @@ export function AgentPickerCatalogStatus({
           type="button"
           variant="ghost"
           size="xs"
-          onClick={() => retryAgentPickerCatalog(ownerKey, entry.agent)}
+          onClick={() =>
+            // The host holds a failed listing for a while; only a relist asks the agent again.
+            retryAgentPickerCatalog(ownerKey, entry.agent, true)
+          }
         >
           {t('agentPicker.retryModels', 'Retry')}
         </Button>

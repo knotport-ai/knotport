@@ -26480,7 +26480,6 @@
     "argumentsTerminalHint": "터미널(CLI) 실행에만 적용",
     "searchAgentModels": "{{agent}} 모델 검색…",
     "searchAllModelsAndAgents": "모든 모델과 에이전트 검색",
-    "moreModelsWithCount": "모델 더 보기 ({{total}})",
     "select": "에이전트 선택",
     "promptPlaceholder": "프롬프트 추가(선택사항): 스킬은 /, 파일은 @",
     "promptPlaceholderFilesOnly": "프롬프트 추가(선택사항): 파일은 @",

@@ -5,8 +5,6 @@ import { AgentPickerModelRow } from './AgentPickerModelRow'
 import { agentLaunchSetupModelRows } from './agent-launch-setup-option-rows'
 import { useAgentLaunchSetupState } from './agent-launch-setup-state'
 import { useSetupModelHighlight } from './use-setup-model-highlight'
-import { AgentPickerLegacyModelsToggle } from './AgentPickerLegacyModelsToggle'
-import { useLegacyModelsExpanded } from './use-legacy-models-expanded'
 import { AgentLaunchInstallPrompt } from './AgentLaunchInstallPrompt'
 import { AgentLaunchSetupSearchInput } from './AgentLaunchSetupSearchInput'
 import { AgentPickerCatalogStatus } from './AgentPickerCatalogStatus'
@@ -128,14 +126,10 @@ export function AgentLaunchSetupPanel({
   const { searching, results, agents, choices, matchingChoices, start } =
     agentLaunchSetupSearchResults(search, modelQuery)
   const choiceList = useRef<HTMLDivElement>(null)
-  const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
-    models.some((model) => model.id === currentModel && model.isLegacy)
-  )
   const modelRows = agentLaunchSetupModelRows(
     searching ? [] : models,
     offerDefault ? undefined : currentModel,
     modelQuery,
-    legacyExpanded,
     modelInArguments
   )
   const modelList = useRef<HTMLDivElement>(null)
@@ -287,7 +281,10 @@ export function AgentLaunchSetupPanel({
           {!installed && !searching ? (
             <AgentLaunchInstallPrompt entry={entry} />
           ) : (
-            <CommandList className="max-h-56 min-h-0 scroll-py-0" data-focus-behavior="page">
+            <CommandList
+              className="max-h-[min(20rem,50vh)] min-h-0 scroll-py-0"
+              data-focus-behavior="page"
+            >
               {catalogMessage && !searching && !offerDefault ? (
                 <AgentPickerCatalogStatus
                   entry={entry}
@@ -350,18 +347,7 @@ export function AgentLaunchSetupPanel({
                       modelInArguments={modelInArguments}
                       onSelect={pickModel}
                     />
-                    {[
-                      ...modelRows.rows.map(renderModelRow),
-                      ...modelRows.legacyRows.map(renderModelRow),
-                      <AgentPickerLegacyModelsToggle
-                        key="legacy-toggle"
-                        total={modelRows.legacyCount}
-                        expanded={legacyExpanded}
-                        disabled={disabled}
-                        selection="palette"
-                        onToggle={toggleLegacy}
-                      />
-                    ]}
+                    {modelRows.rows.map(renderModelRow)}
                   </>
                 )}
               </CommandGroup>

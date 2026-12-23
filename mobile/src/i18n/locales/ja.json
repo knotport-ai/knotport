@@ -703,8 +703,6 @@
     "sessionOptionRows": {
       "defaultMarker": "既定",
       "notReportedMarker": "未報告",
-      "moreModels": "その他のモデル",
-      "fewerModels": "表示を減らす",
       "permissionModesNeedNewerKnotport": "ここではすべてのチャットが同じ権限を使います。チャットごとにモードを選ぶには新しいバージョンが必要です。"
     },
     "stopButton": {

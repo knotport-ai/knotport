@@ -697,8 +697,6 @@
     "sessionOptionRows": {
       "defaultMarker": "默认",
       "notReportedMarker": "未上报",
-      "moreModels": "更多模型",
-      "fewerModels": "较少模型",
       "permissionModesNeedNewerKnotport": "这里的所有聊天使用相同的权限。按聊天选择模式需要更新的版本。"
     },
     "stopButton": {

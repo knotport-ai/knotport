@@ -20,7 +20,10 @@ import type { AgentChoicePatch, AgentDedicatedChoices } from '../choices/agent-l
 import type { AgentSessionModelOption } from '../../agent-session/options/model-catalog/agent-session-model-option'
 import { agentChatPermissionModes } from '../permissions/agent-chat-permission-support'
 import type { AgentPickerEntry, AgentPickerModel, AgentPickerSurface } from './agent-launch-picker'
-import { classifyAgentModels } from '../../agent-session/options/model-catalog/legacy-agent-models'
+import {
+  classifyAgentModels,
+  orderAgentModels
+} from '../../agent-session/options/model-catalog/legacy-agent-models'
 
 type ModelMenuEntry = Pick<AgentPickerEntry, 'agent' | 'catalog'> &
   Partial<
@@ -163,9 +166,9 @@ export function agentPickerModels(
 ): AgentPickerModel[] {
   if (!agentPickerUsesComposerModelMenu(entry, surface)) {
     if (entry.catalog.origin !== 'unknown') {
-      return withLegacyModels(entry.agent, entry.catalog.models)
+      return listedPickerModels(entry.agent, entry.catalog.models)
     }
-    return withLegacyModels(
+    return listedPickerModels(
       entry.agent,
       (getAgentSessionOptionLaunchCatalog(entry.agent)?.models ?? []).map(
         agentPickerModelFromCatalogModel
@@ -174,7 +177,7 @@ export function agentPickerModels(
   }
   const rows = agentPickerModelMenu(entry, surface).rows
   if (rows.length > 0) {
-    return withLegacyModels(entry.agent, rows)
+    return listedPickerModels(entry.agent, rows)
   }
   if (
     entry.catalog.origin === 'unknown' &&
@@ -183,7 +186,7 @@ export function agentPickerModels(
   ) {
     const seedModels = getAgentSessionOptionLaunchCatalog(entry.agent)?.models ?? []
     if (seedModels.length > 0) {
-      return withLegacyModels(entry.agent, seedModels.map(agentPickerModelFromCatalogModel))
+      return listedPickerModels(entry.agent, seedModels.map(agentPickerModelFromCatalogModel))
     }
   }
   return []
@@ -209,17 +212,11 @@ export function agentPickerModelFromCatalogModel(model: CatalogModel): AgentPick
   }
 }
 
-function withLegacyModels(agent: TuiAgent, models: AgentPickerModel[]): AgentPickerModel[] {
-  const { legacy, hidden } = classifyAgentModels(agent, models)
-  return legacy.size || hidden.size
-    ? models.map((model) =>
-        hidden.has(model.id)
-          ? { ...model, hidden: true }
-          : legacy.has(model.id)
-            ? { ...model, isLegacy: true }
-            : model
-      )
-    : models
+function listedPickerModels(agent: TuiAgent, models: AgentPickerModel[]): AgentPickerModel[] {
+  const classes = classifyAgentModels(agent, models)
+  return orderAgentModels(agent, models, classes).map((model) =>
+    classes.hidden.has(model.id) ? { ...model, hidden: true } : model
+  )
 }
 
 // A composed CLI id (Cursor's) names every part, so picking one records the others as shown.

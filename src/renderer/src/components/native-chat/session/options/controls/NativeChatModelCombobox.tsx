@@ -21,8 +21,6 @@ import {
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
-import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
-import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useCommandActiveOption } from '../../../../agent/use-command-active-option'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 
@@ -62,9 +60,6 @@ export function NativeChatModelCombobox({
   const command = useRef<HTMLDivElement>(null)
   useCommandActiveOption(command)
   const [query, setQuery] = useState('')
-  const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
-    choices.some((choice) => choice.value === currentValue && choice.legacy)
-  )
   const matcher = useMemo(() => nativeChatModelSearchMatcher(query), [query])
   // A query of only "/" or "-" filters nothing, so it browses rather than revealing search-only rows.
   const searching = matcher !== null
@@ -81,13 +76,10 @@ export function NativeChatModelCombobox({
     const text = searchTexts?.get(value) ?? nativeChatModelSearchText([value, ...(keywords ?? [])])
     return matches(text) ? 1 : 0
   }
-  // Membership ignores the selection, so picking a model never moves rows in the open list.
-  const folded = (choice: SessionOptionSelectChoice) => !searching && Boolean(choice.legacy)
   // The current value stays listed even while a pending pick still carries its hidden flag.
   const listed = choices.filter(
     (choice) => searching || !choice.hidden || choice.value === currentValue
   )
-  const legacyChoices = listed.filter(folded)
   // A model the CLI already lists is pickable, whatever the list says it needs.
   const needsUpdate = cliUpdate
     ? cliUpdate.models.filter((model) => !choices.some((choice) => choice.value === model.id))
@@ -137,7 +129,7 @@ export function NativeChatModelCombobox({
       ) : null}
       <CommandList
         animateHeight
-        className="max-h-[min(233px,60vh)] h-[min(var(--cmdk-list-height),233px,60vh)]"
+        className="max-h-[min(20rem,50vh)] h-[min(var(--cmdk-list-height),20rem,50vh)]"
         // cmdk rows override inherited aria-disabled, so announce pending writes on the list too.
         aria-busy={busy}
         // Keep focus in search; model changes can remove or disable the clicked option.
@@ -151,7 +143,7 @@ export function NativeChatModelCombobox({
         </CommandEmpty>
         <NativeChatSessionOptionWriteGroup busy={busy}>
           <CommandGroup>
-            {/* One keyed array, so a row moving between sections keeps its highlight. */}
+            {/* One keyed array, so a model that becomes pickable keeps its place in the list. */}
             {[
               ...(cliUpdate
                 ? needsUpdate.map((model) => (
@@ -162,15 +154,7 @@ export function NativeChatModelCombobox({
                     />
                   ))
                 : []),
-              ...listed.filter((choice) => !folded(choice)).map(renderChoice),
-              ...(legacyExpanded ? legacyChoices.map(renderChoice) : []),
-              <AgentPickerLegacyModelsToggle
-                key="legacy-toggle"
-                total={legacyChoices.length}
-                expanded={legacyExpanded}
-                selection="palette"
-                onToggle={toggleLegacy}
-              />
+              ...listed.map(renderChoice)
             ]}
           </CommandGroup>
         </NativeChatSessionOptionWriteGroup>

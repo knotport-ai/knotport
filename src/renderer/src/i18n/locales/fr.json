@@ -26953,7 +26953,6 @@
     "argumentsTerminalHint": "S’applique uniquement aux lancements dans le terminal (CLI)",
     "searchAgentModels": "Rechercher des modèles {{agent}}…",
     "searchAllModelsAndAgents": "Rechercher parmi tous les modèles et agents",
-    "moreModelsWithCount": "Plus de modèles ({{total}})",
     "select": "Choisir un agent",
     "promptPlaceholder": "Ajouter un prompt (facultatif) : / pour les skills, @ pour les fichiers",
     "promptPlaceholderFilesOnly": "Ajouter un prompt (facultatif) : @ pour les fichiers",

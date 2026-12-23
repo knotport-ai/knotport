@@ -56,7 +56,6 @@ export function botLaunchChoiceModels(
         id: model.id,
         label: model.label,
         ...(model.isDefault ? { isDefault: true as const } : {}),
-        ...(model.isLegacy ? { isLegacy: true as const } : {}),
         efforts,
         ...(defaultEffort ? { defaultEffort } : {})
       }

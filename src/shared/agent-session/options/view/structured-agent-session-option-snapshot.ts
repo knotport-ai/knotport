@@ -230,7 +230,7 @@ function modelOptionSnapshot(state: StructuredAgentSessionOptionState): SessionO
           agent: state.record.agent,
           catalog,
           models,
-          legacyInventory: catalog.models,
+          listedInventory: catalog.models,
           mode: 'live',
           modelLabel: 'Model',
           liveTransport: 'agent-session',

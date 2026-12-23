@@ -712,8 +712,6 @@
     "sessionOptionRows": {
       "defaultMarker": "Padrão",
       "notReportedMarker": "Não informado",
-      "moreModels": "Mais modelos",
-      "fewerModels": "Menos modelos",
       "permissionModesNeedNewerKnotport": "Todos os chats aqui usam as mesmas permissões. Escolher um modo por chat requer uma versão mais recente."
     },
     "stopButton": {

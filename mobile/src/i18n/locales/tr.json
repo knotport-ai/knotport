@@ -671,8 +671,6 @@
     "sessionOptionRows": {
       "defaultMarker": "Varsayılan",
       "notReportedMarker": "Bildirilmedi",
-      "moreModels": "Daha fazla model",
-      "fewerModels": "Daha az model",
       "permissionModesNeedNewerKnotport": "Buradaki tüm sohbetler aynı izinleri kullanır. Her sohbet için mod seçmek daha yeni bir sürüm gerektirir."
     },
     "stopButton": {

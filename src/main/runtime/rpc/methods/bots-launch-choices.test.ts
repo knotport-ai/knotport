@@ -238,7 +238,7 @@ describe('bots.launchChoices', () => {
               efforts: ['low', 'medium', 'high', 'xhigh'],
               defaultEffort: 'medium'
             },
-            { id: 'gpt-5-codex', label: 'GPT-5 Codex', isLegacy: true, efforts: ['low', 'high'] }
+            { id: 'gpt-5-codex', label: 'GPT-5 Codex', efforts: ['low', 'high'] }
           ]
         },
         // Nothing saved for it yet: Knotport's built-in list, said as such.
@@ -302,11 +302,24 @@ describe('bots.launchChoices', () => {
     })
     const result = await LAUNCH_CHOICES.handler({ botId: saved.id }, contextOf(runtime, PHONE))
     const models = result.agents.find(({ id }) => id === 'claude')?.models ?? []
-    expect(models.filter((model) => !model.isLegacy).map(({ label }) => label)).toEqual([
+    // One flat list, newest first, with no fold for a phone to draw.
+    expect(models.map(({ label }) => label)).toEqual([
       'Opus 5.6',
       'Fable 5.2',
-      'Sonnet 5.6'
+      'Sonnet 5.6',
+      'Opus 5.5',
+      'Sonnet 5.5',
+      'Haiku 5.5',
+      'Fable 5.1',
+      'Sonnet 5',
+      'Opus 5',
+      'Fable 5',
+      'Opus 4.8',
+      'Opus 4.7',
+      'Opus 4.6',
+      'Haiku 4.5'
     ])
+    expect(models.some((model) => 'isLegacy' in model)).toBe(false)
     expect(models.slice(0, 3).map(({ id }) => id)).toEqual([
       'claude-opus-5-6',
       'claude-fable-5-2',
@@ -316,7 +329,6 @@ describe('bots.launchChoices', () => {
     expect(models.find(({ id }) => id === 'claude-opus-5-5')).toEqual({
       id: 'claude-opus-5-5',
       label: 'Opus 5.5',
-      isLegacy: true,
       efforts: expect.arrayContaining(['low', 'medium', 'high', 'xhigh', 'max'])
     })
   })

@@ -8,11 +8,11 @@ import {
   claudeListModelsReply,
   newerThanCliRow
 } from './claude-model-listings.test-fixture'
-import { classifyAgentModels } from './legacy-agent-models'
+import { classifyAgentModels, orderAgentModels } from './legacy-agent-models'
 
 type Row = { id: string; label?: string; isDefault?: boolean; resolvedModel?: string }
 
-/** What a picker shows at first, under More models, and only while it is the current choice. */
+/** The current models, the superseded ones, and those shown only while one is the current choice. */
 function pickerSections(models: readonly Row[]) {
   const { legacy, hidden } = classifyAgentModels('claude', models)
   const name = ({ id, label }: Row) => label ?? id
@@ -26,7 +26,7 @@ function pickerSections(models: readonly Row[]) {
 const rows = (...ids: string[]): Row[] => ids.map((id) => ({ id }))
 
 describe('Claude model lineup', () => {
-  it('leads with Opus 5.6, Fable 5.2 and Sonnet 5.6 and folds every other listed model', () => {
+  it('leads with Opus 5.6, Fable 5.2 and Sonnet 5.6 and sorts out every other listed model', () => {
     const listed = parseClaudeModelList(claudeListModelsReply(CLAUDE_2_1_354_ROWS))
     expect(listed.slice(0, 3).map(({ id }) => id)).toEqual([
       'claude-opus-5-6',
@@ -146,5 +146,40 @@ describe('Claude model lineup', () => {
       more: ['Haiku']
     })
     expect(models.filter(({ isDefault }) => isDefault).map(({ id }) => id)).toEqual(['opus'])
+  })
+
+  it('orders one flat list newest first without losing a model, whatever order the CLI uses', () => {
+    const listed = parseClaudeModelList(claudeListModelsReply(CLAUDE_2_1_354_ROWS))
+    const ordered = orderAgentModels('claude', listed)
+    expect(new Set(ordered)).toEqual(new Set(listed))
+    expect(ordered).toHaveLength(listed.length)
+    const { hidden } = classifyAgentModels('claude', listed)
+    expect(ordered.filter(({ id }) => !hidden.has(id)).map(({ label }) => label)).toEqual([
+      'Opus 5.6',
+      'Fable 5.2',
+      'Sonnet 5.6',
+      'Opus 5.5',
+      'Sonnet 5.5',
+      'Haiku 5.5',
+      'Fable 5.1',
+      'Sonnet 5',
+      'Opus 5',
+      'Fable 5',
+      'Opus 4.8',
+      'Opus 4.7',
+      'Opus 4.6',
+      'Haiku 4.5'
+    ])
+  })
+
+  it('keeps the order other agents list their models in', () => {
+    const models = rows(
+      'gpt-6.3-astra',
+      'gpt-6.2-astra',
+      'gpt-6.2-sol',
+      'gpt-6-luna',
+      'gpt-5.6-luna'
+    )
+    expect(orderAgentModels('codex', models)).toEqual(models)
   })
 })

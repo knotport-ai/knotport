@@ -30334,7 +30334,6 @@
     "argumentsTerminalHint": "Gilt nur für Terminalstarts (CLI)",
     "searchAgentModels": "{{agent}}-Modelle suchen…",
     "searchAllModelsAndAgents": "Alle Modelle und Agenten durchsuchen",
-    "moreModelsWithCount": "Weitere Modelle ({{total}})",
     "search": "Suchen, z. B. Opus 5.6…",
     "configure": "{{agent}} konfigurieren",
     "arguments": "Argumente",

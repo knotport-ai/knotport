@@ -30741,7 +30741,6 @@
     "argumentsTerminalHint": "Yalnızca terminal (CLI) başlatmaları için geçerlidir",
     "searchAgentModels": "{{agent}} modellerini ara…",
     "searchAllModelsAndAgents": "Tüm modellerde ve ajanlarda ara",
-    "moreModelsWithCount": "Daha fazla model ({{total}})",
     "search": "Ara, ör. Opus 5.6…",
     "configure": "{{agent}} yapılandır",
     "arguments": "Argümanlar",

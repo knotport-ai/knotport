@@ -703,8 +703,6 @@
     "sessionOptionRows": {
       "defaultMarker": "預設",
       "notReportedMarker": "未回報",
-      "moreModels": "更多模型",
-      "fewerModels": "較少模型",
       "permissionModesNeedNewerKnotport": "這裡的所有聊天使用相同的權限。按聊天選擇模式需要更新的版本。"
     },
     "stopButton": {

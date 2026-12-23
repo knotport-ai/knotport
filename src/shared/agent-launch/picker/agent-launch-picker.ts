@@ -30,7 +30,6 @@ import type { CurrentActionSelection } from '../../source-control/ai/recipes/sou
 export type AgentPickerSurface = 'chat' | 'terminal'
 export type AgentPickerDraftOwner = object
 export type AgentPickerModel = AgentSessionModelOption & {
-  isLegacy?: true
   /** Listed only by a matching search, or while it is the current choice. */
   hidden?: true
 }
