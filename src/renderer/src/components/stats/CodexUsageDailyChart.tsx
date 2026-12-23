@@ -1,6 +1,7 @@
 import type { CodexUsageDailyPoint } from '../../../../shared/agent-usage/analytics/codex-usage-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { UsageDailyTokenChart } from './UsageDailyTokenChart'
+import { USAGE_TOKEN_SERIES_CLASS } from './usage-token-series'
 
 type CodexUsageDailyChartProps = {
   daily: CodexUsageDailyPoint[]
@@ -17,10 +18,6 @@ export function CodexUsageDailyChart({
   return (
     <UsageDailyTokenChart
       title={t('auto.components.stats.CodexUsageDailyChart.609aa96e8b', 'Daily usage')}
-      description={t(
-        'auto.components.stats.CodexUsageDailyChart.c756cda6a8',
-        'Input, cached input, output, and reasoning totals by day.'
-      )}
       tokensLabel={t('auto.components.stats.CodexUsageDailyChart.e4bdcf0071', 'tokens')}
       daily={daily}
       firstSeriesAt="top"
@@ -30,7 +27,7 @@ export function CodexUsageDailyChart({
           key: 'input',
           label: t('auto.components.stats.CodexUsageDailyChart.99a91d3143', 'Input'),
           value: (entry) => Math.max(0, entry.inputTokens - entry.cachedInputTokens),
-          className: 'bg-sky-500/80'
+          className: USAGE_TOKEN_SERIES_CLASS.input
         },
         {
           key: 'output',
@@ -40,19 +37,19 @@ export function CodexUsageDailyChart({
               ? Math.max(0, entry.outputTokens - entry.reasoningOutputTokens)
               : entry.outputTokens,
           tooltipValue: (entry) => entry.outputTokens,
-          className: 'bg-emerald-500/80'
+          className: USAGE_TOKEN_SERIES_CLASS.output
         },
         {
           key: 'cached-input',
           label: t('auto.components.stats.CodexUsageDailyChart.c646e1783c', 'Cached input'),
           value: (entry) => entry.cachedInputTokens,
-          className: 'bg-amber-500/70'
+          className: USAGE_TOKEN_SERIES_CLASS.cached
         },
         {
           key: 'reasoning',
           label: t('auto.components.stats.CodexUsageDailyChart.1e6f62d7e3', 'Reasoning'),
           value: (entry) => entry.reasoningOutputTokens,
-          className: 'bg-fuchsia-500/70'
+          className: USAGE_TOKEN_SERIES_CLASS.secondary
         }
       ]}
     />

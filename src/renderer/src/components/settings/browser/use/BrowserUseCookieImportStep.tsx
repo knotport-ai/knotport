@@ -1,7 +1,6 @@
 import { Import, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { emitBrowserCookieImportToast } from '@/lib/browser/cookies/browser-cookie-import-toast'
-import { Button } from '../../../ui/button'
 import { BrowserCookieImportDisclosure } from '../profiles/BrowserCookieImportDisclosure'
 import { BrowserCookieImportMachineNotice } from '../profiles/BrowserCookieImportMachineNotice'
 import {
@@ -17,6 +16,7 @@ import {
 } from '../../../ui/dropdown-menu'
 import { useAppStore } from '../../../../store/index'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
+import { SettingsTextAction } from '../../form-controls/SettingsTextAction'
 import { StepBadge } from '../../setup-guide/SetupStepBadge'
 import { getBrowserUsePaneSearchEntries } from './browser-use-search'
 import { useTranslate } from '@/i18n/use-translate'
@@ -99,7 +99,7 @@ export function BrowserUseCookieImportStep({
           index={2}
           state={cookiesImported ? 'done' : isImportingDefault ? 'in-progress' : 'pending'}
         />
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-sm font-medium">
             {t('auto.components.settings.BrowserUsePane.b3e79d1c51', 'Import browser cookies')}
           </p>
@@ -136,12 +136,7 @@ export function BrowserUseCookieImportStep({
           }}
         >
           <DropdownMenuTrigger asChild>
-            <Button
-              variant={cookiesImported ? 'outline' : 'default'}
-              size="sm"
-              disabled={isImportingDefault}
-              className="gap-1.5"
-            >
+            <SettingsTextAction disabled={isImportingDefault}>
               {isImportingDefault ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
@@ -150,7 +145,7 @@ export function BrowserUseCookieImportStep({
               {cookiesImported
                 ? t('auto.components.settings.BrowserUsePane.0462565413', 'Re-import')
                 : t('auto.components.settings.BrowserUsePane.2ccfc9cff8', 'Import')}
-            </Button>
+            </SettingsTextAction>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <BrowserCookieImportMachineNotice />

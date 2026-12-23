@@ -13,7 +13,7 @@ export function CodexLoginLinkNotice(): React.JSX.Element | null {
     return null
   }
   return (
-    <div className="space-y-2 rounded-md bg-surface-inner px-3 py-2">
+    <div className="space-y-2 py-1">
       <p className="text-xs text-muted-foreground">
         {t(
           'auto.components.settings.AccountsPane.codexLoginLinkPending',
@@ -21,7 +21,7 @@ export function CodexLoginLinkNotice(): React.JSX.Element | null {
         )}
       </p>
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-1 font-mono text-[11px] text-foreground/80">
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/80">
           {url}
         </span>
         <Button variant="outline" size="xs" onClick={() => void copyText()}>

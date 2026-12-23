@@ -24,10 +24,13 @@ export type SettingsParent = {
 // Reserve the same space above every title so opening a child never shifts the column.
 export function SettingsPageHeading({
   title,
-  parent
+  parent,
+  action
 }: {
   title: ReactNode
   parent?: SettingsParent
+  /** A page-level control on the title's own line, such as a scope switcher. */
+  action?: ReactNode
 }): React.JSX.Element {
   return (
     <div data-settings-page-heading="">
@@ -43,7 +46,14 @@ export function SettingsPageHeading({
           </BreadcrumbButton>
         ) : null}
       </div>
-      <h1 className="settings-page-title wrap-anywhere">{title}</h1>
+      {action ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="settings-page-title wrap-anywhere">{title}</h1>
+          <div className="max-w-full shrink-0">{action}</div>
+        </div>
+      ) : (
+        <h1 className="settings-page-title wrap-anywhere">{title}</h1>
+      )}
     </div>
   )
 }

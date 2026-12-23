@@ -1870,6 +1870,9 @@
     },
     "skills": {
       "openSkillsLocalDescription": "Explora los skills que cargan tus agentes, muestra sus archivos o elimínalos."
+    },
+    "taskSources": {
+      "stepsDone": "{{completed}} de {{total}} pasos completados"
     }
   },
   "menu": {
@@ -6061,7 +6064,6 @@
           "7d2efeff5e": "Salida",
           "d7fb787e6b": "Entrada",
           "a7902d3c1d": "tokens",
-          "059945f71d": "Totales de entrada, salida, lectura de caché y escritura de caché por día.",
           "c9f7cd30e9": "Uso diario"
         },
         "ClaudeUsagePane": {
@@ -6080,7 +6082,6 @@
           "0f394c24e3": "Por modelo",
           "51ae85fa00": "La tasa de reutilización de caché se calcula como tokens de lectura de caché / (tokens de entrada + tokens de lectura de caché).",
           "b26d4ddb58": "Costo est. equivalente a API",
-          "0f3e696ca9": "Sesiones / Turnos",
           "8cc23be4a3": "Turnos sin lectura de caché",
           "1634c4f404": "Tasa de reutilización de caché",
           "b786fb4a70": "Escritura de caché",
@@ -6093,15 +6094,11 @@
           "c5b9b344d0": "Actualizar uso de Claude",
           "505be9aac4": "Rango",
           "f61cffb9c8": "Alcance",
-          "dd29209b21": "Filtros",
-          "e9bf9fce0e": "Opciones de uso de Claude",
           "6afacbee37": "Seguimiento de uso de Claude",
           "0cb1a36d7d": "Lee los registros locales de uso de Claude para mostrar estadísticas de tokens, modelo y sesión.",
           "5ce4842c2c": "Todo el uso local de Claude",
           "4f8368c272": "Solo worktrees de Knotport",
           "cfe2282ffa": "Desconocido",
-          "7765a4c3e1": "n/a",
-          "2d41fd45c6": " • Error del último escaneo: {{value0}}",
           "rangeLast7Days": "Últimos 7 días",
           "rangeLast30Days": "Últimos 30 días",
           "rangeLast90Days": "Últimos 90 días",
@@ -6113,7 +6110,6 @@
           "7b596a88b2": "Salida",
           "99a91d3143": "Entrada",
           "e4bdcf0071": "tokens",
-          "c756cda6a8": "Totales de entrada, entrada en caché, salida y razonamiento por día.",
           "609aa96e8b": "Uso diario"
         },
         "CodexUsagePane": {
@@ -6132,7 +6128,6 @@
           "5a0d1d69cd": "Por modelo",
           "94ac1f1ee7": "Los tokens de razonamiento se muestran para dar visibilidad, pero el costo se calcula solo con entrada no cacheada, entrada cacheada y salida.",
           "1a18fbd56b": "Costo est. equivalente a API",
-          "907b31865f": "Sesiones / Eventos",
           "6e18146e9b": "Salida de razonamiento",
           "a9ac0f423a": "Entrada cacheada",
           "5d8eba87bd": "Tokens de salida",
@@ -6143,14 +6138,11 @@
           "ec4d270e2c": "Actualizar uso de Codex",
           "89162e019b": "Rango",
           "6d68e8399a": "Alcance",
-          "1af1a39b2f": "Filtros",
-          "70b5b8581f": "Opciones de uso del Codex",
           "408210470c": "Seguimiento del uso del Codex",
           "13badcd8f2": "Lee los registros locales de uso de Codex para mostrar estadísticas de tokens, modelo y sesión.",
           "4fe8820098": "Todo el uso del Codex local",
           "201766b754": "Solo worktrees de Knotport",
           "bf6cf2d4dd": "Desconocido",
-          "8a6655f7a2": " • Error del último escaneo: {{value0}}",
           "rangeLast7Days": "Últimos 7 días",
           "rangeLast30Days": "Últimos 30 días",
           "rangeLast90Days": "Últimos 90 días",
@@ -6173,7 +6165,6 @@
           "040c044d39": "Por modelo",
           "e5bb23d85e": "El costo proviene de la base de datos local de OpenCode cuando el mensaje del asistente registró uno.",
           "15c34d4b08": "Costo registrado",
-          "7e9433469a": "Sesiones / Eventos",
           "5a65d68b77": "Salida de razonamiento",
           "603504ee3b": "Entrada cacheada",
           "7aa4d8ce35": "Tokens de salida",
@@ -6184,14 +6175,11 @@
           "bed558df0b": "Actualizar uso de OpenCode",
           "b5ed5c9fd0": "Rango",
           "40d283c837": "Alcance",
-          "01583b30aa": "Filtros",
-          "230d6de108": "Opciones de uso de OpenCode",
           "bea80ceae0": "Seguimiento del uso de OpenCode",
           "b8b3522436": "Lee los registros locales de uso de OpenCode para mostrar estadísticas de tokens, modelo y sesión.",
           "144a6050e9": "Todo el uso local de OpenCode",
           "e04c58327c": "Solo worktrees de Knotport",
           "362231082f": "Desconocido",
-          "6cc7782458": " • Error del último escaneo: {{value0}}",
           "rangeLast7Days": "Últimos 7 días",
           "rangeLast30Days": "Últimos 30 días",
           "rangeLast90Days": "Últimos 90 días",
@@ -6217,7 +6205,6 @@
         },
         "StatsPane": {
           "42d3e0bdf7": "Proveedor de análisis de uso: {{value0}}",
-          "c79f073d4c": "Análisis de uso",
           "a58aba506f": "PRs creados",
           "1c96f433e2": "Tiempo trabajado por agentes",
           "9dbec9e675": "Agents iniciados",
@@ -6235,21 +6222,10 @@
           "327603fe8b": "Días activos",
           "0eaf937335": "Est. costo",
           "3887b94ce5": "Tokens totales",
-          "2d13e57f72": "Habilitar OpenCode",
-          "2f1ee2878b": "Habilitar Codex",
-          "0ea0cae435": "Habilitar Claude",
           "6c00c46815": "Habilita un proveedor para escanear registros locales de agentes y crear el historial combinado de tokens.",
-          "49405ccc8d": "Empezar a rastrear tokens",
           "ca6bc5fded": "Actualizar",
           "e06d1baf5c": "Actualizar resumen de uso",
-          "c760c481c5": "Resumen de uso",
-          "55c910f4f1": "- algunos precios de modelos no están disponibles",
-          "enableMuse": "Activar Muse",
-          "noLocalUsageYet": "Aún no se encontró uso local de Claude, Codex, OpenCode ni Muse. El resumen se completará después de que la próxima sesión de agente escriba registros de tokens.",
-          "providersEnabledWithData": "Habilitados: {{enabled}} - con datos: {{withData}}",
-          "sessionCount_one": "{{formatted}} sesión",
-          "sessionCount_other": "{{formatted}} sesiones",
-          "sessionCount_many": "{{formatted}} sesiones"
+          "noLocalUsageYet": "Aún no se encontró uso local de Claude, Codex, OpenCode ni Muse. El resumen se completará después de que la próxima sesión de agente escriba registros de tokens."
         },
         "share": {
           "card": {
@@ -6299,26 +6275,17 @@
             },
             "sections": {
               "32330a6e66": "{{value0}}: {{value1}} tokens",
-              "57d1448ef8": "Habilitar",
-              "f6df0d7d6d": "Más",
-              "1dd166c920": "Menos",
               "52d9221dc0": "Heatmap de actividad reciente de tokens",
-              "c424eb3f8e": "Mejor:",
               "69e2b50427": "Intensidad diaria",
-              "3a795542fa": "Mix combinado de tokens",
               "e65084cb4b": "razonamiento",
-              "3bc4a01b24": "Tokens combinados de entrada, salida y caché en proveedores habilitados.",
               "4ff104da47": "Mix de tokens",
               "0015facc1f": "Caché",
               "7f270458af": "Salida",
               "9365b14a4e": "Nueva entrada",
               "3de9bf87fc": "Aún no hay modelo",
-              "recentCombinedActivity": "Actividad combinada reciente de tokens de Claude, Codex, OpenCode y Muse.",
               "statusScanning": "Exploración",
               "statusEnabled": "Activado",
               "statusOff": "Apagado",
-              "sessionsAndActivity": "{{sessions}} - {{activity}}",
-              "tokenTotal": "Tokens: {{tokens}}",
               "sessionCount_one": "{{formatted}} sesión",
               "sessionCount_other": "{{formatted}} sesiones",
               "sessionCount_many": "{{formatted}} sesiones",
@@ -6331,15 +6298,10 @@
             }
           }
         },
-        "UsageBreakdownSection": {
-          "7765a4c3e1": "n/a",
-          "247c93ca92": "• precios inferidos"
-        },
         "GrokUsagePane": {
           "g8h9i0j1k2": "Uso de Grok",
           "b2d3e4f5c6": "Créditos semanales de suscripción desde OAuth de Grok CLI (~/.grok/auth.json). Es la misma fuente que la barra de estado.",
           "c3e4f5a6b7": "Configurar en Cuentas",
-          "h9i0j1k2l3": " • {{value0}}",
           "i0j1k2l3m4": "Actualizar uso de Grok",
           "d4f5a6b7c8": "Actualizar",
           "e5a6b7c8d9": "Créditos semanales usados",
@@ -6351,7 +6313,6 @@
           "enableLabel": "Activar análisis de uso de Muse",
           "disabledDescription": "Lee los registros de sesión locales de Muse para mostrar estadísticas de tokens, modelos y sesiones.",
           "scopeAll": "Todo el uso local de Muse",
-          "optionsLabel": "Opciones de uso de Muse",
           "refreshAriaLabel": "Actualizar uso de Muse",
           "emptyMessage": "Aún no se encontró uso local de Muse para este ámbito.",
           "noCostNote": "Los registros de sesión de Muse registran tokens pero no el costo, por lo que no se muestra una estimación de costo.",
@@ -8901,7 +8862,6 @@
           "93255aaf18": "Skill Knotport Computer Use",
           "45f8e22c2e": "Abrir",
           "d95d1cfab8": "Actualizar",
-          "0c29da5805": "Listo",
           "3383ea1aab": "No se pudieron restablecer los permisos de Computer Use",
           "f189f448a3": "Restablecer acceso de Computer Use",
           "5c45349665": "No se pudieron abrir los permisos de Computer Use",
@@ -8957,7 +8917,6 @@
           "localNetworkPromptGuidance": "Si se le solicita, elija Permitir. Si no aparece ningún mensaje, abra Configuración del sistema y habilite Knotport en Privacidad y seguridad → Red local.",
           "localNetworkOpenSettings": "Abrir configuración del sistema",
           "openSettingsFailed": "No se pudo abrir la configuración del sistema",
-          "localNetworkOpenSystemSettings": "Abrir configuración del sistema",
           "statusManagedByMacOS": "Gestionado por macOS",
           "connectionTestInvalidTarget": "Ingrese un nombre de host o IP LAN privada y un puerto del 1 al 65535.",
           "connectionTestTimeout": "Se agotó el tiempo de conexión. Verifique la configuración de destino, servicio y red local de macOS.",
@@ -13135,9 +13094,6 @@
           "d2d9e9707b": "Oculto en Tareas"
         },
         "TaskSourceShowInTasksStep": {
-          "shown": "Visible",
-          "show": "Mostrar",
-          "hide": "Ocultar",
           "hideProviderAction": "Ocultar {{provider}} de Tareas",
           "showProviderAction": "Mostrar {{provider}} en Tareas",
           "lastProviderAction": "{{provider}} se muestra en Tareas. Al menos un proveedor debe permanecer visible.",
@@ -26953,19 +26909,6 @@
     "snapshotCapturedAt": "Instantánea capturada a las {{time}}.",
     "unresolvedBanner": "Conflicto sin resolver · {{kind}}"
   },
-  "stats": {
-    "usageBreakdown": {
-      "turns_one": "{{count}} turno",
-      "events_one": "{{count}} evento",
-      "sessions_one": "{{count}} sesión",
-      "events_other": "{{count}} eventos",
-      "events_many": "{{count}} eventos",
-      "sessions_other": "{{count}} sesiones",
-      "sessions_many": "{{count}} sesiones",
-      "turns_other": "{{count}} turnos",
-      "turns_many": "{{count}} turnos"
-    }
-  },
   "github": {
     "viewed": {
       "markFile": "Marcar {{path}} como visto",
@@ -32034,5 +31977,19 @@
       "openSettings": "Abrir Ajustes",
       "downloadingModel": "Descargando {{model}}"
     }
+  },
+  "stats": {
+    "tracking": "Seguimiento",
+    "scanError": "Último error de análisis: {{error}}",
+    "scanningNotice": "Analizando los registros de {{providers}}. Los totales se actualizan al terminar cada análisis.",
+    "tokens": "Tokens",
+    "allProviders": "Todos los proveedores",
+    "partialCost": "Algunos precios de modelos no están disponibles",
+    "bestDay": "Mejor día {{day}} · {{tokens}}",
+    "share": "Proporción",
+    "activity": "Actividad",
+    "sessions": "Sesiones",
+    "providersSummary": "{{enabled}} activados · {{withData}} con datos · {{sessions}}",
+    "inferredPricing": "precios estimados"
   }
 }

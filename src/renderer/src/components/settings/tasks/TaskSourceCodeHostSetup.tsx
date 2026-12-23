@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { SettingsTextAction } from '../form-controls/SettingsTextAction'
 import { TaskSourceShowInTasksStep } from './TaskSourceShowInTasksStep'
 import { TaskSourceStepRow } from './TaskSourceStepRow'
 import { useTranslate } from '@/i18n/use-translate'
@@ -35,10 +35,7 @@ export function CodeHostSetupSteps(
         )}
         description={connectionDescription}
         action={
-          <Button
-            type="button"
-            size="sm"
-            variant={props.connected ? 'outline' : 'default'}
+          <SettingsTextAction
             onClick={props.unavailable ? props.onRetryConnection : props.onOpenIntegrations}
           >
             {props.unavailable
@@ -46,7 +43,7 @@ export function CodeHostSetupSteps(
               : props.connected
                 ? t('auto.components.settings.TasksPane.openIntegrations', 'Connections')
                 : t('auto.components.settings.TasksPane.connectInIntegrations', 'Open Connections')}
-          </Button>
+          </SettingsTextAction>
         }
       />
       <TaskSourceShowInTasksStep

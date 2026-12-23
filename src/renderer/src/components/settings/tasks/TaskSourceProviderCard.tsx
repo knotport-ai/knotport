@@ -4,7 +4,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
 import { cn } from '@/lib/class-names'
-import { getShowInTasksActionLabel, getShowInTasksLabel } from './TaskSourceShowInTasksStep'
+import { ShowInTasksSwitch } from './TaskSourceShowInTasksStep'
 import {
   TASK_PROVIDER_SETUP_STATUS_TONE,
   getTaskProviderCompletedSteps,
@@ -81,56 +81,47 @@ export function TaskSourceProviderCard({
   }
   const status = getTaskProviderSetupStatus(readiness)
   const progress = getTaskProviderCompletedSteps(readiness)
-  const visibilityLocked = visible && !canHide
+  const showsStepCount =
+    !isTaskProviderChecking(readiness) &&
+    status !== 'ready' &&
+    status !== 'unavailable' &&
+    status !== 'hidden'
   const setupId = useId()
 
   return (
     <div>
-      <div className="flex flex-wrap items-start gap-3 py-3.5">
+      <div className="flex items-center gap-3 py-3">
         <span
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-md border',
-            readiness.connected
-              ? 'border-foreground/15 bg-background/80'
-              : 'border-border/60 bg-muted/40 text-muted-foreground'
+            'flex size-4 shrink-0 items-center justify-center self-start pt-0.5',
+            !readiness.connected && 'text-muted-foreground'
           )}
         >
           {icon}
         </span>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-foreground">{name}</p>
-            <StatusBadge
-              tone={TASK_PROVIDER_SETUP_STATUS_TONE[status]}
-              busy={status === 'checking'}
-            >
-              {getSetupStatusLabel(status, t)}
-            </StatusBadge>
-            {isTaskProviderChecking(readiness) ||
-            status === 'ready' ||
-            status === 'unavailable' ||
-            status === 'hidden' ? null : (
-              <StatusBadge variant="tag">{`${progress.completed}/${progress.total}`}</StatusBadge>
-            )}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+          <div className="min-w-0 flex-1 basis-60 space-y-0.5">
+            <p className="text-sm font-medium text-foreground">{name}</p>
+            <p className="text-xs text-muted-foreground">{description}</p>
           </div>
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <StatusBadge tone={TASK_PROVIDER_SETUP_STATUS_TONE[status]} busy={status === 'checking'}>
+            {getSetupStatusLabel(status, t)}
+            {showsStepCount
+              ? ` · ${t('settings.taskSources.stepsDone', '{{completed}} of {{total}} steps done', progress)}`
+              : null}
+          </StatusBadge>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {/* Open setup steps end with this same switch, so the row drops its own. */}
           {!expanded ? (
-            <Button
-              type="button"
-              size="sm"
-              variant={visible ? 'outline' : 'secondary'}
-              // Keep the last visible provider keyboard-focusable so its lock reason remains discoverable.
-              aria-disabled={visibilityLocked}
-              className={cn(visibilityLocked && 'cursor-not-allowed opacity-60')}
-              aria-label={getShowInTasksActionLabel(visible, canHide, name, t)}
-              onClick={visibilityLocked ? undefined : onToggleVisible}
-            >
-              {getShowInTasksLabel(visible, canHide, t)}
-            </Button>
+            <ShowInTasksSwitch
+              providerLabel={name}
+              visible={visible}
+              canHide={canHide}
+              onToggleVisible={onToggleVisible}
+            />
           ) : null}
           <Button
             type="button"
@@ -164,7 +155,7 @@ export function TaskSourceProviderCard({
       </div>
 
       <Collapse open={expanded} id={setupId}>
-        <div className="border-t border-border/50 py-1 pl-12">{children}</div>
+        <div className="border-t border-settings-divider py-1 pl-7">{children}</div>
       </Collapse>
     </div>
   )

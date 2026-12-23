@@ -100,12 +100,8 @@ export function SshTargetList({
         const ids = group.targets.map((target) => target.id)
         const checkState = sshTargetGroupCheckState(selection.selected, ids)
         return (
-          <section
-            key={group.id}
-            data-ssh-target-group={group.id}
-            className="overflow-hidden rounded-settings-group border border-border bg-settings-surface"
-          >
-            <div className="flex items-center gap-3 border-b border-settings-divider bg-settings-surface-subtle px-3 py-2 has-[[data-slot=checkbox]:focus-visible]:ring-2 has-[[data-slot=checkbox]:focus-visible]:ring-ring/60 has-[[data-slot=checkbox]:focus-visible]:ring-inset">
+          <section key={group.id} data-ssh-target-group={group.id} className="overflow-hidden">
+            <div className="flex items-center gap-3 border-b border-settings-divider py-2 has-[[data-slot=checkbox]:focus-visible]:ring-2 has-[[data-slot=checkbox]:focus-visible]:ring-ring/60 has-[[data-slot=checkbox]:focus-visible]:ring-inset">
               <Checkbox
                 checked={checkState}
                 aria-label={
@@ -145,7 +141,7 @@ export function SshTargetList({
                 <div
                   key={target.id}
                   data-first-row={target === group.targets[0] ? 'true' : undefined}
-                  className="border-t border-border/40 data-[first-row=true]:border-t-0"
+                  className="border-t border-settings-divider data-[first-row=true]:border-t-0"
                 >
                   <SshTargetCard
                     target={target}

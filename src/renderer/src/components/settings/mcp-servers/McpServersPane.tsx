@@ -322,10 +322,7 @@ export function McpServersPane({
   return (
     <>
       {error ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/5 px-4 py-3"
-          role="alert"
-        >
+        <div className="flex flex-wrap items-center justify-between gap-3" role="alert">
           <p className="min-w-0 flex-1 text-sm text-destructive">{error}</p>
           <Button variant="secondary-pill" size="sm" onClick={refresh}>
             <RefreshCw />
@@ -334,10 +331,7 @@ export function McpServersPane({
         </div>
       ) : null}
       {copyProgress ? (
-        <div
-          className="flex items-center gap-2 rounded-settings-group bg-surface-inner px-3 py-3 text-sm text-badge-neutral"
-          role="status"
-        >
+        <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 className="size-4 shrink-0 animate-spin" />
           <span>
             {t(

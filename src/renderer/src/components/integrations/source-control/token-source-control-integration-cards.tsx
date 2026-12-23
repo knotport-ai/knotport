@@ -132,7 +132,7 @@ export function AzureDevOpsIntegrationCard(): React.JSX.Element {
                 )
               }
             >
-              <ExternalLink className="size-3.5 mr-1.5" />
+              <ExternalLink className="size-3.5" />
               {t(
                 'auto.components.settings.token.source.control.integration.cards.1a9475dace',
                 'Learn more'
@@ -244,7 +244,7 @@ export function GiteaIntegrationCard(): React.JSX.Element {
                 openAppHttpLink('https://docs.gitea.com/next/development/api-usage', { event })
               }
             >
-              <ExternalLink className="size-3.5 mr-1.5" />
+              <ExternalLink className="size-3.5" />
               {t(
                 'auto.components.settings.token.source.control.integration.cards.1a9475dace',
                 'Learn more'

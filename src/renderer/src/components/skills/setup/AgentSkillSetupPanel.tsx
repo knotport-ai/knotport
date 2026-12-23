@@ -26,6 +26,7 @@ import {
 } from './agent-skill-recheck-surface-sync'
 import { useBundledSkillInstallAction } from '@/hooks/skills/installation/use-bundled-skill-install-action'
 import { cn } from '@/lib/class-names'
+import { useSettingsSurface } from '../../settings/section-layout/settings-surface'
 import { useTranslate } from '@/i18n/use-translate'
 
 function BundledAgentSkillSetupPanel({
@@ -55,6 +56,8 @@ function BundledAgentSkillSetupPanel({
   freshnessSkillName
 }: AgentSkillSetupPanelProps): React.JSX.Element {
   const t = useTranslate()
+  // Open Settings pages lay the skill out as one list row: icon, text, then its actions at the edge.
+  const openRow = useSettingsSurface() === 'open' && variant === 'inline' && !hideHeader
   const resolvedInstallLabel =
     installLabel ?? t('auto.components.settings.AgentSkillSetupPanel.installLabel', 'Install')
   const resolvedInstalledInstallLabel =
@@ -104,6 +107,25 @@ function BundledAgentSkillSetupPanel({
     />
   )
 
+  const statusPill =
+    unsupported || action.kind === 'loading' || action.kind === 'unknown' ? (
+      freshnessPill
+    ) : failed ? (
+      <StatusBadge tone="warning">
+        {t('auto.components.skills.skillPlanOpCopy.needsAttention', 'Needs attention')}
+      </StatusBadge>
+    ) : loading && !installed ? (
+      <StatusBadge tone="neutral" busy>
+        {t('auto.components.settings.AgentSkillSetupPanel.68a468752e', 'Checking...')}
+      </StatusBadge>
+    ) : effectivelyInstalled ? (
+      freshnessPill
+    ) : (
+      <StatusBadge tone="warning">
+        {t('auto.components.settings.AgentSkillSetupPanel.5289300939', 'Not installed')}
+      </StatusBadge>
+    )
+
   const startInstall = (): void => {
     if (installing) {
       return
@@ -120,7 +142,12 @@ function BundledAgentSkillSetupPanel({
 
   const actionRow = (
     <div
-      className={cn('flex flex-wrap items-center gap-2', variant === 'row' ? 'shrink-0' : 'mt-3')}
+      className={cn(
+        'flex flex-wrap items-center',
+        openRow
+          ? 'max-w-64 shrink-0 justify-end gap-x-4 gap-y-1'
+          : cn('gap-2', variant === 'row' ? 'shrink-0' : 'mt-3')
+      )}
     >
       {action.kind !== 'none' &&
       action.kind !== 'unknown' &&
@@ -133,8 +160,8 @@ function BundledAgentSkillSetupPanel({
         >
           <Button
             type="button"
-            variant={installVariant}
-            size="sm"
+            variant={openRow ? 'text-action' : installVariant}
+            size={openRow ? 'inline' : 'sm'}
             onClick={startInstall}
             disabled={installDisabled || installing || !ready || action.kind === 'loading'}
           >
@@ -161,9 +188,8 @@ function BundledAgentSkillSetupPanel({
       {!installed || showRecheckWhenInstalled ? (
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="gap-1.5"
+          variant={openRow ? 'link-muted' : 'ghost'}
+          size={openRow ? 'inline' : 'sm'}
           onClick={() => {
             void Promise.resolve(onRecheck()).then(() => {
               syncSurfacesAfterAgentSkillRecheck(freshnessSkillName)
@@ -221,6 +247,52 @@ function BundledAgentSkillSetupPanel({
     )
   }
 
+  const leadingNode =
+    typeof leading === 'function'
+      ? leading(effectivelyInstalled && action.kind === 'none' && !failed)
+      : leading
+  const installStatus = (
+    <BundledSkillInstallStatus
+      install={skillInstall}
+      unsupported={unsupported}
+      attention={
+        action.kind === 'attention'
+          ? { retry: startInstall, message: action.attentionMessage }
+          : undefined
+      }
+      className="mt-2"
+    />
+  )
+
+  if (openRow) {
+    return (
+      <div className={cn('flex min-w-0 items-start gap-3', className)}>
+        {leadingNode}
+        {icon ? (
+          <span className="mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h3 className="text-sm font-medium text-foreground">{title}</h3>
+                {statusPill}
+              </div>
+              {description != null ? (
+                <p className="text-xs text-muted-foreground">{description}</p>
+              ) : null}
+            </div>
+            {actionRow}
+          </div>
+          {error ? <p className="mt-1 text-xs text-destructive">{error}</p> : null}
+          {installStatus}
+          {actionHint ? <div className="mt-2">{actionHint}</div> : null}
+          {footerContent ? <div className="mt-4">{footerContent}</div> : null}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className={cn(
@@ -244,9 +316,7 @@ function BundledAgentSkillSetupPanel({
           </>
         ) : (
           <div className="flex items-center gap-4">
-            {typeof leading === 'function'
-              ? leading(effectivelyInstalled && action.kind === 'none' && !failed)
-              : leading}
+            {leadingNode}
             {icon ? (
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner text-foreground">
                 {icon}
@@ -255,23 +325,7 @@ function BundledAgentSkillSetupPanel({
             <div className="min-w-0 flex-1 self-center">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h3 className="text-[15px] font-semibold leading-tight text-foreground">{title}</h3>
-                {unsupported || action.kind === 'loading' || action.kind === 'unknown' ? (
-                  freshnessPill
-                ) : failed ? (
-                  <StatusBadge tone="warning">
-                    {t('auto.components.skills.skillPlanOpCopy.needsAttention', 'Needs attention')}
-                  </StatusBadge>
-                ) : loading && !installed ? (
-                  <StatusBadge tone="neutral" busy>
-                    {t('auto.components.settings.AgentSkillSetupPanel.68a468752e', 'Checking...')}
-                  </StatusBadge>
-                ) : effectivelyInstalled ? (
-                  freshnessPill
-                ) : (
-                  <StatusBadge tone="warning">
-                    {t('auto.components.settings.AgentSkillSetupPanel.5289300939', 'Not installed')}
-                  </StatusBadge>
-                )}
+                {statusPill}
               </div>
               {error ? <p className="mt-1 text-[12px] text-destructive">{error}</p> : null}
             </div>
@@ -287,16 +341,7 @@ function BundledAgentSkillSetupPanel({
               {t('auto.components.skills.skillPlanOpCopy.installed', 'Installed')}
             </p>
           ) : null}
-          <BundledSkillInstallStatus
-            install={skillInstall}
-            unsupported={unsupported}
-            attention={
-              action.kind === 'attention'
-                ? { retry: startInstall, message: action.attentionMessage }
-                : undefined
-            }
-            className="mt-2"
-          />
+          {installStatus}
           {actionHint ? <div className="mt-2">{actionHint}</div> : null}
         </div>
         {footerContent ? (

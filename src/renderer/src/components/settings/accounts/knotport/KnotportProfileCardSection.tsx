@@ -62,6 +62,7 @@ export function KnotportProfileCardSection(): React.JSX.Element {
             </BusyButtonLabel>
           </Button>
           <Button
+            variant="outline"
             type="button"
             size="sm"
             data-build-profile-card=""
@@ -272,6 +273,7 @@ export function KnotportProfileCardSection(): React.JSX.Element {
               </Button>
             ) : null}
             <Button
+              variant="outline"
               type="button"
               size="sm"
               data-save-profile-card=""

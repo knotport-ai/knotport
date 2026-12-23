@@ -51,7 +51,7 @@ function ExtensionRow({
       ? t('settings.browser.extensions.sourceUnpacked', 'Unpacked')
       : t('settings.browser.extensions.sourceWebStore', 'Chrome Web Store')
   return (
-    <div className="flex w-full items-center gap-3 rounded-lg bg-settings-control px-3 py-2.5">
+    <div className="flex w-full items-center gap-3 py-2.5">
       {extension.iconDataUrl ? (
         <img src={extension.iconDataUrl} alt="" className="size-6 shrink-0 rounded-sm" />
       ) : (
@@ -80,7 +80,7 @@ function ExtensionRow({
           </p>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-3">
         {extension.heldUpdateVersion ? (
           <Button variant="outline" size="xs" onClick={onReviewUpdate} disabled={busy}>
             {t('settings.browser.extensions.reviewAccess', 'Review access')}
@@ -276,7 +276,7 @@ export function BrowserExtensionsSection({
         </p>
       ) : null}
       {enabled && active && result.extensions.length > 0 ? (
-        <div className="space-y-2">
+        <div className="divide-y divide-settings-divider border-t border-settings-divider">
           {result.extensions.map((extension) => (
             <ExtensionRow
               key={extension.id}

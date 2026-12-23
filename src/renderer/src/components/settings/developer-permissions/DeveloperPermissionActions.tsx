@@ -1,11 +1,10 @@
-import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
   DeveloperPermissionId,
   DeveloperPermissionStatus
 } from '../../../../../shared/app-lifecycle/permissions/developer-permissions-types'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '../../ui/button'
+import { SettingsTextAction } from '../form-controls/SettingsTextAction'
 
 type DeveloperPermissionActionsProps = {
   id: DeveloperPermissionId
@@ -36,28 +35,35 @@ export function DeveloperPermissionActions({
     }
   }
 
+  const openSettingsAction = (label: string): React.JSX.Element => (
+    <SettingsTextAction external onClick={() => void openSettings()}>
+      {label}
+    </SettingsTextAction>
+  )
+
+  // Requesting access that macOS already granted does nothing, so the row offers the pane that revokes it.
+  if (status === 'granted') {
+    return openSettingsAction(
+      t('auto.components.settings.DeveloperPermissionsPane.b8cd05701d', 'Open settings')
+    )
+  }
+
   return (
-    <div className="flex shrink-0 gap-2">
-      <Button
-        variant={id === 'local-network' ? 'default' : 'outline'}
-        size="sm"
+    <div className="flex flex-col items-end gap-1.5">
+      <SettingsTextAction
+        external
         disabled={pending || status === 'unsupported'}
         onClick={() => onRequest(id)}
-        className="gap-1.5"
       >
-        <ExternalLink className="size-3.5" />
         {pending
           ? t('auto.components.settings.DeveloperPermissionsPane.dac08ec03e', 'Working...')
           : actionLabel}
-      </Button>
-      {id === 'local-network' && (
-        <Button variant="outline" size="sm" onClick={() => void openSettings()}>
-          {t(
-            'auto.components.settings.DeveloperPermissionsPane.localNetworkOpenSystemSettings',
-            'Open System Settings'
-          )}
-        </Button>
-      )}
+      </SettingsTextAction>
+      {id === 'local-network'
+        ? openSettingsAction(
+            t('auto.components.settings.DeveloperPermissionsPane.b8cd05701d', 'Open settings')
+          )
+        : null}
     </div>
   )
 }

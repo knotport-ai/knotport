@@ -1837,6 +1837,9 @@
     },
     "skills": {
       "openSkillsLocalDescription": "에이전트가 불러오는 스킬을 둘러보고, 파일을 표시하거나 삭제하세요."
+    },
+    "taskSources": {
+      "stepsDone": "{{total}}단계 중 {{completed}}단계 완료"
     }
   },
   "menu": {
@@ -5966,7 +5969,6 @@
           "7d2efeff5e": "출력",
           "d7fb787e6b": "입력",
           "a7902d3c1d": "토큰",
-          "059945f71d": "일별 입력, 출력, 캐시 읽기 및 캐시 쓰기 합계입니다.",
           "c9f7cd30e9": "일일 사용량"
         },
         "ClaudeUsagePane": {
@@ -5985,7 +5987,6 @@
           "0f394c24e3": "모델별",
           "51ae85fa00": "캐시 재사용률은 캐시 읽기 토큰 / (입력 토큰 + 캐시 읽기 토큰)로 계산됩니다.",
           "b26d4ddb58": "예상 API와 동등한 비용",
-          "0f3e696ca9": "세션/턴",
           "8cc23be4a3": "캐시 읽기 없는 턴",
           "1634c4f404": "캐시 재사용률",
           "b786fb4a70": "캐시 쓰기",
@@ -5998,15 +5999,11 @@
           "c5b9b344d0": "Claude 사용량 새로고침",
           "505be9aac4": "기간",
           "f61cffb9c8": "범위",
-          "dd29209b21": "필터",
-          "e9bf9fce0e": "Claude 사용 옵션",
           "6afacbee37": "Claude 사용량 추적",
           "0cb1a36d7d": "토큰, 모델 및 세션 통계를 표시하기 위해 로컬 Claude 사용 로그를 읽습니다.",
           "5ce4842c2c": "모든 로컬 Claude 사용",
           "4f8368c272": "Knotport 워크트리만 해당",
           "cfe2282ffa": "알 수 없음",
-          "7765a4c3e1": "해당 없음",
-          "2d41fd45c6": " • 마지막 스캔 오류: {{value0}}",
           "rangeLast7Days": "최근 7일",
           "rangeLast30Days": "최근 30일",
           "rangeLast90Days": "최근 90일",
@@ -6018,7 +6015,6 @@
           "7b596a88b2": "출력",
           "99a91d3143": "입력",
           "e4bdcf0071": "토큰",
-          "c756cda6a8": "일별 입력, 캐시된 입력, 출력 및 추론 합계입니다.",
           "609aa96e8b": "일일 사용량"
         },
         "CodexUsagePane": {
@@ -6037,7 +6033,6 @@
           "5a0d1d69cd": "모델별",
           "94ac1f1ee7": "가시성을 위해 추론 토큰이 표시되지만 비용은 캐시되지 않은 입력, 캐시된 입력 및 출력에서만 계산됩니다.",
           "1a18fbd56b": "예상 API와 동등한 비용",
-          "907b31865f": "세션/이벤트",
           "6e18146e9b": "추론 출력",
           "a9ac0f423a": "캐시된 입력",
           "5d8eba87bd": "출력 토큰",
@@ -6048,14 +6043,11 @@
           "ec4d270e2c": "Codex 사용량 새로고침",
           "89162e019b": "기간",
           "6d68e8399a": "범위",
-          "1af1a39b2f": "필터",
-          "70b5b8581f": "Codex 사용 옵션",
           "408210470c": "Codex 사용 추적",
           "13badcd8f2": "토큰, 모델 및 세션 통계를 표시하기 위해 로컬 Codex 사용 로그를 읽습니다.",
           "4fe8820098": "모든 로컬 Codex 사용",
           "201766b754": "Knotport 워크트리만 해당",
           "bf6cf2d4dd": "알 수 없음",
-          "8a6655f7a2": " • 마지막 스캔 오류: {{value0}}",
           "rangeLast7Days": "최근 7일",
           "rangeLast30Days": "최근 30일",
           "rangeLast90Days": "최근 90일",
@@ -6078,7 +6070,6 @@
           "040c044d39": "모델별",
           "e5bb23d85e": "비용은 어시스턴트 메시지에 기록된 경우 로컬 OpenCode 데이터베이스에서 가져옵니다.",
           "15c34d4b08": "기록된 비용",
-          "7e9433469a": "세션/이벤트",
           "5a65d68b77": "추론 출력",
           "603504ee3b": "캐시된 입력",
           "7aa4d8ce35": "출력 토큰",
@@ -6089,14 +6080,11 @@
           "bed558df0b": "OpenCode 사용 새로고침",
           "b5ed5c9fd0": "기간",
           "40d283c837": "범위",
-          "01583b30aa": "필터",
-          "230d6de108": "OpenCode 사용 옵션",
           "bea80ceae0": "OpenCode 사용 추적",
           "b8b3522436": "토큰, 모델 및 세션 통계를 표시하기 위해 로컬 OpenCode 사용 로그를 읽습니다.",
           "144a6050e9": "모든 로컬 OpenCode 사용",
           "e04c58327c": "Knotport 워크트리만 해당",
           "362231082f": "알 수 없음",
-          "6cc7782458": " • 마지막 스캔 오류: {{value0}}",
           "rangeLast7Days": "최근 7일",
           "rangeLast30Days": "최근 30일",
           "rangeLast90Days": "최근 90일",
@@ -6122,7 +6110,6 @@
         },
         "StatsPane": {
           "42d3e0bdf7": "사용 분석 공급자: {{value0}}",
-          "c79f073d4c": "사용량 분석",
           "a58aba506f": "생성된 PR",
           "1c96f433e2": "에이전트 작업 시간",
           "9dbec9e675": "시작된 에이전트",
@@ -6140,20 +6127,10 @@
           "327603fe8b": "활성 일수",
           "0eaf937335": "예상 비용",
           "3887b94ce5": "총 토큰",
-          "2d13e57f72": "OpenCode 활성화",
-          "2f1ee2878b": "Codex 활성화",
-          "0ea0cae435": "Claude 활성화",
           "6c00c46815": "공급자를 활성화해 로컬 에이전트 로그를 스캔하고 통합 토큰 원장을 만드세요.",
-          "49405ccc8d": "토큰 추적 시작",
           "ca6bc5fded": "새로고침",
           "e06d1baf5c": "사용량 개요 새로고침",
-          "c760c481c5": "사용량 개요",
-          "55c910f4f1": "- 일부 모델 가격 확인 불가",
-          "enableMuse": "Muse 활성화",
-          "noLocalUsageYet": "아직 로컬 Claude, Codex, OpenCode 또는 Muse 사용량을 찾지 못했습니다. 다음 에이전트 세션이 토큰 로그를 기록하면 개요가 채워집니다.",
-          "providersEnabledWithData": "{{enabled}}개 활성화 - {{withData}}개에 데이터 있음",
-          "sessionCount_one": "세션 {{formatted}}개",
-          "sessionCount_other": "세션 {{formatted}}개"
+          "noLocalUsageYet": "아직 로컬 Claude, Codex, OpenCode 또는 Muse 사용량을 찾지 못했습니다. 다음 에이전트 세션이 토큰 로그를 기록하면 개요가 채워집니다."
         },
         "share": {
           "card": {
@@ -6203,27 +6180,18 @@
             },
             "sections": {
               "32330a6e66": "{{value0}}: {{value1}} 토큰",
-              "57d1448ef8": "활성화",
-              "f6df0d7d6d": "많음",
-              "1dd166c920": "적음",
               "52d9221dc0": "최근 토큰 활동 히트맵",
-              "c424eb3f8e": "최고:",
               "69e2b50427": "일일 강도",
-              "3a795542fa": "통합 토큰 구성",
               "e65084cb4b": "추론",
-              "3bc4a01b24": "활성화된 공급자 전체에서 입력, 출력 및 캐시 토큰을 결합했습니다.",
               "4ff104da47": "토큰 구성",
               "0015facc1f": "캐시",
               "7f270458af": "출력",
               "9365b14a4e": "새로운 입력",
               "3de9bf87fc": "아직 모델이 없습니다.",
-              "recentCombinedActivity": "최근 Claude, Codex, OpenCode, Muse의 통합 토큰 활동입니다.",
               "sessionCount_one": "세션 {{formatted}}개",
               "statusScanning": "스캐닝",
               "statusEnabled": "활성화됨",
               "statusOff": "꺼짐",
-              "sessionsAndActivity": "{{sessions}} - {{activity}}",
-              "tokenTotal": "토큰 {{tokens}}개",
               "sessionCount_other": "세션 {{formatted}}개",
               "turnCount_one": "턴 {{formatted}}개",
               "turnCount_other": "턴 {{formatted}}회",
@@ -6232,15 +6200,10 @@
             }
           }
         },
-        "UsageBreakdownSection": {
-          "7765a4c3e1": "해당 없음",
-          "247c93ca92": "• 추정 가격"
-        },
         "GrokUsagePane": {
           "g8h9i0j1k2": "Grok 사용량",
           "b2d3e4f5c6": "Grok CLI OAuth(~/.grok/auth.json)의 주간 구독 크레딧입니다. 상태 표시줄과 같은 출처입니다.",
           "c3e4f5a6b7": "계정에서 설정",
-          "h9i0j1k2l3": " • {{value0}}",
           "i0j1k2l3m4": "Grok 사용량 새로고침",
           "d4f5a6b7c8": "새로고침",
           "e5a6b7c8d9": "사용한 주간 크레딧",
@@ -6252,7 +6215,6 @@
           "enableLabel": "Muse 사용량 분석 사용",
           "disabledDescription": "로컬 Muse 세션 로그를 읽어 토큰, 모델, 세션 통계를 표시합니다.",
           "scopeAll": "모든 로컬 Muse 사용량",
-          "optionsLabel": "Muse 사용량 옵션",
           "refreshAriaLabel": "Muse 사용량 새로고침",
           "emptyMessage": "이 범위에서 아직 로컬 Muse 사용량을 찾지 못했습니다.",
           "noCostNote": "Muse 세션 로그에는 토큰만 기록되고 비용은 기록되지 않으므로 비용 추정치를 표시하지 않습니다.",
@@ -8718,7 +8680,6 @@
           "93255aaf18": "Knotport Computer Use 스킬",
           "45f8e22c2e": "열기",
           "d95d1cfab8": "새로고침",
-          "0c29da5805": "준비됨",
           "3383ea1aab": "컴퓨터 사용 권한을 재설정할 수 없습니다.",
           "f189f448a3": "컴퓨터 사용 액세스 재설정",
           "5c45349665": "컴퓨터 사용 권한을 열 수 없습니다.",
@@ -8774,7 +8735,6 @@
           "localNetworkPromptGuidance": "메시지가 나타나면 허용을 선택하세요. 메시지가 나타나지 않으면 시스템 설정을 열고 개인 정보 보호 및 보안 → 로컬 네트워크에서 Knotport를 활성화하세요.",
           "localNetworkOpenSettings": "시스템 설정 열기",
           "openSettingsFailed": "시스템 설정을 열 수 없습니다.",
-          "localNetworkOpenSystemSettings": "시스템 설정 열기",
           "statusManagedByMacOS": "macOS에서 관리됨",
           "connectionTestInvalidTarget": "호스트 이름 또는 개인 LAN IP와 1~65535 사이의 포트를 입력하세요.",
           "connectionTestTimeout": "연결 시간이 초과되었습니다. 대상, 서비스, macOS 로컬 네트워크 설정을 확인하세요.",
@@ -12960,9 +12920,6 @@
           "d2d9e9707b": "작업에서 숨김"
         },
         "TaskSourceShowInTasksStep": {
-          "shown": "표시 중",
-          "show": "표시",
-          "hide": "숨기기",
           "hideProviderAction": "작업에서 {{provider}} 숨기기",
           "showProviderAction": "작업에 {{provider}} 표시",
           "lastProviderAction": "작업에 표시된 공급자는 {{provider}}입니다. 공급자는 하나 이상 표시되어야 합니다.",
@@ -26469,16 +26426,6 @@
     "snapshotCapturedAt": "{{time}}에 스냅샷을 캡처했습니다.",
     "unresolvedBanner": "해결되지 않은 충돌 · {{kind}}"
   },
-  "stats": {
-    "usageBreakdown": {
-      "turns_one": "{{count}}턴",
-      "events_one": "이벤트 {{count}}개",
-      "sessions_one": "세션 {{count}}개",
-      "events_other": "이벤트 {{count}}개",
-      "sessions_other": "세션 {{count}}개",
-      "turns_other": "{{count}}턴"
-    }
-  },
   "github": {
     "viewed": {
       "markFile": "{{path}}을(를) 본 것으로 표시",
@@ -31883,5 +31830,19 @@
       "openSettings": "설정 열기",
       "downloadingModel": "{{model}} 다운로드 중"
     }
+  },
+  "stats": {
+    "tracking": "기록",
+    "scanError": "최근 스캔 오류: {{error}}",
+    "scanningNotice": "{{providers}} 로그를 스캔하는 중입니다. 각 스캔이 끝나면 합계가 업데이트됩니다.",
+    "tokens": "토큰",
+    "allProviders": "모든 제공업체",
+    "partialCost": "일부 모델 가격을 확인할 수 없습니다",
+    "bestDay": "최고 기록일 {{day}} · {{tokens}}",
+    "share": "비율",
+    "activity": "활동",
+    "sessions": "세션",
+    "providersSummary": "{{enabled}}개 사용 · {{withData}}개 데이터 있음 · {{sessions}}",
+    "inferredPricing": "추정 가격"
   }
 }

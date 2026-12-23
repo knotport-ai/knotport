@@ -61,7 +61,7 @@ export function LocalAgentMarkdownSourcesList({
         </div>
       </div>
 
-      <div className="max-h-72 space-y-2 overflow-y-auto pr-1 scrollbar-sleek">
+      <div className="max-h-72 divide-y divide-settings-divider overflow-y-auto pr-1 scrollbar-sleek">
         {sources.map((source) => {
           const checked = selectedIds.has(source.id)
           const previewTags = source.extracted.focusAreas.slice(0, 3)
@@ -69,7 +69,7 @@ export function LocalAgentMarkdownSourcesList({
             <label
               key={source.id}
               data-source-row={source.id}
-              className="flex cursor-pointer items-start gap-3 rounded-lg bg-settings-control p-3 transition-colors hover:bg-settings-control-hover"
+              className="flex cursor-pointer items-start gap-3 py-3"
             >
               <Checkbox
                 checked={checked}

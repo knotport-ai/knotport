@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { LinearApiKeyDialog } from '@/components/integrations/task-trackers/linear-api-key-dialog'
-import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/index'
 import { KNOTPORT_LINEAR_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { AgentSkillSetupPanel } from '../../skills/setup/AgentSkillSetupPanel'
+import { SettingsTextAction } from '../form-controls/SettingsTextAction'
 import { TaskSourceShowInTasksStep } from './TaskSourceShowInTasksStep'
 import { TaskSourceStepRow } from './TaskSourceStepRow'
 import { useLinearAgentSkillSetup } from '../../../hooks/skills/installation/use-linear-agent-skill-setup'
@@ -53,10 +53,7 @@ export function TaskSourceLinearSetup({
             'Add a Personal API key so Knotport can browse issues and open workspaces with ticket context.'
           )}
           action={
-            <Button
-              type="button"
-              size="sm"
-              variant={connected ? 'outline' : 'default'}
+            <SettingsTextAction
               onClick={connected ? onOpenIntegrations : () => setDialogOpen(true)}
             >
               {connected
@@ -65,7 +62,7 @@ export function TaskSourceLinearSetup({
                     'auto.components.settings.TaskSourceLinearSetup.addAccess',
                     'Add Linear access'
                   )}
-            </Button>
+            </SettingsTextAction>
           }
         >
           {connected ? (
@@ -76,15 +73,12 @@ export function TaskSourceLinearSetup({
               )}
             </p>
           ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
+            <SettingsTextAction
+              className="text-muted-foreground"
               onClick={() => void checkLinearConnection(true)}
             >
               {t('auto.components.settings.TaskSourceLinearSetup.recheck', 'Re-check connection')}
-            </Button>
+            </SettingsTextAction>
           )}
         </TaskSourceStepRow>
 

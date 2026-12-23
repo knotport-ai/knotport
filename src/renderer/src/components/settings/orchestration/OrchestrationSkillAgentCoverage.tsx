@@ -83,10 +83,11 @@ function getAgentCoverageSummary(
 export function AgentCoverageChip({ status }: { status: AgentCoverageStatus }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs">
-      <AgentIcon agent={status.agent} size={12} />
-      <span className="font-medium text-foreground">{status.label}</span>
+    <span className="flex min-w-0 items-center gap-2 text-xs">
+      <AgentIcon agent={status.agent} size={14} />
+      <span className="min-w-0 flex-1 truncate text-foreground">{status.label}</span>
       <StatusBadge
+        className="shrink-0"
         tone={status.needsAttention ? 'warning' : status.installed ? 'success' : 'neutral'}
       >
         {status.needsAttention
@@ -166,7 +167,7 @@ export function OrchestrationSkillAgentCoverage(props: {
       )}
     >
       <div className="space-y-1">
-        <h3 className="text-sm font-medium text-foreground">
+        <h3 className="text-xs font-medium text-foreground">
           {t(
             'auto.components.settings.OrchestrationSkillAgentCoverage.6dec5ce2d2',
             'Agent coverage'
@@ -176,7 +177,7 @@ export function OrchestrationSkillAgentCoverage(props: {
       </div>
 
       {showAgentChips ? (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-10 gap-y-2">
           {agentStatuses.map((status) => (
             <AgentCoverageChip key={status.agent} status={status} />
           ))}

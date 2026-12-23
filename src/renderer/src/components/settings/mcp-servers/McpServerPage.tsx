@@ -283,10 +283,7 @@ export function McpServerPage({
   return (
     <>
       {error ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/5 px-4 py-3"
-          role="alert"
-        >
+        <div className="flex flex-wrap items-center justify-between gap-3" role="alert">
           <p className="min-w-0 flex-1 text-sm text-destructive">{error}</p>
           <Button variant="secondary-pill" size="sm" onClick={retryPage}>
             <RefreshCw />
@@ -294,7 +291,7 @@ export function McpServerPage({
           </Button>
         </div>
       ) : null}
-      <div className="flex items-center gap-4 border-b border-border/60 pb-5">
+      <div className="flex items-center gap-4 border-b border-settings-divider pb-5">
         <BotToolLogo name={server.name} detail={server.detail} size="lg" />
         <div className="min-w-0 space-y-1">
           <p

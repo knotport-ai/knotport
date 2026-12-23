@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Cloud, Globe, Server, Wifi } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { useSettingsSurface } from '../../settings/section-layout/settings-surface'
 import { useAppStore } from '@/store'
 import {
   extractOwnGatewayHost,
@@ -53,6 +54,7 @@ function PhoneRouteRowContent({
   gateway: ReturnType<typeof useMobileGatewayStatus>
 }): React.JSX.Element {
   const t = useTranslate()
+  const openSurface = useSettingsSurface() === 'open'
   const { managedRoute, health } = useManagedRoute()
   const { service } = health
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
@@ -170,11 +172,20 @@ function PhoneRouteRowContent({
 
   return (
     <>
-      <div className="mt-3 flex items-center gap-2.5 rounded-[9px] bg-modal-tonal-surface px-2.5 py-2">
+      <div
+        className={cn(
+          'flex items-center',
+          openSurface
+            ? 'gap-3 py-1'
+            : 'mt-3 gap-2.5 rounded-[9px] bg-modal-tonal-surface px-2.5 py-2'
+        )}
+      >
         <span
           className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-lg',
-            iconToneClass
+            'flex shrink-0 items-center justify-center',
+            openSurface ? 'size-4 self-start pt-0.5' : 'size-7 rounded-lg',
+            iconToneClass,
+            openSurface && 'bg-transparent'
           )}
         >
           <RouteIcon className="size-4" aria-hidden />
@@ -202,7 +213,12 @@ function PhoneRouteRowContent({
         />
       </div>
       {needsSignIn ? (
-        <div className="mt-2 overflow-hidden rounded-[9px] bg-modal-tonal-surface">
+        <div
+          className={cn(
+            'mt-2',
+            !openSurface && 'overflow-hidden rounded-[9px] bg-modal-tonal-surface'
+          )}
+        >
           <MobileRelaySignInPanel reconnectRequired={reconnectRequired} />
         </div>
       ) : null}

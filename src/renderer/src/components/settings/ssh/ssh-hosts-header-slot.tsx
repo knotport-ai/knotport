@@ -30,7 +30,7 @@ export function SshHostsHeaderSlot(): React.JSX.Element | null {
     <div
       id={SSH_SETTING_ANCHORS.headerActions}
       ref={context.setSlot}
-      className="flex items-center gap-1.5"
+      className="flex items-center gap-2"
     />
   ) : null
 }
@@ -44,7 +44,7 @@ export function SshHostsHeaderPortal({
   const context = useContext(SshHostsHeaderSlotContext)
   if (!context) {
     return (
-      <div id={SSH_SETTING_ANCHORS.headerActions} className="flex justify-end gap-1.5">
+      <div id={SSH_SETTING_ANCHORS.headerActions} className="flex justify-end gap-2">
         {children}
       </div>
     )

@@ -106,7 +106,7 @@ export function OrchestrationPane({
       className="space-y-3"
     >
       <SettingsGroup>
-        <div className="py-4">
+        <div className="py-3">
           <AgentSkillSetupPanel
             variant="inline"
             title={t(

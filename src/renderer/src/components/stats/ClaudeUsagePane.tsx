@@ -10,8 +10,9 @@ import { ClaudeUsageDetails } from './ClaudeUsageDetails'
 import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
 import { ShareUsageButton } from './ShareUsageButton'
 import { StatCard, StatGrid } from './StatCard'
-import { UsageFilterRadioGroup, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
-import { formatCost, formatTokens, formatUpdatedAt } from './usage-formatters'
+import { activityCountLabel } from './usage-count-labels'
+import { UsageFilterMenu, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
+import { EMPTY_FIGURE, formatCost, formatPercent, formatTokens } from './usage-formatters'
 import { unpricedCostLabel } from './unpriced-cost-label'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -105,7 +106,7 @@ export function ClaudeUsagePane(): React.JSX.Element {
     !summary &&
     (scanState.isScanning || scanState.lastScanCompletedAt === null)
   ) {
-    return <ClaudeUsageLoadingState />
+    return <ClaudeUsageLoadingState title={title} />
   }
 
   const hasAnyData = summary?.hasAnyClaudeData ?? scanState.hasAnyClaudeData
@@ -115,37 +116,25 @@ export function ClaudeUsagePane(): React.JSX.Element {
       enabled
       failure={failureMessage}
       title={title}
-      status={
-        <>
-          {formatUpdatedAt(scanState.lastScanCompletedAt, t, intlLocale)}
-          {scanState.lastScanError
-            ? t(
-                'auto.components.stats.ClaudeUsagePane.2d41fd45c6',
-                ' • Last scan error: {{value0}}',
-                { value0: scanState.lastScanError }
-              )
-            : ''}
-        </>
-      }
+      updatedAt={scanState.lastScanCompletedAt}
+      scanError={scanState.lastScanError}
       isRefreshing={scanState.isScanning}
       hasData={hasAnyData}
       enableLabel={enableLabel}
-      optionsLabel={t('auto.components.stats.ClaudeUsagePane.e9bf9fce0e', 'Claude usage options')}
-      filtersLabel={t('auto.components.stats.ClaudeUsagePane.dd29209b21', 'Filters')}
       refreshAriaLabel={t(
         'auto.components.stats.ClaudeUsagePane.c5b9b344d0',
         'Refresh Claude usage'
       )}
       refreshLabel={t('auto.components.stats.ClaudeUsagePane.8d18bbb771', 'Refresh')}
-      filterSections={[
-        <UsageFilterRadioGroup
+      filters={[
+        <UsageFilterMenu
           key="scope"
           label={t('auto.components.stats.ClaudeUsagePane.f61cffb9c8', 'Scope')}
           value={scope}
           options={SCOPE_OPTIONS}
           onValueChange={(value) => void setClaudeUsageScope(value)}
         />,
-        <UsageFilterRadioGroup
+        <UsageFilterMenu
           key="range"
           label={t('auto.components.stats.ClaudeUsagePane.505be9aac4', 'Range')}
           value={range}
@@ -153,11 +142,6 @@ export function ClaudeUsagePane(): React.JSX.Element {
           onValueChange={(value) => void setClaudeUsageRange(value)}
         />
       ]}
-      selectionSummary={
-        <>
-          {SCOPE_OPTIONS.find((option) => option.value === scope)?.label} • {RANGE_LABELS[range]}
-        </>
-      }
       emptyMessage={t(
         'auto.components.stats.ClaudeUsagePane.7dde9331fd',
         'No local Claude usage found yet for this scope.'
@@ -171,58 +155,63 @@ export function ClaudeUsagePane(): React.JSX.Element {
       }
     >
       <>
-        <StatGrid className="@md:grid-cols-2 @4xl:grid-cols-4">
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.ea71fae8fc', 'Input tokens')}
-            value={formatTokens(summary?.inputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.2b8a2f14aa', 'Output tokens')}
-            value={formatTokens(summary?.outputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.268cf0af51', 'Cache read')}
-            value={formatTokens(summary?.cacheReadTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.b786fb4a70', 'Cache write')}
-            value={formatTokens(summary?.cacheWriteTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.1634c4f404', 'Cache reuse rate')}
-            value={
-              summary?.cacheReuseRate !== null && summary?.cacheReuseRate !== undefined
-                ? `${Math.round(summary.cacheReuseRate * 100)}%`
-                : 'n/a'
-            }
-          />
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.8cc23be4a3', 'Zero-cache-read turns')}
-            value={
-              summary && summary.turns > 0
-                ? `${Math.round((summary.zeroCacheReadTurns / summary.turns) * 100)}%`
-                : 'n/a'
-            }
-          />
-          <StatCard
-            label={t('auto.components.stats.ClaudeUsagePane.0f3e696ca9', 'Sessions / Turns')}
-            value={`${(summary?.sessions ?? 0).toLocaleString(intlLocale)} / ${(summary?.turns ?? 0).toLocaleString(intlLocale)}`}
-          />
-          <StatCard
-            label={unpricedCostLabel(
-              t('auto.components.stats.ClaudeUsagePane.b26d4ddb58', 'Est. API-equivalent cost'),
-              summary,
-              t
+        <div className="space-y-5">
+          <StatGrid className="@xl:grid-cols-[1fr_1fr_1.35fr_1.25fr]">
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.ClaudeUsagePane.ea71fae8fc', 'Input tokens')}
+              value={formatTokens(summary?.inputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.ClaudeUsagePane.2b8a2f14aa', 'Output tokens')}
+              value={formatTokens(summary?.outputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('stats.sessions', 'Sessions')}
+              value={(summary?.sessions ?? 0).toLocaleString(intlLocale)}
+              detail={activityCountLabel(summary?.turns ?? 0, 'turns', t, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={unpricedCostLabel(
+                t('auto.components.stats.ClaudeUsagePane.b26d4ddb58', 'Est. API-equivalent cost'),
+                summary,
+                t
+              )}
+              value={formatCost(summary?.estimatedCostUsd ?? null)}
+            />
+          </StatGrid>
+          <StatGrid className="@xl:grid-cols-4">
+            <StatCard
+              label={t('auto.components.stats.ClaudeUsagePane.268cf0af51', 'Cache read')}
+              value={formatTokens(summary?.cacheReadTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              label={t('auto.components.stats.ClaudeUsagePane.b786fb4a70', 'Cache write')}
+              value={formatTokens(summary?.cacheWriteTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              label={t('auto.components.stats.ClaudeUsagePane.1634c4f404', 'Cache reuse rate')}
+              value={formatPercent(summary?.cacheReuseRate)}
+            />
+            <StatCard
+              label={t('auto.components.stats.ClaudeUsagePane.8cc23be4a3', 'Zero-cache-read turns')}
+              value={
+                summary && summary.turns > 0
+                  ? formatPercent(summary.zeroCacheReadTurns / summary.turns)
+                  : EMPTY_FIGURE
+              }
+            />
+          </StatGrid>
+          <p className="text-settings-detail text-muted-foreground">
+            {t(
+              'auto.components.stats.ClaudeUsagePane.51ae85fa00',
+              'Cache reuse rate is calculated as cache read tokens / (input tokens + cache read tokens).'
             )}
-            value={formatCost(summary?.estimatedCostUsd ?? null)}
-          />
-        </StatGrid>
-        <p className="px-1 text-xs text-muted-foreground">
-          {t(
-            'auto.components.stats.ClaudeUsagePane.51ae85fa00',
-            'Cache reuse rate is calculated as cache read tokens / (input tokens + cache read tokens).'
-          )}
-        </p>
+          </p>
+        </div>
 
         <ClaudeUsageDetails
           daily={daily}

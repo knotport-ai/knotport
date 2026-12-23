@@ -99,12 +99,12 @@ function ShellEnvironmentNamesField({
           )}
         </p>
       ) : (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
           {savedNames.map((savedName) => (
             <li
               key={savedName}
               title={savedName}
-              className="inline-flex min-w-0 max-w-full items-center gap-1 truncate rounded-md border border-border/50 bg-muted/35 py-1 pl-2 pr-1 font-mono text-[11px] text-foreground/80"
+              className="inline-flex min-w-0 max-w-full items-center gap-1 truncate font-mono text-[11px] text-foreground/80"
             >
               <span className="truncate">{savedName}</span>
               <Button

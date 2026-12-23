@@ -149,7 +149,7 @@ function BrowserUseSetupContent({
     >
       <div className="flex items-center justify-between gap-3 py-3">
         <div className="space-y-0.5">
-          <p className="text-sm font-semibold">
+          <p className="text-sm font-medium">
             {t('auto.components.settings.BrowserUsePane.507fdae102', 'Agent browser use')}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -159,9 +159,12 @@ function BrowserUseSetupContent({
             )}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-4 tabular-nums">
           <StatusBadge tone={completedCount === steps.length ? 'success' : 'neutral'}>
-            {completedCount}/{steps.length}
+            {t('settings.taskSources.stepsDone', '{{completed}} of {{total}} steps done', {
+              completed: completedCount,
+              total: steps.length
+            })}
           </StatusBadge>
           <BrowserUseEnableSwitch
             enabled={browserUseEnabled}

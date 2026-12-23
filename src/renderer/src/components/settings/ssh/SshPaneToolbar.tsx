@@ -138,7 +138,7 @@ export function SshHostsListToolbar(props: SshHostsListToolbarProps): React.JSX.
         )}
       </div>
       {props.selectedCount > 0 ? (
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <span className="mr-1 text-xs font-medium tabular-nums" aria-live="polite">
             {t('auto.components.settings.SshPaneToolbar.selected', '{{count}} selected', {
               count: props.selectedCount
@@ -216,9 +216,9 @@ function SshHostFilterField({
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
   const label = t('auto.components.settings.SshPaneToolbar.filter', 'Filter hosts')
-  // Wrap icon/input/clear together because Input’s fixed padding cannot host them; mirror its border/focus tokens.
+  // Wrap icon/input/clear together because Input’s fixed padding cannot host them; mirror its fill and focus tokens.
   return (
-    <div className="flex h-8 max-w-64 items-center gap-2 rounded-md border border-input px-2.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
+    <div className="flex h-8 max-w-64 items-center gap-2 rounded-md bg-settings-control px-2.5 transition-[color,box-shadow] focus-within:bg-settings-control-hover focus-within:ring-2 focus-within:ring-ring/50">
       <Search className="size-3.5 shrink-0 text-muted-foreground" />
       <ImeInput
         ref={inputRef}

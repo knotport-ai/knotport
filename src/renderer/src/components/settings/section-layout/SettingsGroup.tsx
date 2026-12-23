@@ -2,6 +2,7 @@ import type React from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
+import { useSettingsSurface } from './settings-surface'
 
 // The card's side inset. Content that must span to the card edges cancels it with the bleed
 // class; a bleeding row restores the inset on its own content with the row bleed class.
@@ -14,7 +15,7 @@ export const SETTINGS_GROUP_NESTED_INSET_CLASS = 'pl-5'
 export const SETTINGS_CARD_CLASS = 'rounded-settings-group bg-surface-raised shadow-surface-raised'
 
 type SettingsGroupProps = {
-  /** Keep row dividers and the shared Settings inset without a surrounding surface. */
+  /** Keep row dividers without a surrounding surface; an open Settings page sets this for every group. */
   openList?: boolean
   title?: React.ReactNode
   description?: React.ReactNode
@@ -44,6 +45,7 @@ export function SettingsGroup({
   bodyRef,
   onHeaderClick
 }: SettingsGroupProps): React.JSX.Element {
+  const openSurface = useSettingsSurface() === 'open'
   const body = (
     <div
       ref={bodyRef}
@@ -61,8 +63,9 @@ export function SettingsGroup({
       className={cn(
         // Search can filter out every row; hide the empty card but keep the header and its action.
         'overflow-hidden has-[>[data-settings-group-body]:empty]:hidden',
-        !openList && SETTINGS_CARD_CLASS,
-        SETTINGS_GROUP_INSET_CLASS,
+        !openList && !openSurface && SETTINGS_CARD_CLASS,
+        // On the open canvas rows align with the page title, so there is no side inset.
+        !openSurface && SETTINGS_GROUP_INSET_CLASS,
         bodyClassName
       )}
     >
@@ -70,7 +73,15 @@ export function SettingsGroup({
     </div>
   )
   return (
-    <section data-settings-group="" className={cn('space-y-1.5', className)}>
+    <section
+      data-settings-group=""
+      className={cn(
+        'space-y-1.5',
+        // Without a card edge between groups, an untitled list needs a rule where it starts.
+        openSurface && !title && 'not-first:border-t not-first:border-settings-divider',
+        className
+      )}
+    >
       {title ? (
         <SettingsGroupHeader
           title={title}

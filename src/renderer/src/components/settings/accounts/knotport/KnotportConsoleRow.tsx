@@ -37,11 +37,11 @@ export function KnotportConsoleRow(): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
   return (
-    <div data-settings-row="" className="flex flex-wrap items-center gap-3.5 py-3.5">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-inner text-foreground">
+    <div data-settings-row="" className="flex flex-wrap items-center gap-3 py-3">
+      <div className="flex size-4 shrink-0 items-center justify-center self-start pt-0.5 text-muted-foreground">
         <Users className="size-4" />
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-0.5">
         <p className="text-sm font-medium">
           {t('settings.cloudConsole.teamAdmin.title', 'Team & admin')}
         </p>

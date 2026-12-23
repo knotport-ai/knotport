@@ -57,6 +57,7 @@ export function renderSshSettingsSection(
     <SshHostsHeaderSlotProvider>
       <SettingsSection
         id="ssh"
+        surface="open"
         title={t('auto.components.settings.Settings.045db77e21', 'SSH hosts')}
         description={t(
           'auto.components.settings.Settings.c2ee313198',
@@ -79,6 +80,7 @@ export function renderDeveloperPermissionsSettingsSection(
   return model.showDesktopOnlySettings && model.isMac ? (
     <SettingsSection
       id="developer-permissions"
+      surface="open"
       title={t('auto.components.settings.Settings.65660d4548', 'macOS Permissions')}
       description={t(
         'auto.components.settings.Settings.9b83cc62c2',

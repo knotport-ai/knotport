@@ -384,9 +384,9 @@ export function SecurityAuditLogSection({
           </div>
         </div>
       ) : filteredLogs.length === 0 ? (
-        <div className="border-t border-settings-divider py-6 text-center">
-          <p className="text-[13px] font-medium text-foreground">{emptyTitle}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{emptyHint}</p>
+        <div className="border-t border-settings-divider py-3.5">
+          <p className="text-sm text-foreground">{emptyTitle}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{emptyHint}</p>
           {hasActiveFilters ? (
             <Button
               type="button"

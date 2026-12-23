@@ -6,7 +6,6 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
-import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
 import type { CursorAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
@@ -222,17 +221,17 @@ export function CursorAccountsSection(): React.JSX.Element {
             <div className="space-y-1">
               {pools.map((pool) => (
                 <div key={pool.name} className="flex items-center gap-2 text-xs">
-                  <Badge variant="secondary">
-                    <span className="tabular-nums">{Math.round(pool.usedPercent)}%</span>
-                  </Badge>
+                  <span className="min-w-9 font-medium tabular-nums">
+                    {Math.round(pool.usedPercent)}%
+                  </span>
                   <span className="text-muted-foreground">{pool.name}</span>
                 </div>
               ))}
               {monthly ? (
                 <div className="flex items-center gap-2 text-xs">
-                  <Badge variant="secondary">
-                    <span className="tabular-nums">{Math.round(monthly.usedPercent)}%</span>
-                  </Badge>
+                  <span className="min-w-9 font-medium tabular-nums">
+                    {Math.round(monthly.usedPercent)}%
+                  </span>
                   <span className="text-muted-foreground">
                     {t('auto.components.settings.CursorAccountsSection.planTotal', 'Plan')}
                   </span>

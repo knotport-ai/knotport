@@ -203,7 +203,7 @@ function SecurityDevices({
             className="flex flex-wrap items-center justify-between gap-3 py-2.5"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
+              <div className="flex size-4 shrink-0 items-center justify-center self-start pt-0.5 text-muted-foreground">
                 <Icon className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">
@@ -237,7 +237,7 @@ function SecurityDevices({
         )}
       >
         {loadFailed ? (
-          <div className="flex flex-wrap items-center gap-2 py-2">
+          <div className="flex flex-wrap items-center gap-3 py-2">
             <p role="status" className="text-xs text-muted-foreground">
               {t(
                 'settings.knotportAccount.securityLoadFailed',
@@ -285,7 +285,7 @@ function SecurityDevices({
             className="flex flex-wrap items-center justify-between gap-3 py-2.5"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
+              <div className="flex size-4 shrink-0 items-center justify-center self-start pt-0.5 text-muted-foreground">
                 <Laptop className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">

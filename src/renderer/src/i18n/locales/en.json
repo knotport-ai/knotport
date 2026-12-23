@@ -8330,7 +8330,6 @@
         "ComputerUsePane": {
           "1735461723": "Enables agents to inspect and operate local desktop apps.",
           "07bbe4c4cb": "Screen Recording",
-          "0c29da5805": "Ready",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "2168fa5ab0": "Could not load Computer Use permissions",
           "3383ea1aab": "Could not reset Computer Use permissions",
@@ -8530,7 +8529,6 @@
           "f903bf20b5": "Allows terminals and development tools to connect to services on your local network. macOS does not report this permission's current status to Knotport.",
           "fa809e8ada": "Opened macOS Privacy & Security",
           "localNetworkOpenSettings": "Open System Settings",
-          "localNetworkOpenSystemSettings": "Open System Settings",
           "localNetworkPromptCheck": "Check for a macOS prompt",
           "localNetworkPromptGuidance": "If prompted, choose Allow. If no prompt appears, open System Settings and enable Knotport under Privacy & Security → Local Network.",
           "openSettingsFailed": "Could not open System Settings",
@@ -10722,13 +10720,10 @@
         "TaskSourceShowInTasksStep": {
           "8f0bb9edf3": "Show in tasks",
           "description": "Include this provider in the Tasks source picker and sidebar shortcuts.",
-          "hide": "Hide",
           "hideProviderAction": "Hide {{provider}} from Tasks",
           "lastProviderAction": "{{provider}} is shown in Tasks. At least one provider must stay visible.",
           "lastProviderHint": "At least one provider must stay visible in Tasks.",
-          "show": "Show",
-          "showProviderAction": "Show {{provider}} in Tasks",
-          "shown": "Shown"
+          "showProviderAction": "Show {{provider}} in Tasks"
         },
         "TasksPane": {
           "09ae2d7c51": "Linear",
@@ -15960,7 +15955,6 @@
       },
       "stats": {
         "ClaudeUsageDailyChart": {
-          "059945f71d": "Input, output, cache read, and cache write totals by day.",
           "2a6360c7cb": "Cache write",
           "61c58f8976": "Cache read",
           "7d2efeff5e": "Output",
@@ -15973,20 +15967,17 @@
           "0cb1a36d7d": "Reads local Claude usage logs to show token, model, and session stats.",
           "0f03975d59": "Turns",
           "0f394c24e3": "By model",
-          "0f3e696ca9": "Sessions / Turns",
           "1634c4f404": "Cache reuse rate",
           "1afc25eb06": "Model",
           "21ea00bfa8": "Cache",
           "268cf0af51": "Cache read",
           "2b8a2f14aa": "Output tokens",
-          "2d41fd45c6": " • Last scan error: {{value0}}",
           "424cd50412": "Enable Claude usage analytics",
           "4f8368c272": "Knotport worktrees only",
           "505be9aac4": "Range",
           "51ae85fa00": "Cache reuse rate is calculated as cache read tokens / (input tokens + cache read tokens).",
           "5ce4842c2c": "All local Claude usage",
           "6afacbee37": "Claude Usage Tracking",
-          "7765a4c3e1": "n/a",
           "7dc9e5613b": "By project",
           "7dde9331fd": "No local Claude usage found yet for this scope.",
           "7e76c84153": "Recent sessions",
@@ -16000,8 +15991,6 @@
           "c3fdbc5474": "Top model:",
           "c5b9b344d0": "Refresh Claude usage",
           "cfe2282ffa": "Unknown",
-          "dd29209b21": "Filters",
-          "e9bf9fce0e": "Claude usage options",
           "ea71fae8fc": "Input tokens",
           "f61cffb9c8": "Scope",
           "f97435845c": "Top project:",
@@ -16017,7 +16006,6 @@
           "7b596a88b2": "Output",
           "99a91d3143": "Input",
           "c646e1783c": "Cached input",
-          "c756cda6a8": "Input, cached input, output, and reasoning totals by day.",
           "e4bdcf0071": "tokens"
         },
         "CodexUsagePane": {
@@ -16027,7 +16015,6 @@
           "13badcd8f2": "Reads local Codex usage logs to show token, model, and session stats.",
           "1a18fbd56b": "Est. API-equivalent cost",
           "1a65900aea": "Project",
-          "1af1a39b2f": "Filters",
           "201766b754": "Knotport worktrees only",
           "3022cda443": "Refresh",
           "3acc582214": "Input",
@@ -16038,11 +16025,8 @@
           "5d8eba87bd": "Output tokens",
           "6d68e8399a": "Scope",
           "6e18146e9b": "Reasoning output",
-          "70b5b8581f": "Codex usage options",
           "829ee743f2": "Top project:",
           "89162e019b": "Range",
-          "8a6655f7a2": " • Last scan error: {{value0}}",
-          "907b31865f": "Sessions / Events",
           "94ac1f1ee7": "Reasoning tokens are shown for visibility, but cost is calculated from uncached input, cached input, and output only.",
           "95d2d89285": "Top model:",
           "a9ac0f423a": "Cached input",
@@ -16069,7 +16053,6 @@
           "e5a6b7c8d9": "Weekly credits used",
           "f6b7c8d9e0": "Billing period reset",
           "g8h9i0j1k2": "Grok usage",
-          "h9i0j1k2l3": " • {{value0}}",
           "i0j1k2l3m4": "Refresh Grok usage"
         },
         "MuseUsagePane": {
@@ -16077,14 +16060,12 @@
           "emptyMessage": "No local Muse usage found yet for this scope.",
           "enableLabel": "Enable Muse usage analytics",
           "noCostNote": "Muse session logs record tokens but not cost, so no cost estimate is shown.",
-          "optionsLabel": "Muse usage options",
           "recentSessionsDescription": "Most recent local Muse sessions in this scope.",
           "refreshAriaLabel": "Refresh Muse usage",
           "scopeAll": "All local Muse usage",
           "title": "Muse Usage Tracking"
         },
         "OpenCodeUsagePane": {
-          "01583b30aa": "Filters",
           "040c044d39": "By model",
           "048ffe4d65": "Top project:",
           "08c78441b7": "Model",
@@ -16092,7 +16073,6 @@
           "0f2f266c9d": "Input",
           "144a6050e9": "All local OpenCode usage",
           "15c34d4b08": "Recorded cost",
-          "230d6de108": "OpenCode usage options",
           "349f7c3f5c": "Total",
           "362231082f": "Unknown",
           "40d283c837": "Scope",
@@ -16100,9 +16080,7 @@
           "5a65d68b77": "Reasoning output",
           "603504ee3b": "Cached input",
           "603cd138dc": "Refresh",
-          "6cc7782458": " • Last scan error: {{value0}}",
           "7aa4d8ce35": "Output tokens",
-          "7e9433469a": "Sessions / Events",
           "81817a641a": "Most recent local OpenCode sessions in this scope.",
           "a15206a63a": "Top model:",
           "a4738de041": "Project",
@@ -16156,34 +16134,19 @@
           "9dbec9e675": "Agents spawned",
           "a58aba506f": "PRs created",
           "b2cf4310ce": "Overview",
-          "c79f073d4c": "Usage Analytics",
           "grokUsageTab": "Grok",
           "trackingSince": "Tracking since {{value0}}"
         },
-        "UsageBreakdownSection": {
-          "247c93ca92": "• inferred pricing",
-          "7765a4c3e1": "n/a"
-        },
         "UsageOverviewPane": {
-          "0ea0cae435": "Enable Claude",
           "0eaf937335": "Est. cost",
-          "2d13e57f72": "Enable OpenCode",
-          "2f1ee2878b": "Enable Codex",
           "327603fe8b": "Active days",
           "33f7b043d2": "Providers",
           "3887b94ce5": "Total tokens",
-          "49405ccc8d": "Start tracking tokens",
-          "55c910f4f1": "- some model prices are unavailable",
           "6c00c46815": "Enable a provider to scan local agent logs and build the combined token ledger.",
           "70f36452d4": "Cache share",
-          "c760c481c5": "Usage Overview",
           "ca6bc5fded": "Refresh",
           "e06d1baf5c": "Refresh usage overview",
-          "enableMuse": "Enable Muse",
-          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
-          "providersEnabledWithData": "{{enabled}} enabled - {{withData}} with data",
-          "sessionCount_one": "{{formatted}} session",
-          "sessionCount_other": "{{formatted}} sessions"
+          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs."
         },
         "share": {
           "card": {
@@ -16233,30 +16196,21 @@
             },
             "sections": {
               "0015facc1f": "Cache",
-              "1dd166c920": "Less",
               "32330a6e66": "{{value0}}: {{value1}} tokens",
-              "3a795542fa": "Combined token mix",
-              "3bc4a01b24": "Combined input, output, and cache tokens across enabled providers.",
               "3de9bf87fc": "No model yet",
               "4ff104da47": "Token mix",
               "52d9221dc0": "Recent token activity heatmap",
-              "57d1448ef8": "Enable",
               "69e2b50427": "Daily intensity",
               "7f270458af": "Output",
               "9365b14a4e": "New input",
-              "c424eb3f8e": "Best:",
               "e65084cb4b": "reasoning",
               "eventCount_one": "{{formatted}} event",
               "eventCount_other": "{{formatted}} events",
-              "f6df0d7d6d": "More",
-              "recentCombinedActivity": "Recent combined Claude, Codex, OpenCode, and Muse token activity.",
               "sessionCount_one": "{{formatted}} session",
               "sessionCount_other": "{{formatted}} sessions",
-              "sessionsAndActivity": "{{sessions}} - {{activity}}",
               "statusEnabled": "Enabled",
               "statusOff": "Off",
               "statusScanning": "Scanning",
-              "tokenTotal": "{{tokens}} tokens",
               "turnCount_one": "{{formatted}} turn",
               "turnCount_other": "{{formatted}} turns"
             }
@@ -33197,6 +33151,9 @@
         "description": "Added here or from any bot, and on for every bot until you turn one off. A bot that others can ask starts with them off.",
         "empty": "No shared MCP servers yet."
       }
+    },
+    "taskSources": {
+      "stepsDone": "{{completed}} of {{total}} steps done"
     }
   },
   "shell": {
@@ -33892,16 +33849,6 @@
   "startupFailure": {
     "finishFailed": "Knotport could not finish starting: {{detail}}",
     "title": "Knotport could not start"
-  },
-  "stats": {
-    "usageBreakdown": {
-      "events_one": "{{count}} event",
-      "events_other": "{{count}} events",
-      "sessions_one": "{{count}} session",
-      "sessions_other": "{{count}} sessions",
-      "turns_one": "{{count}} turn",
-      "turns_other": "{{count}} turns"
-    }
   },
   "statusBar": {
     "limit": {
@@ -36175,5 +36122,19 @@
         "with": "With"
       }
     }
+  },
+  "stats": {
+    "tracking": "Tracking",
+    "scanError": "Last scan error: {{error}}",
+    "scanningNotice": "Scanning {{providers}} logs. Totals update as each scan finishes.",
+    "tokens": "Tokens",
+    "allProviders": "All providers",
+    "partialCost": "Some model prices are unavailable",
+    "bestDay": "Best day {{day}} · {{tokens}}",
+    "share": "Share",
+    "activity": "Activity",
+    "sessions": "Sessions",
+    "providersSummary": "{{enabled}} enabled · {{withData}} with data · {{sessions}}",
+    "inferredPricing": "inferred pricing"
   }
 }

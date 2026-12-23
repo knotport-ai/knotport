@@ -1,43 +1,28 @@
 import { usageFailureMessage } from './usage-failure-message'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
-import { useMemo } from 'react'
-import { Activity, RefreshCw } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
 import { useAppStore } from '../../store'
-import { Badge } from '../ui/badge'
-import { Button } from '../ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
-import { StatCard, StatGrid } from './StatCard'
+import { StatusBadge } from '../ui/status-badge'
+import { StatCard, StatGrid, StatsBlock } from './StatCard'
+import { StatsHeaderLine, StatsUpdatedRefresh } from './StatsHeaderLine'
+import { sessionCountLabel } from './usage-count-labels'
+import { EMPTY_FIGURE, formatPercent } from './usage-formatters'
 import { getRecentUsageDays } from './usage-overview-daily-series'
 import { buildUsageOverview, formatUsageCost, formatUsageTokens } from './usage-overview-model'
-import { DailyIntensityGrid, ProviderUsageRow, TokenMixBar } from './usage-overview-sections'
-import { getIntlLocale, translate } from '@/i18n/i18n'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
-import { cn } from '@/lib/class-names'
+import { DailyIntensityGrid, TokenMixBar } from './usage-overview-sections'
+import { ProviderUsageTable } from './ProviderUsageTable'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 
 const RECENT_DAY_COUNT = 42
 
-function formatPercent(value: number | null): string {
-  if (value === null) {
-    return 'n/a'
-  }
-  return `${Math.round(value * 100)}%`
-}
-
-function formatUpdatedAt(
-  timestamp: number | null,
-  t: Translate = translate,
-  intlLocale: string = getIntlLocale()
-): string {
-  if (!timestamp) {
-    return t('auto.components.stats.usageFormatters.notScannedYet', 'Not scanned yet')
-  }
-  return t('auto.components.stats.usageFormatters.updatedAt', 'Updated {{time}}', {
-    time: new Date(timestamp).toLocaleString(intlLocale)
-  })
-}
-
-export function UsageOverviewPane(): React.JSX.Element {
+export function UsageOverviewPane({
+  description,
+  activity
+}: {
+  description: string
+  /** Figures that do not come from a provider's token logs, shown above them. */
+  activity: ReactNode
+}): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const claudeFailure = useAppStore((state) => state.claudeUsageFailure)
@@ -64,10 +49,10 @@ export function UsageOverviewPane(): React.JSX.Element {
   const refreshCodexUsage = useAppStore((state) => state.refreshCodexUsage)
   const refreshOpenCodeUsage = useAppStore((state) => state.refreshOpenCodeUsage)
   const refreshMuseUsage = useAppStore((state) => state.refreshMuseUsage)
-  const enableClaudeUsage = useAppStore((state) => state.enableClaudeUsage)
-  const enableCodexUsage = useAppStore((state) => state.enableCodexUsage)
-  const enableOpenCodeUsage = useAppStore((state) => state.enableOpenCodeUsage)
-  const enableMuseUsage = useAppStore((state) => state.enableMuseUsage)
+  const setClaudeUsageEnabled = useAppStore((state) => state.setClaudeUsageEnabled)
+  const setCodexUsageEnabled = useAppStore((state) => state.setCodexUsageEnabled)
+  const setOpenCodeUsageEnabled = useAppStore((state) => state.setOpenCodeUsageEnabled)
+  const setMuseUsageEnabled = useAppStore((state) => state.setMuseUsageEnabled)
   const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
 
   useUsageObservation(observeClaudeUsage)
@@ -118,7 +103,13 @@ export function UsageOverviewPane(): React.JSX.Element {
     () => getRecentUsageDays(overview.daily, RECENT_DAY_COUNT),
     [overview.daily]
   )
-  const isScanning = overview.providers.some((provider) => provider.isScanning)
+  const scanning = overview.providers.filter((provider) => provider.isScanning)
+  const setProviderEnabled = {
+    claude: setClaudeUsageEnabled,
+    codex: setCodexUsageEnabled,
+    opencode: setOpenCodeUsageEnabled,
+    muse: setMuseUsageEnabled
+  }
 
   const failures = [
     { name: 'Claude', message: usageFailureMessage(claudeFailure, t) },
@@ -161,199 +152,130 @@ export function UsageOverviewPane(): React.JSX.Element {
     ])
   }
 
-  return (
-    <div className="space-y-4" data-testid="usage-overview-pane">
-      <section className="@container">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-foreground">
-              {t('auto.components.stats.UsageOverviewPane.c760c481c5', 'Usage Overview')}
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {formatUpdatedAt(overview.lastUpdatedAt, t, intlLocale)}
-              {overview.hasPartialCost
-                ? t(
-                    'auto.components.stats.UsageOverviewPane.55c910f4f1',
-                    '- some model prices are unavailable'
-                  )
-                : ''}
-            </p>
-            {[...failureGroups].map(([message, names]) => (
-              <p key={message} role="alert" className="mt-1 text-xs text-destructive">
-                {names.join(', ')}: {message}
-              </p>
-            ))}
-          </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleRefresh}
-                disabled={!canRefresh || isScanning}
-                aria-label={t(
-                  'auto.components.stats.UsageOverviewPane.e06d1baf5c',
-                  'Refresh usage overview'
-                )}
-              >
-                <RefreshCw className={`size-3.5 ${isScanning ? 'animate-spin' : ''}`} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>
-              {t('auto.components.stats.UsageOverviewPane.ca6bc5fded', 'Refresh')}
-            </TooltipContent>
-          </Tooltip>
-        </div>
+  // A figure without data reads as a dash, never as a real zero.
+  const figure = (value: string): string => (overview.hasAnyData ? value : EMPTY_FIGURE)
 
+  return (
+    <div className="@container space-y-8" data-testid="usage-overview-pane">
+      <div className="space-y-1.5">
+        <StatsHeaderLine
+          actions={
+            <StatsUpdatedRefresh
+              updatedAt={overview.lastUpdatedAt}
+              refreshing={scanning.length > 0}
+              disabled={!canRefresh}
+              refreshLabel={t('auto.components.stats.UsageOverviewPane.ca6bc5fded', 'Refresh')}
+              refreshAriaLabel={t(
+                'auto.components.stats.UsageOverviewPane.e06d1baf5c',
+                'Refresh usage overview'
+              )}
+              onRefresh={handleRefresh}
+            />
+          }
+        >
+          <p>{description}</p>
+        </StatsHeaderLine>
+        {[...failureGroups].map(([message, names]) => (
+          <p key={message} role="alert" className="text-settings-detail text-destructive">
+            {names.join(', ')}: {message}
+          </p>
+        ))}
+      </div>
+
+      {activity}
+
+      <StatsBlock
+        title={t('stats.tokens', 'Tokens')}
+        note={
+          overview.hasPartialCost
+            ? t('stats.partialCost', 'Some model prices are unavailable')
+            : t('stats.allProviders', 'All providers')
+        }
+      >
         {allProvidersKnown && !overview.hasAnyEnabledProvider ? (
-          <div className={cn(SETTINGS_CARD_CLASS, 'mt-3 px-3 py-5')}>
-            <div className="max-w-xl space-y-3">
-              <div>
-                <h4 className="text-sm font-semibold text-foreground">
-                  {t('auto.components.stats.UsageOverviewPane.49405ccc8d', 'Start tracking tokens')}
-                </h4>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t(
-                    'auto.components.stats.UsageOverviewPane.6c00c46815',
-                    'Enable a provider to scan local agent logs and build the combined token ledger.'
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableClaudeUsage()
-                  }}
-                  disabled={!claudeScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.0ea0cae435', 'Enable Claude')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableCodexUsage()
-                  }}
-                  disabled={!codexScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.2f1ee2878b', 'Enable Codex')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableOpenCodeUsage()
-                  }}
-                  disabled={!openCodeScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.2d13e57f72', 'Enable OpenCode')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableMuseUsage()
-                  }}
-                  disabled={!museScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.enableMuse', 'Enable Muse')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : overview.hasAnyEnabledProvider ? (
+          <p className="text-settings-body text-muted-foreground">
+            {t(
+              'auto.components.stats.UsageOverviewPane.6c00c46815',
+              'Enable a provider to scan local agent logs and build the combined token ledger.'
+            )}
+          </p>
+        ) : (
           <>
-            <StatGrid className="mt-4 @md:grid-cols-2 @4xl:grid-cols-4">
+            <StatGrid className="@xl:grid-cols-4">
               <StatCard
                 label={t('auto.components.stats.UsageOverviewPane.3887b94ce5', 'Total tokens')}
-                value={formatUsageTokens(overview.totalTokens, intlLocale)}
+                value={figure(formatUsageTokens(overview.totalTokens, intlLocale))}
               />
               <StatCard
                 label={t('auto.components.stats.UsageOverviewPane.0eaf937335', 'Est. cost')}
-                value={formatUsageCost(overview.estimatedCostUsd)}
+                value={figure(formatUsageCost(overview.estimatedCostUsd))}
               />
               <StatCard
                 label={t('auto.components.stats.UsageOverviewPane.327603fe8b', 'Active days')}
-                value={overview.activeDays.toLocaleString(intlLocale)}
+                value={figure(overview.activeDays.toLocaleString(intlLocale))}
               />
               <StatCard
                 label={t('auto.components.stats.UsageOverviewPane.70f36452d4', 'Cache share')}
-                value={formatPercent(overview.cacheShare)}
+                value={figure(formatPercent(overview.cacheShare))}
               />
             </StatGrid>
-
-            {!overview.hasAnyData && allProvidersKnown ? (
-              <div
-                className={cn(SETTINGS_CARD_CLASS, 'mt-3 px-3 py-5 text-sm text-muted-foreground')}
-              >
+            {scanning.length > 0 ? (
+              <StatusBadge tone="progress" wrap className="mt-3" role="status">
+                {t(
+                  'stats.scanningNotice',
+                  'Scanning {{providers}} logs. Totals update as each scan finishes.',
+                  {
+                    providers: new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
+                      scanning.map((provider) => provider.label)
+                    )
+                  }
+                )}
+              </StatusBadge>
+            ) : !overview.hasAnyData && allProvidersKnown ? (
+              <p className="mt-3 text-settings-body text-muted-foreground">
                 {t(
                   'auto.components.stats.UsageOverviewPane.noLocalUsageYet',
                   'No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
                 )}
-              </div>
-            ) : overview.hasAnyData ? (
-              <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-                <DailyIntensityGrid days={recentDays} bestDay={overview.bestDay} />
-                <TokenMixBar overview={overview} />
-              </div>
+              </p>
             ) : null}
           </>
-        ) : null}
-      </section>
+        )}
+      </StatsBlock>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h4 className="text-sm font-semibold text-foreground">
-              {t('auto.components.stats.UsageOverviewPane.33f7b043d2', 'Providers')}
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              {allProvidersKnown
-                ? t(
-                    'auto.components.stats.UsageOverviewPane.providersEnabledWithData',
-                    '{{enabled}} enabled - {{withData}} with data',
-                    { enabled: overview.enabledProviderCount, withData: overview.dataProviderCount }
-                  )
-                : '—'}
-            </p>
-          </div>
-          <Badge variant="outline" className="gap-1">
-            <Activity className="size-3" />
-            {t('auto.components.stats.UsageOverviewPane.sessionCount', '{{formatted}} sessions', {
-              count: overview.sessions,
-              formatted: overview.sessions.toLocaleString(intlLocale),
-              defaultValue_one: '{{formatted}} session'
-            })}
-          </Badge>
+      {overview.hasAnyData ? (
+        <div className="space-y-4">
+          <DailyIntensityGrid days={recentDays} bestDay={overview.bestDay} />
+          <TokenMixBar overview={overview} />
         </div>
-        <div className="grid gap-3 xl:grid-cols-2">
-          {overview.providers.map((provider) => (
-            <ProviderUsageRow
-              key={provider.id}
-              provider={provider}
-              totalTokens={overview.totalTokens}
-              stateKnown={!!knownProviders[provider.id]}
-              onEnable={() => {
-                recordFeatureInteraction('usage-tracking')
-                if (provider.id === 'claude') {
-                  void enableClaudeUsage()
-                } else if (provider.id === 'codex') {
-                  void enableCodexUsage()
-                } else if (provider.id === 'opencode') {
-                  void enableOpenCodeUsage()
-                } else {
-                  void enableMuseUsage()
+      ) : null}
+
+      <StatsBlock
+        title={t('auto.components.stats.UsageOverviewPane.33f7b043d2', 'Providers')}
+        note={
+          allProvidersKnown
+            ? t(
+                'stats.providersSummary',
+                '{{enabled}} enabled · {{withData}} with data · {{sessions}}',
+                {
+                  enabled: overview.enabledProviderCount,
+                  withData: overview.dataProviderCount,
+                  sessions: sessionCountLabel(overview.sessions, t, intlLocale)
                 }
-              }}
-            />
-          ))}
-        </div>
-      </section>
+              )
+            : EMPTY_FIGURE
+        }
+      >
+        <ProviderUsageTable
+          providers={overview.providers}
+          totalTokens={overview.totalTokens}
+          isKnown={(id) => !!knownProviders[id]}
+          onEnabledChange={(id, enabled) => {
+            recordFeatureInteraction('usage-tracking')
+            void setProviderEnabled[id](enabled)
+          }}
+        />
+      </StatsBlock>
     </div>
   )
 }

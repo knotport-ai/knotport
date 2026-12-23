@@ -1,6 +1,13 @@
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
+/** Stands in for a figure there is no data for. */
+export const EMPTY_FIGURE = '—'
+
+export function formatPercent(value: number | null | undefined): string {
+  return value === null || value === undefined ? EMPTY_FIGURE : `${Math.round(value * 100)}%`
+}
+
 export function formatTokens(value: number, intlLocale: string = getIntlLocale()): string {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1)}M`
@@ -13,7 +20,7 @@ export function formatTokens(value: number, intlLocale: string = getIntlLocale()
 
 export function formatCost(value: number | null): string {
   if (value === null) {
-    return 'n/a'
+    return EMPTY_FIGURE
   }
   return value < 0.01 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`
 }
@@ -28,6 +35,25 @@ export function formatUpdatedAt(
   }
   return t('auto.components.stats.usageFormatters.updatedAt', 'Updated {{time}}', {
     time: new Date(timestamp).toLocaleString(intlLocale)
+  })
+}
+
+/** `formatUpdatedAt` for a header line: the time alone today, with the day before it otherwise. */
+export function formatUpdatedAtShort(
+  timestamp: number | null,
+  t: Translate = translate,
+  intlLocale: string = getIntlLocale()
+): string {
+  if (!timestamp) {
+    return formatUpdatedAt(timestamp, t, intlLocale)
+  }
+  const date = new Date(timestamp)
+  const time = { hour: 'numeric', minute: '2-digit' } as const
+  return t('auto.components.stats.usageFormatters.updatedAt', 'Updated {{time}}', {
+    time:
+      date.toDateString() === new Date().toDateString()
+        ? date.toLocaleTimeString(intlLocale, time)
+        : date.toLocaleString(intlLocale, { month: 'short', day: 'numeric', ...time })
   })
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
   ComputerUsePermissionId,
@@ -11,11 +11,12 @@ import { useAppStore } from '@/store/index'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
 import { computerUsePurpose } from '@/lib/computer-use-purpose'
 import { Switch } from '../../ui/switch'
-import { Button } from '../../ui/button'
+import { cn } from '@/lib/class-names'
 import { PERMISSIONS } from './computer-use-permissions'
 import { ComputerUseSkillSetupPanel } from './ComputerUseSkillSetupPanel'
 import { WaylandComputerUseNotice } from './WaylandComputerUseNotice'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { SettingsTextAction } from '../form-controls/SettingsTextAction'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { COMPUTER_USE_SETTINGS_TARGET_ID } from './computer-use-search'
 import { translate } from '@/i18n/i18n'
@@ -324,32 +325,18 @@ function ComputerUseSetup(): React.JSX.Element {
   return (
     <div className="space-y-3">
       {isMac ? (
-        <SettingsGroup>
-          <div className="flex flex-wrap items-start justify-between gap-4 py-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <ShieldCheck className="size-4" />
-                {summaryTitle}
-                {allGranted ? (
-                  <StatusBadge tone="success">
-                    {t('auto.components.settings.ComputerUsePane.0c29da5805', 'Ready')}
-                  </StatusBadge>
-                ) : null}
-              </div>
-              <p className="text-xs text-muted-foreground">{summaryDescription}</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0 gap-1.5"
-              disabled={resetting}
-              onClick={() => void refresh()}
-            >
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+        <SettingsGroup
+          title={summaryTitle}
+          description={summaryDescription}
+          action={
+            <SettingsTextAction disabled={resetting} onClick={() => void refresh()}>
+              <RefreshCw
+                className={cn('size-3.5 text-muted-foreground', loading && 'animate-spin')}
+              />
               {t('auto.components.settings.ComputerUsePane.d95d1cfab8', 'Refresh')}
-            </Button>
-          </div>
-
+            </SettingsTextAction>
+          }
+        >
           {PERMISSIONS.map((permission) => {
             const status = stateById.get(permission.id)
             const pending = pendingId === permission.id
@@ -358,58 +345,51 @@ function ComputerUseSetup(): React.JSX.Element {
               <div
                 key={permission.id}
                 data-settings-row=""
-                className="flex items-center justify-between gap-4 py-3"
+                className="flex items-center gap-3 py-3"
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5 text-muted-foreground">{permission.icon}</div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium">
-                        {t(permission.labelKey, permission.labelDefault)}
-                      </span>
-                      <StatusBadge tone={statusTone(status)}>{statusLabel(status, t)}</StatusBadge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {t(permission.descriptionKey, permission.descriptionDefault)}
-                    </p>
+                <div className="mt-0.5 self-start text-muted-foreground">{permission.icon}</div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-sm font-medium">
+                      {t(permission.labelKey, permission.labelDefault)}
+                    </span>
+                    <StatusBadge tone={statusTone(status)}>{statusLabel(status, t)}</StatusBadge>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t(permission.descriptionKey, permission.descriptionDefault)}
+                  </p>
                 </div>
-                <div className="flex w-28 shrink-0 justify-end">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={
-                      resetting ||
-                      pending ||
-                      status === 'unsupported' ||
-                      helperUnavailableReason !== null
-                    }
-                    onClick={() => void openPermission(permission.id)}
-                    className="gap-1.5"
-                  >
-                    <ExternalLink className="size-3.5" />
-                    {t('auto.components.settings.ComputerUsePane.45f8e22c2e', 'Open')}
-                  </Button>
-                </div>
+                <SettingsTextAction
+                  external
+                  disabled={
+                    resetting ||
+                    pending ||
+                    status === 'unsupported' ||
+                    helperUnavailableReason !== null
+                  }
+                  onClick={() => void openPermission(permission.id)}
+                >
+                  {t('auto.components.settings.ComputerUsePane.45f8e22c2e', 'Open')}
+                </SettingsTextAction>
               </div>
             )
           })}
-          <button
-            type="button"
-            disabled={resetAccessDisabled}
-            onClick={() => void resetAccess()}
-            className="mb-3 ml-auto block w-28 text-right text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-          >
-            {resetting
-              ? t('auto.components.settings.ComputerUsePane.506f2acf7a', 'Resetting access...')
-              : t('auto.components.settings.ComputerUsePane.6b17602073', 'Reset access')}
-          </button>
+          <div data-settings-row="" className="flex justify-end py-3">
+            <SettingsTextAction
+              className="text-muted-foreground"
+              disabled={resetAccessDisabled}
+              onClick={() => void resetAccess()}
+            >
+              {resetting
+                ? t('auto.components.settings.ComputerUsePane.506f2acf7a', 'Resetting access...')
+                : t('auto.components.settings.ComputerUsePane.6b17602073', 'Reset access')}
+            </SettingsTextAction>
+          </div>
         </SettingsGroup>
       ) : null}
 
       <SettingsGroup>
-        {/* The inline panel adds pt-1.5 of its own; this evens the top inset with the bottom. */}
-        <div className="pb-4 pt-2.5">
+        <div className="py-3">
           <ComputerUseSkillSetupPanel />
         </div>
       </SettingsGroup>

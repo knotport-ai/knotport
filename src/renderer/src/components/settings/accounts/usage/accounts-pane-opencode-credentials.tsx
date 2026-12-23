@@ -103,6 +103,7 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
           className="flex-1"
         />
         <Button
+          variant="outline"
           size="xs"
           disabled={busy || !draft.trim()}
           onClick={() => void updateCredential(false)}

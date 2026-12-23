@@ -10,8 +10,9 @@ import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
 import { CodexUsageDetails } from './CodexUsageDetails'
 import { ShareUsageButton } from './ShareUsageButton'
 import { StatCard, StatGrid } from './StatCard'
-import { UsageFilterRadioGroup, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
-import { formatCost, formatTokens, formatUpdatedAt } from './usage-formatters'
+import { activityCountLabel } from './usage-count-labels'
+import { UsageFilterMenu, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
+import { formatCost, formatTokens } from './usage-formatters'
 import { unpricedCostLabel } from './unpriced-cost-label'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -102,13 +103,7 @@ export function CodexUsagePane(): React.JSX.Element {
     !summary &&
     (scanState.isScanning || scanState.lastScanCompletedAt === null)
   ) {
-    return (
-      <ClaudeUsageLoadingState
-        title={title}
-        summaryCardCount={6}
-        summaryGridClassName="md:grid-cols-3"
-      />
-    )
+    return <ClaudeUsageLoadingState title={title} figureCount={6} />
   }
 
   const hasAnyData = summary?.hasAnyCodexData ?? scanState.hasAnyCodexData
@@ -123,34 +118,22 @@ export function CodexUsagePane(): React.JSX.Element {
       enabled
       failure={failureMessage}
       title={title}
-      status={
-        <>
-          {formatUpdatedAt(scanState.lastScanCompletedAt, t, intlLocale)}
-          {scanState.lastScanError
-            ? t(
-                'auto.components.stats.CodexUsagePane.8a6655f7a2',
-                ' • Last scan error: {{value0}}',
-                { value0: scanState.lastScanError }
-              )
-            : ''}
-        </>
-      }
+      updatedAt={scanState.lastScanCompletedAt}
+      scanError={scanState.lastScanError}
       isRefreshing={scanState.isScanning}
       hasData={hasAnyData}
       enableLabel={enableLabel}
-      optionsLabel={t('auto.components.stats.CodexUsagePane.70b5b8581f', 'Codex usage options')}
-      filtersLabel={t('auto.components.stats.CodexUsagePane.1af1a39b2f', 'Filters')}
       refreshAriaLabel={t('auto.components.stats.CodexUsagePane.ec4d270e2c', 'Refresh Codex usage')}
       refreshLabel={t('auto.components.stats.CodexUsagePane.3022cda443', 'Refresh')}
-      filterSections={[
-        <UsageFilterRadioGroup
+      filters={[
+        <UsageFilterMenu
           key="scope"
           label={t('auto.components.stats.CodexUsagePane.6d68e8399a', 'Scope')}
           value={scope}
           options={SCOPE_OPTIONS}
           onValueChange={(value) => void setCodexUsageScope(value)}
         />,
-        <UsageFilterRadioGroup
+        <UsageFilterMenu
           key="range"
           label={t('auto.components.stats.CodexUsagePane.89162e019b', 'Range')}
           value={range}
@@ -158,11 +141,6 @@ export function CodexUsagePane(): React.JSX.Element {
           onValueChange={(value) => void setCodexUsageRange(value)}
         />
       ]}
-      selectionSummary={
-        <>
-          {SCOPE_OPTIONS.find((option) => option.value === scope)?.label} • {RANGE_LABELS[range]}
-        </>
-      }
       emptyMessage={t(
         'auto.components.stats.CodexUsagePane.4c865393b4',
         'No local Codex usage found yet for this scope.'
@@ -176,35 +154,47 @@ export function CodexUsagePane(): React.JSX.Element {
       }
     >
       <>
-        <StatGrid className="md:grid-cols-3">
-          <StatCard
-            label={t('auto.components.stats.CodexUsagePane.e365eaa6fd', 'Input tokens')}
-            value={formatTokens(summary?.inputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.CodexUsagePane.5d8eba87bd', 'Output tokens')}
-            value={formatTokens(summary?.outputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.CodexUsagePane.a9ac0f423a', 'Cached input')}
-            value={formatTokens(summary?.cachedInputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.CodexUsagePane.6e18146e9b', 'Reasoning output')}
-            value={formatTokens(summary?.reasoningOutputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.CodexUsagePane.907b31865f', 'Sessions / Events')}
-            value={`${(summary?.sessions ?? 0).toLocaleString(intlLocale)} / ${(summary?.events ?? 0).toLocaleString(intlLocale)}`}
-          />
-          <StatCard label={costCardLabel} value={formatCost(summary?.estimatedCostUsd ?? null)} />
-        </StatGrid>
-        <p className="px-1 text-xs text-muted-foreground">
-          {t(
-            'auto.components.stats.CodexUsagePane.94ac1f1ee7',
-            'Reasoning tokens are shown for visibility, but cost is calculated from uncached input, cached input, and output only.'
-          )}
-        </p>
+        <div className="space-y-5">
+          <StatGrid className="@xl:grid-cols-[1fr_1fr_1.35fr_1.25fr]">
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.CodexUsagePane.e365eaa6fd', 'Input tokens')}
+              value={formatTokens(summary?.inputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.CodexUsagePane.5d8eba87bd', 'Output tokens')}
+              value={formatTokens(summary?.outputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('stats.sessions', 'Sessions')}
+              value={(summary?.sessions ?? 0).toLocaleString(intlLocale)}
+              detail={activityCountLabel(summary?.events ?? 0, 'events', t, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={costCardLabel}
+              value={formatCost(summary?.estimatedCostUsd ?? null)}
+            />
+          </StatGrid>
+          <StatGrid className="@xl:grid-cols-4">
+            <StatCard
+              label={t('auto.components.stats.CodexUsagePane.a9ac0f423a', 'Cached input')}
+              value={formatTokens(summary?.cachedInputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              label={t('auto.components.stats.CodexUsagePane.6e18146e9b', 'Reasoning output')}
+              value={formatTokens(summary?.reasoningOutputTokens ?? 0, intlLocale)}
+            />
+          </StatGrid>
+          <p className="text-settings-detail text-muted-foreground">
+            {t(
+              'auto.components.stats.CodexUsagePane.94ac1f1ee7',
+              'Reasoning tokens are shown for visibility, but cost is calculated from uncached input, cached input, and output only.'
+            )}
+          </p>
+        </div>
 
         <CodexUsageDetails
           daily={daily}

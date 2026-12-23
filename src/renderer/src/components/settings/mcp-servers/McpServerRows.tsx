@@ -99,7 +99,7 @@ export function McpServerListRow({
         )}
       </button>
       {onSignIn ? (
-        <span className="flex shrink-0 items-center gap-2">
+        <span className="flex shrink-0 items-center gap-3">
           <Button variant="secondary" size="pill" className="shrink-0" onClick={onSignIn}>
             {t('settings.mcpServers.signIn', 'Sign in')}
           </Button>
@@ -135,7 +135,7 @@ export function McpAddServerRow({
       className="block w-full text-left outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
     >
       <span className={ROW_BODY}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
+        <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
           <Plus className="size-4" />
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>

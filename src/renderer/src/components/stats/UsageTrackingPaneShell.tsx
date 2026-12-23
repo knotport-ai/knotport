@@ -1,52 +1,66 @@
-import { Fragment, type ReactElement, type ReactNode } from 'react'
-import { RefreshCw, SlidersHorizontal } from 'lucide-react'
-import { Button } from '../ui/button'
+import type { ReactElement, ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '../ui/dropdown-menu'
+import { Button } from '../ui/button'
 import { Switch } from '../ui/switch'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
-import { cn } from '@/lib/class-names'
+import { SettingsTextAction } from '../settings/form-controls/SettingsTextAction'
+import { StatsHeaderLine, StatsUpdatedRefresh } from './StatsHeaderLine'
 
-type UsageFilterRadioGroupProps<Value extends string> = {
-  label: ReactNode
+type UsageFilterMenuProps<Value extends string> = {
+  label: string
   value: Value
-  options: readonly { value: Value; label: ReactNode }[]
+  options: readonly { value: Value; label: string }[]
   onValueChange: (value: Value) => void | Promise<void>
 }
 
-export function UsageFilterRadioGroup<Value extends string>({
+/** One filter in the header line, shown as its current value. */
+export function UsageFilterMenu<Value extends string>({
   label,
   value,
   options,
   onValueChange
-}: UsageFilterRadioGroupProps<Value>): React.JSX.Element {
+}: UsageFilterMenuProps<Value>): React.JSX.Element {
+  const selected = options.find((option) => option.value === value)?.label ?? value
   return (
-    <>
-      <DropdownMenuLabel>{label}</DropdownMenuLabel>
-      <DropdownMenuRadioGroup
-        value={value}
-        onValueChange={(nextValue) => void onValueChange(nextValue as Value)}
-      >
-        {options.map((option) => (
-          <DropdownMenuRadioItem key={option.value} value={option.value}>
-            {option.label}
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="link-quiet"
+          size="inline"
+          aria-label={`${label}: ${selected}`}
+        >
+          {selected}
+          <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-60">
+        <DropdownMenuLabel>{label}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(nextValue) => void onValueChange(nextValue as Value)}
+        >
+          {options.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
 type UsageTrackingPaneShellProps = {
-  title: ReactNode
+  title: string
   failure?: string | null
   stateKnown?: boolean
   retry?: { label: string; onRefresh: () => void | Promise<void> }
@@ -59,15 +73,13 @@ type UsageTrackingPaneShellProps = {
     }
   | {
       enabled: true
-      status: ReactNode
+      updatedAt: number | null
+      scanError: string | null
       isRefreshing: boolean
       hasData: boolean
-      optionsLabel: string
-      filtersLabel: ReactNode
       refreshAriaLabel: string
       refreshLabel: ReactNode
-      filterSections: readonly ReactElement[]
-      selectionSummary: ReactNode
+      filters: readonly ReactElement[]
       emptyMessage: ReactNode
       onRefresh: () => void | Promise<void>
       headerAction?: ReactNode
@@ -76,106 +88,72 @@ type UsageTrackingPaneShellProps = {
 )
 
 export function UsageTrackingPaneShell(props: UsageTrackingPaneShellProps): React.JSX.Element {
+  const t = useTranslate()
+  const trackingSwitch = (
+    <span className="ml-1.5 flex items-center gap-2 text-foreground">
+      <span aria-hidden>{t('stats.tracking', 'Tracking')}</span>
+      <Switch
+        checked={props.enabled}
+        disabled={props.stateKnown === false}
+        aria-label={props.enableLabel}
+        onCheckedChange={props.onEnabledChange}
+      />
+    </span>
+  )
+  const failure = props.failure ? (
+    <p role="alert" className="text-settings-detail text-destructive">
+      {props.failure}
+    </p>
+  ) : null
+
   if (!props.enabled) {
     return (
-      <div className={cn(SETTINGS_CARD_CLASS, 'p-3')}>
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-foreground">{props.title}</h3>
-            <p className="text-sm text-muted-foreground">{props.disabledDescription}</p>
-            {props.failure && (
-              <p role="alert" className="text-xs text-destructive">
-                {props.failure}
-              </p>
-            )}
-            {props.failure && props.retry && (
-              <Button variant="outline" size="sm" onClick={() => void props.retry?.onRefresh()}>
-                {props.retry.label}
-              </Button>
-            )}
-          </div>
-          <Switch
-            checked={false}
-            disabled={props.stateKnown === false}
-            aria-label={props.enableLabel}
-            onCheckedChange={props.onEnabledChange}
-          />
-        </div>
-      </div>
+      <section aria-label={props.title} className="space-y-1.5">
+        <StatsHeaderLine actions={trackingSwitch}>
+          <p>{props.disabledDescription}</p>
+        </StatsHeaderLine>
+        {failure}
+        {props.failure && props.retry ? (
+          <SettingsTextAction onClick={() => void props.retry?.onRefresh()}>
+            {props.retry.label}
+          </SettingsTextAction>
+        ) : null}
+      </section>
     )
   }
 
   return (
-    <div className="@container space-y-3">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-foreground">{props.title}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{props.status}</p>
-          {props.failure && (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {props.failure}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2 self-start">
-          {props.headerAction}
-          <DropdownMenu>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-xs" aria-label={props.optionsLabel}>
-                      <SlidersHorizontal className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {props.filtersLabel}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <DropdownMenuContent align="end" className="w-60">
-              {props.filterSections.map((section, index) => (
-                <Fragment key={section.key}>
-                  {index > 0 && <DropdownMenuSeparator />}
-                  {section}
-                </Fragment>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => void props.onRefresh()}
-                  disabled={props.isRefreshing}
-                  aria-label={props.refreshAriaLabel}
-                >
-                  <RefreshCw className={`size-3.5 ${props.isRefreshing ? 'animate-spin' : ''}`} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>
-                {props.refreshLabel}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <Switch checked aria-label={props.enableLabel} onCheckedChange={props.onEnabledChange} />
-        </div>
+    <section aria-label={props.title} className="@container space-y-7">
+      <div className="space-y-1.5">
+        <StatsHeaderLine
+          actions={
+            <>
+              <StatsUpdatedRefresh
+                updatedAt={props.updatedAt}
+                refreshing={props.isRefreshing}
+                refreshLabel={props.refreshLabel}
+                refreshAriaLabel={props.refreshAriaLabel}
+                leadingAction={props.headerAction}
+                onRefresh={() => void props.onRefresh()}
+              />
+              {trackingSwitch}
+            </>
+          }
+        >
+          {props.filters}
+        </StatsHeaderLine>
+        {props.scanError ? (
+          <p className="text-settings-detail text-destructive">
+            {t('stats.scanError', 'Last scan error: {{error}}', { error: props.scanError })}
+          </p>
+        ) : null}
+        {failure}
       </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">{props.selectionSummary}</p>
-      </div>
-
-      {!props.hasData ? (
-        <div className={cn(SETTINGS_CARD_CLASS, 'px-3 py-6 text-sm text-muted-foreground')}>
-          {props.emptyMessage}
-        </div>
-      ) : (
+      {props.hasData ? (
         props.children
+      ) : (
+        <p className="text-settings-body text-muted-foreground">{props.emptyMessage}</p>
       )}
-    </div>
+    </section>
   )
 }

@@ -204,7 +204,7 @@ export function SshTargetCard({
       data-ssh-target-card=""
       data-ssh-target-label={target.label}
       data-selected={selected ? 'true' : undefined}
-      className="group/row flex items-start gap-3 px-3 py-2 transition-colors hover:bg-accent/40 data-[selected=true]:bg-accent/60 has-[[data-slot=checkbox]:focus-visible]:ring-2 has-[[data-slot=checkbox]:focus-visible]:ring-ring/60 has-[[data-slot=checkbox]:focus-visible]:ring-inset"
+      className="group/row flex items-start gap-3 py-2.5 transition-colors hover:bg-accent/40 data-[selected=true]:bg-accent/60 has-[[data-slot=checkbox]:focus-visible]:ring-2 has-[[data-slot=checkbox]:focus-visible]:ring-ring/60 has-[[data-slot=checkbox]:focus-visible]:ring-inset"
     >
       {onSelectClick ? (
         <Checkbox

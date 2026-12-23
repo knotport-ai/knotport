@@ -66,7 +66,7 @@ function WarningTile({
   detail: string
 }): React.JSX.Element {
   return (
-    <div className="min-w-0 flex-[1_1_17rem] rounded-[10px] bg-status-warning-background px-3 py-2.5 text-badge-warning">
+    <div className="min-w-0 flex-[1_1_17rem] text-badge-warning">
       <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm leading-5 font-medium">
         <span className="inline-flex items-center gap-1.5">
           {icon}
@@ -189,7 +189,6 @@ export function ResourceManagerSection(): React.JSX.Element {
   return (
     <SettingsGroup
       title={t('statusBar.resources.resourceManager', 'Resource Manager')}
-      bodyClassName="rounded-[14px]! px-4 py-3.5"
       action={
         failed ? (
           <Button size="inlineText" variant="link-quiet" disabled={busy} onClick={() => void run()}>
@@ -198,7 +197,7 @@ export function ResourceManagerSection(): React.JSX.Element {
         ) : undefined
       }
     >
-      <div aria-busy={busy}>
+      <div aria-busy={busy} className="border-t border-settings-divider py-1.5">
         <HealthWarnings health={snapshot?.health} />
         <CleanupRow
           title={t('resourceManager.cleanup.caches', 'Build caches')}
@@ -236,7 +235,7 @@ export function ResourceManagerSection(): React.JSX.Element {
         />
         <div
           role="status"
-          className="mt-2.5 flex items-start gap-1.5 text-xs text-muted-foreground"
+          className="mt-1.5 mb-2 flex items-start gap-1.5 text-xs text-muted-foreground"
         >
           <ShieldCheck className="size-4 shrink-0" />
           {failed

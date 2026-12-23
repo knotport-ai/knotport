@@ -94,14 +94,11 @@ export function KnotportAccountHeader({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div
-        style={{ borderRadius: '17%' }}
-        className="flex size-11 shrink-0 items-center justify-center bg-surface-inner text-badge-neutral"
-      >
-        <CircleUserRound className="size-5" />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+      <div className="flex size-4 shrink-0 items-center justify-center self-start pt-0.5 text-muted-foreground">
+        <CircleUserRound className="size-4" />
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-medium">
             {name?.trim() ||

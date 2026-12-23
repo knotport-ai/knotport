@@ -183,7 +183,7 @@ export function McpServerAgentsGroup({
         const problemText = problem ? mcpAgentProblemText(agent, problem, t) : null
         return (
           <div key={agent} data-settings-row="" className="flex min-h-11 items-center gap-3 py-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-inner">
+            <span className="flex size-5 shrink-0 items-center justify-center">
               <AgentIcon agent={agent} size={16} />
             </span>
             <span className="min-w-0 flex-1">

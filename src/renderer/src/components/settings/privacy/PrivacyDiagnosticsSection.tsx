@@ -268,10 +268,7 @@ export function PrivacyDiagnosticsSection(): React.JSX.Element {
   return (
     <>
       {status?.packagedRustDaemonUnavailable ? (
-        <div
-          className="rounded-lg bg-settings-surface-subtle px-3 py-2 text-xs text-muted-foreground"
-          role="status"
-        >
+        <div className="py-2 text-xs text-muted-foreground" role="status">
           {t(
             'settings.diagnostics.packagedRustDaemonUnavailable',
             'Knotport is using the Node backend because knotportd-rs is unavailable. Reinstall Knotport to restore the Rust backend.'
@@ -279,10 +276,7 @@ export function PrivacyDiagnosticsSection(): React.JSX.Element {
         </div>
       ) : null}
       {status?.botDirectorySyncOff ? (
-        <div
-          className="rounded-lg bg-settings-surface-subtle px-3 py-2 text-xs text-muted-foreground"
-          role="status"
-        >
+        <div className="py-2 text-xs text-muted-foreground" role="status">
           {t(
             'settings.diagnostics.botDirectorySyncOff',
             'KNOTPORT_BOT_DIRECTORY_SYNC=off is set — this computer does not register its bots with Knotport Cloud.'
@@ -356,11 +350,7 @@ function DiagnosticsDisabledStateNote({
                 'Diagnostics are disabled by an environment variable.'
               )
 
-  return (
-    <div className="rounded-lg bg-settings-surface-subtle px-3 py-2 text-xs text-muted-foreground">
-      {message}
-    </div>
-  )
+  return <div className="py-2 text-xs text-muted-foreground">{message}</div>
 }
 
 function PrivacyDiagnosticsRow({
@@ -378,7 +368,7 @@ function PrivacyDiagnosticsRow({
     <div
       id={PRIVACY_SETTING_ANCHORS.diagnostics}
       data-settings-row=""
-      className="flex items-center justify-between gap-4 py-2"
+      className="flex items-center justify-between gap-4 py-3"
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
         <div className="mt-0.5 text-muted-foreground">{icon}</div>

@@ -9,6 +9,8 @@ const twMerge = extendTailwindMerge({
         '2xs',
         '3xs',
         'chat-code',
+        'settings-metric',
+        'settings-metric-lead',
         'settings-stat',
         'settings-heading',
         'settings-body',

@@ -145,7 +145,7 @@ export function BrowserProfileRow({
             {translateBrowserSessionProfileLabel(profile.label, profile.id)}
           </span>
           {isActive ? (
-            <span className="shrink-0 rounded bg-status-wash px-1.5 text-[10px] font-medium leading-4 text-badge-neutral">
+            <span className="shrink-0 text-settings-caption text-muted-foreground">
               {t('auto.components.settings.BrowserProfileRow.c29648fe5b', 'Active')}
             </span>
           ) : null}

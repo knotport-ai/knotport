@@ -166,6 +166,7 @@ export function renderSettingsPage(
                     {renderDeveloperPermissionsSettingsSection(context, t)}
                     <SettingsSection
                       id="privacy"
+                      surface="open"
                       title={t(
                         'auto.components.settings.Settings.privacyTitle',
                         'Privacy and security'

@@ -131,7 +131,7 @@ export function AgentCatalogRow({
       >
         <div
           className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-md border border-border/50 bg-background/50',
+            'flex size-5 shrink-0 items-center justify-center',
             !isEnabled && 'opacity-45'
           )}
         >
@@ -246,7 +246,7 @@ export function AgentCatalogRow({
         </div>
       </div>
       {cmdOpen && (
-        <div id={panelId} ref={panelRef} className="mt-3 space-y-3 pl-10">
+        <div id={panelId} ref={panelRef} className="mt-3 space-y-3 pl-8">
           {chatRuntime}
           {!launchChoiceEditor && permissionChoice && (
             <div ref={permissionRef}>

@@ -11,7 +11,8 @@ export const statusInk = {
   warning: 'text-badge-warning',
   error: errorInk,
   merged: 'text-badge-merged',
-  info: 'text-badge-info'
+  info: 'text-badge-info',
+  progress: 'text-badge-neutral'
 }
 
 export type StatusBadgeTone = keyof typeof statusInk
@@ -22,7 +23,10 @@ const dotColor: Record<StatusBadgeTone, string> = {
   warning: 'bg-status-dot-warning',
   error: 'bg-status-dot-error',
   merged: 'bg-current',
-  info: 'bg-current'
+  info: 'bg-current',
+  // Work under way: the theme accent with a soft halo.
+  progress:
+    'bg-(--app-icon-accent) shadow-[0_0_0_3px_color-mix(in_srgb,var(--app-icon-accent)_28%,transparent)]'
 }
 
 /** Buttons can use the same presentation without nesting another interactive element. */
@@ -39,6 +43,10 @@ export const statusBadgeVariants = cva(
       compact: { true: 'gap-1 text-3xs leading-[14px] [&_svg]:size-2.5' },
       wrap: { true: 'shrink whitespace-normal [overflow-wrap:anywhere]' }
     },
+    compoundVariants: [
+      // Room for the progress dot's halo.
+      { variant: 'dot', tone: 'progress', class: 'gap-2.5 pl-[3px]' }
+    ],
     defaultVariants: { variant: 'dot', tone: 'neutral' }
   }
 )
