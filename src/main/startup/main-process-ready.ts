@@ -1,10 +1,9 @@
-import { ordinaryOwnerBuild } from '../security/ordinary-owner-execution'
 import { initializeMainProcessI18nAndMenu } from './main-window/main-process-i18n-menu'
 import { mainProcessState as state } from './main-process-state'
 import { markHostShuttingDown } from './quit/host-shutdown-state'
 import { initializeReadyFoundation } from './main-process-ready-foundation'
 import { initializeReadyRuntimeServices } from './main-process-ready-runtime'
-import { prepareWorkspaceSandbox } from '../security/workspace-sandbox-guard'
+import { prepareGuardForLaunch } from '../security/launch-guard-preparation'
 import { releaseDesktopActivationAfter } from './serve-launch/serve-desktop-activation'
 import {
   initializeMainProcessRuntimeLaunch,
@@ -14,9 +13,7 @@ import {
 export async function initializeMainProcessReady(
   launchOptions: MainProcessRuntimeLaunchOptions
 ): Promise<void> {
-  if (!ordinaryOwnerBuild()) {
-    void prepareWorkspaceSandbox()
-  }
+  void prepareGuardForLaunch()
   const options: MainProcessRuntimeLaunchOptions = {
     ...launchOptions,
     openMainWindow: releaseDesktopActivationAfter(

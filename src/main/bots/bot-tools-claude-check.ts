@@ -5,8 +5,7 @@ import { claudeLaunchServers } from './bot-tools-claude'
 import type { BotToolsCli } from './bot-tools-host'
 import { noteClaudeMcpConfigRefused } from '../mcp-servers/mcp-agent-problems'
 import type { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
-import { isVerifiedLocalOwnerExecution } from '../security/ordinary-owner-authority'
-import { prepareWorkspaceSandbox } from '../security/workspace-sandbox-guard'
+import { prepareGuardForLaunch } from '../security/launch-guard-preparation'
 import {
   CLAUDE_MCP_CONFIG_FLAG,
   claudeManagedSettingsRefuse
@@ -23,9 +22,7 @@ export async function claudeBotToolProblems(
 ): Promise<Map<string, BotToolProblem>> {
   const servers = tools.servers
   const sandbox = { actsFor: 'owner' as const }
-  if (!isVerifiedLocalOwnerExecution(sandbox)) {
-    await prepareWorkspaceSandbox()
-  }
+  await prepareGuardForLaunch(sandbox)
   // A check let go of while its launch was prepared starts no CLI.
   signal?.throwIfAborted()
   const connection = await openClaudeStreamJsonConnection({

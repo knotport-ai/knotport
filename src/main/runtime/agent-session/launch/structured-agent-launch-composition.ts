@@ -1,10 +1,7 @@
 import { preparedLaunchRoots } from '../../../security/universal-agent-sandbox-roots'
 import { prepareSandboxHostWrites } from '../../../security/owner-host-writable-roots'
-import {
-  isNativeRestrictedExecution,
-  isVerifiedLocalOwnerExecution
-} from '../../../security/ordinary-owner-authority'
-import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
+import { launchNeedsWorkspaceGuard } from '../../../security/ordinary-owner-authority'
+import { prepareGuardForLaunch } from '../../../security/launch-guard-preparation'
 import { restrictGithubBroker } from '../../../security/workspace-github-broker-launch'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import {
@@ -232,15 +229,12 @@ export function composeStructuredLaunch<L>(
     })
     const program = sandbox?.agentCommand ?? sandbox?.agentId ?? definition.agent
     const [roots, hostWrites] =
-      sandbox &&
-      process.platform !== 'win32' &&
-      !isVerifiedLocalOwnerExecution(sandbox) &&
-      !isNativeRestrictedExecution(sandbox)
+      sandbox && process.platform !== 'win32' && launchNeedsWorkspaceGuard(sandbox)
         ? await Promise.all([
             preparedLaunchRoots(child.env, [cliRuntimeCommand, program, 'node', 'uv']),
             prepareSandboxHostWrites({ ...sandbox, sessionId: identity.sessionId }, child.env),
             // The spawn is synchronous and accepts only a guard already checked here.
-            prepareWorkspaceSandbox()
+            prepareGuardForLaunch(sandbox)
           ])
         : [[], undefined]
     admittedRecord(definition, sources.store, identity.sessionId)

@@ -1,6 +1,9 @@
 import type { AgentSessionUnavailable } from '../../../shared/agent-session/failures/agent-session-availability'
 import { AgentModelCatalogUnavailableError } from './agent-model-catalog-unavailable'
-import { isAgentSessionPreSpawnError } from '../agent-session-wire/providers/structured-agent-session-adapter-errors'
+import {
+  AgentSessionAcquisitionRefusal,
+  isAgentSessionPreSpawnError
+} from '../agent-session-wire/providers/structured-agent-session-adapter-errors'
 
 // Probes and Command lookups establish chat unavailability; live listings cannot replace it.
 
@@ -19,6 +22,28 @@ export function agentModelCatalogProbeUnavailability(
   return error instanceof AgentModelCatalogUnavailableError
     ? error.unavailable
     : agentModelCatalogCommandRefusal(error)
+}
+
+/** Names why a listing failed for the log. Provider messages can hold paths and command output. */
+function agentModelCatalogFailureKind(error: unknown): string {
+  if (error instanceof AgentSessionAcquisitionRefusal || isAgentSessionPreSpawnError(error)) {
+    return `launch refused (${error.reason ?? 'unspecified'})`
+  }
+  if (!(error instanceof Error)) {
+    return 'unknown error'
+  }
+  const code = 'code' in error && typeof error.code === 'string' ? ` ${error.code}` : ''
+  return `${error.name}${code}`
+}
+
+/** The picker keeps its built-in or last rows after a failure, so the log says the listing did not
+ *  run. A missing CLI or sign-in already has its own notice. */
+export function logAgentModelCatalogFailure(agent: string, error: unknown): void {
+  if (!agentModelCatalogProbeUnavailability(error)) {
+    console.warn(
+      `[agent-model-catalog] Could not list ${agent} models: ${agentModelCatalogFailureKind(error)}`
+    )
+  }
 }
 
 /** Cancelled or folderless probes establish nothing about account health and are not cached. */
