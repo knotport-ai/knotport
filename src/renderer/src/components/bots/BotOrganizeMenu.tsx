@@ -7,7 +7,6 @@ import {
   Clock,
   FolderOpen,
   Inbox,
-  Hourglass,
   MessageSquare,
   Pin,
   ChevronRight,
@@ -19,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotRpc } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
@@ -117,7 +117,7 @@ export function BotOrganizeMenu({ bot }: { bot: Bot }) {
   ] as const
   const filters = [
     ['all', Inbox, t('bots.topics.all', 'All')],
-    ['attention', Hourglass, t('bots.topics.attention', 'Needs attention')],
+    ['attention', AgentQuestionIcon, t('bots.topics.attention', 'Needs attention')],
     ['unread', MessageSquare, t('bots.chats.unread', 'Unread')],
     ['pinned', Pin, t('bots.topics.pinned', 'Pinned')]
   ] as const
@@ -206,7 +206,7 @@ export function BotOrganizeMenu({ bot }: { bot: Bot }) {
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-3.5 text-current" />
                 {label}
                 {filter === key ? <Check className="ml-auto size-3.5" /> : null}
               </Button>

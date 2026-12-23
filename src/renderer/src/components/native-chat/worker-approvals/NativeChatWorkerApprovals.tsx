@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
-import { CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import {
@@ -12,6 +11,7 @@ import {
 import { useWorkerDockStructuralValue } from '../tools/tasks/dock/NativeChatWorkerDockFrame'
 import { useNativeChatViewState } from '../pane/ownership/native-chat-view-memory'
 import { toast } from 'sonner'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
@@ -253,7 +253,7 @@ export function NativeChatWorkerApprovalStack({
       {shown ? (
         <div data-native-chat-worker-approval={shown.approval.approvalId}>
           <div className="flex min-h-8 items-center gap-2 px-4 pt-1 text-xs text-chat-warning">
-            <CircleHelp className="size-4" />
+            <BotItemStatusGlyph status="needs_you" size="menu" inheritColor />
             <span>
               {t(
                 'components.native-chat.workerDock.waitingOnYouName',
@@ -292,7 +292,12 @@ export function NativeChatWorkerApprovalStack({
                 data-native-chat-worker-question-summary={entry.approval.approvalId}
                 className="flex h-11 min-w-0 shrink-0 scroll-mt-11 items-center gap-2 px-4 text-xs"
               >
-                <CircleHelp aria-hidden="true" className="size-4 shrink-0 text-chat-warning" />
+                <BotItemStatusGlyph
+                  status="needs_you"
+                  size="menu"
+                  inheritColor
+                  className="text-chat-warning"
+                />
                 <span className="min-w-0 flex-1 truncate">
                   {entry.worker.label} · {entry.approval.summary.title}
                 </span>

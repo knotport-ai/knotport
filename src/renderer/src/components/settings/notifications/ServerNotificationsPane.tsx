@@ -1,4 +1,5 @@
-import { Bot, MessageCircleQuestion, Siren } from 'lucide-react'
+import { Bot, Siren } from 'lucide-react'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { HostNotificationSettings } from '../../../../../shared/notifications/notification-settings-types'
@@ -101,7 +102,7 @@ export function ServerNotificationsPane({
         onToggle={() => toggle('agentTaskComplete')}
       />
       <NotificationSettingToggle
-        icon={<MessageCircleQuestion className="size-4" />}
+        icon={<BotItemStatusGlyph status="needs_you" size="menu" inheritColor />}
         label={t('auto.components.settings.NotificationsPane.05f5c5ab50', 'Agent needs input')}
         description={t(
           'auto.components.settings.NotificationsPane.e1b1724793',

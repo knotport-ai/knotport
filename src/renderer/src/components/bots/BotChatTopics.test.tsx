@@ -168,6 +168,13 @@ it('keeps the chevron independent, switches view and filters, and dispatches org
   fireEvent.click(topicButton)
   await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('true'))
   fireEvent.click(screen.getByText('By time'))
+  const attention = screen.getByRole('button', { name: 'Needs attention' })
+  // The Needs you hand, in the menu's own text color like its sibling filters.
+  const hand = attention.querySelector<SVGElement>('svg[data-bot-item-status="needs_you"]')
+  expect(hand?.getAttribute('class')).toContain('text-current')
+  expect(hand?.getAttribute('class')).not.toContain('text-agent-question')
+  expect(hand?.style.color).toBe('')
+  expect(attention.querySelector('svg.lucide-hourglass')).toBeNull()
   for (const name of ['Needs attention', 'Unread', 'Pinned', 'All']) {
     const action = screen.getByRole('button', { name })
     expect(action.dataset.variant).toBe('neutral-option')

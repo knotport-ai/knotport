@@ -1,7 +1,8 @@
-import { Circle, CircleHelp, House, Laptop, Loader2, Pause, Server, Unplug } from 'lucide-react'
+import { Circle, House, Laptop, Loader2, Pause, Server, Unplug } from 'lucide-react'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useBotHomeStatus } from './use-bot-home-status'
 import { useBotOthersWorkScope } from '@/lib/bot-own-work'
@@ -138,7 +139,7 @@ export function BotHoverDetails({
                     />
                   </span>
                 ) : liveStatus === 'permission' ? (
-                  <CircleHelp className="size-3 shrink-0 text-agent-question" aria-hidden />
+                  <AgentQuestionIcon className="size-3" />
                 ) : (
                   <StatusIndicator status={liveStatus} showTooltip={false} aria-hidden />
                 )}
