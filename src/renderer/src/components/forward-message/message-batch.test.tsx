@@ -161,6 +161,27 @@ describe('forward record', () => {
     expect(dialog.textContent).toContain('The very end')
     expect(dialog.textContent).not.toMatch(/\*\*|`|\|/)
   })
+  it('gives each sender one name color, the same in the card and the record', async () => {
+    const messages = [
+      first,
+      last,
+      { ...first, id: 'c' },
+      { ...first, id: 'd', authorName: 'Scout' }
+    ]
+    const unit = forwardUnits({ ...batch, messages }, false, '')![0]
+    const forwarded = parseForwardedMessage(unit.text, unit.metadata)!
+    render(<ForwardedMessageCard forwarded={forwarded} variant="standalone-peer" />)
+    const card = screen.getByRole('button', { name: /Forwarded record/ })
+    const color = (name: Element) => /text-group-sender-name-\d/.exec(name.className)?.[0]
+    const cardColors = [...card.querySelectorAll('b')].map(color)
+    fireEvent.click(card)
+    const dialog = await screen.findByRole('dialog')
+    const [ana, leo, anaAgain, scout] = [...dialog.querySelectorAll('article > b')].map(color)
+    expect(new Set([ana, leo, scout]).size).toBe(3)
+    expect([ana, leo, scout]).not.toContain(undefined)
+    expect(anaAgain).toBe(ana)
+    expect(cardColors).toEqual([ana, leo])
+  })
   it('sends individual messages with one note and no source identifiers', () => {
     const units = forwardUnits(batch, true, 'Review')
     expect(units).toHaveLength(2)

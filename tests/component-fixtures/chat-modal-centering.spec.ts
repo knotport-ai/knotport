@@ -50,6 +50,12 @@ for (const viewport of VIEWPORTS) {
     const body = dialog.locator('[data-forward-record-body]')
     await expect(dialog.locator('table')).toHaveCount(2)
     await expect(body).not.toContainText(/\*\*|`|\|---/)
+    const names = await dialog
+      .locator('article > b')
+      .evaluateAll((all) => all.map((name) => getComputedStyle(name).color))
+    expect(names).toHaveLength(4)
+    expect(names.slice(2)).toEqual(names.slice(0, 2))
+    expect(names[0]).not.toBe(names[1])
     await expect(body).toBeFocused()
     await page.keyboard.press('End')
     await expect(body.getByText('最后一条消息完整显示。')).toBeInViewport({ ratio: 1 })

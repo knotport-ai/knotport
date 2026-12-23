@@ -1,10 +1,12 @@
 import { ForwardedMarkdown } from './ForwardedMarkdown'
 import { RecordMedia } from './RecordMedia'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ChevronRight, Forward, Paperclip } from 'lucide-react'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { cn } from '@/lib/class-names'
+import { buildSenderNameClasses } from '../bots/rail/group-rail-sender-color'
 import { messageTime, type ForwardRecord } from './message-batch'
 
 const clockOptions = { timeStyle: 'short' } satisfies Intl.DateTimeFormatOptions
@@ -21,6 +23,10 @@ export function ForwardRecordCard({
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const count = record.entries.length
+  const nameClasses = useMemo(
+    () => buildSenderNameClasses(record.entries.map((entry) => entry.authorName)),
+    [record.entries]
+  )
   const title = source || t('batch.record', 'Forwarded record')
   return (
     <>
@@ -35,7 +41,9 @@ export function ForwardRecordCard({
         <strong className="mb-1 block truncate text-sm font-semibold">{title}</strong>
         {record.entries.slice(0, 2).map((entry) => (
           <small key={entry.sequence} className="flex items-center gap-2 leading-5">
-            <b className="max-w-24 truncate font-medium text-foreground">{entry.authorName}</b>
+            <b className={cn('max-w-24 truncate font-medium', nameClasses.get(entry.authorName))}>
+              {entry.authorName}
+            </b>
             <span className="flex-1 truncate">{entry.body || entry.media?.[0]?.name}</span>
             {!!entry.media?.length && (
               <span className="flex max-w-32 items-center gap-1">
@@ -71,7 +79,8 @@ export function ForwardRecordCard({
           >
             {record.entries.map((entry) => (
               <article key={entry.sequence} className="break-words">
-                <b>{entry.authorName}</b> <small>{messageTime(entry.timestamp)}</small>
+                <b className={nameClasses.get(entry.authorName)}>{entry.authorName}</b>{' '}
+                <small>{messageTime(entry.timestamp)}</small>
                 {entry.body && (
                   <div className="mt-1 min-w-0 select-text">
                     <ForwardedMarkdown content={entry.body} />

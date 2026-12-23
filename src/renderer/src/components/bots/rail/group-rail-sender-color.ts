@@ -95,6 +95,17 @@ export const GROUP_RAIL_MEMBER_PALETTE: readonly GroupRailSenderColor[] = [
   }
 ] as const
 
+/** The palette's hues as name text, by `hueIndex`. */
+const SENDER_NAME_CLASSES = [
+  'text-group-sender-name-0',
+  'text-group-sender-name-1',
+  'text-group-sender-name-2',
+  'text-group-sender-name-3',
+  'text-group-sender-name-4',
+  'text-group-sender-name-5',
+  'text-group-sender-name-6'
+] as const
+
 /** FNV-1a 32-bit hash for deterministic per-sender hue assignment. */
 export function hashGroupSenderId(senderId: string): number {
   let hash = 0x811c9dc5
@@ -164,4 +175,15 @@ export function getGroupSenderColor(
     return BOT_COLOR
   }
   return GROUP_RAIL_MEMBER_PALETTE[hashGroupSenderHueIndex(senderId)]!
+}
+
+/** Name text colors for senders known only by name, as in a forwarded record. Nothing there marks a
+ *  bot, so every sender takes a hue. */
+export function buildSenderNameClasses(names: readonly string[]): ReadonlyMap<string, string> {
+  const colors = buildGroupSenderColorMap(
+    names.map((name) => ({ senderId: name, senderRole: 'member' }))
+  )
+  return new Map(
+    Array.from(colors, ([name, color]) => [name, SENDER_NAME_CLASSES[color.hueIndex ?? 0]!])
+  )
 }

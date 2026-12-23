@@ -314,6 +314,14 @@
   --color-group-rail-hue-4: var(--group-rail-hue-4);
   --color-group-rail-hue-5: var(--group-rail-hue-5);
   --color-group-rail-hue-6: var(--group-rail-hue-6);
+  /* The rail hues as name text: pulled toward the ink to stay readable at body size. */
+  --color-group-sender-name-0: color-mix(in srgb, var(--group-rail-hue-0) 85%, var(--foreground));
+  --color-group-sender-name-1: color-mix(in srgb, var(--group-rail-hue-1) 85%, var(--foreground));
+  --color-group-sender-name-2: color-mix(in srgb, var(--group-rail-hue-2) 85%, var(--foreground));
+  --color-group-sender-name-3: color-mix(in srgb, var(--group-rail-hue-3) 85%, var(--foreground));
+  --color-group-sender-name-4: color-mix(in srgb, var(--group-rail-hue-4) 85%, var(--foreground));
+  --color-group-sender-name-5: color-mix(in srgb, var(--group-rail-hue-5) 85%, var(--foreground));
+  --color-group-sender-name-6: color-mix(in srgb, var(--group-rail-hue-6) 85%, var(--foreground));
   --color-annotation-highlight: var(--annotation-highlight);
   --color-search-match: var(--markdown-search-match);
   --shadow-floating: 0 10px 24px rgb(0 0 0 / 0.18);
