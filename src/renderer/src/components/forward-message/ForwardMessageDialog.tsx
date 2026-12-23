@@ -344,7 +344,7 @@ export function ForwardMessageDialog({
         </DialogHeader>
 
         <div className="rounded-xl bg-muted/50 px-3 py-2 dark:bg-muted/40">
-          <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-callout-note">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-chat-mention-ink">
             <ForwardedSourceAvatar
               forwarded={{
                 senderName: payload.senderName ?? null,

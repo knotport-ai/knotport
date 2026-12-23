@@ -54,8 +54,8 @@ export function ConversationPinnedBar({
         onClick={() => onJumpToMessage(current.id)}
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md py-0.5 text-left outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
       >
-        <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-primary/80" aria-hidden />
-        <Pin className="size-3 shrink-0 text-primary/80" aria-hidden />
+        <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-theme-accent-ink" aria-hidden />
+        <Pin className="size-3 shrink-0 text-theme-accent-ink" aria-hidden />
         <span className="shrink-0 text-[11px] font-medium text-foreground">
           {total > 1
             ? t('conversations.pinnedBar.labelCount', 'Pinned {{index}} of {{total}}', {

@@ -279,7 +279,7 @@ export function UnifiedGroupReplyBanner({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="mb-1 flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-2.5 py-1.5 text-2xs text-muted-foreground">
+    <div className="mb-1 flex items-center justify-between gap-2 rounded-lg bg-chat-quote-surface px-2.5 py-1.5 text-2xs text-chat-bubble-muted">
       <span className="min-w-0 truncate">
         {t('people.chat.replyingTo', 'Replying to')}: {body}
       </span>

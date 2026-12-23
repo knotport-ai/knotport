@@ -66,7 +66,9 @@ export function PrivateFileAttachmentCard({
         <div
           className={cn(
             'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg',
-            isError ? 'bg-destructive/10 text-destructive' : 'bg-surface-inner text-badge-neutral'
+            isError
+              ? 'bg-destructive/10 text-destructive'
+              : 'bg-chat-mention-surface text-chat-mention-ink'
           )}
         >
           {isError ? (
@@ -87,7 +89,7 @@ export function PrivateFileAttachmentCard({
             <div className="mt-2 space-y-1">
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-primary transition-[width] duration-150"
+                  className="h-full rounded-full bg-theme-accent transition-[width] duration-150"
                   style={{ width: `${Math.max(5, Math.min(100, item.progressPercent))}%` }}
                 />
               </div>

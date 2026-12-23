@@ -135,15 +135,15 @@ function ReplyStripRow({
       ref={ref}
       role="group"
       aria-label={words.label}
-      className="mb-1.5 flex min-w-0 items-center gap-1.5 rounded-lg bg-muted/70 py-1 pr-1 pl-2 text-xs text-muted-foreground"
+      className="mb-1.5 flex min-w-0 items-center gap-1.5 rounded-lg bg-chat-quote-surface py-1 pr-1 pl-2 text-xs text-chat-bubble-muted"
     >
-      <Reply aria-hidden className="size-3.5 shrink-0" />
+      <Reply aria-hidden className="size-3.5 shrink-0 text-theme-accent-ink" />
       {/* One sentence, so each language orders "Replying to" and the name its own way. */}
       <span className="shrink-0">
         <Trans
           i18n={i18n}
           defaults={words.heading}
-          components={{ name: <span className="font-medium text-foreground" /> }}
+          components={{ name: <span className="font-medium text-chat-mention-ink" /> }}
         />
       </span>
       {!linked ? (
@@ -168,7 +168,7 @@ function ReplyStripRow({
             }
           }}
           className={cn(
-            'group/snip flex min-w-0 flex-1 items-center gap-1 rounded-sm text-left text-muted-foreground',
+            'group/snip flex min-w-0 flex-1 items-center gap-1 rounded-sm text-left text-chat-bubble-muted',
             'hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
           )}
         >

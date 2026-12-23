@@ -76,6 +76,7 @@ export function NativeChatBotMentionPill({
     )
   const pill = (trailing?: React.ReactNode) => (
     <NativeChatPromptPill
+      mention
       icon={state === 'missing' ? BotOff : Bot}
       avatar={target?.avatar}
       label={name}

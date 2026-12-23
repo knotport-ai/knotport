@@ -414,7 +414,7 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
       fireEvent.click(quoteHeader)
       const targetRow = container.querySelector(`[data-native-chat-message-id="${msg1.clientId}"]`)!
       expect(targetRow.getAttribute('data-message-highlighted')).toBe('true')
-      expect(targetRow.className).toContain('bg-callout-note/[0.09]')
+      expect(targetRow.className).toContain('bg-theme-accent/[0.09]')
       expect(targetRow.className).toContain('transition-colors')
       expect(targetRow.className).toContain('duration-700')
       expect(targetRow.className).toContain('rounded-lg')
@@ -425,7 +425,7 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
         vi.advanceTimersByTime(1700)
       })
       expect(targetRow.getAttribute('data-message-highlighted')).toBeNull()
-      expect(targetRow.className).not.toContain('bg-callout-note/[0.09]')
+      expect(targetRow.className).not.toContain('bg-theme-accent/[0.09]')
     } finally {
       vi.useRealTimers()
     }
@@ -863,7 +863,7 @@ describe('Full message context menu, Quote, Open discussion, Pin, Select, Report
     fireEvent.click(privateQuoteHeader)
     const privateTarget = container.querySelector('[data-native-chat-message-id="pm-1"]')!
     expect(privateTarget.getAttribute('data-message-highlighted')).toBe('true')
-    expect(privateTarget.className).toContain('bg-callout-note/[0.09]')
+    expect(privateTarget.className).toContain('bg-theme-accent/[0.09]')
     expect(privateTarget.className).not.toMatch(/\bring-1\b|\bring-primary\b|\bborder\b/)
 
     // Opening a discussion on pm-1 shows ThreadAnchorBanner, and returning renders inline discussion link on pm-1.

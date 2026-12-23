@@ -286,7 +286,7 @@ export function ForwardedMessageCard({
       ? 'min-w-0 max-w-full'
       : variant === 'standalone-own'
         ? 'min-w-0 max-w-full rounded-2xl bg-chat-user-surface px-3.5 py-2 text-chat-foreground-strong'
-        : 'min-w-0 max-w-full rounded-2xl bg-muted/65 px-3.5 py-2 text-chat-foreground dark:bg-muted/40'
+        : 'min-w-0 max-w-full rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-chat-foreground'
 
   return (
     <div data-forwarded-message-card="" className={cn(bubbleSurfaceClass, className)}>
@@ -297,7 +297,7 @@ export function ForwardedMessageCard({
       ) : null}
       <div
         data-forwarded-message-header=""
-        className="mb-1 flex min-w-0 items-center gap-1.5 text-xs font-medium leading-tight text-callout-note"
+        className="mb-1 flex min-w-0 items-center gap-1.5 text-xs font-medium leading-tight text-chat-mention-ink"
       >
         <span className="shrink-0">
           {primaryName
@@ -313,7 +313,7 @@ export function ForwardedMessageCard({
             />
             <span
               data-forwarded-sender-name=""
-              className="truncate font-semibold text-callout-note"
+              className="truncate font-semibold text-chat-mention-ink"
             >
               {primaryName}
             </span>

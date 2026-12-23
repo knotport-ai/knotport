@@ -197,7 +197,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       }
       disabled={sendDisabled || (stops && isStopping)}
       onClick={handleCriticalAction}
-      variant={stops ? 'secondary' : 'default'}
+      variant={stops ? 'secondary' : 'theme-accent'}
     >
       {stops ? (
         <Square className="size-3.5 fill-current" />

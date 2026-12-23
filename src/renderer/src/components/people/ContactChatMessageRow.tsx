@@ -242,7 +242,7 @@ function ContactChatMessageRowView({
               message.senderKind === 'bot' ? (
                 <div
                   data-bot-markdown-body=""
-                  className="min-w-0 max-w-full select-text rounded-2xl bg-muted/65 px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground dark:bg-muted/40"
+                  className="min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground"
                 >
                   {quote ? (
                     <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
@@ -258,7 +258,7 @@ function ContactChatMessageRowView({
                   />
                 </div>
               ) : (
-                <div className="min-w-0 max-w-full select-text rounded-2xl bg-muted/65 px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground dark:bg-muted/40">
+                <div className="min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground">
                   {quote ? (
                     <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
                   ) : null}
@@ -355,7 +355,7 @@ function ContactChatMessageRowView({
               variant="own"
               firstHeader={
                 quote && !hasBody ? (
-                  <MessageQuoteHeader quote={quote} isOwn onJumpToMessage={onJumpToMessage} />
+                  <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
                 ) : undefined
               }
             />
@@ -369,7 +369,7 @@ function ContactChatMessageRowView({
             ) : hasBody ? (
               <div className="min-w-0 max-w-full select-text rounded-2xl bg-chat-user-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground-strong">
                 {quote ? (
-                  <MessageQuoteHeader quote={quote} isOwn onJumpToMessage={onJumpToMessage} />
+                  <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
                 ) : null}
                 {renderBody(message.body)}
               </div>

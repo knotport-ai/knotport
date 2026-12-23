@@ -325,7 +325,7 @@ describe('Forwarded message parsing and unified card rendering', () => {
     expect(card?.className).not.toContain('border-l-2')
 
     const header = container.querySelector<HTMLElement>('[data-forwarded-message-header]')
-    expect(header?.className).toContain('text-callout-note')
+    expect(header?.className).toContain('text-chat-mention-ink')
     expect(header?.className).toContain('text-xs')
     expect(header?.className).not.toContain('bg-callout-note')
     expect(header?.className).not.toContain('border-b')

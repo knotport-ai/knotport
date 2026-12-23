@@ -33,6 +33,9 @@ const badgeVariants = cva(
         warning: 'bg-status-wash text-badge-warning',
         promptPill:
           'max-w-full bg-status-wash px-1.5 py-0 align-baseline text-badge-neutral data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground data-[muted=true]:opacity-70',
+        // A bot picked under `@` in a composer: the mention wash and ink every chat mention wears.
+        mentionPill:
+          'max-w-full bg-chat-mention-surface px-1.5 py-0 align-baseline text-chat-mention-ink data-[selected=true]:bg-theme-accent-fill data-[selected=true]:text-theme-accent-foreground data-[muted=true]:opacity-70',
         chatSender:
           'h-5 max-w-full bg-status-wash px-2 text-2xs font-normal text-badge-neutral [button&]:cursor-pointer [button&]:hover:bg-status-wash-hover',
         chatContextSender:

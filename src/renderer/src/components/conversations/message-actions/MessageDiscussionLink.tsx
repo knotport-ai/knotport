@@ -98,7 +98,7 @@ export function MessageDiscussionLink({
         onOpenDiscussion(thread.id)
       }}
       className={cn(
-        'group/thread-link mt-1 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] leading-4 font-medium text-callout-note/90 transition-colors hover:bg-callout-note/10 hover:text-callout-note focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+        'group/thread-link mt-1 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] leading-4 font-medium text-chat-mention-ink transition-colors hover:bg-chat-mention-surface focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
         align === 'right' ? 'self-end' : 'self-start'
       )}
     >

@@ -21,7 +21,7 @@
   --holiday-bank-mask: #ffffff;
   --holiday-glint: #ffffff;
   --holiday-glint-glow: rgba(92, 152, 240, 0.95);
-  --holiday-switch-on: rgba(37, 99, 235, 0.82);
+  --holiday-switch-on: color-mix(in srgb, var(--chat-accent-ink) 82%, transparent);
   /* The strip under the card: just the dock's bottom margin, or the context row above it too. */
   --holiday-strip: 16px;
 
@@ -43,7 +43,7 @@
   --holiday-bank-shine: rgba(255, 255, 255, 0.75);
   --holiday-glint: #ffffff;
   --holiday-glint-glow: rgba(150, 200, 255, 0.95);
-  --holiday-switch-on: rgba(186, 222, 255, 0.9);
+  --holiday-switch-on: color-mix(in srgb, var(--chat-accent-ink) 90%, transparent);
 }
 .composer-holiday {
   /* Behind the row (the composer column isolates it, so it never drops behind the pane). */

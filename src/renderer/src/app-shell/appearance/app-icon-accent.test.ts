@@ -203,8 +203,8 @@ describe('app icon accents: contrast', () => {
   })
 
   it('paints composer mentions in the accent ink over the accent wash', () => {
-    expect(COMPOSER_MENTION_HIGHLIGHT_CLASS).toContain('text-theme-accent-ink')
-    expect(COMPOSER_MENTION_HIGHLIGHT_CLASS).toContain('bg-theme-accent/14')
+    expect(COMPOSER_MENTION_HIGHLIGHT_CLASS).toContain('text-chat-mention-ink')
+    expect(COMPOSER_MENTION_HIGHLIGHT_CLASS).toContain('bg-chat-mention-surface')
     expect(COMPOSER_MENTION_HIGHLIGHT_CLASS).not.toContain('callout-note')
   })
 })
@@ -219,6 +219,8 @@ describe('app icon accents: semantic colors never follow the icon', () => {
     '--color-theme-accent-ink',
     '--color-theme-accent-fill',
     '--color-theme-accent-fill-hover',
+    '--chat-accent',
+    '--chat-accent-ink',
     '--chat-link',
     '--chat-selection-surface'
   ])

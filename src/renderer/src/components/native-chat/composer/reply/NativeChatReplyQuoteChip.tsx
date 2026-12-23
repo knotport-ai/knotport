@@ -35,13 +35,13 @@ export function NativeChatReplyQuoteChip({
   return (
     <div
       className={cn(
-        'mb-1.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground',
+        'mb-1.5 flex min-w-0 items-center gap-1.5 rounded-md bg-chat-quote-surface px-2 py-1 text-xs text-chat-bubble-muted',
         className
       )}
       title={quote.excerpt}
     >
-      <Reply aria-hidden className="size-3 shrink-0" />
-      <span className="shrink-0">{repliedToLabel(quote, t)}</span>
+      <span className="h-3.5 w-[2.5px] shrink-0 rounded-full bg-theme-accent-ink" aria-hidden />
+      <span className="shrink-0 font-medium text-chat-mention-ink">{repliedToLabel(quote, t)}</span>
       <span aria-hidden>·</span>
       <span ref={measureExcerpt} className="min-w-0 truncate">
         {firstLine(quote.excerpt)}
@@ -58,12 +58,15 @@ export function NativeChatReplyQuoteFull({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="mt-1.5 border-l-2 border-border pl-2 text-xs text-muted-foreground">
-      <div className="flex items-center gap-1">
-        <Reply aria-hidden className="size-3 shrink-0" />
-        <span>{repliedToLabel(quote, t)}</span>
+    <div className="mt-1.5 flex gap-2 rounded-md bg-chat-quote-surface px-2 py-1 text-xs text-chat-bubble-muted">
+      <span className="w-[2.5px] shrink-0 rounded-full bg-theme-accent-ink" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1 font-medium text-chat-mention-ink">
+          <Reply aria-hidden className="size-3 shrink-0" />
+          <span>{repliedToLabel(quote, t)}</span>
+        </div>
+        <p className="mt-0.5 whitespace-pre-wrap break-words">{quote.excerpt}</p>
       </div>
-      <p className="mt-0.5 whitespace-pre-wrap break-words">{quote.excerpt}</p>
     </div>
   )
 }

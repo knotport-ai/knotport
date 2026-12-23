@@ -15,6 +15,7 @@ import {
   type ColorProbe
 } from './plugin-theme-tokens'
 import { CHAT_SELECTION_MIX_TOKEN, chatSelectionMix } from './chat-selection-mix'
+import { neutralChatUserBubbleTokens } from './chat-bubble-tint'
 import { chromeSeamBorderTokens } from './chrome-seam-borders'
 import { CHAT_HINT_MIX_TOKEN, chatHintMix } from './chat-hint-mix'
 import { noticeSurfaceTokens } from './notice-surface-tokens'
@@ -247,6 +248,7 @@ function paintPluginTokens(
         }
       : {}),
     [HOST_PILL_OUTLINE_MIX_TOKEN]: `${hostPillOutlineMix(safe, base, builtIns, probe)}%`,
+    ...neutralChatUserBubbleTokens(base),
     [CHAT_SELECTION_MIX_TOKEN]: `${chatSelectionMix(safe, base, builtIns, probe)}%`,
     [CHAT_HINT_MIX_TOKEN]: `${chatHintMix(safe, base, builtIns, probe)}%`,
     ...tabContrastTokens(safe, base, builtIns, probe),

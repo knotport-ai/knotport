@@ -106,7 +106,7 @@ export function DirectChatBotMentionPopover({
                         'shrink-0 rounded-md px-1.5 py-0.5 text-3xs font-medium',
                         candidate.isOwn
                           ? 'bg-muted text-muted-foreground'
-                          : 'bg-callout-note/12 text-callout-note'
+                          : 'bg-chat-mention-surface text-chat-mention-ink'
                       )}
                     >
                       {candidate.isOwn ? t('people.chat.you', 'You') : candidate.ownerName}
