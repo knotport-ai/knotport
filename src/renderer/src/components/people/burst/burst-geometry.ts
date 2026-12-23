@@ -1,4 +1,5 @@
 // Reads where a burst's bubbles and words sit at rest, relative to the burst itself.
+import { glideOffsetOf } from '../../conversations/delete-motion/transcript-glide'
 
 export type Box = { x: number; y: number; w: number; h: number }
 export type Corners = readonly [number, number, number, number]
@@ -70,10 +71,13 @@ export function endRowEntrances(root: HTMLElement): void {
 }
 
 export function readExpandedLayout(root: HTMLElement): BubbleLayout[] {
-  const origin = root.getBoundingClientRect()
+  const { x, y, width, height } = root.getBoundingClientRect()
+  const rootGlide = glideOffsetOf(root)
   return [...root.querySelectorAll<HTMLElement>(':scope > [data-contact-message]')].flatMap(
     (row) => {
       const bubble = row.querySelector<HTMLElement>('[data-chat-bubble]')
+      // A row closing a deleted message's gap is still drawn off its place.
+      const origin = new DOMRect(x, y + glideOffsetOf(row) - rootGlide, width, height)
       const layout = bubble ? readBubble(bubble, origin) : null
       return layout ? [layout] : []
     }

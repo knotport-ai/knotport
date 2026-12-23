@@ -1,7 +1,7 @@
 // Short messages sent in a row in a 1:1 chat: one burst folded into a bubble, and live sending. A
 // `fixture-burst-send` window event adds a message, which the motion spec uses. Everyone and every
 // message here is synthetic.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import {
   ClientMessageIdSchema,
@@ -70,6 +70,7 @@ function BurstChat(): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
   const [messages, setMessages] = useState<MessageView[]>([...HISTORY, ...RECEIVED])
+  const [hidden, setHidden] = useState<readonly string[]>([])
   useEffect(() => {
     const onSend = (event: Event): void => {
       if (!(event instanceof CustomEvent)) {
@@ -78,9 +79,23 @@ function BurstChat(): React.JSX.Element {
       const { body, mine } = event.detail
       setMessages((before) => [...before, message(100 + before.length, mine, body, Date.now())])
     }
+    // Takes the messages with these texts out, and puts every other one back in its place.
+    const onHide = (event: Event): void => {
+      if (event instanceof CustomEvent) {
+        setHidden(event.detail)
+      }
+    }
     window.addEventListener('fixture-burst-send', onSend)
-    return () => window.removeEventListener('fixture-burst-send', onSend)
+    window.addEventListener('fixture-burst-hide', onHide)
+    return () => {
+      window.removeEventListener('fixture-burst-send', onSend)
+      window.removeEventListener('fixture-burst-hide', onHide)
+    }
   }, [])
+  const visible = useMemo(
+    () => messages.filter((entry) => !hidden.includes(entry.body)),
+    [hidden, messages]
+  )
   return (
     <TooltipProvider>
       <div className="native-chat-appearance relative flex h-[560px] flex-col bg-chat-pane text-chat-foreground">
@@ -89,7 +104,7 @@ function BurstChat(): React.JSX.Element {
           stickToBottomRef={stickToBottomRef}
           hasMore={false}
           loadingEarlier={false}
-          messages={messages}
+          messages={visible}
           activeRuns={[]}
           conversation={null}
           ownBots={[]}

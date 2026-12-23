@@ -24,6 +24,7 @@ export function useBurstFold(
   { keepOpen, opened }: { keepOpen: boolean; opened: boolean }
 ): { foldable: boolean; folded: boolean; setFolded: (folded: boolean) => void } {
   const burstId = parts[0]!.clientId
+  const idsKey = parts.map((part) => part.clientId).join(' ')
   const lastId = parts.at(-1)!.clientId
   const foldable = parts.length >= BURST_UI_FOLD_MIN_MESSAGES
   const [settled, setSettled] = useState(() => isSettled(parts))
@@ -41,10 +42,11 @@ export function useBurstFold(
 
   const setFolded = useCallback(
     (folded: boolean) => {
-      rememberExpansion(burstId, !folded)
+      // Under every message, because a burst goes by the next one's ID once its first is deleted.
+      idsKey.split(' ').forEach((id) => rememberExpansion(id, !folded))
       setChoice(!folded)
     },
-    [burstId]
+    [idsKey]
   )
   // Whatever led the reader to one message inside leaves the burst open afterwards.
   if (opened && foldable && choice !== true) {

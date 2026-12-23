@@ -103,6 +103,17 @@ it('raises a new message and slides the transcript up to make room', () => {
   expect(animate.mock.calls[1]![1].duration).toBe(280)
 })
 
+it('gives a message that comes back no second entrance', () => {
+  const first = entry('1')
+  const second = entry('2')
+  const view = render(<Transcript messages={[first, second]} />)
+  view.rerender(<Transcript messages={[first]} />)
+  view.rerender(<Transcript messages={[first, second]} />)
+  expect(animate).not.toHaveBeenCalled()
+  view.rerender(<Transcript messages={[first, second, entry('3')]} />)
+  expect(animated()).toEqual(['column', '3'])
+})
+
 it("holds a bot's name still while its reply rises", () => {
   const first = entry('1')
   const view = render(<Transcript messages={[first]} following={false} />)

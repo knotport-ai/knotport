@@ -18,6 +18,7 @@ import type { DelegationView } from '../../../../shared/conversations/delegation
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import { captionlessAttachmentText } from '../conversations/attachment-preview-text'
+import { useTranscriptExitMotion } from '../conversations/delete-motion/use-transcript-exit-motion'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import { delegationDiscussionStatus } from '../people/delegations/discussion-status'
 import { useStableRowHandlers } from '../people/use-stable-row-handlers'
@@ -41,6 +42,8 @@ import {
 
 const NO_ENDED_RUNS: readonly EndedAgentRunView[] = []
 const NOOP = (): void => {}
+
+const messageId = (message: MessageView): string => message.clientId
 
 export function UnifiedGroupTranscript({
   group,
@@ -186,6 +189,13 @@ export function UnifiedGroupTranscript({
     virt.transcriptWindow.programmaticScrollMarks,
     virt.cancelReveal
   )
+  const exitMotion = useTranscriptExitMotion({
+    scrollRef,
+    transcriptKey: virt.resolvedResetKey,
+    messages: virt.visibleMessages,
+    messageId,
+    remeasureRows: virt.transcriptWindow.remeasureRows
+  })
   useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
   const motionMessages = useBurstMotionMessages(
     virt.visibleMessages,
@@ -228,6 +238,7 @@ export function UnifiedGroupTranscript({
   const transcript = (
     <div className="relative min-h-0 flex-1 [--native-chat-find-top-inset:2.25rem]">
       {findBar}
+      {exitMotion}
       <div
         ref={scrollRef}
         tabIndex={0}

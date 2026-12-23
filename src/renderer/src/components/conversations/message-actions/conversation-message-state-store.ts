@@ -17,6 +17,10 @@ const EMPTY_STATE: ConversationMessageLocalState = {
   reportedIds: []
 }
 
+const NO_IDS: readonly string[] = []
+/** Messages hidden while the server deletes them. In memory only, so a lost request never hides one. */
+const pendingDeletes = new Map<string, readonly string[]>()
+
 const listeners = new Set<() => void>()
 let cache: PersistedStateMap | null = null
 
@@ -135,6 +139,54 @@ export function useConversationMessageState(scopeKey: string): ConversationMessa
   )
 }
 
+function setPendingDeletes(scopeKey: string, ids: readonly string[]): void {
+  if (ids.length > 0) {
+    pendingDeletes.set(scopeKey, ids)
+  } else {
+    pendingDeletes.delete(scopeKey)
+  }
+  for (const listener of listeners) {
+    listener()
+  }
+}
+
+/** Hides messages at once, before the server has answered the request to delete them. */
+export function beginConversationMessageDeletes(
+  scopeKey: string,
+  messageIds: readonly string[]
+): void {
+  if (messageIds.length > 0) {
+    const pending = pendingDeletes.get(scopeKey) ?? NO_IDS
+    setPendingDeletes(scopeKey, [...new Set([...pending, ...messageIds])])
+  }
+}
+
+/** Ends the wait: a message the server deleted stays hidden, one it kept shows again. */
+export function settleConversationMessageDelete(
+  scopeKey: string,
+  messageId: string,
+  deleted: boolean
+): void {
+  if (deleted) {
+    deleteConversationMessages(scopeKey, [messageId])
+  }
+  const pending = pendingDeletes.get(scopeKey) ?? NO_IDS
+  if (pending.includes(messageId)) {
+    setPendingDeletes(
+      scopeKey,
+      pending.filter((id) => id !== messageId)
+    )
+  }
+}
+
+export function usePendingConversationMessageDeletes(scopeKey: string): readonly string[] {
+  return useSyncExternalStore(
+    subscribeConversationMessageState,
+    () => pendingDeletes.get(scopeKey) ?? NO_IDS,
+    () => NO_IDS
+  )
+}
+
 export function pinConversationMessage(scopeKey: string, messageId: string): void {
   updateConversationState(scopeKey, (prev) => {
     if (prev.pinnedIds.includes(messageId)) {
@@ -195,6 +247,7 @@ export function reportConversationMessage(scopeKey: string, messageId: string): 
 
 export function resetConversationMessageStateForTest(): void {
   cache = {}
+  pendingDeletes.clear()
   try {
     globalThis.localStorage?.removeItem(STORAGE_KEY)
   } catch {

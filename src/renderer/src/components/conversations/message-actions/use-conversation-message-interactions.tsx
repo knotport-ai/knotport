@@ -15,7 +15,8 @@ import {
   reportConversationMessage,
   togglePinConversationMessage,
   unpinConversationMessage,
-  useConversationMessageState
+  useConversationMessageState,
+  usePendingConversationMessageDeletes
 } from './conversation-message-state-store'
 import type { PinnedMessagePreview } from './ConversationPinnedBar'
 import { truncateQuoteSnippet, type MessageQuoteReference } from './message-quote-model'
@@ -88,12 +89,16 @@ export function useConversationMessageInteractions({
     [ownName]
   )
   const localState = useConversationMessageState(scopeKey)
+  const pendingDeletes = usePendingConversationMessageDeletes(scopeKey)
   const [quotedMessage, setQuotedMessage] = useState<MessageQuoteReference | null>(null)
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<ReportMessageTarget | null>(null)
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const deletedIdSet = useMemo(() => new Set(localState.deletedIds), [localState.deletedIds])
+  const deletedIdSet = useMemo(
+    () => new Set([...localState.deletedIds, ...pendingDeletes]),
+    [localState.deletedIds, pendingDeletes]
+  )
   const pinnedIdSet = useMemo(() => new Set(localState.pinnedIds), [localState.pinnedIds])
 
   const messageById = useMemo(() => {

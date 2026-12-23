@@ -17,6 +17,7 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
+import { useTranscriptExitMotion } from '../conversations/delete-motion/use-transcript-exit-motion'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import { GroupMessageRail } from '../bots/rail/GroupMessageRail'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
@@ -29,6 +30,8 @@ import type { ContactView } from './people-view-model'
 import { useContactChatTranscriptVirtualization } from './use-contact-chat-transcript-virtualization'
 import { useContactChatMessageRail } from './use-contact-chat-message-rail'
 import { useStableRowHandlers } from './use-stable-row-handlers'
+
+const messageId = (message: MessageView): string => message.clientId
 
 export function ContactChatTranscriptScroll({
   scrollRef,
@@ -141,6 +144,13 @@ export function ContactChatTranscriptScroll({
     virt.transcriptWindow.programmaticScrollMarks,
     virt.cancelReveal
   )
+  const exitMotion = useTranscriptExitMotion({
+    scrollRef,
+    transcriptKey: virt.resolvedResetKey,
+    messages: virt.visibleMessages,
+    messageId,
+    remeasureRows: virt.transcriptWindow.remeasureRows
+  })
   useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
   const motionMessages = useBurstMotionMessages(
     virt.visibleMessages,
@@ -261,6 +271,7 @@ export function ContactChatTranscriptScroll({
   return (
     <NativeChatLinkPeekProvider fileLinkContext={null}>
       {scroller}
+      {exitMotion}
       <GroupMessageRail
         rail={rail}
         kind="direct"
