@@ -7,7 +7,7 @@ import {
   type MessageView
 } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
-import { OutgoingFailedLine } from './ContactChatMessageMeta'
+import { OutgoingFailedLine } from './ContactChatFailedSend'
 
 afterEach(cleanup)
 

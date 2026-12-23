@@ -28,14 +28,19 @@ async function readImageBlob(src: string): Promise<Blob> {
   return blob
 }
 
-/** Captures revocable sources now; remote URLs are read only when copying is selected. */
+/** Captures revocable sources now; remote URLs are read only when copying is selected. `within` reads
+ *  the first image inside `target` instead of the one around it. */
 export function readNativeChatCopyImage(
-  target: EventTarget | null
+  target: EventTarget | null,
+  { within = false }: { within?: boolean } = {}
 ): NativeChatCopyImage | undefined {
-  const src =
+  const element =
     target instanceof Element
-      ? target.closest(COPY_IMAGE_SRC_SELECTOR)?.getAttribute('data-native-chat-copy-image-src')
-      : undefined
+      ? within
+        ? target.querySelector(COPY_IMAGE_SRC_SELECTOR)
+        : target.closest(COPY_IMAGE_SRC_SELECTOR)
+      : null
+  const src = element?.getAttribute('data-native-chat-copy-image-src')
   if (!src) {
     return undefined
   }
@@ -59,14 +64,22 @@ export function keepPreviewOpenForChatMenu(event: {
   }
 }
 
-export async function copyNativeChatImage(image: NativeChatCopyImage): Promise<void> {
+/** `quiet` leaves the success to a button that shows its own check. */
+export async function copyNativeChatImage(
+  image: NativeChatCopyImage,
+  { quiet = false }: { quiet?: boolean } = {}
+): Promise<boolean> {
   try {
     await copyImageToClipboard(await image())
-    toast.success(translate('components.native-chat.composer.imageCopied', 'Image copied'))
+    if (!quiet) {
+      toast.success(translate('components.native-chat.composer.imageCopied', 'Image copied'))
+    }
+    return true
   } catch (error) {
     toast.error(
       translate('components.native-chat.composer.copyImageFailed', "Couldn't copy image"),
       { description: clipboardImageCopyErrorDescription(error) }
     )
+    return false
   }
 }

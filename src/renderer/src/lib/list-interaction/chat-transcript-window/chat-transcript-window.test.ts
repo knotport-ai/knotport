@@ -121,8 +121,10 @@ describe('chat-transcript-window slot model and height estimates', () => {
     const height = (body: string): number =>
       estimateConversationMessageHeight(makeMessage(1, { body }), false, false, true)
     const twoLines = height('first\nsecond')
-    expect(height('汉'.repeat(60))).toBe(twoLines)
-    expect(height('汉'.repeat(37))).toBe(height('one line'))
+    expect(height('汉'.repeat(30))).toBe(height('one line'))
+    // A line this wide leaves no room beside it, so the time and receipt take one of their own.
+    expect(height('汉'.repeat(37))).toBe(height('one line') + 16)
+    expect(height('汉'.repeat(60))).toBe(twoLines + 16)
     expect(height('a'.repeat(60))).toBe(height('one line'))
   })
 

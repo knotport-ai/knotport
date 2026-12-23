@@ -31481,6 +31481,13 @@
         "accept": "Diese Anfrage annehmen?",
         "cannotWrite": "Du kannst in diesem Chat gerade nicht schreiben."
       }
+    },
+    "messageMenu": {
+      "copyFile": "Datei kopieren",
+      "copyText": "Text kopieren",
+      "copyFileFailed": "Datei konnte nicht kopiert werden",
+      "fileCopied": "Datei kopiert",
+      "firstAttachmentCopied": "Der erste von {{count}} Anhängen wurde kopiert. Klicke mit der rechten Maustaste auf einen anderen, um ihn zu kopieren."
     }
   },
   "voice": {

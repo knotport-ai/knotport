@@ -25,6 +25,7 @@ import { runScopedWorkspaceRequest } from '../people/collaboration-workspace-req
 import { isTrustedUIRenderer, isTrustedUIRendererMainFrame } from './ui'
 import type { LocalBotGenerationDeps } from '../text-generation/local-bot-generation'
 import { registerDocumentIpc } from './collaboration-documents'
+import { copyRevisionToClipboard } from './collaboration-revision-copy'
 
 const collectionNames: CollaborationChange['collections'] = [
   'spaces',
@@ -217,6 +218,13 @@ export function registerCollaborationHandlers(
         }
         if (route.path === null) {
           const ctx = { accountId, senderId: event.sender.id, withAuth }
+          if (operation === 'files.copy') {
+            return await copyRevisionToClipboard(values.data, ctx, {
+              transfers,
+              cacheRoot: cacheRoot(),
+              isCurrent
+            })
+          }
           const local = await runLocal(String(operation), values.data, ctx)
           return operation === 'files.preview' && !isCurrent()
             ? collaborationFailure('ACCOUNT_CHANGED', 409)

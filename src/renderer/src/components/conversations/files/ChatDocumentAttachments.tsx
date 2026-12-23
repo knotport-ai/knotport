@@ -6,6 +6,10 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  chatCopyFileAttribute,
+  sharedCopyFile
+} from '@/lib/clipboard/attachments/chat-attachment-copy'
 import { requireCollaboration } from '@/lib/collaboration/require-collaboration'
 import {
   chatDocumentAttachments,
@@ -148,6 +152,7 @@ export function ChatDocumentAttachmentButton({
       variant="secondary"
       size="xs"
       className="max-w-full justify-start gap-1.5"
+      data-chat-copy-file={chatCopyFileAttribute(sharedCopyFile(spaceId, document))}
       disabled={disabled || busy || !window.api?.collaboration}
       onClick={() => void open()}
     >

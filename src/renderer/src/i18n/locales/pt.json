@@ -32414,6 +32414,13 @@
         "accept": "Aceitar esta solicitação?",
         "cannotWrite": "Não é possível escrever neste chat agora."
       }
+    },
+    "messageMenu": {
+      "copyFile": "Copiar arquivo",
+      "copyText": "Copiar texto",
+      "copyFileFailed": "Não foi possível copiar o arquivo",
+      "fileCopied": "Arquivo copiado",
+      "firstAttachmentCopied": "O primeiro de {{count}} anexos foi copiado. Clique com o botão direito em outro para copiá-lo."
     }
   },
   "voice": {

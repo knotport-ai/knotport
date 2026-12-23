@@ -31912,6 +31912,13 @@
         "accept": "Bu istek kabul edilsin mi?",
         "cannotWrite": "Şu anda bu sohbete yazamazsınız."
       }
+    },
+    "messageMenu": {
+      "copyFile": "Dosyayı kopyala",
+      "copyText": "Metni kopyala",
+      "copyFileFailed": "Dosya kopyalanamadı",
+      "fileCopied": "Dosya kopyalandı",
+      "firstAttachmentCopied": "{{count}} ekten ilki kopyalandı. Başka birini kopyalamak için ona sağ tıklayın."
     }
   },
   "voice": {

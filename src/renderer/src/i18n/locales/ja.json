@@ -31072,6 +31072,13 @@
         "accept": "この依頼を承諾しますか？",
         "cannotWrite": "現在このチャットには書き込めません。"
       }
+    },
+    "messageMenu": {
+      "copyFile": "ファイルをコピー",
+      "copyText": "テキストをコピー",
+      "copyFileFailed": "ファイルをコピーできませんでした",
+      "fileCopied": "ファイルをコピーしました",
+      "firstAttachmentCopied": "{{count}} 件の添付のうち最初の 1 件をコピーしました。ほかの添付は右クリックでコピーできます。"
     }
   },
   "voice": {

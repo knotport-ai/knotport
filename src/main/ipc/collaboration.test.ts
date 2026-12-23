@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   call: vi.fn(),
   clearAccountCache: vi.fn(async () => {}),
+  preview: vi.fn(),
+  copyCachedFile: vi.fn(),
   revalidate: vi.fn(async () => {})
 }))
 
@@ -54,8 +56,12 @@ vi.mock('./collaboration-documents', () => ({
 vi.mock('../people/collaboration-file-transfers', () => ({
   createCollaborationTransfers: () => ({
     clearAccountCache: mocks.clearAccountCache,
+    preview: mocks.preview,
     clearCache: async () => {}
   })
+}))
+vi.mock('../window/clipboard/clipboard-attachment-copy', () => ({
+  copyCachedFileToClipboard: mocks.copyCachedFile
 }))
 vi.mock('../people/collaboration-cloud-client', () => ({
   collaborationCloudClient: () => mocks.call,
@@ -121,6 +127,55 @@ describe('collaboration requests', () => {
       COLLABORATION_CHANGED_CHANNEL,
       expect.objectContaining({ accountId: account })
     )
+  })
+
+  it('fetches a shared file before copying it and never returns its path', async () => {
+    const { request } = setup()
+    const revision = { spaceId: uuid(1), fileId: uuid(2), revisionId: uuid(3) }
+    const filePath = '/tmp/unused/collaboration-cache/a/b/report.pdf'
+    mocks.preview.mockResolvedValue({ ok: true, value: { filePath } })
+    mocks.copyCachedFile.mockResolvedValueOnce('file')
+    expect(await request('files.copy', { ...revision, as: 'file' }, account)).toEqual({
+      ok: true,
+      value: { copied: 'file' }
+    })
+    expect(mocks.preview).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: account }),
+      revision
+    )
+    expect(mocks.copyCachedFile).toHaveBeenCalledWith({
+      cacheRoot: '/tmp/unused/collaboration-cache',
+      filePath,
+      as: 'file'
+    })
+
+    mocks.copyCachedFile.mockResolvedValueOnce(null)
+    expect(await request('files.copy', { ...revision, as: 'image' }, account)).toMatchObject({
+      ok: false,
+      error: { code: 'COPY_FAILED' }
+    })
+  })
+
+  it('copies nothing for a named path, a refused fetch or an account that signed out', async () => {
+    const { request, collaboration } = setup()
+    const input = { spaceId: uuid(1), fileId: uuid(2), revisionId: uuid(3), as: 'file' }
+    expect(
+      await request('files.copy', { ...input, filePath: '/etc/hosts' }, account)
+    ).toMatchObject({ ok: false, error: { code: 'INVALID_REQUEST' } })
+    mocks.preview.mockResolvedValueOnce({ ok: false, error: { code: 'FORBIDDEN', status: 403 } })
+    expect(await request('files.copy', input, account)).toMatchObject({
+      ok: false,
+      error: { code: 'FORBIDDEN' }
+    })
+    mocks.preview.mockImplementationOnce(async () => {
+      collaboration.accountChanged()
+      return { ok: true, value: { filePath: '/tmp/unused/collaboration-cache/a' } }
+    })
+    expect(await request('files.copy', input, account)).toMatchObject({
+      ok: false,
+      error: { code: 'ACCOUNT_CHANGED' }
+    })
+    expect(mocks.copyCachedFile).not.toHaveBeenCalled()
   })
 
   it('drops this account’s fetched files and rechecks its docs when a group is lost', () => {

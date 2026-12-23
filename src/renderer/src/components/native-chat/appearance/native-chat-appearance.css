@@ -113,13 +113,6 @@
   );
 }
 
-/* Tail toolbars open above their rows so hidden controls cannot extend the scroll end. */
-[data-message-transcript-tail] [data-message-hover-actions] {
-  top: auto;
-  bottom: 100%;
-  padding-block: 0 calc(var(--spacing) * 0.5);
-}
-
 @media (hover: hover) {
   .native-chat-compact-transcript
     [data-native-chat-transcript-tail]

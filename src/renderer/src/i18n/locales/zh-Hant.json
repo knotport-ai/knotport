@@ -32189,7 +32189,12 @@
       "pinnedToast": "已置頂訊息",
       "unpinnedToast": "已取消置頂",
       "deletedOneToast": "已刪除訊息",
-      "deletedManyToast": "已刪除 {{count}} 則訊息"
+      "deletedManyToast": "已刪除 {{count}} 則訊息",
+      "copyFile": "複製檔案",
+      "copyText": "複製文字",
+      "copyFileFailed": "無法複製檔案",
+      "fileCopied": "已複製檔案",
+      "firstAttachmentCopied": "已複製 {{count}} 個附件中的第一個。在其他附件上按右鍵即可複製。"
     },
     "pinnedBar": {
       "label": "置頂訊息",

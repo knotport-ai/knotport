@@ -27953,7 +27953,12 @@
       "pinnedToast": "Message pinned",
       "unpinnedToast": "Message unpinned",
       "deletedOneToast": "Message deleted",
-      "deletedManyToast": "{{count}} messages deleted"
+      "deletedManyToast": "{{count}} messages deleted",
+      "copyFile": "Copy file",
+      "copyText": "Copy text",
+      "copyFileFailed": "Couldn't copy the file",
+      "fileCopied": "File copied",
+      "firstAttachmentCopied": "Copied the first of {{count}} attachments. Right-click another one to copy it."
     },
     "pinnedBar": {
       "label": "Pinned message",

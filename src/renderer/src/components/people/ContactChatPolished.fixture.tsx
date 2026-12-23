@@ -1,6 +1,6 @@
 // Presentational fixture for the polished People 1:1 DM chat (light & dark): lightweight header,
 // centered reading column, Today date divider, clustered incoming bubbles, outgoing filled bubbles
-// without permanent timestamps, and refined composer with +/@ affordances.
+// with their time and receipt, and refined composer with +/@ affordances.
 import { ArrowUp, AtSign, Bot, Plus, Users } from 'lucide-react'
 import { Fragment } from 'react'
 import { Button } from '@/components/ui/button'

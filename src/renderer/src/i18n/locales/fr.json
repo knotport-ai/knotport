@@ -31983,6 +31983,13 @@
         "accept": "Accepter cette demande ?",
         "cannotWrite": "Vous ne pouvez pas écrire dans ce chat pour le moment."
       }
+    },
+    "messageMenu": {
+      "copyFile": "Copier le fichier",
+      "copyText": "Copier le texte",
+      "copyFileFailed": "Impossible de copier le fichier",
+      "fileCopied": "Fichier copié",
+      "firstAttachmentCopied": "Première des {{count}} pièces jointes copiée. Faites un clic droit sur une autre pour la copier."
     }
   },
   "voice": {

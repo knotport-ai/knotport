@@ -31993,6 +31993,13 @@
         "accept": "¿Aceptar esta solicitud?",
         "cannotWrite": "Ahora no puedes escribir en este chat."
       }
+    },
+    "messageMenu": {
+      "copyFile": "Copiar archivo",
+      "copyText": "Copiar texto",
+      "copyFileFailed": "No se pudo copiar el archivo",
+      "fileCopied": "Archivo copiado",
+      "firstAttachmentCopied": "Se copió el primero de {{count}} adjuntos. Haz clic derecho en otro para copiarlo."
     }
   },
   "voice": {
