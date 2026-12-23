@@ -12,7 +12,7 @@ export type AppIconAccent = {
 
 /**
  * Each official icon's accent, the same tokens the iOS and Android apps use. Taken from the icon's
- * knot color; Milk White has no hue, so it keeps Knotport's built-in note blue. main.css paints
+ * knot color; Milk White has no hue, so it takes the phone apps' soft sage green. main.css paints
  * these as --app-icon-accent; app-icon-accent.test.ts keeps the two in step.
  */
 export const APP_ICON_ACCENTS: Readonly<
@@ -35,8 +35,8 @@ export const APP_ICON_ACCENTS: Readonly<
     dark: { fill: '#37baf9', ink: '#37baf9', label: '#171717' }
   },
   milk: {
-    light: { fill: '#0969da', ink: '#005ec8', label: '#fafafa' },
-    dark: { fill: '#4493f8', ink: '#4493f8', label: '#171717' }
+    light: { fill: '#2f7449', ink: '#245e3a', label: '#fafafa' },
+    dark: { fill: '#5ec082', ink: '#67ca8b', label: '#171717' }
   }
 }
 

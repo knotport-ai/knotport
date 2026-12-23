@@ -32,7 +32,7 @@ export function PrivateHumanMessageBubble({
   onJumpToMessage?: (messageId: string) => void
 }): React.JSX.Element {
   const quoteHeader = quote ? (
-    <MessageQuoteHeader quote={quote} isOwn={isOwn} onJumpToMessage={onJumpToMessage} />
+    <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
   ) : undefined
   if (voiceAttachment) {
     return (
@@ -59,7 +59,7 @@ export function PrivateHumanMessageBubble({
       className={
         isOwn
           ? 'min-w-0 max-w-full select-text rounded-2xl bg-chat-user-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground-strong'
-          : 'min-w-0 max-w-full select-text rounded-2xl bg-muted/65 px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground dark:bg-muted/40'
+          : 'min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground'
       }
     >
       {quoteHeader}

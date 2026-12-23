@@ -158,7 +158,7 @@ export function VoiceMessageBubble({
         'flex w-[264px] max-w-full flex-col gap-1.5 rounded-2xl px-3 py-2 text-sm',
         variant === 'own'
           ? 'bg-chat-user-surface text-chat-foreground-strong'
-          : 'bg-muted/65 text-chat-foreground dark:bg-muted/40',
+          : 'bg-chat-peer-surface text-chat-foreground',
         className
       )}
     >
@@ -197,7 +197,7 @@ export function VoiceMessageBubble({
               : t('voice.bubble.play', 'Play voice message')
           }
           onClick={() => void togglePlayback()}
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-theme-accent-fill text-theme-accent-foreground transition-colors hover:bg-theme-accent-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {playing ? (
             <Pause className="size-3.5 fill-current" aria-hidden="true" />
@@ -214,7 +214,7 @@ export function VoiceMessageBubble({
             seekAriaLabel={t('voice.bubble.position', 'Voice message position')}
             seekValueText={`${formatVoiceDuration(elapsedMs)} / ${formatVoiceDuration(voice.durationMs)}`}
           />
-          <div className="flex items-center justify-between gap-2 text-2xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 text-2xs text-chat-bubble-muted">
             <span
               data-voice-bubble-duration=""
               className={cn('tabular-nums', playbackError && 'text-destructive')}
@@ -226,7 +226,7 @@ export function VoiceMessageBubble({
               data-voice-transcribe-toggle=""
               aria-expanded={transcriptVisible}
               onClick={handleTranscriptButton}
-              className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-2xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-2xs font-medium text-chat-bubble-muted transition-colors hover:bg-chat-quote-surface-hover hover:text-chat-foreground-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {transcribing ? (
                 <Loader2
@@ -247,7 +247,7 @@ export function VoiceMessageBubble({
       {transcriptVisible ? (
         <div
           data-voice-transcript-box=""
-          className="border-t border-border/50 pt-1.5 text-xs leading-relaxed text-chat-foreground"
+          className="rounded-lg bg-chat-quote-surface px-2 py-1.5 text-xs leading-relaxed text-chat-foreground"
         >
           {transcript ? (
             <p className="whitespace-pre-wrap break-words select-text">{transcript}</p>

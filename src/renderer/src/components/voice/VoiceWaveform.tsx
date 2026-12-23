@@ -44,7 +44,7 @@ export function VoiceWaveform({
               style={{ height: `${heightPercent}%` }}
               className={cn(
                 'min-w-[2px] flex-1 rounded-full transition-[height,background-color] duration-100 motion-reduce:transition-none',
-                live ? 'bg-foreground/75' : played ? 'bg-foreground/90' : 'bg-foreground/30'
+                live || played ? 'bg-theme-accent-ink' : 'bg-foreground/30'
               )}
             />
           )

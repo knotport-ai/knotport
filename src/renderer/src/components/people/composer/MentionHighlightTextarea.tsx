@@ -9,10 +9,10 @@ const NO_HINTS: readonly MentionLabelHint[] = []
 
 // Paint-only pill highlight: 0px horizontal padding/margin and identical font-weight keep
 // backdrop glyph positions pixel-locked to the underlying `<textarea>` caret.
-// Why accent ink on the accent's 14% wash: the fill itself misses 4.5:1 on its own wash; the ink
-// clears it for every app icon (app-icon-accent.test.ts).
+// Why mention ink on the accent's wash: the fill itself misses 4.5:1 on its own wash; the ink
+// clears it for every app icon (chat-bubble-tint.test.ts).
 export const COMPOSER_MENTION_HIGHLIGHT_CLASS =
-  'mx-0 rounded-[3px] bg-theme-accent/14 px-0 font-normal text-theme-accent-ink shadow-[-2px_0_0_color-mix(in_srgb,var(--color-theme-accent)_14%,transparent),2px_0_0_color-mix(in_srgb,var(--color-theme-accent)_14%,transparent)] [box-decoration-break:clone]'
+  'mx-0 rounded-[3px] bg-chat-mention-surface px-0 font-normal text-chat-mention-ink shadow-[-2px_0_0_var(--chat-mention-surface),2px_0_0_var(--chat-mention-surface)] [box-decoration-break:clone]'
 
 const SHARED_MIRROR_TEXT_CLASS =
   'block w-full border-0 font-sans font-normal tracking-normal whitespace-pre-wrap break-words scrollbar-sleek overflow-y-auto'

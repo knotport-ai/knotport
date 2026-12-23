@@ -17,6 +17,7 @@ import { resolveEditorFontStack } from '../../../../../shared/editor/editor-typo
 import { getSystemPrefersDark } from '@/lib/terminal/appearance/terminal-theme'
 import { isTerminalBackgroundLight } from '../../../../../shared/terminal-themes/terminal-title-contrast'
 import { useSystemPrefersDark } from '../../../hooks/theme/use-system-prefers-dark'
+import { neutralChatUserBubbleTokens } from '@/app-shell/appearance/chat-bubble-tint'
 import { terminalChatSelectionMix } from '@/app-shell/appearance/chat-selection-mix'
 import {
   CHAT_FAINT_MIX,
@@ -166,6 +167,7 @@ function applyTerminalChatColors(
       '--chat-selection': 'initial',
       '--chat-selection-foreground': 'initial',
       '--text-link': 'initial',
+      ...neutralChatUserBubbleTokens(light ? 'light' : 'dark'),
       '--chat-source-background': background,
       '--chat-source-foreground': foreground,
       '--chat-source-muted-foreground': `color-mix(in srgb, var(--chat-source-foreground) ${TERMINAL_CHAT_MUTED_MIX}%, var(--chat-canvas))`,

@@ -43,7 +43,7 @@ export function renderHighlightedMessageBody(
       <span
         key={index}
         data-message-mention={segment.mentionKind}
-        className="rounded-[5px] bg-callout-note/14 px-1 py-[0.5px] font-medium text-callout-note"
+        className="rounded-[5px] bg-chat-mention-surface px-1 py-[0.5px] font-medium text-chat-mention-ink"
       >
         {segment.text}
       </span>
@@ -92,7 +92,7 @@ export function OutgoingHoverMeta({
         />
       ) : (
         <CheckCheck
-          className="size-3 shrink-0 text-chat-foreground-strong"
+          className="size-3 shrink-0 text-chat-read-receipt"
           data-receipt-state="read"
           aria-label={t('people.chat.stateRead', 'Read')}
         />

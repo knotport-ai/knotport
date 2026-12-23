@@ -1,15 +1,8 @@
 [data-composer-voice-shell] {
-  --voice-waveform: #0a66c2;
-  --voice-send: #b5dafe;
-  --voice-send-hover: #9dcfff;
-  --voice-send-foreground: #102338;
-}
-
-.dark [data-composer-voice-shell] {
-  --voice-waveform: #60a5fa;
-  --voice-send: #224b74;
-  --voice-send-hover: #2c5d8e;
-  --voice-send-foreground: #e0efff;
+  --voice-waveform: var(--chat-accent-ink);
+  --voice-send: var(--theme-accent-fill, var(--chat-accent));
+  --voice-send-hover: color-mix(in srgb, var(--voice-send) 88%, var(--chat-foreground-strong));
+  --voice-send-foreground: var(--theme-accent-foreground);
 }
 
 [data-composer-field]:has([data-composer-voice-shell]) {
@@ -69,7 +62,7 @@
 }
 
 .voice-recording-waveform {
-  color: var(--voice-waveform, #0a66c2);
+  color: var(--voice-waveform, var(--chat-accent-ink));
   mask-image: linear-gradient(
     to right,
     transparent,

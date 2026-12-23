@@ -9,6 +9,7 @@ export function NativeChatPromptPill({
   avatar,
   label,
   spokenLabel,
+  mention = false,
   muted = false,
   selected,
   detail,
@@ -21,6 +22,8 @@ export function NativeChatPromptPill({
   label: string
   /** What a screen reader says for the pill in place of what it shows, e.g. "Skill: Review". */
   spokenLabel?: ReactNode
+  /** Names someone the message is for, so it wears the mention colors. */
+  mention?: boolean
   /** Dimmed and dashed: what it names can't be used now, as a deleted or paused bot. */
   muted?: boolean
   selected: boolean
@@ -36,7 +39,7 @@ export function NativeChatPromptPill({
   return (
     <Badge
       dir="ltr"
-      variant="promptPill"
+      variant={mention ? 'mentionPill' : 'promptPill'}
       data-selected={selected}
       data-muted={muted || undefined}
       {...badgeProps}

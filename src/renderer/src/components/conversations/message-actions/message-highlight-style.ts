@@ -7,6 +7,6 @@ export const MESSAGE_ROW_HIGHLIGHT_BASE_CLASS =
   'rounded-lg px-2 -mx-2 py-0.5 transition-colors duration-700'
 
 export const MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS =
-  'bg-callout-note/[0.09] dark:bg-callout-note/[0.13]'
+  'bg-theme-accent/[0.09] dark:bg-theme-accent/[0.13]'
 
 export const MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS = 'bg-transparent'

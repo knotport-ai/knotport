@@ -113,7 +113,7 @@ export function PrivateBotMessageRow({
         <div
           data-bot-markdown-body=""
           className={cn(
-            'min-w-0 max-w-full select-text rounded-2xl bg-muted/65 px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground dark:bg-muted/40',
+            'min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground',
             msg.botMeta?.isError && 'border border-destructive/30 bg-destructive/5'
           )}
         >

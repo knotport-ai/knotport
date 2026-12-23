@@ -85,6 +85,13 @@
   --color-chat-unread: var(--chat-unread);
   --color-chat-user-surface: var(--chat-user-surface);
   --color-chat-user-border: var(--chat-user-border);
+  --color-chat-peer-surface: var(--chat-peer-surface);
+  --color-chat-mention-surface: var(--chat-mention-surface);
+  --color-chat-mention-ink: var(--chat-mention-ink);
+  --color-chat-read-receipt: var(--chat-read-receipt);
+  --color-chat-quote-surface: var(--chat-quote-surface);
+  --color-chat-quote-surface-hover: var(--chat-quote-surface-hover);
+  --color-chat-bubble-muted: var(--chat-bubble-muted);
   --color-chat-code-foreground: var(--chat-code-foreground);
   --color-chat-code-surface: var(--chat-code-surface);
   --color-chat-divider: var(--chat-divider);
@@ -425,6 +432,16 @@
   --chat-faint-mix: 100%;
   --chat-hint-mix: 72%;
   --chat-user-mix: 4%;
+  /* The person's own bubble: this much accent over a near-canvas base. A custom theme or terminal
+     palette turns the tint off (chat-bubble-tint.ts). */
+  --chat-user-tint-mix: 13%;
+  --chat-user-base-mix: 1%;
+  --chat-peer-mix: 4.5%;
+  --chat-bubble-muted-mix: 72%;
+  /* How much accent ink mention text keeps; the rest is body text, so it reads on its own wash. */
+  --chat-mention-ink-mix: 100%;
+  --chat-user-mention-ink-mix: 70%;
+  --chat-user-mention-wash-mix: 16%;
   --chat-user-border-mix: 7%;
   --chat-code-mix: 2%;
   --chat-code-base: var(--chat-canvas);
@@ -724,6 +741,13 @@
   --chat-faint-mix: 83%;
   --chat-hint-mix: 67%;
   --chat-user-mix: 7%;
+  --chat-user-tint-mix: 17%;
+  --chat-user-base-mix: 7%;
+  --chat-peer-mix: 6%;
+  --chat-bubble-muted-mix: 80%;
+  --chat-mention-ink-mix: 75%;
+  --chat-user-mention-ink-mix: 45%;
+  --chat-user-mention-wash-mix: 20%;
   --chat-user-border-mix: 6%;
   --chat-code-mix: 3.5%;
   --chat-code-base: transparent;
@@ -924,12 +948,12 @@
   --app-icon-accent-ink-dark: #37baf9;
 }
 
-/* Milk White's knot has no hue, so it keeps the built-in note blue. */
+/* Milk White's knot has no hue, so it takes the phone apps' soft sage green. */
 [data-app-icon='milk'] {
-  --app-icon-accent-light: #0969da;
-  --app-icon-accent-ink-light: #005ec8;
-  --app-icon-accent-dark: #4493f8;
-  --app-icon-accent-ink-dark: #4493f8;
+  --app-icon-accent-light: #2f7449;
+  --app-icon-accent-ink-light: #245e3a;
+  --app-icon-accent-dark: #5ec082;
+  --app-icon-accent-ink-dark: #67ca8b;
 }
 
 /* Status and diff colors follow the chat scheme without copying the app palette. */
@@ -998,13 +1022,13 @@
   /* M1 feather-light floating capsule chat composer tokens (light). */
   --chat-composer-glass: rgba(255, 255, 255, 0.94);
   --chat-composer-rim: rgba(0, 0, 0, 0.065);
-  --chat-composer-rim-focus: rgba(37, 99, 235, 0.32);
+  --chat-composer-rim-focus: color-mix(in srgb, var(--chat-accent) 32%, transparent);
   --chat-composer-shadow:
     0 4px 20px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.03),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --chat-composer-shadow-focus:
-    0 6px 24px rgba(37, 99, 235, 0.09), 0 1px 3px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 6px 24px color-mix(in srgb, var(--chat-accent) 9%, transparent),
+    0 1px 3px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   /* Bot chat status chip marks (light). */
   --bot-activity-pill-chip-bg: rgba(15, 23, 42, 0.06);
   --bot-activity-pill-needs-dot: #c29547;
@@ -1074,10 +1098,11 @@
   /* M1 feather-light floating capsule chat composer tokens (dark). */
   --chat-composer-glass: rgba(34, 35, 41, 0.86);
   --chat-composer-rim: rgba(255, 255, 255, 0.09);
-  --chat-composer-rim-focus: rgba(96, 165, 250, 0.38);
+  --chat-composer-rim-focus: color-mix(in srgb, var(--chat-accent) 38%, transparent);
   --chat-composer-shadow: 0 8px 26px rgba(0, 0, 0, 0.34), inset 0 0.75px 0 rgba(255, 255, 255, 0.1);
   --chat-composer-shadow-focus:
-    0 8px 28px rgba(0, 0, 0, 0.38), 0 0 0 3px rgba(96, 165, 250, 0.12),
+    0 8px 28px rgba(0, 0, 0, 0.38),
+    0 0 14px color-mix(in srgb, var(--chat-accent) 14%, transparent),
     inset 0 0.75px 0 rgba(255, 255, 255, 0.14);
   /* Bot chat status chip marks (dark). */
   --bot-activity-pill-chip-bg: rgba(255, 255, 255, 0.09);
@@ -1526,9 +1551,53 @@ body[data-modal-overlay-open]
     var(--chat-foreground-faint) var(--chat-hint-mix),
     var(--chat-canvas)
   );
+  /* The accent every chat mark shares: the theme's link color, else the chosen app icon's accent. */
+  --chat-accent: var(--text-link, var(--app-icon-accent, var(--callout-note)));
+  --chat-accent-ink: var(--text-link, var(--app-icon-accent-ink, var(--callout-note)));
+  /* Outgoing bubbles take a whisper of the accent; incoming ones stay neutral. */
   --chat-user-surface: var(
     --chat-user-message,
-    color-mix(in srgb, var(--chat-source-foreground) var(--chat-user-mix), var(--chat-canvas))
+    color-mix(
+      in srgb,
+      var(--chat-accent) var(--chat-user-tint-mix),
+      color-mix(
+        in srgb,
+        var(--chat-source-foreground) var(--chat-user-base-mix),
+        var(--chat-canvas)
+      )
+    )
+  );
+  --chat-peer-surface: color-mix(
+    in srgb,
+    var(--chat-source-foreground) var(--chat-peer-mix),
+    var(--chat-canvas)
+  );
+  /* Quiet text inside a bubble (a quote's excerpt, a voice note's length): 4.5:1 on either bubble. */
+  --chat-bubble-muted: color-mix(
+    in srgb,
+    var(--chat-source-foreground) var(--chat-bubble-muted-mix),
+    var(--chat-canvas)
+  );
+  --chat-quote-surface: color-mix(in srgb, var(--chat-accent) 10%, transparent);
+  --chat-quote-surface-hover: color-mix(in srgb, var(--chat-accent) 16%, transparent);
+  --chat-mention-surface: color-mix(in srgb, var(--chat-accent) 14%, transparent);
+  --chat-mention-ink: color-mix(
+    in srgb,
+    var(--chat-accent-ink) var(--chat-mention-ink-mix),
+    var(--chat-foreground-strong)
+  );
+  /* The read double-check: accent text strength beside a message, and on the tinted bubble below. */
+  --chat-read-receipt: var(--chat-mention-ink);
+  /* The same pair on the tinted bubble, which .bg-chat-user-surface swaps in. */
+  --chat-user-mention-surface: color-mix(
+    in srgb,
+    var(--chat-accent) var(--chat-user-mention-wash-mix),
+    transparent
+  );
+  --chat-user-mention-ink: color-mix(
+    in srgb,
+    var(--chat-accent-ink) var(--chat-user-mention-ink-mix),
+    var(--chat-foreground-strong)
   );
   --chat-user-border: color-mix(
     in srgb,
@@ -4277,6 +4346,16 @@ html.native-shell .app-layout {
 /* The previous bot update line stays in place as it fades out. */
 .native-chat-bot-fold-outgoing {
   animation: native-chat-bot-fold-outgoing 240ms both;
+}
+
+/* On the tinted outgoing bubble, accent text and quiet text move toward the body color to keep 4.5:1. */
+.bg-chat-user-surface {
+  --chat-mention-surface: var(--chat-user-mention-surface);
+  --chat-mention-ink: var(--chat-user-mention-ink);
+  --chat-read-receipt: var(--chat-user-mention-ink);
+  --chat-link: var(--chat-user-mention-ink);
+  --chat-foreground-faint: var(--chat-bubble-muted);
+  --muted-foreground: var(--chat-bubble-muted);
 }
 
 /* Pending busy-bot follow-up pill: borderless translucent surface with subtle 45° hairline sheen. */
