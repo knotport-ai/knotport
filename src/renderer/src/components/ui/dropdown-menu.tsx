@@ -11,6 +11,7 @@ import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { keepFocusWhileMenuCloses } from './menu-item-closing-focus'
 import { useMenuPointerHighlight } from './menu-pointer-highlight'
 import { dropdownMenuContentVariants, MENU_SURFACE_CLASS } from './menu-surface'
+import { FADE_OVERLAY_MOTION_CLASS, POP_OVERLAY_MOTION_CLASS } from './overlay-motion'
 import { SECURITY_SURFACE_CLASS } from './security-surface'
 import {
   MENU_ITEM_INDICATOR_CLASS,
@@ -110,7 +111,7 @@ function DropdownMenuContent({
                 surface === 'tonal' &&
                   'rounded-[14px] bg-popover shadow-floating dark:bg-surface-raised',
                 dropdownMenuContentVariants({ density, variant }),
-                'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:zoom-in-[0.98]',
+                POP_OVERLAY_MOTION_CLASS,
                 className
               )}
               // Disable native dragging: titlebar drag regions intercept menu clicks regardless of z-index.
@@ -390,12 +391,10 @@ function DropdownMenuSubContent({
               alignOffset={resolvedAlignOffset}
               className={cn(
                 'z-[70] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden',
-                'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:zoom-in-[0.98]',
+                POP_OVERLAY_MOTION_CLASS,
                 surface === 'status' ? 'status-popover' : MENU_SURFACE_CLASS,
                 dropdownMenuContentVariants({ density: subDensity, variant }),
-                surface === 'status' &&
-                  variant === 'picker' &&
-                  'transition-none [--tw-enter-translate-x:0px]! [--tw-enter-scale:1]! [--tw-exit-scale:1]!',
+                surface === 'status' && variant === 'picker' && FADE_OVERLAY_MOTION_CLASS,
                 scrollable &&
                   'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto scrollbar-sleek',
                 className

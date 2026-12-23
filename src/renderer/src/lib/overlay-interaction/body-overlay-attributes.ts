@@ -30,6 +30,10 @@ export function installBodyOverlayAttributes(): () => void {
       ) !== null
     )
     body.toggleAttribute(
+      'data-modal-recede',
+      body.querySelector(`${MODAL_OVERLAY_CHILD_SELECTOR}[data-recede]`) !== null
+    )
+    body.toggleAttribute(
       'data-onboarding-overlay-open',
       body.querySelector(ONBOARDING_OVERLAY_CHILD_SELECTOR) !== null
     )

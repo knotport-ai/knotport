@@ -19,7 +19,7 @@
 
 .tomorrow-avatar .tomorrow-gaze {
   transform: translate(var(--tomorrow-gaze-x), var(--tomorrow-gaze-y));
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms var(--ease-out-strong);
 }
 
 .tomorrow-avatar .tomorrow-eyes-blink {

@@ -1,6 +1,7 @@
 'use client'
 
 import { SECURITY_SURFACE_CLASS } from './security-surface'
+import { DIALOG_FADE_ONLY_CLASS, DIALOG_MOTION_CLASS, SCRIM_MOTION_CLASS } from './overlay-motion'
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Minus, XIcon } from 'lucide-react'
@@ -46,8 +47,11 @@ function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.C
 function DialogOverlay({
   className,
   scrim = 'default',
+  recede = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
+  /** The app steps back while this overlay is open (body-overlay-attributes.ts). */
+  recede?: boolean
   /** `dark` hides the app behind full-window media; `none` leaves it to a surface that covers the
    *  whole window itself. */
   scrim?: 'default' | 'dark' | 'soft' | 'none' | 'consent' | 'file-preview'
@@ -55,9 +59,11 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
+      data-recede={recede ? '' : undefined}
       data-preserve-background-detail={scrim === 'file-preview' ? '' : undefined}
       className={cn(
-        'fixed inset-0 z-50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+        'fixed inset-0 z-50',
+        SCRIM_MOTION_CLASS,
         scrim === 'consent'
           ? 'bg-black/12 dark:bg-black/30'
           : scrim === 'dark'
@@ -77,8 +83,7 @@ function DialogOverlay({
 }
 
 /** Media sits straight on the scrim; scaling in would make its edge controls slide. */
-const MEDIA_SURFACE_CLASS =
-  'inset-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none data-[state=closed]:[--tw-exit-scale:1]! data-[state=open]:[--tw-enter-scale:1]! sm:max-w-none dark:shadow-none'
+const MEDIA_SURFACE_CLASS = `inset-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none sm:max-w-none dark:shadow-none ${DIALOG_FADE_ONLY_CLASS}`
 
 const dialogContentVariants = cva('', {
   variants: {
@@ -104,8 +109,7 @@ const dialogContentVariants = cva('', {
       /** Full window on the media surround (frosted in the light theme, near black in the dark),
        *  for notes on a picture edge to edge. It fades in once on open and never scales: its edge
        *  controls would slide. */
-      'media-canvas':
-        'h-dvh w-dvw max-w-none gap-0 rounded-none border-0 bg-media-canvas p-0 text-media-canvas-foreground shadow-none duration-150 [-webkit-backdrop-filter:var(--media-canvas-filter)] [backdrop-filter:var(--media-canvas-filter)] data-[state=closed]:[--tw-exit-scale:1]! data-[state=open]:[--tw-enter-scale:1]! sm:max-w-none',
+      'media-canvas': `h-dvh w-dvw max-w-none gap-0 rounded-none border-0 bg-media-canvas p-0 text-media-canvas-foreground shadow-none [-webkit-backdrop-filter:var(--media-canvas-filter)] [backdrop-filter:var(--media-canvas-filter)] sm:max-w-none ${DIALOG_FADE_ONLY_CLASS}`,
       /** Trust, consent and provenance decisions: host-owned tokens a plugin theme cannot restyle. */
       security: SECURITY_SURFACE_CLASS,
       media: MEDIA_SURFACE_CLASS,
@@ -116,6 +120,10 @@ const dialogContentVariants = cva('', {
   },
   defaultVariants: { density: 'default', surface: 'default' }
 })
+
+function isMediaSurface(surface: VariantProps<typeof dialogContentVariants>['surface']): boolean {
+  return surface === 'media' || surface === 'media-gallery' || surface === 'media-canvas'
+}
 
 function DialogContentCloseButton({ variant }: { variant: 'close' | 'minimize' }) {
   const t = useTranslate()
@@ -149,8 +157,7 @@ const unifiedDialogSizeClass: Record<UnifiedDialogSize, string> = {
   form: 'sm:max-w-[480px]',
   list: 'sm:max-w-[520px]',
   // The review keeps its final bounds while the panes fill and the dialog fades in.
-  review:
-    'flex h-[min(28rem,calc(100dvh-3rem))] flex-col sm:max-w-[680px] data-[state=open]:[--tw-enter-scale:1]! data-[state=closed]:[--tw-exit-scale:1]!'
+  review: `flex h-[min(28rem,calc(100dvh-3rem))] flex-col sm:max-w-[680px] ${DIALOG_FADE_ONLY_CLASS}`
 }
 
 function DialogContent({
@@ -199,6 +206,7 @@ function DialogContent({
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay
         className={overlayClassName}
+        recede={!isMediaSurface(surface) && overlayScrim !== 'file-preview'}
         scrim={
           density === 'consent'
             ? 'consent'
@@ -216,7 +224,8 @@ function DialogContent({
         data-size={size}
         // Balanced frosted glass matching popovers and menus; minmax(0,1fr) prevents long tokens from widening the grid and pushing footers outside.
         className={cn(
-          'knotport-modal-glass fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl p-5 text-foreground duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg data-[size=compact]:sm:max-w-sm data-[size=flush]:gap-0 data-[size=flush]:p-0',
+          'knotport-modal-glass fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl p-5 text-foreground outline-none sm:max-w-lg data-[size=compact]:sm:max-w-sm data-[size=flush]:gap-0 data-[size=flush]:p-0',
+          DIALOG_MOTION_CLASS,
           unified &&
             cn(
               'gap-3 rounded-xl p-5 [&_[data-slot=checkbox][data-state=unchecked]]:border-muted-foreground',

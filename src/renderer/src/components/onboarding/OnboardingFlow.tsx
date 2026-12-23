@@ -139,7 +139,7 @@ export default function OnboardingFlow({
           aria-modal="true"
           data-onboarding-modal
           className={cn(
-            'relative flex h-[calc(100vh-2rem)] max-h-[960px] min-h-0 w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-surface-raised text-card-foreground shadow-surface-raised transition-[max-width] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+            'relative flex h-[calc(100vh-2rem)] max-h-[960px] min-h-0 w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-surface-raised text-card-foreground shadow-surface-raised transition-[max-width] duration-[760ms] ease-(--ease-out-strong) motion-reduce:transition-none',
             'max-w-[1100px]'
           )}
         >
@@ -161,7 +161,7 @@ export default function OnboardingFlow({
               />
             </div>
 
-            <div className="mt-10 flex items-center gap-2 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
+            <div className="mt-10 flex items-center gap-2 transition-[margin-top] duration-[760ms] ease-(--ease-out-strong) motion-reduce:transition-none">
               {flow.progressSteps.map(({ step, index: realStepIndex }, progressIdx) => {
                 const isActive = realStepIndex === stepIndex
                 const isDone = realStepIndex < stepIndex
@@ -225,7 +225,7 @@ export default function OnboardingFlow({
             <div
               ref={stepFades.ref}
               className={cn(
-                'min-h-0 flex-1 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                'min-h-0 flex-1 transition-[margin-top] duration-[760ms] ease-(--ease-out-strong) motion-reduce:transition-none',
                 // Agent permissions stay outside the capped grid scroll; other steps use the outer scroller.
                 currentStep.id === 'agent'
                   ? 'mt-10 flex flex-col overflow-hidden'

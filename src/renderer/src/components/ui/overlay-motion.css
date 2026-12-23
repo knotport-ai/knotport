@@ -1,0 +1,51 @@
+/* Keyframes for overlay-motion.ts. Dialogs center with the individual `translate` property, so a
+   keyframe `transform` composes with it instead of replacing it. */
+@keyframes overlay-pop-in {
+  from {
+    transform: translate(var(--overlay-enter-x, 0), var(--overlay-enter-y, 0)) scale(0.96, 0.86);
+  }
+}
+
+@keyframes overlay-dialog-in {
+  from {
+    transform: translateY(8px) scale(0.94);
+  }
+}
+
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* The app steps back 1.5% behind a centered dialog. The modal blur above it is the only blur. */
+.app-layout {
+  transition: scale 360ms var(--ease-out-strong);
+}
+
+body[data-modal-recede] .app-layout {
+  scale: 0.985;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout {
+    transition: none;
+  }
+
+  body[data-modal-recede] .app-layout {
+    scale: none;
+  }
+}

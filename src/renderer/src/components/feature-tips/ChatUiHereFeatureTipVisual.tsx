@@ -95,7 +95,7 @@ function Transcript({ copy, frame }: { copy: ChatDemoCopy; frame: ChatDemoFrame 
       {/* The sent message rises out of the composer at full height, so only its position moves. */}
       <div
         data-on={frame.sent}
-        className="grid grid-rows-[0fr] translate-y-[150px] opacity-0 transition-[opacity,translate] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] data-[on=true]:grid-rows-[1fr] data-[on=true]:translate-y-0 data-[on=true]:opacity-100"
+        className="grid grid-rows-[0fr] translate-y-[150px] opacity-0 transition-[opacity,translate] duration-450 ease-(--ease-out-strong) data-[on=true]:grid-rows-[1fr] data-[on=true]:translate-y-0 data-[on=true]:opacity-100"
       >
         <div className="min-h-0 overflow-hidden">
           <div className="mt-4">

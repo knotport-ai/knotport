@@ -10,6 +10,7 @@
 @import './profile-card.css';
 @import '../components/status-bar/popover/status-popover.css';
 @import './text-shimmer.css';
+@import '../components/ui/overlay-motion.css';
 @import '../components/forward-message/message-batch.css';
 @import '../components/collaboration/documents/shared-document.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
@@ -390,6 +391,39 @@
   --split-tab-strip-height: 36px;
   --strip-unfocused-actions-opacity: 0.6;
   --pane-card-header-height: 24px;
+  /* Motion: six curves and four durations. `ease-in`, `ease-out` and `ease-in-out` utilities read these. */
+  --ease-out: cubic-bezier(0, 0, 0.58, 1);
+  --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.42, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+  --ease-pop: cubic-bezier(0.2, 1.45, 0.35, 1);
+  --ease-spring: linear(
+    0,
+    0.0617,
+    0.2047,
+    0.3798,
+    0.5541,
+    0.708,
+    0.8325,
+    0.9253,
+    0.9888,
+    1.0278,
+    1.0478,
+    1.0542,
+    1.0518,
+    1.0446,
+    1.0352,
+    1.0256,
+    1.0171,
+    1.01,
+    1.0047,
+    1.0011,
+    1
+  );
+  --dur-press: 120ms;
+  --dur-small: 200ms;
+  --dur-medium: 300ms;
+  --dur-large: 400ms;
   /* How far a split divider's invisible grab area reaches past its visible line. */
   --divider-grab-reach: 7px;
   --divider-hover-delay: 200ms;
@@ -649,6 +683,17 @@
   --settings-sidebar-input: color-mix(in srgb, var(--background) 78%, transparent);
   --settings-segment-active: var(--background);
   --settings-segment-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
+}
+
+/* Reduced motion: every tokened entrance is a 120ms fade, with no overshoot. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-pop: var(--ease-out);
+    --ease-spring: var(--ease-out);
+    --dur-small: 120ms;
+    --dur-medium: 120ms;
+    --dur-large: 120ms;
+  }
 }
 
 [data-tab-color] {
@@ -3945,7 +3990,7 @@ html.native-shell .app-layout {
 .compact-agent-expansion-grid {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: grid-template-rows 180ms var(--ease-out-strong);
 }
 
 .compact-agent-expansion-grid-expanded {
@@ -4083,7 +4128,7 @@ html.native-shell .app-layout {
 }
 
 .compact-agent-expansion-grid-expanded .compact-agent-expansion-content {
-  animation: compact-agent-expansion-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: compact-agent-expansion-reveal 180ms var(--ease-out-strong) both;
 }
 
 /* Keep the disclosure in the timestamp slot without moving adjacent content. */
@@ -4119,8 +4164,8 @@ html.native-shell .app-layout {
   background: transparent;
   box-shadow: inset 0 0 0 1px transparent;
   transition:
-    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    background 180ms var(--ease-out-strong),
+    box-shadow 180ms var(--ease-out-strong);
 }
 
 .compact-agent-summary-panel-expanded {
@@ -4891,7 +4936,7 @@ html.native-shell .app-layout {
 
 .knotport-collapse-x[data-animated='true'] {
   transition:
-    grid-template-columns 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    grid-template-columns 200ms var(--ease-out-strong),
     opacity 160ms ease-out;
 }
 
@@ -4930,13 +4975,13 @@ details[open]::details-content {
 /* Element-scoped View Transitions for virtualized list folds. */
 [data-list-fold-viewport]:active-view-transition-type(list-fold)::view-transition-group(*) {
   animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-timing-function: var(--ease-out-strong);
 }
 
 [data-list-fold-viewport]:active-view-transition-type(list-fold)::view-transition-old(root),
 [data-list-fold-viewport]:active-view-transition-type(list-fold)::view-transition-new(root) {
   animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-timing-function: var(--ease-out-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4994,7 +5039,7 @@ details[open]::details-content {
 .workspace-kanban-sheet-content[data-state='open'] {
   animation-name: workspace-kanban-sheet-in;
   animation-duration: 300ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-timing-function: var(--ease-out-strong);
 }
 
 .workspace-kanban-sheet-content[data-state='closed'] {
@@ -6112,9 +6157,9 @@ details[open]::details-content {
   transition:
     opacity 320ms ease 80ms,
     transform 320ms ease 80ms,
-    max-height 320ms cubic-bezier(0.4, 0, 0.2, 1) 80ms,
-    margin 320ms cubic-bezier(0.4, 0, 0.2, 1) 80ms,
-    padding 320ms cubic-bezier(0.4, 0, 0.2, 1) 80ms;
+    max-height 320ms var(--ease-in-out) 80ms,
+    margin 320ms var(--ease-in-out) 80ms,
+    padding 320ms var(--ease-in-out) 80ms;
 }
 .feature-wall-spawn-row[data-pending='true'] {
   opacity: 0;
@@ -6128,9 +6173,9 @@ details[open]::details-content {
   transition:
     opacity 220ms ease,
     transform 220ms ease,
-    max-height 320ms cubic-bezier(0.4, 0, 0.2, 1),
-    margin 320ms cubic-bezier(0.4, 0, 0.2, 1),
-    padding 320ms cubic-bezier(0.4, 0, 0.2, 1);
+    max-height 320ms var(--ease-in-out),
+    margin 320ms var(--ease-in-out),
+    padding 320ms var(--ease-in-out);
 }
 
 /* Brief one-shot pulse when the Codex limits popover swaps accounts and the
