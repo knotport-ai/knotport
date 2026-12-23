@@ -25,6 +25,7 @@ import {
   extractMessageThreadId,
   filterAgentRunsForThread
 } from '../conversations/message-actions/message-quote-model'
+import { useReplyQuotes } from '../conversations/message-actions/use-reply-quotes'
 import { buildAnchoredDiscussionsByMessageId } from '../conversations/message-actions/MessageDiscussionLink'
 import {
   useConversationMessageInteractions,
@@ -147,21 +148,26 @@ export function useUnifiedGroupMessageFlow({
   const ownsGroup = group.members.some(
     (m) => m.accountId === accountId && m.role === 'owner' && m.membershipState === 'active'
   )
+  const authorNameOf = useCallback(
+    (msg: MessageView): string => {
+      if (msg.senderKind === 'bot') {
+        return (
+          group.botMembers.find((b) => b.botId === msg.senderBotId)?.displayName ??
+          localBots.find((b) => b.id === msg.senderBotId)?.name ??
+          'Bot'
+        )
+      }
+      return msg.senderId === accountId
+        ? t('bots.groups.you', 'You')
+        : group.members.find((m) => m.accountId === msg.senderId)?.displayName || msg.senderId
+    },
+    [accountId, group.botMembers, group.members, localBots, t]
+  )
   const messageSummaries = useMemo<ConversationMessageSummary[]>(
     () =>
       orderTranscriptMessages(threadScopedMessages).map((msg) => {
         const isBot = msg.senderKind === 'bot'
         const isOwn = !isBot && msg.senderId === accountId
-        const botMember = isBot
-          ? group.botMembers.find((b) => b.botId === msg.senderBotId)
-          : undefined
-        const localBot = isBot ? localBots.find((b) => b.id === msg.senderBotId) : undefined
-        const personMember = group.members.find((m) => m.accountId === msg.senderId)
-        const authorName = isBot
-          ? (botMember?.displayName ?? localBot?.name ?? 'Bot')
-          : isOwn
-            ? t('bots.groups.you', 'You')
-            : personMember?.displayName || msg.senderId
         const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
         const selection = messageSelectionFields(msg)
         return {
@@ -175,7 +181,7 @@ export function useUnifiedGroupMessageFlow({
           },
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
           attachmentText: captionlessAttachmentText(msg, t),
-          authorName,
+          authorName: authorNameOf(msg),
           isOwn,
           senderKind: isBot ? 'bot' : 'person',
           canDiscardOutbox: msg.state === 'failed' || msg.state === 'queued',
@@ -187,7 +193,7 @@ export function useUnifiedGroupMessageFlow({
                 : 'me'
         }
       }),
-    [accountId, group.botMembers, group.members, localBots, ownsGroup, t, threadScopedMessages]
+    [accountId, authorNameOf, ownsGroup, t, threadScopedMessages]
   )
 
   const interactions = useConversationMessageInteractions({
@@ -207,7 +213,8 @@ export function useUnifiedGroupMessageFlow({
       ? undefined
       : (msg) => {
           useAppStore.getState().openMessageDiscussion(origin, {
-            messageId: msg.id,
+            messageId: messages.find((m) => m.clientId === msg.id)?.serverId ?? msg.id,
+            clientMessageId: msg.id,
             authorName: msg.authorName,
             snippet: msg.body,
             defaultTitle: t('bots.groups.newThreadTab', 'New thread')
@@ -218,10 +225,16 @@ export function useUnifiedGroupMessageFlow({
     allowReport: true
   })
 
-  const visibleMessages = useMemo(
+  const shownMessages = useMemo(
     () => threadScopedMessages.filter((msg) => !interactions.deletedIdSet.has(msg.clientId)),
     [interactions.deletedIdSet, threadScopedMessages]
   )
+  const visibleMessages = useReplyQuotes({
+    shown: shownMessages,
+    messages,
+    accountId,
+    authorNameOf
+  })
 
   const handleCreateThread = useCallback(() => {
     if (isClosed) {

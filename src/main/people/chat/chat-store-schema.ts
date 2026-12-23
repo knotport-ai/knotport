@@ -18,7 +18,8 @@ import {
   type MessageFailureReason,
   type MessageKindView,
   type MessageMentionView,
-  type MessageSenderKindView
+  type MessageSenderKindView,
+  type ServerMessageId
 } from '../../../shared/conversations/chat-view'
 
 export { CHAT_STORE_DDL, CHAT_STORE_SCHEMA_VERSION, migrateChatStoreSchema } from './chat-store-ddl'
@@ -78,6 +79,7 @@ export type StoredMessageRow = {
   createdAt: string
   state: 'queued' | 'sending' | 'sent' | 'failed' | 'local'
   failureReason: MessageFailureReason | null
+  replyToMessageId: string | null
 }
 
 export type StoredOutboxRow = {
@@ -86,6 +88,7 @@ export type StoredOutboxRow = {
   body: string
   mentions: MessageMentionView[]
   metadata: Record<string, unknown>
+  replyToMessageId: ServerMessageId | null
   kind: 'text' | 'bot_reply'
   senderBotId: BotId | null
   localOrder: number
@@ -217,7 +220,8 @@ export function parseMessageRow(row: Record<string, unknown>): StoredMessageRow 
         : 'queued',
     failureReason: row.failure_reason
       ? (VALID_FAILURE_REASONS.get(String(row.failure_reason)) ?? null)
-      : null
+      : null,
+    replyToMessageId: row.reply_to_message_id ? String(row.reply_to_message_id) : null
   }
 }
 

@@ -164,6 +164,7 @@ export function useUnifiedGroupTranscriptVirtualization({
   })
 
   const { revealMessage, cancelReveal } = useConversationRevealMessage({
+    slots,
     slotIndexByMessageId,
     scrollRef,
     stickToBottomRef,

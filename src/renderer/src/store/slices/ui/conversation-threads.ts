@@ -9,7 +9,8 @@ import {
   computeHydratedThreadsFromMessages,
   type ConversationThread,
   type CreateConversationThreadOptions,
-  type HydratableThreadMessage
+  type HydratableThreadMessage,
+  type MessageDiscussionAnchor
 } from './conversation-threads-hydration'
 import {
   clearPersistedConversationThreads,
@@ -45,12 +46,7 @@ export type ConversationThreadsSlice = {
   deleteConversationThread: (originKey: string, threadId: string) => void
   openMessageDiscussion: (
     origin: ConversationOrigin,
-    anchor: {
-      messageId: string
-      authorName?: string | null
-      snippet: string
-      defaultTitle?: string
-    }
+    anchor: MessageDiscussionAnchor
   ) => ConversationThread
   hydrateConversationThreadsFromMessages: (
     origin: ConversationOrigin,
@@ -258,7 +254,10 @@ export function createConversationThreadsSlice(
     openMessageDiscussion: (origin, anchor) => {
       const originKey = conversationOriginKey(origin)
       const existing = get().conversationThreadsByKey[originKey] ?? []
-      const found = existing.find((thread) => thread.anchorMessageId === anchor.messageId)
+      const { messageId, clientMessageId = messageId } = anchor
+      const found = existing.find(
+        ({ anchorMessageId: id }) => id === messageId || id === clientMessageId
+      )
       if (found) {
         get().selectConversationThread(origin, found.id)
         return found

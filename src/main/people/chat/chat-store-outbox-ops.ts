@@ -4,6 +4,7 @@ import {
   BotIdSchema,
   ClientMessageIdSchema,
   ConversationIdSchema,
+  ServerMessageIdSchema,
   type BotId,
   type ClientMessageId,
   type ConversationId,
@@ -19,6 +20,7 @@ import {
   type StoredMessageRow,
   type StoredOutboxRow
 } from './chat-store-schema'
+import { resolveOutboundReferencesInDb } from './chat-store-outbound-references'
 import {
   getStoredConversationInDb,
   MESSAGE_COLUMNS,
@@ -58,9 +60,10 @@ export function enqueueOutboxMessageInDb(
     return projectMessageView(existing, conv, accountId)
   }
   const localOrder = nextLocalOrderInDb(db)
+  const outbound = resolveOutboundReferencesInDb(db, args.conversationId, args.metadata ?? {})
   db.prepare(
     `INSERT INTO message (${MESSAGE_COLUMNS})
-     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, 0, NULL, NULL)`
+     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, 0, NULL, NULL, ?)`
   ).run(
     args.conversationId,
     args.clientId,
@@ -71,8 +74,9 @@ export function enqueueOutboxMessageInDb(
     args.kind ?? 'text',
     args.body,
     JSON.stringify(args.mentions ?? []),
-    JSON.stringify(args.metadata ?? {}),
-    args.createdAt
+    JSON.stringify(outbound.metadata),
+    args.createdAt,
+    outbound.replyToMessageId
   )
   db.prepare(
     `INSERT INTO outbox (client_id, conv_id, local_order, attempts, next_at, last_error)
@@ -189,7 +193,7 @@ export function discardUnsentMessageInDb(
 export function listOutboxHeadsInDb(db: SyncDatabase): StoredOutboxRow[] {
   const rows = db
     .prepare(
-      `SELECT o.client_id, o.conv_id, m.body, m.mentions_json, m.metadata_json, m.kind, m.sender_bot_id,
+      `SELECT o.client_id, o.conv_id, m.body, m.mentions_json, m.metadata_json, m.kind, m.sender_bot_id, m.reply_to_message_id,
               o.local_order, o.attempts, o.next_at, o.last_error
        FROM outbox o
        JOIN message m ON m.client_id = o.client_id
@@ -228,6 +232,9 @@ export function listOutboxHeadsInDb(db: SyncDatabase): StoredOutboxRow[] {
       body: String(row.body),
       mentions,
       metadata,
+      replyToMessageId: row.reply_to_message_id
+        ? ServerMessageIdSchema.parse(String(row.reply_to_message_id))
+        : null,
       kind: String(row.kind) === 'bot_reply' ? 'bot_reply' : 'text',
       senderBotId: row.sender_bot_id ? BotIdSchema.parse(String(row.sender_bot_id)) : null,
       localOrder: Number(row.local_order),

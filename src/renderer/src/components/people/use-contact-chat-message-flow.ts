@@ -19,6 +19,7 @@ import {
   extractMessageThreadId
 } from '../conversations/message-actions/message-quote-model'
 import { isDiscussionTurn } from '../../../../shared/conversations/message-thread'
+import { useReplyQuotes } from '../conversations/message-actions/use-reply-quotes'
 import { buildAnchoredDiscussionsByMessageId } from '../conversations/message-actions/MessageDiscussionLink'
 import {
   useConversationMessageInteractions,
@@ -99,20 +100,24 @@ export function useContactChatMessageFlow({
     )
   }, [activeThread, messages])
 
+  const authorNameOf = useCallback(
+    (msg: MessageView): string => {
+      if (msg.senderKind !== 'bot') {
+        return msg.senderId === accountId ? t('bots.groups.you', 'You') : person.name
+      }
+      return (
+        conversation?.botMembers?.find((b) => b.botId === msg.senderBotId)?.displayName ??
+        ownBots.find((b) => b.id === msg.senderBotId)?.name ??
+        'Bot'
+      )
+    },
+    [accountId, conversation?.botMembers, ownBots, person.name, t]
+  )
   const messageSummaries = useMemo<ConversationMessageSummary[]>(
     () =>
       orderTranscriptMessages(threadScopedMessages).map((msg) => {
         const isBot = msg.senderKind === 'bot'
         const isOwn = !isBot && msg.senderId === accountId
-        const botMember = isBot
-          ? conversation?.botMembers?.find((b) => b.botId === msg.senderBotId)
-          : undefined
-        const localBot = isBot ? ownBots.find((b) => b.id === msg.senderBotId) : undefined
-        const authorName = isBot
-          ? (botMember?.displayName ?? localBot?.name ?? 'Bot')
-          : isOwn
-            ? t('bots.groups.you', 'You')
-            : person.name
         const hasVoice = extractVoiceAttachments(msg.metadata).length > 0
         const selection = messageSelectionFields(msg)
         return {
@@ -126,7 +131,7 @@ export function useContactChatMessageFlow({
           },
           body: msg.body || (hasVoice ? t('voice.bubble.voiceMessage', 'Voice message') : ''),
           attachmentText: captionlessAttachmentText(msg, t),
-          authorName,
+          authorName: authorNameOf(msg),
           ...(isBot || isOwn ? {} : { localAuthorName: localName }),
           isOwn,
           senderKind: isBot ? 'bot' : 'person',
@@ -135,7 +140,7 @@ export function useContactChatMessageFlow({
             msg.serverId === null ? undefined : msg.senderId === accountId ? 'everyone' : 'me'
         }
       }),
-    [accountId, conversation?.botMembers, ownBots, localName, person.name, t, threadScopedMessages]
+    [accountId, authorNameOf, localName, t, threadScopedMessages]
   )
 
   const interactions = useConversationMessageInteractions({
@@ -155,7 +160,8 @@ export function useContactChatMessageFlow({
     },
     onOpenDiscussion: (msg) => {
       useAppStore.getState().openMessageDiscussion(origin, {
-        messageId: msg.id,
+        messageId: messages.find((m) => m.clientId === msg.id)?.serverId ?? msg.id,
+        clientMessageId: msg.id,
         authorName: msg.localAuthorName ?? msg.authorName,
         snippet: msg.body,
         defaultTitle: t('conversations.thread.discussion', 'Discussion')
@@ -166,10 +172,16 @@ export function useContactChatMessageFlow({
     allowReport: true
   })
 
-  const visibleMessages = useMemo(
+  const shownMessages = useMemo(
     () => threadScopedMessages.filter((msg) => !interactions.deletedIdSet.has(msg.clientId)),
     [interactions.deletedIdSet, threadScopedMessages]
   )
+  const visibleMessages = useReplyQuotes({
+    shown: shownMessages,
+    messages,
+    accountId,
+    authorNameOf
+  })
 
   const mentionHints = useMemo<MentionLabelHint[]>(
     () => [

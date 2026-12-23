@@ -1,5 +1,7 @@
 // Structured quote/reply and thread metadata helpers persisted on MessageView.metadata.
 import { formatPlainTextPreview } from '../../../../../shared/text/markdown-preview'
+import type { MessageView } from '../../../../../shared/conversations/chat-view'
+import { extractMessageThread } from '../../../../../shared/conversations/message-thread'
 export {
   buildThreadMessageMetadata,
   extractMessageThread,
@@ -78,4 +80,61 @@ export function extractMessageQuote(
     snippet,
     ...(senderKind ? { senderKind } : {})
   }
+}
+
+// Rows and height estimates are cached by message identity, so an unchanged quote keeps its view.
+const quotedViews = new WeakMap<MessageView, { quoteKey: string; view: MessageView }>()
+
+function needsReplyQuote(message: MessageView): boolean {
+  // A bot's reply target is the message that asked for it, which is not a quote.
+  return (
+    Boolean(message.replyToMessageId) &&
+    message.senderKind !== 'bot' &&
+    (message.kind ?? 'text') === 'text' &&
+    extractMessageQuote(message.metadata) === null
+  )
+}
+
+/** Fills in `metadata.quote` for messages that only carry `replyToMessageId`, when the target is loaded. */
+export function withReplyQuotes(
+  shown: readonly MessageView[],
+  messages: readonly MessageView[],
+  quoteOf: (target: MessageView) => MessageQuoteReference
+): readonly MessageView[] {
+  if (!shown.some(needsReplyQuote)) {
+    return shown
+  }
+  const byId = new Map<string, MessageView>()
+  for (const message of messages) {
+    byId.set(message.clientId, message)
+    if (message.serverId) {
+      byId.set(message.serverId, message)
+    }
+  }
+  return shown.map((message) => {
+    const target =
+      needsReplyQuote(message) && message.replyToMessageId
+        ? byId.get(message.replyToMessageId)
+        : undefined
+    if (!target || target === message) {
+      return message
+    }
+    // Mobile points every discussion message at the anchor, which the discussion already shows on top.
+    const anchorId = extractMessageThread(message.metadata)?.anchorMessageId
+    if (anchorId && byId.get(anchorId) === target) {
+      return message
+    }
+    const metadata = buildQuotedMessageMetadata(quoteOf(target), message.metadata)
+    if (!extractMessageQuote(metadata)) {
+      return message
+    }
+    const quoteKey = JSON.stringify(metadata.quote)
+    const cached = quotedViews.get(message)
+    if (cached?.quoteKey === quoteKey) {
+      return cached.view
+    }
+    const view = { ...message, metadata }
+    quotedViews.set(message, { quoteKey, view })
+    return view
+  })
 }

@@ -150,6 +150,7 @@ export function useContactChatTranscriptVirtualization({
   })
 
   const { revealMessage, cancelReveal } = useConversationRevealMessage({
+    slots,
     slotIndexByMessageId,
     scrollRef,
     stickToBottomRef,

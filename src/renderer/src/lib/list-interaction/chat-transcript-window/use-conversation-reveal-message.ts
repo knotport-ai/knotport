@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import type { ConversationTranscriptSlot } from './conversation-transcript-slots'
 
 const MAX_REVEAL_LOAD_PAGES = 10
 const LOAD_PAGE_POLL_MS = 40
@@ -14,6 +15,7 @@ export type ConversationRevealTarget = {
 }
 
 export function useConversationRevealMessage({
+  slots,
   slotIndexByMessageId,
   scrollRef,
   stickToBottomRef,
@@ -25,6 +27,7 @@ export function useConversationRevealMessage({
   onRevealIndexChange,
   onHighlightMessage
 }: {
+  slots: readonly ConversationTranscriptSlot[]
   slotIndexByMessageId: ReadonlyMap<string, number>
   scrollRef: React.RefObject<HTMLDivElement | null>
   stickToBottomRef: React.MutableRefObject<boolean>
@@ -42,6 +45,7 @@ export function useConversationRevealMessage({
 }) {
   const t = useTranslate()
   const stateRef = useRef({
+    slots,
     slotIndexByMessageId,
     virtualized,
     hasMore,
@@ -53,6 +57,7 @@ export function useConversationRevealMessage({
   })
   useEffect(() => {
     stateRef.current = {
+      slots,
       slotIndexByMessageId,
       virtualized,
       hasMore,
@@ -129,8 +134,11 @@ export function useConversationRevealMessage({
           return
         }
 
+        // Rows are keyed by client ID, while a mobile quote or discussion points at the server ID.
+        const slot = stateRef.current.slots[slotIndex]
+        const rowId = slot?.kind === 'message' ? slot.message.clientId : messageId
         if (highlight) {
-          stateRef.current.onHighlightMessage?.(messageId)
+          stateRef.current.onHighlightMessage?.(rowId)
         }
 
         if (stateRef.current.virtualized) {
@@ -144,8 +152,8 @@ export function useConversationRevealMessage({
           const container = scrollRef.current ?? document
           const escaped =
             typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-              ? CSS.escape(messageId)
-              : messageId.replace(/"/g, '\\"')
+              ? CSS.escape(rowId)
+              : rowId.replace(/"/g, '\\"')
           const target = container.querySelector<HTMLElement>(
             `[data-native-chat-message-id="${escaped}"]`
           )
