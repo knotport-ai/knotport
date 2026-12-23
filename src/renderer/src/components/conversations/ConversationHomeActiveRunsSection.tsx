@@ -4,6 +4,7 @@ import type React from 'react'
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { ConversationAssociatedTab } from '@/store/slices/ui/conversation-associated-tabs'
 import type { Bot } from '../../../../shared/bot-types'
@@ -18,7 +19,9 @@ import type { DelegationView } from '../../../../shared/conversations/delegation
 import type { AccountId } from '../../../../shared/conversations/people'
 import { BotPanelSectionHeader } from '../bots/BotPanelSection'
 import { getChatClientStore } from '../people/chat-client-store'
+import { StopAgentRunButton } from '../people/StopAgentRunButton'
 import { useChatAgentRuns } from '../people/use-chat-agent-runs'
+import { UNDER_STOP_CLASS } from '../people/use-stop-agent-run'
 import { selectVisibleAgentRuns } from './conversation-agent-runs'
 import { resolveConversationBotMembers } from './conversation-sidebar-tree-model'
 
@@ -176,11 +179,14 @@ export function selectConversationHomeActiveWorkingRuns(args: {
 export function ConversationHomeActiveRunsSection({
   runs,
   resolveBotName,
+  aboveWorkingItems = false,
   revealedBotId = null,
   onRevealed
 }: {
   runs: readonly ActiveAgentRunView[]
   resolveBotName: (botId: string) => string
+  /** The panel lists tasks in progress too: these runs are the replies, not more of those tasks. */
+  aboveWorkingItems?: boolean
   /** The bot whose row to bring forward, once. */
   revealedBotId?: string | null
   onRevealed?: () => void
@@ -200,7 +206,13 @@ export function ConversationHomeActiveRunsSection({
   }
   return (
     <section className="flex flex-col gap-0.5" data-conversation-home-active-runs="">
-      <BotPanelSectionHeader title={t('bots.items.status.working', 'In progress')} />
+      <BotPanelSectionHeader
+        title={
+          aboveWorkingItems
+            ? t('bots.row.replying', 'Replying')
+            : t('bots.items.status.working', 'In progress')
+        }
+      />
       <div className="flex flex-col">
         {runs.map((run) => {
           const botName = resolveBotName(run.botId)
@@ -214,7 +226,7 @@ export function ConversationHomeActiveRunsSection({
               data-live-generating="true"
               data-single-line-row=""
               title={`${botName} · ${label}`}
-              className="flex min-w-0 items-center gap-2 rounded-sm px-2 py-1 outline-none focus:bg-accent"
+              className="group/agent-run relative flex min-w-0 items-center gap-2 rounded-sm px-2 py-1 outline-none focus:bg-accent"
             >
               <span className="flex h-5 w-4 shrink-0 items-center justify-center">
                 <AgentWorkingSpinner className="size-2.5" />
@@ -222,9 +234,15 @@ export function ConversationHomeActiveRunsSection({
               <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">
                 {botName}
               </span>
-              <span className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">
+              <span
+                className={cn(
+                  'max-w-[45%] shrink-0 truncate text-xs text-muted-foreground',
+                  UNDER_STOP_CLASS
+                )}
+              >
                 {label}
               </span>
+              <StopAgentRunButton run={run} botName={botName} className="absolute right-1" />
             </div>
           )
         })}

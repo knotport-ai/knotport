@@ -1,7 +1,7 @@
 import type { ChatSnapshot } from '../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../shared/conversations/people'
 import { parseP2pEndpointId, type P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
-import { readConversationModelPolicy } from '../bots/shared-groups/desktop-shared-group-bot-runner'
+import { readConversationModelPolicy } from '../bots/shared-groups/conversation-model-policy'
 import type { P2pBotRuntimeHooks } from '../p2p/p2p-runtime'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 

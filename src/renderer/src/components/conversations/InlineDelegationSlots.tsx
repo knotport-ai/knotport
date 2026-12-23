@@ -14,6 +14,7 @@ import type { ChiefOfStaffAvatarState } from '../bots/chief-of-staff-avatar'
 import { personFaceOf } from '../bots/BotGroupMosaic'
 import { PersonAvatar } from '../people/PersonAvatar'
 import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
+import type { DelegationBotPhase } from './delegation-bot-run'
 import type { DelegationParticipantDisplay, InlineDelegationActions } from './InlineDelegationBlock'
 
 export type InlineInputMode = null | 'ask_back' | 'complete' | 'decline'
@@ -91,7 +92,7 @@ export function BotReceiverSlot({
   botStepLabel,
   botStartedAt,
   botWorkedSeconds,
-  botOffline,
+  botPhase,
   busy,
   actions
 }: {
@@ -102,7 +103,7 @@ export function BotReceiverSlot({
   botStepLabel?: string | null
   botStartedAt?: number | null
   botWorkedSeconds?: number | null
-  botOffline: boolean
+  botPhase: DelegationBotPhase
   busy: boolean
   actions?: InlineDelegationActions
 }): React.JSX.Element {
@@ -125,7 +126,17 @@ export function BotReceiverSlot({
   const startedAt = botStartedAt ?? (Number.isFinite(fallbackStarted) ? fallbackStarted : null)
 
   let pendingLabel: string | undefined
-  if (isActive && botOffline) {
+  if (isActive && botPhase === 'waiting-for-host') {
+    pendingLabel = t('conversations.delegation.waitingForHost', "Waiting for the bot's computer")
+  } else if (isActive && botPhase === 'waiting-for-approval') {
+    pendingLabel = isTarget
+      ? t('people.discussion.status.waitingForYourApproval', 'Waiting for your approval')
+      : receiver.ownerName
+        ? t('people.discussion.status.waitingForApproval', 'Waiting for {{name}} to approve', {
+            name: receiver.ownerName
+          })
+        : t('conversations.delegation.waitingForOwnerApproval', 'Waiting for its owner to approve')
+  } else if (isActive && botPhase === 'host-offline') {
     pendingLabel = receiver.ownerName
       ? t(
           'conversations.delegation.botOfflineOwner',
@@ -146,13 +157,15 @@ export function BotReceiverSlot({
   }
 
   const trailingActions =
-    isActive && (isTarget || isSender) ? (
+    isActive && (actions?.onStopBot || (isSender && actions?.onWithdraw)) ? (
       <div className="flex shrink-0 items-center gap-1">
-        {isTarget && actions?.onStopBot ? (
+        {actions?.onStopBot ? (
           <Button
             type="button"
             variant="ghost-muted"
             size="xs"
+            data-delegation-stop-bot=""
+            aria-label={t('conversations.run.stop', 'Stop {{bot}}', { bot: receiver.name })}
             disabled={busy}
             onClick={() => void actions.onStopBot?.(delegation)}
           >
@@ -177,8 +190,8 @@ export function BotReceiverSlot({
     <NativeChatWorkingStatus
       bot={bot}
       pendingLabel={pendingLabel}
-      stepLabel={isActive && !botOffline ? botStepLabel : null}
-      startedAt={isActive && !botOffline ? startedAt : null}
+      stepLabel={isActive && botPhase === 'working' ? botStepLabel : null}
+      startedAt={isActive && botPhase === 'working' ? startedAt : null}
       workedSeconds={delegation.state === 'done' ? (botWorkedSeconds ?? null) : null}
       verdict={delegation.state === 'failed' ? 'failure' : undefined}
       actions={trailingActions}

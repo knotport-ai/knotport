@@ -29808,7 +29808,8 @@
       "deliveryUnconfirmed": "전달 미확인",
       "starting": "시작 중…",
       "notStarted": "시작하지 않음",
-      "renameThreadNeedsHostUpdate": "스레드 이름을 바꾸려면 {{host}}의 Knotport를 업데이트하세요."
+      "renameThreadNeedsHostUpdate": "스레드 이름을 바꾸려면 {{host}}의 Knotport를 업데이트하세요.",
+      "queuePosition": "대기 순서 {{position}}"
     },
     "import": {
       "nudgeOne": "{{app}}에서 봇을 찾았습니다.",
@@ -30756,6 +30757,19 @@
       "inactiveChats": "비활성 채팅",
       "restore": "복원",
       "restoreGroup": "그룹 복원"
+    },
+    "sharedSession": {
+      "empty": "아직 여기서 실행된 항목이 없습니다.",
+      "hideRun": "실행 숨기기",
+      "hideRunOf": "{{bot}}의 실시간 실행 숨기기",
+      "liveStream": "실시간",
+      "loading": "세션 불러오는 중…",
+      "onlyYou": "나에게만 표시 · 읽기 전용",
+      "readFailed": "이 세션을 읽을 수 없습니다.",
+      "readOnly": "읽기 전용 · 나만 볼 수 있음",
+      "stopping": "중지하는 중…",
+      "viewRun": "실행 보기",
+      "viewRunOf": "{{bot}}의 실시간 실행 보기"
     }
   },
   "plugins": {
@@ -31358,6 +31372,10 @@
       "approve": "승인",
       "requestChanges": "변경 요청",
       "decline": "거절"
+    },
+    "sidebar": {
+      "onlyYouSee": "나만 볼 수 있는 항목",
+      "privateFollowUps": "비공개 후속 작업"
     }
   },
   "start": {
@@ -31812,6 +31830,24 @@
         "accept": "이 요청을 수락할까요?",
         "cannotWrite": "지금은 이 채팅에 메시지를 쓸 수 없습니다."
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "봇 소유자가 제시간에 승인하지 않았습니다.",
+        "botFailed": "봇이 작업을 완료하지 못했습니다.",
+        "hostLost": "봇의 컴퓨터가 응답하지 않습니다.",
+        "hostUnavailable": "봇의 컴퓨터가 제시간에 온라인 상태가 되지 않았습니다.",
+        "stopped": "실행이 중지되었습니다.",
+        "tookTooLong": "봇이 작업을 완료하는 데 너무 오래 걸렸습니다."
+      },
+      "waitingForHost": "봇의 컴퓨터를 기다리는 중",
+      "waitingForOwnerApproval": "소유자의 승인을 기다리는 중"
+    },
+    "run": {
+      "stop": "{{bot}} 중지",
+      "stopFailed": "봇을 중지할 수 없습니다. 다시 시도하세요.",
+      "stopForbidden": "이 봇의 작업을 중지할 수 없습니다.",
+      "stopping": "{{bot}} 중지하는 중…"
     },
     "messageMenu": {
       "copyFile": "파일 복사",

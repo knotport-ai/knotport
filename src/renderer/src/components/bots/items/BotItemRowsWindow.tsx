@@ -8,6 +8,7 @@
 // group's Tab stop, and Back's row stay drawn wherever the panel scrolls. A short group draws every row
 // and leaves Tab and the keys to the panel, as a plain list does.
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useBotItemRowExtras } from './use-bot-item-row-extras'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemsDocumentHidden, type BotItemsViewport } from './bot-items-viewport'
@@ -54,6 +55,7 @@ const NO_INDEXES: readonly number[] = []
 export function BotItemRowsWindow({
   items,
   placed,
+  extraLines = null,
   viewport,
   label,
   renderRow,
@@ -65,6 +67,8 @@ export function BotItemRowsWindow({
   items: readonly BotItem[]
   /** Which rows name their chat on a second line; null when none can. */
   placed: ((item: BotItem) => boolean) | null
+  /** Lines a row draws under itself; null when none can. */
+  extraLines?: ((item: BotItem) => number) | null
   viewport: BotItemsViewport
   /** The group's name, which the list is announced by. */
   label: string
@@ -92,18 +96,20 @@ export function BotItemRowsWindow({
     () => (placed ? items.map((item) => (placed(item) ? '1' : '0')).join('') : ''),
     [items, placed]
   )
+  const extras = useBotItemRowExtras(items, extraLines)
   const [sizes, setSizes] = useState(DEFAULT_ROW_SIZES)
   const sizesKnown = useRef(NO_ROW_SIZES_KNOWN)
   const sizesEnvironment = useRef<string | null>(null)
   const geometry = useMemo(
     () =>
-      tallKey.includes('1')
+      tallKey.includes('1') || extras
         ? mixedGeometry(
-            [...tallKey].map((flag) => flag === '1'),
-            sizes
+            items.map((_, index) => tallKey[index] === '1'),
+            sizes,
+            extras
           )
         : uniformGeometry(count, sizes),
-    [count, tallKey, sizes]
+    [items, count, tallKey, extras, sizes]
   )
   const indexOf = useMemo(() => indexOfPicks(items), [items])
   // This group's height changing (rows becoming one or two lines with the count unchanged) moves the
@@ -407,6 +413,7 @@ export function BotItemRowsWindow({
                 data-bot-item-index={index}
                 data-bot-item-row={item.uid}
                 data-bot-item-tall={tallKey[index] === '1' ? '' : undefined}
+                data-bot-item-extra={extras?.[index] ? '' : undefined}
                 tabIndex={rowsTakeFocus ? (index === tabStop ? 0 : -1) : undefined}
                 className="pb-0.5"
                 ref={

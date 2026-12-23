@@ -73,6 +73,18 @@ export function InlineDiscussionCard({
   const toggleLabel = expanded
     ? t('people.discussion.hideTurns', 'Hide turns')
     : t('people.discussion.showTurns', 'Show turns')
+  // Three answers beside the title would cut both the title and what it waits for.
+  const asksApproval = discussion.phase === 'paused' && discussion.pauseReason === 'approval'
+  const actionRow = (
+    <DiscussionActionRow
+      delegation={delegation}
+      discussion={discussion}
+      viewerAccountId={viewerAccountId}
+      viewerIsGroupAdmin={viewerIsGroupAdmin}
+      busy={busy}
+      actions={actions}
+    />
+  )
   return (
     <div
       role="group"
@@ -123,14 +135,7 @@ export function InlineDiscussionCard({
             {status}
           </span>
         </div>
-        <DiscussionActionRow
-          delegation={delegation}
-          discussion={discussion}
-          viewerAccountId={viewerAccountId}
-          viewerIsGroupAdmin={viewerIsGroupAdmin}
-          busy={busy}
-          actions={actions}
-        />
+        {asksApproval ? null : actionRow}
         <Button
           type="button"
           variant="ghost-muted"
@@ -151,6 +156,9 @@ export function InlineDiscussionCard({
       </div>
       {/* Under the title: the picture's width and the gap beside it. */}
       <div className="pl-8.5">
+        {asksApproval ? (
+          <div className="-ml-1.5 flex flex-wrap empty:hidden">{actionRow}</div>
+        ) : null}
         {!result ? null : !discussion.outcomeMessageId ? (
           <DiscussionResult key={result} text={result} />
         ) : expanded ? null : (

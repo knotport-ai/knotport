@@ -94,6 +94,22 @@ describe('TriggerBurstHolds', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('runs the answering run again when it is claimed again after losing its lease', async () => {
+    const h = harness()
+    h.run(h.send('hey'), true)
+    h.run(h.send('about the launch'), true)
+    await pass(3_000)
+    expect(h.outcomes.get(1)).toEqual({ kind: 'covered' })
+    expect(h.outcomes.get(2)).toEqual({ kind: 'run', throughSequence: 2 })
+
+    h.outcomes.clear()
+    h.run(2, true, false)
+    h.run(1, true, false)
+    await pass(3_000)
+    expect(h.outcomes.get(2)).toEqual({ kind: 'run', throughSequence: 2 })
+    expect(h.outcomes.get(1)).toEqual({ kind: 'covered' })
+  })
+
   it('starts an attachment or quoted request with no wait', async () => {
     const h = harness()
     h.run(h.send('look', { metadata: { attachments: [{ id: 'i1', kind: 'image' }] } }))

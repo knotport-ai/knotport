@@ -29125,7 +29125,8 @@
       "deliveryUnconfirmed": "配信未確認",
       "starting": "開始中…",
       "notStarted": "未開始",
-      "renameThreadNeedsHostUpdate": "スレッド名を変更するには、{{host}} の Knotport を更新してください。"
+      "renameThreadNeedsHostUpdate": "スレッド名を変更するには、{{host}} の Knotport を更新してください。",
+      "queuePosition": "待ち順 {{position}}"
     },
     "import": {
       "nudgeOne": "{{app}} にボットが見つかりました。",
@@ -30042,6 +30043,19 @@
       "inactiveChats": "非アクティブなチャット",
       "restore": "戻す",
       "restoreGroup": "グループを戻す"
+    },
+    "sharedSession": {
+      "empty": "ここではまだ何も実行されていません。",
+      "hideRun": "実行を隠す",
+      "hideRunOf": "{{bot}} のライブ実行を隠す",
+      "liveStream": "ライブ",
+      "loading": "セッションを読み込み中…",
+      "onlyYou": "あなただけに表示 · 読み取り専用",
+      "readFailed": "このセッションを読み込めませんでした。",
+      "readOnly": "読み取り専用 · あなただけに表示",
+      "stopping": "停止中…",
+      "viewRun": "実行を表示",
+      "viewRunOf": "{{bot}} の実行中の様子を表示"
     }
   },
   "speechModelUpdate": {
@@ -30588,6 +30602,10 @@
       "approve": "承認",
       "requestChanges": "変更を依頼",
       "decline": "却下"
+    },
+    "sidebar": {
+      "onlyYouSee": "あなただけに表示されます",
+      "privateFollowUps": "非公開のフォローアップ"
     }
   },
   "start": {
@@ -31042,6 +31060,24 @@
         "accept": "この依頼を承諾しますか？",
         "cannotWrite": "現在このチャットには書き込めません。"
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "ボットの所有者が時間内に承認しませんでした。",
+        "botFailed": "ボットは完了できませんでした。",
+        "hostLost": "ボットのコンピューターが応答しなくなりました。",
+        "hostUnavailable": "ボットのコンピューターが時間内にオンラインになりませんでした。",
+        "stopped": "実行は停止されました。",
+        "tookTooLong": "ボットの完了に時間がかかりすぎました。"
+      },
+      "waitingForHost": "ボットのコンピューターを待っています",
+      "waitingForOwnerApproval": "所有者の承認を待っています"
+    },
+    "run": {
+      "stop": "{{bot}} を停止",
+      "stopFailed": "ボットを停止できませんでした。もう一度お試しください。",
+      "stopForbidden": "このボットの作業は停止できません。",
+      "stopping": "{{bot}} を停止中…"
     },
     "messageMenu": {
       "copyFile": "ファイルをコピー",

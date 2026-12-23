@@ -20,6 +20,7 @@ import { PluginInstallTrustDialogHost } from '../components/plugins/dialogs/Plug
 import { ShareInNetworkDialogHost } from '../components/artifacts/scoped-shares/share-in-network-menu'
 import { ZoomOverlay } from './chrome/ZoomOverlay'
 import { HistorySwipeOverlay } from './history-swipe/HistorySwipeOverlay'
+import { SharedBotSessionSheetHost } from '../components/bots/SharedBotSessionSheetHost'
 import { WslMoveDialogHost } from '../components/wsl-move/WslMoveDialog'
 import { AgentCliUpdateFailedDialogHost } from '../components/agent-cli-update/AgentCliUpdateFailedDialogHost'
 import { MacosUpdateRequirementHost } from '../components/macos-update-requirement/MacosUpdateRequirementHost'
@@ -374,6 +375,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
             document.body
           )
         : null}
+      <SharedBotSessionSheetHost />
       {listening && (
         <Suspense fallback={null}>
           <ListeningController />

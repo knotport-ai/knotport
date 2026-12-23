@@ -80,21 +80,22 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
     }
     if (!full) {
       printOrchestrationResult(result, json, {
-        fields: (value): { messages: MessageView[] } => ({
+        fields: (value): { messages: MessageView[]; next?: string } => ({
           messages: value.messages.map((message) =>
             inboxRowView(toMessageView(message, { recipient: true }))
-          )
+          ),
+          next: value.messages.length === 0 ? sharedChatWorkHint() : undefined
         }),
         text: (fields) =>
           fields.messages.length === 0
-            ? 'No messages.'
+            ? ['No messages.', fields.next].filter(Boolean).join(' ')
             : fields.messages.map((view) => formatMessageViewText(view)).join('\n\n')
       })
       return
     }
     printResult(result, json, (value) => {
       if (value.count === 0) {
-        return 'No messages.'
+        return ['No messages.', sharedChatWorkHint()].filter(Boolean).join(' ')
       }
       return value.messages
         .map((message) => {
@@ -114,6 +115,13 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
         .join(full ? '\n\n' : '\n')
     })
   }
+}
+
+/** What people and their bots send a bot in a shared chat is no mail, so an empty inbox says nothing of it. */
+function sharedChatWorkHint(): string | undefined {
+  return process.env.KNOTPORT_BOT_ID?.trim()
+    ? 'Work sent to you in shared chats is listed by `knotport bot delegations`.'
+    : undefined
 }
 
 const INBOX_BODY_PREVIEW_CHARS = 200

@@ -21,7 +21,7 @@ export type BotRequestRecord = {
   item?: string
   /** Projection into the recipient's history. The original item, payload and reply id stay intact. */
   routedItem?: string
-  /** Item that initiated the sender's turn, if established by a single host-routed request. */
+  /** The sender's own item the request comes from: its turn's, else its chat's only open one. */
   senderItem?: string
   taskRouting?: 'queued' | 'choose' | 'info'
   fromBotId: string | null

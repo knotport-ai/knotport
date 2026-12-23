@@ -284,6 +284,11 @@ export type ActiveAgentRunView = {
   threadId?: string | null
   /** The delegation or discussion this run works on. Older servers do not say. */
   delegationId?: string | null
+  /** Who asked for it, and so may stop it. Progress events do not say. */
+  requesterAccountId?: AccountId | null
+  /** When its computer's hold on a claimed or working run lapses unless renewed, by this computer's
+   *  clock; null or absent when unknown. */
+  leaseExpiresAt?: number | null
 }
 
 export type EndedAgentRunView = {

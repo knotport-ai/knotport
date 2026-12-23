@@ -12,6 +12,12 @@ import {
 
 export const LEASE_HEARTBEAT_MS = 15_000
 export const STEP_HEARTBEAT_MIN_INTERVAL_MS = 1_500
+/** How long a run may show no progress before its lease is let go. Longer than any single step that
+ *  reports nothing while it runs, such as a discussion's consultation of another bot. */
+export const RUN_STALL_MS = 5 * 60_000
+
+/** The server reads this exact step as the owner's time, not the bot's. */
+const OWNER_WAIT_LABEL: AllowedStepLabel = 'Waiting for owner approval'
 
 export type RunHeartbeatFn = (
   auth: SyncAuth,
@@ -27,6 +33,8 @@ export type RunHeartbeatController = {
   start: (initialLabel?: AllowedStepLabel) => Promise<void>
   pushEvent: (event: StepEventInput) => void
   pushLabel: (label: AllowedStepLabel) => void
+  /** The turn is still being worked on, though its step has not changed. */
+  noteProgress: () => void
   stop: () => void
 }
 
@@ -36,26 +44,37 @@ export function createRunHeartbeatController(args: {
   withAuth: WithSyncAuth
   heartbeatAgentRun: RunHeartbeatFn
   isActive: () => boolean
-  onCanceled: () => Promise<void>
+  /** The run ended without this computer; the code says why when the server itself ended it. */
+  onCanceled: (failureCode: string | null) => Promise<void>
   /** The server gave the run away, so nothing written under this lease can be posted. */
-  onLeaseLost?: () => Promise<void>
+  onLeaseLost: () => Promise<void>
+  /** Nothing has happened for too long: the lease is no longer renewed. */
+  onStalled: () => void
   /** The run as the server has it now, which may carry more than when it was claimed. */
   onRunUpdated?: (run: ClaimedAgentRunSnapshot) => void
   heartbeatIntervalMs?: number
   stepThrottleMs?: number
+  stallMs?: number
   now?: () => number
 }): RunHeartbeatController {
   const now = args.now ?? Date.now
   const heartbeatMs = args.heartbeatIntervalMs ?? LEASE_HEARTBEAT_MS
   const stepThrottleMs = args.stepThrottleMs ?? STEP_HEARTBEAT_MIN_INTERVAL_MS
 
+  const stallMs = args.stallMs ?? RUN_STALL_MS
+
   let currentLabel: AllowedStepLabel = 'Reading conversation'
+  let stopped = false
+  let progressAt = now()
   let lastSentAt = 0
   let pendingLabel: AllowedStepLabel | null = null
   let keepaliveTimer: ReturnType<typeof setTimeout> | null = null
   let stepTimer: ReturnType<typeof setTimeout> | null = null
 
-  const clearTimers = (): void => {
+  const isLive = (): boolean => !stopped && args.isActive()
+
+  const stop = (): void => {
+    stopped = true
     if (keepaliveTimer) {
       clearTimeout(keepaliveTimer)
       keepaliveTimer = null
@@ -67,7 +86,7 @@ export function createRunHeartbeatController(args: {
   }
 
   const send = async (label: AllowedStepLabel): Promise<void> => {
-    if (!args.isActive() || !isSafeStepLabel(label)) {
+    if (!isLive() || !isSafeStepLabel(label)) {
       return
     }
     lastSentAt = now()
@@ -85,16 +104,23 @@ export function createRunHeartbeatController(args: {
         args.onRunUpdated?.(sent.value)
       }
     } catch (error) {
-      if (error instanceof ChatRequestError && error.errorCode === 'RUN_CANCELED') {
-        await args.onCanceled()
-      } else if (error instanceof ChatRequestError && error.errorCode === 'INVALID_RUN_LEASE') {
-        await args.onLeaseLost?.()
+      if (stopped || !(error instanceof ChatRequestError)) {
+        return
+      }
+      if (error.errorCode === 'RUN_CANCELED') {
+        stop()
+        await args.onCanceled(error.failureCode ?? null)
+      } else if (error.errorCode === 'INVALID_RUN_LEASE') {
+        stop()
+        await args.onLeaseLost()
+      } else if (error.errorCode === 'RUN_ALREADY_SETTLED') {
+        stop()
       }
     }
   }
 
   const scheduleKeepalive = (): void => {
-    if (!args.isActive()) {
+    if (!isLive()) {
       return
     }
     if (keepaliveTimer) {
@@ -102,13 +128,21 @@ export function createRunHeartbeatController(args: {
     }
     keepaliveTimer = setTimeout(() => {
       keepaliveTimer = null
+      if (currentLabel !== OWNER_WAIT_LABEL && now() - progressAt >= stallMs) {
+        if (isLive()) {
+          stop()
+          args.onStalled()
+        }
+        return
+      }
       void send(currentLabel).finally(scheduleKeepalive)
     }, heartbeatMs)
     keepaliveTimer.unref?.()
   }
 
   const pushLabel = (label: AllowedStepLabel): void => {
-    if (!args.isActive() || label === currentLabel) {
+    progressAt = now()
+    if (!isLive() || label === currentLabel) {
       return
     }
     currentLabel = label
@@ -139,11 +173,15 @@ export function createRunHeartbeatController(args: {
   return {
     start: async (initialLabel = 'Reading conversation') => {
       currentLabel = initialLabel
+      progressAt = now()
       await send(currentLabel)
       scheduleKeepalive()
     },
     pushEvent: (event) => pushLabel(sanitizeStepLabel(event)),
     pushLabel,
-    stop: clearTimers
+    noteProgress: () => {
+      progressAt = now()
+    },
+    stop
   }
 }

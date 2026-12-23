@@ -29763,7 +29763,8 @@
       "eventRenamed": "{{actor}} 將群組重新命名為 {{title}}",
       "eventBotInvited": "{{actor}} 邀請了 {{bot}}",
       "eventBotRemoved": "{{bot}} 退出了群組",
-      "someone": "某位成員"
+      "someone": "某位成員",
+      "queuePosition": "佇列 {{position}}"
     },
     "googleSetup": {
       "receipt": {
@@ -30788,6 +30789,19 @@
       "notConnected": "未連接",
       "offForAgent": "已在 MCP 伺服器中對 {{agent}} 關閉",
       "workspacesOnly": "已在 MCP 伺服器中限定為部分工作區"
+    },
+    "sharedSession": {
+      "empty": "這裡尚未執行任何內容。",
+      "hideRun": "收合執行",
+      "hideRunOf": "收合 {{bot}} 的即時執行",
+      "liveStream": "即時動態",
+      "loading": "正在載入工作階段…",
+      "onlyYou": "僅你可見 · 唯讀",
+      "readFailed": "無法讀取此工作階段。",
+      "readOnly": "唯讀 · 僅你可見",
+      "stopping": "正在停止…",
+      "viewRun": "檢視執行",
+      "viewRunOf": "檢視 {{bot}} 的即時執行"
     }
   },
   "plugins": {
@@ -31588,7 +31602,9 @@
         "notAConflict": "不是衝突",
         "goWith": "採用 {{label}} 的方案",
         "adoptProposal": "採納提議"
-      }
+      },
+      "onlyYouSee": "僅你可見",
+      "privateFollowUps": "私人後續事項"
     },
     "devicePendingReview": {
       "action": "前往帳號設定驗證",
@@ -32283,6 +32299,24 @@
         "accept": "接受這個請求嗎？",
         "cannotWrite": "目前無法在此聊天中傳送訊息。"
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "機器人的擁有者未及時核准。",
+        "botFailed": "機器人未能完成。",
+        "hostLost": "機器人所在的電腦已停止回應。",
+        "hostUnavailable": "機器人所在的電腦未及時上線。",
+        "stopped": "執行已停止。",
+        "tookTooLong": "機器人花費的時間過長。"
+      },
+      "waitingForHost": "正在等待機器人所在的電腦",
+      "waitingForOwnerApproval": "正在等待其擁有者核准"
+    },
+    "run": {
+      "stop": "停止 {{bot}}",
+      "stopFailed": "無法停止機器人，請再試一次。",
+      "stopForbidden": "你無法停止此機器人的工作。",
+      "stopping": "正在停止 {{bot}}…"
     }
   },
   "cmdJ": {

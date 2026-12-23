@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import { AVA, CONV_ID } from '../../people/chat/chat-store-test-fixtures'
@@ -9,6 +12,20 @@ import { BOT_ID, makeClaimedRun, withAuth } from './desktop-shared-group-bot-run
 import { makeDirectChat, messageIdAt, type ChatLine } from './people-direct-chat.test-fixture'
 import type { SharedConversationContextSnapshot } from './shared-group-bot-runner-types'
 import { requestBurst } from './trigger-burst-run'
+
+let home: string
+
+// A run prepares its conversation's shared folder under the home folder.
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'knotport-trigger-burst-'))
+  vi.stubEnv('HOME', home)
+  vi.stubEnv('USERPROFILE', home)
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  rmSync(home, { recursive: true, force: true })
+})
 
 const PARTS: ChatLine[] = [
   [1, AVA, 'hey'],

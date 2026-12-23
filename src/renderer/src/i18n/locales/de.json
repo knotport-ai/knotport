@@ -29242,7 +29242,8 @@
       "deliveryUnconfirmed": "Zustellung unbestätigt",
       "starting": "Wird gestartet…",
       "notStarted": "Nicht gestartet",
-      "renameThreadNeedsHostUpdate": "Aktualisiere Knotport auf {{host}}, um Threads umzubenennen."
+      "renameThreadNeedsHostUpdate": "Aktualisiere Knotport auf {{host}}, um Threads umzubenennen.",
+      "queuePosition": "Warteschlange {{position}}"
     },
     "googleSetup": {
       "receipt": {
@@ -30264,6 +30265,19 @@
       "inactiveChats": "Inaktive Chats",
       "restore": "Zurückholen",
       "restoreGroup": "Gruppe zurückholen"
+    },
+    "sharedSession": {
+      "empty": "Hier wurde noch nichts ausgeführt.",
+      "hideRun": "Lauf ausblenden",
+      "hideRunOf": "Live-Lauf von {{bot}} ausblenden",
+      "liveStream": "Live",
+      "loading": "Sitzung wird geladen…",
+      "onlyYou": "Nur für dich sichtbar · Schreibgeschützt",
+      "readFailed": "Diese Sitzung konnte nicht gelesen werden.",
+      "readOnly": "Schreibgeschützt · Nur für dich sichtbar",
+      "stopping": "Wird gestoppt…",
+      "viewRun": "Ausführung ansehen",
+      "viewRunOf": "Laufende Ausführung von {{bot}} ansehen"
     }
   },
   "plugins": {
@@ -30997,6 +31011,10 @@
       "approve": "Zustimmen",
       "requestChanges": "Änderungen anfordern",
       "decline": "Ablehnen"
+    },
+    "sidebar": {
+      "onlyYouSee": "Nur du kannst diese sehen",
+      "privateFollowUps": "Private Folgeaufgaben"
     }
   },
   "start": {
@@ -31451,6 +31469,24 @@
         "accept": "Diese Anfrage annehmen?",
         "cannotWrite": "Du kannst in diesem Chat gerade nicht schreiben."
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "Der Besitzer des Bots hat nicht rechtzeitig zugestimmt.",
+        "botFailed": "Der Bot konnte die Aufgabe nicht abschließen.",
+        "hostLost": "Der Computer des Bots reagiert nicht mehr.",
+        "hostUnavailable": "Der Computer des Bots war nicht rechtzeitig online.",
+        "stopped": "Die Ausführung wurde gestoppt.",
+        "tookTooLong": "Der Bot hat zu lange gebraucht."
+      },
+      "waitingForHost": "Warten auf den Computer des Bots",
+      "waitingForOwnerApproval": "Warten auf die Zustimmung des Besitzers"
+    },
+    "run": {
+      "stop": "{{bot}} stoppen",
+      "stopFailed": "Der Bot konnte nicht gestoppt werden. Versuche es erneut.",
+      "stopForbidden": "Du kannst die Arbeit dieses Bots nicht stoppen.",
+      "stopping": "{{bot}} wird gestoppt…"
     },
     "messageMenu": {
       "copyFile": "Datei kopieren",

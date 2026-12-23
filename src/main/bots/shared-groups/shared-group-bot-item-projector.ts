@@ -46,6 +46,12 @@ export type SharedGroupBotItemsPort = {
     ownerBotId: BotId,
     scope: BotItemsPeopleScope
   ) => Promise<string | null> | string | null
+  /** The Item an earlier claim of this run made, kept under the run's id. */
+  findRunItem?: (
+    runId: string,
+    ownerBotId: BotId,
+    scope: BotItemsPeopleScope
+  ) => Promise<{ uid: string; open: boolean } | null>
   comment?: (uid: string, text: string, actor: BotItemBotActor) => Promise<BotItemWriteOutcome>
   getItemNumber?: (uid: string) => Promise<number | null>
   watchOwnerResponse?: (args: {
@@ -66,7 +72,11 @@ export type ProjectRunItemStartInput = {
   conversationKind: SharedGroupItemConversationKind
   conversationTitle: string
   triggerText: string
+  /** What handed-over work is called; its details stay in the description. */
+  subject?: string | null
   policy: ResolvedTurnToolPolicy
+  /** The claimed run the Item is for: a later claim of the same run goes on with the same Item. */
+  runId?: string | null
   delegationId?: string | null
   ucpNegotiationId?: string | null
   ucpOrderId?: string | null
@@ -89,7 +99,10 @@ export function truncateLine(text: string, max: number): string {
 }
 
 function deriveItemTitle(input: ProjectRunItemStartInput): string {
-  const fromTrigger = truncateLine(input.triggerText, BOT_ITEM_LIMITS.title)
+  const fromTrigger = truncateLine(
+    input.subject?.trim() || input.triggerText,
+    BOT_ITEM_LIMITS.title
+  )
   if (fromTrigger) {
     return fromTrigger
   }
@@ -105,6 +118,35 @@ export class SharedGroupBotItemProjector {
 
   private actorOf(botId: BotId, sessionId: string): BotItemBotActor {
     return { kind: 'bot', botId, chatId: sessionId }
+  }
+
+  /** The open Item an interrupted claim of this run left behind, back in `working`. */
+  async resumeRunItem(args: {
+    runId: string
+    botId: BotId
+    sessionId: string
+    scope: BotItemsPeopleScope
+  }): Promise<string | null> {
+    const kept = await this.items.findRunItem?.(args.runId, args.botId, args.scope)
+    if (!kept?.open) {
+      return null
+    }
+    await this.markWorking({ itemUid: kept.uid, botId: args.botId, sessionId: args.sessionId })
+    return kept.uid
+  }
+
+  /** Closes the open Item of a run that was stopped while this computer was not working on it. */
+  async cancelLeftRunItem(args: {
+    runId: string
+    botId: BotId
+    sessionId: string
+    scope: BotItemsPeopleScope
+  }): Promise<void> {
+    const kept = await this.items.findRunItem?.(args.runId, args.botId, args.scope)
+    if (kept?.open) {
+      const actor = this.actorOf(args.botId, args.sessionId)
+      await this.items.close(kept.uid, 'canceled', 'Canceled', actor)
+    }
   }
 
   /** Creates (or reuses an existing linked) Bot Item in `working` (`In progress`) state. */
@@ -131,6 +173,12 @@ export class SharedGroupBotItemProjector {
         }
       }
     }
+    const kept = input.runId
+      ? await this.items.findRunItem?.(input.runId, input.botId, scope)
+      : null
+    if (kept?.open) {
+      return kept.uid
+    }
     const actor = this.actorOf(input.botId, input.sessionId)
     const sourceTitle =
       input.conversationTitle.trim() ||
@@ -143,6 +191,7 @@ export class SharedGroupBotItemProjector {
     const outcome = await this.items.add(
       {
         ownerBotId: input.botId,
+        ...(input.runId && !kept ? { uid: input.runId } : {}),
         chatId: input.sessionId,
         source: { kind: 'chat', title: sourceTitle },
         actsForAccounts: input.policy.actsForAccounts,

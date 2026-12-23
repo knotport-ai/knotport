@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tree_sitter::{Node, Parser};
 
-use crate::capability::{lexical_normalize_path, EffectiveEnvelope, SandboxProfile};
+use crate::capability::{lexical_normalize_path, ActsFor, EffectiveEnvelope, SandboxProfile};
+
+mod member;
 
 const MAX_RECURSIVE_SHELL_DEPTH: usize = 8;
 
@@ -76,6 +78,9 @@ pub struct ExecPolicyEvaluation {
     #[serde(flatten)]
     pub decision: ExecDecision,
     pub parsed_commands: Vec<String>,
+    /// The rules for a chat held to someone other than the owner were applied too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub member_rules: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -102,14 +107,20 @@ pub fn evaluate_command(command: &str, envelope: &EffectiveEnvelope) -> ExecPoli
                 reason: "Shell command execution is prohibited under confined-chat profile".into(),
             },
             parsed_commands: Vec::new(),
+            member_rules: false,
         };
     }
 
     let mut parsed_commands = Vec::new();
-    let decision = evaluate_ast(command, envelope, 0, &mut parsed_commands);
+    let mut decision = evaluate_ast(command, envelope, 0, &mut parsed_commands);
+    let member_rules = envelope.acts_for == ActsFor::NonOwner;
+    if member_rules {
+        decision = decision.merge(member::evaluate(command, envelope, 0));
+    }
     ExecPolicyEvaluation {
         decision,
         parsed_commands,
+        member_rules,
     }
 }
 
@@ -1119,7 +1130,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::capability::{ActsFor, PrincipalKind};
+    use crate::capability::PrincipalKind;
 
     fn yolo_envelope(tainted: bool) -> EffectiveEnvelope {
         EffectiveEnvelope {

@@ -25,6 +25,7 @@ import type { StructuredAgentDefinition } from '../../../native-chat/agent-sessi
 import { createNativeChatVisualsDelivery } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import { resolveAgentSessionLaunchDirectory } from './agent-session-launch-directory'
 import { admittedRecord } from './structured-agent-launch-record-admission'
+import { once, sharedChatToolAccess } from './structured-launch-lazy-reads'
 import type { StructuredAgentAdapterContext } from '../installation/structured-agent-runtime-registration-types'
 import {
   sealStructuredSessionChildAsync,
@@ -48,12 +49,6 @@ export {
 } from './structured-launch-context'
 
 export type * from './structured-launch-request'
-
-/** The first call's arguments decide. */
-function once<A extends unknown[], T>(read: (...args: A) => T): (...args: A) => T {
-  let result: { value: T } | null = null
-  return (...args) => (result ??= { value: read(...args) }).value
-}
 
 async function composedPart<L>(
   definition: StructuredAgentDefinition,
@@ -174,7 +169,8 @@ async function composedPart<L>(
     readOnly,
     toolFree,
     confinedPolicy,
-    nonOwner: nonOwnerPolicy !== null
+    nonOwner: nonOwnerPolicy !== null,
+    ...(nonOwnerPolicy && !readOnly ? sharedChatToolAccess(sources, record.sessionId) : {})
   }
   // A launch that resolves no tools leaves no earlier launch's pin behind.
   pin(null)

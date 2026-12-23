@@ -4,6 +4,7 @@
 import type { Bot } from '../../../shared/bot-types'
 import type { SharedBotNonOwnerDecision } from '../../../shared/bots/shared-bot-pending-approvals'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
+import { delegatedRequestText } from './delegated-request'
 import { isUcpTriggerKind, type ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
 import { raceOwnerApproval } from './owner-approval-race'
@@ -38,10 +39,16 @@ export const PRE_EXEC_QUICK_REPLY_OPTIONS = [
 
 export const PRE_EXEC_POLITE_DECLINE_REPLY = "I can't help with this request right now."
 
+/** As the server words it when its own approval deadline passes. */
+export const PRE_EXEC_TIMED_OUT_REASON = "The bot's owner did not approve in time."
+
+/** A minute inside the server's 30-minute approval deadline, so the run settles here, not as a failure. */
+export const PRE_EXEC_APPROVAL_TIMEOUT_MS = 29 * 60_000
+
 export type PreExecutionGateResult =
   | { outcome: 'bypassed' }
   | { outcome: 'aborted' }
-  | { outcome: 'declined' }
+  | { outcome: 'declined'; timedOut?: true }
   | { outcome: 'approved'; ownerApproved: true; trusted: boolean; guidance?: string }
 
 export type PreExecutionPausedHookResult = {
@@ -76,7 +83,11 @@ export type AwaitNonOwnerPreExecutionApprovalArgs = {
     context: string
   }) => Promise<PreExecutionPausedHookResult | void>
   watchItemOwnerResponse?: SharedGroupBotItemsPort['watchOwnerResponse']
+  /** How long the owner has to answer, from the first ask. */
+  timeoutMs?: number
 }
+
+const REQUEST_PREVIEW_MAX = 600
 
 const UNDECIDED_REPLY_NOTE = `Your reply did not approve or decline this request, so nothing has run. Choose ${PRE_EXEC_APPROVE_LABEL}, ${PRE_EXEC_ALWAYS_TRUST_LABEL}, or ${PRE_EXEC_DECLINE_LABEL}. To add private instructions, reply "${PRE_EXEC_APPROVE_LABEL}" and write them on the next line.`
 
@@ -156,7 +167,12 @@ export async function awaitNonOwnerPreExecutionApproval(
   const requesterName = args.requesterDisplayName?.trim() || args.requesterAccountId
   const fromBotName = args.fromBotName?.trim() || undefined
   const question = args.question ?? buildPreExecutionQuestion(requesterName, fromBotName)
-  const requestPreview = args.requestText.trim().slice(0, 600) || '(Empty request)'
+  const requestText = args.requestText.trim()
+  // The mark tells the owner that there is more than the card shows.
+  const requestPreview =
+    requestText.length > REQUEST_PREVIEW_MAX
+      ? `${requestText.slice(0, REQUEST_PREVIEW_MAX - 1)}…`
+      : requestText || '(Empty request)'
 
   const pausedMeta =
     (await args.onPausedForApproval?.({
@@ -208,11 +224,15 @@ export async function awaitNonOwnerPreExecutionApproval(
         options: PRE_EXEC_QUICK_REPLY_OPTIONS,
         context: `${UNDECIDED_REPLY_NOTE}\n\n${requestPreview}`
       })
-    }
+    },
+    timeoutMs: args.timeoutMs ?? PRE_EXEC_APPROVAL_TIMEOUT_MS
   })
 
-  if (settlement.kind !== 'response' || args.signal.aborted) {
+  if (settlement.kind === 'aborted' || args.signal.aborted) {
     return { outcome: 'aborted' }
+  }
+  if (settlement.kind === 'timed_out') {
+    return { outcome: 'declined', timedOut: true }
   }
 
   const { decision, guidance } = settlement.response
@@ -271,7 +291,7 @@ export async function gateClaimedBotTurn(args: {
     requesterAccountId: claimed.frozen_identity.requester_account_id,
     requesterDisplayName: claimed.frozen_identity.requester_display_name,
     fromBotName,
-    requestText: context.triggerText,
+    requestText: delegatedRequestText(context.triggerText, context.delegatedRequest),
     question: args.question,
     trustStore: deps.trustStore,
     approvalRegistry: deps.approvalRegistry,

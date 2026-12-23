@@ -7,6 +7,7 @@ import type { P2pBotAvatarDescriptor } from '../../shared/p2p/p2p-wire'
 import type { BotTurnFailoverSwitch, ResolveBotTurnFailoverFn } from '../bots/bot-turn-failover'
 import {
   awaitNonOwnerPreExecutionApproval,
+  PRE_EXEC_TIMED_OUT_REASON,
   type PreExecutionGateResult
 } from '../bots/shared-groups/non-owner-pre-execution-gate'
 import type { NonOwnerTrustStore } from '../bots/shared-groups/non-owner-trust-store'
@@ -24,7 +25,9 @@ export type P2pPrivateBotRunnerDeps = {
   service: P2pPrivateService
   listBots: () => readonly Bot[]
   getLocalAccountId?: () => string | null
-  restrictOwnerToConversation?: boolean
+  /** Whether the owner lets this bot edit files without asking. */
+  editsWithoutAsking?: (bot: Bot) => boolean
+  runsCommandsWithoutAsking?: (bot: Bot) => boolean
   getPeerDisplayName?: (peerEndpointId: P2pEndpointId) => string | null
   isPeerAllowedBot?: (peerEndpointId: P2pEndpointId, botId: string) => boolean
   resolveConversationScope?: (args: {
@@ -41,7 +44,7 @@ export type P2pPrivateBotRunnerDeps = {
   /** Owner-local notice of a failover; the peer only ever sees the bot working. */
   onProviderSwitched?: (info: BotTurnFailoverSwitch & { botId: string }) => void
   /** Owner-local notice that a member's request failed; the peer read only that no reply came. */
-  onTurnFailed?: (info: { botId: string; error: unknown }) => void
+  onTurnFailed?: (info: { botId: string; error: unknown }) => Promise<boolean> | void
   stopSession?: (sessionId: string) => Promise<void>
   trustStore?: NonOwnerTrustStore
   approvalRegistry?: SharedBotPendingApprovalRegistry
@@ -187,7 +190,7 @@ export async function gatePrivateBotNonOwnerTurn(args: {
           itemUid,
           botId,
           sessionId: args.turnCtx.sessionId,
-          reason: 'Declined by owner',
+          reason: gate.timedOut ? PRE_EXEC_TIMED_OUT_REASON : 'Declined by owner',
           policy: args.turnCtx.policy
         })
         .catch(() => undefined)

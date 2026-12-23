@@ -1,5 +1,9 @@
 import type { CodexAppServerServerRequest } from '../../app-server/codex-app-server-connection-types'
-import { disposeCodexServerRequest } from '../prompts/codex-server-request-disposition'
+import { isTrustedMemberShellCommand } from '../../../bots/shared-groups/trusted-member-shell'
+import {
+  disposeCodexServerRequest,
+  trustedCommandOf
+} from '../prompts/codex-server-request-disposition'
 import type { CodexJournalTranslationAdmission } from '../journal/codex-structured-journal-contracts'
 import * as codexRewind from '../threads/codex-structured-rewind'
 import type { CodexSession, CodexStructuredSessionEvent } from './codex-structured-session-state'
@@ -64,6 +68,27 @@ export function deliverCodexServerRequest(
   request: CodexAppServerServerRequest,
   emit: EmitCodexEvent
 ): CodexJournalTranslationAdmission {
+  const folder = session?.permissions?.trustedCommandFolder
+  const command = session?.readOnly ? null : trustedCommandOf(request, folder?.() ?? null)
+  if (session && folder && command !== null) {
+    // The answer waits on the guard; the request stays open meanwhile, as it would for a person.
+    void isTrustedMemberShellCommand(command, folder, sessionId).then((allowed) => {
+      if (!session.ended) {
+        disposeAndDeliver(sessionId, session, request, emit, allowed)
+      }
+    })
+    return { accepted: true }
+  }
+  return disposeAndDeliver(sessionId, session, request, emit, false)
+}
+
+function disposeAndDeliver(
+  sessionId: string,
+  session: CodexSession | undefined,
+  request: CodexAppServerServerRequest,
+  emit: EmitCodexEvent,
+  trustedCommand: boolean
+): CodexJournalTranslationAdmission {
   if (!session) {
     return { accepted: true }
   }
@@ -72,7 +97,12 @@ export function deliverCodexServerRequest(
     session.connection,
     request,
     session.readOnly ?? null,
-    { confined: session.confined === true, sessionId }
+    {
+      confined: session.confined === true,
+      memberTools: session.permissions?.conversationEditFolder !== undefined,
+      trustedCommand,
+      sessionId
+    }
   )
   const threadId = readCodexThreadId(request.params) ?? session.threadId
   if (disposition.kind === 'responded') {

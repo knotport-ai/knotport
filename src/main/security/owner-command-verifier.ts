@@ -1,6 +1,6 @@
 // Local desktop Tailnet-Lock Ed25519 verifier for remote owner commands (`knotport-owner-cmd/v1`).
-// Verifies signed envelopes against locally pinned Owner Device keys (+/-300s skew, replay nonce
-// cache), never trusting server-side assertions.
+// Verifies signed envelopes against locally pinned Owner Device keys (+/-300s skew, plus a run's
+// queue wait, and a replay nonce cache), never trusting server-side assertions.
 import { verify as cryptoVerify, type KeyObject } from 'node:crypto'
 import {
   DEFAULT_OWNER_COMMAND_MAX_SKEW_SECS,
@@ -17,6 +17,7 @@ import {
   type PinnedOwnerDeviceKey,
   type WireOwnerCommandSignature
 } from './owner-command-crypto'
+import { OwnerCommandNonceCache } from './owner-command-nonce-cache'
 import {
   getDesktopOwnerDeviceAuthorityStore,
   type OwnerDeviceAuthorityStore
@@ -24,7 +25,9 @@ import {
 
 export * from './owner-command-crypto'
 
-const MAX_NONCE_CACHE_ENTRIES = 10_000
+/** A run may wait this long for its computer before the server ends it, so an owner's own request reaches
+ *  a computer that was asleep with a signature this old. */
+const AGENT_RUN_QUEUE_SECS = 10 * 60
 const clampSkew = (v: number): number =>
   Math.max(0, Math.min(DEFAULT_OWNER_COMMAND_MAX_SKEW_SECS, Math.trunc(v)))
 const fail = (
@@ -49,7 +52,7 @@ export type OwnerCommandVerifierOptions = {
 
 export class OwnerCommandVerifier {
   private readonly pinnedKeys = new Map<string, PinnedOwnerDeviceKey>()
-  private readonly seenNonces = new Map<string, number>()
+  private readonly seenNonces = new OwnerCommandNonceCache()
   private readonly filePath: string | null
   private authorityStoreSource: AuthorityStoreSource | null
   private readonly nowUnixSecs: () => number
@@ -141,6 +144,8 @@ export class OwnerCommandVerifier {
       nowUnixSecs?: number
       maxSkewSecs?: number
       pinnedKeysOverride?: Readonly<Record<string, string>>
+      /** The run this command started. Its queue wait is allowed for, and it alone may verify again. */
+      runId?: string | null
     }
   ): OwnerCommandVerifyResult {
     const version = envelope.version ?? OWNER_COMMAND_SIGNATURE_VERSION
@@ -173,11 +178,18 @@ export class OwnerCommandVerifier {
     const now = options?.nowUnixSecs ?? this.nowUnixSecs()
     const maxSkew = clampSkew(options?.maxSkewSecs ?? this.maxSkewSecs)
     const signedAt = Math.trunc(envelope.signedAtUnixSecs)
-    if (Math.abs(now - signedAt) > maxSkew) {
-      return fail('timestamp_out_of_window', `Timestamp ${signedAt} outside +/-${maxSkew}s`)
-    }
+    const runId = options?.runId?.trim() || null
     const nonceKey = `${signerDeviceId}\0${nonce}`
-    if (this.seenNonces.has(nonceKey)) {
+    const seen = this.seenNonces.get(nonceKey)
+    const sameRun = seen !== undefined && runId !== null && seen.runId === runId
+    const maxAge = runId ? maxSkew + AGENT_RUN_QUEUE_SECS : maxSkew
+    if (signedAt - now > maxSkew || (!sameRun && now - signedAt > maxAge)) {
+      return fail(
+        'timestamp_out_of_window',
+        `Timestamp ${signedAt} outside -${maxAge}/+${maxSkew}s`
+      )
+    }
+    if (seen && !sameRun) {
       return fail('replay_detected', `Replay detected for "${signerDeviceId}" nonce "${nonce}"`)
     }
     const sigBytes = decodeKeyOrSigBytes(envelope.signature, 64)
@@ -199,8 +211,7 @@ export class OwnerCommandVerifier {
     if (!cryptoVerify(null, canonicalBytes, publicKey, sigBytes)) {
       return fail('invalid_signature', 'Ed25519 signature verification failed locally')
     }
-    this.pruneNonceCache(now, maxSkew)
-    this.seenNonces.set(nonceKey, signedAt)
+    this.seenNonces.add(nonceKey, { signedAt, runId }, now)
     return {
       ok: true,
       verified: true,
@@ -216,6 +227,7 @@ export class OwnerCommandVerifier {
 
   verifyClaimedAgentRun(
     claimed: {
+      run_id?: string
       owner_account_id: string
       conversation_id: string
       bot_id: string
@@ -259,7 +271,11 @@ export class OwnerCommandVerifier {
         signature: sig.signature,
         verifiedByServer: sig.verified_by_server
       },
-      { nowUnixSecs: options?.nowUnixSecs, pinnedKeysOverride: options?.pinnedKeysOverride }
+      {
+        nowUnixSecs: options?.nowUnixSecs,
+        pinnedKeysOverride: options?.pinnedKeysOverride,
+        runId: claimed.run_id
+      }
     )
   }
 
@@ -289,22 +305,6 @@ export class OwnerCommandVerifier {
           code: 'unpinned_device',
           message: `Signer device "${signerDeviceId}" is not in the locally pinned Owner Device Key Authority`
         }
-  }
-
-  private pruneNonceCache(now: number, maxSkew: number): void {
-    const retention = maxSkew * 2
-    for (const [key, ts] of this.seenNonces) {
-      if (Math.abs(now - ts) > retention) {
-        this.seenNonces.delete(key)
-      }
-    }
-    while (this.seenNonces.size >= MAX_NONCE_CACHE_ENTRIES) {
-      const oldestKey = this.seenNonces.keys().next().value
-      if (oldestKey === undefined) {
-        break
-      }
-      this.seenNonces.delete(oldestKey)
-    }
   }
 }
 

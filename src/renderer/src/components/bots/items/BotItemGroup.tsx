@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAnimatedCollapseOpen } from '@/hooks/useAnimatedCollapseOpen'
@@ -31,6 +31,8 @@ import { useBotItemGroupBack } from './use-bot-item-group-back'
 import type { BotItemsViewport } from './bot-items-viewport'
 import type { ListOwner } from './bot-items-list-owner'
 import type { BotItemsListProps } from './BotItemsList'
+import { BotTaskHandoffRows, botTaskHandoffRowCount } from '../BotTaskHandoffRows'
+import type { BotTaskHandoffs } from '../use-bot-task-handoffs'
 
 const foldId = (id: BotItemGroupId): BotPanelFoldId => `items-${id}`
 const NO_ASKS: BotNeedsYouAsks = { needs: [], stoppedForSignIn: [], itemOf: () => null }
@@ -57,10 +59,13 @@ export function BotItemGroup({
   asks = NO_ASKS,
   offline = false,
   focusFallback,
-  viewport
+  viewport,
+  handoffs
 }: BotItemsListProps & {
   id: BotItemGroupId
   viewport: BotItemsViewport
+  /** The items other bots hold for these, by item. */
+  handoffs: BotTaskHandoffs
   owner: ListOwner
   waitingGroups: WaitingGroups
   selected: ReadonlySet<string>
@@ -144,7 +149,7 @@ export function BotItemGroup({
     ? botNeedsYouCount(asks.needs.length + connectorApprovals.length, items.length)
     : total
   // A group's Needs you also says what its bots need elsewhere, which its count leaves out.
-  const row = (item: BotItem, tabbable?: boolean): React.JSX.Element => (
+  const itemRow = (item: BotItem, tabbable?: boolean): React.JSX.Element => (
     <BotItemRow
       key={item.uid}
       item={item}
@@ -166,6 +171,26 @@ export function BotItemGroup({
       listItem={tabbable === undefined}
       compact={compact}
     />
+  )
+  const row = (item: BotItem, tabbable?: boolean): React.JSX.Element => {
+    const given = handoffs.get(item.uid)
+    return given ? (
+      <Fragment key={item.uid}>
+        {itemRow(item, tabbable)}
+        <div className="pt-0.5 pl-8">
+          <BotTaskHandoffRows hostId={owner.botOf(item).hostId} handoffs={given} />
+        </div>
+      </Fragment>
+    ) : (
+      itemRow(item, tabbable)
+    )
+  }
+  const extraLines = useMemo(
+    () =>
+      handoffs.size > 0
+        ? (item: BotItem) => botTaskHandoffRowCount(handoffs.get(item.uid) ?? [])
+        : null,
+    [handoffs]
   )
   const fresh =
     id === 'closed' ? items.filter((item) => isBotItemUnseen(item, owner.seenOf(item))) : []
@@ -305,6 +330,7 @@ export function BotItemGroup({
                 })
               }
               viewport={viewport}
+              extraLines={extraLines}
               renderRow={row}
               backUid={backItem?.uid ?? null}
               onBackFocused={backFocused}
@@ -316,6 +342,7 @@ export function BotItemGroup({
                 items={shownItems}
                 placed={id === 'stale' || id === 'snoozed' ? hasDetail : (placedOf ?? null)}
                 viewport={viewport}
+                extraLines={extraLines}
                 label={botItemGroupName(id, t)}
                 renderRow={row}
                 backUid={backItem?.uid ?? null}

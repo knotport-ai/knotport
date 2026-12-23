@@ -13,7 +13,7 @@ use crate::capability::{lexical_normalize_path, EffectiveEnvelope, SandboxProfil
 mod linux;
 pub use linux::build_bwrap_args;
 
-const DEFAULT_SENSITIVE_HOME_DIRS: &[&str] = &[
+pub(crate) const DEFAULT_SENSITIVE_HOME_DIRS: &[&str] = &[
     ".ssh",
     ".aws",
     ".gnupg",
@@ -23,7 +23,7 @@ const DEFAULT_SENSITIVE_HOME_DIRS: &[&str] = &[
     ".knotport/bot-tool-credentials",
 ];
 
-const DEFAULT_SENSITIVE_HOME_FILES: &[&str] = &[
+pub(crate) const DEFAULT_SENSITIVE_HOME_FILES: &[&str] = &[
     ".netrc",
     ".npmrc",
     ".git-credentials",
@@ -31,7 +31,7 @@ const DEFAULT_SENSITIVE_HOME_FILES: &[&str] = &[
 ];
 
 const IMMUTABLE_POLICY_FILES: &[&str] = &["bot.json", "SOUL.md", "AGENTS.md"];
-const IMMUTABLE_POLICY_DIRS: &[&str] = &[".knotport"];
+pub(crate) const IMMUTABLE_POLICY_DIRS: &[&str] = &[".knotport"];
 
 const SAFE_ENV_ALLOWLIST: &[&str] = &[
     "PATH",

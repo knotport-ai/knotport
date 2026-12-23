@@ -9,20 +9,8 @@ import type {
   EndedAgentRunView,
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
-import type {
-  AgentRunSnapshot,
-  ClaimedAgentRunSnapshot,
-  ParsedChatSyncEvent
-} from '../../../shared/conversations/chat-wire'
-
-export function parseIsoMs(iso: string | null | undefined): number | null {
-  const ms = iso ? Date.parse(iso) : Number.NaN
-  return Number.isFinite(ms) ? ms : null
-}
-
-export function toActiveRunState(state: string): ActiveAgentRunView['state'] {
-  return state === 'offline' || state === 'claimed' || state === 'working' ? state : 'queued'
-}
+import type { ParsedChatSyncEvent } from '../../../shared/conversations/chat-wire'
+import { leaseHeardOf, parseIsoMs, toActiveRunState } from './agent-run-views'
 
 export function applyAgentRunSyncEvent(
   event: ParsedChatSyncEvent,
@@ -49,7 +37,9 @@ export function applyAgentRunSyncEvent(
         stepLabel: existing?.stepLabel ?? null,
         triggerMessageId: run.trigger_message_id,
         threadId: existing?.threadId ?? null,
-        delegationId: run.delegation_id ?? existing?.delegationId ?? null
+        delegationId: run.delegation_id ?? existing?.delegationId ?? null,
+        requesterAccountId: run.requester_account_id,
+        leaseExpiresAt: null
       })
     }
     case 'agent_run.progress': {
@@ -82,7 +72,9 @@ export function applyAgentRunSyncEvent(
         stepLabel: isOffline ? null : (p.step_label ?? existing?.stepLabel ?? null),
         triggerMessageId: p.trigger_message_id ?? existing?.triggerMessageId ?? null,
         threadId: existing?.threadId ?? null,
-        delegationId: p.delegation_id ?? existing?.delegationId ?? null
+        delegationId: p.delegation_id ?? existing?.delegationId ?? null,
+        requesterAccountId: existing?.requesterAccountId ?? null,
+        leaseExpiresAt: isOffline ? null : leaseHeardOf(p.lease_expires_at)
       })
     }
     case 'agent_run.offline': {
@@ -98,7 +90,9 @@ export function applyAgentRunSyncEvent(
         stepLabel: null,
         triggerMessageId: o.trigger_message_id ?? existing?.triggerMessageId ?? null,
         threadId: existing?.threadId ?? null,
-        delegationId: o.delegation_id ?? existing?.delegationId ?? null
+        delegationId: o.delegation_id ?? existing?.delegationId ?? null,
+        requesterAccountId: existing?.requesterAccountId ?? null,
+        leaseExpiresAt: null
       })
     }
     case 'agent_run.completed':
@@ -213,7 +207,7 @@ export function reconcileActiveAgentRuns(args: {
         }
         if (member.hostOnline === false && run.state !== 'offline') {
           if (run.state === 'queued' || prevOnline === true || Boolean(isPresenceSync)) {
-            bucket.set(runId, { ...run, state: 'offline', stepLabel: null })
+            bucket.set(runId, { ...run, state: 'offline', stepLabel: null, leaseExpiresAt: null })
             changed.add(conv.id)
           }
         }
@@ -236,46 +230,4 @@ export function snapshotMapValues<T>(
     }
   }
   return result
-}
-
-export function toLocalActiveRunView(
-  snapshot: ClaimedAgentRunSnapshot,
-  existing?: ActiveAgentRunView
-): ActiveAgentRunView {
-  return {
-    runId: snapshot.run_id,
-    conversationId: snapshot.conversation_id,
-    botId: snapshot.bot_id,
-    ownerAccountId: snapshot.owner_account_id,
-    state: toActiveRunState(snapshot.state),
-    startedAt:
-      parseIsoMs(snapshot.started_at) ??
-      existing?.startedAt ??
-      parseIsoMs(snapshot.created_at) ??
-      Date.now(),
-    stepLabel: snapshot.current_step_label ?? existing?.stepLabel ?? null,
-    triggerMessageId: snapshot.trigger_message_id ?? existing?.triggerMessageId ?? null,
-    threadId: existing?.threadId ?? null,
-    delegationId:
-      snapshot.delegation_id ??
-      snapshot.frozen_identity?.discussion?.delegation_id ??
-      snapshot.frozen_identity?.discussion_report?.delegation_id ??
-      existing?.delegationId ??
-      null
-  }
-}
-
-export function toLocalEndedRunView(snapshot: AgentRunSnapshot): EndedAgentRunView {
-  const outcome =
-    snapshot.state === 'quiet' || snapshot.state === 'failed' || snapshot.state === 'canceled'
-      ? snapshot.state
-      : 'completed'
-  return {
-    runId: snapshot.run_id,
-    botId: snapshot.bot_id,
-    outcome,
-    ...(snapshot.failure_code === BOT_REPLY_PUBLISH_FAILED && { replyPublishFailed: true }),
-    replyMessageId: (snapshot.reply_message_id ?? null) as ServerMessageId | null,
-    triggerMessageId: snapshot.trigger_message_id ?? null
-  }
 }

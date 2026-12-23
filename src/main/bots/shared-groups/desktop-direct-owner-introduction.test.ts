@@ -6,6 +6,11 @@ import { createDesktopSharedGroupBotRunner } from './desktop-shared-group-bot-ru
 import { BOT_ID, makeClaimedRun, withAuth } from './desktop-shared-group-bot-runner.test-fixture'
 import { makeDirectChat, messageIdAt } from './people-direct-chat.test-fixture'
 
+// The folder is made under the real home, which tests never touch.
+vi.mock('./conversation-shared-folder', () => ({
+  prepareConversationSharedFolder: async () => null
+}))
+
 type SharedProfile = { about: string | null } | null
 
 const PROFILE = { about: 'Security lead at Acme' }

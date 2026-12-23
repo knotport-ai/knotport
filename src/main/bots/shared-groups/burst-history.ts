@@ -1,52 +1,7 @@
-// Turns a Bot reads: consecutive short messages from one person take one slot of its history.
+// Finds the messages a Bot's request belongs with: those of its thread, and its run of short messages.
 import type { MessageView } from '../../../shared/conversations/chat-view'
 import { extractMessageThreadId } from '../../../shared/conversations/message-thread'
-import {
-  burstHistoryMetadata,
-  projectBurstGroups,
-  type BurstGroup,
-  type BurstItem
-} from '../../../shared/conversations/burst-group'
-import { historyMessageText } from './conversation-history-text'
-import type { SharedConversationHistoryEntry } from './shared-group-bot-turn-prompt'
-
-function senderFields(
-  message: MessageView
-): Pick<SharedConversationHistoryEntry, 'senderId' | 'senderName' | 'senderKind'> {
-  return {
-    senderId: message.senderId,
-    senderName: message.senderKind === 'bot' ? (message.senderBotId ?? 'Bot') : message.senderId,
-    senderKind:
-      message.senderKind === 'bot' ? 'bot' : message.senderKind === 'system' ? 'system' : 'person'
-  }
-}
-
-function toHistoryEntry(item: BurstItem<MessageView>): SharedConversationHistoryEntry {
-  if (item.kind === 'message') {
-    return {
-      sequence: item.message.serverSeq,
-      ...senderFields(item.message),
-      body: historyMessageText(item.message),
-      createdAt: item.message.createdAt
-    }
-  }
-  const { burst } = item
-  return {
-    sequence: burst.lastSeq,
-    ...senderFields(burst.parts[0]!),
-    body: burst.text,
-    createdAt: burst.startedAt,
-    burst: burstHistoryMetadata(burst)
-  }
-}
-
-/** The newest `limit` turns, oldest first. Messages must be oldest first and already scoped. */
-export function readHistoryTurns(
-  messages: readonly MessageView[],
-  limit: number
-): SharedConversationHistoryEntry[] {
-  return projectBurstGroups(messages).slice(-limit).map(toHistoryEntry)
-}
+import { projectBurstGroups, type BurstGroup } from '../../../shared/conversations/burst-group'
 
 /** Messages of the same thread as `thread`, or of the main chat when it is null. */
 export function messagesInThread(

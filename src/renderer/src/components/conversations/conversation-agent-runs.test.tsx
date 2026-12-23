@@ -31,7 +31,10 @@ import {
   countConversationSidebarStatuses
 } from './conversation-sidebar-tree-model'
 import { ConversationHomeBody } from './ConversationHomeBody'
-import { selectConversationHomeActiveWorkingRuns } from './ConversationHomeActiveRunsSection'
+import {
+  ConversationHomeActiveRunsSection,
+  selectConversationHomeActiveWorkingRuns
+} from './ConversationHomeActiveRunsSection'
 import {
   delegationPanelBucket,
   fuseDelegationsWithBotItems,
@@ -89,6 +92,23 @@ const sidebarItems = (
   })
 
 describe('runs that get a row of their own', () => {
+  it('does not head live replies with the same words as the tasks listed under them', () => {
+    const heading = (aboveWorkingItems: boolean): string | undefined => {
+      const { container } = render(
+        <TooltipProvider>
+          <ConversationHomeActiveRunsSection
+            runs={[run('one')]}
+            resolveBotName={() => 'Marketing'}
+            aboveWorkingItems={aboveWorkingItems}
+          />
+        </TooltipProvider>
+      )
+      return container.querySelector('section')?.firstElementChild?.textContent ?? undefined
+    }
+    expect(heading(false)).toBe('In progress')
+    expect(heading(true)).toBe('Replying')
+  })
+
   it('leaves a run to the discussion it names, or else to the open one its bot takes part in', () => {
     const named = run('turn', { delegationId: DISCUSSION })
     const mention = run('mention', { delegationId: null })

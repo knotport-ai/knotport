@@ -89,6 +89,11 @@ export type ChatApi = {
     conversationId: ConversationId
     sequence: number
   }) => Promise<ChatResult<void>>
+  /** Stops a bot's run; allowed for who asked for it, the bot's owner, and a group's owner or admins. */
+  cancelAgentRun: (args: {
+    conversationId: ConversationId
+    runId: string
+  }) => Promise<ChatResult<void>>
   createGroup: (args: {
     title: string
     speakingMode?: GroupSpeakingModeView

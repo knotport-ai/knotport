@@ -16,7 +16,11 @@ import {
   RUN_ID,
   makeClaimedRun
 } from './desktop-shared-group-bot-runner.test-fixture'
-import { parseBotItemOwnerReply } from './non-owner-pre-execution-gate'
+import {
+  parseBotItemOwnerReply,
+  PRE_EXEC_APPROVAL_TIMEOUT_MS,
+  PRE_EXEC_TIMED_OUT_REASON
+} from './non-owner-pre-execution-gate'
 import { resolveTurnToolPolicy } from './non-owner-tool-policy'
 import { createInMemoryNonOwnerTrustStore } from './non-owner-trust-store'
 import { createRuntimeBotItemsPort } from './people-bot-items-port'
@@ -142,6 +146,8 @@ async function openGate() {
       store.ownerComment(uid, text, { kind: 'owner' }, [], undefined, undefined, undefined, plain)
       ownerWatch.notify([{ uid }])
     },
+    closeNote: () =>
+      store.events(uid, 0, 100).findLast(({ data }) => data.to === 'canceled')?.data.note,
     dismiss: () => {
       store.ownerDismiss([uid], { kind: 'owner' })
     },
@@ -216,6 +222,25 @@ describe('the gate on a Bot Item', () => {
 
     expect(gate.settled).toHaveBeenCalledWith({ outcome: 'declined' })
     expect(gate.asks()).toHaveLength(1)
+  })
+
+  it('stops waiting for an owner who never answers, even after an unclear reply', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    try {
+      const gate = await openGate()
+      gate.reply('later')
+      await vi.waitFor(() => expect(gate.asks()).toHaveLength(2))
+
+      await vi.advanceTimersByTimeAsync(PRE_EXEC_APPROVAL_TIMEOUT_MS)
+      await gate.done
+
+      expect(gate.settled).toHaveBeenCalledWith({ outcome: 'declined', timedOut: true })
+      expect(gate.registry.list()).toEqual([])
+      expect(gate.status()).toBe('canceled')
+      expect(gate.closeNote()).toBe(PRE_EXEC_TIMED_OUT_REASON)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('still takes the approval card after an unclear reply', async () => {

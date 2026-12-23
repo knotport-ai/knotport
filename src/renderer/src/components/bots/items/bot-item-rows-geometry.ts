@@ -23,11 +23,21 @@ export function uniformGeometry(count: number, { row }: RowSizes): Geometry {
   }
 }
 
-export function mixedGeometry(tall: readonly boolean[], sizes: RowSizes): Geometry {
+/** One line under a row (another bot's item for it, or a worker) and its gap, against a default row. */
+const EXTRA_LINE_PX = 24
+
+/** `extras`: lines each row draws under itself; absent when none does. */
+export function mixedGeometry(
+  tall: readonly boolean[],
+  sizes: RowSizes,
+  extras?: readonly number[]
+): Geometry {
+  const extraLine = EXTRA_LINE_PX * (sizes.row / DEFAULT_ROW_SIZES.row)
   const offsets = [0]
-  for (const placed of tall) {
-    offsets.push(offsets.at(-1)! + (placed ? sizes.placed : sizes.row))
-  }
+  tall.forEach((placed, index) => {
+    const height = (placed ? sizes.placed : sizes.row) + (extras?.[index] ?? 0) * extraLine
+    offsets.push(offsets.at(-1)! + height)
+  })
   return {
     total: offsets.at(-1)!,
     offset: (index) => offsets[index] ?? 0,
@@ -85,11 +95,11 @@ export function readMissingRowSizes(
     (wanted && container.querySelector(selector)?.getBoundingClientRect().height) || 0
   const rowRead = heightOf(
     drawn.row && !known.row,
-    ':scope > [data-bot-item-row]:not([data-bot-item-tall])'
+    ':scope > [data-bot-item-row]:not([data-bot-item-tall]):not([data-bot-item-extra])'
   )
   const placedRead = heightOf(
     drawn.placed && !known.placed,
-    ':scope > [data-bot-item-row][data-bot-item-tall]'
+    ':scope > [data-bot-item-row][data-bot-item-tall]:not([data-bot-item-extra])'
   )
   if (!rowRead && !placedRead) {
     return { sizes: was, known }

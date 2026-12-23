@@ -97,6 +97,10 @@ export function BotSidebarChats({
     [listed, bot.hostId, bot.id]
   )
   const folds = useAppStore(useShallow((s) => foldKeys.map((key) => s.botChatFolds[key])))
+  // Collapse all folds these too, until the list opens again.
+  const collapseRevision = useAppStore((s) => s.botSidebarCollapseRevision)
+  const [shownAtRevision] = useState(collapseRevision)
+  const openHandoffs = shownAtRevision === collapseRevision
   const view = useMemo(() => {
     const foldById = new Map(listed.map((chat, index) => [chat.chatId, folds[index]]))
     return buildBotSidebarTree({
@@ -104,6 +108,7 @@ export function BotSidebarChats({
       workspaces,
       workspaceChats,
       foldOf: (chatId) => foldById.get(chatId),
+      openHandoffs,
       stepsOf: (chatId) => steps[chatId] ?? 0,
       activeLineId: activeLine?.id ?? null,
       pinnedChatIds: pinnedBotChatIds,
@@ -116,6 +121,7 @@ export function BotSidebarChats({
     workspaceChats,
     workspaces,
     folds,
+    openHandoffs,
     steps,
     activeLine,
     pinnedBotChatIds,

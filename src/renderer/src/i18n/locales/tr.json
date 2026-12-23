@@ -28767,7 +28767,8 @@
         "membersCount": "Üye sayısı: {{count}}",
         "noMembers": "Bu grupta bot yok"
       },
-      "renameThreadNeedsHostUpdate": "İleti dizilerini yeniden adlandırmak için {{host}} üzerindeki Knotport'yı güncelleyin."
+      "renameThreadNeedsHostUpdate": "İleti dizilerini yeniden adlandırmak için {{host}} üzerindeki Knotport'yı güncelleyin.",
+      "queuePosition": "Sıra {{position}}"
     },
     "host": {
       "botWorkspaceUnavailable": "Bu ajanın çalışma alanı şu anda burada kullanılamıyor, bu yüzden sayfa orada açılamıyor.",
@@ -30652,6 +30653,19 @@
       "inactiveChats": "Etkin olmayan sohbetler",
       "restore": "Geri al",
       "restoreGroup": "Grubu geri al"
+    },
+    "sharedSession": {
+      "empty": "Burada henüz bir şey çalıştırılmadı.",
+      "hideRun": "Çalışmayı gizle",
+      "hideRunOf": "{{bot}} canlı çalışmasını gizle",
+      "liveStream": "Canlı akış",
+      "loading": "Oturum yükleniyor…",
+      "onlyYou": "Yalnızca size görünür · Salt okunur",
+      "readFailed": "Bu oturum okunamadı.",
+      "readOnly": "Salt okunur · Bunu yalnızca siz görebilirsiniz",
+      "stopping": "Durduruluyor…",
+      "viewRun": "Çalışmayı görüntüle",
+      "viewRunOf": "{{bot}} botunun canlı çalışmasını görüntüle"
     }
   },
   "plugins": {
@@ -31428,6 +31442,10 @@
       "approve": "Onayla",
       "requestChanges": "Değişiklik iste",
       "decline": "Reddet"
+    },
+    "sidebar": {
+      "onlyYouSee": "Bunları yalnızca siz görebilirsiniz",
+      "privateFollowUps": "Özel takipler"
     }
   },
   "start": {
@@ -31882,6 +31900,24 @@
         "accept": "Bu istek kabul edilsin mi?",
         "cannotWrite": "Şu anda bu sohbete yazamazsınız."
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "Botun sahibi zamanında onaylamadı.",
+        "botFailed": "Bot işi bitiremedi.",
+        "hostLost": "Botun bilgisayarı yanıt vermeyi bıraktı.",
+        "hostUnavailable": "Botun bilgisayarı zamanında çevrimiçi olmadı.",
+        "stopped": "Çalışma durduruldu.",
+        "tookTooLong": "Botun işi bitirmesi çok uzun sürdü."
+      },
+      "waitingForHost": "Botun bilgisayarı bekleniyor",
+      "waitingForOwnerApproval": "Sahibinin onayı bekleniyor"
+    },
+    "run": {
+      "stop": "{{bot}} botunu durdur",
+      "stopFailed": "Bot durdurulamadı. Yeniden deneyin.",
+      "stopForbidden": "Bu botun işini durduramazsınız.",
+      "stopping": "{{bot}} durduruluyor…"
     },
     "messageMenu": {
       "copyFile": "Dosyayı kopyala",

@@ -110,8 +110,13 @@ export type ClaudeStructuredLaunch = {
   forkedFromKey?: string
   /** The session may only read; its permission requests are refused, never prompted. */
   readOnly?: ReadOnlySessionMode | null
-  /** Non-owner / UCP confined session: never auto-approves local CLI commands. */
+  /** Non-owner / UCP confined session. */
   confined?: boolean
+  /** Present for a session held to someone else that keeps its tools: the folder it may edit files in
+   *  without asking, or null. Read at each request. */
+  conversationEditFolder?: () => string | null
+  /** Likewise its folder while ordinary commands need no approval there, or null. */
+  trustedCommandFolder?: () => string | null
 }
 
 export type ClaudeStructuredLaunchPartDeps = {
@@ -205,11 +210,8 @@ export function claudeStructuredLaunchPart(
       cwd,
       env: await withClaudeLaunchAccountPin(router, probeEnv, accountHome.path)
     }
-    const launchFlags = resolveClaudeLaunchFlags(
-      { ...deps, prepareVisuals: basis.visuals },
-      record.sessionId,
-      probeLaunch
-    )
+    const flagDeps = { ...deps, prepareVisuals: basis.visuals }
+    const launchFlags = resolveClaudeLaunchFlags(flagDeps, record.sessionId, probeLaunch)
     const launchArgs = basis.confinedPolicy ? [] : await deps.resolveLaunchArgs()
     const { thinkingDisplayArgs, visuals, promptSuggestions, refused } = await launchFlags
     noteClaudeMcpConfigRefused(refused.mcpConfig)
@@ -324,6 +326,8 @@ export function claudeStructuredLaunchPart(
         continuesChain,
         readOnly: basis.readOnly,
         confined: Boolean(basis.confinedPolicy) || basis.nonOwner === true,
+        conversationEditFolder: basis.conversationEditFolder,
+        trustedCommandFolder: basis.trustedCommandFolder,
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),

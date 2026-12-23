@@ -150,7 +150,8 @@ export function makeDiscussionRun(options: {
   const delegations = {
     accept: vi.fn(async () => ({ ok: true })),
     complete: vi.fn(async () => ({ ok: true })),
-    decline: vi.fn(async () => ({ ok: true }))
+    decline: vi.fn(async () => ({ ok: true })),
+    fail: vi.fn(async () => ({ ok: true }))
   }
   const port = {
     readTranscript: vi.fn(async () => ({

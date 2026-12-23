@@ -28,6 +28,7 @@ import { botChatTreeCursor, mergeShownFinished } from '../../../../shared/bots/b
 import type { BotChatTreeGroup } from '../../../../shared/bots/bot-chat-activity'
 import { createBotHostRead, useBotHostRead, type BotHostReadState } from './use-bot-host-read'
 import { useBotHostReadState } from './use-bot-host-read-state'
+import { useHandoffPeerRereads } from './use-handoff-peer-rereads'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { withViewerChatTabs } from '../../../../shared/bots/bot-sidebar-chat-groups'
@@ -197,6 +198,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
   const read = useBotHostRead(chatTreeRead, bot, undefined, undefined, true, true)
   const { state, refreshFailed, landed, retry } = useBotHostReadState(chatTreeRead, bot)
   const changeUnread = useChangeUnread(bot)
+  useHandoffPeerRereads(chatTreeRead, bot, read?.chats)
   const receipts = useBotReplyReceipts(bot, read?.chats)
   const hostId = bot?.hostId ?? null
   const manualUnread = useAppStore(

@@ -190,8 +190,7 @@ export function openAttachedPeopleWindow(options: {
         getRuntime: () => runtime,
         getSettings: () => runtime.requireStore().getSettings(),
         runtimeAdapter: options.runtimeAdapter,
-        isCurrentAccount: () => Boolean(current()),
-        canonicalBotHost: true
+        isCurrentAccount: () => Boolean(current())
       })
   const handlers = new DesktopIpcHost()
   registerChatHandlers(chat, handlers)

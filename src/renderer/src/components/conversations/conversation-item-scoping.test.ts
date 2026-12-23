@@ -6,6 +6,7 @@ import { ConversationIdSchema } from '../../../../shared/conversations/chat-view
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import {
   botItemBelongsToConversation,
+  botItemLinksToConversation,
   collectConversationScopedChatIds,
   filterConversationAssociatedTabs,
   filterConversationScopedBotItems
@@ -165,5 +166,23 @@ describe('conversation-item-scoping', () => {
     })
 
     expect(filtered.map((tab) => tab.id)).toEqual(['matching', 'matching-null-conv'])
+  })
+})
+
+describe('botItemLinksToConversation', () => {
+  const linked = (ref: string, kind: 'url' | 'file' = 'url') =>
+    botItemLinksToConversation({ links: [{ kind, ref }] }, DM_CONV_ID)
+
+  it.each(['dm', 'direct', 'group'])('takes a %s link to this conversation', (kind) => {
+    expect(linked(`knotport://people/${kind}/${DM_CONV_ID}`)).toBe(true)
+    expect(linked(`knotport://people/${kind}/${DM_CONV_ID}/message/srv%3A1`)).toBe(true)
+  })
+
+  it('takes nothing else', () => {
+    expect(linked(`knotport://people/dm/${OTHER_CONV_ID}`)).toBe(false)
+    expect(linked(`knotport://people/dm/${DM_CONV_ID}0`)).toBe(false)
+    expect(linked(`knotport://people/${DM_CONV_ID}`)).toBe(false)
+    expect(linked(`https://example.org/?to=knotport://people/dm/${DM_CONV_ID}`)).toBe(false)
+    expect(linked(`knotport://people/dm/${DM_CONV_ID}`, 'file')).toBe(false)
   })
 })

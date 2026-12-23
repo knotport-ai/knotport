@@ -264,7 +264,14 @@ function mergeChatTasks(chats: readonly BotChatTreeChat[]): ChatTask[] {
           ? task
           : existing
       const workerKeys = [...new Set([...existing.workerKeys, ...task.workerKeys])]
-      byUid.set(task.uid, { ...preferred, workerKeys })
+      const handoffs = existing.handoffs ?? task.handoffs
+      const from = existing.from ?? task.from
+      byUid.set(task.uid, {
+        ...preferred,
+        workerKeys,
+        ...(handoffs ? { handoffs } : {}),
+        ...(from ? { from } : {})
+      })
     }
   }
   return [...byUid.values()].toSorted(

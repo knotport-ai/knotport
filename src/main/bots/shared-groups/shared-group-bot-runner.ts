@@ -7,7 +7,10 @@ import { getActivePeopleOwnerTurn } from './people-owner-turn-context'
 // and handles cancellation.
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../shared/bot-types'
-import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
+import type {
+  AgentRunCanceledPayload,
+  ClaimedAgentRunSnapshot
+} from '../../../shared/conversations/agent-run-wire'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
 import type { ParsedChatSyncEvent } from '../../../shared/conversations/chat-sync-event-wire'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
@@ -17,14 +20,14 @@ import { runClaimedBotTurn, type ActiveClaimedRunHandle } from './shared-group-b
 import { createSharedBotTurnCallbacks } from './shared-group-bot-turn-callbacks'
 import { TriggerBurstHolds } from './trigger-burst-hold'
 import { settleCoveredClaimedRun } from './trigger-burst-run'
-import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
+import type { RunEndedElsewhere, SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
 import { isDiscussionRun } from '../discussions/discussion-claimed-run'
 import { settleFailedDiscussionRun } from '../discussions/discussion-settlement'
 import { formatSanitizedBotFailureReply } from './non-owner-confinement-enforcement'
-import {
-  declineRunDelegation,
-  settleClaimedRunFailure
-} from './shared-group-bot-delegation-lifecycle'
+import { declineRunDelegation } from './shared-group-bot-delegation-lifecycle'
+import { settleClaimedRunFailure } from './shared-group-bot-run-failure'
+import { SharedTurnFailureError } from './shared-turn-failure'
+import { agentRunFailureReason } from '../../../shared/conversations/agent-run-failure-reason'
 export { formatSanitizedBotFailureReply }
 export { LEASE_HEARTBEAT_MS, STEP_HEARTBEAT_MIN_INTERVAL_MS }
 export type * from './shared-group-bot-runner-types'
@@ -71,8 +74,15 @@ export class SharedGroupBotRunner {
       }
       return this.tryClaimAndRun(event.run.run_id, event.run.bot_id, true)
     }
+    // Sent once a lapsed lease leaves a run waiting. After a restart this computer is the host it waits
+    // for, and it asked for pending runs while the old lease still held.
+    if (event.kind === 'agent_run.offline') {
+      return this.tryClaimAndRun(event.offline.run_id, event.offline.bot_id, false)
+    }
     if (event.kind === 'agent_run.canceled') {
-      return this.cancelActiveRun(event.canceled.run_id)
+      return this.activeRuns.has(event.canceled.run_id)
+        ? this.cancelActiveRun(event.canceled.run_id)
+        : this.cancelLeftRunItem(event.canceled)
     }
     return Promise.resolve()
   }
@@ -99,12 +109,13 @@ export class SharedGroupBotRunner {
     }
   }
 
-  async cancelActiveRun(runId: string): Promise<void> {
+  async cancelActiveRun(runId: string, end: RunEndedElsewhere = {}): Promise<void> {
     const active = this.activeRuns.get(runId)
     if (!active || active.canceled) {
       return
     }
     active.canceled = true
+    active.leaseLost = end.leaseLost
     active.heartbeat?.stop()
     const lead = getActivePeopleOwnerTurn(active.sessionId)
     active.controller.abort()
@@ -112,6 +123,7 @@ export class SharedGroupBotRunner {
     if (active.sessionId && (!lead || lead.runId === runId)) {
       await this.deps.stopSession?.(active.sessionId).catch(() => undefined)
     }
+    active.release?.(new Error('Bot turn aborted'))
     if (active.discussion) {
       return
     }
@@ -121,14 +133,40 @@ export class SharedGroupBotRunner {
           itemUid: active.itemUid,
           botId: active.botId,
           sessionId: active.sessionId,
-          reason: 'Canceled',
+          reason: end.leaseLost
+            ? 'This computer lost the run'
+            : end.failureCode
+              ? agentRunFailureReason(end.failureCode)
+              : 'Canceled',
           policy: active.policy
         })
         .catch(() => undefined)
     }
+    // Another computer may still finish a run whose lease alone was lost, and the server has already
+    // failed the delegation of a run it ended.
+    if (end.leaseLost || end.failureCode) {
+      return
+    }
     if (active.delegationId && !active.delegationSettled) {
       active.delegationSettled = true
       await declineRunDelegation(this.deps, active.delegationId, 'Canceled')
+    }
+  }
+
+  private async cancelLeftRunItem(run: AgentRunCanceledPayload): Promise<void> {
+    if (!this.projector || !this.findLocalBot(run.bot_id)) {
+      return
+    }
+    const sessionId = await this.deps.getSessionBinding(run.conversation_id, run.bot_id)
+    if (sessionId) {
+      await this.projector
+        .cancelLeftRunItem({
+          runId: run.run_id,
+          botId: run.bot_id,
+          sessionId,
+          scope: { accountId: run.owner_account_id, conversationId: run.conversation_id }
+        })
+        .catch(() => undefined)
     }
   }
 
@@ -139,6 +177,7 @@ export class SharedGroupBotRunner {
       active.canceled = true
       active.heartbeat?.stop()
       active.controller.abort()
+      active.release?.(new Error('Bot turn aborted'))
     }
     this.activeRuns.clear()
   }
@@ -205,19 +244,29 @@ export class SharedGroupBotRunner {
         await settleCoveredClaimedRun(this.deps, claimed)
         return
       }
-      await runClaimedBotTurn({
+      const released = new Promise<never>((_resolve, reject) => (active.release = reject))
+      released.catch(() => undefined)
+      const turn = runClaimedBotTurn({
         active,
         bot,
         claimed,
         throughSequence: request.throughSequence,
         deps: this.deps,
         projector: this.projector,
-        isActive: () => !this.disposed && !active.canceled,
+        isActive: () => !this.disposed && !active.canceled && !active.givenUp,
         ensureMemberSessionId: (convId, id) => this.ensureMemberSessionId(convId, id),
-        onCancel: (id) => this.cancelActiveRun(id),
+        onCancel: (id, end) => this.cancelActiveRun(id, end),
+        onStalled: () => {
+          active.givenUp = true
+          active.controller.abort()
+          active.release?.(new SharedTurnFailureError('turn_stalled'))
+        },
         makeTurnCallbacks: (id, sessionId, itemState, hb) =>
           createSharedBotTurnCallbacks(this.projector, id, sessionId, itemState, hb)
       })
+      // A turn that ignores its abort is left behind, and must not reject unheard later.
+      turn.catch(() => undefined)
+      await Promise.race([turn, released])
     } catch (error) {
       if (isSkippableClaimError(error)) {
         return
@@ -241,8 +290,9 @@ export class SharedGroupBotRunner {
     }
     // A discussion's reports and turns about the same message share one run ID, so the next one can
     // be queued before this one is out of hand.
-    if (active.requeued && active.discussion) {
-      await this.tryClaimAndRun(runId, botId, live)
+    // Nobody is told of a run whose lease lapsed, so this computer asks for it again itself.
+    if (active.discussion ? active.requeued : active.leaseLost) {
+      await this.tryClaimAndRun(runId, botId, false)
     }
   }
 }

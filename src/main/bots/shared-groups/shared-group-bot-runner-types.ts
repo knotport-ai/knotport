@@ -30,6 +30,8 @@ import type {
   SharedConversationHistoryEntry,
   CoMentionedBot
 } from './shared-group-bot-turn-prompt'
+import type { ConversationParticipant } from './conversation-participants'
+import type { DelegatedRequest } from './delegated-request'
 import type { StepEventInput } from './step-label-sanitizer'
 import type { DiscussionsPort } from '../discussions/discussion-ports'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
@@ -49,6 +51,10 @@ export type SharedConversationContextSnapshot = {
   triggerBurst?: { text: string; count: number; span: string }
   triggerSenderAccountId?: AccountId
   triggerThread?: MessageThreadReference | null
+  /** Set when the trigger is a delegation, whose message holds only the subject. */
+  delegatedRequest?: DelegatedRequest
+  /** The people and Bots in the conversation now, under their public names. */
+  participants?: readonly ConversationParticipant[]
   recentMessages: readonly SharedConversationHistoryEntry[]
   /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
   peerBots?: readonly PermittedPeerBotSummary[]
@@ -82,6 +88,8 @@ export type BotTurnCallbacks = {
   onNeedsOwnerApproval: (args: { question: string; context?: string }) => Promise<void>
   onWaiting: (args: { waitNote: string }) => Promise<void>
   onResumedWorking: () => Promise<void>
+  /** The turn's session was seen busy, so its run is still making progress. */
+  onAlive?: () => void
 }
 
 export type ExecuteBotTurnInput = {
@@ -129,8 +137,9 @@ export type SharedGroupBotRunnerApi = {
       conversationId: ConversationId
       clientMessageId: ClientMessageId
       senderBotId: BotId
-      runId: string
-      leaseToken: string
+      /** Both absent for a message about a run that is already settled. */
+      runId?: string
+      leaseToken?: string
       body: string
       metadata: Record<string, unknown>
     }
@@ -141,6 +150,7 @@ export type SharedGroupBotDelegationsPort = {
   accept: (args: { delegationId: string }) => Promise<unknown>
   complete: (args: { delegationId: string; summary?: string | null }) => Promise<unknown>
   decline: (args: { delegationId: string; reason?: string | null }) => Promise<unknown>
+  fail: (args: { delegationId: string; reason?: string | null }) => Promise<unknown>
 }
 
 export type SharedGroupBotRunnerDeps = {
@@ -185,8 +195,9 @@ export type SharedGroupBotRunnerDeps = {
   resolveModelPolicy?: (botId: string, conversationId: string) => BotConversationModelPolicy | null
   /** Owner-local notice of a failover; never part of what the conversation's members receive. */
   onProviderSwitched?: (info: BotProviderSwitchNotice) => void
-  /** Owner-local notice of a failed turn another requester saw only generically. */
-  onTurnFailed?: (info: BotTurnFailureNotice) => void
+  /** Owner-local notice of a failed turn another requester saw only generically; resolves true once
+   *  the owner has it. */
+  onTurnFailed?: (info: BotTurnFailureNotice) => Promise<boolean> | void
   onReplyPublishFailed?: (run: ClaimedAgentRunSnapshot) => void
   stopSession?: (sessionId: string) => Promise<void>
   botItems?: SharedGroupBotItemsPort
@@ -207,6 +218,7 @@ export type SharedGroupBotRunnerDeps = {
   requireSignedOwnerRuns?: boolean | (() => boolean)
   heartbeatIntervalMs?: number
   stepThrottleMs?: number
+  runStallMs?: number
   now?: () => number
   onError?: (error: unknown) => void
 }
@@ -227,8 +239,22 @@ export type ActiveClaimedRunHandle = {
   conversation: { kind: SharedGroupItemConversationKind; title: string } | null
   controller: AbortController
   canceled: boolean
+  /** Settled here while its turn may still be running: nothing that turn does counts any more. */
+  givenUp?: boolean
+  /** Lets go of the turn without waiting for it to notice that it was stopped. */
+  release?: (error: Error) => void
+  /** The server gave the run away, and this computer may claim it again. */
+  leaseLost?: boolean
   heartbeat: RunHeartbeatController | null
   triggerThread: MessageThreadReference | null
+}
+
+/** How a run ended that this computer was still working on. */
+export type RunEndedElsewhere = {
+  /** Set when the server ended it; its delegation has failed there already. */
+  failureCode?: string
+  /** Set when the lease alone was lost: the run may go on, here or on another computer. */
+  leaseLost?: boolean
 }
 
 export type TurnItemState = {

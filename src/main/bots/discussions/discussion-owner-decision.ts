@@ -239,18 +239,20 @@ export async function approveOutgoing(
   args: {
     text: string
     ledger: readonly DiscussionLedgerRecord[]
+    /** What the people in the chat can already read: the topic and the turns so far. */
+    alreadyPublic: readonly string[]
     peerOwnerName: string
     nextPromptId: () => string
   }
 ): Promise<OutgoingDecision> {
-  const { ledger } = args
+  const { ledger, alreadyPublic } = args
   const ownerGuidance = privateInstructionsOf(ledger)
   let text = args.text
   let written: 'bot' | 'owner' = 'bot'
   let confirmed = true
   let note: string | null = null
   while (true) {
-    const classification = classifyOutgoing({ text, ledger })
+    const classification = classifyOutgoing({ text, ledger, alreadyPublic })
     const blocked = classification.level === 'L2'
     // Words the owner sent as the turn need no second approval, only the same hard limits.
     if (confirmed && (classification.level === 'L0' || (written === 'owner' && !blocked))) {

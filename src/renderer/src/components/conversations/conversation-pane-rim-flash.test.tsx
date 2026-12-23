@@ -303,7 +303,8 @@ const SCOPED_ITEMS_RESULT = {
 
 vi.mock('@/components/bots/items/use-bot-items', () => ({
   showBotItem: vi.fn(() => new Promise(() => {})),
-  useBotChatItems: () => SCOPED_ITEMS_RESULT
+  useBotChatItems: () => SCOPED_ITEMS_RESULT,
+  useBotItems: () => ({ read: null })
 }))
 
 vi.mock('@/components/native-chat/NativeChatView', () => ({

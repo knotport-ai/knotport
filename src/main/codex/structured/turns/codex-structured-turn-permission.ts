@@ -52,9 +52,29 @@ export function codexPermissionRequiresAcquisition(
   )
 }
 
+/** Ask, with the conversation's own folder writable: a command or edit that stays inside it needs no
+ *  approval, and one that reaches further, or the network, still asks. */
+function conversationFolderSandbox(
+  state: PermissionHost['permissions'],
+  mode: AgentChatPermissionChoice,
+  platform: NodeJS.Platform
+): CodexSandboxPolicy | undefined {
+  const folder = mode === 'ask' && platform !== 'win32' ? state?.conversationEditFolder?.() : null
+  return folder
+    ? {
+        type: 'workspaceWrite',
+        writableRoots: [folder],
+        networkAccess: false,
+        excludeTmpdirEnvVar: true,
+        excludeSlashTmp: true
+      }
+    : undefined
+}
+
 export function codexTurnPermission(
   session: PermissionHost,
-  mode: AgentChatPermissionChoice
+  mode: AgentChatPermissionChoice,
+  platform: NodeJS.Platform = process.platform
 ): { approvalPolicy?: string; approvalsReviewer?: string; sandboxPolicy?: CodexSandboxPolicy } {
   if (mode === 'own') {
     return {}
@@ -62,11 +82,12 @@ export function codexTurnPermission(
   const state = session.permissions
   const { sandbox, ...approval } = codexStructuredPermissionPolicy(mode)
   const sandboxPolicy: CodexSandboxPolicy | undefined =
-    sandbox === 'read-only'
+    conversationFolderSandbox(state, mode, platform) ??
+    (sandbox === 'read-only'
       ? { type: 'readOnly' }
       : sandbox === 'danger-full-access'
         ? { type: 'dangerFullAccess' }
-        : state?.preparedAuto
+        : state?.preparedAuto)
   if (mode === 'auto' && codexPermissionRequiresAcquisition(session, mode)) {
     throw new Error('Auto policy requires acquisition')
   }

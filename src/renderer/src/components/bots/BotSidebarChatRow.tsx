@@ -224,8 +224,8 @@ export const BotSidebarChat = memo(function BotSidebarChat({
                     name: title,
                     onToggle: () =>
                       toggle(
-                        useAppStore.getState().botChatFold(bot.hostId, bot.id, chat.chatId) ===
-                          'open'
+                        (useAppStore.getState().botChatFold(bot.hostId, bot.id, chat.chatId) ??
+                          (open ? 'open' : 'folded')) === 'open'
                       )
                   }
                 : null

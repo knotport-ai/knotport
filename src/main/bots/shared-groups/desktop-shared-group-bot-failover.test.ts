@@ -28,10 +28,16 @@ import {
 import {
   formatSanitizedBotFailureReply,
   MEMBER_BOT_FAILURE_REPLY,
+  MEMBER_BOT_FAILURE_REPLY_OWNER_UNAWARE,
   UnsupportedConfinedBotAgentError
 } from './non-owner-confinement-enforcement'
 import { createInMemoryNonOwnerTrustStore } from './non-owner-trust-store'
 import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
+
+// The folder is made under the real home, which tests never touch.
+vi.mock('./conversation-shared-folder', () => ({
+  prepareConversationSharedFolder: async () => null
+}))
 
 const NOW = 1_765_300_000_000
 const FAR_FUTURE = 4_102_444_800_000
@@ -103,8 +109,6 @@ type SharedTurnScenario = {
   menu: string[]
   rateLimits: RateLimitState
   runTurn: (agent: string) => Promise<{ replyText: string }>
-  /** A canonical host restricts even the owner's turn to the conversation's sandbox. */
-  canonicalBotHost?: boolean
   /** The owner's local model policy for the bot in this conversation. */
   modelPolicy?: BotConversationModelPolicy
   fallbacks?: Bot['fallbacks']
@@ -196,7 +200,6 @@ async function runSharedTurn(scenario: SharedTurnScenario) {
     chatClient: chatClient as unknown as ChatSyncClient,
     withAuth,
     listBots: () => [savedBot],
-    canonicalBotHost: scenario.canonicalBotHost ?? true,
     resolveAccountName: (accountId) => (accountId === PEER_ID ? 'Bob' : null),
     trustStore: createInMemoryNonOwnerTrustStore({ [BOT_ID]: [PEER_ID] }),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the injected adapter owns execution, and the fake supplies the settings read by failover.
@@ -327,22 +330,11 @@ describe('failover in a shared conversation', () => {
     expect(peerPreflight.attempts).toEqual(['codex'])
     expect(peerPreflight.sent[0]?.body).toBe('Recovered on codex')
     forgetFailures()
-    // On a canonical host the owner's own turn is restricted to the conversation, so it is
-    // confined too; only an unrestricted owner turn may take the agent with the most room.
-    const ownerRestricted = await runSharedTurn({
-      requester: 'owner',
-      menu,
-      rateLimits: spent,
-      runTurn: recover
-    })
-    expect(ownerRestricted.attempts).toEqual(['codex'])
-    forgetFailures()
     const ownerPreflight = await runSharedTurn({
       requester: 'owner',
       menu,
       rateLimits: spent,
-      runTurn: recover,
-      canonicalBotHost: false
+      runTurn: recover
     })
     expect(ownerPreflight.attempts).toEqual(['gemini'])
     forgetFailures()
@@ -361,8 +353,7 @@ describe('failover in a shared conversation', () => {
       requester: 'owner',
       menu,
       rateLimits: fresh,
-      runTurn: recover,
-      canonicalBotHost: false
+      runTurn: recover
     })
     expect(ownerReactive.attempts).toEqual(['claude', 'gemini'])
   })
@@ -413,7 +404,6 @@ describe("an owner's local model policy in a shared conversation", () => {
         codex: reading('codex', 10)
       }),
       modelPolicy: codexPin,
-      canonicalBotHost: false,
       runTurn: async () => {
         throw spentQuota()
       }
@@ -515,7 +505,6 @@ describe("an owner's local model policy in a shared conversation", () => {
         codex: reading('codex', 10),
         gemini: reading('gemini', 10)
       }),
-      canonicalBotHost: false,
       fallbacks: [
         { agent: 'gemini', launch: { model: 'gemini-first' } },
         { agent: 'codex', launch: { model: 'gpt-second', options: { effort: 'low' } } }
@@ -572,7 +561,7 @@ describe('formatSanitizedBotFailureReply', () => {
       ]
     ]
     for (const [failure, ownerReply] of failures) {
-      expect(formatSanitizedBotFailureReply(failure)).toBe(MEMBER_BOT_FAILURE_REPLY)
+      expect(formatSanitizedBotFailureReply(failure)).toBe(MEMBER_BOT_FAILURE_REPLY_OWNER_UNAWARE)
       expect(formatSanitizedBotFailureReply(failure, 'member')).toBe(MEMBER_BOT_FAILURE_REPLY)
       expect(formatSanitizedBotFailureReply(failure, 'owner')).toBe(ownerReply)
     }

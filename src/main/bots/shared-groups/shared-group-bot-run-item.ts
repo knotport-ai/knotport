@@ -1,5 +1,6 @@
 // The one Bot Item a claimed run writes to, made at most once and only when the run needs it.
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
+import { isDiscussionRun } from '../discussions/discussion-claimed-run'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import type {
@@ -20,6 +21,26 @@ export function hasTrackedRunWork(claimed: ClaimedAgentRunSnapshot): boolean {
     claimed.checkout_id ||
     claimed.frozen_identity.ucp_checkout_id
   )
+}
+
+/** A run claimed again after its host went away goes on with the Item it already had. */
+export async function resumeInterruptedRunItem(args: {
+  active: ActiveClaimedRunHandle
+  claimed: ClaimedAgentRunSnapshot
+  policy: ResolvedTurnToolPolicy
+  projector: SharedGroupBotItemProjector | null
+  sessionId: string
+}): Promise<void> {
+  const { active, claimed, policy, projector, sessionId } = args
+  if (!projector || claimed.lease_attempts < 2 || isDiscussionRun(claimed)) {
+    return
+  }
+  active.itemUid = await projector.resumeRunItem({
+    runId: claimed.run_id,
+    botId: claimed.bot_id,
+    sessionId,
+    scope: { accountId: policy.ownerAccountId, conversationId: claimed.conversation_id }
+  })
 }
 
 export function createRunItemState(args: {
@@ -47,6 +68,8 @@ export function createRunItemState(args: {
           conversationTitle: context.title,
           triggerText: context.triggerText,
           policy,
+          // A discussion's reports and turns about one message share a run id, not an Item.
+          runId: isDiscussionRun(claimed) ? null : claimed.run_id,
           delegationId: claimed.delegation_id,
           ucpNegotiationId: claimed.negotiation_id ?? claimed.frozen_identity.ucp_negotiation_id,
           ucpOrderId: claimed.checkout_id ?? claimed.frozen_identity.ucp_checkout_id

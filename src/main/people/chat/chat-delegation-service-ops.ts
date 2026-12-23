@@ -25,6 +25,7 @@ import {
 } from '../../../shared/conversations/discussion'
 import type { WithSyncAuth } from '../people-service'
 import { listDelegationsLocalFirst } from './chat-local-first-ops'
+import { listDelegationsNow, type DelegationsNow } from './chat-delegation-list-now'
 import {
   callChatApi,
   CHAT_OFF_RESULT,
@@ -114,6 +115,11 @@ export class ChatServiceDelegationBridge {
     limit?: number
   }): Promise<ChatResult<DelegationView[]>> {
     return this.run((ctx) => listDelegationsLocalFirst(ctx, args))
+  }
+
+  /** Asks the server now, and says whether it answered: without it, what is known here may be behind. */
+  listNow(args: Parameters<typeof listDelegationsNow>[1]): Promise<ChatResult<DelegationsNow>> {
+    return this.run((ctx) => listDelegationsNow(ctx, args))
   }
 
   get(args: { delegationId: DelegationId }): Promise<ChatResult<DelegationDetailView>> {

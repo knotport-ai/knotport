@@ -16,6 +16,7 @@ import {
   truncateQuoteSnippet,
   type MessageQuoteReference
 } from '../../conversations/message-actions/message-quote-model'
+import { sharedBotRunInspection } from '../../bots/shared-bot-session-inspector'
 import { ChatBotWorkingRow, sortActiveAgentRuns } from '../ChatBotWorkingRow'
 import { ChatBotWorkingRunList, type WorkingRunListSlotProps } from '../ChatBotWorkingRunList'
 import { formatBotOwnerBadge } from '../ContactChatMessageRow'
@@ -153,6 +154,8 @@ export function PrivateActiveBotRunRow({
         state={run.state === 'queued' ? 'queued' : 'working'}
         startedAt={run.startedAt}
         stepLabel={run.stepLabel}
+        runId={run.runId}
+        inspectBot={sharedBotRunInspection(run.ownerEndpointId === localEndpointId, localBot)}
       />
     </div>
   )

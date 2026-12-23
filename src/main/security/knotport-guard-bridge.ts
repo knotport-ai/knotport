@@ -76,24 +76,29 @@ function stdoutFromExecError(error: unknown): string {
 
 function parseGuardExecJson(stdout: string, durationMs: number): GuardExecCheckResult | null {
   try {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the app's own guard binary printed this; an unknown decision is refused below.
     const parsed = JSON.parse(stdout) as {
       decision?: 'allow_silently' | 'require_owner_approval' | 'deny'
       rule?: string
       reason?: string
       parsed_commands?: string[]
+      member_rules?: boolean
     }
     const parsedCommands = Array.isArray(parsed.parsed_commands) ? parsed.parsed_commands : []
+    const checked = { parsedCommands, source: 'knotport-guard' as const, durationMs }
     if (parsed.decision === 'allow_silently') {
-      return { decision: 'allow_silently', parsedCommands, source: 'knotport-guard', durationMs }
+      return {
+        ...checked,
+        decision: 'allow_silently',
+        ...(parsed.member_rules === true ? { memberRules: true as const } : {})
+      }
     }
     if (parsed.decision === 'require_owner_approval' || parsed.decision === 'deny') {
       return {
+        ...checked,
         decision: parsed.decision,
         rule: parsed.rule ?? 'execpolicy-rule',
-        reason: parsed.reason ?? 'Blocked by knotport-guard execpolicy',
-        parsedCommands,
-        source: 'knotport-guard',
-        durationMs
+        reason: parsed.reason ?? 'Blocked by knotport-guard execpolicy'
       }
     }
   } catch {

@@ -16,11 +16,13 @@ import {
   type ServerMessageId
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { sharedBotRunInspection } from './shared-bot-session-inspector'
 import { ChatBotWorkingRow } from '../people/ChatBotWorkingRow'
 import {
   ChatBotWorkingRunList,
   type WorkingRunListSlotProps
 } from '../people/ChatBotWorkingRunList'
+import { StopAgentRunButton } from '../people/StopAgentRunButton'
 import { formatBotOwnerBadge } from '../people/ContactChatMessageRow'
 import { NativeChatSettingsButton } from '../native-chat/appearance/NativeChatSettingsButton'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
@@ -199,6 +201,16 @@ export function UnifiedGroupActiveRunRow({
       startedAt={run.startedAt}
       stepLabel={run.stepLabel}
       offlineAlign={offlineAlign}
+      runId={run.runId}
+      inspectBot={sharedBotRunInspection(isOwnOwner, localBot)}
+      stopControl={
+        <StopAgentRunButton
+          run={{ conversationId: group.id, runId: run.runId }}
+          botName={botName}
+          quiet={run.state !== 'offline'}
+          labelled={run.state !== 'offline' && isOwnOwner}
+        />
+      }
     />
   )
 }

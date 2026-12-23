@@ -10,6 +10,8 @@ import {
 } from './claude-full-access-policy'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import { isSafeKnotportDiscoveryCommand } from '../../../bots/safe-knotport-discovery-command'
+import { isConversationFolderEdit } from '../../../bots/shared-groups/conversation-folder-edit'
+import { isTrustedMemberShellCommand } from '../../../bots/shared-groups/trusted-member-shell'
 import { claudeReadOnlyAskRefusal } from '../../claude-structured-read-only-options'
 
 export type ClaudeLiveFullAccess = {
@@ -29,8 +31,13 @@ export type ClaudePermissionCallbackDeps = {
   fullAccessAt: (requestId: string) => boolean
   /** A read-only session has no chat to answer a prompt, so every request is refused at once. */
   readOnly?: ReadOnlySessionMode | null
-  /** Non-owner / UCP confined session: never auto-approves local CLI commands. */
+  /** Non-owner / UCP confined session. */
   confined?: boolean
+  /** Present for a session held to someone else that keeps its tools: the folder it may edit files in
+   *  without asking, or null. */
+  conversationEditFolder?: () => string | null
+  /** Its folder while the owner trusts the person asking to have ordinary commands run, or null. */
+  trustedCommandFolder?: () => string | null
 }
 
 /** Questions and plan approval need the user's answer, not a permission; Full access never answers them. */
@@ -57,35 +64,48 @@ export function buildClaudePermissionCallbacks(deps: ClaudePermissionCallbackDep
   canUseTool: CanUseTool
   onUserDialog: OnUserDialog
 } {
-  const canUseTool: CanUseTool = (toolName, input, options) => {
+  const canUseTool: CanUseTool = async (toolName, input, options) => {
     const fullAccess = deps.fullAccessAt(options.requestId)
     const echoed = options.toolUseID ? { toolUseID: options.toolUseID } : {}
     if (deps.readOnly) {
-      return Promise.resolve({
+      return {
         behavior: 'deny',
         message: claudeReadOnlyAskRefusal(deps.readOnly),
         ...echoed
-      })
+      }
     }
     // Full access approves Claude's own asks too (ask rules, ask-answering hooks, built-in safety checks).
     if (fullAccess && toolName && !needsUserAnswer(toolName, options)) {
-      return Promise.resolve({ behavior: 'allow', updatedInput: input, ...echoed })
+      return { behavior: 'allow', updatedInput: input, ...echoed }
     }
-    // Auto-approve safe, single, unchained read-only Knotport discovery commands on unconfined owner sessions
-    // (never auto-approve sandbox escape requests).
+    // Auto-approve safe, single, unchained read-only Knotport discovery commands (never sandbox escape
+    // requests); a session held to someone else gets only the few that show nothing of the owner's.
     if (
       !deps.readOnly &&
-      !deps.confined &&
       toolName === 'Bash' &&
       input.dangerouslyDisableSandbox !== true &&
       !needsUserAnswer(toolName, options) &&
       isSafeKnotportDiscoveryCommand(input.command, {
-        confined: false,
+        confined: deps.confined === true,
+        memberTools: deps.conversationEditFolder !== undefined,
         readOnly: false,
         sessionId: deps.sessionId
       })
     ) {
-      return Promise.resolve({ behavior: 'allow', updatedInput: input, ...echoed })
+      return { behavior: 'allow', updatedInput: input, ...echoed }
+    }
+    const editFolder = needsUserAnswer(toolName, options) ? null : deps.conversationEditFolder?.()
+    if (editFolder && (await isConversationFolderEdit(toolName, input, editFolder))) {
+      return { behavior: 'allow', updatedInput: input, ...echoed }
+    }
+    if (
+      deps.trustedCommandFolder &&
+      toolName === 'Bash' &&
+      input.dangerouslyDisableSandbox !== true &&
+      !needsUserAnswer(toolName, options) &&
+      (await isTrustedMemberShellCommand(input.command, deps.trustedCommandFolder, deps.sessionId))
+    ) {
+      return { behavior: 'allow', updatedInput: input, ...echoed }
     }
     return new Promise<PermissionResult | null>((resolve) => {
       let cancel = (): void => {}
@@ -140,8 +160,19 @@ type ClaudeExitHandler = NonNullable<ClaudeStreamJsonConnectionHandlers['onExit'
 /** One process's permission handlers. Only Knotport's Full access launch grants auto-allow; Own settings
  *  never does, whatever Claude reports, and no other process's launch or reports carry over. */
 export function claudeLaunchPermissions(
-  deps: Omit<ClaudePermissionCallbackDeps, 'fullAccessAt' | 'readOnly' | 'confined'>,
-  launch: Pick<ClaudeStructuredLaunch, 'options' | 'providerSessionId' | 'readOnly' | 'confined'>
+  deps: Omit<
+    ClaudePermissionCallbackDeps,
+    'fullAccessAt' | 'readOnly' | 'confined' | 'conversationEditFolder' | 'trustedCommandFolder'
+  >,
+  launch: Pick<
+    ClaudeStructuredLaunch,
+    | 'options'
+    | 'providerSessionId'
+    | 'readOnly'
+    | 'confined'
+    | 'conversationEditFolder'
+    | 'trustedCommandFolder'
+  >
 ): {
   handlers: Pick<
     ClaudeStreamJsonConnectionHandlers,
@@ -163,6 +194,8 @@ export function claudeLaunchPermissions(
     ...deps,
     readOnly: launch.readOnly,
     confined: launch.confined,
+    conversationEditFolder: launch.conversationEditFolder,
+    trustedCommandFolder: launch.trustedCommandFolder,
     fullAccessAt: (requestId) => (policy ?? live)?.allows(requestId) ?? false
   })
   return {

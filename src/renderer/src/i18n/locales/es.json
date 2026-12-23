@@ -29972,7 +29972,8 @@
       "deliveryUnconfirmed": "Entrega sin confirmar",
       "starting": "Iniciando…",
       "notStarted": "Sin iniciar",
-      "renameThreadNeedsHostUpdate": "Actualiza Knotport en {{host}} para renombrar hilos."
+      "renameThreadNeedsHostUpdate": "Actualiza Knotport en {{host}} para renombrar hilos.",
+      "queuePosition": "En cola: {{position}}"
     },
     "import": {
       "nudgeOne": "Hemos encontrado un bot en {{app}}.",
@@ -30896,6 +30897,19 @@
       "inactiveChats": "Chats inactivos",
       "restore": "Restaurar",
       "restoreGroup": "Restaurar grupo"
+    },
+    "sharedSession": {
+      "empty": "Aún no se ha ejecutado nada aquí.",
+      "hideRun": "Ocultar ejecución",
+      "hideRunOf": "Ocultar la ejecución en vivo de {{bot}}",
+      "liveStream": "En vivo",
+      "loading": "Cargando sesión…",
+      "onlyYou": "Solo visible para ti · Solo lectura",
+      "readFailed": "No se pudo leer esta sesión.",
+      "readOnly": "Solo lectura · Solo tú puedes ver esto",
+      "stopping": "Deteniendo…",
+      "viewRun": "Ver ejecución",
+      "viewRunOf": "Ver la ejecución en vivo de {{bot}}"
     }
   },
   "plugins": {
@@ -31506,6 +31520,10 @@
       "approve": "Aprobar",
       "requestChanges": "Pedir cambios",
       "decline": "Rechazar"
+    },
+    "sidebar": {
+      "onlyYouSee": "Solo tú puedes ver estos elementos",
+      "privateFollowUps": "Seguimientos privados"
     }
   },
   "start": {
@@ -31960,6 +31978,24 @@
         "accept": "¿Aceptar esta solicitud?",
         "cannotWrite": "Ahora no puedes escribir en este chat."
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "El propietario del bot no lo aprobó a tiempo.",
+        "botFailed": "El bot no pudo terminar.",
+        "hostLost": "El ordenador del bot dejó de responder.",
+        "hostUnavailable": "El ordenador del bot no se conectó a tiempo.",
+        "stopped": "Se detuvo la ejecución.",
+        "tookTooLong": "El bot tardó demasiado en terminar."
+      },
+      "waitingForHost": "Esperando al ordenador del bot",
+      "waitingForOwnerApproval": "Esperando la aprobación de su propietario"
+    },
+    "run": {
+      "stop": "Detener a {{bot}}",
+      "stopFailed": "No se pudo detener el bot. Inténtalo de nuevo.",
+      "stopForbidden": "No puedes detener el trabajo de este bot.",
+      "stopping": "Deteniendo a {{bot}}…"
     },
     "messageMenu": {
       "copyFile": "Copiar archivo",

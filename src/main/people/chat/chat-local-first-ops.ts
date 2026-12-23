@@ -48,6 +48,9 @@ export async function loadHistoryPageLocalFirst<TView extends { messages: readon
   if (!local) {
     return { ok: false, error: { kind: 'not-found' } }
   }
+  if (options.beforeSequence == null) {
+    cb.onConversationOpened?.(conversationId)
+  }
   if (!local.needsServerFetch) {
     return { ok: true, value: local.view }
   }

@@ -17,6 +17,8 @@ import type { ChatGroupEdit } from '../../../../shared/rpc-contract/bot-chat-top
 import { getLineageGroupKey } from '../../../../shared/sidebar-list/sections/group-keys'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { ChatTask } from '../../../../shared/bots/bot-chat-tasks'
+import type { BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
 import { BotSidebarEntry } from './BotSidebarEntry'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
 import { chat, worker } from './bot-sidebar-entry-fixture'
@@ -185,6 +187,57 @@ afterEach(() => {
   cleanup()
   useAppStore.setState(useAppStore.getInitialState(), true)
   Reflect.deleteProperty(window, 'api')
+})
+
+it('shows a task handed to a side chat, its worker and the live state without unfolding anything', async () => {
+  const run: BotChatTreeWorker = {
+    key: 'main-checkout-run',
+    title: 'Fix the import',
+    state: 'running',
+    startedAt: 1,
+    agent: 'claude',
+    dispatchId: 'ctx-fixture'
+  }
+  const task: ChatTask = {
+    uid: 'handed-item',
+    number: 8,
+    title: 'Repair CSV import',
+    state: {
+      kind: 'working',
+      with: [{ kind: 'worker', key: run.key, title: run.title, agent: 'claude' }]
+    },
+    workerKeys: [run.key]
+  }
+  const side = { ...loose, running: [run], runningTotal: 1 }
+  const plain = renderEntry([homeChat, { ...side, tasks: [task] }])
+  await waitFor(() => expect(plain.container.textContent).toContain('Loose chat'))
+  expect(plain.container.querySelector('[data-bot-fold-key$=":handed-item"]')).toBeNull()
+  cleanup()
+
+  const from = { kind: 'bot' as const, botId: 'lead', name: 'Lead' }
+  const handed = renderEntry([homeChat, { ...side, tasks: [{ ...task, from }] }])
+  const row = await waitFor(() => {
+    const found = handed.container.querySelector('[data-bot-fold-key$=":handed-item"]')
+    expect(found).not.toBeNull()
+    return found!
+  })
+  expect(row.textContent).toContain('#8')
+  expect(row.querySelector('svg[data-bot-item-status="working"]')).not.toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Unfold Repair CSV import' }))
+  const line = handed.container.querySelector('[data-bot-sidebar-worker="main-checkout-run"]')
+  expect(line?.querySelector('[data-live-generating="true"]')).not.toBeNull()
+  cleanup()
+
+  // Folded, the bot's own row still says it is running.
+  const folded = renderEntry([homeChat, { ...side, tasks: [{ ...task, from }] }], true)
+  await waitFor(() =>
+    expect(
+      folded.container.querySelector(
+        '[data-bot-chat-group-activity="running"] [data-agent-spinner]'
+      )
+    ).not.toBeNull()
+  )
+  expect(folded.container.textContent).not.toContain('Loose chat')
 })
 
 it('opens the existing workspace and keeps the bot folded with no running chats', () => {

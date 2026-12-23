@@ -40,13 +40,42 @@ function extractCommandForAutoApproval(params: unknown): unknown {
   return command
 }
 
+/** The command to run for someone the owner trusts, when that is all Codex asks for: in its own folder,
+ *  and with no wider access for later commands. */
+export function trustedCommandOf(
+  request: CodexAppServerServerRequest,
+  folder: string | null
+): string | null {
+  const { params } = request
+  const command = extractCommandForAutoApproval(params)
+  if (
+    !folder ||
+    request.method !== CODEX_COMMAND_APPROVAL_METHOD ||
+    typeof command !== 'string' ||
+    typeof params !== 'object' ||
+    params === null ||
+    ('additionalPermissions' in params && params.additionalPermissions) ||
+    ('networkApprovalContext' in params && params.networkApprovalContext)
+  ) {
+    return null
+  }
+  const cwd = 'cwd' in params && params.cwd
+  return !cwd || cwd === folder ? command : null
+}
+
 /** Every app-server request either becomes a durable prompt or receives a safe reply. */
 export function disposeCodexServerRequest(
   registry: CodexPromptRegistry,
   connection: ResponseConnection,
   request: CodexAppServerServerRequest,
   readOnly: ReadOnlySessionMode | null = null,
-  options?: { confined?: boolean; sessionId?: string }
+  options?: {
+    confined?: boolean
+    memberTools?: boolean
+    /** Checked by the caller: an ordinary command for someone the owner trusts. */
+    trustedCommand?: boolean
+    sessionId?: string
+  }
 ): CodexServerRequestDisposition {
   // A read-only session's asks never become prompts: nobody is watching to answer them.
   const answer = readOnly ? codexReadOnlyAnswer(request, readOnly) : null
@@ -58,16 +87,18 @@ export function disposeCodexServerRequest(
     }
     return { kind: 'responded', method: request.method }
   }
-  // Auto-approve safe, single, unchained read-only Knotport discovery CLI commands on unconfined owner sessions.
+  // Auto-approve safe, single, unchained read-only Knotport discovery CLI commands; a session held to
+  // someone else gets only the few that show nothing of the owner's.
   if (
     request.method === CODEX_COMMAND_APPROVAL_METHOD &&
     !readOnly &&
-    !options?.confined &&
-    isSafeKnotportDiscoveryCommand(extractCommandForAutoApproval(request.params), {
-      confined: false,
-      readOnly: false,
-      sessionId: options?.sessionId
-    })
+    (options?.trustedCommand === true ||
+      isSafeKnotportDiscoveryCommand(extractCommandForAutoApproval(request.params), {
+        confined: options?.confined === true,
+        memberTools: options?.memberTools === true,
+        readOnly: false,
+        sessionId: options?.sessionId
+      }))
   ) {
     connection.respond(request.id, { decision: 'accept' })
     return { kind: 'responded', method: request.method }

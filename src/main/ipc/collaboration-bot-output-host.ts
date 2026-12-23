@@ -1,5 +1,5 @@
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-// Desktop host for group-bot outputs: bots propose through the runtime, the signed-in owner approves
+// Desktop host for shared-chat bot outputs: bots propose through the runtime, the signed-in owner approves
 // from the trusted window only, and approval publishes the staged copy with bot attribution.
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
@@ -60,12 +60,16 @@ export function createBotOutputHost(deps: {
       : collaborationFailure('INVALID_RESPONSE', 502)
   }
 
-  /** A group has no row for its files until something is first shared, so a missing one is made here. */
-  async function groupSummary(conversationId: string) {
+  /** A chat has no row for its files until something is first shared, so a missing one is made here. */
+  async function spaceSummary(conversationId: string, kind: 'group' | 'direct') {
     const found = await cloud('spaces.get', { spaceId: conversationId }, SpaceSummaryWire)
     return found.ok || found.error.code !== 'NOT_FOUND'
       ? found
-      : cloud('spaces.ensureGroup', { conversationId, operationId: randomUUID() }, SpaceSummaryWire)
+      : cloud(
+          kind === 'direct' ? 'spaces.ensureDirect' : 'spaces.ensureGroup',
+          { conversationId, operationId: randomUUID() },
+          SpaceSummaryWire
+        )
   }
 
   async function publishAsBot(
@@ -125,19 +129,26 @@ export function createBotOutputHost(deps: {
   }
 
   installBotOutputProposer({
-    propose: async (input) => {
+    propose: async ({ directWith, ...input }) => {
       const accountId = deps.account()
       if (!accountId) {
-        throw new Error('Sign in to Knotport on this computer before posting to a group.')
+        throw new Error('Sign in to Knotport on this computer before posting to a chat.')
       }
-      const group = await groupSummary(input.spaceId)
-      if (!group.ok || group.value.kind !== 'group' || group.value.archivedAt) {
-        throw new Error('That conversation is not an open group.')
+      const kind = directWith === undefined ? 'group' : 'direct'
+      const space = await spaceSummary(input.spaceId, kind)
+      if (!space.ok || space.value.kind !== kind || space.value.archivedAt) {
+        throw new Error(
+          kind === 'direct'
+            ? 'Files cannot be shared in that chat right now.'
+            : 'That conversation is not an open group.'
+        )
       }
-      if (!group.value.permissions.publish) {
-        throw new Error('The bot owner cannot publish files in that group.')
+      if (!space.value.permissions.publish) {
+        throw new Error(
+          `The bot owner cannot publish files in that ${kind === 'direct' ? 'chat' : 'group'}.`
+        )
       }
-      return outputs.propose({ ...input, accountId, spaceTitle: group.value.title })
+      return outputs.propose({ ...input, accountId, spaceTitle: directWith ?? space.value.title })
     },
     status: (proposalId) => {
       const accountId = deps.account()

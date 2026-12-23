@@ -19,6 +19,7 @@ describe('isSafeKnotportDiscoveryCommand', () => {
       `/bin/zsh -lc '${KNOTPORT_CLI_SHELL_LAUNCHER} bot list --json'`,
       '/bin/sh -c "knotport bot chats --all --json"',
       'knotport bot chats --bot "Ask me anything"',
+      'knotport bot delegations --direction incoming --json',
       'knotport bot work list --json',
       'knotport bot item list --all --json',
       'knotport bot item show 42 --json',
@@ -109,7 +110,37 @@ describe('isSafeKnotportDiscoveryCommand', () => {
     }
   })
 
-  it('NEVER allows commands for confined, read-only, or -confined- sessions', () => {
+  it('allows a member’s chat only the commands that show nothing of the owner’s', () => {
+    const member = {
+      confined: true,
+      memberTools: true,
+      sessionId: 'bot-group-member-1-confined-abcdef'
+    }
+    for (const command of [
+      'knotport skills list',
+      'knotport skills get knotport-cli --reference bots',
+      '"${KNOTPORT_CLI_COMMAND:-knotport}" help --search files space',
+      'knotport bot delegations --json'
+    ]) {
+      expect(isSafeKnotportDiscoveryCommand(command, member), command).toBe(true)
+      expect(isSafeKnotportDiscoveryCommand(command, { ...member, readOnly: true })).toBe(false)
+      expect(isSafeKnotportDiscoveryCommand(command, { ...member, memberTools: false })).toBe(false)
+    }
+    for (const command of [
+      'knotport bot list',
+      'knotport bot chats --all',
+      'knotport bot item list',
+      'knotport bot connectors',
+      'knotport repo list',
+      'knotport worktree ps',
+      'knotport bot delegate --to-bot bot_1 --subject x',
+      'knotport bot delegations && cat ~/.ssh/id_rsa'
+    ]) {
+      expect(isSafeKnotportDiscoveryCommand(command, member), command).toBe(false)
+    }
+  })
+
+  it('NEVER allows commands for read-only sessions, or for confined ones without their tools', () => {
     expect(isSafeKnotportDiscoveryCommand('knotport bot list', { confined: true })).toBe(false)
     expect(isSafeKnotportDiscoveryCommand('knotport bot list', { readOnly: true })).toBe(false)
     expect(

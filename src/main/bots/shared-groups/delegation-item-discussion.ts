@@ -42,28 +42,39 @@ export class DiscussionItemStatus {
     }
     const view = toDiscussionView(delegation.discussion, true)
     const key = `${delegation.delegation_id}:${botId}`
-    const state = view.phase === 'paused' ? `paused:${view.version}` : view.phase
+    const opened = delegation.from_bot_id === botId
+    const [owner, peerOwner] = opened
+      ? [delegation.from_account_id, delegation.to_account_id]
+      : [delegation.to_account_id, delegation.from_account_id]
+    const awaitsOwner = discussionAwaitsApprovalBy(view, owner)
+    const state =
+      view.phase !== 'paused'
+        ? view.phase
+        : view.pauseReason === 'approval'
+          ? // The report on the agreement raises the version too, and must not ask the owner again.
+            `approval:${view.turnCount}:${awaitsOwner}`
+          : `paused:${view.version}`
     if (this.shown.get(key) === state) {
       return true
     }
     if (view.phase !== 'paused') {
       await this.projector.markWorking(item)
     } else if (view.pauseReason === 'approval') {
-      const opened = delegation.from_bot_id === botId
-      const [owner, peerOwner] = opened
-        ? [delegation.from_account_id, delegation.to_account_id]
-        : [delegation.to_account_id, delegation.from_account_id]
-      await (discussionAwaitsApprovalBy(view, owner)
-        ? this.projector.markNeedsOwner({
-            ...item,
-            question: 'Approve what the bots agreed on?',
-            context: `${view.topic}\n\nApprove it, request changes or decline from its card in the chat.`,
-            intent: 'decision'
-          })
-        : this.projector.markWaiting({
-            ...item,
-            waitNote: `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to approve`
-          }))
+      if (awaitsOwner) {
+        await this.projector.markNeedsOwner({
+          ...item,
+          question: 'Approve what the bots agreed on?',
+          context: `${view.topic}\n\nApprove it, request changes or decline from its card in the chat.`,
+          intent: 'decision'
+        })
+      } else {
+        // The owner answered on the card, not on the item, and an item that asks cannot start to wait.
+        await this.projector.markWorking(item)
+        await this.projector.markWaiting({
+          ...item,
+          waitNote: `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to approve`
+        })
+      }
     } else if (discussionWaitsOnBot(view) === botId) {
       await this.projector.markNeedsOwner({
         ...item,

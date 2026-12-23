@@ -22,7 +22,14 @@ import { chatTasksOf, type NegotiationParty } from '../../shared/bots/bot-chat-t
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemAutomations } from './bot-items-link-join'
-import { readBotRequests, readChatItems, readDispatchLineage } from './bot-chat-activity-reads'
+import {
+  chatOfMailbox,
+  readBotHandoffLinks,
+  readBotRequests,
+  readChatItems,
+  readDispatchLineage
+} from './bot-chat-activity-reads'
+import { readChatTaskHandoffs, type PeerBotChats } from './bot-chat-handoffs'
 
 export type BotChatActivitySources = {
   bots: () => readonly Bot[]
@@ -31,6 +38,8 @@ export type BotChatActivitySources = {
   automations?: BotItemAutomations
   db: () => OrchestrationDb
   groups: () => readonly BotGroup[]
+  /** Another of this host's bots' chats, for the workers on a task handed to it. */
+  peerChats?: (botId: string) => Promise<PeerBotChats>
 }
 
 export type BotChatActivityRead = {
@@ -147,8 +156,13 @@ export async function withBotChatActivity(
 ): Promise<BotChatTreeRead> {
   try {
     const names = new Map(sources.bots().map((entry) => [entry.id, entry.name]))
-    const items = await readChatItems(sources.items(), bot.id, rootOf, sources.automations)
     const db = sources.db()
+    const items = await readChatItems(
+      sources.items(),
+      bot.id,
+      chatOfMailbox(db, rootOf),
+      sources.automations
+    )
     const { asks, requests } = readBotRequests(db, bot.id, rootOf, names)
     const workersOf = (chat: BotChatTreeChat) => [...chat.running, ...chat.finished]
     const linked = [...items.values()].some((own) =>
@@ -164,6 +178,16 @@ export async function withBotChatActivity(
               : []
           )
     )
+    // Only the owner has every bot: anyone else sees the chats of the bots shared with them.
+    const links = owner ? readBotHandoffLinks(db, bot.id, names) : null
+    const handoffs = links
+      ? await readChatTaskHandoffs(
+          sources,
+          db,
+          links.given,
+          new Set([...items.values()].flatMap((own) => own.map((item) => item.uid)))
+        )
+      : null
     const groups = owner ? sources.groups() : null
     const chatHostIds = new Set(read.chats.map((chat) => hostChatIdOf(chat.chatId)))
     const localRoomSessions = new Set(
@@ -214,6 +238,12 @@ export async function withBotChatActivity(
                 workers: workersOf(chat),
                 lineage,
                 asks: chatAsks
+              }).map((task) => {
+                const given = handoffs?.get(task.uid)
+                const from = links?.received.get(task.uid)
+                return given || from
+                  ? { ...task, ...(given ? { handoffs: given } : {}), ...(from ? { from } : {}) }
+                  : task
               })
             }
           : {}),

@@ -1,14 +1,31 @@
 // The host reads behind `bots.chatTree`'s activity and task rows, each bounded by what is open now:
 // a bot's open items, the requests between it and this host's other bots within the ask's wait, and
 // the follow-up chains of the workers the tree shows.
-import type { ChatAsk } from '../../shared/bots/bot-chat-activity'
+import type { ChatAsk, ChatBotCounterpart } from '../../shared/bots/bot-chat-activity'
 import type { ChatRequest, ChatTaskItem } from '../../shared/bots/bot-chat-tasks'
 import { BOT_ASK_WAIT_HOURS } from '../../shared/bots/bot-request-card'
-import { BOT_ITEM_MAIL_ID_PREFIX } from '../../shared/bots/bot-item-note-runs'
+import { BOT_ITEM_MAIL_ID_PREFIX, itemUidOfRequest } from '../../shared/bots/bot-item-note-runs'
 import { parseKnotportSessionAddress } from '../../shared/agent-session/identity/knotport-session-address'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { BotItemsRemote } from './bot-items-ops'
 import { botItemAutomationWake, type BotItemAutomations } from './bot-items-link-join'
+
+/** The chat an item or a mailbox belongs to: a Run's is the chat that coordinates it. */
+export function chatOfMailbox(
+  db: OrchestrationDb,
+  rootOf: (sessionId: string) => string
+): (chatId: string) => string {
+  return (chatId) => {
+    if (!chatId.startsWith('run:')) {
+      return rootOf(chatId)
+    }
+    const handle = db.db
+      .prepare('SELECT terminal_handle FROM run_coordinator_handles WHERE run_id = ? LIMIT 1')
+      .get(chatId.slice('run:'.length))?.terminal_handle
+    const session = typeof handle === 'string' ? parseKnotportSessionAddress(handle) : null
+    return session ? rootOf(session) : chatId
+  }
+}
 
 /** Each chat's open items in sight, newest activity first, by chat. */
 export async function readChatItems(
@@ -63,7 +80,8 @@ export function readBotRequests(
   const rows = db.db
     .prepare(
       `SELECT 'asked' AS side, m.from_handle AS chat, r.to_bot_id AS other, r.purpose AS purpose,
-          coalesce(json_extract(r.record, '$.item'),json_extract(r.record, '$.routedItem')) AS item, r.message_id AS message_id, m.subject AS subject, 0 AS pending
+          json_extract(r.record, '$.item') AS item, json_extract(r.record, '$.senderItem') AS own,
+          json_extract(r.record, '$.answersRequest') AS answers, r.message_id AS message_id, m.subject AS subject, 0 AS pending
          FROM bot_requests r JOIN messages m ON m.id = r.message_id ${open}
           AND r.from_bot_id = ?1 AND r.to_bot_id IN (SELECT value FROM json_each(?2))
        UNION ALL
@@ -71,7 +89,7 @@ export function readBotRequests(
             THEN (SELECT h.terminal_handle FROM run_coordinator_handles h
                    WHERE h.run_id = m.run_id LIMIT 1)
             ELSE m.to_handle END,
-          r.from_bot_id, r.purpose, json_extract(r.record, '$.routedItem'), r.message_id, m.subject,
+          r.from_bot_id, r.purpose, json_extract(r.record, '$.routedItem'), NULL, NULL, r.message_id, m.subject,
           json_extract(r.record, '$.taskRouting')='choose'
          FROM bot_requests r JOIN messages m ON m.id = r.message_id ${open}
           AND r.to_bot_id = ?1 AND r.from_bot_id IN (SELECT value FROM json_each(?2))
@@ -91,11 +109,8 @@ export function readBotRequests(
     const chatId = rootOf(session)
     const bot = { kind: 'bot' as const, botId: other, name }
     if (row.side === 'asked') {
-      const ask: ChatAsk = {
-        to: bot,
-        purpose,
-        ...(typeof row.item === 'string' ? { item: row.item } : {})
-      }
+      const item = askerItemOf(row)
+      const ask: ChatAsk = { to: bot, purpose, ...(item ? { item } : {}) }
       asks.set(chatId, [...(asks.get(chatId) ?? []), ask])
     } else if (typeof row.item !== 'string') {
       const request: ChatRequest = {
@@ -109,6 +124,77 @@ export function readBotRequests(
     }
   }
   return { asks, requests }
+}
+
+/** The asker's own item: the one its turn was on, else the one whose mail that turn answered, else
+ *  the one it named (which is the recipient's own when it named one of theirs). */
+function askerItemOf(row: { own?: unknown; answers?: unknown; item?: unknown }): string | null {
+  if (typeof row.own === 'string') {
+    return row.own
+  }
+  return (
+    itemUidOfRequest(typeof row.answers === 'string' ? row.answers : null) ??
+    (typeof row.item === 'string' ? row.item : null)
+  )
+}
+
+/** How long a task handed over keeps its link to the item it came from while both stay open. */
+const HANDOFF_LINK_DAYS = 14
+
+export type BotHandoffLinks = {
+  /** Another bot's items made for each of this bot's items, newest first. */
+  given: Map<string, { to: ChatBotCounterpart; uid: string }[]>
+  /** The bot that handed over each of this bot's items. */
+  received: Map<string, ChatBotCounterpart>
+}
+
+/** The items on both ends of what this bot and the host's other bots handed each other. An answer
+ *  does not end a link: the work it made may go on after it. */
+export function readBotHandoffLinks(
+  db: OrchestrationDb,
+  botId: string,
+  names: ReadonlyMap<string, string>
+): BotHandoffLinks {
+  const others = JSON.stringify([...names.keys()].filter((id) => id !== botId))
+  const columns = `r.message_id AS message_id, json_extract(r.record, '$.routedItem') AS routed,
+      json_extract(r.record, '$.item') AS item, json_extract(r.record, '$.senderItem') AS own,
+      json_extract(r.record, '$.answersRequest') AS answers, r.created_at AS at`
+  const recent = `r.created_at >= datetime('now', ?3) AND r.purpose IN ('question', 'handoff')
+      AND json_extract(r.record, '$.group') IS NULL`
+  const rows = db.db
+    .prepare(
+      `SELECT 'given' AS side, r.to_bot_id AS other, ${columns} FROM bot_requests r
+        WHERE r.from_bot_id = ?1 AND r.to_bot_id IN (SELECT value FROM json_each(?2)) AND ${recent}
+       UNION ALL
+       SELECT 'received', r.from_bot_id, ${columns} FROM bot_requests r
+        WHERE r.to_bot_id = ?1 AND r.from_bot_id IN (SELECT value FROM json_each(?2)) AND ${recent}
+       ORDER BY at DESC`
+    )
+    .all(botId, others, `-${HANDOFF_LINK_DAYS} days`)
+  const given: BotHandoffLinks['given'] = new Map()
+  const received: BotHandoffLinks['received'] = new Map()
+  for (const row of rows) {
+    const other = typeof row.other === 'string' ? row.other : null
+    const name = other === null ? undefined : names.get(other)
+    const uid =
+      typeof row.routed === 'string' ? row.routed : itemUidOfRequest(String(row.message_id))
+    if (other === null || name === undefined || !uid) {
+      continue
+    }
+    const bot = { kind: 'bot' as const, botId: other, name }
+    if (row.side === 'received') {
+      if (!received.has(uid)) {
+        received.set(uid, bot)
+      }
+      continue
+    }
+    const item = askerItemOf(row)
+    const links = item ? (given.get(item) ?? []) : []
+    if (item && item !== uid && !links.some((link) => link.uid === uid)) {
+      given.set(item, [...links, { to: bot, uid }])
+    }
+  }
+  return { given, received }
 }
 
 /** Each Dispatch with the ones it follows up on, read only for the Dispatches the tree shows. */

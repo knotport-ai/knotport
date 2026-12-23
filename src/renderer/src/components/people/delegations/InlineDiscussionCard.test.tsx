@@ -135,7 +135,7 @@ describe('who may do what', () => {
     ['a group owner once paused', paused, CAROL, []]
   ] as const)('%s', (_name, delegation, viewer, expected) => {
     show(delegation, viewer)
-    expect(actionNames()).toEqual([...expected, 'Show turns'])
+    expect(actionNames().sort()).toEqual([...expected, 'Show turns'].sort())
   })
 
   it('gives another member nothing, and hides Pause after the last turn', () => {
@@ -210,7 +210,8 @@ describe('controls', () => {
     cleanup()
     // A closed group has nowhere to write the change.
     show(awaitingApproval(), ALICE, null)
-    expect(actionNames()).toEqual(['Approve', 'Decline', 'Show turns'])
+    // The answers stand on their own line, under the title they would cut.
+    expect(actionNames()).toEqual(['Show turns', 'Approve', 'Decline'])
   })
 
   it('stays silent when someone else moved first, and reports any other failure', async () => {

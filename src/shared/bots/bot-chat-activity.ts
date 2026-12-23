@@ -36,7 +36,7 @@ export type BotChatTreeGroup = {
 export type ChatAsk = {
   to: ChatBotCounterpart
   purpose: 'question' | 'handoff'
-  /** The asker's item it is about (`send --item`). */
+  /** The asker's own item it is about, never the item the other bot made for it. */
   item?: string
 }
 

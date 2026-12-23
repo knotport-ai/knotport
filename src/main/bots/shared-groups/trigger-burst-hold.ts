@@ -55,7 +55,7 @@ type Hold = {
   readAgain: boolean
 }
 
-type Settled = { throughSequence: number; answeredMention: boolean; at: number }
+type Settled = { runId: string; throughSequence: number; answeredMention: boolean; at: number }
 
 /** Only a person's own message to the Bot may wait for more or be read together with it. */
 export function canCoalesceTrigger(claimed: ClaimedAgentRunSnapshot): boolean {
@@ -109,7 +109,7 @@ export class TriggerBurstHolds {
     const sequence = trigger.serverSeq ?? 0
     const joinedIn =
       claimed.trigger_kind === 'join_in' || Boolean(claimed.frozen_identity.joined_in)
-    if (this.isCovered(key, sequence, joinedIn)) {
+    if (this.isCovered(key, claimed.run_id, sequence, joinedIn)) {
       return { kind: 'covered' }
     }
     return new Promise((resolve) => {
@@ -159,13 +159,17 @@ export class TriggerBurstHolds {
     return hold
   }
 
-  private isCovered(key: string, sequence: number, joinedIn: boolean): boolean {
+  private isCovered(key: string, runId: string, sequence: number, joinedIn: boolean): boolean {
     for (const [settledKey, entry] of this.settled) {
       if (this.now() - entry.at > SETTLED_MEMORY_MS) {
         this.settled.delete(settledKey)
       }
     }
     const entry = this.settled.get(key)
+    // The run that answers the group may be claimed again after it lost its lease.
+    if (entry?.runId === runId) {
+      return false
+    }
     // Someone who names the Bot is answered even if it had already joined in on the same request.
     return Boolean(
       entry && sequence <= entry.throughSequence && (joinedIn || entry.answeredMention)
@@ -255,7 +259,12 @@ export class TriggerBurstHolds {
       return
     }
     const throughSequence = Math.max(lead.sequence, burst?.parts.at(-1)?.serverSeq ?? 0)
-    this.settled.set(hold.key, { throughSequence, answeredMention: !lead.joinedIn, at: this.now() })
+    this.settled.set(hold.key, {
+      runId: lead.runId,
+      throughSequence,
+      answeredMention: !lead.joinedIn,
+      at: this.now()
+    })
     for (const member of hold.members) {
       member.resolve(member === lead ? { kind: 'run', throughSequence } : { kind: 'covered' })
     }

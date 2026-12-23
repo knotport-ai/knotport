@@ -16,7 +16,9 @@ export type ChatLine = [
   sequence: number,
   sender: AccountId,
   body: string,
-  metadata?: Record<string, unknown>
+  metadata?: Record<string, unknown>,
+  /** Who wrote it when not a person, whom it mentions, and what it answers. */
+  fields?: Partial<MessageSnapshot>
 ]
 
 export const messageIdAt = (sequence: number) => makeServerMessage(sequence, AVA, '').id
@@ -26,19 +28,23 @@ const FIRST_SENT_AT = Date.parse('2026-12-22T10:00:00.000Z')
 /** Lines are sent a minute apart unless `secondsApart` makes them one quick run of messages. */
 export function makeDirectChat(
   lines: readonly ChatLine[],
-  { secondsApart = 60 }: { secondsApart?: number } = {}
+  {
+    secondsApart = 60,
+    moreBots = []
+  }: { secondsApart?: number; moreBots?: readonly ReturnType<typeof makeBotMember>[] } = {}
 ) {
   const store = new ChatStore(AVA, ':memory:')
   const conversation: ConversationSnapshot = {
     ...makeConversation({ latestSeq: Math.max(0, ...lines.map(([sequence]) => sequence)) }),
-    bot_members: [makeBotMember(BOT_ID, AVA, 'Research Bot', 'active')]
+    bot_members: [makeBotMember(BOT_ID, AVA, 'Research Bot', 'active'), ...moreBots]
   }
   store.upsertConversation(conversation)
   const add = (added: readonly ChatLine[]): void => {
-    const messages = added.map(([sequence, sender, body, metadata]): MessageSnapshot => ({
+    const messages = added.map(([sequence, sender, body, metadata, fields]): MessageSnapshot => ({
       ...makeServerMessage(sequence, sender, body),
       created_at: new Date(FIRST_SENT_AT + sequence * secondsApart * 1_000).toISOString(),
-      ...(metadata ? { metadata } : {})
+      ...(metadata ? { metadata } : {}),
+      ...fields
     }))
     store.applyHistoryPage(CONV_ID, messages, false, null)
   }

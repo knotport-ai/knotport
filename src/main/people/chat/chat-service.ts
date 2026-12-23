@@ -20,6 +20,7 @@ import {
   loadHistoryPageLocalFirst,
   openDirectConversationOp
 } from './chat-local-first-ops'
+import { ChatServiceActiveRunControl } from './chat-service-active-run-control'
 import { ChatServiceAgentRunBridge } from './chat-service-agent-runs'
 import { ConversationChangeFeed } from './conversation-change-feed'
 import { scheduleChatSessionPollIfNeeded } from './chat-session-poll'
@@ -50,7 +51,8 @@ export class ChatService {
   readonly conversationChanges = new ConversationChangeFeed()
   readonly agentRuns = new ChatServiceAgentRunBridge(
     () => this.session,
-    (conversationId, pushedMessages) => this.emit([conversationId], pushedMessages)
+    (conversationId, pushedMessages) => this.emit([conversationId], pushedMessages),
+    (conversationId, runId) => this.runControl.requesterUnknown(conversationId, runId)
   )
   private readonly opsContext = () =>
     this.session
@@ -62,6 +64,7 @@ export class ChatService {
           now: this.ports.now ?? Date.now
         }
       : null
+  readonly runControl = new ChatServiceActiveRunControl(this.opsContext, this.agentRuns)
   readonly delegations = new ChatServiceDelegationBridge(this.opsContext)
   readonly groups = groupOps.createChatGroupFacade((work) => {
     const ctx = this.opsContext()
@@ -83,8 +86,16 @@ export class ChatService {
       onContactRemarkUpdated: ports.onContactRemarkUpdated,
       onConversationsSynced: (touchedIds, opts) => {
         this.agentRuns.reconcileStore(touchedIds, opts)
+        if (opts?.isBootstrap) {
+          void this.runControl.connected()
+        }
       },
+      onConversationOpened: (conversationId) => this.runControl.opened(conversationId),
       ...this.agentRuns.callbacks(),
+      onRealtimeConnected: (deviceId) => {
+        this.agentRuns.dispatchRealtimeConnected(deviceId)
+        void this.runControl.connected()
+      },
       ...this.delegations.callbacks()
     }
   }

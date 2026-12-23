@@ -94,6 +94,7 @@ export function NativeChatWorkingStatus({
   expanded = false,
   onToggleExpanded,
   actions,
+  beforeStep,
   joinsBelow = false,
   compact = false,
   atFoot = false,
@@ -113,6 +114,8 @@ export function NativeChatWorkingStatus({
   onToggleExpanded?: () => void
   /** Controls at the line's end. */
   actions?: ReactNode
+  /** Controls that keep their place while the step after them changes. */
+  beforeStep?: ReactNode
   /** A work or compaction row sits right below, so the line draws it the small gap under it
    *  (`-mb-2`; the slot estimate agrees). */
   joinsBelow?: boolean
@@ -196,7 +199,10 @@ export function NativeChatWorkingStatus({
       ) : null}
       {identity}
       {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
-      <NativeChatStatusLabel label={label} duration={duration} settled={!active} />
+      <span className={cn(compact && 'shrink-0 whitespace-nowrap')}>
+        <NativeChatStatusLabel label={label} duration={duration} settled={!active} />
+      </span>
+      {beforeStep}
       {trimmedStep ? (
         <>
           <span aria-hidden className="text-chat-foreground-faint">

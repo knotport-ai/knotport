@@ -315,7 +315,7 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
     expect(byTriggerMessageKey.get(trigger2.clientId)?.map((r) => r.runId)).toEqual(['run-c-tie'])
     // Only untriggered / unmatched runs fall back to bottomRuns.
     expect(bottomRuns.map((r) => r.runId)).toEqual(['run-untriggered'])
-    // Concurrent active non-offline runs receive deterministic global #1..#N ordering (offline excluded).
+    // Concurrent active non-offline runs receive a deterministic global 1..N order (offline excluded).
     expect(workingOrderByRunId.get('run-a')).toBe(1)
     expect(workingOrderByRunId.get('run-b')).toBe(2)
     expect(workingOrderByRunId.get('run-c-tie')).toBe(3)
@@ -396,7 +396,7 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
       </TooltipProvider>
     )
 
-    // Exact DOM order: msg1 -> BotA Working (#1) -> msg2 -> BotB Working (#2), nothing in bottomRuns.
+    // Exact DOM order: msg1 -> BotA Working (Queue 1) -> msg2 -> BotB Working (Queue 2), nothing in bottomRuns.
     expect(container.querySelector('[data-contact-chat-active-runs]')).toBeNull()
     const msg1El = container.querySelector<HTMLElement>(`[data-contact-message="${msg1.clientId}"]`)
     const anchor1El = container.querySelector<HTMLElement>(
@@ -416,8 +416,8 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
     expect(
       Boolean(msg2El!.compareDocumentPosition(anchor2El!) & Node.DOCUMENT_POSITION_FOLLOWING)
     ).toBe(true)
-    expect(anchor1El?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
-    expect(anchor2El?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
+    expect(anchor1El?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 1')
+    expect(anchor2El?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 2')
 
     // BotB finishes first: its reply lands right below msg2 (atomic swap), while BotA stays anchored under msg1.
     const botBReply = makeMsg('0353', {
@@ -440,7 +440,7 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
       </TooltipProvider>
     )
 
-    // BotB swapped atomically (no exiting flash), while BotA remains anchored BEFORE msg2 & botBReply without #1.
+    // BotB swapped atomically (no exiting flash), while BotA remains anchored BEFORE msg2 & botBReply without its queue position.
     expect(container.querySelector('[data-agent-run-exiting="true"]')).toBeNull()
     expect(container.querySelector(`[data-anchored-agent-runs="${msg2.serverId}"]`)).toBeNull()
     const stillAnchored1 = container.querySelector<HTMLElement>(
@@ -500,7 +500,7 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
     ])
   })
 
-  it('orders concurrent runs with #1/#2 badges, smoothly collapses out-of-order completion, and renders final replies chronologically', () => {
+  it('orders concurrent runs with queue badges, smoothly collapses out-of-order completion, and renders final replies chronologically', () => {
     vi.useFakeTimers()
     const trigger = makeMsg('0401', { serverSeq: 1, body: '@Remember anything @kordi compare' })
     const run1: ActiveAgentRunView = {
@@ -536,11 +536,11 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
       </TooltipProvider>
     )
 
-    // Stable order is run-1 (#1) then run-2 (#2) even when passed reversed.
+    // Stable order is run-1 (Queue 1) then run-2 (Queue 2) even when passed reversed.
     const items = [...container.querySelectorAll<HTMLElement>('[data-agent-run-item]')]
     expect(items.map((el) => el.getAttribute('data-agent-run-item'))).toEqual(['run-1', 'run-2'])
-    expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
-    expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
+    expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 1')
+    expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 2')
     expect(items[0]?.querySelector('[data-agent-semantic-loader="working"]')).not.toBeNull()
 
     // Redundant "Working..." stepLabel is suppressed while distinct "Searching memory…" is shown.
@@ -787,8 +787,8 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
       'grp-run-1',
       'grp-run-2'
     ])
-    expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
-    expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
+    expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 1')
+    expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 2')
     expect(items[1]?.querySelector('[data-native-chat-step-label]')).toBeNull()
 
     // Bot #2 finishes while Bot #1 transitions to working.

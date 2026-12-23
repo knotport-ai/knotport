@@ -6,7 +6,9 @@ export class ChatRequestError extends KnotportCloudRequestError {
     errorCode: string | undefined,
     public readonly serverMessage: string | null,
     public readonly bootstrapRequired: boolean,
-    public readonly retryAfterSeconds: number | null
+    public readonly retryAfterSeconds: number | null,
+    /** Why the server itself ended the run the request was about. */
+    public readonly failureCode?: string
   ) {
     super(statusCode, errorCode)
     this.name = 'ChatRequestError'

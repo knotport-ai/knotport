@@ -3,13 +3,20 @@
 // `enforcesToolConfinement`); otherwise the model decides, told who is asking.
 // Derived exclusively from server-frozen `frozen_identity` (`requester_account_id !== owner_account_id`).
 // Prompt text, quoted history, or tool outputs can never escalate a confined turn to owner mode.
-import { homedir } from 'node:os'
-import { isAbsolute, join, resolve, sep } from 'node:path'
+import { isAbsolute, resolve, sep } from 'node:path'
 import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-acts-for'
 import type { AgentRunFrozenIdentity } from '../../../shared/conversations/agent-run-wire'
+import type { ConversationId } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
+import { conversationSharedFoldersRoot } from '../../conversations/conversation-scope'
 import { hardensNonOwnerTurns } from '../../security/ordinary-owner-authority'
 import { enforcesToolConfinement } from './non-owner-confinement-enforcement'
+import {
+  isDisallowedLocalTool,
+  NON_OWNER_DISALLOWED_TOOLS,
+  UCP_READONLY_ALLOWED_TOOLS,
+  UCP_SCOPED_ALLOWED_TOOLS
+} from './cut-off-tool-names'
 
 export {
   assertConfinedBotAgentSupported,
@@ -34,18 +41,14 @@ export type NonOwnerPolicyOptions = {
   memoryScope?: NonOwnerMemoryScope
   /** Owner's normal Bot working directory (used ONLY for owner turns). */
   ownerCwd?: string
-  restrictOwnerToConversation?: boolean
+  /** The owner lets this Bot edit files without asking, so a turn for someone else may do so inside the
+   *  conversation's own folder. Absent or false when the owner set the Bot to ask. */
+  editsWithoutAsking?: boolean
+  /** The owner lets this Bot run commands without asking. Absent or false when the owner set it to ask. */
+  runsCommandsWithoutAsking?: boolean
+  /** Whether the owner marked this person "Always trust" for the Bot. Read again at each command. */
+  isTrustedRequester?: (botId: string, requesterAccountId: string) => boolean
 }
-
-export const UCP_READONLY_ALLOWED_TOOLS = ['ucp_catalog_query'] as const
-
-export const UCP_SCOPED_ALLOWED_TOOLS = [
-  'ucp_catalog_query',
-  'ucp_quote_create',
-  'ucp_checkout_reserve',
-  'ucp_checkout_request_approval',
-  'ucp_checkout_complete_mock'
-] as const
 
 const UCP_TRIGGER_KINDS: ReadonlySet<string> = new Set([
   'ucp_ask',
@@ -57,35 +60,6 @@ const UCP_TRIGGER_KINDS: ReadonlySet<string> = new Set([
 export function isUcpTriggerKind(triggerKind: string): boolean {
   return UCP_TRIGGER_KINDS.has(triggerKind)
 }
-
-export const NON_OWNER_DISALLOWED_TOOLS = [
-  'bash',
-  'shell',
-  'exec',
-  'terminal',
-  'run_command',
-  'read',
-  'read_file',
-  'view_file',
-  'write',
-  'write_file',
-  'edit',
-  'edit_file',
-  'delete_file',
-  'glob',
-  'grep',
-  'grep_search',
-  'find_by_name',
-  'ls',
-  'list_dir',
-  'mcp',
-  'extension_hooks',
-  'dispatch_local_worker'
-] as const
-
-const NON_OWNER_DISALLOWED_TOOL_SET: ReadonlySet<string> = new Set(NON_OWNER_DISALLOWED_TOOLS)
-const NON_OWNER_DISALLOWED_TOOL_PATTERN =
-  /^(?:mcp__.*|.*(?:bash|shell|exec|terminal|read_?file|write_?file|edit_?file|delete_?file|filesystem|local_?fs|extension_?hook|worker_?start|dispatch).*)$/i
 
 // Matches `@/abs/path`, `@./rel`, `@../rel`, `@~/home`, `@file:...`, `@C:\path`
 const AT_FILE_EXPANSION_PATTERN =
@@ -115,6 +89,17 @@ export type ResolvedTurnToolPolicy = Readonly<{
   ucpResourceId: string | null
   /** The bot-to-bot discussion this turn belongs to, which has a confined session of its own. */
   discussionId?: string
+  /** The one People conversation a turn for someone else belongs to and may act in. A connector's and a
+   *  commerce turn have none. */
+  memberConversationId?: ConversationId
+  /** The turn may hand work to peer Bots there. Only a person's own request may: a turn another Bot
+   *  started does not, so work never chains onward. */
+  allowPeerBotCalls?: true
+  /** Files the turn creates or edits inside `cwd`, its conversation's own folder, need no approval. */
+  allowConversationFolderEdits?: true
+  /** Whether the person asking is trusted right now to have ordinary commands run without approval,
+   *  as their requests start without it. Absent where the Bot asks for commands. */
+  runsTrustedCommands?: () => boolean
   allowedCapabilities: readonly string[]
   /** Value for `items.acts_for_accounts` (`null` for owner requests, `[requester]` for non-owner). */
   actsForAccounts: readonly AccountId[] | null
@@ -153,7 +138,7 @@ export function resolveConversationSandboxCwd(
   conversationId: string,
   sandboxRoot?: string
 ): string {
-  const root = resolve(sandboxRoot ?? join(homedir(), '.knotport', 'shared-sandboxes'))
+  const root = resolve(sandboxRoot ?? conversationSharedFoldersRoot())
   const dirName = safeSandboxConversationDirName(conversationId)
   const target = resolve(root, dirName)
   if (!isAbsolute(target) || (target !== root && !target.startsWith(`${root}${sep}`))) {
@@ -180,12 +165,10 @@ export function resolveTurnToolPolicy(
   const sandboxScopeId =
     isUcpTurn && frozenIdentity.ucp_resource_id
       ? `ucp_${frozenIdentity.ucp_resource_id}`
-      : options.restrictOwnerToConversation
-        ? `${frozenIdentity.owner_account_id}_${frozenIdentity.conversation_id}`
-        : frozenIdentity.conversation_id
+      : frozenIdentity.conversation_id
   const sandboxCwd = resolveConversationSandboxCwd(sandboxScopeId, options.sandboxRoot)
 
-  if (isOwnerRequest && !options.restrictOwnerToConversation) {
+  if (isOwnerRequest) {
     return Object.freeze({
       isOwnerRequest: true,
       confined: false,
@@ -216,13 +199,9 @@ export function resolveTurnToolPolicy(
   // A discussion turn may know private things. Where tools are cut off, the web is too, so no request
   // carries them past the owner.
   const allowPublicWeb =
-    !isUcpTurn &&
-    options.allowPublicWeb !== false &&
-    !(toolsCutOff && (options.restrictOwnerToConversation || discussionId))
+    !isUcpTurn && options.allowPublicWeb !== false && !(toolsCutOff && discussionId)
   const allowBotHomeMemoryRead =
-    !isUcpTurn &&
-    !options.restrictOwnerToConversation &&
-    options.memoryScope === 'conversation_and_memory_summary'
+    !isUcpTurn && options.memoryScope === 'conversation_and_memory_summary'
   const canPassToOwner = !isUcpTurn && frozenIdentity.is_requester_owner_contact === true
   const allowedTools = isUcpTurn
     ? Object.freeze(
@@ -245,9 +224,12 @@ export function resolveTurnToolPolicy(
         ...(canPassToOwner ? ['pass_to_owner'] : [])
       ]
   const requesterName = frozenIdentity.requester_display_name.trim() || undefined
+  const { isTrustedRequester } = options
+  const askedByPerson =
+    !discussionId && !frozenIdentity.from_bot_id && frozenIdentity.trigger_kind !== 'delegation'
 
   return Object.freeze({
-    isOwnerRequest,
+    isOwnerRequest: false,
     confined: true,
     requesterAccountId: frozenIdentity.requester_account_id,
     ownerAccountId: frozenIdentity.owner_account_id,
@@ -268,6 +250,19 @@ export function resolveTurnToolPolicy(
     allowedTools,
     ucpResourceId: isUcpTurn ? (frozenIdentity.ucp_resource_id ?? null) : null,
     ...(discussionId ? { discussionId } : {}),
+    ...(toolsCutOff
+      ? {}
+      : {
+          memberConversationId: frozenIdentity.conversation_id,
+          ...(askedByPerson ? { allowPeerBotCalls: true as const } : {}),
+          ...(options.editsWithoutAsking ? { allowConversationFolderEdits: true as const } : {}),
+          ...(options.runsCommandsWithoutAsking && isTrustedRequester
+            ? {
+                runsTrustedCommands: () =>
+                  isTrustedRequester(frozenIdentity.bot_id, frozenIdentity.requester_account_id)
+              }
+            : {})
+        }),
     allowedCapabilities: Object.freeze(allowedCapabilities),
     actsForAccounts: Object.freeze([frozenIdentity.requester_account_id]),
     actsFor: Object.freeze([
@@ -299,10 +294,7 @@ export function isToolBlockedByPolicy(toolName: string, policy: ResolvedTurnTool
   if (policy.allowedTools !== null) {
     return !policy.allowedTools.includes(normalized)
   }
-  return (
-    NON_OWNER_DISALLOWED_TOOL_SET.has(normalized) ||
-    NON_OWNER_DISALLOWED_TOOL_PATTERN.test(normalized)
-  )
+  return isDisallowedLocalTool(normalized)
 }
 
 /** Filters an agent tool list according to the resolved policy. */

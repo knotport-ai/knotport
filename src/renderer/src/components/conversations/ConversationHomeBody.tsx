@@ -31,6 +31,8 @@ import { DelegationItemPane } from './DelegationItemPane'
 import type { ConversationPerson } from './delegation-participants'
 import { DelegationPanelRows } from './DelegationPanelRows'
 import { collectConversationScopedChatIds } from './conversation-item-scoping'
+import { ConversationLinkedHomeItemsSection } from './ConversationLinkedHomeItemsSection'
+import { useConversationLinkedHomeItems } from './use-conversation-linked-home-items'
 import { publishConversationNeedsYou } from './conversation-needs-you-store'
 import { useConversationScopedTasks } from './conversation-scope-tasks'
 import {
@@ -48,6 +50,7 @@ import { useConversationHomeFilter } from './use-conversation-home-filter'
 import { useConversationHomeTarget } from './use-conversation-home-target'
 import { useConversationHomeTabs } from './use-conversation-home-tabs'
 import { useConversationScopedBotItems } from './use-conversation-scoped-bot-items'
+import { useNewConversationTask } from './use-new-conversation-task'
 import { useConversationTabStatuses } from './use-conversation-tab-statuses'
 import {
   ConversationHomeActiveRunsSection,
@@ -103,8 +106,6 @@ export function ConversationHomeBody({
   const clock = useNow(60_000)
   const scroll = useRef<HTMLDivElement | null>(null)
   const gutterResize = useRightSidebarGutterResize(scroll)
-  const [addingTask, setAddingTask] = useState(false)
-  const [newTaskTitle, setNewTaskTitle] = useState('')
   const [returnTo, setReturnTo] = useState<string | null>(null)
 
   const { origin, associatedTabs } = useConversationHomeTabs({
@@ -154,12 +155,22 @@ export function ConversationHomeBody({
     now: clock
   })
 
+  // The bots read here are the viewer's own on this computer, so nobody else's panel lists these.
+  const linked = useConversationLinkedHomeItems({
+    bots: projectionBots,
+    conversationId,
+    filter,
+    listed: merged.shown
+  })
+
   const fusedDelegations = useMemo(
     () => fuseDelegationsWithBotItems(delegations.delegations, merged.shown, accountId),
     [accountId, delegations.delegations, merged.shown]
   )
   const itemList = useItemListWithLiveDelegations(merged.list, fusedDelegations)
   const scopedTasks = useConversationScopedTasks({ accountId, kind: scopeKind, scopeId, title })
+
+  const newTask = useNewConversationTask((name) => scopedTasks.addTask(name, 'planned'))
 
   const scopedTasksByGroup = useMemo(
     () => groupConversationScopedTasks(scopedTasks.tasks, needsYouOnly),
@@ -252,6 +263,7 @@ export function ConversationHomeBody({
     liveApprovals.visibleApprovals.length === 0 &&
     !hasActiveWorkingRuns &&
     !hasBotRows &&
+    linked.rows.length === 0 &&
     visibleAssociatedTabs.length === 0 &&
     !hasDelegationRows &&
     !hasScopedTasks &&
@@ -259,20 +271,10 @@ export function ConversationHomeBody({
     consensus.signals.length === 0
   const showFilterButton = candidateBots.length > 0 && (merged.hasAnyScopedItems || Boolean(named))
 
-  const submitNewTask = async (event: React.FormEvent): Promise<void> => {
-    event.preventDefault()
-    const trimmed = newTaskTitle.trim()
-    if (!trimmed) {
-      return
-    }
-    setNewTaskTitle('')
-    setAddingTask(false)
-    await scopedTasks.addTask(trimmed, 'planned')
-  }
-
   return (
     <BotGroupFacePicturesContext.Provider value={facePictures}>
       {merged.readers}
+      {linked.readers}
       {walk.uid && openBot ? (
         <BotItemPane
           key={botRefKey(openBot)}
@@ -308,14 +310,14 @@ export function ConversationHomeBody({
             openCounts={merged.openCounts}
             cleared={BOT_ITEM_NO_FILTER}
             named={named}
-            onToggleAddTask={() => setAddingTask((open) => !open)}
+            onToggleAddTask={() => newTask.setOpen(!newTask.open)}
           />
 
-          {addingTask ? (
+          {newTask.open ? (
             <ConversationHomeTaskForm
-              value={newTaskTitle}
-              onChange={setNewTaskTitle}
-              onSubmit={(event) => void submitNewTask(event)}
+              value={newTask.title}
+              onChange={newTask.setTitle}
+              onSubmit={(event) => void newTask.submit(event)}
             />
           ) : null}
 
@@ -334,6 +336,7 @@ export function ConversationHomeBody({
           <ConversationHomeActiveRunsSection
             runs={activeWorkingRuns}
             resolveBotName={resolveBotName}
+            aboveWorkingItems={merged.list.groups.working.length > 0}
             {...revealed}
           />
 
@@ -373,6 +376,8 @@ export function ConversationHomeBody({
               scroller={scroll}
             />
           ) : null}
+
+          <ConversationLinkedHomeItemsSection rows={linked.rows} now={clock} />
 
           {visibleAssociatedTabs.length > 0 ? (
             <ConversationHomeAssociatedTabsSection
@@ -417,8 +422,8 @@ export function ConversationHomeBody({
 
           {isEmpty ? (
             <ConversationHomeEmptyState
-              addingTask={addingTask}
-              onStartAddTask={() => setAddingTask(true)}
+              addingTask={newTask.open}
+              onStartAddTask={() => newTask.setOpen(true)}
             />
           ) : null}
         </div>

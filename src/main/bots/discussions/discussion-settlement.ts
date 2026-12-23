@@ -1,13 +1,14 @@
 // How a discussion's run ends. A run ending is not the discussion ending: the server hands the turn on or
 // pauses, so the shared delegation and its Bot Item stay open unless the owner declined or it concluded.
-import {
-  BOT_REPLY_PUBLISH_FAILED,
-  type ClaimedAgentRunSnapshot
-} from '../../../shared/conversations/agent-run-wire'
+import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import {
   declineRunDelegation,
   runDelegationMutation
 } from '../shared-groups/shared-group-bot-delegation-lifecycle'
+import {
+  completeFailedRun,
+  tellOwnerOfFailure
+} from '../shared-groups/shared-group-bot-run-failure'
 import type {
   ActiveClaimedRunHandle,
   SharedGroupBotRunnerDeps
@@ -66,28 +67,6 @@ export async function settleFailedDiscussionRun(args: {
   if (active.canceled) {
     return
   }
-  deps.onTurnFailed?.({
-    botId: claimed.bot_id,
-    conversationId: claimed.conversation_id,
-    ...(active.conversation
-      ? {
-          conversationKind: active.conversation.kind,
-          conversationTitle: active.conversation.title
-        }
-      : {}),
-    error
-  })
-  const result = await deps
-    .withAuth((auth) =>
-      deps.api.completeAgentRun(auth, {
-        runId: claimed.run_id,
-        leaseToken: claimed.lease_token,
-        outcome: 'failed',
-        failureCode: replyPublishFailed ? BOT_REPLY_PUBLISH_FAILED : 'RUNNER_ERROR'
-      })
-    )
-    .catch(() => null)
-  if (replyPublishFailed && result?.status !== 'ok') {
-    deps.onReplyPublishFailed?.(claimed)
-  }
+  await completeFailedRun(deps, claimed, error, replyPublishFailed)
+  await tellOwnerOfFailure(deps, active, claimed, error)
 }

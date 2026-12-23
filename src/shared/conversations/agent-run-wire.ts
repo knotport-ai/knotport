@@ -202,6 +202,9 @@ export const AgentRunProgressPayloadWire = lazyZodSchema(() =>
 )
 export type AgentRunProgressPayload = z.infer<typeof AgentRunProgressPayloadWire>
 
+/** The step a run reports while its bot's owner has yet to allow what it needs. */
+export const OWNER_APPROVAL_STEP_LABEL = 'Waiting for owner approval'
+
 export const BOT_REPLY_PUBLISH_FAILED = 'BOT_REPLY_PUBLISH_FAILED'
 
 export const AgentRunCompletedPayloadWire = lazyZodSchema(() =>
@@ -245,6 +248,36 @@ export const AgentRunCanceledPayloadWire = lazyZodSchema(() =>
   })
 )
 export type AgentRunCanceledPayload = z.infer<typeof AgentRunCanceledPayloadWire>
+
+/** One entry of a conversation's open runs. Unlike a run snapshot it names its state `status`. */
+export const ActiveAgentRunListEntryWire = lazyZodSchema(() =>
+  z.object({
+    run_id: UuidStringSchema,
+    conversation_id: ConversationIdSchema,
+    trigger_message_id: ServerMessageIdSchema,
+    delegation_id: UuidStringSchema.nullable().optional().default(null),
+    bot_id: BotIdSchema,
+    owner_account_id: AccountIdSchema,
+    requester_account_id: AccountIdSchema,
+    trigger_kind: z.string(),
+    status: z.enum(['queued', 'offline', 'claimed', 'working']),
+    step_label: z.string().nullable().optional().default(null),
+    lease_expires_at: z.string().nullable().optional().default(null),
+    deadline_at: z.string().nullable().optional().default(null),
+    started_at: z.string().nullable().optional().default(null),
+    created_at: z.string(),
+    updated_at: z.string().nullable().optional().default(null),
+    queue_order: z.number().int().nullable().optional().default(null)
+  })
+)
+export type ActiveAgentRunListEntry = z.infer<typeof ActiveAgentRunListEntryWire>
+
+const ActiveAgentRunsResponseWire = lazyZodSchema(() =>
+  z.object({ runs: z.array(ActiveAgentRunListEntryWire) })
+)
+
+export const parseActiveAgentRunsResponse = (v: unknown): ActiveAgentRunListEntry[] =>
+  ActiveAgentRunsResponseWire.parse(v).runs
 
 const PendingAgentRunsResponseWire = lazyZodSchema(() =>
   z.object({ runs: z.array(AgentRunSnapshotWire) })

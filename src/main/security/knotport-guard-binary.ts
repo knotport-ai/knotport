@@ -28,6 +28,8 @@ export type GuardExecCheckResult =
   | {
       decision: 'allow_silently'
       parsedCommands: string[]
+      /** The guard also applied its rules for a chat held to someone other than the owner. */
+      memberRules?: true
       source: 'knotport-guard' | 'ts-fallback'
       durationMs: number
     }

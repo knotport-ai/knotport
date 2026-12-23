@@ -3,7 +3,7 @@
 // whatever was replied, unless the item it is about is closed.
 import { canonicalKnotportSessionId } from '../../../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import { isKnotportSessionId } from '../../../../../../shared/agent-session/identity/knotport-session-address'
-import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../../../shared/bots/bot-item-note-runs'
+import { itemUidOfRequest } from '../../../../../../shared/bots/bot-item-note-runs'
 import { isOpenBotItemStatus } from '../../../../../../shared/bots/bot-items'
 import { BOT_ASK_WAIT_HOURS } from '../../../../../../shared/bots/bot-request-card'
 import type { BotItemsRemote } from '../../../../../bots/bot-items-ops'
@@ -12,16 +12,6 @@ import type { OrchestrationDb } from '../../../../orchestration/db/orchestration
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 
 type Ask = { id: string; purpose: string; record: string }
-
-/** `bot item add --for` mail is `msg_item_` and the item's uid without its dashes. */
-export function itemUidOfRequest(messageId: string | null): string | null {
-  const hex = messageId?.startsWith(BOT_ITEM_MAIL_ID_PREFIX)
-    ? messageId.slice(BOT_ITEM_MAIL_ID_PREFIX.length)
-    : ''
-  return /^[0-9a-f]{32}$/.test(hex)
-    ? `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-    : null
-}
 
 function chatHandles(sessionId: string): string[] {
   const root = isKnotportSessionId(sessionId) ? canonicalKnotportSessionId(sessionId) : sessionId

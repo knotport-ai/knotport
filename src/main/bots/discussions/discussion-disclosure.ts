@@ -36,7 +36,10 @@ const AMOUNT_PATTERN = new RegExp(
   'i'
 )
 const PERCENT = String.raw`\d+(?:\.\d+)?\s*(?:%|\uff05|percent\b)`
-const MONEY_WORD = String.raw`(?:price|pricing|cost|fee|margin|discount|budget|revenue|profit|salary|rate|commission|equity|markup|\u4ef7\u683c|\u6210\u672c|\u6298\u6263|\u9884\u7b97|\u5229\u6da6|\u4f63\u91d1)`
+// "Rate" alone is any ratio (a refund rate, an error rate), so it counts only when it says whose or of what.
+const MONEY_RATE = String.raw`(?:(?:our|my|your|their|his|her|its|interest|tax|vat|commission|loan|mortgage|exchange|royalty|discount|hourly|daily|day|billing|pay|wage)[\s_-]+rates?(?![a-z])|rates?\s+(?:we|i|you|they)\b)`
+// A word starts where no letter is before it: "coffee" is not a fee and "accurate" is not a rate.
+const MONEY_WORD = String.raw`(?:(?<![a-z])(?:pric(?:e|ing)|cost|fees?(?![a-z])|margin|discount|budget|revenue|profit|salar(?:y|ies)|commission|equity|markup|${MONEY_RATE})|\u4ef7\u683c|\u6210\u672c|\u6298\u6263|\u9884\u7b97|\u5229\u6da6|\u4f63\u91d1)`
 const MONEY_PERCENTAGE_PATTERN = new RegExp(
   `${PERCENT}[^.\\n]{0,40}${MONEY_WORD}|${MONEY_WORD}[^.\\n]{0,40}${PERCENT}`,
   'i'
@@ -50,6 +53,26 @@ const SCHEDULE_PATTERN = new RegExp(
   `${DATE}[^\\n]{0,60}${SCHEDULE_WORD}|${SCHEDULE_WORD}[^\\n]{0,60}${DATE}`,
   'i'
 )
+
+/** Reasons that only name a fact. Once everyone in the chat has read it, saying it again reveals nothing;
+ *  an amount or a date still can, since repeating the other side's figure may accept it. */
+const REPEATABLE_REASONS: ReadonlySet<DisclosureReason> = new Set(['email', 'phone', 'path_like'])
+
+const edgeTrimmed = (value: string): string =>
+  value.toLowerCase().replace(/^[^\p{L}\d+(/]+|[^\p{L}\d]+$/gu, '')
+
+/** Whether every value `pattern` finds in `text` is already in what the people here can read. */
+function onlyRepeats(text: string, pattern: RegExp, alreadyPublic: readonly string[]): boolean {
+  const valuesIn = (source: string): string[] =>
+    [...source.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))].map((match) => {
+      const start = match.index
+      // A route pattern matches only its start, so the value runs on to the next break.
+      const rest = /^[^\s"'`<>()]*/.exec(source.slice(start + match[0].length))?.[0] ?? ''
+      return edgeTrimmed(match[0] + rest)
+    })
+  const known = new Set(alreadyPublic.flatMap(valuesIn))
+  return valuesIn(text).every((value) => known.has(value))
+}
 
 const SOFT_PATTERNS: readonly (readonly [DisclosureReason, RegExp])[] = [
   ['amount', AMOUNT_PATTERN],
@@ -124,8 +147,10 @@ export function namesCommitment({ reasons }: OutgoingClassification): boolean {
 export function classifyOutgoing(args: {
   text: string
   ledger: readonly DiscussionLedgerRecord[]
+  /** The topic and the turns the people in the chat can already read. */
+  alreadyPublic?: readonly string[]
 }): OutgoingClassification {
-  const { text, ledger } = args
+  const { text, ledger, alreadyPublic = [] } = args
   const answers = ledger.flatMap((record) => (record.kind === 'consult' ? [record.answer] : []))
   const blocked: DisclosureReason[] = findSensitiveText(text, {
     ownerGuidance: privateInstructionsOf(ledger)
@@ -144,7 +169,10 @@ export function classifyOutgoing(args: {
     reasons.push('owner_answer')
   }
   for (const [reason, pattern] of SOFT_PATTERNS) {
-    if (pattern.test(text)) {
+    if (
+      pattern.test(text) &&
+      !(REPEATABLE_REASONS.has(reason) && onlyRepeats(text, pattern, alreadyPublic))
+    ) {
       reasons.push(reason)
     }
   }

@@ -7,10 +7,8 @@ import type {
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { groupBotAvatarSrc } from '../bots/BotGroupMosaic'
-import {
-  InlineDelegationBlock,
-  type DelegationParticipantDisplay
-} from '../conversations/InlineDelegationBlock'
+import type { DelegationParticipantDisplay } from '../conversations/InlineDelegationBlock'
+import { LiveInlineDelegationBlock } from '../conversations/LiveInlineDelegationBlock'
 import { delegationItemNumbers } from '../conversations/delegation-item-numbers'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import { DirectDiscussionCard } from './delegations/DirectDiscussionCard'
@@ -95,7 +93,7 @@ export function ContactChatDelegationRow({
 
   return (
     <div data-group-rail-anchor={message.clientId} className="py-1.5">
-      <InlineDelegationBlock
+      <LiveInlineDelegationBlock
         delegation={delegation}
         conversationKind="direct"
         viewerAccountId={accountId}

@@ -54,6 +54,8 @@ export type ChatSessionRunnerCallbacks = {
   onAgentRunEvent?: (event: ParsedChatSyncEvent) => void
   onDelegationEvent?: (event: ParsedChatSyncEvent) => void
   onRealtimeConnected?: (deviceId: string | null) => void
+  /** A chat's newest messages were read, as when it is opened. */
+  onConversationOpened?: (conversationId: ConversationId) => void
   onMessageSnapshotsObserved?: (snapshots: readonly MessageSnapshot[]) => void
   onConversationsSynced?: (
     touchedConversationIds: ConversationId[],
