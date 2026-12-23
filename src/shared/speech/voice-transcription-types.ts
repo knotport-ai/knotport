@@ -1,9 +1,12 @@
 export type VoiceTranscriptionErrorCode =
   | 'permission_denied'
+  /** macOS has both Siri and Dictation off, so Apple Speech refuses every request. */
+  | 'dictation_disabled'
   | 'timeout'
   | 'unavailable'
   | 'no_speech'
   | 'unsupported_platform'
+  | 'audio_unreadable'
   | 'failed'
 
 export type VoiceTranscriptionEngine = 'macos-native' | 'whisper-local' | 'cloud'

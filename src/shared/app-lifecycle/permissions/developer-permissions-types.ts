@@ -11,6 +11,9 @@ export type DeveloperPermissionId =
   | 'usb'
   | 'bluetooth'
 
+/** System Settings panes Knotport can open by name; the extra ones have no status to read. */
+export type MacosSettingsPaneId = DeveloperPermissionId | 'speech-recognition' | 'dictation'
+
 export type DeveloperPermissionStatus =
   | 'granted'
   | 'denied'

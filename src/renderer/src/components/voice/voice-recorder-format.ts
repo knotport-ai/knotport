@@ -5,6 +5,7 @@ import {
   type ChatVoiceAttachment
 } from '../../../../shared/conversations/chat-attachments'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import { voiceFailureDetail, type VoiceFailure } from './voice-failure'
 import { blobToDataUrl } from './voice-transcription'
 import {
   extractVoiceWaveformFromAudioBlob,
@@ -37,7 +38,7 @@ export function shortRecordingMessage(): string {
   )
 }
 
-export function formatVoiceMicrophoneError(error: unknown): string {
+export function voiceMicrophoneFailure(error: unknown): VoiceFailure {
   const name = error instanceof Error ? error.name : ''
   const message = error instanceof Error ? error.message : ''
   if (
@@ -45,12 +46,21 @@ export function formatVoiceMicrophoneError(error: unknown): string {
     name === 'PermissionDeniedError' ||
     /permission|denied|not allowed/i.test(message)
   ) {
-    return 'Microphone access required. Allow Knotport to use your microphone in System Settings.'
+    return {
+      kind: 'microphone_permission_denied',
+      message: voiceFailureDetail({ kind: 'microphone_permission_denied', message })
+    }
   }
   if (name === 'NotFoundError' || /no.*microphone|device not found/i.test(message)) {
-    return 'No microphone was found on this device.'
+    return {
+      kind: 'generic',
+      message: translate(
+        'auto.components.settings.VoiceMicrophoneSetting.noMicrophoneFound',
+        'No microphone was found. Connect one, then try again.'
+      )
+    }
   }
-  return message || 'Could not start microphone recording.'
+  return { kind: 'generic', message: message || 'Could not start microphone recording.' }
 }
 
 export function createVoiceAnalyserMeter(stream: MediaStream): {

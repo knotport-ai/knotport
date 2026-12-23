@@ -31487,7 +31487,33 @@
     "sendVoiceFailed": "Die Sprachnachricht konnte nicht gesendet werden. Versuche es erneut.",
     "recordingRail": {
       "sendVoice": "Sprachnachricht senden",
-      "stopAndTranscribe": "Anhalten und transkribieren"
+      "stopAndTranscribe": "Anhalten und transkribieren",
+      "retry": "Wiederholen"
+    },
+    "recovery": {
+      "dictationDisabled": "Die macOS-Diktierfunktion ist ausgeschaltet. Schalte sie in den Systemeinstellungen ein oder verwende ein lokales Sprachmodell.",
+      "speechPermissionDenied": "Knotport darf die Spracherkennung nicht verwenden. Erlaube es in den Systemeinstellungen oder verwende ein lokales Sprachmodell.",
+      "microphonePermissionDenied": "Knotport darf dein Mikrofon nicht verwenden. Erlaube es in den Systemeinstellungen und versuche es erneut.",
+      "noSpeechDetected": "Keine Sprache erkannt",
+      "openDictationSettings": "Diktiereinstellungen öffnen",
+      "openSpeechSettings": "Spracherkennungseinstellungen öffnen",
+      "openMicrophoneSettings": "Mikrofoneinstellungen öffnen",
+      "openSettingsFailed": "Die Systemeinstellungen konnten nicht geöffnet werden. Öffne sie über das Apple-Menü.",
+      "useModel": "{{model}} nutzen",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "Abbrechen · {{percent}} %",
+      "useModelFailed": "Wechsel zu {{model}} fehlgeschlagen.",
+      "voiceSettings": "Spracheinstellungen",
+      "downloadModelDetail": "{{model}} laden ({{size}} MB)",
+      "dictationOff": "Diktieren ist aus",
+      "speechBlocked": "Kein Sprachzugriff",
+      "microphoneBlocked": "Mikrofon gesperrt",
+      "audioUnreadable": "Audio nicht lesbar",
+      "engineUnavailable": "Sprachmodell erforderlich",
+      "transcriptionFailed": "Transkription fehlgeschlagen",
+      "enableDictation": "Aktivieren",
+      "openSettings": "Einstellungen",
+      "downloadingModel": "{{model}} wird geladen"
     }
   }
 }

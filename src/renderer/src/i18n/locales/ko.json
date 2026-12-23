@@ -31848,7 +31848,33 @@
     "sendVoiceFailed": "음성 메시지를 보낼 수 없습니다. 다시 시도하세요.",
     "recordingRail": {
       "sendVoice": "음성 메시지 보내기",
-      "stopAndTranscribe": "중지하고 텍스트로 변환"
+      "stopAndTranscribe": "중지하고 텍스트로 변환",
+      "retry": "다시 시도"
+    },
+    "recovery": {
+      "dictationDisabled": "macOS 받아쓰기가 꺼져 있습니다. 시스템 설정에서 켜거나 기기 내 음성 모델을 사용하세요.",
+      "speechPermissionDenied": "Knotport에 음성 인식 사용이 허용되지 않았습니다. 시스템 설정에서 허용하거나 기기 내 음성 모델을 사용하세요.",
+      "microphonePermissionDenied": "Knotport에 마이크 사용이 허용되지 않았습니다. 시스템 설정에서 허용한 후 다시 시도하세요.",
+      "noSpeechDetected": "음성이 감지되지 않음",
+      "openDictationSettings": "받아쓰기 설정 열기",
+      "openSpeechSettings": "음성 인식 설정 열기",
+      "openMicrophoneSettings": "마이크 설정 열기",
+      "openSettingsFailed": "시스템 설정을 열 수 없습니다. Apple 메뉴에서 여세요.",
+      "useModel": "{{model}} 사용",
+      "downloadModel": "{{model}} · {{size}}MB",
+      "cancelDownload": "취소 · {{percent}}%",
+      "useModelFailed": "{{model}}(으)로 전환할 수 없습니다.",
+      "voiceSettings": "음성 설정",
+      "downloadModelDetail": "{{model}} 다운로드({{size}}MB)",
+      "dictationOff": "받아쓰기가 꺼져 있음",
+      "speechBlocked": "음성 인식 차단됨",
+      "microphoneBlocked": "마이크 차단됨",
+      "audioUnreadable": "오디오를 읽을 수 없음",
+      "engineUnavailable": "음성 모델 필요",
+      "transcriptionFailed": "텍스트로 변환 실패",
+      "enableDictation": "받아쓰기 켜기",
+      "openSettings": "설정 열기",
+      "downloadingModel": "{{model}} 다운로드 중"
     }
   }
 }

@@ -1,5 +1,9 @@
 // Unified recorded-audio transcription router: optional configured cloud/local STT, zero-config macOS Speech default.
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
+import {
+  classifyVoiceFailure,
+  voiceFailureNeedsSetup
+} from '../../shared/speech/voice-transcription-failure'
 import { decodePcm16WavToFloat32 } from '../../shared/speech/wav-encoder'
 import type {
   VoiceCapabilities,
@@ -258,6 +262,7 @@ export async function transcribeRecordedAudio(
     }
   }
 
+  let configuredFailure: VoiceTranscribeAudioResult | null = null
   if (configuredKind === 'whisper-local' && configuredModelId) {
     try {
       const localResult = await transcribeWithConfiguredLocalWhisper(
@@ -265,6 +270,7 @@ export async function transcribeRecordedAudio(
         configuredModelId,
         audioBytes
       )
+      configuredFailure = localResult
       if (localResult?.ok || (localResult && platform !== 'darwin')) {
         return localResult
       }
@@ -280,7 +286,7 @@ export async function transcribeRecordedAudio(
   }
 
   if (platform === 'darwin') {
-    return transcribeWithMacosNativeSpeech(
+    const nativeResult = await transcribeWithMacosNativeSpeech(
       {
         audioBytes,
         mimeType: input.mimeType ?? 'audio/wav',
@@ -288,12 +294,17 @@ export async function transcribeRecordedAudio(
       },
       options
     )
+    // Someone who chose a local model needs its own failure, not setup steps for Apple Speech.
+    return configuredFailure &&
+      !nativeResult.ok &&
+      voiceFailureNeedsSetup(classifyVoiceFailure(nativeResult))
+      ? configuredFailure
+      : nativeResult
   }
 
   return {
     ok: false,
     code: 'unsupported_platform',
-    message:
-      'Configure a local or cloud speech model in Settings → Voice to transcribe recordings on this platform.'
+    message: 'Transcribing recordings on this platform needs an on-device or cloud speech model.'
   }
 }

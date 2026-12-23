@@ -43,6 +43,34 @@
   animation: voice-rail-enter 170ms ease-in-out both;
 }
 
+.voice-rail-failure {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+}
+
+.voice-rail-failure-actions {
+  flex-shrink: 0;
+}
+
+/* A narrow composer moves the two fixes under the line. */
+@container composer-field (max-width: 32rem) {
+  [data-composer-voice-active]:has([data-voice-rail-failed]) {
+    min-height: 4.5rem;
+  }
+
+  .voice-rail-failure {
+    flex-wrap: wrap;
+  }
+
+  .voice-rail-failure-actions {
+    flex: 1 1 100%;
+    order: 1;
+  }
+}
+
 [data-voice-rail-exiting] {
   pointer-events: none;
   animation: voice-rail-exit 170ms ease-in-out both;
@@ -119,6 +147,15 @@
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 160ms ease,
     opacity 160ms ease;
+}
+
+/* Discarding a failed recording is not the main thing to do. */
+.voice-recording-control-quiet {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--muted-foreground);
 }
 
 .voice-recording-control:hover:not(:disabled) {

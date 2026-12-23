@@ -2,6 +2,11 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { compactIpcErrorMessage } from '@/runtime/errors/ipc-error'
+import {
+  openSpeechSettingsPane,
+  speechSettingsPaneFor,
+  speechSettingsPaneLabel
+} from '../voice/speech-system-settings'
 import { hostDictationErrorMessage } from '../../../../shared/speech/dictation/host-dictation-error-messages'
 import { SPEECH_MODEL_NEEDS_UPDATE_ERROR } from '../../../../shared/speech/models/speech-model-retirement'
 
@@ -27,7 +32,10 @@ function classifyDictationStartError(message: string): {
   const detail = compactIpcErrorMessage(message)?.replace(/^Error:\s*/, '') ?? ''
   const kind: DictationStartError = hostDictationErrorMessage(detail)
     ? 'host'
-    : message.includes('Permission') || message.includes('NotAllowed')
+    : message.includes('Permission') ||
+        message.includes('NotAllowed') ||
+        // Main's own macOS check, before any audio could be transcribed.
+        message.includes('Microphone access')
       ? 'microphone'
       : message.includes('not ready') || detail.startsWith('voice_model_not_ready')
         ? 'model-not-ready'
@@ -43,8 +51,7 @@ export type DictationFailureKind = 'settings' | 'transcribe'
 /** A start that failed after recording began is a model that couldn't load; null keeps the toast. */
 export function dictationStartFailureKind(message: string): DictationFailureKind | null {
   const { kind } = classifyDictationStartError(message)
-  // Main's macOS mic check fails before any audio could be transcribed.
-  if (kind === 'host' || kind === 'microphone' || message.includes('Microphone access')) {
+  if (kind === 'host' || kind === 'microphone') {
     return null
   }
   return 'settings'
@@ -132,11 +139,20 @@ export function showDictationStartErrorToast(message: string): void {
   if (hostMessage) {
     toast.error(hostMessage)
   } else if (kind === 'microphone') {
+    const pane = speechSettingsPaneFor('microphone_permission_denied')
     toast.error(
       translate(
         'auto.components.dictation.DictationController.2d5b9fabf9',
         'Microphone access denied. Grant access in system settings, then restart Knotport.'
-      )
+      ),
+      pane
+        ? {
+            action: {
+              label: speechSettingsPaneLabel(pane),
+              onClick: () => void openSpeechSettingsPane(pane)
+            }
+          }
+        : undefined
     )
   } else if (message.includes(SPEECH_MODEL_NEEDS_UPDATE_ERROR)) {
     toast(

@@ -250,7 +250,7 @@ export async function transcribeAudioDataUrl(
   if (!parsed) {
     return {
       ok: false,
-      code: 'failed',
+      code: 'audio_unreadable',
       message: translate('voice.noAudio', 'Voice message audio is unavailable.')
     }
   }

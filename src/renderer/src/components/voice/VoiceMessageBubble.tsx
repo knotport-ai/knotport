@@ -11,6 +11,14 @@ import {
   transcribeAudioDataUrl
 } from './voice-transcription'
 import { useVoiceLanguage } from './use-voice-language'
+import { VoiceFailureActions, VoiceFailureRetry } from './VoiceFailureActions'
+import {
+  voiceFailureDetail,
+  voiceFailureFromError,
+  voiceFailureFromResult,
+  voiceFailureTitle,
+  type VoiceFailure
+} from './voice-failure'
 import { VoiceWaveform } from './VoiceWaveform'
 import { useVoiceMessageEntrance } from './use-voice-message-entrance'
 import './voice-message-entrance.css'
@@ -46,7 +54,7 @@ export function VoiceMessageBubble({
   const [transcript, setTranscript] = useState<string | null>(initialTranscript)
   const [transcriptVisible, setTranscriptVisible] = useState(Boolean(initialTranscript))
   const [transcribing, setTranscribing] = useState(false)
-  const [transcriptError, setTranscriptError] = useState<string | null>(null)
+  const [transcriptError, setTranscriptError] = useState<VoiceFailure | null>(null)
 
   const progress = voice.durationMs > 0 ? Math.max(0, Math.min(1, elapsedMs / voice.durationMs)) : 0
 
@@ -115,13 +123,14 @@ export function VoiceMessageBubble({
         setCachedVoiceTranscript(cacheKey, result.text)
         setTranscript(result.text)
       } else {
-        setTranscriptError(result.message)
+        setTranscriptError(voiceFailureFromResult(result))
       }
     } catch (error) {
       setTranscriptError(
-        error instanceof Error
-          ? error.message
-          : t('voice.bubble.transcriptionFailed', 'Could not transcribe this voice message.')
+        voiceFailureFromError(
+          error,
+          t('voice.bubble.transcriptionFailed', 'Could not transcribe this voice message.')
+        )
       )
     }
     setTranscribing(false)
@@ -247,7 +256,12 @@ export function VoiceMessageBubble({
       {transcriptVisible ? (
         <div
           data-voice-transcript-box=""
-          className="rounded-lg bg-chat-quote-surface px-2 py-1.5 text-xs leading-relaxed text-chat-foreground"
+          className={cn(
+            'text-xs leading-relaxed text-chat-foreground',
+            transcriptError && !transcript && !transcribing
+              ? 'border-t border-foreground/8 pt-1.5'
+              : 'rounded-lg bg-chat-quote-surface px-2 py-1.5'
+          )}
         >
           {transcript ? (
             <p className="whitespace-pre-wrap break-words select-text">{transcript}</p>
@@ -259,19 +273,27 @@ export function VoiceMessageBubble({
               />
               <span>{t('voice.recordingRail.transcribing', 'Transcribing…')}</span>
             </div>
-          ) : (
-            <div role="status" className="flex items-center justify-between gap-2 text-destructive">
-              <span className="min-w-0 break-words">{transcriptError}</span>
-              <button
-                type="button"
-                data-voice-transcript-retry=""
-                onClick={() => void runTranscription()}
-                className="shrink-0 font-medium underline underline-offset-2 hover:opacity-80"
-              >
-                {t('voice.recordingRail.retry', 'Try again')}
-              </button>
+          ) : transcriptError ? (
+            <div
+              data-voice-failure={transcriptError.kind}
+              className="-mt-0.5 flex flex-col gap-1.5"
+            >
+              <div className="-mr-2 flex h-[22px] items-center gap-2">
+                <span
+                  role="status"
+                  title={voiceFailureDetail(transcriptError)}
+                  className="min-w-0 flex-1 truncate leading-4 font-medium"
+                >
+                  {voiceFailureTitle(transcriptError.kind)}
+                </span>
+                <VoiceFailureRetry onRetry={() => void runTranscription()} />
+              </div>
+              <VoiceFailureActions
+                kind={transcriptError.kind}
+                onReady={() => void runTranscription()}
+              />
             </div>
-          )}
+          ) : null}
         </div>
       ) : null}
     </div>

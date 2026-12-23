@@ -32420,7 +32420,33 @@
     "sendVoiceFailed": "Não foi possível enviar a mensagem de voz. Tente novamente.",
     "recordingRail": {
       "sendVoice": "Enviar mensagem de voz",
-      "stopAndTranscribe": "Parar e transcrever"
+      "stopAndTranscribe": "Parar e transcrever",
+      "retry": "Repetir"
+    },
+    "recovery": {
+      "dictationDisabled": "O Ditado do macOS está desativado. Ative-o nos Ajustes do Sistema ou use um modelo de fala no dispositivo.",
+      "speechPermissionDenied": "O Knotport não tem permissão para usar o Reconhecimento de Fala. Permita nos Ajustes do Sistema ou use um modelo de fala no dispositivo.",
+      "microphonePermissionDenied": "O Knotport não tem permissão para usar o microfone. Permita nos Ajustes do Sistema e tente novamente.",
+      "noSpeechDetected": "Nenhuma fala detectada",
+      "openDictationSettings": "Abrir ajustes de Ditado",
+      "openSpeechSettings": "Abrir ajustes de Reconhecimento de Fala",
+      "openMicrophoneSettings": "Abrir ajustes do microfone",
+      "openSettingsFailed": "Não foi possível abrir os Ajustes do Sistema. Abra-os pelo menu Apple.",
+      "useModel": "Usar {{model}}",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "Cancelar · {{percent}}%",
+      "useModelFailed": "Não foi possível mudar para {{model}}.",
+      "voiceSettings": "Ajustes de voz",
+      "downloadModelDetail": "Baixar {{model}} ({{size}} MB)",
+      "dictationOff": "Ditado desativado",
+      "speechBlocked": "Acesso à fala bloqueado",
+      "microphoneBlocked": "Microfone bloqueado",
+      "audioUnreadable": "Áudio ilegível",
+      "engineUnavailable": "Modelo de fala necessário",
+      "transcriptionFailed": "Falha ao transcrever",
+      "enableDictation": "Ativar Ditado",
+      "openSettings": "Abrir Ajustes",
+      "downloadingModel": "Baixando {{model}}"
     }
   }
 }

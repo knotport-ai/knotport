@@ -32908,6 +32908,31 @@
       "hideTranscript": "隐藏文字",
       "playbackUnavailable": "无法播放",
       "transcriptionFailed": "无法将此语音转为文字。"
+    },
+    "recovery": {
+      "dictationDisabled": "macOS 听写已关闭。请在系统设置中开启听写，或使用设备端语音模型。",
+      "speechPermissionDenied": "Knotport 未获准使用语音识别。请在系统设置中允许，或使用设备端语音模型。",
+      "microphonePermissionDenied": "Knotport 未获准使用麦克风。请在系统设置中允许，然后重试。",
+      "noSpeechDetected": "未检测到语音",
+      "openDictationSettings": "打开听写设置",
+      "openSpeechSettings": "打开语音识别设置",
+      "openMicrophoneSettings": "打开麦克风设置",
+      "openSettingsFailed": "无法打开系统设置。请从苹果菜单中打开。",
+      "useModel": "使用 {{model}}",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "取消 · {{percent}}%",
+      "useModelFailed": "无法切换到 {{model}}。",
+      "voiceSettings": "语音设置",
+      "downloadModelDetail": "下载 {{model}}（{{size}} MB）",
+      "dictationOff": "听写已关闭",
+      "speechBlocked": "语音识别未授权",
+      "microphoneBlocked": "麦克风未授权",
+      "audioUnreadable": "无法读取音频",
+      "engineUnavailable": "需要语音模型",
+      "transcriptionFailed": "无法转录",
+      "enableDictation": "开启听写",
+      "openSettings": "打开设置",
+      "downloadingModel": "正在下载 {{model}}"
     }
   },
   "sharedTask": {

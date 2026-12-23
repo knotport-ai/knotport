@@ -219,6 +219,10 @@ enum CandidateOutcome {
 func mapRecognitionError(_ error: NSError) -> CandidateOutcome {
   let description = error.localizedDescription
   let lower = description.lowercased()
+  // Apple localizes the description, so the domain and code identify it in every system language.
+  if (error.domain == "kLSRErrorDomain" && error.code == 201) || lower.contains("dictation are disabled") {
+    return .error(code: "dictation_disabled", message: "Siri and Dictation are disabled")
+  }
   if error.code == 1110 || error.code == 203 || lower.contains("no speech") {
     return .error(code: "no_speech", message: "No recognizable speech was found in this recording.")
   }
@@ -274,7 +278,7 @@ let perCandidateTimeout = recognitionSeconds / Double(candidates.count)
 
 var bestSuccess: (localeId: String, text: String, score: Double)? = nil
 var bestError: (code: String, message: String)? = nil
-let errorPriority = ["permission_denied": 5, "unavailable": 4, "timeout": 3, "no_speech": 2, "failed": 1]
+let errorPriority = ["dictation_disabled": 6, "permission_denied": 5, "unavailable": 4, "timeout": 3, "no_speech": 2, "failed": 1]
 
 for (localeId, recognizer) in candidates {
   let outcome = recognizeCandidate(localeId: localeId, recognizer: recognizer, audioUrl: audioUrl, timeoutSeconds: perCandidateTimeout)

@@ -132,6 +132,9 @@ const buttonVariants = cva(
         // A filled sidebar card details-row chip (e.g. inline child worktree toggle): separates clearly from idle and active sidebar cards in every theme.
         'sidebar-chip-filled':
           'border border-worktree-sidebar-foreground/8 bg-worktree-sidebar-foreground/8 text-worktree-sidebar-foreground hover:bg-worktree-sidebar-foreground/14 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring dark:border-worktree-sidebar-foreground/10 dark:bg-worktree-sidebar-foreground/10 dark:hover:bg-worktree-sidebar-foreground/16',
+        // The recommended step on a quiet notice, e.g. "Open Dictation Settings": an accent tint, no border.
+        'theme-accent-soft':
+          'bg-theme-accent/12 text-[color-mix(in_srgb,var(--text-link,var(--app-icon-accent-ink,var(--callout-note)))_88%,black)] hover:bg-theme-accent/18 dark:text-[color-mix(in_srgb,var(--text-link,var(--app-icon-accent-ink,var(--callout-note)))_66%,white)] dark:bg-theme-accent/16 dark:hover:bg-theme-accent/24',
         // M1 composer model selector & soft-tinted tonal pill.
         'composer-pill':
           'bg-black/[0.045] text-chat-foreground hover:bg-black/[0.08] aria-expanded:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/[0.11] dark:aria-expanded:bg-white/[0.13]',
@@ -141,6 +144,8 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-9 px-4 py-2 has-[>svg]:px-3',
+        // A quiet action beside 11px metadata, e.g. under a voice message's waveform.
+        micro: 'h-[22px] max-w-full gap-1 rounded-[6px] px-2 text-[11px] leading-none font-medium',
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         // `xs` at 13px with a 6px radius, for the one action in a 36px browser notice bar.
         'xs-notice': 'h-6 gap-1 rounded-sm px-2.5 text-[13px]',

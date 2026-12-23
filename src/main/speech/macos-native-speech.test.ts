@@ -52,6 +52,18 @@ describe('macOS speech helper output', () => {
     })
   })
 
+  it('keeps the code for Siri and Dictation being off', () => {
+    expect(
+      parseMacosSpeechHelperOutput(
+        '{"ok":false,"code":"dictation_disabled","message":"Siri and Dictation are disabled"}'
+      )
+    ).toEqual({
+      ok: false,
+      code: 'dictation_disabled',
+      message: 'Siri and Dictation are disabled'
+    })
+  })
+
   it('reports unparsable output as a failure', () => {
     expect(parseMacosSpeechHelperOutput('not json')).toMatchObject({ ok: false, code: 'failed' })
   })
@@ -71,9 +83,9 @@ describe('macOS speech helper exit interpretation', () => {
     const result = interpretMacosSpeechHelperResult(TCC_ABORT)
     expect(result).toEqual({
       ok: false,
-      code: 'permission_denied',
+      code: 'unavailable',
       message:
-        'macOS blocked Knotport from asking for Speech Recognition access (SIGABRT). Install the latest Knotport, or choose a speech model in Settings → Voice.'
+        'macOS blocked Knotport from asking for Speech Recognition access (SIGABRT). Install the latest Knotport, or use an on-device speech model.'
     })
   })
 
@@ -151,7 +163,7 @@ describe('transcribeWithMacosNativeSpeech', () => {
       { platform: 'darwin', helperPath, runProcess: run }
     )
 
-    expect(result).toMatchObject({ ok: false, code: 'permission_denied' })
+    expect(result).toMatchObject({ ok: false, code: 'unavailable' })
     const spec = run.mock.calls[0]?.[0]
     expect(spec).toMatchObject({
       program: helperPath,
@@ -205,6 +217,12 @@ describe('native helper source contract', () => {
     expect(MACOS_SPEECH_HELPER_TIMEOUT_MS).toBe(
       (seconds('authorizationSeconds') + seconds('recognitionSeconds') + 10) * 1000
     )
+  })
+
+  it('reports disabled Dictation by its error code, whatever the system language', async () => {
+    const text = await source
+    expect(text).toContain('error.domain == "kLSRErrorDomain" && error.code == 201')
+    expect(text).toContain('.error(code: "dictation_disabled"')
   })
 
   it('marks the authorization stage before asking macOS for permission', async () => {
