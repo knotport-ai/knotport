@@ -33,6 +33,8 @@ export type ConversationTranscriptWindow = {
   virtualItems: readonly VirtualItem[]
   totalSize: number
   measureElement: (node: Element | null) => void
+  /** Reads rows in view that changed height, before they paint. True when the window will commit again. */
+  remeasureRows: () => boolean
   getOffsetForIndex: (index: number, align?: 'start' | 'center' | 'end' | 'auto') => number | null
   settleRevealIndex: (
     index: number,
@@ -234,6 +236,29 @@ export function useConversationTranscriptWindow({
     [isVisible, virtualized, virtualizer]
   )
 
+  const remeasureRows = useCallback((): boolean => {
+    const scroller = scrollRef.current
+    if (!virtualized || !isVisible || !scroller) {
+      return false
+    }
+    let changed = false
+    for (const node of virtualizer.elementsCache.values()) {
+      const index = virtualizer.indexFromElement(node)
+      const item = virtualizer.measurementsCache[index]
+      // Rows above the viewport keep to ResizeObserver, which also holds the reader's position.
+      if (!node.isConnected || !item || item.end <= scroller.scrollTop) {
+        continue
+      }
+      const { width, height } = node.getBoundingClientRect()
+      const size = Math.round(height)
+      if (width > 0 && size > 0 && size !== item.size) {
+        virtualizer.resizeItem(index, size)
+        changed = true
+      }
+    }
+    return changed
+  }, [isVisible, scrollRef, virtualized, virtualizer])
+
   const getOffsetForIndex = useCallback(
     (index: number, align: 'start' | 'center' | 'end' | 'auto' = 'start'): number | null =>
       !virtualized || index < 0 || index >= count
@@ -268,6 +293,7 @@ export function useConversationTranscriptWindow({
     virtualItems: virtualized ? virtualizer.getVirtualItems() : [],
     totalSize: virtualized ? virtualizer.getTotalSize() : 0,
     measureElement,
+    remeasureRows,
     getOffsetForIndex,
     settleRevealIndex,
     programmaticScrollMarks

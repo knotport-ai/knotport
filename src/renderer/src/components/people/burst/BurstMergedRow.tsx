@@ -90,7 +90,7 @@ export function BurstMergedRow({
       }
       className={cn(CHAT_MESSAGE_ROW_CLASS, position)}
     >
-      <div className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>
+      <div data-message-sender-avatar="" className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>
         {showHeader ? (
           <PersonAvatar face={face} name={person.name} className="size-6 text-2xs" />
         ) : null}
@@ -98,7 +98,10 @@ export function BurstMergedRow({
       <div className={CHAT_MESSAGE_COLUMN_CLASS}>
         <div className="flex max-w-[88%] min-w-0 flex-col items-start">
           {showHeader ? (
-            <div className={cn(CHAT_MESSAGE_HEADER_CLASS, 'max-w-full pr-16')}>
+            <div
+              data-message-sender-header=""
+              className={cn(CHAT_MESSAGE_HEADER_CLASS, 'max-w-full pr-16')}
+            >
               <span className={CHAT_MESSAGE_SENDER_NAME_CLASS}>{person.name}</span>
             </div>
           ) : null}

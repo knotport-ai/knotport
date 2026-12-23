@@ -136,7 +136,7 @@ export function PrivateModeTimeline({
   const followingRef = useRef(true)
   const follow = useScrollFollow({ scrollRef, followingRef, threadKey: resolvedResetKey })
   const motion = { scrollRef, followingRef, threadKey: resolvedResetKey }
-  usePrivateMessageMotion({ ...motion, messages: orderedMessages })
+  const exitMotion = usePrivateMessageMotion({ ...motion, messages: orderedMessages })
   useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
 
   return (
@@ -156,6 +156,7 @@ export function PrivateModeTimeline({
           data-private-transcript-column=""
           className="mx-auto w-full max-w-(--chat-content-max-width)"
         >
+          {exitMotion}
           {topContext}
           {orderedMessages.length === 0 && files.length === 0 && activeBotRuns.length === 0 ? (
             <PrivateModeEmptyState peerName={peerName} />
@@ -340,7 +341,7 @@ export function PrivateModeTimeline({
                 >
                   {selectionMode ? <MessageSelectCheckbox selected={isSelected} /> : null}
                   {peerFace ? (
-                    <div className="w-6 shrink-0 pt-0.5">
+                    <div data-message-sender-avatar="" className="w-6 shrink-0 pt-0.5">
                       {showPeerAvatar ? (
                         <PersonAvatar face={peerFace} name={peerName} className="size-6 text-2xs" />
                       ) : null}

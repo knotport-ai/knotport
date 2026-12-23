@@ -1,7 +1,11 @@
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { deleteConversationMessages } from './conversation-message-state-store'
+import {
+  beginConversationMessageDeletes,
+  deleteConversationMessages,
+  settleConversationMessageDelete
+} from './conversation-message-state-store'
 
 /** 'everyone' removes it on the server; 'me' hides a delivered message on this device only.
  *  Unset for a message nobody else has (queued, failed or local). */
@@ -40,12 +44,6 @@ export function useConversationMessageDelete({
 
   const deleteMessageList = useCallback(
     async (ids: readonly string[]): Promise<void> => {
-      const hide = (removed: readonly string[]): void => {
-        if (removed.length > 0) {
-          deleteConversationMessages(scopeKey, removed)
-          onRemoved(removed)
-        }
-      }
       const shared = onDeleteForEveryone ? ids.filter((id) => deleteScope(id) === 'everyone') : []
       const local = ids.filter((id) => !shared.includes(id))
       for (const id of local) {
@@ -53,17 +51,25 @@ export function useConversationMessageDelete({
           onDiscardOutbox?.(id)
         }
       }
-      // Hiding needs no server, so those rows leave at once.
-      hide(local)
-      const results = onDeleteForEveryone
-        ? await Promise.all(
-            shared.map(async (id) => ({ id, error: await onDeleteForEveryone(id) }))
-          )
-        : []
-      // A message the server kept stays visible, so nobody believes it is gone.
-      const deleted = results.filter((r) => r.error === null).map((r) => r.id)
-      hide(deleted)
-      const count = local.length + deleted.length
+      // Every row leaves at once, including those the server has yet to delete.
+      deleteConversationMessages(scopeKey, local)
+      beginConversationMessageDeletes(scopeKey, shared)
+      if (ids.length > 0) {
+        onRemoved(ids)
+      }
+      const results = await Promise.all(
+        shared.map(async (id) => {
+          let error: string | null | undefined
+          try {
+            error = await onDeleteForEveryone?.(id)
+          } finally {
+            // A message the server kept comes back, so nobody believes it is gone.
+            settleConversationMessageDelete(scopeKey, id, error === null)
+          }
+          return { id, error }
+        })
+      )
+      const count = local.length + results.filter((r) => r.error === null).length
       if (count > 0) {
         toast.success(
           count === 1
@@ -73,7 +79,7 @@ export function useConversationMessageDelete({
               })
         )
       }
-      const failure = results.find((r) => r.error !== null)
+      const failure = results.find((r) => r.error)
       if (failure?.error) {
         toast.error(
           t(

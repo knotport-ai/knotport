@@ -204,7 +204,7 @@ function ContactChatMessageRowView({
         )}
       >
         {selectable ? <MessageSelectCheckbox selected={selected} /> : null}
-        <div className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>
+        <div data-message-sender-avatar="" className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>
           {showHeader
             ? (customAvatar ?? (
                 <PersonAvatar face={person.face} name={person.name} className="size-6 text-2xs" />
@@ -220,7 +220,10 @@ function ContactChatMessageRowView({
             )}
           >
             {showHeader ? (
-              <div className={cn(CHAT_MESSAGE_HEADER_CLASS, 'max-w-full pr-16')}>
+              <div
+                data-message-sender-header=""
+                className={cn(CHAT_MESSAGE_HEADER_CLASS, 'max-w-full pr-16')}
+              >
                 <span className={CHAT_MESSAGE_SENDER_NAME_CLASS}>{person.name}</span>
                 {senderBadge ? (
                   <span className={CHAT_MESSAGE_BADGE_CLASS}>{senderBadge}</span>

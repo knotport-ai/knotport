@@ -96,6 +96,8 @@ export function useTranscriptMessageMotion({
   threadKey: string
 }): void {
   const seen = useRef<{ threadKey: string; lastId: string | null } | null>(null)
+  /** Every message this thread has shown. One that returns, as after a failed delete, is not new. */
+  const shown = useRef(new Set<string>())
   const height = useRef(0)
   const slide = useRef<Animation | null>(null)
   /** Ends a message's flight or arrival early, by message id. */
@@ -108,6 +110,8 @@ export function useTranscriptMessageMotion({
     const previousHeight = height.current
     seen.current = { threadKey, lastId: messages.at(-1)?.id ?? null }
     height.current = column?.offsetHeight ?? 0
+    const known = previous?.threadKey === threadKey ? shown.current : new Set<string>()
+    shown.current = new Set([...known, ...messages.map((entry) => entry.id)])
     if (previous?.threadKey !== threadKey) {
       return
     }
@@ -117,7 +121,9 @@ export function useTranscriptMessageMotion({
         entrances.current.delete(entry.id)
       }
     }
-    const live = liveMessages(previous.lastId, messages, Date.now())
+    const live = liveMessages(previous.lastId, messages, Date.now()).filter(
+      (entry) => !known.has(entry.id)
+    )
     const yielded = live.filter((entry) => entry.selfAnimated)
     for (const entry of yielded) {
       if (entry.isOwn) {

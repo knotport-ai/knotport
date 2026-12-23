@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
+import { glideOffsetOf } from '../../../conversations/delete-motion/transcript-glide'
 
 const PANE = '[data-native-chat-root], [data-bot-item-focus-home]'
 const ROW = '[data-native-chat-row-key], [data-bot-item-activity-slot], [data-contact-message]'
@@ -21,20 +22,23 @@ function insideContent(target: number, height: number, content: number): boolean
   return target <= Math.max(0, content - minVisible(height))
 }
 
+/** Where the row rests: a neighbor closing a deleted message's gap is still drawn off its place. */
+function restingTop(row: Element): number {
+  return row.getBoundingClientRect().top - glideOffsetOf(row)
+}
+
 /** Reads null once the bookmarked row unmounts, because the old offset no longer describes it. */
 function bookmark(scroller: HTMLElement, offset = scroller.scrollTop) {
   const top = scroller.getBoundingClientRect().top
   const row = Array.from(scroller.querySelectorAll(ROW)).find(
     (node) => node.getBoundingClientRect().bottom > top
   )
-  const start = row && row.getBoundingClientRect().top + scroller.scrollTop - offset
+  const start = row && restingTop(row) + scroller.scrollTop - offset
   return () => {
     if (!row || start === undefined) {
       return offset
     }
-    return scroller.contains(row)
-      ? scroller.scrollTop + row.getBoundingClientRect().top - start
-      : null
+    return scroller.contains(row) ? scroller.scrollTop + restingTop(row) - start : null
   }
 }
 

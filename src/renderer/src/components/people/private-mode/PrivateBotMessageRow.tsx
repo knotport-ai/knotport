@@ -93,7 +93,7 @@ export function PrivateBotMessageRow({
       )}
     >
       {selectionMode ? <MessageSelectCheckbox selected={isSelected} /> : null}
-      <div className="w-6 shrink-0 pt-0.5">
+      <div data-message-sender-avatar="" className="w-6 shrink-0 pt-0.5">
         {showHeader ? (
           localBot ? (
             <BotAvatar bot={localBot} className="size-6 rounded-[17%] text-2xs" />
@@ -108,7 +108,7 @@ export function PrivateBotMessageRow({
       </div>
       <div className={CHAT_MESSAGE_COLUMN_CLASS}>
         {showHeader ? (
-          <div className={CHAT_MESSAGE_HEADER_CLASS}>
+          <div data-message-sender-header="" className={CHAT_MESSAGE_HEADER_CLASS}>
             <span className={CHAT_MESSAGE_SENDER_NAME_CLASS}>{botName}</span>
             <span className={CHAT_MESSAGE_BADGE_CLASS}>{ownerBadge}</span>
           </div>

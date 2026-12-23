@@ -147,6 +147,15 @@ describe('MessageBurst', () => {
     }
   })
 
+  it('stays open when its first message is deleted and the rest go by a new ID', () => {
+    const messages = parts(4)
+    const view = show(messages)
+    fireEvent.click(view.badge()!)
+    expect(view.folded()).toBe('false')
+    cleanup()
+    expect(show(messages.slice(1)).folded()).toBe('false')
+  })
+
   it('folds a live burst once its sender pauses, keeping the real count throughout', () => {
     const live = parts(4, 0)
     const view = show(live.slice(0, 2))
