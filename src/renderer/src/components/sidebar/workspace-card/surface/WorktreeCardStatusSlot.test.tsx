@@ -36,9 +36,11 @@ it('keeps the working spinner, with an unread dot, on an unread classic card', (
   expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 
-it('keeps the question glyph, with an unread dot, on an unread classic card waiting on permission', () => {
+it('keeps the Needs you hand, with an unread dot, on an unread classic card waiting on permission', () => {
   const container = renderUnreadClassicSlot('permission')
-  expect(container.querySelector('button svg.text-agent-question')).not.toBeNull()
+  expect(
+    container.querySelector('button svg.text-agent-question[data-bot-item-status="needs_you"]')
+  ).not.toBeNull()
   expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 

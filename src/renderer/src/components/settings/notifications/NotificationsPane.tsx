@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { Button } from '../../ui/button'
-import { BellRing, Bot, CircleDot, EyeOff, MessageCircleQuestion, Siren } from 'lucide-react'
+import { BellRing, Bot, CircleDot, EyeOff, Siren } from 'lucide-react'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '@/store/index'
@@ -15,6 +15,7 @@ import { NotificationHostToggles } from './NotificationHostToggles'
 import { NotificationSoundSection } from './NotificationSoundSection'
 import { PerfNoticeToggles } from './PerfNoticeToggles'
 import { sendNotificationSettingsTestNotification } from '@/components/notifications/notification-test-delivery'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { useTranslate } from '@/i18n/use-translate'
 
 type NotificationVolumeDraftState = {
@@ -151,7 +152,7 @@ export function NotificationsPane({
         />
 
         <NotificationSettingToggle
-          icon={<MessageCircleQuestion className="size-4" />}
+          icon={<BotItemStatusGlyph status="needs_you" size="menu" inheritColor />}
           label={t('auto.components.settings.NotificationsPane.05f5c5ab50', 'Agent needs input')}
           description={t(
             'auto.components.settings.NotificationsPane.e1b1724793',

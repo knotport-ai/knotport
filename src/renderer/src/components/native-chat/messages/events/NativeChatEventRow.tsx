@@ -1,5 +1,5 @@
 import { Children, useContext, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
-import { ChevronRight, X } from 'lucide-react'
+import { ChevronRight, MessageCircleQuestion, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
@@ -63,7 +63,8 @@ export function NativeChatEventIcon({
           ) : badge === 'needs-input' ? (
             <AgentQuestionIcon className="size-2" />
           ) : badge === 'coordinator' ? (
-            <AgentQuestionIcon className="size-2 text-muted-foreground" />
+            // Its coordinator was asked, not the owner, so it keeps the question bubble.
+            <MessageCircleQuestion className="size-2 text-muted-foreground" aria-hidden />
           ) : badge === 'queued' || badge === 'idle' ? (
             <span className="size-2 rounded-full border-[1.5px] border-muted-foreground" />
           ) : badge === 'paused' || badge === 'resumed' ? (

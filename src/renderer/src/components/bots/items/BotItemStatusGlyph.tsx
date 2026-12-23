@@ -22,12 +22,15 @@ export function BotItemStatusGlyph({
   status,
   size = 'row',
   neutral = false,
+  inheritColor = false,
   label,
   className
 }: {
   status: BotItemStatusGlyphKind
   size?: keyof typeof SIZES
   neutral?: boolean
+  /** Take the surrounding text color, for menus and badges that set their own tone. */
+  inheritColor?: boolean
   /** Name and native hover tooltip when the outline is the only status indicator. */
   label?: string
   className?: string
@@ -41,7 +44,7 @@ export function BotItemStatusGlyph({
       role={label ? 'img' : undefined}
       data-bot-item-status={status}
       className={cn(SIZES[size].className, 'shrink-0', className)}
-      style={{ color: `light-dark(${light}, ${dark})` }}
+      style={inheritColor ? undefined : { color: `light-dark(${light}, ${dark})` }}
       viewBox={status === 'needs_you' ? HAND_VIEW_BOX : BOT_ITEM_GLYPH_VIEW_BOX}
       fill="none"
       stroke="currentColor"

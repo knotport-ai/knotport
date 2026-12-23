@@ -1,6 +1,7 @@
 import { NATIVE_CHAT_DOCK_COLUMN } from '../pane/dock/native-chat-dock-column'
-import { ChevronDown, CircleHelp, Pencil } from 'lucide-react'
+import { ChevronDown, Pencil } from 'lucide-react'
 import { type RefObject, useId, useLayoutEffect, useRef, useState } from 'react'
+import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { asyncQuestionPresentation } from '../../../../../shared/native-chat/input/questions/async-question-presentation'
@@ -105,9 +106,11 @@ export function NativeChatAsyncChoice({
             <div data-native-chat-dock-content className="px-4 pt-3.5 pb-3.5 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <div className="flex min-w-[min(20ch,100%)] flex-1 items-start gap-2">
-                  <CircleHelp
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  <BotItemStatusGlyph
+                    status="needs_you"
+                    size="menu"
+                    inheritColor
+                    className="mt-0.5 text-muted-foreground"
                   />
                   <div className="min-w-0">
                     <NativeChatQuestionText className={PROSE} content={title} />
