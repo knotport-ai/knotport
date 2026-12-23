@@ -41,3 +41,14 @@ describe('native chat appearance lineHeight persistence', () => {
     })
   })
 })
+
+describe('native chat streaming text', () => {
+  it('defaults to the soft edge and keeps only a known other choice', () => {
+    expect(resolveNativeChatAppearanceSettings(undefined).streamingText).toBe('soft-edge')
+    expect(normalizeNativeChatAppearanceSettings({ streamingText: 'soft-edge' })).toBeUndefined()
+    expect(normalizeNativeChatAppearanceSettings({ streamingText: 'sparkle' })).toBeUndefined()
+    const chosen = normalizeNativeChatAppearanceSettings({ streamingText: 'off', fontSize: 15 })
+    expect(chosen).toEqual({ streamingText: 'off', fontSize: 15 })
+    expect(resetNativeChatAppearanceSettings(chosen)).toBeUndefined()
+  })
+})

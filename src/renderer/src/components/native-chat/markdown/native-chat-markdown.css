@@ -152,22 +152,11 @@
   color: inherit;
 }
 
-/* Fade new words/blocks in place, preserving line geometry. */
+/* New blocks, links and code fade in whole; streaming-text.css plays the words. */
 @media (prefers-reduced-motion: no-preference) {
-  /* A word fades its own color: an opacity transition would give every fading word a compositing
-     layer, and a smoothly streaming reply keeps hundreds of them alive in GPU memory. */
-  .native-chat-markdown[data-word-fade] [data-word] {
-    /* WORD_FADE_MS in use-native-chat-paced-text.ts waits this long for the last words. */
-    transition: color 300ms ease-out;
-
-    @starting-style {
-      color: transparent;
-    }
-  }
-
-  .native-chat-markdown[data-word-fade] :is(a, :not(pre) > code),
+  .native-chat-markdown[data-inline-fade] :is(a, :not(pre) > code),
   .native-chat-markdown[data-block-fade] > :is(pre, div, table, hr) {
-    transition: opacity 300ms ease-out;
+    transition: opacity 400ms cubic-bezier(0, 0, 0.2, 1);
 
     @starting-style {
       opacity: 0;

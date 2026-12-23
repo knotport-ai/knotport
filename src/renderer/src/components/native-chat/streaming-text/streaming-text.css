@@ -1,0 +1,123 @@
+/* The look of text as it is written. Its numbers live in streaming-text-defaults.ts. */
+.native-chat-markdown,
+[data-native-chat-step-text] {
+  --native-chat-streaming-tint: var(--chat-accent-ink);
+}
+
+/* Stand-ins sit over letters that keep their place, so nothing here takes part in layout. */
+[data-native-chat-decode-host] {
+  position: relative;
+}
+
+[data-native-chat-decode-layer] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  color: var(--native-chat-streaming-tint);
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-native-chat-decode-layer] > span {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+}
+
+[data-native-chat-decode-layer] > span::after {
+  content: attr(data-glyph);
+}
+
+/* While a suggested prompt rises, its placeholder waits underneath in the same place. */
+[data-suggestion-rises] p.is-editor-empty:only-child::before {
+  color: transparent;
+}
+
+/* The wait label's light, one pass every 1.6 s. */
+@keyframes native-chat-wait-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes native-chat-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes native-chat-word-sharp {
+  from {
+    filter: blur(0.09em);
+  }
+  to {
+    filter: blur(0);
+  }
+}
+
+@keyframes native-chat-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.13em);
+    filter: blur(0.06em);
+  }
+}
+
+/* A turn's controls fade in once its last letters are solid: they show within 300 ms of the end
+   (STREAMING_TEXT_END_S), and the edge takes about as long again to pass them. */
+.native-chat-settle-in {
+  animation: native-chat-fade-in 200ms cubic-bezier(0, 0, 0.2, 1) 600ms backwards;
+}
+
+.native-chat-wait-leaving {
+  opacity: 0;
+  transition: opacity 200ms linear;
+
+  @starting-style {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Blur in: a word is sharp at 240 ms, before it is solid at 400 ms (BLUR_IN_MS). Its delay is
+     what is left of its place in the step that brought it, negative once that has passed. */
+  .native-chat-markdown[data-word-fade] [data-word] {
+    animation:
+      native-chat-fade-in 400ms cubic-bezier(0, 0, 0.2, 1) backwards,
+      native-chat-word-sharp 240ms cubic-bezier(0, 0, 0.2, 1) backwards;
+    animation-delay: var(--word-delay, 0ms);
+  }
+
+  .native-chat-rise-word {
+    display: inline-block;
+    animation: native-chat-rise 500ms cubic-bezier(0, 0, 0.2, 1) backwards;
+    animation-delay: var(--phrase-delay, 0ms);
+  }
+
+  .native-chat-wait-label {
+    background: linear-gradient(
+        90deg,
+        var(--chat-foreground-faint) 0 35%,
+        var(--chat-foreground-strong) 50%,
+        var(--chat-foreground-faint) 65% 100%
+      )
+      100% 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: native-chat-wait-light 1.6s linear infinite;
+  }
+}
+
+/* Reduced motion: things may fade, but nothing moves, blurs or flickers. */
+@media (prefers-reduced-motion: reduce) {
+  .native-chat-settle-in {
+    animation-delay: 0ms;
+    animation-duration: 150ms;
+  }
+}

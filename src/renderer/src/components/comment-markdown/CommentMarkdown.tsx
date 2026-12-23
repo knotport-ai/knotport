@@ -39,6 +39,7 @@ import {
   unknownHtmlAsTextRemarkPlugins
 } from '../../../../shared/markdown/chat-markdown-pipeline'
 import { CommentMarkdownWords } from './CommentMarkdownWords'
+import { withoutPendingTableHead } from '../../../../shared/markdown/pending-table-head'
 import { rehypeTaskCheckboxGap } from './markdown-text-direction'
 import {
   MemoizedMarkdown,
@@ -312,7 +313,7 @@ const CommentMarkdown = React.memo(
                       }
                     >
                       {growing && index === blocks.length - 1 && !block.literalMath
-                        ? remend(authored, {
+                        ? remend(withoutPendingTableHead(authored), {
                             linkMode: 'text-only',
                             ...(math ? { katex: false, inlineKatex: false } : {})
                           })

@@ -335,7 +335,13 @@
         "terminalControlledHint": "터미널 인터페이스 설정을 따릅니다.",
         "terminalControlledTooltip": "터미널 모양에 맞추는 중입니다. 변경하려면 터미널 모양에 맞추기를 끄세요.",
         "fontKeywordTypeface": "서체",
-        "fontKeywordTypography": "타이포그래피"
+        "fontKeywordTypography": "타이포그래피",
+        "streamingText": "스트리밍 텍스트",
+        "streamingTextDescription": "에이전트가 작성하는 동안 답변과 추론이 나타나는 방식입니다. 끄면 도구 줄, 코드, 제안의 움직임도 멈춥니다.",
+        "streamingTextKeywordAnimation": "애니메이션",
+        "softEdge": "부드러운 가장자리",
+        "blurIn": "흐림에서 선명하게",
+        "streamingTextOff": "끄기"
       },
       "tilingWindowMode": {
         "title": "바둑판식 창 관리자 모드",

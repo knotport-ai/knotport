@@ -125,6 +125,22 @@ const getChatAppearanceCatalog = createLocalizedCatalog(
           ...getChatWidthOptions().map((option) => option.label)
         ]
       },
+      streamingText: {
+        targetSectionId: 'chat-streaming-text',
+        title: translate('settings.appearance.chat.streamingText', 'Text as it streams'),
+        description: translate(
+          'settings.appearance.chat.streamingTextDescription',
+          'How replies and reasoning appear while an agent writes. Off also stills tool lines, code and suggestions.'
+        ),
+        keywords: [
+          translate('settings.appearance.chat.title', 'Chat UI'),
+          ...translateSearchKeyword(
+            'settings.appearance.chat.streamingTextKeywordAnimation',
+            'animation'
+          ),
+          ...getChatStreamingTextOptions().map((option) => option.label)
+        ]
+      },
       reset: {
         targetSectionId: 'chat-reset',
         title: translate('settings.appearance.chat.resetAppearance', 'Reset chat appearance'),
@@ -174,5 +190,13 @@ export function getChatWidthOptions(t: Translate = translate) {
     },
     { value: 'wide', label: t('settings.appearance.chat.wide', 'Wide') },
     { value: 'full', label: t('settings.appearance.chat.full', 'Full') }
+  ] as const
+}
+
+export function getChatStreamingTextOptions(t: Translate = translate) {
+  return [
+    { value: 'soft-edge', label: t('settings.appearance.chat.softEdge', 'Soft edge') },
+    { value: 'blur-in', label: t('settings.appearance.chat.blurIn', 'Blur in') },
+    { value: 'off', label: t('settings.appearance.chat.streamingTextOff', 'Off') }
   ] as const
 }

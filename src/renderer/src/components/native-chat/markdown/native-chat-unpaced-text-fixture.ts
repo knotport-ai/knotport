@@ -13,7 +13,8 @@ export async function unpacedTextModule(
       fading: false,
       fadeFrom: undefined,
       fadeHold: undefined,
-      fadeAnimates: true
+      fadeAnimates: true,
+      wordBornAt: () => -Infinity
     })
   }
 }

@@ -23,6 +23,10 @@ import { nativeChatAskRunSubject } from '../../../../../../shared/native-chat/in
 import { NativeChatAwaitingInputRow } from '../../prompts/NativeChatAwaitingInputRow'
 import { NativeChatBackgroundTaskRun } from '../tasks/NativeChatBackgroundTaskRun'
 import { NativeChatSubagentRun } from '../../subagents/NativeChatSubagentRun'
+import {
+  StreamingStepsLiveContext,
+  useStreamingStepText
+} from '../../streaming-text/use-streaming-step-text'
 import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
@@ -129,6 +133,11 @@ export function NativeChatToolRun({
     () => nativeChatToolRunHeader(blocks, { activeTurnIsWorking, trailing }),
     [activeTurnIsWorking, blocks, trailing]
   )
+  const words = useStreamingStepText<HTMLButtonElement>({
+    live,
+    added: true,
+    stepKey: disclosureId
+  })
   const viewedImages = useMemo(() => nativeChatToolRunViewedImages(headerBlocks), [headerBlocks])
   const hasAskCall = asks.length > 0
   const askSubject = hasAskCall ? nativeChatAskRunSubject(asks) : null
@@ -168,6 +177,8 @@ export function NativeChatToolRun({
         <div className="flex items-start gap-1">
           {/* Keep one header across live/settled states; summary line-height aligns marks and wrapped text. */}
           <button
+            ref={words}
+            data-native-chat-step-text=""
             type="button"
             onClick={() => {
               if (!open && !live) {
@@ -227,16 +238,18 @@ export function NativeChatToolRun({
         className="mb-0 mt-1"
       />
       <NativeChatExpandable open={open && showsHeader}>
-        <NativeChatToolRunMemberList
-          blocks={blocks}
-          headerBlocks={headerBlocks}
-          asides={asides}
-          previousTodoWrite={previousTodoWrite}
-          previousUpdatePlan={previousUpdatePlan}
-          revealedDiff={revealedDiff}
-          onRevealDiff={onRevealDiff}
-          disclosureId={disclosureId}
-        />
+        <StreamingStepsLiveContext value={live}>
+          <NativeChatToolRunMemberList
+            blocks={blocks}
+            headerBlocks={headerBlocks}
+            asides={asides}
+            previousTodoWrite={previousTodoWrite}
+            previousUpdatePlan={previousUpdatePlan}
+            revealedDiff={revealedDiff}
+            onRevealDiff={onRevealDiff}
+            disclosureId={disclosureId}
+          />
+        </StreamingStepsLiveContext>
       </NativeChatExpandable>
     </div>
   )

@@ -1,3 +1,10 @@
+import {
+  STREAMING_TEXT_LAG_S,
+  stepNativeChatAdaptivePace,
+  type NativeChatAdaptivePace,
+  type NativeChatAdaptivePacing
+} from './native-chat-adaptive-pace'
+
 /** Whitespace-free script ranges used as character-sized reveal units. */
 export const SPACELESS_SCRIPT_RANGES = String.raw`\u2e80-\ud7ff\uf900-\uffef`
 const SPACELESS_SCRIPT_CHAR = new RegExp(`[${SPACELESS_SCRIPT_RANGES}]`, 'u')
@@ -8,6 +15,14 @@ export function isSpacelessScriptChar(char: string): boolean {
 }
 
 export const NATIVE_CHAT_TEXT_REVEAL_DELAY_MS = 350
+
+/** An unfinished word is held until its end arrives, but no longer than this… */
+const HELD_WORD_MS = STREAMING_TEXT_LAG_S * 1000
+/** …nor past this many characters, so a long URL keeps moving. */
+const HELD_WORD_MAX_CHARS = 48
+
+/** How a reveal is paced: every arrival within so many milliseconds, or by the waiting text. */
+export type NativeChatRevealPacing = number | NativeChatAdaptivePacing
 
 type TextArrival = { from: number; to: number; at: number }
 
@@ -23,6 +38,8 @@ export type NativeChatTextReveal = {
   saveGapMs?: number
   /** The arrival time of the save whose first half is drawn, so a remount doesn't draw it again. */
   halfDrawnAt?: number
+  /** For a reveal paced by its waiting text, how far and how fast it is going. */
+  pace?: NativeChatAdaptivePace
 }
 
 /** The surface's frame clock; the reveal steps once a frame. */
@@ -86,12 +103,46 @@ export function arriveNativeChatText(
   }
 }
 
+function advanceNativeChatTextByBacklog(
+  previous: NativeChatTextReveal,
+  now: number,
+  { ended }: NativeChatAdaptivePacing
+): NativeChatTextReveal {
+  const { source, shown, arrivals } = previous
+  const length = source.length
+  if (shown >= length) {
+    return previous
+  }
+  const pace = stepNativeChatAdaptivePace(previous.pace, {
+    shown,
+    length,
+    waitingSince: arrivals[0]?.at ?? previous.pace?.at ?? now,
+    now,
+    ended
+  })
+  const lastWordMayGrow =
+    !ended &&
+    !endsWord(source[length - 1]!) &&
+    now - (arrivals.at(-1)?.at ?? now) < HELD_WORD_MS &&
+    pace.position - shown < HELD_WORD_MAX_CHARS
+  const reached =
+    pace.position >= length && !lastWordMayGrow
+      ? length
+      : pacedTextEnd(source, Math.min(pace.position, length - 1), lastWordMayGrow)
+  const next = Math.max(shown, reached)
+  return { ...previous, shown: next, pace, arrivals: arrivals.filter(({ to }) => to > next) }
+}
+
 /** Each arrival has its own deadline; later arrivals can only bring earlier text forward. */
 export function advanceNativeChatText(
   previous: NativeChatTextReveal,
   now: number,
-  revealMs = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
+  pacing: NativeChatRevealPacing = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
 ): NativeChatTextReveal {
+  if (typeof pacing !== 'number') {
+    return advanceNativeChatTextByBacklog(previous, now, pacing)
+  }
+  const revealMs = pacing
   let position = previous.arrivals[0]?.from ?? previous.shown
   let due = previous.shown
   for (const arrival of previous.arrivals) {
@@ -116,18 +167,18 @@ export function startNativeChatTextReveal(
   remembered: NativeChatTextReveal | undefined,
   begun: boolean,
   now: number,
-  revealMs = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
+  pacing: NativeChatRevealPacing = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
 ): NativeChatTextReveal {
   // A reply shown only at its saves resumes its save's reveal; newer live text waits for a save.
   // One paced by its save gap resumes where it was, and its drawing times the rest.
   if (remembered?.drawsWhole && streaming && text.startsWith(remembered.source)) {
     return remembered.saveGapMs === undefined
-      ? advanceNativeChatText(remembered, now, revealMs)
+      ? advanceNativeChatText(remembered, now, typeof pacing === 'number' ? pacing : undefined)
       : remembered
   }
   // Text received while unmounted has no arrival timestamp: show it without adding latency.
   if (remembered?.source === text && streaming) {
-    return advanceNativeChatText(remembered, now, revealMs)
+    return advanceNativeChatText(remembered, now, pacing)
   }
   const shown = streaming && !remembered && begun ? 0 : text.length
   return arriveNativeChatText(
@@ -153,10 +204,10 @@ export function receiveNativeChatText(
   streaming: boolean,
   reducedMotion: boolean,
   now: number,
-  revealMs = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
+  pacing: NativeChatRevealPacing = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
 ): NativeChatTextReveal {
   // Unchanged text whose reveal only its drawing steps (no delay to run out) needs no work.
-  if (revealMs === Infinity && !reducedMotion && text === previous.source) {
+  if (pacing === Infinity && !reducedMotion && text === previous.source) {
     return previous
   }
   const immediate =
@@ -166,7 +217,7 @@ export function receiveNativeChatText(
       previous.shown === previous.source.length)
   return immediate
     ? { ...keptMode(previous), source: text, shown: text.length, arrivals: [] }
-    : advanceNativeChatText(arriveNativeChatText(previous, text, now), now, revealMs)
+    : advanceNativeChatText(arriveNativeChatText(previous, text, now), now, pacing)
 }
 
 /** Step each frame until complete and return cancellation. Deadline timers keep hidden windows on time when animation frames stop. */
@@ -289,10 +340,10 @@ export function playNativeChatTextRevealOnClock(
   current: () => NativeChatTextReveal,
   step: (next: NativeChatTextReveal) => void,
   frames: NativeChatTextRevealFrames,
-  revealMs = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
+  pacing: NativeChatRevealPacing = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
 ): () => void {
   const tick = (): void => {
-    const next = advanceNativeChatText(current(), frames.now(), revealMs)
+    const next = advanceNativeChatText(current(), frames.now(), pacing)
     step(next)
     if (next.shown < next.source.length) {
       frame = frames.request(tick)

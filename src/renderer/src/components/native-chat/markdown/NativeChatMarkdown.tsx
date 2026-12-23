@@ -88,6 +88,8 @@ type NativeChatMarkdownProps = Omit<
   slackMentions?: boolean
   /** False keeps the fade's word elements (a held selection's) but animates nothing. */
   fadeAnimates?: boolean
+  /** New words come into focus one by one; otherwise only whole blocks, links and code fade. */
+  wordsBlurIn?: boolean
   /** False keeps Markdown images and embedded media as links instead of auto-loading URLs. */
   renderImages?: boolean
 }
@@ -297,6 +299,7 @@ export function NativeChatMarkdown({
   variant,
   slackMentions = false,
   fadeAnimates = true,
+  wordsBlurIn = false,
   renderImages = true,
   ...props
 }: NativeChatMarkdownProps): React.JSX.Element {
@@ -373,7 +376,8 @@ export function NativeChatMarkdown({
           keepMermaidSourceWhilePending
           unknownHtmlAsText
           singleTildeStrikethrough={false}
-          data-word-fade={wordFadeArmed ? '' : undefined}
+          data-word-fade={wordFadeArmed && wordsBlurIn ? '' : undefined}
+          data-inline-fade={wordFadeArmed ? '' : undefined}
           data-block-fade={wordFadeArmed && streaming ? '' : undefined}
           className={cn('native-chat-markdown', className)}
         />

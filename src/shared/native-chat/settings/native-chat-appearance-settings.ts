@@ -1,5 +1,9 @@
 import type { NativeChatProviderChoices } from './native-chat-providers'
 
+/** How a reply's new text appears: letters fade up behind a tinted edge, words come into focus, or
+ *  text simply shows. */
+export type NativeChatStreamingTextEffect = 'soft-edge' | 'blur-in' | 'off'
+
 export type NativeChatAppearanceSettings = {
   /** Absent: the system UI font while the IDE font is the default, else the IDE font. */
   fontFamily?: string
@@ -15,6 +19,8 @@ export type NativeChatAppearanceSettings = {
   contrast?: number
   /** Follow the terminal interface font and theme; absent = false. */
   matchTerminalInterface?: boolean
+  /** How new text appears while an agent writes; absent = soft-edge. */
+  streamingText?: NativeChatStreamingTextEffect
 }
 
 export type AgentDefaultSurface = 'chat' | 'terminal'
@@ -84,6 +90,7 @@ export const DEFAULT_NATIVE_CHAT_LINE_HEIGHT = 1.5
 export const MIN_NATIVE_CHAT_LINE_HEIGHT = 1.2
 export const MAX_NATIVE_CHAT_LINE_HEIGHT = 2.2
 export const DEFAULT_NATIVE_CHAT_CONTRAST = 100
+export const DEFAULT_NATIVE_CHAT_STREAMING_TEXT: NativeChatStreamingTextEffect = 'soft-edge'
 
 const APPEARANCE_SETTING_KEYS = new Set([
   'fontFamily',
@@ -92,7 +99,8 @@ const APPEARANCE_SETTING_KEYS = new Set([
   'lineHeight',
   'width',
   'contrast',
-  'matchTerminalInterface'
+  'matchTerminalInterface',
+  'streamingText'
 ])
 
 function normalizeSize(value: unknown, min: number, max: number, fallback: number): number {
@@ -135,6 +143,10 @@ export function normalizeNativeChatAppearanceSettings(
     'matchTerminalInterface' in value && value.matchTerminalInterface === true
   const width =
     'width' in value && (value.width === 'wide' || value.width === 'full') ? value.width : undefined
+  const streamingText =
+    'streamingText' in value && (value.streamingText === 'blur-in' || value.streamingText === 'off')
+      ? value.streamingText
+      : undefined
   const normalized: NativeChatAppearanceSettings = {
     ...Object.fromEntries(
       Object.entries(value).filter(([key]) => !APPEARANCE_SETTING_KEYS.has(key))
@@ -145,7 +157,8 @@ export function normalizeNativeChatAppearanceSettings(
     ...(lineHeight !== DEFAULT_NATIVE_CHAT_LINE_HEIGHT ? { lineHeight } : {}),
     ...(width ? { width } : {}),
     ...(contrast !== DEFAULT_NATIVE_CHAT_CONTRAST ? { contrast } : {}),
-    ...(matchTerminalInterface ? { matchTerminalInterface } : {})
+    ...(matchTerminalInterface ? { matchTerminalInterface } : {}),
+    ...(streamingText ? { streamingText } : {})
   }
   return Object.keys(normalized).length ? normalized : undefined
 }
@@ -161,7 +174,8 @@ export function resolveNativeChatAppearanceSettings(
     lineHeight: normalized?.lineHeight ?? DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
     width: normalized?.width ?? 'comfortable',
     contrast: normalized?.contrast ?? DEFAULT_NATIVE_CHAT_CONTRAST,
-    matchTerminalInterface: normalized?.matchTerminalInterface ?? false
+    matchTerminalInterface: normalized?.matchTerminalInterface ?? false,
+    streamingText: normalized?.streamingText ?? DEFAULT_NATIVE_CHAT_STREAMING_TEXT
   }
 }
 

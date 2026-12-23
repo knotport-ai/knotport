@@ -438,7 +438,13 @@
         "sharper": "更清晰",
         "terminalControlledHint": "由终端界面设置",
         "terminalControlledTooltip": "正在匹配终端外观，要更改此项，请关闭“匹配终端外观”",
-        "resetKeyword": "重置"
+        "resetKeyword": "重置",
+        "streamingText": "流式文字",
+        "streamingTextDescription": "智能体书写时，回复和思考内容的出现方式。选择“关闭”时，工具行、代码和建议也不再有动效。",
+        "streamingTextKeywordAnimation": "动画",
+        "softEdge": "柔和边缘",
+        "blurIn": "模糊渐入",
+        "streamingTextOff": "关闭"
       },
       "tilingWindowMode": {
         "title": "平铺式窗口管理器模式",

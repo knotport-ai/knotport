@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,6 +27,10 @@ import {
 } from '../../../../../../shared/native-chat/tools/native-chat-diff'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
+import {
+  StreamingStepsLiveContext,
+  useStreamingStepText
+} from '../../streaming-text/use-streaming-step-text'
 import { NativeChatToolOutput } from './NativeChatToolOutput'
 
 const TARGET_CLASS =
@@ -76,15 +80,23 @@ function ToolLineDetail({
 export function NativeChatToolLine({
   block,
   result,
-  disclosureKey
+  disclosureKey,
+  added = false
 }: {
   block: NativeChatBlock
   /** Pair output with its call instead of adding a separate Result row. */
   result?: NativeChatToolResultBlock
   /** Identity this line's open state is remembered under while it is unmounted. */
   disclosureKey?: string
+  /** The line joined a run the reader already had open, so its words are new. */
+  added?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const words = useStreamingStepText<HTMLButtonElement>({
+    live: useContext(StreamingStepsLiveContext),
+    added,
+    stepKey: disclosureKey
+  })
   const { open: expanded, setOpen: setExpanded } = useNativeChatDisclosure(disclosureKey, false)
 
   const view = useMemo(
@@ -113,6 +125,8 @@ export function NativeChatToolLine({
   return (
     <div>
       <button
+        ref={words}
+        data-native-chat-step-text=""
         type="button"
         onClick={() => hasDetail && setExpanded(!expanded)}
         className={cn(

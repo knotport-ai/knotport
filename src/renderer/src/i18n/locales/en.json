@@ -30683,6 +30683,7 @@
         "orange": "Orange"
       },
       "chat": {
+        "blurIn": "Blur in",
         "codeTextSize": "Code text size",
         "codeTextSizeDescription": "Code blocks, inline code, commands and tool output.",
         "comfortable": "Comfortable",
@@ -30710,7 +30711,12 @@
         "resetDescription": "Restore the defaults above.",
         "resetKeyword": "reset",
         "sharper": "Sharper",
+        "softEdge": "Soft edge",
         "softer": "Softer",
+        "streamingText": "Text as it streams",
+        "streamingTextDescription": "How replies and reasoning appear while an agent writes. Off also stills tool lines, code and suggestions.",
+        "streamingTextKeywordAnimation": "animation",
+        "streamingTextOff": "Off",
         "systemFont": "System font",
         "terminalControlledHint": "Set by terminal interface.",
         "terminalControlledTooltip": "Matching your terminal interface. Turn off Match terminal interface to change this.",

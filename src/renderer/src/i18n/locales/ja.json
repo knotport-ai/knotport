@@ -335,7 +335,13 @@
         "terminalControlledTooltip": "ターミナルの外観に合わせています。変更するには「ターミナルの外観に合わせる」をオフにしてください。",
         "fontKeywordTypeface": "書体",
         "fontKeywordTypography": "タイポグラフィ",
-        "resetKeyword": "リセット"
+        "resetKeyword": "リセット",
+        "streamingText": "ストリーミング中の文字",
+        "streamingTextDescription": "エージェントが書いている間の返信と思考の表示方法。「オフ」にすると、ツール行、コード、提案の動きも止まります。",
+        "streamingTextKeywordAnimation": "アニメーション",
+        "softEdge": "ソフトエッジ",
+        "blurIn": "ぼかしから表示",
+        "streamingTextOff": "オフ"
       },
       "reduceVisualEffects": {
         "description": "ダイアログやメニューの背景のぼかしをオフにし、再起動後はウィンドウの半透明効果もオフにします。リモートデスクトップや GPU のないマシンで役立ちます。",

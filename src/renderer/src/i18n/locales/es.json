@@ -335,7 +335,13 @@
         "terminalControlledTooltip": "Coincide con la interfaz del terminal. Desactiva Usar la interfaz del terminal para cambiarlo.",
         "fontKeywordTypeface": "tipo de letra",
         "fontKeywordTypography": "tipografía",
-        "resetKeyword": "restablecer"
+        "resetKeyword": "restablecer",
+        "streamingText": "Texto en streaming",
+        "streamingTextDescription": "Cómo aparecen las respuestas y el razonamiento mientras un agente escribe. Desactivado también detiene el movimiento de las líneas de herramientas, el código y las sugerencias.",
+        "streamingTextKeywordAnimation": "animación",
+        "softEdge": "Borde suave",
+        "blurIn": "Enfoque gradual",
+        "streamingTextOff": "Desactivado"
       },
       "tilingWindowMode": {
         "title": "Modo de gestor de ventanas en mosaico",

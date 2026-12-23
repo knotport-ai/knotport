@@ -5,7 +5,6 @@ import {
   watchDocumentRange
 } from '@/components/comment-markdown/CommentMarkdownWords'
 import type { MarkdownFadeHold } from '@/components/comment-markdown/comment-markdown-word-fade'
-import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import {
   NativeChatHeldTextSessionContext,
   NativeChatReplyRevealsContext,
@@ -26,14 +25,28 @@ import {
   type NativeChatTextReveal
 } from '../../../../../shared/native-chat/transcript/row-content/native-chat-text-reveal'
 import {
+  ENDED_TEXT_PACING,
+  STREAMING_TEXT_PACING
+} from '../../../../../shared/native-chat/transcript/row-content/native-chat-adaptive-pace'
+import {
+  DEFAULT_NATIVE_CHAT_STREAMING_TEXT,
+  type NativeChatStreamingTextEffect
+} from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import {
+  useWordFadeLinger,
+  WORD_FADE_MS,
+  wordShownAt,
+  type ShownSample
+} from './native-chat-word-fade-window'
+import { streamingTextFrameLoop } from '../streaming-text/streaming-text-frame-loop'
+import {
   createNativeChatRevealScheduler,
   documentInputPending
 } from '../../../../../shared/native-chat/transcript/row-content/native-chat-reveal-scheduler'
 
-const WORD_FADE_MS = 300
 /** A step that shows a long stretch at once (a slow-to-draw reply steps seconds apart) fades only
  *  its last words; one element per word across thousands of words would make each step slower. */
-const FADE_MAX_CHARS = 1500
+const FADE_MAX_CHARS = 400
 
 /** Reduced motion still steps on the clock, so slow replies back off, but each step shows all it has. */
 const PLAIN_REVEAL_MS = 1
@@ -48,7 +61,8 @@ const REVEAL_BUSY_SHARE = 1 / 4
 const revealFrames = createNativeChatRevealScheduler(
   ARRIVAL_STEP_MS,
   REVEAL_BUSY_SHARE,
-  documentInputPending
+  documentInputPending,
+  streamingTextFrameLoop
 )
 
 export type NativeChatPacedText = {
@@ -61,9 +75,10 @@ export type NativeChatPacedText = {
   fadeHold: MarkdownFadeHold | undefined
   /** False once the reply shows only its saves: held words keep their elements, but nothing animates. */
   fadeAnimates: boolean
+  /** When the word at a content offset was shown; long ago for text already settled. */
+  wordBornAt: (offset: number) => number
 }
 
-type ShownSample = { at: number; length: number }
 type Shown = { length: number; fadeFrom: number; hold?: MarkdownFadeHold }
 
 export function useNativeChatPacedText(
@@ -73,11 +88,13 @@ export function useNativeChatPacedText(
   /** The reply's element; only a selection of its fading words keeps them as elements. */
   root: React.RefObject<HTMLElement | null>,
   /** The row's saved journal revision: a save bumps it, live text keeps it. */
-  rowRevision?: number
+  rowRevision?: number,
+  effect: NativeChatStreamingTextEffect = DEFAULT_NATIVE_CHAT_STREAMING_TEXT
 ): NativeChatPacedText {
   // Only a row whose saves follow its growth can fall back to them.
   const savedRevision = useContext(NativeChatSaveFallbackContext) ? rowRevision : undefined
-  const reducedMotion = usePrefersReducedMotion()
+  // Reduced motion, or the reader's choice: each step shows all it has.
+  const reducedMotion = effect === 'off'
   const reveals = useContext(NativeChatReplyRevealsContext)
   const [initial] = useState<NativeChatTextReveal>(() =>
     startNativeChatTextReveal(
@@ -86,7 +103,7 @@ export function useNativeChatPacedText(
       reveals?.drawn.get(rowKey),
       reveals?.begun.has(rowKey) === true,
       performance.now(),
-      reducedMotion ? PLAIN_REVEAL_MS : undefined
+      reducedMotion ? PLAIN_REVEAL_MS : streaming ? STREAMING_TEXT_PACING : ENDED_TEXT_PACING
     )
   )
   // A reply redrawn whole is shown as main shows it until it ends, so it doesn't switch back and
@@ -103,7 +120,9 @@ export function useNativeChatPacedText(
   }))
   const saved = useRef(firstSave)
   const [savedState, setSavedState] = useState(firstSave)
-  const revealMs = reducedMotion && !drawsWhole ? PLAIN_REVEAL_MS : undefined
+  const livePacing = streaming ? STREAMING_TEXT_PACING : ENDED_TEXT_PACING
+  // A reply shown at its saves keeps the fixed reveal delay each save is timed by.
+  const pacing = drawsWhole ? undefined : reducedMotion ? PLAIN_REVEAL_MS : livePacing
   const pace = useRef(initial)
   // Text already there when the reply mounts never fades.
   const samples = useRef<ShownSample[]>([{ at: -Infinity, length: initial.shown }])
@@ -193,7 +212,7 @@ export function useNativeChatPacedText(
       // A save shown on catch-up is still revealed as main reveals it.
       drawsWhole ? reducedMotion : caughtUp,
       performance.now(),
-      pacesSaves ? Infinity : revealMs
+      pacesSaves ? Infinity : pacing
     )
     if (drawsWhole) {
       const savedAt = saved.current.revision
@@ -207,7 +226,7 @@ export function useNativeChatPacedText(
   }, [
     text,
     streaming,
-    revealMs,
+    pacing,
     reveals,
     rowKey,
     setShown,
@@ -284,7 +303,7 @@ export function useNativeChatPacedText(
         }
       },
       frames,
-      revealMs
+      pacing
     )
   }, [
     behind,
@@ -294,36 +313,15 @@ export function useNativeChatPacedText(
     streaming,
     setShown,
     frames,
-    revealMs,
+    pacing,
     drawsWhole,
     savedRevision,
     pacesSaves
   ])
   const revealing = !reducedMotion && ((streaming && grew) || behind)
-  const [lingering, setLingering] = useState(false)
-  useEffect(() => {
-    if (revealing) {
-      setLingering(true)
-      return
-    }
-    let due = false
-    // Dropping the word spans while text is selected would take the selection's nodes with them.
-    const settle = (): void => {
-      if (due && selectedFadingWords(root.current) === undefined) {
-        document.removeEventListener('selectionchange', settle)
-        setLingering(false)
-      }
-    }
-    document.addEventListener('selectionchange', settle)
-    const timer = setTimeout(() => {
-      due = true
-      settle()
-    }, WORD_FADE_MS)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('selectionchange', settle)
-    }
-  }, [revealing, root])
+  const lingering = useWordFadeLinger(revealing, root)
+
+  const wordBornAt = useCallback((offset: number) => wordShownAt(samples.current, offset), [])
 
   // Plain after the switch, except that selected words keep their elements until deselected.
   const fading = !reducedMotion && (revealing || lingering) && (!drawsWhole || hold !== undefined)
@@ -334,6 +332,7 @@ export function useNativeChatPacedText(
     fading,
     fadeFrom: fading ? (drawsWhole ? shown : fadeFrom) : undefined,
     fadeHold: fading ? hold : undefined,
-    fadeAnimates: !drawsWhole
+    fadeAnimates: !drawsWhole,
+    wordBornAt
   }
 }
