@@ -1,14 +1,9 @@
-import {
-  clipboardFormatSnapshot,
-  writeClipboardBuffer,
-  writeClipboardPng
-} from './clipboard-formats'
+import { clipboardFormatSnapshot, writeClipboardPng } from './clipboard-formats'
 import { app, clipboard, ipcMain, nativeImage } from 'electron'
 import type { IpcHandleRegistrar } from '../../ipc/lazy-ipc-handle-group'
 import { randomUUID } from 'node:crypto'
 import { stat } from 'node:fs/promises'
 import { saveRequestedClipboardImage } from './clipboard-image-save-request'
-import { runProcess } from '@knotport/process-host'
 import { PATH_ACCESS_DENIED_MESSAGE } from '../../ipc/filesystem/access/filesystem-auth'
 import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
 import {
@@ -36,11 +31,10 @@ import {
   assertClipboardImageDimensionsWithinLimit,
   type ClipboardImageThumbnail
 } from '../../../shared/clipboard/clipboard-image'
-import {
-  writeFileToClipboard,
-  type ClipboardFileDeps,
-  type ClipboardFileResult
-} from './clipboard-file-copy'
+import type { ClipboardFileDeps, ClipboardFileResult } from './clipboard-file-copy'
+import { publishFileToClipboard } from './clipboard-file-publish'
+import { containedRegularFile, copyVoiceMessageToClipboard } from './clipboard-attachment-copy'
+import { isChatAttachmentStorePath } from '../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { SshHostNotServedError } from '../../providers/ssh-host-not-served-error'
 import {
   cleanupExpiredRemoteClipboardFiles,
@@ -53,11 +47,7 @@ import { readClipboardPlainText } from './clipboard-plain-text-read'
 import { buildClipboardImageThumbnail } from './clipboard-image-thumbnail'
 import { readClipboardNativeImage } from './clipboard-native-image'
 import { clipboardImagePngBytes } from './clipboard-image-png-encode'
-import {
-  ClipboardPublisherBusyError,
-  publishClipboardOperation,
-  publishClipboardText
-} from './clipboard-text-publisher'
+import { publishClipboardOperation, publishClipboardText } from './clipboard-text-publisher'
 import { clearSecretFromClipboard } from './clipboard-secret-clear'
 import { restoreNativeChatPastes } from '../../native-chat/paste-files/native-chat-paste-files'
 import { savePastedTextAsFile, type SavePastedTextAsFileArgs } from './native-chat-pasted-text-file'
@@ -110,6 +100,18 @@ async function saveClipboardImageBufferForTarget(
   return saveClipboardImageBufferAsTempFile(buffer, args)
 }
 
+/** Chat attachments sit outside every workspace, so workspace access alone would refuse them. */
+async function storedChatAttachment(
+  path: string,
+  options: ClipboardHandlerOptions
+): Promise<string | null> {
+  if (!isChatAttachmentStorePath(path)) {
+    return null
+  }
+  const store = await options.localChatAttachmentStore?.().catch(() => null)
+  return store ? containedRegularFile(store.rootDir, path) : null
+}
+
 export function registerClipboardHandlers(
   /** Resolves a local path the core allows the window to read; throws when denied. */
   authorizeLocalPath: (path: string) => Promise<string>,
@@ -126,6 +128,7 @@ export function registerClipboardHandlers(
     ipcMain.removeHandler('clipboard:writeSelectionText')
     ipcMain.removeHandler('clipboard:writeImage')
     ipcMain.removeHandler('clipboard:writeFile')
+    ipcMain.removeHandler('clipboard:writeVoiceMessage')
     ipcMain.removeHandler('clipboard:saveImageAsTempFile')
     ipcMain.removeHandler('clipboard:savePastedTextAsFile')
     ipcMain.removeHandler('clipboard:readImageThumbnail')
@@ -222,27 +225,22 @@ export function registerClipboardHandlers(
           return { ok: true, path: authorizedPath }
         } catch (error) {
           if (error instanceof Error && error.message === PATH_ACCESS_DENIED_MESSAGE) {
+            const stored = await storedChatAttachment(path, handlerOptions)
+            if (stored) {
+              return { ok: true, path: stored }
+            }
             return { ok: false, reason: 'access-denied' }
           }
           return { ok: false, reason: isENOENT(error) ? 'not-found' : 'invalid-path' }
         }
       }
-      return publishClipboardOperation(request.filePath.length * 2, () =>
-        writeFileToClipboard(request.filePath, {
-          platform: process.platform,
-          desktop: process.env.XDG_CURRENT_DESKTOP,
-          resolveFilePath,
-          writeBuffer: writeClipboardBuffer,
-          runProcess
-        })
-      ).catch((error: unknown) => {
-        if (error instanceof ClipboardPublisherBusyError) {
-          return { ok: false, reason: 'clipboard-busy' }
-        }
-        throw error
-      })
+      return publishFileToClipboard(request.filePath, resolveFilePath)
     }
   )
+  ipc.handle('clipboard:writeVoiceMessage', (event, dataUrl: unknown) => {
+    assertTrustedClipboardSender(event)
+    return copyVoiceMessageToClipboard(dataUrl)
+  })
   ipc.handle('clipboard:writeText', async (event, text: string) => {
     assertTrustedClipboardTextSender(event)
     try {

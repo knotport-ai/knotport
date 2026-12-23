@@ -39,6 +39,7 @@ import { slackMirrorPostLine } from '../../../../../../shared/connectors/slack-m
 import { NativeChatConnectorNoAccessNote } from '../../NativeChatConnectorNoAccessNote'
 import { NativeChatDetailsDisclosure } from '../diagnostics/NativeChatProviderDetails'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
+import { userPromptAttachmentCopy } from './user-prompt-attachment-copy'
 import type { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 
 const USER_META_REVEAL =
@@ -103,7 +104,7 @@ function WaitingFollowUpMarker({
   )
 }
 
-/** Copy, time and rewind reveal on hover; a send still in flight keeps no rewind. Image-only prompts offer no text copy. */
+/** Copy, time and rewind reveal on hover; a send still in flight keeps no rewind. A prompt that is only an image or file copies that. */
 function UserMessageMeta({
   markdown,
   messageId,
@@ -112,7 +113,8 @@ function UserMessageMeta({
   replyable,
   canResend,
   rewind,
-  endsRow
+  endsRow,
+  copyAttachment
 }: {
   markdown: string
   messageId: string
@@ -124,8 +126,9 @@ function UserMessageMeta({
   rewind?: { itemId: string; surface: NativeChatRewindSurface }
   /** Nothing draws under it, so where hover reveals it, it lies in the gap below and takes no height. */
   endsRow: boolean
+  copyAttachment?: (control: Element) => Promise<boolean>
 }): React.JSX.Element | null {
-  if (!markdown && timestamp === null && !rewind) {
+  if (!markdown && timestamp === null && !rewind && !copyAttachment) {
     return null
   }
   return (
@@ -143,7 +146,9 @@ function UserMessageMeta({
           'can-hover:absolute can-hover:inset-x-0 can-hover:top-full can-hover:h-4 can-hover:justify-end group-hover:z-10 [.group:has(:focus-visible)_&]:z-10'
       )}
     >
-      {markdown ? <NativeChatCopyButton text={markdown} /> : null}
+      {markdown || copyAttachment ? (
+        <NativeChatCopyButton text={markdown} copyAttachment={copyAttachment} />
+      ) : null}
       {markdown && replyable ? (
         <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
       ) : null}
@@ -199,6 +204,14 @@ export function NativeChatUserMessageRow({
   // The quote a reply carries is for the agent; the user sees it as one compact line.
   const replyQuote = from ? null : nativeChatReplyQuoteOf(markdown)
   const shownMarkdown = replyQuote?.rest ?? markdown
+  const spokenWords = message.voice?.transcript ?? markdown
+  const copyAttachment = userPromptAttachmentCopy({
+    words: spokenWords,
+    voice: message.voice !== undefined,
+    structuredAttachments,
+    prose,
+    runtimeContext
+  })
   const waitingLabel = t('components.native-chat.waitingToBeRead', 'Waiting to be read')
   const userBubble = from ? null : message.voice ? (
     <VoiceMessageBubble
@@ -313,7 +326,8 @@ export function NativeChatUserMessageRow({
       ) : null}
       {!from && !followUp?.waiting ? (
         <UserMessageMeta
-          markdown={message.voice?.transcript ?? markdown}
+          markdown={spokenWords}
+          copyAttachment={copyAttachment}
           messageId={message.id}
           timestamp={message.timestamp}
           sending={sending}

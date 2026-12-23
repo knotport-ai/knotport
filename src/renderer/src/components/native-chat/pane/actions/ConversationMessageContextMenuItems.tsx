@@ -7,7 +7,6 @@ import {
   Copy,
   Flag,
   Forward,
-  Image as ImageIcon,
   MessagesSquare,
   Pencil,
   Pin,
@@ -26,10 +25,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
-import {
-  copyNativeChatImage,
-  type NativeChatCopyImage
-} from '../../media/images/native-chat-image-copy'
+import type { ChatCopyFile } from '@/lib/clipboard/attachments/chat-attachment-copy'
+import type { NativeChatCopyImage } from '../../media/images/native-chat-image-copy'
+import { AttachmentCopyMenuItems } from './AttachmentCopyMenuItems'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
 import { isMacPlatform } from '../routing/native-chat-shortcut'
 import { NativeChatCopyKnotportSessionIdMenuItem } from './NativeChatCopyKnotportSessionIdMenuItem'
@@ -48,6 +46,7 @@ export function NativeChatDefaultContextMenuItems({
   batchMenu,
   closeBatchMenu,
   image,
+  file,
   selectedText,
   canPaste,
   target,
@@ -74,6 +73,7 @@ export function NativeChatDefaultContextMenuItems({
   batchMenu?: SelectionMenu
   closeBatchMenu: () => void
   image?: NativeChatCopyImage
+  file?: ChatCopyFile
   selectedText: string
   canPaste: boolean
   target: NativeChatContextMenuTarget
@@ -102,12 +102,7 @@ export function NativeChatDefaultContextMenuItems({
   const handlesRow = !!batchMenu && !!target.messageId
   return (
     <>
-      {image ? (
-        <DropdownMenuItem onSelect={() => void copyNativeChatImage(image)}>
-          <ImageIcon />
-          {t('components.native-chat.composer.copyImage', 'Copy image')}
-        </DropdownMenuItem>
-      ) : null}
+      <AttachmentCopyMenuItems image={image} file={file} />
       {hasSelection ? (
         <DropdownMenuItem onSelect={() => onWriteClipboard(selectedText)}>
           <Copy />
@@ -197,6 +192,7 @@ export function ConversationMessageContextMenuItems({
   target,
   selectedText,
   image,
+  file,
   canForwardMessage,
   effectiveHandOff,
   effectiveHandOffDisabled,
@@ -209,6 +205,7 @@ export function ConversationMessageContextMenuItems({
   target: NativeChatContextMenuTarget
   selectedText: string
   image?: NativeChatCopyImage
+  file?: ChatCopyFile
   canForwardMessage: boolean
   effectiveHandOff?: () => void
   effectiveHandOffDisabled?: boolean
@@ -264,12 +261,7 @@ export function ConversationMessageContextMenuItems({
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />
-      {image ? (
-        <DropdownMenuItem onSelect={() => void copyNativeChatImage(image)}>
-          <ImageIcon />
-          {t('components.native-chat.composer.copyImage', 'Copy image')}
-        </DropdownMenuItem>
-      ) : null}
+      <AttachmentCopyMenuItems image={image} file={file} />
       {target.link ? (
         <DropdownMenuItem onSelect={() => onWriteClipboard(target.link!.destination)}>
           <Copy />
@@ -287,7 +279,9 @@ export function ConversationMessageContextMenuItems({
       {copyPayload ? (
         <DropdownMenuItem data-message-menu-copy="" onSelect={() => onWriteClipboard(copyPayload)}>
           <Copy />
-          {t('conversations.messageMenu.copy', 'Copy')}
+          {(image || file) && !hasSelection
+            ? t('conversations.messageMenu.copyText', 'Copy text')
+            : t('conversations.messageMenu.copy', 'Copy')}
         </DropdownMenuItem>
       ) : null}
       {conversationMessageActions.batch ? (

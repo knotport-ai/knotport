@@ -32750,7 +32750,12 @@
       "pinnedToast": "已置顶消息",
       "unpinnedToast": "已取消置顶",
       "deletedOneToast": "已删除消息",
-      "deletedManyToast": "已删除 {{count}} 条消息"
+      "deletedManyToast": "已删除 {{count}} 条消息",
+      "copyFile": "复制文件",
+      "copyText": "复制文字",
+      "copyFileFailed": "无法复制文件",
+      "fileCopied": "已复制文件",
+      "firstAttachmentCopied": "已复制 {{count}} 个附件中的第一个。右键点按其他附件即可复制。"
     },
     "pinnedBar": {
       "label": "置顶消息",

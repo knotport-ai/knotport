@@ -24,10 +24,15 @@ export function useNativeChatMessageTimeLabel(timestamp: number | null | undefin
 export function NativeChatMessageTimestamp({
   timestamp,
   focusable = false,
+  timeOnly = false,
+  tooltipSide = 'top',
   className
 }: {
   timestamp: number | null
   focusable?: boolean
+  /** Leaves out the day, where a date divider above already gives it. */
+  timeOnly?: boolean
+  tooltipSide?: 'top' | 'bottom'
   className?: string
 }): React.JSX.Element | null {
   const intlLocale = useIntlLocale()
@@ -56,12 +61,14 @@ export function NativeChatMessageTimestamp({
             className
           )}
         >
-          {formatter.format(date, today.date, (time) =>
-            t('nativeChat.messageTime.yesterday', 'Yesterday {{time}}', { time })
-          )}
+          {timeOnly
+            ? formatter.formatTime(date)
+            : formatter.format(date, today.date, (time) =>
+                t('nativeChat.messageTime.yesterday', 'Yesterday {{time}}', { time })
+              )}
         </time>
       </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
+      <TooltipContent side={tooltipSide} sideOffset={4}>
         {fullLabel}
       </TooltipContent>
     </Tooltip>

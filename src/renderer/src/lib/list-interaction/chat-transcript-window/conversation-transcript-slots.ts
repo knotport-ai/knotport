@@ -22,6 +22,9 @@ const OWN_HEADER_ROW_BASE_PX = 20
 const PEER_HEADER_ROW_BASE_PX = 40
 const COLUMNS_PER_LINE = 74
 const LINE_HEIGHT_PX = 21
+// The time and receipt take their own line once the text needs its width, or has no bubble at all.
+const CORNER_META_PX = 16
+const CORNER_META_COLUMNS = 14
 const ROW_MIN_PX = 40
 const ROW_MAX_PX = 1600
 const SINGLE_IMAGE_MAX_WIDTH = 320
@@ -86,12 +89,13 @@ export function resolveSingleImageDisplaySize(
 }
 
 /** Wrapped line count, with CJK and other wide characters taking two columns. */
-function estimateWrappedLines(line: string): number {
+function estimateWrappedLines(line: string, reservedColumns = 0): number {
   // No character is wider than two columns per UTF-16 unit, so short lines skip the per-character scan.
-  if (line.length * 2 <= COLUMNS_PER_LINE) {
+  const columns = COLUMNS_PER_LINE - reservedColumns
+  if (line.length * 2 <= columns) {
     return 1
   }
-  return Math.max(1, Math.ceil(terminalDisplayWidth(line) / COLUMNS_PER_LINE))
+  return Math.max(1, Math.ceil(terminalDisplayWidth(line) / columns))
 }
 
 export function estimateConversationMessageHeight(
@@ -133,12 +137,19 @@ export function estimateConversationMessageHeight(
       lines += estimateWrappedLines(line)
     }
     height += lines * LINE_HEIGHT_PX + 16
+    if (rawLines.some((line) => estimateWrappedLines(line, CORNER_META_COLUMNS) > 1)) {
+      height += CORNER_META_PX
+    }
     if (fenceCount >= 2) {
       height += Math.floor(fenceCount / 2) * 32
     }
     if (mermaidCount > 0) {
       height += mermaidCount * 150
     }
+  }
+
+  if (body.length === 0) {
+    height += CORNER_META_PX + 14
   }
 
   if (extractMessageQuote(message.metadata)) {

@@ -25,6 +25,10 @@ import {
   readNativeChatCopyImage,
   type NativeChatCopyImage
 } from '../../media/images/native-chat-image-copy'
+import {
+  readChatCopyFile,
+  type ChatCopyFile
+} from '@/lib/clipboard/attachments/chat-attachment-copy'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStore } from '@/store'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
@@ -62,8 +66,27 @@ type NativeChatContextMenuState = {
   selectedText: string
   canPaste: boolean
   image?: NativeChatCopyImage
+  file?: ChatCopyFile
   target: NativeChatContextMenuTarget
   returnFocusTo: Element | null
+}
+
+/** What was pressed, or what a message without words carries when the press landed beside it. */
+function readCopyableAttachment(
+  pressed: EventTarget,
+  target: NativeChatContextMenuTarget
+): Pick<NativeChatContextMenuState, 'image' | 'file'> {
+  const image = readNativeChatCopyImage(pressed)
+  const file = image ? undefined : readChatCopyFile(pressed)
+  const row =
+    image || file || target.messageText || !(pressed instanceof Element)
+      ? null
+      : pressed.closest('[data-native-chat-message-author]')
+  if (!row) {
+    return { image, file }
+  }
+  const rowImage = readNativeChatCopyImage(row, { within: true })
+  return { image: rowImage, file: rowImage ? undefined : readChatCopyFile(row, { within: true }) }
 }
 
 export type UseNativeChatContextMenuArgs = {
@@ -186,7 +209,7 @@ export function useNativeChatContextMenu({
   })
   const keybindings = useAppStore((s) => s.keybindings)
   const shortcutLabel = formatOptionalPrimaryShortcutLabel('terminal.toggleNativeChat', keybindings)
-  const { image, target } = state
+  const { image, file, target } = state
   const {
     effectiveHandOff,
     effectiveHandOffDisabled,
@@ -204,10 +227,14 @@ export function useNativeChatContextMenu({
   })
   const hasSelection = state.selectedText.trim().length > 0
   const useFullConversationMessageMenu = Boolean(
-    !hasSelection && conversationMessageActions && target.messageId && (target.messageText || image)
+    !hasSelection &&
+    conversationMessageActions &&
+    target.messageId &&
+    (target.messageText || image || file)
   )
   const hasEditItems =
     image !== undefined ||
+    file !== undefined ||
     hasSelection ||
     state.canPaste ||
     Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
@@ -235,7 +262,7 @@ export function useNativeChatContextMenu({
   }, [])
 
   if (!enabled && state.open) {
-    setState({ ...state, open: false, image: undefined })
+    setState({ ...state, open: false, image: undefined, file: undefined })
   }
 
   const onContextMenuCapture = useCallback(
@@ -268,19 +295,20 @@ export function useNativeChatContextMenu({
       if (missesSelection && root && readNativeChatTranscriptSelection(root)) {
         window.getSelection()?.removeAllRanges()
       }
+      const target = readNativeChatContextMenuTarget(event.target, {
+        root: rootRef.current,
+        composer: composerRef.current,
+        messageList: messageListRef?.current ?? null,
+        linkContext: fileLinkContext
+      })
       setState({
         open: true,
         point: { x: event.clientX, y: event.clientY },
         selectedText: missesSelection ? '' : selectedText,
         canPaste: isEditableTarget(event.target),
         returnFocusTo: rootRef.current?.ownerDocument.activeElement ?? null,
-        image: readNativeChatCopyImage(event.target),
-        target: readNativeChatContextMenuTarget(event.target, {
-          root: rootRef.current,
-          composer: composerRef.current,
-          messageList: messageListRef?.current ?? null,
-          linkContext: fileLinkContext
-        })
+        ...readCopyableAttachment(event.target, target),
+        target
       })
     },
     [composerRef, enabled, fileLinkContext, messageListRef, rootRef]
@@ -332,6 +360,7 @@ export function useNativeChatContextMenu({
                 : {
                     ...prev,
                     image: undefined,
+                    file: undefined,
                     target: noNativeChatContextMenuTarget,
                     returnFocusTo: null
                   }
@@ -344,6 +373,7 @@ export function useNativeChatContextMenu({
               target={target}
               selectedText={state.selectedText}
               image={image}
+              file={file}
               canForwardMessage={canForwardMessage}
               effectiveHandOff={effectiveHandOff}
               effectiveHandOffDisabled={effectiveHandOffDisabled}
@@ -359,6 +389,7 @@ export function useNativeChatContextMenu({
               closeBatchMenu={() => setState((prev) => ({ ...prev, open: false }))}
               batchMenu={batchMenu ?? conversationMessageActions?.batch}
               image={image}
+              file={file}
               selectedText={state.selectedText}
               canPaste={state.canPaste}
               target={target}

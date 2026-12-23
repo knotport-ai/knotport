@@ -200,6 +200,10 @@ export function collaborationSpaceRoutes() {
       z.strictObject({ ...file, revisionId: Id }),
       z.object({ filePath: z.string() })
     ),
+    'files.copy': local(
+      z.strictObject({ ...file, revisionId: Id, as: z.enum(['image', 'file']) }),
+      z.object({ copied: z.enum(['image', 'file']) })
+    ),
     'files.open': local(
       z.strictObject({ ...file, revisionId: Id }),
       z.object({ opened: z.boolean(), saved: z.boolean() })

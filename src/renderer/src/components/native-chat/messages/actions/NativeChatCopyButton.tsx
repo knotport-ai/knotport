@@ -8,11 +8,14 @@ import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
 /** Use Electron clipboard IPC for reliable copying in renderer contexts; show inline success without a toast. */
 export function NativeChatCopyButton({
   text,
+  copyAttachment,
   label: copyLabel,
   platformLineEndings = false,
   className
 }: {
   text: string
+  /** Copies the image or file of the row this button is in, in place of `text`; false when it could not. */
+  copyAttachment?: (control: Element) => Promise<boolean>
   /** What this button copies, when it is not the whole message. */
   label?: string
   platformLineEndings?: boolean
@@ -32,21 +35,32 @@ export function NativeChatCopyButton({
     }, [])
   )
 
-  const handleCopy = useCallback(async () => {
-    try {
-      await window.api.ui.writeClipboardText(platformLineEndings ? toCodeClipboardText(text) : text)
-      setCopied(true)
-      if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current)
+  const handleCopy = useCallback(
+    async (control: Element) => {
+      try {
+        if (copyAttachment) {
+          if (!(await copyAttachment(control))) {
+            return
+          }
+        } else {
+          await window.api.ui.writeClipboardText(
+            platformLineEndings ? toCodeClipboardText(text) : text
+          )
+        }
+        setCopied(true)
+        if (resetTimerRef.current !== null) {
+          window.clearTimeout(resetTimerRef.current)
+        }
+        resetTimerRef.current = window.setTimeout(() => {
+          resetTimerRef.current = null
+          setCopied(false)
+        }, 1500)
+      } catch {
+        /* best-effort: clipboard can reject when unfocused */
       }
-      resetTimerRef.current = window.setTimeout(() => {
-        resetTimerRef.current = null
-        setCopied(false)
-      }, 1500)
-    } catch {
-      /* best-effort: clipboard can reject when unfocused */
-    }
-  }, [platformLineEndings, text])
+    },
+    [copyAttachment, platformLineEndings, text]
+  )
 
   const label = copied
     ? t('components.native-chat.copyMessage.copied', 'Copied')
@@ -55,7 +69,7 @@ export function NativeChatCopyButton({
   return (
     <button
       type="button"
-      onClick={handleCopy}
+      onClick={(event) => void handleCopy(event.currentTarget)}
       aria-label={label}
       title={label}
       className={cn(

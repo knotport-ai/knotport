@@ -144,13 +144,12 @@ describe('chat bubble tint: every built-in theme', () => {
       'var(--chat-user-mention-ink)'
     ])
     expect(read('../../components/people/ContactChatMessageMeta.tsx')).toContain(
-      'size-3 shrink-0 text-chat-read-receipt'
+      'size-3.5 shrink-0 text-chat-read-receipt'
     )
-    const { mentionInk, userMentionInk, user } = palette(id, s)
-    // The hover strip under a message: the popover in light, the muted fill in dark.
-    const strip = hexToRgb(s === 'light' ? '#ffffff' : '#262626')
+    const { mentionInk, userMentionInk, user, canvas } = palette(id, s)
+    // It sits on the canvas under an image or file, and otherwise in the person's own bubble.
     for (const [check, surface] of [
-      [mentionInk, strip],
+      [mentionInk, canvas],
       [userMentionInk, user]
     ] as const) {
       expect(contrastRatio(check, surface)).toBeGreaterThanOrEqual(4.5)

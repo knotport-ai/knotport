@@ -173,6 +173,8 @@ export const uiClipboardAndWindowControlsApi = {
         }
       | string
   ): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('clipboard:writeFile', args),
+  writeClipboardVoiceMessage: (dataUrl: string): Promise<{ ok: boolean; reason?: string }> =>
+    ipcRenderer.invoke('clipboard:writeVoiceMessage', dataUrl),
   getZoomLevel: (): number => webFrame.getZoomLevel(),
   setZoomLevel: (level: number): void => webFrame.setZoomLevel(level),
   syncTrafficLights: (zoomFactor: number): void =>

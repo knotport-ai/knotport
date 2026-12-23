@@ -31842,6 +31842,13 @@
         "accept": "이 요청을 수락할까요?",
         "cannotWrite": "지금은 이 채팅에 메시지를 쓸 수 없습니다."
       }
+    },
+    "messageMenu": {
+      "copyFile": "파일 복사",
+      "copyText": "텍스트 복사",
+      "copyFileFailed": "파일을 복사할 수 없음",
+      "fileCopied": "파일이 복사됨",
+      "firstAttachmentCopied": "첨부 {{count}}개 중 첫 번째를 복사했습니다. 다른 첨부는 마우스 오른쪽 버튼으로 복사하세요."
     }
   },
   "voice": {

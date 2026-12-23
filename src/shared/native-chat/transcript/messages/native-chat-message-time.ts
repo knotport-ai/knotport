@@ -39,6 +39,9 @@ function createNativeChatMessageTimeFormatter(locale: string | undefined, timeZo
         ? dateTime.format(date)
         : dateTimeWithYear.format(date)
     },
+    formatTime(date: Date): string {
+      return time.format(date)
+    },
     /** For a narrow column: today's time, else only the day. */
     formatCompact(date: Date, now = new Date()): string {
       if (date.toDateString() === now.toDateString()) {

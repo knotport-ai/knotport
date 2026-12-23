@@ -5,6 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import {
+  copyableNativeChatImageSrc,
+  keepPreviewOpenForChatMenu
+} from '@/components/native-chat/media/images/native-chat-image-copy'
 import { resolveSingleImageDisplaySize } from '@/lib/list-interaction/chat-transcript-window'
 import type { ChatImageAttachment } from '../../../../../shared/conversations/chat-attachments'
 
@@ -67,6 +71,7 @@ export function ChatMessageAttachments({
               key={image.id}
               type="button"
               data-chat-message-image={image.id}
+              data-native-chat-copy-image-src={copyableNativeChatImageSrc(image.dataUrl)}
               aria-label={t('people.chat.previewImage', 'Preview image {{name}}', {
                 name: image.name
               })}
@@ -107,7 +112,13 @@ export function ChatMessageAttachments({
       </div>
 
       <Dialog open={previewImage !== null} onOpenChange={(open) => !open && setPreviewIndex(null)}>
-        <DialogContent scrollable showCloseButton={false} className="max-w-[90vw] sm:max-w-[820px]">
+        <DialogContent
+          scrollable
+          showCloseButton={false}
+          className="max-w-[90vw] sm:max-w-[820px]"
+          data-native-chat-copy-image-src={copyableNativeChatImageSrc(previewImage?.dataUrl)}
+          onInteractOutside={keepPreviewOpenForChatMenu}
+        >
           <DialogTitle className="sr-only">
             {previewImage?.name ?? t('people.chat.imagePreview', 'Image preview')}
           </DialogTitle>

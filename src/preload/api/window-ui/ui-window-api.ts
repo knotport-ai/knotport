@@ -67,6 +67,8 @@ export type UiWindowApi = {
         }
       | string
   ) => Promise<{ ok: boolean; reason?: string }>
+  /** Copies a voice message as an audio file; main writes the file and picks its name. */
+  writeClipboardVoiceMessage: (dataUrl: string) => Promise<{ ok: boolean; reason?: string }>
   getZoomLevel: () => number
   setZoomLevel: (level: number) => void
   syncTrafficLights: (zoomFactor: number) => void

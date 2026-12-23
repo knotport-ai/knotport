@@ -18,6 +18,7 @@ import {
 import type { NativeChatFileOpener } from '../../links/actions/use-native-chat-file-link-click'
 import { NativeChatAttachmentPreview } from '../files/NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
+import { nativeChatLocalCopyFile } from './native-chat-local-copy-file'
 import { handleChatAttachmentClick, isChatAttachmentHtmlPage } from './native-chat-attachment-click'
 
 /** Opens a chat attachment: a stored file or live paste in its preview, any other file as a chat file link. */
@@ -166,6 +167,7 @@ function AttachmentButton({
         variant="card"
         path={path}
         name={name}
+        copyFile={nativeChatLocalCopyFile(path, runtimeContext)}
         action={
           canOpen
             ? {

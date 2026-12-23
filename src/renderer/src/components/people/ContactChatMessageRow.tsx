@@ -1,7 +1,7 @@
 import { BotReplyDeliveryStatus } from './BotReplyDeliveryStatus'
 import { useMessageEdit } from './message-edit'
 import { messageSelectionFields } from '../forward-message/message-batch'
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { cn } from '@/lib/class-names'
 import type { ClientMessageId, MessageView } from '../../../../shared/conversations/chat-view'
 import { ChatMessageDocuments } from '../conversations/files/ChatDocumentAttachments'
@@ -11,12 +11,6 @@ import {
   hasMessageAttachments
 } from '../../../../shared/conversations/chat-attachments'
 import { VoiceMessageList } from '../voice/VoiceMessageBubble'
-import { NativeChatMarkdown } from '../native-chat/markdown/NativeChatMarkdown'
-import {
-  NativeChatCodeBlock,
-  NativeChatDeferredCodeBlock
-} from '../native-chat/markdown/code/NativeChatCodeBlock'
-import { COMPACT_CHAT_MARKDOWN_CLASS } from '../forward-message/compact-chat-markdown'
 import {
   ForwardedMessageCard,
   type ForwardedAvatarDirectory
@@ -40,14 +34,17 @@ import { extractMessageQuote } from '../conversations/message-actions/message-qu
 import { ChatMessageAttachments } from './composer/ChatMessageAttachments'
 import {
   ContactChatHoverActions,
-  FailedSendMark,
-  OutgoingFailedLine,
+  MessageCornerMeta,
+  MessageTextWithMeta,
   renderHighlightedMessageBody
 } from './ContactChatMessageMeta'
+import { FailedSendMark, OutgoingFailedLine } from './ContactChatFailedSend'
+import { PeerMessageText } from './PeerMessageText'
 import type { ContactView } from './people-view-model'
 import type { MentionLabelHint } from './message-mention-segments'
 import { PersonAvatar } from './PersonAvatar'
 import { sameMessageRowProps } from './contact-chat-message-row-props'
+import { useMessageCopy } from './use-message-copy'
 
 export { formatBotOwnerBadge } from './ContactChatMessageMeta'
 
@@ -116,10 +113,8 @@ function ContactChatMessageRowView({
   onDiscard: (clientId: ClientMessageId) => void
   onReply?: (message: MessageView) => void
 }): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useMessageCopy(message)
   const edit = useMessageEdit()
-  const createdAtMs = Date.parse(message.createdAt)
-  const timestamp = Number.isFinite(createdAtMs) ? createdAtMs : null
   const selectable = selectionMode && messageSelectionFields(message).selectable
   const selectionProps = selectable
     ? {
@@ -160,12 +155,13 @@ function ContactChatMessageRowView({
       ? person.face.src
       : undefined)
 
-  const handleCopy = (): void => {
-    void navigator.clipboard?.writeText(message.body).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    })
-  }
+  // Outside a text bubble, the time sits under the card or attachment's right edge.
+  const cardMeta =
+    forwarded || !hasBody ? (
+      <div className="flex self-end px-1 pb-2">
+        <MessageCornerMeta message={message} isOwn={isOwn} />
+      </div>
+    ) : null
 
   if (!isOwn) {
     return (
@@ -204,67 +200,63 @@ function ContactChatMessageRowView({
             : null}
         </div>
         <div className={CHAT_MESSAGE_COLUMN_CLASS}>
-          {showHeader ? (
-            <div className={CHAT_MESSAGE_HEADER_CLASS}>
-              <span className={CHAT_MESSAGE_SENDER_NAME_CLASS}>{person.name}</span>
-              {senderBadge ? <span className={CHAT_MESSAGE_BADGE_CLASS}>{senderBadge}</span> : null}
-            </div>
-          ) : null}
           <div
             data-message-bubble-wrapper=""
             className={cn(
-              'flex min-w-0 flex-col items-start gap-1.5',
+              'relative flex min-w-0 flex-col items-start',
               message.senderKind === 'bot' || forwarded ? 'max-w-full' : 'max-w-[88%]'
             )}
           >
-            {imageAttachments.length > 0 ? (
-              <ChatMessageAttachments attachments={imageAttachments} align="left" />
+            {showHeader ? (
+              <div className={cn(CHAT_MESSAGE_HEADER_CLASS, 'max-w-full pr-16')}>
+                <span className={CHAT_MESSAGE_SENDER_NAME_CLASS}>{person.name}</span>
+                {senderBadge ? (
+                  <span className={CHAT_MESSAGE_BADGE_CLASS}>{senderBadge}</span>
+                ) : null}
+              </div>
             ) : null}
-            {documents}
-            <VoiceMessageList
-              messageId={message.clientId}
-              attachments={voiceAttachments}
-              variant="peer"
-              firstHeader={
-                quote && !hasBody ? (
-                  <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
-                ) : undefined
-              }
-            />
-            {forwarded ? (
-              <ForwardedMessageCard
-                forwarded={forwarded}
-                variant="standalone-peer"
-                directory={forwardAvatarDirectory}
-                renderNote={renderBody}
+            <div className="flex max-w-full min-w-0 flex-col items-start gap-1.5">
+              {imageAttachments.length > 0 ? (
+                <ChatMessageAttachments attachments={imageAttachments} align="left" />
+              ) : null}
+              {documents}
+              <VoiceMessageList
+                messageId={message.clientId}
+                attachments={voiceAttachments}
+                variant="peer"
+                firstHeader={
+                  quote && !hasBody ? (
+                    <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
+                  ) : undefined
+                }
               />
-            ) : hasBody ? (
-              message.senderKind === 'bot' ? (
-                <div
-                  data-bot-markdown-body=""
-                  className="min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground"
-                >
-                  {quote ? (
-                    <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
-                  ) : null}
-                  <NativeChatMarkdown
-                    content={message.body}
-                    variant="document"
-                    renderCodeBlock={
-                      virtualized ? NativeChatCodeBlock : NativeChatDeferredCodeBlock
-                    }
-                    linkifyFilePaths
-                    className={COMPACT_CHAT_MARKDOWN_CLASS}
-                  />
-                </div>
-              ) : (
-                <div className="min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground">
-                  {quote ? (
-                    <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
-                  ) : null}
-                  {renderBody(message.body)}
-                </div>
-              )
+              {forwarded ? (
+                <ForwardedMessageCard
+                  forwarded={forwarded}
+                  variant="standalone-peer"
+                  directory={forwardAvatarDirectory}
+                  renderNote={renderBody}
+                />
+              ) : hasBody ? (
+                <PeerMessageText
+                  message={message}
+                  quote={quote}
+                  virtualized={virtualized}
+                  renderBody={renderBody}
+                  onJumpToMessage={onJumpToMessage}
+                />
+              ) : null}
+              {cardMeta}
+            </div>
+            {!selectionMode ? (
+              <ContactChatHoverActions
+                align="left"
+                placement={showHeader ? 'name' : 'run'}
+                message={message}
+                copied={copied}
+                onCopy={copy}
+                onReply={onReply}
+              />
             ) : null}
           </div>
           {!selectionMode && anchoredDiscussion && onOpenDiscussionThread ? (
@@ -272,16 +264,6 @@ function ContactChatMessageRowView({
               discussion={anchoredDiscussion}
               align="left"
               onOpenDiscussion={onOpenDiscussionThread}
-            />
-          ) : null}
-          {!selectionMode ? (
-            <ContactChatHoverActions
-              align="left"
-              message={message}
-              timestamp={timestamp}
-              copied={copied}
-              onCopy={handleCopy}
-              onReply={onReply}
             />
           ) : null}
           {!selectionMode ? <BotReplyDeliveryStatus message={message} align="left" /> : null}
@@ -334,7 +316,7 @@ function ContactChatMessageRowView({
         <div
           data-message-bubble-wrapper=""
           className={cn(
-            'flex min-w-0 items-center justify-end gap-1',
+            'relative flex min-w-0 items-center justify-end gap-1',
             forwarded ? 'max-w-full sm:max-w-[90%]' : 'max-w-[88%]'
           )}
         >
@@ -371,26 +353,29 @@ function ContactChatMessageRowView({
                 {quote ? (
                   <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
                 ) : null}
-                {renderBody(message.body)}
+                <MessageTextWithMeta message={message} isOwn>
+                  {renderBody(message.body)}
+                </MessageTextWithMeta>
               </div>
             ) : null}
+            {cardMeta}
           </div>
+          {!isFailed && !selectionMode ? (
+            <ContactChatHoverActions
+              align="right"
+              placement={showHeader ? 'above' : 'run'}
+              message={message}
+              copied={copied}
+              onCopy={copy}
+              onReply={onReply}
+            />
+          ) : null}
         </div>
         {!selectionMode && anchoredDiscussion && onOpenDiscussionThread ? (
           <MessageDiscussionLink
             discussion={anchoredDiscussion}
             align="right"
             onOpenDiscussion={onOpenDiscussionThread}
-          />
-        ) : null}
-        {!isFailed && !selectionMode ? (
-          <ContactChatHoverActions
-            align="right"
-            message={message}
-            timestamp={timestamp}
-            copied={copied}
-            onCopy={handleCopy}
-            onReply={onReply}
           />
         ) : null}
         {!selectionMode ? <BotReplyDeliveryStatus message={message} /> : null}

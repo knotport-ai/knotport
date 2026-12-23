@@ -1,6 +1,10 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { ChatAttachmentTypeIcon } from './ChatAttachmentTypeIcon'
 import { cn } from '@/lib/class-names'
+import {
+  chatCopyFileAttribute,
+  type ChatCopyFile
+} from '@/lib/clipboard/attachments/chat-attachment-copy'
 
 /** The card's single open target; its label starts the card's accessible name and its tooltip says where it goes. */
 export type NativeChatFileCardAction = {
@@ -19,6 +23,7 @@ export function NativeChatFileCard({
   name,
   detail,
   meta,
+  copyFile = null,
   action
 }: {
   variant: 'row' | 'card'
@@ -27,6 +32,8 @@ export function NativeChatFileCard({
   /** The directory shown after the name in a row. */
   detail?: string
   meta?: ReactNode
+  /** The file its Copy file menu item copies; null where this computer does not have it. */
+  copyFile?: ChatCopyFile | null
   action: NativeChatFileCardAction | null
 }): React.JSX.Element {
   const row = variant === 'row'
@@ -64,7 +71,12 @@ export function NativeChatFileCard({
   )
   if (!action) {
     return (
-      <div className={className} aria-disabled title={path}>
+      <div
+        className={className}
+        aria-disabled
+        title={path}
+        data-chat-copy-file={chatCopyFileAttribute(copyFile)}
+      >
         {content}
       </div>
     )
@@ -77,6 +89,7 @@ export function NativeChatFileCard({
         'cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
       )}
       title={action.tooltip}
+      data-chat-copy-file={chatCopyFileAttribute(copyFile)}
       onClick={action.onOpen}
     >
       {/* Named by its action plus what it shows (name, folder, counts, type), not by a raw path. */}
