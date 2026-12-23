@@ -1,9 +1,9 @@
 export {
   hardensNonOwnerTurns,
-  isNativeRestrictedExecution,
   isNightlyOwnerHardeningEnabled,
   isOrdinaryOwnerHome,
   isVerifiedLocalOwnerExecution,
+  launchNeedsWorkspaceGuard,
   ordinaryOwnerBuild,
   ordinaryOwnerToolMode,
   supportsOrdinaryOwnerPermission

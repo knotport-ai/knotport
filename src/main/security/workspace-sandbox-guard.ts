@@ -25,6 +25,7 @@ let lastCheck: GuardCheck | undefined
 let developmentGuardPath: string | null = null
 let preparationFailed = false
 let checkedGuardPath: string | null = null
+let guardProblem = 'was not checked before this launch'
 let linuxProblem: string | null = null
 let workingLinuxGuard: string | null = null
 
@@ -141,6 +142,7 @@ export async function prepareWorkspaceSandbox(
         if (lastCheck === check) {
           checkedGuardPath = ok ? path : null
           if (!ok) {
+            guardProblem = 'failed its sandbox check'
             // A check can time out on a busy computer: the next launch checks again.
             lastCheck = undefined
           }
@@ -153,6 +155,7 @@ export async function prepareWorkspaceSandbox(
   }
   lastCheck = undefined
   checkedGuardPath = null
+  guardProblem = 'is missing or not executable'
 }
 
 export function resolveWorkspaceSandboxGuard(
@@ -164,7 +167,7 @@ export function resolveWorkspaceSandboxGuard(
       return checkedGuardPath
     }
     console.warn(
-      '[workspace-sandbox] Agent launch refused because bin/knotport-guard is unavailable'
+      `[workspace-sandbox] Agent launch refused because bin/knotport-guard ${guardProblem}`
     )
     throw new AgentSessionAcquisitionRefusal(
       AGENT_SESSION_FAILURE_COPY.workspaceSandboxUnavailable,

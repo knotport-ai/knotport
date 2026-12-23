@@ -155,15 +155,11 @@ export function SessionOptionSummaryRow({
   )
 }
 
-type MoreChoices = { shown: boolean; onToggle: () => void }
-
 type SelectRowProps = {
   disabled: boolean
   onSetOption: (value: SessionOptionValue) => void
   /** A leading mark per choice, as each permission mode has its icon. */
   choiceLeading?: (value: string) => ReactNode
-  /** Whether search-only choices are revealed; without it they stay off the list. */
-  moreChoices?: MoreChoices
 }
 
 type DescriptorRowsProps = SelectRowProps & {
@@ -187,14 +183,7 @@ export function showsSessionOptionAsSwitch(descriptor: SessionOptionDescriptor):
 
 /** One descriptor's rows as an array, so a ListGroup can draw the separators between them. */
 export function descriptorRowElements(
-  {
-    descriptor,
-    disabled,
-    onSetOption,
-    onInvokeAction,
-    choiceLeading,
-    moreChoices
-  }: DescriptorRowsProps,
+  { descriptor, disabled, onSetOption, onInvokeAction, choiceLeading }: DescriptorRowsProps,
   t: Translate
 ): ReactElement[] {
   const say = mobileNativeChatSessionOptionSay(t)
@@ -246,24 +235,15 @@ export function descriptorRowElements(
       />
     ]
   }
-  return browsedSelectItems(descriptor, moreChoices).map((item) =>
-    selectItemRow(descriptor, item, { disabled, onSetOption, choiceLeading, moreChoices }, t)
+  return browsedSelectItems(descriptor).map((item) =>
+    selectItemRow(descriptor, item, { disabled, onSetOption, choiceLeading }, t)
   )
 }
 
-const MORE_CHOICES = 'more-choices'
-/** A row of a select's list: one of its choices, or the More models toggle. */
-export type SelectListItem = SessionOptionSelectChoice | typeof MORE_CHOICES
-
-export function selectListItemKey(item: SelectListItem): string {
-  return item === MORE_CHOICES ? MORE_CHOICES : item.value
-}
-
-/** A select's list while browsing: search-only choices stay out; folded ones follow a More models toggle. */
+/** A select's list while browsing: search-only choices stay out. */
 export function browsedSelectItems(
-  descriptor: SessionOptionDescriptor,
-  moreChoices?: MoreChoices
-): SelectListItem[] {
+  descriptor: SessionOptionDescriptor
+): readonly SessionOptionSelectChoice[] {
   const { kind } = descriptor
   if (kind.type !== 'select') {
     return []
@@ -272,36 +252,19 @@ export function browsedSelectItems(
   const currentValue = descriptor.fallbackModel ?? kind.currentValue
   const choices =
     descriptor.category === 'thought_level' ? orderEffortLevels(kind.choices) : kind.choices
-  const listed = choices.filter(
+  return choices.filter(
     (choice) =>
       !choice.hidden || choice.value === currentValue || choice.value === kind.currentValue
   )
-  const more = moreChoices ? listed.filter((choice) => choice.legacy) : []
-  const folded: SelectListItem[] =
-    more.length > 0 && moreChoices ? [...(moreChoices.shown ? more : []), MORE_CHOICES] : []
-  return [...listed.filter((choice) => !choice.legacy), ...folded]
 }
 
-/** One row of a select's list: a choice, checked when it is the one running, or the More models toggle. */
+/** One row of a select's list: a choice, checked when it is the one running. */
 export function selectItemRow(
   descriptor: SessionOptionDescriptor,
-  item: SelectListItem,
-  { disabled, onSetOption, choiceLeading, moreChoices }: SelectRowProps,
+  item: SessionOptionSelectChoice,
+  { disabled, onSetOption, choiceLeading }: SelectRowProps,
   t: Translate
 ): ReactElement {
-  if (item === MORE_CHOICES) {
-    return (
-      <ListRow
-        key={MORE_CHOICES}
-        title={
-          moreChoices?.shown
-            ? t('chat.sessionOptionRows.fewerModels', 'Fewer models')
-            : t('chat.sessionOptionRows.moreModels', 'More models')
-        }
-        onPress={moreChoices?.onToggle}
-      />
-    )
-  }
   if (
     descriptor.id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID &&
     item.value === LEGACY_HOST_PERMISSION_VALUE

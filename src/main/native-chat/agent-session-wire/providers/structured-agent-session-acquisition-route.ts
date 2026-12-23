@@ -1,11 +1,10 @@
-import { ordinaryOwnerBuild } from '../../../security/ordinary-owner-authority'
 import './structured-agent-session-adapter'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { AgentSessionAcquisitionRootExitObservedError } from '../acquisition/structured-agent-session-acquisition-errors'
 import { stopAgentSessionProviderRoot } from '../termination/structured-agent-session-provider-exit-proof'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
 import type { StructuredAgentRegistration } from './structured-agent-registry'
-import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
+import { prepareGuardForLaunch } from '../../../security/launch-guard-preparation'
 import type {
   StructuredAgentSessionAcquireInput,
   StructuredAgentSessionAdapter
@@ -42,11 +41,10 @@ export async function acquireSessionRoute(
   try {
     const location = input.launch?.location
     if (
-      !ordinaryOwnerBuild() &&
-      (!location ||
-        (location.executionHostId === LOCAL_EXECUTION_HOST_ID && location.wslDistro === null))
+      !location ||
+      (location.executionHostId === LOCAL_EXECUTION_HOST_ID && location.wslDistro === null)
     ) {
-      await prepareWorkspaceSandbox()
+      await prepareGuardForLaunch()
     }
     const acquired = await registration.adapter.acquire({
       ...input,

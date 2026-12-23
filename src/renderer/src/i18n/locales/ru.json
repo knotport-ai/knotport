@@ -32135,7 +32135,6 @@
     "noModels": "Нет моделей, соответствующих запросу.",
     "argumentsTerminalHint": "Применяется только при запуске в терминале (CLI)",
     "searchAgentModels": "Поиск моделей {{agent}}…",
-    "moreModelsWithCount": "Другие модели ({{total}})",
     "search": "Поиск, например Opus 5.6…",
     "searchAgents": "Поиск агентов…",
     "configure": "Настроить {{agent}}",

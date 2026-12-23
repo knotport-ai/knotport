@@ -659,7 +659,6 @@
     "installAgent": "Install {{agent}}",
     "launchChat": "Launch chat",
     "launchTerminal": "Launch terminal",
-    "moreModelsWithCount": "More models ({{total}})",
     "noChat": "No chat for {{agent}}",
     "noModels": "No models match your search.",
     "noTerminal": "No terminal for {{agent}}",

@@ -8,6 +8,7 @@ import {
   textActionArgumentsOwnEffort
 } from '../../../../shared/agent-launch/picker/agent-launch-picker-text-action'
 import { withLaunchEffortDefault } from './agent-launch-setup-default-effort'
+import { getAgentSessionOptionLaunchCatalog } from '../../../../shared/agent-session/options/agent-session-option-catalog'
 import { translate } from '@/i18n/i18n'
 import { sayAgentSessionFailureTranslated } from '../native-chat/messages/notices/agent-session-failure-words-text'
 import type { Translate } from '@/i18n/use-translate'
@@ -205,7 +206,13 @@ export function agentLaunchSetupCatalogState(
   const hasUsableModels =
     hasModels || Boolean(currentModel && !models.some((model) => model.id === currentModel))
   const catalogPending = !hasUsableModels && entry.catalogRead === 'pending'
-  const settled = !hasUsableModels && !catalogPending
+  // A built-in list known to be short says so until the host's own list replaces it.
+  const partial =
+    hasModels &&
+    entry.catalog.origin === 'unknown' &&
+    getAgentSessionOptionLaunchCatalog(entry.agent)?.modelsArePartial === true
+  const loading = catalogPending || (partial && entry.catalogRead === 'pending')
+  const settled = (partial || !hasUsableModels) && !loading
   const unsupported =
     settled &&
     (entry.catalogRead === 'unsupported' ||
@@ -229,14 +236,14 @@ export function agentLaunchSetupCatalogState(
               )
             : entry.catalog.unavailable ||
                 ((entry.catalog.origin === 'unknown' || entry.catalog.listingInProgress) &&
-                  !hasModels)
+                  (partial || !hasModels))
               ? t('agentPicker.catalogNotLoaded', '{{agent}} models have not loaded.', {
                   agent: entry.label
                 })
               : null
   const commandRefused =
     surface === 'chat' && entry.catalog.unavailable?.reason === 'agentCommandNotRunnable'
-  const catalogMessage = catalogPending
+  const catalogMessage = loading
     ? t('agentPicker.catalogLoading', 'Loading models…')
     : commandRefused
       ? sayAgentSessionFailureTranslated('agentCommandNotRunnable', { agent: entry.label })
@@ -257,22 +264,17 @@ export function agentLaunchSetupCatalogState(
   return { hasModels, catalogPending, catalogMessage, catalogRetryable }
 }
 
-/** Visible model rows, the expanded legacy rows below their toggle, and the model the list starts on. */
+/** Every listed model row, and the model the list starts on. */
 export function agentLaunchSetupModelRows(
   models: readonly AgentPickerModel[],
   currentModel: string | undefined,
   query: string,
-  legacyExpanded: boolean,
   modelInArguments: boolean
 ) {
   type Row = { id: string; label: string; description?: string; unlisted?: true }
   // A hidden row is listed by a matching search, or while it is the current choice.
   const listed = models.filter((model) => !model.hidden || query || model.id === currentModel)
-  // Membership ignores the selection, so picking a model never moves rows in the open list.
-  const folded = (model: AgentPickerModel) => !query && Boolean(model.isLegacy)
-  const rows: Row[] = listed.filter((model) => !folded(model))
-  const legacyRows: Row[] = listed.filter(folded)
-  const shownLegacy = legacyExpanded ? legacyRows : []
+  const rows: Row[] = [...listed]
   // Why one keyed list: when the catalog later lists an unlisted current model, its row keeps
   // its identity, so the highlight stays on it instead of jumping to the first model.
   if (currentModel && !models.some((model) => model.id === currentModel)) {
@@ -280,23 +282,15 @@ export function agentLaunchSetupModelRows(
   }
   // An Arguments-owned text action has no current model row, so it starts on its default as before.
   const start =
-    !modelInArguments && [...rows, ...shownLegacy].some((row) => row.id === currentModel)
-      ? currentModel
-      : undefined
+    !modelInArguments && rows.some((row) => row.id === currentModel) ? currentModel : undefined
   // Why: identical names (one model from two OMP providers) would hide which provider a pick uses.
   const details = nativeChatModelDuplicateNameDetails(
-    [...rows, ...shownLegacy].map((row) => ({
+    rows.map((row) => ({
       value: row.id,
       label: row.label,
       description: row.description
     })),
     (choice) => choice.label
   )
-  return {
-    rows,
-    legacyRows: shownLegacy,
-    legacyCount: legacyRows.length,
-    start,
-    details
-  }
+  return { rows, start, details }
 }

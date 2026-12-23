@@ -46,7 +46,7 @@ function supersededCodexModels(models: readonly ListedModel[]): (model: ListedMo
 
 // Hidden only when the row names the versioned model it runs and is that family's short name
 // (opus → claude-opus-5-5). Other covered names (opusplan) and rows a saved list or older host
-// lists without that proof (opus beside claude-opus-5-5) only fold.
+// lists without that proof (opus beside claude-opus-5-5) only move down.
 function coveredClaudeAliases(models: readonly ListedModel[]): (model: ListedModel) => ModelClass {
   const selfResolved = new Set<string>()
   const versionedFamilies = new Set<string>()
@@ -78,23 +78,25 @@ function claudeVersionedFamily(id: string): string | null {
   return versioned ? `${versioned.family}${versioned.window}` : null
 }
 
-// Covered aliases first: one that names a listed model hides rather than folds.
-function foldedClaudeModels(models: readonly ListedModel[]): (model: ListedModel) => ModelClass {
+// Covered aliases first: one that names a listed model hides rather than moves down.
+function supersededClaudeModels(
+  models: readonly ListedModel[]
+): (model: ListedModel) => ModelClass {
   const aliasClass = coveredClaudeAliases(models)
-  const { folds } = claudeModelLineup(models)
-  return (model) => aliasClass(model) ?? (folds(model.id) ? 'legacy' : null)
+  const { follows } = claudeModelLineup(models)
+  return (model) => aliasClass(model) ?? (follows(model.id) ? 'legacy' : null)
 }
 
 type ModelClass = 'legacy' | 'hidden' | null
 
-/** Rows pickers fold under More models, and rows they list only while one is the current choice. */
+/** Superseded rows, which pickers list after the current ones, and rows they list only while one is the current choice. */
 export type AgentModelClasses = { legacy: ReadonlySet<string>; hidden: ReadonlySet<string> }
 
 const NONE: AgentModelClasses = { legacy: new Set(), hidden: new Set() }
 // Why weak and per list: native chat reclassifies on every streamed render; catalogs are replaced, never mutated.
 const classified = new WeakMap<readonly ListedModel[], Map<string, AgentModelClasses>>()
 
-/** The default and unrecognized ids are never folded or hidden. */
+/** The default and unrecognized ids are never superseded or hidden. */
 export function classifyAgentModels(
   agent: string,
   models: readonly ListedModel[]
@@ -107,7 +109,8 @@ export function classifyAgentModels(
   if (cached) {
     return cached
   }
-  const classOf = agent === 'claude' ? foldedClaudeModels(models) : supersededCodexModels(models)
+  const classOf =
+    agent === 'claude' ? supersededClaudeModels(models) : supersededCodexModels(models)
   const classes = { legacy: new Set<string>(), hidden: new Set<string>() }
   for (const model of models) {
     const modelClass = model.isDefault ? null : classOf(model)
@@ -118,4 +121,23 @@ export function classifyAgentModels(
   byAgent.set(agent, classes)
   classified.set(models, byAgent)
   return classes
+}
+
+/** One flat list for a picker: Claude's current models in listing order, then its superseded ones newest
+ *  first, since its CLI lists Haiku 4.5 above Sonnet 5. Other agents already list newest first. */
+export function orderAgentModels<TModel extends ListedModel>(
+  agent: string,
+  models: readonly TModel[],
+  { legacy }: AgentModelClasses = classifyAgentModels(agent, models)
+): TModel[] {
+  if (agent !== 'claude' || legacy.size === 0) {
+    return [...models]
+  }
+  const version = ({ id }: TModel) => claudeVersionedModel(id)?.version ?? []
+  return [
+    ...models.filter(({ id }) => !legacy.has(id)),
+    ...models
+      .filter(({ id }) => legacy.has(id))
+      .sort((left, right) => compareModelVersions(version(right), version(left)))
+  ]
 }

@@ -24,7 +24,10 @@ import {
 import { AgentChoiceMenu } from './AgentChoiceMenu'
 import { sourceControlActionRouteHint } from './agent-choice-route-hint'
 import { useTranslate } from '@/i18n/use-translate'
-import { classifyAgentModels } from '../../../../../shared/agent-session/options/model-catalog/legacy-agent-models'
+import {
+  classifyAgentModels,
+  orderAgentModels
+} from '../../../../../shared/agent-session/options/model-catalog/legacy-agent-models'
 
 const AGENT_DEFAULT_VALUE = '__agent_default__'
 
@@ -107,9 +110,11 @@ export function AgentChoiceFields({
   const inventory = live ? (menu?.rows ?? agentPickerModels(live)) : (catalog?.models ?? [])
   const classes = classifyAgentModels(agent, inventory)
   // A hidden row stays listed while it is the saved choice.
-  const listedModels = inventory.filter(
-    ({ id }) => !classes.hidden.has(id) || id === selected?.model
-  )
+  const listedModels = orderAgentModels<(typeof inventory)[number]>(
+    agent,
+    inventory,
+    classes
+  ).filter(({ id }) => !classes.hidden.has(id) || id === selected?.model)
   const unlistedModel =
     selected?.model && !(live ? listedModels.some(({ id }) => id === selected.model) : model)
       ? selected.model
@@ -157,11 +162,7 @@ export function AgentChoiceFields({
                 defaultLabels?.model ??
                 t('settings.sourceControl.actionModel.agentDefault', 'Agent default')
             },
-            ...listedModels.map(({ id, label }) => ({
-              value: id,
-              label,
-              legacy: classes.legacy.has(id)
-            })),
+            ...listedModels.map(({ id, label }) => ({ value: id, label })),
             ...(unlistedModel ? [{ value: unlistedModel, label: unlistedModel }] : [])
           ]}
           onChange={(model) => onSelect({ model: model === AGENT_DEFAULT_VALUE ? null : model })}

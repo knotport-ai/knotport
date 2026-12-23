@@ -28,6 +28,7 @@ import type {
 import {
   AGENT_MODEL_CATALOG_FAILURE_TTL_MS,
   AgentModelCatalogFailures,
+  logAgentModelCatalogFailure,
   type AgentModelCatalogFailure
 } from './agent-model-catalog-failures'
 import type { AgentModelCatalogListingWaiters } from './agent-model-catalog-listing-waiters'
@@ -281,6 +282,7 @@ export class AgentModelCatalogStore extends CatalogAccountScopes {
         }
         this.partialAttempts.delete(fingerprint)
         this.probeFailed(fingerprint, agent, error)
+        logAgentModelCatalogFailure(agent, error)
       },
       writeSuccess: (...args) => this.writeSuccess(...args)
     })

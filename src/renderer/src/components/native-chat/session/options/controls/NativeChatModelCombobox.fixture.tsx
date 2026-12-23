@@ -8,12 +8,12 @@ import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 const claudeChoices: SessionOptionSelectChoice[] = [
   { value: 'claude-opus-5', label: 'Opus 5' },
   { value: 'claude-sonnet-5', label: 'Sonnet 5' },
-  { value: 'claude-opus-4-8', label: 'Opus 4.8', legacy: true }
+  { value: 'claude-opus-4-8', label: 'Opus 4.8' }
 ]
 const codexChoices: SessionOptionSelectChoice[] = [
   { value: 'gpt-6.1-sol', label: 'GPT-6.1-Sol' },
   { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
-  { value: 'gpt-6-sol', label: 'GPT-6-Sol', legacy: true }
+  { value: 'gpt-6-sol', label: 'GPT-6-Sol' }
 ]
 
 const noop = () => {}

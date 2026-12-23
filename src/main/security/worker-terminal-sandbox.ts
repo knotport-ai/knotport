@@ -7,8 +7,8 @@ import type { SleepingAgentLaunchConfig } from '../../shared/agent-session/lifec
 import type { AgentPermissionChoice } from '../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { ordinaryWorkerTerminalPermission } from './ordinary-worker-terminal-permissions'
 import {
-  isNativeRestrictedExecution,
-  isVerifiedLocalOwnerExecution
+  isVerifiedLocalOwnerExecution,
+  launchNeedsWorkspaceGuard
 } from './ordinary-owner-authority'
 import { parseAgentCommand } from '../../shared/agent-launch/startup/agent-command-plan'
 import { KNOTPORT_GUARDED_PATH_RESTORE } from '../../shared/shell/launch/knotport-cli-shell-path'
@@ -21,10 +21,8 @@ import {
   ORDINARY_OWNER_ENV_TO_DELETE,
   wrapAgentSpawnWithWorkspaceSandbox
 } from './workspace-sandbox-spawn'
-import {
-  prepareWorkspaceSandbox,
-  requiresPackagedWorkspaceSandbox
-} from './workspace-sandbox-guard'
+import { prepareGuardForLaunch } from './launch-guard-preparation'
+import { requiresPackagedWorkspaceSandbox } from './workspace-sandbox-guard'
 
 /** Wraps a local orchestration worker terminal startup command; never call for human user terminals. */
 export function wrapWorkerTerminalCommandWithWorkspaceSandbox(input: {
@@ -110,8 +108,8 @@ export async function withOrchestrationWorkerTerminalSandbox<
   if (!launch.command || launch.launchSource !== 'orchestration' || isRemote) {
     return launch
   }
-  const ownerExecution = isVerifiedLocalOwnerExecution(sandbox)
-  if (ownerExecution || isNativeRestrictedExecution(sandbox)) {
+  if (!launchNeedsWorkspaceGuard(sandbox)) {
+    const ownerExecution = isVerifiedLocalOwnerExecution(sandbox)
     const mode = ordinaryWorkerTerminalPermission(
       agent,
       launch.launchConfig,
@@ -141,7 +139,7 @@ export async function withOrchestrationWorkerTerminalSandbox<
         : {})
     }
   }
-  await prepareWorkspaceSandbox(platform)
+  await prepareGuardForLaunch(sandbox, platform)
   const program =
     agent &&
     parseAgentCommand(

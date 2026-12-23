@@ -14,7 +14,11 @@ const AGY_LISTING = [
       id === 'gemini-4-carbon' ? ['medium', 'high', 'low'] : ['high', 'xhigh', 'medium', 'low']
     return levels.map((effort) => `${id}-${effort}\t${label} (${effort})`)
   })
-  .concat('gemini-future\tGemini Future', 'gemini-pro-orchestrator-neon\tOrchestrator (Neon)')
+  .concat(
+    'gemini-future\tGemini Future',
+    'gemini-pro-orchestrator-neon\tOrchestrator (Neon)',
+    'gemini-pro-orchestrator-carbon\tOrchestrator (Carbon)'
+  )
   .join('\n')
 
 it('keeps the Antigravity CLI order and displays only the effort variants each family lists', () => {
@@ -30,7 +34,8 @@ it('keeps the Antigravity CLI order and displays only the effort variants each f
     ['gemini-helium', 'Gemini Helium', ['low', 'medium', 'high', 'xhigh']],
     ['gemini-4-hydrogen', 'Gemini Hydrogen', ['low', 'medium', 'high', 'xhigh']],
     ['gemini-future', 'Gemini Future', []],
-    ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)', []]
+    ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)', []],
+    ['gemini-pro-orchestrator-carbon', 'Orchestrator (Carbon)', []]
   ])
 })
 
@@ -61,7 +66,8 @@ it('fills missing models and unobserved efforts without overriding the session m
     'gemini-4-neon',
     'gemini-4-hydrogen',
     'gemini-future',
-    'gemini-pro-orchestrator-neon'
+    'gemini-pro-orchestrator-neon',
+    'gemini-pro-orchestrator-carbon'
   ])
   expect(result[0].efforts.map(({ value }) => value)).toEqual(['low', 'medium', 'high', 'xhigh'])
   expect(result[0].effortsKnown).toBeUndefined()

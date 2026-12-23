@@ -102,6 +102,7 @@ function antigravityFallbackModel(
 
 export const ANTIGRAVITY_SESSION_OPTION_CATALOG: AgentSessionOptionCatalog = {
   supportsWorkerLaunchPreferences: true,
+  modelsArePartial: true,
   // Only models available on every Google plan belong in the fallback. Discovery supplies the
   // account's current choices, including paid, Enterprise, and custom gateway models.
   models: [

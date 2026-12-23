@@ -2,8 +2,8 @@ import {
   workerResume,
   type WorkerCustody
 } from '../../orchestration/workers/launch/worker-resume-custody'
-import { isVerifiedLocalOwnerExecution } from '../../../security/ordinary-owner-authority'
-import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
+import { launchNeedsWorkspaceGuard } from '../../../security/ordinary-owner-authority'
+import { prepareGuardForLaunch } from '../../../security/launch-guard-preparation'
 import { prepareSandboxDirectories } from '../../../security/owner-host-writable-roots'
 import { wrapWorkerTerminalCommandWithWorkspaceSandbox } from '../../../security/worker-terminal-sandbox'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
@@ -196,8 +196,8 @@ export abstract class KnotportRuntimeWithAgentSessionResumeOwnership extends Kno
       actsFor: 'owner',
       githubWorkerDispatch: true
     } as const
-    if (!isVerifiedLocalOwnerExecution(sandbox)) {
-      await prepareWorkspaceSandbox()
+    if (launchNeedsWorkspaceGuard(sandbox)) {
+      await prepareGuardForLaunch(sandbox)
       await prepareSandboxDirectories(sandbox, resume.env ?? {})
     }
     const wrapped = wrapWorkerTerminalCommandWithWorkspaceSandbox({

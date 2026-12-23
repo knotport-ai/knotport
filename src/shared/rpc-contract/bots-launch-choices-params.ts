@@ -23,8 +23,6 @@ export type BotLaunchChoiceModel = {
   label: string
   /** The model a chat starts on when the launch names none. */
   isDefault?: true
-  /** An older model the desktop folds under its other models. */
-  isLegacy?: true
   /** The reasoning efforts a bot's chats may pick on this model, in menu order; none when it offers
    *  no choice. Saved as the launch's `options.effort`. */
   efforts: string[]

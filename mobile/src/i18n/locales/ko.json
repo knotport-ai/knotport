@@ -1041,8 +1041,6 @@
     "sessionOptionRows": {
       "defaultMarker": "기본값",
       "notReportedMarker": "보고되지 않음",
-      "moreModels": "모델 더 보기",
-      "fewerModels": "모델 간단히 보기",
       "permissionModesNeedNewerKnotport": "여기의 모든 채팅은 같은 권한을 사용합니다. 채팅마다 모드를 선택하려면 더 최신 버전이 필요합니다."
     },
     "stopButton": {

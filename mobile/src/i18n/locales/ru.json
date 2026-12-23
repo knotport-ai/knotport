@@ -677,8 +677,6 @@
     "sessionOptionRows": {
       "defaultMarker": "По умолчанию",
       "notReportedMarker": "Нет данных",
-      "moreModels": "Другие модели",
-      "fewerModels": "Меньше моделей",
       "permissionModesNeedNewerKnotport": "Все чаты здесь используют одни и те же разрешения. Чтобы выбирать режим для каждого чата, нужна более новая версия."
     },
     "stopButton": {

@@ -13,8 +13,7 @@ import { withLostProviderOutcome } from '../../provider-process/provider-process
 import { agentSessionFailureFact } from '../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../shared/agent-session/failures/agent-session-failure-words'
 import { recoverHiddenProbeCwd } from '../../lib/hidden-probe-cwd'
-import { ordinaryOwnerBuild } from '../../security/ordinary-owner-authority'
-import { prepareWorkspaceSandbox } from '../../security/workspace-sandbox-guard'
+import { prepareGuardForLaunch } from '../../security/launch-guard-preparation'
 
 // Allow cold network-backed listings; timed-out pickers retain their existing catalog.
 export const AGENT_MODEL_CATALOG_PROBE_TIMEOUT_MS = 15_000
@@ -251,9 +250,7 @@ export async function runAgentModelCatalogSession<C extends AgentModelCatalogPro
     signal?: AbortSignal
   }
 ): Promise<T> {
-  if (!ordinaryOwnerBuild()) {
-    await prepareWorkspaceSandbox()
-  }
+  await prepareGuardForLaunch()
   const timeoutMs =
     options.timeoutMs === undefined ? AGENT_MODEL_CATALOG_PROBE_TIMEOUT_MS : options.timeoutMs
   throwIfStopped(options.signal, options.label)

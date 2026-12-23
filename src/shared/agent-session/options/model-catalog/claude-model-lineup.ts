@@ -3,8 +3,8 @@ import { compareModelVersions } from './model-version-comparison'
 // The families Claude's own picker leads with, in its order. Versions stay out of it, so a host
 // with an older CLI leads with the newest models that CLI lists.
 const LEAD_FAMILIES = ['opus', 'fable', 'sonnet']
-/** Current, but folded while a lead model is listed. Other families (mythos) follow the leads. */
-const FOLDED_FAMILY = 'haiku'
+/** Current, but listed with the superseded models while a lead model is listed. Other families (mythos) follow the leads. */
+const FOLLOWING_FAMILY = 'haiku'
 
 const CLAUDE_ALIAS_ID = /^([a-z]+)(\[1m\])?$/
 // A trailing eight-digit part is a release date, not a version.
@@ -29,11 +29,11 @@ export function claudeVersionedModel(id: string): ClaudeVersionedModel | null {
 export type ClaudeModelLineup = {
   /** Place among the lead models; every other row shares the place after them. */
   place: (id: string) => number
-  /** Superseded in its family, or a current model of the folded family. */
-  folds: (id: string) => boolean
+  /** Superseded in its family, or a current model of the following family. */
+  follows: (id: string) => boolean
 }
 
-/** Unrecognized ids (gateway and provider routes) follow the leads and never fold. */
+/** Unrecognized ids (gateway and provider routes) follow the leads and are never superseded. */
 export function claudeModelLineup(models: readonly { id: string }[]): ClaudeModelLineup {
   const newest = new Map<string, number[]>()
   for (const { id } of models) {
@@ -62,11 +62,11 @@ export function claudeModelLineup(models: readonly { id: string }[]): ClaudeMode
   const hasLead = models.some(({ id }) => place(id) < LEAD_FAMILIES.length)
   return {
     place,
-    folds: (id) => {
+    follows: (id) => {
       const own = claudeVersionedModel(id)
       return (
         (own !== null && superseded(own)) ||
-        (hasLead && (own ?? claudeModelAlias(id))?.family === FOLDED_FAMILY)
+        (hasLead && (own ?? claudeModelAlias(id))?.family === FOLLOWING_FAMILY)
       )
     }
   }

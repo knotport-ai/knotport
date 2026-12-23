@@ -1,10 +1,6 @@
 import { createAcpAgentConnection } from '../../process/acp-agent-connection'
 import { acpSpawnStorage } from './acp-spawn-storage'
-import {
-  isNativeRestrictedExecution,
-  isVerifiedLocalOwnerExecution
-} from '../../../security/ordinary-owner-authority'
-import { prepareWorkspaceSandbox } from '../../../security/workspace-sandbox-guard'
+import { prepareGuardForLaunch } from '../../../security/launch-guard-preparation'
 import { directProviderSpawnAdmission } from '../../../provider-relay/provider-relay-route'
 import {
   directBrokerToolsKey,
@@ -60,12 +56,7 @@ export async function spawnAcpStructuredConnection(input: AcpSpawnInput): Promis
       closedBeforeSpawn()
     },
     async (releaseWindow, handoff) => {
-      if (
-        !isVerifiedLocalOwnerExecution(launch.sandbox) &&
-        !isNativeRestrictedExecution(launch.sandbox)
-      ) {
-        await prepareWorkspaceSandbox()
-      }
+      await prepareGuardForLaunch(launch.sandbox)
       const store = useSharedServer ? undefined : await storage.prepare(accountHome)
       const admit = directProviderSpawnAdmission()
       const resolveProcessCwd = () =>

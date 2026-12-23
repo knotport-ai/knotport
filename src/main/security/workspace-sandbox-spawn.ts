@@ -1,6 +1,6 @@
 import {
-  isNativeRestrictedExecution,
-  isVerifiedLocalOwnerExecution
+  isVerifiedLocalOwnerExecution,
+  launchNeedsWorkspaceGuard
 } from './ordinary-owner-authority'
 import { recordLaunchReadScope, recordNativeRestrictedReadScope } from './session-read-scope'
 import { restrictedAgentSpawn } from './restricted-agent-spawn'
@@ -34,9 +34,12 @@ export function wrapAgentSpawnWithWorkspaceSandbox(input: WrapAgentSpawnInput): 
     const baseEnv = definedEnvRecord(input.env)
     return recordLaunchReadScope(input, spawnOrdinaryOwner(input, baseEnv))
   }
-  if (isNativeRestrictedExecution(input)) {
-    recordNativeRestrictedReadScope(input)
-    return spawnNativeRestricted(input, definedEnvRecord(input.env))
+  if (launchNeedsWorkspaceGuard(input)) {
+    return recordLaunchReadScope(input, restrictedAgentSpawn(input, platform))
   }
-  return recordLaunchReadScope(input, restrictedAgentSpawn(input, platform))
+  // Someone else's turn, a tainted session such as a bot handoff, a worker, an unattended project
+  // chat, or a probe with no recorded identity. It gains no owner authority: the session's recorded
+  // identity and taint still decide what the host answers and which actions wait for the owner.
+  recordNativeRestrictedReadScope(input)
+  return spawnNativeRestricted(input, definedEnvRecord(input.env))
 }
