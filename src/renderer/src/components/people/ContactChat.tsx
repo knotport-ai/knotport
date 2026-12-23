@@ -23,7 +23,7 @@ import {
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
-import { ContactChatTranscriptBody } from './ContactChatTranscriptScroll'
+import { ContactChatTranscriptBody } from './ContactChatTranscriptBody'
 import { useProvideComposerBotMention } from '../conversations/composer-bot-mention'
 import { useConversationMessageTarget } from '../conversations/conversation-open-target'
 import { ContactChatComposer, ContactChatHeader } from './ContactChatHeader'

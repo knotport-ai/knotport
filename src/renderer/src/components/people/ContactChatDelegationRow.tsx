@@ -4,6 +4,7 @@ import type {
   DirectConversationView,
   MessageView
 } from '../../../../shared/conversations/chat-view'
+import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { groupBotAvatarSrc } from '../bots/BotGroupMosaic'
 import {
@@ -14,6 +15,18 @@ import { delegationItemNumbers } from '../conversations/delegation-item-numbers'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import { DirectDiscussionCard } from './delegations/DirectDiscussionCard'
 import type { ContactView } from './people-view-model'
+
+/** The delegation a message opened, or undefined when it has not loaded and the row stays empty. */
+export function directDelegationOf(
+  message: MessageView,
+  { byOriginMessageId, delegations }: ConversationDelegationsState
+): DelegationView | undefined {
+  const id = message.metadata?.delegation_id
+  return (
+    (message.serverId ? byOriginMessageId.get(message.serverId) : undefined) ??
+    (typeof id === 'string' ? delegations.find((delegation) => delegation.id === id) : undefined)
+  )
+}
 
 export function ContactChatDelegationRow({
   message,
@@ -32,13 +45,7 @@ export function ContactChatDelegationRow({
   if (message.kind !== 'delegation') {
     return null
   }
-  const delegationIdFromMeta =
-    typeof message.metadata?.delegation_id === 'string' ? message.metadata.delegation_id : null
-  const delegation =
-    (message.serverId ? delegations.byOriginMessageId.get(message.serverId) : undefined) ??
-    (delegationIdFromMeta
-      ? delegations.delegations.find((d) => d.id === delegationIdFromMeta)
-      : undefined)
+  const delegation = directDelegationOf(message, delegations)
   if (!delegation) {
     return null
   }
@@ -73,19 +80,21 @@ export function ContactChatDelegationRow({
 
   if (delegation.discussion && delegation.fromBotId && delegation.toBotId) {
     return (
-      <DirectDiscussionCard
-        delegation={delegation}
-        number={delegationItemNumbers(delegations.delegations).get(delegation.id) ?? 0}
-        conversation={conversation}
-        accountId={accountId}
-        person={person}
-        botDisplay={(botId, ownerAccountId) => resolve('bot', ownerAccountId, botId)}
-      />
+      <div data-group-rail-anchor={message.clientId}>
+        <DirectDiscussionCard
+          delegation={delegation}
+          number={delegationItemNumbers(delegations.delegations).get(delegation.id) ?? 0}
+          conversation={conversation}
+          accountId={accountId}
+          person={person}
+          botDisplay={(botId, ownerAccountId) => resolve('bot', ownerAccountId, botId)}
+        />
+      </div>
     )
   }
 
   return (
-    <div className="py-1.5">
+    <div data-group-rail-anchor={message.clientId} className="py-1.5">
       <InlineDelegationBlock
         delegation={delegation}
         conversationKind="direct"

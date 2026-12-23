@@ -27,10 +27,17 @@ export const GROUP_RAIL_MAX_TICKS = 20
 export const GROUP_RAIL_TICK_PITCH_PX = 11
 const GROUP_RAIL_MIN_TICKS = 3
 const GROUP_RAIL_MAX_HEIGHT_SHARE = 0.7
+/** The rail is centered, so this much stays free above it for the chat's floating actions. */
+const GROUP_RAIL_HEADER_CLEARANCE_PX = 48
+const GROUP_RAIL_LIST_TRIGGER_PX = 24
 const GROUP_RAIL_PREVIEW_MAX_CHARS = 200
 
 export function groupRailTickCapacity(listHeight: number): number {
-  const fit = Math.floor((listHeight * GROUP_RAIL_MAX_HEIGHT_SHARE) / GROUP_RAIL_TICK_PITCH_PX)
+  const height = Math.min(
+    listHeight * GROUP_RAIL_MAX_HEIGHT_SHARE,
+    listHeight - 2 * GROUP_RAIL_HEADER_CLEARANCE_PX - GROUP_RAIL_LIST_TRIGGER_PX
+  )
+  const fit = Math.floor(height / GROUP_RAIL_TICK_PITCH_PX)
   return Math.min(GROUP_RAIL_MAX_TICKS, Math.max(GROUP_RAIL_MIN_TICKS, fit))
 }
 

@@ -1,20 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
-import {
-  GROUP_RAIL_MAX_TICKS,
-  groupRailTickCapacity,
-  type GroupMessageRailItem
-} from './group-message-rail-types'
+import type { GroupMessageRailItem } from './group-message-rail-types'
 import { buildGroupSenderColorMap, type GroupRailSenderColor } from './group-rail-sender-color'
 import {
   findActiveVirtualizedRailId,
   type VirtualizedGroupRailAdapter
 } from './group-message-rail-virtual'
+import { useGroupRailFit } from './use-group-rail-fit'
 
 export type { VirtualizedGroupRailAdapter }
 
-export const GROUP_RAIL_MIN_WIDTH_PX = 512
+/** Fewer messages than this need no map, even when they overflow the pane. */
+export const GROUP_RAIL_MIN_ITEMS = 3
 const GROUP_RAIL_IDLE_MS = 60
 const GROUP_RAIL_JUMP_LOCK_MS = 450
 const GROUP_RAIL_FLASH_MS = 1200
@@ -74,6 +71,7 @@ export type GroupMessageRailState = {
   maxTicks: number
   listMode: boolean
   activeId: string | null
+  /** The pane is wide enough for the rail; its gutter depends on this alone, so text never shifts. */
   wideEnough: boolean
   visible: boolean
   previewId: string | null
@@ -97,8 +95,7 @@ export function useGroupMessageRail({
   virtualizedRail?: VirtualizedGroupRailAdapter | null
 }): GroupMessageRailState {
   const [activeId, setActiveId] = useState<string | null>(() => items.at(-1)?.id ?? null)
-  const [wideEnough, setWideEnough] = useState(true)
-  const [maxTicks, setMaxTicks] = useState(GROUP_RAIL_MAX_TICKS)
+  const { wideEnough, scrollable, maxTicks } = useGroupRailFit(scrollRef)
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
 
@@ -199,30 +196,6 @@ export function useGroupMessageRail({
     readActiveId()
   }, [items, readActiveId])
 
-  useLayoutEffect(() => {
-    const element = scrollRef.current
-    if (!element || typeof ResizeObserver === 'undefined') {
-      return
-    }
-    const apply = (width: number, height: number): void => {
-      if (width <= 0 || height <= 0) {
-        return
-      }
-      const nextWide = width >= GROUP_RAIL_MIN_WIDTH_PX
-      const nextTicks = groupRailTickCapacity(height)
-      setWideEnough((prev) => (prev === nextWide ? prev : nextWide))
-      setMaxTicks((prev) => (prev === nextTicks ? prev : nextTicks))
-    }
-    const observer = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect
-      if (rect) {
-        flushSync(() => apply(rect.width, rect.height))
-      }
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [scrollRef])
-
   const onActivate = useCallback((id: string) => {
     jumpLockUntilRef.current = Date.now() + GROUP_RAIL_JUMP_LOCK_MS
     setActiveId(id)
@@ -284,7 +257,7 @@ export function useGroupMessageRail({
       listMode: items.length > maxTicks,
       activeId,
       wideEnough,
-      visible: wideEnough && items.length > 0,
+      visible: wideEnough && scrollable && items.length >= GROUP_RAIL_MIN_ITEMS,
       previewId,
       focusId,
       colorMap,
@@ -293,6 +266,17 @@ export function useGroupMessageRail({
       onPreview: setPreviewId,
       jumpToItem
     }),
-    [items, maxTicks, activeId, wideEnough, previewId, focusId, colorMap, onActivate, jumpToItem]
+    [
+      items,
+      maxTicks,
+      activeId,
+      wideEnough,
+      scrollable,
+      previewId,
+      focusId,
+      colorMap,
+      onActivate,
+      jumpToItem
+    ]
   )
 }

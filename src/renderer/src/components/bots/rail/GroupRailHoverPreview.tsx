@@ -14,6 +14,7 @@ export function GroupRailHoverPreview({
 }): React.JSX.Element {
   const t = useTranslate()
   const color = getGroupSenderColor(item.senderId, item.senderRole, colorMap)
+  const you = t('people.chat.you', 'You')
   const emptyMessageLabel = t('components.native-chat.railEmptyMessage', 'Message')
   const botRequestBadge = t('bots.groups.rail.botRequestBadge', 'Bot request')
   const delegationBadge = t('bots.groups.rail.delegationBadge', 'Delegation')
@@ -26,7 +27,9 @@ export function GroupRailHoverPreview({
         <span className="truncate text-xs font-medium text-muted-foreground">
           {item.senderName}
         </span>
-        {item.isSelf ? <Badge variant="compactMuted">{t('people.chat.you', 'You')}</Badge> : null}
+        {item.isSelf && item.senderName !== you ? (
+          <Badge variant="compactMuted">{you}</Badge>
+        ) : null}
         {badge ? (
           <Badge variant="compactOutline" className="ml-auto max-w-28 shrink-0">
             <span className="truncate">{badge}</span>

@@ -29470,6 +29470,11 @@
       "botSyncSigningKeyUnavailable": "Couldn’t unlock this computer’s signing key for cloud sync.",
       "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
       "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access.",
+      "rail": {
+        "railLabel": "Chat messages",
+        "openListLabel": "Browse messages",
+        "filterPlaceholder": "Filter messages"
+      },
       "disclosure": {
         "reasons": {
           "internalMarkup": "internal instructions",

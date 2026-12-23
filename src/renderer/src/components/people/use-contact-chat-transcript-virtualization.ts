@@ -16,6 +16,7 @@ import {
   type MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { useVirtualizedRailAdapter } from '../bots/rail/group-message-rail-virtual'
 import {
   partitionAnchoredAgentRuns,
   sortTranscriptMessagesChronologically
@@ -176,6 +177,12 @@ export function useContactChatTranscriptVirtualization({
     }
   }, [revealMessage, transcriptControlRef, transcriptWindow.virtualized])
 
+  const virtualizedRail = useVirtualizedRailAdapter(
+    transcriptWindow,
+    slotIndexByMessageId,
+    revealMessage
+  )
+
   return {
     cancelReveal,
     visibleMessages,
@@ -189,6 +196,7 @@ export function useContactChatTranscriptVirtualization({
     slots,
     transcriptWindow,
     revealMessage,
+    virtualizedRail,
     hasActiveSelection: selection.hasActiveSelection
   }
 }
