@@ -495,7 +495,7 @@ describe('SharedBotApprovalCard and inline approval integration', () => {
     })
   })
 
-  it('submits Approve & run with private guidance on Enter and renders handoff subtitle for peer bots', async () => {
+  it('never decides on Enter in the private guidance, only on a button, for a peer bot handoff', async () => {
     const onRespond = vi.fn(async () => ({ ok: true as const }))
     const approval = makeApproval({
       kind: 'non_owner_request',
@@ -515,9 +515,15 @@ describe('SharedBotApprovalCard and inline approval integration', () => {
     const guidanceInput = screen.getByPlaceholderText(
       'Add private instructions for Remember anything (optional)…'
     )
-    fireEvent.change(guidanceInput, { target: { value: 'Only report p95 latency.' } })
-    fireEvent.keyDown(guidanceInput, { key: 'Enter' })
+    for (const value of ['不同意', 'Only report p95 latency.']) {
+      fireEvent.change(guidanceInput, { target: { value } })
+      // False would mean the card took the key for itself.
+      expect(fireEvent.keyDown(guidanceInput, { key: 'Enter' })).toBe(true)
+    }
+    expect(guidanceInput.closest('form')).toBeNull()
+    expect(onRespond).not.toHaveBeenCalled()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Approve & run' }))
     await waitFor(() => {
       expect(onRespond).toHaveBeenCalledWith({
         sessionId: 'bot-group-member-session-1',

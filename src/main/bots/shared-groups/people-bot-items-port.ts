@@ -74,10 +74,7 @@ export function createRuntimeBotItemsPort(
         return () => {}
       }
       let live = true
-      const stop = access.host.people.ownerWatch.onChanged((uids) => {
-        if (!live || !uids.includes(itemUid)) {
-          return
-        }
+      const check = (): void => {
         void Promise.all([
           access.store.events(itemUid, afterEventId ?? 0, 20),
           access.store.get(itemUid)
@@ -86,30 +83,43 @@ export function createRuntimeBotItemsPort(
             if (!live) {
               return
             }
-            const reply = events.find(
-              (event) =>
-                event.actor.kind === 'owner' &&
-                event.kind === 'commented' &&
-                typeof event.data.text === 'string' &&
-                event.data.text.trim()
-            )
-            if (reply) {
-              live = false
-              void access.store.markMailSent([reply.id]).catch(() => undefined)
-              onResponse({ text: String(reply.data.text) })
-            } else if (
+            if (
               record?.status === 'canceled' ||
-              // Dismissed, the request takes no answer: it ends as a canceled one does.
+              // Dismissed, the request takes no answer: it ends as a canceled one does. Read before any
+              // reply, so a closed request is neither approved nor asked again.
               events.some(
                 (event) => event.actor.kind === 'owner' && event.data.cause === 'dismissed'
               )
             ) {
               live = false
               onResponse({ canceled: true })
+              return
+            }
+            const reply = events.find(
+              (event) =>
+                event.actor.kind === 'owner' &&
+                event.kind === 'commented' &&
+                // A plain comment answers no question.
+                event.data.plain !== true &&
+                typeof event.data.text === 'string'
+            )
+            if (reply) {
+              live = false
+              void access.store.markMailSent([reply.id]).catch(() => undefined)
+              onResponse({ eventId: reply.id, text: String(reply.data.text) })
             }
           })
           .catch(() => undefined)
+      }
+      const stop = access.host.people.ownerWatch.onChanged((uids) => {
+        if (live && uids.includes(itemUid)) {
+          check()
+        }
       })
+      // A reply can land before the watch starts, as one does while the owner is being asked again.
+      if (afterEventId != null) {
+        check()
+      }
       return () => {
         live = false
         stop()

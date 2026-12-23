@@ -2,6 +2,7 @@
 // Pauses untrusted external requests in `Needs you` BEFORE execution starts, racing
 // inline `SharedBotApprovalCard` responses against direct replies on the `Needs you` Bot Item.
 import type { Bot } from '../../../shared/bot-types'
+import type { SharedBotNonOwnerDecision } from '../../../shared/bots/shared-bot-pending-approvals'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import { isUcpTriggerKind, type ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
@@ -13,10 +14,12 @@ import {
   type SharedBotPendingApprovalRegistry
 } from './shared-bot-pending-approvals'
 import type { RunHeartbeatController } from './shared-group-bot-heartbeat'
-import type {
-  BotItemOwnerResponseEvent,
-  SharedGroupBotItemProjector,
-  SharedGroupBotItemsPort
+import {
+  NEEDS_OWNER_QUESTION_MAX,
+  truncateLine,
+  type BotItemOwnerResponseEvent,
+  type SharedGroupBotItemProjector,
+  type SharedGroupBotItemsPort
 } from './shared-group-bot-item-projector'
 import type {
   SharedConversationContextSnapshot,
@@ -66,6 +69,7 @@ export type AwaitNonOwnerPreExecutionApprovalArgs = {
   approvalRegistry?: SharedBotPendingApprovalRegistry
   signal: AbortSignal
   now?: () => number
+  /** Puts the question on the owner's Item, and again after a reply that decided nothing. */
   onPausedForApproval?: (args: {
     question: string
     options: readonly string[]
@@ -74,36 +78,55 @@ export type AwaitNonOwnerPreExecutionApprovalArgs = {
   watchItemOwnerResponse?: SharedGroupBotItemsPort['watchOwnerResponse']
 }
 
-function stripQuestionPrefix(text: string): string {
-  const arrowIndex = text.lastIndexOf(' → ')
-  if (arrowIndex !== -1) {
-    return text.slice(arrowIndex + 3).trim()
-  }
-  return text.trim()
+const UNDECIDED_REPLY_NOTE = `Your reply did not approve or decline this request, so nothing has run. Choose ${PRE_EXEC_APPROVE_LABEL}, ${PRE_EXEC_ALWAYS_TRUST_LABEL}, or ${PRE_EXEC_DECLINE_LABEL}. To add private instructions, reply "${PRE_EXEC_APPROVE_LABEL}" and write them on the next line.`
+
+const DECISION_BY_ANSWER: ReadonlyMap<string, SharedBotNonOwnerDecision> = new Map([
+  ['approve & run', 'approve'],
+  ['approve and run', 'approve'],
+  ['always trust', 'approve_and_trust'],
+  ['decline', 'deny'],
+  ['deny', 'deny'],
+  ['cancel', 'deny']
+])
+
+function decisionIn(line: string): SharedBotNonOwnerDecision | undefined {
+  return DECISION_BY_ANSWER.get(line.replace(/\s+/g, ' ').trim().toLowerCase())
 }
 
-/** Interprets an owner's quick-reply pick, custom free-text guidance, or cancel on a `Needs you` Item. */
+/** Drops the asked question only: any other "… → Approve & run" is the owner quoting something. */
+function stripQuestionPrefix(text: string, question: string | undefined): string {
+  if (!question) {
+    return text
+  }
+  const prefix = `${truncateLine(question, NEEDS_OWNER_QUESTION_MAX)} →`
+  return text.startsWith(prefix) ? text.slice(prefix.length).trim() : text
+}
+
+/**
+ * Reads the owner's reply on a `Needs you` Item. Only an exact choice decides: it stands alone, or on the
+ * first line with private guidance below it. Anything else is null, and the request keeps waiting.
+ */
 export function parseBotItemOwnerReply(
-  event: BotItemOwnerResponseEvent
+  event: BotItemOwnerResponseEvent,
+  question?: string
 ): NonOwnerPreExecutionResponse | null {
   if (event.canceled) {
     return { decision: 'deny' }
   }
-  const raw = event.text?.trim() ?? ''
-  if (!raw) {
+  const [choice = '', ...rest] = stripQuestionPrefix(event.text?.trim() ?? '', question).split('\n')
+  const decision = decisionIn(choice)
+  if (!decision) {
     return null
   }
-  const normalized = stripQuestionPrefix(raw).toLowerCase()
-  if (normalized === 'decline') {
-    return { decision: 'deny' }
+  const guidance = rest.join('\n').trim()
+  if (!guidance) {
+    return { decision }
   }
-  if (normalized === 'always trust' || normalized.startsWith('always trust ')) {
-    return { decision: 'approve_and_trust' }
+  // Permanent trust takes no note, and a second choice below the first leaves the answer unclear.
+  if (decision === 'approve_and_trust' || rest.some((line) => decisionIn(line))) {
+    return null
   }
-  if (normalized === 'approve & run' || normalized === 'approve and run') {
-    return { decision: 'approve' }
-  }
-  return { decision: 'approve', guidance: raw }
+  return { decision, guidance }
 }
 
 export function buildPreExecutionQuestion(
@@ -177,7 +200,15 @@ export async function awaitNonOwnerPreExecutionApproval(
     itemUid,
     questionEventId: pausedMeta?.questionEventId ?? null,
     watchItemOwnerResponse: args.watchItemOwnerResponse,
-    parseItemReply: parseBotItemOwnerReply
+    parseItemReply: (event) => parseBotItemOwnerReply(event, question),
+    // Any reply takes the Item out of `Needs you`, so one that decided nothing asks again.
+    onUndecidedItemReply: async () => {
+      await args.onPausedForApproval?.({
+        question,
+        options: PRE_EXEC_QUICK_REPLY_OPTIONS,
+        context: `${UNDECIDED_REPLY_NOTE}\n\n${requestPreview}`
+      })
+    }
   })
 
   if (settlement.kind !== 'response' || args.signal.aborted) {

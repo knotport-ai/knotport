@@ -159,8 +159,8 @@ export class PeopleService {
     this.ports.onSelfProfileUpdated?.(profile)
   }
 
-  sharedAboutForContact = (owner: AccountId, recipient: AccountId): string | null =>
-    this.run?.sharedAboutForContact(owner, recipient) ?? null
+  sharedProfileForContact = (owner: AccountId, recipient: AccountId) =>
+    this.run?.sharedProfileForContact(owner, recipient) ?? null
 
   sendRequest(to: AccountId, note: string | null): Promise<PeopleResult<SentContactRequest>> {
     return this.withRun((run) =>

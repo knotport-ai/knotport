@@ -155,7 +155,7 @@ export async function gatePrivateBotNonOwnerTurn(args: {
       let questionEventId: number | null = null
       let itemNumber: number | null = null
       if (projector) {
-        itemUid = await projector.startRunItem({
+        itemUid ??= await projector.startRunItem({
           botId,
           sessionId: args.turnCtx.sessionId,
           conversationId: args.turnCtx.conversationId,
