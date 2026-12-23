@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { cn } from '@/lib/class-names'
 import { Badge } from '@/components/ui/badge'
+import { NATIVE_CHAT_PILL_LABEL } from '../../messages/events/native-chat-inline-chip'
 
 export function NativeChatPromptPill({
   icon: Icon,
@@ -41,15 +43,18 @@ export function NativeChatPromptPill({
     >
       {spokenLabel ? <span className="sr-only">{spokenLabel}</span> : null}
       {avatar ? (
-        // Out of flow in an icon-sized box, so the pill sits on the baseline an icon pill does
-        // whether the avatar is a picture or text (an emoji or initial); it overhangs by 1px.
+        // Out of flow in an icon-sized box, so a picture or text avatar (an emoji or initial) leaves
+        // the pill's height as an icon does; it overhangs by 1px.
         <span aria-hidden="true" className="relative mx-px size-3 shrink-0">
           <span className="absolute -inset-px flex">{avatar}</span>
         </span>
       ) : (
         <Icon aria-hidden="true" />
       )}
-      <span aria-hidden={hidden} className={detail === undefined ? 'truncate' : 'shrink-0'}>
+      <span
+        aria-hidden={hidden}
+        className={cn(NATIVE_CHAT_PILL_LABEL, detail !== undefined && 'shrink-0')}
+      >
         {label}
       </span>
       {detail === undefined ? null : (

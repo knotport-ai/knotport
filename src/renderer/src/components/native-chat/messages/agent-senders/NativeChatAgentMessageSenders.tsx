@@ -14,6 +14,7 @@ import {
 import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import {
   NATIVE_CHAT_INLINE_CHIP,
+  NATIVE_CHAT_PILL_LABEL,
   NATIVE_CHAT_INLINE_NAME,
   NATIVE_CHAT_READABLE_SHARE
 } from '../events/native-chat-inline-chip'
@@ -162,7 +163,7 @@ function SenderName({
         void openAgentMessageSender(from, sender, chatWorktreeId, target, dispatchId, name)
       }
     >
-      <span className="min-w-0 truncate">{label}</span>
+      <span className={NATIVE_CHAT_PILL_LABEL}>{label}</span>
       {!queued ? <ArrowUpRight className="size-3" aria-hidden /> : null}
     </Button>
   )
@@ -317,7 +318,7 @@ export function SenderChip({
           void openAgentMessageSender(from, sender, chatWorktreeId, target, dispatchId, name)
         }
       >
-        <span className="min-w-0 truncate">{label}</span>
+        <span className={NATIVE_CHAT_PILL_LABEL}>{label}</span>
       </button>
     </SenderTooltip>
   )

@@ -14,6 +14,7 @@ import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
+import { NATIVE_CHAT_PILL_LABEL } from '../messages/events/native-chat-inline-chip'
 import type {
   NativeChatApprovalRecordLine,
   NativeChatApprovalRecordTone
@@ -28,9 +29,9 @@ const TONE_ICON: Record<NativeChatApprovalRecordTone, typeof ShieldCheck> = {
 
 function ToolChip({ children }: { children?: React.ReactNode }): React.JSX.Element {
   return (
-    <span className="inline-flex max-w-[16rem] items-center gap-1 rounded-md bg-chat-foreground/5 px-1.5 align-middle text-xs leading-5 text-chat-foreground">
+    <span className="inline-flex max-w-[16rem] items-center gap-1 rounded-md bg-chat-foreground/5 px-1.5 align-baseline text-xs leading-5 text-chat-foreground">
       <SquareTerminal className="size-3 shrink-0" aria-hidden />
-      <span className="min-w-0 truncate">{children}</span>
+      <span className={NATIVE_CHAT_PILL_LABEL}>{children}</span>
     </span>
   )
 }
