@@ -52,12 +52,35 @@ describe('p2p endpoint identity & safety fingerprints', () => {
       deriveSafetyHexFingerprint(bobEd.publicKey, aliceEd.publicKey)
     )
     expect(deriveIdentityFingerprint(aliceEd.publicKey).length).toBeGreaterThan(20)
-    expect(deriveRouteId('person:alice:dev1')).toBe(deriveRouteId('person:alice@dev1'))
+    expect(deriveRouteId('person:alice:dev1', aliceEd.publicKey)).toBe(
+      deriveRouteId('person:alice@dev1', aliceEd.publicKey)
+    )
 
     const bobPubB64 = encodeBase64(bobEd.publicKey)
     const malloryPubB64 = encodeBase64(malloryEd.publicKey)
     expect(detectPeerKeyChange(bobPubB64, bobPubB64)).toBe('MATCH')
     expect(detectPeerKeyChange(bobPubB64, malloryPubB64)).toBe('KEY_CHANGED')
+  })
+
+  // Expected values were printed by knotport-server's `relay::protocol::derive_route_id`.
+  it.each([
+    [
+      'person:acct_alice:dev_1',
+      0x11,
+      'f690902629e49e78f2580e8a0db3f305fadc3539db53713af5ff4ca32b8fcb91'
+    ],
+    [
+      'person:acct_alice:dev_1',
+      0x22,
+      'e0fa20f281c485bf25a1973a6225fce985e371970f447bdbceb5743027f51416'
+    ],
+    ['bot:helper:host1', 0xff, '2e2efb89b305969c33dd928803f6ecdc158e7387c6035862433e2b19ce6f3993']
+  ])('derives the relay server route for %s with key byte %i', (endpointId, keyByte, routeId) => {
+    expect(deriveRouteId(endpointId, new Uint8Array(32).fill(keyByte))).toBe(routeId)
+  })
+
+  it('refuses to derive a relay route without a full identity key', () => {
+    expect(() => deriveRouteId('person:alice:dev1', new Uint8Array(31))).toThrow(/32-byte/)
   })
 })
 

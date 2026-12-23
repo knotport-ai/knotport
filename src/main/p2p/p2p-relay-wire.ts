@@ -6,6 +6,7 @@ import {
 } from '../../shared/p2p/p2p-crypto'
 import type { P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { P2pEncryptedEnvelopeSchema, type P2pEncryptedEnvelope } from '../../shared/p2p/p2p-wire'
+import type { P2pPeerIdentityKeys } from './p2p-peer-identity-keys'
 
 const WIRE_VERSION_V1 = 0x01
 const FRAME_TYPE_CONTROL = 0x01
@@ -18,6 +19,8 @@ export type WssRelayClientOptions = {
   localEndpointId: P2pEndpointId
   identityEd25519PubBase64: string
   identityEd25519Priv: Uint8Array
+  /** Peer routes are bound to the peer's identity key, so sending needs it up front. */
+  peerKeys: Pick<P2pPeerIdentityKeys, 'getKnown' | 'resolve'>
   autoReconnect?: boolean
   reconnectDelayMs?: number
 }

@@ -1,21 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { WebSocketServer, type WebSocket } from 'ws'
-import {
-  buildRelayAuthSigningPayload,
-  decodeBase64Key,
-  encodeBase64,
-  verifyEd25519
-} from '../../shared/p2p/p2p-crypto'
-import { deriveRouteId } from '../../shared/p2p/p2p-endpoint'
-import { MAX_RELAY_FILE_BYTES, type P2pActiveTransport } from '../../shared/p2p/p2p-wire'
+import { decodeBase64Key } from '../../shared/p2p/p2p-crypto'
+import type { P2pActiveTransport } from '../../shared/p2p/p2p-wire'
 import { HttpP2pKeyDirectoryClient } from './p2p-key-directory-client'
+import { P2pPeerIdentityKeys } from './p2p-peer-identity-keys'
 import { P2pPrivateService } from './p2p-private-service'
-import {
-  decodeRelayFrame,
-  encodeRelayControlFrame,
-  encodeRelayDataFrame,
-  rawWsDataToBuffer
-} from './p2p-relay-wire'
+import { startStatelessRelay } from './p2p-stateless-relay.test-fixture'
 import { resolveP2pRelayUrl } from './p2p-runtime'
 import { P2pStoreDb } from './p2p-store-db'
 import { P2pTransportMux } from './p2p-transport-mux'
@@ -23,108 +12,6 @@ import { WssStatelessRelayChannel } from './p2p-wss-relay-channel'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function startBinaryRelayServer() {
-  const routes = new Map<string, WebSocket>()
-  const watchers = new Map<string, Set<WebSocket>>()
-  const notifyWatchers = (routeHex: string, online: boolean): void => {
-    const set = watchers.get(routeHex)
-    if (!set) {
-      return
-    }
-    const frame = encodeRelayControlFrame({ type: 'peer_status', to_route_id: routeHex, online })
-    for (const sock of set) {
-      if (sock.readyState === sock.OPEN) {
-        sock.send(frame)
-      }
-    }
-  }
-  const wss = new WebSocketServer({ port: 0 })
-  const addr = wss.address()
-  const port = typeof addr === 'object' && addr ? addr.port : 0
-  const relayUrl = `ws://127.0.0.1:${port}/v1/p2p`
-
-  wss.on('connection', (socket) => {
-    const nonceBytes = new Uint8Array(32).fill(9)
-    let boundRouteId: string | null = null
-    socket.send(encodeRelayControlFrame({ type: 'challenge', nonce: encodeBase64(nonceBytes) }))
-    socket.on('message', (raw) => {
-      const frame = decodeRelayFrame(rawWsDataToBuffer(raw))
-      if (!frame) {
-        return
-      }
-      if (frame.type === 'control') {
-        const msg = frame.message
-        if (msg.type === 'auth') {
-          const ep = String(msg.endpoint_id)
-          const pub = decodeBase64Key(String(msg.identity_ed25519_pub), 'Relay auth pub')
-          const sig = new Uint8Array(Buffer.from(String(msg.signature), 'base64'))
-          if (!verifyEd25519(pub, buildRelayAuthSigningPayload(nonceBytes, ep), sig)) {
-            socket.send(encodeRelayControlFrame({ type: 'auth_failed', reason: 'Bad sig' }))
-            return
-          }
-          boundRouteId = deriveRouteId(ep)
-          routes.set(boundRouteId, socket)
-          socket.send(
-            encodeRelayControlFrame({
-              type: 'auth_ok',
-              route_id: boundRouteId,
-              max_file_transfer_bytes: MAX_RELAY_FILE_BYTES
-            })
-          )
-          notifyWatchers(boundRouteId, true)
-          return
-        }
-        if (msg.type === 'check_peer' && typeof msg.to_route_id === 'string') {
-          const set = watchers.get(msg.to_route_id) ?? new Set<WebSocket>()
-          set.add(socket)
-          watchers.set(msg.to_route_id, set)
-          socket.send(
-            encodeRelayControlFrame({
-              type: 'peer_status',
-              to_route_id: msg.to_route_id,
-              online: routes.has(msg.to_route_id)
-            })
-          )
-          return
-        }
-        if (msg.type === 'ping') {
-          socket.send(encodeRelayControlFrame({ type: 'pong' }))
-        }
-        return
-      }
-      if (!boundRouteId) {
-        return
-      }
-      const dst = routes.get(frame.toRouteIdHex)
-      if (!dst) {
-        socket.send(
-          encodeRelayControlFrame({ type: 'peer_offline', to_route_id: frame.toRouteIdHex })
-        )
-        return
-      }
-      dst.send(
-        encodeRelayDataFrame(
-          'message',
-          Buffer.from(frame.toRouteIdHex, 'hex'),
-          Buffer.from(boundRouteId, 'hex'),
-          frame.payload
-        )
-      )
-    })
-    socket.on('close', () => {
-      for (const set of watchers.values()) {
-        set.delete(socket)
-      }
-      if (boundRouteId && routes.get(boundRouteId) === socket) {
-        routes.delete(boundRouteId)
-        notifyWatchers(boundRouteId, false)
-      }
-    })
-  })
-
-  return { wss, relayUrl }
 }
 
 describe('WssStatelessRelayChannel live presence and 2-way Private mode sync', () => {
@@ -171,7 +58,8 @@ describe('WssStatelessRelayChannel live presence and 2-way Private mode sync', (
       return new Response(JSON.stringify(stored), { status: 200 })
     }
 
-    const { wss, relayUrl } = startBinaryRelayServer()
+    const relayServer = startStatelessRelay()
+    const { relayUrl } = relayServer
     const keyDir = new HttpP2pKeyDirectoryClient({
       baseUrl: 'http://127.0.0.1:27081',
       fetchImpl: strictKeyFetch
@@ -179,16 +67,18 @@ describe('WssStatelessRelayChannel live presence and 2-way Private mode sync', (
 
     const aliceMux = new P2pTransportMux()
     const bobMux = new P2pTransportMux()
+    const aliceStore = new P2pStoreDb()
+    const bobStore = new P2pStoreDb()
     const alice = new P2pPrivateService({
       localEndpointId: 'person:acct_a:primary',
-      store: new P2pStoreDb(),
+      store: aliceStore,
       transportMux: aliceMux,
       keyDirectory: keyDir,
       relayHints: [relayUrl]
     })
     const bob = new P2pPrivateService({
       localEndpointId: 'person:acct_b:primary',
-      store: new P2pStoreDb(),
+      store: bobStore,
       transportMux: bobMux,
       keyDirectory: keyDir,
       relayHints: [relayUrl]
@@ -202,7 +92,8 @@ describe('WssStatelessRelayChannel live presence and 2-way Private mode sync', (
       relayUrl,
       localEndpointId: aliceId.endpointId,
       identityEd25519PubBase64: aliceId.identityEd25519Pub,
-      identityEd25519Priv: decodeBase64Key(aliceId.secrets.identityEd25519PrivBase64, 'Alice priv')
+      identityEd25519Priv: decodeBase64Key(aliceId.secrets.identityEd25519PrivBase64, 'Alice priv'),
+      peerKeys: new P2pPeerIdentityKeys(aliceStore, keyDir)
     })
     aliceMux.registerChannel(aliceWs)
     await aliceWs.connect()
@@ -221,7 +112,8 @@ describe('WssStatelessRelayChannel live presence and 2-way Private mode sync', (
       relayUrl,
       localEndpointId: bobId.endpointId,
       identityEd25519PubBase64: bobId.identityEd25519Pub,
-      identityEd25519Priv: decodeBase64Key(bobId.secrets.identityEd25519PrivBase64, 'Bob priv')
+      identityEd25519Priv: decodeBase64Key(bobId.secrets.identityEd25519PrivBase64, 'Bob priv'),
+      peerKeys: new P2pPeerIdentityKeys(bobStore, keyDir)
     })
     bobMux.registerChannel(bobWs)
     await bobWs.connect()
@@ -281,6 +173,6 @@ describe('WssStatelessRelayChannel live presence and 2-way Private mode sync', (
     aliceWs.close()
     alice.dispose()
     bob.dispose()
-    await new Promise<void>((resolve) => wss.close(() => resolve()))
+    await relayServer.close()
   })
 })
