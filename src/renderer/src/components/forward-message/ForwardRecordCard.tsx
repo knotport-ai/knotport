@@ -1,3 +1,4 @@
+import { ForwardedMarkdown } from './ForwardedMarkdown'
 import { RecordMedia } from './RecordMedia'
 import { useState } from 'react'
 import { ChevronRight, Forward, Paperclip } from 'lucide-react'
@@ -53,18 +54,35 @@ export function ForwardRecordCard({
         ))}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent surface="message-drawer" scrollable showCloseButton>
-          <DialogTitle className="mr-6 break-words">{title}</DialogTitle>
-          <DialogDescription>{t('batch.count', '{{count}} messages', { count })}</DialogDescription>
-          {record.entries.map((entry) => (
-            <article key={entry.sequence} className="mt-6 break-words">
-              <b>{entry.authorName}</b> <small>{messageTime(entry.timestamp)}</small>
-              <p className="mt-1 whitespace-pre-wrap">{entry.body}</p>
-              {entry.media?.map((file) => (
-                <RecordMedia key={file.slot} file={file} />
-              ))}
-            </article>
-          ))}
+        <DialogContent surface="message-record" showCloseButton>
+          <div className="shrink-0 px-6.5 pt-6 pb-3">
+            <DialogTitle className="mr-6">{title}</DialogTitle>
+            <DialogDescription>
+              {t('batch.count', '{{count}} messages', { count })}
+            </DialogDescription>
+          </div>
+          {/* Focusable, so arrow keys scroll the record as soon as it opens. */}
+          <div
+            role="region"
+            aria-label={title}
+            tabIndex={0}
+            data-forward-record-body=""
+            className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6.5 pt-2 pb-6 outline-none scrollbar-sleek"
+          >
+            {record.entries.map((entry) => (
+              <article key={entry.sequence} className="break-words">
+                <b>{entry.authorName}</b> <small>{messageTime(entry.timestamp)}</small>
+                {entry.body && (
+                  <div className="mt-1 min-w-0 select-text">
+                    <ForwardedMarkdown content={entry.body} />
+                  </div>
+                )}
+                {entry.media?.map((file) => (
+                  <RecordMedia key={file.slot} file={file} />
+                ))}
+              </article>
+            ))}
+          </div>
         </DialogContent>
       </Dialog>
     </>

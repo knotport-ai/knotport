@@ -16,8 +16,8 @@ import {
   NativeChatCodeBlock,
   NativeChatDeferredCodeBlock
 } from '../native-chat/markdown/code/NativeChatCodeBlock'
+import { COMPACT_CHAT_MARKDOWN_CLASS } from '../forward-message/compact-chat-markdown'
 import {
-  COMPACT_CHAT_MARKDOWN_CLASS,
   ForwardedMessageCard,
   type ForwardedAvatarDirectory
 } from '../forward-message/ForwardedMessageCard'

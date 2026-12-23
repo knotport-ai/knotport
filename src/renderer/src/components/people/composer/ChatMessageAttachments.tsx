@@ -107,7 +107,7 @@ export function ChatMessageAttachments({
       </div>
 
       <Dialog open={previewImage !== null} onOpenChange={(open) => !open && setPreviewIndex(null)}>
-        <DialogContent showCloseButton={false} className="max-w-[90vw] sm:max-w-[820px]">
+        <DialogContent scrollable showCloseButton={false} className="max-w-[90vw] sm:max-w-[820px]">
           <DialogTitle className="sr-only">
             {previewImage?.name ?? t('people.chat.imagePreview', 'Image preview')}
           </DialogTitle>

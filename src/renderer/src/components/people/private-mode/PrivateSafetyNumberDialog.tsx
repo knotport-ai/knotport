@@ -64,7 +64,12 @@ export function PrivateSafetyNumberDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent surface="security" className="max-w-md" data-private-safety-dialog="">
+      <DialogContent
+        surface="security"
+        scrollable
+        className="max-w-md"
+        data-private-safety-dialog=""
+      >
         <DialogHeader>
           <DialogTitle>
             <span className="inline-flex items-center gap-2">
