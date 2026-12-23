@@ -1,4 +1,5 @@
 import type React from 'react'
+import { cn } from '@/lib/class-names'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 
 type LeftColumnLayout = Pick<
@@ -51,13 +52,12 @@ export function AppShellLeftColumn({
       {layout.showSidebar ? (
         <div
           data-left-column-list=""
-          className={`flex min-h-0 shrink-0 flex-col${
+          className={cn(
+            'flex min-h-0 shrink-0 flex-col pb-(--shell-card-inset)',
             layout.listHiddenByRailPage
-              ? ' w-0 overflow-hidden'
-              : shouldMount
-                ? ' mt-(--app-header-height)'
-                : ''
-          }`}
+              ? 'w-0 overflow-hidden'
+              : shouldMount && 'mt-(--app-header-height)'
+          )}
         >
           <div className="flex min-h-0 flex-1">{list}</div>
           {statusBar ? (

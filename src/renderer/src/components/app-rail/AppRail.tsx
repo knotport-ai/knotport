@@ -9,6 +9,9 @@ import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { KnotportTasksIcon } from '@/components/icons/KnotportTasksIcon'
+import { cn } from '@/lib/class-names'
+import { selectStatusBarDocked } from '@/app-shell/chrome/status-bar-dock'
+import { usePhonePairingButtonShown } from '@/components/mobile/popover/use-phone-pairing-button-shown'
 import { preloadAppPage } from '@/app-shell/preload-rail-pages'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
@@ -71,8 +74,11 @@ export function AppRail({
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
+  const statusBarDocked = useAppStore((s) => s.statusBarVisible && selectStatusBarDocked(s))
   const phoneShown = usePhoneRailButtonShown()
   const updateShown = useAppStore(selectUpdateRailButtonShown)
+  // Phone's place stays open while the status strip carries the button, so the board button above it does not move.
+  const phoneSlot = usePhonePairingButtonShown()
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
   const milestones = useMemo(
@@ -128,7 +134,7 @@ export function AppRail({
     (activityInbox ? 1 : 0) +
     (workspaceBoardShown ? 1 : 0) +
     (updateShown ? 1 : 0) +
-    (phoneShown ? 1 : 0)
+    (phoneSlot ? 1 : 0)
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
@@ -287,13 +293,17 @@ export function AppRail({
 
   return (
     <AppRailFrame label={navigationLabel} style={style}>
-      {/* The bottom padding puts the account picture on the line the status strip and the composers' last rows share. */}
+      {/* Buttons keep their places above a status bar row's height, whether that row is under the shell or its strip is in
+          the sidebar. The strip and the composers' last rows line up with the account picture there. */}
       <div
         ref={attachToolbar}
         role="toolbar"
         aria-orientation="vertical"
         aria-label={toolsLabel}
-        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-3.5"
+        className={cn(
+          'flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2',
+          statusBarDocked ? 'pb-7' : 'pb-1'
+        )}
         onKeyDownCapture={handleKeyDown}
         onFocus={handleFocus}
       >
@@ -352,7 +362,11 @@ export function AppRail({
             <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
           ) : null}
           {updateShown ? <UpdateRailButton tabStop={tabStopItem === 'update'} /> : null}
-          {phoneShown ? <PhoneRailButton tabStop={tabStopItem === 'phone'} /> : null}
+          {phoneShown ? (
+            <PhoneRailButton tabStop={tabStopItem === 'phone'} />
+          ) : phoneSlot ? (
+            <span aria-hidden data-app-rail-phone-slot="" className="size-7 shrink-0" />
+          ) : null}
           <AppRailAccountMenu
             help={help}
             milestones={milestones}

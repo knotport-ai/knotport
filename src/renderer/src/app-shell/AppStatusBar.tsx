@@ -32,7 +32,7 @@ export function AppStatusBar({
         <div
           data-knotport-status-bar=""
           data-docked={docked ? '' : undefined}
-          className={docked ? 'mx-2 mb-2 h-10 shrink-0 rounded-xl' : 'h-6 min-h-[24px] shrink-0'}
+          className={docked ? 'mx-2 mb-3 h-10 shrink-0 rounded-xl' : 'h-6 min-h-[24px] shrink-0'}
         />
       }
     >

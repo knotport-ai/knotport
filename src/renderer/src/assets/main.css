@@ -2403,7 +2403,7 @@ body[data-modal-overlay-open]
    The rail and the list sit straight on it; the pane column and the right sidebar are rounded cards inset from it. */
 .app-shell-frame[data-shell-card] {
   position: relative;
-  padding: 0 var(--shell-card-inset) var(--shell-card-inset) 0;
+  padding-right: var(--shell-card-inset);
   background-color: var(--shell-frame);
   background-image: var(--shell-wash);
   box-shadow: var(--shell-edge-highlight);
@@ -2422,6 +2422,7 @@ body[data-modal-overlay-open]
   position: relative;
   isolation: isolate;
   margin-top: var(--shell-card-inset);
+  margin-bottom: var(--shell-card-inset);
   border-radius: var(--shell-card-radius);
   background-color: var(--shell-card-surface);
   box-shadow: var(--shell-card-shadow);
@@ -2486,6 +2487,7 @@ body[data-modal-overlay-open]
 [data-shell-card] [data-right-sidebar-open] {
   --sidebar: var(--shell-panel);
   margin-top: var(--shell-card-inset);
+  margin-bottom: var(--shell-card-inset);
   border-radius: var(--shell-card-radius);
   background-color: var(--shell-panel);
 }

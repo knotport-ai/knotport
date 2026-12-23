@@ -8,14 +8,14 @@ import {
 import { cn } from '@/lib/class-names'
 
 /** Shared vertical outer padding for docked composer columns above a context row (main chat and item pane). With the
- *  row's own height it centers that row 28px above the pane's bottom edge, on the status strip's line. */
-export const COMPOSER_DOCK_VERTICAL_PADDING = 'pt-2 pb-[17px]'
+ *  row's own height it centers that row 32px above the pane's bottom edge, on the status strip's line. */
+export const COMPOSER_DOCK_VERTICAL_PADDING = 'pt-2 pb-[21px]'
 /** Shared floating capsule corner radius for docked composer cards. */
 export const COMPOSER_CARD_RADIUS = 'rounded-[22px]'
 /** Shared M1 inner padding for docked composer cards (`11px 12px 9px 15px`). */
 export const COMPOSER_CARD_PADDING = 'pt-[11px] pr-3 pb-[9px] pl-[15px]'
 /** Composers with no context row (People and groups) end lower, so their tool row takes that same line. */
-const COMPOSER_DOCK_ROWLESS_PADDING = 'pt-2 pb-2'
+const COMPOSER_DOCK_ROWLESS_PADDING = 'pt-2 pb-3'
 const COMPOSER_CARD_ROWLESS_PADDING = 'pt-[11px] pr-3 pb-[6px] pl-[15px]'
 /** Shared single-line idle editor minimum height (24px desktop, 40px touch). */
 export const COMPOSER_EDITOR_MIN_HEIGHT = 'min-h-6 pointer-coarse:min-h-10'

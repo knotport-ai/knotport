@@ -187,6 +187,23 @@ it('leaves Phone to the status strip while the status bar is on', () => {
   expect(railItemIds()).not.toContain('phone')
 })
 
+it('keeps the place Phone left open, so the board button above it stays where it was', () => {
+  useAppStore.setState({
+    statusBarVisible: true,
+    settings: { ...getDefaultSettings('/fixture-home'), workspaceBoardAvailable: true }
+  })
+  renderRail()
+  const slot = document.querySelector('[data-app-rail-phone-slot]')!
+  // The same 28px box as a rail button, right above the account button.
+  expect(slot.classList.contains('size-7')).toBe(true)
+  expect(slot.getAttribute('aria-hidden')).toBe('true')
+  expect(slot.nextElementSibling?.getAttribute('data-app-rail-item')).toBe('account')
+
+  act(() => useAppStore.setState({ statusBarVisible: false }))
+  expect(document.querySelector('[data-app-rail-phone-slot]')).toBeNull()
+  expect(railItemIds().slice(-2)).toEqual(['phone', 'account'])
+})
+
 it('shows the paired indicator only while a saved phone is present', () => {
   renderRail()
   const phone = screen.getByRole('button', { name: 'Pair phone' })

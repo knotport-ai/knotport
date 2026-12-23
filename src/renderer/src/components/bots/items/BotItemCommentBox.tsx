@@ -1,7 +1,7 @@
 import { botItemCommentAttachmentInput } from './bot-item-comment-attachment-input'
 // The item view's comment box: vertical composer sharing the main chat composer's exact geometry
 // (rounded-[22px], 11/12/9/15 padding, min-h-6 editor, mirrored + / mic / send toolbar) above a
-// matching h-5.5 outer footer strip (Item #<n> on left, item stepper on right) with identical pt-2 pb-[17px] outer spacing.
+// matching h-5.5 outer footer strip (Item #<n> on left, item stepper on right) with identical pt-2 pb-[21px] outer spacing.
 // Enter sends, Shift+Enter
 // adds a line; images paste, drop or attach as thumbnails with an "Image #N" pill at the caret,
 // other files as `@path` pills. Uploads go to the item's chat on the bot's host.

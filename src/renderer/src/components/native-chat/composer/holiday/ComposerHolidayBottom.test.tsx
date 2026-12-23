@@ -62,11 +62,11 @@ function px(value: string | undefined): number {
 const DECORATIVE_LAYERS = ['.composer-snow', '.snow-fall']
 
 // Under the card: the context row (9px gap, 22px row) when the composer has one, then the dock's
-// 17px bottom margin. The row insets its first item 12px (px-3), and the composer gutter
+// 21px bottom margin. The row insets its first item 12px (px-3), and the composer gutter
 // leaves 16px either side of the card.
 const CONTEXT_ROW_TOP = 9
 const CONTEXT_ROW_HEIGHT = 22
-const DOCK_BOTTOM_MARGIN = 17
+const DOCK_BOTTOM_MARGIN = 21
 const CONTEXT_ROW_INSET = 12
 const SIDE_GUTTER = 16
 
@@ -347,9 +347,9 @@ it('keeps the composer the same with decorations on and off', async () => {
   // No inline height, padding or background sneaks onto the layer either.
   expect(holiday.style.cssText).toBe('')
   const on = shape(container)
-  // The dock keeps its usual spacing: the gutter's pt-2 above the card and pb-[17px] below.
+  // The dock keeps its usual spacing: the gutter's pt-2 above the card and pb-[21px] below.
   expect(on.gutter).toContain('pt-2')
-  expect(on.gutter).toContain('pb-[17px]')
+  expect(on.gutter).toContain('pb-[21px]')
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn off holiday decorations' }))
   })
@@ -383,7 +383,7 @@ it('falls behind the context row across the whole strip under the card', () => {
 it('keeps falling snow from showing between the letters of the context row', () => {
   // The snow layer under the card, the row's label and icon, and the switch's icon, as measured.
   const boxes: Record<string, DOMRect> = {
-    snow: new DOMRect(84, 600, 768, 48),
+    snow: new DOMRect(84, 600, 768, 52),
     icon: new DOMRect(112, 609, 12, 12),
     label: new DOMRect(128, 611, 58, 8),
     toggle: new DOMRect(95, 609, 12, 12)

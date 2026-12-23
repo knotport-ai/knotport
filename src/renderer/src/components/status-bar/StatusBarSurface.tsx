@@ -76,7 +76,7 @@ export function StatusBarSurface({
       // The surface fill comes from [data-knotport-status-bar] in main.css.
       className={cn(
         'flex items-center overflow-clip [overflow-clip-margin:3px] whitespace-nowrap text-xs select-none shrink-0 relative',
-        docked ? 'mx-2 mb-2 h-10 gap-2 rounded-xl px-2' : 'h-6 min-h-[24px] gap-4 px-3.5'
+        docked ? 'mx-2 mb-3 h-10 gap-2 rounded-xl px-2' : 'h-6 min-h-[24px] gap-4 px-3.5'
       )}
       onContextMenuCapture={(event) => {
         if (!shouldOpenStatusBarContextMenu(event.target)) {
