@@ -31334,7 +31334,9 @@
         "sendEdited": "Envoyer le texte modifié",
         "cancelEdit": "Annuler",
         "keepPrivate": "Garder privé"
-      }
+      },
+      "showBurst": "Afficher {{count}} messages",
+      "foldBurst": "Replier {{count}} messages"
     },
     "error": {
       "off": "Connectez-vous à Knotport pour faire cela.",

@@ -30836,7 +30836,9 @@
         "sendEdited": "Bearbeiteten Text senden",
         "cancelEdit": "Abbrechen",
         "keepPrivate": "Privat halten"
-      }
+      },
+      "showBurst": "{{count}} Nachrichten anzeigen",
+      "foldBurst": "{{count}} Nachrichten einklappen"
     },
     "error": {
       "off": "Melde dich bei Knotport an, um das zu tun.",

@@ -25,6 +25,7 @@ import type {
   SharedGroupBotRunnerDeps,
   TurnItemState
 } from './shared-group-bot-runner-types'
+import { requestBurst } from './trigger-burst-run'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
 import { isDiscussionRun, runClaimedDiscussion } from '../discussions/discussion-claimed-run'
 import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
@@ -45,6 +46,8 @@ export async function runClaimedBotTurn(args: {
   active: ActiveClaimedRunHandle
   bot: Bot
   claimed: ClaimedAgentRunSnapshot
+  /** The last message of the request, when it went on after the trigger. */
+  throughSequence?: number
   deps: SharedGroupBotRunnerDeps
   projector: SharedGroupBotItemProjector | null
   isActive: () => boolean
@@ -65,14 +68,15 @@ export async function runClaimedBotTurn(args: {
   active.policy = policy
   const sessionId = await args.ensureMemberSessionId(claimed.conversation_id, claimed.bot_id)
   active.sessionId = sessionId
-  const context = await deps.readConversationContext(
+  const triggerContext = await deps.readConversationContext(
     claimed.conversation_id,
     claimed.trigger_message_id,
     claimed.bot_id,
-    claimed.frozen_identity.trigger_message_sequence
+    claimed.frozen_identity.trigger_message_sequence,
+    args.throughSequence
   )
-  active.triggerThread = context.triggerThread ?? null
-  active.conversation = { kind: context.kind, title: context.title }
+  active.triggerThread = triggerContext.triggerThread ?? null
+  active.conversation = { kind: triggerContext.kind, title: triggerContext.title }
   if (!args.isActive()) {
     return
   }
@@ -84,7 +88,7 @@ export async function runClaimedBotTurn(args: {
     typeof deps.requireSignedOwnerRuns === 'function'
       ? deps.requireSignedOwnerRuns()
       : deps.requireSignedOwnerRuns
-  const verification = verifier.verifyClaimedAgentRun(claimed, context.triggerText, {
+  const verification = verifier.verifyClaimedAgentRun(claimed, triggerContext.triggerText, {
     ...(requireSignedOwnerRuns !== undefined ? { requireSignedOwnerRuns } : {}),
     ...(deps.now ? { nowUnixSecs: Math.floor(deps.now() / 1000) } : {})
   })
@@ -98,6 +102,12 @@ export async function runClaimedBotTurn(args: {
     })
     throw new OwnerCommandVerificationError(verification.code, verification.message)
   }
+  const triggerBurst = requestBurst(claimed, triggerContext, {
+    mustBeSigned: Boolean(requireSignedOwnerRuns) && policy.isOwnerRequest
+  })
+  const context = triggerBurst
+    ? { ...triggerContext, triggerText: triggerBurst.text }
+    : triggerContext
   const itemState = createRunItemState({ active, claimed, context, policy, projector, sessionId })
   const ensureRunItem = itemState.ensureItemUid
 
@@ -191,6 +201,7 @@ export async function runClaimedBotTurn(args: {
     frozenIdentity: claimed.frozen_identity,
     policy,
     triggerText: context.triggerText,
+    triggerBurst,
     recentMessages: context.recentMessages,
     memoryScope,
     peerBots: context.peerBots,
@@ -200,7 +211,7 @@ export async function runClaimedBotTurn(args: {
   }
   const readOwnerIntroduction = (): DirectOwnerIntroduction | null =>
     args.isActive() && policy.isOwnerRequest
-      ? (deps.resolveDirectOwnerIntroduction?.(claimed, context) ?? null)
+      ? (deps.resolveDirectOwnerIntroduction?.(claimed, triggerContext) ?? null)
       : null
   let ownerIntroduction: DirectOwnerIntroduction | null = null
   const { result } = await executeBotTurnWithFailover({

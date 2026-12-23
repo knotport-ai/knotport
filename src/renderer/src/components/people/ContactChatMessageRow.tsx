@@ -336,7 +336,8 @@ function ContactChatMessageRowView({
           <div
             className={cn(
               'flex min-w-0 max-w-full flex-col items-end gap-1.5',
-              isPending && 'opacity-75'
+              isPending &&
+                'opacity-75 in-data-[message-burst]:not-in-data-[message-burst=1]:opacity-100'
             )}
           >
             {imageAttachments.length > 0 ? (

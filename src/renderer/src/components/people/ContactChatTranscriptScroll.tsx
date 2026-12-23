@@ -1,4 +1,6 @@
 import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
+import { isDirectSystemNotice } from './ContactChatSystemNotice'
+import { useBurstMotionMessages } from './burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from './message-motion/use-transcript-message-motion'
 import { Loader2 } from 'lucide-react'
 import { useImperativeHandle, useMemo } from 'react'
@@ -20,7 +22,7 @@ import { GroupMessageRail } from '../bots/rail/GroupMessageRail'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
 import { useConversationScroll } from './use-chat-transcript-scroll'
-import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
+import { ContactChatTranscriptMessages } from './ContactChatTranscriptMessages'
 import { ContactChatVirtualizedList } from './ContactChatVirtualizedList'
 import type { MentionLabelHint } from './message-mention-segments'
 import type { ContactView } from './people-view-model'
@@ -140,15 +142,10 @@ export function ContactChatTranscriptScroll({
     virt.cancelReveal
   )
   useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
-  const motionMessages = useMemo(
-    () =>
-      virt.visibleMessages.map((message) => ({
-        id: message.clientId,
-        createdAt: message.createdAt,
-        body: message.body,
-        isOwn: message.senderKind !== 'bot' && message.senderId === accountId
-      })),
-    [accountId, virt.visibleMessages]
+  const motionMessages = useBurstMotionMessages(
+    virt.visibleMessages,
+    accountId,
+    isDirectSystemNotice
   )
   useTranscriptMessageMotion({
     scrollRef,

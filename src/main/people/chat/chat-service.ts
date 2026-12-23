@@ -21,6 +21,7 @@ import {
   openDirectConversationOp
 } from './chat-local-first-ops'
 import { ChatServiceAgentRunBridge } from './chat-service-agent-runs'
+import { ConversationChangeFeed } from './conversation-change-feed'
 import { scheduleChatSessionPollIfNeeded } from './chat-session-poll'
 import {
   CHAT_OFF_RESULT,
@@ -46,6 +47,7 @@ export class ChatService {
   private closed = false
   private revision = 0
   private readonly cb: ChatSessionRunnerCallbacks
+  readonly conversationChanges = new ConversationChangeFeed()
   readonly agentRuns = new ChatServiceAgentRunBridge(
     () => this.session,
     (conversationId, pushedMessages) => this.emit([conversationId], pushedMessages)
@@ -290,5 +292,6 @@ export class ChatService {
       ? { snapshot: this.snapshot(), touchedConversationIds, pushedMessages }
       : { snapshot: this.snapshot(), touchedConversationIds }
     this.ports.onChanged(event)
+    this.conversationChanges.publish(touchedConversationIds)
   }
 }

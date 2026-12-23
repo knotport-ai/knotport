@@ -5,9 +5,11 @@ import {
 } from '../../../../../shared/conversations/chat-attachments'
 import { chatDocumentAttachments } from '../../../../../shared/conversations/chat-document-attachments'
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
+import { BURST_UI_FOLD_MIN_MESSAGES } from '../../../../../shared/conversations/burst-group'
 import { terminalDisplayWidth } from '../../../../../shared/terminal/display-width/terminal-display-width'
 import { extractMessageQuote } from '../../../components/conversations/message-actions/message-quote-model'
 import { chatCalendarDayKey } from '../../../components/people/chat-date-divider'
+import { collectTranscriptBursts } from './conversation-transcript-bursts'
 import { continuesMessageGroup, startsMessageGroup } from './message-grouping'
 
 export const CONVERSATION_VIRTUALIZE_MIN_ROWS = 150
@@ -39,7 +41,10 @@ export type ConversationTranscriptSlot =
   | {
       kind: 'message'
       key: string
+      /** The first of `parts`, when there are any. */
       message: MessageView
+      /** A person's short messages sent in a row, one or more; null for any other message. */
+      parts: readonly MessageView[] | null
       messageIndex: number
       showHeader: boolean
       continuesGroup: boolean
@@ -178,6 +183,25 @@ export function estimateConversationMessageHeight(
   return clamped
 }
 
+const BURST_BUBBLE_PADDING_PX = 16
+
+function estimateBurstHeight(
+  parts: readonly MessageView[],
+  showHeader: boolean,
+  isOwn: boolean
+): number {
+  const heights = parts.map((part, index) =>
+    estimateConversationMessageHeight(part, showHeader && index === 0, false, isOwn)
+  )
+  if (parts.length < BURST_UI_FOLD_MIN_MESSAGES) {
+    return heights.reduce((sum, height) => sum + height, 0)
+  }
+  const columns = parts.reduce((sum, part) => sum + terminalDisplayWidth(part.body) + 1, 0)
+  const lines = Math.ceil((columns + CORNER_META_COLUMNS) / COLUMNS_PER_LINE)
+  const base = !showHeader ? ROW_BASE_PX : isOwn ? OWN_HEADER_ROW_BASE_PX : PEER_HEADER_ROW_BASE_PX
+  return Math.max(ROW_MIN_PX, base + BURST_BUBBLE_PADDING_PX + lines * LINE_HEIGHT_PX)
+}
+
 export function buildConversationTranscriptSlots({
   messages,
   accountId,
@@ -196,6 +220,7 @@ export function buildConversationTranscriptSlots({
 } {
   const slots: ConversationTranscriptSlot[] = []
   const slotIndexByMessageId = new Map<string, number>()
+  const bursts = collectTranscriptBursts(messages, isSystemMessage)
 
   for (let index = 0; index < messages.length; index += 1) {
     const message = messages[index]!
@@ -216,36 +241,49 @@ export function buildConversationTranscriptSlots({
     const isBot = !isSystem && message.senderKind === 'bot'
     const isOwn = !isSystem && !isBot && message.senderId === accountId
     const showHeader = !isSystem && startsMessageGroup(prev, message, isSystemMessage)
+    const parts = bursts.get(message.clientId) ?? null
+    const shown = parts ?? [message]
     const continuesGroup =
-      !isSystem && continuesMessageGroup(message, messages[index + 1], isSystemMessage)
+      !isSystem &&
+      continuesMessageGroup(shown.at(-1)!, messages[index + shown.length], isSystemMessage)
 
     const msgSlotIndex = slots.length
-    slotIndexByMessageId.set(message.clientId, msgSlotIndex)
-    if (message.serverId) {
-      slotIndexByMessageId.set(message.serverId, msgSlotIndex)
+    for (const part of shown) {
+      slotIndexByMessageId.set(part.clientId, msgSlotIndex)
+      if (part.serverId) {
+        slotIndexByMessageId.set(part.serverId, msgSlotIndex)
+      }
     }
     slots.push({
       kind: 'message',
       key: `msg:${message.clientId}`,
       message,
+      parts,
       messageIndex: index,
       showHeader,
       continuesGroup,
       isOwn,
       isBot,
       isSystem,
-      estimatedHeight: estimateConversationMessageHeight(message, showHeader, isSystem, isOwn)
+      estimatedHeight:
+        parts && parts.length > 1
+          ? estimateBurstHeight(parts, showHeader, isOwn)
+          : estimateConversationMessageHeight(message, showHeader, isSystem, isOwn)
     })
 
-    if (!isSystem && trackedAnchorKeys.has(message.clientId)) {
-      slots.push({
-        kind: 'anchored-runs',
-        key: `anchor:${message.clientId}`,
-        triggerMessage: message,
-        triggerMessageIndex: index,
-        isOwn,
-        estimatedHeight: ANCHORED_RUNS_ESTIMATE_PX
-      })
+    // A Bot reads the whole burst, so its progress goes below the last message of it.
+    index += shown.length - 1
+    for (const part of isSystem ? [] : shown) {
+      if (trackedAnchorKeys.has(part.clientId)) {
+        slots.push({
+          kind: 'anchored-runs',
+          key: `anchor:${part.clientId}`,
+          triggerMessage: part,
+          triggerMessageIndex: index,
+          isOwn,
+          estimatedHeight: ANCHORED_RUNS_ESTIMATE_PX
+        })
+      }
     }
   }
 

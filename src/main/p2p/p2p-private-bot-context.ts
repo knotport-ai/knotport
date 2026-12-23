@@ -10,6 +10,11 @@ import {
   UuidStringSchema,
   type ConversationId
 } from '../../shared/conversations/chat-view'
+import {
+  burstHistoryMetadata,
+  projectBurstGroups,
+  type BurstMessage
+} from '../../shared/conversations/burst-group'
 import { AccountIdSchema } from '../../shared/conversations/people'
 import { parseP2pEndpointId, type P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import type { P2pBotAvatarDescriptor } from '../../shared/p2p/p2p-wire'
@@ -85,6 +90,56 @@ export function buildBotAvatarDescriptor(bot: Pick<Bot, 'id' | 'avatar'>): P2pBo
   }
 }
 
+const HISTORY_TURNS = 12
+
+type PrivateHistoryRow = BurstMessage & { row: PrivateMessageRecord; sequence: number }
+
+/** The newest turns, oldest first, with a person's short messages in a row read as one turn. */
+function readPrivateHistoryTurns(
+  rows: readonly PrivateMessageRecord[],
+  conversationId: string,
+  names: { ownerAccountId: string; peerAccountId: string; peerName: string }
+): SharedConversationHistoryEntry[] {
+  const messages = rows.map((row, index): PrivateHistoryRow => ({
+    row,
+    sequence: index + 1,
+    clientId: row.messageId,
+    conversationId,
+    serverSeq: index + 1,
+    senderId: row.direction === 'outgoing' ? names.ownerAccountId : names.peerAccountId,
+    senderKind: row.senderKind ?? 'person',
+    body: row.body,
+    mentions: row.mentions,
+    metadata: row.threadId ? { thread: { id: row.threadId } } : undefined,
+    replyToMessageId: row.replyToMessageId,
+    createdAt: row.createdAt
+  }))
+  return projectBurstGroups(messages)
+    .slice(-HISTORY_TURNS)
+    .map((item): SharedConversationHistoryEntry => {
+      const { row, sequence } = item.kind === 'burst' ? item.burst.parts.at(-1)! : item.message
+      const own = row.direction === 'outgoing'
+      const isBot = row.senderKind === 'bot'
+      return {
+        sequence,
+        senderKind: isBot ? 'bot' : 'person',
+        senderName: isBot ? (row.botMeta?.botName ?? 'Bot') : own ? 'Owner' : names.peerName,
+        senderId: isBot
+          ? (row.botMeta?.botId ?? 'bot')
+          : own
+            ? names.ownerAccountId
+            : names.peerAccountId,
+        ...(item.kind === 'burst'
+          ? {
+              body: item.burst.text,
+              createdAt: item.burst.startedAt,
+              burst: burstHistoryMetadata(item.burst)
+            }
+          : { body: row.body, createdAt: row.createdAt })
+      }
+    })
+}
+
 export function preparePrivateBotTurnContext(args: {
   localEndpointId: P2pEndpointId
   peerEndpointId: P2pEndpointId
@@ -145,26 +200,11 @@ export function preparePrivateBotTurnContext(args: {
   })
   const sessionId = privateBotSessionId(localEndpointId, peerEndpointId, bot.id)
 
-  const recentMessages: SharedConversationHistoryEntry[] = args.historyRows
-    .slice(-12)
-    .map((row, idx) => ({
-      sequence: idx + 1,
-      senderKind: row.senderKind === 'bot' ? 'bot' : 'person',
-      senderName:
-        row.senderKind === 'bot'
-          ? (row.botMeta?.botName ?? 'Bot')
-          : row.direction === 'outgoing'
-            ? 'Owner'
-            : peerName,
-      senderId:
-        row.senderKind === 'bot'
-          ? (row.botMeta?.botId ?? 'bot')
-          : row.direction === 'outgoing'
-            ? ownerAccountId
-            : peerAccountId,
-      body: row.body,
-      createdAt: row.createdAt
-    }))
+  const recentMessages = readPrivateHistoryTurns(args.historyRows, conversationId, {
+    ownerAccountId,
+    peerAccountId,
+    peerName
+  })
 
   const buildPrompt = (options?: { ownerGuidance?: string | null; ownerApproved?: boolean }) =>
     buildSharedConversationTurnPrompt({

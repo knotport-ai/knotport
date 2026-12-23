@@ -26,6 +26,7 @@ import {
   createDesktopDirectOwnerIntroductionReader,
   type ReadSharedOwnerProfile
 } from './desktop-direct-owner-introduction'
+import { createDesktopTriggerBursts } from './desktop-trigger-bursts'
 import { desktopNonOwnerTrustStore, type NonOwnerTrustStore } from './non-owner-trust-store'
 import {
   sharedBotPendingApprovals,
@@ -187,12 +188,14 @@ export function createDesktopSharedGroupBotRunner(deps: {
     },
     getSessionBinding,
     setSessionBinding,
-    readConversationContext: (conversationId, triggerMessageId, selfBotId, triggerSequence) =>
+    triggerBursts: createDesktopTriggerBursts(deps.chat),
+    readConversationContext: (conversationId, triggerMessageId, selfBotId, sequence, through) =>
       readDesktopConversationContext({
         chat: deps.chat,
         conversationId,
         triggerMessageId,
-        triggerSequence,
+        triggerSequence: sequence,
+        throughSequence: through,
         selfBotId,
         resolveAccountName: deps.resolveAccountName
       }),

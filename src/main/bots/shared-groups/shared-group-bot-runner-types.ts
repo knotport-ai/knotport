@@ -34,6 +34,7 @@ import type { StepEventInput } from './step-label-sanitizer'
 import type { DiscussionsPort } from '../discussions/discussion-ports'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
 import type { SharedBotPendingApprovalRegistry } from './shared-bot-pending-approvals'
+import type { TriggerBurstPorts } from './trigger-burst-hold'
 import type { OwnerCommandVerifier } from '../../security/owner-command-verifier'
 
 export type SharedConversationContextSnapshot = {
@@ -42,7 +43,10 @@ export type SharedConversationContextSnapshot = {
   title: string
   /** Peer account ID for 1:1 direct messages, used to key the per-contact scoped workspace. */
   scopeId?: string
+  /** The trigger message's own words, which an owner's signature covers. */
   triggerText: string
+  /** The whole request, when the trigger is one of several short messages sent in a row. */
+  triggerBurst?: { text: string; count: number; span: string }
   triggerSenderAccountId?: AccountId
   triggerThread?: MessageThreadReference | null
   recentMessages: readonly SharedConversationHistoryEntry[]
@@ -155,8 +159,12 @@ export type SharedGroupBotRunnerDeps = {
     triggerMessageId: ServerMessageId | null,
     selfBotId?: BotId,
     /** The trigger's frozen place in the conversation: nothing sent after it reaches the turn. */
-    triggerSequence?: number
+    triggerSequence?: number,
+    /** The last message of the same request, when it went on after the trigger. */
+    throughSequence?: number
   ) => Promise<SharedConversationContextSnapshot>
+  /** Waits for the rest of a request sent as several short messages; absent, every run starts at once. */
+  triggerBursts?: TriggerBurstPorts
   resolveDirectOwnerIntroduction?: (
     claimed: ClaimedAgentRunSnapshot,
     context: SharedConversationContextSnapshot

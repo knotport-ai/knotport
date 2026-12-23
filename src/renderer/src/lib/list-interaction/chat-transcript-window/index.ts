@@ -13,6 +13,7 @@ export {
   resolveSingleImageDisplaySize,
   type ConversationTranscriptSlot
 } from './conversation-transcript-slots'
+export { collectTranscriptBursts } from './conversation-transcript-bursts'
 export {
   ConversationModelFindContext,
   findConversationModelMatches,

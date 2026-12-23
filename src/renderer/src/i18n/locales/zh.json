@@ -31973,7 +31973,9 @@
         "sendEdited": "发送编辑后的内容",
         "cancelEdit": "取消",
         "keepPrivate": "保密"
-      }
+      },
+      "showBurst": "展开 {{count}} 条消息",
+      "foldBurst": "收起 {{count}} 条消息"
     },
     "error": {
       "off": "请先登录 Knotport。",

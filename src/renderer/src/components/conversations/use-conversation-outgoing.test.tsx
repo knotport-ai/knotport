@@ -112,7 +112,11 @@ it('groups consecutive sends the same way before and after the outbox records th
       isSystemMessage: () => false,
       trackedAnchorKeys: new Set(),
       hasBottomRuns: false
-    }).slots.flatMap((slot) => (slot.kind === 'message' ? [slot.showHeader] : []))
+    }).slots.flatMap((slot) =>
+      slot.kind === 'message'
+        ? (slot.parts ?? [slot.message]).map((_, index) => slot.showHeader && index === 0)
+        : []
+    )
   // The outbox always names the sender kind.
   const record = (message: MessageView): MessageView => ({ ...message, senderKind: 'person' })
 

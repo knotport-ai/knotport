@@ -30428,7 +30428,9 @@
         "sendEdited": "編集したテキストを送信",
         "cancelEdit": "キャンセル",
         "keepPrivate": "非公開のままにする"
-      }
+      },
+      "showBurst": "{{count}}件のメッセージを表示",
+      "foldBurst": "{{count}}件のメッセージを折りたたむ"
     },
     "error": {
       "off": "この操作には Knotport へのサインインが必要です。",

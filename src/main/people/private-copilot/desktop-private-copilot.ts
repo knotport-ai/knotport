@@ -4,6 +4,7 @@
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import type { ChatSnapshot, ConversationId } from '../../../shared/conversations/chat-view'
+import { projectBurstGroups } from '../../../shared/conversations/burst-group'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { PrivateCopilotChangedEvent } from '../../../shared/conversations/private-copilot'
 import { closeBotSession } from '../../bots/bot-chat-session'
@@ -23,6 +24,10 @@ import {
   type PrivateCopilotDelegatePort,
   type PrivateCopilotPrivateItemsPort
 } from './private-copilot-service'
+
+/** A run of short messages from one person is one turn, so read enough of them to fill the turns. */
+const RECENT_MESSAGE_PAGE = 40
+const RECENT_TURNS = 10
 
 function createRuntimePrivateItemsPort(
   getRuntime: () => KnotportRuntimeService | null
@@ -115,18 +120,25 @@ export function createDesktopPrivateCopilot(deps: {
       if (!chat) {
         return []
       }
-      const page = await chat.history(conversationId, { limit: 12 })
+      const page = await chat.history(conversationId, { limit: RECENT_MESSAGE_PAGE })
       if (!page.ok) {
         return []
       }
-      return page.value.messages
-        .filter((msg) => !msg.deletedAt && msg.body.trim().length > 0)
-        .slice(-10)
-        .map((msg) => ({
-          senderName: resolveContactName(msg.senderId) ?? msg.senderId,
-          body: msg.body,
-          createdAt: msg.createdAt
-        }))
+      return projectBurstGroups(
+        page.value.messages.filter((msg) => !msg.deletedAt && msg.body.trim().length > 0)
+      )
+        .slice(-RECENT_TURNS)
+        .map((item) => {
+          const [first, body] =
+            item.kind === 'burst'
+              ? [item.burst.parts[0]!, item.burst.text]
+              : [item.message, item.message.body]
+          return {
+            senderName: resolveContactName(first.senderId) ?? first.senderId,
+            body,
+            createdAt: first.createdAt
+          }
+        })
     },
     readConversationMemory: async (accountId, conversationId, kind) => {
       const scope = await ensureAccountConversationScope(accountId, {

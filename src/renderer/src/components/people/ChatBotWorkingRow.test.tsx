@@ -17,7 +17,7 @@ import type { ConversationDelegationsState } from '../conversations/use-conversa
 import { UnifiedGroupTranscript } from '../bots/UnifiedGroupTranscript'
 import { partitionAnchoredAgentRuns } from './ChatBotWorkingRow'
 import { WORKING_RUN_EXIT_DURATION_MS } from './ChatBotWorkingRunList'
-import { ContactChatTranscriptMessages } from './ContactChatBotStatus'
+import { ContactChatTranscriptMessages } from './ContactChatTranscriptMessages'
 import type { ContactView } from './people-view-model'
 
 const ME_ID = AccountIdSchema.parse('acct_11111111111111111111111111111111')
@@ -354,11 +354,13 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
     const msg1 = makeMsg('0351', {
       serverSeq: 1,
       body: '@Remember anything hi',
+      mentions: [{ kind: 'bot', botId: OWN_BOT_ID, label: 'Remember anything' }],
       createdAt: '2026-12-08T18:01:00.000Z'
     })
     const msg2 = makeMsg('0352', {
       serverSeq: 2,
       body: '@kordi hiqeq',
+      mentions: [{ kind: 'bot', botId: PEER_BOT_ID, label: 'kordi' }],
       createdAt: '2026-12-08T18:01:02.000Z'
     })
     const runA: ActiveAgentRunView = {

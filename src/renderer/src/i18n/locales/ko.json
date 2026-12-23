@@ -31197,7 +31197,9 @@
         "sendEdited": "편집한 텍스트 보내기",
         "cancelEdit": "취소",
         "keepPrivate": "비공개로 유지"
-      }
+      },
+      "showBurst": "메시지 {{count}}개 보기",
+      "foldBurst": "메시지 {{count}}개 접기"
     },
     "error": {
       "off": "이 작업을 하려면 Knotport에 로그인하세요.",

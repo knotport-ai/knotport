@@ -31267,7 +31267,9 @@
         "sendEdited": "Düzenlenen metni gönder",
         "cancelEdit": "İptal",
         "keepPrivate": "Gizli tut"
-      }
+      },
+      "showBurst": "{{count}} mesajı göster",
+      "foldBurst": "{{count}} mesajı daralt"
     },
     "error": {
       "off": "Bunu yapmak için Knotport’ta oturum açın.",
