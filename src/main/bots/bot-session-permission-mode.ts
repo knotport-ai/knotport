@@ -12,6 +12,31 @@ import {
   type CallerPrivilegeCeiling
 } from './bot-request-policy'
 
+/** Whether the owner lets this bot edit files without asking. A bot that follows chats counts as asking
+ *  when their setting can't be read or leaves it to the agent's own. */
+export function botEditsWithoutAsking(
+  bot: Pick<Bot, 'agent' | 'permissionMode'>,
+  settings: NewChatPermissionSettings | null | undefined
+): boolean {
+  if (bot.permissionMode == null && !settings) {
+    return false
+  }
+  const mode = resolveBotSessionPermissionMode(bot.agent, bot.permissionMode, { settings })
+  return mode === 'accept-edits' || mode === 'auto' || mode === 'full-access'
+}
+
+/** Whether the owner lets this bot run commands without asking. "Accept edits" still asks for each one,
+ *  so someone else's request gets no more there than the owner's own. */
+export function botRunsCommandsWithoutAsking(
+  bot: Pick<Bot, 'agent' | 'permissionMode'>,
+  settings: NewChatPermissionSettings | null | undefined
+): boolean {
+  return (
+    botEditsWithoutAsking(bot, settings) &&
+    resolveBotSessionPermissionMode(bot.agent, bot.permissionMode, { settings }) !== 'accept-edits'
+  )
+}
+
 /** Resolves the structured-chat permission mode for a bot session: confined non-owner/UCP sessions
  *  stay restricted (`'ask'`), explicit bot overrides are honored, unset (`null`/`undefined`,
  *  "Same as chats") inherits the user's configured global chat permission mode when settings are

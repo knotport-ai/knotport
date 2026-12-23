@@ -11,6 +11,8 @@ const ChatDomainErrorWire = lazyZodSchema(() =>
     error: z.object({
       code: z.string(),
       message: z.string().optional(),
+      // Why the server itself ended a run, on a heartbeat's RUN_CANCELED.
+      failure_code: z.string().nullish(),
       details: z
         .object({
           bootstrap_required: z.boolean().optional()
@@ -34,6 +36,7 @@ export type ParsedChatServiceError = {
   message: string | null
   bootstrapRequired: boolean
   retryAfterSeconds: number | null
+  failureCode?: string
 }
 
 export function parseChatServiceError(value: unknown): ParsedChatServiceError {
@@ -43,7 +46,8 @@ export function parseChatServiceError(value: unknown): ParsedChatServiceError {
       code: domain.data.error.code,
       message: domain.data.error.message ?? null,
       bootstrapRequired: domain.data.error.details?.bootstrap_required === true,
-      retryAfterSeconds: null
+      retryAfterSeconds: null,
+      ...(domain.data.error.failure_code ? { failureCode: domain.data.error.failure_code } : {})
     }
   }
   const middleware = ServiceMiddlewareErrorWire.safeParse(value)

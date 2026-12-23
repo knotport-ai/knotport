@@ -637,8 +637,8 @@ describe('PrivateModeChatPane', () => {
         'pm-run-1',
         'pm-run-2'
       ])
-      expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
-      expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
+      expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 1')
+      expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 2')
       expect(items[0]?.querySelector('[data-native-chat-step-label]')).toBeNull()
 
       // Bot #2 finishes before Bot #1.

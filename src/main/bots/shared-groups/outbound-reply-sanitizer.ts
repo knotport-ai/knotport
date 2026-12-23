@@ -2,6 +2,8 @@
 // Strips internal prompt XML, private key PEM blocks, credentials/API tokens, local filesystem
 // home paths, and any accidental verbatim echo of owner private guidance while preserving
 // clean Markdown and public HTTP/HTTPS URLs.
+import { homedir } from 'node:os'
+import { basename } from 'node:path'
 
 const INTERNAL_XML_BLOCKS = [
   /<frozen_turn_identity\b[^>]*>[\s\S]*?(?:<\/frozen_turn_identity>|$)/gi,
@@ -26,6 +28,37 @@ const URL_OR_LOCAL_HOME_PATH_PATTERN =
 
 const TRAILING_PROSE_PUNCTUATION = /[.,;:!?]+$/
 const MIN_GUIDANCE_ECHO_LENGTH = 16
+
+/** Home folder names that name nobody: containers, CI runners, cloud images and examples in instructions. */
+const GENERIC_HOME_NAMES: ReadonlySet<string> = new Set([
+  'app',
+  'circleci',
+  'ec2-user',
+  'example',
+  'jovyan',
+  'node',
+  'runner',
+  'shared',
+  'ubuntu',
+  'user',
+  'username',
+  'vscode',
+  'you',
+  'your-name',
+  'your-username',
+  'yourname',
+  'yourusername'
+])
+
+/** Whether a home path is a generic one, not this computer's own. */
+function isGenericHomePath(path: string): boolean {
+  const name = path.split(/[/\\]/).filter(Boolean)[/^[A-Za-z]:/.test(path) ? 2 : 1]?.toLowerCase()
+  return (
+    name !== undefined &&
+    GENERIC_HOME_NAMES.has(name.replace(TRAILING_PROSE_PUNCTUATION, '')) &&
+    name !== basename(homedir()).toLowerCase()
+  )
+}
 
 function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -55,7 +88,7 @@ function stripVerbatimGuidance(text: string, ownerGuidance: string): string {
 
 function redactLocalHomePaths(text: string): string {
   return text.replace(URL_OR_LOCAL_HOME_PATH_PATTERN, (match) => {
-    if (match.startsWith('http://') || match.startsWith('https://')) {
+    if (match.startsWith('http://') || match.startsWith('https://') || isGenericHomePath(match)) {
       return match
     }
     const trailing = match.match(TRAILING_PROSE_PUNCTUATION)?.[0] ?? ''

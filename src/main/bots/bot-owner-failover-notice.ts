@@ -88,15 +88,23 @@ export async function writeBotOwnerNotice(
   return true
 }
 
-/** Writes `note` for the bot `botId` names, while the runner still serves its runtime and account. */
-function ownerNoticeWriter(deps: OwnerNoticeDeps): (botId: string, note: OwnerNotice) => void {
-  return (botId, note) => {
+/** Writes `note` for the bot `botId` names, while the runner still serves its runtime and account;
+ *  resolves true once it is written. */
+function ownerNoticeWriter(
+  deps: OwnerNoticeDeps
+): (botId: string, note: OwnerNotice) => Promise<boolean> {
+  return async (botId, note) => {
     const runtime = deps.getRuntime?.() ?? null
     const bot = deps.listBots().find((candidate) => candidate.id === botId)
     if (!runtime || !bot || !deps.isCurrent()) {
-      return
+      return false
     }
-    void writeBotOwnerNotice(runtime, bot, note).catch(deps.onError)
+    try {
+      return await writeBotOwnerNotice(runtime, bot, note)
+    } catch (error) {
+      deps.onError(error)
+      return false
+    }
   }
 }
 
@@ -107,12 +115,13 @@ export function botOwnerNoticeHandlers(
 ): Pick<SharedGroupBotRunnerDeps, 'onProviderSwitched' | 'onTurnFailed'> {
   const write = ownerNoticeWriter(deps)
   return {
-    onProviderSwitched: (info) =>
-      write(info.botId, {
+    onProviderSwitched: (info) => {
+      void write(info.botId, {
         id: `shared-provider-failover:${Date.now()}:${info.conversationId}:${info.toAgent}`,
         text: providerSwitchOwnerNotice(info),
         tone: 'notice'
-      }),
+      })
+    },
     onTurnFailed: (info) =>
       write(info.botId, {
         id: `shared-turn-failed:${Date.now()}:${info.conversationId}`,
@@ -125,16 +134,17 @@ export function botOwnerNoticeHandlers(
 /** The Private Mode runner's two owner notices: the peer saw the bot working on, or saw no reply. */
 export function privateModeOwnerNoticeHandlers(deps: OwnerNoticeDeps): {
   onProviderSwitched: (info: BotTurnFailoverSwitch & { botId: string }) => void
-  onTurnFailed: (info: { botId: string; error: unknown }) => void
+  onTurnFailed: (info: { botId: string; error: unknown }) => Promise<boolean>
 } {
   const write = ownerNoticeWriter(deps)
   return {
-    onProviderSwitched: (info) =>
-      write(info.botId, {
+    onProviderSwitched: (info) => {
+      void write(info.botId, {
         id: `private-provider-failover:${Date.now()}:${info.toAgent}`,
         text: `${info.notice} in a Private Mode chat.`,
         tone: 'notice'
-      }),
+      })
+    },
     onTurnFailed: (info) =>
       write(info.botId, {
         id: `private-turn-failed:${Date.now()}:${info.botId}`,

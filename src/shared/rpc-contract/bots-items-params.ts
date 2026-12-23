@@ -35,6 +35,7 @@ export {
   BotItemsOwnerMark,
   BotItemsOwnerResolveLinks,
   BotItemsOwnerSharedRequests,
+  BotItemsOwnerSharedSession,
   BotItemsOwnerAnswerSharedQuestion,
   BotItemsOwnerAutoClose
 } from './bot-item-owner-params'

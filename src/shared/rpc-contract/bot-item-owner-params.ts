@@ -243,6 +243,15 @@ export const BotItemsOwnerSharedRequests = lazyZodSchema(() =>
   })
 )
 
+/** By the run a chat shows, or by a hidden session's own id. */
+export const BotItemsOwnerSharedSession = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot'),
+    runId: OptionalString,
+    sessionId: OptionalString
+  })
+)
+
 export const BotItemsOwnerAnswerSharedQuestion = lazyZodSchema(() =>
   z
     .strictObject({

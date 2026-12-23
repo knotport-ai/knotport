@@ -22,7 +22,7 @@ export function BotItemWaitingGroups({
   ...windowProps
 }: Pick<
   React.ComponentProps<typeof BotItemRowsWindow>,
-  'viewport' | 'renderRow' | 'backUid' | 'onBackFocused' | 'disabled'
+  'viewport' | 'extraLines' | 'renderRow' | 'backUid' | 'onBackFocused' | 'disabled'
 > & {
   groups: WaitingGroups
   compact: boolean

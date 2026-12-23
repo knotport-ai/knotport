@@ -28,6 +28,7 @@ import {
 } from './bot-item-bulk-writes'
 import { useBotItemSnoozing } from './BotItemSnooze'
 import { BOT_ITEMS_SCROLLER_ATTR, useBotItemsViewport } from './bot-items-viewport'
+import { useBotTaskHandoffs } from '../use-bot-task-handoffs'
 import { listOwner, type BotItemsListMembers } from './bot-items-list-owner'
 
 export type { BotItemsListMembers }
@@ -68,6 +69,8 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
   const { groups, onOpen, scroller: panelScroller } = props
   const owner = listOwner(props.bot, props.seenEventId, props.personMark)
   const { botOf } = owner
+  // Only a bot's own list: a group's or a conversation's names no other bot's work.
+  const handoffs = useBotTaskHandoffs('botOf' in props.bot ? null : props.bot)
   const t = useTranslate()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<string | null>(null)
@@ -197,6 +200,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
             id={id}
             {...props}
             owner={owner}
+            handoffs={handoffs}
             waitingGroups={waitingGroups}
             selected={selected}
             onSelect={select}

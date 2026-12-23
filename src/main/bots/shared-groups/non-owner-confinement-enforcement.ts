@@ -197,23 +197,25 @@ export function resolveLaunchConfinementPolicy(
 }
 
 /** Whom a failure reply is for: the bot's owner may read why; anyone else reads only that it failed. */
-export type BotFailureReplyAudience = 'owner' | 'member'
+export type BotFailureReplyAudience = 'owner' | 'member' | 'member-owner-unaware'
 
-/** The one reply anyone but the owner reads: no quota, sign-in state or provider ever shows. */
+/** The replies anyone but the owner reads: no quota, sign-in state or provider ever shows. The first
+ *  is only for a failure whose notice the owner has. */
 export const MEMBER_BOT_FAILURE_REPLY = "I couldn't reply right now. My owner has been notified."
+export const MEMBER_BOT_FAILURE_REPLY_OWNER_UNAWARE = "I couldn't reply right now."
 
 /** Sanitizes runtime/confinement errors into safe user-facing chat replies. A confinement refusal
  *  keeps its own words, written for the requester; every other failure tells the owner its cause
  *  (never a provider's name or words) and tells anyone else only that no reply came. */
 export function formatSanitizedBotFailureReply(
   error: unknown,
-  audience: BotFailureReplyAudience = 'member'
+  audience: BotFailureReplyAudience = 'member-owner-unaware'
 ): string {
   if (error instanceof UnsupportedConfinedBotAgentError) {
     return error.userMessage
   }
   if (audience !== 'owner') {
-    return MEMBER_BOT_FAILURE_REPLY
+    return audience === 'member' ? MEMBER_BOT_FAILURE_REPLY : MEMBER_BOT_FAILURE_REPLY_OWNER_UNAWARE
   }
   if (error instanceof ModelPolicyConfinementError) {
     return "I couldn't reply because this conversation's model policy allows no model that can run under its restrictions. Change it in the conversation's member settings."

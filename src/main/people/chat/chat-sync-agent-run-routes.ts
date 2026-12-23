@@ -11,11 +11,15 @@ import {
   type RegisteredBotSnapshot
 } from '../../../shared/conversations/chat-wire'
 import {
+  parseActiveAgentRunsResponse,
+  type ActiveAgentRunListEntry
+} from '../../../shared/conversations/agent-run-wire'
+import {
   parseBotHostChallenge,
   type BotHostEnvelope,
   type BotHostOperation
 } from '../../../shared/conversations/bot-host-wire'
-import type { BotId } from '../../../shared/conversations/chat-view'
+import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
 import type { SyncAuth } from '../people-sync-client'
 
 type HttpCall = (
@@ -86,6 +90,19 @@ export function chatSyncAgentRunRoutes(call: HttpCall) {
         await call(auth, 'GET', `/v1/cloud/agent-runs/pending${query}`)
       )
     },
+
+    /** The conversation's runs that have not ended; a server older than the route answers 404. */
+    listActiveAgentRuns: async (
+      auth: SyncAuth,
+      args: { conversationId: ConversationId }
+    ): Promise<ActiveAgentRunListEntry[]> =>
+      parseActiveAgentRunsResponse(
+        await call(
+          auth,
+          'GET',
+          `/v1/cloud/conversations/${enc(args.conversationId)}/agent-runs?state=active`
+        )
+      ),
 
     claimAgentRun: async (
       auth: SyncAuth,

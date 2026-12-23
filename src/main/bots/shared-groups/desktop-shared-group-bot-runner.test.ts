@@ -35,6 +35,11 @@ import {
   withAuth
 } from './desktop-shared-group-bot-runner.test-fixture'
 
+// The folder is made under the real home, which tests never touch.
+vi.mock('./conversation-shared-folder', () => ({
+  prepareConversationSharedFolder: async () => null
+}))
+
 describe('createDesktopSharedGroupBotRunner', () => {
   it('handles agent_run.queued via handleSyncEvent, streams sanitized step labels, and sends bot reply', async () => {
     const { chat, agentRuns } = makeFakeChat()
@@ -309,13 +314,22 @@ describe('createDesktopSharedGroupBotRunner', () => {
           name: 'BobOpenBot',
           ownerDisplayName: 'Bob'
         }
-      ]
+      ],
+      memoryScope: {
+        scopeDir: '/scope',
+        memoryFilePath: '/scope/MEMORY.md',
+        filesDir: '/scope/files',
+        sharedDir: peerPolicy.cwd
+      }
     })
+    // The owner's results go where a member's turn can change them.
+    expect(ownerPrompt).toContain(`shared_dir: ${peerPolicy.cwd}`)
     expect(ownerPrompt).toContain('<knotport_network_cli>')
     expect(ownerPrompt).toContain('network publish')
     expect(ownerPrompt).toContain('network discover')
     expect(ownerPrompt).toContain('<shared_chat_items>')
     expect(ownerPrompt).toContain('<permitted_peer_bots>')
+    expect(ownerPrompt).toContain('Do not promise to report back')
     expect(ownerPrompt).toContain('bot_peer_open')
     expect(ownerPrompt).toContain(`bot delegate --conversation ${DM_CONV_ID}`)
     expect(ownerPrompt).toMatch(/bot discuss --conversation .+ reply with only NO_REPLY\./)
@@ -333,12 +347,20 @@ describe('createDesktopSharedGroupBotRunner', () => {
           botId: BotIdSchema.parse('bot_peer_open'),
           name: 'BobOpenBot',
           ownerDisplayName: 'Bob'
+        },
+        {
+          botId: BotIdSchema.parse('bot_own_helper'),
+          name: 'OwnHelper',
+          ownerDisplayName: 'You',
+          sameOwner: true
         }
       ]
     })
     expect(peerPrompt).not.toContain('<knotport_network_cli>')
     expect(peerPrompt).not.toContain('<shared_chat_items>')
-    expect(peerPrompt).not.toContain('<permitted_peer_bots>')
+    // A member may reach other people's Bots; the owner's own would take the request as the owner's.
+    expect(peerPrompt).toContain('bot_peer_open')
+    expect(peerPrompt).not.toContain('bot_own_helper')
     expect(peerPrompt).toContain('confined_non_owner_mode: true')
 
     const preamble = botRulesBlock('antigravity')
@@ -634,7 +656,7 @@ describe('createDesktopSharedGroupBotRunner', () => {
       resolveAccountName: (id) => (id === PEER_ID ? 'Bob' : null)
     })
     expect(peers).toEqual([
-      { botId: ownPeerBot, name: 'Own Helper', ownerDisplayName: 'You' },
+      { botId: ownPeerBot, name: 'Own Helper', ownerDisplayName: 'You', sameOwner: true },
       { botId: peerMembersBot, name: 'Bob Open Bot', ownerDisplayName: 'Bob' }
     ])
 

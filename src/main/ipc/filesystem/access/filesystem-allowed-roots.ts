@@ -18,7 +18,10 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { hasRemoteFilesystemOwner } from './remote-filesystem-owner'
-import { conversationScopesRootFolder } from '../../../conversations/conversation-scope'
+import {
+  conversationScopesRootFolder,
+  conversationSharedFoldersRoot
+} from '../../../conversations/conversation-scope'
 
 type FolderScopeStore = Pick<RuntimeStore, 'getRepos'> &
   Partial<Pick<RuntimeStore, 'getProjectGroups' | 'getFolderWorkspaces'>>
@@ -159,7 +162,9 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<string[]> {
     ...getLocalFolderScopeRoots(store, repos),
     ...localProjectMemberRoots,
     ...localTaskFolderRoots,
-    resolve(conversationScopesRootFolder())
+    resolve(conversationScopesRootFolder()),
+    // A conversation's folder links to its shared one, which the owner opens from the same panel.
+    resolve(conversationSharedFoldersRoot())
   ]
   if (settings.workspaceDir) {
     if (localRepos.length === 0) {

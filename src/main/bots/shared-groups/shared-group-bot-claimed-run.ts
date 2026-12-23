@@ -13,7 +13,12 @@ import {
   type RunHeartbeatController
 } from './shared-group-bot-heartbeat'
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
-import { createRunItemState, hasTrackedRunWork } from './shared-group-bot-run-item'
+import { readRunMemoryScope } from './shared-group-bot-memory-scope'
+import {
+  createRunItemState,
+  hasTrackedRunWork,
+  resumeInterruptedRunItem
+} from './shared-group-bot-run-item'
 import {
   buildSharedConversationTurnPrompt,
   type DirectOwnerIntroduction,
@@ -22,17 +27,14 @@ import {
 import type {
   ActiveClaimedRunHandle,
   BotTurnCallbacks,
+  RunEndedElsewhere,
   SharedGroupBotRunnerDeps,
   TurnItemState
 } from './shared-group-bot-runner-types'
-import { requestBurst } from './trigger-burst-run'
+import { readVerifiedRequest } from './verified-run-request'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
 import { isDiscussionRun, runClaimedDiscussion } from '../discussions/discussion-claimed-run'
 import { sharedTurnModelPlan } from './non-owner-confinement-enforcement'
-import {
-  desktopOwnerCommandVerifier,
-  OwnerCommandVerificationError
-} from '../../security/owner-command-verifier'
 import {
   acceptRunDelegation,
   completeRunDelegation,
@@ -52,7 +54,8 @@ export async function runClaimedBotTurn(args: {
   projector: SharedGroupBotItemProjector | null
   isActive: () => boolean
   ensureMemberSessionId: (conversationId: ConversationId, botId: BotId) => Promise<string>
-  onCancel: (runId: string) => Promise<void>
+  onCancel: (runId: string, end?: RunEndedElsewhere) => Promise<void>
+  onStalled: () => void
   makeTurnCallbacks: (
     botId: BotId,
     sessionId: string,
@@ -61,9 +64,13 @@ export async function runClaimedBotTurn(args: {
   ) => BotTurnCallbacks
 }): Promise<void> {
   const { active, bot, claimed, deps, projector } = args
+  const { trustStore } = deps
   const policy = resolveTurnToolPolicy(claimed.frozen_identity, {
     ownerCwd: bot.folder,
-    ...deps.policyOptions?.(bot)
+    ...deps.policyOptions?.(bot),
+    ...(trustStore
+      ? { isTrustedRequester: (botId, accountId) => trustStore.isTrusted(botId, accountId) }
+      : {})
   })
   active.policy = policy
   const sessionId = await args.ensureMemberSessionId(claimed.conversation_id, claimed.bot_id)
@@ -81,33 +88,8 @@ export async function runClaimedBotTurn(args: {
     return
   }
 
-  // Independently verify Tailnet-Lock Ed25519 owner command signature locally on desktop
-  // whenever present (or always for owner runs when strict mode is enabled).
-  const verifier = deps.ownerCommandVerifier ?? desktopOwnerCommandVerifier
-  const requireSignedOwnerRuns =
-    typeof deps.requireSignedOwnerRuns === 'function'
-      ? deps.requireSignedOwnerRuns()
-      : deps.requireSignedOwnerRuns
-  const verification = verifier.verifyClaimedAgentRun(claimed, triggerContext.triggerText, {
-    ...(requireSignedOwnerRuns !== undefined ? { requireSignedOwnerRuns } : {}),
-    ...(deps.now ? { nowUnixSecs: Math.floor(deps.now() / 1000) } : {})
-  })
-  if (!verification.ok) {
-    console.warn('[security:owner-command-sig] Rejected claimed agent run', {
-      runId: claimed.run_id,
-      botId: claimed.bot_id,
-      conversationId: claimed.conversation_id,
-      code: verification.code,
-      reason: verification.message
-    })
-    throw new OwnerCommandVerificationError(verification.code, verification.message)
-  }
-  const triggerBurst = requestBurst(claimed, triggerContext, {
-    mustBeSigned: Boolean(requireSignedOwnerRuns) && policy.isOwnerRequest
-  })
-  const context = triggerBurst
-    ? { ...triggerContext, triggerText: triggerBurst.text }
-    : triggerContext
+  const { context, triggerBurst } = readVerifiedRequest({ claimed, deps, policy, triggerContext })
+  await resumeInterruptedRunItem({ active, claimed, policy, projector, sessionId })
   const itemState = createRunItemState({ active, claimed, context, policy, projector, sessionId })
   const ensureRunItem = itemState.ensureItemUid
 
@@ -122,13 +104,16 @@ export async function runClaimedBotTurn(args: {
     withAuth: deps.withAuth,
     heartbeatAgentRun: deps.api.heartbeatAgentRun,
     isActive: args.isActive,
-    onCanceled: () => args.onCancel(claimed.run_id),
-    ...(isDiscussionRun(claimed) ? { onLeaseLost: () => args.onCancel(claimed.run_id) } : {}),
+    onCanceled: (failureCode) =>
+      args.onCancel(claimed.run_id, failureCode === null ? undefined : { failureCode }),
+    onLeaseLost: () => args.onCancel(claimed.run_id, { leaseLost: true }),
+    onStalled: args.onStalled,
     onRunUpdated: (updated) => {
       steering = updated.frozen_identity.discussion?.steering_messages ?? steering
     },
     heartbeatIntervalMs: deps.heartbeatIntervalMs,
     stepThrottleMs: deps.stepThrottleMs,
+    stallMs: deps.runStallMs,
     now: deps.now
   })
   active.heartbeat = heartbeat
@@ -171,8 +156,9 @@ export async function runClaimedBotTurn(args: {
   if (gate.outcome === 'aborted' || !args.isActive()) {
     return
   }
+  const settling = { deps, projector, active, claimed, sessionId, policy }
   if (gate.outcome === 'declined') {
-    await settleDeclinedPreExecutionRun({ deps, projector, active, claimed, sessionId, policy })
+    await settleDeclinedPreExecutionRun({ ...settling, timedOut: gate.timedOut })
     return
   }
   const ownerApproved = gate.outcome === 'approved'
@@ -181,18 +167,7 @@ export async function runClaimedBotTurn(args: {
     await acceptRunDelegation(deps, claimed.delegation_id)
   }
 
-  const memoryScope =
-    !policy.confined && deps.resolveConversationScope
-      ? await deps
-          .resolveConversationScope({
-            conversationId: claimed.conversation_id,
-            conversationKind: context.kind,
-            scopeId: context.scopeId,
-            title: context.title,
-            projectId: bot.projectId ?? undefined
-          })
-          .catch(() => null)
-      : null
+  const memoryScope = await readRunMemoryScope({ bot, claimed, context, deps, policy })
 
   const promptInput: SharedTurnPromptInput = {
     conversationKind: context.kind,
@@ -202,6 +177,8 @@ export async function runClaimedBotTurn(args: {
     policy,
     triggerText: context.triggerText,
     triggerBurst,
+    delegatedRequest: context.delegatedRequest,
+    participants: context.participants,
     recentMessages: context.recentMessages,
     memoryScope,
     peerBots: context.peerBots,
@@ -264,7 +241,7 @@ export async function runClaimedBotTurn(args: {
       : deliverableReply
     : null
   if (!cleanReply) {
-    await settleQuietClaimedRun({ deps, projector, active, claimed, sessionId, policy })
+    await settleQuietClaimedRun(settling)
     return
   }
 
@@ -297,7 +274,7 @@ export async function runClaimedBotTurn(args: {
     return
   }
   if (!sent) {
-    await settleQuietClaimedRun({ deps, projector, active, claimed, sessionId, policy })
+    await settleQuietClaimedRun(settling)
     return
   }
   if (projector && active.itemUid) {

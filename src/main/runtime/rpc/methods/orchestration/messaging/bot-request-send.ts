@@ -34,6 +34,7 @@ import {
 import { resolveItem } from '../../bots-items-write-support'
 import { exposeMessage } from './mailbox-message-receipt'
 import { recordReceiptForPostCommitNudge } from './mutation-replay-nudge'
+import { sendersOpenItem } from './bot-request-sender-item'
 import { askedInConversation, buildBotRequestRecord } from './bot-request-record'
 import type { PairedSender } from '../../../../../../shared/orchestration/mailbox/paired-sender-name'
 import { resolveBareOrchestrationRecipient } from './recipient-routing'
@@ -198,7 +199,8 @@ async function admitBotRequestMail(
     asked,
     landsIn,
     groupScope,
-    item
+    item,
+    item || groupScope || purpose !== 'handoff' ? null : await sendersOpenItem(runtime, db, args)
   )
   const blockedReceipt = (
     blocked: Exclude<BotRequestAdmission, { kind: 'sent' }>

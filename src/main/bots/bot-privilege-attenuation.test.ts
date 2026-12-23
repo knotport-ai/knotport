@@ -262,10 +262,10 @@ it('does not resurrect a released preflight when overlapping admissions finish o
   expect(getSessionTaintState(id).tainted).toBe(false)
 })
 
-it('always marks a tainted launch even when legacy reasons are empty', () => {
+it('always marks a tainted launch even when legacy reasons are empty', async () => {
   const session = 'tainted-launch'
   try {
-    prepareBotSessionGuardrails(
+    await prepareBotSessionGuardrails(
       new KnotportRuntimeService(),
       makeTestBot({ agent: 'codex' }),
       session,

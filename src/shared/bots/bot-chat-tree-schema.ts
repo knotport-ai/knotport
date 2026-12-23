@@ -113,7 +113,7 @@ const activitySchema = lazyZodSchema(() =>
 
 // A task whose state a newer host added drops from the rows; a newer party leaves the chat in the
 // bot's own list.
-const taskSchema = lazyZodSchema(() =>
+const taskFields = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
     mailEvent: salvagedOptional('mailEvent', z.number()),
@@ -148,6 +148,22 @@ const taskSchema = lazyZodSchema(() =>
       })
     ]),
     workerKeys: z.array(z.string())
+  })
+)
+
+const taskSchema = lazyZodSchema(() =>
+  taskFields.extend({
+    handoffs: salvagedOptional(
+      'handoffs',
+      salvagingArray(
+        z.looseObject({
+          bot: botCounterpartSchema(),
+          task: taskFields,
+          workers: salvagingArray(workerSchema)
+        })
+      )
+    ),
+    from: salvagedOptional('from', botCounterpartSchema())
   })
 )
 

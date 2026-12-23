@@ -192,6 +192,7 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
         final ? DISCUSSION_CONCLUSION_MAX_CHARS : DISCUSSION_TURN_MAX_CHARS
       ),
       ledger: ledger.records,
+      alreadyPublic: [transcript.opening, ...transcript.turns.map((turn) => turn.text)],
       peerOwnerName: transcript.peerOwnerName,
       nextPromptId: () => `disclose:${claimed.run_id}:${(approvals += 1)}`
     })

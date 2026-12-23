@@ -259,6 +259,10 @@ export function codexStructuredLaunchPart(
         ...(threadConfig ? { threadConfig } : {}),
         ...(readOnly && threadConfig ? { readOnly } : {}),
         ...(basis.confinedPolicy || basis.nonOwner ? { confined: true as const } : {}),
+        ...(basis.conversationEditFolder
+          ? { conversationEditFolder: basis.conversationEditFolder }
+          : {}),
+        ...(basis.trustedCommandFolder ? { trustedCommandFolder: basis.trustedCommandFolder } : {}),
         ...(basis.toolFree ? { ephemeral: true as const } : {})
       },
       env: withNativeChatVisualsEnv(

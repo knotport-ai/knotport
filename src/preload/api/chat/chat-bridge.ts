@@ -29,6 +29,7 @@ export const chatApi = {
   editMessage: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.editMessage, args),
   deleteMessage: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.deleteMessage, args),
   markRead: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.markRead, args),
+  cancelAgentRun: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.cancelAgentRun, args),
   createGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createGroup, args),
   updateGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.updateGroup, args),
   addGroupMembers: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.addGroupMembers, args),

@@ -3,10 +3,8 @@ import { useCallback, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import {
-  InlineDelegationBlock,
-  type DelegationParticipantDisplay
-} from '../conversations/InlineDelegationBlock'
+import type { DelegationParticipantDisplay } from '../conversations/InlineDelegationBlock'
+import { LiveInlineDelegationBlock } from '../conversations/LiveInlineDelegationBlock'
 import { useConversationDelegations } from '../conversations/use-conversation-delegations'
 import { useUnifiedGroups } from './use-unified-groups'
 
@@ -69,7 +67,7 @@ export function BotGroupDelegationList({
   return (
     <div data-bot-group-delegations="" className="space-y-4">
       {groupDelegations.delegations.map((delegation) => (
-        <InlineDelegationBlock
+        <LiveInlineDelegationBlock
           key={delegation.id}
           delegation={delegation}
           viewerAccountId={viewerAccountId}

@@ -31,6 +31,7 @@ import {
 } from './bots-items-owner-mark-prune'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from './bots-items-owner-comment'
 import { BOT_ITEMS_OWNER_RENAME } from './bots-items-owner-rename'
+import { BOT_ITEMS_OWNER_SHARED_SESSION } from './bots-items-owner-shared-session'
 import { SHARED_TASK_APPROVAL_METHODS } from './shared-task-approvals'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
@@ -307,6 +308,7 @@ export const BOT_ITEMS_OWNER_METHODS = [
   ROUTE_REQUEST,
   BOT_ITEM_OWNER_COMMENT_METHOD,
   ...SHARED_TASK_APPROVAL_METHODS,
+  BOT_ITEMS_OWNER_SHARED_SESSION,
   STATUS,
   BOT_ITEMS_OWNER_AUTO_CLOSE,
   SNOOZE,

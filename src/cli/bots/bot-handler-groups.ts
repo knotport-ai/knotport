@@ -89,6 +89,11 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot-delegate.js')).BOT_DELEGATE_HANDLERS
   },
   {
+    name: 'bot-delegations',
+    keys: ['bot delegations'],
+    load: async () => (await import('./bot-delegations.js')).BOT_DELEGATIONS_HANDLERS
+  },
+  {
     name: 'bot-discuss',
     keys: ['bot discuss'],
     load: async () => (await import('./bot-discuss.js')).BOT_DISCUSS_HANDLERS

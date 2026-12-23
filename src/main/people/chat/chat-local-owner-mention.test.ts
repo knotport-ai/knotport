@@ -1,6 +1,9 @@
 import { FakeRealtimeSocket } from './chat-service-socket.test-fixture'
 import { randomUUID } from 'node:crypto'
-import { expect, it, onTestFinished, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-run-wire'
 import { ClientMessageIdSchema } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
@@ -16,6 +19,20 @@ import { ChatService } from './chat-service'
 import { AVA, BEN, CONV_ID } from './chat-store-test-fixtures'
 import { inProcessChatStoreSession } from './chat-store.test-fixture'
 import { chatSyncClient } from './chat-sync-client'
+
+let home: string
+
+// A run prepares its conversation's shared folder under the home folder.
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'knotport-owner-mention-'))
+  vi.stubEnv('HOME', home)
+  vi.stubEnv('USERPROFILE', home)
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  rmSync(home, { recursive: true, force: true })
+})
 
 function openChat(
   cloud: FakeChatCloud,

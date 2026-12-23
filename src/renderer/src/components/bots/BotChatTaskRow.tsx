@@ -28,6 +28,8 @@ import { BotTaskDestinationButton } from './BotTaskDestinationButton'
 import { BotSidebarTaskActions } from './BotSidebarTaskActions'
 import { BotChatTaskRunMark } from './BotChatTaskRunMark'
 import { BotSidebarWorkerRows } from './BotSidebarWorkerRows'
+import { BotTaskHandoffRows } from './BotTaskHandoffRows'
+import { TASK_ITEM_STATUS } from './bot-task-item-status'
 import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 import {
   BOT_SIDEBAR_ROW_GAP_CLASS,
@@ -46,12 +48,6 @@ export type TaskLinesContext = {
 }
 
 const FACES_SHOWN = 2
-
-const TASK_ITEM_STATUS = {
-  'needs-you': 'needs_you',
-  working: 'working',
-  waiting: 'waiting'
-} as const
 
 function openTask(bot: Bot, task: ChatTask): void {
   void openBotHomeTab(bot).then(() => openBotItem(bot, task.uid))
@@ -80,7 +76,11 @@ export function BotChatTaskRow({
   // Below 720px a 320px popover and 288px side tooltip cannot sit side-by-side without clipping.
   const narrowViewport = useMediaQuery('(max-width: 720px)')
   // A task whose worker waits on the owner starts unfolded, so that worker keeps its line in sight.
-  const [open, setOpen] = useState(attention)
+  const [startedOpen] = useState(attention)
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null)
+  // One handed to another bot shows that bot's item as soon as there is one.
+  const handoffs = sidebar ? (task.handoffs ?? []) : []
+  const open = manualOpen ?? (startedOpen || handoffs.length > 0)
   const everyone = task.state.kind === 'working' ? task.state.with : []
   // Workers get no face: its text counts them and the tooltip names their agents.
   const asked = everyone.filter((counterpart) => counterpart.kind !== 'worker')
@@ -125,7 +125,8 @@ export function BotChatTaskRow({
   ]
     .filter(Boolean)
     .join(' · ')
-  const foldable = sidebar !== undefined && (lines.length > 0 || workers.length > 0)
+  const ownWork = lines.length > 0 || workers.length > 0
+  const foldable = sidebar !== undefined && (ownWork || handoffs.length > 0)
   const showWorkers = useSidebarFoldPresence(foldable && open)
   const buttonClassName = cn(
     'flex min-w-0 flex-1 cursor-pointer items-center text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
@@ -236,7 +237,7 @@ export function BotChatTaskRow({
             {tooltip}
           </Tooltip>
         )}
-        {sidebar && foldable && chat.origin === 'home' && chat.formerHomeAt === undefined ? (
+        {sidebar && ownWork && chat.origin === 'home' && chat.formerHomeAt === undefined ? (
           <BotTaskDestinationButton
             bot={bot}
             taskTitle={task.title}
@@ -255,7 +256,7 @@ export function BotChatTaskRow({
                 : t('bots.chats.unfold', 'Unfold {{name}}', { name: task.title })
             }
             className="flex size-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => setManualOpen(!open)}
           >
             <ChevronRight className={cn('size-3', open && 'rotate-90')} />
           </button>
@@ -294,6 +295,7 @@ export function BotChatTaskRow({
                 </div>
               ) : null}
               <BotSidebarWorkerRows bot={bot} workers={workers} onOpen={sidebar.onOpen} />
+              <BotTaskHandoffRows hostId={bot.hostId} handoffs={handoffs} onOpen={sidebar.onOpen} />
             </div>
           ) : null}
         </SidebarFoldBody>

@@ -8,13 +8,21 @@ import type { P2pActiveTransport, P2pEncryptedEnvelope } from '../../shared/p2p/
 import type { ExecuteBotTurnInput } from '../bots/shared-groups/shared-group-bot-runner-types'
 import type * as LedgerModule from '../providers/failover/provider-limit-ledger'
 import { createInMemoryNonOwnerTrustStore } from '../bots/shared-groups/non-owner-trust-store'
-import { MEMBER_BOT_FAILURE_REPLY } from '../bots/shared-groups/non-owner-confinement-enforcement'
+import {
+  MEMBER_BOT_FAILURE_REPLY,
+  MEMBER_BOT_FAILURE_REPLY_OWNER_UNAWARE
+} from '../bots/shared-groups/non-owner-confinement-enforcement'
 import { P2pPrivateBotRunner } from './p2p-private-bot-runner'
 import { P2pPrivateService } from './p2p-private-service'
 import { createP2pSecretSealer } from './p2p-secret-seal'
 import { P2pStoreDb } from './p2p-store-db'
 import { P2pTransportMux, type P2pTransportChannel } from './p2p-transport-mux'
 import { hardenForThisTest } from '../security/nightly-hardening.test-fixture'
+
+// The folder is made under the real home, which tests never touch.
+vi.mock('../bots/shared-groups/conversation-shared-folder', () => ({
+  prepareConversationSharedFolder: async () => null
+}))
 
 // Failures these turns record stay in a ledger of this file's own: the shared test worker keeps
 // one module cache across files, so the process ledger would carry them into other suites.
@@ -436,7 +444,7 @@ describe('P2pPrivateBotRunner (encrypted @Bot over P2P with zero server storage)
   it('tells a non-owner peer only that no reply came when the Bot turn fails, never the provider words', async () => {
     const { relay, aliceId, bobId, alice, bob } = createTwoPeers()
     const atlas = makeBot('bot_atlas', 'Atlas')
-    const onTurnFailed = vi.fn()
+    const onTurnFailed = vi.fn(async () => true)
     const runner = new P2pPrivateBotRunner({
       service: alice,
       listBots: () => [atlas],
@@ -661,7 +669,7 @@ describe("an owner's local model policy in Private Mode", () => {
     })
     expect(refused.executed).toEqual([])
     expect(refused.reply?.botMeta?.isError).toBe(true)
-    expect(refused.reply?.body).toBe(MEMBER_BOT_FAILURE_REPLY)
+    expect(refused.reply?.body).toBe(MEMBER_BOT_FAILURE_REPLY_OWNER_UNAWARE)
     expect(refused.peerView).not.toMatch(/gemini|policy|sandbox/i)
   })
 

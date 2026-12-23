@@ -319,7 +319,7 @@ describe('bot delegate CLI and bots.delegate RPC', () => {
         },
         ctx
       )
-    ).rejects.toThrow('Confined non-owner sessions cannot initiate bot-to-bot handoffs.')
+    ).rejects.toThrow('This chat cannot hand work to another bot.')
 
     // Rejects self-handoff
     await expect(

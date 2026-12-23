@@ -30090,7 +30090,8 @@
       "deliveryUnconfirmed": "Доставка не подтверждена",
       "starting": "Запуск…",
       "notStarted": "Не запущен",
-      "renameThreadNeedsHostUpdate": "Чтобы переименовывать обсуждения, обновите Knotport на {{host}}."
+      "renameThreadNeedsHostUpdate": "Чтобы переименовывать обсуждения, обновите Knotport на {{host}}.",
+      "queuePosition": "Очередь: {{position}}"
     },
     "host": {
       "errors": {
@@ -32060,6 +32061,19 @@
       "inactiveChats": "Неактивные чаты",
       "restore": "Вернуть",
       "restoreGroup": "Вернуть группу"
+    },
+    "sharedSession": {
+      "empty": "Здесь пока ничего не запускалось.",
+      "hideRun": "Скрыть запуск",
+      "hideRunOf": "Скрыть текущий запуск {{bot}}",
+      "liveStream": "В реальном времени",
+      "loading": "Загрузка сеанса…",
+      "onlyYou": "Видно только вам · Только чтение",
+      "readFailed": "Не удалось прочитать этот сеанс.",
+      "readOnly": "Только чтение · Видно только вам",
+      "stopping": "Остановка…",
+      "viewRun": "Посмотреть выполнение",
+      "viewRunOf": "Посмотреть текущее выполнение {{bot}}"
     }
   },
   "plugins": {
@@ -32896,6 +32910,10 @@
       "approve": "Одобрить",
       "requestChanges": "Запросить изменения",
       "decline": "Отклонить"
+    },
+    "sidebar": {
+      "onlyYouSee": "Это видно только вам",
+      "privateFollowUps": "Личные последующие задачи"
     }
   },
   "start": {
@@ -33350,6 +33368,24 @@
         "accept": "Принять этот запрос?",
         "cannotWrite": "Сейчас в этот чат нельзя писать."
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "Владелец бота не дал согласие вовремя.",
+        "botFailed": "Бот не смог закончить работу.",
+        "hostLost": "Компьютер бота перестал отвечать.",
+        "hostUnavailable": "Компьютер бота не появился в сети вовремя.",
+        "stopped": "Выполнение остановлено.",
+        "tookTooLong": "Бот работал слишком долго."
+      },
+      "waitingForHost": "Ожидание компьютера бота",
+      "waitingForOwnerApproval": "Ожидание согласия владельца"
+    },
+    "run": {
+      "stop": "Остановить {{bot}}",
+      "stopFailed": "Не удалось остановить бота. Попробуйте ещё раз.",
+      "stopForbidden": "Вы не можете остановить работу этого бота.",
+      "stopping": "Остановка {{bot}}…"
     },
     "messageMenu": {
       "copyFile": "Копировать файл",

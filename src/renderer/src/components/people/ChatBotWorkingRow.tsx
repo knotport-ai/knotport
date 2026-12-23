@@ -1,11 +1,16 @@
 // Shared Bot working/offline transcript row for Group chat & 1:1 DM. Reuses the exact
 // avatar/header geometry of `ContactChatMessageRow` so the Bot identity stays pixel-locked when
 // the live working status swaps atomically to the final Bot reply bubble.
-import { WifiOff } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { ChevronDown, WifiOff } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { nativeChatLoaderState } from '../../../../shared/native-chat/transcript/turns/native-chat-loader-state'
 import { cn } from '@/lib/class-names'
+import type { Bot } from '../../../../shared/bot-types'
 import { orderTranscriptMessages } from '../../../../shared/conversations/message-send-order'
+import { setBotRunTraceOpen, useOpenBotRunTraces } from '../bots/shared-bot-session-inspector'
+import { NativeChatExpandable } from '../native-chat/messages/disclosure/NativeChatExpandable'
 import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
 import {
   CHAT_MESSAGE_AVATAR_SLOT_CLASS,
@@ -15,6 +20,8 @@ import {
   CHAT_MESSAGE_ROW_CLASS,
   CHAT_MESSAGE_SENDER_NAME_CLASS
 } from './ContactChatMessageRow'
+
+const BotRunTrace = lazy(() => import('../bots/BotRunTrace'))
 
 /** Deterministically orders active runs by initial start time, optional trigger index, then runId. */
 export function sortActiveAgentRuns<
@@ -173,7 +180,10 @@ export function ChatBotWorkingRow({
   state,
   startedAt,
   stepLabel,
-  offlineAlign = 'default'
+  offlineAlign = 'default',
+  runId,
+  inspectBot,
+  stopControl
 }: {
   botId: string
   botName: string
@@ -186,8 +196,14 @@ export function ChatBotWorkingRow({
   startedAt: number | null
   stepLabel: string | null
   offlineAlign?: 'default' | 'bubble' | 'right'
+  runId: string
+  /** The bot whose steps show under this row, for its owner alone; absent for everyone else. */
+  inspectBot?: Bot
+  /** Stops the run; absent where it is not a server's run. */
+  stopControl?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const traceOpen = useOpenBotRunTraces((traces) => traces.runIds.has(runId)) && inspectBot != null
 
   if (state === 'offline') {
     const selfOwner = isOwnOwner || ownerName === t('people.chat.you', 'You')
@@ -195,7 +211,7 @@ export function ChatBotWorkingRow({
       <div
         data-agent-run-offline={botId}
         className={cn(
-          'flex items-center gap-1.5 text-xs text-muted-foreground',
+          'group/agent-run flex items-center gap-1.5 text-xs text-muted-foreground',
           offlineAlign === 'bubble' && 'pl-8.5',
           offlineAlign === 'right' && 'justify-end'
         )}
@@ -214,12 +230,13 @@ export function ChatBotWorkingRow({
                 { bot: botName, owner: ownerName }
               )}
         </span>
+        {stopControl}
       </div>
     )
   }
 
   return (
-    <div data-agent-run-progress={botId} className={CHAT_MESSAGE_ROW_CLASS}>
+    <div data-agent-run-progress={botId} className={cn('group/agent-run', CHAT_MESSAGE_ROW_CLASS)}>
       <div className={CHAT_MESSAGE_AVATAR_SLOT_CLASS}>{avatar}</div>
       <div className={CHAT_MESSAGE_COLUMN_CLASS}>
         <div className={CHAT_MESSAGE_HEADER_CLASS}>
@@ -227,7 +244,7 @@ export function ChatBotWorkingRow({
           {senderBadge ? <span className={CHAT_MESSAGE_BADGE_CLASS}>{senderBadge}</span> : null}
           {queueOrder != null && queueOrder >= 1 ? (
             <span data-agent-run-order={queueOrder} className={CHAT_MESSAGE_BADGE_CLASS}>
-              #{queueOrder}
+              {t('bots.groups.queuePosition', 'Queue {{position}}', { position: queueOrder })}
             </span>
           ) : null}
         </div>
@@ -241,8 +258,54 @@ export function ChatBotWorkingRow({
             stepLabel={stepLabel}
             pendingLabel={state === 'queued' ? t('bots.groups.starting', 'Starting…') : undefined}
             compact
+            // Ahead of the step, whose changing words would move Stop under a click on View run.
+            beforeStep={
+              inspectBot ? (
+                <span className="mx-0.5 flex shrink-0 items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant={traceOpen ? 'theme-accent-soft' : 'secondary-pill'}
+                    size="xs"
+                    data-agent-run-inspect=""
+                    aria-expanded={traceOpen}
+                    aria-label={
+                      traceOpen
+                        ? t('bots.sharedSession.hideRunOf', 'Hide {{bot}}’s live run', {
+                            bot: botName
+                          })
+                        : t('bots.sharedSession.viewRunOf', 'View {{bot}}’s live run', {
+                            bot: botName
+                          })
+                    }
+                    onClick={() => setBotRunTraceOpen(runId, !traceOpen)}
+                  >
+                    {traceOpen
+                      ? t('bots.sharedSession.hideRun', 'Hide run')
+                      : t('bots.sharedSession.viewRun', 'View run')}
+                    <ChevronDown
+                      className={cn(
+                        'size-3 transition-transform motion-reduce:transition-none',
+                        traceOpen && 'rotate-180'
+                      )}
+                    />
+                  </Button>
+                  {stopControl}
+                </span>
+              ) : null
+            }
           />
+          {inspectBot ? null : stopControl}
         </div>
+        {inspectBot ? (
+          // Full width, or the longest command would size the block past the column.
+          <div className="w-full min-w-0">
+            <NativeChatExpandable open={traceOpen}>
+              <Suspense fallback={null}>
+                <BotRunTrace bot={inspectBot} runId={runId} />
+              </Suspense>
+            </NativeChatExpandable>
+          </div>
+        ) : null}
       </div>
     </div>
   )

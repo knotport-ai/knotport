@@ -34,7 +34,12 @@ export function resolveNonOwnerExternalTurnPolicy(input: {
     trigger_kind: 'mention' as const,
     joined_in: false
   } as unknown as AgentRunFrozenIdentity
-  const base = resolveTurnToolPolicy(frozenIdentity, {
+  // A connector's scope is no Knotport conversation, so it acts in none and reaches no peer Bot.
+  const {
+    memberConversationId: _conversation,
+    allowPeerBotCalls: _calls,
+    ...base
+  } = resolveTurnToolPolicy(frozenIdentity, {
     sandboxRoot: input.sandboxRoot ?? defaultSandboxRoot
   })
   return Object.freeze({

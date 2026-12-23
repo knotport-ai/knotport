@@ -82,7 +82,7 @@ describe('history anchored to the trigger', () => {
 
     expect(context.triggerText).toBe('message 30')
     expect(context.recentMessages.map(({ sequence }) => sequence)).toEqual(
-      Array.from({ length: 12 }, (_unused, index) => index + 19)
+      Array.from({ length: 20 }, (_unused, index) => index + 11)
     )
   })
 

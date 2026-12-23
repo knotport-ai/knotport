@@ -1,13 +1,17 @@
 // Strictly audited predicate for auto-approving single, unchained, read-only Knotport CLI
-// discovery commands on unconfined owner sessions (never confined non-owner or UCP sessions).
+// discovery commands: all of them on owner sessions, and only those that show nothing of the owner's
+// on a session held to someone else (none where its tools are cut off, as on a UCP session).
 import { KNOTPORT_CLI_SHELL_LAUNCHER } from '../../shared/cli/knotport-cli-display-command'
 
 export type SafeKnotportDiscoveryContext = {
-  /** Fail closed whenever confined is true. */
+  /** The session is held to someone other than the owner. */
   confined?: boolean
+  /** Such a session keeps its tools, so it may run the few commands safe for anyone in its chat. Absent,
+   *  it runs none. */
+  memberTools?: boolean
   /** Read-only / look-around / reply-only runs use their own dedicated approval handler. */
   readOnly?: boolean
-  /** Any `-confined-` session ID fails closed. */
+  /** Any `-confined-` session ID counts as confined. */
   sessionId?: string
 }
 
@@ -184,8 +188,12 @@ function isAllowedDiscoveryArgs(args: readonly string[]): boolean {
   if (!first || !second) {
     return false
   }
+  // Prints the CLI's own help, whatever follows.
+  if (first === 'help') {
+    return true
+  }
   if (first === 'bot') {
-    if (second === 'list') {
+    if (second === 'list' || second === 'delegations') {
       return third === undefined || third.startsWith('-')
     }
     if (second === 'chats') {
@@ -230,7 +238,18 @@ function isAllowedDiscoveryArgs(args: readonly string[]): boolean {
   return false
 }
 
-function isSafeInnerCommandString(raw: string): boolean {
+/** Built-in help and guides, and `bot delegations`, which the host answers for the chat's own conversation only. */
+function isMemberDiscoveryArgs(args: readonly string[]): boolean {
+  const [first, second] = args
+  return (
+    isAllowedDiscoveryArgs(args) &&
+    (first === 'help' || first === 'skills' || (first === 'bot' && second === 'delegations'))
+  )
+}
+
+type ArgsCheck = (args: readonly string[]) => boolean
+
+function isSafeInnerCommandString(raw: string, allowsArgs: ArgsCheck): boolean {
   const trimmed = raw.trim()
   if (!trimmed || /[\n\r\0]/.test(trimmed)) {
     return false
@@ -242,7 +261,7 @@ function isSafeInnerCommandString(raw: string): boolean {
         return false
       }
       const args = tokenizeSimpleCommand(remainder.trim())
-      return args !== null && isAllowedDiscoveryArgs(args)
+      return args !== null && allowsArgs(args)
     }
   }
   const tokens = tokenizeSimpleCommand(trimmed)
@@ -250,22 +269,20 @@ function isSafeInnerCommandString(raw: string): boolean {
     return false
   }
   const [exe, ...args] = tokens
-  return Boolean(exe && isAllowedExecutable(exe) && isAllowedDiscoveryArgs(args))
+  return Boolean(exe && isAllowedExecutable(exe) && allowsArgs(args))
 }
 
-/** Returns true ONLY for single, unchained, read-only Knotport CLI discovery commands on
- *  unconfined owner sessions. */
+/** Returns true ONLY for single, unchained, read-only Knotport CLI discovery commands this session may run. */
 export function isSafeKnotportDiscoveryCommand(
   command: unknown,
   context: SafeKnotportDiscoveryContext = {}
 ): boolean {
-  if (
-    context.confined === true ||
-    context.readOnly === true ||
-    context.sessionId?.includes('-confined-')
-  ) {
+  const heldToOther =
+    context.confined === true || context.sessionId?.includes('-confined-') === true
+  if (context.readOnly === true || (heldToOther && context.memberTools !== true)) {
     return false
   }
+  const allowsArgs = heldToOther ? isMemberDiscoveryArgs : isAllowedDiscoveryArgs
   if (Array.isArray(command)) {
     if (
       command.length === 0 ||
@@ -278,13 +295,13 @@ export function isSafeKnotportDiscoveryCommand(
       ALLOWED_SHELL_WRAPPERS.has(command[0]!) &&
       (command[1] === '-c' || command[1] === '-lc')
     ) {
-      return isSafeInnerCommandString(command[2]!)
+      return isSafeInnerCommandString(command[2]!, allowsArgs)
     }
     if (command.some((part) => FORBIDDEN_METACHAR_RE.test(part))) {
       return false
     }
     const [exe, ...args] = command
-    return Boolean(exe && isAllowedExecutable(exe) && isAllowedDiscoveryArgs(args))
+    return Boolean(exe && isAllowedExecutable(exe) && allowsArgs(args))
   }
   if (typeof command !== 'string') {
     return false
@@ -297,5 +314,5 @@ export function isSafeKnotportDiscoveryCommand(
   if (!unwrapped) {
     return false
   }
-  return isSafeInnerCommandString(unwrapped.inner)
+  return isSafeInnerCommandString(unwrapped.inner, allowsArgs)
 }

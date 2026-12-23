@@ -1,5 +1,6 @@
 // A bot's chats in the left list with the workspaces their workers made: one model the desktop sidebar
 // and the phone's host list both draw, so order, folds, paging and trailing text never diverge.
+import { chatHasActiveHandoff } from './bot-chat-task-handoff'
 import { visibleWithOverflow } from '../list-overflow'
 import {
   CHAT_TREE_CAPS,
@@ -96,8 +97,11 @@ export function buildBotSidebarTree<T extends { id: string }>(
     /** The mobile workspace list draws worker lines without the desktop chat body. */
     includeChatBody?: boolean
     policy?: BotSidebarPolicy
-    /** This client's fold per chat id; undefined stays folded, live or not. */
+    /** This client's fold per chat id; undefined stays folded, live or not, but for `openHandoffs`. */
     foldOf: (chatId: string) => BotChatFold | undefined
+    /** A chat with no fold of its own shows open while it works on a task another bot handed it, so
+     *  that task and its workers are in sight wherever it landed. */
+    openHandoffs?: boolean
     /** "Show more" steps taken per chat id. */
     stepsOf: (chatId: string) => number
     /** Pinned chat session IDs sorted immediately below Home. */
@@ -132,7 +136,10 @@ export function buildBotSidebarTree<T extends { id: string }>(
       workspaces.length > 0 ||
       workers.length > 0 ||
       (input.includeChatBody !== false && hasChatBody)
-    const open = foldable && input.foldOf(chat.chatId) === 'open'
+    const fold =
+      input.foldOf(chat.chatId) ??
+      (input.openHandoffs && chatHasActiveHandoff(chat) ? 'open' : 'folded')
+    const open = foldable && fold === 'open'
     const steps = input.stepsOf(chat.chatId)
     const limit = chatLinesLimit(workspaces, liveIds, steps)
     const page = visibleWithOverflow(workspaces, limit, isActiveLine)

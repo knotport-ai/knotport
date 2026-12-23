@@ -310,6 +310,44 @@ describe('tasks for incoming requests', () => {
     }
   )
 
+  describe('the sender’s own item on a handoff', () => {
+    const own = (title: string, chatId = RANGER_THREAD) =>
+      store.add(
+        {
+          ownerBotId: 'ranger',
+          chatId,
+          title,
+          status: 'working',
+          links: [],
+          source: { kind: 'home', title: null }
+        },
+        { kind: 'bot', botId: 'ranger', chatId }
+      ).uid
+    const record = () =>
+      botRequestRecord(mail.db, mail.db.getUnreadMessages(caller(DOCS_CHAT).address)[0]!.id)
+
+    it('is the only one its chat has open', async () => {
+      const uid = own('Ship export')
+      own('Elsewhere', 'ranger-other-chat')
+      await send('handoff', 'CSV')
+      expect(record()?.senderItem).toBe(uid)
+      expect(record()?.routedItem).not.toBe(uid)
+    })
+
+    it('is left out when the chat has several open or none', async () => {
+      own('Ship export')
+      own('Ship import')
+      await send('handoff', 'CSV')
+      expect(record()?.senderItem ?? null).toBeNull()
+    })
+
+    it('is left out of a question', async () => {
+      own('Ship export')
+      await send('question', 'CSV')
+      expect(record()?.senderItem ?? null).toBeNull()
+    })
+  })
+
   it.each(['handoff', 'question', 'status'])(
     'explicit %s beats a title match and writes only to its recipient item',
     async (type) => {

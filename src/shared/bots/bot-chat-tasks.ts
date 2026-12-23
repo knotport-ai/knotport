@@ -8,6 +8,7 @@ import {
   type BotChatTreeWorker
 } from './bot-chat-tree'
 import type { ChatAsk, ChatBotCounterpart, ChatCounterpart } from './bot-chat-activity'
+import type { ChatTaskHandoffLinks } from './bot-chat-task-handoff'
 import {
   botItemOwnerActionGroupName,
   groupByBotItemOwnerAction,
@@ -32,7 +33,7 @@ export type ChatTask = {
   state: ChatTaskState
   /** Its workers' row keys in the chat, by its Dispatch links and their follow-ups: they list under it. */
   workerKeys: string[]
-}
+} & ChatTaskHandoffLinks
 
 export type ChatTaskState =
   /** `questions`: the lines its ask waits on, at least one. `intent` and `prompt` name the concrete

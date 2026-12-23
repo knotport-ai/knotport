@@ -110,7 +110,7 @@ export function BotDecisionLabel({
         : botItemStatusName(status, t)
   return (
     <div
-      className="flex items-center gap-1.5 text-xs font-medium leading-[1.42] text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium leading-[1.42] text-muted-foreground"
       data-decision-status={status}
     >
       <BotItemStatusGlyph status={status} size="menu" neutral={status !== 'needs_you'} />
@@ -118,7 +118,9 @@ export function BotDecisionLabel({
         {label}
       </span>
       {number !== undefined ? (
-        <span className="font-normal text-muted-foreground">#{number}</span>
+        <span className="shrink-0 whitespace-nowrap font-normal text-muted-foreground">
+          #{number}
+        </span>
       ) : null}
       {status === 'needs_you' && delivery && revision ? (
         <BotItemDeliveryMark revision={revision} />

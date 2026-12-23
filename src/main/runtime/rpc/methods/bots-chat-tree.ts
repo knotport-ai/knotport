@@ -71,7 +71,8 @@ function activitySources(runtime: KnotportRuntimeService): BotChatActivitySource
     items: () => runtime.botItems.openedStore(),
     automations: () => runtime.listAutomationsForScope().automations,
     db: () => runtime.getOrchestrationDb(),
-    groups: () => runtimeBotGroups(runtime).store.list()
+    groups: () => runtimeBotGroups(runtime).store.list(),
+    peerChats: async (botId) => (await readSharedBotChatTreeParts(runtime, { botId })).tree
   }
 }
 

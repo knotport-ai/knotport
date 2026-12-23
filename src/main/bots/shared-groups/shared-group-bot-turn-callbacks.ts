@@ -12,6 +12,7 @@ export function createSharedBotTurnCallbacks(
 ): BotTurnCallbacks {
   return {
     onStepEvent: (event) => heartbeat?.pushEvent(event),
+    onAlive: () => heartbeat?.noteProgress(),
     onNeedsOwnerApproval: async ({ question, context }) => {
       heartbeat?.pushLabel('Waiting for owner approval')
       const itemUid = await itemState.ensureItemUid()

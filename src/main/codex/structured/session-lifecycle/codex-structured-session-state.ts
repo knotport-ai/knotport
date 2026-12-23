@@ -171,6 +171,8 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral' 
     launchSandboxIntact: boolean
     cwd: string
     visualsFolder?: string
+    conversationEditFolder?: () => string | null
+    trustedCommandFolder?: () => string | null
     preparedMode?: AgentChatPermissionChoice
     preparedAuto?: CodexSandboxPolicy
   }

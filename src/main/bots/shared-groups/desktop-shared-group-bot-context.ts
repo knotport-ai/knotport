@@ -12,7 +12,10 @@ import { extractMessageThread } from '../../../shared/conversations/message-thre
 import { burstSpan, projectBurstGroups } from '../../../shared/conversations/burst-group'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { ChatService } from '../../people/chat/chat-service'
-import { burstAround, messagesInThread, readHistoryTurns } from './burst-history'
+import { burstAround, messagesInThread } from './burst-history'
+import { buildConversationHistoryEntries } from './conversation-history-entries'
+import { readConversationParticipants } from './conversation-participants'
+import { readDelegatedRequest } from './delegated-request'
 import { DelegationItemBridge } from './delegation-item-bridge'
 import { desktopHistoryReader } from './desktop-trigger-bursts'
 import type {
@@ -190,13 +193,12 @@ export function listPermittedPeerBotsInConversation(args: {
     result.push({
       botId: member.botId,
       name: member.displayName,
-      ownerDisplayName
+      ownerDisplayName,
+      ...(member.ownerAccountId === viewerAccountId ? { sameOwner: true as const } : {})
     })
   }
   return result
 }
-
-const HISTORY_TURNS = 12
 
 export async function readDesktopConversationContext(args: {
   chat: ChatService
@@ -250,13 +252,12 @@ export async function readDesktopConversationContext(args: {
       page.filter((m) => m.serverSeq !== null && m.serverSeq <= lastSequence && !m.deletedAt),
       triggerThread
     )
-  const scopedMessages = scoped(
-    await readOlderUntil(
-      readPage,
-      located,
-      (page) => projectBurstGroups(scoped(page)).length > SHARED_CONVERSATION_CONTEXT_MAX_MESSAGES
-    )
+  const loaded = await readOlderUntil(
+    readPage,
+    located,
+    (page) => projectBurstGroups(scoped(page)).length > SHARED_CONVERSATION_CONTEXT_MAX_MESSAGES
   )
+  const scopedMessages = scoped(loaded)
   const burst = trigger && triggerSenderAccountId ? burstAround(scopedMessages, trigger) : null
   const peerBots = listPermittedPeerBotsInConversation({
     chat,
@@ -273,6 +274,20 @@ export async function readDesktopConversationContext(args: {
         ? [{ botId, name: displayName }]
         : []
   )
+  const participants = readConversationParticipants({
+    snapshot: snap,
+    group,
+    direct,
+    selfBotId,
+    resolveAccountName
+  })
+  const recentMessages = await buildConversationHistoryEntries({
+    turns: projectBurstGroups(scopedMessages).slice(-SHARED_CONVERSATION_CONTEXT_MAX_MESSAGES),
+    loaded,
+    participants,
+    readPage
+  })
+  const delegatedRequest = triggerMessageId ? await readDelegatedRequest(chat, trigger) : null
   return {
     conversationId,
     kind: group ? 'group' : 'direct',
@@ -284,7 +299,9 @@ export async function readDesktopConversationContext(args: {
     ...(burst
       ? { triggerBurst: { text: burst.text, count: burst.parts.length, span: burstSpan(burst) } }
       : {}),
-    recentMessages: readHistoryTurns(scopedMessages, HISTORY_TURNS),
+    ...(delegatedRequest ? { delegatedRequest } : {}),
+    participants: participants.active,
+    recentMessages,
     ...(peerBots.length > 0 ? { peerBots } : {}),
     ...(coMentionedBots.length > 0 ? { coMentionedBots } : {})
   }

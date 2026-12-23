@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { cn } from '@/lib/class-names'
+import { useOpenBotRunTraces } from '../bots/shared-bot-session-inspector'
 
 export const WORKING_RUN_EXIT_DURATION_MS = 220
 
@@ -128,7 +129,9 @@ export function reconcileWorkingRunListEntries<TRun extends WorkingRunListItemLi
     latestMessageKey !== null &&
     latestMessageKey !== prevLatestMessageKey &&
     latestMessageBotId !== null &&
-    latestMessageBotId === singleActiveEntry.run.botId
+    latestMessageBotId === singleActiveEntry.run.botId &&
+    // Its open steps fold away instead: dropping a tall row at once would jerk the chat.
+    !useOpenBotRunTraces.getState().runIds.has(singleActiveEntry.run.runId)
 
   const placedRunIds = new Set<string>()
   const nextEntries: WorkingRunListEntry<TRun>[] = []

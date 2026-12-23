@@ -286,6 +286,7 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
     const accept = vi.fn(async () => ({ ok: false, error: 'delegation-state-conflict' }))
     const complete = vi.fn(async () => ({ ok: true }))
     const decline = vi.fn(async () => ({ ok: true }))
+    const fail = vi.fn(async () => ({ ok: true }))
     const onError = vi.fn()
     const runner = new SharedGroupBotRunner({
       listBots: () => [makeTestBot({ id: BOT_ID, name: 'Remember', agent: 'claude' })],
@@ -309,7 +310,7 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
         recentMessages: []
       }),
       executeTurn: async () => ({ replyText: 'Staging is healthy and ready.' }),
-      delegations: { accept, complete, decline },
+      delegations: { accept, complete, decline, fail },
       policyOptions: () => ({ sandboxRoot: '/tmp/knotport-test-sandboxes' }),
       onError
     })
@@ -341,7 +342,7 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
     runner.dispose()
   })
 
-  it('declines server delegation with sanitized reason when a delegation-backed run fails or is refused', async () => {
+  it('fails server delegation with sanitized reason when a delegation-backed run fails or is refused', async () => {
     const claimed = makeClaimed({
       delegation_id: DELEGATION_ID,
       trigger_kind: 'delegation',
@@ -350,6 +351,7 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
     const accept = vi.fn(async () => ({ ok: true }))
     const complete = vi.fn(async () => ({ ok: true }))
     const decline = vi.fn(async () => ({ ok: true }))
+    const fail = vi.fn(async () => ({ ok: true }))
     const runner = new SharedGroupBotRunner({
       listBots: () => [makeTestBot({ id: BOT_ID, name: 'Remember', agent: 'gemini' })],
       getDeviceId: () => 'dev_host_1',
@@ -374,7 +376,7 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
       executeTurn: async () => {
         throw new UnsupportedConfinedBotAgentError('gemini')
       },
-      delegations: { accept, complete, decline },
+      delegations: { accept, complete, decline, fail },
       policyOptions: () => ({ sandboxRoot: '/tmp/knotport-test-sandboxes' })
     })
 
@@ -396,8 +398,9 @@ describe('Option A item projection and global NO_REPLY suppression', () => {
 
     expect(accept).toHaveBeenCalledWith({ delegationId: DELEGATION_ID })
     expect(complete).not.toHaveBeenCalled()
-    expect(decline).toHaveBeenCalledTimes(1)
-    expect(decline).toHaveBeenCalledWith({
+    expect(decline).not.toHaveBeenCalled()
+    expect(fail).toHaveBeenCalledTimes(1)
+    expect(fail).toHaveBeenCalledWith({
       delegationId: DELEGATION_ID,
       reason: expect.stringContaining('gemini')
     })

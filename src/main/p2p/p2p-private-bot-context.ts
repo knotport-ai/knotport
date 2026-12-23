@@ -18,10 +18,12 @@ import {
 import { AccountIdSchema } from '../../shared/conversations/people'
 import { parseP2pEndpointId, type P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import type { P2pBotAvatarDescriptor } from '../../shared/p2p/p2p-wire'
+import { prepareConversationSharedFolder } from '../bots/shared-groups/conversation-shared-folder'
 import {
   resolveTurnToolPolicy,
   type ResolvedTurnToolPolicy
 } from '../bots/shared-groups/non-owner-tool-policy'
+import type { NonOwnerTrustStore } from '../bots/shared-groups/non-owner-trust-store'
 import {
   buildSharedConversationTurnPrompt,
   type ConversationMemoryScopeContext,
@@ -34,6 +36,8 @@ import {
 import type { PrivateMessageRecord } from './p2p-store-db'
 
 export async function resolveOwnerPrivateMemoryScope(args: {
+  localEndpointId: P2pEndpointId
+  peerEndpointId: P2pEndpointId
   localAccountId: string
   peerAccountId: string
   peerDisplayName: string | null
@@ -57,7 +61,15 @@ export async function resolveOwnerPrivateMemoryScope(args: {
         filesDir: scope.filesDir,
         existingMemory: await readConversationScopeMemory(scope.memoryFilePath)
       }))
-  return loader.catch(() => null)
+  const scope = await loader.catch(() => null)
+  if (!scope) {
+    return null
+  }
+  const sharedDir = await prepareConversationSharedFolder({
+    conversationId: privateConversationId(args.localEndpointId, args.peerEndpointId),
+    scopeDir: scope.scopeDir
+  }).catch(() => null)
+  return { ...scope, sharedDir }
 }
 
 const PRIVATE_CONV_NAMESPACE_HEX = '6ba7b8129dad11d180b400c04fd430c8'
@@ -69,6 +81,16 @@ function deterministicUuid(namespaceHex: string, seed: string): string {
   hash[8] = (hash[8]! & 0x3f) | 0x80
   const hex = hash.subarray(0, 16).toString('hex')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`
+}
+
+function privateConversationId(
+  localEndpointId: P2pEndpointId,
+  peerEndpointId: P2pEndpointId
+): ConversationId {
+  const pairKey = [localEndpointId, peerEndpointId].sort().join('<->')
+  return ConversationIdSchema.parse(
+    deterministicUuid(PRIVATE_CONV_NAMESPACE_HEX, `private-conv:${pairKey}`)
+  )
 }
 
 export function privateBotSessionId(
@@ -153,7 +175,9 @@ export function preparePrivateBotTurnContext(args: {
   memoryScope?: ConversationMemoryScopeContext | null
   ownerGuidance?: string | null
   ownerApproved?: boolean
-  restrictOwnerToConversation?: boolean
+  editsWithoutAsking?: boolean
+  runsCommandsWithoutAsking?: boolean
+  trustStore?: NonOwnerTrustStore
 }): {
   conversationId: ConversationId
   sessionId: string
@@ -171,10 +195,7 @@ export function preparePrivateBotTurnContext(args: {
   const peerAccountId = AccountIdSchema.parse(parsedPeer.entityId)
   const peerName = args.peerDisplayName ?? parsedPeer.entityId
 
-  const pairKey = [localEndpointId, peerEndpointId].sort().join('<->')
-  const conversationId = ConversationIdSchema.parse(
-    deterministicUuid(PRIVATE_CONV_NAMESPACE_HEX, `private-conv:${pairKey}`)
-  )
+  const conversationId = privateConversationId(localEndpointId, peerEndpointId)
   const normalizedTriggerId = UuidStringSchema.safeParse(triggerMessageId).success
     ? ServerMessageIdSchema.parse(triggerMessageId)
     : ServerMessageIdSchema.parse(
@@ -194,9 +215,14 @@ export function preparePrivateBotTurnContext(args: {
     trigger_kind: 'mention',
     joined_in: false
   }
+  const { trustStore } = args
   const policy = resolveTurnToolPolicy(frozenIdentity, {
     ownerCwd: bot.folder,
-    restrictOwnerToConversation: args.restrictOwnerToConversation
+    editsWithoutAsking: args.editsWithoutAsking,
+    runsCommandsWithoutAsking: args.runsCommandsWithoutAsking,
+    ...(trustStore
+      ? { isTrustedRequester: (botId, accountId) => trustStore.isTrusted(botId, accountId) }
+      : {})
   })
   const sessionId = privateBotSessionId(localEndpointId, peerEndpointId, bot.id)
 

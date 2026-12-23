@@ -26,6 +26,8 @@ import {
 import { useChatDocuments } from './files/use-chat-documents'
 import { NativeChatAgentMessageBody } from '../native-chat/messages/rows/NativeChatAgentMessageBody'
 import { NativeChatAgentMessageRow } from '../native-chat/messages/rows/NativeChatAgentMessageRow'
+import type { DelegationBotPhase } from './delegation-bot-run'
+import { delegationReasonWords } from './delegation-failure-words'
 import {
   BotReceiverSlot,
   DelegationParticipantAvatar,
@@ -67,7 +69,8 @@ export type InlineDelegationBlockProps = {
   botStepLabel?: string | null
   botStartedAt?: number | null
   botWorkedSeconds?: number | null
-  botOffline?: boolean
+  /** How far the bot's own run is; a bot whose run is not followed counts as working. */
+  botPhase?: DelegationBotPhase
   busy?: boolean
   actions?: InlineDelegationActions
   className?: string
@@ -83,7 +86,7 @@ export function InlineDelegationBlock({
   botStepLabel,
   botStartedAt,
   botWorkedSeconds,
-  botOffline = false,
+  botPhase = 'working',
   busy = false,
   actions,
   className,
@@ -246,7 +249,7 @@ export function InlineDelegationBlock({
             botStepLabel={botStepLabel}
             botStartedAt={botStartedAt}
             botWorkedSeconds={botWorkedSeconds}
-            botOffline={botOffline}
+            botPhase={botPhase}
             busy={busy}
             actions={actions}
           />
@@ -367,7 +370,7 @@ export function InlineDelegationBlock({
           <p className="text-xs text-chat-foreground-faint">
             {delegation.declineReason
               ? t('conversations.delegation.failedWithReason', "Couldn't finish · {{reason}}", {
-                  reason: delegation.declineReason
+                  reason: delegationReasonWords(delegation.declineReason, t)
                 })
               : t('conversations.delegation.failed', "Couldn't finish")}
           </p>

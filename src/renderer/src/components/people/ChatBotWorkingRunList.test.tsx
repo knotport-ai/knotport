@@ -211,8 +211,8 @@ describe('Anchored Working row order across Unified Group and Private Mode', () 
     expect(
       Boolean(msg2El!.compareDocumentPosition(anchor2El!) & Node.DOCUMENT_POSITION_FOLLOWING)
     ).toBe(true)
-    expect(anchor1El?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
-    expect(anchor2El?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
+    expect(anchor1El?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 1')
+    expect(anchor2El?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 2')
 
     // Bot B finishes first: its reply lands right below msg2 while Bot A stays anchored under msg1.
     const bot2Reply = makeGroupMsg('1103', {
@@ -392,12 +392,12 @@ describe('Anchored Working row order across Unified Group and Private Mode', () 
     expect(Boolean(m2El!.compareDocumentPosition(a2El!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
       true
     )
-    expect(a1El?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
-    expect(a2El?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
+    expect(a1El?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 1')
+    expect(a2El?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 2')
     expect(
       bottomEl?.querySelector('[data-agent-run-item]')?.getAttribute('data-agent-run-item')
     ).toBe('pm-bottom-3')
-    expect(bottomEl?.querySelector('[data-agent-run-order]')?.textContent).toBe('#3')
+    expect(bottomEl?.querySelector('[data-agent-run-order]')?.textContent).toBe('Queue 3')
 
     // Kordi finishes first while Atlas stays anchored under pm-m1 (untriggered run also clears).
     const reply2: PrivateChatMessage = {

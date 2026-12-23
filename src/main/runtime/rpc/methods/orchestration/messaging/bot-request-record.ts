@@ -130,7 +130,9 @@ export function buildBotRequestRecord(
   asked: Pick<BotRequestRecord, 'askedInConversation'>,
   landsIn: string | null,
   groupScope: GroupPeerScope | null,
-  item: BotItemRecord | null
+  item: BotItemRecord | null,
+  /** The sender's own item the request comes from, when its turn's request doesn't say. */
+  senderItem: string | null = null
 ) {
   const { db, params, acting, receiving } = args
   const chain = botRequestChain(db, acting.sessionId, acting.turn)
@@ -141,10 +143,12 @@ export function buildBotRequestRecord(
     source && acting.turn.requestIds.length === 1 && !groupScope && !acting.worker
       ? botRequestRecord(db, source)
       : null
+  const turnItem =
+    parent?.routedItem && parent.toBotId === acting.bot?.id && !parent.group
+      ? parent.routedItem
+      : senderItem
   const record: BotRequestRecord = {
-    ...(parent?.routedItem && parent.toBotId === acting.bot?.id && !parent.group
-      ? { senderItem: parent.routedItem }
-      : {}),
+    ...(turnItem ? { senderItem: turnItem } : {}),
     ...(groupScope
       ? {
           group: {

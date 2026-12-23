@@ -10,10 +10,18 @@ import {
   type BotId,
   type ConversationId
 } from '../../../../shared/conversations/chat-view'
-import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
-import type { PeerBotCallInput } from '../../../../shared/rpc-contract/bots-delegate-params'
+import {
+  isPathInsideOrEqual,
+  normalizeRuntimePathForComparison
+} from '../../../../shared/file-access/cross-platform-path'
+import type {
+  CallingBotInput,
+  PeerBotCallInput
+} from '../../../../shared/rpc-contract/bots-delegate-params'
 import { botHomeFolder } from '../../../bots/bot-home'
+import { conversationSharedFoldersRoot } from '../../../conversations/conversation-scope'
 import { botOfSession } from '../../../bots/bot-session-tabs'
+import { publicNameLine } from '../../../bots/shared-groups/conversation-attribution-prompt'
 import { listPermittedSharedPeerBots } from '../../../bots/shared-peer-bots'
 import { InvalidArgumentError, type RpcContext } from '../core'
 
@@ -33,7 +41,7 @@ function resolveBotByCwd(bots: readonly Bot[], callerCwd: string): Bot | null {
 }
 
 function resolveSenderBot(
-  params: PeerBotCallInput,
+  params: CallingBotInput,
   context: RpcContext,
   callerSessionId: string | undefined
 ): Bot {
@@ -150,26 +158,114 @@ function resolveTargetPeerAndConversation(
   return { conversationId: rawConv, toBotId: rawTo }
 }
 
-export async function resolvePeerBotCall(
-  params: PeerBotCallInput,
+/** Set when the calling chat answers someone other than the bot's owner. */
+export type MemberCall = { conversationId: ConversationId; askedBy: string }
+
+/** What a chat held to someone else may call for: its own bot, in the conversation it answers. Only a
+ *  policy the host still holds says so; every other such chat is refused. */
+function memberCallOf(
+  params: CallingBotInput,
+  runtime: RpcContext['runtime'],
+  sessionId: string,
+  refusal: string
+): { bot: Bot; member: MemberCall } {
+  const policy = runtime.getSessionConfinementPolicy?.(sessionId)
+  const conversationId = policy?.allowPeerBotCalls ? policy.memberConversationId : undefined
+  const bot = conversationId ? botOfSession(runtime.bots, sessionId) : null
+  if (!policy || !conversationId || !bot) {
+    throw new InvalidArgumentError(refusal)
+  }
+  const from = params.fromBotId?.trim()
+  if (from && botOfAddress(runtime.bots.list(), from)?.id !== bot.id) {
+    throw new InvalidArgumentError('This chat can only act as its own bot.')
+  }
+  const asker = policy.actsFor.find((entry) => entry.kind === 'person')
+  return {
+    bot,
+    member: {
+      conversationId,
+      askedBy: JSON.stringify(
+        publicNameLine((asker?.name ?? policy.requesterAccountId).slice(0, 200))
+      )
+    }
+  }
+}
+
+function isConversationFolder(cwd: string | undefined): boolean {
+  return Boolean(cwd?.trim() && isPathInsideOrEqual(conversationSharedFoldersRoot(), cwd.trim()))
+}
+
+/** The bot this is called for. A session held to someone other than its owner acts only for its own bot
+ *  in its own conversation (`member`), and is refused where even that is not allowed. */
+export function resolveCallingBot(
+  params: CallingBotInput,
   context: RpcContext,
-  refusals: { confined: string; self: string }
-): Promise<{ senderBot: Bot; fromBotId: BotId; toBotId: BotId; conversationId: ConversationId }> {
+  confinedRefusal: string
+): { bot: Bot; member: MemberCall | null } {
   const { runtime } = context
   runtime.bots.assertEnabled()
+  // The signed principal names the chat even when its command left its session out.
   const callerSessionId =
-    context.pairedDeviceId === undefined ? params.callerSessionId?.trim() : undefined
-  // Fail closed if a confined non-owner session somehow invokes local CLI delegation.
+    context.agentPrincipal?.sessionId ??
+    (context.pairedDeviceId === undefined ? params.callerSessionId?.trim() : undefined)
   if (
     callerSessionId &&
     (callerSessionId.includes('-confined-') ||
       runtime.getSessionConfinementPolicy?.(callerSessionId)?.confined)
   ) {
-    throw new InvalidArgumentError(refusals.confined)
+    return memberCallOf(params, runtime, callerSessionId, confinedRefusal)
   }
-  const senderBot = resolveSenderBot(params, context, callerSessionId)
+  // A command from a conversation's folder that names no chat may be a member's: it is never the owner's.
+  if (!callerSessionId && isConversationFolder(params.callerCwd)) {
+    throw new InvalidArgumentError(
+      "This command did not say which chat it runs for. Run it as given, from the bot's own chat."
+    )
+  }
+  return { bot: resolveSenderBot(params, context, callerSessionId), member: null }
+}
+
+/** A member's request reaches only another person's bot in the same chat. The owner's own bots would read
+ *  it as the owner's request, since the server freezes the sending bot's owner as who is asking. */
+function resolveMemberTarget(
+  params: PeerBotCallInput,
+  member: MemberCall,
+  sharedPeerBots: readonly SharedPeerBot[]
+): { conversationId: string; toBotId: string } {
+  const named = params.conversationId?.trim()
+  if (named && named !== member.conversationId) {
+    throw new InvalidArgumentError('This chat can only reach bots in its own conversation.')
+  }
+  const here = sharedPeerBots.filter((peer) => peer.conversationId === member.conversationId)
+  const target = resolveTargetPeerAndConversation(
+    { ...params, conversationId: member.conversationId },
+    [],
+    here
+  )
+  if (!here.some((peer) => peer.botId === target.toBotId)) {
+    throw new InvalidArgumentError(
+      "That bot takes no requests from this chat's members. Name one of the permitted peer bots here."
+    )
+  }
+  return target
+}
+
+export async function resolvePeerBotCall(
+  params: PeerBotCallInput,
+  context: RpcContext,
+  refusals: { confined: string; self: string }
+): Promise<{
+  senderBot: Bot
+  fromBotId: BotId
+  toBotId: BotId
+  conversationId: ConversationId
+  member: MemberCall | null
+}> {
+  const { runtime } = context
+  const { bot: senderBot, member } = resolveCallingBot(params, context, refusals.confined)
   const sharedPeerBots = await listPermittedSharedPeerBots().catch(() => [])
-  const target = resolveTargetPeerAndConversation(params, runtime.bots.list(), sharedPeerBots)
+  const target = member
+    ? resolveMemberTarget(params, member, sharedPeerBots)
+    : resolveTargetPeerAndConversation(params, runtime.bots.list(), sharedPeerBots)
 
   const conversationIdParsed = ConversationIdSchema.safeParse(target.conversationId)
   if (!conversationIdParsed.success) {
@@ -187,6 +283,7 @@ export async function resolvePeerBotCall(
     senderBot,
     fromBotId,
     toBotId: toBotIdParsed.data,
-    conversationId: conversationIdParsed.data
+    conversationId: conversationIdParsed.data,
+    member
   }
 }

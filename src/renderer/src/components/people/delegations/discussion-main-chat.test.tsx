@@ -9,6 +9,7 @@ import { buildConversationTranscriptSlots } from '@/lib/list-interaction/chat-tr
 import { computeHydratedThreadsFromMessages } from '@/store/slices/ui/conversation-threads-hydration'
 import { DelegationIdSchema } from '../../../../../shared/conversations/chat-view'
 import type { ContactView } from '../people-view-model'
+import { ContactChatTranscriptMessages } from '../ContactChatTranscriptMessages'
 import { ContactChatDelegationRow } from '../ContactChatDelegationRow'
 import { buildDiscussionLookup } from './discussion-of-message'
 import {
@@ -232,6 +233,51 @@ it('names the sender again after a card', () => {
     }).slots.flatMap((slot) => (slot.kind === 'message' ? [slot.showHeader] : []))
   expect(headers(ORIGIN)).toEqual([true, true])
   expect(headers({ ...ORIGIN, kind: 'bot_reply', metadata: {} })).toEqual([true, false])
+})
+
+it('names the sender again after a card in a short one-to-one chat too', () => {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the rows read only these.
+  const person = { id: BOB, name: 'Bob', face: { kind: 'initial' } } as unknown as ContactView
+  const next = chatMessage(1, 'Done', {
+    senderId: BOB,
+    senderKind: 'bot',
+    senderBotId: ALICE_BOT,
+    kind: 'bot_reply'
+  })
+  const rowAfter = (first: typeof next): string | null | undefined => {
+    const { container, unmount } = render(
+      <TooltipProvider>
+        <ContactChatTranscriptMessages
+          messages={[first, next]}
+          activeRuns={[]}
+          conversation={null}
+          ownBots={[]}
+          accountId={ALICE}
+          person={person}
+          delegations={{
+            delegations: [delegation],
+            byOriginMessageId: new Map([[delegation.originMessageId, delegation]]),
+            byId: new Map([[delegation.id, delegation]]),
+            busyId: null,
+            actions: {},
+            createDelegation: async () => null,
+            refresh: async () => {}
+          }}
+          mentionHints={[]}
+          onRetry={vi.fn()}
+          onDiscard={vi.fn()}
+          onReply={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    const text = container.querySelector(`[data-contact-message="${next.clientId}"]`)?.textContent
+    unmount()
+    return text
+  }
+  const origin = { ...ORIGIN, senderId: BOB, senderKind: 'bot' as const, senderBotId: ALICE_BOT }
+  const named = rowAfter(origin)!
+  const continued = rowAfter({ ...origin, kind: 'bot_reply', metadata: {} })!
+  expect(named.length).toBeGreaterThan(continued.length)
 })
 
 it('gives the rail one stop for the card, with how it stands', () => {

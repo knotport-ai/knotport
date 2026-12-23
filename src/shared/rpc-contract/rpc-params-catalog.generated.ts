@@ -191,6 +191,7 @@ import {
   BotItemsOwnerResolveLinks,
   BotItemsOwnerRouteRequest,
   BotItemsOwnerSharedRequests,
+  BotItemsOwnerSharedSession,
   BotItemsOwnerShow,
   BotItemsOwnerSnooze,
   BotItemsOwnerStatus
@@ -238,7 +239,7 @@ import {
   ConnectorConnectStart,
   ConnectorConnectWait
 } from './bots-connector-setup-params'
-import { BotDelegateParams, BotDiscussParams } from './bots-delegate-params'
+import { BotDelegateParams, BotDelegationsParams, BotDiscussParams } from './bots-delegate-params'
 import { BotImportDoneCard, BotImportPlanCard, BotImportSources } from './bots-import-params'
 import {
   BotItemsAdd,
@@ -1551,6 +1552,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.create': BotCreate,
   'bots.createOffer': BotCreateOfferRequest,
   'bots.delegate': BotDelegateParams,
+  'bots.delegations': BotDelegationsParams,
   'bots.delete': BotDelete,
   'bots.discuss': BotDiscussParams,
   'bots.github.setDefaultBot': BotGitHubDefaultBot,
@@ -1598,6 +1600,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.items.owner.resolveLinks': BotItemsOwnerResolveLinks,
   'bots.items.owner.routeRequest': BotItemsOwnerRouteRequest,
   'bots.items.owner.sharedRequests': BotItemsOwnerSharedRequests,
+  'bots.items.owner.sharedSession': BotItemsOwnerSharedSession,
   'bots.items.owner.show': BotItemsOwnerShow,
   'bots.items.owner.snooze': BotItemsOwnerSnooze,
   'bots.items.owner.status': BotItemsOwnerStatus,

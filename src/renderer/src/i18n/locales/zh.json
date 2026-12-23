@@ -30043,7 +30043,8 @@
       "eventRenamed": "{{actor}} 将群组重命名为 {{title}}",
       "eventBotInvited": "{{actor}} 邀请了 {{bot}}",
       "eventBotRemoved": "{{bot}} 退出了群组",
-      "someone": "某位成员"
+      "someone": "某位成员",
+      "queuePosition": "队列 {{position}}"
     },
     "settingsView": {
       "pathCopied": "路径已复制",
@@ -31429,6 +31430,19 @@
       "notConnected": "未连接",
       "offForAgent": "已在 MCP 服务器中对 {{agent}} 关闭",
       "workspacesOnly": "已在 MCP 服务器中限定为部分工作区"
+    },
+    "sharedSession": {
+      "empty": "这里还没有运行过任何内容。",
+      "hideRun": "收起运行",
+      "hideRunOf": "收起 {{bot}} 的实时运行",
+      "liveStream": "实时动态",
+      "loading": "正在加载会话…",
+      "onlyYou": "仅你可见 · 只读",
+      "readFailed": "无法读取此会话。",
+      "readOnly": "只读 · 仅你可见",
+      "stopping": "正在停止…",
+      "viewRun": "查看运行",
+      "viewRunOf": "查看 {{bot}} 的实时运行"
     }
   },
   "speechModelUpdate": {
@@ -32148,7 +32162,9 @@
         "notAConflict": "不是冲突",
         "goWith": "采用 {{label}} 的方案",
         "adoptProposal": "采纳提议"
-      }
+      },
+      "onlyYouSee": "仅你可见",
+      "privateFollowUps": "私密跟进"
     },
     "devicePendingReview": {
       "action": "前往账号设置验证",
@@ -32844,6 +32860,24 @@
         "accept": "接受这个请求吗？",
         "cannotWrite": "当前无法在此聊天中发送消息。"
       }
+    },
+    "delegation": {
+      "reason": {
+        "approvalTimeout": "机器人的所有者未及时批准。",
+        "botFailed": "机器人未能完成。",
+        "hostLost": "机器人所在的电脑已停止响应。",
+        "hostUnavailable": "机器人所在的电脑未及时上线。",
+        "stopped": "运行已停止。",
+        "tookTooLong": "机器人花费的时间过长。"
+      },
+      "waitingForHost": "正在等待机器人所在的电脑",
+      "waitingForOwnerApproval": "正在等待其所有者批准"
+    },
+    "run": {
+      "stop": "停止 {{bot}}",
+      "stopFailed": "无法停止机器人，请重试。",
+      "stopForbidden": "你无法停止此机器人的工作。",
+      "stopping": "正在停止 {{bot}}…"
     }
   },
   "cmdJ": {

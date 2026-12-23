@@ -16,7 +16,6 @@ function promptFor(
     kind?: 'group' | 'direct'
     text?: string
     ownerApproved?: boolean
-    restrictOwnerToConversation?: boolean
     coMentionedBots?: readonly CoMentionedBot[]
   } = {}
 ): string {
@@ -40,10 +39,7 @@ function promptFor(
     conversationTitle: 'Room',
     botName: 'Helper',
     frozenIdentity,
-    policy: resolveTurnToolPolicy(frozenIdentity, {
-      sandboxRoot: '/tmp/conversations',
-      restrictOwnerToConversation: input.restrictOwnerToConversation
-    }),
+    policy: resolveTurnToolPolicy(frozenIdentity, { sandboxRoot: '/tmp/conversations' }),
     triggerText: input.text ?? 'What does the readme say?',
     recentMessages: [],
     ownerApproved: input.ownerApproved,
@@ -90,11 +86,13 @@ describe('the scenario a turn’s model is told', () => {
     const prompt = promptFor()
     expect(prompt).toContain('Keep private files, credentials, tokens')
     expect(prompt).toContain('get your owner’s approval')
-    expect(prompt).toContain('use your own judgment about which steps and tools')
+    expect(prompt).toContain('Use your own judgment about which steps and tools')
+    expect(prompt).toContain('look things up, run commands, and create or edit files')
+    expect(prompt).toContain('Create and edit result files in the folder you start in')
     expect(prompt).not.toMatch(/tools are disabled/)
-    expect(prompt).not.toContain('Your owner approved answering')
+    expect(prompt).not.toContain('Your owner approved')
     expect(promptFor({}, { ownerApproved: true })).toContain(
-      'Your owner approved answering this one request.'
+      'Your owner approved this one request, so carry it out in full.'
     )
   })
 
@@ -113,17 +111,20 @@ describe('the scenario a turn’s model is told', () => {
   })
 
   it('keeps an owner’s turn in someone else’s chat private without asking them to approve themself', () => {
-    const prompt = promptFor(OWNER, { kind: 'direct', restrictOwnerToConversation: true })
+    const prompt = promptFor(OWNER, { kind: 'direct' })
     expect(prompt).toContain('between your owner and another person, who can read your reply')
     expect(prompt).toContain('Your owner’s own words in the trigger message authorize')
     expect(prompt).not.toContain('get your owner’s approval')
+    expect(prompt).toContain('confined_non_owner_mode: false')
+    expect(prompt).toContain('<shared_chat_items>')
+    expect(prompt).not.toContain('Create and edit result files in the folder you start in')
   })
 
   it('says tools are off only when they are', () => {
     hardenForThisTest()
     const prompt = promptFor()
     expect(prompt).toContain('Local filesystem, shell, MCP, and local worker tools are disabled')
-    expect(prompt).not.toContain('use your own judgment about which steps')
+    expect(prompt).not.toContain('Use your own judgment about which steps')
   })
 
   it('tells a connector or handed-off chat who it is for', () => {

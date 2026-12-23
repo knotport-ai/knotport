@@ -17,7 +17,7 @@ import { resolvePeerBotCall } from './bots-peer-call-target'
 export function discussionRefusalText(code: DiscussionErrorCode, peerName: string): string {
   switch (code) {
     case 'DISCUSSION_PEER_UNSUPPORTED':
-      return `${peerName} can't take part in discussions. It needs a newer Knotport or a different agent.`
+      return `${peerName} can't take part in discussions yet. Its owner needs to update Knotport on the computer that hosts it. Until then, ask it one question with \`knotport bot delegate --purpose question\`.`
     case 'DISCUSSION_ALREADY_OPEN':
       return 'These two bots already have an open discussion here.'
     case 'DISCUSSION_LIMIT':
@@ -70,11 +70,11 @@ export const BOT_DISCUSS_METHOD = defineMethod({
   share: 'not-shared',
   params: BotDiscussParams,
   handler: async (params, context) => {
-    const { senderBot, fromBotId, toBotId, conversationId } = await resolvePeerBotCall(
+    const { senderBot, fromBotId, toBotId, conversationId, member } = await resolvePeerBotCall(
       params,
       context,
       {
-        confined: 'Confined non-owner sessions cannot open bot-to-bot discussions.',
+        confined: 'This chat cannot open a discussion with another bot.',
         self: 'A bot cannot discuss with itself.'
       }
     )
@@ -110,6 +110,10 @@ export const BOT_DISCUSS_METHOD = defineMethod({
       throw new Error(
         "Knotport Cloud doesn't support discussions yet, so this was sent as a single question."
       )
+    }
+    if (member) {
+      // Someone else asked, so the owner has agreed to nothing yet: their bot's first turn asks them.
+      return { delegation }
     }
     const brief = params.brief?.trim()
     // Opening it is the owner's consent for their own side. Unrecorded, the first turn asks them instead.

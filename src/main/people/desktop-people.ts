@@ -169,7 +169,6 @@ export async function installDesktopPeople({
               },
               botRuntime: {
                 listBots,
-                restrictOwnerToConversation: canonicalBotHost,
                 getRuntime,
                 getSettings,
                 getPeerDisplayName: (peerEndpointId) => {
@@ -270,8 +269,7 @@ export async function installDesktopPeople({
       },
       getRuntime,
       getSettings,
-      isCurrentAccount: current,
-      canonicalBotHost
+      isCurrentAccount: current
     })
     return runner
   }

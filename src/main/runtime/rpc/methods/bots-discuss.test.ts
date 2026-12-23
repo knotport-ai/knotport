@@ -86,10 +86,10 @@ describe('bots.discuss', () => {
     )
   })
 
-  it('refuses a confined session, so an envoy can never open one', async () => {
+  it('refuses a chat whose policy lets it reach no peer, so an envoy can never open one', async () => {
     const run = setUp({})
     for (const callerSessionId of ['confined', `${SESSION}-confined-abcdef012345`]) {
-      await expect(run.discuss({ callerSessionId })).rejects.toThrow('Confined non-owner sessions')
+      await expect(run.discuss({ callerSessionId })).rejects.toThrow('This chat cannot open')
     }
     await expect(run.discuss({ toBotId: 'bot_self' })).rejects.toThrow('discuss with itself')
     expect(run.create).not.toHaveBeenCalled()
@@ -118,7 +118,7 @@ describe('bots.discuss', () => {
       error: { kind: 'refused', reason: 'x', discussionCode: 'DISCUSSION_PEER_UNSUPPORTED' }
     })
     await expect(run.discuss()).rejects.toThrow(
-      "That Bot can't take part in discussions. It needs a newer Knotport or a different agent."
+      "That Bot can't take part in discussions yet. Its owner needs to update Knotport on the computer that hosts it."
     )
     expect(run.discussionLedgerAdd).not.toHaveBeenCalled()
     for (const code of DISCUSSION_ERROR_CODES) {

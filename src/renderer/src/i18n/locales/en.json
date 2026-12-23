@@ -20809,7 +20809,8 @@
       "ownerAttribution": "Owner · {{owner}}",
       "groupChat": "Group chat",
       "untitled": "Group chat",
-      "invitedVerb": "invited"
+      "invitedVerb": "invited",
+      "queuePosition": "Queue {{position}}"
     },
     "handToBot": {
       "agents": "Its {{n}} agents keep running and work for the bot.",
@@ -23149,6 +23150,19 @@
       "notConnected": "Not connected",
       "offForAgent": "Off for {{agent}} in MCP servers",
       "workspacesOnly": "Limited to some workspaces in MCP servers"
+    },
+    "sharedSession": {
+      "empty": "Nothing has run here yet.",
+      "hideRun": "Hide run",
+      "hideRunOf": "Hide {{bot}}’s live run",
+      "liveStream": "Live stream",
+      "loading": "Loading session…",
+      "onlyYou": "Only visible to you · Read-only",
+      "readFailed": "This session couldn’t be read.",
+      "readOnly": "Read-only · Only you can see this",
+      "stopping": "Stopping…",
+      "viewRun": "View run",
+      "viewRunOf": "View {{bot}}’s live run"
     }
   },
   "browser": {
@@ -27849,6 +27863,14 @@
       "passAllowed": "Can pass to owner if unable to finish",
       "passedAudit": "Passed from {{bot}} to {{person}}",
       "passedLine": "{{bot}} passed this to {{person}}",
+      "reason": {
+        "approvalTimeout": "The bot's owner did not approve in time.",
+        "botFailed": "The bot could not finish.",
+        "hostLost": "The bot's computer stopped responding.",
+        "hostUnavailable": "The bot's computer did not come online in time.",
+        "stopped": "The run was stopped.",
+        "tookTooLong": "The bot took too long to finish."
+      },
       "replyButton": "Reply",
       "sendQuestion": "Send",
       "status": {
@@ -27863,6 +27885,8 @@
       },
       "stop": "Stop",
       "targetLine": "To {{name}}",
+      "waitingForHost": "Waiting for the bot's computer",
+      "waitingForOwnerApproval": "Waiting for its owner to approve",
       "waitingForSender": "Waiting for {{name}} to reply",
       "withdraw": "Withdraw",
       "withdrawn": "Withdrawn"
@@ -27883,6 +27907,12 @@
       "backToChat": "Back to {{name}}",
       "openInWorkspace": "Open in workspace",
       "startingSession": "Starting {{title}}…"
+    },
+    "run": {
+      "stop": "Stop {{bot}}",
+      "stopFailed": "Couldn’t stop the bot. Try again.",
+      "stopForbidden": "You can’t stop this bot’s work.",
+      "stopping": "Stopping {{bot}}…"
     },
     "tab": {
       "renameInput": "Rename tab",
@@ -29648,7 +29678,9 @@
         "notAConflict": "Not a conflict",
         "goWith": "Go with {{label}}",
         "adoptProposal": "Adopt the proposal"
-      }
+      },
+      "onlyYouSee": "Only you can see these",
+      "privateFollowUps": "Private follow-ups"
     },
     "devicePendingReview": {
       "action": "Verify in Account Settings",

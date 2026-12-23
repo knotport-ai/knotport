@@ -96,12 +96,19 @@ describe('the Bot Item of an open discussion', () => {
         context: expect.stringContaining('from its card in the chat')
       })
     )
-    await sync(INITIATOR, paused([OPENER], 2))
+    // The report on the agreement raises the version; the owner is not asked again.
+    await sync(INITIATOR, paused([], 2))
+    expect(projector.markNeedsOwner).toHaveBeenCalledTimes(2)
+    await sync(INITIATOR, paused([OPENER], 3))
+    // The item stops asking before it waits: the store refuses to turn a question into a wait.
+    expect(projector.markWorking.mock.invocationCallOrder[0]).toBeLessThan(
+      projector.markWaiting.mock.invocationCallOrder[0]!
+    )
     expect(projector.markWaiting).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ waitNote: 'Waiting for Ann to approve' })
     )
-    await sync(INVITEE, paused([OPENER], 2))
-    expect(projector.markNeedsOwner).toHaveBeenCalledTimes(3)
+    await sync(INVITEE, paused([OPENER], 3))
+    expect(projector.markNeedsOwner).toHaveBeenCalledTimes(2)
   })
 
   it('only waits when an admin, or a reason it does not know, paused it', async () => {

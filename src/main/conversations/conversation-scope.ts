@@ -20,7 +20,7 @@ const MAX_SCOPE_SEGMENT_LEN = 96
 const DEFAULT_MAX_MEMORY_CHARS = 6_000
 
 export const CONVERSATION_MEMORY_SEED_INTRO =
-  'Conversation-scoped memory for this chat. Store decisions, preferences, and context specific to this conversation here; put topic notes in `memory/<topic>.md` and shared files in `files/`.'
+  'Conversation-scoped memory for this chat. Store decisions, preferences, and context specific to this conversation here; put topic notes in `memory/<topic>.md` and your own files in `files/`.'
 
 export function buildConversationMemorySeed(title?: string): string {
   const heading = title?.trim() ? `# Memory — ${title.trim()}` : '# Memory'
@@ -34,6 +34,11 @@ function currentScopeRootPaths(): BotsRootPaths {
     home: homedir(),
     xdgDataHome: process.env.XDG_DATA_HOME || undefined
   }
+}
+
+/** Where each conversation keeps the files everyone who may use its bots works on. */
+export function conversationSharedFoldersRoot(): string {
+  return join(homedir(), '.knotport', 'shared-sandboxes')
 }
 
 /**

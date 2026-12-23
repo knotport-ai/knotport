@@ -4,6 +4,8 @@ import type { BotOutputProposal } from '../../shared/conversations/collaboration
 export type BotOutputProposer = {
   propose: (input: {
     spaceId: string
+    /** Set for a 1:1 chat, whose shared files carry no title of their own: who it is with. */
+    directWith?: string
     botId: string
     botName: string
     sourcePath: string

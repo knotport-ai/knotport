@@ -1,4 +1,5 @@
 import type { AgentSandboxLaunchOptions } from '../../../security/universal-agent-sandbox'
+import type { GuardExecPolicy } from '../../../security/knotport-guard-bridge'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type { ResolvedTurnToolPolicy } from '../../../bots/shared-groups/non-owner-tool-policy'
 import type { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
@@ -101,6 +102,13 @@ export type StructuredAgentLaunchBasis = {
   /** The session is held to someone other than the owner, whether or not its tools are cut off: it
    *  shares no process with the owner's chats, and no command is approved on the owner's behalf. */
   nonOwner?: boolean
+  /** Present for such a session that keeps its tools: its conversation's own folder while it may edit files
+   *  there without asking, else null. Read at each use, since the owner may set the bot to ask meanwhile. */
+  conversationEditFolder?: () => string | null
+  /** Likewise its folder while ordinary commands need no approval there, else null. */
+  trustedCommandFolder?: () => string | null
+  /** The shell rules for such a session, checked before each command whatever else allows it. */
+  shellGuardPolicy?: GuardExecPolicy | null
 }
 
 /** An agent's own part of a launch; it sees the session, never the spawn token. */

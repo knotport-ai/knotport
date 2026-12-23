@@ -279,7 +279,7 @@ describe("a group member's request names a chat", () => {
       const child = 'worker-question-chat'
       try {
         expect(
-          prepareBotSessionGuardrails(runtime, bot, child, {
+          await prepareBotSessionGuardrails(runtime, bot, child, {
             background: true,
             permissionCeiling: effectiveCeiling
           })

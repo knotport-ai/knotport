@@ -13,6 +13,7 @@ import {
   ClientMessageIdSchema,
   ConversationIdSchema,
   ServerMessageIdSchema,
+  UuidStringSchema,
   type ChatChangedEvent
 } from '../../shared/conversations/chat-view'
 import { registerChatDelegationHandlers } from './chat-delegations'
@@ -41,6 +42,9 @@ const HistoryArgs = lazyZodSchema(() =>
     beforeSequence: z.number().int().positive().nullable().optional(),
     limit: z.number().int().min(1).max(200).optional()
   })
+)
+const CancelAgentRunArgs = lazyZodSchema(() =>
+  z.strictObject({ conversationId: ConversationIdSchema, runId: UuidStringSchema })
 )
 const MentionArgWire = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
@@ -226,6 +230,9 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
     const { conversationId, sequence } = MarkReadArgs.parse(raw)
     return chat.markRead(conversationId, sequence)
   })
+  ipc.handle(CHAT_IPC_CHANNELS.cancelAgentRun, (_event, raw: unknown) =>
+    chat.runControl.cancel(CancelAgentRunArgs.parse(raw))
+  )
   ipc.handle(CHAT_IPC_CHANNELS.createGroup, (_event, raw: unknown) =>
     chat.groups.createGroup(CreateGroupArgs.parse(raw))
   )

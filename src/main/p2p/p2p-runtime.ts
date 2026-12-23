@@ -1,6 +1,10 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
+import {
+  botEditsWithoutAsking,
+  botRunsCommandsWithoutAsking
+} from '../bots/bot-session-permission-mode'
 import { parseP2pEndpointId, type P2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { P2P_EVENT_CHANNEL, type P2pPushEvent } from '../../shared/p2p/p2p-events'
 import {
@@ -10,12 +14,14 @@ import {
 } from '../bots/shared-groups/desktop-bot-runtime-adapter'
 import { desktopNonOwnerTrustStore } from '../bots/shared-groups/non-owner-trust-store'
 import { sharedBotPendingApprovals } from '../bots/shared-groups/shared-bot-pending-approvals'
-import { executeFallbackBotTurn } from '../bots/shared-groups/desktop-shared-group-bot-runner'
+import {
+  executeFallbackBotTurn,
+  type SharedBotRunnerSettings
+} from '../bots/shared-groups/desktop-fallback-bot-turn'
 import { resolveBotFailoverProvider } from '../bots/bot-provider-failover'
 import { privateModeOwnerNoticeHandlers } from '../bots/bot-owner-failover-notice'
 import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
-import type { resolveCommitMessageSettings } from '../text-generation/commit-message-text-generation'
 import { HttpP2pKeyDirectoryClient, type P2pKeyDirectoryClient } from './p2p-key-directory-client'
 import { P2pPeerIdentityKeys } from './p2p-peer-identity-keys'
 import { P2pPrivateBotRunner, type P2pPrivateBotRunnerDeps } from './p2p-private-bot-runner'
@@ -121,9 +127,8 @@ export function queueP2pScopedBotRun(
 
 export type P2pBotRuntimeHooks = {
   listBots: () => readonly Bot[]
-  restrictOwnerToConversation?: boolean
   getRuntime?: () => KnotportRuntimeService | null
-  getSettings?: () => Parameters<typeof resolveCommitMessageSettings>[0]
+  getSettings?: () => SharedBotRunnerSettings
   getPeerDisplayName?: (peerEndpointId: P2pEndpointId) => string | null
   isPeerAllowedBot?: (peerEndpointId: P2pEndpointId, botId: string) => boolean
   resolveDirectConversationId?: P2pPrivateBotRunnerDeps['resolveDirectConversationId']
@@ -202,8 +207,10 @@ export async function connectP2pForAccount(
     activeBotRunner = new P2pPrivateBotRunner({
       service,
       listBots: botRuntime.listBots,
-      restrictOwnerToConversation: botRuntime.restrictOwnerToConversation,
       getLocalAccountId: () => options.accountId,
+      editsWithoutAsking: (bot) => botEditsWithoutAsking(bot, botRuntime.getSettings?.()),
+      runsCommandsWithoutAsking: (bot) =>
+        botRunsCommandsWithoutAsking(bot, botRuntime.getSettings?.()),
       getPeerDisplayName: botRuntime.getPeerDisplayName,
       isPeerAllowedBot: botRuntime.isPeerAllowedBot,
       resolveDirectConversationId: botRuntime.resolveDirectConversationId,
@@ -218,25 +225,18 @@ export async function connectP2pForAccount(
         }
         return await executeFallbackBotTurn(input, botRuntime.getSettings)
       },
-      resolveFailoverProvider: async ({
-        currentAgent,
-        triedProviders,
-        reason,
-        turnPolicy,
-        cause,
-        plan
-      }) => {
+      resolveFailoverProvider: async (args) => {
         const runtime = botRuntime.getRuntime?.() ?? null
         if (!runtime || sharedService !== service) {
           return null
         }
         return resolveBotFailoverProvider(runtime, {
-          currentAgent,
-          excludeAgents: triedProviders,
-          forceSwitch: reason === 'reactive',
-          turnPolicy,
-          cause,
-          ...(plan ? { plan } : {})
+          currentAgent: args.currentAgent,
+          excludeAgents: args.triedProviders,
+          forceSwitch: args.reason === 'reactive',
+          turnPolicy: args.turnPolicy,
+          cause: args.cause,
+          ...(args.plan ? { plan: args.plan } : {})
         })
       },
       // Both notices stay on this device, in the bot's Home chat; the peer never reads them.

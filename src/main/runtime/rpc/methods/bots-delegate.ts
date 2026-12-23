@@ -12,10 +12,17 @@ export const BOT_DELEGATE_METHOD = defineMethod({
   share: 'not-shared',
   params: BotDelegateParams,
   handler: async (params, context) => {
-    const { fromBotId, toBotId, conversationId } = await resolvePeerBotCall(params, context, {
-      confined: 'Confined non-owner sessions cannot initiate bot-to-bot handoffs.',
-      self: 'A bot cannot delegate to itself.'
-    })
+    const { fromBotId, toBotId, conversationId, member } = await resolvePeerBotCall(
+      params,
+      context,
+      {
+        confined: 'This chat cannot hand work to another bot.',
+        self: 'A bot cannot delegate to itself.'
+      }
+    )
+    if (member && params.parentDelegationId?.trim()) {
+      throw new InvalidArgumentError('This chat has no delegation to continue.')
+    }
 
     let parentDelegationId: ReturnType<typeof DelegationIdSchema.parse> | undefined
     if (params.parentDelegationId?.trim()) {
@@ -37,7 +44,11 @@ export const BOT_DELEGATE_METHOD = defineMethod({
       to: { kind: 'bot', bot_id: toBotId },
       purpose: params.purpose ?? 'handoff',
       subject: params.subject.trim(),
-      details: params.brief?.trim() ?? '',
+      details: [
+        // The server names the sending bot's owner as the asker, so the host says who really asked.
+        ...(member ? [`(Asked by ${member.askedBy}, not by this bot's owner.)`] : []),
+        ...(params.brief?.trim() ? [params.brief.trim()] : [])
+      ].join('\n\n'),
       ...(parentDelegationId ? { parentDelegationId } : {})
     })
     if (!res.ok) {

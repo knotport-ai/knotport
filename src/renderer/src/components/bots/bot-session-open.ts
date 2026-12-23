@@ -30,7 +30,9 @@ import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { openAgentSessionHistoryModal } from '../right-sidebar/ai-vault/panel/agent-session-history-modal'
 import { openBotAutomation } from './bot-automation-open'
 import { openWorkspaceHomeChatRow, resolveWorkspaceAction } from './workspace-agent-target'
+import { canInspectSharedBotSession, inspectSharedBotSession } from './shared-bot-session-inspector'
 import {
+  baseSharedBotSessionId,
   isBackgroundSharedBotSession,
   isBotGroupMemberSession
 } from '../../../../shared/bots/bot-group'
@@ -246,6 +248,16 @@ export function openBotSession(
         null,
         getChatClientStore().getSnapshot()
       )
+      // Its owner reads the session itself. An older bot group's member session, which no People chat
+      // or group claims, still opens as its room does.
+      if (
+        'name' in agent &&
+        canInspectSharedBotSession(agent) &&
+        (shared || !isBotGroupMemberSession(baseSharedBotSessionId(sessionId)))
+      ) {
+        inspectSharedBotSession(agent, sessionId)
+        return
+      }
       if (shared?.kind === 'contact-chat') {
         useAppStore.getState().openContactChat({
           accountId: shared.accountId,

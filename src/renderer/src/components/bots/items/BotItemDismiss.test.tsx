@@ -23,6 +23,11 @@ vi.mock('./use-bot-items', () => ({
   useBotChatItems: () => ({ read: null, failed: false, retry: vi.fn(), readMore: vi.fn() }),
   readMoreBotItems: vi.fn()
 }))
+// Only the dismissals call the host here; the list's read of other bots' work isn't one.
+vi.mock('../use-bot-task-handoffs', () => {
+  const none = new Map()
+  return { useBotTaskHandoffs: () => none }
+})
 
 import { BotItemsSection } from './BotItemsSection'
 import { useBotItemsShownList } from './use-bot-items-shown-list'

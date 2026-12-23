@@ -1,0 +1,30 @@
+// The hidden session behind one of the owner's bots' shared runs, for the read-only view on this computer.
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { isBackgroundSharedBotSession } from '../../../../shared/bots/bot-group'
+import type { SharedBotSession } from '../../../../shared/bots/shared-bot-session'
+import { BotItemsOwnerSharedSession } from '../../../../shared/rpc-contract/bots-items-params'
+import { sharedBotRunSessionId } from '../../../bots/shared-groups/shared-bot-run-sessions'
+import { readAgentSessionRecordStore } from '../../orchestration/addressing/session-lineage/structured-session-lineage'
+import { defineMethod } from '../core'
+import { assertVerifiedLocalOwner, isLocalOwnerLinkBot } from './shared-task-views'
+
+export const BOT_ITEMS_OWNER_SHARED_SESSION = defineMethod({
+  name: 'bots.items.owner.sharedSession',
+  permission: 'workspace',
+  share: 'not-shared',
+  params: BotItemsOwnerSharedSession,
+  handler: ({ botId, runId, sessionId }, context): { session: SharedBotSession | null } => {
+    assertVerifiedLocalOwner(context, 'inspect a shared session')
+    const bot = context.runtime.bots.list().find((entry) => entry.id === botId)
+    const id = runId ? sharedBotRunSessionId(runId, botId) : (sessionId ?? null)
+    if (!bot || !isLocalOwnerLinkBot(bot) || !id || !isBackgroundSharedBotSession(id)) {
+      return { session: null }
+    }
+    const record = readAgentSessionRecordStore()?.getRecord(id)
+    // A shared session runs in its bot's own home, so one kept elsewhere is another bot's.
+    if (record?.location.workspaceId !== folderWorkspaceKey(bot.folderWorkspaceId)) {
+      return { session: null }
+    }
+    return { session: { sessionId: id, agent: record.provider } }
+  }
+})

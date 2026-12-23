@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** The slice of the app store a bot open and a thread link's navigation watch read. */
 type StoreState = {
@@ -111,6 +111,11 @@ import {
 import { withBotThreadOpenNavigation } from '@/lib/agent-session/open/bot-thread-open-navigation'
 import { watchChatOpenIntent } from '@/lib/agent-session/open/chat-open-intent'
 import { openBotChatTab, openBotSession, startAndOpenBotChat } from './bot-session-open'
+import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
+import {
+  closeSharedBotSessionInspector,
+  useSharedBotSessionInspector
+} from './shared-bot-session-inspector'
 
 const opened = { opened: {} }
 const missing = { refused: { reason: 'workspace-missing', failureNotified: false } }
@@ -486,5 +491,38 @@ describe('startAndOpenBotChat', () => {
     await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
     await vi.waitFor(() => expect(mocks.listeners.size).toBe(0))
     expect(mocks.activate).not.toHaveBeenCalled()
+  })
+})
+
+describe('a hidden shared session', () => {
+  beforeEach(() => {
+    // The chat client reads its bridge off the window: none here, as with Chats off.
+    vi.stubGlobal('window', {})
+    reset()
+    closeSharedBotSessionInspector()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const sessionId = 'private-bot-fixture-confined-0123456789ab'
+
+  it('opens read-only for its bot’s owner, never as a chat tab', () => {
+    const bot = makeTestBot({ hostId: 'local', chatSessionId: 'home-chat' })
+    openBotSession(bot, sessionId)
+    expect(useSharedBotSessionInspector.getState().open).toEqual({ bot, sessionId })
+    expect(mocks.activate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the catalog lists a paired server's bots with that host's id, which the stored type leaves out.
+    { hostId: 'runtime:env-1' as never },
+    { shareViewer: { accountId: 'acct', ownerName: 'Someone', teammates: [] } }
+  ])('stays closed for someone else’s bot (%o)', (over) => {
+    openBotSession(makeTestBot({ hostId: 'local', chatSessionId: 'home-chat', ...over }), sessionId)
+    expect(useSharedBotSessionInspector.getState().open).toBeNull()
+  })
+
+  it('leaves an older bot group’s member session to its room', () => {
+    openBotSession(makeTestBot({ hostId: 'local' }), 'bot-group-member-fixture')
+    expect(useSharedBotSessionInspector.getState().open).toBeNull()
+    expect(mocks.activate).toHaveBeenCalled()
   })
 })

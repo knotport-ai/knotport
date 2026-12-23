@@ -427,6 +427,9 @@ describe('SharedBotPendingApprovalRegistry', () => {
       expect(completionSub).not.toBeNull()
     })
 
+    const { sharedBotRunSessionId } = await import('./shared-bot-run-sessions')
+    expect(sharedBotRunSessionId('run-42', BOT_ID)).toBe('bot-group-member-test-1')
+
     // 1. Prompt arrives -> registered in owner-local registry immediately.
     completionSub!.emit({
       type: 'prompt',

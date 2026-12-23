@@ -12,8 +12,10 @@ import { filterAgentRunsForThread } from '../conversations/message-actions/messa
 import { useChatAgentRuns, useChatEndedAgentRuns } from './use-chat-agent-runs'
 import { useReconciledAgentRuns } from './use-reconciled-agent-runs'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { sharedBotRunInspection } from '../bots/shared-bot-session-inspector'
 import { ChatBotWorkingRow } from './ChatBotWorkingRow'
 import { ChatBotWorkingRunList, type WorkingRunListSlotProps } from './ChatBotWorkingRunList'
+import { StopAgentRunButton } from './StopAgentRunButton'
 import {
   isDirectSystemNotice,
   renderDirectBotAvatar,
@@ -114,6 +116,16 @@ function ContactChatActiveRunRow({
       startedAt={run.startedAt}
       stepLabel={run.stepLabel}
       offlineAlign={offlineAlign}
+      runId={run.runId}
+      inspectBot={sharedBotRunInspection(run.ownerAccountId === accountId, localBot)}
+      stopControl={
+        <StopAgentRunButton
+          run={run}
+          botName={botName}
+          quiet={run.state !== 'offline'}
+          labelled={run.state !== 'offline' && run.ownerAccountId === accountId}
+        />
+      }
     />
   )
 }

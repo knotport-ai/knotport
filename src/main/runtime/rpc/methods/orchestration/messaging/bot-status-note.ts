@@ -15,7 +15,8 @@ import type { BotItemsRemote } from '../../../../../bots/bot-items-ops'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import type { KnotportRuntimeService } from '../../../../knotport-runtime'
 import type { RpcContext } from '../../../core'
-import { assertNoWaitingAsk, itemUidOfRequest } from './bot-status-waiting-ask'
+import { itemUidOfRequest } from '../../../../../../shared/bots/bot-item-note-runs'
+import { assertNoWaitingAsk } from './bot-status-waiting-ask'
 import { resolveItem } from '../../bots-items-write-support'
 import {
   creatorSession,

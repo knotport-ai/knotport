@@ -49,6 +49,7 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       editMessage: () => Promise.resolve(OFF),
       deleteMessage: () => Promise.resolve(OFF),
       markRead: () => Promise.resolve(OFF),
+      cancelAgentRun: () => Promise.resolve(OFF),
       createGroup: () => Promise.resolve(OFF),
       updateGroup: () => Promise.resolve(OFF),
       addGroupMembers: () => Promise.resolve(OFF),

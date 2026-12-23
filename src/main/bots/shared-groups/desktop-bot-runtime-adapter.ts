@@ -1,11 +1,9 @@
-import { peopleCompletion, peopleTurnIntent } from './people-turn-delivery'
+import { peopleTurnIntent } from './people-turn-delivery'
 // Adapts `KnotportRuntimeService` into the Bot turn runtime and Bot Items ports used by
 // `desktop-shared-group-bot-runner.ts` so Bots in 1:1 DMs and unified groups run through
 // real structured Bot sessions with live step streaming, delegation tools, and Bot Items.
 import { randomUUID } from 'node:crypto'
-import { BotTurnFailureError } from '../../../shared/bots/bot-turn-failure'
 import { runtimeChatHost, stopChat } from '../../external-conversations/external-conversation-chat'
-import { endedTurn } from '../../external-conversations/external-conversation-ended-turn'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { mintAgentSessionOperationId } from '../../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { sendAgentTurn } from '../../runtime/orchestration/turn-delivery/send-agent-turn'
@@ -16,6 +14,7 @@ import {
   resolveOpenAiDotsSharedTurnLaunchOptions
 } from './desktop-bot-shared-turn'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
+import { recordSharedBotRunSession } from './shared-bot-run-sessions'
 import { sharedBotPendingApprovals } from './shared-bot-pending-approvals'
 import {
   getActivePeopleOwnerTurn,
@@ -24,6 +23,9 @@ import {
 } from './people-owner-turn-context'
 import type { ExecuteBotTurnInput } from './shared-group-bot-runner-types'
 import { watchTurnApprovals } from './shared-turn-approvals'
+import { withdrawQueuedTurn } from './shared-turn-queue-withdrawal'
+import { createSharedTurnSettlement, type SharedTurnOutcome } from './shared-turn-settlement'
+import { startSharedTurnWatchdog } from './shared-turn-watchdog'
 
 export {
   createRuntimeBotItemsPort,
@@ -66,6 +68,9 @@ export function createKnotportRuntimeBotAdapter(
       )
       const effectiveSessionId = dotLaunch.sessionId
       trackSession(input.sessionId, effectiveSessionId)
+      if (input.runId) {
+        recordSharedBotRunSession(input.runId, input.bot.id, effectiveSessionId)
+      }
       rememberPeopleBotSession(input.sessionId)
       rememberPeopleBotSession(effectiveSessionId)
       const operationId = mintAgentSessionOperationId(Date.now())
@@ -87,58 +92,111 @@ export function createKnotportRuntimeBotAdapter(
               runId: input.runId ?? ''
             }
           : null
-      const intent = owner ? await peopleTurnIntent(chat, owner).catch(() => ({})) : {}
-      const unregisterPeopleOwnerTurn = owner ? registerActivePeopleOwnerTurn(owner) : () => {}
-      const lead = () => {
+      let settled = false
+      let resolveTurn!: (value: { replyText: string }) => void
+      let rejectTurn!: (error: Error) => void
+      const completionPromise = new Promise<{ replyText: string }>((resolve, reject) => {
+        resolveTurn = resolve
+        rejectTurn = reject
+      })
+      // It may settle before anything awaits it.
+      completionPromise.catch(() => undefined)
+      const finish = (outcome: SharedTurnOutcome): void => {
+        if (settled) {
+          return
+        }
+        settled = true
+        if (lead()) {
+          sharedBotPendingApprovals.clearSession(effectiveSessionId)
+        }
+        if (outcome.ok) {
+          resolveTurn({ replyText: outcome.replyText })
+        } else {
+          rejectTurn(outcome.error)
+        }
+      }
+      let unregisterPeopleOwnerTurn = (): void => {}
+      const lead = (): boolean => {
         const active = getActivePeopleOwnerTurn(effectiveSessionId)
         return active ? active.operationId === operationId : !owner
       }
-      try {
-        await ensureSharedBotTurnSession({
-          runtime,
-          chat,
-          input,
-          effectiveSessionId,
-          dotLaunch
-        })
+
+      let approvals: ReturnType<typeof watchTurnApprovals> | null = null
+      const settlement = createSharedTurnSettlement({
+        chat,
+        sessionId: effectiveSessionId,
+        operationId,
+        triggered: Boolean(input.triggerMessageId),
+        finish,
+        beforeReply: () => approvals?.reset()
+      })
+      let queuedMessageId: string | null = null
+      // Nothing of a turn that was given up on may run or answer later.
+      const giveUp = (error: Error): void => {
+        if (lead()) {
+          void stopChat(chat, { sessionId: effectiveSessionId }).catch(() => undefined)
+        }
+        if (queuedMessageId) {
+          void withdrawQueuedTurn(chat, effectiveSessionId, queuedMessageId)
+        }
+        finish({ ok: false, error })
+      }
+      const refuseOnceSettled = (): void => {
         input.signal.throwIfAborted()
+        if (settled) {
+          throw new Error('Bot turn already settled')
+        }
+      }
+      const onAbort = (): void => giveUp(new Error('Bot turn aborted'))
+      input.signal.addEventListener('abort', onAbort, { once: true })
+      const watchdog = startSharedTurnWatchdog({
+        look: () => {
+          const work = chat.publishedWork(effectiveSessionId)
+          const awaitingOwner = Boolean(work?.actionablePrompts.length)
+          const busy = awaitingOwner || Boolean(work?.activeTurn)
+          if (busy) {
+            input.callbacks.onAlive?.()
+          }
+          return { busy, awaitingOwner }
+        },
+        started: settlement.started,
+        onIdle: settlement.checkSent,
+        onExpired: giveUp
+      })
+      let stopCompletions = (): void => {}
+      const run = async (): Promise<void> => {
+        const intent = owner ? await peopleTurnIntent(chat, owner).catch(() => ({})) : {}
+        refuseOnceSettled()
+        if (owner) {
+          unregisterPeopleOwnerTurn = registerActivePeopleOwnerTurn(owner)
+        }
+        await ensureSharedBotTurnSession({ runtime, chat, input, effectiveSessionId, dotLaunch })
+        refuseOnceSettled()
         const conversation = chat.deps.store.getConversation(effectiveSessionId)
         if (!conversation) {
           throw new Error(`Bot session unavailable: ${effectiveSessionId}`)
         }
-
-        let settled = false
-        let resolveTurn!: (value: { replyText: string }) => void
-        let rejectTurn!: (error: Error) => void
-        const completionPromise = new Promise<{ replyText: string }>((resolve, reject) => {
-          resolveTurn = resolve
-          rejectTurn = reject
-        })
-
-        const finish = (outcome: { ok: true; replyText: string } | { ok: false; error: Error }) => {
-          if (settled) {
-            return
-          }
-          settled = true
-          if (lead()) {
-            sharedBotPendingApprovals.clearSession(effectiveSessionId)
-          }
-          if (outcome.ok) {
-            resolveTurn({ replyText: outcome.replyText })
-          } else {
-            rejectTurn(outcome.error)
-          }
-        }
-
-        const approvals = watchTurnApprovals(
+        const watched = watchTurnApprovals(
           runtime,
           chat,
-          input,
+          {
+            ...input,
+            callbacks: {
+              ...input.callbacks,
+              onStepEvent: (event) => {
+                if (event.kind === 'tool') {
+                  watchdog.noteActivity()
+                }
+                input.callbacks.onStepEvent(event)
+              }
+            }
+          },
           effectiveSessionId,
           lead,
           () => settled
         )
-        const stopCompletions = chat.subscribeTurnCompletions({
+        approvals = watched
+        stopCompletions = chat.subscribeTurnCompletions({
           id: `shared-group-bot:${effectiveSessionId}:${randomUUID()}`,
           sessionId: effectiveSessionId,
           includePrompts: true,
@@ -146,9 +204,9 @@ export function createKnotportRuntimeBotAdapter(
           onState: (state) => {
             if (
               state.sessionId === effectiveSessionId &&
-              approvals.missingFrom(state.pendingPromptIds)
+              watched.missingFrom(state.pendingPromptIds)
             ) {
-              approvals.cleared()
+              watched.cleared()
             }
           },
           onClosed: (closedSessionId) => {
@@ -158,121 +216,72 @@ export function createKnotportRuntimeBotAdapter(
           },
           emit: (event) => {
             if (event.type === 'prompt' && event.prompt.sessionId === effectiveSessionId) {
-              approvals.prompt(event.prompt.promptId)
-              return
+              watched.prompt(event.prompt.promptId)
+            } else if (
+              event.type === 'completion' &&
+              event.completion.sessionId === effectiveSessionId
+            ) {
+              settlement.completed(event.completion)
             }
-            if (event.type !== 'completion' || event.completion.sessionId !== effectiveSessionId) {
-              return
-            }
-            const { outcome, turnId, journalCursor } = event.completion
-            void endedTurn(chat, effectiveSessionId, turnId, journalCursor)
-              .then(async (ended) => {
-                if (ended.turnItemId) {
-                  const disposition = await peopleCompletion(
-                    chat,
-                    effectiveSessionId,
-                    ended.turnItemId,
-                    operationId,
-                    journalCursor?.epoch
-                  )
-                  if (disposition === 'unrelated') {
-                    return
-                  }
-                  if (disposition === 'quiet') {
-                    finish({ ok: true, replyText: '' })
-                    return
-                  }
-                } else if (input.triggerMessageId) {
-                  return
-                }
-                approvals.reset()
-                const replyText = (
-                  ended.turnBotProse ??
-                  ended.turnProse ??
-                  ended.lastAssistantMessage ??
-                  ''
-                ).trim()
-                if (outcome === 'failure' && !replyText) {
-                  // The typed facts let failover read the failure; the sentence stays as it was.
-                  const failure = ended.failure
-                  finish({
-                    ok: false,
-                    error: new BotTurnFailureError({
-                      ...(failure?.kind ? { kind: failure.kind } : {}),
-                      ...(failure?.detail?.text ? { detail: failure.detail.text } : {}),
-                      ...(failure?.retry?.status !== undefined
-                        ? { status: failure.retry.status }
-                        : {}),
-                      ...(failure?.usageLimit?.resetsAt !== undefined
-                        ? { resetsAt: failure.usageLimit.resetsAt }
-                        : {}),
-                      toolsRan: ended.turnToolsRan === true
-                    })
-                  })
-                  return
-                }
-                finish({ ok: true, replyText })
-              })
-              .catch((error: unknown) => {
-                finish({
-                  ok: false,
-                  error: error instanceof Error ? error : new Error(String(error))
-                })
-              })
           }
         })
-
-        const onAbort = (): void => {
-          if (lead()) {
-            void stopChat(chat, { sessionId: effectiveSessionId }).catch(() => undefined)
+        input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
+        const delivery = await sendAgentTurn({
+          kind: 'structured-session',
+          host: chat,
+          sessionId: effectiveSessionId,
+          callerKey: `shared-bot:${input.bot.id}`,
+          turn: {
+            body: botMessageBody(input.prompt),
+            personsMessage: true,
+            operationId,
+            ...(owner?.triggerMessageId && owner.runId
+              ? { ownerBotId: owner.botId, ...intent }
+              : {}),
+            expectedRuntimeFence: conversation.currentFence,
+            beforeRun: refuseOnceSettled,
+            admitting: refuseOnceSettled,
+            delivery: 'queue'
           }
-          finish({ ok: false, error: new Error('Bot turn aborted') })
+        })
+        if (delivery.kind === 'refused') {
+          throw new Error(`Bot turn refused: ${delivery.refusal.code}`)
         }
-        if (input.signal.aborted) {
-          onAbort()
-        } else {
-          input.signal.addEventListener('abort', onAbort, { once: true })
+        if (delivery.kind === 'queued') {
+          queuedMessageId = delivery.clientMessageId
+          if (settled) {
+            void withdrawQueuedTurn(chat, effectiveSessionId, queuedMessageId)
+          }
         }
-
-        try {
-          if (input.signal.aborted) {
-            return await completionPromise
+        settlement.sentAs({
+          clientMessageId: delivery.clientMessageId,
+          fingerprint: delivery.commandFingerprint
+        })
+      }
+      // Never awaited alone: a start or a send that hangs must not hold the turn past its watchdog.
+      const cleanup = (): void => {
+        watchdog.stop()
+        input.signal.removeEventListener('abort', onAbort)
+        approvals?.stop()
+        stopCompletions()
+      }
+      void run()
+        .catch((error: unknown) =>
+          finish({ ok: false, error: error instanceof Error ? error : new Error(String(error)) })
+        )
+        .finally(() => {
+          if (settled) {
+            cleanup()
+            unregisterPeopleOwnerTurn()
           }
-          input.callbacks.onStepEvent({ kind: 'phase', phase: 'working' })
-          const delivery = await sendAgentTurn({
-            kind: 'structured-session',
-            host: chat,
-            sessionId: effectiveSessionId,
-            callerKey: `shared-bot:${input.bot.id}`,
-            turn: {
-              body: botMessageBody(input.prompt),
-              personsMessage: true,
-              operationId,
-              ...(owner?.triggerMessageId && owner.runId
-                ? { ownerBotId: owner.botId, ...intent }
-                : {}),
-              expectedRuntimeFence: conversation.currentFence,
-              beforeRun: () => input.signal.throwIfAborted(),
-              admitting: () => input.signal.throwIfAborted(),
-              delivery: 'queue'
-            }
-          })
-          if (delivery.kind === 'refused') {
-            finish({
-              ok: false,
-              error: new Error(`Bot turn refused: ${delivery.refusal.code}`)
-            })
-          }
-          return await completionPromise
-        } finally {
-          if (lead()) {
-            sharedBotPendingApprovals.clearSession(effectiveSessionId)
-          }
-          input.signal.removeEventListener('abort', onAbort)
-          approvals.stop()
-          stopCompletions()
-        }
+        })
+      try {
+        return await completionPromise
       } finally {
+        if (lead()) {
+          sharedBotPendingApprovals.clearSession(effectiveSessionId)
+        }
+        cleanup()
         unregisterPeopleOwnerTurn()
       }
     },

@@ -51,9 +51,10 @@ function setup(answers: Record<'get' | 'ensure', CollaborationResult<unknown>>) 
     stagingRoot: () => path.join(folder, 'staged'),
     broadcast: () => {}
   })
-  const propose = () =>
+  const propose = (directWith?: string) =>
     getBotOutputProposer()?.propose({
       spaceId: groupId,
+      directWith,
       botId: 'bot-1',
       botName: 'Spec Editor',
       sourcePath
@@ -89,6 +90,15 @@ describe('a bot offering a file to its group', () => {
       conversationId: groupId,
       operationId: expect.any(String)
     })
+  })
+
+  it('works in a 1:1 chat, named after the other person', async () => {
+    const direct = group({ kind: 'direct', groupId: null, title: 'Direct conversation' })
+    const { call, propose } = setup({ get: missing, ensure: direct })
+    await expect(propose('Sam')).resolves.toMatchObject({ spaceTitle: 'Sam', state: 'pending' })
+    expect(call.mock.calls[1]?.[1]).toMatchObject({ path: '/spaces/from-direct/:conversationId' })
+    // A chat of the other kind under the same id is never posted to.
+    await expect(setup({ get: direct, ensure: direct }).propose()).rejects.toThrow('open group')
   })
 
   it('leaves a group that already shares files as it is', async () => {

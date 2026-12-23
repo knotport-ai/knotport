@@ -116,21 +116,24 @@ export async function runPrivateBotTurn(
     const peerAccountId = parseP2pEndpointId(peerEndpointId).entityId
     const localAccountId =
       deps.getLocalAccountId?.() ?? parseP2pEndpointId(localEndpointId).entityId
-    const memoryScope =
-      isOwnerRequest && !deps.restrictOwnerToConversation
-        ? await resolveOwnerPrivateMemoryScope({
-            localAccountId,
-            peerAccountId,
-            peerDisplayName,
-            resolveConversationScope: deps.resolveConversationScope
-          })
-        : null
+    const memoryScope = isOwnerRequest
+      ? await resolveOwnerPrivateMemoryScope({
+          localEndpointId,
+          peerEndpointId,
+          localAccountId,
+          peerAccountId,
+          peerDisplayName,
+          resolveConversationScope: deps.resolveConversationScope
+        })
+      : null
 
     const turnCtx = preparePrivateBotTurnContext({
       localEndpointId,
       peerEndpointId,
       localAccountId,
-      restrictOwnerToConversation: deps.restrictOwnerToConversation,
+      editsWithoutAsking: deps.editsWithoutAsking?.(bot) ?? false,
+      runsCommandsWithoutAsking: deps.runsCommandsWithoutAsking?.(bot) ?? false,
+      trustStore: args.reauthorize ? undefined : deps.trustStore,
       peerDisplayName,
       bot,
       triggerMessageId,
@@ -256,6 +259,9 @@ export async function runPrivateBotTurn(
     await emitStatus('completed', null)
   } catch (error) {
     if (!isDisposed() && !controller.signal.aborted) {
+      const ownerNotified = isOwnerRequest
+        ? false
+        : (await deps.onTurnFailed?.({ botId: bot.id, error })) === true
       await deliverPrivateBotReply({
         service: deps.service,
         peerEndpointId,
@@ -265,12 +271,12 @@ export async function runPrivateBotTurn(
         runId,
         triggerMessageId,
         threadId,
-        body: formatSanitizedBotFailureReply(error, isOwnerRequest ? 'owner' : 'member'),
+        body: formatSanitizedBotFailureReply(
+          error,
+          isOwnerRequest ? 'owner' : ownerNotified ? 'member' : 'member-owner-unaware'
+        ),
         isError: true
       }).catch(() => {})
-      if (!isOwnerRequest) {
-        deps.onTurnFailed?.({ botId: bot.id, error })
-      }
       await emitStatus('failed', null)
     }
     deps.onError?.(error)

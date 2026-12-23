@@ -6,6 +6,8 @@ import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotChatPaging, FOLD_TOGGLE_CLASS } from '@/components/bots/BotChatRowControls'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
+import { StopAgentRunButton } from '@/components/people/StopAgentRunButton'
+import { UNDER_STOP_CLASS } from '@/components/people/use-stop-agent-run'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
@@ -256,16 +258,15 @@ export function ConversationSidebarSubtree({
           )
         }
         const isActive = item.kind === 'associated-tab' && item.active
+        const runBotName =
+          item.kind === 'agent-run'
+            ? (item.botName ??
+              bots.find((bot) => bot.id === item.run.botId)?.name ??
+              t('bots.groups.items.filterBot', 'Bot'))
+            : ''
         const title =
           item.kind === 'agent-run'
-            ? [
-                item.botName ??
-                  bots.find((bot) => bot.id === item.run.botId)?.name ??
-                  t('bots.groups.items.filterBot', 'Bot'),
-                item.task
-              ]
-                .filter(Boolean)
-                .join(' · ')
+            ? [runBotName, item.task].filter(Boolean).join(' · ')
             : item.title
         const emphasized = isActive || item.status === 'needs_you' || item.status === 'working'
         const metaText =
@@ -286,7 +287,7 @@ export function ConversationSidebarSubtree({
                 ? t('bots.items.status.waiting', 'Waiting')
                 : item.stepLabel || t('bots.items.status.working', 'In progress')
 
-        return (
+        const row = (
           <button
             key={item.id}
             type="button"
@@ -316,7 +317,7 @@ export function ConversationSidebarSubtree({
               }
             }}
             className={cn(
-              'flex h-5.5 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-xs leading-4 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring',
+              'flex h-5.5 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-xs leading-4 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring',
               isActive && 'font-semibold text-sidebar-foreground'
             )}
           >
@@ -334,7 +335,12 @@ export function ConversationSidebarSubtree({
               {title}
             </SidebarRowName>
             {metaText ? (
-              <span className="max-w-[38%] shrink-0 truncate text-[11px] text-muted-foreground">
+              <span
+                className={cn(
+                  'max-w-[38%] shrink-0 truncate text-[11px] text-muted-foreground',
+                  item.kind === 'agent-run' && UNDER_STOP_CLASS
+                )}
+              >
                 {metaText}
               </span>
             ) : null}
@@ -343,6 +349,19 @@ export function ConversationSidebarSubtree({
             ) : null}
             {isActive ? <SidebarActiveDot /> : null}
           </button>
+        )
+        // A button cannot hold another, so Stop sits over the row's end.
+        return item.kind === 'agent-run' ? (
+          <div key={item.id} className="group/agent-run relative flex min-w-0 items-center">
+            {row}
+            <StopAgentRunButton
+              run={item.run}
+              botName={runBotName}
+              className="absolute right-0.5"
+            />
+          </div>
+        ) : (
+          row
         )
       })}
       <BotChatPaging

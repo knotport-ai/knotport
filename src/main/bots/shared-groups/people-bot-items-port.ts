@@ -1,3 +1,4 @@
+import { isOpenBotItemStatus } from '../../../shared/bots/bot-items'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { BotItemError } from '../bot-item-error'
 import type { BotItemsRemote } from '../bot-items-ops'
@@ -12,6 +13,7 @@ export function createRuntimeBotItemsPort(
   getRuntime: () => KnotportRuntimeService | null
 ): SharedGroupBotItemsPort {
   const activeItems = new Map<string, ScopedStore>()
+  const closedItems = new Set<string>()
   const scopedStore = (scope: BotItemsPeopleScope): ScopedStore => {
     const host = getRuntime()?.botItems
     if (!host) {
@@ -47,12 +49,18 @@ export function createRuntimeBotItemsPort(
       return outcome
     },
     close: async (uid, to, note, actor, actsFor) => {
-      const { scope, host, store } = storeFor(uid)
+      const access = activeItems.get(uid)
+      // The run that did the work closed it; the server's news of the same end has nothing to add.
+      if (!access && closedItems.has(uid)) {
+        return { uid, eventId: null }
+      }
+      const { scope, host, store } = access ?? storeFor(uid)
       // A shared group's task settles through its own approvals, not the owner's item acceptance.
       const outcome = await store.close(uid, to, note, actor, actsFor, Date.now(), {
         ownerGate: false
       })
       activeItems.delete(uid)
+      closedItems.add(uid)
       host.people.changed(scope, [{ uid, ownerBotId: actor.botId }])
       return outcome
     },
@@ -66,6 +74,18 @@ export function createRuntimeBotItemsPort(
         }
       }
       return null
+    },
+    findRunItem: async (runId, ownerBotId, scope) => {
+      const access = scopedStore(scope)
+      const record = await access.store.get(runId)
+      if (record?.ownerBotId !== ownerBotId) {
+        return null
+      }
+      const open = isOpenBotItemStatus(record.status)
+      if (open) {
+        activeItems.set(runId, access)
+      }
+      return { uid: runId, open }
     },
     getItemNumber: async (uid) => (await activeItems.get(uid)?.store.get(uid))?.number ?? null,
     watchOwnerResponse: ({ itemUid, afterEventId, onResponse }) => {

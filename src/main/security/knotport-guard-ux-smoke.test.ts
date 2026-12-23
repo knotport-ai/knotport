@@ -550,6 +550,7 @@ describe('knotport-guard live UX & security integration smoke tests', () => {
         isActive: () => true,
         ensureMemberSessionId: async () => 'sess-1',
         onCancel: async () => {},
+        onStalled: () => {},
         makeTurnCallbacks: () => ({
           onStepEvent: () => {},
           onNeedsOwnerApproval: async () => {},

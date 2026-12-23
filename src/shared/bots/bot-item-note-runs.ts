@@ -13,6 +13,17 @@ import type { BotItemNoteItem, BotItemNoteView } from './bot-item-note'
 /** Item mail ids: only Knotport's item code mints one, as no send, ask or reply takes a caller's message id. */
 export const BOT_ITEM_MAIL_ID_PREFIX = 'msg_item_'
 
+/** The item a request mail made: `bot item add --for` mail is the prefix and the item's uid without
+ *  its dashes. Null for any other mail. */
+export function itemUidOfRequest(messageId: string | null): string | null {
+  const hex = messageId?.startsWith(BOT_ITEM_MAIL_ID_PREFIX)
+    ? messageId.slice(BOT_ITEM_MAIL_ID_PREFIX.length)
+    : ''
+  return /^[0-9a-f]{32}$/.test(hex)
+    ? `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+    : null
+}
+
 export function isBotItemMail(message: NativeChatMessage): boolean {
   return isBotItemMailSource(message.from)
 }

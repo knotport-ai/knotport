@@ -7,22 +7,31 @@ import {
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
-/** The calling bot, as the CLI knows it, and the peer bot it names in a shared DM or Group. */
-const PEER_BOT_CALL = {
+/** The calling bot, as the CLI knows it. */
+const CALLING_BOT = {
   callerSessionId: OptionalString,
   callerBotId: OptionalString,
   callerCwd: OptionalString,
-  fromBotId: OptionalString,
+  fromBotId: OptionalString
+}
+
+export type CallingBotInput = {
+  callerSessionId?: string
+  callerBotId?: string
+  callerCwd?: string
+  /** One of the owner's own bots, named instead. */
+  fromBotId?: string
+}
+
+/** The calling bot and the peer bot it names in a shared DM or Group. */
+const PEER_BOT_CALL = {
+  ...CALLING_BOT,
   conversationId: OptionalString,
   toBotId: requiredString('Missing target bot id or name'),
   owner: OptionalString
 }
 
-export type PeerBotCallInput = {
-  callerSessionId?: string
-  callerBotId?: string
-  callerCwd?: string
-  fromBotId?: string
+export type PeerBotCallInput = CallingBotInput & {
   conversationId?: string
   toBotId: string
   owner?: string
@@ -39,6 +48,20 @@ export const BotDelegateParams = lazyZodSchema(() =>
   })
 )
 export type BotDelegateInput = z.infer<typeof BotDelegateParams>
+
+export const BOT_DELEGATIONS_MAX = 100
+
+/** Reads the delegations sent to the calling Bot, and those it sent, in its shared DMs and Groups. */
+export const BotDelegationsParams = lazyZodSchema(() =>
+  z.object({
+    ...CALLING_BOT,
+    conversationId: OptionalString,
+    direction: z.enum(['incoming', 'outgoing', 'all']).optional(),
+    state: z.enum(['open', 'settled', 'all']).optional(),
+    limit: z.number().int().min(1).max(BOT_DELEGATIONS_MAX).optional()
+  })
+)
+export type BotDelegationsInput = z.infer<typeof BotDelegationsParams>
 
 /** Opens a bounded discussion between the calling Bot and another person's Bot. */
 export const BotDiscussParams = lazyZodSchema(() =>
