@@ -62,7 +62,10 @@ vi.mock('@/lib/window-activity/use-window-active', () => ({
   useWindowActive: (enabled: boolean) => enabled
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 let clock = 0
 function row(id: string, role: NativeChatMessage['role'], text: string): NativeChatMessage {
@@ -125,6 +128,50 @@ it.each([
 
   view.rerender(list(agent, [sent, row('reply', 'assistant', 'Looking.')], true))
   expect(activity()).toBe('Working…')
+})
+
+it('keeps every row of a sent message in place while the host takes it and starts the turn', () => {
+  // Starts at the real time: the shared clock keeps its last reading from the tests before.
+  vi.useFakeTimers()
+  const row = () => document.querySelector('[data-native-chat-message-author="user"]')
+  const tail = () => document.querySelector('[data-native-chat-turn-activity]')
+  const bar = () => document.querySelector('[data-native-chat-turn-status]')
+  // The first frame after Send, the host's receipt, then its running turn.
+  const view = render(list('codex', [sent], false, sending))
+  const first = { row: row(), tail: tail(), bar: bar() }
+  expect(first.row).toBeTruthy()
+  expect(first.tail).toBeTruthy()
+  expect(first.bar?.textContent).toBe('Working for 0s')
+
+  const removed: Node[] = []
+  const observer = new MutationObserver((records) => {
+    removed.push(...records.flatMap((record) => [...record.removedNodes]))
+  })
+  observer.observe(view.container, { childList: true, subtree: true })
+  // The clock does not run until the host has the message.
+  act(() => vi.advanceTimersByTime(4_000))
+  expect(bar()?.textContent).toBe('Working for 0s')
+  for (const [isWorking, notices] of [
+    [true, sending],
+    [true, undefined]
+  ] as const) {
+    view.rerender(list('codex', [sent], isWorking, notices))
+    expect({ row: row(), tail: tail(), bar: bar() }).toEqual(first)
+    expect(bar()?.textContent).toBe('Working for 0s')
+    expect(activity()).toBe('Waiting for Codex…')
+  }
+  removed.push(...observer.takeRecords().flatMap((record) => [...record.removedNodes]))
+  observer.disconnect()
+  expect(removed).toEqual([])
+  act(() => vi.advanceTimersByTime(2_000))
+  expect(bar()?.textContent).toBe('Working for 2s')
+})
+
+it('drops the opening bar with a refused send, leaving no worked time', () => {
+  const view = render(list('codex', [sent], false, sending))
+  expect(document.querySelector('[data-native-chat-turn-status]')).toBeTruthy()
+  view.rerender(list('codex', [sent], false, new Map([[sent.id, { text: "Couldn't send" }]])))
+  expect(document.querySelector('[data-native-chat-turn-status]')).toBeNull()
 })
 
 function userRow(deliveryNotice: NativeChatDeliveryNotice): React.JSX.Element {

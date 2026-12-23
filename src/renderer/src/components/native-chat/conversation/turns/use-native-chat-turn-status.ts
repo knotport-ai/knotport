@@ -8,10 +8,18 @@ import {
   type NativeChatTurnTimingByTurn
 } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 
+const OPENING_TURN_STATUS: NativeChatTurnStatus = {
+  startedAt: null,
+  thinking: false,
+  workedSeconds: null,
+  opening: true
+}
+
 export function useNativeChatTurnStatus({
   turnKeys,
   liveTurnKey,
   isWorking,
+  opening = false,
   workingStartedAt,
   settledTurns,
   thinking = false
@@ -21,6 +29,9 @@ export function useNativeChatTurnStatus({
   /** The live turn, whose bar carries the running clock (`nativeChatTurnMembership`). */
   liveTurnKey: string | undefined
   isWorking: boolean
+  /** The live turn's message is on its way to the host. Its bar is drawn at once, stopped at zero, so
+   *  the rows under it do not move when the host takes the message and the clock starts. */
+  opening?: boolean
   workingStartedAt?: number | null
   /** Recorded durations (the host's journal or the transcript); they outrank what this client observed. */
   settledTurns?: NativeChatSettledTurns | null
@@ -50,15 +61,14 @@ export function useNativeChatTurnStatus({
   }, [activeTurnKey, isWorking, validTurnKeys, workingStartedAt])
 
   // Stable identity keeps status-only renders from rebuilding transcript slots.
-  return useMemo(
-    () =>
-      selectNativeChatTurnStatuses(timingByTurn, {
-        activeTurnKey,
-        isWorking,
-        workingStartedAt,
-        thinking,
-        settledByTurn: settledTurns ?? undefined
-      }),
-    [timingByTurn, activeTurnKey, isWorking, workingStartedAt, thinking, settledTurns]
-  )
+  return useMemo(() => {
+    const statuses = selectNativeChatTurnStatuses(timingByTurn, {
+      activeTurnKey,
+      isWorking,
+      workingStartedAt,
+      thinking,
+      settledByTurn: settledTurns ?? undefined
+    })
+    return opening ? { ...statuses, active: OPENING_TURN_STATUS } : statuses
+  }, [timingByTurn, activeTurnKey, isWorking, opening, workingStartedAt, thinking, settledTurns])
 }

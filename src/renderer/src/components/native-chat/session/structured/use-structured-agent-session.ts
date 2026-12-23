@@ -295,7 +295,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
       ...legacyLaunchStop,
       host: stopControl,
       transportState,
-      sends: { sending, stopSends: sends.stopSends }
+      sends: { sending: sends.awaitsHost, stopSends: sends.stopSends }
     }),
     stopPressed: stopControl.pressed,
     queuedMessages: queuedController,

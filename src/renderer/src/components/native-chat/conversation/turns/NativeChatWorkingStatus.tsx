@@ -82,6 +82,7 @@ export function NativeChatWorkingStatus({
   pendingLabel,
   stepLabel,
   startedAt,
+  opening = false,
   workedSeconds,
   verdict,
   usageLimitProvider,
@@ -96,6 +97,8 @@ export function NativeChatWorkingStatus({
   /** Sanitized live step label from `agent_run.progress`, shown as `Working for Ns · <stepLabel>`. */
   stepLabel?: string | null
   startedAt: number | null
+  /** The host has not taken the turn's message yet: the clock reads zero and does not run. */
+  opening?: boolean
   workedSeconds?: number | null
   verdict?: AgentTurnOutcome
   usageLimitProvider?: string
@@ -112,7 +115,7 @@ export function NativeChatWorkingStatus({
   const t = useTranslate()
   const elapsedSeconds = useNativeChatElapsedSeconds(
     startedAt,
-    workedSeconds == null && !pendingLabel
+    workedSeconds == null && !pendingLabel && !opening
   )
 
   const { key, duration } = describeNativeChatTurnStatus({
