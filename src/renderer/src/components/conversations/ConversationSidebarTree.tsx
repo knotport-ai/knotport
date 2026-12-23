@@ -11,6 +11,7 @@ import { useBots } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import type { ConversationAssociatedTab } from '@/store/slices/ui/conversation-associated-tabs'
 import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
+import { SidebarRowName } from '../sidebar/SidebarRowName'
 import type { Bot } from '../../../../shared/bot-types'
 import { openConversationDelegation, openConversationRun } from './conversation-open-target'
 import { ThreadSidebarChildRow } from './ConversationThreadSidebarRow'
@@ -320,7 +321,7 @@ export function ConversationSidebarSubtree({
             )}
           >
             <ChildStatusGlyph status={item.status} />
-            <span
+            <SidebarRowName
               className={cn(
                 'min-w-0 flex-1 truncate',
                 isActive
@@ -331,7 +332,7 @@ export function ConversationSidebarSubtree({
               )}
             >
               {title}
-            </span>
+            </SidebarRowName>
             {metaText ? (
               <span className="max-w-[38%] shrink-0 truncate text-[11px] text-muted-foreground">
                 {metaText}

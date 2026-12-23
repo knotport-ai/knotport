@@ -1,11 +1,19 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useScrolledUnder } from '@/lib/list-interaction/use-scrolled-under'
+import { installSidebarActiveGlide } from './sidebar-active-glide'
+import './sidebar-row-motion.css'
 
 /** Scroll fixed section minima in short windows while the bottom toolbar stays reachable. */
 export function SidebarContentViewport({ children }: { children: ReactNode }): React.JSX.Element {
   const [sentinel, scrolledUnder] = useScrolledUnder()
+  const viewportRef = useRef<HTMLDivElement>(null)
+  useEffect(
+    () => (viewportRef.current ? installSidebarActiveGlide(viewportRef.current) : undefined),
+    []
+  )
   return (
     <div
+      ref={viewportRef}
       data-sidebar-content-viewport=""
       data-sidebar-motion="sidebar-section"
       className="worktree-sidebar-scrollbar relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto [overflow-anchor:none]"

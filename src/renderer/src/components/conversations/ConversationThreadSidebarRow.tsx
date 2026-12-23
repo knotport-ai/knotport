@@ -15,6 +15,7 @@ import {
   stripMarkdownForPlainText,
   type ConversationThread
 } from '@/store/slices/ui/conversation-threads'
+import { SidebarRowName } from '../sidebar/SidebarRowName'
 import { DeleteThreadConfirmDialog } from './message-actions/ConversationThreadDialogs'
 
 /** Sidebar child row for a conversation thread with inline Rename and confirmed Delete actions. */
@@ -92,14 +93,14 @@ export function ThreadSidebarChildRow({
           onBeginEditingConsumed={() => setBeginRename(false)}
         />
       ) : (
-        <span
+        <SidebarRowName
           className={cn(
             'min-w-0 flex-1 truncate',
             active ? 'font-semibold text-sidebar-foreground' : 'text-muted-foreground'
           )}
         >
           {displayTitle}
-        </span>
+        </SidebarRowName>
       )}
       {active && !renaming ? <SidebarActiveDot /> : null}
     </div>
