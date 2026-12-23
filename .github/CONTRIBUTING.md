@@ -14,6 +14,17 @@ For a change that needs a development note, use the [issue template](../docs/dev
 
 ## Local checks and CI
 
-Run the focused checks in the [development guide](../docs/development.md#verify-a-change) and include their results in the pull request. The source snapshot provides local check scripts and a lint-staged configuration. The install's prepare step runs Husky, which can configure Git's hook path. The snapshot includes no project hook definitions or hosted workflows. Some CI-specific tests require workflow support files that are absent from this snapshot.
+Run the focused checks in the [development guide](../docs/development.md#verify-a-change) and include their results in the pull request. The source snapshot provides local check scripts and a lint-staged configuration. The install's prepare step runs Husky, which can configure Git's hook path. The snapshot includes no project hook definitions. Some CI-specific tests require workflow support files that are absent from this snapshot.
+
+Each pull request shows these results:
+
+| Check                    | Runs locally with                                         |
+| ------------------------ | --------------------------------------------------------- |
+| Check commit attribution | none                                                      |
+| Static Checks            | `pnpm lint:pr`                                            |
+| Typecheck                | `pnpm typecheck --checkers=2`                             |
+| Tests                    | `KNOTPORT_BALANCE_UNIT_SHARDS=1 pnpm test --maxWorkers=1` |
+
+Static Checks skips the lint steps listed in `FAILING_ON_MAIN` in `config/scripts/preflight/changed-checks/run-lint.mjs`, and Tests skips the files in `config/unit-failing-baseline.txt`. Both lists hold failures that `main` already has. Remove an entry when you fix it, and do not add one to get a pull request through.
 
 Keep credentials, personal data, and private logs out of issues, pull requests, fixtures, and screenshots. Use the repository's private reporting route for suspected security vulnerabilities when it is available.

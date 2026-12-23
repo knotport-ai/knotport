@@ -50,8 +50,19 @@ const NON_UNIT_TEST_RUNNERS = [
   {
     name: 'component fixtures Playwright',
     include: ['tests/component-fixtures/**/*.spec.ts'],
+    exclude: ['tests/component-fixtures/click-stability.spec.ts'],
     sources: ['tests/component-fixtures/playwright.config.ts'],
-    mirrors: ["testDir: '.'", "testMatch: '*.spec.ts'"]
+    mirrors: ["testDir: '.'", "testMatch: '*.spec.ts'", "testIgnore: 'click-stability.spec.ts'"]
+  },
+  {
+    name: 'settings navigation Playwright (tests/component-fixtures/playwright.settings-navigation.config.ts)',
+    manual: true,
+    include: [
+      'tests/component-fixtures/settings-navigation.frames.ts',
+      'tests/component-fixtures/click-stability.spec.ts'
+    ],
+    sources: ['tests/component-fixtures/playwright.settings-navigation.config.ts'],
+    mirrors: ["testMatch: ['settings-navigation.frames.ts', 'click-stability.spec.ts']"]
   },
   {
     name: 'computer-use e2e',

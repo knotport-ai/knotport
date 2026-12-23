@@ -1,0 +1,21 @@
+name: Install dependencies
+description: Install the workspace with the Node major and pnpm version package.json names.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: package.json
+
+    - name: Enable the pinned pnpm
+      shell: bash
+      run: corepack enable pnpm
+
+    # Package install scripts stay off, so no Electron download or native rebuild runs here.
+    # Bun is the exception: its script puts the executable that runs the tests in place.
+    - name: Install packages
+      shell: bash
+      run: |
+        pnpm install --frozen-lockfile --ignore-scripts
+        pnpm rebuild bun

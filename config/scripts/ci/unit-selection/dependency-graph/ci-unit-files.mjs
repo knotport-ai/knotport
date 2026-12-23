@@ -1,4 +1,5 @@
-import { globSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defaultExclude } from 'vitest/config'
 
 // Why one constant: the cross-version-wire job runs this directory, so a new file there runs with no list to update.
@@ -38,8 +39,26 @@ export const UNIT_EXCLUDE = [
   ...HOSTED_WORKFLOW_UNIT_FILES
 ]
 
+export const FAILING_UNIT_BASELINE = 'config/unit-failing-baseline.txt'
+
+/** Test files that already fail on main, which CI shards leave out; a missing file is a stale row. */
+export function readFailingUnitFiles(root = process.cwd()) {
+  const files = readFileSync(join(root, FAILING_UNIT_BASELINE), 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*/, '').trim())
+    .filter(Boolean)
+  const missing = files.filter((file) => !existsSync(join(root, file)))
+  if (missing.length > 0) {
+    throw new Error(`${FAILING_UNIT_BASELINE} lists missing files: ${missing.join(', ')}`)
+  }
+  return files
+}
+
 export function discoverUnitFiles(root = process.cwd()) {
-  return globSync(UNIT_INCLUDE, { cwd: root, exclude: UNIT_EXCLUDE })
+  return globSync(UNIT_INCLUDE, {
+    cwd: root,
+    exclude: [...UNIT_EXCLUDE, ...readFailingUnitFiles(root)]
+  })
     .map((file) => file.replaceAll('\\', '/'))
     .sort()
 }

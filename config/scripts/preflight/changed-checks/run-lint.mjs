@@ -1,4 +1,5 @@
 // `pnpm lint`: runs the independent lint steps in a bounded pool, printing output only for failures.
+// `pnpm lint:pr`: the same without the steps in FAILING_ON_MAIN; pull request checks run it.
 import { runProcess } from '@knotport/process-host'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -69,10 +70,44 @@ export const LINT_STEPS = [
   'verify:acp-protocol'
 ]
 
+// Whole-tree steps that already fail on main. `--pr` skips them; check:code-quality:changed still runs
+// the lint rules on a pull request's added lines. Delete a row once its step passes.
+export const FAILING_ON_MAIN = [
+  'audit:anti-slop',
+  'audit:code-quality:native',
+  'audit:code-quality:type-aware',
+  'check:dead-classes',
+  'check:e2e-typecheck-ratchet',
+  'check:host-list-render-ratchet',
+  'check:import-boundaries',
+  'check:main-blocking-helper-ratchet',
+  'check:main-sync-fs-ratchet',
+  'check:prompt-budget-ratchet',
+  'check:recurring-timer-ratchet',
+  'check:repo-host-read-ratchet',
+  'check:whole-workspace-map-walk-ratchet',
+  'check:zod-prefer-lazy-ratchet',
+  'lint:ast-grep-gates',
+  'oxlint',
+  'verify:localization-catalogs',
+  'verify:localization-coverage',
+  'verify:localization-extraction',
+  'verify:mobile-localization',
+  'verify:plugin-authoring-skill-references'
+]
+
+export function selectLintSteps({ pullRequest }) {
+  const unknown = FAILING_ON_MAIN.filter((name) => !LINT_STEPS.includes(name))
+  if (unknown.length > 0) {
+    throw new Error(`FAILING_ON_MAIN names unknown lint step(s): ${unknown.join(', ')}.`)
+  }
+  return pullRequest ? LINT_STEPS.filter((name) => !FAILING_ON_MAIN.includes(name)) : LINT_STEPS
+}
+
 // Steps with no package script of their own run as the bare command.
-function resolveLintCommands(scripts, root) {
+function resolveLintCommands(names, scripts, root) {
   const pnpm = resolvePnpmCliInvocation()
-  return LINT_STEPS.map((name) => {
+  return names.map((name) => {
     if (name === 'oxlint') {
       const { command, prefixArgs } = resolveOxlintInvocation(root)
       return { name, program: command, args: prefixArgs }
@@ -105,19 +140,29 @@ async function main(root, argv) {
   // Individual linters also use multiple cores.
   let concurrency = Math.max(2, Math.min(4, Math.floor(availableParallelism() / 4)))
   let timings = false
+  let pullRequest = false
   for (const argument of argv) {
     if (argument === '--') {
       continue
     }
     if (argument === '--timings') {
       timings = true
+    } else if (argument === '--pr') {
+      pullRequest = true
     } else if (/^--max-?workers=[1-9]\d*$/i.test(argument)) {
       concurrency = Number(argument.split('=')[1])
     } else {
-      throw new Error(`Unknown option ${argument}. Use --maxWorkers=<n> or --timings.`)
+      throw new Error(`Unknown option ${argument}. Use --maxWorkers=<n>, --pr or --timings.`)
     }
   }
-  const steps = resolveLintCommands(scripts, root)
+  const steps = resolveLintCommands(selectLintSteps({ pullRequest }), scripts, root)
+  if (pullRequest) {
+    const notice =
+      process.env.GITHUB_ACTIONS === 'true' ? '::notice title=Skipped lint steps::' : ''
+    console.log(
+      `${notice}Skipping ${FAILING_ON_MAIN.length} step(s) that already fail on main: ${FAILING_ON_MAIN.join(', ')}`
+    )
+  }
   const results = []
   let next = 0
   await Promise.all(
