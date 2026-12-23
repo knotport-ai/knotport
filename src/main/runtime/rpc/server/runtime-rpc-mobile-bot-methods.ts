@@ -73,6 +73,8 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.items.owner.list',
   'bots.items.owner.mark',
   'bots.items.owner.opened',
+  // Read-only: the session behind one of the owner's bots' shared runs, for the phone's View run.
+  'bots.items.owner.sharedSession',
   'bots.items.owner.show',
   'bots.items.owner.snooze',
   'bots.items.owner.status',

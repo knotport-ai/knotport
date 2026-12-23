@@ -61,10 +61,11 @@ it('gives nothing for another bot, a shared bot, an ordinary chat or an unknown 
 })
 
 it.each([
-  ['a paired device', { pairedDeviceId: 'phone' }],
+  ['a paired device that is not a phone', { pairedDeviceId: 'phone' }],
   ['an agent', { agentPrincipal: { sessionId: 'agent' } }],
   ['a scoped caller', { callerScope: {} }],
-  ['a caller that is not the desktop', { caller: { kind: 'cli' } }]
+  ['a caller that is not the desktop', { caller: { kind: 'cli' } }],
+  ['a caller no transport identified', { caller: undefined }]
 ])('refuses %s', (_who, over) => {
   expect(() => ask({ botId: 'mine', runId: 'run-1' }, over)).toThrow()
   expect(getRecord).not.toHaveBeenCalled()
