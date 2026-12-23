@@ -15,6 +15,8 @@ type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
   size?: 'default' | 'compact'
   tone?: 'default' | 'accent'
   thumbClassName?: string
+  /** Shows a choice that can no longer change: a softer track instead of a faded switch. */
+  settled?: boolean
   /**
    * A change waiting to finish: a spinner in the thumb. `turning-on` also shows the track half on,
    * for a switch shown On before that value is saved.
@@ -28,6 +30,7 @@ function Switch({
   tone = 'default',
   thumbClassName: thumbClasses,
   pending,
+  settled = false,
   ...props
 }: SwitchProps) {
   return (
@@ -41,10 +44,13 @@ function Switch({
         // A pending switch is unavailable but stays at full strength; its spinner says why.
         !pending && 'aria-disabled:opacity-50',
         pending === 'turning-on' && 'data-[state=checked]:bg-foreground/45',
+        settled &&
+          'disabled:cursor-default disabled:opacity-100 data-[state=checked]:bg-theme-accent-fill/60',
         className
       )}
       aria-busy={pending ? true : undefined}
       {...props}
+      disabled={settled || props.disabled}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"

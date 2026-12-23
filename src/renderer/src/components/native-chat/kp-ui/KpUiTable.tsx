@@ -28,7 +28,7 @@ export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Elemen
       texts: cells.map((cell) => printKpUiCell(cell, scope, words))
     }))
     .filter(({ texts }) => !filter || texts.some((text) => text.toLowerCase().includes(filter)))
-  const cellClass = readKpUiFlag(node, 'dense', scope) ? 'px-3 py-1' : 'px-3 py-1.5'
+  const cellClass = readKpUiFlag(node, 'dense', scope) ? 'px-3.5 py-1' : 'px-3.5 py-2'
   return (
     <div data-kp-ui="Table" className="scrollbar-sleek min-w-0 overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 text-sm">
@@ -82,7 +82,7 @@ export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Elemen
         </tbody>
       </table>
       {shown.length === 0 && filter ? (
-        <p className="px-3 py-1.5 text-chat-foreground-faint">
+        <p className="px-3.5 py-2 text-chat-foreground-faint">
           {t('components.native-chat.visualBlock.noMatchingRows', 'No matching rows')}
         </p>
       ) : null}

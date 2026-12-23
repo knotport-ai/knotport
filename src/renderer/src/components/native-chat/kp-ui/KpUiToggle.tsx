@@ -17,15 +17,18 @@ export function KpUiToggle({ node }: { node: KpUiElementNode }): React.JSX.Eleme
   const id = useId()
   const control = {
     id,
-    checked: value !== 'false' && Boolean(value),
-    disabled: decision !== null
+    checked: value !== 'false' && Boolean(value)
   }
   return (
     <div data-kp-ui="Toggle" className="flex min-w-0 items-center gap-2.5">
       {readKpUiChoice(node, 'variant', KP_UI_TOGGLE_VARIANTS, scope) === 'check' ? (
-        <Checkbox {...control} onCheckedChange={(checked) => setValue(checked === true)} />
+        <Checkbox
+          {...control}
+          settled={decision !== null}
+          onCheckedChange={(checked) => setValue(checked === true)}
+        />
       ) : (
-        <Switch {...control} tone="accent" onCheckedChange={setValue} />
+        <Switch {...control} tone="accent" settled={decision !== null} onCheckedChange={setValue} />
       )}
       <KpUiControlLabel
         htmlFor={id}

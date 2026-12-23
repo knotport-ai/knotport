@@ -105,3 +105,13 @@ export function readKpUiSeries(node: KpUiElementNode, scope: KpUiScope): KpUiPoi
 export function isKpUiHighlighted(label: string, highlight: string | null): boolean {
   return highlight !== null && label.toLowerCase() === highlight.toLowerCase()
 }
+
+/**
+ * A series is often keyed by the values its cells hold, such as `team`. A plain lowercase word is
+ * shown as a name, `Team`. Anything else, such as `macOS`, `npm` or `v4.2`, is shown as written.
+ */
+export function kpUiChartLabel(label: string): string {
+  return /^\p{Ll}{4,}(?: \p{Ll}+)*$/u.test(label)
+    ? label.charAt(0).toUpperCase() + label.slice(1)
+    : label
+}

@@ -21183,7 +21183,9 @@
         "tooLarge": "此可视内容过大，无法显示。",
         "replyToChoose": "回复“{{label}}”即可选择。",
         "tooMuchToSend": "一次发送的内容过多。请缩短文本后重试。",
-        "noMatchingRows": "没有匹配的行"
+        "noMatchingRows": "没有匹配的行",
+        "applied": "已应用",
+        "total": "总计"
       },
       "visualImageNotAnImage": "不是图片文件",
       "visualImageTooLarge": "图片太大",

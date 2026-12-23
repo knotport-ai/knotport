@@ -140,6 +140,33 @@ describe('a visual block in a reply', () => {
     expect(screen.getByRole('img', { name: 'Runs: Jan 1,200, Feb 1,500, Mar 0' })).toBeTruthy()
   })
 
+  it('stands each value on its own bar, above it or below a negative one', () => {
+    const { container } = render(
+      <Reply
+        content={fenced(
+          '<Chart type="bar" format="usd" highlight="team" data={[["starter", 25], ["team", 50], ["macOS", 100], ["Refund", -100]]} />'
+        )}
+      />
+    )
+    const bars = [...container.querySelectorAll<HTMLElement>('[data-kp-ui-bar]')]
+    const values = [...container.querySelectorAll<HTMLElement>('[data-kp-ui-bar-value]')]
+    expect(bars.map(({ style }) => [style.bottom, style.height])).toEqual([
+      ['50%', '12.5%'],
+      ['50%', '25%'],
+      ['50%', '50%'],
+      ['0%', '50%']
+    ])
+    expect(values.map(({ textContent, style }) => [textContent, style.bottom])).toEqual([
+      ['$25', '62.5%'],
+      ['$50', '75%'],
+      ['$100', '100%'],
+      ['-$100', '0%']
+    ])
+    // A key is shown as a name, still matches the highlight, and a written name is left alone.
+    expect(container.querySelector('[data-highlighted]')?.getAttribute('title')).toBe('Team: $50')
+    expect(screen.getByText('macOS')).toBeTruthy()
+  })
+
   it('keeps ordinary code, and a block inside a quote, as code', () => {
     const { container } = render(
       <Reply content={'```ts\nconst a = 1\n```\n\n> ```kp-ui\n> <Text>A</Text>\n> ```\n'} />
@@ -271,6 +298,8 @@ describe('deciding', () => {
     for (const control of [apply, screen.getByRole('switch', { name: 'A' })]) {
       expect(control).toHaveProperty('disabled', true)
     }
+    expect(apply.textContent).toBe('Apply teamApplied')
+    expect(screen.getByRole('button', { name: 'Skip' }).textContent).toBe('Skip')
   })
 
   it('offers the button again after a refusal, but not after an unconfirmed send', async () => {
@@ -286,6 +315,8 @@ describe('deciding', () => {
     fireEvent.click(apply)
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2))
     expect(apply).toHaveProperty('disabled', true)
+    // Nothing says it was applied when nobody knows that the Bot got it.
+    expect(apply.textContent).toBe('Apply team')
   })
 
   it('asks first when told to, and changes cells without telling the Bot', async () => {

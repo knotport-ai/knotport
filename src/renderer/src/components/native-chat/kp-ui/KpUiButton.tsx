@@ -36,7 +36,7 @@ export function KpUiButton({
   const [confirming, setConfirming] = useState(false)
   const question = readKpUiText(node, 'confirm', scope, words)
   const tells = node.p?.action !== undefined
-  const pressed = decision?.button === node.id
+  const phase = decision?.button === node.id ? decision.phase : null
   const disabled =
     readKpUiFlag(node, 'disabled', scope) || decision !== null || (tells && decide === null)
 
@@ -56,20 +56,28 @@ export function KpUiButton({
       type="button"
       size="sm"
       data-kp-ui="Button"
-      variant={VARIANTS[readKpUiChoice(node, 'tone', KP_UI_BUTTON_TONES, scope)]}
+      variant={
+        decision
+          ? phase
+            ? 'decided-chosen'
+            : 'decided'
+          : VARIANTS[readKpUiChoice(node, 'tone', KP_UI_BUTTON_TONES, scope)]
+      }
       disabled={disabled}
-      aria-busy={pressed && decision?.inFlight ? true : undefined}
+      aria-busy={phase === 'sending' ? true : undefined}
       onClick={question && !confirming ? () => setConfirming(true) : press}
       className="max-w-full"
     >
-      {pressed ? (
-        decision?.inFlight ? (
-          <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-        ) : (
-          <Check aria-hidden />
-        )
-      ) : null}
       <span className="min-w-0 truncate">{children}</span>
+      {phase === 'sending' ? (
+        <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+      ) : null}
+      {phase === 'sent' ? (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-theme-accent/14 px-1.5 py-px text-2xs leading-4">
+          <Check aria-hidden className="size-3" />
+          {t('components.native-chat.visualBlock.applied', 'Applied')}
+        </span>
+      ) : null}
     </Button>
   )
   if (!confirming || !question || disabled) {

@@ -8,8 +8,8 @@ import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-exp
 export type KpUiDecision = {
   /** The node of the button that was pressed. */
   button: string
-  /** Waiting to learn whether the Bot got it. */
-  inFlight: boolean
+  /** `sending` until it is known whether the Bot got it, and `unconfirmed` if that is never known. */
+  phase: 'sending' | 'sent' | 'unconfirmed'
 }
 
 export type KpUiBlockScope = {

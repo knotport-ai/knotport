@@ -15,7 +15,7 @@ import { useKpUiEntrance } from './use-kp-ui-entrance'
 
 type LayoutProps = { node: KpUiElementNode; children: ReactNode }
 
-const GAPS = { none: 'gap-0', sm: 'gap-1.5', md: 'gap-3', lg: 'gap-5' }
+const GAPS = { none: 'gap-0', sm: 'gap-2', md: 'gap-3', lg: 'gap-5' }
 const STACK_ALIGNS = {
   stretch: 'items-stretch',
   start: 'items-start',
@@ -49,7 +49,7 @@ export function KpUiStack({ node, children }: LayoutProps): React.JSX.Element {
         GAPS[readKpUiChoice(node, 'gap', KP_UI_GAPS, scope)],
         STACK_ALIGNS[readKpUiChoice(node, 'align', KP_UI_STACK_ALIGNS, scope)],
         readKpUiChoice(node, 'surface', KP_UI_SURFACES, scope) === 'tonal' &&
-          'rounded-xl bg-foreground/4 p-3.5',
+          'rounded-xl bg-foreground/4 p-4',
         entrance
       )}
     >

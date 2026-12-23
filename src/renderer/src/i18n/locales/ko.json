@@ -21003,7 +21003,9 @@
         "tooLarge": "이 시각 자료는 너무 커서 표시할 수 없습니다.",
         "replyToChoose": "선택하려면 “{{label}}”라고 답장하세요.",
         "tooMuchToSend": "한 번에 보내기에는 내용이 너무 많습니다. 텍스트를 줄이고 다시 시도하세요.",
-        "noMatchingRows": "일치하는 행 없음"
+        "noMatchingRows": "일치하는 행 없음",
+        "applied": "적용됨",
+        "total": "합계"
       },
       "visualImageNotAnImage": "이미지 파일이 아닙니다",
       "visualImageTooLarge": "이미지가 너무 큽니다",

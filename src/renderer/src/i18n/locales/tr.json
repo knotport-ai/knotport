@@ -21722,7 +21722,9 @@
         "tooLarge": "Bu görsel gösterilemeyecek kadar büyüktü.",
         "replyToChoose": "Seçmek için “{{label}}” yanıtını verin.",
         "tooMuchToSend": "Bu, tek seferde göndermek için çok fazla. Metni kısaltıp yeniden deneyin.",
-        "noMatchingRows": "Eşleşen satır yok"
+        "noMatchingRows": "Eşleşen satır yok",
+        "applied": "Uygulandı",
+        "total": "Toplam"
       },
       "visualImageNotAnImage": "Görsel dosyası değil",
       "visualImageTooLarge": "Görsel çok büyük",

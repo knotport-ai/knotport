@@ -29,13 +29,13 @@ export function KpUiDiff({ node }: { node: KpUiElementNode }): React.JSX.Element
       className="min-w-0 overflow-hidden rounded-lg bg-chat-code-surface py-2"
     >
       {file ? (
-        <div className="truncate px-3.5 pb-1.5 text-xs text-chat-foreground-faint">{file}</div>
+        <div className="truncate px-4 pb-1.5 text-xs text-chat-foreground-faint">{file}</div>
       ) : null}
       <div className="scrollbar-sleek overflow-x-auto font-mono text-chat-code text-chat-code-foreground">
         <div className="w-max min-w-full">
           {lines.map((line, index) => (
             // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a line of text has only its position.
-            <div key={index} className={cn('min-h-[1lh] whitespace-pre px-3.5', lineInk(line))}>
+            <div key={index} className={cn('min-h-[1lh] whitespace-pre px-4', lineInk(line))}>
               {line}
             </div>
           ))}

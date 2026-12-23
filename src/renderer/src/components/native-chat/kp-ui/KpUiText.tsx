@@ -110,13 +110,13 @@ export function KpUiCallout({ node, children }: TextProps): React.JSX.Element {
       data-tone={tone}
       role="note"
       className={cn(
-        'flex min-w-0 gap-2.5 rounded-xl bg-status-wash px-3.5 py-3',
+        'flex min-w-0 gap-3 rounded-xl bg-status-wash px-4 py-3.5',
         TONE_INK[tone],
         entrance
       )}
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         {title ? <div className="font-medium [overflow-wrap:anywhere]">{title}</div> : null}
         <div className="flex min-w-0 flex-col gap-1.5 text-chat-foreground empty:hidden">
           {children}
@@ -137,12 +137,12 @@ export function KpUiMetric({ node }: { node: KpUiElementNode }): React.JSX.Eleme
     <div
       data-kp-ui="Metric"
       className={cn(
-        'flex min-w-28 flex-1 flex-col gap-0.5 rounded-xl bg-foreground/4 px-3.5 py-3',
+        'flex min-w-28 flex-1 flex-col gap-1 rounded-xl bg-foreground/4 px-4 py-3.5',
         entrance
       )}
     >
       <div className="truncate text-xs text-chat-foreground-faint">{read('label')}</div>
-      <div className="text-lg leading-snug font-semibold tabular-nums text-chat-foreground-strong [overflow-wrap:anywhere]">
+      <div className="text-lg leading-tight font-semibold tabular-nums text-chat-foreground-strong [overflow-wrap:anywhere]">
         {read('value') ?? '—'}
       </div>
       {delta || hint ? (

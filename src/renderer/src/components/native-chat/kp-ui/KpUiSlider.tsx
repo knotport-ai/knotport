@@ -24,10 +24,12 @@ export function KpUiSlider({ node }: { node: KpUiElementNode }): React.JSX.Eleme
   const label = readKpUiText(node, 'label', scope, words) ?? kpUiBoundCell(node) ?? ''
   const printed = formatKpUiNumber(shown, readKpUiText(node, 'format', scope) ?? undefined)
   return (
-    <div data-kp-ui="Slider" className="flex min-w-52 flex-1 flex-col gap-2">
+    <div data-kp-ui="Slider" className="flex min-w-52 flex-1 flex-col gap-2.5">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
         <span className="font-medium [overflow-wrap:anywhere]">{label}</span>
-        <span className="shrink-0 tabular-nums text-chat-foreground-strong">{printed}</span>
+        <span className="shrink-0 font-medium tabular-nums text-chat-foreground-strong">
+          {printed}
+        </span>
       </div>
       <Slider
         tone="accent"
@@ -35,7 +37,7 @@ export function KpUiSlider({ node }: { node: KpUiElementNode }): React.JSX.Eleme
         min={min}
         max={max}
         step={step}
-        disabled={decision !== null}
+        settled={decision !== null}
         thumbLabels={[label]}
         thumbValueLabels={[printed]}
         onValueChange={([next]) => {

@@ -21716,7 +21716,9 @@
         "tooLarge": "Diese Darstellung war zu groß, um sie anzuzeigen.",
         "replyToChoose": "Antworte „{{label}}“, um das auszuwählen.",
         "tooMuchToSend": "Das ist zu viel auf einmal. Kürze den Text und versuche es erneut.",
-        "noMatchingRows": "Keine passenden Zeilen"
+        "noMatchingRows": "Keine passenden Zeilen",
+        "applied": "Übernommen",
+        "total": "Gesamt"
       },
       "visualImageNotAnImage": "Keine Bilddatei",
       "visualImageTooLarge": "Bild zu groß",

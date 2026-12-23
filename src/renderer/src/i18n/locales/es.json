@@ -21286,7 +21286,9 @@
         "tooLarge": "Este elemento visual era demasiado grande para mostrarlo.",
         "replyToChoose": "Responde «{{label}}» para elegirlo.",
         "tooMuchToSend": "Es demasiado para enviarlo de una vez. Acorta el texto e inténtalo de nuevo.",
-        "noMatchingRows": "No hay filas que coincidan"
+        "noMatchingRows": "No hay filas que coincidan",
+        "applied": "Aplicado",
+        "total": "Total"
       },
       "visualImageNotAnImage": "No es un archivo de imagen",
       "visualImageTooLarge": "Imagen demasiado grande",

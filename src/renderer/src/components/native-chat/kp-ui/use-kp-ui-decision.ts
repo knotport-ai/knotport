@@ -41,10 +41,10 @@ export function useKpUiDecision(
     if (!chat || readDecision() !== null) {
       return
     }
-    setDecision({ button, inFlight: true })
+    setDecision({ button, phase: 'sending' })
     try {
       if (await chat.send(text, 'continuation')) {
-        setDecision({ button, inFlight: false })
+        setDecision({ button, phase: 'sent' })
         return
       }
       setDecision(null)
@@ -54,7 +54,7 @@ export function useKpUiDecision(
       )
     } catch {
       // It may have arrived, so the block stays decided rather than offering to send it twice.
-      setDecision({ button, inFlight: false })
+      setDecision({ button, phase: 'unconfirmed' })
       toast.error(
         t(
           'components.native-chat.offerCard.maybeSent',
