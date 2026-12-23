@@ -37,7 +37,7 @@ export type StructuredAgentTurnTiming = {
   verdict?: AgentTurnOutcome
 }
 
-function readTiming(
+export function readStructuredAgentTurnTiming(
   item: Pick<AgentJournalRenderItem, 'body' | 'observedAt'>
 ): StructuredAgentTurnTiming | null {
   const turn = readAgentJournalTurn(item.body)
@@ -92,7 +92,7 @@ function readStructuredAgentJournalTurns(
     if (anchor === undefined || !turn) {
       continue
     }
-    const timing = readTiming(item)
+    const timing = readStructuredAgentTurnTiming(item)
     byTurnId.set(turn.turnId, timing)
     if (timing || turn.state === 'unverifiable') {
       byAnchor.set(anchor, timing)
@@ -220,7 +220,10 @@ export function selectStructuredAgentTurnBars(
   return {
     settledTurns: settledTurnsOf(turns, submissions),
     runningTiming: unloaded
-      ? readTiming({ body: { kind: 'turn', ...unloaded.turn }, observedAt: unloaded.observedAt })
+      ? readStructuredAgentTurnTiming({
+          body: { kind: 'turn', ...unloaded.turn },
+          observedAt: unloaded.observedAt
+        })
       : turnId === null
         ? null
         : (turns.byTurnId.get(turnId) ?? null)

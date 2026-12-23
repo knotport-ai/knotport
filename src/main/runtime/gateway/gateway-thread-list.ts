@@ -1,4 +1,4 @@
-import { visibleBotText } from '../../../shared/bots/bot-visible-text'
+import { visibleBotReplyText, visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { isKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import type { GatewaySnapshot, GatewayTask } from '../../../shared/gateway/gateway-v1'
@@ -118,7 +118,7 @@ export function listGatewayThreads(
             return undefined
           }
           const reply = turn.reply
-            ? compactGatewayText(formatPlainTextPreview(visibleBotText(turn.reply)), 240)
+            ? compactGatewayText(formatPlainTextPreview(visibleBotReplyText(turn.reply)), 240)
             : ''
           return {
             id: gatewayBotChatTaskId(rootOf(record.sessionId)),

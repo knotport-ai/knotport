@@ -1,4 +1,4 @@
-import { visibleBotText } from '../../../../shared/bots/bot-visible-text'
+import { visibleBotReplyText, visibleBotText } from '../../../../shared/bots/bot-visible-text'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 // `bots.chats`: a bot's chats that mail can reach, newest first, so a bot can pick one by title and
 // last ask and send it `--chat <id>`.
@@ -271,7 +271,7 @@ export function botChatRecordRow(
     title: visibleBotText(record.conversationName ?? '') || null,
     lastActivityAt: turn?.at ?? record.updatedAt,
     lastAsked: visibleBotText(turn?.prompt ?? '') || null,
-    lastSaid: visibleBotText(turn?.reply ?? '') || null,
+    lastSaid: visibleBotReplyText(turn?.reply ?? '') || null,
     home: homeOf !== undefined,
     ...(homeOf ? { homeOf } : {})
   }

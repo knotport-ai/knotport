@@ -1,9 +1,9 @@
 import type { MobileAttachment } from '../../../shared/rpc-contract/bot-attachment-download'
 import type { AgentSessionLatestTurn } from '../../../shared/agent-session/agent-session-wire'
-import { formatNativeChatDuration } from '../../../shared/native-chat/transcript/turns/native-chat-duration'
-import { visibleBotText } from '../../../shared/bots/bot-visible-text'
+import { visibleBotReplyText, visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { GATEWAY_THREAD_TEXT_LIMIT as limit } from '../../../shared/gateway/gateway-network-v1'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import { settledTurnLabel } from './gateway-settled-turn-label'
 
 export type GatewayThreadMessage = {
   id: string
@@ -28,6 +28,9 @@ type JournalItem = {
     kind?: string
     state?: string
     outcome?: string
+    startedAt?: number
+    requestedAt?: number
+    completedAt?: number
     durationMs?: number
     role?: string
     from?: unknown
@@ -67,7 +70,7 @@ export function visibleGatewayMessageText(body: JournalMessage): string | undefi
   if (!raw) {
     return ''
   }
-  return visibleBotText(raw) || undefined
+  return (body.role === 'assistant' ? visibleBotReplyText(raw) : visibleBotText(raw)) || undefined
 }
 
 function turnItemId(item: JournalItem): string | undefined {
@@ -107,6 +110,7 @@ export function visibleThreadRows(
   const questions = new Map<string, GatewayThreadMessage>()
   const turns = new Map<string, GatewayThreadMessage[]>()
   const internalTurns = new Set<string>()
+  const cutShort = new Set<string>()
   const folded = new Set<GatewayThreadMessage>()
   const toolCounts = new Map<string, number>()
   let pendingInternalPrompt = false
@@ -181,14 +185,12 @@ export function visibleThreadRows(
       }
       const count = toolCounts.get(id)
       const summary = count ? `${count} tool ${count === 1 ? 'call' : 'calls'}` : undefined
-      const duration =
-        body.state === 'completed' &&
-        body.outcome === 'success' &&
-        typeof body.durationMs === 'number'
-          ? `Worked for ${formatNativeChatDuration(body.durationMs / 1000)}`
-          : undefined
-      if (!duration && !summary) {
+      const settled = settledTurnLabel(id, at, body)
+      if (!settled && !summary) {
         continue
+      }
+      if (settled?.cutShort) {
+        cutShort.add(id)
       }
       turns.set(id, [])
       rows.push({
@@ -197,8 +199,8 @@ export function visibleThreadRows(
         role: 'assistant',
         kind: 'work',
         fold: 'work',
-        text: duration ?? summary ?? '',
-        ...(duration && summary ? { detail: summary } : {})
+        text: settled?.text ?? summary ?? '',
+        ...(settled && summary ? { detail: summary } : {})
       })
       continue
     }
@@ -248,7 +250,8 @@ export function visibleThreadRows(
       continue
     }
     const replies = turns.get(row.id) ?? []
-    if (!replies.length && (internalTurns.has(row.id) || !toolCounts.has(row.id))) {
+    const saysSomething = toolCounts.has(row.id) || cutShort.has(row.id)
+    if (!replies.length && (internalTurns.has(row.id) || !saysSomething)) {
       folded.add(row)
     }
     const progress = replies.slice(0, -1).filter((reply) => !reply.mobileAttachments?.length)

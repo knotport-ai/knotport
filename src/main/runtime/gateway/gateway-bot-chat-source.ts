@@ -1,4 +1,4 @@
-import { visibleBotText } from '../../../shared/bots/bot-visible-text'
+import { visibleBotReplyText, visibleBotText } from '../../../shared/bots/bot-visible-text'
 import type { AgentSessionConversationView } from '../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { AgentSessionLastTurn } from '../../../shared/agent-session/lifecycle/records/agent-session-last-turn'
 import { isKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address'
@@ -45,7 +45,7 @@ function chatFacts(
   }
   const taskId = startedTaskId ?? gatewayBotChatTaskId(root)
   const reply = turn.reply
-    ? compactGatewayText(formatPlainTextPreview(visibleBotText(turn.reply)), 240)
+    ? compactGatewayText(formatPlainTextPreview(visibleBotReplyText(turn.reply)), 240)
     : ''
   const status = gatewayBotChatTurnStatus(turn)
   const facts: GatewayFact[] = []

@@ -33,6 +33,7 @@ vi.mock('./gateway-bot-chat-access', () => ({
 
 const conversationId = 'conversation'
 const turnItemId = 'turn'
+const emptyWindow = { oldest: null, newest: null, nextCursor: { epoch: 'epoch', sequence: 0 } }
 const item = (
   itemId: string,
   body: AgentJournalRenderItem['body'],
@@ -100,7 +101,9 @@ it('projects the active turn and its sanitized step with queue metadata from one
           queue('visible')
         ],
         queuePause: {},
-        fence: 8
+        fence: 8,
+        window: emptyWindow,
+        hasOlder: false
       }
     }
   })
@@ -136,7 +139,9 @@ it('retains compact tool counts when a settled turn row falls outside the histor
       },
       queuedMessages: null,
       queuePause: null,
-      fence: 0
+      fence: 0,
+      window: emptyWindow,
+      hasOlder: false
     }
   })
   const thread = await read()
@@ -148,5 +153,42 @@ it('retains compact tool counts when a settled turn row falls outside the histor
   })
   expect(thread).not.toHaveProperty('activeTurn')
   expect(thread).not.toHaveProperty('fence')
+  expect(thread.hasOlderHistory).toBe(false)
+  expect(thread).not.toHaveProperty('oldestHistoryCursor')
   expect(host.dispatch).toHaveBeenCalledTimes(1)
+})
+
+it('says older history exists when tool calls fill most of a 40-entry page', async () => {
+  const read = fixture()
+  host.currentWork.mockResolvedValue(null)
+  const oldest = { epoch: 'epoch', sequence: 61 }
+  const newest = { epoch: 'epoch', sequence: 100 }
+  // Eight turns' worth of one visible message followed by four tool calls.
+  const items = Array.from({ length: 40 }, (_, index) =>
+    index % 5 === 0
+      ? item(
+          `message-${index}`,
+          {
+            kind: 'message',
+            role: index % 2 === 0 ? 'user' : 'assistant',
+            blocks: [{ type: 'text', text: `Message ${index}` }]
+          },
+          `turn-${index}`
+        )
+      : item(`tool-${index}`, { kind: 'tool-call', name: 'read', input: {}, state: 'completed' })
+  )
+  expect(items.filter(({ body }) => body.kind === 'tool-call')).toHaveLength(32)
+  host.dispatch.mockResolvedValue({
+    ok: true,
+    result: {
+      sessionId: conversationId,
+      items,
+      window: { oldest, newest, nextCursor: oldest },
+      hasOlder: true,
+      hasNewer: false
+    }
+  })
+  const thread = await read()
+  expect(thread.messages).toHaveLength(8)
+  expect(thread).toMatchObject({ hasOlderHistory: true, oldestHistoryCursor: oldest })
 })
