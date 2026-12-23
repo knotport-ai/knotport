@@ -242,6 +242,29 @@ describe('knotport skills get --profile', () => {
     expect(botsGuided.stdout).toContain('Suggested handoff prompt template')
   })
 
+  it('requires English specs and coordination in the orchestration guide and start-a-worker card', async () => {
+    for (const profile of ['guided', 'frontier-native']) {
+      const guide = await runSkillsCli([
+        'skills',
+        'get',
+        'knotport-orchestration',
+        '--profile',
+        profile
+      ])
+      expect(guide.stdout).toContain(
+        'write coordination rules, commit guidelines, specs and worker/bot messages in English; reply to the user in their language.'
+      )
+    }
+    const card = await runSkillsCli([
+      'skills',
+      'get',
+      'knotport-orchestration',
+      '--card',
+      'start-a-worker'
+    ])
+    expect(card.stdout).toContain('Write multiline English specs to')
+  })
+
   it('honors KNOTPORT_HARNESS_PROFILE when --profile is omitted and lets --profile override it', async () => {
     vi.stubEnv(HARNESS_PROFILE_ENV, 'frontier-native')
 
