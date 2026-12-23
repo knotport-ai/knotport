@@ -1,0 +1,40 @@
+/* A consent card stands on tint and shadow alone, so every color here is host-owned: read by name
+   from --knotport-security-*, never from the --chat-* or base tokens a plugin theme can set. */
+.native-chat-approval-surface {
+  --native-chat-approval-tint: 3.4%;
+  background: color-mix(
+    in srgb,
+    var(--knotport-security-foreground) var(--native-chat-approval-tint),
+    var(--knotport-security-card)
+  );
+  border-radius: 16px;
+  corner-shape: superellipse(1.25);
+}
+
+.dark .native-chat-approval-surface {
+  --native-chat-approval-tint: 6.5%;
+}
+
+/* The card's words use chat tokens, which SecuritySurface leaves themeable. */
+.native-chat-approval-ink {
+  --chat-canvas: var(--knotport-security-card);
+  --chat-foreground: color-mix(
+    in srgb,
+    var(--knotport-security-foreground) 88%,
+    var(--knotport-security-card)
+  );
+  --chat-foreground-strong: var(--knotport-security-foreground);
+  --chat-foreground-faint: var(--knotport-security-muted-foreground);
+  --chat-code-foreground: var(--chat-foreground);
+  --chat-bold-foreground: initial;
+  --chat-inline-code-foreground: initial;
+}
+
+/* What will run or change sits one step in. Its block padding is a clear border, so a clamped
+   preview never shows a sliver of the next line there. */
+.native-chat-approval-preview {
+  padding-inline: 9px;
+  border-block: 7px solid transparent;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--knotport-security-foreground) 4.5%, transparent);
+}

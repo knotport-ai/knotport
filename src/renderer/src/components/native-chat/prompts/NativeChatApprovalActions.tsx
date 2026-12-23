@@ -43,7 +43,7 @@ export function NativeChatApprovalActions({
       type="button"
       aria-expanded={details.open}
       onClick={() => details.setOpen(!details.open)}
-      className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-xs font-medium text-chat-foreground-faint transition-colors hover:bg-chat-foreground/5 hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex h-6.5 items-center gap-0.5 rounded-[6px] px-1.5 text-xs font-medium text-chat-foreground-faint transition-colors hover:bg-chat-foreground/5 hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {t('components.native-chat.notices.details', 'Details')}
       <ChevronDown className={cn('size-3.5', details.open && 'rotate-180')} aria-hidden />
@@ -95,8 +95,8 @@ export function NativeChatApprovalActions({
           type="button"
           onClick={onOpenTerminal}
           className={cn(
-            'rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            quiet ? 'h-6 px-2.5 text-xs font-medium' : 'px-4 py-1.5 text-sm font-semibold'
+            'rounded-[6px] bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            quiet ? 'h-6.5 px-3 text-xs font-medium' : 'px-4 py-1.5 text-sm font-semibold'
           )}
         >
           {t('components.native-chat.question.openTerminal', 'Answer in terminal')}

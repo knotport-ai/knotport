@@ -26,7 +26,7 @@ export function NativeChatApprovalReplyFooter({
   const t = useTranslate()
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const typed = words.value.trim() !== ''
-  // The quiet card's tighter padding; the dock and full cards share the wider one.
+  // The quiet card's smaller type, its reply lined up under the title.
   const compact = quiet && !joined
   useLayoutEffect(() => {
     const card = inputRef.current?.closest<HTMLElement>('[data-native-chat-approval-card]')
@@ -54,7 +54,9 @@ export function NativeChatApprovalReplyFooter({
       data-native-chat-dock-pinned=""
       className={cn(
         'flex shrink-0 flex-wrap items-end gap-x-2 gap-y-1 border-t border-border transition-colors has-[textarea:focus-visible]:border-ring',
-        compact ? '-mx-2.5 -mb-2 mt-0.5 py-1.5 pr-2 pl-[30px]' : '-mx-4 -mb-3 mt-1 px-4 py-2'
+        joined
+          ? '-mx-4 -mb-3 mt-1 px-4 py-2'
+          : cn('-mx-2.5 -mb-2.5 pt-2 pr-2.5 pb-2.5', compact ? 'pl-[30px]' : 'pl-2.5')
       )}
     >
       <div className={cn('flex min-w-[min(100%,12rem)] flex-1', compact ? 'py-0.5' : 'py-1.5')}>
@@ -101,8 +103,8 @@ export function NativeChatApprovalReplyFooter({
             aria-label={t('components.native-chat.approval.cancelWordsLabel', 'Cancel note')}
             onClick={clear}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
-              compact ? 'h-6 px-2 text-xs font-medium' : 'px-3 py-1.5 text-sm font-semibold'
+              'inline-flex items-center gap-1.5 rounded-[6px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+              compact ? 'h-6.5 px-2 text-xs font-medium' : 'px-3 py-1.5 text-sm font-semibold'
             )}
           >
             {t('components.native-chat.approval.cancelWords', 'Cancel')}

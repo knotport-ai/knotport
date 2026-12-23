@@ -1,31 +1,105 @@
-import { expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
 import {
-  APPROVAL_DOCK_DARK_FRAME,
-  approvalCardFrameClasses
-} from './native-chat-approval-card-frame'
+  contrastRatio,
+  hexToRgb,
+  mix,
+  over,
+  type Rgba
+} from '../../../../../shared/color/rgba-contrast'
+import { PLUGIN_APP_THEME_TOKENS } from '../../../../../shared/plugins/artifacts/plugin-theme-artifact'
+import { APPROVAL_SURFACE, approvalCardFrameClasses } from './native-chat-approval-card-frame'
 
-const SURFACE = /^(?:dark:)?(?:bg|border)-/
+const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
+const card = read('./native-chat-approval-card.css').replace(/\/\*[\s\S]*?\*\//g, '')
+const main = read('../../../assets/main.css')
 
-it('paints quiet and full cards on one surface derived only from host-owned tokens', () => {
-  const surface = (quiet: boolean): string[] =>
-    approvalCardFrameClasses({ stacked: false, joined: false, quiet })
-      .card.split(' ')
-      .filter((c) => SURFACE.test(c))
-  expect(surface(true)).toEqual(surface(false))
-  // .plugin-security-chrome remaps these tokens; a literal color would let the card drift from them.
-  expect(surface(true)).toEqual([
-    'border-border',
-    'bg-card',
-    'dark:border-foreground/10',
-    'dark:bg-[color-mix(in_srgb,var(--foreground)_4.5%,var(--card))]'
-  ])
+const rule = (selector: string): string => {
+  const start = card.indexOf(`${selector} {`)
+  expect(start, selector).toBeGreaterThanOrEqual(0)
+  return card.slice(start, card.indexOf('}', start))
+}
+const hostToken = (name: string, dark: boolean): Rgba => {
+  const values = [...main.matchAll(new RegExp(`--knotport-security-${name}: (#\\w+);`, 'g'))]
+  expect(values, name).toHaveLength(2)
+  return hexToRgb(values[dark ? 1 : 0]![1]!)
+}
+const percent = (css: string, pattern: RegExp): number => Number(pattern.exec(css)?.[1])
+
+it('paints every card and the worker dock on one borderless surface', () => {
+  const place = { stacked: false, joined: false }
+  expect(approvalCardFrameClasses(place).card).toContain(APPROVAL_SURFACE)
+  expect(approvalCardFrameClasses({ ...place, stacked: true }).card).toContain(APPROVAL_SURFACE)
+  expect(approvalCardFrameClasses(place).card).not.toMatch(/\b(border|outline-\[|bg-)/)
+  // Joined cards stand on the dock's surface, with their words still host-owned.
+  const joined = approvalCardFrameClasses({ ...place, joined: true }).card
+  expect(joined).not.toContain('native-chat-approval-surface')
+  expect(joined).toContain('native-chat-approval-ink')
 })
 
-it('frames the worker dock in dark only, from host-owned security tokens by name', () => {
-  const classes = APPROVAL_DOCK_DARK_FRAME.split(' ')
-  expect(classes.every((c) => c.startsWith('dark:'))).toBe(true)
-  // The dock sits outside SecuritySurface, so themeable --card/--foreground would let a plugin restyle it.
-  const vars = [...APPROVAL_DOCK_DARK_FRAME.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
-  expect(vars.length).toBeGreaterThan(0)
-  expect(vars.every((v) => v.startsWith('--knotport-security-'))).toBe(true)
+it('pads the card evenly, so its 6px buttons sit concentric in its 16px corners', () => {
+  const classes = approvalCardFrameClasses({ stacked: false, joined: false }).card.split(' ')
+  expect(classes.filter((c) => /^(p[xytrbl]?|gap)-/.test(c))).toEqual(['gap-2', 'p-2.5'])
+  expect(rule('.native-chat-approval-surface')).toContain('border-radius: 16px')
+})
+
+it('reads every color from host-owned tokens by name', () => {
+  // A theme sets --card, --foreground and --chat-*; any of those here would let it hide consent.
+  const vars = [...card.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!)
+  expect(vars.length).toBeGreaterThan(5)
+  const defined = [...rule('.native-chat-approval-ink').matchAll(/(--[\w-]+):/g)].map((m) => m[1]!)
+  for (const name of vars) {
+    expect(
+      name.startsWith('--knotport-security-') ||
+        name === '--native-chat-approval-tint' ||
+        defined.includes(name),
+      name
+    ).toBe(true)
+  }
+  for (const name of ['--chat-foreground', '--chat-foreground-faint', '--chat-code-foreground']) {
+    expect(defined).toContain(name)
+  }
+})
+
+it('leaves plugin themes no token that reaches the surface', () => {
+  expect(PLUGIN_APP_THEME_TOKENS.filter((token) => /security|approval/.test(token))).toEqual([])
+})
+
+describe.each([
+  ['light', false],
+  ['dark', true]
+])('in %s', (_name, dark) => {
+  const foreground = hostToken('foreground', dark)
+  const base = hostToken('card', dark)
+  const tint = percent(
+    rule(dark ? '.dark .native-chat-approval-surface' : '.native-chat-approval-surface'),
+    /--native-chat-approval-tint: ([\d.]+)%/
+  )
+  const surface = mix(foreground, base, tint)
+  const previewTint = percent(rule('.native-chat-approval-preview'), /foreground\) ([\d.]+)%/)
+  const preview = over([foreground[0], foreground[1], foreground[2], previewTint / 100], surface)
+
+  it('stands apart from the host canvas without an outline', () => {
+    const canvas = dark
+      ? mix(foreground, hostToken('background', dark), 5)
+      : hostToken('background', dark)
+    expect(tint).toBe(dark ? 6.5 : 3.4)
+    expect(Math.abs(surface[0] - canvas[0])).toBeGreaterThanOrEqual(dark ? 12 : 8)
+    expect(APPROVAL_SURFACE).toContain('shadow-[')
+  })
+
+  it('keeps the request and its preview readable', () => {
+    const ink = mix(foreground, base, 88)
+    const faint = hostToken('muted-foreground', dark)
+    for (const paper of [surface, preview]) {
+      expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(7)
+      expect(contrastRatio(faint, paper)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('keeps the default answer filled apart from the card', () => {
+    const primary = hostToken('primary', dark)
+    expect(contrastRatio(primary, surface)).toBeGreaterThanOrEqual(7)
+    expect(contrastRatio(hostToken('primary-foreground', dark), primary)).toBeGreaterThanOrEqual(7)
+  })
 })

@@ -62,11 +62,8 @@ src/assets/main.css spread c6d0a40057e0
 src/assets/main.css spread d13a29e91442
 src/assets/main.css spread ddc1645bf52a
 src/assets/main.css spread e3bc37e40974
-src/assets/markdown-preview.css border 13e9797790a1
-src/assets/markdown-preview.css border 31ba56ce0482
 src/assets/markdown-preview.css border 3782cb5436eb
 src/assets/markdown-preview.css border 46142e05bf52
-src/assets/markdown-preview.css border 56ce34e42f8d
 src/assets/markdown-preview.css border 59013e5ba1a6
 src/assets/markdown-preview.css border 68dffa22864d
 src/assets/markdown-preview.css border 752efde1846a
@@ -483,7 +480,6 @@ src/components/native-chat/messages/diagnostics/NativeChatProviderDetails.tsx bo
 src/components/native-chat/messages/events/NativeChatEventRow.tsx border-[1.5px] 5f647b47a24c
 src/components/native-chat/messages/rows/native-chat-row-landing-ring.ts ring-2 6420245c63c4
 src/components/native-chat/pane/dock/native-chat-dock-joined-card.tsx border b710f836fb71
-src/components/native-chat/prompts/NativeChatApprovalOption.tsx border 294952dee32f
 src/components/native-chat/prompts/NativeChatAsyncChoice.tsx border-[0.75px] 78b06a1fe64d
 src/components/native-chat/prompts/NativeChatPromptCollapse.tsx border 4fc4b362a6e4
 src/components/native-chat/prompts/NativeChatQuestionAttachments.tsx border 4964e967e9d8
@@ -491,8 +487,6 @@ src/components/native-chat/prompts/NativeChatQuestionConfirmButton.tsx border 4a
 src/components/native-chat/prompts/NativeChatTerminalQuestionCard.tsx border 351614c20bed
 src/components/native-chat/prompts/NativeChatUrlRequest.tsx border a659cf61ada5
 src/components/native-chat/prompts/NativeChatUrlRequest.tsx border e244b17b23e7
-src/components/native-chat/prompts/native-chat-approval-card-frame.ts border dedca2eb5e61
-src/components/native-chat/prompts/native-chat-approval-card-frame.ts outline 6be3ce885b89
 src/components/native-chat/session/options/controls/NativeChatEffortSlider.tsx inset-ring-1 a8aec4863ed9
 src/components/native-chat/subagents/NativeChatSubagentSheetHeader.tsx border 003cc48f618e
 src/components/native-chat/subagents/NativeChatSubagentSheetHeader.tsx border e5463512d8fc

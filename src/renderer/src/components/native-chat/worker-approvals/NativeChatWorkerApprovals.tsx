@@ -18,7 +18,7 @@ import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { openOrchestrationCrewAgent } from '@/lib/agent-session/open/open-agent-message-sender'
 import { NativeChatApprovalCard } from '../prompts/NativeChatApprovalCard'
-import { APPROVAL_DOCK_DARK_FRAME } from '../prompts/native-chat-approval-card-frame'
+import { APPROVAL_SURFACE } from '../prompts/native-chat-approval-card-frame'
 import { NativeChatApprovalRecord } from '../prompts/NativeChatApprovalRecord'
 import { workerApprovalTimeLeft } from '../../../../../shared/orchestration/approvals/worker-approval-time-left'
 import {
@@ -243,7 +243,7 @@ export function NativeChatWorkerApprovalStack({
       ref={root}
       className={cn(
         'scrollbar-sleek min-h-0 max-h-[max(44px,min(40cqh,calc(100cqh-180px)))] overflow-y-auto overscroll-contain',
-        APPROVAL_DOCK_DARK_FRAME
+        APPROVAL_SURFACE
       )}
       data-native-chat-worker-approvals=""
     >
