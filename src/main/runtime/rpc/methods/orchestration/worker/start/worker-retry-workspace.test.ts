@@ -553,6 +553,8 @@ describe('worker-start --retry-of workspace inheritance', () => {
             on: 'm4 air',
             task: first.taskId,
             retryOf: peerResolved.dispatchId,
+            forceRetry: true,
+            forceRetryReason: 'A third retry is past the limit',
             agent: 'claude'
           }),
           { runtime: home.runtime },

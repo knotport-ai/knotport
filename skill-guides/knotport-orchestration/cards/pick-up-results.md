@@ -23,8 +23,8 @@ When a worker reports `worker_done` (or finishes), read the records both sides s
 ## Handling failed checks and escalations
 
 - If a check fails or `Done means` is unmet, send the specific failing checks and concrete feedback back to the worker via `knotport orchestration send --to dispatch:<id>` (or retry a failed attempt with `worker-start --task <task_id> --retry-of <dispatch_id>`).
-- Bound retries to 3 attempts. If failures persist after the retry bound or require a product decision, move the item to `needs-you` with the failure summaries and clear options for the owner.
-- For an `escalation` with `stopReason: lost`, check `worker-show` first. If liveness is `unverifiable`, stop automatic recovery and report the uncertainty rather than starting a second worker.
+- Bound retries to 2 attempts. If failures persist or need a product decision, move the item to `needs-you` with the failure summaries and clear options.
+- For an `escalation` with `stopReason: lost`, check `worker-show` first. If liveness is `unverifiable`, stop recovery and move the item to `needs-you`; do not start a second worker.
 
 ## Mail discipline
 

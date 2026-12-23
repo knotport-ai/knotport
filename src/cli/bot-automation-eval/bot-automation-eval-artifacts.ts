@@ -218,15 +218,19 @@ export function serveDeliveries(
       params,
       result: { item: number, files: sentFiles(files) }
     })
-    const ask = botItemDeliveryAsk(String(params.summary ?? ''))
     const seeded = state.items.find((entry) => entry.number === number)
     // The next revision after the item's ledger, with how far the bot said the work got.
     const maturity = parseBotItemDeliveryMaturity(params.maturity)
+    const ask = botItemDeliveryAsk(String(params.summary ?? ''), undefined, maturity)
     const revision = {
       rev: (seeded?.deliveries?.at(-1)?.rev ?? 0) + 1,
       ...(maturity ? { maturity } : {})
     }
-    if (params.needsAcceptance !== true && state.bots[0]!.deliveries !== 'ask') {
+    if (
+      params.needsAcceptance !== true &&
+      maturity !== 'local-only' &&
+      state.bots[0]!.deliveries !== 'ask'
+    ) {
       return {
         item: { ...delivered, status: 'done' },
         eventId: 'e4',

@@ -9,6 +9,7 @@ import {
   runBoundedIncrementalVacuum
 } from '../sqlite/incremental-auto-vacuum'
 import { BotItemError } from './bot-item-error'
+import { isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import { ensureKeptWaitingAsks } from './bot-item-waiting-ask-keep'
 import { restorePartialAnswers } from './bot-item-partial-answers'
 import { migrateBotItems } from './bot-items-schema'
@@ -19,7 +20,13 @@ import {
   type BotPrWatchArmInput,
   type BotPrWatchSyncScope
 } from './bot-pr-watch-tables'
-import type { BotPrWatchPatch } from './bot-pr-watch-triggers'
+import {
+  isCapPause,
+  isWatchActive,
+  type BotPrWatchPatch,
+  type BotPrWatchRecord
+} from './bot-pr-watch-triggers'
+import { prWatchCapAsk } from './bot-item-host-asks'
 import { ownerCommentAttachmentBody } from './bot-item-comment-attachment-body'
 import { agentSessionAttachmentReferences } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { eventRecordOf } from './bot-items-rows'
@@ -40,8 +47,11 @@ const OWED_ATTACHMENT_COMMENTS = `mail = 'owed' AND kind = 'commented'
 
 export class BotItemsStore extends BotItemsOwner {
   private readonly needsYouCounts = new BotItemNeedsYouCounts(this.db)
-  private readonly prWatches = new BotPrWatchTables(this.db, this.readOnly, (write) =>
-    this.transaction(write)
+  private readonly prWatches = new BotPrWatchTables(
+    this.db,
+    this.readOnly,
+    (write) => this.transaction(write),
+    (from, to) => isWatchActive(from) && isCapPause(to.pausedReason) && this.askAtPrWatchCap(to)
   )
   private readonly discussions = new DiscussionLedgerTable(this.db, (write) =>
     this.transaction(write)
@@ -113,6 +123,28 @@ export class BotItemsStore extends BotItemsOwner {
       }
     }
     return [...uploads]
+  }
+
+  /** The watch's item asks its owner; the answer resumes the watch (`BotPrWatchTables.sync`). A question
+   *  already waiting stays, with the pause said in a comment under it. */
+  private askAtPrWatchCap({
+    itemUid,
+    botId,
+    prSubject,
+    pausedReason,
+    updatedAt
+  }: BotPrWatchRecord) {
+    const item = this.get(itemUid)
+    if (!item || item.ownerBotId !== botId || !isOpenBotItemStatus(item.status)) {
+      return
+    }
+    const ask = prWatchCapAsk({ prSubject, pausedReason })
+    this.applySet(
+      itemUid,
+      item.status === 'needs_you' ? { comment: ask.context } : { status: 'needs_you', ask },
+      { kind: 'bot', botId, chatId: item.chatId },
+      updatedAt
+    )
   }
 
   prWatchByPr = (prSubject: string) => this.prWatches.byPr(prSubject)

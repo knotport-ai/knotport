@@ -7,7 +7,7 @@ import { migrateSqliteSchema } from '../sqlite/sqlite-schema-write-floor'
 import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
 import { BOT_ITEMS_MIGRATIONS } from './bot-items-schema'
 import { BotItemsStore } from './bot-items-store'
-import { PR_WATCH_INACTIVITY_CUTOFF_MS } from './bot-pr-watch-triggers'
+import { PR_WATCH_INACTIVITY_CUTOFF_MS, type BotPrWatchPauseReason } from './bot-pr-watch-triggers'
 
 const BOT: BotItemBotActor = { kind: 'bot', botId: 'bot-a', chatId: 'chat-a' }
 const BOT_B: BotItemBotActor = { kind: 'bot', botId: 'bot-b', chatId: 'chat-b' }
@@ -24,6 +24,99 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
     const path = join(dir, 'bot-items.sqlite')
     return { path, store: BotItemsStore.open(path) }
   }
+
+  it.each<[BotPrWatchPauseReason, 'needs_you' | 'working']>([
+    ['ci_conflict_cap', 'needs_you'],
+    ['comment_cap', 'needs_you'],
+    ['human_takeover', 'working'],
+    ['manual_stop', 'working']
+  ])('a watch paused by %s leaves its item %s', (pausedReason, status) => {
+    const { store } = openTempStore()
+    try {
+      const { uid } = store.add(
+        {
+          ownerBotId: BOT.botId,
+          chatId: BOT.chatId,
+          source: { kind: 'home', title: null },
+          title: 'PR work',
+          status: 'working',
+          links: [{ kind: 'pr', ref: 'acme/app#10' }]
+        },
+        BOT
+      )
+      store.prWatchArm({
+        botId: BOT.botId,
+        prSubject: 'acme/app#10',
+        itemUid: uid,
+        chatId: BOT.chatId,
+        lastEventId: store.get(uid)!.lastEventId,
+        now: NOW
+      })
+      const pause = () =>
+        store.prWatchUpdate(BOT.botId, 'acme/app#10', { pausedReason, updatedAt: NOW + 10 })
+      pause()
+      expect(store.getStatus(uid)).toBe(status)
+      const events = store.events(uid, 0, 50).length
+      pause()
+      store.prWatchUpdate(BOT.botId, 'acme/app#10', { pausedReason, updatedAt: NOW + 20 })
+      expect(store.events(uid, 0, 50)).toHaveLength(events)
+      if (status === 'needs_you') {
+        const asked = store.get(uid)!.questionEvent!
+        expect(store.viewRows([uid]).questions[uid]?.data).toMatchObject({
+          ask: { intent: 'decision', context: expect.stringContaining('acme/app#10') }
+        })
+        // The owner's answer resumes the watch.
+        store.ownerComment(uid, 'Try a different approach', OWNER, [], NOW + 30, undefined, asked)
+        store.prWatchSync({ itemUid: uid }, NOW + 40)
+        expect(store.getStatus(uid)).toBe('working')
+        expect(store.prWatchByPr('acme/app#10')[0]).toMatchObject({
+          pausedReason: null,
+          ciCycles: 0
+        })
+      }
+    } finally {
+      store.dispose()
+    }
+  })
+
+  it('keeps a question already waiting when a watch hits its cap, and says so in a comment', () => {
+    const { store } = openTempStore()
+    try {
+      const { uid } = store.add(
+        {
+          ownerBotId: BOT.botId,
+          chatId: BOT.chatId,
+          source: { kind: 'home', title: null },
+          title: 'PR work',
+          status: 'working',
+          links: [{ kind: 'pr', ref: 'acme/app#10' }]
+        },
+        BOT
+      )
+      store.prWatchArm({
+        botId: BOT.botId,
+        prSubject: 'acme/app#10',
+        itemUid: uid,
+        chatId: BOT.chatId,
+        lastEventId: store.get(uid)!.lastEventId,
+        now: NOW
+      })
+      const ask = {
+        intent: 'decision' as const,
+        questions: [{ prompt: 'Which API?', options: [{ label: 'REST' }, { label: 'GraphQL' }] }]
+      }
+      store.set(uid, { status: 'needs_you', ask }, BOT)
+      const asked = store.get(uid)!.questionEvent
+      store.prWatchUpdate(BOT.botId, 'acme/app#10', { pausedReason: 'ci_conflict_cap' })
+      expect(store.get(uid)).toMatchObject({ status: 'needs_you', questionEvent: asked })
+      expect(store.events(uid, 0, 50).at(-1)).toMatchObject({
+        kind: 'commented',
+        data: { text: expect.stringContaining('after 2 attempts') }
+      })
+    } finally {
+      store.dispose()
+    }
+  })
 
   it('keeps write_floor at 4 for rollback and uses indexes (no table scans) for PR lookup and open sync', () => {
     const { path, store } = openTempStore()
@@ -357,7 +450,7 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
       // Owner replied on sibling item 2, then item 1 closes -> hands off AND preserves sibling's owner activity & resumes!
       store.ownerComment(i2.uid, 'continue on item 2', OWNER)
       store.ownerAutoClose(i1.uid, true, OWNER)
-      store.close(i1.uid, 'done', 'finished 1', BOT)
+      store.ownerStatus({ uids: [i1.uid], to: 'done' }, OWNER)
       const handoff = store.prWatchSync({ itemUid: i1.uid }, NOW)
       expect(handoff.subscriptionChanged).toBe(true)
       const handed = store.prWatchByPr('acme/app#99')[0]!
@@ -376,7 +469,7 @@ describe('BotPrWatchTables in bot-items.sqlite', () => {
         updatedAt: NOW + 10
       })
       store.ownerAutoClose(i2.uid, true, OWNER)
-      store.close(i2.uid, 'done', 'finished 2', BOT)
+      store.ownerStatus({ uids: [i2.uid], to: 'done' }, OWNER)
       store.prWatchSync({ itemUid: i2.uid }, NOW + 20)
       expect(store.prWatchByPr('acme/app#99')[0]?.pausedReason).toBe('item_closed')
 

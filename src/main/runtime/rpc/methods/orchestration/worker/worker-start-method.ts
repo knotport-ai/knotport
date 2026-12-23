@@ -26,6 +26,7 @@ import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES as SESSION_CODES } from '../../../../../../shared/orchestration/orchestration-session-caller-codes'
 import { resolveDispatchCreator } from '../runs/dispatch-creator'
 import { checkedWorkerOrigin, withBotItemReminder } from '../../bots-items-worker-origin'
+import { escalatingRetryLimit } from './start/worker-retry-limit-escalation'
 import { decideStartMode, reportWorkerFallback } from './start/worker-chat-lineage'
 import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withWorkerStartLaunchDefaults } from './start/worker-start-launch-defaults'
@@ -65,7 +66,7 @@ export const ORCHESTRATION_WORKER_START_METHODS = [
     requires: ['accounts'],
     ...notShared('workspace'),
     params: WorkerStartParams,
-    handler: async (params, ctx) => startWorker(params, ctx)
+    handler: async (params, ctx) => escalatingRetryLimit(ctx, () => startWorker(params, ctx))
   })
 ]
 

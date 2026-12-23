@@ -250,3 +250,22 @@ it('moves a retry back to the server after a server attempt and a stopped retry 
     expect(server.db.getDispatchContext(s1.taskId)?.id).not.toBe(s1.dispatchId)
   })
 })
+
+it('refuses a server retry past the retry limit until the owner asks for another try', async () => {
+  await withPairedServer(async (paired) => {
+    const s1 = await stoppedOnServer(paired)
+    for (const { db } of [paired.home, paired.server]) {
+      db.db.prepare('UPDATE tasks SET attempts = 2 WHERE id = ?').run(s1.taskId)
+    }
+    const retry = { task: s1.taskId, retryOf: s1.dispatchId }
+    await expect(paired.startOnServer(retry, 'req_limit')).rejects.toMatchObject({
+      code: 'retry_limit_reached',
+      data: { attempts: 2, maxRetries: 2 }
+    })
+    const forced = { ...retry, forceRetry: true, forceRetryReason: 'The owner asked for it' }
+    await expect(paired.startOnServer(forced, 'req_forced')).resolves.toMatchObject({
+      state: 'ready',
+      taskId: s1.taskId
+    })
+  })
+})

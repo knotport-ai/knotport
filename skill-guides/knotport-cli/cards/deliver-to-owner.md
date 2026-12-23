@@ -8,7 +8,7 @@ summary: Handing finished work to the owner with bot item deliver, when to ask f
 
 ## Ownership follows the item
 
-The bot holding the item owns delivery to the owner, not the pull request. Handle authorized pushes and PRs yourself. For external waits arrange a wakeup, set `--status waiting --note '...'`, then resume with `--status in-progress`.
+The bot holding the item owns delivery, not the pull request. Handle authorized pushes and PRs yourself. For external waits, set a wakeup and `--status waiting --note '...'`.
 
 ## Handing over finished work
 
@@ -20,22 +20,22 @@ knotport bot item deliver <n> --summary '<what changed, where, how to verify>' -
 
 `--help` lists `--commit`, `--branch`, `--file`; `--supersedes <n>` closes the item it replaces.
 
-- Set `--maturity` honestly (`local-only` if unpushed, `none` for non-code deliverables).
-- Each delivery is the item's next revision (`v1`, `v2`, ...) and closes the item without asking your owner. If they Request changes, deliver again on the same item.
-- With a PR, worker or wait still open the item stays open: finish that, then `bot item done <n>`. `done` alone leaves no summary.
+- Set `--maturity` honestly: `none` for non-code; `local-only` (unpushed) waits in Needs you for push, PR or Accept.
+- Each delivery is the item's next revision (`v1`, `v2`, ...) and closes the item quietly. If they Request changes, deliver again on it.
+- An open PR, worker or wait keeps the item open: finish that, then `bot item done <n>`. Never use `done` for `deliver`, or while code awaits push, PR or merge approval.
 
 ## When to ask for acceptance
 
-- Your owner turned acceptance on: deliveries wait in Needs you for their Accept, and `done` refuses with `owner_acceptance_required`.
-- The result is irreversible or outward-facing (publish, send, delete, pay): before the act, add `--needs-acceptance --why '<why>'`.
+- Your owner turned acceptance on: deliveries wait for their Accept, and `done` refuses with `owner_acceptance_required`.
+- The act is irreversible or outward-facing (merge, release, deploy, email, delete, pay): before it, add `--needs-acceptance --why '<why>'`.
 
 ## Asking for a check or a decision
 
-Only when you cannot go on without the answer, put it on the item:
+Ask only when blocked: a major choice, sign-in, a non-owner's change request, a lost worker or 2 failed tries. State minor assumptions on delivery. FYIs and milestones are `bot item comment`.
 
 ```text
 knotport bot item set <n> --status needs-you --intent <verify|decision> --comment '<short context>' --ask '<question ending in ?>'
 ```
 
-- Use `--intent verify` when an answer returns the item to In progress; use `--intent decision` to authorize a choice (add `--option` and `--recommended` as needed).
-- Outside Items, name the work in plain words from the item title rather than using only an item number or hash.
+- `--intent verify`: they check something; `--intent decision`: they authorize a choice (`--option`, `--recommended`).
+- Outside Items, name work by title, not number or hash.

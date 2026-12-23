@@ -8,27 +8,40 @@ import {
   type BotItemAsk,
   type BotItemOptionEffect
 } from './bot-item-ask'
+import type { BotItemDeliveryMaturity } from './bot-item-delivery-revision'
 
 export const BOT_ITEM_DELIVERY_QUESTION = 'Accept this delivery?'
 export const BOT_ITEM_DELIVERY_ACCEPT = 'Accept'
 export const BOT_ITEM_DELIVERY_REQUEST_CHANGES = 'Request changes'
+export const BOT_ITEM_LOCAL_ONLY_QUESTION =
+  'This work is only on this computer. What should happen next?'
+/** Carries no effect, so it answers the ask like the owner's own words: the item goes on to In progress. */
+export const BOT_ITEM_DELIVERY_PUSH = 'Push and open a PR'
 
-/** The ask a delivery posts: the summary as its context, one question, Accept and Request changes. */
+/** The ask a delivery posts: the summary as its context, one question, Accept and Request changes. Work that
+ *  is only local also offers the push, so accepting it never reads as approving one. */
 export function botItemDeliveryAsk(
   summary: string,
-  question: string = BOT_ITEM_DELIVERY_QUESTION
+  question?: string,
+  maturity?: BotItemDeliveryMaturity | null
 ): BotItemAsk {
+  const localOnly = maturity === 'local-only'
   return {
     context: summary,
     intent: 'verify',
     delivery: true,
     questions: [
       {
-        prompt: question,
+        prompt: question ?? (localOnly ? BOT_ITEM_LOCAL_ONLY_QUESTION : BOT_ITEM_DELIVERY_QUESTION),
         options: [
+          ...(localOnly
+            ? [{ label: BOT_ITEM_DELIVERY_PUSH, detail: 'The bot pushes it and opens a PR.' }]
+            : []),
           {
             label: BOT_ITEM_DELIVERY_ACCEPT,
-            detail: 'Marks the item done as your acceptance.',
+            detail: localOnly
+              ? 'Marks the item done. Nothing is pushed.'
+              : 'Marks the item done as your acceptance.',
             effect: 'accept'
           },
           {

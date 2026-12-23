@@ -147,7 +147,8 @@ export class BotItemsEdits extends BotItemSupersedes {
     return this.transaction(() => this.applySet(uid, changes, actor, now))
   }
 
-  private applySet(
+  /** One `set`, inside its caller's transaction. */
+  protected applySet(
     uid: string,
     changes: BotItemSetInput,
     actor: BotItemBotActor,

@@ -1,7 +1,7 @@
 // `bots.items.deliver` (`bot item deliver`): the result handed over as the item's next revision. By default
 // it asks nothing and closes the item once its work clears. It asks the owner to accept it when they said so
-// (on the bot or the item) or the bot says it must (`needsAcceptance`, with why); the host writes that ask,
-// so its Accept (which closes the item) and Request changes are never a bot's to grant or skip. The store
+// (on the bot or the item), the bot says it must (`needsAcceptance`, with why) or the work is local-only; the
+// host writes that ask, so its Accept (which closes the item) and Request changes are never a bot's to grant or skip. The store
 // numbers the revision (bot-item-delivery-ledger.ts). How far the work got is what the bot says, else what
 // the item's linked PRs say, else unstated.
 import { BOT_ITEM_DELIVERY_MATURITY_ADVICE } from '../../../../shared/bots/bot-item-ask-advice'
@@ -22,7 +22,7 @@ import type {
   BotItemsDeliverParams,
   BotItemsSetParams
 } from '../../../../shared/rpc-contract/bots-items-params'
-import { botItemClosesItself } from '../../../bots/bot-item-acceptance'
+import { botItemClosesItself, botItemHoldsLocalWork } from '../../../bots/bot-item-acceptance'
 import { botItemOpenWorkLines } from '../../../bots/bot-item-close-guard'
 import { quietDeliveryReopens } from '../../../bots/bot-item-quiet-delivery'
 import { assertBotItemVersion } from '../../../bots/bot-item-edit-validation'
@@ -105,9 +105,11 @@ export async function deliverBotItem(
     ...(branch ? { branch } : {})
   }
   const replaced = await resolveSupersedes(context, params.supersedes, writer.actor, item)
+  const facts = await store.closeFacts(item.uid)
   const quiet =
     why === null &&
-    botItemClosesItself(await store.closeFacts(item.uid), botItems.deliveriesClose(item.ownerBotId))
+    !botItemHoldsLocalWork(facts, stated) &&
+    botItemClosesItself(facts, botItems.deliveriesClose(item.ownerBotId))
   const result = quiet
     ? await deliverQuietly({
         params,
@@ -130,7 +132,8 @@ export async function deliverBotItem(
           // The reason sits with the bot's own words, so every client shows it.
           ask: botItemDeliveryAsk(
             why === null ? summary : `${summary.trimEnd()}\n\n${why}`,
-            ask?.trim() || undefined
+            ask?.trim() || undefined,
+            stated
           ),
           files
         },

@@ -10,7 +10,7 @@ import {
   type ConnectorTrigger
 } from '../../shared/connectors/connector-cloud-contract'
 
-export const PR_WATCH_MAX_CI_CONFLICT_CYCLES = 3
+export const PR_WATCH_MAX_CI_CONFLICT_CYCLES = 2
 export const PR_WATCH_MAX_COMMENT_ONLY_WAKES = 10
 export const PR_WATCH_INACTIVITY_CUTOFF_MS = 3 * 24 * 60 * 60 * 1000
 export const PR_WATCH_DRAFT_RETRY_COOLDOWN_MS = 5 * 60 * 1000
@@ -81,6 +81,10 @@ export const isWatchTerminal = (w: Pick<BotPrWatchRecord, 'pausedReason'>) =>
   w.pausedReason === 'merged' || w.pausedReason === 'closed'
 export const isSafetyPause = (r: BotPrWatchPauseReason | null): r is BotPrWatchSafetyPause =>
   r === 'ci_conflict_cap' || r === 'comment_cap' || r === 'human_takeover'
+
+/** A pause at an automatic limit, which needs the owner's decision; a human takeover does not. */
+export const isCapPause = (r: BotPrWatchPauseReason | null) =>
+  r === 'ci_conflict_cap' || r === 'comment_cap'
 
 export function normalizePrWatchSubject(raw: string): string | null {
   return parseGitHubPrRefOrLink(raw)?.toLowerCase() ?? null

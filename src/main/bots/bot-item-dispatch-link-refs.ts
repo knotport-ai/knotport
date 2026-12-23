@@ -40,7 +40,6 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   owedCommentAttachmentUploads: 'neutral',
   prWatchByPr: 'neutral',
   prWatchArm: 'neutral',
-  prWatchUpdate: 'neutral',
   prWatchMarkTerminal: 'neutral',
   prWatchSync: 'neutral',
   prWatchForgetBot: 'neutral',
@@ -49,6 +48,8 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   // Writes that never insert rows into item_links
   set: 'write',
   deliverQuietly: 'write',
+  // At a cap it moves the watch's item to Needs you.
+  prWatchUpdate: 'write',
   comment: 'write',
   close: 'write',
   reassign: 'write',

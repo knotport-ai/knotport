@@ -87,7 +87,7 @@ export type HarnessVerificationMode = 'checklist' | 'self-directed'
 /** Default wall-clock budget for guided Dispatches (2 hours). */
 export const DEFAULT_GUIDED_TIME_BUDGET_MS = 2 * 60 * 60 * 1000
 /** Default maximum verification retries before requiring owner decision or --force-retry. */
-export const DEFAULT_MAX_VERIFICATION_RETRIES = 3
+export const DEFAULT_MAX_VERIFICATION_RETRIES = 2
 
 const DEFAULT_EFFORT_BY_TASK_KIND: Readonly<Record<HarnessTaskKind, HarnessEffortLevel>> =
   Object.freeze({

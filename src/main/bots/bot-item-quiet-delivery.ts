@@ -12,7 +12,7 @@ import {
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
 import { assertBotItemVersion } from './bot-item-edit-validation'
-import { botItemClosesItself } from './bot-item-acceptance'
+import { botItemClosesItself, botItemHoldsLocalWork } from './bot-item-acceptance'
 import { nextBotItemDeliveryRevision } from './bot-item-delivery-ledger'
 import { BotItemsEdits } from './bot-items-edits'
 import { itemRef } from './bot-item-supersedes'
@@ -75,7 +75,14 @@ export class BotItemQuietDelivery extends BotItemsEdits {
     const item = this.requireItem(uid)
     this.requireOwnerWrite(item, actor, quietDeliveryReopens(item))
     assertBotItemVersion(item, input.expectedVersion)
-    if (!botItemClosesItself(this.closeFacts(uid, item), input.deliveriesClose)) {
+    const facts = this.closeFacts(uid, item)
+    if (botItemHoldsLocalWork(facts, input.revision?.maturity)) {
+      throw new BotItemError(
+        'owner_acceptance_required',
+        `Item ${item.number} is delivered local-only, so it waits for your owner instead of closing quietly.`
+      )
+    }
+    if (!botItemClosesItself(facts, input.deliveriesClose)) {
       throw new BotItemError(
         'item_changed',
         `Your owner now accepts deliveries on item ${item.number}. Run the command again.`

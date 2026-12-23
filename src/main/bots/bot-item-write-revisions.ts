@@ -52,7 +52,6 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   prWatchByPr: 'none',
   // Writes outside the items table: PR watches, a discussion's ledger, and the mail flag on events.
   prWatchArm: 'none',
-  prWatchUpdate: 'none',
   prWatchMarkTerminal: 'none',
   prWatchSync: 'none',
   prWatchForgetBot: 'none',
@@ -71,6 +70,8 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   usageLimitWait: 'uid',
   knotportComment: 'uid',
   routeRequest: 'all',
+  // At a cap it moves the watch's item, which its arguments do not name.
+  prWatchUpdate: 'all',
   ownerComment: 'uid',
   answerSharedQuestion: 'uid',
   ownerRename: 'uid',

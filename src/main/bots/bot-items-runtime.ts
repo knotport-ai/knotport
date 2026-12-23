@@ -19,6 +19,7 @@ import type { ItemWaitEnded } from '../../shared/automations/item-wait-events'
 import { eventViewOf } from './bot-items-rows'
 import type { BotItemRecord } from './bot-items-schema'
 import { BotItemUsageLimitWaits } from './bot-item-usage-limit-wait'
+import { BotItemSignInStops } from './bot-item-sign-in-stop'
 import { BotItemOwnerWatch, sendOwedBotItemMailOnce } from './bot-item-owed-mail'
 import { BotItemWriteRevisions } from './bot-item-write-revisions'
 import { BotItemsPeopleHost } from './bot-items-people-scope'
@@ -39,6 +40,7 @@ export class BotItemsHost extends BotItemChatSources {
   private readonly workerLinks: BotItemWorkerLinks
   private mailing: Promise<void> | null = null
   private readonly usageLimitWaits: BotItemUsageLimitWaits
+  private readonly signInStops: BotItemSignInStops
   private mailAgain = false
   readonly ownerWatch = new BotItemOwnerWatch()
   readonly people: BotItemsPeopleHost
@@ -58,15 +60,20 @@ export class BotItemsHost extends BotItemChatSources {
       changed: (store, uids) => this.changedItems(store, uids),
       warn
     })
-    this.usageLimitWaits = new BotItemUsageLimitWaits({
+    const workerStops = {
       store: () => this.openedStore(),
       join: this.join,
-      sessionOf: (dispatchId) => {
+      sessionOf: (dispatchId: string) => {
         const session = db()?.getDispatchContextById(dispatchId)?.assignee_knotport_session_id
         return session ? deps.chatRoot(session) : null
       },
       root: deps.chatRoot,
-      changed: (items) => this.notifyChanged(items)
+      changed: (items: readonly BotItemRecord[]) => this.notifyChanged(items)
+    }
+    this.usageLimitWaits = new BotItemUsageLimitWaits(workerStops)
+    this.signInStops = new BotItemSignInStops({
+      ...workerStops,
+      changed: (items) => this.changed(items)
     })
   }
 
@@ -79,8 +86,10 @@ export class BotItemsHost extends BotItemChatSources {
       this.stores.set(path, store)
     }
     if (startUsageLimitWaits) {
-      // With items to move: workers stopping on a usage limit move theirs to Waiting.
+      // With items to move: workers stopping on a usage limit move theirs to Waiting, signed-out ones to
+      // Needs you.
       this.usageLimitWaits.start()
+      this.signInStops.start()
     }
     return store.remote
   }
@@ -142,6 +151,7 @@ export class BotItemsHost extends BotItemChatSources {
   dispose(): void {
     this.itemWrites.closed()
     this.usageLimitWaits.stop()
+    this.signInStops.stop()
     this.stores.clear()
     this.ownerWatch.clear()
     this.people.ownerWatch.clear()
@@ -153,6 +163,7 @@ export class BotItemsHost extends BotItemChatSources {
     this.notifyChanged(items)
     if (items.length > 0) {
       this.usageLimitWaits.recheck()
+      this.signInStops.recheck()
       this.ownerWatch.notify(items)
     }
   }
@@ -272,6 +283,7 @@ export class BotItemsHost extends BotItemChatSources {
       this.workerLinks.dispatchChanged(dispatchId)
       // A worker that finished can leave only stopped ones on its item.
       this.usageLimitWaits.recheck()
+      this.signInStops.recheck()
     }
   }
 
