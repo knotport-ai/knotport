@@ -54,6 +54,8 @@ const LINUX_ASAR_UNPACK = [
   'out/main/startup/network-compatibility/http1-compatibility-marker.js',
   'out/main/backend/node-service-environment.js',
   'out/main/mcp-servers/agent-files/mcp-connect-bridge.js',
+  'out/main/mcp-hub/hub-stdio-server.js',
+  'out/main/bots/repo-context/{claude-project-memory,local-checkout-state}.js',
   'out/main/daemon-entry.js',
   'out/main/daemon-relay-entry.js',
   'out/main/session-scanner-service-entry.js',
