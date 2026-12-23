@@ -175,7 +175,12 @@ const block = lazyZodSchema(() =>
         })
         .optional()
     }),
-    toolCallBlock.extend({ state: text, endedAs: text }),
+    toolCallBlock.extend({
+      state: text,
+      endedAs: text,
+      startedAt: count,
+      completedAt: count
+    }),
     toolResultBlock.extend({
       callId: text,
       editPatch: z

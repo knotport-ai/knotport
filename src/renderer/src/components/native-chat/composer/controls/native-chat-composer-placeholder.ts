@@ -10,7 +10,9 @@ export function nativeChatComposerPlaceholder(
   hasPty: boolean,
   canSend: boolean,
   afterStop?: NativeChatAfterStopSend,
-  t: Translate = translate
+  t: Translate = translate,
+  /** The agent is at work, so a message sent now waits its turn. */
+  isWorking = false
 ): string {
   if (!hasPty) {
     return t(
@@ -32,6 +34,9 @@ export function nativeChatComposerPlaceholder(
       'components.native-chat.status.sendAfterStop',
       NATIVE_CHAT_TURN_STATUS_COPY.sendAfterStop
     )
+  }
+  if (isWorking) {
+    return t('components.native-chat.composer.addToQueue', 'Add to the queue')
   }
   return t('components.native-chat.composer.placeholder', NATIVE_CHAT_COMPOSER_PLACEHOLDER)
 }

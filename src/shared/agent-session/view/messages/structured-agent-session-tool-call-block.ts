@@ -26,14 +26,21 @@ export function isRunningStructuredAgentSessionToolAction(
 /** Use row itemId when provider call ID is absent so the result cannot pair with another row’s oldest unanswered call. */
 export function structuredAgentSessionToolCallBlock(
   action: StructuredAgentSessionToolAction,
-  itemId: string
+  itemId: string,
+  /** The item's `observedAt`: when the host first saw the call. */
+  startedAt?: number
 ): NativeChatToolCallBlock {
+  const timing = {
+    ...(startedAt !== undefined ? { startedAt } : {}),
+    ...(action.completedAt !== undefined ? { completedAt: action.completedAt } : {})
+  }
   if (action.kind === 'diff') {
     return {
       type: 'tool-call',
       name: 'Diff',
       input: { path: action.path, ...(action.paths ? { paths: action.paths } : {}) },
-      callId: itemId
+      callId: itemId,
+      ...timing
     }
   }
   return {
@@ -47,6 +54,7 @@ export function structuredAgentSessionToolCallBlock(
     ...(action.exitCode !== undefined ? { exitCode: action.exitCode } : {}),
     ...(action.durationMs !== undefined ? { durationMs: action.durationMs } : {}),
     ...(action.webSearchResults !== undefined ? { webSearchResults: action.webSearchResults } : {}),
-    ...(action.outputImagePaths !== undefined ? { outputImagePaths: action.outputImagePaths } : {})
+    ...(action.outputImagePaths !== undefined ? { outputImagePaths: action.outputImagePaths } : {}),
+    ...timing
   }
 }

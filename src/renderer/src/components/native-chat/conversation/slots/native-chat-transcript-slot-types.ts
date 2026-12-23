@@ -22,6 +22,16 @@ export type NativeChatSubagentHeadSlot = {
   estimatedHeight: number
 }
 
+/** The status of the turn whose line stands at the transcript's foot, once it has ended. */
+export type NativeChatFootTurnSlot = {
+  turnKey: string
+  status: NativeChatTurnStatus
+  /** Whether the turn hides anything when closed, so its line toggles. */
+  turnFolds: boolean
+  usageLimitProvider?: string
+  usageLimitTurnItemId?: string
+}
+
 export type NativeChatMessageSlot = {
   kind: 'message'
   message: NativeChatMessage

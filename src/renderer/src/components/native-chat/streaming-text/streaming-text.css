@@ -36,16 +36,6 @@
   color: transparent;
 }
 
-/* The wait label's light, one pass every 1.6 s. */
-@keyframes native-chat-wait-light {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0% 0;
-  }
-}
-
 @keyframes native-chat-fade-in {
   from {
     opacity: 0;
@@ -75,15 +65,6 @@
   animation: native-chat-fade-in 200ms cubic-bezier(0, 0, 0.2, 1) 600ms backwards;
 }
 
-.native-chat-wait-leaving {
-  opacity: 0;
-  transition: opacity 200ms linear;
-
-  @starting-style {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   /* Blur in: a word is sharp at 240 ms, before it is solid at 400 ms (BLUR_IN_MS). Its delay is
      what is left of its place in the step that brought it, negative once that has passed. */
@@ -98,19 +79,6 @@
     display: inline-block;
     animation: native-chat-rise 500ms cubic-bezier(0, 0, 0.2, 1) backwards;
     animation-delay: var(--phrase-delay, 0ms);
-  }
-
-  .native-chat-wait-label {
-    background: linear-gradient(
-        90deg,
-        var(--chat-foreground-faint) 0 35%,
-        var(--chat-foreground-strong) 50%,
-        var(--chat-foreground-faint) 65% 100%
-      )
-      100% 0 / 300% 100%;
-    background-clip: text;
-    color: transparent;
-    animation: native-chat-wait-light 1.6s linear infinite;
   }
 }
 

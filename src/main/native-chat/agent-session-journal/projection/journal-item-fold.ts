@@ -10,6 +10,11 @@ import {
   namesAgentJournalProducer
 } from '../../../../shared/agent-session/journal/agent-session-journal-producer'
 import { readAgentJournalTurn } from '../../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
+import { isUnverifiedEndAgentJournalToolCall } from '../../../../shared/agent-session/journal/agent-journal-tool-call-lifecycle'
+import {
+  isRunningStructuredAgentSessionToolAction,
+  isStructuredAgentSessionToolAction
+} from '../../../../shared/agent-session/view/messages/structured-agent-session-tool-call-block'
 import type { JournalReducerState } from './journal-reducer'
 import { getJournalInputOrder } from '../input-order/journal-input-order-registry'
 
@@ -51,6 +56,34 @@ export function upsertJournalItem(
   getJournalInputOrder(state)?.noteItem(state, itemId)
 }
 
+/** A running call's settling revision is where the host sees its end, so every writer stamps it here.
+ *  Crash recovery and an unproven end only close the row: neither says when the call ended. */
+function withObservedToolEnd(
+  existing: AgentJournalRenderItem,
+  next: AgentJournalRenderItem
+): AgentJournalItemBody {
+  const { body } = next
+  if (
+    !isStructuredAgentSessionToolAction(existing.body) ||
+    !isStructuredAgentSessionToolAction(body) ||
+    isRunningStructuredAgentSessionToolAction(body) ||
+    body.completedAt !== undefined
+  ) {
+    return body
+  }
+  // A writer that restates the call's start as its revision's time has not said when it ended.
+  const unproven =
+    next.recovered === true ||
+    next.observedAt <= existing.observedAt ||
+    (body.kind === 'tool-call' && isUnverifiedEndAgentJournalToolCall(body))
+  const completedAt = isRunningStructuredAgentSessionToolAction(existing.body)
+    ? unproven
+      ? undefined
+      : next.observedAt
+    : existing.body.completedAt
+  return completedAt === undefined ? body : { ...body, completedAt }
+}
+
 /** Revisions preserve the current placement, including a handover or rejection's later move. */
 export function journalItemRevisionValue(
   existing: AgentJournalRenderItem,
@@ -64,7 +97,7 @@ export function journalItemRevisionValue(
   return {
     ...revised,
     ...(namesAgentJournalProducer(next) ? {} : agentJournalLinkageFields(existing)),
-    body: submitted ? existing.body : next.body,
+    body: submitted ? existing.body : withObservedToolEnd(existing, next),
     sequence: existing.sequence,
     ...(existing.sequenceIndex !== undefined ? { sequenceIndex: existing.sequenceIndex } : {}),
     observedAt: existing.observedAt,

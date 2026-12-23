@@ -541,7 +541,7 @@ describe('Multi-agent working placeholders, smooth collapse exit, and status pol
     expect(items.map((el) => el.getAttribute('data-agent-run-item'))).toEqual(['run-1', 'run-2'])
     expect(items[0]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#1')
     expect(items[1]?.querySelector('[data-agent-run-order]')?.textContent).toBe('#2')
-    expect(items[0]?.querySelector('[data-agent-run-live-dot]')).not.toBeNull()
+    expect(items[0]?.querySelector('[data-agent-semantic-loader="working"]')).not.toBeNull()
 
     // Redundant "Working..." stepLabel is suppressed while distinct "Searching memory…" is shown.
     expect(items[0]?.querySelector('[data-native-chat-step-label]')).toBeNull()

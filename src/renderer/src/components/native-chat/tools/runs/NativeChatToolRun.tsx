@@ -1,9 +1,9 @@
-import { useContext, useMemo } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
-import { Check } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
@@ -27,9 +27,12 @@ import {
   StreamingStepsLiveContext,
   useStreamingStepText
 } from '../../streaming-text/use-streaming-step-text'
-import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
-import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
+import { NativeChatPrintedSteps, NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
+import { buildNativeChatToolRunRows } from './native-chat-tool-run-rows'
+import { foldedStepsAfterGrowth, foldedStepsAtFirst } from './native-chat-printed-steps'
+import { NativeChatFootNamesCallsContext } from '../../conversation/turns/native-chat-foot-context'
+import { isNativeChatCallUnderWay } from '../../../../../../shared/native-chat/transcript/turns/native-chat-live-steps'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
 import { nativeChatToolRunViewedImages } from '../../../../../../shared/native-chat/tools/native-chat-tool-viewed-images'
@@ -120,30 +123,58 @@ export function NativeChatToolRun({
   const {
     asks,
     work: headerBlocks,
-    askIsActive,
-    live,
-    callCount,
-    fallbackLabel: fallbackKey,
-    latestCallLabel,
-    iconName: settledHeaderIcon,
-    succeeded: runSucceeded,
-    failedCallCount,
-    interruptedCallCount
+    askIsActive
   } = useMemo(
     () => nativeChatToolRunHeader(blocks, { activeTurnIsWorking, trailing }),
     [activeTurnIsWorking, blocks, trailing]
   )
+  const footNamesCalls = useContext(NativeChatFootNamesCallsContext) && activeTurnIsWorking === true
+  const steps = useMemo(
+    () =>
+      buildNativeChatToolRunRows({
+        blocks,
+        headerBlocks,
+        asides,
+        previousTodoWrite,
+        previousUpdatePlan
+      }).filter((row) =>
+        row.kind === 'aside'
+          ? row.focusable
+          : !(footNamesCalls && row.kind === 'line' && isNativeChatCallUnderWay(row.block))
+      ),
+    [asides, blocks, footNamesCalls, headerBlocks, previousTodoWrite, previousUpdatePlan]
+  )
+  const [folded, setFolded] = useState(() => foldedStepsAtFirst(steps.length))
+  const foldedNow = foldedStepsAfterGrowth(folded, steps.length)
+  if (foldedNow !== folded) {
+    setFolded(foldedNow)
+  }
+  const earlier = useMemo(() => steps.slice(0, foldedNow), [foldedNow, steps])
+  const printed = useMemo(() => steps.slice(foldedNow), [foldedNow, steps])
+  const earlierBlocks = useMemo(
+    () => (earlier.length > 0 ? headerBlocks.slice(0, printed[0]?.at ?? headerBlocks.length) : []),
+    [earlier.length, headerBlocks, printed]
+  )
+  const {
+    callCount,
+    fallbackLabel: fallbackKey,
+    failedCallCount,
+    interruptedCallCount
+  } = useMemo(
+    () => nativeChatToolRunHeader(earlierBlocks, { activeTurnIsWorking: false }),
+    [earlierBlocks]
+  )
+  // Steps fold into the summary while the reader watches, so its new words decode.
   const words = useStreamingStepText<HTMLButtonElement>({
-    live,
-    added: true,
+    live: activeTurnIsWorking === true && earlier.length > 0,
+    added: false,
     stepKey: disclosureId
   })
   const viewedImages = useMemo(() => nativeChatToolRunViewedImages(headerBlocks), [headerBlocks])
   const hasAskCall = asks.length > 0
   const askSubject = hasAskCall ? nativeChatAskRunSubject(asks) : null
-  const showsHeader = !hasAskCall || callCount > 0
-  // A single command is more recognizable than its category summary. Its words read translate(), so key it on `t`.
-  const runSentence = recomputeOn([t], () => nativeChatToolRunSentence(headerBlocks, { live }))
+  // Its words read translate(), so key it on `t`.
+  const runSentence = recomputeOn([t], () => nativeChatToolRunSentence(earlierBlocks))
   const fallbackLabel =
     fallbackKey === 'result'
       ? t('components.native-chat.tool.result', NATIVE_CHAT_TOOL_ACTIVITY_COPY.result)
@@ -152,17 +183,16 @@ export function NativeChatToolRun({
           defaultValue_one: '{{count}} tool call'
         })
 
-  // Standalone rosters/tasks have no tool calls for a header to summarize.
-  if (blocks.length === 0) {
-    return standaloneRows.length > 0 ? (
-      <div className={cn(spacing, WORK_ROWS_CLASS)}>{standaloneRows}</div>
-    ) : null
+  const drawsSteps = steps.length > 0
+  if (standaloneRows.length === 0 && !hasAskCall && !drawsSteps && viewedImages.length === 0) {
+    return null
   }
+  const drawing = { revealedDiff, onRevealDiff, disclosureId }
 
   return (
     <div className={spacing}>
       {standaloneRows.length > 0 ? (
-        <div className={cn(WORK_ROWS_CLASS, 'mb-2')}>{standaloneRows}</div>
+        <div className={cn(WORK_ROWS_CLASS, blocks.length > 0 && 'mb-2')}>{standaloneRows}</div>
       ) : null}
       {hasAskCall ? (
         <NativeChatAwaitingInputRow
@@ -173,84 +203,64 @@ export function NativeChatToolRun({
           listsQuestions={false}
         />
       ) : null}
-      {!showsHeader ? null : (
-        <div className="flex items-start gap-1">
-          {/* Keep one header across live/settled states; summary line-height aligns marks and wrapped text. */}
-          <button
-            ref={words}
-            data-native-chat-step-text=""
-            type="button"
-            onClick={() => {
-              if (!open && !live) {
-                transcriptScroll?.readerLeavesEnd()
-              }
-              setOpen(!open)
-            }}
-            className="group/tool-run flex min-h-6 min-w-0 flex-1 items-start gap-1.5 rounded-md py-0.5 text-left text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            aria-expanded={open}
-            aria-live="polite"
-            data-native-chat-tool-run-state={live ? 'live' : 'settled'}
-          >
-            {settledHeaderIcon ? (
+      <StreamingStepsLiveContext value={activeTurnIsWorking === true}>
+        {earlier.length > 0 ? (
+          <>
+            <button
+              ref={words}
+              data-native-chat-step-text=""
+              type="button"
+              onClick={() => {
+                if (!open) {
+                  transcriptScroll?.readerLeavesEnd()
+                }
+                setOpen(!open)
+              }}
+              className="group/tool-run flex min-h-6 w-full min-w-0 items-start gap-1.5 rounded-md py-0.5 text-left text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              aria-expanded={open}
+              data-native-chat-tool-run-summary
+            >
+              {/* Keep the collapsed summary bounded; the steps it opens to carry the full commands. */}
+              <span className="min-w-0 line-clamp-2 whitespace-normal break-words text-sm leading-relaxed text-chat-foreground-faint transition-colors group-hover/tool-run:text-chat-foreground">
+                {runSentence ?? fallbackLabel}
+              </span>
+              <NativeChatToolRunCallCounts
+                failed={failedCallCount}
+                interrupted={interruptedCallCount}
+              />
               <span className="flex h-[1lh] shrink-0 items-center">
-                <NativeChatToolRunIcon
-                  iconName={settledHeaderIcon}
-                  className="text-chat-foreground-faint"
+                <ChevronRight
+                  aria-hidden
+                  className={cn(
+                    'size-3.5 text-chat-foreground-faint transition-transform motion-reduce:transition-none',
+                    open && 'rotate-90'
+                  )}
                 />
               </span>
-            ) : null}
-            {/* Keep the collapsed header bounded; the tool detail carries the full command. */}
-            <span
-              className={cn(
-                'min-w-0 line-clamp-2 whitespace-normal break-words text-sm leading-relaxed transition-colors',
-                live
-                  ? 'max-w-[72%] shrink-0 animate-pulse text-chat-foreground motion-reduce:animate-none'
-                  : 'min-w-0 text-chat-foreground-faint group-hover/tool-run:text-chat-foreground'
-              )}
-            >
-              {runSentence ?? fallbackLabel}
-            </span>
-            <NativeChatToolRunCallCounts
-              failed={failedCallCount}
-              interrupted={interruptedCallCount}
+            </button>
+            <NativeChatExpandable open={open}>
+              <NativeChatToolRunMemberList rows={earlier} {...drawing} />
+            </NativeChatExpandable>
+          </>
+        ) : null}
+        {drawsSteps ? (
+          <div className="flex items-start gap-1">
+            <NativeChatPrintedSteps
+              rows={printed}
+              live={activeTurnIsWorking === true}
+              afterProse={followsProse && !hasAskCall && standaloneRows.length === 0}
+              {...drawing}
             />
-            {/* Mark only stated success after settlement; idle gaps between live calls are not completion. */}
-            {!live && runSucceeded ? (
-              <span className="flex h-[1lh] shrink-0 items-center">
-                <Check aria-hidden className="size-3 shrink-0 text-chat-foreground-faint" />
-              </span>
-            ) : null}
-            {latestCallLabel ? (
-              <span className="flex h-[1lh] min-w-0 items-center">
-                <span className="min-w-0 truncate font-sans text-xs text-chat-foreground-faint">
-                  {latestCallLabel}
-                </span>
-              </span>
-            ) : null}
-          </button>
-          <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
-        </div>
-      )}
-      {/* A read's result is the image the agent saw, so it shows without opening the run. */}
+            <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
+          </div>
+        ) : null}
+      </StreamingStepsLiveContext>
+      {/* A read's result is the image the agent saw, so it shows without opening the step. */}
       <NativeChatImageAttachments
         blocks={viewedImages}
         runtimeContext={runtimeContext}
         className="mb-0 mt-1"
       />
-      <NativeChatExpandable open={open && showsHeader}>
-        <StreamingStepsLiveContext value={live}>
-          <NativeChatToolRunMemberList
-            blocks={blocks}
-            headerBlocks={headerBlocks}
-            asides={asides}
-            previousTodoWrite={previousTodoWrite}
-            previousUpdatePlan={previousUpdatePlan}
-            revealedDiff={revealedDiff}
-            onRevealDiff={onRevealDiff}
-            disclosureId={disclosureId}
-          />
-        </StreamingStepsLiveContext>
-      </NativeChatExpandable>
     </div>
   )
 }

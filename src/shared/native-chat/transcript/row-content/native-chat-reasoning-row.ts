@@ -57,7 +57,14 @@ export type NativeChatReasoningHeadline =
 /** `live`: the row is drawn inside its working turn or working subagent. */
 export function nativeChatReasoningHeadline(
   message: Pick<NativeChatMessage, 'state' | 'completedAt' | 'timestamp'>,
-  { live }: { live: boolean }
+  {
+    live,
+    printedAsStep = false
+  }: {
+    live: boolean
+    /** Shown among a turn's timed steps, so it states the seconds the status line did, `0s` included. */
+    printedAsStep?: boolean
+  }
 ): NativeChatReasoningHeadline {
   // Not ended yet, so it claims no past tense.
   if (message.state === undefined || (live && message.state !== 'completed')) {
@@ -74,7 +81,7 @@ export function nativeChatReasoningHeadline(
   return {
     kind: 'thoughtFor',
     duration: formatNativeChatDuration(
-      Math.max(1, (message.completedAt - message.timestamp) / 1000)
+      Math.max(printedAsStep ? 0 : 1, (message.completedAt - message.timestamp) / 1000)
     )
   }
 }

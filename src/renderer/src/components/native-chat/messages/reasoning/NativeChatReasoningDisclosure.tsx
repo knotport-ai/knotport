@@ -27,7 +27,7 @@ export function NativeChatReasoningBody({
   return (
     <div
       data-native-chat-message-tone="faint"
-      className="scrollbar-sleek mt-1 max-h-80 overflow-y-auto pl-5.5 text-chat-foreground-faint"
+      className="scrollbar-sleek mt-1 max-h-80 overflow-y-auto text-chat-foreground-faint"
     >
       {/* Reasoning steps on the reveal clock, so a slow-to-draw block backs off as replies do; it
           stays mounted as it ends, keeping a reader's selection. */}

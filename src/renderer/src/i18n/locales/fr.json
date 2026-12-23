@@ -20936,12 +20936,12 @@
         "loadingBotChats": "Chargement des chats du bot {{name}}…",
         "noMatchingChats": "Aucun chat correspondant",
         "noOtherChats": "Aucun autre chat",
-        "retryChats": "Réessayer"
+        "retryChats": "Réessayer",
+        "addToQueue": "Ajouter à la file d'attente"
       },
       "tool": {
         "result": "Résultat",
         "exitCode": "quitter {{value0}}",
-        "milliseconds": "{{value0}}ms",
         "failedCount": "{{value0}} a échoué",
         "failedCallsLabel": "Appels d'outil ayant échoué : {{value0}}",
         "interruptedCount": "{{value0}} interrompu(s)",
@@ -21078,7 +21078,12 @@
         "serverBusyRetryingInAttempts": "Serveur occupé · nouvelle tentative dans {{duration}} ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "Serveur occupé · nouvelle tentative dans {{duration}}",
         "serverBusyRetryingAttempts": "Serveur occupé · nouvelle tentative ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "Serveur occupé · nouvelle tentative"
+        "serverBusyRetrying": "Serveur occupé · nouvelle tentative",
+        "waitingForApproval": "En attente d'approbation",
+        "stepFailed": "Cette étape a échoué",
+        "runningTools_one": "Exécution de {{count}} outil",
+        "runningTools_other": "Exécution de {{count}} outils",
+        "runningTools_many": "Exécution de {{count}} outils"
       },
       "jumpToLatest": "Aller au dernier message",
       "newRowsAnnouncement": "De nouveaux messages sont arrivés en votre absence",

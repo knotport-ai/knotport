@@ -108,11 +108,15 @@ export function codexApprovalItem(input: {
       resolution: { ...PENDING }
     }
   }
+  const command = approvalCommand(params)
+  const reason = readString(params, 'reason')
   return {
     kind: 'approval',
     title:
       input.method === CODEX_COMMAND_APPROVAL_METHOD ? 'Run a command?' : 'Approve this action?',
-    detail: boundNullablePromptText(approvalDetail(params) ?? input.detail),
+    // Codex's own words for why it asks; without a command they are the detail itself.
+    ...(command !== null && reason ? { decisionReason: boundJournalPromptText(reason) } : {}),
+    detail: boundNullablePromptText(command ?? approvalDetail(params) ?? input.detail),
     options: codexApprovalOptions(input.params),
     resolution: { ...PENDING }
   }
@@ -135,14 +139,17 @@ function codexMcpToolApprovalItem(params: Record<string, unknown>): AgentJournal
   }
 }
 
-function approvalDetail(params: Record<string, unknown>): string | null {
+function approvalCommand(params: Record<string, unknown>): string | null {
   const command = params.command
   if (typeof command === 'string' && command.length > 0) {
     return command
   }
-  if (Array.isArray(command) && command.every((part) => typeof part === 'string')) {
-    return command.join(' ')
-  }
+  return Array.isArray(command) && command.every((part) => typeof part === 'string')
+    ? command.join(' ')
+    : null
+}
+
+function approvalDetail(params: Record<string, unknown>): string | null {
   const reason = readString(params, 'reason')
   if (reason) {
     return reason

@@ -4,6 +4,10 @@ import {
   useNativeChatViewState
 } from '../pane/ownership/native-chat-view-memory'
 import { approvalDetailPreview } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-detail-preview'
+import {
+  nativeChatApprovalArguments,
+  type NativeChatApprovalArgument
+} from './native-chat-approval-plain-detail'
 import type { ChatApproval } from '../../../../../shared/native-chat/input/native-chat-interactive-prompt'
 import { readShellApprovalDetail } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-shell-detail'
 
@@ -15,8 +19,10 @@ export function useNativeChatApprovalQuietDetail(
   /** Names the prompt within its chat tab, so a released chat returns with its detail as the reader left it. */
   memoryKey?: string
 ): {
+  /** The request as stored: a command, a diff, or a detail that is no named input. */
   text: string | null
-  otherArguments: string | null
+  /** The call's named arguments: beside a shell command all but the command, otherwise in place of `text`. */
+  otherArguments: NativeChatApprovalArgument[] | null
   textRef: React.RefObject<HTMLDivElement | null>
   otherArgumentsRef: React.RefObject<HTMLDivElement | null>
   open: boolean
@@ -37,8 +43,12 @@ export function useNativeChatApprovalQuietDetail(
     () => (detail === null ? null : readShellApprovalDetail(detail, toolName, description)),
     [detail, toolName, description]
   )
-  const text = shellDetail?.command ?? detail
-  const otherArguments = shellDetail?.otherArguments ?? null
+  const storedArguments = shellDetail ? shellDetail.otherArguments : detail
+  const otherArguments = useMemo(
+    () => (storedArguments === null ? null : nativeChatApprovalArguments(storedArguments)),
+    [storedArguments]
+  )
+  const text = shellDetail ? shellDetail.command : otherArguments === null ? detail : null
   useLayoutEffect(() => {
     const nodes = [textRef.current, otherArgumentsRef.current].filter((node) => node !== null)
     if (nodes.length === 0 || open) {
@@ -57,6 +67,8 @@ export function useNativeChatApprovalQuietDetail(
     }
     return () => observer.disconnect()
   }, [text, otherArguments, open])
-  const showsToggle = text !== null && (open || clamped || approvalDetailPreview(text) !== text)
+  const showsToggle =
+    (text !== null || otherArguments !== null) &&
+    (open || clamped || (text !== null && approvalDetailPreview(text) !== text))
   return { text, otherArguments, textRef, otherArgumentsRef, open, setOpen, showsToggle }
 }

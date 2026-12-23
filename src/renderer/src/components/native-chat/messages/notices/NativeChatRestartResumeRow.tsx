@@ -1,5 +1,5 @@
 import { AlertCircle, RotateCw } from 'lucide-react'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
+import { AgentSemanticLoader } from '@/components/agent/status/AgentSemanticLoader'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -8,6 +8,7 @@ import {
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-restart-resume-fold'
 import { nativeChatRestartResumeWords } from '../../../../../../shared/native-chat/transcript/notices/native-chat-restart-resume-words'
 import { nativeChatKnotportStopRowText } from '../../../../../../shared/native-chat/transcript/continuation/native-chat-knotport-stop-words'
+import { nativeChatLoaderState } from '../../../../../../shared/native-chat/transcript/turns/native-chat-loader-state'
 import { NativeChatInterruptedContinueButton } from '../../usage/NativeChatInterruptedContinue'
 import { NativeChatEventRow } from '../events/NativeChatEventRow'
 import { useNativeChatMessageTimeLabel } from '../rows/NativeChatMessageTimestamp'
@@ -85,7 +86,7 @@ export function NativeChatRestartResumeRow({
       <NativeChatEventRow
         icon={
           state === 'resuming' ? (
-            <AgentWorkingSpinner className="size-3" />
+            <AgentSemanticLoader state={nativeChatLoaderState({ kind: 'run', stage: 'working' })} />
           ) : failed ? (
             <AlertCircle
               aria-hidden

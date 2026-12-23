@@ -20092,12 +20092,12 @@
         "loadingBotChats": "{{name}} のチャットを読み込み中…",
         "noMatchingChats": "一致するチャットがありません",
         "noOtherChats": "ほかのチャットはありません",
-        "retryChats": "再試行"
+        "retryChats": "再試行",
+        "addToQueue": "キューに追加"
       },
       "tool": {
         "result": "結果",
         "exitCode": "{{value0}} を出る",
-        "milliseconds": "{{value0}}ms",
         "failedCount": "{{value0}} 件失敗",
         "failedCallsLabel": "失敗したツール呼び出し: {{value0}}",
         "interruptedCount": "{{value0}} 件中断",
@@ -20188,7 +20188,10 @@
         "serverBusyRetryingInAttempts": "サーバーが混雑中 · {{duration}}後に再試行 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "サーバーが混雑中 · {{duration}}後に再試行",
         "serverBusyRetryingAttempts": "サーバーが混雑中 · 再試行中 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "サーバーが混雑中 · 再試行中"
+        "serverBusyRetrying": "サーバーが混雑中 · 再試行中",
+        "waitingForApproval": "承認待ち",
+        "stepFailed": "このステップは失敗しました",
+        "runningTools_other": "{{count}} 個のツールを実行中"
       },
       "jumpToLatest": "最新にジャンプ",
       "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",

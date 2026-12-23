@@ -32,6 +32,11 @@ vi.mock('@/lib/window-activity/use-now', () => ({
   useNowSnapshot: <T,>(_intervalMs: number, select: (now: number) => T) => select(Date.now())
 }))
 
+// The loader draws each frame while its state turns; without it the only timers left are clocks.
+vi.mock('@/components/agent/status/AgentSemanticLoader', () => ({
+  AgentSemanticLoader: () => null
+}))
+
 const BASE_TIME = 1_700_000_000_000
 const TURN_ID = 'turn-1'
 
@@ -199,8 +204,7 @@ describe('NativeChatMessageList provider retry activity line', () => {
       )
     )
     expect(activityElement()?.textContent).toBe('Rate limited · retrying (2/5)')
-    // The wait figure fades out first. No delay means no countdown timer is scheduled.
-    act(() => vi.advanceTimersByTime(250))
+    // No delay means no countdown timer is scheduled, and a retry shows no step clock either.
     expect(vi.getTimerCount()).toBeLessThanOrEqual(baselineTimers)
 
     act(() => {

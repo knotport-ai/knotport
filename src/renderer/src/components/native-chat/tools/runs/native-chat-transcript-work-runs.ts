@@ -48,7 +48,11 @@ function workRunSlot(
     estimatedHeight: estimateNativeChatRowHeight(
       nativeChatWorkRunContentMetrics(
         nativeChatRowContentMetrics(head.message, typography),
-        headIsLead
+        headIsLead,
+        members.reduce((steps, { message }) => {
+          const { role, toolCount } = nativeChatRowContentMetrics(message, typography)
+          return steps + (role === 'reasoning' ? 1 : toolCount)
+        }, 0)
       ),
       {
         hasReceipt: false,

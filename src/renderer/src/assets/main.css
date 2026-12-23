@@ -4109,6 +4109,152 @@ html.native-shell .app-layout {
   --native-chat-quiet-leave-top: calc(-16px * var(--chat-estimated-spacing-scale, 1));
 }
 
+/* A step a live turn just finished: its line opens to its height (300 ms, ease-out cubic) with the gap
+   above it, and its words come in once there is room for them. Clipped only below, so a row that
+   sits close under the one before it keeps its top. */
+@keyframes native-chat-step-open {
+  from {
+    grid-template-rows: 0fr;
+    margin-top: var(--native-chat-step-open-gap, 0);
+  }
+  to {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+  }
+}
+
+@keyframes native-chat-step-words {
+  from {
+    opacity: 0;
+  }
+}
+
+.native-chat-step-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  animation: native-chat-step-open 300ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.native-chat-step-open > * {
+  min-height: 0;
+  clip-path: inset(-1rem -1rem 0);
+  animation: native-chat-step-words 220ms 80ms ease backwards;
+}
+
+.native-chat-step-open[data-gap='row'] {
+  --native-chat-step-open-gap: calc(-16px * var(--chat-estimated-spacing-scale, 1));
+}
+
+.native-chat-step-open[data-gap='prose'] {
+  --native-chat-step-open-gap: calc(var(--spacing) * -2);
+}
+
+/* The foot's resting words sit a step back, so the band reads as light passing over them. */
+.native-chat-foot-label {
+  color: color-mix(in oklab, var(--chat-foreground) 74%, var(--chat-canvas));
+}
+
+/* The band paints letters from their background, which stand-ins cannot cover, so it rests while they play. */
+.native-chat-foot-label[data-native-chat-decode-host] {
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* A stopped turn writes no mark: the loader fades (240 ms), then its place closes. */
+@keyframes native-chat-foot-loader-leave {
+  0%,
+  50% {
+    margin-inline-end: 0;
+  }
+  100% {
+    width: 0;
+    margin-inline-end: calc(var(--spacing) * -1.5);
+  }
+}
+
+.native-chat-foot-loader-leave {
+  animation: native-chat-foot-loader-leave 480ms ease-out forwards;
+}
+
+/* An approval rises above the composer (320 ms) and goes down once answered (220 ms), making its
+   room as it moves. The lengths match NativeChatPromptRise. */
+@keyframes native-chat-approval-room {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes native-chat-approval-room-close {
+  to {
+    grid-template-rows: 0fr;
+  }
+}
+
+/* Cut below only while it moves, so a resting card keeps its focus ring whole. */
+@keyframes native-chat-approval-clip {
+  from,
+  to {
+    clip-path: inset(-1rem -1rem 0);
+  }
+}
+
+@keyframes native-chat-approval-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes native-chat-approval-down {
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.native-chat-approval-rise {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  animation: native-chat-approval-room 320ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.native-chat-approval-rise > * {
+  min-height: 0;
+  animation: native-chat-approval-clip 320ms linear;
+}
+
+.native-chat-approval-rise > * > * {
+  animation: native-chat-approval-up 320ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.native-chat-approval-rise[data-native-chat-approval-rise='leaving'] {
+  animation: native-chat-approval-room-close 220ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.native-chat-approval-rise[data-native-chat-approval-rise='leaving'] > * {
+  animation: native-chat-approval-clip 220ms linear forwards;
+}
+
+.native-chat-approval-rise[data-native-chat-approval-rise='leaving'] > * > * {
+  animation: native-chat-approval-down 220ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .native-chat-step-open,
+  .native-chat-step-open > *,
+  .native-chat-approval-rise,
+  .native-chat-approval-rise > *,
+  .native-chat-approval-rise > * > * {
+    animation: none;
+  }
+
+  .native-chat-foot-loader-leave {
+    display: none;
+  }
+}
+
 /* Why CanvasText: plugin path icons opt out of forced-color adjustment, so name the system text color. */
 @media (forced-colors: active) {
   .plugin-panel-icon {

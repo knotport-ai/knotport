@@ -2,6 +2,7 @@ import type {
   NativeChatMessage,
   NativeChatTextBlock
 } from '../../../../../../shared/native-chat/native-chat-types'
+import { journalItemProvider } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { nativeChatNoticeBlock } from '../../../../../../shared/native-chat/transcript/notices/native-chat-notice'
 import { readWholeAgentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 
@@ -51,4 +52,26 @@ export function nativeChatUsageLimitNoticeDraws(
       (block.usageLimitTurnItemId === transcriptTurnItemId || offersAuthRecovery?.(block) === true)
     )
   }
+}
+
+/** Turns whose usage-limit notice the dock stands in for, with the provider that ran out: the turn
+ *  keeps its own cause after the chat moves to another provider. */
+export function nativeChatTurnUsageLimits(
+  messages: readonly NativeChatMessage[],
+  turnKeys: readonly (string | undefined)[],
+  usageLimitNoticeDraws?: (message: NativeChatMessage) => boolean
+): Map<string, { usageLimitProvider: string; usageLimitTurnItemId: string }> {
+  const limits = new Map<string, { usageLimitProvider: string; usageLimitTurnItemId: string }>()
+  for (const [index, turnKey] of turnKeys.entries()) {
+    const message = messages[index]
+    if (turnKey === undefined || message?.role !== 'system') {
+      continue
+    }
+    const id = nativeChatUsageLimitNoticeBlock(message)?.usageLimitTurnItemId
+    const source = id && journalItemProvider(id)
+    if (source && !usageLimitNoticeDraws?.(message)) {
+      limits.set(turnKey, { usageLimitProvider: source, usageLimitTurnItemId: id })
+    }
+  }
+  return limits
 }

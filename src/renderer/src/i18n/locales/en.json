@@ -24722,7 +24722,8 @@
         "viewAttachment": "View image",
         "workspaceAttachmentMismatch": "Files can only be attached to their source workspace.",
         "worktreeNotReady": "Worktree not ready — try again in a moment.",
-        "attachmentPreparationFailed": "An attachment could not be prepared. Attach it again and retry."
+        "attachmentPreparationFailed": "An attachment could not be prepared. Attach it again and retry.",
+        "addToQueue": "Add to the queue"
       },
       "composerErrors": {
         "commandTakesNoArguments": "Use /{{name}} without arguments.",
@@ -25778,7 +25779,11 @@
         "waitingFor": "Waiting for {{agent}}…",
         "workedFor": "Worked for {{value0}}",
         "working": "Working…",
-        "workingFor": "Working for {{value0}}"
+        "workingFor": "Working for {{value0}}",
+        "waitingForApproval": "Waiting for approval",
+        "stepFailed": "That step failed",
+        "runningTools_one": "Running {{count}} tool",
+        "runningTools_other": "Running {{count}} tools"
       },
       "stop": "Stop the agent",
       "structuredSessionHostDeclined": "Opened {{value0}} in a terminal",
@@ -25905,7 +25910,6 @@
         "fullOutputPartial": "Showing {{shown}} of {{total}}.",
         "interruptedCallsLabel": "Interrupted tool calls: {{value0}}",
         "interruptedCount": "{{value0}} interrupted",
-        "milliseconds": "{{value0}}ms",
         "openCurrentFile": "{{action}} (current version)",
         "result": "Result",
         "row": {

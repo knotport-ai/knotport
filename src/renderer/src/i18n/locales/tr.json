@@ -21198,11 +21198,11 @@
         "retryChats": "Yeniden dene",
         "modelAndEffort": "Model ve akıl yürütme düzeyi",
         "modelsLoading": "Modeller yükleniyor…",
-        "signInForModels": "Kullanabileceğiniz modelleri görmek için oturum açın."
+        "signInForModels": "Kullanabileceğiniz modelleri görmek için oturum açın.",
+        "addToQueue": "Kuyruğa ekle"
       },
       "tool": {
         "exitCode": "çıkış {{value0}}",
-        "milliseconds": "{{value0}}ms",
         "result": "Sonuç",
         "failedCount": "{{value0}} başarısız",
         "failedCallsLabel": "Başarısız araç çağrıları: {{value0}}",
@@ -21321,7 +21321,11 @@
         "serverBusyRetryingInAttempts": "Sunucu meşgul · {{duration}} sonra yeniden deneniyor ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "Sunucu meşgul · {{duration}} sonra yeniden deneniyor",
         "serverBusyRetryingAttempts": "Sunucu meşgul · yeniden deneniyor ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "Sunucu meşgul · yeniden deneniyor"
+        "serverBusyRetrying": "Sunucu meşgul · yeniden deneniyor",
+        "waitingForApproval": "Onay bekleniyor",
+        "stepFailed": "Bu adım başarısız oldu",
+        "runningTools_one": "{{count}} araç çalıştırılıyor",
+        "runningTools_other": "{{count}} araç çalıştırılıyor"
       },
       "backgroundTasks": {
         "monitoring": "Arka plan görevleri izleniyor",

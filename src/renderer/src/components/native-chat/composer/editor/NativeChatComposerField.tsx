@@ -143,6 +143,7 @@ export function NativeChatComposerField({
   // A disabled box already dims to half, so its hint keeps the faint tone.
   const showsIdleHint =
     idleHint != null &&
+    !isWorking &&
     !disabled &&
     !launchPrompt &&
     !editSession &&
@@ -358,8 +359,8 @@ export function NativeChatComposerField({
                         )
                       : (placeholderHint ??
                         suggestion ??
-                        idleHint ??
-                        nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
+                        (isWorking ? null : idleHint) ??
+                        nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t, isWorking))
               }
               className={nativeChatEditorClass(launch, Boolean(editSession), showsIdleHint)}
             />

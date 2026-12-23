@@ -5,6 +5,8 @@ import {
   NativeChatTranscriptRow,
   type NativeChatTranscriptRowContext
 } from '../../messages/rows/NativeChatTranscriptRow'
+import { NativeChatRowBox } from '../../messages/rows/NativeChatStepOpening'
+import { nativeChatSlotStepEndedAt } from '../../conversation/slots/native-chat-slot-step-end'
 import { nativeChatSlotKey } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
@@ -99,7 +101,8 @@ export function NativeChatTranscriptItems({
                     <Fragment key={item.key}>
                       <div aria-hidden style={{ height: Math.max(0, item.start - previousEnd) }} />
                       {/* A leaving row's negative top margin passes through to close the gap before it. */}
-                      <div
+                      <NativeChatRowBox
+                        stepEndedAt={() => nativeChatSlotStepEndedAt(slot)}
                         data-index={item.index}
                         data-native-chat-row-key={rowKeys[item.index]}
                         data-native-chat-transcript-tail={
@@ -120,7 +123,7 @@ export function NativeChatTranscriptItems({
                             : undefined
                         }
                         ref={measureRow}
-                        className={leavesWhole ? 'w-full' : 'flow-root w-full'}
+                        className={leavesWhole ? undefined : 'flow-root'}
                       >
                         <NativeChatTranscriptRow
                           slot={slot}
@@ -152,7 +155,7 @@ export function NativeChatTranscriptItems({
                             leavesWhole
                           })}
                         />
-                      </div>
+                      </NativeChatRowBox>
                     </Fragment>
                   )
                 })}
