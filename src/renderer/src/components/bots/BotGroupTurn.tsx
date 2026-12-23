@@ -28,6 +28,7 @@ import {
   withBotGroupTurnAnswer
 } from '../../../../shared/bots/bot-group'
 import type { BotGroupSession } from './BotGroupSessionReader'
+import { nativeChatLoaderState } from '../../../../shared/native-chat/transcript/turns/native-chat-loader-state'
 import type { NativeChatTurnStatus } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 
 import { BotGroupTranscriptOwner, type useBotGroupFileContexts } from './BotGroupTranscriptOwner'
@@ -290,6 +291,15 @@ export const BotGroupTurn = memo(function BotGroupTurn({
               ...(dawnPuff ? { dawnPuff: true } : {})
             }}
             {...status}
+            loader={
+              membershipEnded || rejection
+                ? undefined
+                : waiting
+                  ? nativeChatLoaderState({ kind: 'run', stage: 'queued' })
+                  : working
+                    ? nativeChatLoaderState({ kind: 'run', stage: 'working' })
+                    : undefined
+            }
             pendingLabel={pendingLabel}
             workedSeconds={membershipEnded || waiting || rejection ? 0 : status.workedSeconds}
             expanded={expanded}

@@ -21371,11 +21371,11 @@
         "loadingBotChats": "正在載入 {{name}} 的聊天…",
         "noMatchingChats": "沒有符合的聊天",
         "noOtherChats": "沒有其他聊天",
-        "retryChats": "重試"
+        "retryChats": "重試",
+        "addToQueue": "加入佇列"
       },
       "tool": {
         "exitCode": "結束碼 {{value0}}",
-        "milliseconds": "{{value0}} ms",
         "result": "結果",
         "failedCount": "{{value0}} 失敗",
         "failedCallsLabel": "工具呼叫失敗：{{value0}}",
@@ -21470,7 +21470,10 @@
         "serverBusyRetryingInAttempts": "伺服器忙碌 · {{duration}}後重試 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "伺服器忙碌 · {{duration}}後重試",
         "serverBusyRetryingAttempts": "伺服器忙碌 · 正在重試 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "伺服器忙碌 · 正在重試"
+        "serverBusyRetrying": "伺服器忙碌 · 正在重試",
+        "waitingForApproval": "等待核准",
+        "stepFailed": "此步驟失敗",
+        "runningTools_other": "正在執行 {{count}} 個工具"
       },
       "backgroundTasks": {
         "monitoring": "監控背景任務",

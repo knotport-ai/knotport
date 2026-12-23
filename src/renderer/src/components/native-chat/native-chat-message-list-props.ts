@@ -11,6 +11,7 @@ import type { NativeChatRailOutlineEntry } from './viewport/rail/native-chat-mes
 import type { AgentSessionLatestTurn } from '../../../../shared/agent-session/agent-session-wire'
 import type { NativeChatSettledTurns } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatAwaitingInput } from '../../../../shared/native-chat/transcript/turns/native-chat-terminal-turn'
+import type { NativeChatAwaitedPrompt } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-foot-status'
 import type { NativeChatBotKickoffView } from './native-chat-bot-kickoff-view'
 import type { NativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 import type {
@@ -48,6 +49,8 @@ export type NativeChatMessageListProps = {
   timedRows?: readonly NativeChatTimedRow[]
   /** Set while the turn waits on the reader; the live activity line yields to it. */
   awaitingInput?: NativeChatAwaitingInput | null
+  /** What that wait is for, and since when; absent where only the agent's terminal shows the prompt. */
+  awaitedPrompt?: NativeChatAwaitedPrompt | null
   turnActivity?: NativeChatTurnActivity | null
   /** A person's Stop is ending the live turn: its tail line reads "Stopping…". */
   stopping?: boolean

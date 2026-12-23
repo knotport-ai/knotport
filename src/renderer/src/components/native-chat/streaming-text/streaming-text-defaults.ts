@@ -29,15 +29,3 @@ export const BLUR_IN_STAGGER_MS = 60
 
 /** Rise: each phrase lifts into place; the next starts after the time its letters take to write. */
 export const RISE_MS = 500
-
-/** The wait figure fades this long where it stood. */
-export const WAIT_LEAVE_MS = 200
-
-/** The rose r = cos 3θ, in a 64-unit square. */
-export const ROSE_SIZE = 64
-export const ROSE_RADIUS = 26
-export const ROSE_TRACK_OPACITY = 0.18
-export const ROSE_TRACK_WIDTH = 2.4
-export const ROSE_SPEED_RAD_S = 2
-export const ROSE_TAIL_RAD = 1.6
-export const ROSE_TAIL_SEGMENTS = 60

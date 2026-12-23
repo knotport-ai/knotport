@@ -3354,6 +3354,8 @@
         "interruptedAfter": "Interrupted after {{value0}}",
         "queueAfterStop": "Queue a message to run after the stop",
         "responding": "Agent is responding",
+        "runningTools_one": "Running {{count}} tool",
+        "runningTools_other": "Running {{count}} tools",
         "sendAfterStop": "Send a message to run after the stop",
         "toggleDetails": "Toggle turn details",
         "workedFor": "Worked for {{value0}}",

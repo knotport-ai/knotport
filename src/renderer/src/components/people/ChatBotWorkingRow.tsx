@@ -3,6 +3,7 @@
 // the live working status swaps atomically to the final Bot reply bubble.
 import { WifiOff } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { nativeChatLoaderState } from '../../../../shared/native-chat/transcript/turns/native-chat-loader-state'
 import { cn } from '@/lib/class-names'
 import { orderTranscriptMessages } from '../../../../shared/conversations/message-send-order'
 import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
@@ -231,12 +232,11 @@ export function ChatBotWorkingRow({
           ) : null}
         </div>
         <div className="flex min-h-8 items-center gap-1.5 px-0.5">
-          <span
-            aria-hidden="true"
-            data-agent-run-live-dot=""
-            className="size-1.5 shrink-0 rounded-full bg-agent-working/90"
-          />
           <NativeChatWorkingStatus
+            loader={nativeChatLoaderState({
+              kind: 'run',
+              stage: state === 'working' ? 'working' : 'queued'
+            })}
             startedAt={startedAt}
             stepLabel={stepLabel}
             pendingLabel={state === 'queued' ? t('bots.groups.starting', 'Starting…') : undefined}

@@ -5,7 +5,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NativeChatPacedMarkdown } from '../markdown/NativeChatPacedMarkdown'
 import { NativeChatRiseText } from './NativeChatRiseText'
-import { NativeChatWaitLeaving, NativeChatWaitState } from './wait/NativeChatWaitState'
+import type { NativeChatLiveLine } from '../../../../../shared/native-chat/transcript/row-content/native-chat-live-line'
+import { NO_NATIVE_CHAT_LIVE_STEPS } from '../../../../../shared/native-chat/transcript/turns/native-chat-live-steps'
+import { NativeChatTurnFoot } from '../conversation/turns/NativeChatTurnFoot'
 
 const look = vi.hoisted((): { effect: 'soft-edge' | 'blur-in' | 'off'; attached: string[] } => ({
   effect: 'soft-edge',
@@ -19,6 +21,10 @@ vi.mock('./streaming-text-painter', () => ({
     look.attached.push(kind)
     return { settle: () => {}, end: () => {} }
   }
+}))
+
+vi.mock('@/components/agent/status/AgentSemanticLoader', () => ({
+  AgentSemanticLoader: () => null
 }))
 
 beforeEach(() => {
@@ -108,16 +114,34 @@ it('lifts a short text once', () => {
   ).toBe('Not with motion off')
 })
 
-it('hides the wait figure from screen readers and fades it out where it stood', () => {
-  const wait = render(<NativeChatWaitState label="Thinking" />)
-  expect(wait.container.querySelector('canvas')!.getAttribute('aria-hidden')).toBe('true')
-  expect(wait.container.textContent).toBe('Thinking')
-  const leaving = render(<NativeChatWaitLeaving waiting />)
-  expect(leaving.container.innerHTML).toBe('')
-  leaving.rerender(<NativeChatWaitLeaving waiting={false} />)
-  expect(leaving.container.querySelector('[aria-hidden="true"] canvas')).not.toBeNull()
-  act(() => vi.advanceTimersByTime(250))
-  expect(leaving.container.innerHTML).toBe('')
+it("decodes the status line's steps, never its waits", () => {
+  look.effect = 'soft-edge'
+  const foot = (line: Partial<NativeChatLiveLine>) => (
+    <NativeChatTurnFoot
+      live={{
+        line: {
+          thinking: false,
+          stopping: false,
+          activityText: null,
+          waitingFor: null,
+          reasoning: null,
+          ...line
+        },
+        awaiting: null,
+        steps: NO_NATIVE_CHAT_LIVE_STEPS,
+        turnStatus: null
+      }}
+      settled={null}
+      expanded={false}
+      isFollowingEnd={() => true}
+      context={{ heldTextSession: undefined, onToggleExpandedTurn: () => {} }}
+    />
+  )
+  const { rerender } = render(foot({ waitingFor: 'Codex' }))
+  rerender(foot({ thinking: true }))
+  expect(look.attached).toEqual([])
+  rerender(foot({ activityText: 'Reading parser.ts' }))
+  expect(look.attached).toEqual(['step'])
 })
 
 it("tints from the theme's accent, and moves or blurs nothing with reduced motion", () => {

@@ -98,6 +98,17 @@ const CODEX_ITEM_ACTIVITY: Readonly<Record<string, string>> = {
   hookPrompt: 'Processing workspace guidance'
 }
 
+/** Work that is over when its item ends; what the agent does next is not yet known. */
+const CODEX_STEP_ITEMS: ReadonlySet<string> = new Set([
+  'commandExecution',
+  'fileChange',
+  'mcpToolCall',
+  'dynamicToolCall',
+  'webSearch',
+  'imageView',
+  'imageGeneration'
+])
+
 export function codexProviderFrameActivity(
   method: string,
   payload: unknown,
@@ -151,7 +162,9 @@ export function codexProviderFrameActivity(
   }
   if (
     method === 'thread/compacted' ||
-    (method === 'item/completed' && itemType === 'contextCompaction')
+    (method === 'item/completed' &&
+      itemType !== null &&
+      (itemType === 'contextCompaction' || CODEX_STEP_ITEMS.has(itemType)))
   ) {
     return null
   }

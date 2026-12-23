@@ -22362,11 +22362,11 @@
         "noOtherChats": "Других чатов нет",
         "retryChats": "Повторить",
         "noEffortLevels": "Нет уровней усилий",
-        "notSet": "Не задано"
+        "notSet": "Не задано",
+        "addToQueue": "Добавить в очередь"
       },
       "tool": {
         "exitCode": "код {{value0}}",
-        "milliseconds": "{{value0}} мс",
         "result": "Результат",
         "failedCount": "С ошибками: {{value0}}",
         "failedCallsLabel": "Вызовов с ошибками: {{value0}}",
@@ -22534,7 +22534,13 @@
         "serverBusyRetryingIn": "Сервер занят · повтор через {{duration}}",
         "serverBusyRetryingAttempts": "Сервер занят · повтор ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Сервер занят · повтор",
-        "waitingFor": "Ожидание агента {{agent}}…"
+        "waitingFor": "Ожидание агента {{agent}}…",
+        "waitingForApproval": "Ожидает одобрения",
+        "stepFailed": "Этот шаг завершился ошибкой",
+        "runningTools_one": "Выполняется {{count}} инструмент",
+        "runningTools_other": "Выполняется {{count}} инструмента",
+        "runningTools_few": "Выполняются {{count}} инструмента",
+        "runningTools_many": "Выполняются {{count}} инструментов"
       },
       "backgroundTasks": {
         "monitoring": "Наблюдает за фоновыми задачами",

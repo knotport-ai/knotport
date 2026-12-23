@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
-import type { AgentJournalStatusItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalItemBody,
+  AgentJournalStatusItem
+} from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { CODEX_JOURNAL_ADMITTED } from './codex-structured-journal-contracts'
 import { createCodexJournalTranslator } from './codex-structured-journal-translation'
 import { CodexTurnFailures } from './codex-turn-failures'
@@ -79,4 +82,37 @@ it('journals Codex throttles as provider unavailability and quota errors as usag
     'providerUnavailable',
     'usageLimitReached'
   ])
+})
+
+it('says when a tool call ended while its row keeps the time it started', () => {
+  const rows: { body: AgentJournalItemBody; observedAt?: number }[] = []
+  const translator = createCodexJournalTranslator({
+    sink: {
+      appendItem: (_identity, body, options) =>
+        rows.push({ body, observedAt: options?.observedAt }),
+      appendTombstone: () => {},
+      publish: () => {}
+    }
+  })
+  const send = (method: string, observedAt: number, params: Record<string, unknown>): void => {
+    translator.handle({
+      type: 'notification',
+      sessionId: 's',
+      threadId: 't',
+      method,
+      observedAt,
+      params: { threadId: 't', ...params }
+    })
+  }
+  const item = { type: 'commandExecution', id: 'c', command: 'pnpm test', commandActions: [] }
+  send('turn/started', 1_000, { turn: { id: 'turn' } })
+  send('item/started', 2_000, { turnId: 'turn', item: { ...item, status: 'inProgress' } })
+  send('item/completed', 5_400, {
+    turnId: 'turn',
+    item: { ...item, status: 'completed', exitCode: 0 }
+  })
+  translator.flush()
+  const calls = rows.filter(({ body }) => body.kind === 'tool-call')
+  expect(calls.at(-1)).toMatchObject({ observedAt: 2_000, body: { completedAt: 5_400 } })
+  expect(calls[0]?.body).not.toHaveProperty('completedAt')
 })

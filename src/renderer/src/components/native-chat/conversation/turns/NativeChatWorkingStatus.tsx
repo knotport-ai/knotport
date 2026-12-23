@@ -5,6 +5,8 @@ import { TomorrowAvatar } from '../../../bots/TomorrowAvatar'
 import type { ReactNode } from 'react'
 import { botProviderDisplayName } from '../../../../../../shared/bots/provider-failover'
 import { sayAgentSessionFailureTranslated } from '../../messages/notices/agent-session-failure-words-text'
+import { AgentSemanticLoader } from '@/components/agent/status/AgentSemanticLoader'
+import type { AgentLoaderState } from '../../../../../../shared/native-chat/transcript/turns/native-chat-loader-state'
 import { ChevronRight } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -16,6 +18,9 @@ import {
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
 import { NativeChatStatusLabel } from './NativeChatStatusLabel'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
+
+/** 1.5x this line's 12px label. */
+const LINE_LOADER_SIZE = 18
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
 function turnStatusLabel(
@@ -90,7 +95,9 @@ export function NativeChatWorkingStatus({
   onToggleExpanded,
   actions,
   joinsBelow = false,
-  compact = false
+  compact = false,
+  atFoot = false,
+  loader
 }: {
   bot?: BotChatIdentity | null
   pendingLabel?: string
@@ -111,6 +118,10 @@ export function NativeChatWorkingStatus({
   joinsBelow?: boolean
   /** Compact 12px density for Group chat & 1:1 People DM working rows. */
   compact?: boolean
+  /** The ended turn's line at its foot, in the live line's own size. */
+  atFoot?: boolean
+  /** Leads the line, where no other line of the same turn carries the loader. */
+  loader?: AgentLoaderState
 }): React.JSX.Element {
   const t = useTranslate()
   const elapsedSeconds = useNativeChatElapsedSeconds(
@@ -153,7 +164,9 @@ export function NativeChatWorkingStatus({
   ) : null
   // `tabular-nums`: the live clock reflows its own label every second otherwise.
   const className = cn(
-    'flex items-center gap-1 text-xs leading-[1.42] text-chat-foreground-faint tabular-nums',
+    'flex items-center gap-1 text-chat-foreground-faint tabular-nums',
+    atFoot ? 'text-sm leading-relaxed' : 'text-xs leading-[1.42]',
+    atFoot && key === 'failedAfter' && 'text-destructive',
     compact ? 'min-h-5' : 'min-h-6',
     !actions && joinsBelow && '-mb-2'
   )
@@ -174,6 +187,13 @@ export function NativeChatWorkingStatus({
   const trimmedStep = active ? resolveDisplayStepLabel(stepLabel, localizedWorking) : null
   const content = (
     <>
+      {loader ? (
+        <AgentSemanticLoader
+          state={loader}
+          size={LINE_LOADER_SIZE}
+          className="relative top-px mr-0.5 text-chat-foreground"
+        />
+      ) : null}
       {identity}
       {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
       <NativeChatStatusLabel label={label} duration={duration} settled={!active} />

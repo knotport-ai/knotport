@@ -190,13 +190,15 @@ const KnownItemBody = z.discriminatedUnion('kind', [
     state: z.string().min(1),
     // Open like `state`: an ending a newer build writes reads as the `state` beside it.
     endedAs: z.string().min(1).optional(),
-    output: BoundedPayload.optional()
+    output: BoundedPayload.optional(),
+    completedAt: z.number().finite().positive().optional()
   }),
   z.object({
     kind: z.literal('diff'),
     path: z.string(),
     paths: z.array(z.string()).optional(),
-    patch: BoundedPayload
+    patch: BoundedPayload,
+    completedAt: z.number().finite().positive().optional()
   }),
   z.object({
     kind: z.literal('approval'),

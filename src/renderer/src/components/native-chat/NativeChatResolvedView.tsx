@@ -312,6 +312,9 @@ export function NativeChatResolvedView({
                 expandSignal={false}
                 {...turnTiming}
                 awaitingInput={awaitingInput}
+                awaitedPrompt={
+                  promptCard?.kind === 'approval' ? { kind: 'approval', since: null } : null
+                }
                 deliveryNotices={deliveryNotices}
                 runtimeContext={imageRuntimeContext}
               />

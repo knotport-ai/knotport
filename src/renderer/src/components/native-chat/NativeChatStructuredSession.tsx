@@ -7,6 +7,7 @@ import { useStructuredSessionDelivery } from './use-structured-session-delivery'
 import { isDefaultSuperagent } from '../../../../shared/bots/default-bots'
 import { useChatStarterActions } from './use-chat-starter-actions'
 import {
+  structuredAwaitedPrompt,
   useNativeChatStructuredSessionController,
   structuredTranscriptState
 } from './use-native-chat-structured-session-controller'
@@ -18,7 +19,7 @@ import { NativeChatKnotportStopContext } from './messages/notices/native-chat-kn
 import { useNativeChatHandOff } from './pane/actions/use-native-chat-hand-off'
 import { useNativeChatStructuredPaneNotices } from '@/components/native-chat/messages/notices/use-native-chat-structured-pane-notices'
 import { useNativeChatSessionSwapState } from './pane/ownership/use-native-chat-session-swap-state'
-import { NativeChatStructuredPromptCard } from './prompts/NativeChatStructuredPromptCard'
+import { NativeChatRisingPromptCard } from './prompts/NativeChatPromptRise'
 import { NativeChatHistoryPlaceholder } from './host-access/NativeChatHistoryPlaceholder'
 import { NativeChatSubagentTranscripts } from './subagents/NativeChatSubagentTranscripts'
 import { NativeChatSubagentSheetLayer } from './subagents/NativeChatSubagentSheetLayer'
@@ -311,6 +312,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                   isVisible={props.isVisible}
                                   expandSignal={false}
                                   awaitingInput={prompt === null ? null : 'shown'}
+                                  awaitedPrompt={structuredAwaitedPrompt(prompt)}
                                   stopping={bot.stopControls.stopping}
                                   structuredAttachments
                                   runtimeContext={imageRuntimeContext}
@@ -345,8 +347,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 )}
                 {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
                 {subagents.promptSlot(
-                  <NativeChatStructuredPromptCard
-                    key={prompt ? `${prompt.itemId}:${prompt.revision}` : undefined}
+                  <NativeChatRisingPromptCard
                     prompt={prompt}
                     promptResponse={promptResponse}
                     declineReply={{ send: transport.send, sessionId: props.sessionId, agentLabel }}

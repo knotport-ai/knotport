@@ -20300,12 +20300,12 @@
         "loadingBotChats": "{{name}}의 채팅 불러오는 중…",
         "noMatchingChats": "일치하는 채팅 없음",
         "noOtherChats": "다른 채팅 없음",
-        "retryChats": "다시 시도"
+        "retryChats": "다시 시도",
+        "addToQueue": "대기열에 추가"
       },
       "tool": {
         "result": "결과",
         "exitCode": "{{value0}} 종료",
-        "milliseconds": "{{value0}}ms",
         "failedCount": "{{value0}} 실패",
         "failedCallsLabel": "도구 호출 실패: {{value0}}",
         "interruptedCount": "{{value0}} 중단됨",
@@ -20419,7 +20419,11 @@
         "serverBusyRetryingInAttempts": "서버 혼잡 · {{duration}} 후 재시도 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "서버 혼잡 · {{duration}} 후 재시도",
         "serverBusyRetryingAttempts": "서버 혼잡 · 재시도 중 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "서버 혼잡 · 재시도 중"
+        "serverBusyRetrying": "서버 혼잡 · 재시도 중",
+        "waitingForApproval": "승인 대기 중",
+        "stepFailed": "이 단계가 실패했습니다",
+        "runningTools_one": "도구 {{count}}개 실행 중",
+        "runningTools_other": "도구 {{count}}개 실행 중"
       },
       "jumpToLatest": "최신으로 이동",
       "newRowsAnnouncement": "자리를 비운 동안 새 메시지가 도착했습니다",

@@ -12,7 +12,7 @@ import { NativeChatToolRunIcon } from '../tools/lines/NativeChatToolIcon'
 const ROW_CLASS_NAME =
   'flex min-h-6 w-full items-center gap-1.5 py-0.5 text-left text-sm leading-relaxed text-chat-foreground-faint'
 
-/** Animate only the waiting label; disclose full questions outside the toggle so settled prompt text remains selectable and copyable. */
+/** Still even while waiting: the turn's foot carries the motion. Disclose full questions outside the toggle so settled prompt text remains selectable and copyable. */
 export function NativeChatAwaitingInputRow({
   subject,
   pending,
@@ -64,9 +64,7 @@ export function NativeChatAwaitingInputRow({
         iconName="message-square-more"
         className="text-chat-foreground-faint"
       />
-      <span className={cn('shrink-0', pending && 'animate-pulse motion-reduce:animate-none')}>
-        {label}
-      </span>
+      <span className="shrink-0">{label}</span>
       {question !== null && toggles && open ? null : (
         <span className="min-w-0 truncate text-chat-foreground">{headline ?? text}</span>
       )}

@@ -11,7 +11,6 @@ import {
   NativeChatReasoningBody,
   NativeChatReasoningChevron
 } from './NativeChatReasoningDisclosure'
-import { NativeChatToolRunIcon } from '../../tools/lines/NativeChatToolIcon'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import {
   NativeChatReplyRevealsContext,
@@ -56,7 +55,7 @@ export function NativeChatReasoningRow({
   }
   const label = t('components.native-chat.reasoning', 'Reasoning')
   const headline = translatedHeadline(
-    nativeChatReasoningHeadline(message, { live: turnIsWorking }),
+    nativeChatReasoningHeadline(message, { live: turnIsWorking, printedAsStep: true }),
     t
   )
 
@@ -69,7 +68,6 @@ export function NativeChatReasoningRow({
             className="group/reasoning flex min-h-6 w-full min-w-0 items-center gap-1.5 rounded-md py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {headline === label ? null : <span className="sr-only">{label}: </span>}
-            <NativeChatToolRunIcon iconName="brain" className="text-chat-foreground-faint" />
             <span className="min-w-0 truncate text-sm leading-relaxed text-chat-foreground-faint transition-colors group-hover/reasoning:text-chat-foreground">
               {headline}
             </span>

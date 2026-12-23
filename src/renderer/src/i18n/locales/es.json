@@ -20532,12 +20532,12 @@
         "loadingBotChats": "Cargando los chats de {{name}}…",
         "noMatchingChats": "No hay chats coincidentes",
         "noOtherChats": "No hay otros chats",
-        "retryChats": "Reintentar"
+        "retryChats": "Reintentar",
+        "addToQueue": "Añadir a la cola"
       },
       "tool": {
         "result": "Resultado",
         "exitCode": "salida {{value0}}",
-        "milliseconds": "{{value0}}ms",
         "failedCount": "{{value0}} fallidas",
         "failedCallsLabel": "Llamadas a herramientas fallidas: {{value0}}",
         "interruptedCount": "{{value0}} interrumpidas",
@@ -20674,7 +20674,12 @@
         "serverBusyRetryingInAttempts": "Servidor ocupado · reintentando en {{duration}} ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "Servidor ocupado · reintentando en {{duration}}",
         "serverBusyRetryingAttempts": "Servidor ocupado · reintentando ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "Servidor ocupado · reintentando"
+        "serverBusyRetrying": "Servidor ocupado · reintentando",
+        "waitingForApproval": "Esperando aprobación",
+        "stepFailed": "Ese paso falló",
+        "runningTools_one": "Ejecutando {{count}} herramienta",
+        "runningTools_other": "Ejecutando {{count}} herramientas",
+        "runningTools_many": "Ejecutando {{count}} herramientas"
       },
       "jumpToLatest": "Saltar a lo último",
       "newRowsAnnouncement": "Llegaron mensajes nuevos mientras no estabas",

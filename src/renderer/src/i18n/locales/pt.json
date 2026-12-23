@@ -22029,11 +22029,11 @@
         "botChats": "Chats",
         "botChatsCount": "Chats de {{name}}, {{chatCount}}",
         "changeChat": "Trocar chat",
-        "chooseChat": "Escolher chat"
+        "chooseChat": "Escolher chat",
+        "addToQueue": "Adicionar à fila"
       },
       "tool": {
         "exitCode": "saída {{value0}}",
-        "milliseconds": "{{value0}}ms",
         "result": "Resultado",
         "failedCount": "{{value0}} com falha",
         "failedCallsLabel": "Chamadas de ferramenta com falha: {{value0}}",
@@ -22176,7 +22176,12 @@
         "serverBusyRetryingInAttempts": "Servidor ocupado · tentando novamente em {{duration}} ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "Servidor ocupado · tentando novamente em {{duration}}",
         "serverBusyRetryingAttempts": "Servidor ocupado · tentando novamente ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "Servidor ocupado · tentando novamente"
+        "serverBusyRetrying": "Servidor ocupado · tentando novamente",
+        "waitingForApproval": "Aguardando aprovação",
+        "stepFailed": "Essa etapa falhou",
+        "runningTools_one": "Executando {{count}} ferramenta",
+        "runningTools_other": "Executando {{count}} ferramentas",
+        "runningTools_many": "Executando {{count}} ferramentas"
       },
       "backgroundTasks": {
         "monitoring": "Monitorando tarefas em segundo plano",

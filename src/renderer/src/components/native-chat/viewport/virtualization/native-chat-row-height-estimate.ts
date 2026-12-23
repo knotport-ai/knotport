@@ -12,6 +12,7 @@ import {
   NATIVE_CHAT_USER_MESSAGE_FOLDED_PX,
   nativeChatUserMessageFolds
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-user-message-fold'
+import { PRINTED_STEPS_SHOWN } from '../../tools/runs/native-chat-printed-steps'
 import { shownRowCount } from '../../../../../../shared/list-overflow'
 
 export type NativeChatRowContentMetrics = {
@@ -59,8 +60,8 @@ const USER_BUBBLE_CHROME_PX = 20
 const USER_META_ROW_PX = 26
 const USER_FOLD_TOGGLE_PX = 24
 const IMAGE_STRIP_PX = 88
-/** Header margin and vertical padding; its summary can occupy two text lines. */
-const TOOL_RUN_CHROME_PX = 16
+/** One printed step of a tool run (`min-h-6.5`). */
+const TOOL_STEP_PX = 26
 /** A reasoning row draws only its one-line trigger (`min-h-6`) until opened; opening remeasures it. */
 const COLLAPSED_REASONING_PX = 24
 /** A message between agents is one status row until opened. */
@@ -155,17 +156,18 @@ export function nativeChatRowContentMetrics(
   return metrics
 }
 
-/** Collapsed work runs show the lead text and one header; opening thoughts triggers remeasurement. */
+/** A work run shows the lead text and a line for each step; opening one triggers remeasurement. */
 export function nativeChatWorkRunContentMetrics(
   head: NativeChatRowContentMetrics,
-  headIsLead: boolean
+  headIsLead: boolean,
+  steps = 1
 ): NativeChatRowContentMetrics {
   return {
     role: 'assistant',
     textLines: headIsLead ? head.textLines : 0,
     userFolds: false,
     imageCount: headIsLead ? head.imageCount : 0,
-    toolCount: 1,
+    toolCount: Math.max(1, steps),
     subagentGroupCount: 0,
     backgroundTaskCount: 0
   }
@@ -237,8 +239,8 @@ export function estimateNativeChatRowHeight(
       height += IMAGE_STRIP_PX * scale
     }
     if (content.toolCount > 0) {
-      // A run is one collapsed header by default; its members only exist while open.
-      height += TOOL_RUN_CHROME_PX * scale + 2 * typography.lineHeightPx
+      // A run prints its steps as lines; past the shown few, one line sums up the earlier ones.
+      height += Math.min(content.toolCount, PRINTED_STEPS_SHOWN) * TOOL_STEP_PX * scale
     }
     height += (content.subagentGroupCount + content.backgroundTaskCount) * STATUS_ROW_PX * scale
     partCount = height > 0 ? 1 : 0

@@ -1,6 +1,7 @@
 import { SecuritySurface } from '@/components/ui/security-surface'
 import { useId, useRef } from 'react'
 import { ShieldQuestion, X } from 'lucide-react'
+import { NativeChatApprovalArguments } from './NativeChatApprovalArguments'
 import { NativeChatApprovalDetail } from './NativeChatApprovalDetail'
 import { NativeChatApprovalOption } from './NativeChatApprovalOption'
 import { cn } from '@/lib/class-names'
@@ -348,28 +349,34 @@ export function NativeChatApprovalCard({
                     </div>
                   ) : url !== null ? (
                     <NativeChatUrlTarget url={url} />
-                  ) : quietDetailText !== null ? (
+                  ) : quietDetailText !== null || quietOtherArguments !== null ? (
                     <>
-                      <div
-                        ref={quietDetailRef}
-                        data-native-chat-approval-detail="true"
-                        data-native-chat-code-content
-                        className={cn(
-                          'native-chat-approval-preview whitespace-pre-wrap break-words font-mono text-chat-code text-chat-code-foreground',
-                          !quietDetailOpen && 'line-clamp-3'
-                        )}
-                      >
-                        {quietDetailText}
-                      </div>
+                      {quietDetailText !== null ? (
+                        <div
+                          ref={quietDetailRef}
+                          data-native-chat-approval-detail="true"
+                          data-native-chat-code-content
+                          className={cn(
+                            'native-chat-approval-preview whitespace-pre-wrap break-words font-mono text-chat-code text-chat-code-foreground',
+                            !quietDetailOpen && 'line-clamp-3'
+                          )}
+                        >
+                          {quietDetailText}
+                        </div>
+                      ) : null}
                       {quietOtherArguments !== null ? (
                         <div
                           ref={quietOtherArgumentsRef}
+                          data-native-chat-approval-detail={
+                            quietDetailText === null ? 'true' : undefined
+                          }
                           className={cn(
-                            'native-chat-approval-preview break-words font-mono text-chat-code',
-                            !quietDetailOpen && 'line-clamp-2'
+                            'native-chat-approval-preview font-mono text-chat-code',
+                            !quietDetailOpen &&
+                              (quietDetailText === null ? 'line-clamp-6' : 'line-clamp-2')
                           )}
                         >
-                          {quietOtherArguments}
+                          <NativeChatApprovalArguments items={quietOtherArguments} />
                         </div>
                       ) : null}
                     </>

@@ -20527,12 +20527,12 @@
         "sessionAttachmentsFailed": "{{agent}} 聊天无法打开，请在聊天中点击重试，然后重新附加文件",
         "sessionAttachmentsStarting": "{{agent}} 聊天仍在打开中，请等待其打开后再重新附加文件",
         "moreControls": "更多聊天控件",
-        "exitPlanMode": "退出计划模式"
+        "exitPlanMode": "退出计划模式",
+        "addToQueue": "添加到队列"
       },
       "tool": {
         "result": "结果",
         "exitCode": "退出码 {{value0}}",
-        "milliseconds": "{{value0}} 毫秒",
         "failedCount": "{{value0}} 个失败",
         "failedCallsLabel": "失败的工具调用：{{value0}}",
         "interruptedCount": "{{value0}} 已中断",
@@ -20622,7 +20622,10 @@
         "serverBusyRetryingInAttempts": "服务器繁忙 · {{duration}}后重试 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "服务器繁忙 · {{duration}}后重试",
         "serverBusyRetryingAttempts": "服务器繁忙 · 正在重试 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "服务器繁忙 · 正在重试"
+        "serverBusyRetrying": "服务器繁忙 · 正在重试",
+        "waitingForApproval": "等待批准",
+        "stepFailed": "该步骤失败",
+        "runningTools_other": "正在运行 {{count}} 个工具"
       },
       "jumpToLatest": "跳到最新消息",
       "find": {

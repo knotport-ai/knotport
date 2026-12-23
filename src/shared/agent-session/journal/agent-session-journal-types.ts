@@ -124,6 +124,8 @@ export type AgentJournalToolCallItem = NativeChatToolMetadata & {
    *  both through `agentJournalToolCallLifecycle`. */
   endedAs?: AgentJournalToolCallEnding
   output?: AgentJournalBoundedPayload
+  /** When the host saw the call end; absent for a call it never saw run, or whose end is unproven. */
+  completedAt?: number
 }
 
 export type AgentJournalDiffItem = {
@@ -132,6 +134,8 @@ export type AgentJournalDiffItem = {
   /** Every changed file when `path` is a count ("2 files"); absent from older hosts. */
   paths?: string[]
   patch: AgentJournalBoundedPayload
+  /** As on a tool call: the edit's end, when the host saw it run. */
+  completedAt?: number
 }
 
 export const AGENT_JOURNAL_RESOLUTION_STATES = ['pending', 'resolved', 'cancelled'] as const

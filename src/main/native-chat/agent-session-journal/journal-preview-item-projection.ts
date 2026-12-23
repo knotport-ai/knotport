@@ -145,10 +145,16 @@ function skeletonBody(body: JournalPreviewBody): JournalPreviewBody {
         input: null,
         state: body.state,
         ...(body.endedAs === undefined ? {} : { endedAs: body.endedAs }),
-        ...(body.output ? { output: emptiedPayload(body.output) } : {})
+        ...(body.output ? { output: emptiedPayload(body.output) } : {}),
+        ...(body.completedAt === undefined ? {} : { completedAt: body.completedAt })
       }
     case 'diff':
-      return { kind: body.kind, path: '', patch: emptiedPayload(body.patch) }
+      return {
+        kind: body.kind,
+        path: '',
+        patch: emptiedPayload(body.patch),
+        ...(body.completedAt === undefined ? {} : { completedAt: body.completedAt })
+      }
     case 'approval':
       return {
         kind: body.kind,

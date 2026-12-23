@@ -135,13 +135,16 @@ it('keeps every row of a sent message in place while the host takes it and start
   vi.useFakeTimers()
   const row = () => document.querySelector('[data-native-chat-message-author="user"]')
   const tail = () => document.querySelector('[data-native-chat-turn-activity]')
-  const bar = () => document.querySelector('[data-native-chat-turn-status]')
+  const foot = () => document.querySelector('[data-native-chat-turn-foot="live"]')
+  const clock = () => foot()?.querySelector('[data-native-chat-step-seconds]')
   // The first frame after Send, the host's receipt, then its running turn.
   const view = render(list('codex', [sent], false, sending))
-  const first = { row: row(), tail: tail(), bar: bar() }
+  const first = { row: row(), tail: tail(), foot: foot(), clock: clock() }
   expect(first.row).toBeTruthy()
   expect(first.tail).toBeTruthy()
-  expect(first.bar?.textContent).toBe('Working for 0s')
+  expect(first.clock?.textContent).toBe('0s')
+  // The status line is the turn's only one: no bar stands under the message to come or go.
+  expect(document.querySelector('[data-native-chat-turn-status]')).toBeNull()
 
   const removed: Node[] = []
   const observer = new MutationObserver((records) => {
@@ -150,27 +153,29 @@ it('keeps every row of a sent message in place while the host takes it and start
   observer.observe(view.container, { childList: true, subtree: true })
   // The clock does not run until the host has the message.
   act(() => vi.advanceTimersByTime(4_000))
-  expect(bar()?.textContent).toBe('Working for 0s')
+  expect(clock()?.textContent).toBe('0s')
   for (const [isWorking, notices] of [
     [true, sending],
     [true, undefined]
   ] as const) {
     view.rerender(list('codex', [sent], isWorking, notices))
-    expect({ row: row(), tail: tail(), bar: bar() }).toEqual(first)
-    expect(bar()?.textContent).toBe('Working for 0s')
+    expect({ row: row(), tail: tail(), foot: foot(), clock: clock() }).toEqual(first)
+    expect(document.querySelector('[data-native-chat-turn-status]')).toBeNull()
+    expect(clock()?.textContent).toBe('0s')
     expect(activity()).toBe('Waiting for Codex…')
   }
   removed.push(...observer.takeRecords().flatMap((record) => [...record.removedNodes]))
   observer.disconnect()
   expect(removed).toEqual([])
   act(() => vi.advanceTimersByTime(2_000))
-  expect(bar()?.textContent).toBe('Working for 2s')
+  expect(clock()?.textContent).toBe('2s')
 })
 
-it('drops the opening bar with a refused send, leaving no worked time', () => {
+it('drops the opening status line with a refused send, leaving no worked time', () => {
   const view = render(list('codex', [sent], false, sending))
-  expect(document.querySelector('[data-native-chat-turn-status]')).toBeTruthy()
+  expect(document.querySelector('[data-native-chat-turn-foot]')).toBeTruthy()
   view.rerender(list('codex', [sent], false, new Map([[sent.id, { text: "Couldn't send" }]])))
+  expect(document.querySelector('[data-native-chat-turn-foot]')).toBeNull()
   expect(document.querySelector('[data-native-chat-turn-status]')).toBeNull()
 })
 

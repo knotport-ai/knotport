@@ -1,7 +1,7 @@
 import { AlertCircle, Minimize2 } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 
-export type NativeChatCompactionRowState = 'running' | 'compacted' | 'failed'
+export type NativeChatCompactionRowState = 'compacted' | 'failed'
 
 /** A compaction marks where the agent's history was summarized: a centered label between two
  *  short fading rules, so it reads as a quiet break without a line across the transcript. Each
@@ -38,12 +38,7 @@ export function NativeChatCompactionRow({
       />
       <span className="inline-flex min-w-0 items-center gap-1.5">
         <Icon aria-hidden className="size-3 shrink-0" />
-        <span
-          className={cn(
-            failed ? 'text-pretty break-words' : 'truncate',
-            state === 'running' && 'shimmer motion-reduce:animate-none'
-          )}
-        >
+        <span className={failed ? 'text-pretty break-words' : 'truncate'}>
           {label}
           {sizes ? <span className="tabular-nums"> · {sizes}</span> : null}
         </span>

@@ -112,6 +112,9 @@ export type NativeChatToolCallBlock = NativeChatToolMetadata & {
   state?: AgentJournalToolCallState
   /** See the journal tool-call item: read with `state` through `agentJournalToolCallLifecycle`. */
   endedAs?: AgentJournalToolCallEnding
+  /** When the host saw the call start and end, on its own clock; absent on provider transcripts. */
+  startedAt?: number
+  completedAt?: number
 }
 
 /** One resolved hunk from a provider's edit result, carrying true file ranges. */

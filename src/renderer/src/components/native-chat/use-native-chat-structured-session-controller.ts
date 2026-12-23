@@ -6,6 +6,8 @@ import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/dr
 import { nativeChatQueueFollowUps } from '../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import type { NativeChatComposerHandle } from './composer/native-chat-composer-types'
 import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { NativeChatAwaitedPrompt } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-foot-status'
 import { useAppStore } from '@/store/index'
 import { useNativeChatRewindHost } from './messages/actions/use-native-chat-rewind-host'
 import { useStructuredAgentSessionHostExecution } from '@/components/native-chat/session/status/structured-agent-session-status-hooks'
@@ -60,4 +62,16 @@ export function structuredTranscriptState(
     settledTurns: controller.settledTurns,
     turnActivity: controller.turnActivity
   }
+}
+
+/** The prompt the turn stands still for, for the transcript's status line. */
+export function structuredAwaitedPrompt(
+  prompt: AgentJournalRenderItem | null
+): NativeChatAwaitedPrompt | null {
+  return prompt
+    ? {
+        kind: prompt.body.kind === 'approval' ? 'approval' : 'question',
+        since: prompt.observedAt
+      }
+    : null
 }
