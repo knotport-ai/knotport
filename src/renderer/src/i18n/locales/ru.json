@@ -22987,6 +22987,14 @@
       },
       "visualUnavailable": "Визуализация недоступна",
       "visualImageNotFound": "Изображение не найдено",
+      "visualBlock": {
+        "yes": "Да",
+        "no": "Нет",
+        "tooLarge": "Этот визуальный блок слишком большой, чтобы его показать.",
+        "replyToChoose": "Ответьте «{{label}}», чтобы выбрать.",
+        "tooMuchToSend": "Слишком много данных для одной отправки. Сократите текст и повторите попытку.",
+        "noMatchingRows": "Нет подходящих строк"
+      },
       "visualImageNotAnImage": "Это не файл изображения",
       "visualImageTooLarge": "Изображение слишком большое",
       "visualImageUnavailable": "Изображение недоступно",

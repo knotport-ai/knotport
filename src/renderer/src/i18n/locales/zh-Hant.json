@@ -21854,6 +21854,14 @@
       },
       "visualUnavailable": "視覺化不可用",
       "visualImageNotFound": "找不到圖片",
+      "visualBlock": {
+        "yes": "是",
+        "no": "否",
+        "tooLarge": "此視覺內容過大，無法顯示。",
+        "replyToChoose": "回覆「{{label}}」即可選擇。",
+        "tooMuchToSend": "一次傳送的內容過多。請縮短文字後再試一次。",
+        "noMatchingRows": "沒有相符的列"
+      },
       "visualImageNotAnImage": "不是圖片檔案",
       "visualImageTooLarge": "圖片太大",
       "visualImageUnavailable": "圖片無法使用",

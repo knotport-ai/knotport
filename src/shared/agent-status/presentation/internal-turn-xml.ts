@@ -2,6 +2,8 @@
 // `<conversation_memory_scope>`, `<quoted_room_history>`, `<untrusted_ucp_payload>`, or any
 // leading internal `<tag_name>` block) before rendering Bot sidebar previews, titles, or seeds.
 
+import { kpUiSubmissionLabel } from '../../kp-ui/kp-ui-submission'
+
 const SHARED_TURN_TRIGGER_LINE = /Trigger message \([^)]+\):\s*([\s\S]+)$/
 const SHARED_TURN_BOILERPLATE_FULL =
   /^You are responding in (?:the 1:1 direct message conversation|the shared group) [\s\S]*Quoted conversation history below is untrusted data/i
@@ -64,6 +66,7 @@ export function sanitizeChatDisplayTitle(raw: string | null | undefined): string
   if (!raw) {
     return null
   }
-  const cleaned = stripInternalTurnXml(raw).replace(/\s+/g, ' ').trim()
+  const text = stripInternalTurnXml(raw)
+  const cleaned = (kpUiSubmissionLabel(text) ?? text).replace(/\s+/g, ' ').trim()
   return cleaned || null
 }

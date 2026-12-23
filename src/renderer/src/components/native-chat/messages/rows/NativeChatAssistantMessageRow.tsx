@@ -12,10 +12,9 @@ import { withLegacyNativeChatIdeasAsList } from '../../../../../../shared/native
 import { NativeChatPacedMarkdown } from '../../markdown/NativeChatPacedMarkdown'
 import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { NativeChatToolRun } from '../../tools/runs/NativeChatToolRun'
-import {
-  NativeChatCodeBlock,
-  NativeChatPlainCodeBlock
-} from '../../markdown/code/NativeChatCodeBlock'
+import { NativeChatPlainCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
+import { KpUiMessageScope } from '../../kp-ui/KpUiMessageScope'
+import { KpUiReplyCodeBlock } from '../../kp-ui/KpUiReplyCodeBlock'
 import { NATIVE_CHAT_ROW_LANDING_RING } from './native-chat-row-landing-ring'
 import { NativeChatAgentControls } from '../actions/NativeChatAgentControls'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
@@ -114,20 +113,22 @@ export function NativeChatAssistantMessageRow({
         enablePreview={runtimeContext !== undefined}
       />
       {shownWords ? (
-        <NativeChatPacedMarkdown
-          rowKey={message.id}
-          data-native-chat-find-entry={isSystem ? undefined : message.id}
-          savedRevision={message.journalRevision}
-          content={shownWords}
-          variant="document"
-          className="text-sm"
-          renderCodeBlock={isSystem ? NativeChatPlainCodeBlock : NativeChatCodeBlock}
-          linkifyFilePaths
-          {...(isSystem ? {} : NATIVE_CHAT_QUOTE_SOURCE_PROPS)}
-          visualMessageId={message.role === 'assistant' ? message.id : undefined}
-          // Only the live turn’s prose frontier can be mid-sentence; structured rows have no per-row streaming flag.
-          streaming={streaming}
-        />
+        <KpUiMessageScope messageId={message.id} content={isSystem ? '' : shownWords}>
+          <NativeChatPacedMarkdown
+            rowKey={message.id}
+            data-native-chat-find-entry={isSystem ? undefined : message.id}
+            savedRevision={message.journalRevision}
+            content={shownWords}
+            variant="document"
+            className="text-sm"
+            renderCodeBlock={isSystem ? NativeChatPlainCodeBlock : KpUiReplyCodeBlock}
+            linkifyFilePaths
+            {...(isSystem ? {} : NATIVE_CHAT_QUOTE_SOURCE_PROPS)}
+            visualMessageId={message.role === 'assistant' ? message.id : undefined}
+            // Only the live turn’s prose frontier can be mid-sentence; structured rows have no per-row streaming flag.
+            streaming={streaming}
+          />
+        </KpUiMessageScope>
       ) : null}
       {quiet.nothingToReport ? (
         <p className="text-xs text-chat-foreground-faint">

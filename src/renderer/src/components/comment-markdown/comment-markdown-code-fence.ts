@@ -2,6 +2,7 @@ import { createContext } from 'react'
 import type { Extension } from 'mdast-util-from-markdown'
 import type { Position } from 'unist'
 import type { Processor } from 'unified'
+import { isKpUiFenceLanguage } from '../../../../shared/kp-ui/compiler/kp-ui-message-blocks'
 
 export const MARKDOWN_CLOSING_FENCE = 'dataMarkdownClosingFence'
 
@@ -9,12 +10,17 @@ type ClosingFenceCheck = (position: Position | undefined) => boolean
 
 export const CommentMarkdownClosingFenceContext = createContext<ClosingFenceCheck | null>(null)
 
+/** Blocks drawn as more than code wait for their closing fence, so only they need it tracked. */
+function drawsWhenClosed(language: string): boolean {
+  return /^html(?:\s|$)/i.test(language) || isKpUiFenceLanguage(language)
+}
+
 const closingFenceTokens: Extension = {
   exit: {
     codeFencedFenceSequence() {
       // While reading the closing fence, the code body is still buffered in a fragment.
       const node = this.stack.at(-1)?.type === 'fragment' ? this.stack.at(-2) : undefined
-      if (node?.type === 'code' && node.lang && /^html(?:\s|$)/i.test(node.lang)) {
+      if (node?.type === 'code' && node.lang && drawsWhenClosed(node.lang)) {
         node.data ??= {}
         node.data.hProperties = { [MARKDOWN_CLOSING_FENCE]: 'true' }
       }

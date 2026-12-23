@@ -21684,6 +21684,14 @@
       },
       "visualUnavailable": "Visualisation indisponible",
       "visualImageNotFound": "Image introuvable",
+      "visualBlock": {
+        "yes": "Oui",
+        "no": "Non",
+        "tooLarge": "Ce visuel était trop volumineux pour être affiché.",
+        "replyToChoose": "Répondez « {{label}} » pour choisir.",
+        "tooMuchToSend": "C'est trop long pour être envoyé en une fois. Raccourcissez le texte et réessayez.",
+        "noMatchingRows": "Aucune ligne correspondante"
+      },
       "visualImageNotAnImage": "Ce n’est pas un fichier image",
       "visualImageTooLarge": "Image trop volumineuse",
       "visualImageUnavailable": "Image indisponible",

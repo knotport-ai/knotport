@@ -26114,6 +26114,14 @@
         "showFull": "Show full message",
         "showLess": "Show less"
       },
+      "visualBlock": {
+        "yes": "Yes",
+        "no": "No",
+        "tooLarge": "This visual was too large to display.",
+        "replyToChoose": "Reply “{{label}}” to choose.",
+        "tooMuchToSend": "That's too much to send at once. Shorten the text and try again.",
+        "noMatchingRows": "No matching rows"
+      },
       "visualImageNotAnImage": "Not an image file",
       "visualImageNotFound": "Image not found",
       "visualImageTooLarge": "Image too large",

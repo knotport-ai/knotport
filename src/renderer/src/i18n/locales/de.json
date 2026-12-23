@@ -21710,6 +21710,14 @@
       },
       "visualUnavailable": "Visualisierung nicht verfügbar",
       "visualImageNotFound": "Bild nicht gefunden",
+      "visualBlock": {
+        "yes": "Ja",
+        "no": "Nein",
+        "tooLarge": "Diese Darstellung war zu groß, um sie anzuzeigen.",
+        "replyToChoose": "Antworte „{{label}}“, um das auszuwählen.",
+        "tooMuchToSend": "Das ist zu viel auf einmal. Kürze den Text und versuche es erneut.",
+        "noMatchingRows": "Keine passenden Zeilen"
+      },
       "visualImageNotAnImage": "Keine Bilddatei",
       "visualImageTooLarge": "Bild zu groß",
       "visualImageUnavailable": "Bild nicht verfügbar",

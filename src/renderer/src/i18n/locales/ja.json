@@ -20736,6 +20736,14 @@
       },
       "visualUnavailable": "ビジュアライゼーションを利用できません",
       "visualImageNotFound": "画像が見つかりません",
+      "visualBlock": {
+        "yes": "はい",
+        "no": "いいえ",
+        "tooLarge": "このビジュアルは大きすぎるため表示できませんでした。",
+        "replyToChoose": "選択するには「{{label}}」と返信してください。",
+        "tooMuchToSend": "一度に送信できる量を超えています。テキストを短くしてもう一度お試しください。",
+        "noMatchingRows": "一致する行はありません"
+      },
       "visualImageNotAnImage": "画像ファイルではありません",
       "visualImageTooLarge": "画像が大きすぎます",
       "visualImageUnavailable": "画像を利用できません",

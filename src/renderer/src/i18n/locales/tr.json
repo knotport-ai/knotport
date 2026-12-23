@@ -21716,6 +21716,14 @@
       },
       "visualUnavailable": "Görselleştirme kullanılamıyor",
       "visualImageNotFound": "Görsel bulunamadı",
+      "visualBlock": {
+        "yes": "Evet",
+        "no": "Hayır",
+        "tooLarge": "Bu görsel gösterilemeyecek kadar büyüktü.",
+        "replyToChoose": "Seçmek için “{{label}}” yanıtını verin.",
+        "tooMuchToSend": "Bu, tek seferde göndermek için çok fazla. Metni kısaltıp yeniden deneyin.",
+        "noMatchingRows": "Eşleşen satır yok"
+      },
       "visualImageNotAnImage": "Görsel dosyası değil",
       "visualImageTooLarge": "Görsel çok büyük",
       "visualImageUnavailable": "Görsel kullanılamıyor",

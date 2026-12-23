@@ -2,7 +2,7 @@
 
 /** What sits among the words but is not text being written: controls, labels, screen-reader copies. */
 const NOT_TEXT =
-  'button, .sr-only, .katex-mathml, svg, style, [data-native-chat-find-skip], [data-native-chat-decode-layer]'
+  'button, .sr-only, .katex-mathml, svg, style, [data-native-chat-find-skip], [data-kp-ui-block], [data-native-chat-decode-layer]'
 const CODE = '[data-native-chat-code-content]'
 
 export type StreamingTextLetter = {
