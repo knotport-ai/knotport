@@ -146,7 +146,10 @@ function botChatBaseChatOfRow(
   const turn = (live ?? record).lastTurn
   const replies = turn?.replies ?? []
   const paneKey = chatPaneKey(live?.sessionId ?? row.id)
-  const preview = botChatPreviewText(row.lastSaid ?? row.lastAsked ?? '')
+  // `lastSaid` is the bot's own reply, already cleaned; an ask may still be flattened mail.
+  const preview = row.lastSaid
+    ? formatPlainTextPreview(row.lastSaid)
+    : botChatPreviewText(row.lastAsked ?? '')
   return {
     chatId: row.id,
     home: ownerHome,

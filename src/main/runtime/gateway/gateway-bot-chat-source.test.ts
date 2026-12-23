@@ -112,34 +112,36 @@ function openDecisions(snapshot: GatewaySnapshot) {
   )
 }
 
-it.each(['Hi!', 'Hi! How can I help you today?', 'How can I help you today\uFF1F'])(
-  'publishes a completed chat and information for the reply %s',
-  async (reply) => {
-    const { store, runtime, refresh, items, bot } = fixture(reply)
-    expect(listGatewayThreads(runtime, store.snapshot(), { limit: 10 }).items).toEqual([
-      expect.objectContaining({ status: 'completed', title: 'hi', preview: reply })
-    ])
-    const snapshot = await refresh()
-    expect(snapshot.records).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'task',
-          task: expect.objectContaining({ status: 'completed' })
-        }),
-        expect.objectContaining({
-          kind: 'attention',
-          attention: expect.objectContaining({
-            kind: 'information',
-            outcome: 'completed',
-            summary: reply
-          })
+it.each([
+  'Hi!',
+  'Hi! How can I help you today?',
+  'How can I help you today\uFF1F',
+  'The worker sent worker_done (status).'
+])('publishes a completed chat and information for the reply %s', async (reply) => {
+  const { store, runtime, refresh, items, bot } = fixture(reply)
+  expect(listGatewayThreads(runtime, store.snapshot(), { limit: 10 }).items).toEqual([
+    expect.objectContaining({ status: 'completed', title: 'hi', preview: reply })
+  ])
+  const snapshot = await refresh()
+  expect(snapshot.records).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'task',
+        task: expect.objectContaining({ status: 'completed' })
+      }),
+      expect.objectContaining({
+        kind: 'attention',
+        attention: expect.objectContaining({
+          kind: 'information',
+          outcome: 'completed',
+          summary: reply
         })
-      ])
-    )
-    expect(snapshot.records).toHaveLength(2)
-    expect(items.needsYou([bot.id], NOW).counts[bot.id] ?? 0).toBe(0)
-  }
-)
+      })
+    ])
+  )
+  expect(snapshot.records).toHaveLength(2)
+  expect(items.needsYou([bot.id], NOW).counts[bot.id] ?? 0).toBe(0)
+})
 
 it('replaces a legacy blocked chat and removes its synthetic question on refresh', async () => {
   const reply = 'Hi! How can I help you today?'

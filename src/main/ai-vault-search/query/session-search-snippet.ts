@@ -1,4 +1,4 @@
-import { visibleBotText } from '../../../shared/bots/bot-visible-text'
+import { isInternalJournalMessage } from '../../../shared/bots/bot-visible-text'
 import type SyncDatabase from '../../sqlite/sync-database'
 import {
   SESSION_SEARCH_SNIPPET_MARK_CLOSE,
@@ -75,8 +75,8 @@ export function sessionSearchSnippet(
 
 // An older index can still serve results while its journal files are being refreshed.
 function visibleSearchRow(row: Record<string, string>): boolean {
-  const text = row.user_text || row.assistant_text
-  return !text || visibleBotText(text) !== ''
+  const role = row.user_text ? 'user' : 'assistant'
+  return !isInternalJournalMessage({ role }, row.user_text || row.assistant_text || '')
 }
 
 function isSnippetRow(value: unknown): value is Record<string, string> {

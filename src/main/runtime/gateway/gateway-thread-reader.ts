@@ -3,6 +3,7 @@ import type {
   AgentSessionHistoryPage,
   AgentSessionHistoryResult
 } from '../../../shared/agent-session/agent-session-wire'
+import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
 import { GATEWAY_THREAD_TEXT_LIMIT } from '../../../shared/gateway/gateway-network-v1'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { sanitizeStepLabel } from '../../bots/shared-groups/step-label-sanitizer'
@@ -39,6 +40,11 @@ export type GatewayThread = {
   activeTurn?: { itemId: string; startedAt: number; stepLabel?: string }
   activityVersion: 1
   messages: GatewayThreadMessage[]
+  /** Whether the journal holds entries before this page. Messages cannot tell: most entries are
+   *  tool calls, which are not listed. */
+  hasOlderHistory?: boolean
+  /** Where a `before` history read continues from; absent when the page is empty. */
+  oldestHistoryCursor?: AgentJournalCursor
   queuedMessages?: GatewayThreadQueuedMessage[]
   queuePaused?: boolean
   fence?: number
@@ -174,6 +180,8 @@ export async function readGatewayThread(
     ...(activeTurn ? { activeTurn } : {}),
     activityVersion: 1,
     messages: visibleThreadRows(page.items, latest),
+    hasOlderHistory: page.hasOlder,
+    ...(page.window.oldest ? { oldestHistoryCursor: page.window.oldest } : {}),
     ...threadQueue(page),
     ...(page.fence !== undefined && page.fence > 0 ? { fence: page.fence } : {})
   }
