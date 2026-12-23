@@ -3,7 +3,7 @@ import { createConversationClickQueue } from './conversation-click-queue'
 import { countBotReplies, botReplyReceiptKey } from '../../../../shared/bots/bot-unread-replies'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { conversationUnreadTotal } from './message-counts'
+import { conversationUnreadTargets, sumUnreadTargets } from './message-counts'
 import { UnreadMessagePill } from './UnreadMessagePill'
 import { unreadMessageLabel } from '../../../../shared/notifications/unread-messages'
 import { createConversationNotices, openConversationNotice } from './conversation-notifications'
@@ -98,10 +98,15 @@ function snapshot(seq: number, unread = 1, muted = false): ChatSnapshot {
 afterEach(cleanup)
 
 it('sums server counts once, deduplicates turns across retries and clears receipts', () => {
-  const peers = new Set([peer.id])
-  expect(conversationUnreadTotal({ status: 'off' }, peers)).toBe(0)
-  expect(conversationUnreadTotal(snapshot(5), peers)).toBe(4)
-  expect(conversationUnreadTotal(snapshot(5, 0), peers)).toBe(3)
+  const targets = (chat: ChatSnapshot, contactIds = [peer.id]) =>
+    chat.status === 'ready' ? conversationUnreadTargets(chat, contactIds) : []
+  expect(targets(snapshot(5)).map(({ kind, count }) => [kind, count])).toEqual([
+    ['person', 1],
+    ['group', 3]
+  ])
+  expect(sumUnreadTargets(targets(snapshot(5, 0)))).toBe(3)
+  // Someone who is no longer a contact has no row in People, so their messages can't be opened from it.
+  expect(sumUnreadTargets(targets(snapshot(5), []))).toBe(3)
   const turn = (at: number) => ({
     chatId: 'thread',
     turnDone: { paneKey: 'pane', at },

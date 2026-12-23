@@ -1,8 +1,6 @@
 // "Reveal current" for the Bots and Groups sections: unfold the path to the row, then scroll it into view
 // and flash it once the deepest row it can reach has mounted.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import {
   SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT,
@@ -12,16 +10,17 @@ import { revealElementInScrollContainer } from '@/components/sidebar/worktree-li
 import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-target-state'
 import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import {
-  botWorkerLineRowKey,
   sidebarRevealTargetKey,
   type SidebarBotsRevealTarget
 } from '../../../../shared/sidebar-list/sidebar-reveal-target'
 import { findBotsRevealElement, wantedDepth } from './bots-sidebar-reveal-dom'
+import { beginRevealedLineRename } from './bots-sidebar-reveal-rename'
 import { startBotsRevealGlow, type BotsRevealGlow } from './bots-sidebar-reveal-glow'
 import type { BotsRevealContextValue, BotsRevealRequest } from './bots-sidebar-reveal-context'
 import { seekDistantBotSidebarRow } from './bot-sidebar-virtual-scroll'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { unfoldBotsSidebarPath } from './reveal-bot-sidebar-row'
+import { useTakeUnreadBotChatReveal } from './unread-bot-chat-reveal'
 
 /** Long enough for a paired server's chat read; past it, the bot row stands as the reveal. */
 export const BOTS_REVEAL_MAX_WAIT_MS = 10_000
@@ -82,22 +81,8 @@ export function useBotsSidebarReveal(
       const { request: finished, revealedDepth } = entry
       stop(entry)
       setRequest((current) => (current?.nonce === finished.nonce ? null : current))
-      if (!finished.beginRename) {
-        return
-      }
-      if (finished.target.worker && revealedDepth === 3) {
-        const { worker } = finished.target
-        useAppStore.getState().setRenamingWorktreeId({
-          worktreeId: worker.id,
-          rowKey: botWorkerLineRowKey(worker.identity)
-        })
-      } else {
-        toast.info(
-          translate(
-            'sidebar.revealCurrent.renameUnlisted',
-            'This workspace isn’t listed in the sidebar right now, so it can’t be renamed there.'
-          )
-        )
+      if (finished.beginRename) {
+        beginRevealedLineRename(finished.target, revealedDepth === 3)
       }
     },
     [stop]
@@ -145,7 +130,8 @@ export function useBotsSidebarReveal(
           return
         }
       }
-      if (entry.revealedDepth > 0 || entry.request.scrollOnly) {
+      // An unread chat's row can take a read to list, so its bot's row stands in until it does.
+      if (entry.revealedDepth > 0 || (entry.request.scrollOnly && !entry.request.expandChat)) {
         return
       }
       const revealRow = (): void => {
@@ -201,7 +187,8 @@ export function useBotsSidebarReveal(
     (
       target: SidebarBotsRevealTarget,
       detail?: ScrollToCurrentWorkspaceRevealRequestDetail,
-      scrollOnly = false
+      scrollOnly = false,
+      expandChat = false
     ) => {
       const wanted = wantedDepth(target)
       stop(live.current)
@@ -209,6 +196,7 @@ export function useBotsSidebarReveal(
         target,
         nonce: ++nonceRef.current,
         scrollOnly,
+        expandChat,
         beginRename:
           (detail as { beginRename?: boolean } | undefined)?.beginRename === true &&
           target.worker !== undefined
@@ -240,6 +228,15 @@ export function useBotsSidebarReveal(
     },
     [startReveal]
   )
+
+  const revealUnread = useCallback(
+    (target: SidebarBotsRevealTarget): void => {
+      beforeRevealRef.current()
+      startReveal(target, undefined, true, true)
+    },
+    [startReveal]
+  )
+  useTakeUnreadBotChatReveal(kind === 'bot', revealUnread)
 
   useEffect(() => {
     const onRequest = (event: Event): void => {

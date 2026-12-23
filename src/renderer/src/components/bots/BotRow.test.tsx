@@ -9,7 +9,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../../shared/bots/chief-of-staff-policy'
 import { BotRow } from './BotRow'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
-import { useMessageCounts } from '@/attention/unread/message-counts'
+import { resetMessageCountsForTests, useMessageCounts } from '@/attention/unread/message-counts'
 
 vi.mock('./team-share/BotTeamShareDialogHost', () => ({
   BotTeamShareDialogHost: ({ bot }: { bot: Bot }) => <div role="dialog">{bot.id}</div>
@@ -319,7 +319,7 @@ describe('BotRow picture and narrow-sidebar relief', () => {
   }
 
   afterEach(() => {
-    useMessageCounts.setState({ rows: new Map(), messages: new Map() })
+    resetMessageCountsForTests()
   })
 
   function renderBot(target: Bot, withFold = false, needsYou = 0): HTMLElement {
@@ -359,8 +359,7 @@ describe('BotRow picture and narrow-sidebar relief', () => {
 
   it('draws the exact unread count in the trailing slot and leaves the avatar clean', () => {
     useMessageCounts.setState({
-      rows: new Map([[botSidebarEntryKey(bot), 128]]),
-      messages: new Map()
+      rows: new Map([[botSidebarEntryKey(bot), 128]])
     })
     const container = renderBot(bot)
     const badge = container.querySelector('[data-bot-chat-group-activity="unread"]')!
@@ -377,8 +376,7 @@ describe('BotRow picture and narrow-sidebar relief', () => {
       container.querySelector<HTMLElement>('[data-worktree-card-surface]')!
     const read = rowOf(renderBot(bot))
     useMessageCounts.setState({
-      rows: new Map([[botSidebarEntryKey(bot), 3]]),
-      messages: new Map()
+      rows: new Map([[botSidebarEntryKey(bot), 3]])
     })
     const unread = rowOf(renderBot(bot))
     expect(unread.querySelector('[data-bot-chat-group-activity="unread"]')?.textContent).toBe('3')

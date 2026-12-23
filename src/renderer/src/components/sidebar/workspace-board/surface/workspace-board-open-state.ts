@@ -21,6 +21,8 @@ function subscribe(listener: () => void): () => void {
 
 const getOpen = (): boolean => open
 
+export const isWorkspaceBoardOpen = getOpen
+
 export function useWorkspaceBoardOpenState(): boolean {
   return useSyncExternalStore(subscribe, getOpen, getOpen)
 }

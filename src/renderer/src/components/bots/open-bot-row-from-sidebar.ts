@@ -179,7 +179,7 @@ function readRunningBotSidebarChats(options: BotRowOpen): BotChatTreeChat[] {
     .map(({ chat }) => chat)
 }
 
-function isChatInFront(bot: Bot, chat: BotChatTreeChat): boolean {
+export function isBotChatInFront(bot: Bot, chat: BotChatTreeChat): boolean {
   const state = useAppStore.getState()
   const active = state.activeWorkspaceKey ?? state.activeWorktreeId
   if (state.activeView !== 'terminal' || !active) {
@@ -220,12 +220,22 @@ export function openBotRowFromSidebar(options: BotRowOpen): void {
     chatFromSession(bot.chatSessionId ?? '', 'home')
   const cycle =
     running.length === 1 ? running : [home, ...running.filter((chat) => chat.origin !== 'home')]
-  const index = cycle.length === 1 ? -1 : cycle.findIndex((chat) => isChatInFront(bot, chat))
+  const index = cycle.length === 1 ? -1 : cycle.findIndex((chat) => isBotChatInFront(bot, chat))
   const target = cycle[(index + 1) % cycle.length]!
+  openBotSidebarChat(bot, target, onOpened, revealChat)
+}
+
+/** Opens one of the bot's listed chats, as its own row does; the one in front goes to its newest output. */
+export function openBotSidebarChat(
+  bot: Bot,
+  target: BotChatTreeChat,
+  onOpened: () => void,
+  revealChat?: (chat: BotChatTreeChat) => void
+): void {
   const current = beginBotSidebarOpen()
   endTeammateView(folderWorkspaceKey(bot.folderWorkspaceId), 'agent-row')
-  revealChat(target)
-  if (target.origin === 'home') {
+  revealChat?.(target)
+  if (target.origin === 'home' && target.formerHomeAt === undefined) {
     void openBotHomeTab(bot, { current }).then((opened) => {
       if (opened && current()) {
         onOpened()
@@ -233,12 +243,12 @@ export function openBotRowFromSidebar(options: BotRowOpen): void {
     })
     return
   }
-  if (target.run) {
+  if (target.run || target.formerHomeAt !== undefined) {
     openWorkspaceChatRow(bot, target)
   } else {
     const shown = selectFrontTab(useAppStore.getState())
     const sessionId =
-      isChatInFront(bot, target) && shown?.entityId === target.liveSessionId
+      isBotChatInFront(bot, target) && shown?.entityId === target.liveSessionId
         ? target.liveSessionId
         : target.chatId
     openBotSession(bot, sessionId ?? target.chatId)

@@ -20,11 +20,6 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeStatus } from '../../../../shared/worktree/row-display/worktree-status-rollup'
 import { botStatusNeedsAttention } from '../../../../shared/bots/bot-collapsed-preview'
 import {
-  arrangeBotSidebarEntries,
-  withoutSharedBots
-} from '../../../../shared/bots/bot-sidebar-view'
-import { filterBotSidebarEntriesByHost } from '../../../../shared/bots/bot-sidebar-host-filter'
-import {
   isSharedBotHost,
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
@@ -32,9 +27,7 @@ import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entrie
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { isBotPinned, isLegacyBotGroupPinned } from '@/components/sidebar/sidebar-pin-sorting'
-import { isBotPinnedAtTop } from '../../../../shared/bots/chief-of-staff-policy'
-import { partitionPinnedFirst } from '../../../../shared/sidebar-pins'
+import { listBotSidebarEntries, pinBotSidebarEntries } from './bot-sidebar-listing'
 
 export type BotHomeWorkersEntry = {
   own: WorktreeStatus
@@ -109,17 +102,11 @@ export function useBotSidebarArrangement<E extends Entry>(
     readsActivity ? s.folderActivityStamps : NO_ACTIVITY_STAMPS
   )
   const activityStamps = { worktreeActivityStamps, folderActivityStamps }
-  const ranked = arrangeBotSidebarEntries(
-    withoutSharedBots(
-      filterBotSidebarEntriesByHost(
-        entries.map((entry: Entry, index) => ({ ...entry, index })),
-        visibleHostIds,
-        isShared
-      ),
-      view,
-      (entry) => entry.kind === 'bot' && isShared(entry.bot.hostId)
-    ),
+  const ranked = listBotSidebarEntries(
+    entries.map((entry: Entry, index) => ({ ...entry, index })),
     view,
+    visibleHostIds,
+    isShared,
     ({ index, ...entry }) => {
       const { own, workers, workerStatuses } = homeWorkers[index]!
       return {
@@ -146,14 +133,6 @@ export function useBotSidebarArrangement<E extends Entry>(
   return useMemo(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
     const ordered = shownIds.flatMap((id) => byId.get(id) ?? [])
-    const withUserPins = partitionPinnedFirst(ordered, (entry) =>
-      entry.kind === 'bot'
-        ? isBotPinned(pinnedBotIds, entry.bot)
-        : isLegacyBotGroupPinned(pinnedGroupIds, entry.group)
-    )
-    return partitionPinnedFirst(
-      withUserPins,
-      (entry) => entry.kind === 'bot' && isBotPinnedAtTop(entry.bot)
-    )
+    return pinBotSidebarEntries(ordered, pinnedBotIds, pinnedGroupIds)
   }, [entries, shownIds, pinnedBotIds, pinnedGroupIds])
 }

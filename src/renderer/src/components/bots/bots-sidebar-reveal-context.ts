@@ -7,6 +7,8 @@ export type BotsRevealRequest = {
   nonce: number
   beginRename: boolean
   scrollOnly?: boolean
+  /** Unfolds whatever hides the chat's row (a filter, its group, Home's history), then scrolls to it. */
+  expandChat?: boolean
 }
 
 export type BotsRevealContextValue = {

@@ -1,4 +1,3 @@
-import { countBotReplies } from '../../../../shared/bots/bot-unread-replies'
 import { useConversationNotifications } from './conversation-notifications'
 import { useLayoutEffect, useMemo } from 'react'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
@@ -12,10 +11,24 @@ import { useListening } from '@/components/listening/listening-store'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { useShallow } from 'zustand/react/shallow'
+import { sortContactsWithPins, sortPinnedFirst } from '@/components/sidebar/sidebar-pin-sorting'
+import { listBotSidebarEntries, pinBotSidebarEntries } from '@/components/bots/bot-sidebar-listing'
+import { useBotHostOffline } from '@/lib/bot-host-views'
 import {
-  conversationUnreadTotal,
+  isSharedBotHost,
+  useSharedBotHosts
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { useIntlLocale } from '@/i18n/use-translate'
+import { botUnreadTargets } from './bot-unread-targets'
+import {
+  CONVERSATION_TARGETS,
+  conversationUnreadTargets,
   publishMessageCount,
-  publishUnreadMessages
+  publishUnreadTargetOrder,
+  publishUnreadTargets,
+  sumUnreadTargets,
+  type UnreadChatTarget
 } from './message-counts'
 
 /** A sidebar row's pill. */
@@ -26,12 +39,54 @@ function usePublishCount(key: string, count: number): void {
   useLayoutEffect(() => () => publishMessageCount(key, 0), [key])
 }
 
-/** Unread conversations from one source, which the Dock and menu bar add to unread Activity. */
-function usePublishMessages(source: string, count: number): void {
+/** One source's unread conversations: the Chats badge, the Dock, and where the Chats icon jumps. */
+function usePublishTargets(source: string, targets: readonly UnreadChatTarget[]): void {
   useLayoutEffect(() => {
-    publishUnreadMessages(source, count)
-  }, [source, count])
-  useLayoutEffect(() => () => publishUnreadMessages(source, 0), [source])
+    publishUnreadTargets(source, targets)
+  }, [source, targets])
+  useLayoutEffect(() => () => publishUnreadTargets(source, []), [source])
+}
+
+const NO_TARGETS: readonly UnreadChatTarget[] = []
+const NOTHING_UNHEARD: Readonly<Record<string, number>> = {}
+
+// Its own component, so a message arriving re-renders no bot's count.
+function ConversationTargets(): null {
+  const { snapshot } = usePeople()
+  const locale = useIntlLocale()
+  const pinnedContactIds = useAppStore((s) => s.pinnedContactIds)
+  const pinnedGroupIds = useAppStore((s) => s.pinnedGroupIds)
+  const { accountId, conversationsByPeer, groups } = useChatStoreSelection((chat) => ({
+    accountId: chat.status === 'ready' ? chat.accountId : null,
+    conversationsByPeer: chat.status === 'ready' ? chat.conversationsByPeer : undefined,
+    groups: chat.status === 'ready' ? chat.groups : undefined
+  }))
+  const people = snapshot.kind === 'ready' ? snapshot : null
+  const contactIds = useMemo(
+    () =>
+      people
+        ? sortContactsWithPins(people.contacts, locale, pinnedContactIds).map(({ id }) => id)
+        : [],
+    [people, locale, pinnedContactIds]
+  )
+  // Mid account switch the two reads can disagree; neither account's rows can open the other's chats.
+  const switching = people !== null && accountId !== people.accountId
+  const targets = useMemo(
+    () =>
+      accountId && conversationsByPeer && !switching
+        ? conversationUnreadTargets(
+            {
+              accountId,
+              conversationsByPeer,
+              groups: sortPinnedFirst(groups ?? [], (group) => group.id, pinnedGroupIds)
+            },
+            contactIds
+          )
+        : NO_TARGETS,
+    [accountId, conversationsByPeer, groups, switching, contactIds, pinnedGroupIds]
+  )
+  usePublishTargets(CONVERSATION_TARGETS, targets)
+  return null
 }
 
 // Subscribe outside virtual rows so folding a section cannot drop its unread count.
@@ -45,32 +100,38 @@ function BotCount({
   sharedSessions: ReadonlySet<string>
 }): null {
   const { chats, receipts } = useBotChatTree(bot)
-  const unheard = useListening((s) =>
-    bot.hostId === 'local'
-      ? Object.values(s.threads).reduce(
-          (sum, t) => sum + (t.session.bot.id === bot.id ? t.unread : 0),
-          0
-        )
-      : 0
+  const offline = useBotHostOffline(bot.hostId)
+  const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
+  const unheard = useListening(
+    useShallow((s) =>
+      bot.hostId === 'local'
+        ? Object.fromEntries(
+            Object.values(s.threads).flatMap((thread) =>
+              thread.session.bot.id === bot.id && thread.unread > 0
+                ? [[thread.session.id, thread.unread]]
+                : []
+            )
+          )
+        : NOTHING_UNHEARD
+    )
   )
-  // A bot replying in a shared conversation is already counted by that conversation's cursor.
-  const own = useMemo(
+  const targets = useMemo(
     () =>
-      chats.filter(
-        (chat) =>
-          bot.hostId !== 'local' ||
-          (!sharedSessions.has(chat.chatId) &&
-            !sharedSessions.has(chat.liveSessionId ?? chat.chatId))
-      ),
-    [chats, sharedSessions, bot.hostId]
+      botUnreadTargets({
+        bot,
+        entryKey: row,
+        chats,
+        receipts,
+        pinnedChatIds: new Set(pinnedBotChatIds),
+        offline,
+        sharedSessions,
+        unheard
+      }),
+    [bot, row, chats, receipts, pinnedBotChatIds, offline, sharedSessions, unheard]
   )
-  const count = useMemo(
-    () => countBotReplies(bot.hostId, own, receipts ?? {}),
-    [bot.hostId, own, receipts]
-  )
-  // A bot's own chats are conversations: its row's pill, and the Dock's count with them.
-  usePublishCount(row, count + unheard)
-  usePublishMessages(row, count + unheard)
+  // The row's pill and the badge read the same targets.
+  usePublishCount(row, sumUnreadTargets(targets))
+  usePublishTargets(row, targets)
   return null
 }
 
@@ -98,27 +159,45 @@ function LegacyGroupCount({ group, row }: { group: BotGroup; row: string }): nul
   return null
 }
 
+/** The sidebar's bot rows as Bot options and the Hosts filter list them. Hide sleeping leaves none out here:
+ *  an unread bot is awake. Activity orders only the drawn list; the saved order stands in for it. */
+function useListedBotEntries<E extends ReturnType<typeof getHostKeyedBotSidebarEntries>[number]>(
+  entries: readonly E[]
+): E[] {
+  const view = useAppStore((s) => s.botSidebarView)
+  const visibleHostIds = useAppStore((s) => s.botsVisibleHostIds)
+  const pinnedBotIds = useAppStore((s) => s.pinnedBotIds)
+  const pinnedGroupIds = useAppStore((s) => s.pinnedGroupIds)
+  // Read so a share coming or going lists again.
+  const sharedHosts = useSharedBotHosts()
+  return useMemo(
+    () =>
+      pinBotSidebarEntries(
+        listBotSidebarEntries(
+          entries,
+          { ...view, sortBy: view.sortBy === 'name' ? 'name' : 'manual' },
+          visibleHostIds,
+          (hostId) => sharedHosts.length > 0 && isSharedBotHost(hostId),
+          () => ({ asleep: false, needsYou: false, activityAt: 0 })
+        ),
+        pinnedBotIds,
+        pinnedGroupIds
+      ),
+    [entries, view, visibleHostIds, sharedHosts, pinnedBotIds, pinnedGroupIds]
+  )
+}
+
 /**
- * Publishes each bot row's and legacy group row's unread count for the sidebar's pills, and the unread
- * conversations (DM and group cursors, bots' own chats) the Dock and menu bar add to unread Activity. The
- * Chat rail shows the message total even while the Chats list is open.
+ * Publishes each bot row's and legacy group row's unread count for the sidebar's pills, and every unread
+ * conversation the sidebar lists (DM and group cursors, bots' own chats): the Chats badge, the count the
+ * Dock and menu bar add to unread Activity, and the conversations a click on the Chats icon goes through.
  */
 export function MessageUnreadSync(): React.JSX.Element {
   useConversationNotifications()
-  const { snapshot } = usePeople()
-  const contacts = useMemo(
-    () => new Set(snapshot.kind === 'ready' ? snapshot.contacts.map((c) => c.id) : []),
-    [snapshot]
-  )
-  const { total, groups, sessions } = useChatStoreSelection((chat) => ({
-    total:
-      chat.status === 'ready' && snapshot.kind === 'ready' && chat.accountId !== snapshot.accountId
-        ? 0
-        : conversationUnreadTotal(chat, contacts),
+  const { groups, sessions } = useChatStoreSelection((chat) => ({
     sessions: chat.status === 'ready' ? chat.botSessionIdsByConversation : undefined,
     groups: chat.status === 'ready' ? chat.groups : undefined
   }))
-  usePublishMessages('conversations', total)
   const bots = useBots()
   const legacy = useBotGroups()
   const sharedSessions = useMemo(() => {
@@ -146,9 +225,14 @@ export function MessageUnreadSync(): React.JSX.Element {
       homes
     )
   }, [bots, legacy, homes, groups])
+  const listed = useListedBotEntries(entries)
+  useLayoutEffect(() => {
+    publishUnreadTargetOrder([CONVERSATION_TARGETS, ...listed.map(({ id }) => id)])
+  }, [listed])
   return (
     <>
-      {entries.map((entry) =>
+      <ConversationTargets />
+      {listed.map((entry) =>
         entry.kind === 'bot' ? (
           <BotCount sharedSessions={sharedSessions} key={entry.id} row={entry.id} bot={entry.bot} />
         ) : (

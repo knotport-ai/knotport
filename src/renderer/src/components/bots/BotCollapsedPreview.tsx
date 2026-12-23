@@ -23,6 +23,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { extractPinnedVirtualRange } from '@/lib/list-interaction/pinned-virtual-range'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { useMessageCounts } from '@/attention/unread/message-counts'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { BotAvatar } from './BotAvatar'
@@ -62,6 +63,14 @@ export function useBotPreviewFacts(
     readItemsAttention
   )
   const itemsAttention = useMemo(() => new Set(itemAttentionKeys.split('\n')), [itemAttentionKeys])
+  // Home's flag alone misses a reply in a side chat, which the row's pill and the Chats badge count.
+  const unreadKeys = useMessageCounts((s) =>
+    rows
+      .map(({ bot }) => botSidebarEntryKey(bot))
+      .filter((key) => (s.rows.get(key) ?? 0) > 0)
+      .join('\n')
+  )
+  const chatsUnread = useMemo(() => new Set(unreadKeys.split('\n')), [unreadKeys])
   return useMemo(
     () =>
       rows.map(({ bot, home }) => {
@@ -69,7 +78,7 @@ export function useBotPreviewFacts(
         const facts = botPreviewFacts({
           own: entry?.own ?? 'inactive',
           workspaces: entry?.workerStatuses ?? EMPTY_WORKER_STATUSES,
-          homeUnread: home.isUnread,
+          homeUnread: home.isUnread || chatsUnread.has(botSidebarEntryKey(bot)),
           paused: bot.paused
         })
         return {
@@ -79,7 +88,7 @@ export function useBotPreviewFacts(
           attention: facts.attention || itemsAttention.has(botSidebarEntryKey(bot))
         }
       }),
-    [rows, homeWorkersByHostIdentity, itemsAttention]
+    [rows, homeWorkersByHostIdentity, itemsAttention, chatsUnread]
   )
 }
 

@@ -9,14 +9,19 @@ import {
   publishActivityUnreadProjection,
   resetActivityUnreadProjectionForTest
 } from '@/components/activity/inbox/activity-unread-projection'
-import { publishMessageCount, publishUnreadMessages, useMessageCounts } from './message-counts'
+import {
+  publishMessageCount,
+  publishUnreadTargets,
+  resetMessageCountsForTests
+} from './message-counts'
+import { unreadTargetsOf } from './unread-target-fixture'
 import { UnreadDockBadgeSync } from './UnreadDockBadgeSync'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   resetActivityUnreadProjectionForTest()
-  useMessageCounts.setState({ rows: new Map(), messages: new Map() })
+  resetMessageCountsForTests()
   useAppStore.setState({ settings: null })
 })
 
@@ -33,14 +38,14 @@ it('sends unread Activity plus unread conversations independently of the Dock op
   act(() => publishActivityUnreadProjection(projectionOf(6)))
   expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(6, false)
   act(() => {
-    publishUnreadMessages('conversations', 4)
-    publishUnreadMessages('local/bot', 2)
+    publishUnreadTargets('conversations', unreadTargetsOf(4))
+    publishUnreadTargets('local/bot', unreadTargetsOf(2))
   })
   expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(12, false)
   const calls = setUnreadDockBadgeCount.mock.calls.length
   act(() => {
     publishActivityUnreadProjection(projectionOf(6))
-    publishUnreadMessages('local/bot', 2)
+    publishUnreadTargets('local/bot', unreadTargetsOf(2))
     window.dispatchEvent(new Event('focus'))
   })
   expect(setUnreadDockBadgeCount).toHaveBeenCalledTimes(calls)
@@ -53,8 +58,8 @@ it('sends unread Activity plus unread conversations independently of the Dock op
   act(() => publishActivityUnreadProjection(projectionOf(0)))
   expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(6, true)
   act(() => {
-    publishUnreadMessages('conversations', 0)
-    publishUnreadMessages('local/bot', 0)
+    publishUnreadTargets('conversations', unreadTargetsOf(0))
+    publishUnreadTargets('local/bot', unreadTargetsOf(0))
   })
   expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(0, true)
 })
