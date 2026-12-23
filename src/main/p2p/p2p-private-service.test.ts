@@ -17,6 +17,7 @@ import {
 } from '../../shared/p2p/p2p-wire'
 import { chunkFileBytes, P2pFileAssembler, type CompletedPrivateFile } from './p2p-file-transfer'
 import { HttpP2pKeyDirectoryClient } from './p2p-key-directory-client'
+import { P2pPeerIdentityKeys } from './p2p-peer-identity-keys'
 import { P2pKeyChangedError, P2pPrivateService } from './p2p-private-service'
 import { rawWsDataToBuffer } from './p2p-relay-wire'
 import { createP2pSecretSealer } from './p2p-secret-seal'
@@ -426,7 +427,7 @@ describe('P2pPrivateService persistence, offline outbox, file transfer, and zero
               )
               return
             }
-            boundRouteId = deriveRouteId(ep)
+            boundRouteId = deriveRouteId(ep, pub)
             routes.set(boundRouteId, socket)
             socket.send(
               encodeRelayControlFrame({
@@ -519,13 +520,15 @@ describe('P2pPrivateService persistence, offline outbox, file transfer, and zero
       relayUrl,
       localEndpointId: aliceId.endpointId,
       identityEd25519PubBase64: aliceId.identityEd25519Pub,
-      identityEd25519Priv: decodeBase64Key(aliceId.secrets.identityEd25519PrivBase64, 'Alice priv')
+      identityEd25519Priv: decodeBase64Key(aliceId.secrets.identityEd25519PrivBase64, 'Alice priv'),
+      peerKeys: new P2pPeerIdentityKeys(aliceStore, keyDir)
     })
     const bobWs = new WssStatelessRelayChannel({
       relayUrl,
       localEndpointId: bobId.endpointId,
       identityEd25519PubBase64: bobId.identityEd25519Pub,
-      identityEd25519Priv: decodeBase64Key(bobId.secrets.identityEd25519PrivBase64, 'Bob priv')
+      identityEd25519Priv: decodeBase64Key(bobId.secrets.identityEd25519PrivBase64, 'Bob priv'),
+      peerKeys: new P2pPeerIdentityKeys(bobStore, keyDir)
     })
     await aliceWs.connect()
     await bobWs.connect()

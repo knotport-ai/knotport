@@ -17,6 +17,7 @@ import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-deskto
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { resolveCommitMessageSettings } from '../text-generation/commit-message-text-generation'
 import { HttpP2pKeyDirectoryClient, type P2pKeyDirectoryClient } from './p2p-key-directory-client'
+import { P2pPeerIdentityKeys } from './p2p-peer-identity-keys'
 import { P2pPrivateBotRunner, type P2pPrivateBotRunnerDeps } from './p2p-private-bot-runner'
 import { P2pPrivateService } from './p2p-private-service'
 import { P2pStoreDb } from './p2p-store-db'
@@ -286,11 +287,10 @@ export async function connectP2pForAccount(
       identityEd25519Priv: new Uint8Array(
         Buffer.from(identity.secrets.identityEd25519PrivBase64, 'base64')
       ),
+      peerKeys: new P2pPeerIdentityKeys(store, keyDirectory),
       autoReconnect: true
     })
-    relay.onConnected(() => {
-      ensurePublished()
-    })
+    relay.onConnected(ensurePublished)
     activeRelayChannel = relay
     transportMux.registerChannel(relay)
     void relay.connect().catch((err) => {

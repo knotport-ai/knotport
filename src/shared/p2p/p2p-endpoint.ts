@@ -20,7 +20,7 @@ function isP2pEndpointKind(value: string): value is P2pEndpointKind {
 }
 
 const SEGMENT_RE = /^[A-Za-z0-9._-]{1,128}$/
-const ROUTE_DOMAIN_PREFIX = 'knotport-p2p-route/v1\0'
+const ROUTE_DOMAIN_PREFIX = 'knotport-p2p-route/v2\0'
 
 export function formatP2pEndpointId(
   kind: P2pEndpointKind,
@@ -89,19 +89,32 @@ export function isValidP2pEndpointId(raw: string): raw is P2pEndpointId {
 }
 
 /**
- * Derives an opaque 32-byte route identifier for stateless relay forwarding,
- * matching `knotport-server`'s `SHA-256(b"knotport-p2p-route/v1\0" || canonical_endpoint_id)`.
+ * Derives an opaque 32-byte route identifier for stateless relay forwarding, bound to the
+ * endpoint's Ed25519 identity key. Matches `knotport-server`'s `derive_route_id`:
+ * `SHA-256(b"knotport-p2p-route/v2\0" || canonical_endpoint_id || b"\0" || identity_ed25519_pub)`.
  */
-export function deriveRouteIdBytes(endpointId: string): Uint8Array {
+export function deriveRouteIdBytes(endpointId: string, identityEd25519Pub: Uint8Array): Uint8Array {
+  if (identityEd25519Pub.length !== 32) {
+    throw new Error(
+      `Expected 32-byte Ed25519 public key for route ID, got ${identityEd25519Pub.length}`
+    )
+  }
   const { canonical } = parseP2pEndpointId(endpointId)
-  return new Uint8Array(createHash('sha256').update(ROUTE_DOMAIN_PREFIX).update(canonical).digest())
+  return new Uint8Array(
+    createHash('sha256')
+      .update(ROUTE_DOMAIN_PREFIX)
+      .update(canonical)
+      .update('\0')
+      .update(identityEd25519Pub)
+      .digest()
+  )
 }
 
 /**
  * Derives the lowercase 64-char hex route identifier for stateless relay forwarding.
  */
-export function deriveRouteId(endpointId: string): string {
-  return Buffer.from(deriveRouteIdBytes(endpointId)).toString('hex')
+export function deriveRouteId(endpointId: string, identityEd25519Pub: Uint8Array): string {
+  return Buffer.from(deriveRouteIdBytes(endpointId, identityEd25519Pub)).toString('hex')
 }
 
 /**

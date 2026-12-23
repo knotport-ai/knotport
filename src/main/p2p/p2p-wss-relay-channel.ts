@@ -1,6 +1,6 @@
 import WebSocket from 'ws'
+import { decodeBase64Key } from '../../shared/p2p/p2p-crypto'
 import {
-  deriveRouteId,
   deriveRouteIdBytes,
   parseP2pEndpointId,
   type P2pEndpointId
@@ -18,6 +18,7 @@ import {
   type PendingSendResult,
   type WssRelayClientOptions
 } from './p2p-relay-wire'
+import { P2pRelayPeerRoutes } from './p2p-relay-peer-routes'
 import { P2pTransportError, type P2pTransportChannel } from './p2p-transport-mux'
 
 export {
@@ -43,13 +44,17 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
   private peerStatusHandler?: (peerId: P2pEndpointId, online: boolean) => void
   private connectedHandler?: () => void
   private readonly pendingSends: PendingSendEntry[] = []
-  private readonly routeToEndpoint = new Map<string, P2pEndpointId>()
-  private readonly peerOnlineByRoute = new Map<string, boolean>()
-  private readonly pendingPeerChecks = new Map<string, ((online: boolean) => void)[]>()
+  private readonly routes: P2pRelayPeerRoutes
 
   constructor(options: WssRelayClientOptions) {
     this.options = options
-    this.localRouteIdBytes = deriveRouteIdBytes(options.localEndpointId)
+    this.localRouteIdBytes = deriveRouteIdBytes(
+      options.localEndpointId,
+      decodeBase64Key(options.identityEd25519PubBase64, 'Local Ed25519 key')
+    )
+    this.routes = new P2pRelayPeerRoutes(options.peerKeys, (peerId, online) =>
+      this.peerStatusHandler?.(peerId, online)
+    )
   }
 
   onConnected(handler: () => void): void {
@@ -86,7 +91,8 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
     data: WebSocket.RawData,
     settle: (err?: Error) => void
   ): void {
-    const frame = decodeRelayFrame(rawWsDataToBuffer(data))
+    // Frames can still arrive while the socket finishes closing.
+    const frame = this.closed ? null : decodeRelayFrame(rawWsDataToBuffer(data))
     if (!frame) {
       return
     }
@@ -99,8 +105,12 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
       if (msg.type === 'auth_ok') {
         this.authenticated = true
         settle()
-        for (const routeHex of this.routeToEndpoint.keys()) {
-          ws.send(encodeRelayControlFrame({ type: 'check_peer', to_route_id: routeHex }))
+        if (msg.route_id !== Buffer.from(this.localRouteIdBytes).toString('hex')) {
+          // Peers derive our route the same way, so they would see us as offline.
+          console.warn('[p2p-relay] The relay registered this device under an unexpected route')
+        }
+        for (const peerId of this.routes.watched) {
+          void this.watchPeer(peerId)
         }
         this.connectedHandler?.()
         return
@@ -114,7 +124,11 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
     }
     const env = tryParseRelayEnvelope(frame.payload)
     if (env) {
-      this.updatePresence(deriveRouteId(env.senderEndpointId), true, env.senderEndpointId)
+      // The relay stamps the sender's authenticated route; the envelope's sender is only a claim.
+      if (this.routes.known(env.senderEndpointId) === frame.fromRouteIdHex) {
+        this.routes.track(frame.fromRouteIdHex, env.senderEndpointId)
+        this.routes.setOnline(frame.fromRouteIdHex, true)
+      }
       this.envelopeHandler?.(env, 'stateless_relay')
     }
   }
@@ -126,32 +140,24 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
     while (this.pendingSends.length > 0) {
       settlePendingSend(this.pendingSends.shift(), { delivered: false, reason: 'UNREACHABLE' })
     }
-    for (const waiters of this.pendingPeerChecks.values()) {
-      for (const fn of waiters) {
-        fn(false)
-      }
-    }
-    this.pendingPeerChecks.clear()
+    this.routes.settleAllChecks(false)
     if (wasAuth) {
-      for (const [routeHex, ep] of this.routeToEndpoint) {
-        this.updatePresence(routeHex, false, ep)
-      }
+      this.routes.setAllOffline()
     }
     if (!this.closed && this.options.autoReconnect) {
       this.scheduleReconnect()
     }
   }
 
-  private updatePresence(routeHex: string, online: boolean, ep?: P2pEndpointId): void {
-    if (ep) {
-      this.routeToEndpoint.set(routeHex, ep)
+  /** Subscribes to a peer's presence; the relay replies with its current status. */
+  private async watchPeer(peerId: P2pEndpointId): Promise<string | null> {
+    const routeHex = await this.routes.resolve(peerId)
+    if (!routeHex || !this.isConnected()) {
+      return null
     }
-    const prev = this.peerOnlineByRoute.get(routeHex)
-    this.peerOnlineByRoute.set(routeHex, online)
-    const target = ep ?? this.routeToEndpoint.get(routeHex)
-    if (target && prev !== online) {
-      this.peerStatusHandler?.(target, online)
-    }
+    this.routes.track(routeHex, peerId)
+    this.ws?.send(encodeRelayControlFrame({ type: 'check_peer', to_route_id: routeHex }))
+    return routeHex
   }
 
   private scheduleReconnect(): void {
@@ -174,18 +180,16 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
   private handleControlMessage(msg: Record<string, unknown>): void {
     if (msg.type === 'peer_status' && typeof msg.to_route_id === 'string') {
       const online = msg.online === true
-      this.updatePresence(msg.to_route_id, online)
-      const waiters = this.pendingPeerChecks.get(msg.to_route_id)
-      this.pendingPeerChecks.delete(msg.to_route_id)
-      waiters?.forEach((fn) => fn(online))
-      const ep = this.routeToEndpoint.get(msg.to_route_id)
+      this.routes.setOnline(msg.to_route_id, online)
+      this.routes.settleChecks(msg.to_route_id, online)
+      const ep = this.routes.endpointOf(msg.to_route_id)
       if (online && ep) {
         this.peerOnlineHandler?.(ep)
       }
       return
     }
     if (msg.type === 'peer_offline' && typeof msg.to_route_id === 'string') {
-      this.updatePresence(msg.to_route_id, false)
+      this.routes.setOnline(msg.to_route_id, false)
       settlePendingSend(
         this.pendingSends.find((e) => !e.settled && e.targetRouteHex === msg.to_route_id),
         { delivered: false, reason: 'PEER_OFFLINE' }
@@ -206,7 +210,7 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
     if (msg.type === 'pong') {
       const entry = this.pendingSends.shift()
       if (entry && settlePendingSend(entry, { delivered: true })) {
-        this.updatePresence(entry.targetRouteHex, true)
+        this.routes.setOnline(entry.targetRouteHex, true)
       }
     }
   }
@@ -216,42 +220,24 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
   }
 
   isPeerReachable(peerEndpointId: P2pEndpointId): boolean {
-    return this.isConnected() && this.peerOnlineByRoute.get(deriveRouteId(peerEndpointId)) !== false
+    if (!this.isConnected()) {
+      return false
+    }
+    const routeHex = this.routes.known(peerEndpointId)
+    return routeHex !== null && this.routes.isOnline(routeHex) !== false
   }
 
   async checkPeerOnline(peerEndpointId: P2pEndpointId): Promise<boolean | null> {
     const canonical = parseP2pEndpointId(peerEndpointId).canonical
-    const routeHex = deriveRouteId(canonical)
-    this.routeToEndpoint.set(routeHex, canonical)
-    if (!this.isConnected() || !this.ws) {
+    this.routes.watched.add(canonical)
+    if (!this.isConnected()) {
       return false
     }
-    const ws = this.ws
-    return await new Promise<boolean | null>((resolve) => {
-      let done = false
-      const finish = (v: boolean | null): void => {
-        if (!done) {
-          done = true
-          clearTimeout(timer)
-          resolve(v)
-        }
-      }
-      const onResult = (online: boolean): void => finish(online)
-      const timer = setTimeout(() => {
-        const rest = this.pendingPeerChecks.get(routeHex)?.filter((fn) => fn !== onResult)
-        if (rest && rest.length > 0) {
-          this.pendingPeerChecks.set(routeHex, rest)
-        } else {
-          this.pendingPeerChecks.delete(routeHex)
-        }
-        finish(this.peerOnlineByRoute.get(routeHex) ?? null)
-      }, PEER_CHECK_TIMEOUT_MS)
-      timer.unref?.()
-      const list = this.pendingPeerChecks.get(routeHex) ?? []
-      list.push(onResult)
-      this.pendingPeerChecks.set(routeHex, list)
-      ws.send(encodeRelayControlFrame({ type: 'check_peer', to_route_id: routeHex }))
-    })
+    const routeHex = await this.watchPeer(canonical)
+    if (!routeHex) {
+      return false
+    }
+    return await this.routes.waitForStatus(routeHex, PEER_CHECK_TIMEOUT_MS)
   }
 
   async sendEnvelope(
@@ -259,16 +245,16 @@ export class WssStatelessRelayChannel implements P2pTransportChannel {
     envelope: P2pEncryptedEnvelope
   ): Promise<PendingSendResult> {
     const canonical = parseP2pEndpointId(peerEndpointId).canonical
-    const dstRouteBytes = deriveRouteIdBytes(canonical)
-    const dstRouteHex = Buffer.from(dstRouteBytes).toString('hex')
-    this.routeToEndpoint.set(dstRouteHex, canonical)
-    if (!this.isConnected() || !this.ws) {
+    const route = this.routes.resolve(canonical)
+    const dstRouteHex = typeof route === 'string' ? route : await route
+    if (!dstRouteHex || !this.isConnected() || !this.ws) {
       return { delivered: false, reason: 'UNREACHABLE' }
     }
+    this.routes.track(dstRouteHex, canonical)
     const ws = this.ws
     const dataFrame = encodeRelayDataFrame(
       'message',
-      dstRouteBytes,
+      Buffer.from(dstRouteHex, 'hex'),
       this.localRouteIdBytes,
       Buffer.from(JSON.stringify(envelope), 'utf8')
     )
