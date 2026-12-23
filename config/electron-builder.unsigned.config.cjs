@@ -115,7 +115,14 @@ const nativeEntries = [
   'bin/knotport-terminal-host',
   'bin/knotportd-rs'
 ]
-const fontNotices = ['licenses/fonts/Geist-OFL.txt', 'licenses/fonts/SymbolsNerdFontMono-OFL.txt']
+const fontNotices = [
+  'licenses/fonts/Geist-OFL.txt',
+  'licenses/fonts/SymbolsNerdFontMono-OFL.txt',
+  'licenses/fonts/slop-sans/OFL.txt',
+  'licenses/fonts/slop-sans/EcoGPT-LICENSE.txt',
+  'licenses/fonts/slop-sans/ThirdPartyNotices.txt',
+  'licenses/fonts/inter/OFL.txt'
+]
 const helpers = [
   'knotport-notification-status',
   'knotport-keyboard-layout',

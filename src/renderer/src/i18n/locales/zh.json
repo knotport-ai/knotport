@@ -1849,6 +1849,10 @@
         "title": "渠道",
         "switch": "切换",
         "unvetted": "未经验证的版本可能无法运行；允许降级到旧版。"
+      },
+      "credits": {
+        "title": "致谢",
+        "description": "文档使用 Slop Sans 和 Inter 字体排版，套话标记基于 EcoGPT 的 DualDet-v3-9B"
       }
     },
     "contextConnectors": {
@@ -24618,6 +24622,13 @@
         "refreshFile": "刷新文件",
         "revertFile": "还原文件"
       }
+    },
+    "readingReview": {
+      "label": "文档视图",
+      "reading": "阅读",
+      "review": "审稿",
+      "active": "可能的套话",
+      "hint": "用下划线标出英文里可能的套话"
     }
   },
   "featureTips": {

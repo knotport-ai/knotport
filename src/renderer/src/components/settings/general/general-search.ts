@@ -236,6 +236,13 @@ export const getGeneralUpdateSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('settings.updateDelay.keywordCooldown', 'cooldown'),
       ...translateSearchKeyword('settings.updateDelay.keywordSecurity', 'security')
     ]
+  },
+  {
+    title: translate('settings.about.credits.title', 'Credits'),
+    description: translate(
+      'settings.about.credits.description',
+      'Documents are set in Slop Sans and Inter. Cliché marking is built with DualDet-v3-9B by EcoGPT.'
+    )
   }
 ])
 

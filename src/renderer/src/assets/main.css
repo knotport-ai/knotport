@@ -6,6 +6,7 @@
 @import 'katex/dist/katex.min.css';
 @import './rich-markdown-editor.css';
 @import './markdown-preview.css';
+@import './reading-prose.css';
 @import './terminal.css';
 @import './profile-card.css';
 @import '../components/status-bar/popover/status-popover.css';

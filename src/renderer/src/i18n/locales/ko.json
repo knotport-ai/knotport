@@ -1696,6 +1696,10 @@
         "title": "채널",
         "switch": "전환",
         "unvetted": "검증되지 않은 버전은 정상적으로 작동하지 않을 수 있으며, 다운그레이드도 가능합니다."
+      },
+      "credits": {
+        "title": "크레딧",
+        "description": "문서는 Slop Sans와 Inter 글꼴로 표시됩니다. 상투적 표현 표시는 EcoGPT의 DualDet-v3-9B로 만들어졌습니다."
       }
     },
     "integrations": {
@@ -24061,6 +24065,13 @@
         "refreshFile": "파일 새로 고침",
         "revertFile": "파일 되돌리기"
       }
+    },
+    "readingReview": {
+      "label": "문서 보기",
+      "reading": "읽기",
+      "review": "검토",
+      "active": "상투적 표현 가능성",
+      "hint": "영어 텍스트에서 상투적일 수 있는 표현에 밑줄을 표시합니다"
     }
   },
   "featureTips": {

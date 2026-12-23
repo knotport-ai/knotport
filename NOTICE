@@ -4,3 +4,10 @@ Knotport
 See LICENSE for the MIT license.
 
 Third-party copyright notices and license terms are in resources/licenses/.
+Font license terms are in src/renderer/src/assets/fonts/, and in licenses/fonts/ of
+the packaged app.
+
+Document reading type uses Slop Sans (https://github.com/context-dot-dev/slopsans)
+and Inter (https://rsms.me/inter), both under the SIL Open Font License 1.1.
+Slop Sans's cliche marking is built with DualDet-v3-9B by EcoGPT
+(https://ecogpt.com, https://huggingface.co/ecogpt/dualdet-v3-9b).

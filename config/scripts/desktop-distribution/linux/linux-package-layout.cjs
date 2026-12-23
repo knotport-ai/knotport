@@ -9,7 +9,13 @@ const LINUX_DESKTOP_NAME = 'knotport-ide'
 const LINUX_LICENSES = {
   'src/renderer/src/assets/fonts/Geist-OFL.txt': 'licenses/fonts/Geist-OFL.txt',
   'src/renderer/src/assets/fonts/SymbolsNerdFontMono-OFL.txt':
-    'licenses/fonts/SymbolsNerdFontMono-OFL.txt'
+    'licenses/fonts/SymbolsNerdFontMono-OFL.txt',
+  'src/renderer/src/assets/fonts/slop-sans/OFL.txt': 'licenses/fonts/slop-sans/OFL.txt',
+  'src/renderer/src/assets/fonts/slop-sans/EcoGPT-LICENSE.txt':
+    'licenses/fonts/slop-sans/EcoGPT-LICENSE.txt',
+  'src/renderer/src/assets/fonts/slop-sans/ThirdPartyNotices.txt':
+    'licenses/fonts/slop-sans/ThirdPartyNotices.txt',
+  'src/renderer/src/assets/fonts/inter/OFL.txt': 'licenses/fonts/inter/OFL.txt'
 }
 
 // The same list as unpackedRuntime in config/electron-builder.unsigned.config.cjs, which cannot be

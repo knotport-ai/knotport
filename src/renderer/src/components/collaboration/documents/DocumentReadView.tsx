@@ -5,6 +5,12 @@ import CommentMarkdown, {
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import {
+  readingReviewAttribute,
+  useReadingReviewMode
+} from '@/components/reading-prose/reading-review-mode'
+import { ReadingReviewToggle } from '@/components/reading-prose/ReadingReviewToggle'
+import { remarkNumericTableColumns } from '@/lib/markdown/remark-numeric-table-columns'
 import type { DocumentRevisionPreview } from './DocumentHistory'
 import type { DocumentReplica } from './document-replica'
 import type { DocumentReviewContext } from './document-review'
@@ -12,7 +18,8 @@ import { useDocumentMarkdown } from './use-document-markdown'
 
 /** Images stay as their text, so opening a doc never calls an address someone else wrote. */
 const previewExtension: CommentMarkdownExtension = {
-  remarkPlugins: [],
+  remarkPlugins: [remarkNumericTableColumns],
+  extraFlowSyntaxMarkers: [],
   sanitizeAttributes: {},
   components: { img: ({ alt }) => <span>{alt}</span> }
 }
@@ -56,6 +63,7 @@ export function DocumentRevisionView({
     <div className="flex h-full min-h-0 flex-col" data-document-revision={revision.revisionId}>
       <div className="flex flex-wrap items-center gap-1 px-4 pt-2">
         <span className="me-2 min-w-0 truncate font-medium">{revision.name}</span>
+        <ReadingReviewToggle />
         {canRestore ? (
           <Button
             type="button"
@@ -93,9 +101,14 @@ export function DocumentPreview({
 }
 
 function MarkdownPage({ content }: { content: string }): React.JSX.Element {
+  const reviewMode = useReadingReviewMode()
   return (
-    <div className="h-full min-h-0 flex-1 overflow-auto px-6 py-5 scrollbar-sleek">
+    <div
+      data-review={readingReviewAttribute(reviewMode)}
+      className="reading-prose h-full min-h-0 flex-1 overflow-auto px-6 py-5 text-sm scrollbar-sleek"
+    >
       <CommentMarkdown
+        className="markdown-body"
         variant="document"
         content={content}
         renderMermaid={false}

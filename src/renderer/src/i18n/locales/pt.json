@@ -546,6 +546,13 @@
         "refreshFile": "atualizar arquivo",
         "revertFile": "reverter arquivo"
       }
+    },
+    "readingReview": {
+      "label": "Visualização do documento",
+      "reading": "Leitura",
+      "review": "Revisão",
+      "active": "Possíveis clichês",
+      "hint": "Sublinha possíveis clichês em textos em inglês"
     }
   },
   "notifications": {
@@ -3394,6 +3401,10 @@
         "title": "Canal",
         "switch": "Alternar",
         "unvetted": "Versões não verificadas podem falhar; é possível voltar a uma versão anterior."
+      },
+      "credits": {
+        "title": "Créditos",
+        "description": "Os documentos usam Slop Sans e Inter. A marcação de clichês foi criada com o DualDet-v3-9B da EcoGPT."
       }
     },
     "integrations": {

@@ -1687,6 +1687,10 @@
         "title": "チャンネル",
         "switch": "切り替え",
         "unvetted": "未検証のバージョンは正常に動作しない場合があります。ダウングレードも可能です。"
+      },
+      "credits": {
+        "title": "クレジット",
+        "description": "ドキュメントの表示には Slop Sans と Inter を使用しています。決まり文句の検出には EcoGPT の DualDet-v3-9B を利用しています。"
       }
     },
     "integrations": {
@@ -23745,6 +23749,13 @@
         "refreshFile": "ファイルを更新",
         "revertFile": "ファイルを元に戻す"
       }
+    },
+    "readingReview": {
+      "label": "ドキュメントの表示",
+      "reading": "閲覧",
+      "review": "推敲",
+      "active": "決まり文句の可能性",
+      "hint": "英文に含まれる決まり文句の可能性がある箇所に下線を引きます"
     }
   },
   "featureTips": {

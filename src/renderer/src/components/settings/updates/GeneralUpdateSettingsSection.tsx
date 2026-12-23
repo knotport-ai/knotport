@@ -21,6 +21,7 @@ import { UPSTREAM_SERVICES_ENABLED } from '../../../../../shared/upstream-servic
 import { updatesManuallyOnLinux } from '../../../../../shared/updater/manual-linux-updates'
 import { getBuiltInAppIconUrl } from '../appearance/app-icon-urls'
 import { ManualLinuxUpdateRow } from './ManualLinuxUpdateRow'
+import { ThirdPartyCreditsRow } from './ThirdPartyCreditsRow'
 import { UpdateStatusRow } from './UpdateStatusRow'
 import { getUpdateStatusRowModel } from './update-status-row-model'
 
@@ -182,6 +183,7 @@ export function GeneralUpdateSettingsSection({
       {showUpdateDelay ? <UpdateDelaySetting /> : null}
       {!publicDesktop && channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
       <GeneralRemoteServerUpdates />
+      <ThirdPartyCreditsRow />
     </SettingsGroup>
   )
 }

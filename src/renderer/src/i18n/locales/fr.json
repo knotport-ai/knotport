@@ -2144,6 +2144,10 @@
         "title": "Canal",
         "switch": "Basculer",
         "unvetted": "Les versions non vérifiées peuvent ne pas fonctionner ; le retour à une version antérieure est possible."
+      },
+      "credits": {
+        "title": "Crédits",
+        "description": "Les documents sont composés en Slop Sans et Inter. Le repérage des clichés repose sur DualDet-v3-9B d’EcoGPT."
       }
     },
     "integrations": {
@@ -24673,6 +24677,13 @@
         "refreshFile": "actualiser le fichier",
         "revertFile": "rétablir le fichier"
       }
+    },
+    "readingReview": {
+      "label": "Vue du document",
+      "reading": "Lecture",
+      "review": "Relecture",
+      "active": "Clichés possibles",
+      "hint": "Souligne les clichés possibles dans les textes en anglais"
     }
   },
   "checksPanel": {

@@ -895,6 +895,13 @@
         "refreshFile": "datei aktualisieren",
         "revertFile": "datei zurücksetzen"
       }
+    },
+    "readingReview": {
+      "label": "Dokumentansicht",
+      "reading": "Lesen",
+      "review": "Prüfen",
+      "active": "Mögliche Floskeln",
+      "hint": "Unterstreicht mögliche Floskeln in englischem Text"
     }
   },
   "githubChecks": {
@@ -2474,6 +2481,10 @@
         "title": "Kanal",
         "switch": "Wechseln",
         "unvetted": "Ungeprüfte Versionen funktionieren möglicherweise nicht; Downgrades sind erlaubt."
+      },
+      "credits": {
+        "title": "Danksagungen",
+        "description": "Dokumente sind in Slop Sans und Inter gesetzt. Die Floskelmarkierung basiert auf DualDet-v3-9B von EcoGPT."
       }
     },
     "integrations": {

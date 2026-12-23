@@ -17,6 +17,7 @@ import {
 } from './document-monaco-binding'
 import { DocumentPeople } from './DocumentPeople'
 import { DocumentPreview, DocumentRevisionView } from './DocumentReadView'
+import { ReadingReviewToggle } from '@/components/reading-prose/ReadingReviewToggle'
 import { DocumentReplica } from './document-replica'
 import { DocumentAccessDialog } from './DocumentAccessDialog'
 import { DocumentComments } from './DocumentComments'
@@ -280,6 +281,7 @@ function DocumentEditor({
           </TabsList>
         </Tabs>
         <div className="flex flex-wrap items-center gap-1">
+          {preview && !revision ? <ReadingReviewToggle /> : null}
           {selected && canComment ? (
             <Button type="button" size="xs" variant="ghost" onClick={() => setTab('comments')}>
               <MessageSquarePlus aria-hidden />
