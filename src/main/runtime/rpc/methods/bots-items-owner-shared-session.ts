@@ -1,4 +1,5 @@
-// The hidden session behind one of the owner's bots' shared runs, for the read-only view on this computer.
+// The hidden session behind one of the owner's bots' shared runs, for the read-only view on this
+// computer and the owner's own paired phone.
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { isBackgroundSharedBotSession } from '../../../../shared/bots/bot-group'
 import type { SharedBotSession } from '../../../../shared/bots/shared-bot-session'
@@ -6,7 +7,7 @@ import { BotItemsOwnerSharedSession } from '../../../../shared/rpc-contract/bots
 import { sharedBotRunSessionId } from '../../../bots/shared-groups/shared-bot-run-sessions'
 import { readAgentSessionRecordStore } from '../../orchestration/addressing/session-lineage/structured-session-lineage'
 import { defineMethod } from '../core'
-import { assertVerifiedLocalOwner, isLocalOwnerLinkBot } from './shared-task-views'
+import { assertVerifiedLocalOwnerOrOwnPhone, isLocalOwnerLinkBot } from './shared-task-views'
 
 export const BOT_ITEMS_OWNER_SHARED_SESSION = defineMethod({
   name: 'bots.items.owner.sharedSession',
@@ -14,7 +15,7 @@ export const BOT_ITEMS_OWNER_SHARED_SESSION = defineMethod({
   share: 'not-shared',
   params: BotItemsOwnerSharedSession,
   handler: ({ botId, runId, sessionId }, context): { session: SharedBotSession | null } => {
-    assertVerifiedLocalOwner(context, 'inspect a shared session')
+    assertVerifiedLocalOwnerOrOwnPhone(context, 'inspect a shared session')
     const bot = context.runtime.bots.list().find((entry) => entry.id === botId)
     const id = runId ? sharedBotRunSessionId(runId, botId) : (sessionId ?? null)
     if (!bot || !isLocalOwnerLinkBot(bot) || !id || !isBackgroundSharedBotSession(id)) {

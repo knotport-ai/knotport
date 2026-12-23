@@ -35,6 +35,36 @@ export function assertVerifiedLocalOwner(ctx: RpcContext, actionLabel: string): 
   }
 }
 
+/** A phone paired straight to this host, as its transport proved it: never one relayed by another
+ *  computer, the CLI on a phone's pairing or a teammate's share. */
+function isVerifiedOwnPhone(ctx: RpcContext): boolean {
+  const { caller, callerScope } = ctx
+  return (
+    caller?.kind === 'paired-device' &&
+    caller.agent !== true &&
+    caller.deviceId === ctx.pairedDeviceId &&
+    ctx.clientKind === 'mobile' &&
+    callerScope?.kind === 'mobile' &&
+    !callerScope.delegated &&
+    ctx.pairedDeviceParentId === undefined &&
+    ctx.agentPrincipal === undefined &&
+    ctx.agentBrokerChannel !== true &&
+    ctx.plugin === undefined
+  )
+}
+
+/** For reads only: the verified local host owner, or the owner's own paired phone. An unidentified
+ *  caller is refused. */
+export function assertVerifiedLocalOwnerOrOwnPhone(ctx: RpcContext, actionLabel: string): void {
+  if (isVerifiedOwnPhone(ctx)) {
+    return
+  }
+  assertVerifiedLocalOwner(ctx, actionLabel)
+  if (ctx.caller === undefined) {
+    throw new InvalidArgumentError(`Only the local host owner may ${actionLabel}.`)
+  }
+}
+
 function isStrictLocalOwnerAskers(askers: unknown): boolean {
   if (!Array.isArray(askers) || askers.length === 0) {
     return false
