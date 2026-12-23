@@ -20,6 +20,10 @@ const MEI = AccountIdSchema.parse('acct_22222222222222222222222222222222')
 const SHU = AccountIdSchema.parse('acct_33333333333333333333333333333333')
 
 const createGroupMock = vi.fn().mockResolvedValue({ ok: true, value: { id: 'grp-1' } })
+const removeGroupMemberMock = vi.fn().mockResolvedValue({
+  ok: true,
+  value: { removed: true, conversation: null }
+})
 const leaveGroupMock = vi.fn().mockResolvedValue({
   ok: true,
   value: { removed: true, conversation: null }
@@ -105,6 +109,7 @@ vi.mock('../people/chat-client-store', () => ({
       createGroup: createGroupMock,
       updateGroup: vi.fn().mockResolvedValue({ ok: true, value: {} }),
       addGroupMembers: vi.fn().mockResolvedValue({ ok: true, value: {} }),
+      removeGroupMember: removeGroupMemberMock,
       inviteGroupBot: vi.fn().mockResolvedValue({ ok: true, value: {} }),
       updateGroupBot: vi.fn().mockResolvedValue({ ok: true, value: {} }),
       removeGroupBot: vi.fn().mockResolvedValue({ ok: true, value: {} }),
@@ -125,6 +130,7 @@ afterEach(() => {
   refreshDirectory.mockClear()
   createGroupMock.mockClear()
   leaveGroupMock.mockClear()
+  removeGroupMemberMock.mockClear()
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
@@ -281,6 +287,24 @@ describe('BotGroupMembersDialog eligibility and auto-suggested name', () => {
     expect(useAppStore.getState().activeView).toBe('terminal')
     expect(useAppStore.getState().activeGroupChat).toBeNull()
     expect(useAppStore.getState().groupChatTabs).toBeNull()
+  })
+
+  it('removes a person who is unticked and saved', async () => {
+    chatSnapshot = directoryState('ready')
+    const { initialGroup } = liveGroup()
+    const onClose = vi.fn()
+    const { getByRole, getByText } = render(
+      <ConfirmationDialogProvider>
+        <BotGroupMembersDialog unifiedGroup={initialGroup} onClose={onClose} />
+      </ConfirmationDialogProvider>
+    )
+    fireEvent.click(getByText('Lin'))
+    fireEvent.click(getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(removeGroupMemberMock).toHaveBeenCalledExactlyOnceWith({
+      conversationId: initialGroup.id,
+      accountId: LIN
+    })
   })
 
   it('drops departed member and their bots immediately when unifiedGroup updates while dialog is open', () => {

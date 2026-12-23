@@ -21,6 +21,7 @@ export const MAIN_WORKER_HEAP_LIMIT_MB = 512
 /** Owners of unflushed durable writes: losing one mid-session would drop writes silently. */
 const UNCAPPED_MAIN_ROLES: ReadonlySet<WorkerThreadRole> = new Set([
   'knotport-bots-db',
+  'knotport-document-drafts',
   'knotport-journal-sql-writer',
   'knotport-profile-state-backup',
   'knotport-profile-state-writer'

@@ -21,11 +21,21 @@ import type {
 import { useShareScopeLabels } from './ScopedShareReview'
 import { requireCollaboration } from '@/lib/collaboration/require-collaboration'
 
-export type NetworkShareTarget = { kind: 'bot' | 'workspace'; id: string; label: string }
+export type NetworkShareTarget =
+  | { kind: 'bot' | 'workspace'; id: string; label: string }
+  /** One fixed version of a group's file. The service accepts only people already in the group. */
+  | {
+      kind: 'artifact'
+      id: string
+      label: string
+      spaceId: string
+      memberIds: readonly string[]
+    }
 
 const scopeByTarget = {
   bot: ['view', 'run_bot', 'publish_output'],
-  workspace: ['view', 'edit_files', 'publish_output']
+  workspace: ['view', 'edit_files', 'publish_output'],
+  artifact: ['view']
 } satisfies Record<NetworkShareTarget['kind'], readonly CollaborationShareScope[]>
 
 export function ShareInNetworkDialog({
@@ -50,10 +60,12 @@ export function ShareInNetworkDialog({
   const attempted = useRef<CollaborationInput<'shares.create'> | null>(null)
   const days = Number(expiryDays)
   const validDays = Number.isInteger(days) && days >= 1 && days <= 30
-  const visible = contacts.filter((contact) =>
-    `${contactDisplayName(contact)} ${contact.handle ?? ''}`
-      .toLocaleLowerCase()
-      .includes(query.trim().toLocaleLowerCase())
+  const visible = contacts.filter(
+    (contact) =>
+      (target.kind !== 'artifact' || target.memberIds.includes(contact.id)) &&
+      `${contactDisplayName(contact)} ${contact.handle ?? ''}`
+        .toLocaleLowerCase()
+        .includes(query.trim().toLocaleLowerCase())
   )
 
   const share = async (): Promise<void> => {
@@ -66,14 +78,15 @@ export function ShareInNetworkDialog({
     try {
       const targetId =
         attempted.current?.targetId ??
-        (target.kind === 'bot'
-          ? target.id
-          : (await requireCollaboration(api.shares.prepareWorkspace({ workspaceId: target.id })))
-              .targetId)
+        (target.kind === 'workspace'
+          ? (await requireCollaboration(api.shares.prepareWorkspace({ workspaceId: target.id })))
+              .targetId
+          : target.id)
       const input = attempted.current ?? {
         recipientAccountId: recipient.id,
         targetKind: target.kind,
         targetId,
+        ...(target.kind === 'artifact' ? { spaceId: target.spaceId } : {}),
         scopes,
         operationId: createNonSecureContextUuid(),
         expiresAt: new Date(Date.now() + days * 86_400_000).toISOString()

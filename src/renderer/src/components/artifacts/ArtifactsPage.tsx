@@ -50,8 +50,6 @@ export type ArtifactsPageProps = {
   sharedSpacesApi?: SharedSpacesApi | null
 }
 
-const NO_CONTACTS: readonly never[] = []
-
 export default function ArtifactsPage({
   initialTab = 'discover',
   listResources = ucpRpc.listResources,
@@ -74,7 +72,6 @@ export default function ArtifactsPage({
     () => (sharedSpacesApi === undefined ? sharedSpacesApiFromWindow() : sharedSpacesApi),
     [sharedSpacesApi]
   )
-  const contacts = snapshot.kind === 'ready' ? snapshot.contacts : NO_CONTACTS
   const viewerName = useAppStore(
     (state) =>
       state.knotportProfileAuthStatus?.cloud?.displayName?.trim() ||
@@ -295,7 +292,6 @@ export default function ArtifactsPage({
           <SharedWithMeTab
             api={spacesApi}
             signedIn={signedIn}
-            contacts={contacts}
             viewerName={viewerName}
             onOpenAccountSettings={openAccountSettings}
             refreshSignal={sharedRefreshSignal}

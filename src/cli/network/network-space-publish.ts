@@ -1,5 +1,5 @@
 // `knotport network space-publish`: a group bot asks its owner to post one output file into the
-// shared space of the group it is serving. The owner approves in Network > Shared with me.
+// shared files of the group it is serving. The owner approves in Network > Shared with me.
 import path from 'node:path'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import type { CommandHandler } from '../dispatch/dispatch'

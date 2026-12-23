@@ -105,6 +105,7 @@ export function ScopedWorkspaceBrowser({
           <Button
             type="button"
             size="xs"
+            variant="ghost"
             disabled={busy || !dirty}
             onClick={() =>
               void run({ action: 'write', path: file.path, text: draft, signature: file.signature })

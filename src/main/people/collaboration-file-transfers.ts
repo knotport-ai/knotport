@@ -75,6 +75,10 @@ export function contentDispositionName(header: string | null, fallback: string):
   return safe || fallback
 }
 
+function accountCacheRoot(root: string, accountId: string): string {
+  return path.join(root, createHash('sha256').update(accountId).digest('hex').slice(0, 24))
+}
+
 /** `<root>/<account digest>/<revision>/<name>`, refusing anything that would leave the root. */
 export function cachedRevisionPath(
   root: string,
@@ -82,12 +86,12 @@ export function cachedRevisionPath(
   revisionKey: string,
   name: string
 ): string | null {
-  const account = createHash('sha256').update(accountId).digest('hex').slice(0, 24)
   if (!/^[A-Za-z0-9-]{1,64}$/.test(revisionKey)) {
     return null
   }
-  const target = path.resolve(root, account, revisionKey, name)
-  const base = path.resolve(root, account, revisionKey) + path.sep
+  const account = accountCacheRoot(root, accountId)
+  const target = path.resolve(account, revisionKey, name)
+  const base = path.resolve(account, revisionKey) + path.sep
   return target.startsWith(base) && path.basename(target) === name ? target : null
 }
 
@@ -125,12 +129,15 @@ async function authed<T>(
 }
 
 export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
+  // Bumped whenever cached copies are cleared, so a fetch already in flight cannot put one back.
+  let cacheGeneration = 0
   async function fetchToCache(
     ctx: Ctx,
     contentPath: string,
     revisionKey: string
   ): Promise<CollaborationResult<{ filePath: string; name: string }>> {
     return authed(ctx, async (auth) => {
+      const generation = cacheGeneration
       const response = await deps.fetch(`${auth.baseUrl}${PREFIX}${contentPath}`, {
         headers: { authorization: `Bearer ${auth.accessToken}` },
         redirect: 'error',
@@ -138,6 +145,10 @@ export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
       })
       if (!response.ok || !response.body) {
         return failureFrom(response)
+      }
+      if (generation !== cacheGeneration) {
+        await cancelUnreadResponseBody(response)
+        return collaborationFailure('ACCESS_CHANGED', 403)
       }
       const name = contentDispositionName(response.headers.get('content-disposition'), 'download')
       const target = cachedRevisionPath(deps.cacheRoot(), ctx.accountId, revisionKey, name)
@@ -175,6 +186,10 @@ export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
         await rename(partial, target)
       } finally {
         await rm(partial, { force: true })
+      }
+      if (generation !== cacheGeneration) {
+        await rm(target, { force: true })
+        return collaborationFailure('ACCESS_CHANGED', 403)
       }
       return { ok: true, value: { filePath: target, name } }
     })
@@ -273,8 +288,15 @@ export function createCollaborationTransfers(deps: CollaborationTransferDeps) {
         : { ok: true, value: { opened: true, saved: false } }
     },
 
+    /** Access changed: this account's fetched copies go, and later opens ask the server again. */
+    async clearAccountCache(accountId: string): Promise<void> {
+      cacheGeneration++
+      await rm(accountCacheRoot(deps.cacheRoot(), accountId), { recursive: true, force: true })
+    },
+
     /** Sign-out or account switch: nothing another account fetched may stay on disk. */
     async clearCache(): Promise<void> {
+      cacheGeneration++
       await rm(deps.cacheRoot(), { recursive: true, force: true })
     }
   }

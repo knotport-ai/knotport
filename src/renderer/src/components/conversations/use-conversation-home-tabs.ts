@@ -43,7 +43,9 @@ export function useConversationHomeTabs({
         accountId,
         originId: scopeId,
         conversationId: conversationId ?? null
-      }),
+      })
+        // Docs are on the Shared shelf; this list is the chats started from here.
+        .filter((tab) => tab.kind !== 'document'),
     [accountId, conversationId, rawAssociatedTabs, scopeId, scopeKind]
   )
   return { origin, associatedTabs }

@@ -58,9 +58,9 @@ export const NETWORK_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['network', 'space-publish'],
     summary:
-      'Ask the bot owner to post one output file into the shared space of this group; nothing is shared until they approve',
+      'Ask the bot owner to post one output file into the shared files of this group; nothing is shared until they approve',
     usage:
-      'knotport network space-publish <path> [--space <spaceId>] [--name <file name>] [--note <text>] [--json]',
+      'knotport network space-publish <path> [--space <groupId>] [--name <file name>] [--note <text>] [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'path', 'file', 'space', 'name', 'note'],
     positionalArgs: ['path'],
     examples: [

@@ -147,53 +147,6 @@ export const SelectionWire = lazyZodSchema(() =>
     mediaType: z.string().min(1).max(128)
   })
 )
-export const DocumentWire = lazyZodSchema(() =>
-  z.object({
-    documentId: Id,
-    title: z.string(),
-    audience: z.enum(['space', 'restricted']),
-    format: z.literal('markdown-v1'),
-    encryption: z.literal('hosted-v1'),
-    version: Version,
-    permissions: Permissions
-  })
-)
-export const UpdateBytes = lazyZodSchema(() => z.base64url().max(5_600_000))
-export const DocumentUpdate = lazyZodSchema(() =>
-  z.object({ updateId: Id, update: UpdateBytes, sequence: Sequence, actorAccountId: Account })
-)
-export const DocumentSync = lazyZodSchema(() =>
-  z.object({
-    snapshot: z.object({ sequence: Sequence, update: UpdateBytes }).nullable().optional(),
-    updates: z.array(DocumentUpdate),
-    nextSequence: Sequence,
-    hasMore: z.boolean()
-  })
-)
-export const DocumentAppend = lazyZodSchema(() =>
-  z.object({
-    accepted: z.array(z.object({ updateId: Id, sequence: Sequence })),
-    latestSequence: Sequence
-  })
-)
-export const DocumentRevision = lazyZodSchema(() =>
-  z.object({
-    revisionId: Id,
-    sequence: Sequence,
-    createdAt: Time,
-    createdBy: Actor,
-    restoredFromRevisionId: Id.nullable().optional()
-  })
-)
-export const DocumentComment = lazyZodSchema(() =>
-  z.object({
-    commentId: Id,
-    createdBy: Actor,
-    body: z.string(),
-    anchor: z.string().optional(),
-    createdAt: Time
-  })
-)
 export const CollaborationShareWire = lazyZodSchema(() =>
   z.object({
     shareId: Id,
@@ -246,7 +199,6 @@ export type SpaceMember = z.infer<typeof SpaceMemberWire>
 export type SpaceInvite = z.infer<typeof SpaceInviteWire>
 export type SpaceFile = z.infer<typeof SpaceFileWire>
 export type CollaborationFileRevision = z.infer<typeof FileRevisionWire>
-export type CollaborationDocument = z.infer<typeof DocumentWire>
 export type CollaborationShare = z.infer<typeof CollaborationShareWire>
 export type CollaborationShareScope = z.infer<typeof ShareScope>
 export type CollaborationShareReceipt = z.infer<typeof ShareReceipt>

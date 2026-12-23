@@ -89,10 +89,32 @@ export async function stageChatDocumentBatch(
   return { addedDocs, skippedDirectories, skippedTooLarge, failed }
 }
 
+/** The same file already on the chat's shelf, so attaching it pins that version, not a copy. */
+export async function findSharedChatDocument(
+  spaceId: string,
+  { selection }: StagedChatDocument
+): Promise<ChatDocumentAttachment | undefined> {
+  const listed = await window.api?.collaboration?.files.list?.({ spaceId }).catch(() => null)
+  const shared = listed?.ok
+    ? listed.value.items.find(
+        (file) => file.name === selection.name && file.latestRevision.sha256 === selection.sha256
+      )
+    : undefined
+  return (
+    shared && {
+      kind: 'document',
+      fileId: shared.fileId,
+      revisionId: shared.latestRevision.revisionId,
+      name: shared.name
+    }
+  )
+}
+
 export async function publishChatDocument(
   spaceId: string,
   document: StagedChatDocument
 ): Promise<ChatDocumentAttachment> {
+  document.result ??= await findSharedChatDocument(spaceId, document)
   if (document.result) {
     return document.result
   }

@@ -19,7 +19,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-describe('shared space file transfers', () => {
+describe('shared file transfers', () => {
   it('keeps server-named downloads inside the per-account cache', () => {
     const root = path.join(dir, 'cache')
     for (const header of [
@@ -88,5 +88,51 @@ describe('shared space file transfers', () => {
     ]) {
       expect(isSafeToOpen(name)).toBe(false)
     }
+  })
+
+  function memoTransfers(root: string, beforeReply: () => Promise<void> = async () => {}) {
+    return createCollaborationTransfers({
+      fetch: async () => {
+        await beforeReply()
+        return new Response('Synthetic memo', {
+          headers: { 'content-disposition': 'attachment; filename="memo.md"' }
+        })
+      },
+      cacheRoot: () => root,
+      chooseSavePath: vi.fn(),
+      openPath: vi.fn()
+    })
+  }
+  const as = (accountId: string) => ({
+    accountId,
+    senderId: 1,
+    withAuth: async <T>(
+      call: (auth: { baseUrl: string; accessToken: string }) => Promise<T>
+    ): Promise<{ status: 'ok'; value: T }> => ({
+      status: 'ok',
+      value: await call({ baseUrl: 'https://example.test', accessToken: 'fixture-auth' })
+    })
+  })
+  const revision = { spaceId: 'space-a', fileId: 'file-a', revisionId: 'rev-a' }
+
+  it('clears the fetched copies of one account and leaves the other account alone', async () => {
+    const transfers = memoTransfers(dir)
+    await transfers.preview(as('acct_a'), revision)
+    await transfers.preview(as('acct_b'), revision)
+    await transfers.clearAccountCache('acct_a')
+    const copyOf = (accountId: string): Promise<string> =>
+      readFile(cachedRevisionPath(dir, accountId, 'rev-a', 'memo.md') ?? '', 'utf8')
+    await expect(copyOf('acct_a')).rejects.toThrow()
+    expect(await copyOf('acct_b')).toBe('Synthetic memo')
+  })
+
+  it('keeps nothing from a fetch that access was withdrawn during', async () => {
+    const transfers = memoTransfers(dir, () => transfers.clearAccountCache('acct_a'))
+    expect(await transfers.preview(as('acct_a'), revision)).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'ACCESS_CHANGED', status: 403 })
+    })
+    const target = cachedRevisionPath(dir, 'acct_a', 'rev-a', 'memo.md') ?? ''
+    await expect(readFile(target)).rejects.toThrow()
   })
 })

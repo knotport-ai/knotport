@@ -1,7 +1,7 @@
 import * as z from 'zod'
 import { Id, Version } from './collaboration-wire-models'
 type RouteInput = Record<string, unknown>
-type HttpMethod = 'GET' | 'POST' | 'PATCH'
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH'
 
 export function http<I extends RouteInput, O>(
   input: z.ZodType<I>,

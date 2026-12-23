@@ -4,19 +4,20 @@ import { formatUiRelativeTimeFromDate } from '@/i18n/relative-time-format'
 import { formatFileSize } from '../../../../shared/text/format-bytes'
 import type {
   CollaborationActivity,
+  CollaborationDocument,
   CollaborationFileRevision,
   SpaceFile,
   SpaceInviteState,
   SpaceMember,
-  SpaceRole,
-  SpaceSummary
+  SpaceRole
 } from './shared-spaces-model'
 import { memberName } from './shared-spaces-model'
 
-/** What an activity or revision line needs to name people, bots and files. */
+/** What an activity or revision line needs to name people, bots, files and docs. */
 export type SpaceNames = {
   members: readonly SpaceMember[]
   files: readonly SpaceFile[]
+  documents?: readonly CollaborationDocument[]
 }
 
 export function roleLabel(role: SpaceRole, t: Translate): string {
@@ -56,30 +57,6 @@ export function inviteStatusLabel(status: SpaceInviteState, t: Translate): strin
   }
 }
 
-export function spaceSubtitle(
-  space: SpaceSummary,
-  people: number | null,
-  bots: number,
-  t: Translate
-): string {
-  const kind =
-    space.kind === 'direct'
-      ? t('sharedSpaces.kind.direct', 'Shared with one person')
-      : t('sharedSpaces.kind.group', 'Shared space')
-  if (people === null) {
-    return kind
-  }
-  const peopleText = t('sharedSpaces.peopleCount', '{{count}} people', { count: people })
-  if (bots === 0) {
-    return `${kind} · ${peopleText}`
-  }
-  return t('sharedSpaces.peopleAndBots', '{{kind}} · {{people}} and {{bots}}', {
-    kind,
-    people: peopleText,
-    bots: t('sharedSpaces.botCount', '{{count}} bots', { count: bots })
-  })
-}
-
 export function revisionLabel(revision: { number: number }, t: Translate): string {
   return t('sharedSpaces.version', 'Version {{number}}', { number: revision.number })
 }
@@ -97,9 +74,13 @@ function actorDisplayName(
 export function revisionAuthorLabel(
   revision: Pick<CollaborationFileRevision, 'createdBy' | 'approvedBy'>,
   members: readonly SpaceMember[],
-  t: Translate
+  t: Translate,
+  viewerAccountId: string | null = null
 ): string {
-  const author = actorDisplayName(revision.createdBy, members, t)
+  const author =
+    revision.createdBy.kind === 'person' && revision.createdBy.id === viewerAccountId
+      ? t('sharedSpaces.you', 'You')
+      : actorDisplayName(revision.createdBy, members, t)
   if (revision.createdBy.kind === 'bot' && revision.approvedBy) {
     return t('sharedSpaces.botPublishedBy', '{{bot}} · Published by {{person}}', {
       bot: author,
@@ -114,9 +95,11 @@ export function revisionSizeLabel(revision: Pick<CollaborationFileRevision, 'siz
 }
 
 export function updatedLabel(value: string, t: Translate): string {
-  return t('sharedSpaces.updated', 'Updated {{when}}', {
-    when: formatUiRelativeTimeFromDate(value, t('sharedSpaces.recently', 'recently'))
-  })
+  return t('sharedSpaces.updated', 'Updated {{when}}', { when: whenLabel(value, t) })
+}
+
+export function whenLabel(value: string, t: Translate): string {
+  return formatUiRelativeTimeFromDate(value, t('sharedSpaces.recently', 'recently'))
 }
 
 export function activityTime(value: string): string {
@@ -167,6 +150,9 @@ function targetLabel(target: CollaborationActivity['target'], names: SpaceNames)
   if (target.kind === 'file' || target.kind === 'revision') {
     return names.files.find((file) => file.fileId === target.id)?.name ?? null
   }
+  if (target.kind === 'document') {
+    return names.documents?.find((doc) => doc.documentId === target.id)?.title ?? null
+  }
   if (target.kind === 'account' || target.kind === 'member' || target.kind === 'membership') {
     return memberName(names.members, target.id, '') || null
   }
@@ -187,19 +173,19 @@ export function activitySentence(
     case 'space.created':
       return {
         actor,
-        action: t('sharedSpaces.activity.created', 'created the space'),
+        action: t('sharedSpaces.activity.created', 'created the group'),
         detail: null
       }
     case 'space.updated':
       return {
         actor,
-        action: t('sharedSpaces.activity.updated', 'updated the space'),
+        action: t('sharedSpaces.activity.updated', 'updated the group'),
         detail: null
       }
     case 'space.archived':
       return {
         actor,
-        action: t('sharedSpaces.activity.archived', 'archived the space'),
+        action: t('sharedSpaces.activity.archived', 'archived the group'),
         detail: null
       }
     case 'membership.joined':
@@ -215,7 +201,7 @@ export function activitySentence(
         detail: label
       }
     case 'membership.left':
-      return { actor, action: t('sharedSpaces.activity.left', 'left the space'), detail: null }
+      return { actor, action: t('sharedSpaces.activity.left', 'left the group'), detail: null }
     case 'file.revision_published':
       return {
         actor,
@@ -231,19 +217,19 @@ export function activitySentence(
     case 'document.created':
       return {
         actor,
-        action: t('sharedSpaces.activity.documentCreated', 'created a document'),
+        action: t('sharedSpaces.activity.documentCreated', 'created a doc'),
         detail: label
       }
     case 'document.access_changed':
       return {
         actor,
-        action: t('sharedSpaces.activity.documentAccess', 'changed document access'),
+        action: t('sharedSpaces.activity.documentAccess', 'changed doc access'),
         detail: label
       }
     case 'document.restored':
       return {
         actor,
-        action: t('sharedSpaces.activity.documentRestored', 'restored a document version'),
+        action: t('sharedSpaces.activity.documentRestored', 'restored a doc version'),
         detail: label
       }
     case 'bot.run_requested':

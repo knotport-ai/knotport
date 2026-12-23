@@ -1,5 +1,16 @@
 import { ipcRenderer } from 'electron'
 import {
+  COLLABORATION_DOCUMENT_DRAFT_CHANNEL,
+  COLLABORATION_DOCUMENT_SUGGEST_CANCEL_CHANNEL,
+  COLLABORATION_DOCUMENT_SUGGEST_CHANNEL,
+  type CollaborationDocumentSuggestionTarget,
+  type CollaborationDocumentSuggestionInput,
+  type CollaborationDocumentLocalApi,
+  type CollaborationDocumentLocalOperation,
+  type CollaborationDocumentLocalInput,
+  type CollaborationDocumentLocalOutput
+} from '../../../shared/conversations/collaboration-document-local-wire'
+import {
   COLLABORATION_CHANGED_CHANNEL,
   COLLABORATION_REQUEST_CHANNEL,
   COLLABORATION_TRANSFER_PROGRESS_CHANNEL,
@@ -12,8 +23,11 @@ import {
 } from '../../../shared/conversations/collaboration-wire'
 
 function request<K extends CollaborationOperation>(operation: K) {
-  return (input: CollaborationInput<K>): Promise<CollaborationResult<CollaborationOutput<K>>> =>
-    ipcRenderer.invoke(COLLABORATION_REQUEST_CHANNEL, operation, input)
+  return (
+    input: CollaborationInput<K>,
+    accountId?: string
+  ): Promise<CollaborationResult<CollaborationOutput<K>>> =>
+    ipcRenderer.invoke(COLLABORATION_REQUEST_CHANNEL, operation, input, accountId)
 }
 
 function onChanged(callback: (change: CollaborationChange) => void): () => void {
@@ -28,6 +42,13 @@ function onProgress(callback: (progress: CollaborationTransferProgress) => void)
     callback(progress)
   ipcRenderer.on(COLLABORATION_TRANSFER_PROGRESS_CHANNEL, listener)
   return () => ipcRenderer.removeListener(COLLABORATION_TRANSFER_PROGRESS_CHANNEL, listener)
+}
+
+function draft<K extends CollaborationDocumentLocalOperation>(operation: K) {
+  return (
+    input: CollaborationDocumentLocalInput<K>
+  ): Promise<CollaborationDocumentLocalOutput<K>> =>
+    ipcRenderer.invoke(COLLABORATION_DOCUMENT_DRAFT_CHANNEL, operation, input)
 }
 
 export const collaborationApi = {
@@ -75,10 +96,29 @@ export const collaborationApi = {
     comments: request('documents.comments'),
     addComment: request('documents.addComment'),
     revisions: request('documents.revisions'),
+    getRevision: request('documents.getRevision'),
+    createRevision: request('documents.createRevision'),
     restore: request('documents.restore'),
+    listPresence: request('documents.listPresence'),
+    publishPresence: request('documents.publishPresence'),
+    suggest: (
+      input: CollaborationDocumentSuggestionInput
+    ): Promise<CollaborationResult<{ text: string }>> =>
+      ipcRenderer.invoke(COLLABORATION_DOCUMENT_SUGGEST_CHANNEL, input),
+    cancelSuggestion: (input: CollaborationDocumentSuggestionTarget): Promise<void> =>
+      ipcRenderer.invoke(COLLABORATION_DOCUMENT_SUGGEST_CANCEL_CHANNEL, input),
+    drafts: {
+      listCached: draft('listCached'),
+      load: draft('load'),
+      enqueue: draft('enqueue'),
+      prepare: draft('prepare'),
+      checkpoint: draft('checkpoint'),
+      removeCheckpoint: draft('removeCheckpoint'),
+      discard: draft('discard')
+    } satisfies CollaborationDocumentLocalApi,
     subscribe: (callback: (change: CollaborationChange) => void) =>
       onChanged((change) => {
-        if (change.collections.includes('documents')) {
+        if (change.collections.includes('documents') || change.collections.includes('spaces')) {
           callback(change)
         }
       })

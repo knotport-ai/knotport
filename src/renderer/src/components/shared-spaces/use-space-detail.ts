@@ -24,10 +24,19 @@ export type SpaceDetail = {
   botOutputs: readonly BotOutputProposal[]
 }
 
+/** The chat whose shelf is open. Its backing row shares its ID and may not exist yet. */
+export type SpaceConversation = {
+  conversationId: string
+  kind: 'group' | 'direct'
+  title: string
+}
+
 export type SpaceDetailState =
   | { status: 'loading' }
-  | { status: 'error'; error: unknown; notFound: boolean }
-  | { status: 'ready'; detail: SpaceDetail }
+  /** `documents` are the copies this device may still open. */
+  | { status: 'error'; error: unknown; documents: readonly CollaborationDocument[] }
+  /** Not `provisioned`: nothing was shared yet, so there is no row to read, only one to create. */
+  | { status: 'ready'; detail: SpaceDetail; provisioned: boolean }
 
 export type SpaceDetailPart =
   | 'space'
@@ -43,8 +52,8 @@ const PARTS_BY_COLLECTION: Record<string, readonly Part[]> = {
   spaces: ['space', 'members', 'invites'],
   invitations: ['invites', 'members'],
   files: ['files', 'activity'],
-  documents: ['documents', 'activity'],
-  activity: ['activity'],
+  documents: ['documents'],
+  activity: ['activity', 'documents'],
   botOutputs: ['botOutputs', 'files', 'activity']
 }
 
@@ -58,190 +67,213 @@ const ALL_PARTS: readonly Part[] = [
   'botOutputs'
 ]
 
-function isNotFound(error: unknown): boolean {
-  return collaborationErrorCode(error) === 'NOT_FOUND'
+/** Change hints arrive in bursts (one per write); fold them into one reload. */
+const RELOAD_DELAY_MS = 150
+/** Typing in a doc announces `documents` alone, many times a minute, and changes no row here. */
+const DOCUMENT_TEXT_RELOAD_DELAY_MS = 5_000
+
+/** What an unused chat offers its members before its first doc or file creates the backing row. */
+function unusedSpace({ conversationId, kind, title }: SpaceConversation): SpaceSummary {
+  return {
+    spaceId: conversationId,
+    conversationId,
+    groupId: kind === 'group' ? conversationId : null,
+    kind,
+    listed: false,
+    title,
+    description: null,
+    role: 'member',
+    permissions: {
+      view: true,
+      comment: true,
+      edit: true,
+      publish: true,
+      run: false,
+      manage: false
+    },
+    version: 1,
+    archivedAt: null,
+    updatedAt: new Date(0).toISOString()
+  }
+}
+
+function emptyDetail(space: SpaceSummary): SpaceDetail {
+  return {
+    space,
+    members: [],
+    invites: [],
+    files: [],
+    documents: [],
+    activity: [],
+    botOutputs: []
+  }
 }
 
 export function useSpaceDetail(
   api: SharedSpacesApi | null,
   capabilities: CollaborationCapabilities | null,
-  initial: SpaceSummary | null,
-  signal: { generation: number; collections: readonly string[] }
+  conversation: SpaceConversation | null,
+  accountId: string | null
 ): { state: SpaceDetailState; reload: (parts?: readonly Part[]) => Promise<void> } {
-  const spaceId = initial?.spaceId ?? null
-  const [state, setState] = useState<SpaceDetailState>(() =>
-    initial
-      ? {
-          status: 'ready',
-          detail: {
-            space: initial,
-            members: [],
-            invites: [],
-            files: [],
-            documents: [],
-            activity: [],
-            botOutputs: []
-          }
-        }
-      : { status: 'loading' }
-  )
+  const spaceId = conversation?.conversationId ?? null
+  const [state, setState] = useState<SpaceDetailState>({ status: 'loading' })
   const requestRef = useRef(0)
-  const initialRef = useRef(initial)
-  initialRef.current = initial
-  // A list refresh hands a new capabilities object; it must not reset or refetch the open space.
-  const capabilitiesRef = useRef(capabilities)
-  capabilitiesRef.current = capabilities
+  /** Parts asked for and not answered yet, so a load that overtakes another also covers its parts. */
+  const unanswered = useRef(new Set<Part>())
+  const stateRef = useRef(state)
+  const latest = useRef({ conversation, capabilities })
+  latest.current = { conversation, capabilities }
+
+  const commit = useCallback((next: SpaceDetailState): void => {
+    stateRef.current = next
+    setState(next)
+  }, [])
 
   const load = useCallback(
-    async (parts: readonly Part[] = ALL_PARTS): Promise<void> => {
+    async (requested: readonly Part[] = ALL_PARTS): Promise<void> => {
       if (!api || !spaceId) {
         return
       }
       const request = ++requestRef.current
-      const want = new Set(parts)
-      const capabilities = capabilitiesRef.current
-      const ownerView = initialRef.current ? canManageMembers(initialRef.current) : false
+      const current = (): boolean => request === requestRef.current
+      const before = stateRef.current
+      const known = before.status === 'ready' && before.provisioned ? before.detail : null
+      for (const part of known ? requested : ALL_PARTS) {
+        unanswered.current.add(part)
+      }
+      const want = new Set(unanswered.current)
+      const { capabilities } = latest.current
       try {
-        // Only the space itself is required; a list that fails keeps what was shown before.
-        const optional = <T>(pending: Promise<T> | null): Promise<T | null> =>
-          pending ? pending.catch(() => null) : Promise.resolve(null)
-        const [space, members, invites, files, documents, activity, botOutputs] = await Promise.all(
-          [
-            want.has('space') ? api.getSpace(spaceId) : null,
-            optional(want.has('members') ? api.listMembers(spaceId) : null),
-            optional(want.has('invites') && ownerView ? api.listInvites(spaceId) : null),
-            optional(
-              want.has('files') && capabilities?.files !== false ? api.listFiles(spaceId) : null
-            ),
-            optional(
-              want.has('documents') && capabilities?.documents ? api.listDocuments(spaceId) : null
-            ),
-            optional(
-              want.has('activity') && capabilities?.activity !== false
-                ? api.listActivity(spaceId)
-                : null
-            ),
-            optional(want.has('botOutputs') ? api.listBotOutputs(spaceId) : null)
-          ]
-        )
-        if (request !== requestRef.current) {
+        const space = !known || want.has('space') ? await api.getSpace(spaceId) : known.space
+        if (!current()) {
           return
         }
-        setState((current) => {
-          const known = space ?? initialRef.current
-          const base: SpaceDetail | null =
-            current.status === 'ready' && current.detail.space.spaceId === spaceId
-              ? current.detail
-              : known
-                ? {
-                    space: known,
-                    members: [],
-                    invites: [],
-                    files: [],
-                    documents: [],
-                    activity: [],
-                    botOutputs: []
-                  }
-                : null
-          if (!base) {
-            return current
-          }
-          return {
-            status: 'ready',
-            detail: {
-              space: space ?? base.space,
-              members: members ?? base.members,
-              invites: invites ?? base.invites,
-              files: files ?? base.files,
-              documents: documents ?? base.documents,
-              activity: activity ?? base.activity,
-              botOutputs: botOutputs ?? base.botOutputs
-            }
+        // Only the row itself is required; a list that fails keeps what was shown before.
+        const read = async <T>(
+          part: Part,
+          allowed: boolean | undefined,
+          pending: () => Promise<T>,
+          previous: T | undefined
+        ): Promise<T | undefined> =>
+          want.has(part) && allowed ? pending().catch(() => previous) : previous
+        const [members, invites, files, documents, activity, botOutputs] = await Promise.all([
+          read('members', true, () => api.listMembers(spaceId), known?.members),
+          read('invites', canManageMembers(space), () => api.listInvites(spaceId), known?.invites),
+          read('files', capabilities?.files, () => api.listFiles(spaceId), known?.files),
+          read(
+            'documents',
+            capabilities?.documents,
+            () => api.listDocuments(spaceId),
+            known?.documents
+          ),
+          read(
+            'activity',
+            capabilities?.activity,
+            () => api.listActivity(spaceId),
+            known?.activity
+          ),
+          read('botOutputs', true, () => api.listBotOutputs(spaceId), known?.botOutputs)
+        ])
+        if (!current()) {
+          return
+        }
+        for (const part of want) {
+          unanswered.current.delete(part)
+        }
+        const empty = emptyDetail(space)
+        commit({
+          status: 'ready',
+          provisioned: true,
+          detail: {
+            space,
+            members: members ?? empty.members,
+            invites: invites ?? empty.invites,
+            files: files ?? empty.files,
+            documents: documents ?? empty.documents,
+            activity: activity ?? empty.activity,
+            botOutputs: botOutputs ?? empty.botOutputs
           }
         })
       } catch (error) {
-        if (request !== requestRef.current) {
+        if (!current()) {
           return
         }
-        const notFound = isNotFound(error)
-        setState((current) =>
-          current.status === 'ready' && !notFound ? current : { status: 'error', error, notFound }
-        )
+        const { conversation } = latest.current
+        if (collaborationErrorCode(error) === 'NOT_FOUND' && conversation) {
+          commit({
+            status: 'ready',
+            provisioned: false,
+            detail: emptyDetail(unusedSpace(conversation))
+          })
+          return
+        }
+        if (known) {
+          return
+        }
+        const documents = await api.listCachedDocuments(spaceId).catch(() => [])
+        if (current()) {
+          commit({ status: 'error', error, documents })
+        }
       }
     },
-    [api, spaceId]
+    [api, commit, spaceId]
   )
 
-  // Change hints arrive in bursts (one per write); fold them into one reload.
-  const pendingPartsRef = useRef(new Set<Part>())
-  const flushRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pending = useRef<{
+    parts: Set<Part>
+    at: number
+    timer: ReturnType<typeof setTimeout> | undefined
+  }>({ parts: new Set(), at: 0, timer: undefined })
   const schedule = useCallback(
-    (parts: readonly Part[]): void => {
+    (parts: readonly Part[], delay: number): void => {
+      const queue = pending.current
       for (const part of parts) {
-        pendingPartsRef.current.add(part)
+        queue.parts.add(part)
       }
-      if (flushRef.current) {
+      const at = Date.now() + delay
+      if (queue.timer !== undefined && queue.at <= at) {
         return
       }
-      flushRef.current = setTimeout(() => {
-        flushRef.current = null
-        const next = [...pendingPartsRef.current]
-        pendingPartsRef.current.clear()
+      clearTimeout(queue.timer)
+      queue.at = at
+      queue.timer = setTimeout(() => {
+        const next = [...queue.parts]
+        queue.parts.clear()
+        queue.timer = undefined
         void load(next)
-      }, 150)
+      }, delay)
     },
     [load]
   )
 
-  useEffect(
-    () => () => {
-      if (flushRef.current) {
-        clearTimeout(flushRef.current)
-        flushRef.current = null
-      }
-      pendingPartsRef.current.clear()
-    },
-    [spaceId]
-  )
-
   useEffect(() => {
-    if (!spaceId) {
-      return
-    }
-    const seed = initialRef.current
-    setState(
-      seed
-        ? {
-            status: 'ready',
-            detail: {
-              space: seed,
-              members: [],
-              invites: [],
-              files: [],
-              documents: [],
-              activity: [],
-              botOutputs: []
-            }
-          }
-        : { status: 'loading' }
-    )
+    const queue = pending.current
+    unanswered.current.clear()
+    commit({ status: 'loading' })
     void load()
-  }, [load, spaceId])
+    return () => {
+      requestRef.current += 1
+      clearTimeout(queue.timer)
+      queue.timer = undefined
+      queue.parts.clear()
+    }
+  }, [commit, load, capabilities?.files, capabilities?.documents, capabilities?.activity])
 
   useEffect(() => {
-    if (signal.generation === 0) {
+    if (!api || !spaceId) {
       return
     }
-    const parts = new Set<Part>()
-    for (const name of signal.collections) {
-      for (const part of PARTS_BY_COLLECTION[name] ?? []) {
-        parts.add(part)
+    return api.onChanged((change) => {
+      if (change.accountId !== accountId) {
+        return
       }
-    }
-    if (parts.size > 0) {
-      schedule([...parts])
-    }
-  }, [schedule, signal])
+      const parts = new Set(change.collections.flatMap((name) => PARTS_BY_COLLECTION[name] ?? []))
+      if (parts.size > 0) {
+        const textOnly = change.collections.every((name) => name === 'documents')
+        schedule([...parts], textOnly ? DOCUMENT_TEXT_RELOAD_DELAY_MS : RELOAD_DELAY_MS)
+      }
+    })
+  }, [accountId, api, schedule, spaceId])
 
   return { state, reload: load }
 }

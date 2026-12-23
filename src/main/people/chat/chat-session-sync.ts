@@ -60,6 +60,9 @@ export async function applyRealtimeChatEvent(
   s.receipts.flush()
 }
 
+/** Everything a group's members could open, for the account that just left or was removed. */
+const LOST_GROUP_COLLECTIONS = ['spaces', 'files', 'documents', 'shares', 'activity']
+
 function dispatchCollaborationChanges(
   events: readonly SyncEventSnapshot[],
   accountId: string,
@@ -68,6 +71,12 @@ function dispatchCollaborationChanges(
   for (const event of events) {
     if (event.type === 'collaboration.changed') {
       cb.onCollaborationChanged?.(accountId, event.payload.collections)
+    } else if (
+      (event.type === 'membership.left' || event.type === 'membership.removed') &&
+      event.payload.account_id === accountId
+    ) {
+      // Leaving through the chat's own member list announces no collaboration change.
+      cb.onCollaborationChanged?.(accountId, LOST_GROUP_COLLECTIONS)
     }
   }
 }

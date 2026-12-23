@@ -56,7 +56,7 @@ export function persistAssociatedTabs(
   try {
     const persistent = Object.fromEntries(
       Object.entries(byKey).flatMap(([key, tabs]) => {
-        const saved = tabs.filter((tab) => tab.source !== 'file')
+        const saved = tabs.filter((tab) => tab.source !== 'file' || tab.kind === 'document')
         return saved.length > 0 ? [[key, saved]] : []
       })
     )

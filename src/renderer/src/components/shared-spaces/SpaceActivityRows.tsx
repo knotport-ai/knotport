@@ -1,22 +1,26 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { CarriedBotAvatar } from '../bots/BotAvatar'
+import { useDocumentPersonFace } from '../collaboration/documents/document-people'
 import { PersonAvatar } from '../people/PersonAvatar'
 import type { CollaborationActivity } from './shared-spaces-model'
 import { activitySentence, activityTime, type SpaceNames } from './shared-spaces-labels'
 import { SpaceEmptyLine, SpaceRow } from './space-rows'
 
 export function SpaceActivityRows({
+  conversationId,
   items,
   names,
   limit,
   emptyText
 }: {
+  conversationId: string
   items: readonly CollaborationActivity[]
   names: SpaceNames
   limit?: number
   emptyText: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const faceOf = useDocumentPersonFace(conversationId)
   const shown = limit ? items.slice(0, limit) : items
   if (shown.length === 0) {
     return <SpaceEmptyLine>{emptyText}</SpaceEmptyLine>
@@ -28,14 +32,18 @@ export function SpaceActivityRows({
         return (
           <li key={item.eventId}>
             <SpaceRow
+              className="min-h-10 py-1"
               leading={
                 item.actor.kind === 'bot' ? (
-                  <CarriedBotAvatar name={sentence.actor} className="size-8" />
+                  <CarriedBotAvatar
+                    name={sentence.actor}
+                    className="size-5 rounded-[5px] text-3xs"
+                  />
                 ) : (
                   <PersonAvatar
-                    className="size-8"
+                    className="size-5 rounded-[5px] text-3xs"
                     name={sentence.actor}
-                    face={{ kind: 'generated', seed: item.actor.id }}
+                    face={faceOf(item.actor.id)}
                   />
                 )
               }

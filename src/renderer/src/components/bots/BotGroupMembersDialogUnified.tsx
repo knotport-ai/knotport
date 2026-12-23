@@ -186,6 +186,13 @@ export async function saveUnifiedGroupChanges(args: {
         return { handled: true, error: chatErrorSentence(added.error) }
       }
     }
+    const conversationId = args.unifiedGroup.id
+    for (const accountId of args.initialPeople.filter((id) => !args.selectedPeople.includes(id))) {
+      const removed = await chatApi.removeGroupMember({ conversationId, accountId })
+      if (!removed.ok) {
+        return { handled: true, error: chatErrorSentence(removed.error) }
+      }
+    }
     for (const bot of addedBots) {
       const res = await chatApi.inviteGroupBot({
         conversationId: args.unifiedGroup.id,

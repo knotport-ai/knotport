@@ -135,7 +135,7 @@ export function SpaceInviteReviewDialog({
         <DialogHeader>
           <DialogTitle>
             {invite
-              ? t('sharedSpaces.review.title', 'Join {{space}}?', { space: invite.title })
+              ? t('sharedSpaces.review.title', 'Join {{group}}?', { group: invite.title })
               : t('sharedSpaces.review.loadingTitle', 'Review invitation')}
           </DialogTitle>
           <DialogDescription>

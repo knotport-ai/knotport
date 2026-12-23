@@ -11,6 +11,8 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { useUnifiedGroups } from '@/components/bots/use-unified-groups'
+import { useAppStore } from '@/store'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { ScopedWorkspaceBrowser } from './ScopedWorkspaceBrowser'
 import { ScopedShareActions } from './ScopedShareActions'
@@ -33,6 +35,36 @@ export function useShareScopeLabels(): Record<CollaborationShareScope, string> {
     run_bot: t('collaboration.shares.scope.run', 'Run the bot'),
     publish_output: t('collaboration.shares.scope.publish', 'Publish output')
   }
+}
+
+/** A shared version lives on its group's shelf, so opening it means going to that group. */
+function OpenSharedVersionGroup({
+  share,
+  onOpened
+}: {
+  share: CollaborationShare
+  onOpened: () => void
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const { accountId, groups } = useUnifiedGroups()
+  const group = groups.find((entry) => entry.id === share.spaceId)
+  if (!accountId || !group) {
+    return null
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      className="justify-self-start"
+      onClick={() => {
+        useAppStore.getState().openGroupChat({ accountId, conversationId: group.id })
+        onOpened()
+      }}
+    >
+      {t('collaboration.shares.openGroup', 'Open {{group}}', { group: group.title })}
+    </Button>
+  )
 }
 
 export function ScopedShareReview({
@@ -183,6 +215,11 @@ export function ScopedShareReview({
             shareId={share.shareId}
             readOnly={!share.effectiveScopes.includes('edit_files')}
           />
+        ) : null}
+        {direction === 'incoming' &&
+        share.targetKind === 'artifact' &&
+        share.effectiveScopes.includes('view') ? (
+          <OpenSharedVersionGroup share={share} onOpened={onClose} />
         ) : null}
         {direction === 'incoming' && share.state === 'accepted' ? (
           <ScopedShareActions share={share} />

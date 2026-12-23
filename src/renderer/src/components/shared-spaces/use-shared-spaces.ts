@@ -23,12 +23,8 @@ export type SharedSpacesList = {
   state: SharedSpacesListState
   refreshing: boolean
   refresh: () => Promise<void>
-  /** Puts a space the user just created or joined in place before the next list arrives. */
-  upsertSpace: (space: SpaceSummary) => void
-  dropInvite: (inviteId: string) => void
-  removeSpace: (spaceId: string) => void
-  /** Bumps whenever `onChanged` names a collection a visible space view reads. */
-  detailSignal: { generation: number; collections: readonly string[] }
+  /** Replaces an accepted invitation with its group before the next list arrives. */
+  acceptInvite: (inviteId: string, space: SpaceSummary) => void
 }
 
 const LIST_COLLECTIONS: ReadonlySet<string> = new Set(['spaces', 'invitations'])
@@ -49,10 +45,6 @@ export function useSharedSpacesList(
     api ? { status: 'loading' } : { status: 'unavailable' }
   )
   const [refreshing, setRefreshing] = useState(false)
-  const [detailSignal, setDetailSignal] = useState<SharedSpacesList['detailSignal']>({
-    generation: 0,
-    collections: []
-  })
   const requestRef = useRef(0)
   const accountRef = useRef<string | null>(null)
   const generationRef = useRef(0)
@@ -129,11 +121,10 @@ export function useSharedSpacesList(
       if (change.collections.some((name) => LIST_COLLECTIONS.has(name))) {
         void refresh()
       }
-      setDetailSignal({ generation: change.generation, collections: change.collections })
     })
   }, [api, refresh, signedIn])
 
-  const upsertSpace = useCallback((space: SpaceSummary): void => {
+  const acceptInvite = useCallback((inviteId: string, space: SpaceSummary): void => {
     setState((current) =>
       current.status === 'ready'
         ? {
@@ -141,32 +132,12 @@ export function useSharedSpacesList(
             spaces: sortSpaces([
               space,
               ...current.spaces.filter((entry) => entry.spaceId !== space.spaceId)
-            ])
+            ]),
+            incomingInvites: current.incomingInvites.filter((entry) => entry.inviteId !== inviteId)
           }
         : current
     )
   }, [])
 
-  const dropInvite = useCallback((inviteId: string): void => {
-    setState((current) =>
-      current.status === 'ready'
-        ? {
-            ...current,
-            incomingInvites: current.incomingInvites.filter(
-              (invite) => invite.inviteId !== inviteId
-            )
-          }
-        : current
-    )
-  }, [])
-
-  const removeSpace = useCallback((spaceId: string): void => {
-    setState((current) =>
-      current.status === 'ready'
-        ? { ...current, spaces: current.spaces.filter((space) => space.spaceId !== spaceId) }
-        : current
-    )
-  }, [])
-
-  return { state, refreshing, refresh, upsertSpace, dropInvite, removeSpace, detailSignal }
+  return { state, refreshing, refresh, acceptInvite }
 }

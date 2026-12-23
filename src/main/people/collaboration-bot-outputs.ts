@@ -49,13 +49,13 @@ export class CollaborationBotOutputs {
       throw new Error('Name a file, not a folder.')
     }
     if (info.size > MAX_COLLABORATION_REVISION_BYTES) {
-      throw new Error('The file is larger than a shared space allows (25 MB per version).')
+      throw new Error('The file is larger than a group allows (25 MB per version).')
     }
     const pending = [...this.held.values()].filter(
       (entry) => entry.spaceId === input.spaceId && entry.state === 'pending'
     )
     if (pending.length >= MAX_PENDING_PER_SPACE) {
-      throw new Error('Too many outputs are waiting for approval in this space.')
+      throw new Error('Too many outputs are waiting for approval in this group.')
     }
     const name = sanitizeLocalDownloadFilename(
       (input.name?.trim() || path.basename(input.sourcePath)).slice(0, 255)

@@ -215,7 +215,8 @@ export async function installDesktopPeople({
     people.currentAccount,
     withAuth,
     hostRegistration,
-    getRuntime
+    getRuntime,
+    listLocalBots
   )
   chat = new ChatService({
     client: chatClient,

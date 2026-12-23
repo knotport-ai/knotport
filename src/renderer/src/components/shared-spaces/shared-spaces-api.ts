@@ -72,37 +72,43 @@ async function commitResult(
   throw new CollaborationRequestError(result.error)
 }
 
-export function createSharedSpacesApi(api: CollaborationApi): SharedSpacesApi {
+/** With `accountId`, main refuses every call once another account is signed in. */
+export function createSharedSpacesApi(api: CollaborationApi, accountId?: string): SharedSpacesApi {
+  const as =
+    <Input, Output>(call: (input: Input, account?: string) => Output) =>
+    (input: Input): Output =>
+      accountId === undefined ? call(input) : call(input, accountId)
   return {
     capabilities: () => unwrap(api.capabilities()),
-    listSpaces: () => collect((cursor) => api.spaces.list({ cursor, limit: PAGE_LIMIT })),
-    getSpace: (spaceId) => unwrap(api.spaces.get({ spaceId })),
-    createSpace: (input) => unwrap(api.spaces.create({ operationId: operationId(), ...input })),
+    listSpaces: () => collect((cursor) => as(api.spaces.list)({ cursor, limit: PAGE_LIMIT })),
+    getSpace: (spaceId) => unwrap(as(api.spaces.get)({ spaceId })),
     updateSpace: (spaceId, patch) =>
-      unwrap(api.spaces.update({ spaceId, operationId: operationId(), ...patch })),
+      unwrap(as(api.spaces.update)({ spaceId, operationId: operationId(), ...patch })),
     listMembers: (spaceId) =>
-      collect((cursor) => api.spaces.members({ spaceId, cursor, limit: PAGE_LIMIT })),
+      collect((cursor) => as(api.spaces.members)({ spaceId, cursor, limit: PAGE_LIMIT })),
     updateMember: (spaceId, accountId, patch) =>
-      unwrap(api.spaces.updateMember({ spaceId, accountId, operationId: operationId(), ...patch })),
+      unwrap(
+        as(api.spaces.updateMember)({ spaceId, accountId, operationId: operationId(), ...patch })
+      ),
     listInvites: (spaceId) =>
-      collect((cursor) => api.invitations.list({ spaceId, cursor, limit: PAGE_LIMIT })),
+      collect((cursor) => as(api.invitations.list)({ spaceId, cursor, limit: PAGE_LIMIT })),
     createInvite: (spaceId, input) =>
-      unwrap(api.invitations.create({ spaceId, operationId: operationId(), ...input })),
+      unwrap(as(api.invitations.create)({ spaceId, operationId: operationId(), ...input })),
     revokeInvite: (inviteId, expectedVersion) =>
-      unwrap(api.invitations.revoke({ inviteId, expectedVersion, operationId: operationId() })),
+      unwrap(as(api.invitations.revoke)({ inviteId, expectedVersion, operationId: operationId() })),
     listIncomingInvites: () =>
-      collect((cursor) => api.invitations.incoming({ cursor, limit: PAGE_LIMIT })),
-    previewInvite: (ref) => unwrap(api.invitations.preview(ref)),
+      collect((cursor) => as(api.invitations.incoming)({ cursor, limit: PAGE_LIMIT })),
+    previewInvite: (ref) => unwrap(as(api.invitations.preview)(ref)),
     acceptInvite: (inviteId, expectedVersion) =>
-      unwrap(api.invitations.accept({ inviteId, expectedVersion, operationId: operationId() })),
+      unwrap(as(api.invitations.accept)({ inviteId, expectedVersion, operationId: operationId() })),
     listFiles: (spaceId) =>
-      collect((cursor) => api.files.list({ spaceId, cursor, limit: PAGE_LIMIT })),
+      collect((cursor) => as(api.files.list)({ spaceId, cursor, limit: PAGE_LIMIT })),
     listRevisions: (spaceId, fileId) =>
-      collect((cursor) => api.files.revisions({ spaceId, fileId, cursor, limit: PAGE_LIMIT })),
+      collect((cursor) => as(api.files.revisions)({ spaceId, fileId, cursor, limit: PAGE_LIMIT })),
     selectFile: () => unwrap(api.files.select()),
     publishVersion: async ({ spaceId, selection, fileId, baseRevisionId, name }) => {
       const upload = await unwrap(
-        api.files.start({
+        as(api.files.start)({
           spaceId,
           operationId: operationId(),
           fileId,
@@ -114,14 +120,14 @@ export function createSharedSpacesApi(api: CollaborationApi): SharedSpacesApi {
         })
       )
       await unwrap(
-        api.files.upload({
+        as(api.files.upload)({
           spaceId,
           uploadId: upload.uploadId,
           selectionHandle: selection.selectionHandle
         })
       )
       return commitResult(
-        api.files.commit({
+        as(api.files.commit)({
           spaceId,
           uploadId: upload.uploadId,
           operationId: operationId(),
@@ -131,7 +137,7 @@ export function createSharedSpacesApi(api: CollaborationApi): SharedSpacesApi {
     },
     resolveConflict: ({ spaceId, uploadId, resolution }) =>
       commitResult(
-        api.files.commit({
+        as(api.files.commit)({
           spaceId,
           uploadId,
           operationId: operationId(),
@@ -141,23 +147,38 @@ export function createSharedSpacesApi(api: CollaborationApi): SharedSpacesApi {
             : { name: resolution.name })
         })
       ),
-    openRevision: (input) => unwrap(api.files.open(input)),
-    downloadRevision: (input) => unwrap(api.files.download(input)),
-    downloadDraft: (input) => unwrap(api.files.downloadDraft(input)),
+    openRevision: (input) => unwrap(as(api.files.open)(input)),
+    downloadRevision: (input) => unwrap(as(api.files.download)(input)),
+    downloadDraft: (input) => unwrap(as(api.files.downloadDraft)(input)),
     listDocuments: (spaceId) =>
-      collect((cursor) => api.documents.list({ spaceId, cursor, limit: PAGE_LIMIT })),
+      collect((cursor) => as(api.documents.list)({ spaceId, cursor, limit: PAGE_LIMIT })),
+    listCachedDocuments: (spaceId) =>
+      accountId === undefined
+        ? Promise.resolve([])
+        : api.documents.drafts.listCached({ spaceId, accountId }),
+    documentPresence: async (target) =>
+      (await unwrap(as(api.documents.listPresence)(target))).items,
+    createDocument: (spaceId, title) =>
+      unwrap(as(api.documents.create)({ spaceId, title, operationId: operationId() })),
+    ensureConversation: (conversationId, kind) =>
+      unwrap(
+        as(kind === 'direct' ? api.spaces.ensureDirect : api.spaces.ensureGroup)({
+          conversationId,
+          operationId: operationId()
+        })
+      ),
     listActivity: (spaceId) =>
-      collect((cursor) => api.activity.list({ spaceId, cursor, limit: PAGE_LIMIT })),
-    listBotOutputs: async (spaceId) => (await unwrap(api.botOutputs.list({ spaceId }))).items,
-    approveBotOutput: (proposalId) => unwrap(api.botOutputs.approve({ proposalId })),
-    declineBotOutput: (proposalId) => unwrap(api.botOutputs.decline({ proposalId })),
-    reviewBotOutput: (proposalId) => unwrap(api.botOutputs.review({ proposalId })),
+      collect((cursor) => as(api.activity.list)({ spaceId, cursor, limit: PAGE_LIMIT })),
+    listBotOutputs: async (spaceId) => (await unwrap(as(api.botOutputs.list)({ spaceId }))).items,
+    approveBotOutput: (proposalId) => unwrap(as(api.botOutputs.approve)({ proposalId })),
+    declineBotOutput: (proposalId) => unwrap(as(api.botOutputs.decline)({ proposalId })),
+    reviewBotOutput: (proposalId) => unwrap(as(api.botOutputs.review)({ proposalId })),
     onChanged: (listener) => api.onChanged(listener)
   }
 }
 
 /** Null when this build or host has no collaboration bridge (web client, older preload). */
-export function sharedSpacesApiFromWindow(): SharedSpacesApi | null {
+export function sharedSpacesApiFromWindow(accountId?: string): SharedSpacesApi | null {
   const bridge = typeof window === 'undefined' ? undefined : window.api?.collaboration
-  return bridge ? createSharedSpacesApi(bridge) : null
+  return bridge ? createSharedSpacesApi(bridge, accountId) : null
 }

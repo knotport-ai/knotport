@@ -30,6 +30,7 @@
   "src/main/ipc/filesystem/watcher-process/parcel-watcher-process-entry.ts": "Dedicated utility/child-process entry; blocking work stays off Electron main.",
   "src/main/knotportd/knotportd-local-serve-selection-entry.ts": "Dedicated utility/child-process entry; blocking work stays off Electron main.",
   "src/main/bots/db-worker/bots-db-worker-entry.ts": "Dedicated worker-thread entry; bot store SQL stays off Electron main and knotportd's loop.",
+  "src/main/collaboration/documents/document-drafts-worker-entry.ts": "Dedicated worker-thread entry; shared doc draft SQL stays off Electron main.",
   "src/main/people/chat/people-chat-store-worker-entry.ts": "Dedicated worker-thread entry; people chat SQLite store stays off Electron main.",
   "src/main/runtime/orchestration/db/reader-worker/orchestration-reader-entry.ts": "Dedicated worker-thread entry; orchestration read SQL stays off Electron main and knotportd's loop.",
   "src/main/runtime/orchestration/scheduler/scheduler-entry.ts": "Runs task graph simulation on a dedicated worker thread in Electron and knotportd.",

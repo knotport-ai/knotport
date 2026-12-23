@@ -10,6 +10,10 @@ import type {
   SpaceMember,
   SpaceSummary
 } from '../../../../shared/conversations/collaboration-wire'
+import type {
+  CollaborationDocumentPresence,
+  CollaborationDocumentTarget
+} from '../../../../shared/conversations/collaboration-document-wire'
 import type { BotOutputProposal } from '../../../../shared/conversations/collaboration-bot-output-wire'
 
 export type {
@@ -64,7 +68,6 @@ export type SharedSpacesApi = {
   capabilities: () => Promise<CollaborationCapabilities>
   listSpaces: () => Promise<SpaceSummary[]>
   getSpace: (spaceId: string) => Promise<SpaceSummary>
-  createSpace: (input: { title: string; description?: string }) => Promise<SpaceSummary>
   updateSpace: (
     spaceId: string,
     patch: { expectedVersion: number; title?: string; archived?: boolean; listed?: boolean }
@@ -106,6 +109,14 @@ export type SharedSpacesApi = {
   }) => Promise<{ saved: boolean }>
   downloadDraft: (input: { spaceId: string; uploadId: string }) => Promise<{ saved: boolean }>
   listDocuments: (spaceId: string) => Promise<CollaborationDocument[]>
+  /** Docs with a copy this account may still read on this device, for when the server is away. */
+  listCachedDocuments: (spaceId: string) => Promise<CollaborationDocument[]>
+  createDocument: (spaceId: string, title: string) => Promise<CollaborationDocument>
+  documentPresence: (
+    target: CollaborationDocumentTarget
+  ) => Promise<CollaborationDocumentPresence[]>
+  /** Creates the group's or chat's backing row once; later calls return the same one. */
+  ensureConversation: (conversationId: string, kind: 'group' | 'direct') => Promise<SpaceSummary>
   listActivity: (spaceId: string) => Promise<CollaborationActivity[]>
   /** Outputs this host's bots proposed for the space; only the bot owner's host has any. */
   listBotOutputs: (spaceId: string) => Promise<BotOutputProposal[]>
