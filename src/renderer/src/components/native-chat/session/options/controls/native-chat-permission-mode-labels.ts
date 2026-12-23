@@ -1,7 +1,7 @@
 // @protected-copy scope=file
 // A permission's name and description: a language pack must never make Full access read as Ask.
 import type { LucideIcon } from 'lucide-react'
-import { FilePenLine, Hand, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { FilePenLine, KeyRound, Lock, LockOpen } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import {
@@ -11,10 +11,10 @@ import {
 } from '../../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 
 const ICONS_BY_NAME: Record<AgentChatPermissionModeIconName, LucideIcon> = {
-  Hand,
+  Lock,
   FilePenLine,
-  ShieldCheck,
-  ShieldAlert
+  KeyRound,
+  LockOpen
 }
 
 export const NATIVE_CHAT_PERMISSION_MODE_ICONS = {

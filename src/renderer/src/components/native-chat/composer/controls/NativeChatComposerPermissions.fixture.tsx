@@ -25,10 +25,10 @@ type PermissionState = {
 }
 
 const STATES = {
-  ask: { current: 'ask', name: 'Ask for approval', icon: 'hand' },
+  ask: { current: 'ask', name: 'Ask for approval', icon: 'lock' },
   acceptEdits: { current: 'accept-edits', name: 'Accept edits', icon: 'file-pen-line' },
-  auto: { current: 'auto', name: 'Approve for me', icon: 'shield-check' },
-  fullAccess: { current: 'full-access', name: 'Full access', icon: 'shield-alert' },
+  auto: { current: 'auto', name: 'Approve for me', icon: 'key-round' },
+  fullAccess: { current: 'full-access', name: 'Full access', icon: 'lock-open' },
   // Own settings before the agent reports a mode.
   fallback: {
     current: 'own',

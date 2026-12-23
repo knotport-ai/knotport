@@ -260,7 +260,7 @@ it('fits the snowbank exactly to the card: its bottom padding, its edges and its
   expect(dark.get('--holiday-bank-crest')).toMatch(/^rgba\(24\d, 2[45]\d, 255/)
 })
 
-it('keeps the real control row, permission shield included, in the card above the snow', () => {
+it('keeps the real control row, permission icon included, in the card above the snow', () => {
   const snapshot: SessionOptionDescriptor[] = [
     {
       id: 'permissionMode',
@@ -312,9 +312,9 @@ it('keeps the real control row, permission shield included, in the card above th
     </TooltipProvider>
   )
   const card = container.querySelector('.native-chat-composer-card')!
-  const shield = card.querySelector('[data-composer-control="permissions"] button')
-  expect(shield, 'the permission shield beside Attach').not.toBeNull()
-  expect(shield!.querySelector('svg.lucide-shield-check')).not.toBeNull()
+  const permission = card.querySelector('[data-composer-control="permissions"] button')
+  expect(permission, 'the permission icon beside Attach').not.toBeNull()
+  expect(permission!.querySelector('svg.lucide-key-round')).not.toBeNull()
   expect(card.querySelector('[data-composer-control="attach"]')).not.toBeNull()
   // The snow is the card's next sibling, never inside the card or its control row, and the card
   // keeps its bottom padding, which is all the snow covers.
