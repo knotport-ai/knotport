@@ -92,7 +92,7 @@ export function MobilePairingQrSection({
 
   return (
     <>
-      <div className="flex flex-col items-center gap-3 rounded-settings-group border border-border bg-settings-surface-subtle py-6">
+      <div className="flex flex-col items-center gap-3 border-y border-settings-divider py-6">
         {qrDataUrl ? (
           <button
             type="button"

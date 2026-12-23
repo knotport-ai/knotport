@@ -50,7 +50,7 @@ function ToolchainStatusRow({
         <div className="flex min-w-0 items-center gap-3">
           <div className="min-w-0 flex-1 break-words text-xs text-muted-foreground">{detail}</div>
           {actions ? (
-            <div className="flex shrink-0 flex-wrap justify-end gap-1">{actions}</div>
+            <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>
           ) : null}
         </div>
       </div>
@@ -126,7 +126,7 @@ export function MobileEmulatorAvailabilityDetails({
                       'auto.components.settings.MobileEmulatorSdkStatus.7fe4bd5907',
                       'Detected at'
                     )}{' '}
-                <code className="rounded bg-muted px-1 py-0.5">{android.sdkPath}</code>
+                <code className="font-mono text-[11px]">{android.sdkPath}</code>
               </>
             ) : (
               emulatorMessageText(android) ||

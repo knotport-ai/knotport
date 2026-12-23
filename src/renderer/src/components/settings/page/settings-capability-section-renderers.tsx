@@ -23,6 +23,7 @@ export function renderAgentsSettingsSection(
   return (
     <SettingsSection
       id="agents"
+      surface="open"
       title={t('auto.components.settings.Settings.8afa676615', 'Agents')}
       description={t(
         'auto.components.settings.Settings.ec1ba547f7',
@@ -54,6 +55,7 @@ export function renderMcpServersSettingsSection(
   return (
     <SettingsSection
       id="mcp-servers"
+      surface="open"
       title={model.mcpServerSubPage?.title ?? t('settings.mcpServers.title', 'MCP servers')}
       parent={
         model.mcpServerSubPage
@@ -99,6 +101,7 @@ export function renderAccountsSettingsSection(
   return (
     <SettingsSection
       id="accounts"
+      surface="open"
       title={t('auto.components.settings.Settings.4198aae333', 'AI Provider')}
       description={t(
         'auto.components.settings.Settings.21f09426ea',
@@ -152,6 +155,7 @@ export function renderOrchestrationSettingsSection(
   return (
     <SettingsSection
       id="orchestration"
+      surface="open"
       title={t('auto.components.settings.Settings.00c3a7950d', 'Orchestration')}
       description={t(
         'auto.components.settings.Settings.475980f53d',
@@ -200,6 +204,7 @@ export function renderDesktopCapabilitySettingsSections(
     <>
       <SettingsSection
         id="computer-use"
+        surface="open"
         title={t('auto.components.settings.Settings.3f3e11cb5d', 'Computer use')}
         description={t(
           'auto.components.settings.Settings.7118953f14',

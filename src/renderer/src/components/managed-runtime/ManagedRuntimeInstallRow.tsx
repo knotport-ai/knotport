@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { useSettingsSurface } from '../settings/section-layout/settings-surface'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   cancelManagedRuntimeInstall,
@@ -30,6 +31,7 @@ export function ManagedRuntimeInstallRow(props: {
   menu?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const openSurface = useSettingsSurface() === 'open'
   const { observation, agentLabel } = props
   // A click holds its button until the host answers, so a double click starts nothing twice.
   const [pending, setPending] = useState<'install' | 'cancel' | 'remove' | null>(null)
@@ -203,6 +205,7 @@ export function ManagedRuntimeInstallRow(props: {
         <>
           {button ? (
             <Button
+              variant={openSurface ? 'outline' : 'default'}
               size={props.buttonSize ?? 'xs'}
               disabled={button.kind === 'cancel' ? pending !== null : held}
               onClick={() => act(button.kind, primary(button))}

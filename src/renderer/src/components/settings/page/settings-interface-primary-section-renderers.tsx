@@ -52,6 +52,7 @@ export function renderQuickCommandsSettingsSection(
   return (
     <SettingsSection
       id="quick-commands"
+      surface="open"
       title={t('auto.components.settings.Settings.d60b7f0e58', 'Quick commands')}
       description={t(
         'auto.components.settings.Settings.6742c7932c',
@@ -79,6 +80,7 @@ export function renderBrowserSettingsSection(
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="browser"
+      surface="open"
       title={t('auto.components.settings.Settings.c46215ea03', 'Browser')}
       description={t(
         'auto.components.settings.Settings.ad9788036f',
@@ -105,6 +107,7 @@ export function renderMobileEmulatorSettingsSection(
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="mobile-emulator"
+      surface="open"
       title={t('auto.components.settings.Settings.129ae9859c', 'Mobile emulator')}
       description={t(
         'auto.components.settings.Settings.01f9d36292',

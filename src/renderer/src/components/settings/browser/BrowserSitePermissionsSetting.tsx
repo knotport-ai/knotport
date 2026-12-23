@@ -186,9 +186,9 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
         </p>
       ) : null}
       {entries && entries.length > 0 ? (
-        <div className="space-y-2">
+        <div className="divide-y divide-settings-divider border-t border-settings-divider">
           {entries.map((entry) => (
-            <div key={entry.origin} className="rounded-md bg-surface-inner px-3 py-1">
+            <div key={entry.origin} className="py-1">
               <p className="truncate pt-2 text-sm font-medium" title={entry.origin}>
                 {browserSitePermissionSiteName(entry.origin, t)}
               </p>

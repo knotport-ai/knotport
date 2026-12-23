@@ -100,7 +100,7 @@ function PasswordRow({
           when: formatUiRelativeTime(entry.lastUsedAt - now, intlLocale)
         })
   return (
-    <div className="group/pw flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent/60 focus-within:bg-accent/60">
+    <div className="group/pw flex items-center gap-3 py-2 transition-colors hover:bg-accent/60 focus-within:bg-accent/60">
       {nested ? <span aria-hidden className="w-6 shrink-0" /> : <SiteTile host={group.host} />}
       <div className="min-w-0 flex-1">
         {nested ? null : <SiteName group={group} />}
@@ -175,7 +175,7 @@ export function BrowserPasswordList({
   const t = useTranslate()
   return (
     // Why a capped scroll box: a vault can hold hundreds of logins and must not push the rest of Settings away.
-    <div className="scrollbar-sleek max-h-[min(26rem,55vh)] divide-y divide-settings-divider overflow-y-auto overscroll-contain rounded-settings-group bg-surface-inner p-1">
+    <div className="scrollbar-sleek max-h-[min(26rem,55vh)] divide-y divide-settings-divider overflow-y-auto overscroll-contain border-t border-settings-divider p-1">
       {groupBySite(entries).map((group) =>
         group.entries.length === 1 ? (
           <PasswordRow

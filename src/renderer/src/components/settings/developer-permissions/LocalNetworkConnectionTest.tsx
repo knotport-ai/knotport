@@ -104,12 +104,13 @@ export function LocalNetworkConnectionTest(): React.JSX.Element {
   }
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mb-3 ml-7">
+    <Collapsible open={open} onOpenChange={setOpen} className="mt-2 ml-7">
       <CollapsibleTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
-          className="h-auto w-full justify-between px-3 py-2 text-left"
+          variant="text-action"
+          size="inlineText"
+          className="w-full justify-between text-left"
         >
           <span className="min-w-0 space-y-0.5">
             <span className="block text-xs font-medium text-foreground">
@@ -146,7 +147,7 @@ export function LocalNetworkConnectionTest(): React.JSX.Element {
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="collapsible-height-content">
-        <div className="mt-2 rounded-settings-group border border-border bg-settings-surface-subtle px-3 py-3">
+        <div className="mt-2">
           <p className="text-xs text-muted-foreground">
             {t(
               'auto.components.settings.DeveloperPermissionsPane.connectionTestDescription',
@@ -158,7 +159,7 @@ export function LocalNetworkConnectionTest(): React.JSX.Element {
               {failureMessage(failure, t)}
             </p>
           )}
-          <form className="mt-3 flex items-end gap-2" onSubmit={(event) => void submit(event)}>
+          <form className="mt-3 flex items-end gap-3" onSubmit={(event) => void submit(event)}>
             <div className="space-y-1">
               <Label htmlFor="local-network-test-host" className="text-[11px]">
                 {t('auto.components.settings.DeveloperPermissionsPane.connectionTestHost', 'Host')}

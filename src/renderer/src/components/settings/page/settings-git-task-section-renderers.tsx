@@ -64,6 +64,7 @@ export function renderTasksSettingsSection(
   return (
     <SettingsSection
       id="tasks"
+      surface="open"
       title={t('auto.components.settings.Settings.c0900fa64a', 'Task sources')}
       description={t(
         'auto.components.settings.Settings.tasksDescription',

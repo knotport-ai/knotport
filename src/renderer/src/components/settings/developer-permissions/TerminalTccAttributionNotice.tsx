@@ -44,12 +44,9 @@ export function TerminalTccAttributionNotice(props: {
   }
 
   return (
-    <div
-      role="alert"
-      className="flex items-start justify-between gap-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-amber-700 dark:text-amber-300"
-    >
+    <div role="alert" className="flex items-start justify-between gap-4">
       <div className="flex min-w-0 items-start gap-2.5">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-status-warning" />
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium">
             {t(
@@ -57,7 +54,7 @@ export function TerminalTccAttributionNotice(props: {
               'macOS permission grants aren’t reaching terminals'
             )}
           </p>
-          <p className="text-xs leading-snug">
+          <p className="text-xs leading-snug text-muted-foreground">
             {t(
               'auto.components.settings.TerminalTccAttributionNotice.body',
               'The terminal daemon was started by a Knotport install that no longer exists, so macOS can’t attribute its commands to Knotport — Accessibility and Automation grants are silently ignored (osascript fails with error -25211). Restarting the daemon fixes this; running terminal sessions will close.'

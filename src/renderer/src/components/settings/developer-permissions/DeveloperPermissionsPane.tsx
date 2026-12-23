@@ -8,7 +8,6 @@ import {
   MonitorUp,
   Network,
   RefreshCw,
-  ShieldCheck,
   Usb,
   Workflow
 } from 'lucide-react'
@@ -17,7 +16,6 @@ import type {
   DeveloperPermissionId,
   DeveloperPermissionState
 } from '../../../../../shared/app-lifecycle/permissions/developer-permissions-types'
-import { Button } from '../../ui/button'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { DeveloperPermissionActions } from './DeveloperPermissionActions'
@@ -28,7 +26,8 @@ import {
 } from './developer-permission-status'
 import { showDeveloperPermissionRequestNotice } from './developer-permission-request-notice'
 import { TerminalTccAttributionNotice } from './TerminalTccAttributionNotice'
-import { SETTINGS_GROUP_ROW_BLEED_CLASS, SettingsGroup } from '../section-layout/SettingsGroup'
+import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { SettingsTextAction } from '../form-controls/SettingsTextAction'
 import { cn } from '@/lib/class-names'
 import {
   DEVELOPER_PERMISSIONS_OVERVIEW_ID,
@@ -314,28 +313,25 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <TerminalTccAttributionNotice />
       <SettingsGroup
         id={DEVELOPER_PERMISSIONS_OVERVIEW_ID}
-        title={
-          <span className="flex items-center gap-2">
-            <ShieldCheck className="size-4" />
-            {t(
-              'auto.components.settings.DeveloperPermissionsPane.6f011b9bf6',
-              "Terminal tools inherit Knotport's macOS privacy envelope."
-            )}
-          </span>
-        }
+        title={t(
+          'auto.components.settings.DeveloperPermissionsPane.6f011b9bf6',
+          "Terminal tools inherit Knotport's macOS privacy envelope."
+        )}
         description={t(
           'auto.components.settings.DeveloperPermissionsPane.6326a4c5cc',
           'Use these controls when a CLI, local app, or automation tool needs macOS privacy access. Knotport does not ask at startup.'
         )}
         action={
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void refresh()}>
-            <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <SettingsTextAction disabled={loading} onClick={() => void refresh()}>
+            <RefreshCw
+              className={cn('size-3.5 text-muted-foreground', loading && 'animate-spin')}
+            />
             {t('auto.components.settings.DeveloperPermissionsPane.4c17304beb', 'Refresh')}
-          </Button>
+          </SettingsTextAction>
         }
       >
         {PERMISSIONS.map((permission) => {
@@ -348,50 +344,47 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
             <div key={permission.id} data-settings-row="">
               <div
                 data-settings-section={settingId}
-                className={cn(
-                  SETTINGS_GROUP_ROW_BLEED_CLASS,
-                  'flex items-center justify-between gap-4 py-3'
-                )}
+                className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-0.5 @xl:grid-cols-[1rem_minmax(0,1fr)_8rem_8rem]"
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5 text-muted-foreground">{permission.icon}</div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium">{permission.label}</span>
-                      <StatusBadge tone={developerPermissionStatusTone(status)}>
-                        {permission.id === 'full-disk-access' &&
-                          t('auto.components.settings.DeveloperPermissionsPane.appStatus', 'App: ')}
-                        {developerPermissionStatusLabel(permission.id, status, t)}
-                      </StatusBadge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{permission.description}</p>
-                    {permission.id === 'full-disk-access' && state?.terminalHostStatus && (
-                      <p className="text-xs text-muted-foreground">
-                        {t(
-                          'auto.components.settings.DeveloperPermissionsPane.terminalHostStatus',
-                          'Terminal hosts: '
-                        )}
-                        {developerPermissionStatusLabel(permission.id, state.terminalHostStatus, t)}
-                        {state.terminalHostStatus !== 'granted' && (
-                          <>
-                            {' '}
-                            {t(
-                              'auto.components.settings.DeveloperPermissionsPane.terminalHostRecovery',
-                              'If a terminal cannot read protected files, save its work and close it in Terminal → Manage Sessions. Restart the daemon if new terminals are also affected; restarting closes its current terminals.'
-                            )}
-                          </>
-                        )}
-                      </p>
-                    )}
-                  </div>
+                <div className="mt-0.5 self-start text-muted-foreground">{permission.icon}</div>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-medium">{permission.label}</p>
+                  <p className="text-xs text-muted-foreground">{permission.description}</p>
+                  {permission.id === 'full-disk-access' && state?.terminalHostStatus && (
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        'auto.components.settings.DeveloperPermissionsPane.terminalHostStatus',
+                        'Terminal hosts: '
+                      )}
+                      {developerPermissionStatusLabel(permission.id, state.terminalHostStatus, t)}
+                      {state.terminalHostStatus !== 'granted' && (
+                        <>
+                          {' '}
+                          {t(
+                            'auto.components.settings.DeveloperPermissionsPane.terminalHostRecovery',
+                            'If a terminal cannot read protected files, save its work and close it in Terminal → Manage Sessions. Restart the daemon if new terminals are also affected; restarting closes its current terminals.'
+                          )}
+                        </>
+                      )}
+                    </p>
+                  )}
                 </div>
-                <DeveloperPermissionActions
-                  id={permission.id}
-                  actionLabel={permission.actionLabel}
-                  pending={pending}
-                  status={status}
-                  onRequest={(id) => void request(id)}
-                />
+                <div className="col-start-2 row-start-2 @xl:col-start-3 @xl:row-start-1">
+                  <StatusBadge tone={developerPermissionStatusTone(status)}>
+                    {permission.id === 'full-disk-access' &&
+                      t('auto.components.settings.DeveloperPermissionsPane.appStatus', 'App: ')}
+                    {developerPermissionStatusLabel(permission.id, status, t)}
+                  </StatusBadge>
+                </div>
+                <div className="col-start-3 row-start-1 justify-self-end @xl:col-start-4">
+                  <DeveloperPermissionActions
+                    id={permission.id}
+                    actionLabel={permission.actionLabel}
+                    pending={pending}
+                    status={status}
+                    onRequest={(id) => void request(id)}
+                  />
+                </div>
               </div>
               {permission.id === 'local-network' && <LocalNetworkConnectionTest />}
             </div>

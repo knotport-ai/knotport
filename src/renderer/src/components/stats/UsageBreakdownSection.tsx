@@ -1,8 +1,7 @@
-import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { formatCost, formatTokens } from './usage-formatters'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
-import { cn } from '@/lib/class-names'
+import { StatsBlock } from './StatCard'
+import { activityCountLabel, sessionCountLabel } from './usage-count-labels'
+import { EMPTY_FIGURE, formatCost, formatTokens } from './usage-formatters'
 
 export type UsageBreakdownRow = {
   key: string
@@ -22,32 +21,23 @@ type UsageBreakdownSectionProps = {
   eventsOrTurns: 'events' | 'turns'
 }
 
-function sessionCountLabel(count: number, t: Translate = translate): string {
-  return t('stats.usageBreakdown.sessions', '{{count}} sessions', {
-    count,
-    defaultValue_one: '{{count}} session'
-  })
-}
-
-function activityCountLabel(
-  count: number,
+function usageRowDetail(
+  row: UsageBreakdownRow,
   unit: 'events' | 'turns',
-  t: Translate = translate
+  t: Translate,
+  intlLocale: string
 ): string {
-  if (unit === 'turns') {
-    return t('stats.usageBreakdown.turns', '{{count}} turns', {
-      count,
-      defaultValue_one: '{{count}} turn'
-    })
+  const parts = [
+    sessionCountLabel(row.sessions, t, intlLocale),
+    activityCountLabel(row.eventsOrTurns, unit, t, intlLocale)
+  ]
+  if (row.hasInferredPricing) {
+    parts.push(t('stats.inferredPricing', 'inferred pricing'))
   }
-  return t('stats.usageBreakdown.events', '{{count}} events', {
-    count,
-    defaultValue_one: '{{count}} event'
-  })
-}
-
-function usageRowCounts(row: UsageBreakdownRow, unit: 'events' | 'turns', t?: Translate): string {
-  return `${sessionCountLabel(row.sessions, t)} • ${activityCountLabel(row.eventsOrTurns, unit, t)}`
+  if (row.estimatedCostUsd !== null && row.estimatedCostUsd !== undefined) {
+    parts.push(formatCost(row.estimatedCostUsd))
+  }
+  return parts.join(' · ')
 }
 
 export function UsageBreakdownSection({
@@ -60,35 +50,32 @@ export function UsageBreakdownSection({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   return (
-    <section className={cn(SETTINGS_CARD_CLASS, 'p-3')}>
-      <div className="mb-3">
-        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
-        <p className="text-xs text-muted-foreground">
-          {topLabel}{' '}
-          {topValue ?? t('auto.components.stats.UsageBreakdownSection.7765a4c3e1', 'n/a')}
-        </p>
-      </div>
-      <div className="space-y-3">
+    <StatsBlock
+      title={title}
+      note={
+        <>
+          {topLabel} {topValue ?? EMPTY_FIGURE}
+        </>
+      }
+    >
+      <ul>
         {rows.slice(0, 5).map((row) => (
-          <div key={row.key} className="space-y-1">
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 break-words text-foreground">{row.label}</span>
-              <span className="shrink-0 text-muted-foreground">
-                {formatTokens(row.tokens, intlLocale)}
-              </span>
+          <li
+            key={row.key}
+            className="flex items-center justify-between gap-4 border-t border-settings-divider py-2"
+          >
+            <div className="min-w-0">
+              <p className="text-settings-body break-words text-foreground">{row.label}</p>
+              <p className="text-settings-detail tabular-nums text-muted-foreground">
+                {usageRowDetail(row, eventsOrTurns, t, intlLocale)}
+              </p>
             </div>
-            <div className="text-xs text-muted-foreground">
-              {usageRowCounts(row, eventsOrTurns, t)}
-              {row.hasInferredPricing
-                ? ` ${t('auto.components.stats.UsageBreakdownSection.247c93ca92', '• inferred pricing')}`
-                : ''}
-              {row.estimatedCostUsd !== null && row.estimatedCostUsd !== undefined
-                ? ` • ${formatCost(row.estimatedCostUsd)}`
-                : ''}
-            </div>
-          </div>
+            <span className="shrink-0 text-settings-body font-medium tabular-nums text-foreground">
+              {formatTokens(row.tokens, intlLocale)}
+            </span>
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </StatsBlock>
   )
 }

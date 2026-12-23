@@ -54,6 +54,10 @@
   --text-3xs--line-height: calc(0.875 / 0.625);
   /* Settings' S1 compact scale: 12.5px section and row titles, 12px subtitles, 11.5px detail and
      controls, 11px captions, 10.5px badges, 15px stat values. */
+  --text-settings-metric-lead: 1.75rem;
+  --text-settings-metric-lead--line-height: 1.2;
+  --text-settings-metric: 1.1875rem;
+  --text-settings-metric--line-height: 1.25;
   --text-settings-stat: 0.9375rem;
   --text-settings-stat--line-height: 1.25;
   --text-settings-heading: 0.78125rem;
@@ -6879,6 +6883,101 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   [role='radiogroup']:has([data-settings-segment-active])
   button[role='radio'] {
   min-height: 24px;
+}
+
+/* Open Settings pages (settings-surface.ts): rows sit on the canvas between hairlines, so a filled
+   button or badge would be the only box left. Matching the shared variants also covers panels that
+   keep their fills on card pages, in dialogs and in onboarding. */
+.settings-view-shell
+  [data-settings-surface='open']
+  button:is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='secondary-pill'],
+    [data-variant='ghost'],
+    [data-variant='ghost-muted'],
+    [data-variant='destructive']
+  ):not([role='combobox'], [data-slot='select-trigger'], [data-size^='icon']) {
+  /* The shared outline fill reads these, at rest and on hover. */
+  --settings-control: transparent;
+  --settings-control-hover: transparent;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  /* Text ends on the list's edge, so the pull that hid a button's side padding goes too. */
+  margin-inline-end: 0;
+  padding-inline: 0;
+}
+/* Neighbouring text actions have no padding to keep them apart. */
+.settings-view-shell
+  [data-settings-surface='open']
+  button:is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='secondary-pill'],
+    [data-variant='ghost'],
+    [data-variant='ghost-muted'],
+    [data-variant='destructive']
+  ):not([role='combobox'], [data-slot='select-trigger'], [data-size^='icon'])
+  + button:is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='secondary-pill'],
+    [data-variant='ghost'],
+    [data-variant='ghost-muted'],
+    [data-variant='destructive']
+  ):not([role='combobox'], [data-slot='select-trigger'], [data-size^='icon']) {
+  margin-inline-start: 0.5rem;
+}
+.settings-view-shell
+  [data-settings-surface='open']
+  button[data-size^='icon']:is([data-variant='outline'], [data-variant='secondary']):not(:hover) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+/* Provider and search wrappers hold one group each; space them like sibling groups. */
+.settings-view-shell
+  [data-settings-surface='open']
+  .space-y-3
+  > :not([data-settings-group], :last-child):has([data-settings-group-heading]):has(
+    [data-settings-group]
+  ) {
+  margin-bottom: 1.75rem;
+}
+.settings-view-shell
+  [data-settings-surface='open']
+  button:is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='secondary-pill'],
+    [data-variant='ghost'],
+    [data-variant='ghost-muted'],
+    [data-variant='destructive']
+  ):not([role='combobox'], [data-slot='select-trigger'], [data-size^='icon']):hover:not(
+    [aria-expanded],
+    :disabled,
+    [aria-disabled='true']
+  ) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.settings-view-shell
+  [data-settings-surface='open']
+  :is(
+    [data-slot='badge']:not([data-variant='hostContext']),
+    [data-slot='status-badge']:is([data-variant='tag'], [data-variant='wash'])
+  ) {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0;
+  font-weight: 400;
+}
+.settings-view-shell
+  [data-settings-surface='open']
+  [data-slot='status-badge'][data-variant='dot']:not([data-tone='error']) {
+  color: var(--muted-foreground);
+  font-weight: 400;
 }
 
 /* Resending keeps the original in the transcript. The reply jump uses the same scroll

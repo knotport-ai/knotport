@@ -6,6 +6,7 @@ import { useAppStore } from '../../../store/index'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SettingsSurfaceProvider, type SettingsSurface } from './settings-surface'
 
 // Share active section through context to avoid threading it through every section call.
 const ActiveSettingsSectionContext = createContext<string | null>(null)
@@ -31,6 +32,8 @@ type SettingsSectionProps = {
   fullWidthDescriptionOnNarrow?: boolean
   /** Drops the title block while the body shows its own page header (a plugin's page). */
   hideHeader?: boolean
+  /** `open` drops the card fill from every group on the page (see settings-surface). */
+  surface?: SettingsSurface
   /** Hidden staff affordance on the subtitle: Option-click, or Option+Enter while it has focus. */
   onTitleClick?: (event: { altKey: boolean }) => void
 }
@@ -51,6 +54,7 @@ export function SettingsSection({
   headerAction,
   fullWidthDescriptionOnNarrow = false,
   hideHeader = false,
+  surface = 'card',
   onTitleClick
 }: SettingsSectionProps): React.JSX.Element | null {
   const query = useAppStore((state) => state.settingsSearchQuery)
@@ -74,6 +78,7 @@ export function SettingsSection({
     <section
       id={id}
       data-settings-section={id}
+      data-settings-surface={surface}
       className={cn(
         'scroll-mt-8 space-y-3',
         fullWidthDescriptionOnNarrow && '@container/settings-section',
@@ -118,7 +123,9 @@ export function SettingsSection({
         </div>
       ) : null}
       {/* Panes are built from SettingsGroup cards; the body draws no card of its own. */}
-      <div className={cn('flex flex-col gap-7', bodyClassName)}>{children}</div>
+      <SettingsSurfaceProvider value={surface}>
+        <div className={cn('flex flex-col gap-7', bodyClassName)}>{children}</div>
+      </SettingsSurfaceProvider>
     </section>
   )
 }

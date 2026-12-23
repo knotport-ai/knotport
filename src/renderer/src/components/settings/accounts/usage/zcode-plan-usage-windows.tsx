@@ -5,7 +5,6 @@ import type {
   ProviderRateLimits,
   RateLimitWindow
 } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { Badge } from '../../../ui/badge'
 
 export type ZcodeUsageWindowKind = 'session' | 'weekly' | 'monthly'
 
@@ -58,9 +57,9 @@ export function ZcodeUsageWindowView({
   const resetLabel = formatWindowReset(row.window, now)
   return (
     <div className="flex items-center gap-2 text-xs">
-      <Badge variant="secondary">
-        <span className="tabular-nums">{Math.round(row.window.usedPercent)}%</span>
-      </Badge>
+      <span className="min-w-9 font-medium tabular-nums">
+        {Math.round(row.window.usedPercent)}%
+      </span>
       <span className="text-muted-foreground">
         {windowLabel(row.kind, t)}
         {resetLabel

@@ -1,5 +1,7 @@
 import type React from 'react'
 import { ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/class-names'
+import { useSettingsSurface } from '../section-layout/settings-surface'
 
 export function SettingsNavigationRow({
   icon,
@@ -14,6 +16,7 @@ export function SettingsNavigationRow({
   value?: string
   onClick: () => void
 }): React.JSX.Element {
+  const openSurface = useSettingsSurface() === 'open'
   return (
     <button
       type="button"
@@ -25,7 +28,12 @@ export function SettingsNavigationRow({
       className="relative isolate flex w-full items-center gap-3 py-3 text-left outline-none after:absolute after:-inset-x-3 after:-top-px after:bottom-0 after:-z-10 after:transition-colors hover:after:bg-settings-row-hover focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
     >
       {icon ? (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-settings-control text-muted-foreground">
+        <span
+          className={cn(
+            'flex shrink-0 items-center justify-center text-muted-foreground',
+            openSurface ? 'size-4 self-start pt-1' : 'size-8 rounded-lg bg-settings-control'
+          )}
+        >
           {icon}
         </span>
       ) : null}

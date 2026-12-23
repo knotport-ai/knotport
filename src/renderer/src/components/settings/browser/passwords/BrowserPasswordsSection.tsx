@@ -257,8 +257,8 @@ function BrowserPasswordsProfile({
       </div>
 
       {unavailableReason ? (
-        <div className="rounded-md bg-destructive/5 px-3 py-2.5">
-          <p className="text-sm">
+        <div>
+          <p className="text-sm text-destructive">
             {t(
               'settings.browser.passwords.unavailableTitle',
               'Saved passwords are off on this computer'
@@ -275,9 +275,9 @@ function BrowserPasswordsProfile({
       />
 
       {ready && view.entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
-          <KeyRound className="size-5 text-muted-foreground/60" />
-          <div className="space-y-1">
+        <div className="flex items-start gap-3 py-2">
+          <KeyRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div className="space-y-0.5">
             <p className="text-sm">
               {t('settings.browser.passwords.emptyTitle', 'No saved passwords yet')}
             </p>

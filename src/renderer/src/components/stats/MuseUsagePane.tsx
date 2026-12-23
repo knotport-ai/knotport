@@ -9,8 +9,9 @@ import { useAppStore } from '../../store'
 import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
 import { MuseUsageDetails } from './MuseUsageDetails'
 import { StatCard, StatGrid } from './StatCard'
-import { UsageFilterRadioGroup, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
-import { formatTokens, formatUpdatedAt } from './usage-formatters'
+import { activityCountLabel } from './usage-count-labels'
+import { UsageFilterMenu, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
+import { formatTokens } from './usage-formatters'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 
@@ -104,13 +105,7 @@ export function MuseUsagePane(): React.JSX.Element {
     !summary &&
     (scanState.isScanning || scanState.lastScanCompletedAt === null)
   ) {
-    return (
-      <ClaudeUsageLoadingState
-        title={title}
-        summaryCardCount={6}
-        summaryGridClassName="md:grid-cols-3"
-      />
-    )
+    return <ClaudeUsageLoadingState title={title} figureCount={6} />
   }
 
   const hasAnyData = summary?.hasAnyMuseData ?? scanState.hasAnyMuseData
@@ -120,37 +115,25 @@ export function MuseUsagePane(): React.JSX.Element {
       enabled
       failure={failureMessage}
       title={title}
-      status={
-        <>
-          {formatUpdatedAt(scanState.lastScanCompletedAt, t, intlLocale)}
-          {scanState.lastScanError
-            ? t(
-                'auto.components.stats.OpenCodeUsagePane.6cc7782458',
-                ' • Last scan error: {{value0}}',
-                { value0: scanState.lastScanError }
-              )
-            : ''}
-        </>
-      }
+      updatedAt={scanState.lastScanCompletedAt}
+      scanError={scanState.lastScanError}
       isRefreshing={scanState.isScanning}
       hasData={hasAnyData}
       enableLabel={enableLabel}
-      optionsLabel={t('auto.components.stats.MuseUsagePane.optionsLabel', 'Muse usage options')}
-      filtersLabel={t('auto.components.stats.OpenCodeUsagePane.01583b30aa', 'Filters')}
       refreshAriaLabel={t(
         'auto.components.stats.MuseUsagePane.refreshAriaLabel',
         'Refresh Muse usage'
       )}
       refreshLabel={t('auto.components.stats.OpenCodeUsagePane.603cd138dc', 'Refresh')}
-      filterSections={[
-        <UsageFilterRadioGroup
+      filters={[
+        <UsageFilterMenu
           key="scope"
           label={t('auto.components.stats.OpenCodeUsagePane.40d283c837', 'Scope')}
           value={scope}
           options={SCOPE_OPTIONS}
           onValueChange={(value) => void setMuseUsageScope(value)}
         />,
-        <UsageFilterRadioGroup
+        <UsageFilterMenu
           key="range"
           label={t('auto.components.stats.OpenCodeUsagePane.b5ed5c9fd0', 'Range')}
           value={range}
@@ -158,11 +141,6 @@ export function MuseUsagePane(): React.JSX.Element {
           onValueChange={(value) => void setMuseUsageRange(value)}
         />
       ]}
-      selectionSummary={
-        <>
-          {SCOPE_OPTIONS.find((option) => option.value === scope)?.label} • {RANGE_LABELS[range]}
-        </>
-      }
       emptyMessage={t(
         'auto.components.stats.MuseUsagePane.emptyMessage',
         'No local Muse usage found yet for this scope.'
@@ -171,38 +149,47 @@ export function MuseUsagePane(): React.JSX.Element {
       onRefresh={() => void refreshMuseUsage()}
     >
       <>
-        <StatGrid className="md:grid-cols-3">
-          <StatCard
-            label={t('auto.components.stats.OpenCodeUsagePane.d637a892ed', 'Input tokens')}
-            value={formatTokens(summary?.inputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.OpenCodeUsagePane.7aa4d8ce35', 'Output tokens')}
-            value={formatTokens(summary?.outputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.OpenCodeUsagePane.603504ee3b', 'Cached input')}
-            value={formatTokens(summary?.cachedInputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.OpenCodeUsagePane.5a65d68b77', 'Reasoning output')}
-            value={formatTokens(summary?.reasoningOutputTokens ?? 0, intlLocale)}
-          />
-          <StatCard
-            label={t('auto.components.stats.OpenCodeUsagePane.7e9433469a', 'Sessions / Events')}
-            value={`${(summary?.sessions ?? 0).toLocaleString(intlLocale)} / ${(summary?.events ?? 0).toLocaleString(intlLocale)}`}
-          />
-          <StatCard
-            label={t('auto.components.stats.UsageOverviewPane.3887b94ce5', 'Total tokens')}
-            value={formatTokens(summary?.totalTokens ?? 0, intlLocale)}
-          />
-        </StatGrid>
-        <p className="px-1 text-xs text-muted-foreground">
-          {t(
-            'auto.components.stats.MuseUsagePane.noCostNote',
-            'Muse session logs record tokens but not cost, so no cost estimate is shown.'
-          )}
-        </p>
+        <div className="space-y-5">
+          <StatGrid className="@xl:grid-cols-[1fr_1fr_1.35fr_1.25fr]">
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.UsageOverviewPane.3887b94ce5', 'Total tokens')}
+              value={formatTokens(summary?.totalTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.OpenCodeUsagePane.d637a892ed', 'Input tokens')}
+              value={formatTokens(summary?.inputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('stats.sessions', 'Sessions')}
+              value={(summary?.sessions ?? 0).toLocaleString(intlLocale)}
+              detail={activityCountLabel(summary?.events ?? 0, 'events', t, intlLocale)}
+            />
+            <StatCard
+              size="lead"
+              label={t('auto.components.stats.OpenCodeUsagePane.7aa4d8ce35', 'Output tokens')}
+              value={formatTokens(summary?.outputTokens ?? 0, intlLocale)}
+            />
+          </StatGrid>
+          <StatGrid className="@xl:grid-cols-4">
+            <StatCard
+              label={t('auto.components.stats.OpenCodeUsagePane.603504ee3b', 'Cached input')}
+              value={formatTokens(summary?.cachedInputTokens ?? 0, intlLocale)}
+            />
+            <StatCard
+              label={t('auto.components.stats.OpenCodeUsagePane.5a65d68b77', 'Reasoning output')}
+              value={formatTokens(summary?.reasoningOutputTokens ?? 0, intlLocale)}
+            />
+          </StatGrid>
+          <p className="text-settings-detail text-muted-foreground">
+            {t(
+              'auto.components.stats.MuseUsagePane.noCostNote',
+              'Muse session logs record tokens but not cost, so no cost estimate is shown.'
+            )}
+          </p>
+        </div>
 
         <MuseUsageDetails
           daily={daily}

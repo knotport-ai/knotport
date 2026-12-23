@@ -1828,6 +1828,9 @@
     },
     "skills": {
       "openSkillsLocalDescription": "Agentが読み込むスキルを確認し、ファイルを表示したり削除したりできます。"
+    },
+    "taskSources": {
+      "stepsDone": "{{total}} ステップ中 {{completed}} 完了"
     }
   },
   "menu": {
@@ -5913,7 +5916,6 @@
           "7d2efeff5e": "出力",
           "d7fb787e6b": "入力",
           "a7902d3c1d": "トークン",
-          "059945f71d": "日別の入力、出力、キャッシュ読み取り、およびキャッシュ書き込みの合計。",
           "c9f7cd30e9": "毎日の使用量"
         },
         "ClaudeUsagePane": {
@@ -5932,7 +5934,6 @@
           "0f394c24e3": "モデル別",
           "51ae85fa00": "キャッシュの再利用率は、キャッシュ読み取りトークン / (入力トークン + キャッシュ読み取りトークン) として計算されます。",
           "b26d4ddb58": "API 相当の推定コスト",
-          "0f3e696ca9": "セッション/ターン",
           "8cc23be4a3": "ゼロキャッシュ読み取りターン",
           "1634c4f404": "キャッシュ再利用率",
           "b786fb4a70": "キャッシュ書き込み",
@@ -5945,15 +5946,11 @@
           "c5b9b344d0": "Claude の使用量を更新",
           "505be9aac4": "範囲",
           "f61cffb9c8": "スコープ",
-          "dd29209b21": "フィルター",
-          "e9bf9fce0e": "Claude の使用オプション",
           "6afacbee37": "Claude の使用状況追跡",
           "0cb1a36d7d": "ローカルの Claude 使用ログを読み取り、トークン、モデル、セッションの統計を表示します。",
           "5ce4842c2c": "ローカル Claude のすべての使用量",
           "4f8368c272": "Knotport ワークツリーのみ",
           "cfe2282ffa": "不明",
-          "7765a4c3e1": "該当なし",
-          "2d41fd45c6": " • 最終スキャンエラー: {{value0}}",
           "rangeLast7Days": "過去 7 日間",
           "rangeLast30Days": "過去 30 日間",
           "rangeLast90Days": "過去 90 日間",
@@ -5965,7 +5962,6 @@
           "7b596a88b2": "出力",
           "99a91d3143": "入力",
           "e4bdcf0071": "トークン",
-          "c756cda6a8": "入力、キャッシュされた入力、出力、および推論の日ごとの合計。",
           "609aa96e8b": "毎日の使用量"
         },
         "CodexUsagePane": {
@@ -5984,7 +5980,6 @@
           "5a0d1d69cd": "モデル別",
           "94ac1f1ee7": "見やすくするために推論トークンが表示されていますが、コストはキャッシュされていない入力、キャッシュされた入力、および出力からのみ計算されます。",
           "1a18fbd56b": "API 相当の推定コスト",
-          "907b31865f": "セッション/イベント",
           "6e18146e9b": "推論出力",
           "a9ac0f423a": "キャッシュされた入力",
           "5d8eba87bd": "出力トークン",
@@ -5995,14 +5990,11 @@
           "ec4d270e2c": "Codex の使用量を更新",
           "89162e019b": "範囲",
           "6d68e8399a": "スコープ",
-          "1af1a39b2f": "フィルター",
-          "70b5b8581f": "Codex の使用オプション",
           "408210470c": "Codex 使用状況の追跡",
           "13badcd8f2": "ローカルの Codex 使用ログを読み取り、トークン、モデル、セッションの統計を表示します。",
           "4fe8820098": "ローカル Codex のすべての使用量",
           "201766b754": "Knotport ワークツリーのみ",
           "bf6cf2d4dd": "不明",
-          "8a6655f7a2": " • 最終スキャンエラー: {{value0}}",
           "rangeLast7Days": "過去 7 日間",
           "rangeLast30Days": "過去 30 日間",
           "rangeLast90Days": "過去 90 日間",
@@ -6025,7 +6017,6 @@
           "040c044d39": "モデル別",
           "e5bb23d85e": "コストは、アシスタントメッセージが記録したときにローカル OpenCode データベースから取得されます。",
           "15c34d4b08": "記録コスト",
-          "7e9433469a": "セッション/イベント",
           "5a65d68b77": "推論出力",
           "603504ee3b": "キャッシュされた入力",
           "7aa4d8ce35": "出力トークン",
@@ -6036,14 +6027,11 @@
           "bed558df0b": "OpenCode の使用量を更新",
           "b5ed5c9fd0": "範囲",
           "40d283c837": "スコープ",
-          "01583b30aa": "フィルター",
-          "230d6de108": "OpenCode の使用オプション",
           "bea80ceae0": "OpenCode の使用状況の追跡",
           "b8b3522436": "ローカルの OpenCode 使用ログを読み取り、トークン、モデル、セッションの統計を表示します。",
           "144a6050e9": "ローカル OpenCode のすべての使用量",
           "e04c58327c": "Knotport ワークツリーのみ",
           "362231082f": "不明",
-          "6cc7782458": " • 最終スキャンエラー: {{value0}}",
           "rangeLast7Days": "過去 7 日間",
           "rangeLast30Days": "過去 30 日間",
           "rangeLast90Days": "過去 90 日間",
@@ -6069,7 +6057,6 @@
         },
         "StatsPane": {
           "42d3e0bdf7": "使用状況分析プロバイダー: {{value0}}",
-          "c79f073d4c": "使用状況分析",
           "a58aba506f": "作成された PR",
           "1c96f433e2": "Agent 作業時間",
           "9dbec9e675": "Agent が生成されました",
@@ -6087,19 +6074,10 @@
           "327603fe8b": "アクティブ日数",
           "0eaf937335": "推定コスト",
           "3887b94ce5": "総トークン数",
-          "2d13e57f72": "OpenCode を有効にする",
-          "2f1ee2878b": "Codex を有効にする",
-          "0ea0cae435": "Claude を有効にする",
           "6c00c46815": "プロバイダーがローカル Agent ログをスキャンし、結合されたトークン台帳を構築できるようにします。",
-          "49405ccc8d": "トークンの追跡を開始する",
           "ca6bc5fded": "更新",
           "e06d1baf5c": "使用量の概要を更新",
-          "c760c481c5": "使用方法の概要",
-          "55c910f4f1": "- 一部のモデルの価格は利用できません",
-          "enableMuse": "Muse を有効にする",
-          "noLocalUsageYet": "ローカルの Claude、Codex、OpenCode、Muse の使用状況はまだ見つかりません。次の Agent セッションがトークンログを書き込むと、概要に反映されます。",
-          "providersEnabledWithData": "{{enabled}} 件が有効 - {{withData}} 件にデータあり",
-          "sessionCount_other": "{{formatted}} セッション"
+          "noLocalUsageYet": "ローカルの Claude、Codex、OpenCode、Muse の使用状況はまだ見つかりません。次の Agent セッションがトークンログを書き込むと、概要に反映されます。"
         },
         "share": {
           "card": {
@@ -6149,41 +6127,27 @@
             },
             "sections": {
               "32330a6e66": "{{value0}}: {{value1}} トークン",
-              "57d1448ef8": "有効化",
-              "f6df0d7d6d": "もっと",
-              "1dd166c920": "少ない",
               "52d9221dc0": "最近のトークンアクティビティのヒートマップ",
-              "c424eb3f8e": "最高：",
               "69e2b50427": "毎日の強度",
-              "3a795542fa": "組み合わせたトークンミックス",
               "e65084cb4b": "推論",
-              "3bc4a01b24": "有効なプロバイダー間で結合された入力、出力、およびキャッシュトークン。",
               "4ff104da47": "トークンミックス",
               "0015facc1f": "キャッシュ",
               "7f270458af": "出力",
               "9365b14a4e": "新規入力",
               "3de9bf87fc": "まだモデルがありません",
-              "recentCombinedActivity": "最近の Claude、Codex、OpenCode、Muse のトークンアクティビティの組み合わせ。",
               "statusScanning": "走査",
               "statusEnabled": "有効",
               "statusOff": "オフ",
-              "sessionsAndActivity": "{{sessions}} - {{activity}}",
-              "tokenTotal": "{{tokens}} トークン",
               "sessionCount_other": "{{formatted}} セッション",
               "turnCount_other": "{{formatted}} ターン",
               "eventCount_other": "{{formatted}} イベント"
             }
           }
         },
-        "UsageBreakdownSection": {
-          "7765a4c3e1": "該当なし",
-          "247c93ca92": "• 推定価格"
-        },
         "GrokUsagePane": {
           "g8h9i0j1k2": "Grok の使用状況",
           "b2d3e4f5c6": "Grok CLI OAuth (~/.grok/auth.json) から取得した週次サブスクリプションクレジット。ステータスバーと同じ情報源です。",
           "c3e4f5a6b7": "アカウントで設定",
-          "h9i0j1k2l3": " • {{value0}}",
           "i0j1k2l3m4": "Grok 使用状況を更新",
           "d4f5a6b7c8": "更新",
           "e5a6b7c8d9": "使用済み週次クレジット",
@@ -6195,7 +6159,6 @@
           "enableLabel": "Muse の使用状況分析を有効にする",
           "disabledDescription": "ローカルの Muse セッションログを読み取り、トークン、モデル、セッションの統計を表示します。",
           "scopeAll": "ローカルの Muse 使用状況すべて",
-          "optionsLabel": "Muse 使用状況のオプション",
           "refreshAriaLabel": "Muse の使用状況を更新",
           "emptyMessage": "このスコープではローカルの Muse 使用状況がまだ見つかりません。",
           "noCostNote": "Muse のセッションログにはトークンは記録されますがコストは記録されないため、コストの見積もりは表示されません。",
@@ -8604,7 +8567,6 @@
           "93255aaf18": "Knotport Computer Use スキル",
           "45f8e22c2e": "オープン",
           "d95d1cfab8": "更新",
-          "0c29da5805": "準備完了",
           "3383ea1aab": "コンピュータ操作許可をリセットできませんでした",
           "f189f448a3": "コンピュータ使用アクセスをリセットする",
           "5c45349665": "コンピュータ操作許可を開けませんでした",
@@ -8660,7 +8622,6 @@
           "localNetworkPromptGuidance": "プロンプトが表示されたら、[許可] を選択します。プロンプトが表示されない場合は、システム設定を開き、プライバシーとセキュリティ → ローカルネットワークで Knotport を有効にします。",
           "localNetworkOpenSettings": "システム設定を開く",
           "openSettingsFailed": "システム設定を開けませんでした",
-          "localNetworkOpenSystemSettings": "システム設定を開く",
           "statusManagedByMacOS": "macOS によって管理される",
           "connectionTestInvalidTarget": "ホスト名またはプライベート LAN IP と 1 ～ 65535 のポートを入力します。",
           "connectionTestTimeout": "接続がタイムアウトしました。ターゲット、サービス、および macOS ローカルネットワーク設定を確認してください。",
@@ -12846,9 +12807,6 @@
           "d2d9e9707b": "タスクで非表示"
         },
         "TaskSourceShowInTasksStep": {
-          "shown": "表示中",
-          "show": "表示",
-          "hide": "非表示",
           "hideProviderAction": "{{provider}} をタスクから非表示",
           "showProviderAction": "{{provider}} をタスクに表示",
           "lastProviderAction": "{{provider}} はタスクに表示されています。少なくとも 1 つのプロバイダーを表示する必要があります。",
@@ -26130,16 +26088,6 @@
     "snapshotCapturedAt": "{{time}} にスナップショットを取得しました。",
     "unresolvedBanner": "未解決の競合 · {{kind}}"
   },
-  "stats": {
-    "usageBreakdown": {
-      "turns_one": "{{count}} ターン",
-      "events_one": "{{count}} イベント",
-      "sessions_one": "{{count}} セッション",
-      "events_other": "{{count}} イベント",
-      "sessions_other": "{{count}} セッション",
-      "turns_other": "{{count}} ターン"
-    }
-  },
   "github": {
     "viewed": {
       "markFile": "{{path}} を閲覧済みとしてマークする",
@@ -31113,5 +31061,19 @@
       "openSettings": "設定を開く",
       "downloadingModel": "{{model}}をダウンロード中"
     }
+  },
+  "stats": {
+    "tracking": "記録",
+    "scanError": "前回のスキャンエラー: {{error}}",
+    "scanningNotice": "{{providers}} のログをスキャンしています。合計は各スキャンの完了時に更新されます。",
+    "tokens": "トークン",
+    "allProviders": "すべてのプロバイダー",
+    "partialCost": "一部のモデルの料金を取得できません",
+    "bestDay": "最多の日 {{day}} · {{tokens}}",
+    "share": "割合",
+    "activity": "アクティビティ",
+    "sessions": "セッション",
+    "providersSummary": "有効 {{enabled}} · データあり {{withData}} · {{sessions}}",
+    "inferredPricing": "推定料金"
   }
 }

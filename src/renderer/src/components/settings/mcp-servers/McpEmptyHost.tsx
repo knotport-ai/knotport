@@ -54,7 +54,7 @@ export function McpEmptyHost({
   const canCopy = remote && localIds.length > 0
 
   return (
-    <div className="space-y-2 rounded-settings-group bg-surface-raised shadow-surface-raised px-3 py-3.5">
+    <div className="space-y-2 border-t border-settings-divider py-3.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <p className="min-w-0 flex-1 text-sm text-badge-neutral">
           {t('settings.mcpServers.empty.title', 'No MCP servers on {{host}}', { host: hostName })}

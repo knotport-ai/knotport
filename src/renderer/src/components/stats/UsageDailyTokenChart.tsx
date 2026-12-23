@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { Toggle } from '../ui/toggle'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
 import { useIntlLocale } from '@/i18n/use-translate'
 import { formatTokens } from './usage-formatters'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
 import { cn } from '@/lib/class-names'
 
 type UsageDailyTokenSeries<T> = {
@@ -17,7 +15,6 @@ type UsageDailyTokenSeries<T> = {
 
 type UsageDailyTokenChartProps<T extends { day: string }> = {
   title: string
-  description: string
   tokensLabel: string
   daily: T[]
   // Listed in legend order.
@@ -30,7 +27,6 @@ type UsageDailyTokenChartProps<T extends { day: string }> = {
 
 export function UsageDailyTokenChart<T extends { day: string }>({
   title,
-  description,
   tokensLabel,
   daily,
   series,
@@ -59,19 +55,40 @@ export function UsageDailyTokenChart<T extends { day: string }>({
   }
 
   return (
-    <section className={cn(SETTINGS_CARD_CLASS, 'p-3')}>
-      <div className="mb-3">
-        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
-        <p className="text-xs text-muted-foreground">{description}</p>
+    <section className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 className="text-settings-heading font-semibold text-foreground">{title}</h3>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {series.map((item) => {
+            const isHidden = hiddenKeys.has(item.key)
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={!isHidden}
+                // Keep at least one type shown so the chart never collapses to empty 0 bars.
+                disabled={!isHidden && visibleSeries.length === 1}
+                onClick={() => toggleSeries(item.key)}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-sm text-settings-detail text-muted-foreground transition-colors enabled:hover:text-foreground',
+                  isHidden && 'line-through opacity-60'
+                )}
+              >
+                <span aria-hidden className={cn('size-2 rounded-[2px]', item.className)} />
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="grid h-56 grid-cols-10 items-end gap-3">
+      <div className="grid h-44 grid-cols-10 items-end gap-3">
         {shownDays.map((entry) => (
           <div key={entry.day} className="flex h-full min-w-0 flex-col justify-end gap-2">
-            <span className="text-center text-[11px] text-muted-foreground">
+            <span className="text-center text-settings-caption whitespace-nowrap tabular-nums text-muted-foreground">
               {formatTokens(getDayTotal(entry), intlLocale)}
             </span>
             <div className="flex min-h-0 flex-1 items-end justify-center">
-              <div className="flex h-full w-full max-w-12 overflow-hidden rounded-t-sm bg-muted/60">
+              <div className="flex h-full w-full max-w-9 overflow-hidden">
                 <div
                   className={`flex h-full w-full ${firstSeriesAt === 'bottom' ? 'flex-col-reverse' : 'flex-col justify-end'}`}
                 >
@@ -103,32 +120,11 @@ export function UsageDailyTokenChart<T extends { day: string }>({
                 </div>
               </div>
             </div>
-            <span className="text-center text-[11px] text-muted-foreground">
+            <span className="text-center text-settings-caption whitespace-nowrap tabular-nums text-muted-foreground">
               {entry.day.slice(5)}
             </span>
           </div>
         ))}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {series.map((item) => {
-          const isHidden = hiddenKeys.has(item.key)
-          return (
-            <Toggle
-              key={item.key}
-              variant="chip"
-              size="xs"
-              pressed={!isHidden}
-              // Keep at least one type shown so the chart never collapses to empty 0 bars.
-              disabled={!isHidden && visibleSeries.length === 1}
-              onPressedChange={() => toggleSeries(item.key)}
-            >
-              <span
-                className={`size-2 rounded-full ${item.className} ${isHidden ? 'opacity-30' : ''}`}
-              />
-              {item.label}
-            </Toggle>
-          )
-        })}
       </div>
     </section>
   )

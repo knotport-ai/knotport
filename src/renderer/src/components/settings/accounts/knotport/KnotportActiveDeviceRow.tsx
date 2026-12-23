@@ -192,7 +192,7 @@ export function KnotportActiveDeviceRow({
       className="flex flex-wrap items-center justify-between gap-3 py-2.5"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inner text-badge-neutral">
+        <div className="flex size-4 shrink-0 items-center justify-center self-start pt-0.5 text-muted-foreground">
           <DeviceSessionIcon session={session} />
         </div>
         <div className="min-w-0">
@@ -217,7 +217,7 @@ export function KnotportActiveDeviceRow({
           {showConfirmAction ? (
             <Button
               type="button"
-              variant="default"
+              variant="outline"
               size="xs"
               data-confirm-device={session.deviceId}
               disabled={isConfirming || isRevoking}

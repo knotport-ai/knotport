@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, Check, ChevronDown } from 'lucide-react'
 import { useAppStore } from '../../store'
 import { StatCard, StatGrid } from './StatCard'
 import { ClaudeUsagePane } from './ClaudeUsagePane'
@@ -17,18 +16,11 @@ import {
 import { usageHostKey } from '../../store/slices/usage/usage-host'
 import type { StatsHostUsageSupport } from '../../store/slices/process-stats/stats'
 import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
-import { Button } from '../ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '../ui/dropdown-menu'
-import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
-import { cn } from '@/lib/class-names'
+import { SettingsPageHeading } from '../settings/navigation/SettingsHeader'
+import { SettingsSegmentedControl } from '../settings/form-controls/SettingsSegmentedControl'
+import { StatsHeaderLine } from './StatsHeaderLine'
 export { getStatsPaneSearchEntries } from './stats-search'
 
 function formatDuration(ms: number): string {
@@ -110,53 +102,132 @@ const USAGE_ANALYTICS_OPTIONS = [
   }
 ] as const satisfies readonly { id: UsageTab; label: string }[]
 
-function UsageAnalyticsOptionIcon({ tab }: { tab: UsageTab }): React.JSX.Element {
-  if (tab === 'overview') {
-    return <BarChart3 className="size-3.5 text-muted-foreground" />
-  }
-  return <AgentIcon agent={tab} size={14} />
-}
-
 const LOCAL_STATS_HOST: StatsHost = { target: { kind: 'local' }, name: null }
 
-/** Stats & Usage for the host picked in Settings; this computer when none is. */
-export function StatsPane({ host = LOCAL_STATS_HOST }: { host?: StatsHost }): React.JSX.Element {
-  return (
-    <StatsHostScope host={host}>
-      {(usageSupport, view) => (
-        <StatsPaneContent
-          key={usageHostKey(host.target)}
-          hostName={host.name}
-          usageSupport={usageSupport}
-          view={view}
-        />
-      )}
-    </StatsHostScope>
-  )
+type StatsPaneProps = {
+  title: string
+  description: string
+  host?: StatsHost
 }
 
-function StatsPaneContent({
-  hostName,
-  usageSupport,
-  view
-}: {
-  hostName: string | null
-  usageSupport: StatsHostUsageSupport
-  /** The store's view of this host; a new one (contact returned) reads it again. */
-  view: number
-}): React.JSX.Element {
+/** Stats & Usage for the host picked in Settings; this computer when none is. Draws its own page
+ *  header, since the provider tabs and the shown figures' refresh sit on the title's lines. */
+export function StatsPane(props: StatsPaneProps): React.JSX.Element {
+  // A new host starts on Overview again.
+  return <StatsHostPane key={usageHostKey((props.host ?? LOCAL_STATS_HOST).target)} {...props} />
+}
+
+function StatsHostPane({
+  title,
+  description,
+  host = LOCAL_STATS_HOST
+}: StatsPaneProps): React.JSX.Element {
   const t = useTranslate()
-  const intlLocale = useIntlLocale()
-  const summary = useAppStore((s) => s.statsSummary)
-  const fetchStatsSummary = useAppStore((s) => s.fetchStatsSummary)
-  const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
   const [activeUsageTab, setActiveUsageTab] = useState<UsageTab>('overview')
   // Grok credits come from this computer's status bar, so a remote host has no Grok tab.
-  const usageOptions = hostName
+  const usageOptions = host.name
     ? USAGE_ANALYTICS_OPTIONS.filter((option) => option.id !== 'grok')
     : USAGE_ANALYTICS_OPTIONS
   const activeUsageOption =
     usageOptions.find((option) => option.id === activeUsageTab) ?? usageOptions[0]
+  return (
+    <div>
+      <SettingsPageHeading
+        title={title}
+        action={
+          <div data-testid="usage-provider-select">
+            <SettingsSegmentedControl
+              wrap
+              ariaLabel={t(
+                'auto.components.stats.StatsPane.42d3e0bdf7',
+                'Usage analytics provider: {{value0}}',
+                { value0: activeUsageOption.label }
+              )}
+              value={activeUsageTab}
+              onChange={setActiveUsageTab}
+              options={usageOptions.map((option) => ({ value: option.id, label: option.label }))}
+            />
+          </div>
+        }
+      />
+      <StatsHostScope host={host}>
+        {(usageSupport, view) => (
+          <StatsPaneContent
+            description={description}
+            hostName={host.name}
+            usageSupport={usageSupport}
+            view={view}
+            activeUsageTab={activeUsageTab}
+            activeUsageLabel={activeUsageOption.label}
+          />
+        )}
+      </StatsHostScope>
+    </div>
+  )
+}
+
+/** What agents have done on this host, apart from any provider's token logs. */
+function ActivityFigures(): React.JSX.Element | null {
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
+  const summary = useAppStore((s) => s.statsSummary)
+  if (!summary) {
+    return null
+  }
+  if (summary.totalAgentsSpawned === 0 && summary.totalPRsCreated === 0) {
+    return (
+      <p className="text-settings-body text-muted-foreground">
+        {t(
+          'auto.components.stats.StatsPane.73ed07859c',
+          'Start your first agent to begin tracking'
+        )}
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+      <StatGrid className="grid-cols-3">
+        <StatCard
+          size="lead"
+          label={t('auto.components.stats.StatsPane.9dbec9e675', 'Agents spawned')}
+          value={summary.totalAgentsSpawned.toLocaleString(intlLocale)}
+        />
+        <StatCard
+          size="lead"
+          label={t('auto.components.stats.StatsPane.1c96f433e2', 'Time agents worked')}
+          value={formatDuration(summary.totalAgentTimeMs)}
+        />
+        <StatCard
+          size="lead"
+          label={t('auto.components.stats.StatsPane.a58aba506f', 'PRs created')}
+          value={summary.totalPRsCreated.toLocaleString(intlLocale)}
+        />
+      </StatGrid>
+      <p className="text-settings-detail text-muted-foreground">
+        {formatTrackingSince(summary.firstEventAt, t, intlLocale)}
+      </p>
+    </div>
+  )
+}
+
+function StatsPaneContent({
+  description,
+  hostName,
+  usageSupport,
+  view,
+  activeUsageTab,
+  activeUsageLabel
+}: {
+  description: string
+  hostName: string | null
+  usageSupport: StatsHostUsageSupport
+  /** The store's view of this host; a new one (contact returned) reads it again. */
+  view: number
+  activeUsageTab: UsageTab
+  activeUsageLabel: string
+}): React.JSX.Element {
+  const fetchStatsSummary = useAppStore((s) => s.fetchStatsSummary)
+  const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
 
   useEffect(() => {
     recordFeatureInteraction('usage-tracking')
@@ -166,116 +237,52 @@ function StatsPaneContent({
     void fetchStatsSummary()
   }, [view, fetchStatsSummary])
 
-  return (
-    <div className="space-y-3">
-      {hostName ? <StatsHostCaption name={hostName} /> : null}
-      {summary ? (
-        <div className="space-y-3">
-          {summary.totalAgentsSpawned === 0 && summary.totalPRsCreated === 0 ? (
-            <div
-              className={cn(
-                SETTINGS_CARD_CLASS,
-                'flex min-h-[8rem] items-center justify-center text-sm text-muted-foreground'
-              )}
-            >
-              {t(
-                'auto.components.stats.StatsPane.73ed07859c',
-                'Start your first agent to begin tracking'
-              )}
-            </div>
-          ) : (
-            <>
-              <StatGrid className="grid-cols-3">
-                <StatCard
-                  label={t('auto.components.stats.StatsPane.9dbec9e675', 'Agents spawned')}
-                  value={summary.totalAgentsSpawned.toLocaleString(intlLocale)}
-                />
-                <StatCard
-                  label={t('auto.components.stats.StatsPane.1c96f433e2', 'Time agents worked')}
-                  value={formatDuration(summary.totalAgentTimeMs)}
-                />
-                <StatCard
-                  label={t('auto.components.stats.StatsPane.a58aba506f', 'PRs created')}
-                  value={summary.totalPRsCreated.toLocaleString(intlLocale)}
-                />
-              </StatGrid>
-              {formatTrackingSince(summary.firstEventAt, t, intlLocale) && (
-                <p className="text-xs text-muted-foreground">
-                  {formatTrackingSince(summary.firstEventAt, t, intlLocale)}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      ) : null}
-
-      <div className="space-y-1.5">
-        <div className="flex items-end justify-between gap-3">
-          <h3 data-settings-group-heading="" className="text-settings-heading font-semibold">
-            {t('auto.components.stats.StatsPane.c79f073d4c', 'Usage Analytics')}
-          </h3>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="usage-provider-select"
-                aria-label={t(
-                  'auto.components.stats.StatsPane.42d3e0bdf7',
-                  'Usage analytics provider: {{value0}}',
-                  { value0: activeUsageOption.label }
-                )}
-                className="min-w-36 justify-between"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <UsageAnalyticsOptionIcon tab={activeUsageOption.id} />
-                  <span className="truncate">{activeUsageOption.label}</span>
-                </span>
-                <ChevronDown className="ml-1 size-3.5 text-muted-foreground" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              {usageOptions.map((option) => (
-                <DropdownMenuItem key={option.id} onSelect={() => setActiveUsageTab(option.id)}>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <UsageAnalyticsOptionIcon tab={option.id} />
-                    <span className="truncate">{option.label}</span>
-                  </span>
-                  <Check
-                    className={`ml-auto size-3.5 ${
-                      activeUsageTab === option.id ? 'opacity-100' : 'opacity-0'
-                    }`}
-                    aria-hidden
-                  />
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Mount only the active panel to avoid hidden layout/focus churn jittering the scroll-tracked settings page. */}
-        <div key={view}>
-          {usageSupport === 'checking' ? (
-            // Panes would start reads before the host says whether it can answer them.
-            <ClaudeUsageLoadingState title={activeUsageOption.label} />
-          ) : usageSupport === 'unsupported' && hostName ? (
-            <StatsHostTooOldNotice name={hostName} />
-          ) : activeUsageTab === 'overview' ? (
-            <UsageOverviewPane />
-          ) : activeUsageTab === 'claude' ? (
-            <ClaudeUsagePane />
-          ) : activeUsageTab === 'codex' ? (
-            <CodexUsagePane />
-          ) : activeUsageTab === 'opencode' ? (
-            <OpenCodeUsagePane />
-          ) : activeUsageTab === 'muse' ? (
-            <MuseUsagePane />
-          ) : (
-            <GrokUsagePane />
-          )}
-        </div>
+  const isOverview = activeUsageTab === 'overview'
+  const hostCaption = hostName ? <StatsHostCaption name={hostName} /> : null
+  if (usageSupport === 'checking' || (usageSupport === 'unsupported' && hostName)) {
+    return (
+      <div className="space-y-7">
+        {isOverview || usageSupport !== 'checking' ? (
+          <StatsHeaderLine>
+            <p>{description}</p>
+          </StatsHeaderLine>
+        ) : null}
+        {hostCaption}
+        {isOverview ? <ActivityFigures /> : null}
+        {usageSupport === 'unsupported' && hostName ? (
+          <StatsHostTooOldNotice name={hostName} />
+        ) : isOverview ? null : (
+          // Panes would start reads before the host says whether it can answer them.
+          <ClaudeUsageLoadingState title={activeUsageLabel} />
+        )}
       </div>
+    )
+  }
+
+  // Mount only the active panel to avoid hidden layout/focus churn jittering the scroll-tracked settings page.
+  return (
+    <div key={view}>
+      {activeUsageTab === 'overview' ? (
+        <UsageOverviewPane
+          description={description}
+          activity={
+            <>
+              {hostCaption}
+              <ActivityFigures />
+            </>
+          }
+        />
+      ) : activeUsageTab === 'claude' ? (
+        <ClaudeUsagePane />
+      ) : activeUsageTab === 'codex' ? (
+        <CodexUsagePane />
+      ) : activeUsageTab === 'opencode' ? (
+        <OpenCodeUsagePane />
+      ) : activeUsageTab === 'muse' ? (
+        <MuseUsagePane />
+      ) : (
+        <GrokUsagePane />
+      )}
     </div>
   )
 }

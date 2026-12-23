@@ -79,6 +79,9 @@ const buttonVariants = cva(
           'text-muted-foreground underline-offset-4 hover:text-foreground hover:underline',
         // A body-weight link beside muted status text, such as "Couldn't check devbox  Retry": foreground so it reads as a link, underlined on hover.
         'link-quiet': 'font-normal text-foreground underline-offset-4 hover:underline',
+        // A row action in an open Settings list, such as "Open settings": text at the row's edge, no fill.
+        'text-action':
+          'text-foreground underline-offset-4 hover:underline aria-expanded:hover:no-underline',
         // A link-style action on an error line, e.g. "Delete anyway" under a failed row.
         'destructive-link': 'text-destructive underline-offset-4 hover:underline',
         'menu-launch':

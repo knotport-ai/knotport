@@ -1,4 +1,4 @@
-import { Copy, MessageSquareText } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
@@ -32,8 +32,7 @@ export function BrowserUseExamples(): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="py-3">
-      <div className="flex items-center gap-2">
-        <MessageSquareText className="size-3.5 text-muted-foreground" />
+      <div>
         <p className="text-sm font-medium">
           {t('auto.components.settings.BrowserUseExamples.2a180694f7', 'Try it — example prompts')}
         </p>
@@ -47,7 +46,7 @@ export function BrowserUseExamples(): React.JSX.Element {
       <ul className="mt-2 divide-y divide-settings-divider">
         {EXAMPLE_PROMPTS.map((prompt) => (
           <li key={prompt} className="flex items-start gap-2 py-2">
-            <p className="flex-1 text-[11px] leading-relaxed text-foreground/90">
+            <p className="flex-1 text-xs leading-relaxed text-foreground/90">
               {t('auto.components.settings.BrowserUseExamples.59722f31b4', '"')}
               {prompt}
               {t('auto.components.settings.BrowserUseExamples.b84807f228', '"')}

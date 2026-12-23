@@ -1,4 +1,3 @@
-import { Import } from 'lucide-react'
 import { KNOTPORT_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { useMobileEmulatorAgentSetupState } from '../../../emulator-pane/agent-setup/use-mobile-emulator-agent-setup-state'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
@@ -29,7 +28,7 @@ export function MobileEmulatorAgentControlRow(): React.JSX.Element {
         'Let coding agents control the active mobile emulator with Knotport CLI commands.'
       )}
     >
-      <div className="divide-y divide-settings-divider">
+      <div className="divide-y divide-settings-divider border-t border-settings-divider">
         <div className="py-3">
           <AgentSkillSetupPanel
             variant="inline"
@@ -56,8 +55,7 @@ export function MobileEmulatorAgentControlRow(): React.JSX.Element {
         </div>
 
         <div className="py-3">
-          <div className="flex items-center gap-2">
-            <Import className="size-3.5 text-muted-foreground" />
+          <div>
             <p className="text-sm font-medium">
               {t(
                 'auto.components.settings.MobileEmulatorAgentControlRow.c7f3fe0a6e',
@@ -71,11 +69,11 @@ export function MobileEmulatorAgentControlRow(): React.JSX.Element {
               'Commands target the active emulator for the current worktree. Coordinates are normalized from 0..1.'
             )}
           </p>
-          <div className="mt-3 grid gap-1.5 [@media(min-width:520px)]:grid-cols-2">
+          <div className="mt-2 grid gap-x-10 gap-y-1.5 [@media(min-width:520px)]:grid-cols-2">
             {EMULATOR_CLI_COMMANDS.map((command) => (
               <code
                 key={command}
-                className="block break-all rounded-md border border-border/60 bg-background/60 px-2 py-1 font-mono text-[11px] leading-snug text-foreground"
+                className="block break-all font-mono text-[11px] leading-snug text-foreground/90"
               >
                 {command}
               </code>
@@ -83,7 +81,7 @@ export function MobileEmulatorAgentControlRow(): React.JSX.Element {
           </div>
         </div>
 
-        <MobileEmulatorExamples variant="inline" />
+        <MobileEmulatorExamples />
       </div>
     </SettingsGroup>
   )

@@ -7,6 +7,7 @@ import type {
 import { ClaudeUsageDailyChart } from './ClaudeUsageDailyChart'
 import { UsageBreakdownSection } from './UsageBreakdownSection'
 import { UsageRecentSessionsTable } from './UsageRecentSessionsTable'
+import { formatPercent } from './usage-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 
 type ClaudeUsageDetailsProps = {
@@ -29,7 +30,7 @@ export function ClaudeUsageDetails({
     <>
       <ClaudeUsageDailyChart daily={daily} />
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-7 @xl:grid-cols-2">
         <UsageBreakdownSection
           title={t('auto.components.stats.ClaudeUsagePane.0f394c24e3', 'By model')}
           topLabel={t('auto.components.stats.ClaudeUsagePane.c3fdbc5474', 'Top model:')}
@@ -63,9 +64,7 @@ export function ClaudeUsageDetails({
         description={
           <>
             {t('auto.components.stats.ClaudeUsagePane.abfc4a4943', 'Cache reuse rate:')}{' '}
-            {summary?.cacheReuseRate !== null && summary?.cacheReuseRate !== undefined
-              ? `${Math.round(summary.cacheReuseRate * 100)}%`
-              : t('auto.components.stats.ClaudeUsagePane.7765a4c3e1', 'n/a')}
+            {formatPercent(summary?.cacheReuseRate)}
           </>
         }
         headings={[

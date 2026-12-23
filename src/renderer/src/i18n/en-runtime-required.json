@@ -1222,10 +1222,6 @@
         }
       },
       "stats": {
-        "UsageOverviewPane": {
-          "sessionCount_one": "{{formatted}} session",
-          "sessionCount_other": "{{formatted}} sessions"
-        },
         "usage": {
           "overview": {
             "sections": {
@@ -4576,16 +4572,6 @@
         "timedOut": "Generation timed out after {{seconds}}s.",
         "windowsBatchUnsafeArguments": "{{label}} runs through a Windows batch script that cannot take the multi-line prompt as an argument. Point Settings at the agent's executable, or use a custom command without {prompt} so Knotport sends the prompt on stdin."
       }
-    }
-  },
-  "stats": {
-    "usageBreakdown": {
-      "events_one": "{{count}} event",
-      "events_other": "{{count}} events",
-      "sessions_one": "{{count}} session",
-      "sessions_other": "{{count}} sessions",
-      "turns_one": "{{count}} turn",
-      "turns_other": "{{count}} turns"
     }
   },
   "statusBar": {

@@ -38,7 +38,7 @@ export function ConnectionDetailRow({
             <div className="text-xs text-muted-foreground wrap-anywhere">{detail}</div>
           </div>
         </div>
-        <div className="-mr-2.5 flex shrink-0 items-center gap-1">
+        <div className="-mr-1 flex shrink-0 items-center gap-1">
           {action}
           <Button
             type="button"

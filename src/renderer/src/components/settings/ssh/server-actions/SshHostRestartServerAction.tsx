@@ -89,7 +89,7 @@ export function SshHostRestartServerDialog({
           <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
             {t('auto.components.settings.restartServer.cancel', 'Cancel')}
           </Button>
-          <Button onClick={() => void restart()} disabled={busy}>
+          <Button variant="outline" onClick={() => void restart()} disabled={busy}>
             {t('auto.components.settings.restartServer.confirm', 'Restart')}
           </Button>
         </DialogFooter>

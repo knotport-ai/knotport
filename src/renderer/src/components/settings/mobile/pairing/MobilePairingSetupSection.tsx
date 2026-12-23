@@ -154,9 +154,7 @@ export function MobilePairingSetupSection({
       {usingRelay && addressDisclosurePinned ? (
         <div className="space-y-2">
           <p className="text-xs font-medium text-foreground">{relayAddressLabel}</p>
-          <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-3">
-            {addressControls}
-          </div>
+          <div>{addressControls}</div>
         </div>
       ) : usingRelay ? (
         // Keep Relay’s optional direct path available in a disclosure without dominating setup.
@@ -183,9 +181,7 @@ export function MobilePairingSetupSection({
           </CollapsibleTrigger>
           {/* Mounted while closed so a settings jump can find and reveal the address picker. */}
           <CollapsibleContent forceMount className="data-[state=closed]:hidden">
-            <div className="mt-2 rounded-md border border-border/60 bg-muted/20 px-3 py-3">
-              {addressControls}
-            </div>
+            <div className="mt-2">{addressControls}</div>
           </CollapsibleContent>
         </Collapsible>
       ) : (

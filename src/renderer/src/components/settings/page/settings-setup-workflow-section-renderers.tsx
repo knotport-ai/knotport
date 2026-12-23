@@ -28,6 +28,7 @@ export function renderKnotportAccountSettingsSection(
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="knotport-account"
+      surface="open"
       title={t('auto.components.settings.knotportAccount.title', 'Knotport Account')}
       description={
         serverName === null
@@ -146,6 +147,7 @@ export function renderIntegrationsSettingsSection(
   return (
     <SettingsSection
       id="integrations"
+      surface="open"
       title={t('settings.connections.title', 'Connections')}
       description={t(
         'settings.connections.description',
@@ -170,6 +172,7 @@ export function renderMobileSettingsSection(
   return (
     <SettingsSection
       id="mobile"
+      surface="open"
       title={t('settings.phoneAndGateways.title', 'Phone & Gateways')}
       description={t(
         'auto.components.settings.MobileSettingsPane.174f4a3c6d',
@@ -265,6 +268,7 @@ export function renderWorkspaceCleanupSettingsSection(
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="workspace-cleanup"
+      surface="open"
       title={t('components.settings.workspaceCleanup.title', 'Workspace Cleanup')}
       description={t(
         'components.settings.workspaceCleanup.description',

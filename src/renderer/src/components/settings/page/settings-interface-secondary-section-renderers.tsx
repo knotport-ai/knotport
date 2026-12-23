@@ -173,20 +173,29 @@ export function renderStatsSettingsSection(
           (environment) => environment.id === hostTarget.environmentId
         )?.name ?? hostTarget.environmentId)
       : null
+  const title = t('auto.components.settings.Settings.084f34826d', 'Stats & usage')
+  const description = t(
+    'auto.components.settings.Settings.8acf3f22e0',
+    'Review your activity and usage by provider.'
+  )
   return (
     <SettingsSection
       id="stats"
-      title={t('auto.components.settings.Settings.084f34826d', 'Stats & usage')}
-      description={t(
-        'auto.components.settings.Settings.8acf3f22e0',
-        'Review your activity and usage by provider.'
-      )}
+      surface="open"
+      title={title}
+      description={description}
+      // The pane's own header carries the provider tabs and the refresh.
+      hideHeader={view.isSectionMounted('stats') && model.settingsHostScope.available}
       searchEntries={navigation.getSectionSearchEntries('stats')}
     >
       {!view.isSectionMounted('stats') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />
       ) : (
-        <StatsPane host={{ target: hostTarget, name: hostName }} />
+        <StatsPane
+          title={title}
+          description={description}
+          host={{ target: hostTarget, name: hostName }}
+        />
       )}
     </SettingsSection>
   )

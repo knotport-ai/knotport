@@ -102,7 +102,13 @@ function EnvironmentValueRow({
           spellCheck={false}
           className="h-7"
         />
-        <Button type="button" size="xs" disabled={!changed || pending} onClick={save}>
+        <Button
+          variant="outline"
+          type="button"
+          size="xs"
+          disabled={!changed || pending}
+          onClick={save}
+        >
           {t('settings.agents.save', 'Save')}
         </Button>
         {saved ? (

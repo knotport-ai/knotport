@@ -11,6 +11,7 @@ import {
   createOpenCodeProvider
 } from './usage-provider-normalization'
 import { getIntlLocale } from '@/i18n/i18n'
+import { EMPTY_FIGURE } from './usage-formatters'
 import type { Translate } from '@/i18n/use-translate'
 
 export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): UsageOverviewModel {
@@ -94,7 +95,7 @@ export function formatUsageTokens(value: number, intlLocale: string = getIntlLoc
 
 export function formatUsageCost(value: number | null): string {
   if (value === null) {
-    return 'n/a'
+    return EMPTY_FIGURE
   }
   return value < 0.01 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`
 }

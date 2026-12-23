@@ -207,6 +207,7 @@ export function MiniMaxCredentials({
             className="flex-1 text-xs"
           />
           <Button
+            variant="outline"
             size="xs"
             onClick={() => void saveMiniMaxCookie()}
             disabled={miniMaxCredentialBusy || !cookieEditable || !miniMaxCookieDraft.trim()}
@@ -318,6 +319,7 @@ export function MiniMaxCredentials({
             className="flex-1 text-xs"
           />
           <Button
+            variant="outline"
             size="xs"
             onClick={() => void saveMiniMaxApiKey()}
             disabled={apiKeyReplaceLocked || !miniMaxApiKeyDraft.trim()}

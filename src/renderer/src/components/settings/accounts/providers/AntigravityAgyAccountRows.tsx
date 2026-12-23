@@ -1,4 +1,4 @@
-import { AlertCircle, Eye, RefreshCw, Save, UserPlus } from 'lucide-react'
+import { Eye, RefreshCw, Save, UserPlus } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   AntigravityAccountState,
@@ -13,6 +13,7 @@ import type { AntigravityChatSignInControls } from '../../../provider-accounts/u
 import { AccountCard, AccountCardPlaceholder, AccountCardTag } from '../account-card'
 import type { AccountsPanePaused } from '../account-pause-button'
 import { SavedAccountList } from '../provider-account-list'
+import { ActionError, DetailLines } from './AntigravityAccountDetail'
 import { AntigravitySavedAccountCard } from './AntigravitySavedAccountCard'
 
 export type AntigravityAccountAction = 'List' | 'ReadCurrent' | 'AddCurrent' | 'Select' | 'Remove'
@@ -208,7 +209,12 @@ export function AntigravityAgyAccountRows({
         }
         actions={
           signIn ? (
-            <Button size="xs" disabled={signIn.signInDisabled} onClick={signIn.start}>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={signIn.signInDisabled}
+              onClick={signIn.start}
+            >
               {t('accounts.antigravity.signInGoogle', 'Sign in with Google')}
             </Button>
           ) : undefined
@@ -401,19 +407,5 @@ export function AntigravityAgyAccountRows({
       ) : null}
       {cards.length > 0 ? <div className="space-y-2">{cards}</div> : null}
     </div>
-  )
-}
-
-/** Detail lines that each start on their own line once they don't fit side by side. */
-function DetailLines({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">{children}</span>
-}
-
-function ActionError({ message }: { message: string }): React.JSX.Element {
-  return (
-    <span role="alert" className="flex min-w-0 items-center gap-1.5 text-destructive">
-      <AlertCircle className="size-3 shrink-0" />
-      {message}
-    </span>
   )
 }

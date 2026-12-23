@@ -4,7 +4,6 @@ import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
-import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
 import type { GrokAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { formatRateLimitUserFacingError } from '../../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
@@ -178,9 +177,9 @@ export function GrokAccountsSection(): React.JSX.Element {
             className="py-3"
           >
             <div className="flex items-center gap-2 text-xs">
-              <Badge variant="secondary" className="tabular-nums">
+              <span className="min-w-9 font-medium tabular-nums">
                 {Math.round(usageWindow.usedPercent)}%
-              </Badge>
+              </span>
               {usageWindow.resetDescription ? (
                 <span className="text-muted-foreground">
                   {t('auto.components.settings.GrokAccountsSection.c6d1a8f4e2', 'Resets {{when}}', {

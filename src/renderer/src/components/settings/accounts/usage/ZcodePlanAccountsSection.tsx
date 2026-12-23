@@ -324,6 +324,7 @@ export function ZcodePlanAccountsSection({
               className="flex-1"
             />
             <Button
+              variant="outline"
               size="xs"
               onClick={() => void saveApiKey()}
               disabled={credentialBusy || !keyEditable || !apiKeyDraft.trim()}

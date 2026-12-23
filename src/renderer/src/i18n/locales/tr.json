@@ -2617,6 +2617,9 @@
     },
     "skills": {
       "openSkillsLocalDescription": "Ajanlarınızın yüklediği becerilere göz atın, dosyalarını gösterin veya silin."
+    },
+    "taskSources": {
+      "stepsDone": "{{total}} adımdan {{completed}} tamamlandı"
     }
   },
   "menu": {
@@ -6767,7 +6770,6 @@
           "7d2efeff5e": "Çıktı",
           "d7fb787e6b": "Girdi",
           "a7902d3c1d": "token",
-          "059945f71d": "Güne göre girdi, çıktı, önbellekten okuma ve önbelleğe yazma toplamları.",
           "c9f7cd30e9": "Günlük kullanım"
         },
         "ClaudeUsagePane": {
@@ -6786,7 +6788,6 @@
           "0f394c24e3": "Modele göre",
           "51ae85fa00": "Önbellek yeniden kullanım oranı, önbellekten okunan token / (girdi token + önbellekten okunan token) olarak hesaplanır.",
           "b26d4ddb58": "Tahmini API eşdeğeri maliyet",
-          "0f3e696ca9": "Oturum / Tur",
           "8cc23be4a3": "Önbellekten okuma yapılmayan turlar",
           "1634c4f404": "Önbellek yeniden kullanım oranı",
           "b786fb4a70": "Önbelleğe yazma",
@@ -6799,15 +6800,11 @@
           "c5b9b344d0": "Claude kullanımını yenile",
           "505be9aac4": "Aralık",
           "f61cffb9c8": "Kapsam",
-          "dd29209b21": "Filtreler",
-          "e9bf9fce0e": "Claude kullanım seçenekleri",
           "6afacbee37": "Claude Kullanım Takibi",
           "0cb1a36d7d": "Token, model ve oturum istatistiklerini göstermek için yerel Claude kullanım günlüklerini okur.",
           "5ce4842c2c": "Tüm yerel Claude kullanımı",
           "4f8368c272": "Yalnızca Knotport worktree'leri",
           "cfe2282ffa": "Bilinmiyor",
-          "7765a4c3e1": "yok",
-          "2d41fd45c6": " • Son tarama hatası: {{value0}}",
           "rangeLast7Days": "Son 7 gün",
           "rangeLast30Days": "Son 30 gün",
           "rangeLast90Days": "Son 90 gün",
@@ -6819,7 +6816,6 @@
           "7b596a88b2": "Çıktı",
           "99a91d3143": "Girdi",
           "e4bdcf0071": "token",
-          "c756cda6a8": "Güne göre girdi, önbelleğe alınmış girdi, çıktı ve akıl yürütme toplamları.",
           "609aa96e8b": "Günlük kullanım"
         },
         "CodexUsagePane": {
@@ -6838,7 +6834,6 @@
           "5a0d1d69cd": "Modele göre",
           "94ac1f1ee7": "Akıl yürütme token'ları görünürlük için gösterilir, ancak maliyet yalnızca önbelleğe alınmamış girdi, önbelleğe alınmış girdi ve çıktıdan hesaplanır.",
           "1a18fbd56b": "Tahmini API eşdeğeri maliyet",
-          "907b31865f": "Oturum / Olay",
           "6e18146e9b": "Akıl yürütme çıktısı",
           "a9ac0f423a": "Önbelleğe alınmış girdi",
           "5d8eba87bd": "Çıktı token'ları",
@@ -6849,14 +6844,11 @@
           "ec4d270e2c": "Codex kullanımını yenile",
           "89162e019b": "Aralık",
           "6d68e8399a": "Kapsam",
-          "1af1a39b2f": "Filtreler",
-          "70b5b8581f": "Codex kullanım seçenekleri",
           "408210470c": "Codex Kullanım Takibi",
           "13badcd8f2": "Token, model ve oturum istatistiklerini göstermek için yerel Codex kullanım günlüklerini okur.",
           "4fe8820098": "Tüm yerel Codex kullanımı",
           "201766b754": "Yalnızca Knotport worktree'leri",
           "bf6cf2d4dd": "Bilinmiyor",
-          "8a6655f7a2": " • Son tarama hatası: {{value0}}",
           "rangeLast7Days": "Son 7 gün",
           "rangeLast30Days": "Son 30 gün",
           "rangeLast90Days": "Son 90 gün",
@@ -6879,7 +6871,6 @@
           "040c044d39": "Modele göre",
           "e5bb23d85e": "Maliyet, asistan mesajının bir maliyet kaydettiği durumlarda yerel OpenCode veritabanından gelir.",
           "15c34d4b08": "Kaydedilen maliyet",
-          "7e9433469a": "Oturum / Olay",
           "5a65d68b77": "Akıl yürütme çıktısı",
           "603504ee3b": "Önbelleğe alınmış girdi",
           "7aa4d8ce35": "Çıktı token'ları",
@@ -6890,14 +6881,11 @@
           "bed558df0b": "OpenCode kullanımını yenile",
           "b5ed5c9fd0": "Aralık",
           "40d283c837": "Kapsam",
-          "01583b30aa": "Filtreler",
-          "230d6de108": "OpenCode kullanım seçenekleri",
           "bea80ceae0": "OpenCode Kullanım Takibi",
           "b8b3522436": "Token, model ve oturum istatistiklerini göstermek için yerel OpenCode kullanım günlüklerini okur.",
           "144a6050e9": "Tüm yerel OpenCode kullanımı",
           "e04c58327c": "Yalnızca Knotport worktree'leri",
           "362231082f": "Bilinmiyor",
-          "6cc7782458": " • Son tarama hatası: {{value0}}",
           "rangeLast7Days": "Son 7 gün",
           "rangeLast30Days": "Son 30 gün",
           "rangeLast90Days": "Son 90 gün",
@@ -6923,7 +6911,6 @@
         },
         "StatsPane": {
           "42d3e0bdf7": "Kullanım analizi sağlayıcısı: {{value0}}",
-          "c79f073d4c": "Kullanım Analizleri",
           "a58aba506f": "Oluşturulan PR'lar",
           "1c96f433e2": "Ajanların çalıştığı süre",
           "9dbec9e675": "Başlatılan ajanlar",
@@ -6941,20 +6928,10 @@
           "327603fe8b": "Etkin gün",
           "0eaf937335": "Tahmini maliyet",
           "3887b94ce5": "Toplam token",
-          "2d13e57f72": "OpenCode'u etkinleştir",
-          "2f1ee2878b": "Codex'i etkinleştir",
-          "0ea0cae435": "Claude'u etkinleştir",
           "6c00c46815": "Yerel ajan günlüklerini taramak ve birleşik token defterini oluşturmak için bir sağlayıcı etkinleştirin.",
-          "49405ccc8d": "Token takibini başlat",
           "ca6bc5fded": "Yenile",
           "e06d1baf5c": "Kullanım genel bakışını yenile",
-          "c760c481c5": "Kullanım Genel Bakışı",
-          "55c910f4f1": "- bazı model fiyatları kullanılamıyor",
-          "enableMuse": "Muse'u etkinleştir",
-          "noLocalUsageYet": "Henüz yerel Claude, Codex, OpenCode veya Muse kullanımı bulunamadı. Bir sonraki ajan oturumu token günlüklerini yazdığında genel görünüm doldurulacak.",
-          "providersEnabledWithData": "{{enabled}} etkin - {{withData}} tanesinde veri var",
-          "sessionCount_other": "{{formatted}} oturum",
-          "sessionCount_one": "{{formatted}} oturum"
+          "noLocalUsageYet": "Henüz yerel Claude, Codex, OpenCode veya Muse kullanımı bulunamadı. Bir sonraki ajan oturumu token günlüklerini yazdığında genel görünüm doldurulacak."
         },
         "share": {
           "card": {
@@ -7004,15 +6981,9 @@
             },
             "sections": {
               "32330a6e66": "{{value0}}: {{value1}} token",
-              "57d1448ef8": "Etkinleştir",
-              "f6df0d7d6d": "Daha fazla",
-              "1dd166c920": "Daha az",
               "52d9221dc0": "Son token etkinliği ısı haritası",
-              "c424eb3f8e": "En iyi:",
               "69e2b50427": "Günlük yoğunluk",
-              "3a795542fa": "Birleşik token dağılımı",
               "e65084cb4b": "akıl yürütme",
-              "3bc4a01b24": "Etkin sağlayıcılardaki birleşik girdi, çıktı ve önbellek token'ları.",
               "4ff104da47": "Token dağılımı",
               "0015facc1f": "Önbellek",
               "7f270458af": "Çıktı",
@@ -7021,9 +6992,6 @@
               "statusScanning": "Taranıyor",
               "statusEnabled": "Etkin",
               "statusOff": "Kapalı",
-              "recentCombinedActivity": "Son Claude, Codex, OpenCode ve Muse token etkinliklerinin toplamı.",
-              "sessionsAndActivity": "{{sessions}} - {{activity}}",
-              "tokenTotal": "{{tokens}} token",
               "sessionCount_other": "{{formatted}} oturum",
               "sessionCount_one": "{{formatted}} oturum",
               "turnCount_other": "{{formatted}} tur",
@@ -7033,15 +7001,10 @@
             }
           }
         },
-        "UsageBreakdownSection": {
-          "7765a4c3e1": "yok",
-          "247c93ca92": "• tahmini fiyatlandırma"
-        },
         "GrokUsagePane": {
           "g8h9i0j1k2": "Grok kullanımı",
           "b2d3e4f5c6": "Grok CLI OAuth'tan (~/.grok/auth.json) haftalık abonelik kredileri. Durum çubuğuyla aynı kaynak.",
           "c3e4f5a6b7": "Hesaplar bölümünde ayarla",
-          "h9i0j1k2l3": " • {{value0}}",
           "i0j1k2l3m4": "Grok kullanımını yenile",
           "d4f5a6b7c8": "Yenile",
           "e5a6b7c8d9": "Kullanılan haftalık kredi",
@@ -7053,7 +7016,6 @@
           "enableLabel": "Muse kullanım analizlerini etkinleştir",
           "disabledDescription": "Token, model ve oturum istatistiklerini göstermek için yerel Muse oturum günlüklerini okur.",
           "scopeAll": "Tüm yerel Muse kullanımı",
-          "optionsLabel": "Muse kullanım seçenekleri",
           "refreshAriaLabel": "Muse kullanımını yenile",
           "emptyMessage": "Bu kapsam için henüz yerel Muse kullanımı bulunamadı.",
           "noCostNote": "Muse oturum günlükleri token'ları kaydeder ancak maliyeti kaydetmez; bu nedenle maliyet tahmini gösterilmez.",
@@ -9537,7 +9499,6 @@
           "93255aaf18": "Knotport Computer Use becerisi",
           "45f8e22c2e": "Aç",
           "d95d1cfab8": "Yenile",
-          "0c29da5805": "Hazır",
           "3383ea1aab": "Computer Use izinleri sıfırlanamadı",
           "f189f448a3": "Computer Use erişimini sıfırla",
           "5c45349665": "Computer Use izinleri açılamadı",
@@ -9593,7 +9554,6 @@
           "localNetworkPromptGuidance": "İzin istenirse Allow seçeneğini seçin. İzin isteği görünmüyorsa System Settings uygulamasını açın ve Privacy & Security → Local Network bölümünde Knotport'yı etkinleştirin.",
           "localNetworkOpenSettings": "Sistem Ayarlarını Aç",
           "openSettingsFailed": "Sistem Ayarları açılamadı",
-          "localNetworkOpenSystemSettings": "Sistem Ayarlarını Aç",
           "statusManagedByMacOS": "macOS tarafından yönetiliyor",
           "connectionTestInvalidTarget": "Bir ana bilgisayar adı veya özel LAN IP'si ile 1 ile 65535 arasında bir port girin.",
           "connectionTestTimeout": "Bağlantı zaman aşımına uğradı. Hedefi, hizmeti ve macOS Yerel Ağ ayarlarını kontrol edin.",
@@ -13701,9 +13661,6 @@
           "d2d9e9707b": "Görevler'den gizli"
         },
         "TaskSourceShowInTasksStep": {
-          "shown": "Gösteriliyor",
-          "show": "Göster",
-          "hide": "Gizle",
           "hideProviderAction": "{{provider}} sağlayıcısını Görevler'den gizle",
           "showProviderAction": "{{provider}} sağlayıcısını Görevler'de göster",
           "lastProviderAction": "{{provider}} Görevler'de gösteriliyor. En az bir sağlayıcı görünür kalmalıdır.",
@@ -26464,16 +26421,6 @@
     "snapshotCapturedAt": "Anlık görüntü şu saatte alındı: {{time}}.",
     "unresolvedBanner": "Çözülmemiş conflict · {{kind}}"
   },
-  "stats": {
-    "usageBreakdown": {
-      "turns_one": "{{count}} tur",
-      "events_one": "{{count}} olay",
-      "sessions_one": "{{count}} oturum",
-      "events_other": "{{count}} olay",
-      "sessions_other": "{{count}} oturum",
-      "turns_other": "{{count}} tur"
-    }
-  },
   "github": {
     "viewed": {
       "markFile": "{{path}} dosyasını görüldü olarak işaretle",
@@ -31953,5 +31900,19 @@
       "openSettings": "Ayarları Aç",
       "downloadingModel": "{{model}} indiriliyor"
     }
+  },
+  "stats": {
+    "tracking": "İzleme",
+    "scanError": "Son tarama hatası: {{error}}",
+    "scanningNotice": "{{providers}} günlükleri taranıyor. Toplamlar her tarama bittiğinde güncellenir.",
+    "tokens": "Token",
+    "allProviders": "Tüm sağlayıcılar",
+    "partialCost": "Bazı model fiyatları kullanılamıyor",
+    "bestDay": "En yoğun gün {{day}} · {{tokens}}",
+    "share": "Pay",
+    "activity": "Etkinlik",
+    "sessions": "Oturumlar",
+    "providersSummary": "{{enabled}} etkin · {{withData}} verili · {{sessions}}",
+    "inferredPricing": "tahmini fiyatlandırma"
   }
 }

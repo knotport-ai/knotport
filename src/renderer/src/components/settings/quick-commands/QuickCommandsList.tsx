@@ -75,7 +75,7 @@ function QuickCommandRow({
   })
 
   return (
-    <div className="group/qc flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-accent/60 focus-within:bg-accent/60">
+    <div className="group/qc flex items-center gap-3 px-2 py-2.5 transition-colors hover:bg-accent/60 focus-within:bg-accent/60">
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <div className="truncate text-sm font-medium">
@@ -170,7 +170,7 @@ function QuickCommandsEmptyState({
   const t = useTranslate()
   if (hasCommands) {
     return (
-      <div className="px-2 py-10 text-center text-sm text-muted-foreground">
+      <div className="border-t border-settings-divider py-3.5 text-sm text-muted-foreground">
         {hasQuery
           ? t(
               'auto.components.settings.QuickCommandsList.noSearchMatches',
@@ -185,13 +185,13 @@ function QuickCommandsEmptyState({
   }
   // The toolbar already provides Add Command.
   return (
-    <div className="flex flex-col items-center gap-3 px-2 py-10 text-center">
-      <TerminalSquare className="size-7 text-muted-foreground/50" />
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">
+    <div className="flex items-start gap-3 border-t border-settings-divider py-3.5">
+      <TerminalSquare className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div className="space-y-0.5">
+        <p className="text-sm">
           {t('auto.components.settings.QuickCommandsPane.38d61927e6', 'No quick commands saved.')}
         </p>
-        <p className="text-xs text-muted-foreground/80">
+        <p className="text-xs text-muted-foreground">
           {t(
             'auto.components.settings.QuickCommandsPane.c36912efd5',
             'Run them from the Quick Commands button in the tab bar, or right-click inside any terminal.'
@@ -221,7 +221,7 @@ export function QuickCommandsList({
     return <QuickCommandsEmptyState hasCommands={commands.length > 0} hasQuery={hasQuery} />
   }
   return (
-    <div className="-mx-2 divide-y divide-settings-divider">
+    <div className="-mx-2 divide-y divide-settings-divider border-t border-settings-divider">
       {visibleCommands.map((command) => (
         <QuickCommandRow
           key={command.id}

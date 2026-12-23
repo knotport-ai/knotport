@@ -59,6 +59,7 @@ export function ChatSettingsSection({
   return (
     <SettingsSection
       id="chat"
+      surface="open"
       title={title}
       description={t('settings.chat.description', 'Choose how chats look and behave.')}
       searchEntries={searchEntries}

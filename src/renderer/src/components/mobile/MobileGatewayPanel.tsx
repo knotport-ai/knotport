@@ -1,6 +1,7 @@
 import { ChevronDown, Cloud, Monitor } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { useSettingsSurface } from '../settings/section-layout/settings-surface'
 import { isTailnetIPv4Address } from '../../../../shared/network/tailnet-address'
 import { MobileCloudGatewayManager } from './MobileCloudGatewayManager'
 import { useMobileGatewayStatus } from './use-mobile-gateway-status'
@@ -16,6 +17,9 @@ export function MobileGatewayPanel({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
+  // The open Settings page lists the two routes between hairlines; the Phone page keeps their fill.
+  const openSurface = useSettingsSurface() === 'open'
+  const routeClassName = cn('flex items-start gap-3', openSurface ? 'py-3' : 'p-3.5')
   const { status, networks, busy, onBusyChange, onStatus } = useMobileGatewayStatus(onChanged)
 
   if (!status) {
@@ -27,9 +31,21 @@ export function MobileGatewayPanel({
       <h3 className="mb-2 text-sm font-medium">
         {t('components.mobile.gateways.title', 'Gateways')}
       </h3>
-      <div className="divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control">
-        <div className="flex items-start gap-3 p-3.5">
-          <Monitor className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <div
+        className={
+          openSurface
+            ? 'divide-y divide-settings-divider border-y border-settings-divider'
+            : 'divide-y divide-border/50 overflow-hidden rounded-lg bg-settings-control'
+        }
+      >
+        <div className={routeClassName}>
+          <Monitor
+            className={cn(
+              'mt-0.5 shrink-0',
+              openSurface ? 'size-4 text-muted-foreground' : 'size-5'
+            )}
+            aria-hidden="true"
+          />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">
               {t('components.mobile.gateways.design.direct', 'Direct connection')}
@@ -75,8 +91,14 @@ export function MobileGatewayPanel({
             ) : null}
           </div>
         </div>
-        <div className="flex items-start gap-3 p-3.5">
-          <Cloud className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <div className={routeClassName}>
+          <Cloud
+            className={cn(
+              'mt-0.5 shrink-0',
+              openSurface ? 'size-4 text-muted-foreground' : 'size-5'
+            )}
+            aria-hidden="true"
+          />
           <MobileCloudGatewayManager
             status={status}
             busy={busy}

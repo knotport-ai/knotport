@@ -274,7 +274,7 @@ function BitbucketHostIntegrationCard({
                 size="sm"
                 onClick={() => window.api.shell.openUrl(API_TOKEN_DOCS_URL)}
               >
-                <ExternalLink className="size-3.5 mr-1.5" />
+                <ExternalLink className="size-3.5" />
                 {t(
                   'auto.components.settings.token.source.control.integration.cards.1a9475dace',
                   'Learn more'

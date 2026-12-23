@@ -1,6 +1,6 @@
 import { formatSessionTime, formatTokens, formatUsageProjectLabel } from './usage-formatters'
 import { useIntlLocale } from '../../i18n/use-translate'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
+import { StatsBlock } from './StatCard'
 import { cn } from '@/lib/class-names'
 
 type UsageRecentSession = {
@@ -21,6 +21,9 @@ type UsageRecentSessionHeadings = readonly [
   output: string,
   trailing: string
 ]
+
+// Time, project and model read as text; every column after them is a count.
+const FIRST_NUMERIC_COLUMN = 3
 
 type UsageRecentSessionsTableProps<Row extends UsageRecentSession> = {
   title: React.ReactNode
@@ -45,17 +48,19 @@ export function UsageRecentSessionsTable<Row extends UsageRecentSession>({
 }: UsageRecentSessionsTableProps<Row>): React.JSX.Element {
   const intlLocale = useIntlLocale()
   return (
-    <section className={cn(SETTINGS_CARD_CLASS, 'p-3')}>
-      <div className="mb-3">
-        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
+    <StatsBlock title={title} note={description}>
       <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
+        <table className="min-w-full text-settings-body tabular-nums">
           <thead>
-            <tr className="border-b border-border/60 text-left text-xs text-muted-foreground">
-              {headings.map((heading) => (
-                <th key={heading} className="px-2 py-2 font-medium">
+            <tr className="text-left text-settings-detail text-muted-foreground">
+              {headings.map((heading, index) => (
+                <th
+                  key={heading}
+                  className={cn(
+                    'pb-1.5 font-normal whitespace-nowrap',
+                    index >= FIRST_NUMERIC_COLUMN ? 'pl-4 text-right' : 'pr-4'
+                  )}
+                >
                   {heading}
                 </th>
               ))}
@@ -63,25 +68,30 @@ export function UsageRecentSessionsTable<Row extends UsageRecentSession>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.sessionId} className="border-b border-border/40 last:border-b-0">
-                <td className="px-2 py-2 text-muted-foreground">
+              <tr
+                key={row.sessionId}
+                className="border-t border-settings-divider text-muted-foreground"
+              >
+                <td className="py-2 pr-4 whitespace-nowrap">
                   {formatSessionTime(row.lastActiveAt, intlLocale)}
                 </td>
-                <td className="px-2 py-2 text-foreground">
+                <td className="py-2 pr-4 text-foreground">
                   {formatUsageProjectLabel(row.projectLabel)}
                 </td>
-                <td className="px-2 py-2 text-muted-foreground">
+                <td className="py-2 pr-4">
                   {row.model ?? unknownModel}
                   {getModelSuffix?.(row)}
                 </td>
-                <td className="px-2 py-2 text-muted-foreground">{getActivity(row)}</td>
-                <td className="px-2 py-2 text-muted-foreground">
+                <td className="py-2 pl-4 text-right">
+                  {getActivity(row).toLocaleString(intlLocale)}
+                </td>
+                <td className="py-2 pl-4 text-right">
                   {formatTokens(row.inputTokens, intlLocale)}
                 </td>
-                <td className="px-2 py-2 text-muted-foreground">
+                <td className="py-2 pl-4 text-right">
                   {formatTokens(row.outputTokens, intlLocale)}
                 </td>
-                <td className="px-2 py-2 text-muted-foreground">
+                <td className="py-2 pl-4 text-right">
                   {formatTokens(getTrailingTokens(row), intlLocale)}
                 </td>
               </tr>
@@ -89,6 +99,6 @@ export function UsageRecentSessionsTable<Row extends UsageRecentSession>({
           </tbody>
         </table>
       </div>
-    </section>
+    </StatsBlock>
   )
 }

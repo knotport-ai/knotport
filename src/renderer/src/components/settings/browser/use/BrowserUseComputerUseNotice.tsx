@@ -1,5 +1,4 @@
-import { MousePointerClick } from 'lucide-react'
-import { Button } from '../../../ui/button'
+import { SettingsTextAction } from '../../form-controls/SettingsTextAction'
 import { useTranslate } from '@/i18n/use-translate'
 
 export function BrowserUseComputerUseNotice({
@@ -11,7 +10,7 @@ export function BrowserUseComputerUseNotice({
   return (
     <div className="py-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-sm font-medium">
             {t(
               'auto.components.settings.BrowserUseComputerUseNotice.333984cf90',
@@ -25,19 +24,12 @@ export function BrowserUseComputerUseNotice({
             )}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onOpenComputerUse}
-          className="shrink-0 gap-1.5 self-start"
-        >
-          <MousePointerClick className="size-3.5" />
+        <SettingsTextAction onClick={onOpenComputerUse}>
           {t(
             'auto.components.settings.BrowserUseComputerUseNotice.9895ed44de',
             'Open computer use'
           )}
-        </Button>
+        </SettingsTextAction>
       </div>
     </div>
   )

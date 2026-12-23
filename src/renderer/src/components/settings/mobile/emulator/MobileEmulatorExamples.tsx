@@ -1,6 +1,5 @@
-import { Copy, MessageSquareText } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
-import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
 import { translate } from '@/i18n/i18n'
@@ -30,24 +29,11 @@ async function copyPrompt(prompt: string): Promise<void> {
   }
 }
 
-type MobileEmulatorExamplesProps = {
-  variant?: 'card' | 'inline'
-}
-
-export function MobileEmulatorExamples({
-  variant = 'card'
-}: MobileEmulatorExamplesProps): React.JSX.Element {
+export function MobileEmulatorExamples(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div
-      className={cn(
-        variant === 'card'
-          ? 'rounded-settings-group border border-border bg-settings-surface px-3 py-[9px]'
-          : 'py-3'
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <MessageSquareText className="size-3.5 text-muted-foreground" />
+    <div className="py-3">
+      <div>
         <p className="text-sm font-medium">
           {t(
             'auto.components.settings.MobileEmulatorExamples.0820b3f84f',
@@ -64,7 +50,7 @@ export function MobileEmulatorExamples({
       <ul className="mt-2 divide-y divide-settings-divider">
         {EMULATOR_EXAMPLE_PROMPTS.map((prompt) => (
           <li key={prompt} className="flex items-start gap-2 py-2">
-            <p className="flex-1 text-[11px] leading-relaxed text-foreground/90">
+            <p className="flex-1 text-xs leading-relaxed text-foreground/90">
               {t('auto.components.settings.MobileEmulatorExamples.b525ff2b12', '"')}
               {prompt}
               {t('auto.components.settings.MobileEmulatorExamples.d151e25078', '"')}

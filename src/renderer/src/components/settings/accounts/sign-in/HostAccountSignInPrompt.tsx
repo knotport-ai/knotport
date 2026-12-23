@@ -108,7 +108,7 @@ export function HostAccountSignInPrompt(props: {
   const prompt = status?.phase === 'waiting' ? status.prompt : undefined
   const url = prompt && isHostAccountSignInPage(props.provider, prompt.url) ? prompt.url : null
   return (
-    <div className="space-y-2 rounded-md bg-surface-inner px-3 py-2">
+    <div className="space-y-2 py-1">
       <div className="flex items-start justify-between gap-2">
         <p role="status" className="text-xs text-muted-foreground">
           {!status || status.phase === 'starting'
@@ -140,7 +140,7 @@ export function HostAccountSignInPrompt(props: {
       </div>
       {url ? (
         <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-1 font-mono text-[11px] text-foreground/80">
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/80">
             {url}
           </span>
           <CopyButton text={url} label={t('accounts.hostSignIn.copyLink', 'Copy link')} />

@@ -1,5 +1,4 @@
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
+import { Switch } from '@/components/ui/switch'
 import { TaskSourceStepRow } from './TaskSourceStepRow'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -11,19 +10,6 @@ type TaskSourceShowInTasksStepProps = {
   canHide: boolean
   onToggleVisible: () => void
   description?: string
-}
-
-export function getShowInTasksLabel(
-  visible: boolean,
-  canHide: boolean,
-  t: Translate = translate
-): string {
-  if (!visible) {
-    return t('auto.components.settings.TaskSourceShowInTasksStep.show', 'Show')
-  }
-  return canHide
-    ? t('auto.components.settings.TaskSourceShowInTasksStep.hide', 'Hide')
-    : t('auto.components.settings.TaskSourceShowInTasksStep.shown', 'Shown')
 }
 
 export function getShowInTasksLastProviderHint(t: Translate = translate): string {
@@ -59,6 +45,30 @@ export function getShowInTasksActionLabel(
       )
 }
 
+/** The switch names its next action and, when it is the last provider, why it cannot be turned off. */
+export function ShowInTasksSwitch({
+  providerLabel,
+  visible,
+  canHide,
+  onToggleVisible
+}: Pick<
+  TaskSourceShowInTasksStepProps,
+  'providerLabel' | 'visible' | 'canHide' | 'onToggleVisible'
+>): React.JSX.Element {
+  const t = useTranslate()
+  const locked = visible && !canHide
+  return (
+    <Switch
+      checked={visible}
+      // Keep the last visible provider keyboard-focusable so its lock reason remains discoverable.
+      aria-disabled={locked}
+      aria-label={getShowInTasksActionLabel(visible, canHide, providerLabel, t)}
+      title={locked ? getShowInTasksLastProviderHint(t) : undefined}
+      onCheckedChange={locked ? undefined : onToggleVisible}
+    />
+  )
+}
+
 export function TaskSourceShowInTasksStep({
   index,
   providerLabel,
@@ -83,18 +93,12 @@ export function TaskSourceShowInTasksStep({
         )
       }
       action={
-        <Button
-          type="button"
-          size="sm"
-          variant={visible ? 'outline' : 'default'}
-          // Keep locked providers in tab order so their label/hint can explain why hiding is blocked.
-          aria-disabled={locked}
-          className={cn(locked && 'cursor-not-allowed opacity-60')}
-          aria-label={getShowInTasksActionLabel(visible, canHide, providerLabel, t)}
-          onClick={locked ? undefined : onToggleVisible}
-        >
-          {getShowInTasksLabel(visible, canHide, t)}
-        </Button>
+        <ShowInTasksSwitch
+          providerLabel={providerLabel}
+          visible={visible}
+          canHide={canHide}
+          onToggleVisible={onToggleVisible}
+        />
       }
     >
       {locked ? (

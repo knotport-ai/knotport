@@ -5,8 +5,6 @@ import { usageHostKey } from '../../store/slices/usage/usage-host'
 import type { StatsHostUsageSupport } from '../../store/slices/process-stats/stats'
 import { subscribeRuntimeHostContactRegained } from '../../runtime/hosts/connections/runtime-host-contact-regained'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { SETTINGS_CARD_CLASS } from '../settings/section-layout/SettingsGroup'
-import { cn } from '@/lib/class-names'
 
 export type StatsHost = {
   target: RuntimeClientTarget
@@ -58,7 +56,7 @@ export function StatsHostScope({
 export function StatsHostCaption({ name }: { name: string }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <p className="px-1 text-xs text-muted-foreground">
+    <p className="text-settings-detail text-muted-foreground">
       {t(
         'auto.components.stats.StatsHostScope.remoteCaption',
         'Stats and usage recorded on {{value0}}. Enable and Refresh act on {{value0}}.',
@@ -71,7 +69,7 @@ export function StatsHostCaption({ name }: { name: string }): React.JSX.Element 
 export function StatsHostTooOldNotice({ name }: { name: string }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className={cn(SETTINGS_CARD_CLASS, 'px-3 py-[9px]')}>
+    <div>
       <p className="text-sm font-medium text-foreground">
         {t(
           'auto.components.stats.StatsHostScope.tooOldTitle',

@@ -1,6 +1,10 @@
+import type React from 'react'
 import { cn } from '@/lib/class-names'
 
-/** One card of stat cells split by hairlines; set the column count with `className`. */
+/**
+ * A strip of figures set straight on the page. Each figure draws the hairline to its left inside the
+ * gap; the strip clips the first column's, so the rules follow any column count or wrap.
+ */
 export function StatGrid({
   className,
   children
@@ -9,13 +13,7 @@ export function StatGrid({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    // The 1px gap shows the border color between cells, so the rules follow any column count.
-    <div
-      className={cn(
-        'grid gap-px overflow-hidden rounded-settings-group border border-border bg-border',
-        className
-      )}
-    >
+    <div className={cn('grid grid-cols-2 gap-x-10 gap-y-5 overflow-x-clip', className)}>
       {children}
     </div>
   )
@@ -24,18 +22,62 @@ export function StatGrid({
 type StatCardProps = {
   label: string
   value: string
+  /** A smaller second figure on the same line, e.g. the turns inside those sessions. */
+  detail?: string
+  /** `lead` is the page's headline strip. */
+  size?: 'default' | 'lead'
 }
 
-export function StatCard({ label, value }: StatCardProps): React.JSX.Element {
+export function StatCard({
+  label,
+  value,
+  detail,
+  size = 'default'
+}: StatCardProps): React.JSX.Element {
   return (
-    <div className="min-w-0 bg-settings-surface px-[11px] py-[9px]">
-      <p
-        data-settings-stat-value=""
-        className="break-words text-settings-stat font-semibold tabular-nums text-foreground"
-      >
-        {value}
+    <div className="relative min-w-0 before:absolute before:inset-y-0.5 before:-left-5 before:w-px before:bg-settings-divider">
+      <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <span
+          data-settings-stat-value=""
+          className={cn(
+            'font-semibold whitespace-nowrap tabular-nums text-foreground',
+            size === 'lead' ? 'text-settings-metric-lead' : 'text-settings-metric'
+          )}
+        >
+          {value}
+        </span>
+        {detail ? (
+          <span className="text-settings-body whitespace-nowrap tabular-nums text-muted-foreground">
+            {detail}
+          </span>
+        ) : null}
       </p>
-      <p className="mt-0.5 text-settings-caption text-muted-foreground">{label}</p>
+      <p className="mt-1 text-settings-detail text-muted-foreground">{label}</p>
     </div>
+  )
+}
+
+/** A titled block of figures or rows; `note` sits quietly at the end of the title line. */
+export function StatsBlock({
+  title,
+  note,
+  className,
+  children
+}: {
+  title: React.ReactNode
+  note?: React.ReactNode
+  className?: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <section className={cn('min-w-0', className)}>
+      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+        <h3 className="text-settings-heading font-semibold text-foreground">{title}</h3>
+        {note ? (
+          <p className="min-w-0 text-settings-detail tabular-nums text-muted-foreground">{note}</p>
+        ) : null}
+      </div>
+      {children}
+    </section>
   )
 }
