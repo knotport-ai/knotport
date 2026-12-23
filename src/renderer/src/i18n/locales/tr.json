@@ -31918,7 +31918,33 @@
     "sendVoiceFailed": "Sesli mesaj gönderilemedi. Tekrar deneyin.",
     "recordingRail": {
       "sendVoice": "Sesli mesaj gönder",
-      "stopAndTranscribe": "Durdur ve yazıya dök"
+      "stopAndTranscribe": "Durdur ve yazıya dök",
+      "retry": "Yeniden dene"
+    },
+    "recovery": {
+      "dictationDisabled": "macOS Dikte kapalı. Sistem Ayarları’nda açın veya cihaz üzerindeki bir konuşma modelini kullanın.",
+      "speechPermissionDenied": "Knotport’un Konuşma Tanıma’yı kullanmasına izin verilmiyor. Sistem Ayarları’nda izin verin veya cihaz üzerindeki bir konuşma modelini kullanın.",
+      "microphonePermissionDenied": "Knotport’un mikrofonunuzu kullanmasına izin verilmiyor. Sistem Ayarları’nda izin verin ve yeniden deneyin.",
+      "noSpeechDetected": "Konuşma algılanmadı",
+      "openDictationSettings": "Dikte Ayarlarını Aç",
+      "openSpeechSettings": "Konuşma Tanıma Ayarlarını Aç",
+      "openMicrophoneSettings": "Mikrofon Ayarlarını Aç",
+      "openSettingsFailed": "Sistem Ayarları açılamadı. Apple menüsünden açın.",
+      "useModel": "{{model}} kullan",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "İptal · %{{percent}}",
+      "useModelFailed": "{{model}} modeline geçilemedi.",
+      "voiceSettings": "Ses Ayarları",
+      "downloadModelDetail": "{{model}} indir ({{size}} MB)",
+      "dictationOff": "Dikte kapalı",
+      "speechBlocked": "Konuşma erişimi engelli",
+      "microphoneBlocked": "Mikrofon engelli",
+      "audioUnreadable": "Ses okunamadı",
+      "engineUnavailable": "Konuşma modeli gerekli",
+      "transcriptionFailed": "Yazıya dökülemedi",
+      "enableDictation": "Dikteyi Aç",
+      "openSettings": "Ayarları Aç",
+      "downloadingModel": "{{model}} indiriliyor"
     }
   }
 }

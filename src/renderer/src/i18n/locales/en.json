@@ -35406,7 +35406,7 @@
       "stopAndTranscribe": "Stop and transcribe",
       "cancel": "Cancel",
       "transcribing": "Transcribing…",
-      "retry": "Try again",
+      "retry": "Retry",
       "genericError": "Could not complete voice recording."
     },
     "bubble": {
@@ -35425,7 +35425,32 @@
     "noTranscription": "Speech transcription is unavailable in this environment.",
     "noAudio": "Voice message audio is unavailable.",
     "tooLarge": "Voice message exceeded the maximum size limit. Try a shorter recording.",
-    "prepareFailed": "Could not prepare the voice recording."
+    "prepareFailed": "Could not prepare the voice recording.",
+    "recovery": {
+      "dictationDisabled": "macOS Dictation is turned off. Turn it on in System Settings, or use an on-device speech model.",
+      "speechPermissionDenied": "Knotport isn’t allowed to use Speech Recognition. Allow it in System Settings, or use an on-device speech model.",
+      "microphonePermissionDenied": "Knotport isn’t allowed to use your microphone. Allow it in System Settings, then try again.",
+      "noSpeechDetected": "No speech detected",
+      "openDictationSettings": "Open Dictation Settings",
+      "openSpeechSettings": "Open Speech Settings",
+      "openMicrophoneSettings": "Open Microphone Settings",
+      "openSettingsFailed": "Could not open System Settings. Open it from the Apple menu.",
+      "useModel": "Use {{model}}",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "Cancel · {{percent}}%",
+      "useModelFailed": "Could not switch to {{model}}.",
+      "voiceSettings": "Voice Settings",
+      "downloadModelDetail": "Download {{model}} ({{size}} MB)",
+      "dictationOff": "Dictation is off",
+      "speechBlocked": "Speech access blocked",
+      "microphoneBlocked": "Microphone blocked",
+      "audioUnreadable": "Audio could not be read",
+      "engineUnavailable": "Speech model needed",
+      "transcriptionFailed": "Could not transcribe",
+      "enableDictation": "Enable Dictation",
+      "openSettings": "Open Settings",
+      "downloadingModel": "Downloading {{model}}"
+    }
   },
   "taskBoard": {
     "card": {

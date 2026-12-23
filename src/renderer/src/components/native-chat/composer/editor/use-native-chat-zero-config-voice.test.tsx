@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import { getDefaultVoiceSettings } from '../../../../../../shared/knotport-profiles/constants'
-import type { VoiceRecorderPhase, VoiceRecorderState } from '../../../voice/use-voice-recorder'
+import type { VoiceRecorderPhase, VoiceRecorderState } from '../../../voice/voice-recorder-state'
 import { NativeChatDictationButton } from '../controls/NativeChatDictationButton'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import type { VoiceMessageDelivery } from '../../../voice/prepare-voice-message'
@@ -13,7 +13,7 @@ import type { NativeChatStructuredComposerTransport } from '../submit/native-cha
 import { useNativeChatZeroConfigVoice } from './use-native-chat-zero-config-voice'
 
 const TCC_MESSAGE =
-  'macOS blocked Knotport from asking for Speech Recognition access (SIGABRT). Install the latest Knotport, or choose a speech model in Settings → Voice.'
+  'macOS blocked Knotport from asking for Speech Recognition access (SIGABRT). Install the latest Knotport, or use an on-device speech model.'
 
 const recorder = vi.hoisted(() => {
   const state: VoiceRecorderState = {
@@ -36,8 +36,12 @@ const recorder = vi.hoisted(() => {
 
 vi.mock('../../../voice/use-voice-recorder', () => ({ useVoiceRecorder: () => recorder }))
 
-function setPhase(phase: VoiceRecorderPhase, error: string | null = null): void {
-  recorder.state = { phase, durationMs: 1_200, waveformSamples: [0.2, 0.4], error }
+function setPhase(
+  phase: VoiceRecorderPhase,
+  error: string | null = null,
+  failure?: VoiceRecorderState['failure']
+): void {
+  recorder.state = { phase, durationMs: 1_200, waveformSamples: [0.2, 0.4], error, failure }
 }
 
 function Composer() {
@@ -113,16 +117,47 @@ describe('zero-config voice in the Native Chat composer', () => {
     expect(recorder.finishForTranscription).not.toHaveBeenCalled()
   })
 
-  it('shows the whole failure message, and Try again retries the same recording', () => {
+  it('shows the whole failure message, and Retry retries the same recording', () => {
     setPhase('transcription-error', TCC_MESSAGE)
     render(<Composer />)
 
     const alert = screen.getByRole('alert')
     expect(alert.textContent).toBe(TCC_MESSAGE)
     expect(alert.className).not.toMatch(/\btruncate\b/)
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(recorder.finishForTranscription).toHaveBeenCalledTimes(1)
     expect(recorder.start).not.toHaveBeenCalled()
+  })
+
+  it('guides past disabled Dictation and still retries the same recording', async () => {
+    const openSettings = vi.fn(async () => {})
+    vi.stubGlobal('api', {
+      ...window.api,
+      developerPermissions: { openSettings },
+      speech: { getCatalog: async () => [], getModelStates: async () => [] }
+    })
+    setPhase('transcription-error', 'Siri and Dictation are disabled', 'dictation_disabled')
+    render(<Composer />)
+
+    expect(screen.getByRole('alert').textContent).toBe('Dictation is off')
+    expect(screen.queryByText('Siri and Dictation are disabled')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Enable Dictation' }))
+    expect(openSettings).toHaveBeenCalledWith({ id: 'dictation' })
+    expect(await screen.findByRole('button', { name: 'Voice Settings' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(recorder.finishForTranscription).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the microphone settings when recording was not allowed', () => {
+    const openSettings = vi.fn(async () => {})
+    vi.stubGlobal('api', { ...window.api, developerPermissions: { openSettings } })
+    setPhase('error', 'Microphone access required.', 'microphone_permission_denied')
+    render(<Composer />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }))
+    expect(openSettings).toHaveBeenCalledWith({ id: 'microphone' })
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(recorder.start).toHaveBeenCalledTimes(1)
   })
 
   it('draws the rail without an outer border', () => {

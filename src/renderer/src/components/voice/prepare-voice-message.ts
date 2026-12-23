@@ -3,6 +3,7 @@ import type { AgentJournalMessageItem } from '../../../../shared/agent-session/j
 import { markVoiceMessageForEntrance } from './use-voice-message-entrance'
 import { translate } from '@/i18n/i18n'
 import { buildVoiceAttachmentFromBlob } from './voice-recorder-format'
+import { voiceFailureFromError, voiceFailureFromResult, type VoiceFailure } from './voice-failure'
 import { transcribeAudioBlob } from './voice-transcription'
 
 export type VoiceMessageDelivery = {
@@ -10,19 +11,24 @@ export type VoiceMessageDelivery = {
   send: (voice: NonNullable<AgentJournalMessageItem['voice']>) => Promise<boolean>
 }
 
+const sendFailed = (): string =>
+  translate('voice.sendVoiceFailed', 'Could not send the voice message. Try again.')
+
 export async function prepareVoiceMessage(
   capture: Parameters<typeof buildVoiceAttachmentFromBlob>[0],
   isCurrent: () => boolean,
   delivery?: VoiceMessageDelivery
 ): Promise<
-  { attachment: ChatVoiceAttachment; error?: never } | { error: string; attachment?: never } | null
+  | { attachment: ChatVoiceAttachment; failure?: never }
+  | { failure: VoiceFailure; attachment?: never }
+  | null
 > {
   const built = await buildVoiceAttachmentFromBlob(capture)
   if (!isCurrent()) {
     return null
   }
   if (!built.ok) {
-    return { error: built.error }
+    return { failure: { kind: 'generic', message: built.error } }
   }
   if (!delivery) {
     markVoiceMessageForEntrance(built.attachment.id)
@@ -35,11 +41,16 @@ export async function prepareVoiceMessage(
       return null
     }
     if (!result.ok) {
-      return { error: result.message }
+      return { failure: voiceFailureFromResult(result) }
     }
     const transcript = result.text.trim()
     if (!transcript) {
-      return { error: translate('voice.noAudio', 'Voice message audio is unavailable.') }
+      return {
+        failure: {
+          kind: 'generic',
+          message: translate('voice.noAudio', 'Voice message audio is unavailable.')
+        }
+      }
     }
     const attachment = { ...built.attachment, waveform: [...built.attachment.waveform], transcript }
     markVoiceMessageForEntrance(attachment.id)
@@ -47,11 +58,7 @@ export async function prepareVoiceMessage(
       return { attachment }
     }
   } catch (error) {
-    if (error instanceof Error && error.message) {
-      return { error: error.message }
-    }
+    return { failure: voiceFailureFromError(error, sendFailed()) }
   }
-  return {
-    error: translate('voice.sendVoiceFailed', 'Could not send the voice message. Try again.')
-  }
+  return { failure: { kind: 'generic', message: sendFailed() } }
 }

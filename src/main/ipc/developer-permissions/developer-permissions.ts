@@ -1,30 +1,18 @@
 import { execFile } from 'node:child_process'
 import dgram from 'node:dgram'
-import { ipcMain, shell, systemPreferences } from 'electron'
+import { ipcMain, systemPreferences } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { getMacosFullDiskAccessStatus } from '../../macos-permissions/macos-full-disk-access-status'
 import { getTerminalHostsFullDiskAccessStatus } from '../../daemon/permissions/daemon-full-disk-access-status'
 import { testLocalNetworkConnection } from './local-network-connection-test'
+import { openMacosSettingsPane } from './macos-settings-panes'
 import type {
   DeveloperPermissionId,
   DeveloperPermissionRequestResult,
   DeveloperPermissionState,
-  DeveloperPermissionStatus
+  DeveloperPermissionStatus,
+  MacosSettingsPaneId
 } from '../../../shared/app-lifecycle/permissions/developer-permissions-types'
-
-const PRIVACY_PANE_URLS: Partial<Record<DeveloperPermissionId, string>> = {
-  camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
-  microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-  screen: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-  accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
-  'full-disk-access': 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles',
-  'files-and-folders':
-    'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders',
-  automation: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation',
-  'local-network':
-    'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork',
-  bluetooth: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth'
-}
 
 const DEVELOPER_PERMISSION_IDS: DeveloperPermissionId[] = [
   'microphone',
@@ -61,18 +49,6 @@ function getAccessibilityStatus(): DeveloperPermissionStatus {
     return unsupported
   }
   return systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'unknown'
-}
-
-async function openPrivacyPane(id: DeveloperPermissionId): Promise<boolean> {
-  const url = PRIVACY_PANE_URLS[id]
-  if (!url) {
-    await shell.openExternal(
-      'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension'
-    )
-    return true
-  }
-  await shell.openExternal(url)
-  return true
 }
 
 function triggerAppleEventsPrompt(): Promise<void> {
@@ -187,7 +163,7 @@ async function requestPermission(
     }
     const status = getMediaStatus(id)
     if (status === 'denied' || status === 'restricted' || status === 'unknown') {
-      await openPrivacyPane(id)
+      await openMacosSettingsPane(id)
       return { id, status, openedSystemSettings: true }
     }
     return { id, status, openedSystemSettings: false }
@@ -199,7 +175,7 @@ async function requestPermission(
     if (trusted) {
       return { id, status: 'granted', openedSystemSettings: false }
     }
-    await openPrivacyPane(id)
+    await openMacosSettingsPane(id)
     return { id, status: getAccessibilityStatus(), openedSystemSettings: true }
   }
 
@@ -213,7 +189,7 @@ async function requestPermission(
     return { id, status: 'unknown', openedSystemSettings: false }
   }
 
-  await openPrivacyPane(id)
+  await openMacosSettingsPane(id)
   return { id, status: (await getPermissionState(id)).status, openedSystemSettings: true }
 }
 
@@ -237,8 +213,10 @@ export function registerDeveloperPermissionHandlers(ipc: IpcHandleRegistrar = ip
 
   ipc.handle(
     'developerPermissions:openSettings',
-    async (_event, args: { id: DeveloperPermissionId }): Promise<void> => {
-      await openPrivacyPane(args.id)
+    async (_event, args: { id: MacosSettingsPaneId } | undefined): Promise<void> => {
+      if (process.platform === 'darwin') {
+        await openMacosSettingsPane(args?.id)
+      }
     }
   )
 

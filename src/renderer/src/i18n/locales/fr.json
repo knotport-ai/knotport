@@ -31989,7 +31989,33 @@
     "sendVoiceFailed": "Impossible d’envoyer le message vocal. Réessayez.",
     "recordingRail": {
       "sendVoice": "Envoyer un message vocal",
-      "stopAndTranscribe": "Arrêter et transcrire"
+      "stopAndTranscribe": "Arrêter et transcrire",
+      "retry": "Réessayer"
+    },
+    "recovery": {
+      "dictationDisabled": "La Dictée de macOS est désactivée. Activez-la dans Réglages Système ou utilisez un modèle vocal sur l’appareil.",
+      "speechPermissionDenied": "Knotport n’est pas autorisé à utiliser la Reconnaissance vocale. Autorisez-le dans Réglages Système ou utilisez un modèle vocal sur l’appareil.",
+      "microphonePermissionDenied": "Knotport n’est pas autorisé à utiliser votre micro. Autorisez-le dans Réglages Système, puis réessayez.",
+      "noSpeechDetected": "Aucune parole détectée",
+      "openDictationSettings": "Ouvrir les réglages de Dictée",
+      "openSpeechSettings": "Ouvrir les réglages de Reconnaissance vocale",
+      "openMicrophoneSettings": "Ouvrir les réglages du micro",
+      "openSettingsFailed": "Impossible d’ouvrir Réglages Système. Ouvrez-les depuis le menu Pomme.",
+      "useModel": "Utiliser {{model}}",
+      "downloadModel": "{{model}} · {{size}} Mo",
+      "cancelDownload": "Annuler · {{percent}} %",
+      "useModelFailed": "Impossible de passer à {{model}}.",
+      "voiceSettings": "Réglages vocaux",
+      "downloadModelDetail": "Télécharger {{model}} ({{size}} Mo)",
+      "dictationOff": "Dictée désactivée",
+      "speechBlocked": "Accès vocal bloqué",
+      "microphoneBlocked": "Micro bloqué",
+      "audioUnreadable": "Audio illisible",
+      "engineUnavailable": "Modèle vocal requis",
+      "transcriptionFailed": "Transcription impossible",
+      "enableDictation": "Activer",
+      "openSettings": "Ouvrir Réglages",
+      "downloadingModel": "Téléchargement de {{model}}"
     }
   }
 }

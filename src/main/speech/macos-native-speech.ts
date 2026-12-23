@@ -28,7 +28,7 @@ export const MACOS_SPEECH_HELPER_TIMEOUT_MS = 100_000
 const HELPER_MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 const MAX_AUDIO_BYTES = 16 * 1024 * 1024
 const STDERR_LOG_CHARS = 2_000
-const MODEL_FALLBACK = 'or choose a speech model in Settings → Voice.'
+const MODEL_FALLBACK = 'or use an on-device speech model.'
 
 export type MacosNativeSpeechOptions = {
   platform?: NodeJS.Platform
@@ -44,6 +44,7 @@ export function bundledMacosSpeechHelperPath(): string {
 function isValidErrorCode(value: unknown): value is VoiceTranscriptionErrorCode {
   return (
     value === 'permission_denied' ||
+    value === 'dictation_disabled' ||
     value === 'timeout' ||
     value === 'unavailable' ||
     value === 'no_speech' ||
@@ -125,10 +126,11 @@ export function interpretMacosSpeechHelperResult(
     return { ok: false, code: 'timeout', message: 'Speech Recognition timed out. Try again.' }
   }
   if (result.signal && macosSpeechHelperStage(result.stderr) === 'authorization') {
-    // TCC aborts a process whose permission request comes from an app without a usage string.
+    // TCC aborts a process whose permission request comes from an app without a usage string, so
+    // System Settings has no switch for it: only another build or engine helps.
     return {
       ok: false,
-      code: 'permission_denied',
+      code: 'unavailable',
       message: `macOS blocked Knotport from asking for Speech Recognition access (${result.signal}). Install the latest Knotport, ${MODEL_FALLBACK}`
     }
   }

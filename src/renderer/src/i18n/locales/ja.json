@@ -31078,7 +31078,33 @@
     "sendVoiceFailed": "音声メッセージを送信できませんでした。もう一度お試しください。",
     "recordingRail": {
       "sendVoice": "音声メッセージを送信",
-      "stopAndTranscribe": "停止して文字起こし"
+      "stopAndTranscribe": "停止して文字起こし",
+      "retry": "再試行"
+    },
+    "recovery": {
+      "dictationDisabled": "macOSの音声入力がオフになっています。システム設定でオンにするか、デバイス上の音声モデルを使用してください。",
+      "speechPermissionDenied": "Knotportに音声認識の使用が許可されていません。システム設定で許可するか、デバイス上の音声モデルを使用してください。",
+      "microphonePermissionDenied": "Knotportにマイクの使用が許可されていません。システム設定で許可してから、もう一度お試しください。",
+      "noSpeechDetected": "音声が検出されません",
+      "openDictationSettings": "音声入力の設定を開く",
+      "openSpeechSettings": "音声認識の設定を開く",
+      "openMicrophoneSettings": "マイクの設定を開く",
+      "openSettingsFailed": "システム設定を開けませんでした。アップルメニューから開いてください。",
+      "useModel": "{{model}}を使用",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "中止 · {{percent}}%",
+      "useModelFailed": "{{model}}に切り替えられませんでした。",
+      "voiceSettings": "音声設定",
+      "downloadModelDetail": "{{model}}をダウンロード（{{size}} MB）",
+      "dictationOff": "音声入力がオフです",
+      "speechBlocked": "音声認識が未許可です",
+      "microphoneBlocked": "マイクが未許可です",
+      "audioUnreadable": "音声を読み取れません",
+      "engineUnavailable": "音声モデルが必要です",
+      "transcriptionFailed": "文字起こしできません",
+      "enableDictation": "オンにする",
+      "openSettings": "設定を開く",
+      "downloadingModel": "{{model}}をダウンロード中"
     }
   }
 }

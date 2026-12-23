@@ -19,7 +19,7 @@ vi.mock('./voice-recorder-format', async (importOriginal) => ({
 }))
 
 const TCC_MESSAGE =
-  'macOS blocked Knotport from asking for Speech Recognition access (SIGABRT). Install the latest Knotport, or choose a speech model in Settings → Voice.'
+  'macOS blocked Knotport from asking for Speech Recognition access (SIGABRT). Install the latest Knotport, or use an on-device speech model.'
 
 class FakeMediaRecorder extends EventTarget {
   state: 'inactive' | 'recording' = 'inactive'
@@ -80,6 +80,26 @@ describe('useVoiceRecorder after a failed transcription', () => {
       error: TCC_MESSAGE
     })
     expect(tracks[0]?.stop).toHaveBeenCalled()
+  })
+
+  it('says that Dictation is off, and forgets it once the retry succeeds', async () => {
+    transcribe
+      .mockResolvedValueOnce({
+        ok: false,
+        code: 'dictation_disabled',
+        message: 'Siri and Dictation are disabled'
+      })
+      .mockResolvedValueOnce({ ok: true, text: 'hello', engine: 'whisper-local' })
+    const { result } = renderHook(() => useVoiceRecorder())
+    await act(() => result.current.start())
+    await act(() => result.current.finishForTranscription('auto'))
+    expect(result.current.state).toMatchObject({
+      phase: 'transcription-error',
+      failure: 'dictation_disabled'
+    })
+    await act(() => result.current.finishForTranscription('auto'))
+    expect(result.current.state.phase).toBe('idle')
+    expect(result.current.state.failure).toBeUndefined()
   })
 
   it('records again instead of staying stuck on the failed attempt', async () => {
@@ -218,7 +238,8 @@ describe('recording lifecycle', () => {
     await act(() => result.current.start())
     expect(result.current.state).toMatchObject({
       phase: 'error',
-      error: expect.stringContaining('Microphone access required')
+      failure: 'microphone_permission_denied',
+      error: expect.stringContaining('allowed to use your microphone')
     })
   })
 })

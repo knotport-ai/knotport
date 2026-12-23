@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
-import { AlertCircle, ArrowUp, Loader2, RotateCcw, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ArrowUp, Loader2, Trash2 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { VoiceFailureActions, VoiceFailureRetry } from './VoiceFailureActions'
+import { voiceFailureDetail, voiceFailureTitle } from './voice-failure'
 import { formatVoiceDuration } from './voice-transcription'
 import { useLiveVoiceWaveform } from './use-live-voice-waveform'
 import './voice-recording-rail.css'
-import type { VoiceRecorderState } from './use-voice-recorder'
+import type { VoiceRecorderState } from './voice-recorder-state'
 
 export type VoiceRecordingRailProps = {
   state: VoiceRecorderState
@@ -55,6 +56,11 @@ export function VoiceRecordingRail({
     state.phase === 'error' ||
     state.phase === 'transcription-error' ||
     state.phase === 'voice-send-error'
+  const failureKind = state.failure ?? 'generic'
+  const failureMessage =
+    state.error ?? t('voice.recordingRail.genericError', 'Could not complete voice recording.')
+  // The bar has room for a failure no short line can name, such as an unsent message.
+  const failureTitle = failureKind === 'generic' ? failureMessage : voiceFailureTitle(failureKind)
   const discard = isError
     ? t('voice.recordingRail.cancel', 'Cancel')
     : t('auto.components.dictation.DictationPillFailure.discard', 'Discard recording')
@@ -76,6 +82,7 @@ export function VoiceRecordingRail({
       aria-label={t('voice.recordingRail.regionLabel', 'Voice recording')}
       data-voice-recording-rail=""
       data-voice-phase={state.phase}
+      data-voice-rail-failed={isError && !exiting ? '' : undefined}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -89,32 +96,27 @@ export function VoiceRecordingRail({
         ref={discardRef}
         label={discard}
         onClick={onCancel}
+        className={isError ? 'voice-recording-control-quiet' : undefined}
         data-voice-rail-cancel=""
       >
         <Trash2 className="size-[17px]" aria-hidden="true" />
       </RecordingAction>
       {isError ? (
-        <>
-          <div className="flex min-w-0 flex-1 items-start gap-2 text-xs text-destructive">
-            <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 break-words" role="alert">
-              {state.error ??
-                t('voice.recordingRail.genericError', 'Could not complete voice recording.')}
-            </span>
-          </div>
-          {retry ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              onClick={retry}
-              data-voice-rail-retry=""
-            >
-              <RotateCcw className="size-3" aria-hidden="true" />
-              <span>{t('voice.recordingRail.retry', 'Try again')}</span>
-            </Button>
-          ) : null}
-        </>
+        <div data-voice-failure={failureKind} className="voice-rail-failure">
+          <span
+            role="alert"
+            title={voiceFailureDetail({ kind: failureKind, message: failureMessage })}
+            className="line-clamp-2 min-w-0 flex-1 text-xs font-medium break-words text-chat-foreground"
+          >
+            {failureTitle}
+          </span>
+          <VoiceFailureActions
+            kind={failureKind}
+            onReady={retry}
+            className="voice-rail-failure-actions"
+          />
+          {retry ? <VoiceFailureRetry onRetry={retry} /> : null}
+        </div>
       ) : (
         <>
           <span

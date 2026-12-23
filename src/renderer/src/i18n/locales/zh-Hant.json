@@ -32343,6 +32343,31 @@
       "hideTranscript": "隱藏文字",
       "playbackUnavailable": "無法播放",
       "transcriptionFailed": "無法將此語音轉為文字。"
+    },
+    "recovery": {
+      "dictationDisabled": "macOS 聽寫已關閉。請在系統設定中開啟聽寫，或使用裝置端語音模型。",
+      "speechPermissionDenied": "Knotport 未獲准使用語音辨識。請在系統設定中允許，或使用裝置端語音模型。",
+      "microphonePermissionDenied": "Knotport 未獲准使用麥克風。請在系統設定中允許，然後重試。",
+      "noSpeechDetected": "未偵測到語音",
+      "openDictationSettings": "開啟聽寫設定",
+      "openSpeechSettings": "開啟語音辨識設定",
+      "openMicrophoneSettings": "開啟麥克風設定",
+      "openSettingsFailed": "無法開啟系統設定。請從蘋果選單中開啟。",
+      "useModel": "使用 {{model}}",
+      "downloadModel": "{{model}} · {{size}} MB",
+      "cancelDownload": "取消 · {{percent}}%",
+      "useModelFailed": "無法切換到 {{model}}。",
+      "voiceSettings": "語音設定",
+      "downloadModelDetail": "下載 {{model}}（{{size}} MB）",
+      "dictationOff": "聽寫已關閉",
+      "speechBlocked": "語音辨識未授權",
+      "microphoneBlocked": "麥克風未授權",
+      "audioUnreadable": "無法讀取音訊",
+      "engineUnavailable": "需要語音模型",
+      "transcriptionFailed": "無法轉錄",
+      "enableDictation": "開啟聽寫",
+      "openSettings": "開啟設定",
+      "downloadingModel": "正在下載 {{model}}"
     }
   },
   "sharedTask": {

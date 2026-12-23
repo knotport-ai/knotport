@@ -33392,7 +33392,33 @@
     "sendVoiceFailed": "Не удалось отправить голосовое сообщение. Попробуйте ещё раз.",
     "recordingRail": {
       "sendVoice": "Отправить голосовое сообщение",
-      "stopAndTranscribe": "Остановить и расшифровать"
+      "stopAndTranscribe": "Остановить и расшифровать",
+      "retry": "Повторить"
+    },
+    "recovery": {
+      "dictationDisabled": "Диктовка macOS отключена. Включите её в Системных настройках или используйте речевую модель на устройстве.",
+      "speechPermissionDenied": "Knotport не разрешено использовать распознавание речи. Разрешите это в Системных настройках или используйте речевую модель на устройстве.",
+      "microphonePermissionDenied": "Knotport не разрешено использовать микрофон. Разрешите это в Системных настройках и повторите попытку.",
+      "noSpeechDetected": "Речь не обнаружена",
+      "openDictationSettings": "Открыть настройки диктовки",
+      "openSpeechSettings": "Открыть настройки распознавания речи",
+      "openMicrophoneSettings": "Открыть настройки микрофона",
+      "openSettingsFailed": "Не удалось открыть Системные настройки. Откройте их из меню Apple.",
+      "useModel": "Выбрать {{model}}",
+      "downloadModel": "{{model}} · {{size}} МБ",
+      "cancelDownload": "Отмена · {{percent}}%",
+      "useModelFailed": "Не удалось переключиться на {{model}}.",
+      "voiceSettings": "Настройки голоса",
+      "downloadModelDetail": "Скачать {{model}} ({{size}} МБ)",
+      "dictationOff": "Диктовка отключена",
+      "speechBlocked": "Нет доступа к речи",
+      "microphoneBlocked": "Нет доступа к микрофону",
+      "audioUnreadable": "Не удалось прочитать аудио",
+      "engineUnavailable": "Нужна речевая модель",
+      "transcriptionFailed": "Не удалось расшифровать",
+      "enableDictation": "Включить",
+      "openSettings": "Настройки",
+      "downloadingModel": "Загрузка {{model}}"
     }
   }
 }

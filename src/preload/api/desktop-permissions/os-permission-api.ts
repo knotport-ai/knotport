@@ -8,6 +8,7 @@ import type {
   DeveloperPermissionId,
   DeveloperPermissionRequestResult,
   DeveloperPermissionState,
+  MacosSettingsPaneId,
   LocalNetworkConnectionTestResult
 } from '../../../shared/app-lifecycle/permissions/developer-permissions-types'
 import type {
@@ -70,7 +71,7 @@ export type MacosTccPromptsApi = {
 export type DeveloperPermissionsApi = {
   getStatus: () => Promise<DeveloperPermissionState[]>
   request: (args: { id: DeveloperPermissionId }) => Promise<DeveloperPermissionRequestResult>
-  openSettings: (args: { id: DeveloperPermissionId }) => Promise<void>
+  openSettings: (args: { id: MacosSettingsPaneId }) => Promise<void>
   testLocalNetworkConnection: (args: {
     host: string
     port: number
