@@ -55,7 +55,10 @@ export function projectMessageView(
     metadata: msg.metadata,
     createdAt: msg.createdAt,
     state: projectMessageDeliveryState(msg, conv, viewerAccountId),
-    failureReason: msg.serverSeq === null && msg.state === 'failed' ? msg.failureReason : null
+    failureReason: msg.serverSeq === null && msg.state === 'failed' ? msg.failureReason : null,
+    replyToMessageId: msg.replyToMessageId
+      ? ServerMessageIdSchema.parse(msg.replyToMessageId)
+      : null
   }
 }
 

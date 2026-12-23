@@ -10,18 +10,28 @@ export type AnchoredDiscussionInfo = {
 }
 
 /**
- * Indexes anchored discussion threads by their original message ID along with reply counts
- * derived from thread-scoped messages in the same conversation.
+ * Indexes anchored discussion threads by their original message along with reply counts derived from
+ * thread-scoped messages in the same conversation. Mobile anchors by server ID and older Desktop
+ * builds by client ID, so a loaded anchor is found under both.
  */
 export function buildAnchoredDiscussionsByMessageId(
   threads: readonly ConversationThread[],
-  messages: readonly { metadata?: Record<string, unknown> | null; threadId?: string | null }[] = []
+  messages: readonly {
+    clientId?: string
+    serverId?: string | null
+    metadata?: Record<string, unknown> | null
+    threadId?: string | null
+  }[] = []
 ): ReadonlyMap<string, AnchoredDiscussionInfo> {
   if (threads.length === 0) {
     return new Map()
   }
   const replyCounts = new Map<string, number>()
+  const clientIdByServerId = new Map<string, string>()
   for (const msg of messages) {
+    if (msg.serverId && msg.clientId) {
+      clientIdByServerId.set(msg.serverId, msg.clientId)
+    }
     const threadId = msg.threadId?.trim() || extractMessageThreadId(msg.metadata)
     if (threadId) {
       replyCounts.set(threadId, (replyCounts.get(threadId) ?? 0) + 1)
@@ -32,18 +42,25 @@ export function buildAnchoredDiscussionsByMessageId(
     if (!thread.anchorMessageId) {
       continue
     }
-    const existing = byAnchor.get(thread.anchorMessageId)
+    const anchorId = clientIdByServerId.get(thread.anchorMessageId) ?? thread.anchorMessageId
+    const existing = byAnchor.get(anchorId)
     const count = replyCounts.get(thread.id) ?? 0
     if (!existing || thread.updatedAt >= existing.thread.updatedAt) {
-      byAnchor.set(thread.anchorMessageId, {
+      byAnchor.set(anchorId, {
         thread,
         replyCount: existing ? existing.replyCount + count : count
       })
     } else {
-      byAnchor.set(thread.anchorMessageId, {
+      byAnchor.set(anchorId, {
         thread: existing.thread,
         replyCount: existing.replyCount + count
       })
+    }
+  }
+  for (const [serverId, clientId] of clientIdByServerId) {
+    const info = byAnchor.get(clientId)
+    if (info) {
+      byAnchor.set(serverId, info)
     }
   }
   return byAnchor

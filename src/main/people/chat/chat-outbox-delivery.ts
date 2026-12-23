@@ -86,6 +86,7 @@ export abstract class ChatOutboxDelivery {
             conversationId: head.convId,
             clientMessageId: head.clientId,
             body: head.body,
+            replyToMessageId: head.replyToMessageId,
             mentions,
             metadata: head.metadata,
             kind: head.kind,

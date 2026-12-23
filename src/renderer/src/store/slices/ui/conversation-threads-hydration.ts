@@ -29,6 +29,15 @@ export type CreateConversationThreadOptions = {
   activate?: boolean
 }
 
+export type MessageDiscussionAnchor = {
+  messageId: string
+  /** The same message's local ID, which discussions started before it synced are anchored to. */
+  clientMessageId?: string
+  authorName?: string | null
+  snippet: string
+  defaultTitle?: string
+}
+
 export type HydratableThreadMessage = {
   clientId?: string
   serverId?: string | null

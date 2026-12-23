@@ -142,6 +142,8 @@ export type MessageView = {
   createdAt: string
   state: MessageDeliveryState
   failureReason: MessageFailureReason | null
+  /** The message this one answers. Mobile sends quotes this way, without `metadata.quote`. */
+  replyToMessageId?: ServerMessageId | null
   /** Set only on a pushed tombstone: the message was deleted for everyone and must leave transcripts. */
   deletedAt?: string
 }
