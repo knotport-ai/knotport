@@ -172,6 +172,19 @@ export function useConversationSidebarTree({
     }
   }, [chatRevision, chatStore.api, resolvedConversationId, shouldReadDelegations])
 
+  // Read again at each chat change, and only while a run needs the message it answers.
+  const runMessages = useMemo(
+    () =>
+      chatRevision >= 0 && resolvedConversationId && activeRuns.length > 0
+        ? [
+            ...chatStore.getRecentMessages(resolvedConversationId),
+            ...(chatStore.getCachedHistory(resolvedConversationId)?.messages ?? []),
+            ...(chatStore.getCachedGroupHistory(resolvedConversationId)?.messages ?? [])
+          ]
+        : [],
+    [activeRuns, chatRevision, chatStore, resolvedConversationId]
+  )
+
   const items = useMemo<ConversationSidebarChildItem[]>(
     () =>
       origin
@@ -182,6 +195,7 @@ export function useConversationSidebarTree({
             activeRuns,
             delegations,
             botMembers: resolvedBotMembers,
+            messages: runMessages,
             tabStatuses,
             isConversationActive,
             activeAssociatedTabId,
@@ -197,6 +211,7 @@ export function useConversationSidebarTree({
       isConversationActive,
       origin,
       resolvedBotMembers,
+      runMessages,
       tabStatuses,
       threads
     ]

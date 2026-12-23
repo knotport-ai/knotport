@@ -27,7 +27,8 @@ import type {
   ConversationMemoryScopeContext,
   DirectOwnerIntroduction,
   PermittedPeerBotSummary,
-  SharedConversationHistoryEntry
+  SharedConversationHistoryEntry,
+  CoMentionedBot
 } from './shared-group-bot-turn-prompt'
 import type { StepEventInput } from './step-label-sanitizer'
 import type { DiscussionsPort } from '../discussions/discussion-ports'
@@ -47,6 +48,8 @@ export type SharedConversationContextSnapshot = {
   recentMessages: readonly SharedConversationHistoryEntry[]
   /** Permitted peer Bots currently active in this conversation (`mentionable_by === 'members'` or same owner, excluding self). */
   peerBots?: readonly PermittedPeerBotSummary[]
+  /** Other active bots the trigger message mentions. */
+  coMentionedBots?: readonly CoMentionedBot[]
 }
 
 /** A turn in a shared conversation moved to another agent; told to the owner alone, locally. */

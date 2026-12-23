@@ -858,11 +858,10 @@ describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () 
       </TooltipProvider>
     )
 
-    expect(container.querySelector('[data-conversation-home-active-runs]')).not.toBeNull()
-    expect(
-      container.querySelector('[data-conversation-home-active-run="home-run-offline"]')
-    ).not.toBeNull()
-    expect(container.querySelector('[data-live-generating="true"]')).not.toBeNull()
+    // The request the bot works on says so itself, with no second row for the run.
+    expect(container.querySelector('[data-delegation-panel-bucket="working"]')).not.toBeNull()
+    expect(container.querySelector('[data-delegation-panel-bucket="waiting"]')).toBeNull()
+    expect(container.querySelector('[data-conversation-home-active-runs]')).toBeNull()
 
     // Run ends: live Working section clears immediately.
     mockChatSnapshot = makeReadySnapshot({
@@ -874,6 +873,8 @@ describe('Home + Files + Bots Right Sidebar for People 1:1 DM & Group chat', () 
       listener?.({ snapshot: mockChatSnapshot, touchedConversationIds: [GROUP_ID] })
     })
 
+    expect(container.querySelector('[data-delegation-panel-bucket="waiting"]')).not.toBeNull()
+    expect(container.querySelector('[data-delegation-panel-bucket="working"]')).toBeNull()
     expect(container.querySelector('[data-conversation-home-active-runs]')).toBeNull()
     expect(container.querySelector('[data-live-generating="true"]')).toBeNull()
   })

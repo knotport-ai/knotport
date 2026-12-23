@@ -282,6 +282,8 @@ export type ActiveAgentRunView = {
   stepLabel: string | null
   triggerMessageId?: ServerMessageId | null
   threadId?: string | null
+  /** The delegation or discussion this run works on. Older servers do not say. */
+  delegationId?: string | null
 }
 
 export type EndedAgentRunView = {

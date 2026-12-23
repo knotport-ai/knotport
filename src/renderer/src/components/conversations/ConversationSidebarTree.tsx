@@ -12,6 +12,7 @@ import { cn } from '@/lib/class-names'
 import type { ConversationAssociatedTab } from '@/store/slices/ui/conversation-associated-tabs'
 import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
 import type { Bot } from '../../../../shared/bot-types'
+import { openConversationDelegation, openConversationRun } from './conversation-open-target'
 import { ThreadSidebarChildRow } from './ConversationThreadSidebarRow'
 import type {
   ConversationSidebarChildItem,
@@ -254,6 +255,17 @@ export function ConversationSidebarSubtree({
           )
         }
         const isActive = item.kind === 'associated-tab' && item.active
+        const title =
+          item.kind === 'agent-run'
+            ? [
+                item.botName ??
+                  bots.find((bot) => bot.id === item.run.botId)?.name ??
+                  t('bots.groups.items.filterBot', 'Bot'),
+                item.task
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : item.title
         const emphasized = isActive || item.status === 'needs_you' || item.status === 'working'
         const metaText =
           item.kind === 'associated-tab'
@@ -271,7 +283,7 @@ export function ConversationSidebarSubtree({
                     : t('bots.items.status.done', 'Done')
               : item.status === 'waiting'
                 ? t('bots.items.status.waiting', 'Waiting')
-                : t('bots.items.status.working', 'In progress')
+                : item.stepLabel || t('bots.items.status.working', 'In progress')
 
         return (
           <button
@@ -279,6 +291,7 @@ export function ConversationSidebarSubtree({
             type="button"
             data-conversation-sidebar-child={item.id}
             data-child-status={item.status}
+            title={metaText ? `${title} · ${metaText}` : title}
             data-sidebar-interactive-row=""
             data-sidebar-active-row={isActive ? 'true' : undefined}
             aria-current={isActive ? 'true' : undefined}
@@ -287,6 +300,18 @@ export function ConversationSidebarSubtree({
                 onSelectAssociatedTab(item.tab)
               } else {
                 onOpenConversation()
+                // The conversation may be the open one already: the panel then shows this row's own.
+                if (item.kind === 'agent-run') {
+                  const thread = items.find(
+                    (entry) => entry.kind === 'thread' && entry.thread.id === item.run.threadId
+                  )
+                  if (thread?.kind === 'thread') {
+                    onSelectThread?.(thread.thread)
+                  }
+                  openConversationRun(item.run)
+                } else {
+                  openConversationDelegation(item.delegation)
+                }
               }
             }}
             className={cn(
@@ -305,7 +330,7 @@ export function ConversationSidebarSubtree({
                     : 'text-muted-foreground'
               )}
             >
-              {item.title}
+              {title}
             </span>
             {metaText ? (
               <span className="max-w-[38%] shrink-0 truncate text-[11px] text-muted-foreground">

@@ -193,6 +193,7 @@ export async function runClaimedBotTurn(args: {
     recentMessages: context.recentMessages,
     memoryScope,
     peerBots: context.peerBots,
+    coMentionedBots: context.coMentionedBots,
     ownerGuidance,
     ownerApproved
   }

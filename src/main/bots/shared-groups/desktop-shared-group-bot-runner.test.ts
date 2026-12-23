@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
-import { BotIdSchema, type ChatSnapshot } from '../../../shared/conversations/chat-view'
+import {
+  BotIdSchema,
+  ClientMessageIdSchema,
+  type ChatSnapshot,
+  type MessageView
+} from '../../../shared/conversations/chat-view'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import { makeTestBot } from '../bot.test-fixture'
 import { botRulesBlock } from '../bot-preamble'
@@ -641,6 +646,40 @@ describe('createDesktopSharedGroupBotRunner', () => {
       resolveAccountName: (id) => (id === PEER_ID ? 'Bob' : null)
     })
     expect(ctx.peerBots).toEqual(peers)
+    expect(ctx.coMentionedBots).toBeUndefined()
+
+    const trigger: MessageView = {
+      clientId: ClientMessageIdSchema.parse('0193a600-1122-7000-8abc-0011223346f1'),
+      serverId: MSG_ID,
+      serverSeq: 1,
+      conversationId: DM_CONV_ID,
+      senderId: OWNER_ID,
+      senderKind: 'person',
+      senderBotId: null,
+      kind: 'text',
+      body: '@Me @Bob Open Bot @Removed Bot compare notes',
+      mentions: [BOT_ID, peerMembersBot, removedBot].map((botId) => ({ kind: 'bot', botId })),
+      createdAt: '2026-12-08T19:10:00Z',
+      state: 'delivered',
+      failureReason: null
+    }
+    vi.spyOn(chat, 'history').mockResolvedValue({
+      ok: true,
+      value: {
+        conversation: conversationsByPeer[PEER_ID]!,
+        messages: [trigger],
+        hasMore: false,
+        nextBeforeSequence: null
+      }
+    })
+    const both = await readDesktopConversationContext({
+      chat,
+      conversationId: DM_CONV_ID,
+      triggerMessageId: MSG_ID,
+      selfBotId: BOT_ID
+    })
+    // Neither itself nor a bot that has left.
+    expect(both.coMentionedBots).toEqual([{ botId: peerMembersBot, name: 'Bob Open Bot' }])
   })
 
   it('skips cold-start pending run polling until realtime supplies the cloud deviceId', async () => {

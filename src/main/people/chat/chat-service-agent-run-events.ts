@@ -48,7 +48,8 @@ export function applyAgentRunSyncEvent(
         startedAt: existing?.startedAt ?? parseIsoMs(run.created_at) ?? Date.now(),
         stepLabel: existing?.stepLabel ?? null,
         triggerMessageId: run.trigger_message_id,
-        threadId: existing?.threadId ?? null
+        threadId: existing?.threadId ?? null,
+        delegationId: run.delegation_id ?? existing?.delegationId ?? null
       })
     }
     case 'agent_run.progress': {
@@ -80,7 +81,8 @@ export function applyAgentRunSyncEvent(
           : (parseIsoMs(p.started_at) ?? existing?.startedAt ?? Date.now()),
         stepLabel: isOffline ? null : (p.step_label ?? existing?.stepLabel ?? null),
         triggerMessageId: p.trigger_message_id ?? existing?.triggerMessageId ?? null,
-        threadId: existing?.threadId ?? null
+        threadId: existing?.threadId ?? null,
+        delegationId: p.delegation_id ?? existing?.delegationId ?? null
       })
     }
     case 'agent_run.offline': {
@@ -95,7 +97,8 @@ export function applyAgentRunSyncEvent(
         startedAt: existing?.startedAt ?? null,
         stepLabel: null,
         triggerMessageId: o.trigger_message_id ?? existing?.triggerMessageId ?? null,
-        threadId: existing?.threadId ?? null
+        threadId: existing?.threadId ?? null,
+        delegationId: o.delegation_id ?? existing?.delegationId ?? null
       })
     }
     case 'agent_run.completed':
@@ -252,7 +255,13 @@ export function toLocalActiveRunView(
       Date.now(),
     stepLabel: snapshot.current_step_label ?? existing?.stepLabel ?? null,
     triggerMessageId: snapshot.trigger_message_id ?? existing?.triggerMessageId ?? null,
-    threadId: existing?.threadId ?? null
+    threadId: existing?.threadId ?? null,
+    delegationId:
+      snapshot.delegation_id ??
+      snapshot.frozen_identity?.discussion?.delegation_id ??
+      snapshot.frozen_identity?.discussion_report?.delegation_id ??
+      existing?.delegationId ??
+      null
   }
 }
 

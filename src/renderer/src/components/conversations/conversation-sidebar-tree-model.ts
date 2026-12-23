@@ -5,15 +5,21 @@ import type {
   ConversationOrigin
 } from '@/store/slices/ui/conversation-associated-tabs'
 import type { ConversationThread } from '@/store/slices/ui/conversation-threads'
-import { resolveEffectiveAgentRunState } from '../../../../shared/conversations/agent-run-state'
 import type {
   ActiveAgentRunView,
   ChatSnapshot,
   ConversationId,
-  GroupBotMemberView
+  GroupBotMemberView,
+  MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
+import {
+  liveDelegationIds,
+  markLiveDelegations,
+  selectVisibleAgentRuns
+} from './conversation-agent-runs'
+import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import { delegationPanelBucket } from './delegation-panel-fusion'
 import type { ConversationTabLiveStatus } from './use-conversation-tab-statuses'
 
@@ -39,7 +45,11 @@ export type ConversationSidebarChildItem =
   | {
       kind: 'agent-run'
       id: string
-      title: string
+      /** Null where the bot is not a member known here. */
+      botName: string | null
+      stepLabel: string | null
+      /** The words of the message it answers. */
+      task: string | null
       status: 'working' | 'waiting'
       run: ActiveAgentRunView
     }
@@ -91,6 +101,22 @@ export function resolveConversationBotMembers(args: {
   return args.chatSnapshot.conversationsByPeer[args.scopeId as AccountId]?.botMembers
 }
 
+/** What the bot was asked, without the mention of the bot the row already names. */
+function runTask(
+  { triggerMessageId }: ActiveAgentRunView,
+  botName: string | null,
+  messages: readonly MessageView[]
+): string | null {
+  const trigger = triggerMessageId
+    ? messages.find(({ serverId }) => serverId === triggerMessageId)
+    : undefined
+  if (!trigger || trigger.deletedAt) {
+    return null
+  }
+  const body = botName ? trigger.body.replaceAll(`@${botName}`, ' ') : trigger.body
+  return formatPlainTextPreview(body).trim() || null
+}
+
 const STATUS_ORDER: Record<ConversationSidebarItemStatus, number> = {
   needs_you: 0,
   working: 1,
@@ -107,6 +133,8 @@ export function buildConversationSidebarItems(args: {
   activeRuns: readonly ActiveAgentRunView[]
   delegations: readonly DelegationView[]
   botMembers?: readonly GroupBotMemberView[]
+  /** Where the messages the runs answer are looked up. */
+  messages?: readonly MessageView[]
   tabStatuses: ReadonlyMap<string, ConversationTabLiveStatus>
   isConversationActive: boolean
   activeAssociatedTabId: string | null
@@ -119,6 +147,7 @@ export function buildConversationSidebarItems(args: {
     activeRuns,
     delegations,
     botMembers,
+    messages = [],
     tabStatuses,
     isConversationActive,
     activeAssociatedTabId,
@@ -149,22 +178,21 @@ export function buildConversationSidebarItems(args: {
     })
   }
 
-  for (const run of activeRuns) {
-    const effectiveState = resolveEffectiveAgentRunState(run, botMembers)
-    if (effectiveState === 'offline') {
-      continue
-    }
-    const status = effectiveState === 'queued' ? 'waiting' : 'working'
+  for (const run of selectVisibleAgentRuns({ runs: activeRuns, delegations, botMembers })) {
+    const botName = botMembers?.find(({ botId }) => botId === run.botId)?.displayName.trim() || null
     list.push({
       kind: 'agent-run',
       id: `run:${run.runId}`,
-      title: run.stepLabel?.trim() || (status === 'waiting' ? 'Waiting' : 'Working'),
-      status,
-      run: effectiveState === run.state ? run : { ...run, state: effectiveState }
+      botName,
+      stepLabel: run.stepLabel?.trim() || null,
+      task: runTask(run, botName, messages),
+      status: run.state === 'queued' ? 'waiting' : 'working',
+      run
     })
   }
 
-  for (const delegation of delegations) {
+  const liveIds = liveDelegationIds(activeRuns, delegations, botMembers)
+  for (const delegation of markLiveDelegations(delegations, liveIds)) {
     list.push({
       kind: 'delegation',
       id: `delegation:${delegation.id}`,

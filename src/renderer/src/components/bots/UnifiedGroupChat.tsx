@@ -41,6 +41,7 @@ import { GroupMentionInviteDialog } from './GroupMentionInviteDialog'
 import { GroupBotAvailability } from './GroupBotAvailability'
 import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
 import { useProvideComposerBotMention } from '../conversations/composer-bot-mention'
+import { useConversationMessageTarget } from '../conversations/conversation-open-target'
 import { UnifiedGroupComposer } from './UnifiedGroupComposer'
 import {
   UnifiedGroupClosedFooter,
@@ -123,6 +124,7 @@ export function UnifiedGroupChatView({
   useEffect(() => {
     revealRef.current = bridge.revealMessage
   }, [bridge.revealMessage])
+  useConversationMessageTarget(group.id, visibleMessages, interactions.jumpToMessage)
 
   const activeThreadId = activeThread?.id ?? null
   const liveRuns = useThreadScopedRuns(activeRuns, activeThreadId, messages)

@@ -25,6 +25,7 @@ import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/do
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { ContactChatTranscriptBody } from './ContactChatTranscriptScroll'
 import { useProvideComposerBotMention } from '../conversations/composer-bot-mention'
+import { useConversationMessageTarget } from '../conversations/conversation-open-target'
 import { ContactChatComposer, ContactChatHeader } from './ContactChatHeader'
 import { DirectChatBotMentionOverlays } from './DirectChatBotMentionBar'
 import { ChatDevicePendingReviewNotice } from './PeopleDevicePendingReviewNotice'
@@ -178,6 +179,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
   useEffect(() => {
     revealRef.current = bridge.revealMessage
   }, [bridge.revealMessage])
+  useConversationMessageTarget(chat.conversation?.id, visibleMessages, interactions.jumpToMessage)
 
   useConversationPrependAnchor(
     scrollRef,

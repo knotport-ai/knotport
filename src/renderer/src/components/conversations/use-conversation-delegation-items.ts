@@ -1,13 +1,20 @@
 // A chat's delegations as items of its Home panel: their numbers, who takes part, and the open one.
 import { useCallback, useMemo, useState } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
+import type { BotItemGroups } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { ConversationId, GroupBotMemberView } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { isMentionableGroupBot } from '../bots/unified-group-mentions'
+import { useChatAgentRuns } from '../people/use-chat-agent-runs'
+import { liveDelegationIds, markLiveDelegations } from './conversation-agent-runs'
 import { delegationItemNumbers } from './delegation-item-numbers'
-import { discussionSpeaksForItem } from './delegation-panel-fusion'
+import {
+  discussionSpeaksForItem,
+  groupsWithLiveDelegations,
+  type FusedDelegationsResult
+} from './delegation-panel-fusion'
 import {
   participantResolver,
   type ConversationPerson,
@@ -37,7 +44,14 @@ export function useConversationDelegationItems({
   botName: (botId: string) => string
   now: number
 }) {
-  const { delegations, busyId, actions } = useConversationDelegations(conversationId)
+  const { delegations: read, busyId, actions } = useConversationDelegations(conversationId)
+  const runs = useChatAgentRuns(conversationId)
+  // By its ids, so a run's step ticks leave the delegations as they are.
+  const liveIds = liveDelegationIds(runs, read, botMembers).join()
+  const delegations = useMemo(
+    () => markLiveDelegations(read, liveIds ? liveIds.split(',') : []),
+    [liveIds, read]
+  )
   const [returnId, setReturnId] = useState<string | null>(null)
   const numbers = useMemo(() => delegationItemNumbers(delegations), [delegations])
   const byId = useMemo(
@@ -82,6 +96,14 @@ export function useConversationDelegationItems({
     : null
   return {
     delegations,
+    /** Opens one by itself, or with null goes back to the list. */
+    openById: (id: string | null): void => {
+      if (id === null) {
+        walk.close()
+      } else {
+        walk.open(id)
+      }
+    },
     ids: useMemo(() => new Set(byId.keys()), [byId]),
     spokenFor,
     busyId,
@@ -89,4 +111,15 @@ export function useConversationDelegationItems({
     list,
     pane
   }
+}
+
+/** The bots' items, with those whose delegation is being worked on under In progress. */
+export function useItemListWithLiveDelegations<List extends { groups: BotItemGroups }>(
+  list: List,
+  { delegationByItemUid }: FusedDelegationsResult
+): List {
+  return useMemo(
+    () => ({ ...list, groups: groupsWithLiveDelegations(list.groups, delegationByItemUid) }),
+    [delegationByItemUid, list]
+  )
 }
