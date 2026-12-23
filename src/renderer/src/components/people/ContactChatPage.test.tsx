@@ -741,7 +741,7 @@ describe('ContactChatPage live bot progress and notices', () => {
     const mdBody = replyRow?.querySelector<HTMLElement>('[data-bot-markdown-body]')
     expect(mdBody?.className).toContain('text-sm')
     const ownBubble = container.querySelector<HTMLElement>(
-      '[data-message-author="me"] .rounded-2xl'
+      '[data-message-author="me"] [data-chat-bubble]'
     )
     expect(ownBubble?.className).toContain('text-sm')
   })

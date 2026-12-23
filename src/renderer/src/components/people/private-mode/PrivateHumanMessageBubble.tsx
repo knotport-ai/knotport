@@ -9,12 +9,16 @@ import {
 import type { ParsedForwardedMessage } from '../../forward-message/forwarded-message-model'
 import type { MentionLabelHint } from '../message-mention-segments'
 import { VoiceMessageBubble } from '../../voice/VoiceMessageBubble'
+import { cn } from '@/lib/class-names'
+import { CHAT_BUBBLE_MEASURE_CLASS, chatBubbleShapeClass } from '../chat-bubble-shape'
 import { renderPrivateHighlightedBody } from './PrivateModeTimelineParts'
 import type { PrivateChatMessage } from './private-mode-types'
 
 export function PrivateHumanMessageBubble({
   msg,
   isOwn,
+  startsGroup,
+  continuesGroup,
   voiceAttachment,
   forwarded,
   quote,
@@ -24,6 +28,8 @@ export function PrivateHumanMessageBubble({
 }: {
   msg: PrivateChatMessage
   isOwn: boolean
+  startsGroup: boolean
+  continuesGroup: boolean
   voiceAttachment: ChatVoiceAttachment | null
   forwarded: ParsedForwardedMessage | null
   quote: MessageQuoteReference | null
@@ -31,6 +37,7 @@ export function PrivateHumanMessageBubble({
   mentionHints: readonly MentionLabelHint[]
   onJumpToMessage?: (messageId: string) => void
 }): React.JSX.Element {
+  const shapeClass = chatBubbleShapeClass(isOwn ? 'own' : 'peer', { startsGroup, continuesGroup })
   const quoteHeader = quote ? (
     <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
   ) : undefined
@@ -40,6 +47,7 @@ export function PrivateHumanMessageBubble({
         messageId={msg.messageId}
         voice={voiceAttachment}
         variant={isOwn ? 'own' : 'peer'}
+        className={shapeClass}
         header={quoteHeader}
       />
     )
@@ -56,11 +64,15 @@ export function PrivateHumanMessageBubble({
   }
   return (
     <div
-      className={
+      data-chat-bubble={isOwn ? 'own' : 'peer'}
+      className={cn(
+        'min-w-0 select-text px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words',
         isOwn
-          ? 'min-w-0 max-w-full select-text rounded-2xl bg-chat-user-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground-strong'
-          : 'min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground'
-      }
+          ? 'bg-chat-user-surface text-chat-foreground-strong'
+          : 'bg-chat-peer-surface text-chat-foreground',
+        CHAT_BUBBLE_MEASURE_CLASS,
+        shapeClass
+      )}
     >
       {quoteHeader}
       {renderPrivateHighlightedBody(msg.body, msg.mentions, mentionHints)}

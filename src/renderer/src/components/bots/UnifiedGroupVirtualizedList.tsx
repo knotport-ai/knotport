@@ -226,6 +226,7 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
         isOwn={slot.isOwn}
         isGroup
         showHeader={slot.showHeader}
+        continuesGroup={slot.continuesGroup}
         person={{ name: senderName, face: personFace }}
         senderBadge={
           ownerBadge && message.state === 'local'

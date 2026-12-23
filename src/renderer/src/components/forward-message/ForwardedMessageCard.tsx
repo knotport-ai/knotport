@@ -14,6 +14,7 @@ import { appPeopleSource, PeopleSourceContext } from '@/components/people/people
 import type { PersonFace } from '@/components/people/people-view-model'
 import { useTranslate } from '@/i18n/use-translate'
 import { readBots, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
+import { CHAT_BUBBLE_RADIUS_CLASS } from '../people/chat-bubble-shape'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
@@ -285,8 +286,8 @@ export function ForwardedMessageCard({
     variant === 'embedded'
       ? 'min-w-0 max-w-full'
       : variant === 'standalone-own'
-        ? 'min-w-0 max-w-full rounded-2xl bg-chat-user-surface px-3.5 py-2 text-chat-foreground-strong'
-        : 'min-w-0 max-w-full rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-chat-foreground'
+        ? `min-w-0 max-w-full ${CHAT_BUBBLE_RADIUS_CLASS} bg-chat-user-surface px-3.5 py-2 text-chat-foreground-strong`
+        : `min-w-0 max-w-full ${CHAT_BUBBLE_RADIUS_CLASS} bg-chat-peer-surface px-3.5 py-2 text-chat-foreground`
 
   return (
     <div data-forwarded-message-card="" className={cn(bubbleSurfaceClass, className)}>

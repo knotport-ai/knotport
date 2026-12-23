@@ -317,7 +317,7 @@ describe('Forwarded message parsing and unified card rendering', () => {
     const card = container.querySelector<HTMLElement>('[data-forwarded-message-card]')
     expect(card).not.toBeNull()
     // Telegram-style: keeps normal message bubble shape/surface with NO outer blue border box.
-    expect(card?.className).toContain('rounded-2xl')
+    expect(card?.className).toContain('rounded-[18px]')
     expect(card?.className).toContain('bg-chat-user-surface')
     expect(card?.className).toContain('px-3.5')
     expect(card?.className).toContain('py-2')

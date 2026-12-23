@@ -23,6 +23,7 @@ import { showDraftReplyToast } from '../conversations/private-copilot/draft-repl
 import { useChatComposerImages } from '../people/composer/use-chat-composer-images'
 import { prepareChatDocuments, useChatDocuments } from '../conversations/files/use-chat-documents'
 import type { ConversationSendPreparation } from '../conversations/use-conversation-outgoing'
+import { captureSendOrigin } from '../people/message-motion/send-origin'
 import { buildGroupMentionHints } from './unified-group-mentions'
 import { useUnifiedGroupMentions } from './use-unified-group-mentions'
 
@@ -144,6 +145,11 @@ export function useUnifiedGroupDraft({
     if (activeThread) {
       metadata = buildThreadMessageMetadata(activeThread, metadata)
     }
+    captureSendOrigin(
+      inputRef.current,
+      trimmed,
+      !metadata && !mentionsToSend?.length && documents.files.length === 0
+    )
     setDraft('')
     setCaret(0)
     interactions.clearQuote()

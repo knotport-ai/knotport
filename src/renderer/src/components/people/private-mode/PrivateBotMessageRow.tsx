@@ -13,6 +13,7 @@ import {
   CHAT_MESSAGE_SENDER_NAME_CLASS,
   formatBotOwnerBadge
 } from '../ContactChatMessageRow'
+import { CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS, chatBubbleShapeClass } from '../chat-bubble-shape'
 import { MessageQuoteHeader } from '../../conversations/message-actions/ConversationQuotePreviewBar'
 import { MessageSelectCheckbox } from '../../conversations/message-actions/ConversationSelectionBar'
 import {
@@ -34,6 +35,7 @@ export function PrivateBotMessageRow({
   localEndpointId,
   ownBots,
   showHeader,
+  continuesGroup = false,
   quote,
   isHighlighted,
   anchoredDiscussion,
@@ -48,6 +50,7 @@ export function PrivateBotMessageRow({
   localEndpointId: string
   ownBots: readonly Bot[]
   showHeader: boolean
+  continuesGroup?: boolean
   quote: MessageQuoteReference | null
   isHighlighted: boolean
   anchoredDiscussion: AnchoredDiscussionInfo | null
@@ -84,7 +87,7 @@ export function PrivateBotMessageRow({
       className={cn(
         'group/msg flex items-start gap-2.5',
         MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
-        showHeader ? 'mt-3 first:mt-0' : 'mt-1',
+        showHeader ? 'mt-3 first:mt-0' : CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS,
         selectionMode && 'cursor-pointer select-none',
         isHighlighted ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
       )}
@@ -113,7 +116,8 @@ export function PrivateBotMessageRow({
         <div
           data-bot-markdown-body=""
           className={cn(
-            'min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground',
+            'min-w-0 max-w-full select-text bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground',
+            chatBubbleShapeClass('peer', { startsGroup: showHeader, continuesGroup }),
             msg.botMeta?.isError && 'border border-destructive/30 bg-destructive/5'
           )}
         >

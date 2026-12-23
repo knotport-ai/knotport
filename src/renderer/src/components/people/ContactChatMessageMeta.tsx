@@ -181,7 +181,7 @@ export function ContactChatHoverActions({
   align: 'left' | 'right'
   /**
    * `above` clears the bubble. `name` sits on the sender's line, in room kept beside the name. `run`
-   * straddles the bubble's edge, filling the space below the previous message's time.
+   * straddles the 2px between stacked bubbles, reaching only into the padding above and below it.
    */
   placement: 'above' | 'name' | 'run'
   message: MessageView
@@ -214,7 +214,7 @@ export function ContactChatHoverActions({
         'pointer-events-none absolute right-0 z-10 flex w-max items-center opacity-0 transition-opacity duration-150 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
         placement === 'above' && 'bottom-full pb-1',
         placement === 'name' && '-top-0.5',
-        placement === 'run' && '-top-4'
+        placement === 'run' && '-top-2.5'
       )}
     >
       <div className="flex h-5 items-center gap-0.5 rounded-md bg-popover px-0.5 shadow-[0_3px_16px_rgb(0_0_0/0.10)] dark:bg-muted dark:shadow-lg">

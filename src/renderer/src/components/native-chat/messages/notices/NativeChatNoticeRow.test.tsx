@@ -29,7 +29,7 @@ it('renders user chat bubbles with clean borderless soft-filled styling matching
   const bubble = container.firstElementChild as HTMLElement | null
   expect(bubble).not.toBeNull()
   expect(bubble?.textContent).toBe('hi')
-  expect(bubble?.className).toContain('rounded-2xl')
+  expect(bubble?.className).toContain('rounded-[18px]')
   expect(bubble?.className).toContain('border-0')
   expect(bubble?.className).toContain('bg-chat-user-surface')
   expect(bubble?.className).not.toContain('border-chat-user-border')
