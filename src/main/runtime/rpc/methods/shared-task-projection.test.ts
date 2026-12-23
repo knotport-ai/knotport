@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { setNeedsYouInProse } from '../../../bots/bot-items-prose-needs-you.test-fixture'
 import { createHarness } from './shared-task-approvals.test-fixture'
 import {
   BOT_ITEMS_OWNER_ANSWER_SHARED_QUESTION,
@@ -20,11 +21,12 @@ it('projects and answers a new prose question after a settled structured one', a
       )
     expect((await read())?.origin.avatar).toBe(h.specialist.avatar)
     await answer(questionEventId)
-    h.store.set(
-      item.uid,
-      { status: 'needs_you', comment: 'Publish the source archive?' },
-      { kind: 'bot', botId: h.specialist.id, chatId: h.specialist.chatSessionId! }
-    )
+    // Writes now need --ask; older hosts left prose questions that reads still understand.
+    setNeedsYouInProse(h.store, item.uid, 'Publish the source archive?', {
+      kind: 'bot',
+      botId: h.specialist.id,
+      chatId: h.specialist.chatSessionId!
+    })
     const next = h.store.get(item.uid)!.questionEvent!
     expect((await read())?.question).toMatchObject({
       event: next,
@@ -56,11 +58,11 @@ it('keeps the remaining structured lines actionable across a prose update', asyn
       { itemUid: item.uid, event: questionEventId, line: 0, option: 0 },
       context
     )
-    h.store.set(
-      item.uid,
-      { status: 'needs_you', comment: 'One decision left.' },
-      { kind: 'bot', botId: h.specialist.id, chatId: h.specialist.chatSessionId! }
-    )
+    setNeedsYouInProse(h.store, item.uid, 'One decision left.', {
+      kind: 'bot',
+      botId: h.specialist.id,
+      chatId: h.specialist.chatSessionId!
+    })
     expect((await listSharedTaskViews(context.runtime))[0]?.question).toMatchObject({
       event: questionEventId,
       waiting: true,
