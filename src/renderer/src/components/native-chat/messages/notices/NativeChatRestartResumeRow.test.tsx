@@ -301,8 +301,9 @@ describe('in Simplified Chinese', () => {
       ])
     ].join(' ')
     expect(shown).toMatch(/[\u4e00-\u9fff]/)
-    // Product names and the time zone are the only Latin words left.
-    expect(shown.replace(/Knotport|Mac|GMT/g, '')).not.toMatch(/[A-Za-z]/)
+    // Product names and the time zone are the only Latin words left. The zone reads GMT+N,
+    // or UTC on a UTC host such as a CI runner.
+    expect(shown.replace(/Knotport|Mac|GMT|UTC/g, '')).not.toMatch(/[A-Za-z]/)
   })
 
   it('words each state from the catalog', async () => {
