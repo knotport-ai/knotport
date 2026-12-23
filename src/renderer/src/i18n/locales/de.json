@@ -1111,7 +1111,13 @@
         "sharper": "Schärfer",
         "terminalControlledHint": "Durch die Terminal-Oberfläche festgelegt.",
         "terminalControlledTooltip": "An die Terminal-Oberfläche angepasst. Zum Ändern „An Terminal-Oberfläche anpassen“ deaktivieren.",
-        "resetKeyword": "zurücksetzen"
+        "resetKeyword": "zurücksetzen",
+        "streamingText": "Text beim Schreiben",
+        "streamingTextDescription": "Wie Antworten und Überlegungen erscheinen, während ein Agent schreibt. „Aus“ stoppt auch die Bewegung von Werkzeugzeilen, Code und Vorschlägen.",
+        "streamingTextKeywordAnimation": "Animation",
+        "softEdge": "Weiche Kante",
+        "blurIn": "Scharfstellen",
+        "streamingTextOff": "Aus"
       },
       "tilingWindowMode": {
         "title": "Modus für Tiling-Fenstermanager",

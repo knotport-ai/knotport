@@ -1896,7 +1896,13 @@
         "terminalControlledTooltip": "Usando a aparência da interface do terminal. Desative Usar aparência da interface do terminal para alterar isto.",
         "fontKeywordTypeface": "tipo de letra",
         "fontKeywordTypography": "tipografia",
-        "resetKeyword": "redefinir"
+        "resetKeyword": "redefinir",
+        "streamingText": "Texto em streaming",
+        "streamingTextDescription": "Como as respostas e o raciocínio aparecem enquanto um agente escreve. Desativado também interrompe o movimento das linhas de ferramentas, do código e das sugestões.",
+        "streamingTextKeywordAnimation": "animação",
+        "softEdge": "Borda suave",
+        "blurIn": "Foco gradual",
+        "streamingTextOff": "Desativado"
       },
       "reduceVisualEffects": {
         "description": "Desative o desfoque atrás de caixas de diálogo e menus e a translucidez da janela após reiniciar. Ajuda desktops e máquinas remotas sem GPU.",

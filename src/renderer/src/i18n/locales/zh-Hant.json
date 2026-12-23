@@ -1186,7 +1186,13 @@
         "softer": "更柔和",
         "sharper": "更清晰",
         "terminalControlledHint": "由終端機介面設定。",
-        "terminalControlledTooltip": "目前與終端機介面一致。若要變更此項，請關閉「與終端機介面一致」。"
+        "terminalControlledTooltip": "目前與終端機介面一致。若要變更此項，請關閉「與終端機介面一致」。",
+        "streamingText": "串流文字",
+        "streamingTextDescription": "代理撰寫時，回覆與思考內容的出現方式。選擇「關閉」時，工具列、程式碼和建議也不再有動態效果。",
+        "streamingTextKeywordAnimation": "動畫",
+        "softEdge": "柔和邊緣",
+        "blurIn": "模糊漸入",
+        "streamingTextOff": "關閉"
       },
       "tilingWindowMode": {
         "title": "平鋪式視窗管理員模式",

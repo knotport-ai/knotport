@@ -29,6 +29,7 @@ import {
   chatTerminalControlledHint,
   chatTerminalControlledTooltip,
   getChatAppearanceEntriesByKey,
+  getChatStreamingTextOptions,
   getChatWidthOptions
 } from './chat-appearance-search'
 import { writeNativeChatAppearance } from '../../../native-chat/appearance/native-chat-appearance-write'
@@ -145,6 +146,24 @@ export function AppearanceChatSection({
               onChange={(width) => update({ width })}
               options={getChatWidthOptions(t)}
               ariaLabel={entries.width.title}
+            />
+          }
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        id={entries.streamingText.targetSectionId}
+        {...entries.streamingText}
+        forceVisible={forceVisiblePrimary}
+      >
+        <SettingsRow
+          label={entries.streamingText.title}
+          description={entries.streamingText.description}
+          control={
+            <SettingsSegmentedControl
+              value={appearance.streamingText}
+              onChange={(streamingText) => update({ streamingText })}
+              options={getChatStreamingTextOptions(t)}
+              ariaLabel={entries.streamingText.title}
             />
           }
         />

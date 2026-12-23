@@ -34,6 +34,7 @@ import {
   insertNativeChatPromptSuggestion
 } from './native-chat-prompt-suggestion-accept'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
+import { useSuggestionRises } from '../../streaming-text/NativeChatRiseText'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
@@ -138,6 +139,7 @@ export function NativeChatComposerField({
     !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
       ? suggestion
       : undefined
+  const suggestionRises = useSuggestionRises(placeholderSuggestion)
   // A disabled box already dims to half, so its hint keeps the faint tone.
   const showsIdleHint =
     idleHint != null &&
@@ -317,6 +319,7 @@ export function NativeChatComposerField({
           <div
             inert={voiceRecordingActive}
             aria-hidden={voiceRecordingActive || undefined}
+            data-suggestion-rises={suggestionRises ? '' : undefined}
             className="voice-recording-draft group/suggestion relative"
           >
             <NativeChatPromptEditor
@@ -363,6 +366,7 @@ export function NativeChatComposerField({
             {placeholderSuggestion ? (
               <NativeChatPromptSuggestionBadge
                 suggestion={placeholderSuggestion}
+                rises={suggestionRises}
                 onAccept={acceptSuggestion}
               />
             ) : null}

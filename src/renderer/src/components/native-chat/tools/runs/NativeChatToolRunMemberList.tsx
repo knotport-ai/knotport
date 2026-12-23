@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type {
   NativeChatBlock,
   NativeChatToolCallBlock
@@ -46,6 +46,9 @@ export function NativeChatToolRunMemberList({
     [asides, blocks, headerBlocks, previousTodoWrite, previousUpdatePlan]
   )
 
+  // Lines there when the run was opened are not new; those that join it after are.
+  const [openedWith] = useState(() => new Set(rows.map(({ key }) => key)))
+
   const renderRow = useCallback(
     (row: NativeChatToolRunRow): React.ReactNode => {
       switch (row.kind) {
@@ -83,6 +86,7 @@ export function NativeChatToolRunMemberList({
             <NativeChatToolLine
               block={row.block}
               result={row.result}
+              added={!openedWith.has(row.key)}
               disclosureKey={
                 disclosureId === undefined ? undefined : `line:${disclosureId}:${row.lineIdentity}`
               }
@@ -90,7 +94,7 @@ export function NativeChatToolRunMemberList({
           )
       }
     },
-    [disclosureId, onRevealDiff, revealedDiff]
+    [disclosureId, onRevealDiff, openedWith, revealedDiff]
   )
 
   return (

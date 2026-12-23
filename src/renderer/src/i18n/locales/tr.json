@@ -1111,7 +1111,13 @@
         "softer": "Daha yumuşak",
         "sharper": "Daha keskin",
         "terminalControlledHint": "Terminal arayüzü tarafından belirlenir.",
-        "terminalControlledTooltip": "Terminal arayüzünüzle eşleşiyor. Değiştirmek için Terminal arayüzüyle eşleştir seçeneğini kapatın."
+        "terminalControlledTooltip": "Terminal arayüzünüzle eşleşiyor. Değiştirmek için Terminal arayüzüyle eşleştir seçeneğini kapatın.",
+        "streamingText": "Akan metin",
+        "streamingTextDescription": "Bir ajan yazarken yanıtların ve akıl yürütmenin nasıl göründüğü. Kapalı seçeneği araç satırlarının, kodun ve önerilerin hareketini de durdurur.",
+        "streamingTextKeywordAnimation": "animasyon",
+        "softEdge": "Yumuşak kenar",
+        "blurIn": "Bulanıktan nete",
+        "streamingTextOff": "Kapalı"
       },
       "tilingWindowMode": {
         "title": "Döşemeli pencere yöneticisi modu",

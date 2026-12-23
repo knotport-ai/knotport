@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { cn } from '@/lib/class-names'
 import { quietBotAnswer } from '../../../../../../shared/bot-quiet-result'
@@ -86,6 +86,8 @@ export function NativeChatAssistantMessageRow({
     (endsResponse ?? (words.length > 0 && !continuesTurn)) &&
     (words.length > 0 || hasImages) &&
     activeTurnIsWorking !== true
+  // Controls that arrive with the turn's end fade in; a finished row brings its own as it mounts.
+  const [mountedWithControls] = useState(showControls)
 
   return (
     <div
@@ -152,6 +154,7 @@ export function NativeChatAssistantMessageRow({
           // rings draw inside them rather than over the reply's last line.
           className={cn(
             'w-fit select-none',
+            !mountedWithControls && 'native-chat-settle-in',
             !latestResponse &&
               'can-hover:absolute can-hover:inset-x-0 can-hover:top-full can-hover:h-4 can-hover:w-auto can-hover:[&_button]:ring-inset group-hover:z-10 [.group:has(:focus-visible)_&]:z-10',
             !latestResponse &&

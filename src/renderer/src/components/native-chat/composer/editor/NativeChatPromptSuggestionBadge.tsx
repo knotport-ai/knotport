@@ -1,4 +1,5 @@
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
+import { NativeChatRisingWords } from '../../streaming-text/NativeChatRiseText'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** A clickable Tab key right after the editor's suggestion placeholder.
@@ -6,18 +7,27 @@ import { useTranslate } from '@/i18n/use-translate'
  *  the `group/suggestion` wrapper shows it only while that placeholder is showing. */
 export function NativeChatPromptSuggestionBadge({
   suggestion,
+  rises = false,
   onAccept
 }: {
   suggestion: string
+  /** The copy is drawn, phrase by phrase, while the placeholder it lies over is held back. */
+  rises?: boolean
   onAccept: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   return (
     <div
       dir="auto"
-      className="pointer-events-none absolute inset-x-2 inset-y-1 hidden overflow-hidden text-sm whitespace-break-spaces break-words group-has-[p.is-editor-empty:only-child]/suggestion:block"
+      className="pointer-events-none absolute inset-0 hidden overflow-hidden text-sm whitespace-break-spaces break-words group-has-[p.is-editor-empty:only-child]/suggestion:block"
     >
-      <span className="invisible">{suggestion}</span>
+      {rises ? (
+        <span aria-hidden="true" className="text-chat-foreground-faint">
+          <NativeChatRisingWords text={suggestion} />
+        </span>
+      ) : (
+        <span className="invisible">{suggestion}</span>
+      )}
       <button
         type="button"
         // Tab already accepts from the keyboard; the button is for pointer and touch.

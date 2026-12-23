@@ -50,6 +50,12 @@ const PARK_FRAMES = 2
 /** Hidden windows get no animation frames, so a timer steps them a little after each step is due. */
 const HIDDEN_STEP_MS = 100
 
+/** Where the clock gets its animation frames. */
+export type NativeChatFrameLoop = {
+  request: (step: (at: number) => void) => number
+  cancel: (id: number) => void
+}
+
 type RevealRow = {
   stepCosts: number[]
   redrawsWhole: boolean
@@ -65,7 +71,12 @@ export function createNativeChatRevealScheduler(
   stepMs: number,
   busyShare = 1,
   /** Input is waiting to be handled: a frame with input waiting steps no reply, so typing goes first. */
-  inputPending: () => boolean = () => false
+  inputPending: () => boolean = () => false,
+  /** The surface's frame loop, where it shares one with the text's effects. */
+  frameLoop: NativeChatFrameLoop = {
+    request: (step) => requestAnimationFrame(step),
+    cancel: (id) => cancelAnimationFrame(id)
+  }
 ): () => NativeChatTextRevealFrames {
   // Replies with a step waiting; a reply between reveals costs the others nothing.
   const waiting = new Set<RevealRow>()
@@ -109,7 +120,7 @@ export function createNativeChatRevealScheduler(
     const row = nextRow()
     if (!row) {
       if (frame !== undefined) {
-        cancelAnimationFrame(frame)
+        frameLoop.cancel(frame)
         frame = undefined
       }
       lastFrame = undefined
@@ -138,13 +149,13 @@ export function createNativeChatRevealScheduler(
       park = setTimeout(
         () => {
           park = undefined
-          frame = requestAnimationFrame(onFrame)
+          frame = frameLoop.request(onFrame)
         },
         due - from - PARK_FRAMES * period
       )
       return
     }
-    frame = requestAnimationFrame(onFrame)
+    frame = frameLoop.request(onFrame)
   }
   const onFrame = (frameStart: number): void => {
     frame = undefined

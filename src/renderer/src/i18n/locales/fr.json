@@ -750,7 +750,13 @@
         "terminalControlledHint": "Défini par l’interface du terminal.",
         "terminalControlledTooltip": "Suit l’interface du terminal. Désactivez Utiliser l’interface du terminal pour le modifier.",
         "fontKeywordTypeface": "police de caractères",
-        "fontKeywordTypography": "typographie"
+        "fontKeywordTypography": "typographie",
+        "streamingText": "Texte en cours d’écriture",
+        "streamingTextDescription": "Façon dont les réponses et le raisonnement apparaissent pendant qu’un agent écrit. Désactivé fige aussi les lignes d’outils, le code et les suggestions.",
+        "streamingTextKeywordAnimation": "animation",
+        "softEdge": "Bord doux",
+        "blurIn": "Mise au point",
+        "streamingTextOff": "Désactivé"
       },
       "tilingWindowMode": {
         "title": "Mode gestionnaire de fenêtres en mosaïque",

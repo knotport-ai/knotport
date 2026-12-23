@@ -25,6 +25,11 @@ import {
 } from './NativeChatReasoningDisclosure'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import {
+  NativeChatWaitLeaving,
+  NativeChatWaitState
+} from '../../streaming-text/wait/NativeChatWaitState'
+import { useStreamingStepText } from '../../streaming-text/use-streaming-step-text'
 import { useRetryCountdownSeconds } from './use-retry-countdown-seconds'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -131,6 +136,15 @@ export function NativeChatTurnActivityLine({
   const disclosure = useNativeChatDisclosure(disclosureKey, false)
   const open = reasoning !== null && disclosure.open
   const labelId = useId()
+  // Nothing written yet: the agent has not answered, or is thinking.
+  const waiting =
+    resolved.source === 'waiting' || (resolved.source === 'status' && resolved.key === 'thinking')
+  // The label is a step while an agent works; a retry's countdown is not, it changes every second.
+  const words = useStreamingStepText<HTMLSpanElement>({
+    live: !waiting && resolved.source !== 'retry' && resolved.source !== 'compacting',
+    added: true,
+    stepKey: `activity:${label}`
+  })
   // The body unmounts when collapsed; this line outlives it, so its reveal resumes on reopening.
   const heldReveals = useNativeChatHeldReveals(disclosureKey)
 
@@ -172,14 +186,17 @@ export function NativeChatTurnActivityLine({
               {retryTooltip}
             </TooltipContent>
           </Tooltip>
+        ) : waiting ? (
+          <NativeChatWaitState label={label} labelId={labelId} />
         ) : (
           <>
             <LoadingSpinner className="size-4 shrink-0" />
-            <span id={labelId} className={labelClassName}>
+            <span ref={words} data-native-chat-step-text="" id={labelId} className={labelClassName}>
               {label}
             </span>
           </>
         )}
+        <NativeChatWaitLeaving waiting={waiting} />
         {reasoning ? (
           <>
             <NativeChatReasoningChevron />

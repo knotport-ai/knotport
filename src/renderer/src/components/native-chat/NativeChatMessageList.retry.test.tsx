@@ -199,8 +199,9 @@ describe('NativeChatMessageList provider retry activity line', () => {
       )
     )
     expect(activityElement()?.textContent).toBe('Rate limited · retrying (2/5)')
-    // No delay means no countdown timer is scheduled.
-    expect(vi.getTimerCount()).toBe(baselineTimers)
+    // The wait figure fades out first. No delay means no countdown timer is scheduled.
+    act(() => vi.advanceTimersByTime(250))
+    expect(vi.getTimerCount()).toBeLessThanOrEqual(baselineTimers)
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))

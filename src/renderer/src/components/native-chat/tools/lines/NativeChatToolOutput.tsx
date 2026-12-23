@@ -1,5 +1,5 @@
 import { useNativeChatPaneLifetimeEffect } from '../../pane/ownership/native-chat-pane-lifetime'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useContext, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -14,6 +14,10 @@ import {
   nativeChatToolFullPayload,
   nativeChatToolOutputPartialSizes
 } from '../../../../../../shared/native-chat/tools/native-chat-tool-output'
+import {
+  StreamingStepsLiveContext,
+  useStreamingStepText
+} from '../../streaming-text/use-streaming-step-text'
 import { useNativeChatVisualOwner } from '@/components/native-chat/media/visuals/native-chat-visual-owner'
 
 /** Read full output from its owning host on request; keep expansion state independent of live revisions. */
@@ -24,6 +28,10 @@ export function NativeChatToolOutput({
 }): React.JSX.Element {
   const t = useTranslate()
   const owner = useNativeChatVisualOwner()
+  const words = useStreamingStepText<HTMLPreElement>({
+    live: useContext(StreamingStepsLiveContext),
+    added: false
+  })
   const [expanded, setExpanded] = useState(false)
   const [detail, setDetail] = useState<{
     body: NativeChatToolResultBlock
@@ -78,6 +86,8 @@ export function NativeChatToolOutput({
   return (
     <div className="space-y-1">
       <pre
+        ref={words}
+        data-native-chat-step-text=""
         data-native-chat-code-content
         className={cn(
           'max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-chat-code-surface p-2 font-mono text-chat-code scrollbar-sleek',

@@ -21,6 +21,14 @@ function collapse(host: HTMLElement, line: HTMLElement, wasVisible: boolean): ()
   const copy = document.importNode(line, true)
   copy.removeAttribute('data-native-chat-turn-activity')
   copy.removeAttribute('aria-live')
+  // A cloned canvas is blank, so the wait figure is drawn over from the one that left.
+  const canvases = copy.querySelectorAll('canvas')
+  line.querySelectorAll('canvas').forEach((canvas, index) => {
+    const target = canvases[index]
+    if (target && canvas.width > 0 && canvas.height > 0) {
+      target.getContext('2d')?.drawImage(canvas, 0, 0)
+    }
+  })
   copy.style.visibility = wasVisible ? '' : 'hidden'
   clip.append(copy)
   leaving.append(clip)

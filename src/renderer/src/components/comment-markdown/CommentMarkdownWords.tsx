@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { createContext, useContext, useState, type ComponentProps } from 'react'
 import type { ExtraProps } from 'react-markdown'
 import { markdownWordTokens, type MarkdownFadeHold } from './comment-markdown-word-fade'
 
@@ -45,6 +45,34 @@ export function watchDocumentRange(): () => void {
   }
 }
 
+/** When the word at a content offset was first shown, so drawing it again in another element
+ *  picks its fade up where it was instead of playing it again. */
+export const MarkdownWordBirthContext = createContext<((offset: number) => number) | null>(null)
+
+/** Far enough back that any fade is over. */
+const SETTLED_DELAY_MS = -10_000
+
+type WordStyle = React.CSSProperties & { '--word-delay': string }
+
+function wordStyle(bornAt: number | undefined): WordStyle | undefined {
+  return bornAt === undefined
+    ? undefined
+    : {
+        '--word-delay': `${Math.max(SETTLED_DELAY_MS, Math.round(bornAt - performance.now()))}ms`
+      }
+}
+
+function FadingWord({ offset, children }: { offset: number; children: string }): React.JSX.Element {
+  const bornAt = useContext(MarkdownWordBirthContext)
+  // Fixed at mount: a delay that moved while the fade runs would make it jump.
+  const [style] = useState(() => wordStyle(bornAt?.(offset)))
+  return (
+    <span data-word="" style={style}>
+      {children}
+    </span>
+  )
+}
+
 /** A text node of a fading block: text before the fade window stays plain, and each word in the
  *  window is a span keyed by its offset, so it keeps its node as older words leave the window. */
 export function CommentMarkdownWords({
@@ -65,9 +93,9 @@ export function CommentMarkdownWords({
         value.trim() === '' ? (
           value
         ) : (
-          <span key={start + offset} data-word="">
+          <FadingWord key={start + offset} offset={start + offset}>
             {value}
-          </span>
+          </FadingWord>
         )
       )}
     </span>
