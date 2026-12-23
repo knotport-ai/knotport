@@ -8,8 +8,6 @@ import {
   isDisplayableAvatarImageUrl,
   personFaceOf
 } from '@/components/bots/BotGroupMosaic'
-import { NativeChatDeferredCodeBlock } from '@/components/native-chat/markdown/code/NativeChatCodeBlock'
-import { NativeChatMarkdown } from '@/components/native-chat/markdown/NativeChatMarkdown'
 import { getChatClientStore } from '@/components/people/chat-client-store'
 import { PersonAvatar } from '@/components/people/PersonAvatar'
 import { appPeopleSource, PeopleSourceContext } from '@/components/people/people-source'
@@ -20,11 +18,8 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 import type { GroupBotMemberView } from '../../../../shared/conversations/chat-view'
+import { ForwardedMarkdown } from './ForwardedMarkdown'
 import type { ParsedForwardedMessage } from './forwarded-message-model'
-
-/** Unified compact desktop Markdown prose shared by Bot replies and forwarded messages. */
-export const COMPACT_CHAT_MARKDOWN_CLASS =
-  'text-sm leading-[1.45] text-chat-foreground [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:leading-[1.45] [&_[data-native-chat-code-block]]:my-1.5 [&_:is(h1,h2,h3,h4,h5,h6)]:mt-2.5 [&_:is(h1,h2,h3,h4,h5,h6)]:mb-1'
 
 export type ForwardedAvatarPersonHint = {
   id: string
@@ -343,13 +338,7 @@ export function ForwardedMessageCard({
         data-bot-markdown-body=""
         className="min-w-0 select-text text-sm leading-[1.45] break-words text-chat-foreground"
       >
-        <NativeChatMarkdown
-          content={forwarded.body}
-          variant="document"
-          renderCodeBlock={NativeChatDeferredCodeBlock}
-          linkifyFilePaths
-          className={COMPACT_CHAT_MARKDOWN_CLASS}
-        />
+        <ForwardedMarkdown content={forwarded.body} />
       </div>
     </div>
   )

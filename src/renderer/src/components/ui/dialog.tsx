@@ -97,7 +97,8 @@ const dialogContentVariants = cva('', {
       /** Edge to edge, for an embedded panel that brings its own header and padding. */
       panel: 'gap-0 p-0',
       'message-sheet': 'message-sheet',
-      'message-drawer': 'message-sheet record-drawer',
+      /** `message-sheet` whose header stays put while its own body scrolls. */
+      'message-record': 'message-sheet message-record-view',
       /** `panel`, opaque: content scrolling under sticky headings (`bg-popover`) must not show through. */
       'opaque-panel': 'gap-0 bg-popover p-0',
       /** Full window on the media surround (frosted in the light theme, near black in the dark),
@@ -205,7 +206,7 @@ function DialogContent({
               ? 'dark'
               : surface === 'media-canvas'
                 ? 'none'
-                : surface === 'message-sheet' || surface === 'message-drawer'
+                : surface === 'message-sheet' || surface === 'message-record'
                   ? 'soft'
                   : (overlayScrim ?? 'default')
         }

@@ -330,7 +330,7 @@ export function ForwardMessageDialog({
         onOpenChange(next)
       }}
     >
-      <DialogContent size="form" busy={Boolean(sendingId)}>
+      <DialogContent size="form" scrollable busy={Boolean(sendingId)}>
         <DialogHeader>
           <DialogTitle size="compact">
             {t('components.forwardMessage.title', 'Forward message')}

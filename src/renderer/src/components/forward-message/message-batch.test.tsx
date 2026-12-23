@@ -135,12 +135,52 @@ describe('forward record', () => {
     const dialog = await screen.findByRole('dialog')
     expect(dialog.textContent).toContain(last.body)
     expect(dialog.querySelector('textarea,input')).toBeNull()
+    // The header and Close stay outside the part that scrolls.
+    const body = dialog.querySelector('[data-forward-record-body]')
+    expect(body?.contains(screen.getByRole('button', { name: 'Close' }))).toBe(false)
+    expect(body?.contains(screen.getByRole('heading', { name: batch.source }))).toBe(false)
     const fallback = parseForwardedMessage(unit.text, {
       ...unit.metadata,
       forward_bundle: { version: 2 }
     })
     expect(fallback?.bundle).toBeUndefined()
     expect(fallback?.body).toContain(last.body)
+  })
+  it('draws every message of the record as whole Markdown', async () => {
+    const filler = 'long reply '.repeat(600)
+    const table = '| Repo | Result |\n|---|---|\n| `api` | **merged** |'
+    const messages = [first, { ...last, body: `${filler}\n\n${table}\n\nThe very end` }]
+    const unit = forwardUnits({ ...batch, messages }, false, '')![0]
+    const forwarded = parseForwardedMessage(unit.text, unit.metadata)!
+    render(<ForwardedMessageCard forwarded={forwarded} variant="standalone-peer" />)
+    fireEvent.click(screen.getByRole('button', { name: /Forwarded record/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.querySelector('table code')?.textContent).toBe('api')
+    expect(dialog.querySelector('table strong')?.textContent).toBe('merged')
+    expect(dialog.textContent).toContain(filler.trim())
+    expect(dialog.textContent).toContain('The very end')
+    expect(dialog.textContent).not.toMatch(/\*\*|`|\|/)
+  })
+  it('gives each sender one name color, the same in the card and the record', async () => {
+    const messages = [
+      first,
+      last,
+      { ...first, id: 'c' },
+      { ...first, id: 'd', authorName: 'Scout' }
+    ]
+    const unit = forwardUnits({ ...batch, messages }, false, '')![0]
+    const forwarded = parseForwardedMessage(unit.text, unit.metadata)!
+    render(<ForwardedMessageCard forwarded={forwarded} variant="standalone-peer" />)
+    const card = screen.getByRole('button', { name: /Forwarded record/ })
+    const color = (name: Element) => /text-group-sender-name-\d/.exec(name.className)?.[0]
+    const cardColors = [...card.querySelectorAll('b')].map(color)
+    fireEvent.click(card)
+    const dialog = await screen.findByRole('dialog')
+    const [ana, leo, anaAgain, scout] = [...dialog.querySelectorAll('article > b')].map(color)
+    expect(new Set([ana, leo, scout]).size).toBe(3)
+    expect([ana, leo, scout]).not.toContain(undefined)
+    expect(anaAgain).toBe(ana)
+    expect(cardColors).toEqual([ana, leo])
   })
   it('sends individual messages with one note and no source identifiers', () => {
     const units = forwardUnits(batch, true, 'Review')

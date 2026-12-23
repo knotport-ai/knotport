@@ -166,7 +166,7 @@
   color: var(--popover);
 }
 .message-selection button:disabled,
-.message-sheet:not(.record-drawer) button:disabled {
+.message-sheet:not(.message-record-view) button:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -202,12 +202,11 @@
   border-radius: 14px;
   padding: 13px 16px;
 }
-.message-sheet.record-drawer {
-  left: auto;
-  right: 12px;
-  top: 12px;
-  translate: none;
-  transform: none;
-  height: calc(100dvh - 24px);
-  max-height: none;
+/* Centered by DialogContent like every sheet. Never undo that with `translate: none` beside
+   `transform: none`: Lightning CSS drops the former from production builds. */
+.message-sheet.message-record-view {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
 }

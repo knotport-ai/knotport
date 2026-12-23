@@ -3,7 +3,7 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botInitial } from '../../../../../shared/bots/bot-avatar-fallback'
 import { BotAvatar, BotAvatarTile } from '../../bots/BotAvatar'
-import { COMPACT_CHAT_MARKDOWN_CLASS } from '../../forward-message/ForwardedMessageCard'
+import { COMPACT_CHAT_MARKDOWN_CLASS } from '../../forward-message/compact-chat-markdown'
 import { NativeChatDeferredCodeBlock } from '../../native-chat/markdown/code/NativeChatCodeBlock'
 import { NativeChatMarkdown } from '../../native-chat/markdown/NativeChatMarkdown'
 import {
