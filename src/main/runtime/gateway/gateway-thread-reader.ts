@@ -8,6 +8,7 @@ import { GATEWAY_THREAD_TEXT_LIMIT } from '../../../shared/gateway/gateway-netwo
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { sanitizeStepLabel } from '../../bots/shared-groups/step-label-sanitizer'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { readAgentSessionRecordStore } from '../orchestration/addressing/session-lineage/structured-session-lineage'
@@ -17,6 +18,7 @@ import { RpcDispatcher } from '../rpc/dispatcher'
 import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
 import { gatewayGrantRefusal } from './gateway-network-error'
 
+import { tellsOfWorkers, withGatewayStatusGroups } from './gateway-status-groups'
 import {
   visibleGatewayMessageText,
   visibleThreadRows,
@@ -94,6 +96,25 @@ function activeThreadTurn(
   }
 }
 
+/** The workers a page's updates are about; a chat still reads when they can't be told. */
+async function threadWorkers(
+  runtime: KnotportRuntimeService,
+  conversationId: string,
+  items: AgentSessionHistoryPage['items']
+): Promise<OrchestrationSessionWorker[]> {
+  if (!tellsOfWorkers(items)) {
+    return []
+  }
+  try {
+    const { readSessionWorkers } =
+      await import('../rpc/methods/orchestration/worker/session-workers-method')
+    return await readSessionWorkers(runtime, conversationId, { lostTerminalsEnded: true })
+  } catch {
+    console.warn("[gateway] A chat's workers could not be read for a phone.")
+    return []
+  }
+}
+
 const dispatchers = new WeakMap<KnotportRuntimeService, Promise<RpcDispatcher>>()
 
 /** What the owner and one of their bots said in a chat, newest last, for a phone the owner granted.
@@ -168,6 +189,7 @@ export async function readGatewayThread(
       : !work && latest?.turn.state === 'running'
         ? activeThreadTurn(page.items, latest.itemId, latest.turn.startedAt ?? latest.observedAt)
         : undefined
+  const workers = await threadWorkers(runtime, conversationId, page.items)
   if (!isCurrentOwner()) {
     throw gatewayGrantRefusal()
   }
@@ -179,7 +201,7 @@ export async function readGatewayThread(
     running: activeTurn !== undefined || record.lastTurn?.state === 'open',
     ...(activeTurn ? { activeTurn } : {}),
     activityVersion: 1,
-    messages: visibleThreadRows(page.items, latest),
+    messages: withGatewayStatusGroups(visibleThreadRows(page.items, latest), page.items, workers),
     hasOlderHistory: page.hasOlder,
     ...(page.window.oldest ? { oldestHistoryCursor: page.window.oldest } : {}),
     ...threadQueue(page),

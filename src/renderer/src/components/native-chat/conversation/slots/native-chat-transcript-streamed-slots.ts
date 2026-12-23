@@ -24,7 +24,7 @@ import {
   nativeChatRowHeightWithControls
 } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
-import { retainBotUpdateKeys } from './native-chat-bot-chat-folds'
+import { retainBotUpdateKeys } from './native-chat-bot-fold-key-retention'
 
 /** Where each row is drawn: a slot's own row or a work run's member (`member` its run position)
  *  by the slot's index; a note cluster's rows as -1. */

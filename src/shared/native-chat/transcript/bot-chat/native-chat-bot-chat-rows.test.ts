@@ -59,7 +59,7 @@ it("keeps waiting mail and a run that couldn't start on their own rows", () => {
   )
 })
 
-it('leaves item bookkeeping out, and draws an ask as Needs you', () => {
+it('folds an item a bot moved, leaves the rest of its bookkeeping out, and draws an ask as Needs you', () => {
   const moved = row(
     {
       botItemNote: {
@@ -93,7 +93,26 @@ it('leaves item bookkeeping out, and draws an ask as Needs you', () => {
     },
     'system'
   )
-  expect(nativeChatBotChatRowKind(moved)).toBe('hidden')
+  expect(nativeChatBotChatRowKind(moved)).toBe('update')
   expect(nativeChatBotChatRowKind(ownerComment)).toBe('hidden')
   expect(nativeChatBotChatRowKind(asked)).toBe('ask')
+})
+
+it("never folds an item's move to Needs you, and hides the owner's own moves", () => {
+  const move = (by: 'bot' | 'owner', to: 'needs_you' | 'done') =>
+    row(
+      {
+        botItemNote: {
+          noteId: 'n',
+          by,
+          entries: [
+            { ...ITEM, status: to, event: 'status', from: 'working', to },
+            { ...ITEM, uid: 'v', status: 'done', event: 'status', from: 'working', to: 'done' }
+          ]
+        }
+      },
+      'system'
+    )
+  expect(['ask', 'kept']).toContain(nativeChatBotChatRowKind(move('bot', 'needs_you')))
+  expect(nativeChatBotChatRowKind(move('owner', 'done'))).toBe('hidden')
 })

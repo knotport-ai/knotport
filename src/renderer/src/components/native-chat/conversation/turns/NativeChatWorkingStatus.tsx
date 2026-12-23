@@ -23,7 +23,7 @@ import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 const LINE_LOADER_SIZE = 18
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
-function turnStatusLabel(
+export function turnStatusLabel(
   key: ReturnType<typeof describeNativeChatTurnStatus>['key'],
   duration: string,
   t: Translate = translate

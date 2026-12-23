@@ -22,7 +22,10 @@ function mount(top: number) {
   const size = { height: 400, content: 1000 }
   Object.defineProperties(scroll, {
     clientHeight: { configurable: true, get: () => size.height },
-    scrollHeight: { get: () => size.content + (Number.parseFloat(scroll.style.paddingBottom) || 0) }
+    scrollHeight: {
+      configurable: true,
+      get: () => size.content + (Number.parseFloat(scroll.style.paddingBottom) || 0)
+    }
   })
   scroll.scrollTop = top
   const ref = { current: scroll }
@@ -172,4 +175,14 @@ it('keeps the room shorter than the scroller while a tall dock animates away', (
   }
   expect(scroll.scrollTop).toBe(600)
   expect(scroll.clientHeight).toBe(400)
+})
+
+it('does not answer its own reserved room when a short transcript folds', async () => {
+  const { scroll, button } = mount(20)
+  // A transcript shorter than its pane fills it, so reserved room adds nothing to the scroll height.
+  Object.defineProperty(scroll, 'scrollHeight', { get: () => 400 })
+  button.click()
+  button.className = 'closed'
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(scroll.style.paddingBottom).toBe('20px')
 })

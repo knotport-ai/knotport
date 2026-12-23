@@ -23103,6 +23103,10 @@
         "willPropose": "Vai propor",
         "details": "Detalhes de {{name}}"
       },
+      "botFold": {
+        "count": "{{count}} atualizações",
+        "created": "Criado"
+      },
       "cardKindHidden": {
         "description": "Você pode alterar isso a qualquer momento em",
         "settingsLink": "Configurações > Interface de chat > Atividade do turno",

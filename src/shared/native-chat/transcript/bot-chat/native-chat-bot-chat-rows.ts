@@ -1,7 +1,8 @@
 // What a bot's chat does with each row: item bookkeeping leaves it (the item page keeps it), an item
-// the bot asked the owner about draws as its Needs you card, background updates (other agents' mail,
-// worker reports and starts, automation runs and notices, terse cards) fold together, and the rest
-// (the owner's words, the bot's turns, prompts, failures) draws as it always has and ends a fold.
+// the bot asked the owner about draws as its Needs you card, background updates (items an agent added
+// or moved, other agents' mail, worker reports and starts, automation runs and notices, terse cards)
+// fold together by item, and the rest (the owner's words, the bot's turns, prompts, failures) draws as
+// it always has and ends a fold.
 // Mail carries no recipient, so no bot mail counts as addressed to the owner: it all folds.
 import type { SharedTaskView } from '../../../bots/shared-task-approval'
 import type { NativeChatMessage } from '../../native-chat-types'
@@ -99,12 +100,25 @@ export function nativeChatBotNoteAskedItems(
   return asked
 }
 
+/** An item an agent added or moved is an update. A move to Needs you never folds, and the owner's own
+ *  changes, comments, links and edits stay on the item page. */
+function botItemNoteRowKind(note: BotItemNoteView): NativeChatBotChatRowKind {
+  if (nativeChatBotNoteAskedItems(note).length > 0) {
+    return 'ask'
+  }
+  const moves = note.entries.filter((entry) => entry.event === 'made' || entry.event === 'status')
+  if (note.by === 'owner' || moves.length === 0) {
+    return 'hidden'
+  }
+  return byItem(moves).some((entries) => entries.at(-1)!.status === 'needs_you') ? 'kept' : 'update'
+}
+
 /** What the bot's chat does with `message`, read from the row alone. A failed worker's mail is
  *  told by the chat's workers, which the fold reads itself. */
 export function nativeChatBotChatRowKind(message: NativeChatMessage): NativeChatBotChatRowKind {
   const note = message.botItemNote
   if (note) {
-    return nativeChatBotNoteAskedItems(note).length > 0 ? 'ask' : 'hidden'
+    return botItemNoteRowKind(note)
   }
   if (message.queued || message.automationRunNotStarted) {
     return 'kept'

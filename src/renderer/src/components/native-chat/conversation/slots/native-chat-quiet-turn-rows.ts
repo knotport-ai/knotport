@@ -51,7 +51,7 @@ function nativeChatQuietTurns(
   return { quiet: split(false), leaving: split(true) }
 }
 
-/** The rows the transcript draws from: item notes folded (in a bot's chat, those that ask nothing
+/** The rows the transcript draws from: item notes folded (in a bot's chat, bookkeeping
  *  left to the item page), generated images answered, then back-to-back
  *  status rows about one thing merged past what quiet turns hide. */
 export function nativeChatShownRows(

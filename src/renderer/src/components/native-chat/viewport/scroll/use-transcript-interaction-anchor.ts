@@ -155,6 +155,9 @@ export function useTranscriptInteractionAnchor(
         scroller.scrollTop = target
       }
       observe()
+      // Its own padding is no change to restore from: in a chat about as tall as its pane the room
+      // changes the measured content, so answering it would never settle and would hang the page.
+      mutations.takeRecords()
       return true
     }
     // A child can commit without rendering the list. Correct a clamp before the

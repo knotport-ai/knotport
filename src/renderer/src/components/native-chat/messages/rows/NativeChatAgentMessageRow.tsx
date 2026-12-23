@@ -21,10 +21,11 @@ import {
  *  so a row can measure the room it will need. */
 const REVEAL =
   'shrink-0 overflow-hidden can-hover:-ml-1.5 can-hover:w-0 can-hover:group-hover/agent-row:ml-0 can-hover:group-hover/agent-row:w-auto can-hover:group-has-[:focus-visible]/agent-row:ml-0 can-hover:group-has-[:focus-visible]/agent-row:w-auto'
-/** The time keeps its slot and only shows on hover or focus, so showing it never moves the row.
+/** The time keeps its slot and only shows on hover or focus, so showing it never moves the row; in an
+ *  open fold of updates, a timeline, it always shows.
  *  A narrow chat shows a row button's time in its open message instead. */
 const TIME =
-  'min-w-16 shrink-0 text-right can-hover:invisible can-hover:group-hover/agent-row:visible can-hover:group-has-[:focus-visible]/agent-row:visible @max-[400px]/agent-row:hidden!'
+  'min-w-16 shrink-0 text-right can-hover:invisible can-hover:group-hover/agent-row:visible can-hover:group-has-[:focus-visible]/agent-row:visible @max-[400px]/agent-row:hidden! [[data-native-chat-bot-fold-member]_&]:visible'
 
 /** How much wider an element's text is than its box, to the fraction of a pixel: the text is laid out
  *  whole even where it is drawn cut or the box has no width. Whole-pixel scroll widths miss a line a
@@ -124,7 +125,7 @@ export function NativeChatAgentMessageRow({
   wideNames?: boolean
   /** The message's first line as plain text; empty draws the name and chevron alone. */
   preview: string
-  /** Muted count shown beside the trailing controls (e.g. "3 messages"). */
+  /** Muted words beside the trailing controls: a count ("3 messages") or how long a worker ran. */
   countLabel?: string
   /** Whether the details hold more than `preview` shows. */
   more: boolean

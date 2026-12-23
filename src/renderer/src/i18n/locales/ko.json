@@ -21290,6 +21290,10 @@
         "willPropose": "제안 예정",
         "details": "{{name}} 세부 정보"
       },
+      "botFold": {
+        "count": "업데이트 {{count}}개",
+        "created": "생성됨"
+      },
       "usage": {
         "description": "이 채팅의 Codex 계정 사용량 표시",
         "loading": "Codex 사용량을 불러오는 중…",
