@@ -64,6 +64,8 @@ export type BotSessionHooks = {
   recentChats: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
   /** The turn's own notes (`BotTurnNotes.turnNote`), for a turn starting now. */
   unansweredQuestionNote: BotTurnNoteRead
+  /** Whether every turn of this chat is its owner's: no teammate, group or connector asker. */
+  ownerOnlyChat: (sessionId: string) => boolean
   /** A bot's chats on this host, closed ones too, each with whether it takes mail. */
   chatsOf: (bot: Bot, sessionId: string) => Promise<BotChatRow[]>
   /** Stores an owner item change's mail for its chat; true once nothing is owed. */
@@ -73,16 +75,17 @@ export type BotSessionHooks = {
 export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHooks {
   const bots = createBotLookupIndex(() => runtime.bots.list())
   const routeIdleItem = createBotIdleItemChatRouter()
+  const audience = createBotTurnAudience({
+    getOrchestrationDb: () => runtime.getOrchestrationDb(),
+    listAutomationRuns: () => runtime.listAutomationRuns(),
+    showAutomation: (id) => runtime.showAutomation(id),
+    lookAround: {
+      botOfLook: (sessionId) => runtime.lookAround.botOfLook(sessionId),
+      botOfTidyUp: (sessionId) => runtime.lookAround.botOfTidyUp(sessionId)
+    }
+  })
   const notes = createBotTurnNotes({
-    audience: createBotTurnAudience({
-      getOrchestrationDb: () => runtime.getOrchestrationDb(),
-      listAutomationRuns: () => runtime.listAutomationRuns(),
-      showAutomation: (id) => runtime.showAutomation(id),
-      lookAround: {
-        botOfLook: (sessionId) => runtime.lookAround.botOfLook(sessionId),
-        botOfTidyUp: (sessionId) => runtime.lookAround.botOfTidyUp(sessionId)
-      }
-    }),
+    audience,
     recentChats: (botId, sessionId) =>
       import('./bot-recent-chats').then(({ readBotRecentChats }) =>
         readBotRecentChats(runtime, botId, sessionId)
@@ -135,6 +138,8 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
       isPeopleBotSession(runtime, sessionId)
         ? Promise.resolve(null)
         : notes.turnNote(sessionId, ...args),
+    ownerOnlyChat: (sessionId) =>
+      !isPeopleBotSession(runtime, sessionId) && audience(sessionId).kind === 'owner',
     chatsOf: async (bot, sessionId) => {
       const { readBotChats } = await import('../runtime/rpc/methods/bots-chats')
       return readBotChats(runtime, bot, sessionId, true)

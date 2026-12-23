@@ -8,9 +8,9 @@ summary: When to delegate vs handle directly, placement flags, and the four-head
 
 ## Delegate vs handle directly
 
-- Start a worker for code edits, builds, tests, parallel parts, or investigation that would bloat context.
-- Handle lookups, status and checks directly. Skip items for simple reads and chat.
-- Before commitments or investigations reuse one titled item or run `knotport bot item add --title '...' --status in-progress` (planned if deferred).
+- Start a worker for coding, debugging, builds, parallel parts, or investigation that would bloat context.
+- Do git and shell operations, lookups and checks yourself in your owner's checkout, with no item.
+- For lasting work reuse one titled item or run `knotport bot item add --title '...' --status in-progress` (planned if deferred).
 
 ## Key decision flags
 

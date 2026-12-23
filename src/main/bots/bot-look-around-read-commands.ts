@@ -17,6 +17,8 @@ export const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
     ['automations', 'list'],
     ['automations', 'show'],
     ['repo', 'list'],
+    ['repo', 'status'],
+    ['repo', 'memory'],
     ['worktree', 'ps'],
     ['worktree', 'list']
   ],

@@ -28,7 +28,7 @@ it.each(['guided', 'frontier-native'] as const)(
     )
     for (const text of [launch, update?.text]) {
       for (const rule of [
-        'reuse or add a plainly titled item',
+        'reuse or add a titled item',
         'planned',
         'in-progress',
         '--item <n>',

@@ -11,6 +11,7 @@ import type { BotWorkRecord } from './bot-work-record'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { BotProjectRuntimeEnvStore } from './bot-project-runtime-env'
 import type { BotMeterReadings } from './bot-turn-context'
+import type { HarnessLiveModelCatalog } from '../../shared/harness/harness-model-capabilities'
 
 /** A bot as the session host's wiring sees it. */
 export type WiredBot = Bot
@@ -47,6 +48,10 @@ export type BotSessionWiringDeps = {
   clientName?: (installationId: string) => string | null
   /** The Live Resource Meter's host readings for a chat; null where the chat gets no meter. */
   meterReadings?: (sessionId: string) => Promise<BotMeterReadings | null>
+  /** Whether this chat is its owner's alone, so its turns may hear of the owner's checkouts. */
+  ownerOnlyChat?: (sessionId: string) => boolean
+  /** The newest saved model listing of an agent, read without waiting on its provider. */
+  liveModelCatalog?: (agent: string) => HarnessLiveModelCatalog | null
   /** Moves saved values an older Knotport left behind out of reach; a launch waits for it. */
   scrubToolSecrets?: (bot: Bot) => Promise<void>
 }

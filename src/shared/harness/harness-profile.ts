@@ -13,7 +13,7 @@ import {
   liveModelCapabilities,
   mergeHarnessModelCapabilities,
   findCatalogEntry,
-  sameHarnessModelId,
+  findListedModel,
   type HarnessLiveModelCatalog,
   type HarnessModelCapabilities
 } from './harness-model-capabilities'
@@ -256,7 +256,7 @@ export function resolveHarnessProfile(input: HarnessProfileInput): HarnessProfil
   }
 
   const rules = catalog?.document.rules ?? DEFAULT_HARNESS_CAPABILITY_RULES
-  const listed = live?.models.find((row) => sameHarnessModelId(row.id, model))
+  const listed = live ? findListedModel(live.models, model) : undefined
   const curated = catalog
     ? findCatalogEntry(catalog.document.capabilities, model, resolvedAgent)
     : undefined

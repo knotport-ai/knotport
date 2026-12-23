@@ -8,6 +8,7 @@ export const UNSET_BOT_SESSION_HOOKS: BotSessionHooks = {
   groupRoomOf: () => null,
   recentChats: async () => null,
   unansweredQuestionNote: async () => null,
+  ownerOnlyChat: () => false,
   chatsOf: async () => [],
   sendItemMail: async () => false
 }

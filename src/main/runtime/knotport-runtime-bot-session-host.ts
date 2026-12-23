@@ -29,6 +29,7 @@ import {
   type ResolvedTurnToolPolicy
 } from '../bots/shared-groups/non-owner-tool-policy'
 import { KnotportRuntimeWithSessionAccess } from './knotport-runtime-session-access'
+import { agentModelCatalogStore } from '../native-chat/agent-model-catalog/agent-model-catalog-store'
 import { readSessionMeterReadings } from './orchestration/meter/host-meter'
 import type { BotMeterReadings } from '../bots/bot-turn-context'
 
@@ -115,6 +116,8 @@ export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeW
         turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
         recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
         unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),
+        ownerOnlyChat: (sessionId) => this.botSessions.ownerOnlyChat(sessionId),
+        liveModelCatalog: (agent) => agentModelCatalogStore.latestListing(agent),
         botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
         pairedBotRosters: this.pairedBotRosters.read,
         clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,

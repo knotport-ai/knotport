@@ -26,6 +26,27 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'repo']
   },
   {
+    path: ['repo', 'status'],
+    summary: "Show each local checkout's branch, uncommitted files and stashes",
+    usage: 'knotport repo status [--repo <selector>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'repo'],
+    notes: [
+      'Read-only. Covers Git projects on this computer; ahead and behind are as of the last fetch.'
+    ],
+    examples: ['knotport repo status', 'knotport repo status --repo name:acme-web --json']
+  },
+  {
+    path: ['repo', 'memory'],
+    summary: "Show Claude Code's saved notes about a project",
+    usage: 'knotport repo memory <project> [--json]',
+    positionalArgs: ['project'],
+    allowedFlags: [...GLOBAL_FLAGS, 'project'],
+    notes: [
+      "Read-only: prints the project's MEMORY.md index and names its other notes. <project> is a name, id or path from `knotport repo list`."
+    ],
+    examples: ['knotport repo memory acme-web']
+  },
+  {
     path: ['repo', 'set'],
     summary: "Set a project's display name, worktree visibility, or browser profile",
     usage:

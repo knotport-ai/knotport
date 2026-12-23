@@ -101,7 +101,7 @@ it.each(['codex', 'claude', 'antigravity', 'gemini'] as const)(
       'Non-owner',
       'MEMORY.md',
       'NO_REPLY',
-      'Your home holds notes, not code.',
+      'Code: a worker worktree.',
       'help --search',
       'skills list',
       'start-a-worker',

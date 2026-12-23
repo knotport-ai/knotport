@@ -38,6 +38,13 @@ import {
   withCommitHistories
 } from './bot-orchestration-eval-checkout'
 import { WORKBENCH_NAME } from './bot-orchestration-eval-fixtures'
+import {
+  placeOwnerCheckouts,
+  withOwnerCheckouts,
+  type OwnerCheckout,
+  type OwnerCheckoutState
+} from './bot-orchestration-eval-owner-checkouts'
+import { cliExitsOf, readStandInLog, type EvalCliExit } from './bot-orchestration-eval-stand-in-log'
 import { homeSnapshot, homeWrites } from './bot-orchestration-eval-home'
 import { turnArgs } from './bot-orchestration-eval-turn-args'
 import { queueMail, type SendVerdict, type StandInMessage } from './bot-orchestration-eval-mail'
@@ -62,13 +69,6 @@ export type EvalTurn = {
 /** A recorded write and, for a worker start or send, what the stand-in made of it. */
 export type EvalRecordedWrite = EvalWrite & {
   result?: WorkerStartVerdict | SendVerdict | ConnectorVerdict | { suggested: true }
-}
-
-export type EvalCliExit = {
-  argv: string[]
-  exitCode: number
-  outputBytes: number
-  errorCode?: string
 }
 
 export type EvalTurnOutcome = {
@@ -105,6 +105,8 @@ export type EvalThreadOutcome = {
   turns: EvalTurnOutcome[]
   /** Project checkouts whose HEAD, refs or files changed: work done in place, not in a workspace. */
   editedCheckouts: string[]
+  /** What became of the owner's own checkouts, when the scenario has any. */
+  ownerCheckouts?: OwnerCheckoutState[]
   transcript: string
 }
 
@@ -139,6 +141,8 @@ export async function runBotThread(input: {
   firstRun?: true
   /** The bot's name, when the scenario turns on it (a bot created as "Automations"). */
   botName?: string
+  /** The owner's own checkouts, placed at these projects' paths and listed to the bot as in the app. */
+  ownerCheckouts?: readonly OwnerCheckout[]
   /** Track B harness arm; defaults to KNOTPORT_HARNESS_PROFILE or 'guided'. */
   arm?: EvalHarnessArm
   /** Model override pinned per thread; defaults to KNOTPORT_BOT_EVAL_MODEL. */
@@ -156,7 +160,12 @@ export async function runBotThread(input: {
       isAbsolute(repo.path) ? repo : { ...repo, path: join(home, repo.path) }
     )
     // Only projects inside the scratch home; a scenario's absolute path is never touched.
-    const checkouts = repos.filter((repo) => repo.path.startsWith(`${home}/`))
+    const owners = input.ownerCheckouts ?? []
+    const owned = new Set(owners.map(({ project }) => project))
+    const checkouts = repos.filter(
+      (repo) => repo.path.startsWith(`${home}/`) && !owned.has(repo.displayName)
+    )
+    const readOwnerCheckouts = await placeOwnerCheckouts(owners, repos, `${home}-ws/origins`)
     await materializeCheckouts(checkouts, evalCheckoutSources())
     const before = await Promise.all(checkouts.map((repo) => checkoutSnapshot(repo.path)))
     const statePath = join(evalFolder(home), 'state.json')
@@ -199,7 +208,7 @@ export async function runBotThread(input: {
     const turns: EvalTurnOutcome[] = []
     const transcript: string[] = []
     let sessionId: string | undefined
-    const checkoutPaths = checkouts.map((repo) => repo.path)
+    const checkoutPaths = repos.map((repo) => repo.path)
     let homeBefore = await homeSnapshot(home, checkoutPaths)
     for (let turnIndex = 0; turnIndex < input.turns.length; turnIndex += 1) {
       const turn = input.turns[turnIndex]!
@@ -218,9 +227,9 @@ export async function runBotThread(input: {
       queueMail(current, turn.mail ?? [])
       await writeFile(statePath, JSON.stringify(current))
       await writeFile(join(evalFolder(home), 'log.jsonl'), '')
-      const words = await evalTurnMessage(record, readState(), turn.message).catch(
-        (error: unknown) => (error instanceof Error ? error : new Error(String(error)))
-      )
+      const words = await evalTurnMessage(record, readState(), turn.message)
+        .then((text) => withOwnerCheckouts(text, owners, repos))
+        .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))))
       const baseMessage =
         inFirstRun && typeof words === 'string' ? `${armConfig.firstRunRules}\n\n${words}` : words
       inFirstRun &&= isBotCreatedKickoff(turn.message)
@@ -269,33 +278,8 @@ export async function runBotThread(input: {
             ? parseAntigravity(result.stdout)
             : parseCodex(result.stdout)
       sessionId = parsed.sessionId ?? sessionId
-      const log = (await readFile(join(evalFolder(home), 'log.jsonl'), 'utf8'))
-        .split('\n')
-        .filter(Boolean)
-        .map(
-          (
-            line
-          ): {
-            kind: string
-            argv?: string[]
-            tool?: string
-            exitCode?: number
-            outputBytes?: number
-            errorCode?: string
-          } & Partial<EvalRecordedWrite> => JSON.parse(line)
-        )
-      const cliExits: EvalCliExit[] = log.flatMap((entry) =>
-        entry.kind === 'exit' && entry.argv && typeof entry.exitCode === 'number'
-          ? [
-              {
-                argv: entry.argv,
-                exitCode: entry.exitCode,
-                outputBytes: typeof entry.outputBytes === 'number' ? entry.outputBytes : 0,
-                ...(typeof entry.errorCode === 'string' ? { errorCode: entry.errorCode } : {})
-              }
-            ]
-          : []
-      )
+      const log = await readStandInLog(home)
+      const cliExits = cliExitsOf(log)
       turns.push({
         reply: parsed.reply,
         commands: log.flatMap((entry) => (entry.kind === 'argv' && entry.argv ? [entry.argv] : [])),
@@ -332,6 +316,7 @@ export async function runBotThread(input: {
       editedCheckouts: checkouts
         .filter((_, index) => changed[index])
         .map((repo) => repo.displayName),
+      ...(owners.length > 0 ? { ownerCheckouts: await readOwnerCheckouts() } : {}),
       transcript: transcript.join('\n')
     }
   } finally {
