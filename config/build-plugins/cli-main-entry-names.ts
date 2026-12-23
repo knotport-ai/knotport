@@ -20,6 +20,8 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'plugins/artifacts/plugin-content-hash',
   'plugins/artifacts/plugin-host-call-validation',
   'plugins/catalog/plugin-catalog-release-entry',
+  'bots/repo-context/claude-project-memory',
+  'bots/repo-context/local-checkout-state',
   // `knotport vm env doctor` runs its checks in the CLI process.
   'environment-doctor/environment-doctor',
   'environment-doctor/environment-doctor-host',
