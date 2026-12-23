@@ -12,6 +12,7 @@ import {
 import { botItemIsDelivery } from '../../shared/bots/bot-item-owner-action'
 import {
   botItemRevisionRefusalWords,
+  type BotItemDeliveryMaturity,
   type BotItemDeliveryRevision
 } from '../../shared/bots/bot-item-delivery-revision'
 import type SyncDatabase from '../sqlite/sync-database'
@@ -174,6 +175,15 @@ export function botItemClosesItself(
   return facts.autoClose ?? deliveriesClose
 }
 
+/** Local-only work waits for its owner (push, PR or merge) whatever the bot's policy or `--self-closing`
+ *  says; only the owner's own word on the item lets it close quietly. */
+export function botItemHoldsLocalWork(
+  facts: Pick<BotItemCloseFacts, 'autoClose'>,
+  maturity: BotItemDeliveryMaturity | null | undefined
+): boolean {
+  return maturity === 'local-only' && facts.autoClose !== true
+}
+
 /** The owner accepted the newest revision, after the latest hand-over (and after any worker that finished
  *  since). An acceptance naming an older delivery never closes on a newer one. */
 export function isBotItemAcceptedCurrent(
@@ -213,7 +223,8 @@ export function assertBotItemAcceptance(
   cli = 'knotport'
 ): void {
   const selfClosing = isBotItemSelfClosing(facts)
-  const closesItself = botItemClosesItself(facts, options.deliveriesClose === true)
+  const localWork = botItemHoldsLocalWork(facts, facts.revisions.at(-1)?.maturity)
+  const closesItself = !localWork && botItemClosesItself(facts, options.deliveriesClose === true)
   const latestWorkDoneAt = options.latestWorkDoneAt ?? null
   const revisions = settleBotItemDeliveryLedger(facts.revisions, latestWorkDoneAt)
   const data = {
@@ -243,18 +254,21 @@ export function assertBotItemAcceptance(
       data
     )
   }
-  if (selfClosing || closesItself) {
+  if (closesItself || (selfClosing && !localWork)) {
     return
   }
   if (isBotItemAcceptedCurrent(facts, latestWorkDoneAt)) {
     return
   }
-  const why = hasBotItemDeliverableEvidence(facts)
-    ? `it has ${evidenceWords(facts)}${facts.acceptance ? ', and the work moved on since they last accepted' : ''}.`
-    : 'items are handed over for acceptance unless declared self-closing.'
-  const lookup = hasBotItemDeliverableEvidence(facts)
-    ? ''
-    : ` If this is a lookup or answer with nothing to hand over, declare it first: \`${cli} bot item set ${item.number} --self-closing\` (refused once a worker, PR or attachment is on it).`
+  const why = localWork
+    ? 'its latest delivery is local-only, so your owner decides whether it is pushed.'
+    : hasBotItemDeliverableEvidence(facts)
+      ? `it has ${evidenceWords(facts)}${facts.acceptance ? ', and the work moved on since they last accepted' : ''}.`
+      : 'items are handed over for acceptance unless declared self-closing.'
+  const lookup =
+    localWork || hasBotItemDeliverableEvidence(facts)
+      ? ''
+      : ` If this is a lookup or answer with nothing to hand over, declare it first: \`${cli} bot item set ${item.number} --self-closing\` (refused once a worker, PR or attachment is on it).`
   throw new BotItemError(
     'owner_acceptance_required',
     [

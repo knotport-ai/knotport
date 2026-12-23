@@ -184,6 +184,8 @@ export async function startRemoteOwnedWorker(
     requestKey: forward.key,
     retryOf: params.retryOf,
     retriesAttemptHere: attemptHere !== undefined,
+    forceRetry: params.forceRetry,
+    forceRetryReason: params.forceRetryReason,
     creator: resolveDispatchCreator(runtime, params.from, ctx.orchestrationCaller),
     create: existingTask
       ? undefined

@@ -61,7 +61,9 @@ export class BotPrWatchTables {
   constructor(
     private readonly db: SyncDatabase,
     private readonly readOnly: boolean,
-    private readonly tx: <T>(w: () => T) => T
+    private readonly tx: <T>(w: () => T) => T,
+    /** Sees each changed watch, in the change's own transaction. */
+    private readonly changed: (from: BotPrWatchRecord, to: BotPrWatchRecord) => void = () => {}
   ) {}
 
   private all = (sql: string, ...a: (string | number | null)[]) => this.db.prepare(sql).all(...a)
@@ -132,9 +134,12 @@ export class BotPrWatchTables {
     return this.tx(() => {
       const cur = this.get(botId, key)
       const vals = cur ? new Map(Object.entries(cur)) : null
-      return !cur || entries.every(([k, v]) => vals?.get(k) === v)
-        ? cur
-        : this.save({ ...cur, ...Object.fromEntries(entries) })
+      if (!cur || entries.every(([k, v]) => vals?.get(k) === v)) {
+        return cur
+      }
+      const saved = this.save({ ...cur, ...Object.fromEntries(entries) })
+      this.changed(cur, saved)
+      return saved
     })
   }
 

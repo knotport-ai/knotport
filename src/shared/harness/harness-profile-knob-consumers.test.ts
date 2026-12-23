@@ -56,7 +56,7 @@ describe('HarnessProfileKnobs runtime consumers', () => {
   it('applies each knob across worker protocol, admission, output capping, meter, effort and retries', () => {
     for (const profile of HARNESS_PROFILES) {
       const knobs = HARNESS_PROFILE_KNOBS[profile]
-      expect(knobs.maxVerificationRetries).toBe(3)
+      expect(knobs.maxVerificationRetries).toBe(2)
       expect(knobs.effortByTaskKind).toEqual({
         investigation: 'high',
         implementation: 'medium',

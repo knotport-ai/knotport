@@ -53,6 +53,8 @@ export function reserveRemotePlacement(
     create?: TaskCreation
     retryOf?: string
     retriesAttemptHere?: boolean
+    forceRetry?: boolean
+    forceRetryReason?: string | null
     /** Who is starting it, recorded as a local start records its Dispatch's creator. */
     creator: DispatchCreator
   }
@@ -97,8 +99,7 @@ export function reserveRemotePlacement(
         runId: link.run_id
       })
     }
-    const { retryOf, retriesAttemptHere } = params
-    claimTaskForStart(db, task, { retryOf, retriesAttemptHere, onServer: link.environment_id })
+    claimTaskForStart(db, task, { ...params, onServer: link.environment_id })
     const creator = resolveRemotePlacementCreator(db, link.run_id, params)
     db.db
       .prepare(
@@ -124,7 +125,7 @@ export function reserveRemotePlacement(
         params.requestKey,
         task.status,
         // An attempt that ran here is not the server's, so a refusal there leaves no placement.
-        retriesAttemptHere ? null : (retryOf ?? null),
+        params.retriesAttemptHere ? null : (params.retryOf ?? null),
         creator.creatorKnotportSessionId,
         creator.creatorPaneKey,
         creator.creatorHandle,

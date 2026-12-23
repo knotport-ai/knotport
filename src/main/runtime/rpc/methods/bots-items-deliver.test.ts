@@ -14,7 +14,9 @@ import {
 } from '../../../../shared/bot-runtime-capabilities'
 import {
   BOT_ITEM_DELIVERY_ACCEPT,
-  BOT_ITEM_DELIVERY_REQUEST_CHANGES
+  BOT_ITEM_DELIVERY_PUSH,
+  BOT_ITEM_DELIVERY_REQUEST_CHANGES,
+  BOT_ITEM_LOCAL_ONLY_QUESTION
 } from '../../../../shared/bots/bot-item-delivery'
 import type { BotDeliveries } from '../../../../shared/bots/bot-delivery-policy'
 import type { BotItemLinkView } from '../../../../shared/bots/bot-items'
@@ -527,6 +529,87 @@ it('keeps the item open over an open PR, out of Needs you, and says what is open
     await run('bot', 'item', 'done', '1')
     expect(store.getStatus(uid)).toBe('done')
     expect(store.closeFacts(uid).revisions).toMatchObject([{ rev: 1, outcome: 'delivered' }])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('holds a local-only delivery in Needs you whatever the bot’s policy, and Done until it is accepted', async () => {
+  const { store, add, run, host, linked, output } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = QUIET_HOST
+    const uid = add('Fix the flaky test', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    const local = ['--summary', 'Fixed on a branch.', '--maturity', 'local-only']
+    await run('bot', 'item', 'deliver', '1', ...local)
+    expect(store.getStatus(uid)).toBe('needs_you')
+    expect(output().result).not.toHaveProperty('advice')
+    const v1 = store.get(uid)!.questionEvent!
+    expect(store.viewRows([uid]).questions[uid]?.data).toMatchObject({
+      ask: {
+        delivery: true,
+        questions: [
+          {
+            prompt: BOT_ITEM_LOCAL_ONLY_QUESTION,
+            options: [
+              { label: BOT_ITEM_DELIVERY_PUSH },
+              { label: BOT_ITEM_DELIVERY_ACCEPT, effect: 'accept' },
+              { label: BOT_ITEM_DELIVERY_REQUEST_CHANGES, effect: 'request_changes' }
+            ]
+          }
+        ]
+      }
+    })
+    const refused = { code: 'owner_acceptance_required' }
+    await expect(run('bot', 'item', 'done', '1')).rejects.toMatchObject(refused)
+
+    // Asking for the push hands the item back; it never reads as acceptance.
+    store.ownerComment(uid, BOT_ITEM_DELIVERY_PUSH, OWNER, [], NOW, undefined, v1)
+    expect(store.getStatus(uid)).toBe('working')
+    for (const flags of [[], ['--force', '--reason', 'Pushed']]) {
+      await expect(run('bot', 'item', 'done', '1', ...flags)).rejects.toMatchObject({
+        ...refused,
+        message: expect.stringMatching(/latest delivery is local-only/)
+      })
+    }
+    await expect(run('bot', 'item', 'set', '1', '--status', 'done')).rejects.toMatchObject(refused)
+
+    // Pushed and merged, the next revision closes quietly as before.
+    linked.views = [pullRequest('merged')]
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Merged as #12.')
+    expect(store.getStatus(uid)).toBe('done')
+  } finally {
+    store.dispose()
+  }
+})
+
+it('closes local-only work the owner accepts, or quietly on an item they let the bot close', async () => {
+  const { store, add, run, host } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = QUIET_HOST
+    const local = ['--summary', 'Fixed on a branch.', '--maturity', 'local-only']
+    const kept = add('Try the new parser', [])
+    await run('bot', 'item', 'deliver', '1', ...local)
+    const ask = store.get(kept)!.questionEvent!
+    store.ownerComment(kept, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], NOW, undefined, ask)
+    expect(store.getStatus(kept)).toBe('done')
+
+    const free = add('Tidy local notes', [])
+    store.ownerAutoClose(free, true, OWNER, NOW)
+    await run('bot', 'item', 'deliver', '2', ...local)
+    expect(store.getStatus(free)).toBe('done')
+
+    // A lookup still closes with no question, delivered or not; declaring one does not free local code.
+    const answered = add('Which port does staging use?', [], true)
+    await run('bot', 'item', 'done', '3')
+    const written = add('How does the cache expire?', [], true)
+    await run('bot', 'item', 'deliver', '4', '--summary', 'After 5 minutes.', '--maturity', 'none')
+    const code = add('Patch the cache', [], true)
+    await run('bot', 'item', 'deliver', '5', ...local)
+    expect([answered, written, code].map((uid) => store.getStatus(uid))).toEqual([
+      'done',
+      'done',
+      'needs_you'
+    ])
   } finally {
     store.dispose()
   }

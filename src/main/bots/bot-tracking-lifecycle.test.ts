@@ -34,7 +34,7 @@ it.each(['guided', 'frontier-native'] as const)(
         '--item <n>',
         'waiting --note',
         'needs-you --intent decision --comment --ask',
-        'only if blocked on a choice',
+        'never Done: unapproved push/PR/merge',
         'bot item deliver',
         '--supersedes <n>'
       ]) {

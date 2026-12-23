@@ -11,7 +11,8 @@ import { RETRY_LIMIT_REACHED_CODE } from '../../db/tasks/task-start-claim'
 import {
   collectTaskFailureSummaries,
   escalateRetryLimitToLinkedItem,
-  RETRY_LIMIT_DECISION_OPTIONS
+  RETRY_LIMIT_DECISION_OPTIONS,
+  taskOriginRef
 } from './verification-retry-escalation'
 
 const openDbs: OrchestrationDb[] = []
@@ -209,7 +210,7 @@ describe('worker verification contract', () => {
 })
 
 describe('bounded verification retries and needs-you escalation', () => {
-  it('allows 3 retries, transitions linked item to needs-you decision with summaries, and refuses 4th retry unless forced', () => {
+  it('allows 2 retries, transitions linked item to needs-you decision with summaries, and refuses 3rd retry unless forced', async () => {
     const db = newDb()
     const store = newItemsStore()
     const actor: BotItemBotActor = { kind: 'bot', botId: 'bot-1', chatId: 'chat-1' }
@@ -251,9 +252,9 @@ describe('bounded verification retries and needs-you escalation', () => {
 
     settleFailure(first.dispatch.id, 'Attempt 0: test_alpha failed')
 
-    // Retries 1, 2, 3 succeed and increment attempts to 1, 2, 3.
+    // Retries 1 and 2 succeed and increment attempts to 1 and 2.
     let priorId = first.dispatch.id
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
       const retry = db.createStartingWorkerDispatch({
         ...START,
         taskId: first.task.id,
@@ -264,7 +265,7 @@ describe('bounded verification retries and needs-you escalation', () => {
       priorId = retry.dispatch.id
     }
 
-    // 4th --retry-of is refused with retry_limit_reached.
+    // 3rd --retry-of is refused with retry_limit_reached.
     let caught: unknown
     try {
       db.createStartingWorkerDispatch({
@@ -279,16 +280,29 @@ describe('bounded verification retries and needs-you escalation', () => {
 
     // Escalation helper transitions linked item to needs_you --intent decision with failure summaries.
     const summaries = collectTaskFailureSummaries(db, first.task.id)
-    expect(summaries).toHaveLength(4)
-    const escalation = escalateRetryLimitToLinkedItem({
+    expect(summaries).toHaveLength(3)
+    const remote = {
+      get: async (uid: string) => store.get(uid),
+      set: async (...args: Parameters<BotItemsStore['set']>) => store.set(...args)
+    }
+    expect(taskOriginRef(db, first.task.id)).toBe(originRef)
+    const limit = {
       originRef,
       taskId: first.task.id,
-      attempts: 3,
-      maxRetries: 3,
-      failureSummaries: summaries.slice(-3),
-      store,
+      attempts: 2,
+      maxRetries: 2,
+      failureSummaries: summaries,
+      store: remote,
       actor
-    })
+    }
+    // Another bot's failed worker never moves this bot's item.
+    expect(
+      await escalateRetryLimitToLinkedItem({
+        ...limit,
+        actor: { kind: 'bot', botId: 'bot-2', chatId: 'chat-2' }
+      })
+    ).toEqual({ escalated: false, reason: 'not_owner' })
+    const escalation = await escalateRetryLimitToLinkedItem(limit)
     expect(escalation).toMatchObject({ escalated: true, itemUid })
     const updatedItem = store.get(itemUid)
     expect(updatedItem?.status).toBe('needs_you')
@@ -299,10 +313,14 @@ describe('bounded verification retries and needs-you escalation', () => {
     const commentEvent = events.findLast((event) => event.kind === 'commented')
     expect(String(commentEvent?.data?.text ?? '')).toContain('Retry 1: check_suite_1 failed')
     expect(String(commentEvent?.data?.text ?? '')).toContain('Retry 2: check_suite_2 failed')
-    expect(String(commentEvent?.data?.text ?? '')).toContain('Retry 3: check_suite_3 failed')
+    // Refused again before the owner answers: the question already waiting stands.
+    expect(await escalateRetryLimitToLinkedItem(limit)).toEqual({
+      escalated: false,
+      reason: 'already_asked'
+    })
     expect(JSON.stringify(commentEvent?.data ?? {})).toContain(RETRY_LIMIT_DECISION_OPTIONS[0])
 
-    // Explicit --force-retry --reason overrides the bound and increments attempts to 4.
+    // Explicit --force-retry --reason overrides the bound and increments attempts to 3.
     const forced = db.createStartingWorkerDispatch({
       ...START,
       taskId: first.task.id,
@@ -310,6 +328,6 @@ describe('bounded verification retries and needs-you escalation', () => {
       forceRetry: true,
       forceRetryReason: 'Owner selected retry with a different approach'
     })
-    expect(forced.task.attempts).toBe(4)
+    expect(forced.task.attempts).toBe(3)
   })
 })

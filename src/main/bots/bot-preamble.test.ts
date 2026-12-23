@@ -81,7 +81,10 @@ describe('Layer 0 bot preamble contract', () => {
     }
     expect(preamble).toContain(`\`bot item deliver\``)
     expect(preamble).toContain('Needs you')
-    expect(preamble).toContain('only if blocked on a choice, approval or irreversible/outward act')
+    // What must reach the owner, and what must not wait for them.
+    expect(preamble).toContain(
+      'never Done: unapproved push/PR/merge/delete/outward act, sign-in, non-owner change, 2 failures, major choice (state minor ones).'
+    )
     expect(preamble).toContain('--supersedes <n>')
     expect(preamble).toContain(
       "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers. Code: a worker worktree."
@@ -177,13 +180,13 @@ describe('guided card inlining and cache-keying contract', () => {
     expect(guided.rules.startsWith(`${frontier.rules}\n`)).toBe(true)
     expect(guided.rules).toContain(startCard!.markdown.trim())
     expect(guided.rules).toContain(deliverCard!.markdown.trim())
+    expect(deliverCard!.markdown).toContain('`local-only` (unpushed) waits in Needs you')
+    expect(deliverCard!.markdown).toContain('while code awaits push, PR or merge approval')
     expect(frontier.rules).not.toContain(startCard!.markdown.trim())
     expect(frontier.rules).not.toContain(deliverCard!.markdown.trim())
 
     // Ownership follows the item, never the PR; legacy contradictory PR-owner rule is gone.
-    expect(guided.rules).toContain(
-      'The bot holding the item owns delivery to the owner, not the pull request.'
-    )
+    expect(guided.rules).toContain('The bot holding the item owns delivery, not the pull request.')
     expect(guided.rules).not.toContain(
       'Whoever opens a pull request owns it until it is ready to merge'
     )

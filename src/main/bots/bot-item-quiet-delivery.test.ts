@@ -176,3 +176,13 @@ it('keeps Accepted for the owner’s own Accept', () => {
     [2, 'delivered']
   ])
 })
+
+it('refuses to close local-only work quietly, unless the owner lets the bot close the item', () => {
+  const { store, uid, deliver, outcomes, now } = open()
+  const local = { revision: { maturity: 'local-only' } } as const
+  expect(refusal(() => deliver('On a branch.', local)).code).toBe('owner_acceptance_required')
+  expect(store.getStatus(uid)).toBe('working')
+  expect(outcomes()).toEqual([])
+  store.ownerAutoClose(uid, true, OWNER, now())
+  expect(deliver('On a branch.', local).status).toBe('done')
+})

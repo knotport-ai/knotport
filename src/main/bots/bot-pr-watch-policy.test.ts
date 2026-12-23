@@ -213,7 +213,7 @@ describe('bot-pr-watch policy and trigger routing', () => {
     })
   })
 
-  it('enforces CI/conflict cycle cap (3), comment cap (10), resets on fresh ci_passed, and ignores delayed out-of-order ci_passed', () => {
+  it('enforces CI/conflict cycle cap (2), comment cap (10), resets on fresh ci_passed, and ignores delayed out-of-order ci_passed', () => {
     let w = watch()
     for (let i = 0; i < PR_WATCH_MAX_CI_CONFLICT_CYCLES; i++) {
       const d = evaluateBotPrWatchEvent({
@@ -230,8 +230,8 @@ describe('bot-pr-watch policy and trigger routing', () => {
       expect(d.kind).toBe('wake')
       w = { ...w, ...(d.kind === 'wake' ? d.patch : {}) }
     }
-    expect(w.ciCycles).toBe(3)
-    expect(w.lastEventAt).toBe(NOW + 3000)
+    expect(w.ciCycles).toBe(2)
+    expect(w.lastEventAt).toBe(NOW + 2000)
 
     // Delayed out-of-order ci_passed from before lastEventAt must NOT reset ciCycles or overwrite headSha.
     expect(
@@ -245,7 +245,7 @@ describe('bot-pr-watch policy and trigger routing', () => {
       })
     ).toEqual({ kind: 'drop', reason: 'stale_event' })
 
-    // 4th failure pauses with handoff note.
+    // The 3rd failure pauses with handoff note.
     const paused = evaluateBotPrWatchEvent({
       watch: w,
       event: { event: 'ci_failed', occurredAt: NOW + 4000 },
