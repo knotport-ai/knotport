@@ -15,6 +15,7 @@ import type {
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
+import { captionlessAttachmentText } from '../conversations/attachment-preview-text'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import { delegationDiscussionStatus } from '../people/delegations/discussion-status'
 import { useStableRowHandlers } from '../people/use-stable-row-handlers'
@@ -159,6 +160,7 @@ export function UnifiedGroupTranscript({
         messages: virt.visibleMessages,
         delegations,
         localBots,
+        attachmentText: (message) => captionlessAttachmentText(message, t),
         discussionStatus: (delegation) =>
           delegationDiscussionStatus(delegation, accountId, group, t)
       }),
@@ -226,7 +228,7 @@ export function UnifiedGroupTranscript({
         <div
           className={cn(
             'flex min-h-full flex-col justify-end pt-10 pb-2',
-            rail.visible ? 'px-11' : 'px-4 sm:px-5'
+            rail.wideEnough ? 'px-11' : 'px-4 sm:px-5'
           )}
         >
           <div

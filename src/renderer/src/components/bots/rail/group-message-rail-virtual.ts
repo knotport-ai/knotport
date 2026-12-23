@@ -1,4 +1,6 @@
 // O(log N) active-item lookup for virtualized group message rails.
+import { useMemo } from 'react'
+import type { ConversationTranscriptWindow } from '@/lib/list-interaction/chat-transcript-window'
 import type { GroupMessageRailItem } from './group-message-rail-types'
 
 const GROUP_RAIL_FOLD_PX = 48
@@ -11,6 +13,18 @@ export type VirtualizedGroupRailAdapter = {
     messageId: string,
     options?: { align?: 'start' | 'center' | 'end'; highlight?: boolean }
   ) => void
+}
+
+/** Null while every row is in the DOM, where the rail reads and scrolls to the rows themselves. */
+export function useVirtualizedRailAdapter(
+  { virtualized, getOffsetForIndex }: ConversationTranscriptWindow,
+  slotIndexByMessageId: ReadonlyMap<string, number>,
+  revealMessage: VirtualizedGroupRailAdapter['revealMessage']
+): VirtualizedGroupRailAdapter | null {
+  return useMemo(
+    () => (virtualized ? { slotIndexByMessageId, getOffsetForIndex, revealMessage } : null),
+    [virtualized, slotIndexByMessageId, getOffsetForIndex, revealMessage]
+  )
 }
 
 export function findActiveVirtualizedRailId(

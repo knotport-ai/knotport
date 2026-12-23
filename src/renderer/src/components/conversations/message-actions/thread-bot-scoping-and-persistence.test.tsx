@@ -7,7 +7,7 @@ import { UnifiedGroupRow } from '@/components/bots/UnifiedGroupRow'
 import { buildConversationThreadTabItems } from '@/components/conversations/associated-chat-tab-items'
 import type { ConversationDelegationsState } from '@/components/conversations/use-conversation-delegations'
 import { COMPOSER_MENTION_HIGHLIGHT_CLASS } from '@/components/people/composer/MentionHighlightTextarea'
-import { ContactChatTranscriptBody } from '@/components/people/ContactChatTranscriptScroll'
+import { ContactChatTranscriptBody } from '@/components/people/ContactChatTranscriptBody'
 import { useAppStore } from '@/store'
 import {
   clearPersistedConversationAssociatedTabs,

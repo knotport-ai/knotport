@@ -25,6 +25,7 @@ import {
   groupRailItemTitle,
   groupRailRequestBadgeLabel
 } from './GroupRailFilterChips'
+import { useMessageRailLabels, type MessageRailKind } from './message-rail-labels'
 
 const ROW_PX = 30
 const LIST_PAD_TOP_PX = 6
@@ -36,6 +37,7 @@ const MARK_CLASS = 'bg-transparent p-0 font-semibold text-theme-accent'
 export { groupRailItemTitle, groupRailRequestBadgeLabel }
 
 export function GroupRailMessagePanel({
+  kind,
   panelRef,
   panelId,
   items,
@@ -50,6 +52,7 @@ export function GroupRailMessagePanel({
   onPointerEnter,
   onPointerLeave
 }: {
+  kind: MessageRailKind
   panelRef: React.RefObject<HTMLDivElement | null>
   panelId: string
   items: readonly GroupMessageRailItem[]
@@ -65,6 +68,7 @@ export function GroupRailMessagePanel({
   onPointerLeave: (event: React.PointerEvent) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const labels = useMessageRailLabels(kind)
   const intlLocale = useIntlLocale()
   const today = useNowSnapshot(30_000, getNativeChatMessageDay)
   const focused = mode === 'focus'
@@ -189,7 +193,6 @@ export function GroupRailMessagePanel({
     MAX_LIST_HEIGHT_PX,
     Math.max(ROW_PX * 2, items.length * ROW_PX + LIST_PAD_TOP_PX + LIST_PAD_BOTTOM_PX)
   )
-  const filterLabel = t('bots.groups.rail.filterPlaceholder', 'Filter group messages')
   const emptyMessageLabel = t('components.native-chat.railEmptyMessage', 'Message')
   const botRequestBadge = t('bots.groups.rail.botRequestBadge', 'Bot request')
   const delegationBadge = t('bots.groups.rail.delegationBadge', 'Delegation')
@@ -200,7 +203,7 @@ export function GroupRailMessagePanel({
       ref={panelRef}
       id={panelId}
       role={focused ? 'dialog' : undefined}
-      aria-label={focused ? t('bots.groups.rail.railLabel', 'Group messages') : undefined}
+      aria-label={focused ? labels.rail : undefined}
       data-group-rail-panel=""
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
@@ -252,8 +255,8 @@ export function GroupRailMessagePanel({
           className="flex-1"
           autoComplete="off"
           value={query}
-          placeholder={filterLabel}
-          aria-label={filterLabel}
+          placeholder={labels.filter}
+          aria-label={labels.filter}
           role={focused ? 'combobox' : undefined}
           aria-controls={focused ? listId : undefined}
           aria-expanded={focused ? true : undefined}
@@ -287,6 +290,7 @@ export function GroupRailMessagePanel({
       <GroupRailFilterChips
         filterKey={filterKey}
         totalCount={items.length}
+        showBotRequests={kind === 'group' || botRequestCount > 0}
         botRequestCount={botRequestCount}
         senderFilters={senderFilters}
         colorMap={colorMap}
@@ -313,7 +317,7 @@ export function GroupRailMessagePanel({
         <div
           id={listId}
           role={focused ? 'listbox' : undefined}
-          aria-label={focused ? t('bots.groups.rail.railLabel', 'Group messages') : undefined}
+          aria-label={focused ? labels.rail : undefined}
           className="relative w-full"
           style={{ height: totalSize }}
         >

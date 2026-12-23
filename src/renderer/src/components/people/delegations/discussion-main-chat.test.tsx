@@ -240,6 +240,7 @@ it('gives the rail one stop for the card, with how it stands', () => {
     accountId: ALICE,
     messages: [ORIGIN, after],
     delegations: [delegation],
+    attachmentText: () => '',
     discussionStatus: () => 'Discussing · turn 4 of 6'
   })
   expect(items).toMatchObject([

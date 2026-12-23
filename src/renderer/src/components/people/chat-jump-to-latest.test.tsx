@@ -16,7 +16,7 @@ import {
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import { UnifiedGroupTranscript } from '../bots/UnifiedGroupTranscript'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
-import { ContactChatTranscriptBody } from './ContactChatTranscriptScroll'
+import { ContactChatTranscriptBody } from './ContactChatTranscriptBody'
 
 const ME = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const PEER = fixtureContacts(1)[0]!

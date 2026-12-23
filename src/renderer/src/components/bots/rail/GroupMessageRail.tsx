@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ListFilter } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -11,6 +11,7 @@ import { getGroupSenderColor } from './group-rail-sender-color'
 import { groupRailItemTitle } from './GroupRailFilterChips'
 import { GroupRailHoverPreview } from './GroupRailHoverPreview'
 import { GroupRailMessagePanel } from './GroupRailMessagePanel'
+import { useMessageRailLabels, type MessageRailKind } from './message-rail-labels'
 import type { GroupMessageRailState } from './use-group-message-rail'
 
 const WHEEL_DELTA_LINE = 1
@@ -35,6 +36,7 @@ function railKeyStep(key: string, index: number, count: number): number | null {
 
 export const GroupMessageRail = memo(function GroupMessageRail({
   rail,
+  kind = 'group',
   scrollRef,
   onSelect,
   onReaderScroll,
@@ -43,6 +45,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
   initialPreviewId = null
 }: {
   rail: GroupMessageRailState
+  kind?: MessageRailKind
   scrollRef: React.RefObject<HTMLDivElement | null>
   onSelect: (item: GroupMessageRailItem) => void
   onReaderScroll?: (delta: number) => void
@@ -60,6 +63,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
   const railRef = useRef<HTMLDivElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const panelId = useId()
+  const labels = useMessageRailLabels(kind)
 
   const { items, focusId, listMode, colorMap } = rail
   const canHoverOpenList = rail.visible && listMode && listEnabled
@@ -152,7 +156,6 @@ export const GroupMessageRail = memo(function GroupMessageRail({
   }
 
   const emptyMessageLabel = t('components.native-chat.railEmptyMessage', 'Message')
-  const listTriggerLabel = t('bots.groups.rail.openListLabel', 'Browse group messages')
 
   return (
     <>
@@ -167,7 +170,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
             ref={railRef}
             role="toolbar"
             data-group-message-rail=""
-            aria-label={t('bots.groups.rail.railLabel', 'Group messages')}
+            aria-label={labels.rail}
             aria-orientation="vertical"
             data-list-open={listOpen || undefined}
             onPointerEnter={list.pointerEnter}
@@ -242,7 +245,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
                   <button
                     type="button"
                     data-group-rail-list-trigger=""
-                    aria-label={listTriggerLabel}
+                    aria-label={labels.openList}
                     aria-expanded={listOpen}
                     aria-controls={listOpen ? panelId : undefined}
                     onPointerDown={(event) => {
@@ -263,11 +266,11 @@ export const GroupMessageRail = memo(function GroupMessageRail({
                       listOpen && 'bg-accent text-foreground opacity-100'
                     )}
                   >
-                    <ListFilter className="size-3" />
+                    <Search className="size-3" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="left" sideOffset={6}>
-                  {listTriggerLabel}
+                  {labels.openList}
                 </TooltipContent>
               </Tooltip>
             ) : null}
@@ -360,6 +363,7 @@ export const GroupMessageRail = memo(function GroupMessageRail({
 
       {listOpen && listEnabled ? (
         <GroupRailMessagePanel
+          kind={kind}
           panelRef={panelRef}
           panelId={panelId}
           items={items}

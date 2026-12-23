@@ -31,6 +31,7 @@ export function groupRailRequestBadgeLabel(
 export function GroupRailFilterChips({
   filterKey,
   totalCount,
+  showBotRequests,
   botRequestCount,
   senderFilters,
   colorMap,
@@ -38,6 +39,7 @@ export function GroupRailFilterChips({
 }: {
   filterKey: GroupRailFilterKey
   totalCount: number
+  showBotRequests: boolean
   botRequestCount: number
   senderFilters: readonly GroupRailSenderFilter[]
   colorMap: ReadonlyMap<string, GroupRailSenderColor>
@@ -67,21 +69,23 @@ export function GroupRailFilterChips({
         <span className="text-3xs text-muted-foreground tabular-nums">{totalCount}</span>
       </button>
 
-      <button
-        type="button"
-        data-group-rail-filter="bot_requests"
-        aria-pressed={filterKey === 'bot_requests'}
-        onClick={() => onSelectFilter('bot_requests')}
-        className={cn(
-          'inline-flex h-5 cursor-pointer items-center gap-1 rounded-full px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          filterKey === 'bot_requests'
-            ? 'bg-status-wash font-medium text-foreground'
-            : 'text-badge-neutral hover:bg-accent/60 hover:text-foreground'
-        )}
-      >
-        <span>{t('bots.groups.rail.filterBotRequests', 'Bot requests')}</span>
-        <span className="text-3xs text-muted-foreground tabular-nums">{botRequestCount}</span>
-      </button>
+      {showBotRequests ? (
+        <button
+          type="button"
+          data-group-rail-filter="bot_requests"
+          aria-pressed={filterKey === 'bot_requests'}
+          onClick={() => onSelectFilter('bot_requests')}
+          className={cn(
+            'inline-flex h-5 cursor-pointer items-center gap-1 rounded-full px-2 text-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            filterKey === 'bot_requests'
+              ? 'bg-status-wash font-medium text-foreground'
+              : 'text-badge-neutral hover:bg-accent/60 hover:text-foreground'
+          )}
+        >
+          <span>{t('bots.groups.rail.filterBotRequests', 'Bot requests')}</span>
+          <span className="text-3xs text-muted-foreground tabular-nums">{botRequestCount}</span>
+        </button>
+      ) : null}
 
       {senderFilters.map((sender) => {
         const key: GroupRailFilterKey = `sender:${sender.senderId}`

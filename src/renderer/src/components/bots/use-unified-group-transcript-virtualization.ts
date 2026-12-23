@@ -23,7 +23,7 @@ import {
 import { useTrackedAnchoredRunKeys } from '../people/ChatBotWorkingRunList'
 import { useMessageEdit } from '../people/message-edit'
 import { useReconciledAgentRuns } from '../people/use-reconciled-agent-runs'
-import type { VirtualizedGroupRailAdapter } from './rail/use-group-message-rail'
+import { useVirtualizedRailAdapter } from './rail/group-message-rail-virtual'
 import type { UnifiedGroupAgentRunView } from './UnifiedGroupChatParts'
 
 export function isGroupSystemOrEventMessage(message: MessageView): boolean {
@@ -190,21 +190,10 @@ export function useUnifiedGroupTranscriptVirtualization({
     }
   }, [revealMessage, transcriptControlRef, transcriptWindow.virtualized])
 
-  const virtualizedRail = useMemo<VirtualizedGroupRailAdapter | null>(
-    () =>
-      transcriptWindow.virtualized
-        ? {
-            slotIndexByMessageId,
-            getOffsetForIndex: transcriptWindow.getOffsetForIndex,
-            revealMessage
-          }
-        : null,
-    [
-      revealMessage,
-      slotIndexByMessageId,
-      transcriptWindow.getOffsetForIndex,
-      transcriptWindow.virtualized
-    ]
+  const virtualizedRail = useVirtualizedRailAdapter(
+    transcriptWindow,
+    slotIndexByMessageId,
+    revealMessage
   )
 
   return {

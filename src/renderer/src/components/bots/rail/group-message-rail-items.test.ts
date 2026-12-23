@@ -13,7 +13,11 @@ import {
 } from '../../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
 import { AccountIdSchema } from '../../../../../shared/conversations/people'
-import { extractBotGroupRailItems, extractUnifiedGroupRailItems } from './group-message-rail-items'
+import {
+  extractBotGroupRailItems,
+  extractUnifiedGroupRailItems,
+  groupRailTickCapacity
+} from './group-message-rail-items'
 
 const SHU = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const LIN = AccountIdSchema.parse('acct_22222222222222222222222222222222')
@@ -190,7 +194,8 @@ describe('extractUnifiedGroupRailItems', () => {
       group: GROUP,
       accountId: SHU,
       messages,
-      delegations
+      delegations,
+      attachmentText: () => ''
     })
 
     expect(items).toHaveLength(4)
@@ -237,6 +242,69 @@ describe('extractUnifiedGroupRailItems', () => {
       promptPreview: 'Verify release artifacts',
       replyPreview: 'All checksums verified.'
     })
+  })
+})
+
+describe('extractUnifiedGroupRailItems message coverage', () => {
+  const extract = (messages: MessageView[]) =>
+    extractUnifiedGroupRailItems({
+      group: GROUP,
+      accountId: SHU,
+      messages,
+      attachmentText: (message) => (message.metadata?.attachments ? 'Voice message' : '')
+    })
+  const botReply = (hex: string, body: string, metadata?: Record<string, unknown>): MessageView =>
+    makeMessage(hex, {
+      senderId: SHU,
+      senderKind: 'bot',
+      senderBotId: BOT_ID,
+      kind: 'bot_reply',
+      body,
+      metadata
+    })
+
+  it('names media-only messages and skips blank and deleted ones', () => {
+    const items = extract([
+      makeMessage('201', { senderId: LIN, body: '', metadata: { attachments: [{}] } }),
+      makeMessage('202', { senderId: LIN, body: '  \n ' }),
+      makeMessage('203', {
+        senderId: LIN,
+        body: 'Gone',
+        deletedAt: '2026-11-20T09:07:00.000Z'
+      }),
+      makeMessage('204', { senderId: LIN, body: 'Caption', metadata: { attachments: [{}] } })
+    ])
+    expect(items.map((item) => item.promptPreview)).toEqual(['Voice message', 'Caption'])
+  })
+
+  it('previews what a forward says, not its plain-text wrapper', () => {
+    const forwarded = { version: 1, sender_name: 'Maya', body: 'Ship it on Thursday' }
+    const [item] = extract([
+      makeMessage('211', {
+        senderId: LIN,
+        body: 'Forwarded from Maya:\nShip it on Thursday',
+        metadata: { forwarded }
+      })
+    ])
+    expect(item?.promptPreview).toBe('Ship it on Thursday')
+  })
+
+  it('pairs the first bot reply with its prompt and gives every further one its own stop', () => {
+    const prompt = makeMessage('221', { senderId: LIN, body: 'Is the build green?' })
+    const items = extract([
+      botReply('220', 'Earlier answer'),
+      prompt,
+      makeMessage('222', { senderId: MAYA, body: 'Lunch?' }),
+      botReply('223', 'All green.', { trigger_message_id: prompt.serverId }),
+      botReply('224', 'Deployed too.', { trigger_message_id: prompt.serverId })
+    ])
+    expect(items.map((item) => [item.senderName, item.promptPreview, item.replyPreview])).toEqual([
+      ['Reviewer', 'Earlier answer', undefined],
+      ['Lin', 'Is the build green?', 'All green.'],
+      ['Maya', 'Lunch?', undefined],
+      ['Reviewer', 'Deployed too.', undefined]
+    ])
+    expect(items[0]).toMatchObject({ senderId: BOT_ID, senderRole: 'bot', isSelf: false })
   })
 })
 
@@ -372,5 +440,14 @@ describe('extractBotGroupRailItems', () => {
       promptPreview: 'Please review the canary config',
       replyPreview: 'Config looks clean.'
     })
+  })
+})
+
+describe('groupRailTickCapacity', () => {
+  it('keeps the centered rail below the floating chat actions in a short pane', () => {
+    expect(groupRailTickCapacity(600)).toBe(20)
+    const short = 289
+    const railHeight = groupRailTickCapacity(short) * 11 + 24
+    expect((short - railHeight) / 2).toBeGreaterThanOrEqual(48)
   })
 })
