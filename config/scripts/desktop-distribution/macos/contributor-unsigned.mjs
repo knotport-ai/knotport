@@ -91,6 +91,22 @@ export function buildRecipe(platform, arch) {
       file: 'licenses/fonts/SymbolsNerdFontMono-OFL.txt'
     },
     {
+      source: 'src/renderer/src/assets/fonts/slop-sans/OFL.txt',
+      file: 'licenses/fonts/slop-sans/OFL.txt'
+    },
+    {
+      source: 'src/renderer/src/assets/fonts/slop-sans/EcoGPT-LICENSE.txt',
+      file: 'licenses/fonts/slop-sans/EcoGPT-LICENSE.txt'
+    },
+    {
+      source: 'src/renderer/src/assets/fonts/slop-sans/ThirdPartyNotices.txt',
+      file: 'licenses/fonts/slop-sans/ThirdPartyNotices.txt'
+    },
+    {
+      source: 'src/renderer/src/assets/fonts/inter/OFL.txt',
+      file: 'licenses/fonts/inter/OFL.txt'
+    },
+    {
       source: `node_modules/@agent-browser/cli-${target}/bin/agent-browser`,
       file: `agent-browser-${target}`
     },

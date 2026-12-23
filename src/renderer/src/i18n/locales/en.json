@@ -28249,6 +28249,13 @@
     "richMarkdown": {
       "openAnyway": "Open anyway",
       "tooLarge": "File is larger than the {{limit}} rich editing limit. Showing source mode instead."
+    },
+    "readingReview": {
+      "label": "Document view",
+      "reading": "Reading",
+      "review": "Review",
+      "active": "Possible clichés",
+      "hint": "Underlines possible clichés in English text"
     }
   },
   "editorConflicts": {
@@ -30545,6 +30552,10 @@
         "showDetails": "Show details",
         "upToDate": "Up to date",
         "updateFailed": "Update failed"
+      },
+      "credits": {
+        "title": "Credits",
+        "description": "Documents are set in Slop Sans and Inter. Cliché marking is built with DualDet-v3-9B by EcoGPT."
       }
     },
     "accounts": {

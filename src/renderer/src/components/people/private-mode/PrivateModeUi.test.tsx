@@ -507,7 +507,7 @@ describe('PrivateModeChatPane', () => {
     const row2 = container.querySelector<HTMLElement>('[data-private-message="m-2"]')
     const row3 = container.querySelector<HTMLElement>('[data-private-message="m-3"]')
     expect(row1?.className).toContain('mt-3')
-    expect(row2?.className).toContain('mt-1')
+    expect(row2?.className).toContain('-mt-0.5')
     expect(row3?.className).toContain('mt-3')
     // Sent messages keep delivery meta inline inside the bubble flex row (only 1 child in the row column).
     expect(row1?.children).toHaveLength(1)

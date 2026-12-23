@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import DOMPurify from 'dompurify'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { remarkNumericTableColumns } from '@/lib/markdown/remark-numeric-table-columns'
 import { useTranslate } from '@/i18n/use-translate'
 import { CsvViewer, ImageViewer, MediaViewer } from '@/components/editor/editor-lazy-views'
 import { hasMarkdownExtension } from '@/components/editor/markdown/link-routing/markdown-internal-links'
@@ -54,15 +55,17 @@ export function BrowserFilePreviewContent({
   }
   if (hasMarkdownExtension(name)) {
     return (
-      <div className="markdown-body scrollbar-sleek min-h-0 flex-1 overflow-auto px-6 py-5 text-sm">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          skipHtml
-          disallowedElements={['img', 'a']}
-          unwrapDisallowed
-        >
-          {content.content}
-        </ReactMarkdown>
+      <div className="reading-prose scrollbar-sleek min-h-0 flex-1 overflow-auto px-6 py-5 text-sm">
+        <div className="markdown-body mx-auto max-w-[38em]">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm, remarkNumericTableColumns]}
+            skipHtml
+            disallowedElements={['img', 'a']}
+            unwrapDisallowed
+          >
+            {content.content}
+          </ReactMarkdown>
+        </div>
       </div>
     )
   }

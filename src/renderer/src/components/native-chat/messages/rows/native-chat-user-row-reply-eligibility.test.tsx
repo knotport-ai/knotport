@@ -130,7 +130,7 @@ it('shows a dashed-ring clock beside a borderless waiting pill and transitions t
       botFollowUp: { operationId: 'original', waiting }
     })
   const view = render(correction(true), { wrapper: TooltipProvider })
-  const bubble = view.getByText(WORDS).closest('.rounded-2xl')
+  const bubble = view.getByText(WORDS).closest('.bg-chat-user-surface')
   expect(bubble?.classList.contains('native-chat-user-bubble-waiting')).toBe(true)
   expect(bubble?.classList.contains('ring-inset')).toBe(false)
   expect(bubble?.parentElement?.classList.contains('w-full')).toBe(true)
@@ -141,7 +141,7 @@ it('shows a dashed-ring clock beside a borderless waiting pill and transitions t
   expect(marker.querySelector('svg circle[stroke-dasharray]')).toBeTruthy()
   expect(marker.nextElementSibling).toBe(bubble)
   view.rerender(correction(false))
-  expect(view.getByText(WORDS).closest('.rounded-2xl')).toBe(bubble)
+  expect(view.getByText(WORDS).closest('.bg-chat-user-surface')).toBe(bubble)
   expect(bubble?.classList.contains('native-chat-user-bubble-waiting')).toBe(false)
   expect(view.queryByLabelText('Waiting to be read')).toBeNull()
   expect(view.container.querySelector('[data-native-chat-waiting-marker]')).toBeNull()

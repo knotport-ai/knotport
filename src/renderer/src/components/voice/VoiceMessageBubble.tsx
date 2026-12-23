@@ -19,6 +19,7 @@ import {
   voiceFailureTitle,
   type VoiceFailure
 } from './voice-failure'
+import { CHAT_BUBBLE_RADIUS_CLASS } from '../people/chat-bubble-shape'
 import { VoiceWaveform } from './VoiceWaveform'
 import { useVoiceMessageEntrance } from './use-voice-message-entrance'
 import './voice-message-entrance.css'
@@ -164,7 +165,8 @@ export function VoiceMessageBubble({
       data-voice-message-bubble={voice.id}
       data-voice-variant={variant}
       className={cn(
-        'flex w-[264px] max-w-full flex-col gap-1.5 rounded-2xl px-3 py-2 text-sm',
+        'flex w-[264px] max-w-full flex-col gap-1.5 px-3 py-2 text-sm',
+        CHAT_BUBBLE_RADIUS_CLASS,
         variant === 'own'
           ? 'bg-chat-user-surface text-chat-foreground-strong'
           : 'bg-chat-peer-surface text-chat-foreground',
@@ -309,11 +311,13 @@ export function VoiceMessageList({
   messageId,
   attachments,
   variant = 'peer',
+  bubbleClassName,
   firstHeader
 }: {
   messageId: string
   attachments: readonly ChatVoiceAttachment[]
   variant?: 'own' | 'peer'
+  bubbleClassName?: string
   firstHeader?: React.ReactNode
 }): React.JSX.Element | null {
   if (attachments.length === 0) {
@@ -327,6 +331,7 @@ export function VoiceMessageList({
           messageId={messageId}
           voice={voice}
           variant={variant}
+          className={bubbleClassName}
           header={index === 0 ? firstHeader : undefined}
         />
       ))}

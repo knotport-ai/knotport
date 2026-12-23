@@ -7,8 +7,8 @@ import { isKeyboardOrVirtualFocus } from '@/lib/keyboard/keyboard-input-modality
 import { PortalContainerContext, usePortalContainer } from './portal-container-context'
 
 function TooltipProvider({
-  delayDuration = 600,
-  skipDelayDuration = 0,
+  delayDuration = 400,
+  skipDelayDuration = 300,
   disableHoverableContent = true,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {

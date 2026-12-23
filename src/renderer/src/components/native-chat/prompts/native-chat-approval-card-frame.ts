@@ -5,15 +5,12 @@ import {
 } from '../pane/dock/native-chat-dock-column'
 import { cn } from '@/lib/class-names'
 import { NativeChatInSubagentSheet } from '../subagents/native-chat-subagent-sheet-context'
+import './native-chat-approval-card.css'
 
-/** Dark: lifted off the near-black pane, from host-owned tokens so plugin themes cannot hide consent. */
-export const APPROVAL_CARD_DARK_SURFACE =
-  'dark:border-foreground/10 dark:bg-[color-mix(in_srgb,var(--foreground)_4.5%,var(--card))]'
-
-/** The worker dock around its joined cards, which sits outside their SecuritySurface: the same
- *  surface from the host tokens by name, its edge drawn inside so the rows keep their place. */
-export const APPROVAL_DOCK_DARK_FRAME =
-  'dark:rounded-lg dark:bg-[color-mix(in_srgb,var(--knotport-security-foreground)_4.5%,var(--knotport-security-card))] dark:outline dark:-outline-offset-1 dark:outline-[color-mix(in_srgb,var(--knotport-security-foreground)_10%,transparent)]'
+/** The consent surface: host-owned tint and shadow, no outline (native-chat-approval-card.css).
+ *  The shadow is a utility, so it composes with the card's focus ring. */
+export const APPROVAL_SURFACE =
+  'native-chat-approval-surface native-chat-approval-ink shadow-[0_1px_1px_rgb(0_0_0/0.03),0_10px_24px_-14px_rgb(0_0_0/0.16)] dark:shadow-none'
 
 /** The approval card's wrapper classes for where it sits: the chat's own slot, a stacked card,
  *  joined inside the worker dock, which draws the frame and scrolls, or a subagent sheet's prompt
@@ -21,16 +18,13 @@ export const APPROVAL_DOCK_DARK_FRAME =
 export function approvalCardFrameClasses({
   stacked,
   joined,
-  quiet,
   inSheet = false
 }: {
   stacked: boolean
   joined: boolean
-  quiet: boolean
   inSheet?: boolean
 }): { outer: string; gutter: string; column: string; card: string } {
   const fill = !stacked && 'h-full min-h-0 max-h-full'
-  const surface = cn('rounded-lg border border-border bg-card', APPROVAL_CARD_DARK_SURFACE)
   return {
     outer: joined ? '' : stacked ? 'bg-chat-pane' : 'min-h-0 shrink overflow-hidden bg-chat-pane',
     gutter: cn(
@@ -42,10 +36,8 @@ export function approvalCardFrameClasses({
     card: cn(
       'flex min-h-0 w-full flex-1 flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
       joined
-        ? 'gap-2 px-4 py-3 focus-visible:ring-inset'
-        : quiet
-          ? cn(surface, 'gap-1.5 px-2.5 pt-1.5 pb-2')
-          : cn(surface, 'gap-2 px-4 py-3 shadow-xs')
+        ? 'native-chat-approval-ink gap-2 px-4 py-3 focus-visible:ring-inset'
+        : cn(APPROVAL_SURFACE, 'gap-2 p-2.5')
     )
   }
 }

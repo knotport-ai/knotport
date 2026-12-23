@@ -1,0 +1,97 @@
+/* Long-form reading type: Slop Sans (Inter Regular outlines) for body text, Inter for every other
+   weight, italics and table digits, and the system fonts for Chinese, Japanese and Korean. */
+@font-face {
+  font-family: 'Knotport Prose';
+  src: url('./fonts/slop-sans/SlopSans.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Inter's cv05, cv08 and cv02 match Slop Sans's l, I and 4. They stay in the font face: set on a
+   container, cv08 also recenters PingFang's commas and full stops. */
+@font-face {
+  font-family: 'Knotport Prose';
+  src: url('./fonts/inter/InterVariable.woff2') format('woff2');
+  font-weight: 401 900;
+  font-style: normal;
+  font-display: swap;
+  font-feature-settings: 'cv05', 'cv08', 'cv02';
+}
+
+@font-face {
+  font-family: 'Knotport Prose';
+  src: url('./fonts/inter/InterVariable-Italic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  font-feature-settings: 'cv05', 'cv08', 'cv02';
+}
+
+/* Slop Sans has no tabular digits. */
+@font-face {
+  font-family: 'Knotport Prose Tabular';
+  src: url('./fonts/inter/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  font-feature-settings: 'tnum', 'cv05', 'cv08', 'cv02';
+}
+
+@font-palette-values --prose-squiggle-light {
+  font-family: 'Knotport Prose';
+  override-colors: 0 #e5484d;
+}
+
+@font-palette-values --prose-squiggle-dark {
+  font-family: 'Knotport Prose';
+  override-colors: 0 #ff6b70;
+}
+
+.reading-prose {
+  --markdown-reading-measure-em: 38;
+  --prose-cjk-fonts:
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans CJK SC', var(--font-sans);
+  font-family: 'Knotport Prose', var(--prose-cjk-fonts);
+  font-feature-settings: 'calt' 0;
+  font-palette: --prose-squiggle-light;
+  font-synthesis: none;
+  line-height: 1.72;
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+}
+
+.dark .reading-prose {
+  font-palette: --prose-squiggle-dark;
+}
+
+/* Review: the font underlines possible clichés itself; no text is read or sent anywhere. */
+.reading-prose[data-review='on'] {
+  font-feature-settings: 'calt' 1;
+}
+
+.reading-prose :is(pre, code, kbd, samp, .katex, .mermaid-block, button, input, textarea) {
+  font-feature-settings: normal;
+  text-autospace: no-autospace;
+  text-spacing-trim: normal;
+}
+
+.reading-prose :is(button, input, textarea) {
+  font-family: var(--font-sans);
+}
+
+.reading-prose .markdown-body :is(th, td)[style*='text-align: right'] {
+  font-family: 'Knotport Prose Tabular', var(--prose-cjk-fonts);
+}
+
+/* A shared doc renders through CommentMarkdown, whose table card and tight sizes suit comments. */
+.reading-prose .markdown-body[data-markdown-variant='document'] {
+  max-width: calc(var(--markdown-reading-measure-em) * 1em);
+  margin-inline: auto;
+}
+
+.reading-prose .markdown-body[data-markdown-variant='document'] :has(> table) {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}

@@ -52,11 +52,9 @@ export function ChatDateDivider({
     <div
       role="separator"
       data-chat-date-divider=""
-      className="my-4 flex items-center gap-3 first:mt-0.5"
+      className="mt-6 mb-4 flex justify-center first:mt-0.5"
     >
-      <div className="h-px flex-1 bg-border/60" />
       <span className="shrink-0 text-2xs font-medium text-muted-foreground">{label}</span>
-      <div className="h-px flex-1 bg-border/60" />
     </div>
   )
 }

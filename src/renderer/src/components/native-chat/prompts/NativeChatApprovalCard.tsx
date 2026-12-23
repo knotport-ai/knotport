@@ -131,7 +131,7 @@ export function NativeChatApprovalCard({
     approval.detail
   ])
   const escape = onCancel ?? (isSubmitting ? undefined : onCollapse)
-  const frame = useApprovalCardFrameClasses({ stacked, joined, quiet })
+  const frame = useApprovalCardFrameClasses({ stacked, joined })
 
   const renderOption = (
     opt: ChatApproval['options'][number],
@@ -355,7 +355,7 @@ export function NativeChatApprovalCard({
                         data-native-chat-approval-detail="true"
                         data-native-chat-code-content
                         className={cn(
-                          'whitespace-pre-wrap break-words font-mono text-chat-code text-chat-code-foreground',
+                          'native-chat-approval-preview whitespace-pre-wrap break-words font-mono text-chat-code text-chat-code-foreground',
                           !quietDetailOpen && 'line-clamp-3'
                         )}
                       >
@@ -365,7 +365,7 @@ export function NativeChatApprovalCard({
                         <div
                           ref={quietOtherArgumentsRef}
                           className={cn(
-                            'break-words font-mono text-chat-code',
+                            'native-chat-approval-preview break-words font-mono text-chat-code',
                             !quietDetailOpen && 'line-clamp-2'
                           )}
                         >

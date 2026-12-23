@@ -200,6 +200,7 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
               latest={slot.message.clientId === latestMessageKey}
               isOwn={slot.isOwn}
               showHeader={slot.showHeader}
+              continuesGroup={slot.continuesGroup}
               person={botMeta ? { name: botMeta.botName, face: person.face } : person}
               senderBadge={botMeta?.senderBadge ?? null}
               customAvatar={botMeta?.customAvatar}

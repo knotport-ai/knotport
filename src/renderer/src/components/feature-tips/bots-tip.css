@@ -15,8 +15,8 @@
 }
 [data-feature-tip='bots'] .bt-pg-el {
   transition:
-    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 240ms var(--ease-out-strong),
+    transform 240ms var(--ease-out-strong);
 }
 [data-feature-tip='bots'] .bt-pg-el[data-step='1'] {
   transition-delay: 40ms;
@@ -45,7 +45,7 @@
 [data-feature-tip='bots'] .bt-visual-stack > .bt-layer {
   position: absolute;
   inset: 0;
-  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 240ms var(--ease-out-strong);
 }
 [data-feature-tip='bots'] .bt-visual-stack > .bt-layer:not(.bt-cur) {
   opacity: 0;
@@ -241,8 +241,8 @@
 [data-feature-tip='bots'] .bt-in,
 [data-feature-tip='bots'] .bt-grow {
   transition:
-    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 400ms var(--ease-out-strong),
+    transform 400ms var(--ease-out-strong);
 }
 [data-feature-tip='bots'] .bt-in:not([data-on]) {
   opacity: 0;
@@ -253,7 +253,7 @@
   display: grid;
   grid-template-rows: 1fr;
   transition:
-    grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    grid-template-rows 450ms var(--ease-out-strong),
     opacity 400ms ease-out,
     transform 400ms ease-out;
 }
@@ -957,7 +957,7 @@
   left: 14px;
   right: 14px;
   padding-top: 8px;
-  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 500ms var(--ease-out-strong);
 }
 [data-feature-tip='bots'] .bt-vh3 {
   margin: 0 0 6px;
@@ -1083,7 +1083,7 @@
   left: 0;
   top: 0;
   transition:
-    transform 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 800ms var(--ease-out-strong),
     opacity 300ms;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));

@@ -23,7 +23,7 @@
 
 [data-sidebar-content-viewport]::view-transition-group(*) {
   animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-timing-function: var(--ease-out-strong);
 }
 
 [data-sidebar-content-viewport]::view-transition-old(root) {
@@ -41,11 +41,11 @@
 
 /* The list has only one snapshot when Workspaces folds. Move it with its header as it clips. */
 [data-sidebar-content-viewport]::view-transition-old(sidebar-fold-workspaces-list):only-child {
-  animation: sidebar-workspaces-fold 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sidebar-workspaces-fold 180ms var(--ease-out-strong) both;
 }
 
 [data-sidebar-content-viewport]::view-transition-new(sidebar-fold-workspaces-list):only-child {
-  animation: sidebar-workspaces-unfold 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sidebar-workspaces-unfold 180ms var(--ease-out-strong) both;
 }
 
 @keyframes sidebar-workspaces-fold {

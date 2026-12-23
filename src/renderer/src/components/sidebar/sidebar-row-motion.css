@@ -1,0 +1,44 @@
+/* The highlight that travels to a newly selected row. It lives only for the trip: at rest the row
+   paints its own wash, so folding, sorting and resizing never leave a highlight behind. */
+.sidebar-active-glide {
+  position: absolute;
+  z-index: -1;
+  margin: 0;
+  pointer-events: none;
+}
+
+[data-sidebar-glide-target] {
+  background: none !important;
+}
+
+/* Hover answers at once and lets go slowly, so sweeping down a list does not flicker. */
+[data-sidebar-interactive-row],
+.worktree-sidebar-card-hover {
+  transition:
+    background-color 160ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    scale var(--dur-press) var(--ease-out);
+}
+
+[data-sidebar-interactive-row]:hover,
+.worktree-sidebar-card-hover:hover {
+  transition-duration: 0ms, 200ms, var(--dur-press);
+}
+
+[data-sidebar-interactive-row][data-sidebar-pressed],
+[data-worktree-card-surface][data-sidebar-pressed] {
+  scale: 0.985;
+}
+
+/* Only a name that does not fit fades. The focus ring sits outside the text, where a mask would cut it. */
+.sidebar-name-fade[data-overflow]:not(:focus-visible) {
+  text-overflow: clip;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sidebar-interactive-row][data-sidebar-pressed],
+  [data-worktree-card-surface][data-sidebar-pressed] {
+    scale: none;
+  }
+}

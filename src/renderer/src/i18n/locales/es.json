@@ -1729,6 +1729,10 @@
         "title": "Canal",
         "switch": "Cambiar",
         "unvetted": "Las versiones sin verificar pueden fallar; puedes volver a una versión anterior."
+      },
+      "credits": {
+        "title": "Créditos",
+        "description": "Los documentos usan Slop Sans e Inter. La detección de clichés está creada con DualDet-v3-9B de EcoGPT."
       }
     },
     "integrations": {
@@ -24508,6 +24512,13 @@
         "refreshFile": "actualizar archivo",
         "revertFile": "revertir archivo"
       }
+    },
+    "readingReview": {
+      "label": "Vista del documento",
+      "reading": "Lectura",
+      "review": "Revisión",
+      "active": "Posibles clichés",
+      "hint": "Subraya posibles clichés en textos en inglés"
     }
   },
   "accounts": {

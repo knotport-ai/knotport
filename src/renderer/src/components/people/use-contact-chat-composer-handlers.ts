@@ -15,6 +15,7 @@ import {
   type ChatDocuments
 } from '../conversations/files/use-chat-documents'
 import { useChatComposerImages } from './composer/use-chat-composer-images'
+import { captureSendOrigin } from './message-motion/send-origin'
 import type {
   ClientMessageId,
   MessageMentionView,
@@ -156,6 +157,11 @@ export function useContactChatComposerHandlers({
       botMentions.consumeMentionsForSend(trimmed)
     const combinedMetadata = enrichSendMetadata(
       buildMessageAttachmentsMetadata(stagedImages, sendMetadata)
+    )
+    captureSendOrigin(
+      input,
+      trimmed,
+      !combinedMetadata && !mentionsToSend?.length && documents.files.length === 0
     )
     followLatest()
     drafts.delete(chatKey)

@@ -12,6 +12,7 @@ import { useAppStore } from '@/store'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import { isContactPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { SidebarRowName } from '../sidebar/SidebarRowName'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import { formatSingleLineSidebarPreview } from '../bots/BotRowActivityLine'
@@ -189,7 +190,7 @@ export function PersonSidebarRow({
       />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span
+          <SidebarRowName
             className={cn(
               'min-w-0 truncate text-[13px] leading-5',
               hasUnread
@@ -202,7 +203,7 @@ export function PersonSidebarRow({
             {displayName}
             {/* Offline presence stays quiet visually while still announced to screen readers. */}
             {presence && !online ? <span className="sr-only">, {presence.text}</span> : null}
-          </span>
+          </SidebarRowName>
           <OnlinePresenceDot online={online} tooltip />
         </span>
         {pinned ? <SidebarPinnedIndicator /> : null}

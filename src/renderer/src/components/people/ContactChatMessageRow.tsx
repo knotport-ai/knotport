@@ -43,6 +43,8 @@ import { PeerMessageText } from './PeerMessageText'
 import type { ContactView } from './people-view-model'
 import type { MentionLabelHint } from './message-mention-segments'
 import { PersonAvatar } from './PersonAvatar'
+import { ChatTextBubble } from './ChatTextBubble'
+import { CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS, chatBubbleShapeClass } from './chat-bubble-shape'
 import { sameMessageRowProps } from './contact-chat-message-row-props'
 import { useMessageCopy } from './use-message-copy'
 
@@ -64,6 +66,7 @@ function ContactChatMessageRowView({
   isOwn,
   isGroup = false,
   showHeader,
+  continuesGroup = false,
   person,
   senderBadge,
   customAvatar,
@@ -88,6 +91,8 @@ function ContactChatMessageRowView({
   isOwn: boolean
   isGroup?: boolean
   showHeader: boolean
+  /** The next message is this author's too, so the two bubbles stack as one run. */
+  continuesGroup?: boolean
   person: Pick<ContactView, 'name' | 'face'>
   /** Optional subtle tag next to sender name (e.g. "Bot" or owner label in groups). */
   senderBadge?: string | null
@@ -128,9 +133,16 @@ function ContactChatMessageRowView({
         }
       }
     : {}
+  const bubbleShape = chatBubbleShapeClass(isOwn ? 'own' : 'peer', {
+    startsGroup: showHeader,
+    continuesGroup
+  })
   const rowProps = { ...selectionProps, 'data-message-transcript-tail': latest ? '' : undefined }
   const forwarded = parseForwardedMessage(message.body, message.metadata)
   const quote = extractMessageQuote(message.metadata)
+  const quoteHeader = quote ? (
+    <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
+  ) : undefined
   const imageAttachments = extractMessageImageAttachments(message.metadata)
   const voiceAttachments = extractVoiceAttachments(message.metadata)
   const documents = <ChatMessageDocuments message={message} disabled={selectionMode} />
@@ -184,7 +196,7 @@ function ContactChatMessageRowView({
           'group/msg',
           CHAT_MESSAGE_ROW_CLASS,
           MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
-          showHeader ? 'mt-4 first:mt-0' : 'mt-1',
+          showHeader ? 'mt-4 first:mt-0' : CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS,
           selectionMode && 'cursor-pointer select-none',
           highlighted && !selectionMode
             ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
@@ -215,7 +227,10 @@ function ContactChatMessageRowView({
                 ) : null}
               </div>
             ) : null}
-            <div className="flex max-w-full min-w-0 flex-col items-start gap-1.5">
+            <div
+              data-message-content=""
+              className="flex max-w-full min-w-0 flex-col items-start gap-1.5"
+            >
               {imageAttachments.length > 0 ? (
                 <ChatMessageAttachments attachments={imageAttachments} align="left" />
               ) : null}
@@ -223,12 +238,9 @@ function ContactChatMessageRowView({
               <VoiceMessageList
                 messageId={message.clientId}
                 attachments={voiceAttachments}
+                bubbleClassName={bubbleShape}
                 variant="peer"
-                firstHeader={
-                  quote && !hasBody ? (
-                    <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
-                  ) : undefined
-                }
+                firstHeader={hasBody ? undefined : quoteHeader}
               />
               {forwarded ? (
                 <ForwardedMessageCard
@@ -240,10 +252,10 @@ function ContactChatMessageRowView({
               ) : hasBody ? (
                 <PeerMessageText
                   message={message}
-                  quote={quote}
+                  shape={bubbleShape}
+                  quoteHeader={quoteHeader}
                   virtualized={virtualized}
                   renderBody={renderBody}
-                  onJumpToMessage={onJumpToMessage}
                 />
               ) : null}
               {cardMeta}
@@ -300,7 +312,7 @@ function ContactChatMessageRowView({
         'group/msg flex items-start',
         MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
         selectionMode ? 'cursor-pointer justify-between gap-2.5 select-none' : 'flex-col items-end',
-        showHeader ? 'mt-4 first:mt-0' : 'mt-1',
+        showHeader ? 'mt-4 first:mt-0' : CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS,
         highlighted && !selectionMode
           ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
           : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
@@ -334,12 +346,9 @@ function ContactChatMessageRowView({
             <VoiceMessageList
               messageId={message.clientId}
               attachments={voiceAttachments}
+              bubbleClassName={bubbleShape}
               variant="own"
-              firstHeader={
-                quote && !hasBody ? (
-                  <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
-                ) : undefined
-              }
+              firstHeader={hasBody ? undefined : quoteHeader}
             />
             {forwarded ? (
               <ForwardedMessageCard
@@ -349,14 +358,12 @@ function ContactChatMessageRowView({
                 renderNote={renderBody}
               />
             ) : hasBody ? (
-              <div className="min-w-0 max-w-full select-text rounded-2xl bg-chat-user-surface px-3.5 py-2 text-sm leading-[1.45] whitespace-pre-wrap break-words text-chat-foreground-strong">
-                {quote ? (
-                  <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} />
-                ) : null}
+              <ChatTextBubble side="own" shape={bubbleShape}>
+                {quoteHeader}
                 <MessageTextWithMeta message={message} isOwn>
                   {renderBody(message.body)}
                 </MessageTextWithMeta>
-              </div>
+              </ChatTextBubble>
             ) : null}
             {cardMeta}
           </div>

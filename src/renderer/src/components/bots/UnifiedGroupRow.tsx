@@ -21,6 +21,7 @@ import {
   SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME
 } from '@/components/sidebar/sidebar-row-picture'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
+import { SidebarRowName } from '../sidebar/SidebarRowName'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   isBotInviteRequestMessage,
@@ -231,7 +232,7 @@ export function UnifiedGroupRow({
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span
+                  <SidebarRowName
                     className={cn(
                       'min-w-0 flex-1 truncate text-[13px] leading-snug',
                       group.unreadCount > 0
@@ -244,7 +245,7 @@ export function UnifiedGroupRow({
                     )}
                   >
                     {group.title}
-                  </span>
+                  </SidebarRowName>
                   {pinned ? <SidebarPinnedIndicator /> : null}
                   {isClosed ? (
                     <span

@@ -52,7 +52,7 @@ export function CliSetupTipDialog({
         showCloseButton={!skillTerminalOpen}
       >
         <div
-          className={`scrollbar-sleek flex min-h-0 min-w-0 flex-1 flex-col justify-between overflow-y-auto px-8 py-9 transition-[flex-basis] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:shrink-0 ${
+          className={`scrollbar-sleek flex min-h-0 min-w-0 flex-1 flex-col justify-between overflow-y-auto px-8 py-9 transition-[flex-basis] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none md:shrink-0 ${
             skillTerminalOpen ? 'basis-auto md:basis-full' : 'basis-auto md:basis-[47.5%]'
           }`}
         >
@@ -125,14 +125,14 @@ export function CliSetupTipDialog({
           </DialogFooter>
         </div>
         <div
-          className={`min-h-0 min-w-0 shrink-0 overflow-hidden transition-[flex-basis,max-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`min-h-0 min-w-0 shrink-0 overflow-hidden transition-[flex-basis,max-height] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none ${
             skillTerminalOpen
               ? 'pointer-events-none max-h-0 basis-0 md:max-h-none md:basis-0'
               : 'max-h-[40rem] basis-auto md:basis-[52.5%]'
           }`}
         >
           <div
-            className={`h-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:w-[29.4rem] ${
+            className={`h-full transition-[transform,opacity] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none md:w-[29.4rem] ${
               skillTerminalOpen ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'
             }`}
           >

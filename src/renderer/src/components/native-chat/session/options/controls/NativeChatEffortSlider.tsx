@@ -139,7 +139,7 @@ export function NativeChatEffortSlider({
         style={indicatorStyle}
         className={cn(
           'pointer-events-none absolute inset-y-0.5 left-0 rounded-[5px] bg-background shadow-xs inset-ring-1 inset-ring-foreground/10 dark:bg-accent/80',
-          'transition-[transform,width] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+          'transition-[transform,width] duration-150 ease-(--ease-out-strong) motion-reduce:transition-none',
           activeIndex < 0 && 'invisible'
         )}
       />

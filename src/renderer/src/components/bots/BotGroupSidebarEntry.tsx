@@ -10,6 +10,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
+import { SidebarRowName } from '../sidebar/SidebarRowName'
 import { BotChatGroupActivity, useChatGroupActivityLabel } from './BotChatGroupActivity'
 import { useTranslate } from '@/i18n/use-translate'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
@@ -316,7 +317,7 @@ export function BotGroupRoomRow({
           onBeginEditingConsumed={() => setBeginRename(false)}
         />
       ) : (
-        <span
+        <SidebarRowName
           className={cn(
             'min-w-0 flex-1 truncate',
             active
@@ -327,7 +328,7 @@ export function BotGroupRoomRow({
           )}
         >
           {title}
-        </span>
+        </SidebarRowName>
       )}
       {attentionLabel && !renaming ? (
         <BotChatGroupActivity activity={activity} label={attentionLabel} />

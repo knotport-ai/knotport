@@ -895,6 +895,13 @@
         "refreshFile": "dosyayı yenile",
         "revertFile": "dosyayı geri al"
       }
+    },
+    "readingReview": {
+      "label": "Belge görünümü",
+      "reading": "Okuma",
+      "review": "İnceleme",
+      "active": "Olası klişeler",
+      "hint": "İngilizce metindeki olası klişelerin altını çizer"
     }
   },
   "githubChecks": {
@@ -2476,6 +2483,10 @@
         "title": "Kanal",
         "switch": "Geç",
         "unvetted": "Doğrulanmamış sürümler çalışmayabilir; eski sürümlere dönmek mümkündür."
+      },
+      "credits": {
+        "title": "Katkılar",
+        "description": "Belgeler Slop Sans ve Inter ile dizilir. Klişe işaretleme, EcoGPT'nin DualDet-v3-9B modeliyle oluşturulmuştur."
       }
     },
     "integrations": {

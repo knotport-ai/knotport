@@ -12,7 +12,7 @@ import { WorktreeCardTitleStatusProvider } from './worktree-card-title-status'
 import { WORKTREE_CARD_SURFACE_LEFT_INSET } from '../../worktree-list/rows/indentation'
 
 /** Shape, inset and transitions every sidebar card row shares; inactive rows add `worktree-sidebar-card-hover`.
- *  Only opacity fades: hover and active paint snap with the agent row and host pill, so two cards never look selected (#49241). */
+ *  sidebar-row-motion.css adds the hover, press and selection motion; active paint itself snaps, so two cards never look selected (#49241). */
 export const WORKTREE_CARD_SURFACE_CLASS_NAME =
   'relative ml-1 cursor-pointer overflow-hidden rounded-lg border border-transparent pr-1.5 outline-none select-none transition-opacity duration-200'
 

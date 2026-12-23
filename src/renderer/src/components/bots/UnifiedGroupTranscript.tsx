@@ -1,4 +1,5 @@
 import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
+import { useTranscriptMessageMotion } from '../people/message-motion/use-transcript-message-motion'
 import { Loader2 } from 'lucide-react'
 import { useImperativeHandle, useMemo, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -182,6 +183,22 @@ export function UnifiedGroupTranscript({
     virt.cancelReveal
   )
   useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
+  const motionMessages = useMemo(
+    () =>
+      virt.visibleMessages.map((message) => ({
+        id: message.clientId,
+        createdAt: message.createdAt,
+        body: message.body,
+        isOwn: message.senderKind !== 'bot' && message.senderId === accountId
+      })),
+    [accountId, virt.visibleMessages]
+  )
+  useTranscriptMessageMotion({
+    scrollRef,
+    followingRef: stickToBottomRef,
+    messages: motionMessages,
+    threadKey: virt.resolvedResetKey
+  })
   const rail = useGroupMessageRail({
     scrollRef,
     items: railItems,

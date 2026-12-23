@@ -217,6 +217,13 @@
     "count": 1
   },
   {
+    "filePath": "src/renderer/src/components/settings/updates/ThirdPartyCreditsRow.tsx",
+    "kind": "jsx-text",
+    "text": "EcoGPT",
+    "dynamic": false,
+    "count": 1
+  },
+  {
     "filePath": "src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-header-items.tsx",
     "kind": "jsx-attribute:label",
     "text": "sidebar",

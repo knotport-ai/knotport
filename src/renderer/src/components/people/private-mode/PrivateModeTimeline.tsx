@@ -25,6 +25,8 @@ import {
 import type { MentionLabelHint } from '../message-mention-segments'
 import type { ContactView } from '../people-view-model'
 import { PersonAvatar } from '../PersonAvatar'
+import { CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS } from '../chat-bubble-shape'
+import { samePrivateAuthor, usePrivateMessageMotion } from './use-private-message-motion'
 import { PrivateBotMessageRow } from './PrivateBotMessageRow'
 import {
   PrivateFileAttachmentCard,
@@ -131,7 +133,10 @@ export function PrivateModeTimeline({
   const trackedAnchorKeys = useTrackedAnchoredRunKeys(resolvedResetKey, byTriggerMessageKey)
   const lastMsg = orderedMessages.at(-1) ?? null
   const latestMessageBotId = lastMsg ? resolvePrivateBotReplyBotId(lastMsg) : null
-  const follow = useScrollFollow({ scrollRef, threadKey: resolvedResetKey })
+  const followingRef = useRef(true)
+  const follow = useScrollFollow({ scrollRef, followingRef, threadKey: resolvedResetKey })
+  const motion = { scrollRef, followingRef, threadKey: resolvedResetKey }
+  usePrivateMessageMotion({ ...motion, messages: orderedMessages })
   useImperativeHandle(followLatestRef, () => follow.resume, [follow.resume])
 
   return (
@@ -161,6 +166,8 @@ export function PrivateModeTimeline({
             const isOutgoingHuman = !isBot && msg.direction === 'outgoing'
             const prev = index > 0 ? orderedMessages[index - 1] : null
             const prevIsBot = prev ? prev.senderKind === 'bot' || Boolean(prev.botMeta) : false
+            const next = orderedMessages[index + 1]
+            const continuesGroup = next !== undefined && samePrivateAuthor(msg, next)
             const quote = resolvePrivateMessageQuote(
               messageById,
               msg.replyToMessageId,
@@ -213,6 +220,7 @@ export function PrivateModeTimeline({
                     localEndpointId={localEndpointId}
                     ownBots={ownBots}
                     showHeader={showHeader}
+                    continuesGroup={continuesGroup}
                     quote={quote}
                     isHighlighted={isHighlighted}
                     anchoredDiscussion={anchoredDiscussion}
@@ -252,7 +260,7 @@ export function PrivateModeTimeline({
                       selectionMode
                         ? 'cursor-pointer justify-between gap-2.5 select-none'
                         : 'flex-col items-end',
-                      samePrevOutgoing ? 'mt-1' : 'mt-3 first:mt-0',
+                      samePrevOutgoing ? CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS : 'mt-3 first:mt-0',
                       isHighlighted
                         ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
                         : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
@@ -275,6 +283,8 @@ export function PrivateModeTimeline({
                         <PrivateHumanMessageBubble
                           msg={msg}
                           isOwn
+                          startsGroup={!samePrevOutgoing}
+                          continuesGroup={continuesGroup}
                           voiceAttachment={voiceAttachment}
                           forwarded={forwarded}
                           quote={quote}
@@ -321,7 +331,7 @@ export function PrivateModeTimeline({
                   className={cn(
                     'group/msg flex items-start gap-2.5',
                     MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
-                    samePrevPeer ? 'mt-1' : 'mt-3 first:mt-0',
+                    samePrevPeer ? CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS : 'mt-3 first:mt-0',
                     selectionMode && 'cursor-pointer select-none',
                     isHighlighted
                       ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
@@ -344,6 +354,8 @@ export function PrivateModeTimeline({
                       <PrivateHumanMessageBubble
                         msg={msg}
                         isOwn={false}
+                        startsGroup={!samePrevPeer}
+                        continuesGroup={continuesGroup}
                         voiceAttachment={voiceAttachment}
                         forwarded={forwarded}
                         quote={quote}

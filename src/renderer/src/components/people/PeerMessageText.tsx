@@ -1,51 +1,56 @@
 import { cn } from '@/lib/class-names'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
-import { MessageQuoteHeader } from '../conversations/message-actions/ConversationQuotePreviewBar'
-import type { MessageQuoteReference } from '../conversations/message-actions/message-quote-model'
 import { COMPACT_CHAT_MARKDOWN_CLASS } from '../forward-message/compact-chat-markdown'
 import { NativeChatMarkdown } from '../native-chat/markdown/NativeChatMarkdown'
 import {
   NativeChatCodeBlock,
   NativeChatDeferredCodeBlock
 } from '../native-chat/markdown/code/NativeChatCodeBlock'
+import { ChatTextBubble } from './ChatTextBubble'
 import { MessageTextWithMeta } from './ContactChatMessageMeta'
 
 /** The text bubble of someone else's message: Markdown from a bot, plain text from a person. */
 export function PeerMessageText({
   message,
-  quote,
+  shape,
+  quoteHeader,
   virtualized,
-  renderBody,
-  onJumpToMessage
+  renderBody
 }: {
   message: MessageView
-  quote: MessageQuoteReference | null
+  /** Corner classes for the bubble's place in its author's run. */
+  shape: string
+  quoteHeader?: React.ReactNode
   virtualized: boolean
   renderBody: (text: string) => React.ReactNode
-  onJumpToMessage?: (messageId: string) => void
 }): React.JSX.Element {
-  const fromBot = message.senderKind === 'bot'
+  if (message.senderKind !== 'bot') {
+    return (
+      <ChatTextBubble side="peer" shape={shape}>
+        {quoteHeader}
+        <MessageTextWithMeta message={message} isOwn={false}>
+          {renderBody(message.body)}
+        </MessageTextWithMeta>
+      </ChatTextBubble>
+    )
+  }
   return (
     <div
-      data-bot-markdown-body={fromBot ? '' : undefined}
+      data-bot-markdown-body=""
       className={cn(
-        'min-w-0 max-w-full select-text rounded-2xl bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground',
-        !fromBot && 'whitespace-pre-wrap'
+        'min-w-0 max-w-full select-text bg-chat-peer-surface px-3.5 py-2 text-sm leading-[1.45] break-words text-chat-foreground',
+        shape
       )}
     >
-      {quote ? <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} /> : null}
+      {quoteHeader}
       <MessageTextWithMeta message={message} isOwn={false}>
-        {fromBot ? (
-          <NativeChatMarkdown
-            content={message.body}
-            variant="document"
-            renderCodeBlock={virtualized ? NativeChatCodeBlock : NativeChatDeferredCodeBlock}
-            linkifyFilePaths
-            className={COMPACT_CHAT_MARKDOWN_CLASS}
-          />
-        ) : (
-          renderBody(message.body)
-        )}
+        <NativeChatMarkdown
+          content={message.body}
+          variant="document"
+          renderCodeBlock={virtualized ? NativeChatCodeBlock : NativeChatDeferredCodeBlock}
+          linkifyFilePaths
+          className={COMPACT_CHAT_MARKDOWN_CLASS}
+        />
       </MessageTextWithMeta>
     </div>
   )

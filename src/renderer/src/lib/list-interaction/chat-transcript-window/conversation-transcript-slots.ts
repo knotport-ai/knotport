@@ -5,19 +5,18 @@ import {
 } from '../../../../../shared/conversations/chat-attachments'
 import { chatDocumentAttachments } from '../../../../../shared/conversations/chat-document-attachments'
 import type { MessageView } from '../../../../../shared/conversations/chat-view'
-import { extractDiscussionThreadId } from '../../../../../shared/conversations/message-thread'
 import { terminalDisplayWidth } from '../../../../../shared/terminal/display-width/terminal-display-width'
 import { extractMessageQuote } from '../../../components/conversations/message-actions/message-quote-model'
 import { chatCalendarDayKey } from '../../../components/people/chat-date-divider'
+import { continuesMessageGroup, startsMessageGroup } from './message-grouping'
 
 export const CONVERSATION_VIRTUALIZE_MIN_ROWS = 150
 
-const GROUP_WINDOW_MS = 3 * 60_000
-const DATE_DIVIDER_ESTIMATE_PX = 40
+const DATE_DIVIDER_ESTIMATE_PX = 56
 const ANCHORED_RUNS_ESTIMATE_PX = 56
 const BOTTOM_RUNS_ESTIMATE_PX = 56
-// Row margin and padding around the bubble; only peer rows draw a name line above it.
-const ROW_BASE_PX = 8
+// Row margin and padding around the bubble (a follower's margin is negative); only peer rows draw a name line above it.
+const ROW_BASE_PX = 2
 const OWN_HEADER_ROW_BASE_PX = 20
 const PEER_HEADER_ROW_BASE_PX = 40
 const COLUMNS_PER_LINE = 74
@@ -25,7 +24,7 @@ const LINE_HEIGHT_PX = 21
 // The time and receipt take their own line once the text needs its width, or has no bubble at all.
 const CORNER_META_PX = 16
 const CORNER_META_COLUMNS = 14
-const ROW_MIN_PX = 40
+const ROW_MIN_PX = 38
 const ROW_MAX_PX = 1600
 const SINGLE_IMAGE_MAX_WIDTH = 320
 const SINGLE_IMAGE_MAX_HEIGHT = 260
@@ -43,6 +42,7 @@ export type ConversationTranscriptSlot =
       message: MessageView
       messageIndex: number
       showHeader: boolean
+      continuesGroup: boolean
       isOwn: boolean
       isBot: boolean
       isSystem: boolean
@@ -215,21 +215,9 @@ export function buildConversationTranscriptSlots({
     const isSystem = isSystemMessage(message)
     const isBot = !isSystem && message.senderKind === 'bot'
     const isOwn = !isSystem && !isBot && message.senderId === accountId
-    let showHeader = false
-    if (!isSystem) {
-      const prevWasSameAuthor =
-        prev !== null &&
-        !isSystemMessage(prev) &&
-        // A discussion's card names no sender, so the next message has to.
-        extractDiscussionThreadId(prev.metadata) === null &&
-        prev.senderKind === message.senderKind &&
-        (isBot ? prev.senderBotId === message.senderBotId : prev.senderId === message.senderId)
-      const prevMs = prev ? Date.parse(prev.createdAt) : Number.NaN
-      const currMs = Date.parse(message.createdAt)
-      const closeInTime =
-        Number.isFinite(prevMs) && Number.isFinite(currMs) && currMs - prevMs < GROUP_WINDOW_MS
-      showHeader = showDateDivider || !prevWasSameAuthor || !closeInTime
-    }
+    const showHeader = !isSystem && startsMessageGroup(prev, message, isSystemMessage)
+    const continuesGroup =
+      !isSystem && continuesMessageGroup(message, messages[index + 1], isSystemMessage)
 
     const msgSlotIndex = slots.length
     slotIndexByMessageId.set(message.clientId, msgSlotIndex)
@@ -242,6 +230,7 @@ export function buildConversationTranscriptSlots({
       message,
       messageIndex: index,
       showHeader,
+      continuesGroup,
       isOwn,
       isBot,
       isSystem,

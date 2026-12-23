@@ -31,6 +31,10 @@ import {
 } from './ChatBotWorkingRunList'
 import { ContactChatDelegationRow } from './ContactChatDelegationRow'
 import { ContactChatMessageRow } from './ContactChatMessageRow'
+import {
+  continuesMessageGroup,
+  startsMessageGroup
+} from '@/lib/list-interaction/chat-transcript-window/message-grouping'
 import { useStableRowHandlers } from './use-stable-row-handlers'
 import {
   isDirectSystemNotice,
@@ -76,7 +80,6 @@ export function useDirectChatReconciledAgentRuns(args: {
   )
 }
 
-const GROUP_WINDOW_MS = 3 * 60_000
 const EMPTY_ACTIVE_RUNS: readonly ActiveAgentRunView[] = []
 
 function resolveDirectBotReplyBotId(message: MessageView): string | null {
@@ -298,16 +301,7 @@ export function ContactChatTranscriptMessages({
 
         const isBot = message.senderKind === 'bot'
         const isOwn = !isBot && message.senderId === accountId
-        const sameSender =
-          prev !== null &&
-          !isDirectSystemNotice(prev) &&
-          prev.senderKind === message.senderKind &&
-          (isBot ? prev.senderBotId === message.senderBotId : prev.senderId === message.senderId)
-        const prevMs = prev ? Date.parse(prev.createdAt) : Number.NaN
-        const currMs = Date.parse(message.createdAt)
-        const closeInTime =
-          Number.isFinite(prevMs) && Number.isFinite(currMs) && currMs - prevMs < GROUP_WINDOW_MS
-        const showHeader = showDateDivider || !sameSender || !closeInTime
+        const showHeader = startsMessageGroup(prev, message, isDirectSystemNotice)
         const botMeta = isBot
           ? resolveDirectBotMessageMeta({ message, conversation, ownBots, accountId, person, t })
           : null
@@ -339,6 +333,11 @@ export function ContactChatTranscriptMessages({
                 latest={message.clientId === latestMessageKey}
                 isOwn={isOwn}
                 showHeader={showHeader}
+                continuesGroup={continuesMessageGroup(
+                  message,
+                  visibleMessages[index + 1],
+                  isDirectSystemNotice
+                )}
                 person={botMeta ? { name: botMeta.botName, face: person.face } : person}
                 senderBadge={botMeta?.senderBadge ?? null}
                 customAvatar={botMeta?.customAvatar}

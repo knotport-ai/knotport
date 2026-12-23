@@ -14,6 +14,7 @@ import {
   NATIVE_CHAT_TURN_STATUS_COPY
 } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
+import { NativeChatStatusLabel } from './NativeChatStatusLabel'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -172,7 +173,7 @@ export function NativeChatWorkingStatus({
     <>
       {identity}
       {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
-      <span>{label}</span>
+      <NativeChatStatusLabel label={label} duration={duration} settled={!active} />
       {trimmedStep ? (
         <>
           <span aria-hidden className="text-chat-foreground-faint">

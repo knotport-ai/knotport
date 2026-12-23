@@ -108,12 +108,12 @@ describe('chat-transcript-window slot model and height estimates', () => {
 
   it('estimates own and peer rows close to their rendered height', () => {
     const line = makeMessage(1, { body: 'Verified the latest build.' })
-    // One 14px line: 4px margin + 4px row padding + 16px bubble padding + 20.3px text.
+    // One 14px line: -2px margin + 4px row padding + 16px bubble padding + 20.3px text.
     expect(
-      Math.abs(estimateConversationMessageHeight(line, false, false, true) - 44)
-    ).toBeLessThanOrEqual(4)
+      Math.abs(estimateConversationMessageHeight(line, false, false, true) - 38.3)
+    ).toBeLessThanOrEqual(1)
     expect(estimateConversationMessageHeight(line, true, false, true)).toBe(57)
-    expect(estimateConversationMessageHeight(line, false)).toBe(45)
+    expect(estimateConversationMessageHeight(line, false)).toBe(39)
     expect(estimateConversationMessageHeight(line, true)).toBe(77)
   })
 

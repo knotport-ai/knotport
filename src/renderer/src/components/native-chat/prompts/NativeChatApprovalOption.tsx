@@ -37,15 +37,15 @@ export function NativeChatApprovalOption({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
-        quiet ? 'h-6 px-2.5 text-xs font-medium' : 'px-4 py-1.5 text-sm font-semibold',
+        'rounded-[6px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+        quiet
+          ? cn('h-6.5 text-xs font-medium', primary ? 'px-3' : 'px-2.5')
+          : 'px-4 py-1.5 text-sm font-semibold',
         primary
           ? 'bg-primary text-primary-foreground hover:bg-primary/90'
           : ghost
             ? 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            : quiet
-              ? 'bg-chat-foreground/5 text-chat-foreground hover:bg-chat-foreground/10'
-              : 'border border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground'
+            : 'bg-foreground/5 text-foreground hover:bg-foreground/10'
       )}
     >
       {sending || enterHint ? (

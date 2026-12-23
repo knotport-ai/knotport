@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as PopoverPrimitive from 'radix-ui/popover'
 import { cva } from 'class-variance-authority'
 
+import { POP_OVERLAY_MOTION_CLASS } from './overlay-motion'
 import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { getWheelScrollDeltaY } from '@/lib/wheel-scroll-delta'
@@ -40,12 +41,11 @@ const popoverToneVariants = cva('', {
       // A downward sheet over the People list needs elevation even when dark menus have no shadow.
       requests:
         'knotport-popover-glass scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
-      activity:
-        'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[side=right]:slide-in-from-left-1 data-[state=open]:zoom-in-[0.98] data-[state=closed]:zoom-out-[0.98] motion-reduce:animate-none motion-reduce:transition-none',
+      activity: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground',
       // A compact panel opened from a rail button over live content: Activity's motion, its own elevation in both
       // themes, and one step off the dark canvas (dark glass can resolve to the canvas color itself).
       'rail-panel':
-        'knotport-popover-glass scrollbar-sleek overflow-y-auto overscroll-contain rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[side=right]:slide-in-from-left-1 data-[state=open]:zoom-in-[0.98] data-[state=closed]:zoom-out-[0.98] motion-reduce:animate-none motion-reduce:transition-none dark:bg-surface-peek dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]'
+        'knotport-popover-glass scrollbar-sleek overflow-y-auto overscroll-contain rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:bg-surface-peek dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]'
     }
   }
 })
@@ -209,7 +209,8 @@ function PopoverContent({
               sideOffset={sideOffset}
               // Match dropdown surface/border/shadow tokens so popovers remain distinct from the dark canvas.
               className={cn(
-                'z-[60] outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+                'z-[60] origin-(--radix-popover-content-transform-origin) outline-none',
+                POP_OVERLAY_MOTION_CLASS,
                 popoverToneVariants({ tone }),
                 wheelScroll && 'popover-wheel-scroll',
                 className

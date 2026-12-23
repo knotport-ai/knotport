@@ -152,9 +152,9 @@ describe('message time and receipt', () => {
   it('keeps the hover actions out of the bubble and free of the time and receipt', () => {
     const placements = [
       { isOwn: true, showHeader: true, at: 'bottom-full' },
-      { isOwn: true, showHeader: false, at: '-top-4' },
+      { isOwn: true, showHeader: false, at: '-top-2.5' },
       { isOwn: false, showHeader: true, at: '-top-0.5' },
-      { isOwn: false, showHeader: false, at: '-top-4' }
+      { isOwn: false, showHeader: false, at: '-top-2.5' }
     ]
     for (const { at, ...options } of placements) {
       const { row, meta, bar } = renderRow(message(), options)
@@ -163,6 +163,19 @@ describe('message time and receipt', () => {
       expect(bar?.querySelector('time, [data-receipt-state]')).toBeNull()
       expect(bar?.contains(meta)).toBe(false)
       expect(row.querySelector('[data-message-text]')?.parentElement?.contains(bar)).toBe(false)
+      cleanup()
+    }
+  })
+
+  it('keeps the time inside a stacked bubble whose corners tighten', () => {
+    const own = renderRow(message(), { showHeader: false })
+    const ownBubble = own.row.querySelector<HTMLElement>('[data-chat-bubble="own"]')
+    expect(ownBubble?.contains(own.meta)).toBe(true)
+    expect(ownBubble?.classList.contains('rounded-tr-[6px]')).toBe(true)
+    cleanup()
+    for (const senderKind of ['person', 'bot'] as const) {
+      const { meta } = renderRow(message({ senderKind }), { isOwn: false, showHeader: false })
+      expect(meta.closest('[class*="rounded-tl-[6px]"]')).not.toBeNull()
       cleanup()
     }
   })

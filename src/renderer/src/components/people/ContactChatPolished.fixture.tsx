@@ -20,6 +20,7 @@ import {
 } from '../native-chat/composer/editor/NativeChatComposerCard'
 import { chatCalendarDayKey, ChatDateDivider } from './chat-date-divider'
 import { ContactChatMessageRow } from './ContactChatMessageRow'
+import { continuesMessageGroup } from '@/lib/list-interaction/chat-transcript-window/message-grouping'
 import { ContactChatEmptyState } from './ContactChatEmptyState'
 import { OnlinePresenceDot, PersonAvatar } from './PersonAvatar'
 
@@ -136,6 +137,11 @@ function PolishedDirectChatFixture(): React.JSX.Element {
                   message={message}
                   isOwn={message.senderId === ME}
                   showHeader={showHeader}
+                  continuesGroup={continuesMessageGroup(
+                    message,
+                    SEEDED_MESSAGES[index + 1],
+                    () => false
+                  )}
                   person={PEER}
                   onRetry={noop}
                   onDiscard={noop}

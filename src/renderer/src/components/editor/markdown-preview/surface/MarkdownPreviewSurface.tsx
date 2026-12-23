@@ -25,6 +25,11 @@ import { MarkdownTableOfContentsPanel } from '../../markdown/navigation/Markdown
 import { MarkdownPreviewBody } from '../render-tree/MarkdownPreviewBody'
 import { MarkdownPreviewReviewToolbar } from '../review/MarkdownPreviewReviewToolbar'
 import { MarkdownPreviewSearchBar } from '../search/MarkdownPreviewSearchBar'
+import {
+  readingReviewAttribute,
+  useReadingReviewMode
+} from '@/components/reading-prose/reading-review-mode'
+import { ReadingReviewToggle } from '@/components/reading-prose/ReadingReviewToggle'
 import type { MarkdownPreviewFoundation } from './use-markdown-preview-foundation'
 import type { MarkdownPreviewReviewActions } from '../review/use-markdown-preview-review-actions'
 import type { MarkdownPreviewViewport } from '../viewport/use-markdown-preview-viewport'
@@ -57,6 +62,7 @@ export function MarkdownPreviewSurface({
   onCloseTableOfContents?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const readingReviewMode = useReadingReviewMode()
   const {
     isSearchOpen,
     canShowReviewTools,
@@ -144,7 +150,8 @@ export function MarkdownPreviewSurface({
           overflowAnchor: largePreview ? 'none' : undefined
         }}
         // Why: blocks get annotation controls exactly when review tools show and a comment owner exists.
-        className={`markdown-preview h-full min-h-0 overflow-auto scrollbar-editor ${isDark ? 'markdown-dark' : 'markdown-light'}${canShowReviewTools && foundation.commentOwner ? ' has-markdown-review-rail' : ''}`}
+        data-review={readingReviewAttribute(readingReviewMode)}
+        className={`markdown-preview reading-prose h-full min-h-0 overflow-auto scrollbar-editor ${isDark ? 'markdown-dark' : 'markdown-light'}${canShowReviewTools && foundation.commentOwner ? ' has-markdown-review-rail' : ''}`}
       >
         {isSearchOpen ? (
           <MarkdownPreviewSearchBar
@@ -155,15 +162,18 @@ export function MarkdownPreviewSurface({
             viewport={viewport}
           />
         ) : null}
-        {canShowReviewTools ? (
-          <div inert={documentState.refreshing || undefined}>
-            <MarkdownPreviewReviewToolbar
-              foundation={foundation}
-              reviewActions={reviewActions}
-              filePath={filePath}
-            />
-          </div>
-        ) : null}
+        <div className="markdown-preview-toolbar">
+          <ReadingReviewToggle />
+          {canShowReviewTools ? (
+            <div className="ml-auto" inert={documentState.refreshing || undefined}>
+              <MarkdownPreviewReviewToolbar
+                foundation={foundation}
+                reviewActions={reviewActions}
+                filePath={filePath}
+              />
+            </div>
+          ) : null}
+        </div>
         {/* Why: OS page translation can replace react-owned text nodes and crash reconciliation. */}
         <div
           ref={setBodyContainerRef}
