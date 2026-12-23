@@ -30,7 +30,8 @@ export function conversationUnreadTargets(
     const conversation = snapshot.conversationsByPeer[personId]
     const count = normalizeUnreadCount(conversation?.unreadCount ?? 0)
     if (conversation && count > 0) {
-      const key = `person:${conversation.id}`
+      // Not a person workspace key: only this list's identity for a contact's conversation.
+      const key = `contact:${conversation.id}`
       targets.set(key, { kind: 'person', key, count, accountId, personId })
     }
   }
