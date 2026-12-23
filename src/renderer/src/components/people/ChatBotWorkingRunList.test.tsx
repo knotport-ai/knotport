@@ -147,11 +147,13 @@ describe('Anchored Working row order across Unified Group and Private Mode', () 
     const msg1 = makeGroupMsg('1101', {
       serverSeq: 1,
       body: '@Remember anything hi',
+      mentions: [{ kind: 'bot', botId: BOT_A, label: 'Remember anything' }],
       createdAt: '2026-12-08T18:01:00.000Z'
     })
     const msg2 = makeGroupMsg('1102', {
       serverSeq: 2,
       body: '@nextknotport hiqeq',
+      mentions: [{ kind: 'bot', botId: BOT_B, label: 'nextknotport' }],
       createdAt: '2026-12-08T18:01:02.000Z'
     })
     const run1 = {

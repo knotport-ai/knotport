@@ -1,4 +1,5 @@
 import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
+import { useBurstMotionMessages } from '../people/burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from '../people/message-motion/use-transcript-message-motion'
 import { Loader2 } from 'lucide-react'
 import { useImperativeHandle, useMemo, useRef } from 'react'
@@ -33,7 +34,10 @@ import { GroupMessageRail } from './rail/GroupMessageRail'
 import { useGroupMessageRail } from './rail/use-group-message-rail'
 import type { UnifiedGroupAgentRunView } from './UnifiedGroupChatParts'
 import { UnifiedGroupVirtualizedList } from './UnifiedGroupVirtualizedList'
-import { useUnifiedGroupTranscriptVirtualization } from './use-unified-group-transcript-virtualization'
+import {
+  isGroupSystemOrEventMessage,
+  useUnifiedGroupTranscriptVirtualization
+} from './use-unified-group-transcript-virtualization'
 
 const NO_ENDED_RUNS: readonly EndedAgentRunView[] = []
 const NOOP = (): void => {}
@@ -183,15 +187,10 @@ export function UnifiedGroupTranscript({
     virt.cancelReveal
   )
   useImperativeHandle(followLatestRef, () => follow.resumeAfterCommit, [follow.resumeAfterCommit])
-  const motionMessages = useMemo(
-    () =>
-      virt.visibleMessages.map((message) => ({
-        id: message.clientId,
-        createdAt: message.createdAt,
-        body: message.body,
-        isOwn: message.senderKind !== 'bot' && message.senderId === accountId
-      })),
-    [accountId, virt.visibleMessages]
+  const motionMessages = useBurstMotionMessages(
+    virt.visibleMessages,
+    accountId,
+    isGroupSystemOrEventMessage
   )
   useTranscriptMessageMotion({
     scrollRef,

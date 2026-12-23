@@ -80,7 +80,7 @@ function openChat(
         chat.send({
           conversationId: CONV_ID,
           clientId,
-          text: `@${botId} say hello`,
+          text: `@${botId} say hello.`,
           mentions: [{ kind: 'bot', botId }]
         })
       ).resolves.toMatchObject({ ok: true })
@@ -343,7 +343,7 @@ it('executes a peer mention confined on the owner host and publishes the shared 
     ben.chat.send({
       conversationId: CONV_ID,
       clientId,
-      text: `@${ava.botId} help Ben`,
+      text: `@${ava.botId} help Ben.`,
       mentions: [{ kind: 'bot', botId: ava.botId }]
     })
   ).resolves.toMatchObject({ ok: true })

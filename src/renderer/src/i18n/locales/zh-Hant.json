@@ -31417,7 +31417,9 @@
         "sendEdited": "傳送編輯後的內容",
         "cancelEdit": "取消",
         "keepPrivate": "保密"
-      }
+      },
+      "showBurst": "展開 {{count}} 則訊息",
+      "foldBurst": "收合 {{count}} 則訊息"
     },
     "error": {
       "off": "請先登入 Knotport。",

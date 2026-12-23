@@ -21,7 +21,13 @@ export type ChatLine = [
 
 export const messageIdAt = (sequence: number) => makeServerMessage(sequence, AVA, '').id
 
-export function makeDirectChat(lines: readonly ChatLine[]) {
+const FIRST_SENT_AT = Date.parse('2026-12-22T10:00:00.000Z')
+
+/** Lines are sent a minute apart unless `secondsApart` makes them one quick run of messages. */
+export function makeDirectChat(
+  lines: readonly ChatLine[],
+  { secondsApart = 60 }: { secondsApart?: number } = {}
+) {
   const store = new ChatStore(AVA, ':memory:')
   const conversation: ConversationSnapshot = {
     ...makeConversation({ latestSeq: Math.max(0, ...lines.map(([sequence]) => sequence)) }),
@@ -31,7 +37,7 @@ export function makeDirectChat(lines: readonly ChatLine[]) {
   const add = (added: readonly ChatLine[]): void => {
     const messages = added.map(([sequence, sender, body, metadata]): MessageSnapshot => ({
       ...makeServerMessage(sequence, sender, body),
-      created_at: '2026-12-22T10:00:00.000000Z',
+      created_at: new Date(FIRST_SENT_AT + sequence * secondsApart * 1_000).toISOString(),
       ...(metadata ? { metadata } : {})
     }))
     store.applyHistoryPage(CONV_ID, messages, false, null)

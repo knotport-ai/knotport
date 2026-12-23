@@ -29468,7 +29468,9 @@
         "sendEdited": "Send edited text",
         "cancelEdit": "Cancel",
         "keepPrivate": "Keep private"
-      }
+      },
+      "showBurst": "Show {{count}} messages",
+      "foldBurst": "Fold {{count}} messages"
     },
     "error": {
       "cantAccept": "This request can no longer be accepted.",

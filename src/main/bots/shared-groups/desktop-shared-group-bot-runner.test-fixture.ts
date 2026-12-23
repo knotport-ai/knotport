@@ -10,6 +10,7 @@ import {
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { ChatServiceAgentRunBridge } from '../../people/chat/chat-service-agent-runs'
 import type { ChatService } from '../../people/chat/chat-service'
+import { ConversationChangeFeed } from '../../people/chat/conversation-change-feed'
 import type { WithSyncAuth } from '../../people/people-service'
 
 const OWNER_ID = AccountIdSchema.parse('acct_11111111111111111111111111111111')
@@ -91,8 +92,10 @@ function makeFakeChat(options?: { deviceId?: string | null }): {
     groups: [],
     revision: 1
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the runner calls only the chat methods stubbed here.
   const chat = {
     agentRuns,
+    conversationChanges: new ConversationChangeFeed(),
     snapshot: () => snapshot,
     history: vi.fn(async () => ({
       ok: true as const,

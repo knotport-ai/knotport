@@ -15,6 +15,8 @@ import { LEASE_HEARTBEAT_MS, STEP_HEARTBEAT_MIN_INTERVAL_MS } from './shared-gro
 import { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
 import { runClaimedBotTurn, type ActiveClaimedRunHandle } from './shared-group-bot-claimed-run'
 import { createSharedBotTurnCallbacks } from './shared-group-bot-turn-callbacks'
+import { TriggerBurstHolds } from './trigger-burst-hold'
+import { settleCoveredClaimedRun } from './trigger-burst-run'
 import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
 import { isDiscussionRun } from '../discussions/discussion-claimed-run'
 import { settleFailedDiscussionRun } from '../discussions/discussion-settlement'
@@ -48,9 +50,13 @@ function isSkippableClaimError(error: unknown): boolean {
 export class SharedGroupBotRunner {
   private readonly activeRuns = new Map<string, ActiveClaimedRunHandle>()
   private readonly projector: SharedGroupBotItemProjector | null
+  private readonly triggerBursts: TriggerBurstHolds | null
   private disposed = false
 
   constructor(private readonly deps: SharedGroupBotRunnerDeps) {
+    this.triggerBursts = deps.triggerBursts
+      ? new TriggerBurstHolds(deps.triggerBursts, deps.now)
+      : null
     this.projector = deps.botItems ? new SharedGroupBotItemProjector(deps.botItems) : null
   }
 
@@ -63,7 +69,7 @@ export class SharedGroupBotRunner {
       if (active) {
         active.requeued = true
       }
-      return this.tryClaimAndRun(event.run.run_id, event.run.bot_id)
+      return this.tryClaimAndRun(event.run.run_id, event.run.bot_id, true)
     }
     if (event.kind === 'agent_run.canceled') {
       return this.cancelActiveRun(event.canceled.run_id)
@@ -85,7 +91,7 @@ export class SharedGroupBotRunner {
       }
       for (const run of res.value) {
         if (this.findLocalBot(run.bot_id) && !this.activeRuns.has(run.run_id)) {
-          void this.tryClaimAndRun(run.run_id, run.bot_id)
+          void this.tryClaimAndRun(run.run_id, run.bot_id, false)
         }
       }
     } catch (error) {
@@ -128,6 +134,7 @@ export class SharedGroupBotRunner {
 
   dispose(): void {
     this.disposed = true
+    this.triggerBursts?.dispose()
     for (const active of this.activeRuns.values()) {
       active.canceled = true
       active.heartbeat?.stop()
@@ -155,7 +162,7 @@ export class SharedGroupBotRunner {
     return created
   }
 
-  private async tryClaimAndRun(runId: string, botId: BotId): Promise<void> {
+  private async tryClaimAndRun(runId: string, botId: BotId, live: boolean): Promise<void> {
     const bot = this.findLocalBot(botId)
     const deviceId = this.deps.getDeviceId()
     if (this.disposed || this.activeRuns.has(runId) || !bot || !deviceId) {
@@ -187,10 +194,22 @@ export class SharedGroupBotRunner {
       claimed = claimRes.value
       active.delegationId = claimed.delegation_id ?? null
       active.discussion = isDiscussionRun(claimed)
+      const request = (await this.triggerBursts?.wait(claimed, {
+        live,
+        signal: active.controller.signal
+      })) ?? { kind: 'run' }
+      if (request.kind === 'aborted' || this.disposed || active.canceled) {
+        return
+      }
+      if (request.kind === 'covered') {
+        await settleCoveredClaimedRun(this.deps, claimed)
+        return
+      }
       await runClaimedBotTurn({
         active,
         bot,
         claimed,
+        throughSequence: request.throughSequence,
         deps: this.deps,
         projector: this.projector,
         isActive: () => !this.disposed && !active.canceled,
@@ -223,7 +242,7 @@ export class SharedGroupBotRunner {
     // A discussion's reports and turns about the same message share one run ID, so the next one can
     // be queued before this one is out of hand.
     if (active.requeued && active.discussion) {
-      await this.tryClaimAndRun(runId, botId)
+      await this.tryClaimAndRun(runId, botId, live)
     }
   }
 }

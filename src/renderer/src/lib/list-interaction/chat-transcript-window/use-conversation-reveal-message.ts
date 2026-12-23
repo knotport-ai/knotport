@@ -136,7 +136,12 @@ export function useConversationRevealMessage({
 
         // Rows are keyed by client ID, while a mobile quote or discussion points at the server ID.
         const slot = stateRef.current.slots[slotIndex]
-        const rowId = slot?.kind === 'message' ? slot.message.clientId : messageId
+        const rowId =
+          slot?.kind === 'message'
+            ? (slot.parts?.find(
+                (part) => part.serverId === messageId || part.clientId === messageId
+              )?.clientId ?? slot.message.clientId)
+            : messageId
         if (highlight) {
           stateRef.current.onHighlightMessage?.(rowId)
         }

@@ -5,24 +5,28 @@ import type { Bot } from '../../../shared/bot-types'
 import type {
   BotId,
   ConversationId,
+  MessageView,
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
-import {
-  extractMessageThread,
-  extractMessageThreadId
-} from '../../../shared/conversations/message-thread'
+import { extractMessageThread } from '../../../shared/conversations/message-thread'
+import { burstSpan, projectBurstGroups } from '../../../shared/conversations/burst-group'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { ChatService } from '../../people/chat/chat-service'
-import { historyMessageText } from './conversation-history-text'
+import { burstAround, messagesInThread, readHistoryTurns } from './burst-history'
 import { DelegationItemBridge } from './delegation-item-bridge'
+import { desktopHistoryReader } from './desktop-trigger-bursts'
 import type {
   SharedGroupBotItemsPort,
   SharedGroupItemConversationKind
 } from './shared-group-bot-item-projector'
 import type { SharedConversationContextSnapshot } from './shared-group-bot-runner-types'
-import type { CoMentionedBot, PermittedPeerBotSummary } from './shared-group-bot-turn-prompt'
+import {
+  SHARED_CONVERSATION_CONTEXT_MAX_MESSAGES,
+  type CoMentionedBot,
+  type PermittedPeerBotSummary
+} from './shared-group-bot-turn-prompt'
 import { rememberPeopleBotSession } from './people-owner-turn-context'
-import { locateTrigger, readNewestAsTrigger, type ReadHistoryPage } from './trigger-history-page'
+import { locateTrigger, readNewestAsTrigger, readOlderUntil } from './trigger-history-page'
 
 export function createDesktopBotSessionBindings(
   chat: ChatService,
@@ -192,11 +196,15 @@ export function listPermittedPeerBotsInConversation(args: {
   return result
 }
 
+const HISTORY_TURNS = 12
+
 export async function readDesktopConversationContext(args: {
   chat: ChatService
   conversationId: ConversationId
   triggerMessageId: ServerMessageId | null
   triggerSequence?: number
+  /** The last message of the request, when it went on after the trigger. */
+  throughSequence?: number
   selfBotId?: BotId
   resolveAccountName?: (accountId: AccountId) => string | null
 }): Promise<SharedConversationContextSnapshot> {
@@ -208,15 +216,17 @@ export async function readDesktopConversationContext(args: {
     !group && snap.status === 'ready'
       ? Object.values(snap.conversationsByPeer).find((c) => c?.id === conversationId)
       : undefined
-  const readPage: ReadHistoryPage = async (options) => {
-    const page = group
-      ? await chat.groups.groupHistory(conversationId, options)
-      : await chat.history(conversationId, options)
-    return page.ok ? page.value : null
-  }
-  const { trigger, messages } = triggerMessageId
-    ? await locateTrigger(chat, readPage, triggerMessageId, args.triggerSequence)
+  const readPage = desktopHistoryReader(chat, conversationId)
+  const located = triggerMessageId
+    ? await locateTrigger(
+        chat,
+        readPage,
+        triggerMessageId,
+        args.triggerSequence,
+        args.throughSequence
+      )
     : await readNewestAsTrigger(readPage)
+  const { trigger } = located
   const triggerSenderAccountId =
     triggerMessageId &&
     trigger?.conversationId === conversationId &&
@@ -233,19 +243,21 @@ export async function readDesktopConversationContext(args: {
       triggerThread.id
     )
   }
-  const anchorId = triggerThread?.anchorMessageId ?? null
-  // Unsent drafts and whatever was sent after the trigger are no part of what it asked about.
-  const triggerSequence = trigger?.serverSeq ?? 0
-  const sentMessages = messages.filter(
-    (m) => m.serverSeq !== null && m.serverSeq <= triggerSequence && !m.deletedAt
+  // Unsent drafts and whatever was sent after the request are no part of what it asked about.
+  const lastSequence = Math.max(trigger?.serverSeq ?? 0, args.throughSequence ?? 0)
+  const scoped = (page: readonly MessageView[]): MessageView[] =>
+    messagesInThread(
+      page.filter((m) => m.serverSeq !== null && m.serverSeq <= lastSequence && !m.deletedAt),
+      triggerThread
+    )
+  const scopedMessages = scoped(
+    await readOlderUntil(
+      readPage,
+      located,
+      (page) => projectBurstGroups(scoped(page)).length > SHARED_CONVERSATION_CONTEXT_MAX_MESSAGES
+    )
   )
-  const scopedMessages = triggerThread
-    ? sentMessages.filter(
-        (m) =>
-          extractMessageThreadId(m.metadata) === triggerThread.id ||
-          (anchorId !== null && (m.clientId === anchorId || m.serverId === anchorId))
-      )
-    : sentMessages.filter((m) => extractMessageThreadId(m.metadata) === null)
+  const burst = trigger && triggerSenderAccountId ? burstAround(scopedMessages, trigger) : null
   const peerBots = listPermittedPeerBotsInConversation({
     chat,
     conversationId,
@@ -269,14 +281,10 @@ export async function readDesktopConversationContext(args: {
     triggerText: trigger?.body ?? '',
     ...(triggerSenderAccountId ? { triggerSenderAccountId } : {}),
     triggerThread,
-    recentMessages: scopedMessages.slice(-12).map((m) => ({
-      sequence: m.serverSeq,
-      senderId: m.senderId,
-      senderName: m.senderKind === 'bot' ? (m.senderBotId ?? 'Bot') : m.senderId,
-      senderKind: m.senderKind === 'bot' ? 'bot' : m.senderKind === 'system' ? 'system' : 'person',
-      body: historyMessageText(m),
-      createdAt: m.createdAt
-    })),
+    ...(burst
+      ? { triggerBurst: { text: burst.text, count: burst.parts.length, span: burstSpan(burst) } }
+      : {}),
+    recentMessages: readHistoryTurns(scopedMessages, HISTORY_TURNS),
     ...(peerBots.length > 0 ? { peerBots } : {}),
     ...(coMentionedBots.length > 0 ? { coMentionedBots } : {})
   }

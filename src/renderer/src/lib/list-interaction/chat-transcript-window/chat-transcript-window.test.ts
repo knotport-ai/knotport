@@ -72,6 +72,69 @@ describe('chat-transcript-window slot model and height estimates', () => {
     expect(slotIndexByMessageId.get(m2.clientId)).toBe(4)
   })
 
+  describe('short messages sent in a row', () => {
+    const at = (seq: number, second: number, overrides: Partial<MessageView> = {}): MessageView =>
+      makeMessage(seq, {
+        senderId: PEER,
+        createdAt: new Date(Date.UTC(2026, 11, 8, 12, 0, second)).toISOString(),
+        ...overrides
+      })
+    const build = (messages: readonly MessageView[], tracked: readonly string[] = []) =>
+      buildConversationTranscriptSlots({
+        messages,
+        accountId: ME,
+        isSystemMessage: (message) => message.senderKind === 'system',
+        trackedAnchorKeys: new Set(tracked),
+        hasBottomRuns: false
+      })
+    const partsOf = ({ slots }: ReturnType<typeof build>) =>
+      slots.flatMap((slot) => (slot.kind === 'message' ? [slot.parts?.length ?? null] : []))
+
+    it('share one slot that every one of them can be found by', () => {
+      const messages = [at(1, 0), at(2, 4), at(3, 9), at(4, 14, { senderId: ME })]
+      const built = build(messages)
+      expect(partsOf(built)).toEqual([3, 1])
+      expect(messages.map(({ clientId }) => built.slotIndexByMessageId.get(clientId))).toEqual([
+        1, 1, 1, 2
+      ])
+    })
+
+    it('keep the key of the first message, so its row stays mounted as more arrive', () => {
+      const messages = [at(1, 0), at(2, 4), at(3, 9)]
+      const keys = [1, 2, 3].map((count) => build(messages.slice(0, count)).slots.at(-1)?.key)
+      expect(new Set(keys)).toEqual(new Set([`msg:${messages[0]!.clientId}`]))
+    })
+
+    it('stay apart from a long text, a Bot, a notice and a deleted message', () => {
+      const built = build([
+        at(1, 0),
+        at(2, 2, { body: 'long '.repeat(30) }),
+        at(3, 4, { senderKind: 'bot' }),
+        at(4, 6),
+        at(5, 8, { senderKind: 'system' }),
+        at(6, 10),
+        at(7, 12, { deletedAt: '2026-12-08T12:00:20Z', body: '' }),
+        at(8, 14)
+      ])
+      expect(partsOf(built)).toEqual([1, null, null, 1, null, 1, null, 1])
+    })
+
+    it('put the progress of a Bot any of them called below the last one', () => {
+      const messages = [at(1, 0), at(2, 4), at(3, 9)]
+      const { slots } = build(messages, [messages[1]!.clientId])
+      expect(slots.map(({ kind }) => kind)).toEqual(['date-divider', 'message', 'anchored-runs'])
+      expect(slots[2]).toMatchObject({ triggerMessage: messages[1], triggerMessageIndex: 2 })
+    })
+
+    it('are estimated at the height of one bubble from three messages on', () => {
+      const messages = [at(1, 0), at(2, 4), at(3, 9)]
+      const height = (count: number) =>
+        build(messages.slice(0, count)).slots.at(-1)!.estimatedHeight
+      expect(height(2)).toBeGreaterThan(height(1))
+      expect(height(3)).toBe(height(1))
+    })
+  })
+
   it('estimates larger heights for code, mermaid, quote, and image attachments', () => {
     const plain = makeMessage(1, { body: 'Short note' })
     const code = makeMessage(2, {

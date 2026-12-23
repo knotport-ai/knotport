@@ -31765,7 +31765,9 @@
         "sendEdited": "Enviar texto editado",
         "cancelEdit": "Cancelar",
         "keepPrivate": "Manter privado"
-      }
+      },
+      "showBurst": "Mostrar {{count}} mensagens",
+      "foldBurst": "Recolher {{count}} mensagens"
     },
     "error": {
       "off": "Entre no Knotport para fazer isso.",

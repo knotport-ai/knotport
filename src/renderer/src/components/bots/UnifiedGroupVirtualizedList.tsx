@@ -17,6 +17,7 @@ import { delegationItemNumbers } from '../conversations/delegation-item-numbers'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
+import { MessageBurst } from '../people/burst/MessageBurst'
 import { ChatDateDivider } from '../people/chat-date-divider'
 import { resolveAnchoredAdjacentBotReply } from '../people/ChatBotWorkingRow'
 import { GroupDiscussionRow } from '../people/delegations/GroupDiscussionRow'
@@ -219,14 +220,16 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
           ...(personFace.kind === 'generated' ? { seed: personFace.seed } : { url: personFace.src })
         }
     const ownerBadge = isBot ? formatBotOwnerBadge({ isOwnOwner: isOwnBot, ownerName, t }) : null
-    return (
+    const lastPart = (slot.parts?.length ?? 1) - 1
+    const renderRow = (part: MessageView, index: number): React.JSX.Element => (
       <ContactChatMessageRow
-        message={message}
-        latest={message.clientId === latestMessageKey}
+        key={part.clientId}
+        message={part}
+        latest={part.clientId === latestMessageKey}
         isOwn={slot.isOwn}
         isGroup
-        showHeader={slot.showHeader}
-        continuesGroup={slot.continuesGroup}
+        showHeader={slot.showHeader && index === 0}
+        continuesGroup={index < lastPart || slot.continuesGroup}
         person={{ name: senderName, face: personFace }}
         senderBadge={
           ownerBadge && message.state === 'local'
@@ -250,10 +253,10 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
         senderAvatarDescriptor={senderAvatarDescriptor}
         forwardAvatarDirectory={forwardAvatarDirectory}
         mentionHints={mentionHints}
-        highlighted={highlightedMessageId === message.clientId}
-        anchoredDiscussion={anchoredDiscussionsByMessageId?.get(message.clientId) ?? null}
+        highlighted={highlightedMessageId === part.clientId}
+        anchoredDiscussion={anchoredDiscussionsByMessageId?.get(part.clientId) ?? null}
         selectionMode={selectionMode}
-        selected={Boolean(selectedIds?.has(message.clientId))}
+        selected={Boolean(selectedIds?.has(part.clientId))}
         virtualized={virtualized}
         onToggleSelect={rowHandlers.onToggleSelect}
         onJumpToMessage={rowHandlers.onJumpToMessage}
@@ -263,6 +266,23 @@ export const UnifiedGroupVirtualizedList = memo(function UnifiedGroupVirtualized
         onDiscard={rowHandlers.onDiscard}
         onReply={rowHandlers.onReply}
       />
+    )
+    return slot.parts ? (
+      <MessageBurst
+        parts={slot.parts}
+        isOwn={slot.isOwn}
+        showHeader={slot.showHeader}
+        continuesGroup={slot.continuesGroup}
+        person={{ name: senderName, face: personFace }}
+        mentionHints={mentionHints}
+        latestMessageKey={latestMessageKey}
+        highlightedMessageId={highlightedMessageId}
+        selectionMode={selectionMode}
+        keepOpen={slot.parts.some((part) => anchoredDiscussionsByMessageId?.has(part.clientId))}
+        renderRow={renderRow}
+      />
+    ) : (
+      renderRow(message, 0)
     )
   }
 

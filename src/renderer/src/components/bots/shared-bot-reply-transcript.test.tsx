@@ -19,7 +19,7 @@ import {
   LIN,
   SHU
 } from './unified-group-mention-fixtures'
-import { ContactChatTranscriptMessages } from '../people/ContactChatBotStatus'
+import { ContactChatTranscriptMessages } from '../people/ContactChatTranscriptMessages'
 import type { ContactView } from '../people/people-view-model'
 import { useConversationDelegations } from '../conversations/use-conversation-delegations'
 

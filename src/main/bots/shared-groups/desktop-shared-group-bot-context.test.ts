@@ -173,3 +173,61 @@ describe('attachments in history', () => {
     expect(recentMessages.map(({ body }) => body)).toEqual(['trigger'])
   })
 })
+
+describe('short messages sent in a row', () => {
+  const quick: ChatLine[] = [
+    [1, BEN, 'How is it going?'],
+    [2, AVA, 'hey'],
+    [3, AVA, '@Research Bot'],
+    [4, AVA, 'the Q3 numbers'],
+    [5, AVA, 'by region']
+  ]
+
+  it('reads the whole request in one turn without changing the trigger', async () => {
+    const { chat } = makeDirectChat(quick, { secondsApart: 4 })
+
+    const context = await readDesktopConversationContext({
+      chat,
+      conversationId: CONV_ID,
+      triggerMessageId: messageIdAt(3),
+      triggerSequence: 3,
+      throughSequence: 5
+    })
+
+    expect(context.triggerText).toBe('@Research Bot')
+    expect(context.triggerBurst).toEqual({
+      text: 'hey @Research Bot the Q3 numbers by region',
+      count: 4,
+      span: '10:00:08–10:00:20'
+    })
+    expect(context.recentMessages).toMatchObject([
+      { sequence: 1, body: 'How is it going?' },
+      {
+        sequence: 5,
+        senderId: AVA,
+        body: 'hey @Research Bot the Q3 numbers by region',
+        createdAt: '2026-12-22T10:00:08.000Z',
+        burst: { n: 4, from_seq: 2, span: '10:00:08–10:00:20' }
+      }
+    ])
+  })
+
+  it('stops at the trigger when nothing after it belongs to the request', async () => {
+    const { chat } = makeDirectChat(quick, { secondsApart: 4 })
+    expect((await readAt(chat, 3)).triggerBurst?.text).toBe('hey @Research Bot')
+  })
+
+  it('still fills a history when every turn is a run of messages', async () => {
+    const lines: ChatLine[] = Array.from({ length: 80 }, (_, index) => [
+      index + 1,
+      Math.floor(index / 5) % 2 === 0 ? AVA : BEN,
+      `line ${index + 1}`
+    ])
+    const { chat } = makeDirectChat(lines, { secondsApart: 2 })
+
+    const { recentMessages } = await readAt(chat, 80)
+
+    expect(recentMessages.length).toBeGreaterThanOrEqual(8)
+    expect(recentMessages.at(-1)).toMatchObject({ sequence: 80, burst: { n: 5, from_seq: 76 } })
+  })
+})

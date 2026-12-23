@@ -1,5 +1,5 @@
-// Virtualized slot renderer for long 1:1 People transcripts (>= CONVERSATION_VIRTUALIZE_MIN_ROWS).
-import { memo } from 'react'
+// Slot renderer for 1:1 People transcripts, windowed once they reach CONVERSATION_VIRTUALIZE_MIN_ROWS.
+import { Fragment, memo } from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import type { ConversationTranscriptSlot } from '@/lib/list-interaction/chat-transcript-window'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,10 +16,12 @@ import type { ConversationDelegationsState } from '../conversations/use-conversa
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
 import { ChatDateDivider } from './chat-date-divider'
 import { resolveAnchoredAdjacentBotReply } from './ChatBotWorkingRow'
+import { MessageBurst } from './burst/MessageBurst'
 import {
   ContactChatActiveRuns,
   isDirectSystemNotice,
-  resolveDirectBotMessageMeta
+  resolveDirectBotMessageMeta,
+  resolveDirectBotReplyBotId
 } from './ContactChatBotStatus'
 import { ContactChatDelegationRow } from './ContactChatDelegationRow'
 import { ContactChatMessageRow } from './ContactChatMessageRow'
@@ -28,19 +30,13 @@ import type { MentionLabelHint } from './message-mention-segments'
 import type { ContactView } from './people-view-model'
 
 const EMPTY_ACTIVE_RUNS: readonly ActiveAgentRunView[] = []
-
-function resolveDirectBotReplyBotId(message: MessageView): string | null {
-  return message.senderKind === 'bot' &&
-    !isDirectSystemNotice(message) &&
-    message.kind !== 'delegation'
-    ? (message.senderBotId ?? null)
-    : null
-}
+const NO_VIRTUAL_ITEMS: readonly VirtualItem[] = []
 
 export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedList({
   slots,
-  virtualItems,
-  totalSize,
+  virtualized = true,
+  virtualItems = NO_VIRTUAL_ITEMS,
+  totalSize = 0,
   measureElement,
   visibleMessages,
   byTriggerMessageKey,
@@ -64,9 +60,10 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
   rowHandlers
 }: {
   slots: readonly ConversationTranscriptSlot[]
-  virtualItems: readonly VirtualItem[]
-  totalSize: number
-  measureElement: (node: Element | null) => void
+  virtualized?: boolean
+  virtualItems?: readonly VirtualItem[]
+  totalSize?: number
+  measureElement?: (node: Element | null) => void
   visibleMessages: readonly MessageView[]
   byTriggerMessageKey: ReadonlyMap<string, readonly ActiveAgentRunView[]>
   bottomRuns: readonly ActiveAgentRunView[]
@@ -98,6 +95,152 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
 }): React.JSX.Element {
   const t = useTranslate()
 
+  const renderSlot = (slot: ConversationTranscriptSlot): React.JSX.Element => {
+    if (slot.kind === 'date-divider') {
+      return <ChatDateDivider iso={slot.iso} />
+    }
+    if (slot.kind === 'bottom-runs') {
+      return (
+        <ContactChatActiveRuns
+          activeRuns={bottomRuns}
+          resetKey={resolvedResetKey}
+          latestMessageKey={latestMessageKey}
+          latestMessageBotId={latestMessageBotId}
+          allActiveRunIds={allActiveRunIds}
+          queueOrderByRunId={workingOrderByRunId}
+          conversation={conversation}
+          ownBots={ownBots}
+          accountId={accountId}
+          person={person}
+        />
+      )
+    }
+    if (slot.kind === 'anchored-runs') {
+      const anchoredRuns =
+        byTriggerMessageKey.get(slot.triggerMessage.clientId) ?? EMPTY_ACTIVE_RUNS
+      const adjacentReply = resolveAnchoredAdjacentBotReply(
+        visibleMessages,
+        slot.triggerMessageIndex,
+        {
+          isSystemOrEvent: isDirectSystemNotice,
+          getMessageKey: (m) => m.clientId,
+          getBotReplyBotId: resolveDirectBotReplyBotId
+        }
+      )
+      return (
+        <ContactChatActiveRuns
+          activeRuns={anchoredRuns}
+          resetKey={resolvedResetKey}
+          latestMessageKey={adjacentReply?.replyKey ?? null}
+          latestMessageBotId={adjacentReply?.replyBotId ?? null}
+          allActiveRunIds={allActiveRunIds}
+          queueOrderByRunId={workingOrderByRunId}
+          listDataAttribute="data-anchored-agent-runs"
+          listDataAttributeValue={slot.triggerMessage.serverId ?? slot.triggerMessage.clientId}
+          offlineAlign={slot.isOwn ? 'right' : 'bubble'}
+          conversation={conversation}
+          ownBots={ownBots}
+          accountId={accountId}
+          person={person}
+        />
+      )
+    }
+    if (slot.isSystem) {
+      return (
+        <div
+          data-contact-system-notice={slot.message.clientId}
+          className="my-3 flex items-center justify-center px-4 text-center text-2xs text-muted-foreground"
+        >
+          {renderDirectSystemNotice({
+            message: slot.message,
+            conversation,
+            ownBots,
+            accountId,
+            person,
+            t
+          })}
+        </div>
+      )
+    }
+    if (slot.message.kind === 'delegation') {
+      return (
+        <ContactChatDelegationRow
+          message={slot.message}
+          conversation={conversation}
+          accountId={accountId}
+          person={person}
+          delegations={delegations}
+        />
+      )
+    }
+    const botMeta = slot.isBot
+      ? resolveDirectBotMessageMeta({
+          message: slot.message,
+          conversation,
+          ownBots,
+          accountId,
+          person,
+          t
+        })
+      : null
+    const lastPart = (slot.parts?.length ?? 1) - 1
+    const renderRow = (message: MessageView, index: number): React.JSX.Element => (
+      <ContactChatMessageRow
+        key={message.clientId}
+        message={message}
+        latest={message.clientId === latestMessageKey}
+        isOwn={slot.isOwn}
+        showHeader={slot.showHeader && index === 0}
+        continuesGroup={index < lastPart || slot.continuesGroup}
+        person={botMeta ? { name: botMeta.botName, face: person.face } : person}
+        senderBadge={botMeta?.senderBadge ?? null}
+        customAvatar={botMeta?.customAvatar}
+        senderAvatarDescriptor={botMeta?.avatarDescriptor}
+        forwardAvatarDirectory={forwardAvatarDirectory}
+        mentionHints={mentionHints}
+        highlighted={highlightedMessageId === message.clientId}
+        anchoredDiscussion={anchoredDiscussionsByMessageId?.get(message.clientId) ?? null}
+        selectionMode={selectionMode}
+        selected={Boolean(selectedIds?.has(message.clientId))}
+        virtualized={virtualized}
+        onToggleSelect={rowHandlers.onToggleSelect}
+        onJumpToMessage={rowHandlers.onJumpToMessage}
+        onOpenDiscussionThread={rowHandlers.onOpenDiscussionThread}
+        onRetry={rowHandlers.onRetry}
+        onEdit={rowHandlers.onEdit}
+        onDiscard={rowHandlers.onDiscard}
+        onReply={rowHandlers.onReply}
+      />
+    )
+    return slot.parts ? (
+      <MessageBurst
+        parts={slot.parts}
+        isOwn={slot.isOwn}
+        showHeader={slot.showHeader}
+        continuesGroup={slot.continuesGroup}
+        person={person}
+        mentionHints={mentionHints}
+        latestMessageKey={latestMessageKey}
+        highlightedMessageId={highlightedMessageId}
+        selectionMode={selectionMode}
+        keepOpen={slot.parts.some((part) => anchoredDiscussionsByMessageId?.has(part.clientId))}
+        renderRow={renderRow}
+      />
+    ) : (
+      renderRow(slot.message, 0)
+    )
+  }
+
+  if (!virtualized) {
+    return (
+      <>
+        {slots.map((slot) => (
+          <Fragment key={slot.key}>{renderSlot(slot)}</Fragment>
+        ))}
+      </>
+    )
+  }
+
   return (
     <div
       role="log"
@@ -109,120 +252,6 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
         const slot = slots[virtualItem.index]
         if (!slot) {
           return null
-        }
-        let content: React.JSX.Element | null = null
-        if (slot.kind === 'date-divider') {
-          content = <ChatDateDivider iso={slot.iso} />
-        } else if (slot.kind === 'bottom-runs') {
-          content = (
-            <ContactChatActiveRuns
-              activeRuns={bottomRuns}
-              resetKey={resolvedResetKey}
-              latestMessageKey={latestMessageKey}
-              latestMessageBotId={latestMessageBotId}
-              allActiveRunIds={allActiveRunIds}
-              queueOrderByRunId={workingOrderByRunId}
-              conversation={conversation}
-              ownBots={ownBots}
-              accountId={accountId}
-              person={person}
-            />
-          )
-        } else if (slot.kind === 'anchored-runs') {
-          const anchoredRuns =
-            byTriggerMessageKey.get(slot.triggerMessage.clientId) ?? EMPTY_ACTIVE_RUNS
-          const adjacentReply = resolveAnchoredAdjacentBotReply(
-            visibleMessages,
-            slot.triggerMessageIndex,
-            {
-              isSystemOrEvent: isDirectSystemNotice,
-              getMessageKey: (m) => m.clientId,
-              getBotReplyBotId: resolveDirectBotReplyBotId
-            }
-          )
-          content = (
-            <ContactChatActiveRuns
-              activeRuns={anchoredRuns}
-              resetKey={resolvedResetKey}
-              latestMessageKey={adjacentReply?.replyKey ?? null}
-              latestMessageBotId={adjacentReply?.replyBotId ?? null}
-              allActiveRunIds={allActiveRunIds}
-              queueOrderByRunId={workingOrderByRunId}
-              listDataAttribute="data-anchored-agent-runs"
-              listDataAttributeValue={slot.triggerMessage.serverId ?? slot.triggerMessage.clientId}
-              offlineAlign={slot.isOwn ? 'right' : 'bubble'}
-              conversation={conversation}
-              ownBots={ownBots}
-              accountId={accountId}
-              person={person}
-            />
-          )
-        } else if (slot.isSystem) {
-          content = (
-            <div
-              data-contact-system-notice={slot.message.clientId}
-              className="my-3 flex items-center justify-center px-4 text-center text-2xs text-muted-foreground"
-            >
-              {renderDirectSystemNotice({
-                message: slot.message,
-                conversation,
-                ownBots,
-                accountId,
-                person,
-                t
-              })}
-            </div>
-          )
-        } else if (slot.message.kind === 'delegation') {
-          content = (
-            <ContactChatDelegationRow
-              message={slot.message}
-              conversation={conversation}
-              accountId={accountId}
-              person={person}
-              delegations={delegations}
-            />
-          )
-        } else {
-          const botMeta = slot.isBot
-            ? resolveDirectBotMessageMeta({
-                message: slot.message,
-                conversation,
-                ownBots,
-                accountId,
-                person,
-                t
-              })
-            : null
-          content = (
-            <ContactChatMessageRow
-              message={slot.message}
-              latest={slot.message.clientId === latestMessageKey}
-              isOwn={slot.isOwn}
-              showHeader={slot.showHeader}
-              continuesGroup={slot.continuesGroup}
-              person={botMeta ? { name: botMeta.botName, face: person.face } : person}
-              senderBadge={botMeta?.senderBadge ?? null}
-              customAvatar={botMeta?.customAvatar}
-              senderAvatarDescriptor={botMeta?.avatarDescriptor}
-              forwardAvatarDirectory={forwardAvatarDirectory}
-              mentionHints={mentionHints}
-              highlighted={highlightedMessageId === slot.message.clientId}
-              anchoredDiscussion={
-                anchoredDiscussionsByMessageId?.get(slot.message.clientId) ?? null
-              }
-              selectionMode={selectionMode}
-              selected={Boolean(selectedIds?.has(slot.message.clientId))}
-              virtualized
-              onToggleSelect={rowHandlers.onToggleSelect}
-              onJumpToMessage={rowHandlers.onJumpToMessage}
-              onOpenDiscussionThread={rowHandlers.onOpenDiscussionThread}
-              onRetry={rowHandlers.onRetry}
-              onEdit={rowHandlers.onEdit}
-              onDiscard={rowHandlers.onDiscard}
-              onReply={rowHandlers.onReply}
-            />
-          )
         }
         return (
           <div
@@ -241,7 +270,7 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
               transform: `translateY(${virtualItem.start}px)`
             }}
           >
-            {content}
+            {renderSlot(slot)}
           </div>
         )
       })}

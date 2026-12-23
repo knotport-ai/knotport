@@ -22,16 +22,8 @@ import {
   sortTranscriptMessagesChronologically
 } from './ChatBotWorkingRow'
 import { useTrackedAnchoredRunKeys } from './ChatBotWorkingRunList'
-import { isDirectSystemNotice } from './ContactChatBotStatus'
+import { isDirectSystemNotice, resolveDirectBotReplyBotId } from './ContactChatBotStatus'
 import { useMessageEdit } from './message-edit'
-
-function resolveDirectBotReplyBotId(message: MessageView): string | null {
-  return message.senderKind === 'bot' &&
-    !isDirectSystemNotice(message) &&
-    message.kind !== 'delegation'
-    ? (message.senderBotId ?? null)
-    : null
-}
 
 export function useContactChatTranscriptVirtualization({
   scrollRef,
