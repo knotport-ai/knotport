@@ -23,7 +23,7 @@ See `knotport orchestration worker-start --help`.
 
 ## Recommended spec shape
 
-Write multiline specs to `$(mktemp /tmp/worker-spec-XXXXXX.md)` (never under bot home) and pass `--spec-file` (avoid heredocs). Use four headings:
+Write multiline English specs to `$(mktemp /tmp/worker-spec-XXXXXX.md)` (never under bot home) and pass `--spec-file` (no heredocs). Use headings:
 
 ```text
 Goal: <one sentence stating the outcome>
