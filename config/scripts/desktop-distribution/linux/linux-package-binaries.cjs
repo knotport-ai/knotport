@@ -4,10 +4,12 @@ const { join, relative } = require('node:path')
 const ELF_X64 = 0x3e
 const MACH_O_MAGICS = new Set(['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe'])
 
+/** Sorted, because directory order differs between file systems and runtimes. */
 function listFiles(directory) {
   return readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
 }
 
 /** Reads the file's magic, whatever its name: 'elf-x64', another platform's format, or null. */
@@ -45,7 +47,7 @@ function assertOnlyLinuxX64Binaries(directory) {
   if (foreign.length > 0) {
     throw new Error(`The Linux x64 package ships foreign binaries:\n  ${foreign.join('\n  ')}`)
   }
-  return binaries.sort()
+  return binaries
 }
 
 module.exports = { assertOnlyLinuxX64Binaries }
