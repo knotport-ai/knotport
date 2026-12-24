@@ -2,7 +2,8 @@ import { app, ipcMain } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
 import type {
   ReleaseBuildListResult,
-  UpdateCheckOptions
+  UpdateCheckOptions,
+  UpdateRestartImpact
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
 import { isTrustedUIRenderer, isTrustedUIRendererMainFrame } from '../../ipc/ui'
@@ -10,6 +11,7 @@ import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
 import { ensureAutoUpdaterConfigured } from './main-window-updater'
+import { readUpdateRestartImpact } from '../../runtime/hosts/management/update-restart-impact'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 
 const UPDATER_IPC_CHANNELS = [
@@ -18,6 +20,8 @@ const UPDATER_IPC_CHANNELS = [
   'updater:check',
   'updater:download',
   'updater:quitAndInstall',
+  'updater:restartNow',
+  'updater:getRestartImpact',
   'updater:cancelPublicUpdateRestart',
   'updater:dismissNudge',
   'updater:dismissAvailableUpdate',
@@ -48,6 +52,16 @@ export function registerUpdaterHandlers(): void {
     assertPublicUpdateSender(event)
     const updater = await loadUpdaterService()
     updater.quitAndInstall()
+  })
+  ipcMain.handle('updater:restartNow', async (event) => {
+    assertPublicUpdateSender(event)
+    const updater = await loadUpdaterService()
+    updater.restartNow()
+  })
+  // Count only: the restart card names no chat.
+  ipcMain.handle('updater:getRestartImpact', (event): UpdateRestartImpact => {
+    assertPublicUpdateSender(event)
+    return { chats: readUpdateRestartImpact().chats.length }
   })
   ipcMain.handle('updater:cancelPublicUpdateRestart', async (event) => {
     assertPublicUpdateSender(event)

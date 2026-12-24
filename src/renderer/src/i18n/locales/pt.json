@@ -26259,7 +26259,20 @@
       "deadline": "Reinicie até {{deadline}}. O Knotport salva suas sessões antes de reiniciar.",
       "download": "Abrir downloads"
     },
-    "remoteUpdateBusy": "Este servidor já está sendo atualizado. Verifique novamente quando terminar."
+    "remoteUpdateBusy": "Este servidor já está sendo atualizado. Verifique novamente quando terminar.",
+    "publicMac": {
+      "cancelRestart": "Cancelar reinício",
+      "restartWhenIdle": "O Knotport será reiniciado quando o trabalho em andamento terminar."
+    },
+    "rail": {
+      "ready": "O Knotport {{version}} está pronto.",
+      "title": "Reiniciar para concluir a atualização"
+    },
+    "restartImpact": {
+      "chats_one": "{{count}} chat será interrompido.",
+      "chats_many": "{{count}} chats serão interrompidos.",
+      "chats_other": "{{count}} chats serão interrompidos."
+    }
   },
   "workspaceSpace": {
     "table": {

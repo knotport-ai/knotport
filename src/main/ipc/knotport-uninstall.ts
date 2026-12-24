@@ -1,6 +1,7 @@
 import { once } from 'node:events'
 import { homedir } from 'node:os'
 import { app, ipcMain, shell } from 'electron'
+import { quitProcess } from '../startup/quit/process-quit-request'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { spawnDetachedWithoutInheritance } from '@knotport/process-host/isolated-detached-spawn'
 import {
@@ -118,11 +119,11 @@ export function registerKnotportUninstallHandlers(
       }
       if (action === 'open-windows-uninstaller') {
         await openWindowsUninstaller(appPath)
-        app.quit()
+        quitProcess()
         return
       }
       if (action === 'quit') {
-        app.quit()
+        quitProcess()
       }
     }
   )

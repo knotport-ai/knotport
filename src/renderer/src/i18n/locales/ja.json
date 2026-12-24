@@ -25449,7 +25449,18 @@
       "deadline": "{{deadline}} までに再起動してください。Knotport は再起動前にセッションを保存します。",
       "download": "ダウンロードを開く"
     },
-    "remoteUpdateBusy": "このサーバーはすでに更新中です。完了してからもう一度確認してください。"
+    "remoteUpdateBusy": "このサーバーはすでに更新中です。完了してからもう一度確認してください。",
+    "publicMac": {
+      "cancelRestart": "再起動をキャンセル",
+      "restartWhenIdle": "進行中の作業が終わると Knotport が再起動します。"
+    },
+    "rail": {
+      "ready": "Knotport {{version}} の準備ができました。",
+      "title": "再起動して更新を完了"
+    },
+    "restartImpact": {
+      "chats_other": "{{count}} 件のチャットが停止します。"
+    }
   },
   "onboarding": {
     "language": {

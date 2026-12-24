@@ -18,6 +18,7 @@ import type { PreQuitCleanupFailureMode, UpdateInstallMode } from './updater-sta
 import type { UpdaterSetupOptions } from './updater-setup'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { hasWorkingUpdateAgents } from './update-agent-activity'
+import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type {
   getEmergencyUpdateFloor,
   watchEmergencyUpdateFloor
@@ -40,7 +41,7 @@ type UpdaterSetupHooks = {
   onBeforeUpdateQuitFailure?: PreQuitCleanupFailureMode
   updateInstallMode?: UpdateInstallMode
   isServeMode?: boolean
-  hasWorkingAgents?: () => boolean
+  getAgentStatuses?: () => readonly AgentStatusIpcPayload[]
 }
 
 type UpdaterPolicyModule = {
@@ -125,8 +126,9 @@ function buildUpdaterSetupOptions(
           }
         )
       },
-      hasWorkingAgents: options?.hasWorkingAgents ?? (() => false)
+      hasWorkingAgents: () => hasWorkingUpdateAgents(options?.getAgentStatuses?.() ?? [])
     },
+    getAgentStatuses: options?.getAgentStatuses,
     getUpdateDelayDays: () =>
       normalizeUpdateDelayDays(nativeSettings.getSettings().updateDelayDays),
     getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
@@ -181,7 +183,7 @@ export function setupHeadlessServeAutoUpdater(
   setImmediate(() => {
     void setupAutoUpdaterWithAppProxy(null, nativeSettings, {
       ...options,
-      hasWorkingAgents: () => hasWorkingUpdateAgents(runtime.getAgentStatusSnapshotFn?.() ?? [])
+      getAgentStatuses: () => runtime.getAgentStatusSnapshotFn?.() ?? []
     })
       .then(() => {
         logStartupMilestone('updater-setup-done')

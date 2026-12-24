@@ -25813,7 +25813,19 @@
       "deadline": "Neustart bis {{deadline}}. Knotport speichert die Sitzungen vor dem Neustart.",
       "download": "Downloads öffnen"
     },
-    "remoteUpdateBusy": "Dieser Server wird bereits aktualisiert. Prüfe erneut, sobald der Vorgang abgeschlossen ist."
+    "remoteUpdateBusy": "Dieser Server wird bereits aktualisiert. Prüfe erneut, sobald der Vorgang abgeschlossen ist.",
+    "publicMac": {
+      "cancelRestart": "Neustart abbrechen",
+      "restartWhenIdle": "Knotport wird neu gestartet, sobald die laufende Arbeit abgeschlossen ist."
+    },
+    "rail": {
+      "ready": "Knotport {{version}} ist bereit.",
+      "title": "Neu starten, um das Update abzuschließen"
+    },
+    "restartImpact": {
+      "chats_one": "{{count}} Chat wird beendet.",
+      "chats_other": "{{count}} Chats werden beendet."
+    }
   },
   "workspaceSpace": {
     "table": {

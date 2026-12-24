@@ -26207,7 +26207,18 @@
       "deadline": "請在 {{deadline}} 前重新啟動。Knotport 會在重新啟動前儲存你的工作階段。",
       "download": "開啟下載項目"
     },
-    "remoteUpdateBusy": "此伺服器已在更新中。請在更新完成後再檢查一次。"
+    "remoteUpdateBusy": "此伺服器已在更新中。請在更新完成後再檢查一次。",
+    "publicMac": {
+      "cancelRestart": "取消重新啟動",
+      "restartWhenIdle": "目前工作完成後，Knotport 將重新啟動。"
+    },
+    "rail": {
+      "ready": "Knotport {{version}} 已就緒。",
+      "title": "重新啟動以完成更新"
+    },
+    "restartImpact": {
+      "chats_other": "{{count}} 個聊天將停止。"
+    }
   },
   "workspaceSpace": {
     "table": {

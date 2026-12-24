@@ -26,6 +26,7 @@ type PopoverTone =
   | 'status'
   | 'requests'
   | 'rail-panel'
+  | 'rail-notice'
 
 const popoverToneVariants = cva('', {
   variants: {
@@ -45,7 +46,10 @@ const popoverToneVariants = cva('', {
       // A compact panel opened from a rail button over live content: Activity's motion, its own elevation in both
       // themes, and one step off the dark canvas (dark glass can resolve to the canvas color itself).
       'rail-panel':
-        'knotport-popover-glass scrollbar-sleek overflow-y-auto overscroll-contain rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:bg-surface-peek dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]'
+        'knotport-popover-glass scrollbar-sleek overflow-y-auto overscroll-contain rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:bg-surface-peek dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
+      // A rail button's short notice, on the same elevated surface as the notification cards it can reopen.
+      'rail-notice':
+        'overflow-hidden rounded-xl bg-(--floating-glass-surface) p-0 text-popover-foreground shadow-(--floating-glass-shadow)'
     }
   }
 })

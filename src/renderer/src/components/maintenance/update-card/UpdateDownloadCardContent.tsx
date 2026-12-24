@@ -5,6 +5,7 @@ import { UPDATER_FAILURE_COPY } from '../../../../../shared/updater/updater-fail
 import { Button } from '../../ui/button'
 import { Progress } from '../../ui/progress'
 import { useTranslate } from '@/i18n/use-translate'
+import { useUpdateRestartWarning } from '@/app-shell/updates/public-update-restart'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 function isAnimatedGif(url: string | undefined): boolean {
@@ -116,6 +117,7 @@ export function UpdateReadyToInstallContent({
   automaticInstallHeld,
   restartWhenIdle,
   onRestart,
+  onRestartNow,
   onClose
 }: {
   version: string
@@ -124,9 +126,12 @@ export function UpdateReadyToInstallContent({
   automaticInstallHeld?: boolean
   restartWhenIdle?: boolean
   onRestart: () => void
+  /** Restarts without waiting for running work; absent where the app cannot. */
+  onRestartNow?: () => void
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const warning = useUpdateRestartWarning(onRestartNow !== undefined)
   return (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
@@ -177,15 +182,27 @@ export function UpdateReadyToInstallContent({
           )}
         </p>
       )}
-      {restartWhenIdle ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full"
-          onClick={() => void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)}
-        >
-          {t('updates.publicMac.cancelRestart', 'Cancel restart')}
-        </Button>
+      {warning ? <p className="text-xs text-status-warning-foreground">{warning}</p> : null}
+      {onRestartNow || restartWhenIdle ? (
+        <div className="flex gap-2">
+          {onRestartNow ? (
+            <Button size="sm" className="flex-1" onClick={onRestartNow}>
+              {t('updates.teamRequired.restartNow', 'Restart now')}
+            </Button>
+          ) : null}
+          {restartWhenIdle ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="flex-1"
+              onClick={() =>
+                void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)
+              }
+            >
+              {t('updates.publicMac.cancelRestart', 'Cancel restart')}
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <Button variant="default" size="sm" onClick={onRestart} className="w-full">
           {t('auto.components.UpdateCard.68b235d264', 'Restart to Update')}

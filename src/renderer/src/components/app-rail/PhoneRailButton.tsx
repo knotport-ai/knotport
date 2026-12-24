@@ -14,12 +14,8 @@ import {
   setPhonePairingPopoverOpen,
   usePhonePairingPopoverOpen
 } from '@/components/mobile/popover/phone-pairing-popover-store'
-import {
-  APP_RAIL_ICON_SIZE,
-  APP_RAIL_ICON_STROKE_WIDTH,
-  APP_RAIL_ITEM_ATTRIBUTE,
-  AppRailButton
-} from './AppRailButton'
+import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
+import { useRailItemFocusHandoff } from './use-rail-item-focus-handoff'
 
 function PhoneRailIcon({ paired }: { paired: boolean }): React.JSX.Element {
   return (
@@ -92,19 +88,8 @@ export function PhoneRailButton({ tabStop }: { tabStop: boolean }): React.JSX.El
   const open = usePhonePairingPopoverOpen()
   const { hasPairedDevice } = usePairedMobileDevices()
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)
-  // Hiding the button (the Mobile setting) can remove the focused tile; hand focus to the account button below it.
-  React.useLayoutEffect(() => {
-    const button = buttonRef.current
-    return () => {
-      if (!button || document.activeElement !== button) {
-        return
-      }
-      button
-        .closest('[role="toolbar"]')
-        ?.querySelector<HTMLElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}="account"]`)
-        ?.focus({ preventScroll: true })
-    }
-  }, [])
+  // The Mobile setting can hide the button while it has focus.
+  useRailItemFocusHandoff(buttonRef)
   const label = t('components.mobile.popover.title', 'Pair phone')
   return (
     <Popover open={open} onOpenChange={setPhonePairingPopoverOpen}>

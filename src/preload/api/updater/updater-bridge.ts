@@ -9,6 +9,9 @@ export const updaterApi = {
   getVersion: () => ipcRenderer.invoke('updater:getVersion'),
   check: (options) => ipcRenderer.invoke('updater:check', options),
   download: () => ipcRenderer.invoke('updater:download'),
+  // Main saves the editor state for public updates, so no checkpoint runs here.
+  restartNow: () => ipcRenderer.invoke('updater:restartNow'),
+  getRestartImpact: () => ipcRenderer.invoke('updater:getRestartImpact'),
   cancelPublicUpdateRestart: () => ipcRenderer.invoke('updater:cancelPublicUpdateRestart'),
   dismissNudge: () => ipcRenderer.invoke('updater:dismissNudge'),
   dismissAvailableUpdate: () => ipcRenderer.invoke('updater:dismissAvailableUpdate'),

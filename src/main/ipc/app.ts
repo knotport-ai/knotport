@@ -17,6 +17,7 @@ import { setWindowMaterialSuppressed } from '../window/presentation/window-mater
 import { isTrustedUIRenderer } from './ui'
 import { handleAppQuitRequest } from './renderer-requests/app-quit-request'
 import { quitProcess } from '../startup/quit/process-quit-request'
+import { restartFromUserCommand } from '../startup/quit/user-restart'
 import type { Store } from '../persistence/loading-store/store'
 import { getDesktopInstanceIdentity } from '../startup/profile-startup/dev-instance-identity'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
@@ -268,15 +269,7 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
 
   ipcMain.handle('app:quit', (event) => handleAppQuitRequest(event, () => options.onQuit?.()))
 
-  ipcMain.handle('app:restart', async () => {
-    // Normal quit flushes daemon checkpoints and telemetry.
-    await runBeforeRelaunchCleanup(options.onBeforeRelaunch)
-    await announceRuntimeRelaunch()
-    setTimeout(() => {
-      relaunchApp('admin-restart')
-      quitProcess()
-    }, 150)
-  })
+  ipcMain.handle('app:restart', () => restartFromUserCommand(options.onBeforeRelaunch))
 
   ipcMain.handle('app:restartAsAdministrator', async () => {
     const { prepareWindowsAdministratorRestart } =

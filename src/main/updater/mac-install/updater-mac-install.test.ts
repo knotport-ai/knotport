@@ -40,7 +40,8 @@ vi.mock('./macos-update-running-instances', () => ({
   getMacUpdateRunningInstances: async () => []
 }))
 vi.mock('../lifecycle/automatic-install-blocking-work', () => ({
-  hasAutomaticInstallBlockingWork: () => false
+  hasAutomaticInstallBlockingWork: () => false,
+  readPublicRestartBlockers: () => ({ inProcessTerminals: 0, sshTerminals: 0, workingChats: 0 })
 }))
 vi.mock('../lifecycle/serve-supervisor-install-park', () => ({
   parkServeSupervisorsForInstall: async () => null,

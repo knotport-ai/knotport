@@ -17,6 +17,11 @@ export abstract class UpdaterScheduling extends UpdaterCheckFailure {
     return AUTO_UPDATE_RETRY_INTERVAL_MS
   }
 
+  /** How long until the next check when nothing went wrong. */
+  protected getRoutineCheckDelay(): number {
+    return AUTO_UPDATE_CHECK_INTERVAL_MS
+  }
+
   protected scheduleAutomaticUpdateCheck(delayMs: number): void {
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
@@ -41,7 +46,7 @@ export abstract class UpdaterScheduling extends UpdaterCheckFailure {
       // Long-running apps need main-process timers independent of renderer/relaunch lifetime.
       if (!this.runBackgroundUpdateCheck()) {
         // Deferred checks have no outcome handler; re-arm here or automatic checks stop forever.
-        this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_CHECK_INTERVAL_MS)
+        this.scheduleAutomaticUpdateCheck(this.getRoutineCheckDelay())
       }
     }, effectiveDelayMs)
   }

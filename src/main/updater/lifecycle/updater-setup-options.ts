@@ -1,3 +1,4 @@
+import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
@@ -18,6 +19,7 @@ export type UpdaterSetupOptions = {
   getTeamUpdatePolicy?: () => TeamUpdatePolicy | undefined
   onTeamUpdatePolicyChanged?: (listener: () => void) => void
   teamRestart?: TeamRestartOptions
+  getAgentStatuses?: () => readonly AgentStatusIpcPayload[]
   getUpdateDelayDays?: () => number
   getAutomaticUpdateMode?: () => AutomaticUpdateMode
   getAutomaticUpdates?: () => boolean

@@ -6,6 +6,7 @@ export type RegisteredUpdaterService = {
   isQuittingForUpdate: () => boolean
   isNativeUpdateInstallUnderWay: () => boolean
   applyTeamPolicyBeforeQuit: () => void
+  installPublicUpdateOnRestart: (restart: () => void) => boolean
   applyAutomaticUpdatesSetting: () => void
 }
 
@@ -34,6 +35,11 @@ export function isNativeUpdateInstallUnderWay(): boolean {
 
 export function applyTeamPolicyBeforeQuit(): void {
   registered?.applyTeamPolicyBeforeQuit()
+}
+
+/** Returns true when a requested update restarts the app; `restart` runs if it cannot install. */
+export function installPublicUpdateOnRestart(restart: () => void): boolean {
+  return registered?.installPublicUpdateOnRestart(restart) ?? false
 }
 
 export function applyAutomaticUpdatesSetting(): void {

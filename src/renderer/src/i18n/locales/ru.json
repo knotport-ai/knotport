@@ -27353,6 +27353,20 @@
     "remoteUpdateBusy": "Этот сервер уже обновляется. Проверьте снова, когда обновление завершится.",
     "releaseNotReady": {
       "title": "Обновление пока недоступно"
+    },
+    "publicMac": {
+      "cancelRestart": "Отменить перезапуск",
+      "restartWhenIdle": "Knotport перезапустится после завершения текущей работы."
+    },
+    "rail": {
+      "ready": "Knotport {{version}} готов к установке.",
+      "title": "Перезапустить для завершения обновления"
+    },
+    "restartImpact": {
+      "chats_one": "Будет остановлен {{count}} чат.",
+      "chats_few": "Будут остановлены {{count}} чата.",
+      "chats_many": "Будут остановлены {{count}} чатов.",
+      "chats_other": "Будут остановлены {{count}} чата."
     }
   },
   "workspaceSpace": {

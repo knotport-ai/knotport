@@ -45,6 +45,8 @@ export type UpdateInstallTrigger =
   | 'automatic'
   | 'team-policy'
   | 'public-update'
+  /** The user chose to restart without waiting for running work. */
+  | 'public-update-now'
 
 export function isPendingTeamRestart(status: UpdateStatus): boolean {
   return (
@@ -84,6 +86,8 @@ export abstract class UpdaterState {
   protected availableReleaseUrl: string | null = null
   protected publicMacRelease: PublicMacRelease | null = null
   protected publicMacDownloadVerifiedVersion: string | null = null
+  /** Set for one install attempt; every abort clears it, so a later attempt waits for work again. */
+  protected restartNowVersion: string | null = null
   protected pendingCheckFailureKey: string | null = null
   protected pendingCheckFailurePromise: Promise<void> | null = null
   protected autoUpdateCheckTimer: ReturnType<typeof setTimeout> | null = null

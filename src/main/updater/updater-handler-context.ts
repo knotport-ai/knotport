@@ -36,6 +36,7 @@ export type UpdaterHandlerContext = {
   shouldAcceptDownloadedUpdate: (version: string, obsolete: boolean) => boolean
   watchMacStaging: (version: string) => void
   shouldDeferMacQuitForInstall: () => boolean
+  holdQuitForPublicInstall: () => boolean
   recordCompletedUpdateCheck: () => void
   restoreReleaseUpdateSource: () => void
   sendCheckFailureStatus: (

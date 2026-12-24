@@ -13,6 +13,9 @@ export type ChangelogData = {
   releasesBehind: number | null
 }
 
+/** What restarting to install would stop on this computer. */
+export type UpdateRestartImpact = { chats: number }
+
 export type UpdateCheckOptions = {
   includePrerelease?: boolean
   includePerfPrerelease?: boolean
