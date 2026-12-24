@@ -13,6 +13,9 @@ const textareaVariants = cva('', {
       // A bare text run inside a field that draws its own fill and focus ring.
       embedded:
         'resize-none rounded-none border-0 p-0 shadow-none focus-visible:ring-0 dark:bg-transparent',
+      // `embedded` at 13px, for a short reply inside a side panel's row.
+      'embedded-compact':
+        'resize-none rounded-none border-0 p-0 text-[13px] leading-[18px] shadow-none md:text-[13px] focus-visible:ring-0 dark:bg-transparent',
       composite:
         'resize-none rounded-none border-0 p-0 font-mono text-xs leading-5 shadow-none md:text-xs focus-visible:ring-0 dark:bg-transparent'
     }

@@ -11,7 +11,9 @@ export class ChatRequestError extends KnotportCloudRequestError {
     /** Why the server itself ended the run the request was about. */
     public readonly failureCode?: string,
     /** The mentioned bots a refused message failed on. */
-    public readonly failedBots?: readonly MessageFailedBotView[]
+    public readonly failedBots?: readonly MessageFailedBotView[],
+    /** Which rule kept a discussion from starting. */
+    public readonly discussionReason?: string
   ) {
     super(statusCode, errorCode)
     this.name = 'ChatRequestError'

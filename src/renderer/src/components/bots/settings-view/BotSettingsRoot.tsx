@@ -59,7 +59,7 @@ import { BotSharingGroup } from './BotSharingPage'
 import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
-import { BotDiscussionConsultRow } from './BotDiscussionConsultRow'
+import { BotDiscussionSignoffGroup } from './BotDiscussionSignoffGroup'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotSettingsOpenAiDotRow } from './BotOpenAiDotsSettingsPage'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
@@ -173,7 +173,7 @@ function SoulAndMemoryGroup({
   )
 }
 
-function AccessGroup({ bot, update, open }: SettingsGroupProps): React.JSX.Element {
+function AccessGroup({ bot, open }: Omit<SettingsGroupProps, 'update'>): React.JSX.Element {
   const t = useTranslate()
   const values = useAccessValues(bot)
   const { view } = useBotTools(bot, 'finished')
@@ -221,7 +221,6 @@ function AccessGroup({ bot, update, open }: SettingsGroupProps): React.JSX.Eleme
         page="skills"
         onOpen={() => open('skills')}
       />
-      <BotDiscussionConsultRow bot={bot} update={update} />
     </SettingsInsetGroup>
   )
 }
@@ -379,7 +378,8 @@ export function BotSettingsRoot({
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
       {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
-      <AccessGroup bot={bot} update={update} open={open} />
+      <AccessGroup bot={bot} open={open} />
+      <BotDiscussionSignoffGroup bot={bot} />
       <BotChiefOfStaffSettingsGroup bot={bot} update={update} />
       <BotSharingGroup bot={bot} open={open} />
       <NotificationsGroup bot={bot} update={update} />

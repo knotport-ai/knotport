@@ -5,6 +5,7 @@ import type {
   DiscussionRunIdentity,
   DiscussionSteeringMessage
 } from '../../../shared/conversations/discussion'
+import type { DiscussionSignoffTier } from '../../../shared/conversations/discussion-signoff-policy'
 import type { BotItemsPeopleScope } from '../bot-items-people-scope'
 import type { ResolvedTurnToolPolicy } from '../shared-groups/non-owner-tool-policy'
 import type { RunHeartbeatController } from '../shared-groups/shared-group-bot-heartbeat'
@@ -39,23 +40,16 @@ export type DiscussionTranscript = {
   peerOwnerName: string
 }
 
-/** A local bot another of the owner's bots may ask privately. */
-export type DiscussionSpecialist = { id: string; name: string }
-
-export type DiscussionConsultResult =
-  | { outcome: 'answered'; answer: string; deniedPrompts: number }
-  | { outcome: 'no_answer'; deniedPrompts: number }
-
 export type DiscussionsPort = {
   readTranscript: (claimed: ClaimedAgentRunSnapshot) => Promise<DiscussionTranscript>
   ledger: DiscussionLedgerPort
-  specialists: (envoyBotId: string) => readonly DiscussionSpecialist[]
-  consult: (args: {
-    specialistBotId: string
-    question: string
-    signal: AbortSignal
-  }) => Promise<DiscussionConsultResult>
   conclude: (args: { delegationId: string; resultText: string }) => Promise<unknown>
+  /** The owner's own sign-off tier for this pair, which also says whether joining asks them. */
+  signoffTier: (args: {
+    botId: string
+    peerAccountId: string
+    conversationId: string
+  }) => Promise<DiscussionSignoffTier | null>
   /** Ends the run without a turn; the server pauses the discussion as this owner's. */
   cancelRun: (runId: string) => Promise<unknown>
   /** How long a turn waits for its owner before giving the run up. */

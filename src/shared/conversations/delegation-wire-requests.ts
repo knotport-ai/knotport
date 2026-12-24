@@ -165,6 +165,20 @@ export function discussionControlBody(args: {
   }
 }
 
+/** Names the exact draft the owner read, so an approval can never land on other words. */
+export function approveDiscussionBody(
+  args: Parameters<typeof discussionControlBody>[0] & {
+    finalDraftSha256?: string
+    finalDraftVersion?: number
+  }
+): Record<string, unknown> {
+  return {
+    ...discussionControlBody(args),
+    ...(args.finalDraftSha256 ? { final_draft_sha256: args.finalDraftSha256 } : {}),
+    ...(args.finalDraftVersion !== undefined ? { final_draft_version: args.finalDraftVersion } : {})
+  }
+}
+
 export function closeDiscussionBody(args: {
   clientOperationId: string
   expectedVersion?: number

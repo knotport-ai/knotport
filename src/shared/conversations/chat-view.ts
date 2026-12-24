@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { AccountId } from './people'
 import type { BotDirectoryView } from './bot-host-wire'
-import type { DiscussionErrorCode } from './discussion'
+import type { DiscussionRefusal } from './discussion-trigger'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -290,7 +290,7 @@ export type MessageReaderView = {
 export type ChatError =
   | { kind: 'off' }
   | { kind: 'not-found' }
-  | { kind: 'refused'; reason: MessageFailureReason; discussionCode?: DiscussionErrorCode }
+  | ({ kind: 'refused'; reason: MessageFailureReason } & DiscussionRefusal)
   | { kind: 'rate-limited'; retryAfterSeconds: number }
   | { kind: 'unreachable' }
 
@@ -338,6 +338,8 @@ export type ChatSnapshot =
       activeAgentRunsByConversation?: Partial<Record<ConversationId, ActiveAgentRunView[]>>
       recentlyEndedAgentRunsByConversation?: Partial<Record<ConversationId, EndedAgentRunView[]>>
       revision: number
+      /** Rises when this owner's discussion sign-off tiers change, here or on another device. */
+      signoffPolicyRevision?: number
     }
 
 export type ChatChangedEvent = {

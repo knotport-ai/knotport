@@ -30258,9 +30258,15 @@
         "detail": "關閉時，結果交付後項目會自動關閉。",
         "title": "交付需由我接受"
       },
-      "discussionConsult": {
-        "title": "允許我的其他 Bot 在討論時諮詢此 Bot",
-        "detail": "唯讀且私密。它們分享給他人 Bot 的內容由你核准。"
+      "discussions": {
+        "add": "選擇聯絡人",
+        "title": "討論確認",
+        "fullAccessFoot": "完整存取：{{note}}",
+        "remove": "移除對 {{name}} 的設定",
+        "person": "{{name}} 的 Bot",
+        "tierFor": "與 {{name}} 討論時的確認方式",
+        "everyoneElse": "其他人：每次都詢問",
+        "detail": "這個 Bot 與他人的 Bot 商定的每份最終草案都由你同意。"
       }
     },
     "failures": {
@@ -31586,7 +31592,22 @@
         "waitingForYourApproval": "等待你同意",
         "waitingForApproval": "等待 {{name}} 同意",
         "youApproved": "你已同意 · 等待 {{name}}",
-        "agreedConfirmed": "已達成共識 · {{names}} 已確認"
+        "agreedConfirmed": "已達成共識 · {{names}} 已確認",
+        "youConfirmedAutomatically": "已自動為你確認 · 等待 {{name}}",
+        "needsYouOne": "需要你處理 · 1 個問題",
+        "needsYouAnswers": "需要你處理 · 有問題待回答",
+        "waitingForAnswer": "等待 {{name}} 回答",
+        "openQuestions": "等待回答",
+        "outOfRounds": "已暫停 · 輪次已用完",
+        "botOffline": "等待 {{bot}} 上線",
+        "declinedBy": "已由 {{name}} 拒絕",
+        "declined": "已拒絕",
+        "stoppedBy": "已由 {{name}} 停止",
+        "stopped": "已停止",
+        "noAgreement": "已結束，未達成共識",
+        "live": "進行中",
+        "yourTurn": "需要你處理 · 輪到你了",
+        "waitingForWriter": "等待 {{name}} 寫完"
       },
       "turns": "討論輪次",
       "loading": "正在載入輪次…",
@@ -31603,7 +31624,120 @@
       "end": "結束",
       "approve": "同意",
       "requestChanges": "要求修改",
-      "decline": "拒絕"
+      "decline": "拒絕",
+      "signoff": {
+        "failed": "無法變更確認方式，請重試。",
+        "thisChatOnly": "僅在一個聊天中",
+        "askEveryTime": "每次都詢問",
+        "row": "確認方式",
+        "label": "你的確認方式：{{tier}}",
+        "title": "最終草案準備好時",
+        "allChats": "與 {{name}} 的所有聊天",
+        "thisChat": "僅此聊天",
+        "askOnKeyActions": "關鍵操作時詢問",
+        "fullAccess": "完整存取",
+        "fullAccessDetail": "替你同意每份最終草案。這不會改變此 Bot 在你電腦上可以做的事。",
+        "askEveryTimeDetail": "每份最終草案都由你同意。",
+        "askOnKeyActionsDetail": "涉及付款、預訂、傳送或分享的草案由你同意。",
+        "needsUpdate": "請先在執行此 Bot 的電腦上更新 Knotport，再選擇「完整存取」。"
+      },
+      "ledger": {
+        "confirmedAutomatically": "已自動為 {{name}} 確認 · {{tier}}",
+        "approvedBy": "{{name}} 已同意"
+      },
+      "draft": {
+        "waiting": "等待同意",
+        "agreed": "已達成共識",
+        "superseded": "正在修改",
+        "declined": "已拒絕",
+        "stopped": "未達成共識",
+        "titleVersion": "最終草案 · 版本 {{version}}",
+        "title": "最終草案",
+        "keyActions": "關鍵操作",
+        "noteLabel": "要修改什麼",
+        "notePlaceholder": "要修改什麼（選填）"
+      },
+      "cancel": "取消",
+      "more": "更多討論操作",
+      "questions": {
+        "title": "問題",
+        "open": "{{count}} 個待回答",
+        "allAnswered": "已全部回答",
+        "you": "你",
+        "asks": "{{bot}} 向{{name}}提問",
+        "answerLabel": "你的回答",
+        "placeholder": "寫下回答",
+        "answer": "回答",
+        "answerForBot": "由你來回答"
+      },
+      "rounds": "輪次",
+      "oneRound": "1 輪",
+      "roundCount": "{{count}} 輪",
+      "roundNumber": "第 {{round}} 輪",
+      "turnDeleted": "這一輪已被刪除。",
+      "turnProposed": "提出了最終草案。",
+      "turnBlocked": "無法在此結束：還有問題未回答。",
+      "activity": {
+        "opened": "發起了討論",
+        "proposed": "提出了最終草案",
+        "finalBlocked": "草案已擱置，等所有問題得到回答",
+        "asked": "提了一個問題",
+        "answered": "回答了一個問題",
+        "escalated": "把一個問題轉給了主人",
+        "approved": "同意了草案",
+        "changesRequested": "要求修改",
+        "takenOver": "從自己的 Bot 接手",
+        "handedBack": "交還給自己的 Bot",
+        "extended": "增加了輪次",
+        "resumed": "繼續了討論",
+        "resumedItself": "討論已繼續",
+        "botOffline": "等待 Bot 上線",
+        "outOfRounds": "已暫停：輪次已用完",
+        "paused": "暫停了討論",
+        "declined": "拒絕了草案",
+        "stopped": "停止了討論",
+        "guided": "給 Bot 作了指示",
+        "commented": "發表了留言"
+      },
+      "extend": "增加輪次",
+      "takeOver": "接手",
+      "handBack": "交還",
+      "draftChanged": "草案在你閱讀時有改動。請先查看新草案再同意。",
+      "answerFirst": "請先回答待回答的問題。",
+      "notYourTurn": "還沒輪到你寫。",
+      "noMoreRounds": "這次討論不能再增加輪次。",
+      "headingWith": "與 {{owner}} 的 {{bot}} 討論",
+      "headingFrom": "來自 {{owner}} 的 {{bot}} 的討論",
+      "join": "加入",
+      "card": {
+        "review": "檢視",
+        "answer": "回答",
+        "write": "寫",
+        "open": "開啟",
+        "label": "開啟討論：{{topic}}。{{status}}"
+      },
+      "outcomeAgreedOn": "已達成共識 · {{topic}}",
+      "trigger": {
+        "retryFailed": "無法重試，請檢查網路連線。",
+        "retrying": "正在重試…",
+        "askInstead": "改為只問一個問題",
+        "peerOffline": "{{owner}} 的 {{bot}} 已離線 · 上線後繼續",
+        "ownOffline": "{{bot}} 已離線 · 上線後繼續",
+        "privateMode": "討論未開始 · 私密模式聊天暫不支援討論",
+        "peerVersion": "討論未開始 · {{owner}} 的 Knotport 版本過舊，不支援討論",
+        "ownVersion": "討論未開始 · 請在執行 {{bot}} 的電腦上更新 Knotport",
+        "peerUnavailable": "討論未開始 · {{owner}} 的 {{bot}} 在此無法使用",
+        "ownUnavailable": "討論未開始 · 請先在此新增 {{bot}} 或取消靜音",
+        "alreadyOpen": "討論未開始 · 這兩個 Bot 已在討論中",
+        "limit": "討論未開始 · 此處進行中的討論過多",
+        "tooMany": "討論未開始 · 討論只在兩個 Bot 之間進行，請提及兩個",
+        "attachments": "討論未開始 · 請單獨傳送附件",
+        "emptyTopic": "討論未開始 · 請說明要討論什麼",
+        "insideThread": "討論未開始 · 請在主聊天中發起討論",
+        "unknown": "討論未開始"
+      },
+      "headingBetween": "{{first}} 與 {{second}} 的討論",
+      "round": "第 {{round}} 輪，共 {{rounds}} 輪"
     }
   },
   "start": {
@@ -32246,7 +32380,8 @@
         "approve": "同意這個方案嗎？",
         "continue": "繼續這次討論嗎？",
         "accept": "接受這個請求嗎？",
-        "cannotWrite": "目前無法在此聊天中傳送訊息。"
+        "cannotWrite": "目前無法在此聊天中傳送訊息。",
+        "turn": "輪到你寫了"
       }
     },
     "delegation": {

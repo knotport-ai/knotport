@@ -14,10 +14,10 @@ import {
   discussionAwaitsApprovalBy,
   discussionWaitsOnBot,
   DiscussionRunIdentityWire,
-  parseListDiscussionEventsResponse,
   toDiscussionView,
   type DiscussionSnapshot
 } from './discussion'
+import { parseListDiscussionEventsResponse } from './discussion-events'
 import {
   extractDiscussionId,
   extractDiscussionThreadId,
@@ -101,7 +101,17 @@ describe('discussion wire shapes', () => {
       lastTurnMessageId: null,
       outcomeMessageId: null,
       expiresAt: '2026-12-08T22:00:00Z',
-      version: 3
+      version: 3,
+      // An older server's snapshot is counted in rounds of two turns.
+      revision: 1,
+      currentRound: 2,
+      roundBudget: 3,
+      maxRounds: 10,
+      questionCounts: { open: 0, answered: 0, openForAccountIds: [] },
+      finalDraft: null,
+      takenOverAccountIds: [],
+      awaitingPersonAccountId: null,
+      closeReason: null
     })
   })
 
@@ -146,7 +156,9 @@ describe('discussion wire shapes', () => {
     expect(discussionWaitsOnBot(view)).toBeNull()
     expect(view.approval).toEqual({
       requiredAccountIds: ['ann', 'ben'],
-      approved: [{ accountId: 'ann', approvedAt: '2026-12-08T22:00:00Z' }]
+      approved: [
+        { accountId: 'ann', approvedAt: '2026-12-08T22:00:00Z', method: 'manual', tier: null }
+      ]
     })
   })
 
@@ -296,13 +308,15 @@ describe('discussion message metadata', () => {
 
 describe('isDiscussionTurn', () => {
   it.each([
-    ['a bot’s own turn', 'bot', { discussion_id: 'd1' }, true],
-    ['the origin card', 'bot', { discussion_thread_id: 'disc_1' }, false],
-    ['a person claiming one', 'person', { discussion_id: 'd1' }, false],
-    ['a nested key', 'bot', { x: { discussion_id: 1 } }, false],
-    ['a value that is not an id', 'bot', { discussion_id: 1 }, false],
-    ['no metadata', 'bot', null, false]
-  ])('for %s', (_name, senderKind, metadata, expected) => {
-    expect(isDiscussionTurn({ senderKind, metadata })).toBe(expected)
+    ['a turn, of a bot or of an owner who took over', { discussion_id: 'd1' }, true],
+    ['a message the server keeps out of unread', { exclude_from_unread: true }, true],
+    ['the origin card', { discussion_thread_id: 'disc_1' }, false],
+    ['the outcome message', { discussion_outcome: { delegation_id: 'd1' } }, false],
+    ['a nested key', { x: { discussion_id: 'd1' } }, false],
+    ['a value that is not an id', { discussion_id: 1 }, false],
+    ['a flag that is not true', { exclude_from_unread: 'yes' }, false],
+    ['no metadata', null, false]
+  ])('for %s', (_name, metadata, expected) => {
+    expect(isDiscussionTurn({ metadata })).toBe(expected)
   })
 })

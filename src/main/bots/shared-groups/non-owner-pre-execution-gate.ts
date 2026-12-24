@@ -2,7 +2,10 @@
 // Pauses untrusted external requests in `Needs you` BEFORE execution starts, racing
 // inline `SharedBotApprovalCard` responses against direct replies on the `Needs you` Bot Item.
 import type { Bot } from '../../../shared/bot-types'
-import type { SharedBotNonOwnerDecision } from '../../../shared/bots/shared-bot-pending-approvals'
+import type {
+  SharedBotNonOwnerDecision,
+  SharedBotPendingApproval
+} from '../../../shared/bots/shared-bot-pending-approvals'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import { delegatedRequestText } from './delegated-request'
 import { isUcpTriggerKind, type ResolvedTurnToolPolicy } from './non-owner-tool-policy'
@@ -36,6 +39,10 @@ export const PRE_EXEC_QUICK_REPLY_OPTIONS = [
   PRE_EXEC_ALWAYS_TRUST_LABEL,
   PRE_EXEC_DECLINE_LABEL
 ] as const
+
+/** Joining covers every turn of a discussion, so it is never worded as running one request. */
+export const DISCUSSION_JOIN_LABEL = 'Join'
+const DISCUSSION_QUICK_REPLY_OPTIONS = [DISCUSSION_JOIN_LABEL, PRE_EXEC_DECLINE_LABEL] as const
 
 export const PRE_EXEC_POLITE_DECLINE_REPLY = "I can't help with this request right now."
 
@@ -72,6 +79,8 @@ export type AwaitNonOwnerPreExecutionApprovalArgs = {
   requestText: string
   /** Replaces the usual question when the approval is for more than one reply. */
   question?: string
+  /** Joining a whole discussion, which has no request to run and grants no standing trust. */
+  discussion?: SharedBotPendingApproval['discussion']
   trustStore?: NonOwnerTrustStore
   approvalRegistry?: SharedBotPendingApprovalRegistry
   signal: AbortSignal
@@ -89,11 +98,14 @@ export type AwaitNonOwnerPreExecutionApprovalArgs = {
 
 const REQUEST_PREVIEW_MAX = 600
 
+const UNDECIDED_DISCUSSION_NOTE = `Your reply did not join or decline this discussion. Choose ${DISCUSSION_JOIN_LABEL} or ${PRE_EXEC_DECLINE_LABEL}.`
+
 const UNDECIDED_REPLY_NOTE = `Your reply did not approve or decline this request, so nothing has run. Choose ${PRE_EXEC_APPROVE_LABEL}, ${PRE_EXEC_ALWAYS_TRUST_LABEL}, or ${PRE_EXEC_DECLINE_LABEL}. To add private instructions, reply "${PRE_EXEC_APPROVE_LABEL}" and write them on the next line.`
 
 const DECISION_BY_ANSWER: ReadonlyMap<string, SharedBotNonOwnerDecision> = new Map([
   ['approve & run', 'approve'],
   ['approve and run', 'approve'],
+  ['join', 'approve'],
   ['always trust', 'approve_and_trust'],
   ['decline', 'deny'],
   ['deny', 'deny'],
@@ -167,6 +179,7 @@ export async function awaitNonOwnerPreExecutionApproval(
   const requesterName = args.requesterDisplayName?.trim() || args.requesterAccountId
   const fromBotName = args.fromBotName?.trim() || undefined
   const question = args.question ?? buildPreExecutionQuestion(requesterName, fromBotName)
+  const options = args.discussion ? DISCUSSION_QUICK_REPLY_OPTIONS : PRE_EXEC_QUICK_REPLY_OPTIONS
   const requestText = args.requestText.trim()
   // The mark tells the owner that there is more than the card shows.
   const requestPreview =
@@ -177,7 +190,7 @@ export async function awaitNonOwnerPreExecutionApproval(
   const pausedMeta =
     (await args.onPausedForApproval?.({
       question,
-      options: PRE_EXEC_QUICK_REPLY_OPTIONS,
+      options,
       context: requestPreview
     })) ?? undefined
 
@@ -203,6 +216,7 @@ export async function awaitNonOwnerPreExecutionApproval(
     requesterAccountId: args.requesterAccountId,
     requesterDisplayName: requesterName,
     ...(fromBotName ? { fromBotName } : {}),
+    ...(args.discussion ? { discussion: args.discussion } : {}),
     requestText: requestPreview,
     ...(itemUid ? { itemUid } : {}),
     ...(typeof itemNumber === 'number' ? { itemNumber } : {}),
@@ -221,8 +235,8 @@ export async function awaitNonOwnerPreExecutionApproval(
     onUndecidedItemReply: async () => {
       await args.onPausedForApproval?.({
         question,
-        options: PRE_EXEC_QUICK_REPLY_OPTIONS,
-        context: `${UNDECIDED_REPLY_NOTE}\n\n${requestPreview}`
+        options,
+        context: `${args.discussion ? UNDECIDED_DISCUSSION_NOTE : UNDECIDED_REPLY_NOTE}\n\n${requestPreview}`
       })
     },
     timeoutMs: args.timeoutMs ?? PRE_EXEC_APPROVAL_TIMEOUT_MS
@@ -240,7 +254,7 @@ export async function awaitNonOwnerPreExecutionApproval(
     return { outcome: 'declined' }
   }
   const cleanGuidance = guidance?.trim() || undefined
-  if (decision === 'approve_and_trust') {
+  if (decision === 'approve_and_trust' && !args.discussion) {
     await args.trustStore?.trust(args.botId, args.requesterAccountId)
     return {
       outcome: 'approved',
@@ -271,6 +285,7 @@ export async function gateClaimedBotTurn(args: {
   ensureRunItem: () => Promise<string | null>
   getItemUid: () => string | null
   question?: string
+  discussion?: SharedBotPendingApproval['discussion']
 }): Promise<PreExecutionGateResult> {
   const { bot, claimed, context, deps, projector, sessionId, policy, heartbeat } = args
   const fromBotId = claimed.frozen_identity.from_bot_id ?? null
@@ -293,6 +308,7 @@ export async function gateClaimedBotTurn(args: {
     fromBotName,
     requestText: delegatedRequestText(context.triggerText, context.delegatedRequest),
     question: args.question,
+    ...(args.discussion ? { discussion: args.discussion } : {}),
     trustStore: deps.trustStore,
     approvalRegistry: deps.approvalRegistry,
     signal: args.signal,

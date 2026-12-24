@@ -6,7 +6,6 @@ import { BotIdSchema, type BotId } from '../../../shared/conversations/chat-view
 import { BOT_DISCUSSION_PROTOCOL_VERSION } from '../../../shared/conversations/discussion'
 import type { BotAccessScope, RegisteredBotSnapshot } from '../../../shared/conversations/chat-wire'
 import type { BotDirectoryBlock, RefusedBot } from '../../../shared/conversations/bot-host-wire'
-import { botCanDiscuss } from './non-owner-confinement-enforcement'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type {
   RegisterBotPayload,
@@ -74,7 +73,8 @@ export function buildPublicBotRegisterPayload(
     is_default_agent: isDefaultAgent,
     capabilities: {
       web_search: true,
-      ...(botCanDiscuss(bot) ? { bot_discussion: BOT_DISCUSSION_PROTOCOL_VERSION } : {})
+      // Whatever agent the bot runs on: every provider takes part in discussions alike.
+      bot_discussion: BOT_DISCUSSION_PROTOCOL_VERSION
     }
   }
 }

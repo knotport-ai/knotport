@@ -254,7 +254,6 @@ export function createDesktopSharedGroupBotRunner(deps: {
       chat: deps.chat,
       cancelAgentRun: (runId) =>
         deps.withAuth((auth) => deps.chatClient.cancelAgentRun(auth, { runId })),
-      listBots: deps.listBots,
       getRuntime: () => deps.getRuntime?.() ?? null,
       resolveAccountName: deps.resolveAccountName
     }),

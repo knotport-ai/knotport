@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ServerMessageIdSchema } from '../../../shared/conversations/chat-view'
 import { ChatServiceDelegationBridge } from './chat-delegation-service-ops'
 import { createActiveChatSession } from './chat-session-runner'
 import { inProcessChatStoreSession } from './chat-store.test-fixture'
@@ -114,6 +115,194 @@ describe('discussion controls', () => {
       outcome: 'concluded'
     })
     expect(events).toHaveBeenCalledOnce()
+  })
+
+  const draft = { finalDraftSha256: '9f2c', finalDraftVersion: 2 }
+
+  it('approves only the exact draft the owner read, and reads the new one when it changed', async () => {
+    const { bridge, request, store } = await setup((method) =>
+      method === 'POST'
+        ? Response.json({ error: { code: 'DISCUSSION_DRAFT_CHANGED' } }, { status: 409 })
+        : Response.json({
+            delegation: snapshot(8, {
+              phase: 'paused',
+              pause_reason: 'approval',
+              revision: 2,
+              final_draft: {
+                version: 3,
+                sha256: 'aa11',
+                text: 'Launch in June.',
+                status: 'pending_signoff'
+              }
+            }),
+            events: []
+          })
+    )
+    const res = await bridge.discussion.approve({ delegationId, expectedVersion: 4, ...draft })
+    expect(JSON.parse(String(request.mock.calls[0]![1]?.body))).toMatchObject({
+      final_draft_sha256: '9f2c',
+      final_draft_version: 2
+    })
+    expect(res).toMatchObject({ ok: false, error: { discussionCode: 'DISCUSSION_DRAFT_CHANGED' } })
+    // Nothing was approved; the draft shown next is the new one.
+    expect(request).toHaveBeenCalledTimes(2)
+    expect((await store.getDelegation(delegationId))?.discussion?.finalDraft).toMatchObject({
+      version: 3,
+      sha256: 'aa11',
+      text: 'Launch in June.'
+    })
+  })
+
+  it.each([
+    ['continue', {}, 'continue'],
+    ['takeOver', {}, 'take-over'],
+    ['handBack', {}, 'hand-back'],
+    ['decide', { action: 'request-changes', note: 'Ship in June' }, 'request-changes'],
+    ['decide', { action: 'decline' }, 'decline'],
+    ['decide', { action: 'stop' }, 'stop']
+  ] as const)('posts %s %j', async (method, extra, route) => {
+    const { bridge, request } = await setup(() => Response.json({ delegation: snapshot(5, {}) }))
+    const args = { delegationId, expectedVersion: 4, action: 'stop' as const, ...extra }
+    expect(await bridge.discussion[method](args)).toMatchObject({ ok: true })
+    const [url, init] = request.mock.calls[0]!
+    expect(new URL(String(url)).pathname).toBe(
+      `/v2/chat/delegations/${delegationId}/discussion/${route}`
+    )
+    expect(JSON.parse(String(init?.body))).toEqual({
+      client_operation_id: expect.any(String),
+      expected_version: 4,
+      ...('note' in extra ? { note: extra.note } : {})
+    })
+  })
+
+  it('answers one question', async () => {
+    const { bridge, request } = await setup(() => Response.json({ delegation: snapshot(5, {}) }))
+    await bridge.discussion.answerQuestion({ delegationId, questionId: 'q3', answer: 'Four' })
+    const [url, init] = request.mock.calls[0]!
+    expect(String(url)).toMatch(/\/discussion\/questions\/q3\/answer$/)
+    expect(JSON.parse(String(init?.body))).toMatchObject({ answer: 'Four' })
+  })
+
+  it('asks again for a discussion that did not start, and keeps the one that opened', async () => {
+    const { bridge, request, emit, store } = await setup(() =>
+      Response.json(
+        {
+          discussion_trigger: { status: 'held', reason: 'PEER_BOT_OFFLINE', retryable: true },
+          delegation: snapshot(1, { phase: 'paused', pause_reason: 'bot_offline', revision: 2 })
+        },
+        { status: 201 }
+      )
+    )
+    const messageId = ServerMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccddeeff')
+    const res = await bridge.discussion.retry({
+      conversationId: CONV_ID,
+      messageId,
+      body: '@Mine @Theirs talk',
+      botIds: []
+    })
+    expect(res).toMatchObject({ ok: true, value: { trigger: { status: 'held' } } })
+    expect(new URL(String(request.mock.calls[0]![0])).pathname).toBe(
+      `/v2/chat/conversations/${CONV_ID}/messages/${messageId}/discussion`
+    )
+    expect(emit).toHaveBeenCalledWith([CONV_ID])
+    expect((await store.getDelegation(delegationId))?.discussion?.pauseReason).toBe('bot_offline')
+  })
+
+  it('says why a retry was refused again', async () => {
+    const { bridge } = await setup(() =>
+      Response.json(
+        { error: { code: 'DISCUSSION_NOT_STARTED', reason: 'PEER_VERSION_UNSUPPORTED' } },
+        { status: 409 }
+      )
+    )
+    expect(
+      await bridge.discussion.retry({
+        conversationId: CONV_ID,
+        messageId: ServerMessageIdSchema.parse('0193a601-2200-7000-9001-aabbccddeeff'),
+        body: '',
+        botIds: []
+      })
+    ).toMatchObject({
+      ok: false,
+      error: {
+        discussionCode: 'DISCUSSION_NOT_STARTED',
+        discussionReason: 'PEER_VERSION_UNSUPPORTED'
+      }
+    })
+  })
+
+  it('shows at once a discussion that a new tier just agreed', async () => {
+    const { bridge, request, emit, store } = await setup((method) =>
+      method === 'PUT'
+        ? Response.json({
+            policy: null,
+            effective: { tier: 'full_access', source: 'conversation' },
+            applied: [{ delegation_id: delegationId, result: 'agreed' }]
+          })
+        : Response.json({
+            delegation: snapshot(9, {
+              phase: 'closed',
+              outcome: 'concluded',
+              close_reason: 'agreed'
+            }),
+            events: []
+          })
+    )
+    const res = await bridge.discussion.setSignoff({
+      delegationId,
+      tier: 'full_access',
+      scope: 'conversation'
+    })
+    expect(JSON.parse(String(request.mock.calls[0]![1]?.body))).toEqual({
+      tier: 'full_access',
+      scope: 'conversation'
+    })
+    expect(res).toMatchObject({
+      ok: true,
+      value: { effective: { tier: 'full_access', source: 'conversation' } }
+    })
+    expect(emit).toHaveBeenCalledWith([CONV_ID])
+    expect((await store.getDelegation(delegationId))?.discussion?.closeReason).toBe('agreed')
+  })
+
+  it('reads, sets and removes the owner’s own policy for one pair', async () => {
+    const { bridge, request } = await setup((method, path) =>
+      path.endsWith('/effective') || method !== 'GET'
+        ? Response.json({
+            tier: 'ask_on_key_actions',
+            source: 'pair',
+            effective: { tier: 'ask_every_time', source: 'default' }
+          })
+        : Response.json({ policies: [] })
+    )
+    const key = { botId: 'bot_a', peerAccountId: 'acct_b' }
+    expect(await bridge.discussion.listSignoffPolicies({ botId: 'bot_a' })).toEqual({
+      ok: true,
+      value: []
+    })
+    expect(await bridge.discussion.effectiveSignoff(key)).toEqual({
+      ok: true,
+      value: { tier: 'ask_on_key_actions', source: 'pair' }
+    })
+    await bridge.discussion.putSignoffPolicy({ ...key, tier: 'full_access' })
+    await bridge.discussion.deleteSignoffPolicy(key)
+    expect(
+      request.mock.calls.map(([url, init]) => {
+        const { pathname, search } = new URL(String(url))
+        return `${init?.method} ${pathname}${search}`
+      })
+    ).toEqual([
+      'GET /v2/chat/discussion-signoff-policies?bot_id=bot_a',
+      'GET /v2/chat/discussion-signoff-policies/effective?bot_id=bot_a&peer_account_id=acct_b',
+      'PUT /v2/chat/discussion-signoff-policies',
+      'DELETE /v2/chat/discussion-signoff-policies?bot_id=bot_a&peer_account_id=acct_b'
+    ])
+    expect(JSON.parse(String(request.mock.calls[2]![1]?.body))).toEqual({
+      bot_id: 'bot_a',
+      peer_account_id: 'acct_b',
+      conversation_id: null,
+      tier: 'full_access'
+    })
   })
 
   it('lists the discussion ledger', async () => {

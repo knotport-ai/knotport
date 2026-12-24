@@ -21654,9 +21654,15 @@
         "detail": "Off, an item closes when its result is delivered.",
         "title": "Ask me to accept deliveries"
       },
-      "discussionConsult": {
-        "title": "Let my other bots consult this bot during discussions",
-        "detail": "Read-only and private. You approve what they share with another person's bot."
+      "discussions": {
+        "add": "Choose a person",
+        "title": "Discussion sign-off",
+        "fullAccessFoot": "Full access: {{note}}",
+        "remove": "Remove setting for {{name}}",
+        "person": "{{name}}'s Bots",
+        "tierFor": "Sign-off with {{name}}",
+        "everyoneElse": "Everyone else: ask every time",
+        "detail": "You approve each final draft this Bot agrees with another person's Bot."
       }
     },
     "setup": {
@@ -27964,7 +27970,8 @@
         "approve": "Approve this agreement?",
         "continue": "Continue this discussion?",
         "accept": "Accept this request?",
-        "cannotWrite": "You can't write in this chat right now."
+        "cannotWrite": "You can't write in this chat right now.",
+        "turn": "Your turn to write"
       }
     }
   },
@@ -29688,7 +29695,22 @@
         "waitingForYourApproval": "Waiting for your approval",
         "waitingForApproval": "Waiting for {{name}} to approve",
         "youApproved": "You approved · Waiting for {{name}}",
-        "agreedConfirmed": "Agreed · Confirmed by {{names}}"
+        "agreedConfirmed": "Agreed · Confirmed by {{names}}",
+        "youConfirmedAutomatically": "Confirmed for you automatically · Waiting for {{name}}",
+        "needsYouOne": "Needs you · 1 question",
+        "needsYouAnswers": "Needs you · open questions",
+        "waitingForAnswer": "Waiting for {{name}} to answer",
+        "openQuestions": "Waiting for an answer",
+        "outOfRounds": "Paused · out of rounds",
+        "botOffline": "Waiting for {{bot}} to come online",
+        "declinedBy": "Declined by {{name}}",
+        "declined": "Declined",
+        "stoppedBy": "Stopped by {{name}}",
+        "stopped": "Stopped",
+        "noAgreement": "Ended without agreement",
+        "live": "Active",
+        "yourTurn": "Needs you · your turn",
+        "waitingForWriter": "Waiting for {{name}} to write"
       },
       "turns": "Discussion turns",
       "loading": "Loading turns…",
@@ -29705,7 +29727,120 @@
       "end": "End",
       "approve": "Approve",
       "requestChanges": "Request changes",
-      "decline": "Decline"
+      "decline": "Decline",
+      "signoff": {
+        "failed": "Couldn't change the sign-off. Try again.",
+        "thisChatOnly": "In one chat only",
+        "askEveryTime": "Ask every time",
+        "row": "Sign-off",
+        "label": "Your sign-off: {{tier}}",
+        "title": "When a final draft is ready",
+        "allChats": "All chats with {{name}}",
+        "thisChat": "This chat only",
+        "askOnKeyActions": "Ask on key actions",
+        "fullAccess": "Full access",
+        "fullAccessDetail": "Approves every final draft for you. It doesn't change what this Bot may do on your computer.",
+        "askEveryTimeDetail": "You approve every final draft.",
+        "askOnKeyActionsDetail": "You approve drafts that pay, book, send or share something.",
+        "needsUpdate": "Update Knotport on the computer that runs this Bot, then choose Full access."
+      },
+      "ledger": {
+        "confirmedAutomatically": "Confirmed for {{name}} automatically · {{tier}}",
+        "approvedBy": "Approved by {{name}}"
+      },
+      "draft": {
+        "waiting": "Waiting for approval",
+        "agreed": "Agreed",
+        "superseded": "Being changed",
+        "declined": "Declined",
+        "stopped": "Not agreed",
+        "titleVersion": "Final draft · Version {{version}}",
+        "title": "Final draft",
+        "keyActions": "Key actions",
+        "noteLabel": "What to change",
+        "notePlaceholder": "What to change (optional)"
+      },
+      "cancel": "Cancel",
+      "more": "More discussion actions",
+      "questions": {
+        "title": "Questions",
+        "open": "{{count}} open",
+        "allAnswered": "All answered",
+        "you": "you",
+        "asks": "{{bot}} asks {{name}}",
+        "answerLabel": "Your answer",
+        "placeholder": "Write an answer",
+        "answer": "Answer",
+        "answerForBot": "Answer it yourself"
+      },
+      "rounds": "Rounds",
+      "oneRound": "1 round",
+      "roundCount": "{{count}} rounds",
+      "roundNumber": "Round {{round}}",
+      "turnDeleted": "This turn was deleted.",
+      "turnProposed": "Proposed the final draft.",
+      "turnBlocked": "Could not finish here: a question was still open.",
+      "activity": {
+        "opened": "started the discussion",
+        "proposed": "proposed a final draft",
+        "finalBlocked": "A draft was held back until every question is answered",
+        "asked": "asked a question",
+        "answered": "answered a question",
+        "escalated": "passed a question to its owner",
+        "approved": "approved the draft",
+        "changesRequested": "requested changes",
+        "takenOver": "took over from their Bot",
+        "handedBack": "handed back to their Bot",
+        "extended": "added more rounds",
+        "resumed": "continued the discussion",
+        "resumedItself": "The discussion continued",
+        "botOffline": "Waiting for a Bot to come online",
+        "outOfRounds": "Paused: out of rounds",
+        "paused": "paused the discussion",
+        "declined": "declined the draft",
+        "stopped": "stopped the discussion",
+        "guided": "guided the Bots",
+        "commented": "commented"
+      },
+      "extend": "Add more rounds",
+      "takeOver": "Take over",
+      "handBack": "Hand back",
+      "draftChanged": "The draft changed while you were reading. Check the new one before you approve.",
+      "answerFirst": "Answer the open questions first.",
+      "notYourTurn": "It isn't your turn to write yet.",
+      "noMoreRounds": "This discussion has no more rounds to add.",
+      "headingWith": "Discussion with {{owner}}'s {{bot}}",
+      "headingFrom": "Discussion from {{owner}}'s {{bot}}",
+      "join": "Join",
+      "card": {
+        "review": "Review",
+        "answer": "Answer",
+        "write": "Write",
+        "open": "Open",
+        "label": "Open discussion: {{topic}}. {{status}}"
+      },
+      "outcomeAgreedOn": "Agreed · {{topic}}",
+      "trigger": {
+        "retryFailed": "Couldn't try again. Check your connection.",
+        "retrying": "Retrying…",
+        "askInstead": "Ask one question instead",
+        "peerOffline": "{{owner}}'s {{bot}} is offline · Continues when it is back",
+        "ownOffline": "{{bot}} is offline · Continues when it is back",
+        "privateMode": "Discussion not started · Private mode chats can't hold discussions yet",
+        "peerVersion": "Discussion not started · {{owner}}'s Knotport is too old for discussions",
+        "ownVersion": "Discussion not started · Update Knotport on the computer that runs {{bot}}",
+        "peerUnavailable": "Discussion not started · {{owner}}'s {{bot}} isn't available here",
+        "ownUnavailable": "Discussion not started · Add or unmute {{bot}} here first",
+        "alreadyOpen": "Discussion not started · These Bots are already discussing",
+        "limit": "Discussion not started · Too many open discussions here",
+        "tooMany": "Discussion not started · Discussions are between two Bots, so mention two",
+        "attachments": "Discussion not started · Send attachments separately",
+        "emptyTopic": "Discussion not started · Say what to discuss",
+        "insideThread": "Discussion not started · Start discussions from the main chat",
+        "unknown": "Discussion not started"
+      },
+      "headingBetween": "Discussion between {{first}} and {{second}}",
+      "round": "Round {{round}} of {{rounds}}"
     }
   },
   "perfNotices": {

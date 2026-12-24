@@ -18,6 +18,7 @@ import {
   type ClientMessageId,
   type ConversationId
 } from '../../../shared/conversations/chat-view'
+import { discussionTriggerOf } from '../../../shared/conversations/discussion-trigger'
 import type { ConversationSnapshot, MessageSnapshot } from '../../../shared/conversations/chat-wire'
 import type { WithSyncAuth } from '../people-service'
 import { ChatOutbox } from './chat-outbox'
@@ -295,6 +296,74 @@ describe('ChatOutbox ordering, retry backoff, 401 refresh, and terminal failures
     expect(await outbox.discard(m2)).toBe(true)
     expect((await store.readHistoryPage(CONV_A))!.view.messages).toHaveLength(1)
 
+    outbox.stop()
+    await store.close()
+  })
+
+  it('sends composed messages strictly, never a bot reply, and keeps what became of the discussion', async () => {
+    const store = inProcessChatStoreSession(AVA)
+    await seedConversation(store, CONV_A, BEN)
+    const modes: unknown[] = []
+    const client = chatSyncClient(async (_input, init) => {
+      const sent = z
+        .object({
+          client_message_id: ClientMessageIdSchema,
+          body: z.string(),
+          discussion_mode: z.string().optional()
+        })
+        .parse(JSON.parse(String(init?.body)))
+      modes.push(sent.discussion_mode)
+      const answer = {
+        message: ackedMessage(CONV_A, sent.client_message_id, modes.length, sent.body),
+        ...(modes.length === 1
+          ? {
+              discussion_trigger: {
+                version: 1,
+                status: 'held',
+                reason: 'PEER_BOT_OFFLINE',
+                peer_bot_id: 'bot_peer',
+                retryable: true
+              }
+            }
+          : {})
+      }
+      return new Response(JSON.stringify(answer), {
+        status: 201,
+        headers: { 'content-type': 'application/json' }
+      })
+    })
+    const outbox = new ChatOutbox({
+      store,
+      client,
+      withAuth: async (call) => ({
+        status: 'ok',
+        value: await call({ baseUrl: 'http://127.0.0.1:27081', accessToken: 'tok_1' })
+      }),
+      onTouched: () => {},
+      onReachable: () => {}
+    })
+    await outbox.enqueue({
+      conversationId: CONV_A,
+      clientId: clientId(20),
+      body: 'please settle it'
+    })
+    await vi.advanceTimersByTimeAsync(10)
+    await outbox.enqueue({
+      conversationId: CONV_A,
+      clientId: clientId(21),
+      body: 'a reply',
+      kind: 'bot_reply',
+      senderBotId: BotIdSchema.parse('fixture-bot')
+    })
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(modes).toEqual(['strict', undefined])
+    const [first] = (await store.readHistoryPage(CONV_A))!.view.messages
+    expect(discussionTriggerOf(first?.metadata)).toMatchObject({
+      status: 'held',
+      reason: 'PEER_BOT_OFFLINE',
+      retryable: true
+    })
     outbox.stop()
     await store.close()
   })

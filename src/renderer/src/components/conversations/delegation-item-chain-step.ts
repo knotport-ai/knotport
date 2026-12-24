@@ -4,10 +4,8 @@ import type {
   DelegationEventView,
   DelegationView
 } from '../../../../shared/conversations/delegation-wire'
-import type {
-  DiscussionEventView,
-  DiscussionSteeringView
-} from '../../../../shared/conversations/discussion'
+import type { DiscussionSteeringView } from '../../../../shared/conversations/discussion'
+import type { DiscussionEventView } from '../../../../shared/conversations/discussion-events'
 import type { DiscussionTurn } from '../people/delegations/use-discussion-turns'
 
 export type ChainActor =

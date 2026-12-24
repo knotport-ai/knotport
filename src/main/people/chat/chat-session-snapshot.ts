@@ -7,7 +7,8 @@ export function chatSessionSnapshot(
   s: ActiveChatSession | null,
   ports: ChatServicePorts,
   agentRuns: ChatServiceAgentRunBridge,
-  revision: number
+  revision: number,
+  signoffPolicyRevision = 0
 ): ChatSnapshot {
   return s
     ? {
@@ -21,7 +22,8 @@ export function chatSessionSnapshot(
         botSessionIdsByConversation: s.store.listBotSessionIdsByConversation(),
         activeAgentRunsByConversation: agentRuns.snapshotActiveRunsForSession(),
         recentlyEndedAgentRunsByConversation: agentRuns.snapshotEndedRuns(),
-        revision
+        revision,
+        ...(signoffPolicyRevision > 0 ? { signoffPolicyRevision } : {})
       }
     : { status: 'off' }
 }

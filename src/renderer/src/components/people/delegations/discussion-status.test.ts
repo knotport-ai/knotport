@@ -76,7 +76,12 @@ describe('discussionStatusText', () => {
     pauseReason: 'approval',
     approval: {
       requiredAccountIds: [ALICE, BOB],
-      approved: approved.map((accountId) => ({ accountId, approvedAt: null }))
+      approved: approved.map((accountId) => ({
+        accountId,
+        approvedAt: null,
+        method: 'manual' as const,
+        tier: null
+      }))
     }
   })
   it.each([
@@ -149,7 +154,7 @@ it('puts a discussion in the panel by what it waits for', () => {
     pauseReason: 'approval',
     approval: {
       requiredAccountIds: [ALICE, BOB],
-      approved: [{ accountId: ALICE, approvedAt: null }]
+      approved: [{ accountId: ALICE, approvedAt: null, method: 'manual' as const, tier: null }]
     }
   }
   expect(bucket(approval, ALICE)).toBe('waiting')

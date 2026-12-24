@@ -20,6 +20,7 @@ import {
 import { traceChatSendFailure } from './chat-send-failure'
 import { chatSyncAgentRunRoutes } from './chat-sync-agent-run-routes'
 import { chatSyncDelegationRoutes } from './chat-sync-delegation-routes'
+import { discussionRetrySignatures, type RetryDiscussionArgs } from './chat-discussion-retry'
 import { chatSyncMessageRoutes } from './chat-sync-message-routes'
 import { chatSyncGroupRoutes } from './chat-sync-group-routes'
 
@@ -74,7 +75,8 @@ export function chatSyncClient(
             Number(response.headers.get('retry-after'))
           ),
         parsed.failureCode,
-        parsed.failedBots
+        parsed.failedBots,
+        parsed.discussionReason
       )
     }
     return readJson(response)
@@ -118,6 +120,18 @@ export function chatSyncClient(
       )
     },
 
+    /** Asks again for the discussion a sent message did not start, signed as the message was. */
+    retryDiscussion: async (auth: SyncAuth, args: RetryDiscussionArgs) =>
+      chatSyncDelegationRoutes(call).retryDiscussion(
+        auth,
+        args,
+        await discussionRetrySignatures(args.botIds, (botId) =>
+          (options?.requireSignatureForBot?.(botId) ?? true)
+            ? autoSigner.signForBot(auth, args.conversationId, botId, args.body)
+            : null
+        )
+      ),
+
     openDirectConversation: async (
       auth: SyncAuth,
       args: { clientOperationId: string; peerAccountId: AccountId }
@@ -149,6 +163,7 @@ export function chatSyncClient(
         leaseToken?: string | null
         targetBotId?: BotId | null
         botHostRecovery?: { claimRecovery: () => boolean; isCurrent: () => boolean }
+        discussionMode?: 'strict'
         ownerCommandSignature?: WireOwnerCommandSignature | null
       }
     ): Promise<wire.MessageSnapshot> => {

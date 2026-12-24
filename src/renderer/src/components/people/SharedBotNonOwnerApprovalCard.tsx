@@ -28,15 +28,29 @@ export function SharedBotNonOwnerApprovalCard({
     approval.requesterDisplayName?.trim() ||
     approval.requesterAccountId?.trim() ||
     t('people.chat.botApproval.externalRequester', 'External requester')
-  const subtitle = approval.fromBotName?.trim()
-    ? t('people.chat.botApproval.handoffFrom', "Handoff from {{requester}}'s {{fromBot}}", {
-        requester: requesterName,
-        fromBot: approval.fromBotName.trim()
-      })
-    : t('people.chat.botApproval.requestFrom', 'Request from {{requester}}', {
-        requester: requesterName
-      })
-  const requestPreview = approval.requestText?.trim() || approval.detail?.trim() || ''
+  // Joining a discussion is not running a request: it covers every turn, and is never a handoff.
+  const discussion = approval.discussion ?? null
+  const fromBot = approval.fromBotName?.trim() || t('bots.groups.botTag', 'Bot')
+  const subtitle = discussion
+    ? discussion.role === 'initiator'
+      ? t('people.discussion.headingWith', "Discussion with {{owner}}'s {{bot}}", {
+          owner: requesterName,
+          bot: fromBot
+        })
+      : t('people.discussion.headingFrom', "Discussion from {{owner}}'s {{bot}}", {
+          owner: requesterName,
+          bot: fromBot
+        })
+    : approval.fromBotName?.trim()
+      ? t('people.chat.botApproval.handoffFrom', "Handoff from {{requester}}'s {{fromBot}}", {
+          requester: requesterName,
+          fromBot: approval.fromBotName.trim()
+        })
+      : t('people.chat.botApproval.requestFrom', 'Request from {{requester}}', {
+          requester: requesterName
+        })
+  const requestPreview =
+    discussion?.topic?.trim() || approval.requestText?.trim() || approval.detail?.trim() || ''
 
   const submitDecision = (decision: SharedBotNonOwnerDecision): Promise<void> =>
     submit(decision, decision === 'deny' ? undefined : guidance.trim() || undefined)
@@ -81,21 +95,25 @@ export function SharedBotNonOwnerApprovalCard({
           busyLabel={t('people.chat.botApproval.approving', 'Approving…')}
           onClick={() => void submitDecision('approve')}
         >
-          {t('people.chat.botApproval.approveAndRun', 'Approve & run')}
+          {discussion
+            ? t('people.discussion.join', 'Join')
+            : t('people.chat.botApproval.approveAndRun', 'Approve & run')}
         </SharedBotDecisionButton>
-        <SharedBotDecisionButton
-          variant="ghost-muted"
-          disabled={submitting}
-          title={t('people.chat.botApproval.alwaysTrustTitle', 'Always trust {{requester}}', {
-            requester: requesterName
-          })}
-          data-shared-bot-approval-always-trust=""
-          busy={decided === 'approve_and_trust'}
-          busyLabel={t('people.chat.botApproval.approving', 'Approving…')}
-          onClick={() => void submitDecision('approve_and_trust')}
-        >
-          {t('people.chat.botApproval.alwaysTrust', 'Always trust')}
-        </SharedBotDecisionButton>
+        {discussion ? null : (
+          <SharedBotDecisionButton
+            variant="ghost-muted"
+            disabled={submitting}
+            title={t('people.chat.botApproval.alwaysTrustTitle', 'Always trust {{requester}}', {
+              requester: requesterName
+            })}
+            data-shared-bot-approval-always-trust=""
+            busy={decided === 'approve_and_trust'}
+            busyLabel={t('people.chat.botApproval.approving', 'Approving…')}
+            onClick={() => void submitDecision('approve_and_trust')}
+          >
+            {t('people.chat.botApproval.alwaysTrust', 'Always trust')}
+          </SharedBotDecisionButton>
+        )}
         <SharedBotDecisionButton
           variant="ghost-muted"
           disabled={submitting}

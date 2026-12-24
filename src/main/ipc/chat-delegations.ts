@@ -3,6 +3,7 @@ import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { ipcMain } from 'electron'
 import { z } from 'zod'
 import {
+  BotIdSchema,
   CHAT_IPC_CHANNELS,
   ConversationIdSchema,
   DelegationIdSchema,
@@ -16,6 +17,8 @@ import {
   DelegationStateWire,
   DelegationTargetInputWire
 } from '../../shared/conversations/delegation-wire'
+import { DISCUSSION_SIGNOFF_TIERS } from '../../shared/conversations/discussion-signoff-policy'
+import { AccountIdSchema } from '../../shared/conversations/people'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { ChatService } from '../people/chat/chat-service'
 
@@ -108,6 +111,127 @@ const CloseDiscussionArgs = lazyZodSchema(() =>
   })
 )
 
+const ApproveDiscussionArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    expectedVersion: z.number().int().min(1).optional(),
+    finalDraftSha256: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
+    finalDraftVersion: z.number().int().min(1).optional()
+  })
+)
+const DecideDiscussionArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    expectedVersion: z.number().int().min(1).optional(),
+    action: z.enum(['request-changes', 'decline', 'stop']),
+    note: z.string().trim().min(1).max(4_000).optional()
+  })
+)
+const AnswerQuestionArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    questionId: z.string().min(1).max(64),
+    answer: z.string().trim().min(1).max(4_000)
+  })
+)
+const WriteTurnArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    conversationId: ConversationIdSchema,
+    threadId: z.string().min(1).max(200),
+    text: z.string().trim().min(1).max(32_768)
+  })
+)
+const RetryDiscussionArgs = lazyZodSchema(() =>
+  z.object({
+    conversationId: ConversationIdSchema,
+    messageId: ServerMessageIdSchema,
+    body: z.string(),
+    botIds: z.array(BotIdSchema).max(2)
+  })
+)
+const SignoffTier = lazyZodSchema(() => z.enum(DISCUSSION_SIGNOFF_TIERS))
+const SetSignoffArgs = lazyZodSchema(() =>
+  z.object({
+    delegationId: DelegationIdSchema,
+    tier: SignoffTier,
+    scope: z.enum(['pair', 'conversation'])
+  })
+)
+const SignoffKeyArgs = lazyZodSchema(() =>
+  z.object({
+    botId: BotIdSchema,
+    peerAccountId: AccountIdSchema,
+    conversationId: ConversationIdSchema.nullable().optional()
+  })
+)
+const SignoffFilterArgs = lazyZodSchema(() =>
+  z.object({
+    botId: BotIdSchema.optional(),
+    peerAccountId: AccountIdSchema.optional(),
+    conversationId: ConversationIdSchema.nullable().optional()
+  })
+)
+const PutSignoffArgs = lazyZodSchema(() =>
+  z.object({
+    botId: BotIdSchema,
+    peerAccountId: AccountIdSchema,
+    conversationId: ConversationIdSchema.nullable().optional(),
+    tier: SignoffTier,
+    expectedVersion: z.number().int().min(1).optional()
+  })
+)
+
+/** What an owner does with a discussion, and how much of it asks them first. */
+function registerDiscussionHandlers(chat: ChatService, ipc: IpcHandleRegistrar): void {
+  const { discussion } = chat.delegations
+  ipc.handle(CHAT_IPC_CHANNELS.continueDiscussion, (_event, raw: unknown) =>
+    discussion.continue(DiscussionControlArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.takeOverDiscussion, (_event, raw: unknown) =>
+    discussion.takeOver(DiscussionControlArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.handBackDiscussion, (_event, raw: unknown) =>
+    discussion.handBack(DiscussionControlArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.decideDiscussion, (_event, raw: unknown) =>
+    discussion.decide(DecideDiscussionArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.answerDiscussionQuestion, (_event, raw: unknown) =>
+    discussion.answerQuestion(AnswerQuestionArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.discussionTimeline, (_event, raw: unknown) =>
+    discussion.timeline({ delegationId: DelegationIdArgs.parse(raw).delegationId })
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.writeDiscussionTurn, (_event, raw: unknown) =>
+    discussion.writeTurn(WriteTurnArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.retryDiscussion, (_event, raw: unknown) =>
+    discussion.retry(RetryDiscussionArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.discussionSignoff, (_event, raw: unknown) =>
+    discussion.signoff({ delegationId: DelegationIdArgs.parse(raw).delegationId })
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.setDiscussionSignoff, (_event, raw: unknown) =>
+    discussion.setSignoff(SetSignoffArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.listSignoffPolicies, (_event, raw: unknown) =>
+    discussion.listSignoffPolicies(SignoffFilterArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.effectiveSignoff, (_event, raw: unknown) =>
+    discussion.effectiveSignoff(SignoffKeyArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.putSignoffPolicy, (_event, raw: unknown) =>
+    discussion.putSignoffPolicy(PutSignoffArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.deleteSignoffPolicy, (_event, raw: unknown) =>
+    discussion.deleteSignoffPolicy(SignoffKeyArgs.parse(raw))
+  )
+}
+
 export function registerChatDelegationHandlers(
   chat: ChatService,
   ipc: IpcHandleRegistrar = ipcMain
@@ -158,8 +282,9 @@ export function registerChatDelegationHandlers(
     chat.delegations.discussion.extend(DiscussionControlArgs.parse(raw))
   )
   ipc.handle(CHAT_IPC_CHANNELS.approveDiscussion, (_event, raw: unknown) =>
-    chat.delegations.discussion.approve(DiscussionControlArgs.parse(raw))
+    chat.delegations.discussion.approve(ApproveDiscussionArgs.parse(raw))
   )
+  registerDiscussionHandlers(chat, ipc)
   ipc.handle(CHAT_IPC_CHANNELS.closeDiscussion, (_event, raw: unknown) =>
     chat.delegations.discussion.close(CloseDiscussionArgs.parse(raw))
   )

@@ -54,6 +54,35 @@ function read(pages: object[][], identity: object = { discussion: DISCUSSION }) 
 }
 
 describe('readDiscussionTranscript', () => {
+  it('reads what an owner who took over wrote as their side’s turn, and nobody else’s', async () => {
+    const written = (index: number, senderId: string, extra: object = {}) =>
+      turn(index, 'bot_none', {
+        senderKind: 'person',
+        senderBotId: null,
+        senderId,
+        body: `${senderId} ${index}`,
+        metadata: { discussion_id: 'd1', discussion_turn: index, discussion_speaker: 'person' },
+        ...extra
+      })
+    const { result } = read(
+      [
+        [
+          written(3, 'acct_me'),
+          written(2, 'acct_peer'),
+          written(1, 'acct_other'),
+          // A person's message without the server's mark is not a turn, whoever wrote it.
+          written(1, 'acct_me', { metadata: { discussion_id: 'd1', discussion_turn: 1 } }),
+          { ...turn(0, 'bot_peer'), serverId: 'origin', body: 'Which one?' }
+        ]
+      ],
+      { discussion: DISCUSSION, requester_account_id: 'acct_peer' }
+    )
+    expect((await result).turns).toEqual([
+      { index: 2, own: false, text: 'acct_peer 2' },
+      { index: 3, own: true, text: 'acct_me 3' }
+    ])
+  })
+
   it('pages back to the opening message and puts the turns in order', async () => {
     const { history, result } = read([
       [turn(3, 'bot_self'), turn(2, 'bot_peer')],

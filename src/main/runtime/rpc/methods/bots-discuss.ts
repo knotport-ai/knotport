@@ -1,14 +1,10 @@
 // `bots.discuss`: opens a bounded discussion between the calling Bot and another person's Bot. It is one
 // delegation that carries a discussion; the owner's consent and private brief stay on this computer.
 import type { ChatError } from '../../../../shared/conversations/chat-view'
-import type { DiscussionErrorCode } from '../../../../shared/conversations/discussion'
+import type { DiscussionErrorCode } from '../../../../shared/conversations/discussion-error-codes'
 import { BotDiscussParams } from '../../../../shared/rpc-contract/bots-delegate-params'
 import { resolveDesktopBotDisplayName } from '../../../bots/shared-groups/desktop-shared-group-bot-context'
 import { createRuntimeDiscussionLedger } from '../../../bots/shared-groups/people-bot-items-port'
-import {
-  botCanDiscuss,
-  DISCUSSION_AGENT_UNSUPPORTED
-} from '../../../bots/shared-groups/non-owner-confinement-enforcement'
 import { getActiveChatService } from '../../../people/chat/chat-service-slot'
 import { defineMethod, InvalidArgumentError } from '../core'
 import { resolvePeerBotCall } from './bots-peer-call-target'
@@ -38,6 +34,18 @@ export function discussionRefusalText(code: DiscussionErrorCode, peerName: strin
       return 'This discussion reached its turn limit.'
     case 'DISCUSSION_NOT_FOUND':
       return 'That discussion no longer exists.'
+    case 'DISCUSSION_NOT_STARTED':
+    case 'DISCUSSION_NOT_A_TRIGGER':
+      return "The discussion didn't start. Check the message in the chat for why."
+    case 'SIGNOFF_POLICY_INVALID':
+    case 'SIGNOFF_POLICY_BOT_NOT_OWNED':
+    case 'SIGNOFF_POLICY_CONFLICT':
+    case 'SIGNOFF_TIER_REQUIRES_ISOLATED_HOST':
+    case 'DISCUSSION_QUESTION_NOT_FOUND':
+    case 'DISCUSSION_QUESTION_ANSWERED':
+    case 'DISCUSSION_OPEN_QUESTIONS':
+    case 'DISCUSSION_DRAFT_CHANGED':
+    case 'DISCUSSION_NOT_TAKEN_OVER':
     case 'DISCUSSION_TURN_NOT_ALLOWED':
     case 'DISCUSSION_STATE_CONFLICT':
     case 'DISCUSSION_UNSUPPORTED_TRANSITION':
@@ -53,9 +61,11 @@ function refusalOf(error: ChatError, peerName: string): Error {
       return new Error('Conversation or target bot was not found.')
     case 'refused':
       return new Error(
-        error.discussionCode
-          ? discussionRefusalText(error.discussionCode, peerName)
-          : `Discussion refused: ${error.reason}`
+        error.discussionReason === 'INITIATOR_VERSION_UNSUPPORTED'
+          ? 'Your bot can’t take part in discussions yet. Update Knotport on the computer that runs it.'
+          : error.discussionCode
+            ? discussionRefusalText(error.discussionCode, peerName)
+            : `Discussion refused: ${error.reason}`
       )
     case 'rate-limited':
       return new Error(`Rate limited. Retry after ${error.retryAfterSeconds}s.`)
@@ -70,7 +80,7 @@ export const BOT_DISCUSS_METHOD = defineMethod({
   share: 'not-shared',
   params: BotDiscussParams,
   handler: async (params, context) => {
-    const { senderBot, fromBotId, toBotId, conversationId, member } = await resolvePeerBotCall(
+    const { fromBotId, toBotId, conversationId, member } = await resolvePeerBotCall(
       params,
       context,
       {
@@ -78,9 +88,6 @@ export const BOT_DISCUSS_METHOD = defineMethod({
         self: 'A bot cannot discuss with itself.'
       }
     )
-    if (!botCanDiscuss(senderBot)) {
-      throw new InvalidArgumentError(DISCUSSION_AGENT_UNSUPPORTED)
-    }
     const chat = getActiveChatService()
     if (!chat) {
       throw new InvalidArgumentError('Knotport Cloud chat is not connected.')

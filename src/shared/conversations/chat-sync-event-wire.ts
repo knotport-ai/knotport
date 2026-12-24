@@ -101,6 +101,7 @@ export type ParsedChatSyncEvent =
       event: DelegationEventSnapshot
     }
   | { kind: 'discussion.updated'; delegation: DelegationSnapshot }
+  | { kind: 'discussion.signoff_policy.updated' }
   | { kind: 'unknown'; type: string; critical: boolean }
 
 export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncEvent {
@@ -206,6 +207,9 @@ export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncE
         kind: 'discussion.updated',
         delegation: DiscussionMutationResponseWire.parse(event.payload).delegation
       }
+    // Says only that one of this owner's sign-off tiers changed; what shows one reads it again.
+    case 'discussion.signoff_policy.updated':
+      return { kind: 'discussion.signoff_policy.updated' }
     default:
       return { kind: 'unknown', type: event.type, critical: event.critical }
   }

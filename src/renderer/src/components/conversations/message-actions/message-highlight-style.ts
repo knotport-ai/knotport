@@ -10,3 +10,6 @@ export const MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS =
   'bg-theme-accent/[0.09] dark:bg-theme-accent/[0.13]'
 
 export const MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS = 'bg-transparent'
+
+export const messageRowHighlightClass = (active: boolean): string =>
+  active ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS

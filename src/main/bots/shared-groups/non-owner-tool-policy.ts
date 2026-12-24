@@ -157,8 +157,11 @@ export function resolveTurnToolPolicy(
   options: NonOwnerPolicyOptions = {}
 ): ResolvedTurnToolPolicy {
   const isUcpTurn = isUcpTriggerKind(frozenIdentity.trigger_kind)
+  // The other person's Bot drives a discussion, so no run of one is ever its owner's command.
+  const isDiscussion = Boolean(frozenIdentity.discussion ?? frozenIdentity.discussion_report)
   const isOwnerRequest =
     !isUcpTurn &&
+    !isDiscussion &&
     frozenIdentity.requester_account_id === frozenIdentity.owner_account_id &&
     frozenIdentity.is_owner_request === true
 
@@ -196,10 +199,7 @@ export function resolveTurnToolPolicy(
 
   const toolsCutOff = isUcpTurn || hardensNonOwnerTurns()
   const discussionId = frozenIdentity.discussion?.delegation_id
-  // A discussion turn may know private things. Where tools are cut off, the web is too, so no request
-  // carries them past the owner.
-  const allowPublicWeb =
-    !isUcpTurn && options.allowPublicWeb !== false && !(toolsCutOff && discussionId)
+  const allowPublicWeb = !isUcpTurn && options.allowPublicWeb !== false
   const allowBotHomeMemoryRead =
     !isUcpTurn && options.memoryScope === 'conversation_and_memory_summary'
   const canPassToOwner = !isUcpTurn && frozenIdentity.is_requester_owner_contact === true

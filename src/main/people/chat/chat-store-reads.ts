@@ -35,12 +35,15 @@ export {
 } from './chat-store-history-ops'
 
 // Rows that count and preview as main-chat activity. A discussion's turns live inside its card, so only
-// the card's own origin message (which carries `discussion_thread_id` instead) is one of them. Only a bot's
-// own top-level `discussion_id` marks a turn: the server strips that key from what people send, so the
-// same word nested or in a text must never hide a message.
+// the card's own origin message (which carries `discussion_thread_id` instead) is one of them. Only the
+// top-level `discussion_id` or `exclude_from_unread` marks a turn, a bot's or its owner's who took over:
+// the server strips both keys from anything else, so the same word nested or in a text must never hide a
+// message.
 const MAIN_CHAT_ROW_SQL = `metadata_json NOT LIKE '%"bot_invite_requested"%'
-         AND NOT (sender_kind = 'bot' AND CASE WHEN json_valid(metadata_json)
-           THEN COALESCE(json_type(metadata_json, '$.discussion_id'), '') = 'text' ELSE 0 END)
+         AND NOT (CASE WHEN json_valid(metadata_json)
+           THEN COALESCE(json_type(metadata_json, '$.discussion_id'), '') = 'text'
+             OR COALESCE(json_type(metadata_json, '$.exclude_from_unread'), '') = 'true'
+           ELSE 0 END)
          AND lower(trim(body)) != 'asked to bring a bot'`
 
 function readUnreadAndLastMessageInDb(

@@ -10,6 +10,7 @@ import {
   type BotId,
   type ClientMessageId
 } from './chat-view'
+import { DiscussionTriggerWire } from './discussion-trigger'
 import { BotMemberSnapshotWire, type BotMemberSnapshot, type Mention } from './group-wire'
 import {
   CHAT_ACCOUNT_DELETED_CLOSE_CODE,
@@ -118,7 +119,12 @@ const BootstrapResponseWire = lazyZodSchema(() =>
 )
 export type ChatBootstrapResponse = z.infer<typeof BootstrapResponseWire>
 
-const SendMessageResponseWire = lazyZodSchema(() => z.object({ message: MessageSnapshotWire }))
+const SendMessageResponseWire = lazyZodSchema(() =>
+  z.object({
+    message: MessageSnapshotWire,
+    discussion_trigger: DiscussionTriggerWire.nullish().catch(null)
+  })
+)
 
 const HistoryResponseWire = lazyZodSchema(() =>
   z.object({
@@ -213,6 +219,7 @@ export function sendMessageBody(
     senderBotId?: BotId | null
     runId?: string | null
     leaseToken?: string | null
+    discussionMode?: 'strict'
   }
 ): Record<string, unknown> {
   return {
@@ -221,6 +228,7 @@ export function sendMessageBody(
     body_format: 'plain',
     kind: options?.kind ?? 'text',
     reply_to_message_id: replyToMessageId,
+    ...(options?.discussionMode ? { discussion_mode: options.discussionMode } : {}),
     ...(options?.senderBotId ? { sender_bot_id: options.senderBotId } : {}),
     ...(options?.runId ? { run_id: options.runId } : {}),
     ...(options?.leaseToken ? { lease_token: options.leaseToken } : {}),
@@ -263,8 +271,14 @@ export const parseConversationResponse = (v: unknown): ConversationSnapshot =>
   OpenConversationResponseWire.parse(v).conversation
 export const parseBootstrapResponse = (v: unknown): ChatBootstrapResponse =>
   BootstrapResponseWire.parse(v)
-export const parseSendMessageResponse = (v: unknown): MessageSnapshot =>
-  SendMessageResponseWire.parse(v).message
+/** The sent message, with what became of the discussion it asked for. The server writes that into the
+ *  message itself except in a private chat, where only this answer says it. */
+export function parseSendMessageResponse(v: unknown): MessageSnapshot {
+  const { message, discussion_trigger: trigger } = SendMessageResponseWire.parse(v)
+  return trigger && !message.metadata?.discussion_trigger
+    ? { ...message, metadata: { ...message.metadata, discussion_trigger: trigger } }
+    : message
+}
 export const parseHistoryResponse = (v: unknown): ChatHistoryResponse =>
   HistoryResponseWire.parse(v)
 export const parseCursorResponse = (v: unknown): ConversationCursorSnapshot =>

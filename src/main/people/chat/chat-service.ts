@@ -103,7 +103,13 @@ export class ChatService {
 
   snapshot(): ChatSnapshot {
     const s = this.session
-    return chatSessionSnapshot(s, this.ports, this.agentRuns, this.revision)
+    return chatSessionSnapshot(
+      s,
+      this.ports,
+      this.agentRuns,
+      this.revision,
+      this.delegations.discussion.signoffRevision
+    )
   }
 
   async snapshotAsync(): Promise<ChatSnapshot> {

@@ -41,13 +41,10 @@ import type {
   DelegationTargetInput,
   DelegationView
 } from '../../../shared/conversations/delegation-wire'
-import type { DiscussionEventView } from '../../../shared/conversations/discussion'
+import type { DiscussionChatApi } from './discussion-chat-api'
 
 /** Direct 1:1 and unified group People messaging over the local per-account SQLite store and `/v2/chat/*` sync stream. */
-/** `expectedVersion` is the discussion's own version. */
-type DiscussionControlArgs = { delegationId: DelegationId; expectedVersion?: number }
-
-export type ChatApi = {
+export type ChatApi = DiscussionChatApi & {
   snapshot: () => Promise<ChatSnapshot>
   refreshBotDirectory: (args: { expectedAccountId: AccountId; manual: boolean }) => Promise<boolean>
   /** Moves this account's bots here from an offline computer. True once it is done or needs a sign-in. */
@@ -242,16 +239,6 @@ export type ChatApi = {
     expectedFromState?: DelegationState
     expectedVersion?: number
   }) => Promise<ChatResult<DelegationView>>
-  pauseDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
-  resumeDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
-  extendDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
-  approveDiscussion: (args: DiscussionControlArgs) => Promise<ChatResult<DelegationView>>
-  closeDiscussion: (
-    args: DiscussionControlArgs & { outcome: 'concluded' | 'stopped'; resultText: string }
-  ) => Promise<ChatResult<DelegationView>>
-  listDiscussionEvents: (args: {
-    delegationId: DelegationId
-  }) => Promise<ChatResult<DiscussionEventView[]>>
   ensureScope: (args: {
     accountId: string
     kind: ConversationScopeKind

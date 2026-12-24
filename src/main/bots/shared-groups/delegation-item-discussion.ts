@@ -3,6 +3,7 @@
 import type { DelegationSnapshot } from '../../../shared/conversations/delegation-wire'
 import type { BotId } from '../../../shared/conversations/chat-view'
 import {
+  discussionAwaitsAnswerBy,
   discussionAwaitsApprovalBy,
   discussionWaitsOnBot,
   toDiscussionView
@@ -47,13 +48,16 @@ export class DiscussionItemStatus {
       ? [delegation.from_account_id, delegation.to_account_id]
       : [delegation.to_account_id, delegation.from_account_id]
     const awaitsOwner = discussionAwaitsApprovalBy(view, owner)
+    const awaitsAnswer = discussionAwaitsAnswerBy(view, owner)
     const state =
       view.phase !== 'paused'
         ? view.phase
         : view.pauseReason === 'approval'
           ? // The report on the agreement raises the version too, and must not ask the owner again.
             `approval:${view.turnCount}:${awaitsOwner}`
-          : `paused:${view.version}`
+          : view.pauseReason === 'question'
+            ? `question:${view.questionCounts.answered}:${awaitsAnswer}`
+            : `paused:${view.version}`
     if (this.shown.get(key) === state) {
       return true
     }
@@ -64,7 +68,7 @@ export class DiscussionItemStatus {
         await this.projector.markNeedsOwner({
           ...item,
           question: 'Approve what the bots agreed on?',
-          context: `${view.topic}\n\nApprove it, request changes or decline from its card in the chat.`,
+          context: `${view.topic}\n\nRead it and approve, request changes or decline from the discussion in the chat.`,
           intent: 'decision'
         })
       } else {
@@ -75,6 +79,21 @@ export class DiscussionItemStatus {
           waitNote: `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to approve`
         })
       }
+    } else if (view.pauseReason === 'question' && awaitsAnswer) {
+      await this.projector.markNeedsOwner({
+        ...item,
+        question: 'The bots need an answer from you',
+        context: `${view.topic}\n\nAnswer it in the discussion's own item in the chat.`,
+        intent: 'decision'
+      })
+    } else if (view.pauseReason === 'question' || view.pauseReason === 'bot_offline') {
+      await this.projector.markWaiting({
+        ...item,
+        waitNote:
+          view.pauseReason === 'question'
+            ? `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to answer`
+            : 'Waiting for a bot to come online'
+      })
     } else if (discussionWaitsOnBot(view) === botId) {
       await this.projector.markNeedsOwner({
         ...item,

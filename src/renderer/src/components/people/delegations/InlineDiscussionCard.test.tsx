@@ -95,7 +95,12 @@ const awaitingApproval = (...approved: AccountId[]): DelegationView =>
     turnCount: 4,
     approval: {
       requiredAccountIds: [ALICE, BOB],
-      approved: approved.map((accountId) => ({ accountId, approvedAt: null }))
+      approved: approved.map((accountId) => ({
+        accountId,
+        approvedAt: null,
+        method: 'manual' as const,
+        tier: null
+      }))
     }
   })
 const statusLine = (): string | null | undefined =>

@@ -124,7 +124,12 @@ const report = chatMessage(9, 'Finance keeps 60k and marketing runs the event.',
 })
 const approval = {
   requiredAccountIds: [ALICE, BOB],
-  approved: [ALICE, BOB].map((accountId) => ({ accountId, approvedAt: null }))
+  approved: [ALICE, BOB].map((accountId) => ({
+    accountId,
+    approvedAt: null,
+    method: 'manual' as const,
+    tier: null
+  }))
 }
 
 it('folds the card to one line once the opening bot has reported the agreement', () => {

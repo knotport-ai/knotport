@@ -390,6 +390,11 @@ const test = base.extend<{ viewer: typeof AVA; cloud: PeopleCloud }>({
 })
 
 const sync = { timeout: 30_000 }
+/** Signs in and turns the sidebar to its Groups page. */
+async function signIn(...[app, page]: Parameters<typeof signInToPeopleCloud>): Promise<void> {
+  await signInToPeopleCloud(app, page)
+  await page.locator('#sidebar-page-tab-groups').click()
+}
 const groupRow = (page: Page) => page.locator(`[data-unified-group-row="${CONV_ID}"]`)
 
 test.describe('a member who owns neither bot', () => {
@@ -400,7 +405,7 @@ test.describe('a member who owns neither bot', () => {
     electronApp,
     sharedPage: page
   }) => {
-    await signInToPeopleCloud(electronApp, page)
+    await signIn(electronApp, page)
     const row = groupRow(page)
     await expect(row).toBeVisible(sync)
     const discussion = discussionStream(cloud)
@@ -435,7 +440,7 @@ test.describe('a member who owns neither bot', () => {
     electronApp,
     sharedPage: page
   }) => {
-    await signInToPeopleCloud(electronApp, page)
+    await signIn(electronApp, page)
     await expect(groupRow(page)).toBeVisible(sync)
     await steerFromItem(page, cloud, 'Cal')
   })
@@ -449,7 +454,7 @@ test.describe('a member who owns neither bot', () => {
       ...conversation,
       bot_members: conversation.bot_members?.map((bot) => ({ ...bot, mentionable_by: 'owner' }))
     }))
-    await signInToPeopleCloud(electronApp, page)
+    await signIn(electronApp, page)
     await expect(groupRow(page)).toBeVisible(sync)
     const discussion = discussionStream(cloud, 7)
     cloud.state.onComment = (text) => discussion.comment(text, false)
@@ -477,7 +482,7 @@ test.describe('a member who owns neither bot', () => {
     electronApp,
     sharedPage: page
   }) => {
-    await signInToPeopleCloud(electronApp, page)
+    await signIn(electronApp, page)
     await expect(groupRow(page)).toBeVisible(sync)
     const discussion = discussionStream(cloud)
     discussion.open()
@@ -496,7 +501,7 @@ test('an owner reads the turns under one card and sees it conclude in place', as
   electronApp,
   sharedPage: page
 }) => {
-  await signInToPeopleCloud(electronApp, page)
+  await signIn(electronApp, page)
   await expect(groupRow(page)).toBeVisible(sync)
   const discussion = discussionStream(cloud)
   discussion.say(ASK)
@@ -568,7 +573,7 @@ test('an agreement that spends money counts once both owners approved it', async
   electronApp,
   sharedPage: page
 }) => {
-  await signInToPeopleCloud(electronApp, page)
+  await signIn(electronApp, page)
   await expect(groupRow(page)).toBeVisible(sync)
   const discussion = discussionStream(cloud)
   const controls: string[] = []
@@ -627,7 +632,7 @@ test.describe('the items panel of a group', () => {
     electronApp,
     sharedPage: page
   }) => {
-    await signInToPeopleCloud(electronApp, page)
+    await signIn(electronApp, page)
     await expect(groupRow(page)).toBeVisible(sync)
     const discussion = discussionStream(cloud, 3)
     const sent: string[] = []
@@ -670,7 +675,7 @@ test.describe('the items panel of a group', () => {
     sharedPage: page
   }) => {
     cloud.state.delegations = earlier
-    await signInToPeopleCloud(electronApp, page)
+    await signIn(electronApp, page)
     await expect(groupRow(page)).toBeVisible(sync)
     const discussion = discussionStream(cloud)
     cloud.state.onDiscussionControl = () => discussion.approve(AVA)
