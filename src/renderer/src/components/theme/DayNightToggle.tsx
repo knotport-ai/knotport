@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { ReactNode } from 'react'
+import { Contrast } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useSettingsDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
@@ -83,7 +83,7 @@ export function DayNightToggle(): React.JSX.Element {
 }
 
 /** The same toggle as a whole menu row. The menu stays open, so the switch can be seen and undone. */
-export function DayNightMenuItem({ icon }: { icon?: ReactNode }): React.JSX.Element {
+export function DayNightMenuItem(): React.JSX.Element {
   const t = useTranslate()
   const { dark, toggle } = useDayNight()
   return (
@@ -98,7 +98,10 @@ export function DayNightMenuItem({ icon }: { icon?: ReactNode }): React.JSX.Elem
       }}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
-        {icon ? <span className={STATUS_POPOVER_ICON}>{icon}</span> : null}
+        {/* Not a moon: the switch at the row's end already draws one. */}
+        <span className={STATUS_POPOVER_ICON}>
+          <Contrast aria-hidden />
+        </span>
         <span className={STATUS_POPOVER_ROW_TITLE}>{t('theme.darkMode', 'Dark mode')}</span>
       </span>
       <DayNightArt dark={dark} />

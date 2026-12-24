@@ -1,14 +1,5 @@
 import React from 'react'
-import {
-  CircleUserRound,
-  IdCard,
-  Link2,
-  Loader2,
-  LogIn,
-  LogOut,
-  Settings,
-  Moon
-} from 'lucide-react'
+import { CircleUserRound, IdCard, Link2, Loader2, LogIn, LogOut, Settings } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
@@ -30,7 +21,6 @@ import {
   STATUS_POPOVER_META_TEXT,
   STATUS_POPOVER_ROW_TITLE
 } from '@/components/status-bar/popover/status-popover-parts'
-import { DayNightMenuItem } from '@/components/theme/DayNightToggle'
 import { cn } from '@/lib/class-names'
 import { copyAccountInviteLink } from './account-invite-link'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
@@ -176,7 +166,6 @@ export function AppRailAccountMenuContent({
       ) : null}
 
       {showAccountBlock ? <DropdownMenuSeparator /> : null}
-      <DayNightMenuItem icon={<Moon aria-hidden />} />
       <QuickTipsMenuItem milestones={milestones} progress="badge" />
       <DropdownMenuItem
         onSelect={onOpenSettings}

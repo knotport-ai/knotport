@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Download, Moon } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { Smartphone } from '@/components/icons/motion-line-icons'
 import { usePairedMobileDevices } from '@/components/mobile/paired-mobile-devices'
 import { openPhonePairingPopover } from '@/components/mobile/popover/phone-pairing-popover-store'
@@ -252,7 +252,7 @@ function ControlCenterMenu({
               )
             }
           />
-          <DayNightMenuItem icon={<Moon aria-hidden />} />
+          <DayNightMenuItem />
         </div>
         <DropdownMenuSeparator />
         <div className="flex justify-between">

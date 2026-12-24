@@ -170,6 +170,7 @@ it('rests as one icon button and marks it only when something waits', () => {
   const { rerender } = render(<Harness />)
   expect(screen.getAllByRole('button')).toEqual([trigger()])
   expect(trigger().textContent).toBe('')
+  expect(trigger().querySelector('[data-app-rail-icon] svg')).not.toBeNull()
   expect(trigger().querySelector('[data-control-center-attention]')).toBeNull()
   expect(described()).toBe('41% used')
 
@@ -213,7 +214,8 @@ it('holds usage, four rows, the light switch and two links in one status surface
     ['updates', 'UpdatesUp to date']
   ])
   expect(row('updates')?.getAttribute('aria-disabled')).toBe('true')
-  expect(within(menu).getByRole('menuitemcheckbox', { name: 'Dark mode' })).toBeTruthy()
+  expect(within(menu).getAllByRole('menuitemcheckbox', { name: 'Dark mode' })).toHaveLength(1)
+  expect(menu.querySelector('.lucide-moon')).toBeNull()
   fireEvent.click(within(menu).getByRole('menuitem', { name: 'Usage details' }))
   expect(controllerBase.handleUsageDetails).toHaveBeenCalledOnce()
 })

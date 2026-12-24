@@ -106,6 +106,8 @@ describe('appRailAccount and current account menu', () => {
     expect(screen.queryByText('Lin Varga')).toBeNull()
     expect(screen.queryByText('Add another account')).toBeNull()
     expect(screen.getByText('Account settings')).toBeTruthy()
+    // Light and dark are switched in the control center beside this menu, and in Settings.
+    expect(screen.queryByText('Dark mode')).toBeNull()
 
     expect(screen.getByText('Sign out')).toBeTruthy()
   })
