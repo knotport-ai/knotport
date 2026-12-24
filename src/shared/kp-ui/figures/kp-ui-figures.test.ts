@@ -25,7 +25,7 @@ describe('axes', () => {
     expect(kpUiTicks([0, 0.3], 3)).toEqual([0, 0.1, 0.2, 0.3])
     expect(kpUiValueInterval([12, 187])).toEqual([0, 200])
     expect(kpUiValueInterval([])).toEqual([0, 1])
-    expect(printKpUiTick(12000, '元')).toBe('12,000 元')
+    expect(printKpUiTick(12000, '\u5143')).toBe('12,000 \u5143')
     expect(printKpUiTick(-2.5, '%')).toBe('-2.5%')
   })
 })
@@ -58,6 +58,26 @@ describe('reading a figure', () => {
       none
     )
     expect(series[0]?.tone).toBe('accent')
+  })
+
+  it('starts the names of an axis at 0, or at its own start when they fill it', () => {
+    const named = (props: string) =>
+      readKpUiPlot(
+        firstKpUiElement(`<Plot ${props} series={[{ points: [1, 2] }]} />`),
+        none
+      ).xticks.map(({ at, label }) => [at, label])
+    const names = "xlabels={['W1', 'W2', 'W3']}"
+    const fromOne = [
+      [1, 'W1'],
+      [2, 'W2'],
+      [3, 'W3']
+    ]
+    expect(named(names)).toEqual(fromOne.map(([at, label]) => [Number(at) - 1, label]))
+    expect(named(`x={[1, 3]} ${names}`)).toEqual(fromOne)
+    expect(named(`x={[1, 2]} ${names}`)).toEqual([
+      [1, 'W2'],
+      [2, 'W3']
+    ])
   })
 
   it('shares a whole between parts, even one that adds up to nothing', () => {

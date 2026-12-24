@@ -32,6 +32,8 @@ export { BOT_FIRST_RUN_RULES, BOT_KNOTPORT_CLI, quotedBotHeartbeat }
 // Layer 0 discovery pointer to self-describing command help and on-demand intent cards.
 const BOT_TOOLS = [
   `\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`${BOT_KNOTPORT_CLI} skills list\``,
+  // Knotport's chat draws kp-ui blocks; how to write one stays in the CLI's bundled guide.
+  `Chat draws \`kp-ui\` blocks. For a what-if, trend, choice, plan or how-it-works, read \`${BOT_KNOTPORT_CLI} skills get knotport-cli --reference kp-ui\`; send one.`,
   // A bot's home is on this computer, so its agent's shell is native Windows here.
   ...(process.platform === 'win32'
     ? [

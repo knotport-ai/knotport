@@ -1,8 +1,8 @@
 # Rendered UTF-8 byte budgets for bot/worker preambles, compact guides, and skill cards.
 # This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-1816 rendered:bot-preamble:frontier-native
-5707 rendered:bot-preamble:guided
+1991 rendered:bot-preamble:frontier-native # grew only for the pointer to the kp-ui reference
+5881 rendered:bot-preamble:guided # grew only for the pointer to the kp-ui reference
 1029 rendered:worker-dispatch-preamble:frontier-native
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native

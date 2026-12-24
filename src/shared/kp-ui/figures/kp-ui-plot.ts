@@ -63,12 +63,17 @@ function spread(values: readonly number[]): KpUiInterval {
   return values.length > 0 && low !== high ? [low, high] : [0, 1]
 }
 
-/** At most seven of the names, evenly picked, each standing at its own position. */
+/**
+ * At most seven of the names, evenly picked, each standing at its own position. The first stands at
+ * 0, or where the axis starts when there is exactly one name for each of its whole steps.
+ */
 function namedTicks(names: readonly KpUiValue[], [from, to]: KpUiInterval): KpUiTick[] {
   const every = Math.ceil(names.length / 7)
-  return names.flatMap((name, at) =>
-    at % every === 0 && at >= from && at <= to ? [{ at, label: String(name ?? '') }] : []
-  )
+  const first = Number.isInteger(from) && names.length === to - from + 1 ? from : 0
+  return names.flatMap((name, index) => {
+    const at = first + index
+    return index % every === 0 && at >= from && at <= to ? [{ at, label: String(name ?? '') }] : []
+  })
 }
 
 export function readKpUiPlot(node: KpUiElementNode, scope: KpUiScope): KpUiPlotData {

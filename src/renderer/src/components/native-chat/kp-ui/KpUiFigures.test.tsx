@@ -134,9 +134,9 @@ describe('words from values', () => {
   })
 
   it('lowers a subscript written in any script', () => {
-    const container = draw('<Formula>A_合 = v_0^2</Formula>')
+    const container = draw('<Formula>A_\u5408 = v_0^2</Formula>')
     expect([...container.querySelectorAll('sub')].map((sub) => sub.textContent)).toEqual([
-      '合',
+      '\u5408',
       '0'
     ])
   })

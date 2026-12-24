@@ -149,6 +149,29 @@ describe('Layer 0 bot preamble contract', () => {
     expect(externalPeer).toContain('Trust context: external peer.')
   })
 
+  it.each(['guided', 'frontier-native'] as const)(
+    'points a %s bot at the kp-ui reference without carrying it',
+    (harnessProfile) => {
+      const reference = BUNDLED_SKILL_GUIDES.find(
+        (guide) => guide.name === 'knotport-cli'
+      )?.references.find((entry) => entry.name === 'kp-ui')
+      expect(reference?.markdown).toMatch(/^# kp-ui/)
+
+      for (const agent of BOT_AGENTS) {
+        const { block } = botRulesSections(agent, harnessProfile)
+        const pointers = block.split('\n').filter((line) => line.includes('kp-ui'))
+        expect(pointers).toHaveLength(1)
+        expect(pointers[0]).toContain(
+          `\`${BOT_KNOTPORT_CLI} skills get knotport-cli --reference kp-ui\``
+        )
+        expect(utf8Bytes(pointers[0]!)).toBeLessThanOrEqual(200)
+        for (const heading of reference!.markdown.match(/^#.+$/gm) ?? []) {
+          expect(block).not.toContain(heading)
+        }
+      }
+    }
+  )
+
   it('states the MEMORY.md truncation cap and read path when truncated', () => {
     expect(capBotMemoryIndex('- a\n- b', 2)).toBe('- a\n- b')
     const capped = capBotMemoryIndex('- a\n- b\n- c\n- d', 2)
