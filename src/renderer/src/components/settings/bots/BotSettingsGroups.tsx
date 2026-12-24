@@ -59,7 +59,7 @@ function SettingsGroup({
     <section className="border-t border-border pt-6 first:border-t-0 first:pt-0">
       {children ? (
         <Collapsible open={open} onOpenChange={setOpen}>
-          <CollapsibleTrigger variant="row">
+          <CollapsibleTrigger variant="bleed-row">
             {header}
             {open ? (
               <ChevronDown className="size-4 text-muted-foreground" />
@@ -119,6 +119,7 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
           key={bot.id}
           icon={<BotAvatar bot={bot} className="size-6 rounded-md text-xs" />}
           title={bot.name}
+          className="[--row-icon-width:24px]"
           detail={[
             botAgentLabel(bot.agent),
             bot.paused

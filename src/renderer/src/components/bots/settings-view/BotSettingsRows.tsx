@@ -11,8 +11,9 @@ export const SettingsControlsOffContext = createContext(false)
 // Direct children mark themselves with `data-inset-row` (set by SettingsInsetRow) instead of
 // using universal `> * + *`, which triggers Blink full-BODY subtree restyles on body insertions.
 const INSET_GROUP = cn(
-  'in-[.settings-view-shell]:[&>[data-inset-row]+[data-inset-row]]:before:left-0 in-[.settings-view-shell]:[&>[data-inset-row][data-row-icon]+[data-inset-row][data-row-icon]]:before:left-[26px]',
-  'overflow-hidden rounded-[10px] bg-foreground/[0.035]',
+  'in-[.settings-view-shell]:[&>[data-inset-row]+[data-inset-row]]:before:right-(--row-bleed,0px) in-[.settings-view-shell]:[&>[data-inset-row]+[data-inset-row]]:before:left-(--row-bleed,0px) in-[.settings-view-shell]:[&>[data-inset-row][data-row-icon]+[data-inset-row][data-row-icon]]:before:left-[calc(var(--row-bleed,0px)+var(--row-icon-width,16px)+10px)]',
+  // The Settings page draws no card, so there is nothing to clip to: rows that press reach past the text column.
+  'overflow-hidden rounded-[10px] bg-foreground/[0.035] in-[.settings-view-shell]:overflow-visible',
   '[&>[data-inset-row]+[data-inset-row]]:relative [&>[data-inset-row]+[data-inset-row]]:before:pointer-events-none [&>[data-inset-row]+[data-inset-row]]:before:absolute [&>[data-inset-row]+[data-inset-row]]:before:top-0',
   "[&>[data-inset-row]+[data-inset-row]]:before:right-0 [&>[data-inset-row]+[data-inset-row]]:before:left-3 [&>[data-inset-row]+[data-inset-row]]:before:border-t [&>[data-inset-row]+[data-inset-row]]:before:border-border [&>[data-inset-row]+[data-inset-row]]:before:content-['']",
   '[&>[data-inset-row][data-row-icon]+[data-inset-row][data-row-icon]]:before:left-[38px]'
@@ -86,6 +87,10 @@ type SettingsInsetRowProps = {
 export const SETTINGS_INSET_ROW_CLASS =
   'flex min-h-11 w-full min-w-0 items-center gap-x-2.5 gap-y-2 py-2 pr-2.5 pl-3 in-[.settings-view-shell]:px-0 in-data-bot-settings-root:min-h-9 in-data-bot-settings-root:py-1 text-left text-[13px] outline-none'
 
+/** On the Settings page a row that presses gets a rounded fill with room around its content, like Settings' own rows. */
+const SETTINGS_PAGE_PRESS_ROW_CLASS =
+  'in-[.settings-view-shell]:-mx-3 in-[.settings-view-shell]:w-[calc(100%+1.5rem)] in-[.settings-view-shell]:rounded-xl in-[.settings-view-shell]:px-3 in-[.settings-view-shell]:[--row-bleed:12px]'
+
 const WRAP_ROW_CLASS = {
   compact: 'flex-wrap @[320px]/inset-group:flex-nowrap',
   wide: 'flex-wrap @[420px]/inset-group:flex-nowrap'
@@ -117,7 +122,8 @@ function RowText({
       {icon ? (
         <span
           className={cn(
-            'flex w-4 shrink-0 justify-center text-muted-foreground [&_svg]:size-4 in-data-bot-settings-root:[&_svg]:size-3.5',
+            // At least the glyph's 16px; an avatar is wider and must not spill out of the row.
+            'flex min-w-4 shrink-0 justify-center text-muted-foreground [&_svg]:size-4 in-data-bot-settings-root:[&_svg]:size-3.5',
             detail ? 'self-start pt-px in-data-bot-settings-root:pt-0.5' : null
           )}
         >
@@ -182,6 +188,7 @@ export function SettingsInsetRow({
         onClick={onOpen}
         className={cn(
           SETTINGS_INSET_ROW_CLASS,
+          SETTINGS_PAGE_PRESS_ROW_CLASS,
           spaciousRootPadding ? 'in-data-bot-settings-root:py-2' : null,
           'transition-colors hover:bg-accent/60 focus-visible:bg-accent/60',
           className
@@ -200,7 +207,9 @@ export function SettingsInsetRow({
         SETTINGS_INSET_ROW_CLASS,
         spaciousRootPadding ? 'in-data-bot-settings-root:py-2' : null,
         wrapMode ? WRAP_ROW_CLASS[wrapMode] : null,
-        onOpen ? 'transition-colors has-[>button:hover]:bg-accent/60' : null,
+        onOpen
+          ? cn(SETTINGS_PAGE_PRESS_ROW_CLASS, 'transition-colors has-[>button:hover]:bg-accent/60')
+          : null,
         className
       )}
     >
@@ -210,7 +219,7 @@ export function SettingsInsetRow({
           type="button"
           data-settings-page={page}
           onClick={onOpen}
-          className="-my-2 -ml-3 flex min-w-0 flex-1 items-center gap-2.5 self-stretch py-2 pl-3 in-data-bot-settings-root:-my-1 in-data-bot-settings-root:py-1 text-left outline-none focus-visible:bg-accent/60"
+          className="-my-2 -ml-3 flex min-w-0 flex-1 items-center gap-2.5 self-stretch py-2 pl-3 in-data-bot-settings-root:-my-1 in-data-bot-settings-root:py-1 text-left outline-none focus-visible:bg-accent/60 in-[.settings-view-shell]:rounded-l-xl"
         >
           <RowText {...text} />
         </button>
