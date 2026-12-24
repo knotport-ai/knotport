@@ -176,7 +176,7 @@
 }
 
 @container profile (min-width: 532px) {
-  .profile-topic-index:has(> div + div) {
+  .profile-topic-index[data-two-columns] {
     grid-template-columns: 61% 39%;
     gap: 0;
   }

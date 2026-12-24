@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
 import { useShallow } from 'zustand/react/shallow'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
@@ -124,49 +124,11 @@ export function useAppChromeLayout() {
     window.dispatchEvent(new CustomEvent(SYNC_FIT_PANES_EVENT))
   }, [sidebarOpen, rightSidebarOpen, appRailWidth])
 
-  const titlebarLeftControlsRef = useRef<HTMLDivElement | null>(null)
-  const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
-  useLayoutEffect(() => {
-    const controls = titlebarLeftControlsRef.current
-    // Only a floating header overlaps the strip. The row itself is as wide as the folding list, so measuring it would
-    // re-render the app at every intermediate width; its groups keep their size.
-    if (!controls || sidebarOpen) {
-      return
-    }
-
-    const updateWidth = (): void => {
-      let width = 0
-      for (const group of controls.children) {
-        width +=
-          group.getBoundingClientRect().width +
-          (Number.parseFloat(getComputedStyle(group).marginRight) || 0)
-      }
-      setCollapsedSidebarHeaderWidth(width)
-    }
-
-    updateWidth()
-    const observer = new ResizeObserver(() => {
-      updateWidth()
-    })
-    for (const group of controls.children) {
-      observer.observe(group)
-    }
-    return () => observer.disconnect()
-  }, [
-    isFullScreen,
-    settings?.showTitlebarAppName,
-    showSidebar,
-    leftTitlebarChromeLayout.isFloating,
-    sidebarOpen
-  ])
-
   return {
     activeView,
     activePendingCreationId,
     activeTabCanExpand,
     appRailWidth,
-    // Tab strips start right of the rail, so they only reserve the header's overhang past it.
-    collapsedSidebarHeaderWidth: Math.max(0, collapsedSidebarHeaderWidth - appRailWidth),
     creationLayoutActive,
     hasActiveWorktree,
     isFullScreen,
@@ -190,7 +152,6 @@ export function useAppChromeLayout() {
     stackedLayoutActive,
     // Retained workbench panes need a separate visibility condition.
     terminalWorkbenchVisible: workspaceChromeActive || conversationWorkbenchTabActive,
-    titlebarLeftControlsRef,
     workspaceChromeActive
   }
 }

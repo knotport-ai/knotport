@@ -2,6 +2,7 @@
 // the whole area above every tab strip, at the strip row's height; it is the window's drag region.
 import { useEffect } from 'react'
 import { useAppStore } from '@/store'
+import { useCollapsedSidebarHeaderWidth } from '@/app-shell/chrome/collapsed-sidebar-header-width'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -31,6 +32,7 @@ export function TeammateViewingRow({
   const home = homeOfPersonWorkspace(view)
   const name = useViewedTeammateName(view)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
   useEffect(() => {
     if (!home) {
@@ -54,7 +56,10 @@ export function TeammateViewingRow({
     >
       {/* Same spacers the top strip keeps: the floating sidebar toggles stay clickable. */}
       {sidebarOpen ? null : (
-        <div className="-ml-3 w-(--collapsed-sidebar-header-width) shrink-0 [-webkit-app-region:no-drag]" />
+        <div
+          className="-ml-3 shrink-0 [-webkit-app-region:no-drag]"
+          style={{ width: collapsedHeaderWidth }}
+        />
       )}
       <ConnectorAvatar avatarUrl={null} name={name} className="size-4" />
       <p className="m-0 min-w-0 flex-1 truncate font-medium text-foreground">

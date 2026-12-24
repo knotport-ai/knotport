@@ -91,7 +91,7 @@ export function RailPageToolbar({
 export type RailPageViewItem<T extends string> = {
   value: T
   label: React.ReactNode
-  /** Counts show only when every item has a true total (UX-D #5). */
+  /** Counts show only when every item has a true total (UX-D #5). Null means still counting and holds the space. */
   count?: number | null
   tooltip?: React.ReactNode
   disabled?: boolean
@@ -107,24 +107,34 @@ function ViewLabel({
   hideCountWhenNarrow
 }: {
   label: React.ReactNode
+  /** Null keeps the count's place, so a total that arrives a frame later does not push the next views along. */
   count?: number | null
   hideCountWhenNarrow?: boolean
 }) {
   return (
     <>
       {label}
-      {typeof count === 'number' ? (
+      {count === undefined ? null : (
         <span
           className={cn(
-            'text-2xs font-normal tabular-nums text-muted-foreground',
+            'min-w-[2ch] text-start text-2xs font-normal tabular-nums text-muted-foreground',
             hideCountWhenNarrow && '@max-[40rem]/rail-page:sr-only'
           )}
         >
           {count}
         </span>
-      ) : null}
+      )}
     </>
   )
+}
+
+/** All the totals or none: one missing total blanks every count but keeps their space. */
+function shownCounts(items: readonly { count?: number | null }[]): (number | null | undefined)[] {
+  if (items.some((item) => item.count === undefined)) {
+    return items.map(() => undefined)
+  }
+  const complete = items.every((item) => item.count !== null)
+  return items.map((item) => (complete ? item.count : null))
 }
 
 /**
@@ -150,7 +160,7 @@ export function RailPageViews<T extends string>({
   groupProps?: Record<`data-${string}`, string>
   hideCountsWhenNarrow?: boolean
 }): React.JSX.Element {
-  const showCounts = items.length > 0 && items.every((item) => typeof item.count === 'number')
+  const counts = shownCounts(items)
   return (
     <ToggleGroup
       type="single"
@@ -172,7 +182,7 @@ export function RailPageViews<T extends string>({
         }
       }}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         const node = (
           <ToggleGroupItem
             key={item.value}
@@ -183,7 +193,7 @@ export function RailPageViews<T extends string>({
           >
             <ViewLabel
               label={item.label}
-              count={showCounts ? item.count : null}
+              count={counts[index]}
               hideCountWhenNarrow={hideCountsWhenNarrow}
             />
           </ToggleGroupItem>
@@ -230,10 +240,10 @@ export function RailPageNav({
   items: readonly RailPageNavItem[]
   itemClassName?: string
 }): React.JSX.Element {
-  const showCounts = items.length > 0 && items.every((item) => typeof item.count === 'number')
+  const counts = shownCounts(items)
   return (
     <nav aria-label={label} className="flex h-full shrink-0 items-stretch gap-4.5">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <button
           key={item.key}
           type="button"
@@ -249,7 +259,7 @@ export function RailPageNav({
           )}
           {...item.itemProps}
         >
-          <ViewLabel label={item.label} count={showCounts ? item.count : null} />
+          <ViewLabel label={item.label} count={counts[index]} />
         </button>
       ))}
     </nav>

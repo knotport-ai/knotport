@@ -1,5 +1,5 @@
 import { ComposerHolidayDecoration } from '../holiday/ComposerHolidayDecoration'
-import { ComposerFloatLine, ComposerMenuPresence } from './composer-float-slot'
+import { ComposerFloatLine, ComposerMenuPresence, ComposerPopoverSlot } from './composer-float-slot'
 import type { ReactNode, Ref } from 'react'
 import {
   NATIVE_CHAT_DOCK_COLUMN,
@@ -104,7 +104,7 @@ export function NativeChatComposerCard({
   return (
     <>
       {docked && !joined && <ComposerFloatLine />}
-      {popover !== undefined && <div data-composer-popover-slot="">{popover}</div>}
+      {popover !== undefined && <ComposerPopoverSlot>{popover}</ComposerPopoverSlot>}
       <div
         ref={ref}
         data-native-chat-dock-pinned={launch ? undefined : ''}

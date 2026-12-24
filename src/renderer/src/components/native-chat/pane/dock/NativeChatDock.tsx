@@ -69,7 +69,10 @@ export function NativeChatDockTranscript({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="relative flex min-h-[clamp(calc(var(--spacing)*20),40%,calc(var(--spacing)*65))] flex-1 flex-col [[data-native-chat-dock-fit~=transcript]_&]:min-h-0">
+    <div
+      data-native-chat-dock-transcript=""
+      className="relative flex min-h-[clamp(calc(var(--spacing)*20),40%,calc(var(--spacing)*65))] flex-1 flex-col [[data-native-chat-dock-fit~=transcript]_&]:min-h-0"
+    >
       {children}
     </div>
   )

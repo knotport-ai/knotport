@@ -484,9 +484,8 @@
     --tab-bar,
     color-mix(in srgb, var(--foreground) var(--chat-canvas-mix), var(--background))
   );
-  --shell-card-shadow:
-    0 0 0 0.5px var(--tab-surface-stroke), 0 1px 2px rgb(24 24 27 / 0.04),
-    0 6px 20px rgb(24 24 27 / 0.05);
+  /* No drawn line: a close, soft shadow is the light card's edge. */
+  --shell-card-shadow: 0 1px 3px rgb(24 24 27 / 0.07), 0 6px 20px rgb(24 24 27 / 0.06);
   --shell-card-radius: 14px;
   --shell-card-inset: 10px;
   /* Glass above the cards, as tall as the header row, so the window controls never reach a card's corner. */
@@ -917,7 +916,8 @@
   --worktree-sidebar: #272729;
   --shell-wash: linear-gradient(rgb(255 255 255 / 0.045), rgb(255 255 255 / 0));
   --shell-edge-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --shell-card-shadow: 0 0 0 0.5px var(--tab-surface-stroke);
+  /* The dark card reads by its fill alone, a clear step below the glass. */
+  --shell-card-shadow: none;
   --shell-panel: color-mix(in srgb, #fff 5%, var(--worktree-sidebar));
   --shell-well: rgb(255 255 255 / 0.06);
   --shell-muted-foreground: var(--muted-foreground);
@@ -2473,7 +2473,6 @@ body[data-modal-overlay-open]
    the page, from below that strip down (connected-tabs.css draws the tab that joins it). */
 [data-shell-card] [data-workspace-shell-content] {
   --card-top: var(--shell-card-top);
-  --card-corner: var(--shell-card-radius);
   position: relative;
   isolation: isolate;
   margin-bottom: var(--shell-card-inset);
@@ -2485,8 +2484,7 @@ body[data-modal-overlay-open]
   inset: var(--card-top) 0 0;
   z-index: -1;
   pointer-events: none;
-  border-radius: var(--card-corner) var(--shell-card-radius) var(--shell-card-radius)
-    var(--shell-card-radius);
+  border-radius: var(--shell-card-radius);
   background-color: var(--shell-card-surface);
   box-shadow: var(--shell-card-shadow);
 }
@@ -2498,8 +2496,7 @@ body[data-modal-overlay-open]
 
 /* The page, clipped to the card's corners. */
 [data-shell-card] [data-shell-page-frame] {
-  border-radius: var(--card-corner) var(--shell-card-radius) var(--shell-card-radius)
-    var(--shell-card-radius);
+  border-radius: var(--shell-card-radius);
 }
 
 /* A workspace draws its own strips inside this box: their row keeps square corners and the rounding starts below. */
@@ -2515,40 +2512,40 @@ body[data-modal-overlay-open]
     arc to calc(100% - var(--shell-card-radius)) 100% of var(--shell-card-radius) cw,
     hline to var(--shell-card-radius),
     arc to 0 calc(100% - var(--shell-card-radius)) of var(--shell-card-radius) cw,
-    vline to calc(var(--card-top) + var(--card-corner)),
-    arc to var(--card-corner) var(--card-top) of var(--shell-card-radius) cw,
+    vline to calc(var(--card-top) + var(--shell-card-radius)),
+    arc to var(--shell-card-radius) var(--card-top) of var(--shell-card-radius) cw,
     hline to 0,
     close
   );
 }
 
-/* A lifted sheet leaves the card. */
-[data-shell-card][data-peek-open] [data-shell-page-frame] {
-  clip-path: none;
+/* The first tab, selected on the card's own edge: that corner goes square, so the tab runs straight up from it. The
+   strip marks the card (first-tab-card-join.ts). A :has() here restyled the whole page on every fold and tab switch. */
+[data-shell-card]
+  :is([data-workspace-shell-content], [data-right-sidebar-open])[data-first-tab-joined]::before,
+[data-shell-card] [data-first-tab-joined] > [data-shell-page-frame],
+[data-shell-card] [data-first-tab-joined] [data-right-sidebar-panel-card] {
+  border-top-left-radius: 0;
 }
 
-/* The first tab, selected on the card's own edge: that corner goes square and one line runs up both. */
-[data-shell-card]
-  :is([data-workspace-shell-content], [data-right-sidebar-open]):has(
-    [data-tab-strip-flush]
-      :is([data-pinned-home-slot], .terminal-tab-strip:not([data-pinned-home-adjacent]))
-      > [data-active-tab-slot]:first-child
-  ) {
-  --card-corner: 0px;
+[data-shell-card] [data-first-tab-joined] > [data-shell-page-frame='strips'] {
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    vline to var(--card-top),
+    hline to calc(100% - var(--shell-card-radius)),
+    arc to 100% calc(var(--card-top) + var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    vline to calc(100% - var(--shell-card-radius)),
+    arc to calc(100% - var(--shell-card-radius)) 100% of var(--shell-card-radius) cw,
+    hline to var(--shell-card-radius),
+    arc to 0 calc(100% - var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    close
+  );
+}
 
-  &::after {
-    content: '';
-    position: absolute;
-    top: 6px;
-    left: -0.5px;
-    width: var(--tab-surface-radius);
-    height: calc(var(--shell-card-top) - 6px);
-    pointer-events: none;
-    border: solid transparent;
-    border-width: 0.5px 0 0 0.5px;
-    border-left-color: var(--tab-surface-stroke);
-    border-top-left-radius: var(--tab-surface-radius);
-  }
+/* A lifted sheet leaves the card. */
+[data-shell-card][data-peek-open] [data-workspace-shell-content] > [data-shell-page-frame] {
+  clip-path: none;
 }
 
 /* Folding the list: the tab strip's room for the header opens with it instead of jumping. */
@@ -2604,7 +2601,6 @@ body[data-modal-overlay-open]
 [data-shell-card] [data-right-sidebar-open] {
   --sidebar: var(--shell-panel);
   --tab-surface: var(--shell-panel);
-  --card-corner: var(--shell-card-radius);
   isolation: isolate;
   margin-bottom: var(--shell-card-inset);
 }
@@ -2615,8 +2611,7 @@ body[data-modal-overlay-open]
   inset: var(--shell-card-top) 0 0;
   z-index: -1;
   pointer-events: none;
-  border-radius: var(--card-corner) var(--shell-card-radius) var(--shell-card-radius)
-    var(--shell-card-radius);
+  border-radius: var(--shell-card-radius);
   background-color: var(--shell-panel);
   box-shadow: var(--shell-card-shadow);
 }
@@ -2625,12 +2620,12 @@ body[data-modal-overlay-open]
   margin-left: var(--shell-card-inset);
 }
 
-[data-shell-card] [data-right-sidebar-open] > :has([data-right-sidebar-panel-card]) {
+[data-shell-card] [data-right-sidebar-panel-column] {
   border-radius: 0 0 var(--shell-card-radius) var(--shell-card-radius);
 }
 
 [data-shell-card] [data-right-sidebar-panel-card] {
-  border-radius: var(--card-corner) var(--shell-card-radius) 0 0;
+  border-radius: var(--shell-card-radius) var(--shell-card-radius) 0 0;
 }
 
 [data-shell-card] [data-right-sidebar-panel-card][data-activity-bar-position='side'] {
@@ -2640,8 +2635,8 @@ body[data-modal-overlay-open]
 /* Its side activity icons and panel show that one surface; its header sits on the glass. */
 [data-shell-card]
   :is(
-    :has(> [data-right-sidebar-panel-card]),
-    :has(> * > [data-right-sidebar-panel-card]),
+    [data-right-sidebar-panel-column],
+    [data-right-sidebar-panel-column] > div,
     [data-right-sidebar-panel-card],
     .side-activity-bar-windows-inset
   ) {
@@ -2763,9 +2758,7 @@ body[data-modal-overlay-open]
     [data-slot='command-dialog-content'],
     [data-slot='sheet-content'],
     [data-onboarding-overlay]
-  ):has(
-    ~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']):not([data-state='closed'])
-  ) {
+  ):has(~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay'])[data-state='open']) {
   filter: blur(2px);
 }
 
@@ -3882,7 +3875,7 @@ html.native-shell .app-layout {
 }
 
 /* Why: title-only cards use py-2 instead of pt-1.25, which drops the title center by 3px. */
-[data-worktree-lineage-row]:has(> * [data-worktree-card-single-line]) {
+[data-worktree-lineage-row]:has([data-worktree-card-single-line]) {
   --worktree-lineage-title-center: 19px;
 }
 
@@ -5950,11 +5943,11 @@ details[open]::details-content {
   transform-origin: center;
 }
 
-.tab-entry-omnibox > input:focus:placeholder-shown:not(:read-only) {
+.tab-entry-omnibox > input:focus:placeholder-shown:read-write {
   caret-color: transparent;
 }
 
-.tab-entry-omnibox:has(> input:focus:placeholder-shown:not(:read-only))::after {
+.tab-entry-omnibox:has(> input:focus:placeholder-shown:read-write)::after {
   content: '';
   position: absolute;
   inset-inline-start: calc(var(--spacing) * 3);
@@ -7125,10 +7118,10 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
     flex-wrap: wrap;
     row-gap: 0.625rem;
   }
-  [data-settings-group] > :has([data-settings-group-heading]) {
+  [data-settings-group] > [data-settings-group-header] {
     flex-wrap: wrap;
   }
-  [data-settings-group] > :has([data-settings-group-heading]) > .shrink-0,
+  [data-settings-group] > [data-settings-group-header] > .shrink-0,
   [data-settings-row] > .shrink-0 {
     max-width: 100%;
   }

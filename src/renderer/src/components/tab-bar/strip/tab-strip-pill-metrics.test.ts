@@ -21,7 +21,7 @@ describe('tab-strip-pill-metrics CSS token sync', () => {
       resolve(process.cwd(), 'src/renderer/src/assets/connected-tabs.css'),
       'utf8'
     )
-    expect(css).toContain('right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);')
+    expect(css).toContain('left: calc(-0.5 * var(--tab-strip-gap) - 0.5px);')
 
     const leftClasses = getDropIndicatorClasses('left')
     const rightClasses = getDropIndicatorClasses('right')

@@ -21,6 +21,7 @@ import { SortableTabCloseButton } from '../terminal-tabs/SortableTabCloseButton'
 import { TabColorPickerRow } from '../terminal-tabs/TabColorPickerRow'
 import { getTabRootStateClasses } from './drop-indicator'
 import { getTabColorAttributes } from './tab-color-style'
+import { trackFirstTabCardJoin } from './first-tab-card-join'
 import { TAB_CONTAINER_WIDTH_CLASSES, TAB_LABEL_WIDTH_CLASSES } from './tab-width-rules'
 
 export type ChatTabItem = {
@@ -111,6 +112,7 @@ export function ChatTabStrip({
       activationMode="manual"
       // The empty end always drags the window. Pulled up over the bar's own top padding.
       className="-mt-1 flex min-w-0 flex-1 items-center self-start pr-[min(120px,20%)]"
+      ref={trackFirstTabCardJoin}
       data-contact-chat-tab-strip=""
       data-tab-strip-row=""
       data-tab-strip-flush={flush ? '' : undefined}

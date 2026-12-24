@@ -3,6 +3,8 @@ import { StageContext } from '@/app-shell/stage/stage-context'
 import { useContext as useStageContext, useCallback } from 'react'
 import { useAppStore } from '../../../store/index'
 import { useTabPaneSurface } from './use-tab-pane-surface'
+import { useCollapsedSidebarHeaderWidth } from '@/app-shell/chrome/collapsed-sidebar-header-width'
+import { trackFirstTabCardJoin } from '../../tab-bar/strip/first-tab-card-join'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
 import { useTabGroupWorkspaceModel } from '../workspace-model/useTabGroupWorkspaceModel'
@@ -54,6 +56,7 @@ export function TabGroupHeaderStrip({
   const stage = useStageContext(StageContext)
   const rightSidebarOpen = stage?.rightSidebarOpen ?? savedOpen
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   const lifted =
     stage?.worktreeId === worktreeId && stage.groupId === groupId && stage.mode === 'peek'
   const reserveRightTitlebarSpace = !lifted && reserveClosedExplorerToggleSpace && !rightSidebarOpen
@@ -108,7 +111,7 @@ export function TabGroupHeaderStrip({
           data-collapsed-header-room=""
           className="shrink-0"
           style={{
-            width: sidebarOpen ? 0 : 'var(--collapsed-sidebar-header-width)'
+            width: sidebarOpen ? 0 : collapsedHeaderWidth
           }}
         />
       ) : null}
@@ -118,6 +121,7 @@ export function TabGroupHeaderStrip({
       >
         {/* Why: the tab-strip container excludes reserved spacers, so width rules see only shared room. */}
         <div
+          ref={trackFirstTabCardJoin}
           data-tab-strip-row=""
           data-tab-strip-flush={reserveCollapsedSidebarHeaderSpace && sidebarOpen ? '' : undefined}
           className="@container/tab-strip group/tab-strip-row flex min-w-0 flex-1 items-stretch"

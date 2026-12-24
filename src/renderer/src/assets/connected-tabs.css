@@ -10,16 +10,11 @@
 :root {
   /* What the selected tab grows out of. */
   --tab-surface: var(--shell-card-surface);
-  --tab-surface-stroke: rgb(24 24 27 / 0.08);
   --tab-surface-radius: 12px;
   /* The inverted curve where the selected tab meets the card. */
   --tab-surface-shoulder: 10px;
   --tab-strip-height: var(--app-header-height);
   --tab-strip-separator: color-mix(in srgb, var(--foreground) 14%, transparent);
-}
-
-.dark {
-  --tab-surface-stroke: rgb(255 255 255 / 0.06);
 }
 
 [data-tab-strip-band='glass'] {
@@ -63,18 +58,13 @@
   inset: 3px 0 0;
   z-index: -1;
   pointer-events: none;
-  border: 0.5px solid var(--tab-surface-stroke);
-  border-bottom: 0;
   border-radius: var(--tab-surface-radius) var(--tab-surface-radius) 0 0;
   background-color: var(--tab-surface);
-  background-clip: padding-box;
 }
 
-/* Its two shoulders. Each reaches half a pixel into the body, so the side line bends into the curve and ends there. */
+/* Its two shoulders, in the card's own color. Each reaches half a pixel into the body, so no seam shows between them. */
 [data-active-tab-slot]::after {
-  --shoulder-curve:
-    transparent 92%, var(--tab-surface-stroke) 95%, var(--tab-surface-stroke) 97.5%,
-    var(--tab-surface) 100%;
+  --shoulder-curve: transparent calc(100% - 0.75px), var(--tab-surface) 100%;
   --shoulder-size: calc(var(--tab-surface-shoulder) + 0.5px);
   --shoulder-shape: var(--shoulder-size) var(--tab-surface-shoulder);
   --shoulder-right: radial-gradient(ellipse var(--shoulder-shape) at 100% 0, var(--shoulder-curve))
@@ -93,18 +83,12 @@
     var(--shoulder-right);
 }
 
-/* The first tab on the card's own edge runs straight up from it; main.css draws that edge's line. */
+/* The first tab on the card's own edge runs straight up from it. */
 [data-tab-strip-flush]
   :is([data-pinned-home-slot], .terminal-tab-strip:not([data-pinned-home-adjacent]))
-  > [data-active-tab-slot]:first-child {
-  &::before {
-    border-left-color: var(--tab-surface);
-  }
-
-  &::after {
-    left: 0;
-    background: var(--shoulder-right);
-  }
+  > [data-active-tab-slot]:first-child::after {
+  left: 0;
+  background: var(--shoulder-right);
 }
 
 /* The slot draws the selected fill, so a colored tab matches the pane below it like any other. Its color stays as a
@@ -119,13 +103,12 @@
 }
 
 /* A short line between two unselected tabs, none beside the selected or the hovered one. */
-[data-tab-strip-slot]:not([data-active-tab-slot], :hover):has(
-    + [data-tab-strip-slot]:not([data-active-tab-slot], :hover)
-  )::after {
+[data-tab-strip-slot]:not([data-active-tab-slot], :hover)
+  + [data-tab-strip-slot]:not([data-active-tab-slot], :hover)::before {
   content: '';
   position: absolute;
   top: calc(50% - 8px);
-  right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
+  left: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
   width: 1px;
   height: 16px;
   pointer-events: none;

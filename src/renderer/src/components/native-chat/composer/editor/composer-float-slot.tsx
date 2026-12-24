@@ -73,3 +73,27 @@ export function ComposerFloatLine(): React.JSX.Element {
     </div>
   )
 }
+
+// The menu inside may render nothing, so the slot itself says whether it holds one. A :has() that looked for any child
+// would make the browser check every element inserted anywhere in the window.
+function trackPopoverFilled(slot: HTMLElement | null): (() => void) | undefined {
+  if (!slot) {
+    return undefined
+  }
+  const sync = (): void => {
+    slot.toggleAttribute('data-composer-popover-filled', slot.childElementCount > 0)
+  }
+  sync()
+  const observer = new MutationObserver(sync)
+  observer.observe(slot, { childList: true })
+  return () => observer.disconnect()
+}
+
+/** Holds an in-flow composer menu between the float line and the card; the line yields while it is open. */
+export function ComposerPopoverSlot({ children }: { children: ReactNode }): React.JSX.Element {
+  return (
+    <div ref={trackPopoverFilled} data-composer-popover-slot="">
+      {children}
+    </div>
+  )
+}

@@ -96,7 +96,7 @@ export function ProfileTopicIndex({
   }
 
   return (
-    <div className="profile-topic-index">
+    <div className="profile-topic-index" data-two-columns={hasLead && hasIndex ? '' : undefined}>
       {hasLead ? (
         <div>
           <ProfileList

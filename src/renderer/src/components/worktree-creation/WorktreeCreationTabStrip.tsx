@@ -3,6 +3,8 @@ import { AlertTriangle, GitBranch, X } from 'lucide-react'
 import { getTabRootStateClasses } from '@/components/tab-bar/strip/drop-indicator'
 import { TAB_CONTAINER_WIDTH_CLASSES } from '@/components/tab-bar/strip/tab-width-rules'
 import { useTranslate } from '@/i18n/use-translate'
+import { useCollapsedSidebarHeaderWidth } from '@/app-shell/chrome/collapsed-sidebar-header-width'
+import { trackFirstTabCardJoin } from '@/components/tab-bar/strip/first-tab-card-join'
 
 /** Match real tab chrome for same-frame creation handoff; name/cancel live here, status in the body. */
 export default function WorktreeCreationTabStrip({
@@ -17,6 +19,7 @@ export default function WorktreeCreationTabStrip({
   onCancel: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   return (
     <div
       data-tab-strip-band="glass"
@@ -24,9 +27,10 @@ export default function WorktreeCreationTabStrip({
     >
       {reserveCollapsedSidebarHeaderSpace ? (
         // Reserve the real tab strip’s measured width; no app-region, so the floating header's drag area survives.
-        <div className="shrink-0" style={{ width: 'var(--collapsed-sidebar-header-width)' }} />
+        <div className="shrink-0" style={{ width: collapsedHeaderWidth }} />
       ) : null}
       <div
+        ref={trackFirstTabCardJoin}
         data-tab-strip-row=""
         data-tab-strip-flush={reserveCollapsedSidebarHeaderSpace ? undefined : ''}
         className="flex min-w-0 flex-1"

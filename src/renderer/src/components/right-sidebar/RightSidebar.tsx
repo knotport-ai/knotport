@@ -337,6 +337,7 @@ function RightSidebarInner(): React.JSX.Element {
       <div
         ref={containerRef}
         // main.css [data-shell-card] draws the open panel as a card and drops its gap as it closes.
+        data-right-sidebar-card=""
         data-right-sidebar-open={rightSidebarOpen ? 'open' : panelMounted ? 'closing' : undefined}
         className={cn(
           'relative flex-shrink-0 flex flex-row',
@@ -347,7 +348,11 @@ function RightSidebarInner(): React.JSX.Element {
           rightSidebarOpen ? 'overflow-visible' : 'overflow-hidden'
         )}
       >
-        <div className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden" {...seamBand}>
+        <div
+          data-right-sidebar-panel-column=""
+          className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
+          {...seamBand}
+        >
           <div
             style={isResizing ? { width: '100%' } : { width: `${renderedRightSidebarWidth}px` }}
             inert={!rightSidebarOpen || undefined}

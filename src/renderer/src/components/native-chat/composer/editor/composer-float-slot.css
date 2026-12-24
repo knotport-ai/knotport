@@ -6,6 +6,6 @@
 }
 .composer-float-slot:empty,
 .composer-float-slot[data-composer-float-yield],
-.composer-float-line:has(+ [data-composer-popover-slot] > *) .composer-float-slot {
+.composer-float-line:has(+ [data-composer-popover-filled]) .composer-float-slot {
   display: none;
 }

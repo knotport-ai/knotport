@@ -109,6 +109,7 @@ export function SettingsGroupHeader({
 }): React.JSX.Element {
   return (
     <div
+      data-settings-group-header=""
       className={cn(
         'flex items-end justify-between gap-3',
         wrapAction && 'flex-wrap gap-y-2',

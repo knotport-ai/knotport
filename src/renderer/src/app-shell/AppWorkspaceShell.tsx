@@ -14,6 +14,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
 import { AppStatusBar } from './AppStatusBar'
+import { useCollapsedSidebarHeaderWidth } from './chrome/collapsed-sidebar-header-width'
 import { AppRail } from '../components/app-rail/AppRail'
 import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
@@ -209,6 +210,7 @@ export function AppWorkspaceShell(props: {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
   const stage = useContext(StageContext)
+  const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -302,7 +304,7 @@ export function AppWorkspaceShell(props: {
                     data-collapsed-header-room=""
                     className="shrink-0 self-stretch [-webkit-app-region:no-drag]"
                     style={{
-                      width: layout.sidebarOpen ? 0 : 'var(--collapsed-sidebar-header-width)'
+                      width: layout.sidebarOpen ? 0 : collapsedHeaderWidth
                     }}
                   />
                   {titlebarMainStrip}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useComposedRefs } from 'radix-ui/internal'
 import type {
   ActiveRightSidebarTab,
   ActivityBarPosition
@@ -11,6 +12,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { TopActivityOverflowMenu, type ActivityBarItem } from './activity-bar-buttons'
 import type { TopActivityBarLayout } from './activity-bar-overflow'
 import { SortableActivityButton } from './sortable-activity-button'
+import { trackFirstTabCardJoin } from '@/components/tab-bar/strip/first-tab-card-join'
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { ActivityBarPositionMenuHost } from './lazy-activity-bar-position-menu'
@@ -52,6 +54,7 @@ export function RightSidebarTopActivityBar({
   onChangeActivityBarPosition: (pos: ActivityBarPosition) => void
 }): React.JSX.Element {
   const contextPlugin = useActivityBarContextPlugin()
+  const flushStripRef = useComposedRefs<HTMLDivElement>(topActivityStripRef, trackFirstTabCardJoin)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const tabs = (
     <SortableContext
@@ -140,7 +143,7 @@ export function RightSidebarTopActivityBar({
               onPointerDown={contextPlugin.onPointerDown}
             >
               <div
-                ref={topActivityStripRef}
+                ref={flushStripRef}
                 data-tab-strip-row=""
                 data-tab-strip-flush=""
                 className={RIGHT_SIDEBAR_TOP_ACTIVITY_STRIP_CLASS_NAME}
