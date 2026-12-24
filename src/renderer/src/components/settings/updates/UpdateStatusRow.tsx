@@ -16,6 +16,7 @@ import { cn } from '@/lib/class-names'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import type { UpdateStatusLine, UpdateStatusRowModel } from './update-status-row-model'
+import { PendingRestartActions } from './PendingRestartActions'
 import { UpdateStatusDetails } from './UpdateStatusDetails'
 import { detailsText } from './update-status-details-text'
 import { runUpdateCheck } from './run-update-check'
@@ -31,6 +32,8 @@ type UpdateStatusRowProps = {
   iconUrl: string
   onDownload: () => void
   onRestart: () => void
+  /** Restarts without waiting for running work; absent where the app cannot. */
+  onRestartNow?: () => void
 }
 
 /** Full and narrow copy for one line; the narrow form shows when the card is under 20rem and never drops a version. */
@@ -114,7 +117,8 @@ export function UpdateStatusRow({
   appVersion,
   iconUrl,
   onDownload,
-  onRestart
+  onRestart,
+  onRestartNow
 }: UpdateStatusRowProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -247,7 +251,10 @@ export function UpdateStatusRow({
           <div
             className={cn(
               'col-start-3 row-start-1 row-end-3 flex items-center gap-3',
-              wideStatus && '@max-xs/about-status:row-end-2'
+              wideStatus && '@max-xs/about-status:row-end-2',
+              // Two buttons leave no room beside the version on the 256px card.
+              model.action.kind === 'cancel-restart' &&
+                '@max-xs/about-status:col-start-1 @max-xs/about-status:col-end-4 @max-xs/about-status:row-start-3 @max-xs/about-status:row-end-4 @max-xs/about-status:mt-2'
             )}
           >
             {model.secondaryCheck ? (
@@ -277,6 +284,7 @@ export function UpdateStatusRow({
               model={model}
               onDownload={onDownload}
               onRestart={onRestart}
+              onRestartNow={onRestartNow}
               publicRelease={Boolean(publicRelease)}
             />
           </div>
@@ -302,11 +310,13 @@ function UpdateStatusAction({
   model,
   onDownload,
   onRestart,
+  onRestartNow,
   publicRelease
 }: {
   model: UpdateStatusRowModel
   onDownload: () => void
   onRestart: () => void
+  onRestartNow?: () => void
   publicRelease: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -383,16 +393,7 @@ function UpdateStatusAction({
         </Button>
       )
     case 'cancel-restart':
-      return (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)}
-        >
-          {t('updates.publicMac.cancelRestart', 'Cancel restart')}
-        </Button>
-      )
+      return <PendingRestartActions onRestartNow={onRestartNow} />
     case 'restart':
       return (
         <Button type="button" size="sm" disabled={disabled} onClick={onRestart}>

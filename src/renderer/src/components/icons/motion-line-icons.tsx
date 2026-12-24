@@ -10,6 +10,7 @@ import KubaiBot from 'kubai-icons-react/line/icons/bot'
 import KubaiBug from 'kubai-icons-react/line/icons/bug'
 import KubaiCalendarClock from 'kubai-icons-react/line/icons/calendar-clock'
 import KubaiChartBar from 'kubai-icons-react/line/icons/chart-bar'
+import KubaiCircleArrowUp from 'kubai-icons-react/line/icons/circle-arrow-up'
 import KubaiColumns2 from 'kubai-icons-react/line/icons/columns-2'
 import KubaiCrosshair from 'kubai-icons-react/line/icons/crosshair'
 import KubaiFileDiff from 'kubai-icons-react/line/icons/file-diff'
@@ -95,6 +96,7 @@ export const Bot = lineIcon(KubaiBot)
 export const Bug = lineIcon(KubaiBug)
 export const CalendarClock = lineIcon(KubaiCalendarClock)
 export const ChartBar = lineIcon(KubaiChartBar)
+export const CircleArrowUp = lineIcon(KubaiCircleArrowUp)
 export const Columns2 = lineIcon(KubaiColumns2)
 export const Crosshair = lineIcon(KubaiCrosshair)
 export const FileDiff = lineIcon(KubaiFileDiff)

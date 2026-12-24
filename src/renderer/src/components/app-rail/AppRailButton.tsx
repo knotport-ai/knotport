@@ -17,6 +17,7 @@ const APP_RAIL_ITEM_IDS = [
   'customize',
   'more',
   'workspaceBoard',
+  'update',
   'phone',
   'account'
 ] as const

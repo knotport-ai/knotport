@@ -104,7 +104,8 @@ export abstract class UpdaterInstallSupport extends UpdaterTeamReleasePolicy {
     }
 
     const wslHold = wslMoveInstallHold()
-    if (!wslHold && !((automatic || publicUpdate) && this.hasRestartBlockingWork(publicUpdate))) {
+    const waitsForWork = automatic || (publicUpdate && this.restartNowVersion !== version)
+    if (!wslHold && !(waitsForWork && this.hasRestartBlockingWork(publicUpdate))) {
       return true
     }
 
@@ -130,12 +131,10 @@ export abstract class UpdaterInstallSupport extends UpdaterTeamReleasePolicy {
   }
 
   protected hasRestartBlockingWork(publicUpdate: boolean): boolean {
-    return (
-      hasAutomaticInstallBlockingWork() || (publicUpdate && this.hasWorkingPublicUpdateAgents())
-    )
+    return publicUpdate ? this.hasPublicRestartBlockers() : hasAutomaticInstallBlockingWork()
   }
 
-  protected abstract hasWorkingPublicUpdateAgents(): boolean
+  protected abstract hasPublicRestartBlockers(): boolean
   protected abstract deferPublicUpdateRestart(version: string): void
 
   protected abstract isRequiredTeamUpdate(version: string): boolean
@@ -170,6 +169,7 @@ export abstract class UpdaterInstallSupport extends UpdaterTeamReleasePolicy {
     }
     this.cancelRendererInstallPreparation?.()
     this.cancelRendererInstallPreparation = null
+    this.restartNowVersion = null
     this.quitAndInstallInProgress = false
     this.quittingForUpdate = false
     this.updateInstallCommitted = false

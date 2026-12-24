@@ -26334,7 +26334,20 @@
       "deadline": "Redémarrez d’ici {{deadline}}. Knotport enregistre vos sessions avant de redémarrer.",
       "download": "Ouvrir les téléchargements"
     },
-    "remoteUpdateBusy": "Ce serveur est déjà en cours de mise à jour. Vérifiez à nouveau une fois qu'elle sera terminée."
+    "remoteUpdateBusy": "Ce serveur est déjà en cours de mise à jour. Vérifiez à nouveau une fois qu'elle sera terminée.",
+    "publicMac": {
+      "cancelRestart": "Annuler le redémarrage",
+      "restartWhenIdle": "Knotport redémarrera une fois le travail en cours terminé."
+    },
+    "rail": {
+      "ready": "Knotport {{version}} est prêt.",
+      "title": "Redémarrer pour terminer la mise à jour"
+    },
+    "restartImpact": {
+      "chats_one": "{{count}} chat va s’arrêter.",
+      "chats_many": "{{count}} chats vont s’arrêter.",
+      "chats_other": "{{count}} chats vont s’arrêter."
+    }
   },
   "onboarding": {
     "language": {

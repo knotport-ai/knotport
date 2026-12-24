@@ -24,6 +24,7 @@ registerUpdaterService({
   isQuittingForUpdate: () => updater.isQuittingForUpdate(),
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
   applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
+  installPublicUpdateOnRestart: (restart) => updater.installPublicUpdateOnRestart(restart),
   applyAutomaticUpdatesSetting: () => updater.applyAutomaticUpdatesSetting()
 })
 
@@ -79,6 +80,10 @@ export function downloadUpdate(): void {
 
 export function quitAndInstall(): void {
   updater.quitAndInstall('manual')
+}
+
+export function restartNow(): void {
+  updater.restartNow()
 }
 
 export function cancelPublicUpdateRestart(): void {

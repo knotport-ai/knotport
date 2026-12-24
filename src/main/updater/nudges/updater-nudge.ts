@@ -81,6 +81,10 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     if (this.autoUpdateCheckTimer) {
       return
     }
+    if (!UPSTREAM_SERVICES_ENABLED) {
+      this.armPublicMacChecks()
+      return
+    }
     const lastCheck = options?.lastUpdateCheckAt ?? this._getLastUpdateCheckAt?.() ?? null
     const msSince = lastCheck === null ? Number.POSITIVE_INFINITY : Date.now() - lastCheck
     if (msSince >= AUTO_UPDATE_CHECK_INTERVAL_MS || options?.forceImmediate) {
@@ -98,8 +102,12 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     if (this.areBackgroundUpdateChecksEnabled()) {
       void this.checkForUpdateNudge()
     }
-    const checkDailyOnWake = () => {
+    const checkOnActivation = () => {
       if (!this.areBackgroundUpdateChecksEnabled()) {
+        return
+      }
+      if (!UPSTREAM_SERVICES_ENABLED) {
+        this.checkPublicReleaseOnActivation()
         return
       }
       void this.checkForUpdateNudge()
@@ -117,8 +125,8 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
         this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_CHECK_INTERVAL_MS)
       }
     }
-    powerMonitor.on('resume', checkDailyOnWake)
-    app.on('browser-window-focus', checkDailyOnWake)
+    powerMonitor.on('resume', checkOnActivation)
+    app.on('browser-window-focus', checkOnActivation)
     this.armAutomaticUpdateSchedules(options)
   }
 

@@ -27,7 +27,8 @@ vi.mock('@/store/index', async () => {
     useAppStore: create<Partial<AppState>>(() => ({
       activeView: 'terminal',
       sidebarBody: 'workspaces',
-      sidebarOpen: true
+      sidebarOpen: true,
+      updateStatus: { state: 'idle' }
     }))
   }
 })

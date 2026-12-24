@@ -34568,10 +34568,18 @@
       "restartWhenIdle": "Knotport will restart after active work finishes.",
       "updateAndRestart": "Update and restart"
     },
+    "rail": {
+      "ready": "Knotport {{version}} is ready.",
+      "title": "Restart to finish update"
+    },
     "releaseNotReady": {
       "title": "No update yet"
     },
     "remoteUpdateBusy": "This server is already updating. Check again once it finishes.",
+    "restartImpact": {
+      "chats_one": "{{count}} chat will stop.",
+      "chats_other": "{{count}} chats will stop."
+    },
     "teamRequired": {
       "countdown": "Knotport will save your sessions and restart after the countdown. Active agents may delay the restart.",
       "deadline": "Restart by {{deadline}}. Knotport saves your sessions before restarting.",

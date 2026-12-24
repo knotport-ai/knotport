@@ -75,6 +75,11 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     super.quitAndInstall(trigger, isCurrentTeamRestart)
   }
 
+  /** Restarts for a verified public update without waiting for running work. */
+  restartNow(): void {
+    super.quitAndInstall('public-update-now')
+  }
+
   isQuittingForUpdate(): boolean {
     return super.isQuittingForUpdate()
   }
@@ -152,6 +157,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     this.getReleaseChannelOverride = opts?.getReleaseChannelOverride ?? null
     this.getTeamUpdatePolicy = opts?.getTeamUpdatePolicy ?? null
     this.teamRestartOptions = opts?.teamRestart
+    this.getAgentStatuses = opts?.getAgentStatuses ?? null
     this.getUpdateDelayDays = opts?.getUpdateDelayDays ?? null
     this.getAutomaticUpdateMode = opts?.getAutomaticUpdateMode ?? null
     this.getAutomaticUpdates = opts?.getAutomaticUpdates ?? null
@@ -287,6 +293,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       shouldAcceptDownloadedUpdate: (version, obsolete) =>
         this.shouldAcceptDownloadedUpdate(version, obsolete),
       watchMacStaging: (version) => this.watchMacStaging(version),
+      holdQuitForPublicInstall: () => this.holdQuitForPublicInstall(),
       shouldDeferMacQuitForInstall: () => this.updateInstallMode === 'interactive',
       recordCompletedUpdateCheck: () => this.recordCompletedUpdateCheck(),
       restoreReleaseUpdateSource: () => this.restoreReleaseUpdateSource(),

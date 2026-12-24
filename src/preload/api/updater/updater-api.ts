@@ -2,6 +2,7 @@ import type {
   LinuxPackageInstallInstructions,
   ReleaseBuildListResult,
   UpdateCheckOptions,
+  UpdateRestartImpact,
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -12,6 +13,10 @@ export type UpdaterApi = {
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>
   quitAndInstall: () => Promise<void>
+  /** Desktop-only. Restarts for a downloaded public update without waiting for running work. */
+  restartNow?: () => Promise<void>
+  /** Desktop-only. What restarting now would stop. */
+  getRestartImpact?: () => Promise<UpdateRestartImpact>
   cancelPublicUpdateRestart?: () => Promise<void>
   dismissNudge: () => Promise<void>
   dismissAvailableUpdate: () => Promise<void>

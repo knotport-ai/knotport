@@ -27,6 +27,7 @@ import {
 import { ActivityRailButton } from './ActivityRailButton'
 import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
 import { PhoneRailButton, usePhoneRailButtonShown } from './PhoneRailButton'
+import { UpdateRailButton, selectUpdateRailButtonShown } from './UpdateRailButton'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
   APP_RAIL_ICON_SIZE,
@@ -71,6 +72,7 @@ export function AppRail({
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
   const phoneShown = usePhoneRailButtonShown()
+  const updateShown = useAppStore(selectUpdateRailButtonShown)
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
   const milestones = useMemo(
@@ -104,11 +106,12 @@ export function AppRail({
         const shownChanged =
           state.settings !== prev.settings &&
           selectShownRailDestinationsKey(state) !== selectShownRailDestinationsKey(prev)
-        // The board's slot can swap More and Customize when the list opens, closes, or changes pages.
+        // The board's and the update's slots can swap More and Customize as they come and go.
         if (
           toolbarRef.current &&
           (shownChanged ||
             selectWorkspaceBoardShown(state) !== selectWorkspaceBoardShown(prev) ||
+            selectUpdateRailButtonShown(state) !== selectUpdateRailButtonShown(prev) ||
             selectRailListState(state) !== selectRailListState(prev))
         ) {
           // A second change before the commit must not drop the owner the first one sampled.
@@ -122,7 +125,10 @@ export function AppRail({
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
   const workspaceBoardShown = workspacesActive && listVisible && workspaceBoardAvailable
   const fixedExtraSlots =
-    (activityInbox ? 1 : 0) + (workspaceBoardShown ? 1 : 0) + (phoneShown ? 1 : 0)
+    (activityInbox ? 1 : 0) +
+    (workspaceBoardShown ? 1 : 0) +
+    (updateShown ? 1 : 0) +
+    (phoneShown ? 1 : 0)
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
@@ -137,6 +143,7 @@ export function AppRail({
     ...railDestinations,
     partition.more ? 'more' : 'customize',
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
+    ...(updateShown ? (['update'] as const) : []),
     ...(phoneShown ? (['phone'] as const) : []),
     'account'
   ]
@@ -344,6 +351,7 @@ export function AppRail({
           {workspaceBoardShown ? (
             <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
           ) : null}
+          {updateShown ? <UpdateRailButton tabStop={tabStopItem === 'update'} /> : null}
           {phoneShown ? <PhoneRailButton tabStop={tabStopItem === 'phone'} /> : null}
           <AppRailAccountMenu
             help={help}

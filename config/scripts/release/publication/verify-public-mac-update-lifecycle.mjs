@@ -1,3 +1,5 @@
+import { registerCheckTests } from './public-mac-check-fixtures.mjs'
+import { registerExitInstallTests } from './public-mac-exit-fixtures.mjs'
 import { registerRecoveryTests } from './public-mac-recovery-fixtures.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -75,7 +77,12 @@ const fakes = {
     describeMacUpdateBlockers: forbidden
   },
   [`${life}automatic-install-blocking-work.ts`]: {
-    hasAutomaticInstallBlockingWork: () => browser.busy
+    hasAutomaticInstallBlockingWork: () => browser.busy,
+    readPublicRestartBlockers: () => ({
+      inProcessTerminals: 0,
+      sshTerminals: 0,
+      workingChats: browser.busy ? 1 : 0
+    })
   },
   [`${life}updater-installer-session-release.ts`]: {
     releaseSessionsForInstaller: () => browser.events.push('release-sessions')
@@ -509,7 +516,7 @@ test('a rejected draft checkpoint or native signature keeps the app open', async
   }
 })
 
-test('checks on startup and daily, coalesces wake and focus, and waits for consent to download', async (t) => {
+test('coalesces wake and focus with the startup check and waits for consent to download', async (t) => {
   const updater = setup(t, { mode: () => 'notify' })
   browser.version = targetVersion
   app.emit('browser-window-focus')
@@ -520,14 +527,10 @@ test('checks on startup and daily, coalesces wake and focus, and waits for conse
   assert.equal(browser.events.includes('download'), false)
 })
 
-test('a recent check delays the next query and turning checks off cancels it', async (t) => {
+test('turning checks off cancels them and turning them back on checks again', async (t) => {
   let mode = 'notify'
-  const updater = setup(t, { mode: () => mode, last: 0 })
-  browser.version = targetVersion
-  await tick(t, 86400000 - 1)
-  assert.equal(browser.events.includes('lookup'), false)
-  await tick(t, 1)
-  assert.equal(updater.getUpdateStatus().state, 'not-available')
+  const updater = setup(t, { mode: () => mode })
+  await flush()
   assert.equal(Boolean(updater.getUpdateStatus().userInitiated), false)
   mode = 'off'
   updater.applyAutomaticUpdatesSetting()
@@ -541,15 +544,18 @@ test('a recent check delays the next query and turning checks off cancels it', a
 })
 
 test('a failed automatic lookup is silent and retries, while manual checks still report errors', async (t) => {
-  const updater = setup(t, { mode: () => 'notify', last: 0 })
+  let mode = 'off'
+  const updater = setup(t, { mode: () => mode })
   let attempts = 0
   browser.fetch = async () => {
     attempts++
     throw new Error('offline')
   }
-  await tick(t, 86400000)
+  mode = 'notify'
+  updater.applyAutomaticUpdatesSetting()
+  await flush()
   assert.equal(updater.getUpdateStatus().state, 'idle')
-  await tick(t, 3600000)
+  await tick(t, 300000)
   assert.equal(attempts, 2)
   updater.checkForUpdatesFromMenu()
   await flush()
@@ -557,6 +563,16 @@ test('a failed automatic lookup is silent and retries, while manual checks still
   assert.equal(updater.getUpdateStatus().userInitiated, true)
 })
 
+registerCheckTests({ setup, tick, browser, electronUpdater, fakes, info, zip })
+registerExitInstallTests({
+  setup,
+  offer,
+  tick,
+  browser,
+  electron: fakes.electron,
+  electronUpdater,
+  nativeUpdater
+})
 registerRecoveryTests({
   setup,
   offer,

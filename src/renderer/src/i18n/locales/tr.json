@@ -25823,7 +25823,19 @@
       "deadline": "{{deadline}} öncesinde yeniden başlatın. Knotport yeniden başlatmadan önce oturumlarınızı kaydeder.",
       "download": "İndirmeleri aç"
     },
-    "remoteUpdateBusy": "Bu sunucu zaten güncelleniyor. Güncelleme tamamlandığında yeniden kontrol edin."
+    "remoteUpdateBusy": "Bu sunucu zaten güncelleniyor. Güncelleme tamamlandığında yeniden kontrol edin.",
+    "publicMac": {
+      "cancelRestart": "Yeniden başlatmayı iptal et",
+      "restartWhenIdle": "Süren işler bitince Knotport yeniden başlayacak."
+    },
+    "rail": {
+      "ready": "Knotport {{version}} hazır.",
+      "title": "Güncellemeyi tamamlamak için yeniden başlat"
+    },
+    "restartImpact": {
+      "chats_one": "{{count}} sohbet duracak.",
+      "chats_other": "{{count}} sohbet duracak."
+    }
   },
   "workspaceSpace": {
     "table": {

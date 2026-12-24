@@ -28,7 +28,6 @@ import {
   requestSystemMediaAccess
 } from '../browser/site-settings/permissions/browser-media-access'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
-import { hasWorkingUpdateAgents } from '../updater/lifecycle/update-agent-activity'
 import type { RuntimeWorktreeLifecycleEvent } from '../runtime/workspaces/lifecycle/worktree-lifecycle-event'
 import type {
   PreQuitCleanupFailureMode,
@@ -180,7 +179,7 @@ export async function attachMainWindowServices(
   registerTccPromptNoticeHandlers(mainWindow)
   scheduleMainWindowAutoUpdaterSetup(mainWindow, nativeSettings, {
     ...options,
-    hasWorkingAgents: () => hasWorkingUpdateAgents(runtime.getAgentStatusSnapshotFn?.() ?? [])
+    getAgentStatuses: () => runtime.getAgentStatusSnapshotFn?.() ?? []
   })
   registerRuntimeWindowLifecycle(mainWindow, runtime)
 

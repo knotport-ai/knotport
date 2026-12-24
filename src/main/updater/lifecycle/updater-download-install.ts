@@ -15,23 +15,25 @@ import {
   MAC_DEFERRED_STAGING_TIMEOUT_MS,
   QUIT_AND_INSTALL_DELAY_MS
 } from './updater-state'
-import { PublicRestartController } from './public-restart-controller'
+import { PublicExitInstall } from './public-exit-install'
 import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import type { UpdateInstallTrigger } from './updater-state'
 
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 
-export abstract class UpdaterDownloadInstall extends PublicRestartController {
+export abstract class UpdaterDownloadInstall extends PublicExitInstall {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
 
   protected quitAndInstall(
     trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
   ): void {
+    const restartNow = trigger === 'public-update-now'
     if (
       this.updatesDisabledForAcceptance() ||
       this.localBuildSelectionInProgress ||
       this.pinnedBuildSelectionInProgress ||
+      (restartNow && (UPSTREAM_SERVICES_ENABLED || !this.acceptRestartNow())) ||
       this.pendingQuitAndInstallTimer ||
       this.quitAndInstallInProgress ||
       isMacInstallRequested()
@@ -41,22 +43,10 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
 
     const version = this.getPendingInstallVersion()
     if (!UPSTREAM_SERVICES_ENABLED) {
-      if (trigger === 'manual') {
-        // Main owns the public flow's checkpoint, after all live work has finished.
-        this.sendToMainWindow('updater:quitAndInstallAborted')
-      }
-      if (
-        !this.publicMacRelease ||
-        this.publicMacDownloadVerifiedVersion !== version ||
-        !this.hasInstallableDownloadedVersion()
-      ) {
+      if (!this.acceptPublicInstall(version, trigger)) {
         return
       }
       trigger = 'public-update'
-      if (this.hasRestartBlockingWork(true)) {
-        this.deferPublicUpdateRestart(version)
-        return
-      }
     }
     if (this.holdUpdateForTeamPolicy(version)) {
       this.sendToMainWindow('updater:quitAndInstallAborted')
@@ -95,6 +85,7 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
       }
       setMacInstallPreflightInProgress(true)
     }
+    this.restartNowVersion = restartNow ? version : null
     // Defer quit one tick so the renderer can flush state before windows close.
     this.pendingQuitAndInstallTimer = setTimeout(() => {
       void this.performRecordedInstall(trigger, isCurrentTeamRestart)
@@ -242,7 +233,10 @@ export abstract class UpdaterDownloadInstall extends PublicRestartController {
     }
     if (
       !UPSTREAM_SERVICES_ENABLED &&
-      (automatic || !this.publicMacRelease || !this.availableVersion)
+      (automatic ||
+        !this.publicMacRelease ||
+        !this.availableVersion ||
+        this.queueDownloadBehindOfferRefresh())
     ) {
       return
     }

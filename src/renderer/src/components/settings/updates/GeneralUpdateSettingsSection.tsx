@@ -23,6 +23,10 @@ import { getBuiltInAppIconUrl } from '../appearance/app-icon-urls'
 import { ManualLinuxUpdateRow } from './ManualLinuxUpdateRow'
 import { ThirdPartyCreditsRow } from './ThirdPartyCreditsRow'
 import { UpdateStatusRow } from './UpdateStatusRow'
+import {
+  canRestartForUpdateNow,
+  restartForUpdateNow
+} from '@/app-shell/updates/public-update-restart'
 import { getUpdateStatusRowModel } from './update-status-row-model'
 
 export function GeneralUpdateSettingsSection({
@@ -101,8 +105,8 @@ export function GeneralUpdateSettingsSection({
     }
   }, [])
 
-  const handleRestartToUpdate = (): void => {
-    void window.api.updater.quitAndInstall().catch((error: unknown) => {
+  const restartToUpdate = (install: () => Promise<void>): void => {
+    void install().catch((error: unknown) => {
       setFailedRestartTarget(installTarget)
       // Read the status now, not when the click happened: macOS may have staged it meanwhile.
       if (!useAppStore.getState().updateStatus.installOnQuit) {
@@ -173,7 +177,10 @@ export function GeneralUpdateSettingsSection({
             appVersion={appVersion}
             iconUrl={getBuiltInAppIconUrl(appIcon, isDark)}
             onDownload={handleDownload}
-            onRestart={handleRestartToUpdate}
+            onRestart={() => restartToUpdate(() => window.api.updater.quitAndInstall())}
+            onRestartNow={
+              canRestartForUpdateNow() ? () => restartToUpdate(restartForUpdateNow) : undefined
+            }
           />
         )}
       </SearchableSetting>

@@ -68,7 +68,7 @@ export function registerRecoveryTests({
       assert.ok(browser.diagnostics.some((entry) => entry.reason === reason && !entry.retry))
       assert.equal(updater.getUpdateStatus().publicRelease?.canInstall ?? false, false)
       updater.downloadUpdate()
-      await tick(t, 3_600_000)
+      await tick(t, 1_799_999)
       assert.deepEqual(browser.events, ['lookup', 'manifest'])
     })
   }
@@ -141,15 +141,16 @@ export function registerRecoveryTests({
     })
   }
 
-  test('daily checks discover a superseding release after two days on a protocol hold', async (t) => {
-    const day = 86_400_000
+  test('routine checks discover a superseding release during a protocol hold', async (t) => {
+    const interval = 1_800_000
+    t.mock.method(Math, 'random', () => 0)
     const updater = setup(t, {
       manifest: { ...info, vendor: { daemonProtocolVersion: 1 } },
       mode: () => 'notify',
       last: 0
     })
     await offer(updater, false)
-    await tick(t, day - 1)
+    await tick(t, interval - 1)
     assert.deepEqual(browser.events, ['lookup', 'manifest'])
     await tick(t, 1)
     assert.equal(updater.getUpdateStatus().publicRelease.canInstall, false)
@@ -169,7 +170,7 @@ export function registerRecoveryTests({
         files: [{ ...info.files[0], url: zip.replace(info.version, target) }]
       }
     })
-    await tick(t, day)
+    await tick(t, interval)
     assert.equal(updater.getUpdateStatus().version, target)
     assert.equal(updater.getUpdateStatus().publicRelease.canInstall, true)
     assert.equal(browser.events.filter((event) => event === 'lookup').length, 3)

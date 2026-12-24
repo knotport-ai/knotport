@@ -30,6 +30,7 @@ export function UpdateCardStateContent({
   onMediaLoad,
   onUpdate,
   onInstallRetry,
+  onRestartNow,
   onDismiss,
   onCollapse
 }: {
@@ -49,6 +50,7 @@ export function UpdateCardStateContent({
   onMediaLoad: () => void
   onUpdate: () => void
   onInstallRetry: () => void
+  onRestartNow?: () => void
   onDismiss: () => void
   onCollapse: () => void
 }): React.JSX.Element | null {
@@ -143,6 +145,7 @@ export function UpdateCardStateContent({
         automaticInstallHeld={status.automaticInstallHeld}
         restartWhenIdle={status.restartWhenIdle}
         onRestart={onInstallRetry}
+        onRestartNow={status.requiredByTeam ? undefined : onRestartNow}
         onClose={onCollapse}
       />
     )

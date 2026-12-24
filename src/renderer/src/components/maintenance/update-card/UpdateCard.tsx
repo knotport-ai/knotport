@@ -7,6 +7,10 @@ import { Card } from '../../ui/card'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
+import {
+  canRestartForUpdateNow,
+  restartForUpdateNow
+} from '@/app-shell/updates/public-update-restart'
 import { updaterMessageText } from '@/app-shell/updates/updater-message-copy'
 import { UpdateCardStateContent } from './UpdateCardStateContent'
 import { buildUpdateCardErrorModel } from './update-card-error-model'
@@ -77,14 +81,13 @@ export function UpdateCard(): React.JSX.Element | null {
     return () => window.clearTimeout(timer)
   }, [shouldAutoDismissLatest])
   const installRequestPending = useRef(false)
-  const requestInstall = useCallback((target: RetainedUpdateTarget | null): void => {
+  const requestInstall = useCallback((target: RetainedUpdateTarget | null, now = false): void => {
     if (installRequestPending.current) {
       return
     }
     installRequestPending.current = true
     setInstallFailure(null)
-    void window.api.updater
-      .quitAndInstall()
+    void (now ? restartForUpdateNow() : window.api.updater.quitAndInstall())
       .catch((error: unknown) => {
         if (target) {
           setInstallFailure({
@@ -261,6 +264,9 @@ export function UpdateCard(): React.JSX.Element | null {
       onMediaLoad={() => setMediaLoaded(true)}
       onUpdate={handleUpdate}
       onInstallRetry={handleInstallRetry}
+      onRestartNow={
+        canRestartForUpdateNow() ? () => requestInstall(installTarget, true) : undefined
+      }
       onDismiss={handleDismissWithAnimation}
       onCollapse={handleCollapseWithAnimation}
     />

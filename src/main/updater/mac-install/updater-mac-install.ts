@@ -1,5 +1,5 @@
 import type { MacStagingReservations } from './mac-staging-reservations'
-import { app, autoUpdater as nativeUpdater } from 'electron'
+import { app, autoUpdater as nativeUpdater, powerMonitor } from 'electron'
 import { homedir } from 'node:os'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
@@ -21,6 +21,7 @@ export function registerMacUpdaterEvents({
   failMacStaging,
   isAwaitingMacStaging,
   shouldDeferMacQuitForInstall,
+  holdQuitForPublicInstall,
   sendStatus
 }: {
   getCurrentStatus: () => UpdateStatus
@@ -34,6 +35,7 @@ export function registerMacUpdaterEvents({
   failMacStaging: (error: unknown) => void
   isAwaitingMacStaging: () => boolean
   shouldDeferMacQuitForInstall: () => boolean
+  holdQuitForPublicInstall: () => boolean
   sendStatus: (status: UpdateStatus) => void
 }): void {
   if (process.platform === 'darwin') {
@@ -72,6 +74,11 @@ export function registerMacUpdaterEvents({
     })
   }
 
+  let systemShuttingDown = false
+  powerMonitor.on('shutdown', () => {
+    systemShuttingDown = true
+  })
+
   // Veto before other listeners start shutting down services.
   app.prependListener('before-quit', (event) => {
     if (!shouldDeferMacQuitForInstall()) {
@@ -84,6 +91,11 @@ export function registerMacUpdaterEvents({
     }
     if (shouldBypassMacInstallGuard()) {
       recordUpdaterLifecycle('macos_before_quit_guard_bypassed')
+      return
+    }
+    // macOS cancels its shutdown when an app vetoes the quit.
+    if (!systemShuttingDown && holdQuitForPublicInstall()) {
+      event.preventDefault()
       return
     }
     if (isMacQuitAndInstallInFlight()) {

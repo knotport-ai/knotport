@@ -25785,7 +25785,18 @@
       "deadline": "{{deadline}}까지 다시 시작하세요. Knotport는 다시 시작하기 전에 세션을 저장합니다.",
       "download": "다운로드 페이지 열기"
     },
-    "remoteUpdateBusy": "이 서버는 이미 업데이트 중입니다. 끝난 뒤 다시 확인하세요."
+    "remoteUpdateBusy": "이 서버는 이미 업데이트 중입니다. 끝난 뒤 다시 확인하세요.",
+    "publicMac": {
+      "cancelRestart": "다시 시작 취소",
+      "restartWhenIdle": "진행 중인 작업이 끝나면 Knotport가 다시 시작됩니다."
+    },
+    "rail": {
+      "ready": "Knotport {{version}} 준비가 완료되었습니다.",
+      "title": "다시 시작하여 업데이트 완료"
+    },
+    "restartImpact": {
+      "chats_other": "채팅 {{count}}개가 중지됩니다."
+    }
   },
   "onboarding": {
     "language": {

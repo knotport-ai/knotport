@@ -4,6 +4,10 @@ import {
 } from '../mac-install/updater-mac-install'
 import { UpdaterRequiredRestart } from './updater-required-restart'
 import { PublicUpdateRestart } from './public-update-restart'
+import { readPublicRestartBlockers } from './automatic-install-blocking-work'
+import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+import type { UpdateInstallTrigger } from './updater-state'
+import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 
 export abstract class PublicRestartController extends UpdaterRequiredRestart {
   private readonly publicUpdateRestart = new PublicUpdateRestart(
@@ -30,8 +34,57 @@ export abstract class PublicRestartController extends UpdaterRequiredRestart {
     }
   )
 
-  protected hasWorkingPublicUpdateAgents(): boolean {
-    return this.teamRestartOptions?.hasWorkingAgents() ?? false
+  protected getAgentStatuses: (() => readonly AgentStatusIpcPayload[]) | null = null
+  private loggedBlockers = ''
+
+  protected hasPublicRestartBlockers(): boolean {
+    const blockers = readPublicRestartBlockers(this.getAgentStatuses?.() ?? [])
+    const waiting = Object.values(blockers).some((count) => count > 0)
+    // The wait polls every few seconds; log when it starts and when its reasons change.
+    const key = waiting ? JSON.stringify(blockers) : ''
+    if (waiting && key !== this.loggedBlockers) {
+      recordUpdaterLifecycle('public_restart_waiting', {
+        version: this.getPendingInstallVersion() || null,
+        ...blockers
+      })
+    }
+    this.loggedBlockers = key
+    return waiting
+  }
+
+  /** Ends the wait for running work. Returns false when the install under way takes over the request. */
+  protected acceptRestartNow(): boolean {
+    const version = this.getPendingInstallVersion()
+    if (!version || this.publicMacDownloadVerifiedVersion !== version) {
+      return false
+    }
+    this.publicUpdateRestart.cancel()
+    recordUpdaterLifecycle('public_restart_now_requested', { version })
+    if (!this.pendingQuitAndInstallTimer && !this.quitAndInstallInProgress) {
+      return true
+    }
+    this.restartNowVersion = version
+    return false
+  }
+
+  /** Returns false when nothing verified can install yet, or running work holds the restart. */
+  protected acceptPublicInstall(version: string, trigger: UpdateInstallTrigger): boolean {
+    if (trigger === 'manual') {
+      // Main owns the public flow's checkpoint, after all live work has finished.
+      this.sendToMainWindow('updater:quitAndInstallAborted')
+    }
+    if (
+      !this.publicMacRelease ||
+      this.publicMacDownloadVerifiedVersion !== version ||
+      !this.hasInstallableDownloadedVersion()
+    ) {
+      return false
+    }
+    if (trigger !== 'public-update-now' && this.hasRestartBlockingWork(true)) {
+      this.deferPublicUpdateRestart(version)
+      return false
+    }
+    return true
   }
 
   protected deferPublicUpdateRestart(version: string): void {
@@ -82,6 +135,7 @@ export abstract class PublicRestartController extends UpdaterRequiredRestart {
       return
     }
     this.publicUpdateRestart.cancel()
+    this.restartNowVersion = null
     if (this.pendingQuitAndInstallTimer) {
       clearTimeout(this.pendingQuitAndInstallTimer)
       this.pendingQuitAndInstallTimer = null

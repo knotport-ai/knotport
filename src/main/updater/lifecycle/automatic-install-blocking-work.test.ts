@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status/contracts/agent-status-freshness'
+import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
+
+type LiveWork = {
+  ptyIds: string[]
+  sshTargets: string[]
+  closingSsh: boolean
+  stoppedChats: string[]
+  startingChats: string[]
+}
+const live = vi.hoisted((): LiveWork => ({
+  ptyIds: [],
+  sshTargets: [],
+  closingSsh: false,
+  stoppedChats: [],
+  startingChats: []
+}))
+vi.mock('../../ipc/pty/provider/kill-all', () => ({
+  hasInProcessTerminalSessions: () => live.ptyIds.length > 0,
+  inProcessTerminalPtyIds: () => live.ptyIds
+}))
+vi.mock('../../ssh/plain-ssh-terminal/plain-ssh-terminal-sessions', () => ({
+  hasPlainSshTerminalSessions: () => live.closingSsh || live.sshTargets.length > 0,
+  plainSshTerminalTargetIds: () => live.sshTargets
+}))
+vi.mock('../../native-chat/agent-session-wire/host/structured-agent-session-registry', () => ({
+  getStructuredAgentSessionHost: () => ({
+    reads: {
+      agentsStoppedByQuit: () => live.stoppedChats.map((sessionId) => ({ sessionId })),
+      agentStarting: (sessionId: string) => live.startingChats.includes(sessionId)
+    }
+  })
+}))
+
+import { readPublicRestartBlockers } from './automatic-install-blocking-work'
+
+const NOW = 1_800_000_000_000
+const NOTHING = { inProcessTerminals: 0, sshTerminals: 0, workingChats: 0 }
+
+function chatStatus(
+  sessionId: string,
+  overrides: Partial<AgentStatusIpcPayload>
+): AgentStatusIpcPayload {
+  return {
+    state: 'working',
+    prompt: '',
+    paneKey: sessionId,
+    tabId: structuredAgentSessionTabId(sessionId),
+    connectionId: null,
+    receivedAt: NOW,
+    stateStartedAt: NOW,
+    structuredHost: 'owned',
+    ...overrides
+  }
+}
+
+describe('readPublicRestartBlockers', () => {
+  beforeEach(() => {
+    Object.assign(live, {
+      ptyIds: [],
+      sshTargets: [],
+      closingSsh: false,
+      stoppedChats: [],
+      startingChats: []
+    })
+  })
+
+  it('ignores working agents the terminal daemon keeps', () => {
+    const terminalAgent = chatStatus('terminal', { tabId: 'tab-1', structuredHost: undefined })
+    expect(readPublicRestartBlockers([chatStatus('kept', {}), terminalAgent], NOW)).toEqual(NOTHING)
+  })
+
+  it('counts terminals that end with the app', () => {
+    live.ptyIds = ['pty-1', 'pty-2']
+    live.sshTargets = ['host']
+    expect(readPublicRestartBlockers([], NOW)).toEqual({
+      inProcessTerminals: 2,
+      sshTerminals: 1,
+      workingChats: 0
+    })
+    live.sshTargets = []
+    live.closingSsh = true
+    expect(readPublicRestartBlockers([], NOW).sshTerminals).toBe(1)
+  })
+
+  it.each([
+    ['a working chat', { state: 'working' }, 1],
+    ['a finished chat', { state: 'done' }, 0],
+    ['a chat waiting for an answer', { state: 'waiting' }, 0],
+    ['a chat blocked on a permission', { state: 'blocked' }, 0],
+    [
+      'a finished chat whose subagent still works',
+      { state: 'done', subagents: [{ id: 'helper', state: 'working', startedAt: NOW }] },
+      1
+    ],
+    [
+      'a record nothing has confirmed for 30 minutes',
+      { structuredHost: 'held', receivedAt: NOW - AGENT_STATUS_STALE_AFTER_MS - 1 },
+      0
+    ],
+    [
+      'a long turn the app still runs',
+      { structuredHost: 'owned', receivedAt: NOW - AGENT_STATUS_STALE_AFTER_MS - 1 },
+      1
+    ]
+  ] satisfies [string, Partial<AgentStatusIpcPayload>, number][])(
+    'weighs %s that a restart stops',
+    (_name, status, workingChats) => {
+      live.stoppedChats = ['chat']
+      expect(readPublicRestartBlockers([chatStatus('chat', status)], NOW)).toEqual({
+        ...NOTHING,
+        workingChats
+      })
+    }
+  )
+
+  it('waits for a chat that is starting or has no status yet', () => {
+    live.stoppedChats = ['new', 'reopening']
+    live.startingChats = ['reopening']
+    const finished = chatStatus('reopening', { state: 'done' })
+    expect(readPublicRestartBlockers([finished], NOW).workingChats).toBe(2)
+  })
+})
