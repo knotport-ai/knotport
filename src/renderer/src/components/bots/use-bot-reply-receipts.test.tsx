@@ -21,9 +21,10 @@ import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-add
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import {
   botReplyReceiptKey,
-  countBotReplies,
+  hasQuietBotActivity,
   unreadBotChat
 } from '../../../../shared/bots/bot-unread-replies'
+import { countBotReplies } from '../../../../shared/bots/bot-unread-replies.test-fixture'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { useBotReplyReceipts } from './use-bot-reply-receipts'
 
@@ -340,4 +341,20 @@ it('clears a running chat and its bot rollup when opened from Activity Inbox', (
   } finally {
     stop()
   }
+})
+
+it('clears the quiet dot when the chat’s newest reply was one nobody asked for', () => {
+  const chat = tree(1)[0]!
+  const quiet = {
+    ...chat,
+    replyHistory: { ...chat.replyHistory!, quiet: [{ id: 'reply-2', at: 20 }] }
+  }
+  const { result } = renderHook(() => useBotReplyReceipts(bot, [quiet]))
+  const mark = () => {
+    const read = result.current[botReplyReceiptKey(bot.hostId, paneKey)]
+    return { count: unreadBotChat(quiet, read), dot: hasQuietBotActivity(quiet, read) }
+  }
+  expect(mark()).toEqual({ count: 1, dot: true })
+  act(() => observe(2))
+  expect(mark()).toEqual({ count: 0, dot: false })
 })

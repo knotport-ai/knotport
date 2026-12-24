@@ -24,6 +24,7 @@ import { botFaceWorking } from '../../../../shared/avatars/bot-face-working'
 import { BotAvatar } from './BotAvatar'
 import { mapWorktreeStatusToCosAvatarState } from './chief-of-staff-avatar'
 import { botRowLineAge, BotRowLineView } from './BotRowActivityLine'
+import { useBotMute } from './use-bot-mute'
 import { BotRowMenuFooter, BotRowMenuItems } from './BotRowContextMenu'
 import { BotRowNewChatMenuItem } from './BotRowNewChatMenuItem'
 import { BotSidebarRow } from './BotSidebarRow'
@@ -128,6 +129,8 @@ export function BotRow({
   // The Bots search matches purposes from what each listed row shows; it never reads SOUL.md.
   const purposeKey = botSidebarEntryKey(bot)
   const unreadCount = useMessageCounts((s) => s.rows.get(purposeKey) ?? 0)
+  const quiet = useMessageCounts((s) => s.dots.has(purposeKey))
+  const mute = useBotMute(bot)
   useEffect(() => {
     setBotPurpose(purposeKey, description)
   }, [purposeKey, description])
@@ -161,6 +164,7 @@ export function BotRow({
             Number(status === 'permission' || Boolean(limit && !limit.stop.auto))
           ),
     unread: unreadCount,
+    quiet,
     running:
       offline || bot.paused
         ? 0
@@ -284,6 +288,7 @@ export function BotRow({
             ? undefined
             : { pinned, onToggle: () => togglePinnedBot(purposeKey, [bot.id]) }
         }
+        mute={mute}
         menuItems={
           shared ? null : (
             <BotRowMenuItems

@@ -15,6 +15,7 @@ export const CHAT_IPC_CHANNELS = {
   cancelAgentRun: 'chat:cancelAgentRun',
   createGroup: 'chat:createGroup',
   updateGroup: 'chat:updateGroup',
+  setConversationMuted: 'chat:setConversationMuted',
   addGroupMembers: 'chat:addGroupMembers',
   removeGroupMember: 'chat:removeGroupMember',
   leaveGroup: 'chat:leaveGroup',

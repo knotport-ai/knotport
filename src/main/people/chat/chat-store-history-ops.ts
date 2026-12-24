@@ -42,12 +42,20 @@ export function advanceLocalReadSequenceInDb(
   db: SyncDatabase,
   conversationId: ConversationId,
   sequence: number
-): { moved: boolean; targetSequence: number } {
+): { moved: boolean; targetSequence: number; clearedMark?: boolean } {
   const conv = getStoredConversationInDb(db, conversationId)
   if (!conv) {
     return { moved: false, targetSequence: 0 }
   }
   const clamped = Math.max(0, Math.min(Math.trunc(sequence), conv.lastSeq))
+  // Reading to the end also takes back "mark as unread". A cursor already there sends no receipt, so the
+  // caller has to say so.
+  if (conv.markedUnreadAt && clamped >= conv.lastSeq) {
+    db.prepare('UPDATE conversation SET marked_unread_at = NULL WHERE id = ?').run(conversationId)
+    if (clamped <= conv.readSeq) {
+      return { moved: true, targetSequence: conv.readSeq, clearedMark: true }
+    }
+  }
   if (clamped <= conv.readSeq && clamped <= conv.ackedReadSeq) {
     return { moved: false, targetSequence: conv.readSeq }
   }

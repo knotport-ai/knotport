@@ -1,4 +1,5 @@
 import { useMessageCounts } from '@/attention/unread/message-counts'
+import { QuietActivityDot } from '@/attention/unread/QuietActivityDot'
 import React, { useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { MessageSquarePlus, Trash2, Users } from 'lucide-react'
@@ -77,7 +78,8 @@ export function BotGroupRow({
   const pinned = useAppStore((s) => isLegacyBotGroupPinned(s.pinnedGroupIds, group))
   const togglePinnedGroup = useAppStore((s) => s.togglePinnedGroup)
   const groupKey = botSidebarEntryKey(group)
-  const unreadCount = useMessageCounts((s) => s.rows.get(groupKey) ?? 0)
+  const quiet = useMessageCounts((s) => s.dots.has(groupKey))
+  const quietDot = quiet && status !== 'working' ? <QuietActivityDot /> : null
   return (
     <BotSidebarRow
       avatar={<BotGroupMosaic members={members} className={SIDEBAR_ROW_PICTURE_CLASS_NAME} />}
@@ -85,7 +87,6 @@ export function BotGroupRow({
       workspaceId={workspaceId}
       hostId={LOCAL_EXECUTION_HOST_ID}
       status={status}
-      unreadCount={unreadCount}
       isUnread={home.isUnread}
       isActive={isActive}
       hasActiveChild={hasActiveChild}
@@ -111,8 +112,15 @@ export function BotGroupRow({
       line={<BotRowLineView line={line} unread={home.isUnread} now={now} />}
       trailing={
         fold ? (
-          <BotRowFoldToggle botName={group.name} fold={fold} working={status === 'working'} />
-        ) : null
+          <BotRowFoldToggle
+            botName={group.name}
+            fold={fold}
+            working={status === 'working'}
+            priority={quietDot ?? undefined}
+          />
+        ) : (
+          quietDot
+        )
       }
       hoverDetails={() => (
         <BotGroupHoverDetails

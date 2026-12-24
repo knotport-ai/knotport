@@ -43,8 +43,8 @@ export function useConversationReadCursor(
       !api ||
       !conversationId ||
       !visibleAndFocused ||
-      unreadCount <= 0 ||
-      latestSequence <= readSequence
+      // Counts past the end of what was read too: "mark as unread" has nothing newer to read.
+      unreadCount <= 0
     ) {
       return
     }

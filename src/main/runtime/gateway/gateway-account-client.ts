@@ -10,6 +10,7 @@ import {
   GatewayAccountInboxSchema,
   GatewayAccountLeaseSchema,
   GatewayAccountQueueReceiptSchema,
+  HOST_BADGE_COUNT_ROUTE,
   type GatewayAccountRoutedEnvelope,
   type GatewayRouteReport
 } from '../../../shared/gateway/gateway-account-v1'
@@ -43,6 +44,17 @@ export class GatewayAccountClient {
 
   async reportRoute(report: GatewayRouteReport, signal?: AbortSignal): Promise<void> {
     const response = await this.call('PUT', GATEWAY_ACCOUNT_ROUTES, report, signal)
+    void response.body?.cancel().catch(() => {})
+  }
+
+  /** One integer and nothing else: the service refuses any other field. */
+  async reportHostBadge(count: number): Promise<void> {
+    const response = await this.call('PUT', HOST_BADGE_COUNT_ROUTE, { count })
+    void response.body?.cancel().catch(() => {})
+  }
+
+  async withdrawHostBadge(): Promise<void> {
+    const response = await this.call('DELETE', HOST_BADGE_COUNT_ROUTE)
     void response.body?.cancel().catch(() => {})
   }
 

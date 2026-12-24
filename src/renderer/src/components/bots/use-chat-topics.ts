@@ -38,6 +38,11 @@ export function useBotChatArchives(bot: Bot | null): BotChatArchives | null {
   return useMemo(() => (read ? readBotChatArchives(read) : null), [read])
 }
 
+/** Whether the viewer muted this bot, on any of their devices. */
+export function useBotMuted(bot: Bot | null): boolean {
+  return useChatTopicsRead(bot)?.muted === true
+}
+
 /** Re-reads the bot's chat groups and archive, as a write's own notice also does. */
 export function rereadChatTopics(bot: Bot): void {
   topics.request(bot)

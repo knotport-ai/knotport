@@ -1592,7 +1592,6 @@
       "memoryAlreadySaved": "Ce fait est déjà en mémoire.",
       "memoryNoFact": "Ajoutez d’abord quelques mots.",
       "muteNotifications": "Couper les notifications",
-      "muteNotificationsDescription": "Ne plus envoyer de notifications système. Les indicateurs de non-lu s’affichent toujours.",
       "notifyNeedsPermission": "Autorisation requise",
       "notifyNeedsPermissionDescription": "Quand le bot ou un worker a besoin de votre accord.",
       "notifyTaskComplete": "Tâche terminée",
@@ -1722,7 +1721,8 @@
         "description": "Déplace les chats annexes restés calmes vers History › Archived. Les chats épinglés, non lus ou occupés restent, et tout nouveau message ramène le chat.",
         "off": "Désactivé",
         "title": "Archiver les chats inactifs"
-      }
+      },
+      "muteEverywhereDescription": "Aucune notification ni compteur de non-lus, sur tous vos appareils. Un point gris signale une nouvelle activité."
     },
     "windowMaterial": {
       "description": "Ce qui apparaît derrière les terminaux translucides. Nécessite un redémarrage.",
@@ -24535,6 +24535,10 @@
       "title": "Groupes",
       "mainRoom": "Salon principal",
       "thread": "Fil"
+    },
+    "mute": {
+      "mute": "Mettre en sourdine",
+      "unmute": "Réactiver"
     }
   },
   "editor": {
@@ -28787,7 +28791,8 @@
       "archive": "Archiver",
       "restore": "Remettre dans la barre latérale",
       "archived": "Déplacé vers History › Archived.",
-      "archiveUndo": "Annuler"
+      "archiveUndo": "Annuler",
+      "quietActivity": "Nouvelle activité"
     },
     "needs": {
       "access": "{{person}} a demandé l’accès",

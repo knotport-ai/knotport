@@ -1,0 +1,1571 @@
+{
+  "schemaVersion": 1,
+  "displayCap": 99,
+  "definitions": {
+    "unit": "One message a person has not read. A row shows its own number, and every total is the exact sum of the rows it covers. Only the label is capped: 100 or more reads 99+.",
+    "conversation": "Counts messages after readSequence. Leaves out messages the viewer sent, deleted messages, events, system messages, bot invite requests, turns of a bot-to-bot discussion and messages of blocked people. The viewer's own bots count. markedUnread makes the count at least 1. notLoaded is how many sequences after readSequence are missing locally; each counts as one.",
+    "bot": "A turn a person asked for adds 1 when it replies. A person's turn that ends with openWork true owes one report: the first replying agent turn that ends with openWork false adds 1 and settles it. Every other agent or automation reply is quiet. A turn is a person's when personJoined is true or its initiator is null. Reading a turn reads every earlier one, counted or quiet.",
+    "dot": "A row shows its number or a quiet grey dot, never both. The dot is for a listed row that counts 0 and has quiet activity or muted unread.",
+    "zero": "A muted row, or one the list does not show, counts 0. A row the list does not show has no dot either, and neither does a bot whose host is offline.",
+    "appBadge": "Conversations plus, for each online host, botUnread plus needsYou."
+  },
+  "conversationCases": [
+    {
+      "name": "read to 10, latest 20, only 20 loaded",
+      "input": {
+        "notLoaded": 9,
+        "muted": false,
+        "listed": true,
+        "markedUnread": false,
+        "readSequence": 10,
+        "latestSequence": 20,
+        "messages": [
+          {
+            "sequence": 20,
+            "sender": "peer",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 10,
+        "dot": false
+      }
+    },
+    {
+      "name": "ten discussion turns and one outcome count once",
+      "input": {
+        "notLoaded": 0,
+        "muted": false,
+        "listed": true,
+        "markedUnread": false,
+        "readSequence": 0,
+        "latestSequence": 11,
+        "messages": [
+          {
+            "sequence": 1,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 2,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 3,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 4,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 5,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 6,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 7,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 8,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 9,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 10,
+            "sender": "bot",
+            "kind": "text",
+            "discussionTurn": true
+          },
+          {
+            "sequence": 11,
+            "sender": "bot",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "the viewer's own bot replying in a group counts",
+      "input": {
+        "notLoaded": 0,
+        "muted": false,
+        "listed": true,
+        "markedUnread": false,
+        "readSequence": 1,
+        "latestSequence": 3,
+        "messages": [
+          {
+            "sequence": 2,
+            "sender": "self",
+            "kind": "text"
+          },
+          {
+            "sequence": 3,
+            "sender": "ownBot",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "events, system, invites, deleted and blocked count nothing",
+      "input": {
+        "notLoaded": 0,
+        "muted": false,
+        "listed": true,
+        "markedUnread": false,
+        "readSequence": 0,
+        "latestSequence": 5,
+        "messages": [
+          {
+            "sequence": 1,
+            "sender": "peer",
+            "kind": "event"
+          },
+          {
+            "sequence": 2,
+            "sender": "system",
+            "kind": "text"
+          },
+          {
+            "sequence": 3,
+            "sender": "peer",
+            "kind": "bot_invite_request"
+          },
+          {
+            "sequence": 4,
+            "sender": "peer",
+            "kind": "text",
+            "deleted": true
+          },
+          {
+            "sequence": 5,
+            "sender": "peer",
+            "kind": "text",
+            "blocked": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "a muted conversation counts nothing and keeps a dot",
+      "input": {
+        "notLoaded": 0,
+        "muted": true,
+        "listed": true,
+        "markedUnread": false,
+        "readSequence": 0,
+        "latestSequence": 3,
+        "messages": [
+          {
+            "sequence": 1,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 2,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 3,
+            "sender": "peer",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    },
+    {
+      "name": "a muted conversation with nothing new has no dot",
+      "input": {
+        "notLoaded": 0,
+        "muted": true,
+        "listed": true,
+        "markedUnread": false,
+        "readSequence": 3,
+        "latestSequence": 3,
+        "messages": [
+          {
+            "sequence": 1,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 2,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 3,
+            "sender": "peer",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "a conversation the list does not show counts nothing",
+      "input": {
+        "notLoaded": 0,
+        "muted": false,
+        "listed": false,
+        "markedUnread": false,
+        "readSequence": 0,
+        "latestSequence": 3,
+        "messages": [
+          {
+            "sequence": 1,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 2,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 3,
+            "sender": "peer",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "marked unread with nothing new counts one",
+      "input": {
+        "notLoaded": 0,
+        "muted": false,
+        "listed": true,
+        "markedUnread": true,
+        "readSequence": 3,
+        "latestSequence": 3,
+        "messages": []
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "marked unread adds nothing to real unread",
+      "input": {
+        "notLoaded": 0,
+        "muted": false,
+        "listed": true,
+        "markedUnread": true,
+        "readSequence": 1,
+        "latestSequence": 3,
+        "messages": [
+          {
+            "sequence": 2,
+            "sender": "peer",
+            "kind": "text"
+          },
+          {
+            "sequence": 3,
+            "sender": "peer",
+            "kind": "text"
+          }
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "dot": false
+      }
+    },
+    {
+      "name": "a muted conversation marked unread counts nothing",
+      "input": {
+        "notLoaded": 0,
+        "muted": true,
+        "listed": true,
+        "markedUnread": true,
+        "readSequence": 3,
+        "latestSequence": 3,
+        "messages": []
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    }
+  ],
+  "botCases": [
+    {
+      "name": "eighteen worker wakes",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    },
+    {
+      "name": "one question and five worker wakes",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "the last report of an asked task counts once",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "read",
+            "turn": 0
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "a wake with no reply does not use up the report",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "read",
+            "turn": 0
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": false
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "a person speaking into an agent turn makes it theirs",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true,
+            "personJoined": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "an unknown initiator reads as a person",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": null,
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "automation runs are quiet",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    },
+    {
+      "name": "an automation run does not use up a report",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "read",
+            "turn": 0
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "dot": false
+      }
+    },
+    {
+      "name": "reading a quiet turn reads what came before it",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "read",
+            "turn": 1
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "reading a counted turn leaves later quiet activity",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "read",
+            "turn": 0
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    },
+    {
+      "name": "a late read of an older turn does not go back",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "read",
+            "turn": 1
+          },
+          {
+            "type": "read",
+            "turn": 0
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "a muted bot chat counts nothing and keeps a dot",
+      "input": {
+        "muted": true,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    },
+    {
+      "name": "an archived, hidden or closed chat counts nothing",
+      "input": {
+        "muted": false,
+        "listed": false,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "an offline host counts nothing",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": false,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    }
+  ],
+  "readCursorCases": [
+    {
+      "name": "a late, older read does not go back",
+      "reads": [20, 10],
+      "expected": 20
+    },
+    {
+      "name": "a repeated read changes nothing",
+      "reads": [5, 5],
+      "expected": 5
+    },
+    {
+      "name": "reads only move forward",
+      "reads": [3, 9, 4, 12, 1],
+      "expected": 12
+    }
+  ],
+  "labelCases": [
+    {
+      "count": 0,
+      "label": ""
+    },
+    {
+      "count": 1,
+      "label": "1"
+    },
+    {
+      "count": 99,
+      "label": "99"
+    },
+    {
+      "count": 100,
+      "label": "99+"
+    },
+    {
+      "count": 4096,
+      "label": "99+"
+    }
+  ],
+  "appBadgeCases": [
+    {
+      "name": "every online host adds its bots and decisions",
+      "conversations": [2, 0, 3],
+      "hosts": [
+        {
+          "online": true,
+          "botUnread": 4,
+          "needsYou": 1
+        },
+        {
+          "online": true,
+          "botUnread": 0,
+          "needsYou": 2
+        }
+      ],
+      "expected": 12
+    },
+    {
+      "name": "an offline host adds nothing",
+      "conversations": [2],
+      "hosts": [
+        {
+          "online": false,
+          "botUnread": 9,
+          "needsYou": 9
+        }
+      ],
+      "expected": 2
+    },
+    {
+      "name": "the total is not capped, only its label",
+      "conversations": [80, 80],
+      "hosts": [],
+      "expected": 160
+    }
+  ],
+  "randomLists": [
+    {
+      "rows": [],
+      "expected": {
+        "rows": [],
+        "dots": [],
+        "total": 0
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "person",
+          "unread": 12,
+          "quiet": true,
+          "muted": true,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 905,
+          "quiet": true,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 0,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 21,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 108,
+          "quiet": true,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 24,
+          "quiet": true,
+          "muted": true,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [0, 0, 0, 21, 0, 0],
+        "dots": [false, true, false, false, false, true],
+        "total": 21
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "bot",
+          "unread": 14,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 20,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 11,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 3,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": false
+        },
+        {
+          "kind": "group",
+          "unread": 6,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [14, 20, 0, 0, 6],
+        "dots": [false, false, true, false, false],
+        "total": 40
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "group",
+          "unread": 15,
+          "quiet": true,
+          "muted": true,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 905,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 12,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 19,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 695,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 5,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 25,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": false
+        }
+      ],
+      "expected": {
+        "rows": [0, 905, 12, 0, 695, 5, 0],
+        "dots": [false, false, false, true, false, false, false],
+        "total": 1617
+      }
+    },
+    {
+      "rows": [],
+      "expected": {
+        "rows": [],
+        "dots": [],
+        "total": 0
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "person",
+          "unread": 7,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 14,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 26,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 5,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 9,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": false
+        },
+        {
+          "kind": "person",
+          "unread": 19,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [7, 14, 26, 5, 9, 19],
+        "dots": [false, false, false, false, false, false],
+        "total": 80
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "bot",
+          "unread": 422,
+          "quiet": false,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 18,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 159,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 133,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 18,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": false
+        },
+        {
+          "kind": "bot",
+          "unread": 27,
+          "quiet": true,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 674,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [0, 18, 159, 0, 18, 0, 674],
+        "dots": [false, false, false, true, false, true, false],
+        "total": 869
+      }
+    },
+    {
+      "rows": [],
+      "expected": {
+        "rows": [],
+        "dots": [],
+        "total": 0
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "group",
+          "unread": 3,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 14,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 25,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [3, 14, 0],
+        "dots": [false, false, true],
+        "total": 17
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "group",
+          "unread": 1,
+          "quiet": true,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 3,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 577,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [0, 3, 0],
+        "dots": [false, false, true],
+        "total": 3
+      }
+    },
+    {
+      "rows": [],
+      "expected": {
+        "rows": [],
+        "dots": [],
+        "total": 0
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "person",
+          "unread": 233,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 8,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 21,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 1,
+          "quiet": false,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 616,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": false
+        }
+      ],
+      "expected": {
+        "rows": [233, 8, 21, 0, 0],
+        "dots": [false, false, false, false, false],
+        "total": 262
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "person",
+          "unread": 246,
+          "quiet": false,
+          "muted": false,
+          "listed": false,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [0],
+        "dots": [false],
+        "total": 0
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "group",
+          "unread": 210,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 233,
+          "quiet": true,
+          "muted": true,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 15,
+          "quiet": false,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 566,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 110,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 22,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 1,
+          "quiet": false,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 26,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [210, 0, 0, 566, 0, 22, 0, 26],
+        "dots": [false, false, false, false, true, false, false, false],
+        "total": 824
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "bot",
+          "unread": 11,
+          "quiet": true,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 718,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 791,
+          "quiet": true,
+          "muted": false,
+          "listed": false,
+          "online": true
+        },
+        {
+          "kind": "group",
+          "unread": 207,
+          "quiet": false,
+          "muted": true,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "person",
+          "unread": 2,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [11, 718, 0, 0, 2],
+        "dots": [false, false, false, true, false],
+        "total": 731
+      }
+    },
+    {
+      "rows": [
+        {
+          "kind": "group",
+          "unread": 16,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 430,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 723,
+          "quiet": true,
+          "muted": true,
+          "listed": true,
+          "online": false
+        },
+        {
+          "kind": "group",
+          "unread": 352,
+          "quiet": false,
+          "muted": false,
+          "listed": true,
+          "online": true
+        },
+        {
+          "kind": "bot",
+          "unread": 9,
+          "quiet": false,
+          "muted": true,
+          "listed": false,
+          "online": true
+        }
+      ],
+      "expected": {
+        "rows": [16, 430, 0, 352, 0],
+        "dots": [false, false, false, false, false],
+        "total": 798
+      }
+    }
+  ]
+}

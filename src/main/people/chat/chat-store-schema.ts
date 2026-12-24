@@ -57,6 +57,7 @@ export type StoredConversationRow = {
   closedAt: string | null
   closedByAccountId: AccountId | null
   mutedUntil?: string | null
+  markedUnreadAt?: string | null
   preferencesVersion?: number
   sidebarOrder: number | null
 }
@@ -152,6 +153,7 @@ export function parseConversationRow(row: Record<string, unknown>): StoredConver
       ? AccountIdSchema.parse(String(row.closed_by_account_id))
       : null,
     mutedUntil: typeof row.muted_until === 'string' ? row.muted_until : null,
+    markedUnreadAt: typeof row.marked_unread_at === 'string' ? row.marked_unread_at : null,
     preferencesVersion: Number(row.preferences_version ?? 0),
     sidebarOrder:
       row.sidebar_order !== null && row.sidebar_order !== undefined
@@ -287,12 +289,26 @@ export function wireMentionsToView(mentions: readonly Mention[]): MessageMention
   )
 }
 
+type StoredConversationPreferences = {
+  mutedUntil: string | null
+  markedUnreadAt: string | null
+  preferencesVersion: number
+}
+
 export function mergeConversationPreferences(
   existing: StoredConversationRow | null,
   preferences: ConversationPreferencesSnapshot
-): { mutedUntil: string | null; preferencesVersion: number } {
+): StoredConversationPreferences {
   const version = existing?.preferencesVersion ?? 0
   return preferences.version >= version
-    ? { mutedUntil: preferences.muted_until, preferencesVersion: preferences.version }
-    : { mutedUntil: existing?.mutedUntil ?? null, preferencesVersion: version }
+    ? {
+        mutedUntil: preferences.muted_until,
+        markedUnreadAt: preferences.marked_unread_at,
+        preferencesVersion: preferences.version
+      }
+    : {
+        mutedUntil: existing?.mutedUntil ?? null,
+        markedUnreadAt: existing?.markedUnreadAt ?? null,
+        preferencesVersion: version
+      }
 }

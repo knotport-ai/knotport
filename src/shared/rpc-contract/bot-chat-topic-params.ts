@@ -50,6 +50,8 @@ export const ChatGroupWrite = lazyZodSchema(() => {
       z.object({ action: z.literal('view'), mode: z.enum(['time', 'topic']) }),
       z.object({ action: z.literal('collapse'), id, collapsed: z.boolean() }),
       z.object({ action: z.literal('undo') }),
+      // The viewer's own notification choice for this bot. Never an agent's.
+      z.object({ action: z.literal('mute'), muted: z.boolean() }),
       // The owner's own archive: History › Archived. Never an agent's (see `bots.chats.group.write`).
       z.object({ action: z.literal('archive'), chatId }),
       z.object({ action: z.literal('unarchive'), chatId }),

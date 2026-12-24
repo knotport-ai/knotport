@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBotMute } from '../use-bot-mute'
 import { useAccessRequests } from '@/lib/bot-access-requests'
 import { useAppStore } from '@/store'
 import { nativeChatPermissionModeLabel } from '@/components/native-chat/session/options/controls/native-chat-permission-mode-labels'
@@ -33,7 +34,6 @@ import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared
 import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
 import { botTidyUp } from '../../../../../shared/bot-memory/views'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
-import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { BotHome } from '../../settings/bots/bot-home-files'
 import { useBotMemoryTopicCount } from '../../settings/bots/use-bot-memory-topics'
 import { useBotNotificationToggles } from '../../settings/bots/use-bot-notification-toggles'
@@ -227,26 +227,22 @@ function AccessGroup({ bot, open }: Omit<SettingsGroupProps, 'update'>): React.J
 
 function NotificationsGroup({ bot, update }: { bot: Bot; update: Update }): React.JSX.Element {
   const t = useTranslate()
-  const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
-  const notificationsMuted = useAppStore(
-    (s) => s.notificationsMutedByWorktree?.[workspaceId] === true
-  )
-  const toggleWorktreeNotificationsMuted = useAppStore((s) => s.toggleWorktreeNotificationsMuted)
+  const mute = useBotMute(bot)
   const muteLabel = t('settings.bots.muteNotifications', 'Mute notifications')
   return (
     <SettingsInsetGroup title={t('settings.bots.notifications', 'Notifications')}>
       <SettingsInsetRow
         title={muteLabel}
         detail={t(
-          'settings.bots.muteNotificationsDescription',
-          'Stop sending system notifications. Unread indicators still appear.'
+          'settings.bots.muteEverywhereDescription',
+          'No notifications and no unread count, on all your devices. New activity shows a gray dot.'
         )}
         wrapDetail
         end={
           <BotSettingsSwitch
-            checked={notificationsMuted}
+            checked={mute.muted}
             aria-label={muteLabel}
-            onCheckedChange={() => toggleWorktreeNotificationsMuted(workspaceId)}
+            onCheckedChange={mute.toggle}
           />
         }
       />

@@ -12,6 +12,7 @@ import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
 import type { ChatTopic, ChatTopics } from '../../../../shared/bots/bot-chat-topics'
+import { botChatUnreadReplies } from '../../../../shared/bots/bot-chat-unread-marks'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import {
@@ -195,7 +196,7 @@ export function matchesFilter(chat: BotChatTreeChat, filter: ChatFilter, pins: r
     return isBotChatPinned(pins, chat)
   }
   if (filter === 'unread') {
-    return chat.unread || chat.unseen
+    return botChatUnreadReplies(chat) > 0
   }
   return chatNeedsYou(chat)
 }

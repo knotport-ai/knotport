@@ -1063,7 +1063,6 @@
         "empty": "Aún no hay cambios."
       },
       "muteNotifications": "Silenciar notificaciones",
-      "muteNotificationsDescription": "Deja de enviar notificaciones del sistema. Los indicadores de no leídos siguen apareciendo.",
       "notifyNeedsPermission": "Necesita permiso",
       "notifyNeedsPermissionDescription": "Cuando el bot o un trabajador necesita tu aprobación.",
       "notifyTaskComplete": "Tarea completada",
@@ -1307,7 +1306,8 @@
         "description": "Mueve los chats laterales sin actividad a History › Archived. Los chats fijados, sin leer u ocupados se quedan, y cualquier mensaje nuevo devuelve el chat.",
         "off": "Desactivado",
         "title": "Archivar chats inactivos"
-      }
+      },
+      "muteEverywhereDescription": "Sin notificaciones ni contador de no leídos en todos tus dispositivos. La actividad nueva se indica con un punto gris."
     },
     "windowMaterial": {
       "description": "Lo que se ve detrás de los terminales translúcidos. Requiere reiniciar.",
@@ -24996,6 +24996,10 @@
       "title": "Grupos",
       "mainRoom": "Sala principal",
       "thread": "Hilo"
+    },
+    "mute": {
+      "mute": "Silenciar",
+      "unmute": "Reactivar notificaciones"
     }
   },
   "rendererRecovery": {
@@ -29010,7 +29014,8 @@
       "archive": "Archivar",
       "restore": "Restaurar en la barra lateral",
       "archived": "Movido a History › Archived.",
-      "archiveUndo": "Deshacer"
+      "archiveUndo": "Deshacer",
+      "quietActivity": "Actividad nueva"
     },
     "needs": {
       "access": "{{person}} pidió acceso",

@@ -1,3 +1,4 @@
+import type { AgentTurnInitiator } from '../../../../shared/agent-session/requests/agent-turn-initiator'
 import type { StructuredAgentSessionStatusState } from './structured-agent-session-status-journal-projection'
 import { isInternalBotSessionId } from '../../../../shared/bots/bot-internal-session'
 import type { HostUsageLimitCut } from '../recovery/structured-agent-session-usage-limit-chain'
@@ -65,7 +66,11 @@ export type StructuredAgentSessionStatusFeedDeps = {
     summary: AgentSessionStatusSummary,
     options: StructuredAgentSessionStatusObserverOptions
   ) => void
-  onPublished?: (summary: AgentSessionStatusSummary, replyId?: string) => void
+  onPublished?: (
+    summary: AgentSessionStatusSummary,
+    replyId?: string,
+    initiator?: AgentTurnInitiator
+  ) => void
   /** Resolve after host field initialization; read child records from the sink holding their parent row. */
   statusSink?: () => StructuredAgentSessionStatusSink | undefined
   /** Republish changed child records; producer identifies their write path. */
@@ -168,7 +173,8 @@ export function notifyStructuredStatusPublication(
       request.settledAt !== undefined
         ? request.id
         : undefined
-    deps.onPublished?.(summary, replyId)
+    const settledTurn = request?.kind === 'turn' && request.settledAt !== undefined
+    deps.onPublished?.(summary, replyId, settledTurn ? (request.initiator ?? 'person') : undefined)
   } catch (error) {
     deps.logger.warn('saving chat status failed', {
       scope: 'saved-status',

@@ -108,6 +108,9 @@ function update(state: State, edit: ChatGroupEdit, policy: Policy): void {
     case 'collapse':
       group(state, edit.id).collapsed = edit.collapsed
       return
+    case 'mute':
+      state.muted = edit.muted
+      return
     case 'undo':
       if (state.undo) {
         undoChatTopics(state, state.undo)
@@ -183,6 +186,7 @@ function publicTopics({ undo, ...topics }: State): ChatTopics {
     archived: topics.archived ?? {},
     restored: topics.restored ?? {},
     groupArchive: true,
+    muted: topics.muted === true,
     canUndo: Boolean(undo)
   }
 }
@@ -202,9 +206,8 @@ export function chatTopicStore(directory: string, scope: Scope) {
       throw error
     }
   }
-  function list(): Promise<ChatTopics> {
-    return runKeyedSerializedOperation(operations, path, async () => publicTopics(await read()))
-  }
+  const list = (): Promise<ChatTopics> =>
+    runKeyedSerializedOperation(operations, path, async () => publicTopics(await read()))
   function write(edit: ChatGroupEdit, policy: Policy): Promise<ChatTopics> {
     return runKeyedSerializedOperation(operations, path, async () => {
       const state = await read()
@@ -219,8 +222,7 @@ export function chatTopicStore(directory: string, scope: Scope) {
       }
       const after = snapshot(state)
       if (
-        edit.action !== 'undo' &&
-        edit.action !== 'collapse' &&
+        !['undo', 'collapse', 'mute'].includes(edit.action) &&
         (!policy.manual || edit.action === 'apply') &&
         !isDeepStrictEqual(before, after)
       ) {

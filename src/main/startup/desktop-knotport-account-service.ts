@@ -1,3 +1,4 @@
+import { withdrawHostBadges } from '../runtime/gateway/host-badge-reporter'
 import { resetListeningAccount } from '../speech/listening/account'
 import {
   activeBotDirectorySignedIn,
@@ -47,9 +48,11 @@ export function createDesktopKnotportAccountService(
         mainProcessConnectorCloud()?.signOutStarted()
         // Sharing hides now, not once the logout request returns.
         refreshSharedBotHosts()
-        return Promise.all([resetListeningAccount(), leaveActivePeopleServices()]).then(
-          () => undefined
-        )
+        return Promise.all([
+          resetListeningAccount(),
+          leaveActivePeopleServices(),
+          withdrawHostBadges()
+        ]).then(() => undefined)
       },
       onAfterSignOut: () => {
         state.deepLinks.endSession()

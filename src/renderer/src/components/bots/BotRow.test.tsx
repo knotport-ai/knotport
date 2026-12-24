@@ -357,13 +357,13 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     expect(container.querySelector('[data-avatar-unread-badge], [data-agent-spinner]')).toBeNull()
   })
 
-  it('draws the exact unread count in the trailing slot and leaves the avatar clean', () => {
+  it('draws the unread count, up to 99+, in the trailing slot and leaves the avatar clean', () => {
     useMessageCounts.setState({
       rows: new Map([[botSidebarEntryKey(bot), 128]])
     })
     const container = renderBot(bot)
     const badge = container.querySelector('[data-bot-chat-group-activity="unread"]')!
-    expect(badge.textContent).toBe('128')
+    expect(badge.textContent).toBe('99+')
     expect(
       container.querySelector('[data-worktree-card-surface]')?.getAttribute('aria-description')
     ).toBe('128 unread')
@@ -384,6 +384,14 @@ describe('BotRow picture and narrow-sidebar relief', () => {
     expect(unread.className).not.toMatch(/(^|\s)bg-/)
     expect(unread.style.background).toBe('')
     expect(unread.hasAttribute('data-sidebar-interactive-row')).toBe(true)
+  })
+
+  it('shows quiet activity as a plain dot, never a number or bold name', () => {
+    useMessageCounts.setState({ dots: new Set([botSidebarEntryKey(bot)]) })
+    const container = renderBot(bot)
+    expect(container.querySelector('[data-quiet-activity-dot]')?.textContent).toBe('')
+    expect(container.querySelector('[data-bot-chat-group-activity="unread"]')).toBeNull()
+    expect(screen.getByText('Ada').className).not.toContain('font-bold')
   })
 
   it('keeps the crown alone in a narrow sidebar, still named Super', () => {

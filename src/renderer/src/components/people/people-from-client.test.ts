@@ -102,7 +102,7 @@ describe('peopleViewOf', () => {
         }
       }
     })
-    expect(view.kind === 'ready' && view.contacts[0]?.unreadCount).toBe(2)
+    expect(view.kind === 'ready' && view.contacts[0]?.conversation?.unreadCount).toBe(2)
     expect(view.kind === 'ready' && view.contacts[0]?.lastMessage).toEqual({
       sender: 'peer',
       text: 'Ready to ship?',

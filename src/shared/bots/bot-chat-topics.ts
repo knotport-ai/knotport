@@ -33,6 +33,8 @@ export type ChatTopics = {
   /** Whether the host archives groups themselves (`archiveGroup`). Absent from older hosts, where
    *  Archive group only archives the chats in it. */
   groupArchive?: boolean
+  /** The viewer muted this bot: its chats count nothing on any of their devices. */
+  muted?: boolean
 }
 
 /** A group archive or restore as written: the topics after it, and exactly the chats (by /clear root)

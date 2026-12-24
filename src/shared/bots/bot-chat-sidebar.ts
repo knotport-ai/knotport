@@ -7,6 +7,10 @@ import type { ChatTopics } from './bot-chat-topics'
 export type BotChatSidebarRow = BotChatTreeChat & {
   /** The host owner's pin; always false for a teammate, whose pins stay on their own computer. */
   pinned: boolean
+  /** Replies this viewer has not read, whether or not the bot is muted. */
+  unreadReplies: number
+  /** Something moved that nobody asked for; drawn as a grey dot while `unreadReplies` is 0. */
+  quietActivity: boolean
 }
 
 export type BotChatSidebarGroup = {
@@ -35,6 +39,13 @@ export type BotChatSidebar = {
    *  last, negotiations. */
   others: BotChatSidebarRow[]
   history: BotChatSidebarHistoryRow[]
+  /** The viewer muted this bot: its rows count nothing and show the quiet dot. */
+  muted: boolean
+  /** What the bot adds to every total: the `unreadReplies` of home, groups, others and the former Homes
+   *  in `history`, or 0 while muted. */
+  unreadReplies: number
+  /** The bot's own row draws the quiet dot. */
+  quietActivity: boolean
   /** The chat groups' revision, which their writes bump. */
   revision: number
 }

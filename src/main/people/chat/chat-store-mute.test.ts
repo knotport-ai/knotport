@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { runChatSyncCycle } from './chat-session-sync'
 import { createActiveChatSession, type ChatSessionRunnerCallbacks } from './chat-session-runner'
 import { chatSyncClient, type ChatSyncClient } from './chat-sync-client'
+import { makeSyncEvent } from './chat-store-test-fixtures'
 import { inProcessChatStoreSession } from './chat-store.test-fixture'
 import { unreadMessageLabel } from '../../../shared/notifications/unread-messages'
 import { expect, it, vi } from 'vitest'
@@ -74,6 +75,44 @@ it('keeps the newest mute preference through replay and clears it on unmute', ()
     expect(store.getConversationView(CONV_ID)?.mutedUntil).toBe(mutedUntil)
     store.upsertConversation({ ...initial, preferences: { ...initial.preferences, version: 3 } })
     expect(store.getConversationView(CONV_ID)?.mutedUntil).toBeUndefined()
+  } finally {
+    store.close()
+  }
+})
+
+it('takes a mute or a mark as unread from another device, and never an older or foreign one', () => {
+  const store = new ChatStore(AVA, ':memory:')
+  const preferences = makeConversation().preferences
+  let stream = 0
+  const receive = (change: Partial<typeof preferences>) =>
+    store.applySyncBatch(
+      [
+        makeSyncEvent(++stream, 'conversation.preferences_updated', {
+          preferences: { ...preferences, ...change }
+        })
+      ],
+      `cursor-${stream}`,
+      stream
+    ).touchedConversationIds
+  const view = () => store.getConversationView(CONV_ID)
+  try {
+    store.upsertConversation(makeConversation())
+    const mutedUntil = '9999-12-31T23:59:59Z'
+    expect(receive({ version: 3, muted_until: mutedUntil })).toEqual([CONV_ID])
+    expect(view()?.mutedUntil).toBe(mutedUntil)
+    expect(receive({ version: 2 })).toEqual([])
+    expect(receive({ version: 9, account_id: BEN })).toEqual([])
+    expect(view()?.mutedUntil).toBe(mutedUntil)
+    receive({ version: 4, marked_unread_at: preferences.muted_until ?? '2026-12-16T12:00:00Z' })
+    expect(view()).toMatchObject({ unreadCount: 1 })
+    expect(view()?.mutedUntil).toBeUndefined()
+    // Nothing newer to read, so only the mark goes, and the caller hears that it did.
+    expect(store.advanceLocalReadSequence(CONV_ID, 0)).toMatchObject({
+      moved: true,
+      clearedMark: true
+    })
+    expect(view()?.unreadCount).toBe(0)
+    expect(store.advanceLocalReadSequence(CONV_ID, 0).moved).toBe(false)
   } finally {
     store.close()
   }
@@ -166,18 +205,21 @@ it.each([
   try {
     await sync(true)
     if (interrupt) {
-      expect(count()).toBe(50)
+      // What has not come yet is unread as well, so the number never starts low.
+      expect(count()).toBe(total)
       expect(store.getSyncHead()?.streamSeq).toBe(total)
       // Reopen the database to prove the resumed cursor comes from disk.
       await store.close()
       store = inProcessChatStoreSession(AVA, db)
-      expect(count()).toBe(50)
+      expect(count()).toBe(total)
       await sync(false)
       expect(pages.mock.calls[2]?.[1].beforeSequence).toBe(total - 49)
     }
     if (total > 1000) {
-      expect(count()).toBeLessThan(total)
-      await vi.waitFor(() => expect(count()).toBe(total), { timeout: 10000 })
+      expect(count()).toBe(total)
+      await vi.waitFor(() => expect(pages).toHaveBeenCalledTimes(Math.ceil(total / 50)), {
+        timeout: 10000
+      })
     }
     expect(pages).toHaveBeenCalledTimes(Math.ceil(total / 50) + Number(interrupt))
     expect(count()).toBe(total)

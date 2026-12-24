@@ -128,6 +128,7 @@ export function applyAgentRunSyncEvent(
     case 'message.edited':
     case 'message.deleted':
     case 'read_cursor.updated':
+    case 'conversation.preferences_updated':
     case 'unknown':
       return null
   }

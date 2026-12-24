@@ -23,6 +23,7 @@ import { createGatewayCommandEffect } from './gateway-command-runtime'
 import { repairGatewayStartedTasks } from './gateway-started-task-observation'
 import { setGatewayAlertSource, wakeGatewayAlerts } from './gateway-alert-source'
 import { gatewayAlertsEnabled } from './gateway-switches'
+import { stopHostBadge, wakeHostBadge } from './host-badge-reporter'
 import { recoverGatewayCommand } from './gateway-command-recovery'
 import {
   gatewayAlertAudience,
@@ -140,6 +141,7 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     }
     shadows.delete(runtime)
     clearGatewayRoute(runtime)
+    stopHostBadge(runtime)
     setGatewayAlertSource(runtime, null)
     authorityFactories.delete(runtime)
     shadow.stop()
@@ -159,6 +161,9 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
       }
       if (!stopped && gatewayAlertsEnabled()) {
         wakeGatewayAlerts(runtime)
+      }
+      if (!stopped) {
+        wakeHostBadge(runtime)
       }
     } catch {
       reportFailure()

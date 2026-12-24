@@ -412,6 +412,10 @@
       "title": "Gruplar",
       "mainRoom": "Ana oda",
       "thread": "İleti dizisi"
+    },
+    "mute": {
+      "mute": "Sessize al",
+      "unmute": "Sesi aç"
     }
   },
   "app": {
@@ -2036,7 +2040,6 @@
         "empty": "Henüz değişiklik yok."
       },
       "muteNotifications": "Bildirimleri sessize al",
-      "muteNotificationsDescription": "Sistem bildirimi göndermeyi durdurur. Okunmamış öğe göstergeleri görünmeye devam eder.",
       "notifyNeedsPermission": "İzin gerekiyor",
       "notifyNeedsPermissionDescription": "Bot veya bir çalışan onayınıza ihtiyaç duyduğunda bildirim gönderir.",
       "notifyTaskComplete": "Görev tamamlandı",
@@ -2199,7 +2202,8 @@
         "description": "Sessiz kalan yan sohbetleri History › Archived bölümüne taşır. Sabitlenmiş, okunmamış ve meşgul sohbetler kalır; yeni bir mesaj sohbeti geri getirir.",
         "off": "Kapalı",
         "title": "Etkin olmayan sohbetleri arşivle"
-      }
+      },
+      "muteEverywhereDescription": "Tüm cihazlarında bildirim ve okunmamış sayısı gösterilmez. Yeni etkinlik gri bir noktayla belirtilir."
     },
     "automaticUpdates": {
       "title": "Otomatik güncellemeler",
@@ -28264,7 +28268,8 @@
       "archive": "Arşivle",
       "restore": "Kenar çubuğuna geri al",
       "archived": "History › Archived bölümüne taşındı.",
-      "archiveUndo": "Geri al"
+      "archiveUndo": "Geri al",
+      "quietActivity": "Yeni etkinlik"
     },
     "needs": {
       "chat": "{{name}} ile sohbetiniz",

@@ -9,11 +9,7 @@ import {
   publishActivityUnreadProjection,
   resetActivityUnreadProjectionForTest
 } from '@/components/activity/inbox/activity-unread-projection'
-import {
-  publishMessageCount,
-  publishUnreadTargets,
-  resetMessageCountsForTests
-} from './message-counts'
+import { publishRowMark, publishUnreadTargets, resetMessageCountsForTests } from './message-counts'
 import { unreadTargetsOf } from './unread-target-fixture'
 import { UnreadDockBadgeSync } from './UnreadDockBadgeSync'
 
@@ -71,8 +67,8 @@ it("counts no row pill on its own: a legacy group's completed turns are Activity
   render(<UnreadDockBadgeSync />)
   const calls = setUnreadDockBadgeCount.mock.calls.length
   act(() => {
-    publishMessageCount('local/legacy-group', 3)
-    publishMessageCount('local/bot', 2)
+    publishRowMark('local/legacy-group', { count: 0, dot: true })
+    publishRowMark('local/bot', { count: 2, dot: false })
   })
   expect(setUnreadDockBadgeCount).toHaveBeenCalledTimes(calls)
   expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(0, false)

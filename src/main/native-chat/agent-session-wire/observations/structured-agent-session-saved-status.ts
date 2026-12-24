@@ -16,6 +16,7 @@ import type {
   AgentSessionStatusEvent,
   AgentSessionStatusSummary
 } from '../../../../shared/agent-session/agent-session-wire'
+import type { AgentTurnInitiator } from '../../../../shared/agent-session/requests/agent-turn-initiator'
 import type { StructuredAgentSessionHostDeps } from '../host/structured-agent-session-host-types'
 import {
   structuredSummaryConversationNaming,
@@ -84,10 +85,17 @@ export class StructuredAgentSessionSavedStatus {
   private readonly pending = new Set<Promise<void>>()
 
   constructor(
-    private readonly deps: () => Pick<StructuredAgentSessionHostDeps, 'store' | 'logger'>
+    private readonly deps: () => Pick<
+      StructuredAgentSessionHostDeps,
+      'store' | 'logger' | 'hasOpenDelegatedWork'
+    >
   ) {}
 
-  observe = (summary: AgentSessionStatusSummary, replyId?: string): void => {
+  observe = (
+    summary: AgentSessionStatusSummary,
+    replyId?: string,
+    initiator?: AgentTurnInitiator
+  ): void => {
     const { sessionId } = summary
     const state =
       summary.status === 'working' || summary.status === 'attention' ? 'open' : 'settled'
@@ -129,8 +137,16 @@ export class StructuredAgentSessionSavedStatus {
     }
     const entry = { edge }
     this.queued.set(sessionId, entry)
+    const context =
+      initiator && state === 'settled'
+        ? { initiator, openWork: this.hasOpenWork(summary) }
+        : undefined
     const write = this.deps()
-      .store.updateRecord(sessionId, { kind: 'last-turn', lastTurn })
+      .store.updateRecord(sessionId, {
+        kind: 'last-turn',
+        lastTurn,
+        ...(context ? { context } : {})
+      })
       .then(
         () => {},
         (error: unknown) => {
@@ -149,6 +165,14 @@ export class StructuredAgentSessionSavedStatus {
         this.queued.delete(sessionId)
       }
     })
+  }
+
+  /** A subagent still running, or a worker this chat started that has not reported yet. */
+  private hasOpenWork(summary: AgentSessionStatusSummary): boolean {
+    return (
+      summary.children?.some((child) => child.state === 'working') === true ||
+      this.deps().hasOpenDelegatedWork?.(summary.sessionId) === true
+    )
   }
 
   async drain(): Promise<void> {

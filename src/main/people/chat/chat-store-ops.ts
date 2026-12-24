@@ -21,6 +21,7 @@ import type {
 import type {
   ChatBootstrapResponse,
   ConversationCursorSnapshot,
+  ConversationPreferencesSnapshot,
   ConversationSnapshot,
   DelegationSnapshot,
   DelegationView,
@@ -44,6 +45,7 @@ export const CHAT_STORE_MUTATING_OPS = [
   'applySyncBatch',
   'upsertConversation',
   'upsertGroupConversation',
+  'applyConversationPreferences',
   'refreshConversationSnapshots',
   'applyHistoryPage',
   'enqueueOutboxMessage',
@@ -156,6 +158,7 @@ export type ChatStoreSession = {
   ): Promise<SyncApplyOutcome>
   upsertConversation(snapshot: ConversationSnapshot): Promise<DirectConversationView | null>
   upsertGroupConversation(snapshot: ConversationSnapshot): Promise<GroupConversationView | null>
+  applyConversationPreferences(preferences: ConversationPreferencesSnapshot): Promise<boolean>
   refreshConversationSnapshots(
     conversations: readonly ConversationSnapshot[]
   ): Promise<ConversationId[]>
@@ -203,7 +206,7 @@ export type ChatStoreSession = {
   advanceLocalReadSequence(
     conversationId: ConversationId,
     sequence: number
-  ): Promise<{ moved: boolean; targetSequence: number }>
+  ): Promise<{ moved: boolean; targetSequence: number; clearedMark?: boolean }>
   applyAckedCursor(cursor: ConversationCursorSnapshot): Promise<boolean>
   listPendingCursorAcks(): Promise<PendingCursorAck[]>
   readHistoryPage(

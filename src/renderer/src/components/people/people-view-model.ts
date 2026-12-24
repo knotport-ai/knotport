@@ -1,7 +1,10 @@
 // What the People section, its popovers and a person's page draw, whatever source fills it.
 import type { ChatAttachmentPreview } from '../../../../shared/conversations/chat-attachment-preview'
 import type { AccountId, ContactRequestId } from '../../../../shared/conversations/people'
-import type { MessageDeliveryState } from '../../../../shared/conversations/chat-view'
+import type {
+  ConversationId,
+  MessageDeliveryState
+} from '../../../../shared/conversations/chat-view'
 
 /** A person's account id on the sync service. */
 export type PersonId = AccountId
@@ -48,7 +51,8 @@ export type ContactView = PersonView & {
   agentsAllowed: boolean
   /** Whether this person may see my Profile Card (defaults to true). */
   cardAllowed?: boolean
-  unreadCount?: number
+  /** The one-to-one chat with them, once there is one. */
+  conversation?: { id: ConversationId; unreadCount: number; mutedUntil?: string }
   lastMessage?: ContactLastMessageView | null
 }
 

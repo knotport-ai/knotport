@@ -8,8 +8,10 @@ import {
 import type { AgentSessionRewindRecord } from '../../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
 import { withEndedPooledRunPart } from '../../../../shared/agent-session/lifecycle/agent-session-run-placement'
 import {
+  withReadReply,
   withReplyHistory,
-  type AgentSessionLastTurn
+  type AgentSessionLastTurn,
+  type SettledTurnContext
 } from '../../../../shared/agent-session/lifecycle/records/agent-session-last-turn'
 import {
   launchedAgentSessionAccount,
@@ -93,7 +95,7 @@ export type AgentSessionRecordCommand =
     }
   | { kind: 'cancel-continue'; cut: UsageLimitContinueIdentity }
   | { kind: 'skip-async-questions'; itemId: string }
-  | { kind: 'last-turn'; lastTurn?: AgentSessionLastTurn }
+  | { kind: 'last-turn'; lastTurn?: AgentSessionLastTurn; context?: SettledTurnContext }
   | { kind: 'read-bot-reply'; turnId: string }
   | { kind: 'rewind'; fence: number; rewind: AgentSessionRewindRecord }
   | { kind: 'sleep'; now: number; fence: number }
@@ -206,22 +208,14 @@ export function applyAgentSessionRecordCommand(
       next = { ...record, asyncQuestionsSkippedThrough: command.itemId }
       break
     case 'read-bot-reply': {
-      next = record
-      const lastTurn = record.lastTurn
-      const replies = lastTurn?.replies
-      const index = replies?.findIndex((reply) => reply.id === command.turnId) ?? -1
-      if (lastTurn && replies && index >= 0) {
-        const seen = (lastTurn.replySequence ?? replies.length) - replies.length + index + 1
-        if (seen > (lastTurn.replySeenThrough ?? 0)) {
-          next = { ...record, lastTurn: { ...lastTurn, replySeenThrough: seen } }
-        }
-      }
+      const lastTurn = record.lastTurn && withReadReply(record.lastTurn, command.turnId)
+      next = lastTurn === record.lastTurn ? record : { ...record, lastTurn }
       break
     }
     case 'last-turn': {
       const { lastTurn: previous, ...rest } = record
       next = command.lastTurn
-        ? { ...rest, lastTurn: withReplyHistory(previous, command.lastTurn) }
+        ? { ...rest, lastTurn: withReplyHistory(previous, command.lastTurn, command.context) }
         : previous
           ? rest
           : record

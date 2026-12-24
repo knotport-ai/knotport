@@ -46,6 +46,16 @@ export function journalDomainLatestSteer(scope: JournalSqlScope, turnItemId: str
   return row ? scope.decode<AgentJournalSubmission>(scope.examined(row).payload_json) : undefined
 }
 
+/** The rows of every message that joined this turn while it ran, newest first. */
+export function journalDomainSteeredItemIds(scope: JournalSqlScope, turnItemId: string): string[] {
+  return scope.db
+    .prepare(`SELECT item_id FROM journal_submission_attempts
+    WHERE session_id=? AND epoch=? AND current=1 AND steer_turn_item_id=?
+    ORDER BY accepted_sequence DESC,ordinal DESC`)
+    .all(...scope.prefix, turnItemId)
+    .map((row) => String(scope.examined(row).item_id))
+}
+
 export function journalDomainLatestSteerId(scope: JournalSqlScope, turnItemId: string) {
   const row = scope.db
     .prepare(`SELECT message_id FROM journal_submission_attempts

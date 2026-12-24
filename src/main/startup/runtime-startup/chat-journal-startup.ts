@@ -61,6 +61,9 @@ export function chatJournalHostServing(): void {
         return
       }
       agentSessionRecordStoreHostServing(runtime)
+      void import('../../runtime/gateway/host-badge-count')
+        .then(({ startHostBadgeReports }) => startHostBadgeReports(runtime))
+        .catch(() => console.warn('[gateway] Badge reports could not start'))
       const { reclaimManagedRuntimeReleasesAtLaunch, startManagedRuntimeAutoUpdates } =
         await import('../../runtime/rpc/methods/host-management/managed-runtime-install')
       if (isHostShuttingDown()) {

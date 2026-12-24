@@ -131,7 +131,15 @@ export function peopleViewOf(snapshot: ClientSnapshot, chat?: ChatSnapshot): Peo
         ...(Number.isFinite(parsedConnectedAt) ? { connectedAt: parsedConnectedAt } : {}),
         agentsAllowed: snapshot.agentAccess[person.id] ?? true,
         cardAllowed: snapshot.cardAccess?.[person.id] ?? true,
-        unreadCount: conv?.unreadCount ?? 0,
+        ...(conv
+          ? {
+              conversation: {
+                id: conv.id,
+                unreadCount: conv.unreadCount,
+                ...(conv.mutedUntil ? { mutedUntil: conv.mutedUntil } : {})
+              }
+            }
+          : {}),
         lastMessage: lastMessageOf(conv, snapshot.me.id)
       }
     }),

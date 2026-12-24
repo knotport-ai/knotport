@@ -104,6 +104,9 @@ export const BOT_CHAT_TOPIC_METHODS = [
       if (archiving && caller) {
         throw new InvalidArgumentError('Only the owner archives chats')
       }
+      if (params.change.action === 'mute' && caller) {
+        throw new InvalidArgumentError('Only the owner mutes a bot')
+      }
       const needsChats = archiving || ['assign', 'ungroup', 'apply'].includes(params.change.action)
       const parts = needsChats ? await readSharedBotChatTreeParts(runtime, { botId: bot.id }) : null
       const eligible = new Set(

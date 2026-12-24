@@ -24,6 +24,8 @@ import {
   botAvatarBadgeCutout,
   useBotAvatarBadgeSleeping
 } from './bot-avatar-status-badge'
+import { MutedIndicator } from '@/components/sidebar/MutedIndicator'
+import type { BotMute } from './use-bot-mute'
 import { BotSidebarRowMenuContent, type BotSidebarRowPinAction } from './BotRowContextMenu'
 import type { SidebarStarKey } from '../../../../shared/sidebar-list/sidebar-pages'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
@@ -79,6 +81,8 @@ export type BotSidebarRowProps = {
   star: SidebarStarKey
   /** Local sidebar pin toggle and indicator. */
   pin?: BotSidebarRowPinAction
+  /** A bot's mute; a legacy room keeps this computer's notification mute instead. */
+  mute?: BotMute
   /** Rename and Mark Read/Unread lead the menu; these follow. */
   menuItems: React.ReactNode
   menuFooter: React.ReactNode
@@ -155,6 +159,7 @@ export function BotSidebarRow({
   menuLead,
   star,
   pin,
+  mute,
   menuItems,
   menuFooter
 }: BotSidebarRowProps): React.JSX.Element {
@@ -267,7 +272,13 @@ export function BotSidebarRow({
                       }}
                     />
                     {nameMark}
-                    <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
+                    {mute ? (
+                      mute.muted ? (
+                        <MutedIndicator />
+                      ) : null
+                    ) : (
+                      <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
+                    )}
                     {pin?.pinned || age ? (
                       <span className="ml-auto flex shrink-0 items-center gap-1">
                         {pin?.pinned ? <SidebarPinnedIndicator /> : null}
@@ -310,6 +321,7 @@ export function BotSidebarRow({
         onRename={() => setRenameRequested(true)}
         star={star}
         pin={pin}
+        mute={mute}
         menuLead={menuLead}
         menuItems={menuItems}
         menuFooter={menuFooter}

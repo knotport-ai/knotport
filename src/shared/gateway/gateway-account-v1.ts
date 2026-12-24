@@ -5,6 +5,7 @@ import { GatewayHeldEnvelopeSchema } from './gateway-network-v1'
 export const GATEWAY_ACCOUNT_PHONE = '/v1/cloud/phone'
 export const GATEWAY_ACCOUNT_HOST = '/v1/cloud/gateway'
 export const GATEWAY_ACCOUNT_ROUTES = '/v1/cloud/account/gateway-routes'
+export const HOST_BADGE_COUNT_ROUTE = '/v1/cloud/account/host-badge-count'
 export const GATEWAY_LEASE_RENEW_MS = 15_000
 export const GATEWAY_ACCOUNT_BATCH = 16
 

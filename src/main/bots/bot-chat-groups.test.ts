@@ -347,3 +347,22 @@ it('refuses to start a chat in archived or missing groups', async () => {
   expect(mock.start).not.toHaveBeenCalled()
   expect((await cli('list')).groups[0].archivedAt).toBeDefined()
 })
+
+it('keeps the owner’s mute on this computer and refuses it from an agent', async () => {
+  expect((await manual({ action: 'mute', muted: true })).muted).toBe(true)
+  expect((await cli('list')).muted).toBe(true)
+  expect(mock.notify).toHaveBeenLastCalledWith({ botIds: [bot.id], kinds: ['groups'] })
+  await expect(
+    Promise.resolve().then(() =>
+      write.handler(
+        write.params.parse({
+          botId: bot.id,
+          callerSessionId: bot.chatSessionId,
+          change: { action: 'mute', muted: false }
+        }),
+        context
+      )
+    )
+  ).rejects.toThrow('Only the owner mutes a bot')
+  expect((await manual({ action: 'mute', muted: false })).muted).toBe(false)
+})

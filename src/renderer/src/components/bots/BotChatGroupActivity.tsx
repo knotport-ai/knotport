@@ -6,6 +6,9 @@ import {
   chatWaitingCount,
   type BotChatTreeChat
 } from '../../../../shared/bots/bot-chat-tree'
+import { botChatsUnreadMark } from '../../../../shared/bots/bot-chat-unread-marks'
+import { unreadMessageLabel } from '../../../../shared/notifications/unread-messages'
+import { QuietActivityDot } from '@/attention/unread/QuietActivityDot'
 import { BotItemStatusGlyph } from './items/BotItemStatusGlyph'
 
 export function chatNeedsYou(chat: BotChatTreeChat): boolean {
@@ -19,27 +22,34 @@ export function chatNeedsYou(chat: BotChatTreeChat): boolean {
 export function summarizeChatGroupActivity(members: readonly { chat: BotChatTreeChat }[]) {
   let needsYou = 0
   let running = 0
-  let unread = 0
   for (const { chat } of members) {
     needsYou += Number(chatNeedsYou(chat))
     running += Number(chat.live === 'replying' || chatRunningCount(chat) > 0)
-    unread += Number(chat.unread || Boolean(chat.unseen))
   }
-  return { needsYou, running, unread }
+  const mark = botChatsUnreadMark(members.map(({ chat }) => chat))
+  return { needsYou, running, unread: mark.count, quiet: mark.dot }
 }
 
-export type BotRowActivity = { needsYou: number; running: number; unread: number }
+export type BotRowActivity = {
+  needsYou: number
+  running: number
+  /** Unread messages, the exact sum of the rows it stands for. */
+  unread: number
+  /** Something moved that counts nothing: a grey dot, drawn only when nothing else is. */
+  quiet?: boolean
+}
 
 export function useChatGroupActivityLabel(activity: BotRowActivity | undefined): string {
   const t = useTranslate()
   if (!activity) {
     return ''
   }
-  const { needsYou, running, unread } = activity
+  const { needsYou, running, unread, quiet } = activity
   return [
     needsYou ? t('bots.chats.needsYouCount', '{{count}} needs you', { count: needsYou }) : '',
     running ? t('bots.chats.runningCount', '{{count}} running', { count: running }) : '',
-    unread ? t('bots.chats.groupUnreadCount', '{{count}} unread', { count: unread }) : ''
+    unread ? t('bots.chats.groupUnreadCount', '{{count}} unread', { count: unread }) : '',
+    quiet && !unread ? t('bots.chats.quietActivity', 'New activity') : ''
   ]
     .filter(Boolean)
     .join(' · ')
@@ -56,8 +66,16 @@ export function BotChatGroupActivity({
   count?: 'always' | 'multiple' | 'never'
   countPosition?: 'before' | 'after'
 }): React.JSX.Element | null {
-  const { needsYou, unread, running } = activity
-  const kind = needsYou ? 'needs-you' : unread ? 'unread' : running ? 'running' : null
+  const { needsYou, unread, running, quiet } = activity
+  const kind = needsYou
+    ? 'needs-you'
+    : unread
+      ? 'unread'
+      : running
+        ? 'running'
+        : quiet
+          ? 'quiet'
+          : null
   if (!kind) {
     return null
   }
@@ -80,11 +98,17 @@ export function BotChatGroupActivity({
           <BotItemStatusGlyph status="needs_you" size="sidebar" />
         ) : kind === 'unread' ? (
           <span className="size-1.5 shrink-0 rounded-full bg-unread-badge" />
+        ) : kind === 'quiet' ? (
+          <QuietActivityDot />
         ) : (
           <AgentWorkingSpinner quiet />
         )}
       </span>
-      {count === 'always' || (count === 'multiple' && amount > 1) ? amount : null}
+      {kind === 'unread'
+        ? unreadMessageLabel(unread)
+        : count === 'always' || (count === 'multiple' && amount > 1)
+          ? amount
+          : null}
     </span>
   )
 }

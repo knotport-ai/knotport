@@ -180,7 +180,9 @@ function botChatBaseChatOfRow(
       sequence: turn?.replySequence ?? replies.length,
       baseline: turn?.replyBaseline ?? turn?.replySequence ?? replies.length,
       ...(turn?.replySeenThrough ? { seenThrough: turn.replySeenThrough } : {}),
-      turns: replies
+      turns: replies,
+      ...(turn?.quietReplies?.length ? { quiet: turn.quietReplies } : {}),
+      ...(turn?.quietSeenAt === undefined ? {} : { quietSeenAt: turn.quietSeenAt })
     },
     ...(live && live.sessionId !== row.id ? { liveSessionId: live.sessionId } : {}),
     closed,

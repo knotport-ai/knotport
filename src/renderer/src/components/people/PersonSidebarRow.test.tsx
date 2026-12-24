@@ -5,6 +5,7 @@ import { fixtureContacts } from '@/component-fixtures/fixture-people'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import zh from '@/i18n/locales/zh.json'
+import { ConversationIdSchema } from '../../../../shared/conversations/chat-view'
 import type { ContactView } from './people-view-model'
 import { PersonSidebarRow } from './PersonSidebarRow'
 
@@ -20,6 +21,7 @@ vi.mock('@/components/conversations/use-conversation-sidebar-tree', () => ({
   })
 }))
 
+const fixtureConversationId = ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445566')
 const HOUR = 3_600_000
 const NOW = 1_765_900_000_000
 const base = fixtureContacts(1)[0]!
@@ -30,10 +32,13 @@ function renderRow(contact: Partial<ContactView>, unreadCount = 0): HTMLElement 
   const { container } = render(
     <TooltipProvider>
       <PersonSidebarRow
-        contact={{ ...base, ...contact }}
+        contact={{
+          ...base,
+          ...contact,
+          conversation: { id: fixtureConversationId, unreadCount }
+        }}
         now={NOW}
         onOpen={() => {}}
-        unreadCount={unreadCount}
       />
     </TooltipProvider>
   )

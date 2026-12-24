@@ -13,6 +13,7 @@ import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import type { Bot } from '../../../../shared/bot-types'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import { chatRunningCount } from '../../../../shared/bots/bot-chat-tree'
+import { botChatUnreadMark } from '../../../../shared/bots/bot-chat-unread-marks'
 import { chatSessionFailure, chatTaskRunText } from '../../../../shared/bots/bot-chat-task-run'
 import type { BotSidebarChatView } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -83,7 +84,6 @@ export const BotSidebarChat = memo(function BotSidebarChat({
       ? s.active
       : null
   )
-  const unheard = useListening((s) => (bot.hostId === 'local' ? s.threads[chat.chatId]?.unread : 0))
   const showBody = useSidebarFoldPresence(open)
   const pinned = useAppStore((s) => isBotChatPinned(s.pinnedBotChatIds, chat))
   const { active, toggle, highlight } = useBotChatPress(bot, chat.chatId, chat.liveSessionId)
@@ -111,9 +111,11 @@ export const BotSidebarChat = memo(function BotSidebarChat({
   const failure = chatSessionFailure(chatFacts)
   const failureText = failure && chat.live === 'idle' ? chatTaskRunText(t, failure) : null
   const stop = chatFacts?.usageLimit ? { ...chatFacts.usageLimit, agent: chatFacts.agent } : null
+  const mark = botChatUnreadMark(chat)
   const activity = {
     needsYou: Number(chatNeedsYou(chat) || (stop !== null && !stop.auto)),
-    unread: Math.max(unheard ?? 0, Number(chat.unread || Boolean(chat.unseen))),
+    unread: mark.count,
+    quiet: mark.dot,
     running: Number(chat.live === 'replying' || chatRunningCount(chat) > 0)
   }
   const attentionLabel = useChatGroupActivityLabel(activity)
@@ -199,7 +201,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           <WorktreeTitleInlineRename
             displayName={title}
             disabled={!canRename}
-            showUnreadEmphasis={chat.unread || !!unheard || active}
+            showUnreadEmphasis={mark.count > 0 || active}
             className={cn('text-xs leading-6', active && 'text-sidebar-foreground')}
             editingClassName="flex-1"
             titleWrapper={(titleEl) => <span className="min-w-0 flex-1 truncate">{titleEl}</span>}

@@ -2,12 +2,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FixturePeople, fixtureContacts, readySnapshot } from '@/component-fixtures/fixture-people'
+import { publishUnreadTargets, resetMessageCountsForTests } from '@/attention/unread/message-counts'
 import { usePeople } from '@/components/people/use-people'
 import { PersonRowMenu } from '@/components/people/PersonRowMenu'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import { ConversationIdSchema } from '../../../../../shared/conversations/chat-view'
 import { SIDEBAR_STARS_MAX } from '../../../../../shared/sidebar-list/sidebar-pages'
 import { SidebarPages } from './SidebarPages'
 import { openSidebarSearch } from './sidebar-search-control'
@@ -18,9 +20,9 @@ const stars = contacts.map((contact) => personStarKey(contact.id))
 const saved = (): unknown =>
   JSON.parse(window.localStorage.getItem('knotport:sidebar-stars:v1') ?? 'null')
 
-function show(children?: React.ReactNode) {
+function show(children?: React.ReactNode, listed = contacts) {
   return render(
-    <FixturePeople snapshot={readySnapshot(contacts)}>
+    <FixturePeople snapshot={readySnapshot(listed)}>
       <ConfirmationDialogProvider>
         <TooltipProvider>
           <SidebarPages
@@ -56,6 +58,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  resetMessageCountsForTests()
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
@@ -148,4 +151,41 @@ it('closes the search on Escape, and a second shortcut press hands over to the p
   act(() => void openSidebarSearch())
   act(() => void (second = openSidebarSearch()))
   expect(second).toBe(false)
+})
+
+it('gives a page a dot only while one of its rows has a number', () => {
+  show()
+  const dot = (id: string): string | null =>
+    document.querySelector(`#sidebar-page-tab-${id} [data-part="dot"]`)!.getAttribute('data-tone')
+  expect(['bots', 'people', 'groups'].map(dot)).toEqual([null, null, null])
+  const { id } = contacts[0]!
+  act(() =>
+    publishUnreadTargets('conversations', [
+      { kind: 'person', key: `person:${id}`, count: 2, accountId: id, personId: id }
+    ])
+  )
+  expect(['bots', 'people', 'groups'].map(dot)).toEqual([null, 'unread', null])
+  act(() => publishUnreadTargets('conversations', []))
+  expect(['bots', 'people', 'groups'].map(dot)).toEqual([null, null, null])
+})
+
+it("gives a muted favorite its row's quiet dot instead of a number", () => {
+  const conversation = {
+    id: ConversationIdSchema.parse('0193a5e0-7c4b-7000-8a10-112233445566'),
+    unreadCount: 3
+  }
+  const listed = [
+    { ...contacts[0]!, unreadCount: 3, conversation },
+    { ...contacts[1]!, unreadCount: 3, conversation: { ...conversation, mutedUntil: '2099-01-01' } }
+  ]
+  act(() => useAppStore.setState({ sidebarStars: stars.slice(0, 2) }))
+  show(undefined, listed)
+  const marks = tiles().map((tile) => [
+    tile.querySelector('[data-avatar-unread-badge]')?.textContent ?? null,
+    tile.querySelector('[data-quiet-activity-dot]') !== null
+  ])
+  expect(marks).toEqual([
+    ['3', false],
+    [null, true]
+  ])
 })

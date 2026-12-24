@@ -240,7 +240,9 @@ export function BotGroupRoomRow({
   const [renaming, setRenaming] = useState(false)
   const activity = {
     needsYou: Number(mark.live === 'needs-you'),
-    unread: Number(mark.unread),
+    // A room's finished turns are Activity's, which the Dock already counts.
+    unread: 0,
+    quiet: mark.unread,
     running: Number(mark.live === 'replying')
   }
   const attentionLabel = useChatGroupActivityLabel(activity)

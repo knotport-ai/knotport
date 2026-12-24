@@ -33,6 +33,7 @@ import { assistantProse } from './structured-agent-session-assistant-prose'
 import { tookOverPrompt } from '../../native-chat/took-over-notice'
 import { BOT_CREATED_STATUS_LABEL } from '../../bot-created-kickoff'
 import { isQuietBotResult, stripQuietBotMarker } from '../../bot-quiet-result'
+import type { AgentTurnInitiator } from './agent-turn-initiator'
 
 export type StructuredAgentSessionLatestRequest = {
   kind: 'turn' | 'refused-send'
@@ -46,6 +47,8 @@ export type StructuredAgentSessionLatestRequest = {
   settledAt: number | undefined
   /** The agent opened this turn itself (e.g. woken by a background task) and the user steered nothing into it. */
   selfStarted?: true
+  /** Who asked for the turn when it was not a person. Absent: a person, or a host that didn't say. */
+  initiator?: Exclude<AgentTurnInitiator, 'person'>
 }
 
 /** Commands and steers have no independent request; their turns own any response. */

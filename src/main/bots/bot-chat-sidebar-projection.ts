@@ -32,9 +32,20 @@ import {
   groupBotWorkspacesByChat,
   isOrdinaryBotChat
 } from '../../shared/bots/bot-sidebar-chat-groups'
+import type { Bot } from '../../shared/bot-types'
+import {
+  botChatsUnreadMark,
+  botUnreadListedChats,
+  withBotChatUnreadMarks
+} from '../../shared/bots/bot-chat-unread-marks'
+import { botChatUnreadFields } from '../../shared/bots/bot-unread-replies'
 import { isPinnedKey } from '../../shared/sidebar-pins'
 
 export type BotChatSidebarInput = {
+  /** One that keeps to a single session counts only its Home. */
+  bot?: Pick<Bot, 'chiefOfStaff'>
+  /** Sessions replying in a People or Groups chat, which counts them itself. */
+  sharedSessionIds?: ReadonlySet<string>
   tree: BotChatTreeRead
   topics: ChatTopics
   /** The viewer's pinned chats; none when this host doesn't keep them. */
@@ -48,7 +59,13 @@ export function projectBotChatSidebar(input: BotChatSidebarInput): BotChatSideba
   const { topics } = input
   const pins = new Set(input.pinnedChatIds)
   const archives = readBotChatArchives(topics)
-  const own = botOwnChatTree({ ...input.tree, chats: orderBotChats(input.tree.chats) }).chats
+  const own = withBotChatUnreadMarks(
+    botOwnChatTree({ ...input.tree, chats: orderBotChats(input.tree.chats) }).chats.map((chat) => ({
+      ...chat,
+      ...botChatUnreadFields(chat)
+    })),
+    { sharedSessions: input.sharedSessionIds }
+  )
   const chats = archives ? withBotChatArchives(own, archives, pins) : own
   const inactive: BotChatInactiveOptions = {
     now: input.now,
@@ -58,7 +75,9 @@ export function projectBotChatSidebar(input: BotChatSidebarInput): BotChatSideba
   }
   const row = (chat: BotChatTreeChat): BotChatSidebarRow => ({
     ...chat,
-    pinned: chat.origin !== 'home' && isPinnedKey(pins, chat.chatId, [chat.liveSessionId])
+    pinned: chat.origin !== 'home' && isPinnedKey(pins, chat.chatId, [chat.liveSessionId]),
+    unreadReplies: chat.unreadReplies ?? 0,
+    quietActivity: chat.quietActivity === true
   })
 
   // With no workspaces to place, this is the sidebar's list in its order: Home, pinned, then the rest.
@@ -72,6 +91,13 @@ export function projectBotChatSidebar(input: BotChatSidebarInput): BotChatSideba
     inactive
   ).map(({ chat }) => chat)
   const home = listed.find((chat) => chat.origin === 'home')
+  // The desktop's own total, so the two always say the same.
+  const mark = botChatsUnreadMark(
+    withBotChatUnreadMarks(
+      botUnreadListedChats({ bot: input.bot ?? {}, chats, pinnedChatIds: pins, inactive }),
+      { muted: topics.muted }
+    )
+  )
   const others = listed.filter((chat) => chat !== home && !isOrdinaryBotChat(chat))
 
   return {
@@ -83,6 +109,9 @@ export function projectBotChatSidebar(input: BotChatSidebarInput): BotChatSideba
       ...others.filter((chat) => chat.negotiation)
     ].map(row),
     history: sidebarHistory(chats, topics, pins, inactive, row),
+    muted: topics.muted === true,
+    unreadReplies: mark.count,
+    quietActivity: mark.dot,
     revision: topics.revision
   }
 }

@@ -82,7 +82,7 @@ function wireChat(
   if (!replyHistory) {
     return { ...theirs, unread: false }
   }
-  const { seenThrough: _ownerReplies, ...history } = replyHistory
+  const { seenThrough: _ownerReplies, quietSeenAt: _ownerQuiet, ...history } = replyHistory
   return { ...theirs, replyHistory: history, unread: false }
 }
 

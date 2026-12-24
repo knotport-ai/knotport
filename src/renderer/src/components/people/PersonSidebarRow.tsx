@@ -9,6 +9,8 @@ import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
+import { QuietActivityDot } from '@/attention/unread/QuietActivityDot'
+import { MutedIndicator } from '@/components/sidebar/MutedIndicator'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import { isContactPinned } from '@/components/sidebar/sidebar-pin-sorting'
@@ -28,6 +30,7 @@ import { preloadContactChatPage } from '../conversations/conversation-page-prelo
 import { getChatClientStore } from './chat-client-store'
 import { OnlinePresenceDot, PersonAvatar } from './PersonAvatar'
 import { contactDisplayName, type ContactView } from './people-view-model'
+import { useConversationMute } from './use-conversation-mute'
 import { presenceLine } from './presence-line'
 
 function normalizePreviewText(raw: string): string {
@@ -39,7 +42,6 @@ export function PersonSidebarRow({
   accountId = null,
   now,
   isActive = false,
-  unreadCount,
   onOpen,
   menuItems,
   detailsOpen = false,
@@ -50,7 +52,6 @@ export function PersonSidebarRow({
   accountId?: AccountId | null
   now: number
   isActive?: boolean
-  unreadCount?: number
   onOpen: () => void
   menuItems?: React.ReactNode
   detailsOpen?: boolean
@@ -82,8 +83,8 @@ export function PersonSidebarRow({
   const displayName = contactDisplayName(contact)
   const pinned = useAppStore((s) => isContactPinned(s.pinnedContactIds, contact.id))
   const hasDistinctRemark = Boolean(contact.remark && contact.remark.trim() !== contact.name.trim())
-  const unread = unreadCount ?? contact.unreadCount ?? 0
-  const hasUnread = unread > 0
+  const { muted, mark } = useConversationMute(contact.conversation ?? null)
+  const hasUnread = mark.count > 0
   const previewBody = contact.lastMessage?.attachments
     ? attachmentPreviewText(contact.lastMessage.attachments, t)
     : normalizePreviewText(contact.lastMessage?.text ?? '')
@@ -129,7 +130,7 @@ export function PersonSidebarRow({
       data-person-row={contact.id}
       data-person-presence={contact.presence.kind}
       title={hoverTitle}
-      data-person-unread={hasUnread ? String(unread) : undefined}
+      data-person-unread={hasUnread ? String(mark.count) : undefined}
       className={cn(
         WORKTREE_CARD_SURFACE_CLASS_NAME,
         SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
@@ -186,7 +187,7 @@ export function PersonSidebarRow({
             className={cn(SIDEBAR_ROW_PICTURE_CLASS_NAME, 'text-xs')}
           />
         }
-        unreadCount={unread}
+        unreadCount={mark.count}
       />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -206,7 +207,9 @@ export function PersonSidebarRow({
           </SidebarRowName>
           <OnlinePresenceDot online={online} tooltip />
         </span>
+        {muted ? <MutedIndicator /> : null}
         {pinned ? <SidebarPinnedIndicator /> : null}
+        {mark.dot ? <QuietActivityDot /> : null}
         {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
         {showRowActive ? (
           <SidebarActiveDot className={!tree.hasChildren ? 'mr-0.5' : undefined} />

@@ -1570,7 +1570,6 @@
       "soulDoubleClickHint": "双击以编辑",
       "soulEmpty": "还没有指令。双击或选择“编辑”开始撰写",
       "muteNotifications": "静音通知",
-      "muteNotificationsDescription": "不再发送系统通知。未读圆点仍会显示",
       "teamDisabled": "你的团队已关闭 Bots",
       "askRemoveAccess": "移除访问权限前询问",
       "askRemoveAccessDescription": "在与你共享 bot 的人失去访问权限之前进行确认",
@@ -1610,7 +1609,8 @@
         "description": "把一段时间没有动静的支线聊天移到“历史 › 已归档”。已固定、有未读或正在忙的聊天会保留，有新消息时聊天会自动回到侧边栏。",
         "off": "关闭",
         "title": "自动归档不活跃的聊天"
-      }
+      },
+      "muteEverywhereDescription": "所有设备上都不再通知，也不计入未读数。有新动态时显示灰点。"
     },
     "automaticUpdates": {
       "title": "自动更新",
@@ -24517,6 +24517,10 @@
       "pin": "固定",
       "pinned": "已固定",
       "unpin": "取消固定"
+    },
+    "mute": {
+      "mute": "静音",
+      "unmute": "取消静音"
     }
   },
   "editor": {
@@ -28844,7 +28848,8 @@
       "archive": "归档",
       "restore": "恢复到侧边栏",
       "archived": "已移至“历史 › 已归档”。",
-      "archiveUndo": "撤销"
+      "archiveUndo": "撤销",
+      "quietActivity": "有新动态"
     },
     "items": {
       "decision": {

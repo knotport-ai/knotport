@@ -5,13 +5,21 @@ import { useBotGroups } from '@/lib/bot-group-list'
 import { useAppStore } from '@/store'
 import { usePeople } from '@/components/people/use-people'
 import { useChatStoreSelection } from '@/components/people/use-chat-store-selection'
-import { useBotChatTree } from '@/components/bots/use-bot-chat-tree'
+import { useBotMuted } from '@/components/bots/use-chat-topics'
+import { useBotOwnChatTree } from '@/components/bots/use-bot-chat-tree'
+import { useBotChatInactiveOptions } from '@/components/bots/use-bot-inactive-history'
+import { useBotHomeFrontTab } from '@/components/bots/use-bot-sidebar-older-chats'
 import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
-import { useListening } from '@/components/listening/listening-store'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import type { Bot } from '../../../../shared/bot-types'
+import {
+  botChatsUnreadMark,
+  botUnreadListedChats
+} from '../../../../shared/bots/bot-chat-unread-marks'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import type { UnreadRowMark } from '../../../../shared/unread/unread-contract'
+import { useNow } from '@/lib/window-activity/use-now'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import { useShallow } from 'zustand/react/shallow'
 import { sortContactsWithPins, sortPinnedFirst } from '@/components/sidebar/sidebar-pin-sorting'
 import { listBotSidebarEntries, pinBotSidebarEntries } from '@/components/bots/bot-sidebar-listing'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -24,19 +32,20 @@ import { botUnreadTargets } from './bot-unread-targets'
 import {
   CONVERSATION_TARGETS,
   conversationUnreadTargets,
-  publishMessageCount,
+  publishMutedHome,
+  publishRowMark,
+  publishSharedSessions,
   publishUnreadTargetOrder,
   publishUnreadTargets,
-  sumUnreadTargets,
   type UnreadChatTarget
 } from './message-counts'
 
-/** A sidebar row's pill. */
-function usePublishCount(key: string, count: number): void {
+/** A sidebar row's pill or dot. */
+function usePublishMark(key: string, { count, dot }: UnreadRowMark): void {
   useLayoutEffect(() => {
-    publishMessageCount(key, count)
-  }, [key, count])
-  useLayoutEffect(() => () => publishMessageCount(key, 0), [key])
+    publishRowMark(key, { count, dot })
+  }, [key, count, dot])
+  useLayoutEffect(() => () => publishRowMark(key, { count: 0, dot: false }), [key])
 }
 
 /** One source's unread conversations: the Chats badge, the Dock, and where the Chats icon jumps. */
@@ -47,8 +56,8 @@ function usePublishTargets(source: string, targets: readonly UnreadChatTarget[])
   useLayoutEffect(() => () => publishUnreadTargets(source, []), [source])
 }
 
+const MUTE_CLOCK_MS = 60_000
 const NO_TARGETS: readonly UnreadChatTarget[] = []
-const NOTHING_UNHEARD: Readonly<Record<string, number>> = {}
 
 // Its own component, so a message arriving re-renders no bot's count.
 function ConversationTargets(): null {
@@ -71,6 +80,11 @@ function ConversationTargets(): null {
   )
   // Mid account switch the two reads can disagree; neither account's rows can open the other's chats.
   const switching = people !== null && accountId !== people.accountId
+  // A mute can run out while nothing else changes.
+  const timed = [...Object.values(conversationsByPeer ?? {}), ...(groups ?? [])].some(
+    (conversation) => conversation?.mutedUntil
+  )
+  const now = useNow(MUTE_CLOCK_MS, timed)
   const targets = useMemo(
     () =>
       accountId && conversationsByPeer && !switching
@@ -80,57 +94,41 @@ function ConversationTargets(): null {
               conversationsByPeer,
               groups: sortPinnedFirst(groups ?? [], (group) => group.id, pinnedGroupIds)
             },
-            contactIds
+            contactIds,
+            now
           )
         : NO_TARGETS,
-    [accountId, conversationsByPeer, groups, switching, contactIds, pinnedGroupIds]
+    [accountId, conversationsByPeer, groups, switching, contactIds, pinnedGroupIds, now]
   )
   usePublishTargets(CONVERSATION_TARGETS, targets)
   return null
 }
 
 // Subscribe outside virtual rows so folding a section cannot drop its unread count.
-function BotCount({
-  bot,
-  row,
-  sharedSessions
-}: {
-  bot: Bot
-  row: string
-  sharedSessions: ReadonlySet<string>
-}): null {
-  const { chats, receipts } = useBotChatTree(bot)
+function BotCount({ bot, row }: { bot: Bot; row: string }): null {
+  const { chats } = useBotOwnChatTree(bot)
   const offline = useBotHostOffline(bot.hostId)
+  const muted = useBotMuted(bot)
+  const homeId = folderWorkspaceKey(bot.folderWorkspaceId)
+  useLayoutEffect(() => {
+    publishMutedHome(homeId, muted)
+    return () => publishMutedHome(homeId, false)
+  }, [homeId, muted])
   const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
-  const unheard = useListening(
-    useShallow((s) =>
-      bot.hostId === 'local'
-        ? Object.fromEntries(
-            Object.values(s.threads).flatMap((thread) =>
-              thread.session.bot.id === bot.id && thread.unread > 0
-                ? [[thread.session.id, thread.unread]]
-                : []
-            )
-          )
-        : NOTHING_UNHEARD
-    )
-  )
-  const targets = useMemo(
+  const inactive = useBotChatInactiveOptions(bot, useBotHomeFrontTab(bot.folderWorkspaceId))
+  const listed = useMemo(
     () =>
-      botUnreadTargets({
+      botUnreadListedChats({
         bot,
-        entryKey: row,
         chats,
-        receipts,
         pinnedChatIds: new Set(pinnedBotChatIds),
-        offline,
-        sharedSessions,
-        unheard
+        inactive,
+        offline
       }),
-    [bot, row, chats, receipts, pinnedBotChatIds, offline, sharedSessions, unheard]
+    [bot, chats, pinnedBotChatIds, inactive, offline]
   )
-  // The row's pill and the badge read the same targets.
-  usePublishCount(row, sumUnreadTargets(targets))
+  const targets = useMemo(() => botUnreadTargets(bot, row, listed), [bot, row, listed])
+  usePublishMark(row, botChatsUnreadMark(listed))
   usePublishTargets(row, targets)
   return null
 }
@@ -145,17 +143,12 @@ function LegacyGroupCount({ group, row }: { group: BotGroup; row: string }): nul
       ),
     [group]
   )
-  const count = useAppStore((s) => {
-    let total = 0
-    for (const key of panes) {
-      if (s.unreadAgentCompletionPanes[key]) {
-        total++
-      }
-    }
-    return total
-  })
-  // Completed turns are Activity's finished turns, which the Dock already counts: a pill only, never a message.
-  usePublishCount(row, count)
+  const finished = useAppStore((s) =>
+    [...panes].some((key) => Boolean(s.unreadAgentCompletionPanes[key]))
+  )
+  // Completed turns are Activity's, which the Dock already counts: a dot here, never a number the Chats
+  // badge would have to leave out.
+  usePublishMark(row, { count: 0, dot: finished })
   return null
 }
 
@@ -216,6 +209,7 @@ export function MessageUnreadSync(): React.JSX.Element {
     }
     return ids
   }, [sessions, legacy])
+  useLayoutEffect(() => publishSharedSessions(sharedSessions), [sharedSessions])
   const homes = useBotHomeWorkspaces(bots, legacy)
   const entries = useMemo(() => {
     const migrated = new Set(groups?.map((g) => g.folderWorkspaceId))
@@ -234,7 +228,7 @@ export function MessageUnreadSync(): React.JSX.Element {
       <ConversationTargets />
       {listed.map((entry) =>
         entry.kind === 'bot' ? (
-          <BotCount sharedSessions={sharedSessions} key={entry.id} row={entry.id} bot={entry.bot} />
+          <BotCount key={entry.id} row={entry.id} bot={entry.bot} />
         ) : (
           <LegacyGroupCount key={entry.id} row={entry.id} group={entry.group} />
         )
