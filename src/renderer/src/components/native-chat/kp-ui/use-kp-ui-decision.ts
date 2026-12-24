@@ -6,8 +6,12 @@ import {
   kpUiPlainText,
   type KpUiMarkdownWords
 } from '../../../../../shared/kp-ui/document/kp-ui-markdown'
-import { readKpUiProp } from '../../../../../shared/kp-ui/document/kp-ui-props'
-import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-expression-evaluator'
+import {
+  normalizeKpUiAction,
+  readKpUiProp,
+  readKpUiText
+} from '../../../../../shared/kp-ui/document/kp-ui-props'
+import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-scope'
 import {
   createKpUiSubmission,
   printKpUiSubmission
@@ -27,7 +31,9 @@ export function useKpUiDecision(
   settled: boolean
 ): {
   decision: KpUiDecision | null
-  decide: ((button: KpUiElementNode, scope: KpUiScope, words: KpUiMarkdownWords) => void) | null
+  decide:
+    | ((button: KpUiElementNode, key: string, scope: KpUiScope, words: KpUiMarkdownWords) => void)
+    | null
 } {
   const t = useTranslate()
   const chat = useContext(NativeChatBotKickoffContext)
@@ -63,9 +69,14 @@ export function useKpUiDecision(
       )
     }
   }
-  const decide = (button: KpUiElementNode, scope: KpUiScope, words: KpUiMarkdownWords): void => {
-    const action = readKpUiProp(button, 'action', scope)
-    if (typeof action !== 'string') {
+  const decide = (
+    button: KpUiElementNode,
+    key: string,
+    scope: KpUiScope,
+    words: KpUiMarkdownWords
+  ): void => {
+    const action = normalizeKpUiAction(readKpUiText(button, 'action', scope) ?? '')
+    if (action === null) {
       return
     }
     const submission = createKpUiSubmission({
@@ -75,7 +86,7 @@ export function useKpUiDecision(
       send: readKpUiProp(button, 'send', scope)
     })
     if (submission) {
-      void send(button.id, printKpUiSubmission(submission))
+      void send(key, printKpUiSubmission(submission))
     } else {
       toast.error(
         t(

@@ -22,11 +22,15 @@ export function KpUiSlider({ node }: { node: KpUiElementNode }): React.JSX.Eleme
   const wanted = typeof value === 'boolean' || value === null ? Number.NaN : Number(value)
   const shown = Math.min(max, Math.max(min, Number.isFinite(wanted) ? wanted : min))
   const label = readKpUiText(node, 'label', scope, words) ?? kpUiBoundCell(node) ?? ''
-  const printed = formatKpUiNumber(shown, readKpUiText(node, 'format', scope) ?? undefined)
+  const printed =
+    readKpUiText(node, 'show', scope, words) ??
+    formatKpUiNumber(shown, readKpUiText(node, 'format', scope) ?? undefined)
   return (
-    <div data-kp-ui="Slider" className="flex min-w-52 flex-1 flex-col gap-2.5">
+    <div data-kp-ui="Slider" className="flex min-w-52 flex-1 flex-col gap-2">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
-        <span className="font-medium [overflow-wrap:anywhere]">{label}</span>
+        <span className="min-w-0 text-xs text-chat-foreground-faint [overflow-wrap:anywhere]">
+          {label}
+        </span>
         <span className="shrink-0 font-medium tabular-nums text-chat-foreground-strong">
           {printed}
         </span>

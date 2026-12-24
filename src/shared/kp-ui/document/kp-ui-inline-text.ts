@@ -19,7 +19,13 @@ const ALL_SLOTS = /[\uE000-\uEFFF]/g
 const INLINE =
   /`([^`\n]{1,2000})`|\*\*(?=\S)([^\n]{1,2000}?)\*\*|~~(?=\S)([^\n]{1,2000}?)~~|\*(?=[^\s*])([^*\n]{1,2000})\*|(?<!\w)_(?=[^\s_])([^_\n]{1,2000})_(?!\w)|\[([^\]\n]{1,400})\]\(((?:https?:\/\/|mailto:)[^\s()\uE000-\uEFFF]{1,2000})\)/gi
 
-export function parseKpUiInlineText(parts: readonly KpUiTextPart[]): KpUiInline[] {
+/** Only `**bold**`, for a formula, where `_` and `*` are symbols. */
+const BOLD = /()\*\*(?=\S)([^\n]{1,2000}?)\*\*/g
+
+export function parseKpUiInlineText(
+  parts: readonly KpUiTextPart[],
+  marks: 'all' | 'bold' = 'all'
+): KpUiInline[] {
   const expressions: { readonly $: KpUiExpression }[] = []
   const source = parts
     .map((part) => {
@@ -55,11 +61,11 @@ export function parseKpUiInlineText(parts: readonly KpUiTextPart[]): KpUiInline[
   function read(text: string): KpUiInline[] {
     const pieces: KpUiInline[] = []
     let from = 0
-    for (const match of text.matchAll(INLINE)) {
+    for (const match of text.matchAll(marks === 'bold' ? BOLD : INLINE)) {
       const [whole, code, strong, strike, star, underscore, label, href] = match
       pieces.push(...plain(text.slice(from, match.index)))
       from = match.index + whole.length
-      if (code !== undefined) {
+      if (code) {
         pieces.push({ mark: 'code', c: plain(code) })
       } else if (strong !== undefined) {
         pieces.push({ mark: 'strong', c: read(strong) })

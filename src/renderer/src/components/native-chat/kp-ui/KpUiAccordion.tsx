@@ -21,10 +21,11 @@ export function KpUiSection({
   node: KpUiElementNode
   children: ReactNode
 }): React.JSX.Element {
-  const { scope, words, set } = useKpUiBlockScope()
+  const { scope, words, set, path } = useKpUiBlockScope()
   const id = useId()
   // Kept with the message under the section's own id, so scrolling away does not fold it again.
-  const opened = scope.get(node.id)
+  const cell = `${node.id}${path}`
+  const opened = scope.get(cell)
   const open = typeof opened === 'boolean' ? opened : readKpUiFlag(node, 'open', scope)
   return (
     <div data-kp-ui="Section" className="min-w-0 rounded-xl bg-foreground/4">
@@ -32,7 +33,7 @@ export function KpUiSection({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => set({ [node.id]: !open })}
+        onClick={() => set({ [cell]: !open })}
         className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-left font-medium text-chat-foreground-strong transition-colors hover:bg-foreground/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronRight

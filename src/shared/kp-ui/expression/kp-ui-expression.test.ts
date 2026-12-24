@@ -113,8 +113,8 @@ describe('kp-ui expressions', () => {
     expect(parseKpUiExpression(`${'('.repeat(200)}1${')'.repeat(200)}`)).toBeNull()
     expect(parseKpUiExpression(`${'!'.repeat(200)}1`)).toBeNull()
     expect(parseKpUiExpression(`${'-'.repeat(1999)}1`)).toBeNull()
-    expect(parseKpUiExpression(Array(600).fill('1').join('+'))).toBeNull()
-    expect(parseKpUiExpression(`"${'a'.repeat(5000)}"`)).toBeNull()
+    expect(parseKpUiExpression(Array(KP_UI_LIMITS.expressionNodes).fill('1').join('+'))).toBeNull()
+    expect(parseKpUiExpression(`"${'a'.repeat(KP_UI_LIMITS.expressionChars)}"`)).toBeNull()
     expect(parseKpUiExpression('')).toBeNull()
   })
 

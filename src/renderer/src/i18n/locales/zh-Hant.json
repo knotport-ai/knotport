@@ -21861,8 +21861,14 @@
         "replyToChoose": "回覆「{{label}}」即可選擇。",
         "tooMuchToSend": "一次傳送的內容過多。請縮短文字後再試一次。",
         "noMatchingRows": "沒有相符的列",
-        "applied": "已套用",
-        "total": "總計"
+        "sent": "已傳送",
+        "total": "總計",
+        "statusDone": "已完成",
+        "statusBlocked": "受阻",
+        "statusRunning": "進行中",
+        "statusWaiting": "未開始",
+        "statusNone": "不適用",
+        "today": "今天"
       },
       "visualImageNotAnImage": "不是圖片檔案",
       "visualImageTooLarge": "圖片太大",

@@ -21004,8 +21004,14 @@
         "replyToChoose": "선택하려면 “{{label}}”라고 답장하세요.",
         "tooMuchToSend": "한 번에 보내기에는 내용이 너무 많습니다. 텍스트를 줄이고 다시 시도하세요.",
         "noMatchingRows": "일치하는 행 없음",
-        "applied": "적용됨",
-        "total": "합계"
+        "sent": "보냄",
+        "total": "합계",
+        "statusDone": "완료",
+        "statusBlocked": "막힘",
+        "statusRunning": "진행 중",
+        "statusWaiting": "시작 전",
+        "statusNone": "해당 없음",
+        "today": "오늘"
       },
       "visualImageNotAnImage": "이미지 파일이 아닙니다",
       "visualImageTooLarge": "이미지가 너무 큽니다",

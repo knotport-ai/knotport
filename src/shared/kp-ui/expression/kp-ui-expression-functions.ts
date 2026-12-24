@@ -1,5 +1,6 @@
 import { KP_UI_LIMITS } from '../kp-ui-limits'
-import { formatKpUiNumber, KP_UI_NOTHING } from './kp-ui-number-format'
+import { formatKpUiDate } from './kp-ui-date-format'
+import { formatKpUiNumber, KP_UI_NOTHING, printKpUiFixed } from './kp-ui-number-format'
 import {
   isKpUiList,
   isKpUiRecord,
@@ -41,6 +42,17 @@ function onText(apply: (value: string) => string): KpUiFunction {
 }
 
 const add = (total: number, value: number): number => total + value
+
+/** `from` to `to`, both included; counts down when `to` is lower. */
+const range: KpUiFunction = ([from, to, step]) => {
+  if (!isKpUiNumber(from) || !isKpUiNumber(to)) {
+    return null
+  }
+  const size = Math.abs(isKpUiNumber(step) && step !== 0 ? step : 1)
+  const count = Math.floor(Math.abs(to - from) / size + 1e-9) + 1
+  const by = to < from ? -size : size
+  return Array.from({ length: Math.min(count, KP_UI_LIMITS.arrayItems) }, (_, i) => from + i * by)
+}
 
 function lengthOf(value: KpUiValue | undefined): number | null {
   return typeof value === 'string' || (value !== undefined && isKpUiList(value))
@@ -92,6 +104,59 @@ export const KP_UI_FUNCTIONS: ReadonlyMap<string, KpUiFunction> = new Map<string
       isKpUiNumber(value)
         ? formatKpUiNumber(value, typeof style === 'string' ? style : undefined)
         : KP_UI_NOTHING
+  ],
+  ['sin', onNumber(Math.sin)],
+  ['cos', onNumber(Math.cos)],
+  ['tan', onNumber(Math.tan)],
+  ['asin', onNumber(Math.asin)],
+  ['acos', onNumber(Math.acos)],
+  ['atan', onNumber(Math.atan)],
+  ['sqrt', onNumber(Math.sqrt)],
+  ['exp', onNumber(Math.exp)],
+  ['ln', onNumber(Math.log)],
+  ['log', onNumber(Math.log)],
+  ['log10', onNumber(Math.log10)],
+  ['sign', onNumber(Math.sign)],
+  ['trunc', onNumber(Math.trunc)],
+  ['atan2', ([y, x]) => (isKpUiNumber(y) && isKpUiNumber(x) ? Math.atan2(y, x) : null)],
+  ['pow', ([base, power]) => (isKpUiNumber(base) && isKpUiNumber(power) ? base ** power : null)],
+  ['range', range],
+  ['fixed', ([value, digits]) => printKpUiFixed(value, digits, false)],
+  ['num', ([value, digits]) => printKpUiFixed(value, digits, true)],
+  [
+    'date',
+    ([start, days, pattern]) =>
+      typeof start === 'string'
+        ? formatKpUiDate(
+            start,
+            isKpUiNumber(days) ? days : 0,
+            typeof pattern === 'string' ? pattern : undefined
+          )
+        : null
+  ],
+  [
+    'has',
+    ([value = null, part = null]) =>
+      typeof value === 'string'
+        ? typeof part === 'string' && value.includes(part)
+        : isKpUiList(value) && value.includes(part)
+  ],
+  [
+    'toggle',
+    ([list = null, item = null]) => {
+      const items = isKpUiList(list) ? list : []
+      return items.includes(item) ? items.filter((entry) => entry !== item) : [...items, item]
+    }
+  ],
+  [
+    'join',
+    ([list = null, between]) =>
+      isKpUiList(list)
+        ? list
+            .filter((item) => item !== null && typeof item !== 'object')
+            .join(typeof between === 'string' ? between : ', ')
+            .slice(0, KP_UI_LIMITS.stringChars)
+        : null
   ],
   ['lower', onText((value) => value.toLowerCase())],
   ['upper', onText((value) => value.toUpperCase())],

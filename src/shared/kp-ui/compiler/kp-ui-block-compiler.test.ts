@@ -115,11 +115,11 @@ describe('compiling a kp-ui block', () => {
   })
 
   it('downgrades bad props to their defaults and clamps numbers', () => {
-    const stack = firstKpUiElement(
-      '<Grid cols=99 gap="neon" when={(} bogus={1}><Badge tone=neon>A</Badge></Grid>'
+    const heading = firstKpUiElement(
+      '<Heading level=99 tone="neon" when={(} bogus={1}><Badge tone=neon>A</Badge></Heading>'
     )
-    expect(stack.p).toEqual({ cols: 4 })
-    expect(stack.c?.[0]).not.toHaveProperty('p')
+    expect(heading.p).toEqual({ level: 3 })
+    expect(heading.c?.[0]).not.toHaveProperty('p')
   })
 
   it('reads action names however they are written and refuses a computed one', () => {
@@ -129,6 +129,28 @@ describe('compiling a kp-ui block', () => {
       action: 'apply_the_plan'
     })
     expect(props('<Button action={"a" + b}>A</Button>')).toBeUndefined()
+    expect(props('<Button action={ok ? typed : "stop"}>A</Button>')).toBeUndefined()
+    expect(props('<Button action={ok ? "merge" : "ask for changes"}>A</Button>')).toBeDefined()
+  })
+
+  it('takes a word for the same idea as the one the catalog knows', () => {
+    const props = (source: string) => firstKpUiElement(source).p
+    expect(props('<Badge tone="muted">A</Badge>')).toEqual({ tone: 'neutral' })
+    expect(props('<Badge tone="error">A</Badge>')).toEqual({ tone: 'danger' })
+    expect(props('<Text size="small" weight="bold">A</Text>')).toEqual({
+      size: 'sm',
+      weight: 'semibold'
+    })
+    expect(props('<Row justify="space-between">A</Row>')).toEqual({ justify: 'between' })
+  })
+
+  it('keeps a formula call with fixed arguments for when the formula is known', () => {
+    const { state } = compileKpUiBlock('<Let double={n => n * 2} four={double(2)} six={2 * 3} />')
+    expect(state.map(([name, kind]) => [name, kind])).toEqual([
+      ['double', 'fx'],
+      ['four', 'fx'],
+      ['six', 'in']
+    ])
   })
 
   it('keeps a diff as text up to its own closing tag', () => {
@@ -229,11 +251,15 @@ describe('falling back to Markdown', () => {
   it('degrades past each limit, and still says what it held', () => {
     expect(reason('<Text>A</Text>', KP_UI_LIMITS.blocksPerMessage)).toBe('too-many-blocks')
     expect(reason('<Badge>A</Badge>'.repeat(401))).toBe('node-limit')
-    expect(reason(`${'<Stack>'.repeat(13)}<Text>Deep</Text>`)).toBe('depth-limit')
-    expect(reason('a'.repeat(KP_UI_LIMITS.blockChars + 1))).toBe('size-limit')
-    expect(kpUiToMarkdown(compileKpUiBlock(`${'<Stack>'.repeat(13)}<Text>Deep</Text>`).root)).toBe(
-      'Deep'
+    expect(reason(`${'<Stack>'.repeat(KP_UI_LIMITS.depth + 1)}<Text>Deep</Text>`)).toBe(
+      'depth-limit'
     )
+    expect(reason('a'.repeat(KP_UI_LIMITS.blockChars + 1))).toBe('size-limit')
+    expect(
+      kpUiToMarkdown(
+        compileKpUiBlock(`${'<Stack>'.repeat(KP_UI_LIMITS.depth + 1)}<Text>Deep</Text>`).root
+      )
+    ).toBe('Deep')
     expect(kpUiToMarkdown(compileKpUiBlock('a'.repeat(40_000)).root)).toBe(
       '_This visual was too large to display._'
     )

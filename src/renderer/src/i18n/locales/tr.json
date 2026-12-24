@@ -21723,8 +21723,14 @@
         "replyToChoose": "Seçmek için “{{label}}” yanıtını verin.",
         "tooMuchToSend": "Bu, tek seferde göndermek için çok fazla. Metni kısaltıp yeniden deneyin.",
         "noMatchingRows": "Eşleşen satır yok",
-        "applied": "Uygulandı",
-        "total": "Toplam"
+        "sent": "Gönderildi",
+        "total": "Toplam",
+        "statusDone": "Tamamlandı",
+        "statusBlocked": "Engellendi",
+        "statusRunning": "Devam ediyor",
+        "statusWaiting": "Başlamadı",
+        "statusNone": "Geçerli değil",
+        "today": "Bugün"
       },
       "visualImageNotAnImage": "Görsel dosyası değil",
       "visualImageTooLarge": "Görsel çok büyük",

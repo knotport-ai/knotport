@@ -22994,8 +22994,14 @@
         "replyToChoose": "Ответьте «{{label}}», чтобы выбрать.",
         "tooMuchToSend": "Слишком много данных для одной отправки. Сократите текст и повторите попытку.",
         "noMatchingRows": "Нет подходящих строк",
-        "applied": "Применено",
-        "total": "Всего"
+        "sent": "Отправлено",
+        "total": "Всего",
+        "statusDone": "Готово",
+        "statusBlocked": "Заблокировано",
+        "statusRunning": "В работе",
+        "statusWaiting": "Не начато",
+        "statusNone": "Неприменимо",
+        "today": "Сегодня"
       },
       "visualImageNotAnImage": "Это не файл изображения",
       "visualImageTooLarge": "Изображение слишком большое",

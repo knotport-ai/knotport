@@ -38,6 +38,8 @@ export type KpUiExpression =
   | readonly ['mem', KpUiExpression, string]
   | readonly ['idx', KpUiExpression, KpUiExpression]
   | readonly ['call', string, readonly KpUiExpression[]]
+  /** `x => body`. Never a value: it is only applied, by a list function or by the cell's name. */
+  | readonly ['fn', readonly string[], KpUiExpression]
 
 export type KpUiRecord = { readonly [key: string]: KpUiValue }
 export type KpUiValue = KpUiLiteral | readonly KpUiValue[] | KpUiRecord
@@ -101,5 +103,7 @@ export function readsKpUiState(expression: KpUiExpression): boolean {
       return readsKpUiState(expression[1]) || readsKpUiState(expression[2])
     case 'call':
       return expression[2].some(readsKpUiState)
+    case 'fn':
+      return true
   }
 }

@@ -1,7 +1,8 @@
 // Reads one start tag. Nothing here throws: what cannot be read is skipped and the rest is kept.
 import { KP_UI_LIMITS } from '../kp-ui-limits'
 import { isKpUiLiteral, readsKpUiState } from '../expression/kp-ui-expression'
-import { EMPTY_KP_UI_SCOPE, evaluateKpUiExpression } from '../expression/kp-ui-expression-evaluator'
+import { evaluateKpUiExpression } from '../expression/kp-ui-expression-evaluator'
+import { EMPTY_KP_UI_SCOPE } from '../expression/kp-ui-scope'
 import { parseKpUiExpression } from '../expression/kp-ui-expression-parser'
 import { findKpUiBraceEnd } from '../expression/kp-ui-text-parts'
 import type { KpUiProp } from '../document/kp-ui-document'
@@ -64,7 +65,8 @@ function expressionProp(source: string): KpUiProp | undefined {
   }
   if (!readsKpUiState(expression)) {
     const value = evaluateKpUiExpression(expression, EMPTY_KP_UI_SCOPE)
-    if (isKpUiLiteral(value)) {
+    // No value here may only mean that it calls one of the block's own formulas.
+    if (isKpUiLiteral(value) && (value !== null || expression[0] === 'lit')) {
       return value
     }
   }

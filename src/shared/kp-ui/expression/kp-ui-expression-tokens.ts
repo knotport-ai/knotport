@@ -8,6 +8,7 @@ export type KpUiExpressionToken =
 const MARKS = [
   '===',
   '!==',
+  '=>',
   '**',
   '==',
   '!=',
@@ -49,7 +50,7 @@ function readString(source: string, at: number): { value: string; end: number } 
   return null
 }
 
-/** Null for anything outside the language, such as `=`, `;`, a template string or an arrow. */
+/** Null for anything outside the language, such as `=`, `;` or a template string. */
 export function tokenizeKpUiExpression(source: string): KpUiExpressionToken[] | null {
   const tokens: KpUiExpressionToken[] = []
   let at = 0

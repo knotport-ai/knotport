@@ -1,5 +1,16 @@
 // The closed set of tags and props a block can use. Colour, size and spacing belong to the app, so
 // there is no style, class, URL or event prop to write.
+import { KP_UI_DRAWING_TAGS, KP_UI_TEXT_ANCHORS } from './kp-ui-drawing-catalog'
+import {
+  KP_UI_ACTION as ACTION,
+  KP_UI_CELL as CELL,
+  KP_UI_FLAG as FLAG,
+  KP_UI_VALUE as VALUE,
+  kpUiChoiceSpec as choice,
+  kpUiNumberSpec as number,
+  type KpUiPropSpec,
+  type KpUiTagSpec
+} from './kp-ui-prop-specs'
 
 export const KP_UI_TONES = ['neutral', 'accent', 'success', 'warning', 'danger', 'info'] as const
 export type KpUiTone = (typeof KP_UI_TONES)[number]
@@ -11,71 +22,42 @@ export const KP_UI_CALLOUT_TONES = [
   'neutral',
   'accent'
 ] as const
-export const KP_UI_TEXT_TONES = ['default', 'muted', ...KP_UI_TONES] as const
+export const KP_UI_TEXT_TONES = [
+  'default',
+  'muted',
+  ...KP_UI_TONES,
+  'blue',
+  'green',
+  'amber',
+  'violet',
+  'pink'
+] as const
 export const KP_UI_GAPS = ['md', 'sm', 'lg', 'none'] as const
 export const KP_UI_SURFACES = ['none', 'tonal'] as const
 export const KP_UI_STACK_ALIGNS = ['stretch', 'start', 'center', 'end'] as const
 export const KP_UI_ROW_ALIGNS = ['center', 'start', 'end', 'baseline'] as const
-export const KP_UI_JUSTIFIES = ['start', 'between', 'end'] as const
+export const KP_UI_JUSTIFIES = ['start', 'between', 'center', 'end'] as const
 export const KP_UI_SIZES = ['md', 'sm', 'lg'] as const
 export const KP_UI_WEIGHTS = ['regular', 'medium', 'semibold'] as const
 export const KP_UI_CHART_TYPES = ['bar', 'line', 'area', 'donut', 'sparkline'] as const
 export type KpUiChartType = (typeof KP_UI_CHART_TYPES)[number]
 export const KP_UI_BUTTON_TONES = ['secondary', 'primary', 'quiet', 'danger'] as const
 export const KP_UI_TOGGLE_VARIANTS = ['switch', 'check'] as const
-export const KP_UI_CHOICE_VARIANTS = ['cards', 'segmented', 'list'] as const
+export const KP_UI_CHOICE_VARIANTS = ['cards', 'segmented', 'list', 'pills'] as const
 
-/** The first entry of `values` is what a missing or unknown value falls back to. */
-type ChoiceSpec = { readonly type: 'choice'; readonly values: readonly string[] }
-export type KpUiNumberSpec = {
-  readonly type: 'number'
-  readonly min: number
-  readonly max: number
-  readonly fallback: number
-}
-export type KpUiPropSpec =
-  | ChoiceSpec
-  | KpUiNumberSpec
-  | { readonly type: 'flag' }
-  /** Text or any value, shown or compared as it is. */
-  | { readonly type: 'value' }
-  /** The name of a state cell. Never computed: which cell a control edits is fixed. */
-  | { readonly type: 'cell' }
-  /** What a button tells the Bot it did. Never computed either. */
-  | { readonly type: 'action' }
-
-const choice = (values: readonly string[]): ChoiceSpec => ({ type: 'choice', values })
-const number = (min: number, max: number, fallback: number): KpUiNumberSpec => ({
-  type: 'number',
-  min,
-  max,
-  fallback
-})
-const FLAG = { type: 'flag' } as const
-const VALUE = { type: 'value' } as const
-const CELL = { type: 'cell' } as const
-
-export const KP_UI_GRID_COLUMNS = number(1, 4, 3)
+export const KP_UI_GRID_COLUMNS = number(1, 6, 3)
+export const KP_UI_DIFF_FROM = number(0, 1e7, 1)
 export const KP_UI_HEADING_LEVEL = number(1, 3, 2)
 export const KP_UI_SLIDER_MIN = number(-1e9, 1e9, 0)
 export const KP_UI_SLIDER_MAX = number(-1e9, 1e9, 100)
 export const KP_UI_SLIDER_STEP = number(1e-4, 1e9, 1)
-
-type TagSpec = {
-  readonly props: Readonly<Record<string, KpUiPropSpec>>
-  /** The tag this one only means something inside. */
-  readonly slotOf?: string
-  /** Has no children, so a missing `/>` closes itself. */
-  readonly empty?: true
-  /** Its body is text up to its own closing tag, such as a diff. */
-  readonly raw?: true
-}
 
 const CATALOG = {
   Stack: {
     props: {
       gap: choice(KP_UI_GAPS),
       surface: choice(KP_UI_SURFACES),
+      tone: choice(KP_UI_TONES),
       align: choice(KP_UI_STACK_ALIGNS)
     }
   },
@@ -87,12 +69,16 @@ const CATALOG = {
       wrap: FLAG
     }
   },
-  Grid: { props: { cols: KP_UI_GRID_COLUMNS, gap: choice(KP_UI_GAPS) } },
+  Grid: { props: { cols: VALUE, gap: choice(KP_UI_GAPS), align: choice(KP_UI_STACK_ALIGNS) } },
   Tabs: { props: { bind: CELL, value: VALUE } },
   Accordion: { props: {} },
-  Heading: { props: { level: KP_UI_HEADING_LEVEL } },
+  Heading: { props: { level: KP_UI_HEADING_LEVEL, tone: choice(KP_UI_TEXT_TONES) } },
+  /** On a Canvas it stands at `x`, `y`. */
   Text: {
     props: {
+      x: VALUE,
+      y: VALUE,
+      anchor: choice(KP_UI_TEXT_ANCHORS),
       tone: choice(KP_UI_TEXT_TONES),
       size: choice(KP_UI_SIZES),
       weight: choice(KP_UI_WEIGHTS)
@@ -100,7 +86,14 @@ const CATALOG = {
   },
   Metric: {
     empty: true,
-    props: { label: VALUE, value: VALUE, delta: VALUE, hint: VALUE, tone: choice(KP_UI_TONES) }
+    props: {
+      label: VALUE,
+      value: VALUE,
+      unit: VALUE,
+      delta: VALUE,
+      hint: VALUE,
+      tone: choice(KP_UI_TONES)
+    }
   },
   Badge: { props: { tone: choice(KP_UI_TONES) } },
   Callout: { props: { tone: choice(KP_UI_CALLOUT_TONES), title: VALUE } },
@@ -119,17 +112,24 @@ const CATALOG = {
       title: VALUE
     }
   },
-  Diff: { raw: true, props: { file: VALUE } },
+  Diff: { raw: true, props: { file: VALUE, from: KP_UI_DIFF_FROM } },
   Button: {
     props: {
-      action: { type: 'action' },
+      action: ACTION,
       send: VALUE,
       set: VALUE,
       tone: choice(KP_UI_BUTTON_TONES),
       disabled: FLAG,
-      confirm: VALUE
+      confirm: VALUE,
+      icon: VALUE
     }
   },
+  /** Content that is pressed as a whole, such as a card that is one of several. */
+  Press: { props: { set: VALUE, action: ACTION, send: VALUE, on: FLAG, label: VALUE } },
+  Disclose: { props: { open: FLAG } },
+  Formula: { props: {} },
+  If: { props: { test: VALUE } },
+  Each: { props: { of: VALUE, as: CELL } },
   Toggle: {
     empty: true,
     props: {
@@ -149,7 +149,8 @@ const CATALOG = {
       max: KP_UI_SLIDER_MAX,
       step: KP_UI_SLIDER_STEP,
       value: VALUE,
-      format: VALUE
+      format: VALUE,
+      show: VALUE
     }
   },
   TextInput: {
@@ -166,6 +167,7 @@ const CATALOG = {
       label: VALUE
     }
   },
+  ...KP_UI_DRAWING_TAGS,
   Tab: { slotOf: 'Tabs', props: { label: VALUE, value: VALUE } },
   Section: { slotOf: 'Accordion', props: { title: VALUE, open: FLAG } },
   Choice: {
@@ -173,7 +175,7 @@ const CATALOG = {
     empty: true,
     props: { value: VALUE, label: VALUE, hint: VALUE, badge: VALUE }
   }
-} as const satisfies Readonly<Record<string, TagSpec>>
+} as const satisfies Readonly<Record<string, KpUiTagSpec>>
 
 export type KpUiTag = keyof typeof CATALOG
 
@@ -181,7 +183,7 @@ export function isKpUiTag(name: string): name is KpUiTag {
   return Object.hasOwn(CATALOG, name)
 }
 
-export function kpUiTagSpec(tag: KpUiTag): TagSpec {
+export function kpUiTagSpec(tag: KpUiTag): KpUiTagSpec {
   return CATALOG[tag]
 }
 
@@ -190,7 +192,7 @@ export function kpUiPropSpec(tag: KpUiTag, name: string): KpUiPropSpec | undefin
   if (name === 'when') {
     return VALUE
   }
-  const { props }: TagSpec = CATALOG[tag]
+  const { props }: KpUiTagSpec = CATALOG[tag]
   return Object.hasOwn(props, name) ? props[name] : undefined
 }
 
@@ -199,12 +201,14 @@ type Alias = readonly [tag: KpUiTag, preset?: Readonly<Record<string, string | n
 /** Names written out of habit compile to the tag they mean. */
 const ALIASES: ReadonlyMap<string, Alias> = new Map<string, Alias>([
   ['Segmented', ['ChoiceGroup', { variant: 'segmented' }]],
+  ['Pills', ['ChoiceGroup', { variant: 'pills' }]],
   ['Select', ['ChoiceGroup', { variant: 'list' }]],
   ['RadioGroup', ['ChoiceGroup', { variant: 'list' }]],
   ['Option', ['Choice']],
   ['Checkbox', ['Toggle', { variant: 'check' }]],
   ['Switch', ['Toggle']],
   ['Card', ['Stack', { surface: 'tonal' }]],
+  ['Surface', ['Stack', { surface: 'tonal' }]],
   ['Box', ['Stack']],
   ['Column', ['Stack']],
   ['Col', ['Stack']],

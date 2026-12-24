@@ -1,6 +1,6 @@
 import { KP_UI_LIMITS } from '../kp-ui-limits'
 import { isKpUiList, isKpUiRecord, type KpUiValue } from '../expression/kp-ui-expression'
-import type { KpUiScope } from '../expression/kp-ui-expression-evaluator'
+import type { KpUiScope } from '../expression/kp-ui-scope'
 import {
   printKpUiTextPart,
   printKpUiValue,

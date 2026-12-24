@@ -3,18 +3,11 @@ import { Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { KP_UI_BUTTON_TONES } from '../../../../../shared/kp-ui/document/kp-ui-catalog'
-import {
-  isKpUiCellName,
-  type KpUiElementNode
-} from '../../../../../shared/kp-ui/document/kp-ui-document'
-import {
-  readKpUiChoice,
-  readKpUiFlag,
-  readKpUiProp,
-  readKpUiText
-} from '../../../../../shared/kp-ui/document/kp-ui-props'
-import { isKpUiRecord } from '../../../../../shared/kp-ui/expression/kp-ui-expression'
+import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
+import { readKpUiChoice, readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
 import { useKpUiBlockScope } from './kp-ui-block-context'
+import { KpUiGlyph } from './KpUiIcon'
+import { useKpUiPress } from './use-kp-ui-press'
 
 const VARIANTS = {
   primary: 'theme-accent',
@@ -32,24 +25,11 @@ export function KpUiButton({
   children: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const { scope, words, set, decision, decide } = useKpUiBlockScope()
+  const { scope, words, decision } = useKpUiBlockScope()
+  const { press, disabled, key } = useKpUiPress(node)
   const [confirming, setConfirming] = useState(false)
   const question = readKpUiText(node, 'confirm', scope, words)
-  const tells = node.p?.action !== undefined
-  const phase = decision?.button === node.id ? decision.phase : null
-  const disabled =
-    readKpUiFlag(node, 'disabled', scope) || decision !== null || (tells && decide === null)
-
-  const press = (): void => {
-    setConfirming(false)
-    const changes = readKpUiProp(node, 'set', scope)
-    if (isKpUiRecord(changes)) {
-      set(Object.fromEntries(Object.entries(changes).filter(([name]) => isKpUiCellName(name))))
-    }
-    if (tells) {
-      decide?.(node)
-    }
-  }
+  const phase = decision?.button === key ? decision.phase : null
 
   const button = (
     <Button
@@ -65,9 +45,15 @@ export function KpUiButton({
       }
       disabled={disabled}
       aria-busy={phase === 'sending' ? true : undefined}
-      onClick={question && !confirming ? () => setConfirming(true) : press}
+      onClick={() => {
+        setConfirming(question !== null && !confirming)
+        if (question === null || confirming) {
+          press()
+        }
+      }}
       className="max-w-full"
     >
+      {phase === 'sent' ? null : <KpUiGlyph name={readKpUiText(node, 'icon', scope)} aria-hidden />}
       <span className="min-w-0 truncate">{children}</span>
       {phase === 'sending' ? (
         <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
@@ -75,7 +61,7 @@ export function KpUiButton({
       {phase === 'sent' ? (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-theme-accent/14 px-1.5 py-px text-2xs leading-4">
           <Check aria-hidden className="size-3" />
-          {t('components.native-chat.visualBlock.applied', 'Applied')}
+          {t('components.native-chat.visualBlock.sent', 'Sent')}
         </span>
       ) : null}
     </Button>

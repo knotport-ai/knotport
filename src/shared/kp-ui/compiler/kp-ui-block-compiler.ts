@@ -236,7 +236,7 @@ export class KpUiBlockCompiler {
     const closed = body.endsWith('/')
     const name = TAG_NAME.exec(body)?.[0] ?? ''
     const attributes = parseKpUiAttributes(body.slice(name.length, closed ? -1 : undefined))
-    if (name === 'State') {
+    if (name === 'State' || name === 'Let') {
       this.droppedProps += this.cells.declareState(attributes)
       return
     }

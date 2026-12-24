@@ -21691,8 +21691,14 @@
         "replyToChoose": "Répondez « {{label}} » pour choisir.",
         "tooMuchToSend": "C'est trop long pour être envoyé en une fois. Raccourcissez le texte et réessayez.",
         "noMatchingRows": "Aucune ligne correspondante",
-        "applied": "Appliqué",
-        "total": "Total"
+        "sent": "Envoyé",
+        "total": "Total",
+        "statusDone": "Terminé",
+        "statusBlocked": "Bloqué",
+        "statusRunning": "En cours",
+        "statusWaiting": "Pas commencé",
+        "statusNone": "Sans objet",
+        "today": "Aujourd’hui"
       },
       "visualImageNotAnImage": "Ce n’est pas un fichier image",
       "visualImageTooLarge": "Image trop volumineuse",

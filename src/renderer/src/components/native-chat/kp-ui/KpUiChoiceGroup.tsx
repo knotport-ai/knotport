@@ -14,6 +14,7 @@ import {
   readKpUiFlag,
   readKpUiText
 } from '../../../../../shared/kp-ui/document/kp-ui-props'
+import type { KpUiValue } from '../../../../../shared/kp-ui/expression/kp-ui-expression'
 import { useKpUiBlockScope, useKpUiCell } from './kp-ui-block-context'
 
 type Variant = (typeof KP_UI_CHOICE_VARIANTS)[number]
@@ -21,12 +22,28 @@ type Variant = (typeof KP_UI_CHOICE_VARIANTS)[number]
 const GROUPS: Record<Variant, string> = {
   cards: 'grid grid-cols-1 gap-3 @sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]',
   list: 'grid grid-cols-1 gap-1',
-  segmented: 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-foreground/6 p-0.5'
+  segmented: 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-[10px] bg-foreground/6 p-[3px]',
+  pills: 'flex min-w-0 flex-wrap gap-1.5'
 }
 const CHOICES: Record<Variant, string> = {
-  cards: 'gap-2 rounded-xl bg-foreground/4 px-4 py-3 enabled:hover:bg-foreground/8',
-  list: 'gap-2.5 rounded-lg px-3 py-2 enabled:hover:bg-foreground/6',
-  segmented: 'rounded-md px-2.5 py-0.5 text-xs font-medium enabled:hover:bg-foreground/6'
+  cards: 'gap-2 rounded-xl px-4 py-3',
+  list: 'gap-2.5 rounded-lg px-3 py-2',
+  segmented: 'min-h-6.5 gap-1.5 rounded-[7px] px-3 text-xs font-medium',
+  pills: 'min-h-7 gap-1.5 rounded-full px-3 text-xs'
+}
+
+/** What a picked choice stands on: a raised thumb, solid ink, or a wash of the accent. */
+const PICKED: Record<Variant, string> = {
+  cards: 'bg-(--kp-wash-strong) text-theme-accent-ink',
+  list: 'bg-(--kp-wash-strong) text-theme-accent-ink',
+  segmented: 'bg-(--kp-thumb) text-chat-foreground-strong shadow-xs',
+  pills: 'bg-chat-foreground-strong text-chat-canvas'
+}
+const UNPICKED: Record<Variant, string> = {
+  cards: 'bg-foreground/4 enabled:hover:bg-foreground/8',
+  list: 'enabled:hover:bg-foreground/6',
+  segmented: 'text-chat-foreground-faint enabled:hover:text-chat-foreground',
+  pills: 'bg-foreground/6 enabled:hover:bg-foreground/10'
 }
 
 function ChoiceFace({
@@ -38,8 +55,13 @@ function ChoiceFace({
   variant: Variant
   picked: boolean
 }): React.JSX.Element {
-  if (variant === 'segmented') {
-    return <span className="truncate">{label}</span>
+  if (variant === 'segmented' || variant === 'pills') {
+    return (
+      <>
+        <span className="truncate">{label}</span>
+        {hint ? <span className="tabular-nums opacity-60">{hint}</span> : null}
+      </>
+    )
   }
   return (
     <>
@@ -76,6 +98,16 @@ function ChoiceFace({
   )
 }
 
+/** A cell that holds a number or a yes keeps holding one, so what reads it still works. */
+function sameKind(next: string, current: KpUiValue): KpUiValue {
+  if (typeof current === 'number' && Number.isFinite(Number(next))) {
+    return Number(next)
+  }
+  return typeof current === 'boolean' && (next === 'true' || next === 'false')
+    ? next === 'true'
+    : next
+}
+
 export function KpUiChoiceGroup({ node }: { node: KpUiElementNode }): React.JSX.Element {
   const { scope, words, decision } = useKpUiBlockScope()
   const [value, setValue] = useKpUiCell(node)
@@ -86,6 +118,7 @@ export function KpUiChoiceGroup({ node }: { node: KpUiElementNode }): React.JSX.
   const choices = readKpUiChoices(node, scope, words)
   const picked = pickedKpUiChoices(value, multiple)
   const disabled = decision !== null
+  const compact = variant === 'segmented' || variant === 'pills'
   const labelledBy = label ? labelId : undefined
 
   const choiceButton = (choice: KpUiChoice) => {
@@ -95,9 +128,7 @@ export function KpUiChoiceGroup({ node }: { node: KpUiElementNode }): React.JSX.
       className: cn(
         'flex min-w-0 cursor-pointer items-center text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
         CHOICES[variant],
-        chosen
-          ? 'bg-theme-accent/14 text-theme-accent-ink enabled:hover:bg-theme-accent/14'
-          : disabled && 'text-chat-foreground-faint'
+        chosen ? PICKED[variant] : [UNPICKED[variant], disabled && 'text-chat-foreground-faint']
       ),
       children: <ChoiceFace choice={choice} variant={variant} picked={chosen} />
     }
@@ -106,7 +137,13 @@ export function KpUiChoiceGroup({ node }: { node: KpUiElementNode }): React.JSX.
   return (
     <div data-kp-ui="ChoiceGroup" className="flex min-w-0 flex-col gap-2">
       {label ? (
-        <span id={labelId} className="font-medium [overflow-wrap:anywhere]">
+        <span
+          id={labelId}
+          className={cn(
+            '[overflow-wrap:anywhere]',
+            compact ? 'text-xs text-chat-foreground-faint' : 'font-medium'
+          )}
+        >
           {label}
         </span>
       ) : null}
@@ -138,12 +175,7 @@ export function KpUiChoiceGroup({ node }: { node: KpUiElementNode }): React.JSX.
           aria-labelledby={labelledBy}
           value={picked[0] ?? ''}
           disabled={disabled}
-          // A cell that holds a number keeps holding one, so sums that read it still work.
-          onValueChange={(next) =>
-            setValue(
-              typeof value === 'number' && Number.isFinite(Number(next)) ? Number(next) : next
-            )
-          }
+          onValueChange={(next) => setValue(sameKind(next, value))}
         >
           <div className={GROUPS[variant]}>
             {choices.map((choice) => (

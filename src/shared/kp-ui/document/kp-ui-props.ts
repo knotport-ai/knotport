@@ -1,12 +1,15 @@
 import { KP_UI_LIMITS } from '../kp-ui-limits'
-import { isKpUiLiteral, type KpUiLiteral, type KpUiValue } from '../expression/kp-ui-expression'
 import {
-  EMPTY_KP_UI_SCOPE,
-  evaluateKpUiExpression,
-  type KpUiScope
-} from '../expression/kp-ui-expression-evaluator'
+  isKpUiLiteral,
+  type KpUiExpression,
+  type KpUiLiteral,
+  type KpUiValue
+} from '../expression/kp-ui-expression'
+import { evaluateKpUiExpression } from '../expression/kp-ui-expression-evaluator'
+import { EMPTY_KP_UI_SCOPE, type KpUiScope } from '../expression/kp-ui-scope'
 import { printKpUiValue, type KpUiValueWords } from '../expression/kp-ui-text-parts'
-import type { KpUiNumberSpec, KpUiPropSpec } from './kp-ui-catalog'
+import { resolveKpUiChoice } from './kp-ui-choice-words'
+import type { KpUiNumberSpec, KpUiPropSpec } from './kp-ui-prop-specs'
 import { isKpUiCellName, type KpUiElementNode, type KpUiProp } from './kp-ui-document'
 
 const ACTION_NAME = /^[a-z][a-z0-9_]{0,39}$/
@@ -40,7 +43,7 @@ function clampTo(spec: KpUiNumberSpec, value: number): number {
 function normalizeLiteral(spec: KpUiPropSpec, value: KpUiLiteral): KpUiLiteral | undefined {
   switch (spec.type) {
     case 'choice':
-      return typeof value === 'string' && spec.values.includes(value) ? value : undefined
+      return typeof value === 'string' ? resolveKpUiChoice(spec.values, value) : undefined
     case 'number': {
       const parsed = toNumber(value)
       return parsed === null ? undefined : clampTo(spec, parsed)
@@ -56,12 +59,27 @@ function normalizeLiteral(spec: KpUiPropSpec, value: KpUiLiteral): KpUiLiteral |
   }
 }
 
+/** A choice between names that are written out, so nothing the reader typed can become one. */
+function namesActions(expression: KpUiExpression): boolean {
+  if (expression[0] === 'cond') {
+    return namesActions(expression[2]) && namesActions(expression[3])
+  }
+  return (
+    expression[0] === 'lit' &&
+    typeof expression[1] === 'string' &&
+    normalizeKpUiAction(expression[1]) !== null
+  )
+}
+
 /** The prop as a node keeps it, or undefined when it is dropped and its default stands. */
 export function normalizeKpUiProp(spec: KpUiPropSpec, prop: KpUiProp): KpUiProp | undefined {
   if (isKpUiLiteral(prop)) {
     return normalizeLiteral(spec, prop)
   }
-  return spec.type === 'cell' || spec.type === 'action' ? undefined : prop
+  if (spec.type === 'action') {
+    return namesActions(prop.$) ? prop : undefined
+  }
+  return spec.type === 'cell' ? undefined : prop
 }
 
 export function readKpUiProp(node: KpUiElementNode, name: string, scope: KpUiScope): KpUiValue {
@@ -79,7 +97,7 @@ export function readKpUiChoice<T extends string>(
   scope: KpUiScope
 ): T {
   const value = readKpUiProp(node, name, scope)
-  return values.find((candidate) => candidate === value) ?? values[0]
+  return (typeof value === 'string' ? resolveKpUiChoice(values, value) : undefined) ?? values[0]
 }
 
 export function readKpUiNumber(
@@ -104,6 +122,15 @@ export function readKpUiText(
 ): string | null {
   const value = readKpUiProp(node, name, scope)
   return value === null ? null : printKpUiValue(value, words)
+}
+
+/** The prop as a finite number, or null when it is missing or is not one. */
+export function readKpUiFinite(
+  node: KpUiElementNode,
+  name: string,
+  scope: KpUiScope
+): number | null {
+  return toNumber(readKpUiProp(node, name, scope))
 }
 
 /** The cell a control edits. Fixed when the block compiles, so it needs no scope. */

@@ -37,6 +37,8 @@ export function formatKpUiNumber(value: number, style = ''): string {
     return NOTHING
   }
   switch (style) {
+    case 'int':
+      return withSign(value, 0)
     case 'usd':
       return withSign(value, 0, '$')
     case 'usd2':
@@ -54,6 +56,16 @@ export function formatKpUiNumber(value: number, style = ''): string {
     default:
       return withSign(value, Number.isInteger(value) ? 0 : 1)
   }
+}
+
+/** `value` with exactly `digits` decimals, with or without `,` between thousands. */
+export function printKpUiFixed(value: unknown, digits: unknown, groups: boolean): string {
+  if (typeof value !== 'number' || !(Math.abs(value) < LARGEST_FORMATTED)) {
+    return NOTHING
+  }
+  const places = typeof digits === 'number' ? Math.min(6, Math.max(0, Math.trunc(digits) || 0)) : 0
+  const printed = withSign(value, places)
+  return groups ? printed : printed.replaceAll(',', '')
 }
 
 export { NOTHING as KP_UI_NOTHING }

@@ -5,7 +5,7 @@ import {
   type KpUiElementNode
 } from '../../../../../shared/kp-ui/document/kp-ui-document'
 import { isKpUiHidden, readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
-import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-expression-evaluator'
+import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-scope'
 import { useKpUiBlockScope, useKpUiCell } from './kp-ui-block-context'
 
 const ShownTabContext = createContext<string | null>(null)

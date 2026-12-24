@@ -1,6 +1,7 @@
 import { KP_UI_LIMITS } from '../kp-ui-limits'
 import type { KpUiExpression, KpUiValue } from './kp-ui-expression'
-import { evaluateKpUiExpression, type KpUiScope } from './kp-ui-expression-evaluator'
+import { evaluateKpUiExpression } from './kp-ui-expression-evaluator'
+import type { KpUiScope } from './kp-ui-scope'
 import { formatKpUiNumber, KP_UI_NOTHING } from './kp-ui-number-format'
 import { parseKpUiExpression } from './kp-ui-expression-parser'
 

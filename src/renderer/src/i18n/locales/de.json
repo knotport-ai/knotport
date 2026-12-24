@@ -21717,8 +21717,14 @@
         "replyToChoose": "Antworte „{{label}}“, um das auszuwählen.",
         "tooMuchToSend": "Das ist zu viel auf einmal. Kürze den Text und versuche es erneut.",
         "noMatchingRows": "Keine passenden Zeilen",
-        "applied": "Übernommen",
-        "total": "Gesamt"
+        "sent": "Gesendet",
+        "total": "Gesamt",
+        "statusDone": "Fertig",
+        "statusBlocked": "Blockiert",
+        "statusRunning": "In Arbeit",
+        "statusWaiting": "Nicht begonnen",
+        "statusNone": "Nicht zutreffend",
+        "today": "Heute"
       },
       "visualImageNotAnImage": "Keine Bilddatei",
       "visualImageTooLarge": "Bild zu groß",

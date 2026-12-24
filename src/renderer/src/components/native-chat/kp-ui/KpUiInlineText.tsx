@@ -29,13 +29,34 @@ function KpUiLink({ href, children }: { href: string; children: React.ReactNode 
   return typeof Anchor === 'function' ? <Anchor href={href}>{children}</Anchor> : <>{children}</>
 }
 
+/** A value may stress its own words, and nothing else: it can never bring a link. */
+function ValueText({ text }: { text: string }): React.JSX.Element {
+  if (!text.includes('**')) {
+    return <>{text}</>
+  }
+  return (
+    <>
+      {text.split(/\*\*(?=\S)([^*\n]+)\*\*/).map((piece, index) =>
+        index % 2 === 1 ? (
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a piece of text has only its position.
+          <span key={index} className={MARKS.strong}>
+            {piece}
+          </span>
+        ) : (
+          piece
+        )
+      )}
+    </>
+  )
+}
+
 function KpUiInlinePiece({ piece }: { piece: KpUiInline }): React.JSX.Element {
   const { scope, words } = useKpUiBlockScope()
   if (typeof piece === 'string') {
     return <>{piece}</>
   }
   if ('$' in piece) {
-    return <>{printKpUiTextPart(piece, scope, words)}</>
+    return <ValueText text={printKpUiTextPart(piece, scope, words)} />
   }
   const inside = <KpUiInlinePieces pieces={piece.c} />
   return 'href' in piece ? (

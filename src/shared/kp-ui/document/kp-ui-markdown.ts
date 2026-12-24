@@ -1,6 +1,6 @@
 // The readable Markdown a block stands for: shown when it is past a limit, and by clients that
 // cannot draw it. It is never empty for a block that had something to say.
-import { EMPTY_KP_UI_SCOPE, type KpUiScope } from '../expression/kp-ui-expression-evaluator'
+import { EMPTY_KP_UI_SCOPE, type KpUiScope } from '../expression/kp-ui-scope'
 import { formatKpUiNumber } from '../expression/kp-ui-number-format'
 import {
   KP_UI_ENGLISH_VALUE_WORDS,
@@ -11,6 +11,8 @@ import {
 import { KP_UI_HEADING_LEVEL } from './kp-ui-catalog'
 import { pickedKpUiChoices, readKpUiChoices } from './kp-ui-choices'
 import { printKpUiCell, readKpUiRows, readKpUiSeries } from './kp-ui-data-series'
+import { readKpUiRepeats } from './kp-ui-each'
+import { kpUiFigureToMarkdown } from './kp-ui-figure-markdown'
 import {
   isKpUiElement,
   kpUiChildren,
@@ -21,8 +23,10 @@ import {
 import {
   isKpUiHidden,
   kpUiBoundCell,
+  readKpUiFinite,
   readKpUiFlag,
   readKpUiNumber,
+  readKpUiProp,
   readKpUiText
 } from './kp-ui-props'
 
@@ -80,7 +84,8 @@ class MarkdownPrinter {
         return `\`${this.line(node).replaceAll('`', '')}\``
       case 'Metric': {
         const delta = this.prop(node, 'delta')
-        const value = this.prop(node, 'value') ?? '\u2014'
+        const unit = this.prop(node, 'unit')
+        const value = `${this.prop(node, 'value') ?? '\u2014'}${unit ? ` ${unit}` : ''}`
         return `- **${this.prop(node, 'label') ?? ''}**: ${value}${delta ? ` (${delta})` : ''}`
       }
       case 'Callout': {
@@ -114,6 +119,41 @@ class MarkdownPrinter {
         return node.p?.action === undefined ? '' : `_${this.words.replyToChoose(this.line(node))}_`
       case 'Choice':
         return ''
+      case 'Formula':
+        return this.line(node)
+      case 'Meter': {
+        const value = `${this.number(node, 'value')} / ${this.number(node, 'max', 100)}`
+        const label = this.prop(node, 'label')
+        return label ? `- ${label}: ${value}` : value
+      }
+      case 'Canvas': {
+        const label = this.prop(node, 'label')
+        return label ? `_${label.replaceAll('_', ' ')}_` : ''
+      }
+      case 'If':
+        return readKpUiProp(node, 'test', this.scope) ? this.children(node) : ''
+      case 'Each':
+        return readKpUiRepeats(node, this.scope)
+          .map(({ scope }) => new MarkdownPrinter(scope, this.words).children(node))
+          .filter(Boolean)
+          .join('\n\n')
+      case 'Plot':
+      case 'Donut':
+      case 'Flow':
+      case 'Matrix':
+      case 'Timeline':
+        return kpUiFigureToMarkdown(node, this.scope) ?? ''
+      case 'Icon':
+      case 'Line':
+      case 'Arrow':
+      case 'Circle':
+      case 'Rect':
+      case 'Arc':
+      case 'Curve':
+      case 'Handle':
+        return ''
+      case 'Press':
+      case 'Disclose':
       case '#block':
       case '#group':
       case 'Stack':
@@ -152,6 +192,10 @@ class MarkdownPrinter {
     return value !== null && typeof node.p?.[name] === 'object'
       ? markdownText([{ $: ['lit', value] }], this.scope, this.words)
       : value
+  }
+
+  private number(node: KpUiElementNode, name: string, fallback = 0): string {
+    return formatKpUiNumber(readKpUiFinite(node, name, this.scope) ?? fallback)
   }
 
   private label(node: KpUiElementNode): string {

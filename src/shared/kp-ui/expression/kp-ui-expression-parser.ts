@@ -10,6 +10,17 @@ import { tokenizeKpUiExpression, type KpUiExpressionToken } from './kp-ui-expres
 
 const LOWEST_PRECEDENCE = 2
 
+/** Written out of habit as `list.map(…)`, these mean the closed function: `map(list, …)`. */
+const METHODS: ReadonlyMap<string, string> = new Map([
+  ...['map', 'filter', 'find', 'some', 'every', 'join', 'flatMap'].map((name): [string, string] => [
+    name,
+    name
+  ]),
+  ['includes', 'has'],
+  ['toFixed', 'fixed'],
+  ['toLocaleString', 'num']
+])
+
 /** Thrown inside the parser only; `parseKpUiExpression` turns it into null. */
 class KpUiExpressionSyntaxError extends Error {}
 
@@ -59,6 +70,10 @@ class ExpressionParser {
     if (depth > KP_UI_LIMITS.expressionDepth) {
       this.fail()
     }
+    const parameters = this.parameters()
+    if (parameters) {
+      return this.node(['fn', parameters, this.ternary(depth + 1)])
+    }
     const condition = this.binary(LOWEST_PRECEDENCE, depth)
     if (!this.take('?')) {
       return condition
@@ -66,6 +81,38 @@ class ExpressionParser {
     const whenTrue = this.ternary(depth + 1)
     this.expect(':')
     return this.node(['cond', condition, whenTrue, this.ternary(depth + 1)])
+  }
+
+  /** The names before a `=>`, taken along with it; null, and nothing taken, when none is next. */
+  private parameters(): string[] | null {
+    const names: string[] = []
+    let at = this.at
+    const bracketed = this.isMark(at, '(')
+    at += bracketed ? 1 : 0
+    for (let token = this.tokens[at]; token?.kind === 'name'; token = this.tokens[at]) {
+      names.push(token.value)
+      at += 1
+      if (names.length > KP_UI_LIMITS.formulaParameters) {
+        return null
+      }
+      if (!bracketed || !this.isMark(at, ',')) {
+        break
+      }
+      at += 1
+    }
+    if (bracketed && !this.isMark(at++, ')')) {
+      return null
+    }
+    if ((names.length === 0 && !bracketed) || !this.isMark(at, '=>')) {
+      return null
+    }
+    this.at = at + 1
+    return names
+  }
+
+  private isMark(at: number, mark: string): boolean {
+    const token = this.tokens[at]
+    return token?.kind === 'mark' && token.value === mark
   }
 
   private binary(lowest: number, depth: number): KpUiExpression {
@@ -108,7 +155,15 @@ class ExpressionParser {
         if (key?.kind !== 'name' || !isKpUiSafeKey(key.value)) {
           return this.fail()
         }
-        expression = this.node(['mem', expression, key.value])
+        const method = this.mark() === '(' ? METHODS.get(key.value) : undefined
+        if (expression[0] === 'id' && expression[1] === 'Math') {
+          expression = this.node(['id', key.value])
+        } else if (method) {
+          this.at += 1
+          expression = this.node(['call', method, [expression, ...this.list(')', depth)]])
+        } else {
+          expression = this.node(['mem', expression, key.value])
+        }
       } else if (this.take('[')) {
         const key = this.ternary(depth + 1)
         this.expect(']')

@@ -10,21 +10,35 @@ import {
   type KpUiValue
 } from './kp-ui-expression'
 import { isKpUiNumber, KP_UI_FUNCTIONS, readKpUiKey } from './kp-ui-expression-functions'
+import { isKpUiListFunction, runKpUiListFunction } from './kp-ui-list-functions'
+import { extendKpUiScope, type KpUiFormula, type KpUiScope } from './kp-ui-scope'
 
-/** Reads a state cell by name; null for one that does not exist. */
-export type KpUiScope = { readonly get: (name: string) => KpUiValue }
+/** Names that always mean the same, unless a cell takes them. */
+const CONSTANTS: ReadonlyMap<string, number> = new Map([
+  ['PI', Math.PI],
+  ['E', Math.E]
+])
 
-export const EMPTY_KP_UI_SCOPE: KpUiScope = { get: () => null }
+/** Applying a formula takes several calls of the host's own stack, so it counts for more. */
+const APPLY_DEPTH = 8
 
 class Evaluation {
-  private steps: number = KP_UI_LIMITS.evaluationSteps
+  private readonly allowed: number
+  private steps: number
 
-  constructor(private readonly scope: KpUiScope) {}
+  constructor(private scope: KpUiScope) {
+    this.allowed = Math.min(KP_UI_LIMITS.evaluationSteps, scope.budget?.steps ?? Infinity)
+    this.steps = this.allowed
+  }
+
+  get used(): number {
+    return this.allowed - Math.max(0, this.steps)
+  }
 
   run(expression: KpUiExpression, depth = 0): KpUiValue {
     this.steps -= 1
     // A tree from another device has not been through this parser, so depth is bounded here as well.
-    if (this.steps < 0 || depth > KP_UI_LIMITS.expressionNodes) {
+    if (this.steps < 0 || depth > KP_UI_LIMITS.evaluationDepth) {
       return null
     }
     const next = depth + 1
@@ -32,7 +46,7 @@ class Evaluation {
       case 'lit':
         return expression[1]
       case 'id':
-        return this.scope.get(expression[1])
+        return this.read(expression[1], next) ?? CONSTANTS.get(expression[1]) ?? null
       case 'arr':
         return expression[1].slice(0, KP_UI_LIMITS.arrayItems).map((item) => this.run(item, next))
       case 'obj':
@@ -65,7 +79,22 @@ class Evaluation {
         return this.call(expression[1], expression[2], next)
       case 'bin':
         return this.binary(expression[1], expression[2], expression[3], next)
+      case 'fn':
+        return null
     }
+  }
+
+  /** Another cell's formula starts as deep as this one is, so a chain of them has one limit. */
+  private read(name: string, depth: number): KpUiValue {
+    const { budget } = this.scope
+    if (!budget) {
+      return this.scope.get(name)
+    }
+    const outer = budget.depth
+    budget.depth = depth
+    const value = this.scope.get(name)
+    budget.depth = outer
+    return value
   }
 
   private record(pairs: readonly (readonly [string, KpUiExpression])[], depth: number): KpUiValue {
@@ -82,14 +111,42 @@ class Evaluation {
       const branch = condition && this.run(condition, depth) ? whenTrue : whenFalse
       return branch ? this.run(branch, depth) : null
     }
-    const apply = KP_UI_FUNCTIONS.get(name)
-    if (!apply) {
-      return null
+    const [first, second] = args
+    if (first && second?.[0] === 'fn' && isKpUiListFunction(name)) {
+      const list = this.run(first, depth)
+      return isKpUiList(list)
+        ? runKpUiListFunction(name, list.slice(0, KP_UI_LIMITS.listFunctionItems), (...values) =>
+            this.apply(second, values, this.scope, depth)
+          )
+        : null
     }
-    const result = apply(
-      args.slice(0, KP_UI_LIMITS.arrayItems).map((argument) => this.run(argument, depth))
-    )
+    const values = args
+      .slice(0, KP_UI_LIMITS.arrayItems)
+      .map((argument) => this.run(argument, depth))
+    const formula = this.scope.formula?.(name)
+    if (formula) {
+      // It sees the cells, never the names of the list it is called from.
+      return this.apply(formula, values, this.scope.cells ?? this.scope, depth)
+    }
+    const result = KP_UI_FUNCTIONS.get(name)?.(values) ?? null
+    this.steps -= values.reduce((total: number, value) => total + size(value), size(result))
     return typeof result === 'number' && !Number.isFinite(result) ? null : result
+  }
+
+  private apply(
+    [, parameters, body]: KpUiFormula,
+    values: readonly KpUiValue[],
+    scope: KpUiScope,
+    depth: number
+  ): KpUiValue {
+    const outer = this.scope
+    this.scope = extendKpUiScope(
+      scope,
+      Object.fromEntries(parameters.map((name, index) => [name, values[index] ?? null]))
+    )
+    const result = this.run(body, depth + APPLY_DEPTH)
+    this.scope = outer
+    return result
   }
 
   private binary(
@@ -131,6 +188,11 @@ class Evaluation {
         return arithmetic(operator, left, this.run(rightSide, depth))
     }
   }
+}
+
+/** What handing a value to a function costs beyond the call itself. */
+function size(value: KpUiValue): number {
+  return isKpUiList(value) ? value.length : 0
 }
 
 function compare(operator: '<' | '>' | '<=' | '>=', left: KpUiValue, right: KpUiValue): boolean {
@@ -178,7 +240,24 @@ function arithmetic(
   return Number.isFinite(result) ? result : null
 }
 
+/** What each scope with a budget has already worked out, so drawing again costs nothing. */
+const RESULTS = new WeakMap<KpUiScope, Map<KpUiExpression, KpUiValue>>()
+
 /** Always returns: a bad type, an unknown name or a spent step budget is null. */
 export function evaluateKpUiExpression(expression: KpUiExpression, scope: KpUiScope): KpUiValue {
-  return new Evaluation(scope).run(expression)
+  const { budget } = scope
+  if (!budget) {
+    return new Evaluation(scope).run(expression)
+  }
+  const known = RESULTS.get(scope) ?? new Map<KpUiExpression, KpUiValue>()
+  RESULTS.set(scope, known)
+  const before = known.get(expression)
+  if (before !== undefined) {
+    return before
+  }
+  const evaluation = new Evaluation(scope)
+  const value = evaluation.run(expression, budget.depth)
+  budget.steps -= evaluation.used
+  known.set(expression, value)
+  return value
 }

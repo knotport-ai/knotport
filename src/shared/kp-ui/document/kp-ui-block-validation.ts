@@ -51,11 +51,15 @@ function key(value: unknown): string {
   return isKpUiSafeKey(name) ? name : refuse()
 }
 
+function cellName(value: unknown): string {
+  return typeof value === 'string' && isKpUiCellName(value) ? value : refuse()
+}
+
 function parseExpression(value: unknown): KpUiExpression {
   let nodes = 0
   const read = (source: unknown, depth: number): KpUiExpression => {
     nodes += 1
-    if (nodes > KP_UI_LIMITS.expressionNodes || depth > KP_UI_LIMITS.expressionNodes) {
+    if (nodes > KP_UI_LIMITS.expressionNodes || depth > KP_UI_LIMITS.evaluationDepth) {
       return refuse()
     }
     const [kind, a, b, c] = list(source, 4)
@@ -91,6 +95,8 @@ function parseExpression(value: unknown): KpUiExpression {
         return ['idx', read(a, next), read(b, next)]
       case 'call':
         return ['call', text(a, KP_UI_LIMITS.expressionChars), readAll(b)]
+      case 'fn':
+        return ['fn', list(a, KP_UI_LIMITS.formulaParameters).map(cellName), read(b, next)]
       default:
         return refuse()
     }

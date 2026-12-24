@@ -8,10 +8,12 @@ import {
 } from '../../../../../shared/kp-ui/document/kp-ui-markdown'
 import { NativeChatCodeBlock } from '../markdown/code/NativeChatCodeBlock'
 import { NativeChatMarkdown } from '../markdown/NativeChatMarkdown'
+import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-scope'
 import { KpUiBlockContext } from './kp-ui-block-context'
 import type { KpUiMessage } from './kp-ui-message-context'
 import { KpUiChildren } from './KpUiElement'
 import { useKpUiDecision } from './use-kp-ui-decision'
+import './kp-ui-block.css'
 
 function useKpUiWords(): KpUiMarkdownWords {
   const t = useTranslate()
@@ -52,11 +54,16 @@ export function KpUiBlockView({
   const value = useMemo(
     () => ({
       scope,
+      path: '',
       words,
+      startOf: state.startOf,
       set: (changes: Parameters<typeof state.set>[0]) => state.set(changes),
       arriving: !settled,
       decision,
-      decide: decide && ((button: KpUiElementNode) => decide(button, scope, words))
+      decide:
+        decide &&
+        ((button: KpUiElementNode, key: string, from: KpUiScope) =>
+          decide(button, key, from, words))
     }),
     [scope, words, state, settled, decision, decide]
   )
@@ -75,7 +82,7 @@ export function KpUiBlockView({
     <KpUiBlockContext.Provider value={value}>
       <div
         data-kp-ui-block={root.id}
-        className="@container my-3 flex min-w-0 max-w-full flex-col gap-3.5 text-sm leading-normal text-chat-foreground first:mt-0 last:mb-1.5"
+        className="@container my-3 flex min-w-0 max-w-full flex-col gap-4 text-sm leading-normal text-chat-foreground first:mt-0 last:mb-1.5"
       >
         <KpUiChildren node={root} />
       </div>

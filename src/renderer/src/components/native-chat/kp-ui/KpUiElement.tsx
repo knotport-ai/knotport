@@ -1,16 +1,29 @@
+import type { ComponentType, ReactNode } from 'react'
 import {
   isKpUiElement,
   kpUiChildren,
   type KpUiElementNode,
+  type KpUiElementType,
   type KpUiNode
 } from '../../../../../shared/kp-ui/document/kp-ui-document'
 import { isKpUiHidden } from '../../../../../shared/kp-ui/document/kp-ui-props'
 import { useKpUiBlockScope } from './kp-ui-block-context'
 import { KpUiAccordion, KpUiSection } from './KpUiAccordion'
 import { KpUiButton } from './KpUiButton'
+import { KpUiCanvas } from './KpUiCanvas'
 import { KpUiChart } from './KpUiChart'
 import { KpUiChoiceGroup } from './KpUiChoiceGroup'
 import { KpUiDiff } from './KpUiDiff'
+import { KpUiDonut } from './KpUiDonut'
+import { KpUiFlow } from './KpUiFlow'
+import { KpUiFormula } from './KpUiFormula'
+import { KpUiIcon } from './KpUiIcon'
+import { KpUiDisclose, KpUiEach, KpUiIf, KpUiPress } from './KpUiLogic'
+import { KpUiMatrix } from './KpUiMatrix'
+import { KpUiMeter } from './KpUiMeter'
+import { KpUiPlot } from './KpUiPlot'
+import { KpUiShapes } from './KpUiShapes'
+import { KpUiTimeline } from './KpUiTimeline'
 import { KpUiGrid, KpUiRow, KpUiStack } from './KpUiLayout'
 import { KpUiSlider } from './KpUiSlider'
 import { KpUiTable } from './KpUiTable'
@@ -20,8 +33,10 @@ import { KpUiBadge, KpUiCallout, KpUiHeading, KpUiMetric, KpUiText } from './KpU
 import { KpUiTextInput } from './KpUiTextInput'
 import { KpUiToggle } from './KpUiToggle'
 
+type NodeView<Props = object> = ComponentType<{ node: KpUiElementNode } & Props>
+
 function isInline(node: KpUiNode): boolean {
-  return node.t === '#text' || node.t === 'Badge'
+  return node.t === '#text' || node.t === 'Badge' || node.t === 'Icon'
 }
 
 function isBlank(node: KpUiNode): boolean {
@@ -67,14 +82,64 @@ export function KpUiChildren({ node }: { node: KpUiElementNode }): React.JSX.Ele
   )
 }
 
+/** What stands among words. A condition or a list there adds words, not paragraphs. */
 function KpUiInlineChildren({ node }: { node: KpUiElementNode }): React.JSX.Element {
+  const { scope } = useKpUiBlockScope()
   return (
     <>
-      {kpUiChildren(node).map((child) => (
-        <KpUiElement key={child.id} node={child} />
-      ))}
+      {kpUiChildren(node).map((child) => {
+        if (!isKpUiElement(child) || (child.t !== 'If' && child.t !== 'Each')) {
+          return <KpUiElement key={child.id} node={child} />
+        }
+        const Logic = child.t === 'If' ? KpUiIf : KpUiEach
+        return isKpUiHidden(child, scope) ? null : (
+          <Logic key={child.id} node={child}>
+            <KpUiInlineChildren node={child} />
+          </Logic>
+        )
+      })}
     </>
   )
+}
+
+const CONTAINERS: Partial<Record<KpUiElementType, NodeView<{ children: ReactNode }>>> = {
+  Stack: KpUiStack,
+  Row: KpUiRow,
+  Grid: KpUiGrid,
+  Tabs: KpUiTabs,
+  Tab: KpUiTab,
+  Accordion: KpUiAccordion,
+  Section: KpUiSection,
+  Callout: KpUiCallout,
+  Press: KpUiPress,
+  Disclose: KpUiDisclose,
+  If: KpUiIf,
+  Each: KpUiEach
+}
+const PHRASES: Partial<Record<KpUiElementType, NodeView<{ children: ReactNode }>>> = {
+  Heading: KpUiHeading,
+  Text: KpUiText,
+  Badge: KpUiBadge,
+  Button: KpUiButton
+}
+/** What draws itself. A shape is drawn by its Canvas, and a Choice by its group. */
+const LEAVES: Partial<Record<KpUiElementType, NodeView>> = {
+  Metric: KpUiMetric,
+  Table: KpUiTable,
+  Chart: KpUiChart,
+  Diff: KpUiDiff,
+  Formula: KpUiFormula,
+  Icon: KpUiIcon,
+  Meter: KpUiMeter,
+  Toggle: KpUiToggle,
+  Slider: KpUiSlider,
+  TextInput: KpUiTextInput,
+  ChoiceGroup: KpUiChoiceGroup,
+  Plot: KpUiPlot,
+  Donut: KpUiDonut,
+  Flow: KpUiFlow,
+  Matrix: KpUiMatrix,
+  Timeline: KpUiTimeline
 }
 
 function KpUiElement({ node }: { node: KpUiNode }): React.JSX.Element | null {
@@ -85,100 +150,32 @@ function KpUiElement({ node }: { node: KpUiNode }): React.JSX.Element | null {
   if (isKpUiHidden(node, scope)) {
     return null
   }
-  switch (node.t) {
-    case 'Stack':
-      return (
-        <KpUiStack node={node}>
-          <KpUiChildren node={node} />
-        </KpUiStack>
-      )
-    case 'Row':
-      return (
-        <KpUiRow node={node}>
-          <KpUiChildren node={node} />
-        </KpUiRow>
-      )
-    case 'Grid':
-      return (
-        <KpUiGrid node={node}>
-          <KpUiChildren node={node} />
-        </KpUiGrid>
-      )
-    case 'Tabs':
-      return (
-        <KpUiTabs node={node}>
-          <KpUiChildren node={node} />
-        </KpUiTabs>
-      )
-    case 'Tab':
-      return (
-        <KpUiTab node={node}>
-          <KpUiChildren node={node} />
-        </KpUiTab>
-      )
-    case 'Accordion':
-      return (
-        <KpUiAccordion>
-          <KpUiChildren node={node} />
-        </KpUiAccordion>
-      )
-    case 'Section':
-      return (
-        <KpUiSection node={node}>
-          <KpUiChildren node={node} />
-        </KpUiSection>
-      )
-    case 'Callout':
-      return (
-        <KpUiCallout node={node}>
-          <KpUiChildren node={node} />
-        </KpUiCallout>
-      )
-    case 'Heading':
-      return (
-        <KpUiHeading node={node}>
-          <KpUiInlineChildren node={node} />
-        </KpUiHeading>
-      )
-    case 'Text':
-      return (
-        <KpUiText node={node}>
-          <KpUiInlineChildren node={node} />
-        </KpUiText>
-      )
-    case 'Badge':
-      return (
-        <KpUiBadge node={node}>
-          <KpUiInlineChildren node={node} />
-        </KpUiBadge>
-      )
-    case 'Button':
-      return (
-        <KpUiButton node={node}>
-          <KpUiInlineChildren node={node} />
-        </KpUiButton>
-      )
-    case 'Metric':
-      return <KpUiMetric node={node} />
-    case 'Table':
-      return <KpUiTable node={node} />
-    case 'Chart':
-      return <KpUiChart node={node} />
-    case 'Diff':
-      return <KpUiDiff node={node} />
-    case 'Toggle':
-      return <KpUiToggle node={node} />
-    case 'Slider':
-      return <KpUiSlider node={node} />
-    case 'TextInput':
-      return <KpUiTextInput node={node} />
-    case 'ChoiceGroup':
-      return <KpUiChoiceGroup node={node} />
-    // Its group draws it.
-    case 'Choice':
-      return null
-    case '#block':
-    case '#group':
-      return <KpUiChildren node={node} />
+  if (node.t === '#block' || node.t === '#group') {
+    return <KpUiChildren node={node} />
   }
+  if (node.t === 'Canvas') {
+    return (
+      <KpUiCanvas node={node}>
+        <KpUiShapes node={node} />
+      </KpUiCanvas>
+    )
+  }
+  const Container = CONTAINERS[node.t]
+  if (Container) {
+    return (
+      <Container node={node}>
+        <KpUiChildren node={node} />
+      </Container>
+    )
+  }
+  const Phrase = PHRASES[node.t]
+  if (Phrase) {
+    return (
+      <Phrase node={node}>
+        <KpUiInlineChildren node={node} />
+      </Phrase>
+    )
+  }
+  const Leaf = LEAVES[node.t]
+  return Leaf ? <Leaf node={node} /> : null
 }

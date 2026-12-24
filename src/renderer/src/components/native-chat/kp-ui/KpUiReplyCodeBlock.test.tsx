@@ -298,7 +298,7 @@ describe('deciding', () => {
     for (const control of [apply, screen.getByRole('switch', { name: 'A' })]) {
       expect(control).toHaveProperty('disabled', true)
     }
-    expect(apply.textContent).toBe('Apply teamApplied')
+    expect(apply.textContent).toBe('Apply teamSent')
     expect(screen.getByRole('button', { name: 'Skip' }).textContent).toBe('Skip')
   })
 
