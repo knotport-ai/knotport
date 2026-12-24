@@ -81,9 +81,9 @@ export const menuIndicatorItemVariants = cva(
 export const MENU_ITEM_INDICATOR_CLASS =
   'pointer-events-none absolute left-2.5 flex size-3.5 items-center justify-center'
 
-/** Two-line row container: 9px + 16px + 2px + 16px + 9px. */
+/** Two-line row container: a 16px name and a 14px line of state in 40px. */
 export const STATUS_MENU_TWO_LINE_ROW =
-  'flex h-[52px] shrink-0 items-center gap-2.5 rounded-[9px] px-2.5 py-0'
+  'flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2 py-0'
 
 export const menuSubTriggerVariants = cva([ROW_BASE, 'data-[inset]:pl-8', ROW_ICON], {
   variants: {
@@ -97,7 +97,7 @@ export const menuSubTriggerVariants = cva([ROW_BASE, 'data-[inset]:pl-8', ROW_IC
       'icon-row': 'gap-0.5 rounded-[9px] p-0 outline-hidden',
       'status-two-line': `${ROW_FOCUS} ${ROW_DISABLED} ${STATUS_MENU_TWO_LINE_ROW} data-[state=open]:bg-black/8 dark:data-[state=open]:bg-white/14`,
       // A status-bar usage row; its bar runs the full width, so it opens its details without a chevron.
-      'status-roster': `${ROW_FOCUS} ${ROW_DISABLED} min-h-9 rounded-[9px] px-2.5 py-1.5 data-[state=open]:bg-black/8 dark:data-[state=open]:bg-white/14`,
+      'status-roster': `${ROW_FOCUS} ${ROW_DISABLED} min-h-8 rounded-lg px-2 py-1.5 data-[state=open]:bg-black/8 dark:data-[state=open]:bg-white/14`,
       'header-chip':
         'h-[22px] max-w-[9.5rem] min-w-0 gap-1 rounded-md px-1.5 py-0 text-2xs font-medium text-muted-foreground hover:bg-black/8 hover:text-foreground focus:bg-black/8 focus:text-foreground data-[state=open]:bg-black/8 data-[state=open]:text-foreground dark:hover:bg-white/14 dark:focus:bg-white/14 dark:data-[state=open]:bg-white/14 data-[disabled]:pointer-events-none data-[disabled]:opacity-40'
     },
@@ -139,8 +139,8 @@ export const MENU_SWATCH_ITEM_CLASS =
 
 // Status-bar popover rows and header controls; see the variant notes on DropdownMenuItem.
 export const STATUS_ITEM_VARIANTS = [
-  'data-[variant=status-row]:min-h-8 data-[variant=status-row]:rounded-[9px] data-[variant=status-row]:justify-between data-[variant=status-row]:px-2.5 data-[variant=status-row]:py-0 data-[variant=status-row]:text-[12.5px]',
-  'data-[variant=status-roster]:min-h-9 data-[variant=status-roster]:rounded-[9px] data-[variant=status-roster]:px-2.5 data-[variant=status-roster]:py-1.5',
+  'data-[variant=status-row]:min-h-8 data-[variant=status-row]:rounded-lg data-[variant=status-row]:justify-between data-[variant=status-row]:px-2 data-[variant=status-row]:py-0 data-[variant=status-row]:text-[12.5px]',
+  'data-[variant=status-roster]:min-h-8 data-[variant=status-roster]:rounded-lg data-[variant=status-roster]:px-2 data-[variant=status-roster]:py-1.5',
   'data-[variant=status-icon]:size-6 data-[variant=status-icon]:justify-center data-[variant=status-icon]:rounded-[5px] data-[variant=status-icon]:p-0 data-[variant=status-icon]:text-muted-foreground data-[variant=status-icon]:focus:text-foreground',
   'data-[variant=status-chip]:h-5 data-[variant=status-chip]:gap-0.5 data-[variant=status-chip]:rounded-[5px] data-[variant=status-chip]:px-1 data-[variant=status-chip]:py-0 data-[variant=status-chip]:text-2xs data-[variant=status-chip]:font-medium data-[variant=status-chip]:text-muted-foreground data-[variant=status-chip]:focus:text-foreground'
 ].join(' ')

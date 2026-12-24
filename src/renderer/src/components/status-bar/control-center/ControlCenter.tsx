@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Download, SunMoon } from 'lucide-react'
+import { Download, Moon } from 'lucide-react'
 import { Smartphone } from '@/components/icons/motion-line-icons'
 import { usePairedMobileDevices } from '@/components/mobile/paired-mobile-devices'
 import { openPhonePairingPopover } from '@/components/mobile/popover/phone-pairing-popover-store'
@@ -37,7 +37,7 @@ import { useUsageLimitFooter } from '../usage/usage-limit-footer'
 import { formatUsagePercentageLabel } from '../usage/usage-percentage-label'
 import { UsagePercentageDisplayChangeNotice } from '../usage/UsagePercentageDisplayChangeNotice'
 import { useResetCountdownClock } from '../usage/useResetCountdownClock'
-import { ControlCenterActionRow, ControlCenterRowIcon } from './ControlCenterRow'
+import { ControlCenterActionRow } from './ControlCenterRow'
 import { ControlCenterButton } from './ControlCenterButton'
 import { ControlCenterUsage } from './ControlCenterUsage'
 import { KeepAwakeRow } from './KeepAwakeRow'
@@ -189,7 +189,7 @@ function ControlCenterMenu({
         variant="picker"
         surface="status"
         aria-label={t('controlCenter.title', 'Control center')}
-        className="w-[300px] max-w-[calc(100vw-1rem)]"
+        className="w-[292px] max-w-[calc(100vw-1rem)]"
         onPointerDownOutside={usageMenuFocusHandoff.onPointerDownOutside}
         onCloseAutoFocus={(event) => {
           const open = nextPanel.current
@@ -208,14 +208,16 @@ function ControlCenterMenu({
           {phoneAvailable ? (
             <ControlCenterActionRow
               rowId="phone"
-              icon={<Smartphone size={15} aria-hidden />}
+              icon={<Smartphone aria-hidden />}
               title={t('controlCenter.phone', 'Phone')}
-              on={hasPairedDevice}
               onSelect={hand(() => openPhonePairingPopover(hasPairedDevice ? 'paired' : 'pair'))}
               status={
                 hasPairedDevice ? (
                   <>
-                    <span aria-hidden className="size-1.5 rounded-full bg-status-success" />
+                    <span
+                      aria-hidden
+                      className="size-[5px] shrink-0 rounded-full bg-status-success"
+                    />
                     {t('components.mobile.popover.pairedCount', '{{count}} paired', {
                       count: devices.length
                     })}
@@ -236,7 +238,7 @@ function ControlCenterMenu({
           ) : null}
           <ControlCenterActionRow
             rowId="updates"
-            icon={<Download className="size-[15px]" aria-hidden />}
+            icon={<Download aria-hidden />}
             title={t('statusBar.attention.updates', 'Updates')}
             attention={attention.notice?.needsAttention}
             onSelect={attention.notice ? hand(attention.open) : undefined}
@@ -250,17 +252,10 @@ function ControlCenterMenu({
               )
             }
           />
-          <DayNightMenuItem
-            icon={
-              <ControlCenterRowIcon>
-                <SunMoon className="size-[15px]" aria-hidden />
-              </ControlCenterRowIcon>
-            }
-            tall
-          />
+          <DayNightMenuItem icon={<Moon aria-hidden />} />
         </div>
         <DropdownMenuSeparator />
-        <div className="grid grid-cols-2 gap-1">
+        <div className="flex justify-between">
           <StatusPopoverMenuAction onSelect={handleUsageDetails}>
             {t('controlCenter.usageDetails', 'Usage details')}
           </StatusPopoverMenuAction>

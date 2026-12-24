@@ -68,7 +68,7 @@ function Row({
   action?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex h-8 items-center gap-2 rounded-[9px] px-2.5">
+    <div className="flex h-8 items-center gap-2 rounded-lg px-2">
       {icon}
       {name}
       {/* Why it may shrink: a long translated status must not squeeze the name to nothing. */}

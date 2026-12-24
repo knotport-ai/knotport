@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Coffee } from 'lucide-react'
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -11,7 +11,6 @@ import {
   getAgentAwakeModeDescription,
   getAgentAwakeModeLabel
 } from '../../settings/agents/behavior/agent-awake-copy'
-import { AwakeFace } from '../AwakeFace'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import {
   STATUS_POPOVER_ROW_SUBTITLE,
@@ -24,7 +23,7 @@ const MODES = ['off', 'auto', 'on'] as const
 
 export function KeepAwakeRow(): React.JSX.Element {
   const t = useTranslate()
-  const { mode, active, setMode } = useComputerAwake()
+  const { mode, setMode } = useComputerAwake()
   const description = getAgentAwakeModeDescription(mode, t)
   return (
     <DropdownMenuSub>
@@ -34,16 +33,15 @@ export function KeepAwakeRow(): React.JSX.Element {
         data-control-center-row="keep-awake"
       >
         <ControlCenterRowContent
-          icon={<AwakeFace mode={mode} active={active} className="size-[15px]" />}
+          icon={<Coffee aria-hidden />}
           title={t('controlCenter.keepAwake', 'Keep awake')}
-          on={active}
           status={
             <span className="truncate" title={description}>
               {description}
             </span>
           }
           trailing={
-            <span className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-foreground/[0.07] ps-2 pe-1.5 text-[11.5px] font-medium">
+            <span className="flex h-[22px] shrink-0 items-center gap-1 rounded-md bg-foreground/[0.06] px-2 text-[11.5px] font-medium">
               {getAgentAwakeModeLabel(mode, t)}
               <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
             </span>
@@ -70,7 +68,7 @@ export function KeepAwakeRow(): React.JSX.Element {
                 setMode(value)
               }}
             >
-              <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex min-w-0 flex-col gap-px">
                 <span className={STATUS_POPOVER_ROW_TITLE}>{getAgentAwakeModeLabel(value, t)}</span>
                 <span className={STATUS_POPOVER_ROW_SUBTITLE}>
                   <span className="truncate">{getAgentAwakeModeDescription(value, t)}</span>

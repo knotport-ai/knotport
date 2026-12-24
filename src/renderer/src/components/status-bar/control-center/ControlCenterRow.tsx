@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
 import {
+  STATUS_POPOVER_ICON,
   STATUS_POPOVER_ROW_SUBTITLE,
   STATUS_POPOVER_ROW_TITLE
 } from '../popover/status-popover-parts'
@@ -12,8 +13,6 @@ export type ControlCenterRowProps = {
   title: string
   /** One line of state under the name. */
   status: ReactNode
-  /** Fills the icon while the thing it names is on. */
-  on?: boolean
   attention?: boolean
   trailing?: ReactNode
 }
@@ -23,16 +22,13 @@ export function ControlCenterRowContent({
   icon,
   title,
   status,
-  on = false,
   attention = false,
   trailing
 }: ControlCenterRowProps): React.JSX.Element {
   return (
     <>
-      <ControlCenterRowIcon on={on} attention={attention}>
-        {icon}
-      </ControlCenterRowIcon>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <ControlCenterRowIcon attention={attention}>{icon}</ControlCenterRowIcon>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className={STATUS_POPOVER_ROW_TITLE}>{title}</span>
         <span className={STATUS_POPOVER_ROW_SUBTITLE}>{status}</span>
       </span>
@@ -41,28 +37,22 @@ export function ControlCenterRowContent({
   )
 }
 
-export function ControlCenterRowIcon({
-  on = false,
-  attention = false,
+/** The bare icon, with a small dot while its row asks for something. */
+function ControlCenterRowIcon({
+  attention,
   children
 }: {
-  on?: boolean
-  attention?: boolean
+  attention: boolean
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <span
-      className={cn(
-        'relative flex size-7 shrink-0 items-center justify-center rounded-lg',
-        on ? 'bg-foreground text-background' : 'bg-foreground/[0.06] text-foreground'
-      )}
-    >
+    <span className={cn('relative', STATUS_POPOVER_ICON)}>
       {children}
       {attention ? (
         <span
           aria-hidden
           data-control-center-row-attention=""
-          className="absolute -end-0.5 -top-0.5 size-1.5 rounded-full bg-annotation-highlight"
+          className="absolute end-0 -top-0.5 size-[5px] rounded-full bg-annotation-highlight"
         />
       ) : null}
     </span>

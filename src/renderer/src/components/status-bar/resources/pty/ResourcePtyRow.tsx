@@ -71,7 +71,7 @@ export const ResourcePtyRow = memo(function ResourcePtyRow({
     <div data-resource-pty-row={row.identity} data-selected={selected}>
       <div
         className={cn(
-          'group/row flex h-8 items-center gap-1.5 rounded-[9px] px-2.5',
+          'group/row flex h-8 items-center gap-1.5 rounded-lg px-2',
           selected ? 'bg-badge-info/10 text-foreground' : 'hover:bg-accent/50',
           ending && 'text-muted-foreground'
         )}

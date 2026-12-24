@@ -216,7 +216,7 @@ export function PortRow({
   )
 
   return (
-    <div className="group/port grid h-[52px] min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-2 rounded-[9px] px-2.5 py-[9px] hover:bg-accent">
+    <div className="group/port grid h-[52px] min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-[9px] hover:bg-accent">
       <span className="select-text font-mono text-[12.5px] leading-4 font-medium tabular-nums text-foreground">
         {port.port}
       </span>
@@ -307,7 +307,7 @@ export function WorkspaceGroupRows({
 
   return (
     <section>
-      <div className="sticky top-0 z-10 flex min-h-8 items-center justify-between gap-2 bg-(--status-popover-background) px-2.5">
+      <div className="sticky top-0 z-10 flex min-h-8 items-center justify-between gap-2 bg-(--status-popover-background) px-2">
         <span className="min-w-0 truncate text-2xs font-semibold text-muted-foreground">
           {group.displayName}
         </span>

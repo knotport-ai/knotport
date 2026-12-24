@@ -166,7 +166,7 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
         >
           {/* Why: one child, so the header row sits flush on the content; the tabs are the header, with no separate title bar. */}
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex h-9 shrink-0 items-stretch gap-4 px-2.5">
+            <div className="flex h-9 shrink-0 items-stretch gap-4 px-2">
               <TabsList variant="line" size="header">
                 <TabsTrigger value="resources">
                   <Activity aria-hidden="true" className="size-3" />

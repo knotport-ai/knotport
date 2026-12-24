@@ -54,8 +54,8 @@ export function UsageRow({
 
   const identity = (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-foreground/[0.06] [&_svg]:size-3.5">
-        <ProviderIcon provider={p.provider} size={14} />
+      <span className="me-0.5 flex w-5 shrink-0 items-center justify-center">
+        <ProviderIcon provider={p.provider} size={16} />
       </span>
       <span className={cn('shrink-0 font-medium text-foreground', STATUS_POPOVER_ROW_TEXT)}>
         {name}
@@ -79,7 +79,7 @@ export function UsageRow({
   return (
     <div
       data-usage-row={p.provider}
-      className={cn('flex min-w-0 flex-1 flex-col gap-0.5', state.detail && 'py-2')}
+      className={cn('flex min-w-0 flex-1 flex-col gap-0.5', state.detail && 'py-1')}
     >
       {!hasUsage ? (
         <div className="flex min-h-4 items-center gap-2">
@@ -205,7 +205,7 @@ export function UsageRosterPanel({
           aria-label={refreshLabel}
           title={refreshLabel}
         >
-          <RefreshCw className={cn('size-3 text-current', isRefreshing && 'animate-spin')} />
+          <RefreshCw className={cn('size-3.5 text-current', isRefreshing && 'animate-spin')} />
         </DropdownMenuItem>
       </StatusPopoverHeader>
       <StatusPopoverSection>

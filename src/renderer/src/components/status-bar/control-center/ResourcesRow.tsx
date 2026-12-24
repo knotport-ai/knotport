@@ -30,7 +30,7 @@ export function ResourcesRow({
   return (
     <ControlCenterActionRow
       rowId="resources"
-      icon={<Activity size={15} aria-hidden />}
+      icon={<Activity aria-hidden />}
       title={t('resourceManager.resources', 'Resources')}
       attention={resources.warning !== ''}
       onSelect={onOpen}
@@ -62,7 +62,7 @@ export function ResourcesRow({
           </span>
         ) : (
           <span className="truncate tabular-nums">
-            {memory ? <span className="font-medium text-foreground">{memory}</span> : null}
+            {memory}
             {memory && resources.terminals ? ' · ' : null}
             {resources.terminals}
             {memory || resources.terminals

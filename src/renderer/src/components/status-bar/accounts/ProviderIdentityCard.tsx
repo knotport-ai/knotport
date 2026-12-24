@@ -112,7 +112,7 @@ export function ProviderIdentityCard({
         accountContent
       ) : (
         <Card size="sm">
-          <div className="space-y-3 px-2.5">{accountContent}</div>
+          <div className="space-y-3 px-2">{accountContent}</div>
         </Card>
       )}
     </div>

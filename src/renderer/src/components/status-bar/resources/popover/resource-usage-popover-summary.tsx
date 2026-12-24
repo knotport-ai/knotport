@@ -138,7 +138,7 @@ export function renderDaemonUnreachableBanner(
   t: Translate = translate
 ): React.JSX.Element {
   return (
-    <div className="flex items-start gap-2 mb-2 rounded-lg bg-status-warning-background px-2.5 py-2 text-2xs text-foreground">
+    <div className="flex items-start gap-2 mb-2 rounded-lg bg-status-warning-background px-2 py-2 text-2xs text-foreground">
       <AlertTriangle className="mt-0.5 size-3 shrink-0 text-yellow-500" />
       <div className="flex-1">
         <div className="font-medium">
@@ -259,7 +259,7 @@ export function renderResourceUsageSummary(
     'Committed by Knotport, browser, agents and terminals'
   )
   return (
-    <div className="mb-2 shrink-0 px-2.5 py-2 text-xs tabular-nums">
+    <div className="mb-2 shrink-0 px-2 py-2 text-xs tabular-nums">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <span className="min-w-0 text-2xs font-semibold text-muted-foreground wrap-anywhere">
           {t('resourceManager.memory', 'Memory')}

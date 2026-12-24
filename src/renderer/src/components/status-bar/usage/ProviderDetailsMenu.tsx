@@ -75,7 +75,7 @@ export function ProviderDetailsMenu({
     <>
       {topContent}
       {provider ? (
-        <div className={asSubmenu ? 'px-2.5' : 'p-2'}>
+        <div className={asSubmenu ? 'px-2' : 'p-2'}>
           {variant === 'account' || asSubmenu ? (
             <ProviderIdentityCard
               p={provider}

@@ -153,7 +153,7 @@ export function PortsStatusSegment(): React.JSX.Element {
           {unavailableNotices.length > 0 && !noticeReplacesList && (
             <PortScanUnavailableNotices
               notices={unavailableNotices}
-              className="mb-2 px-2.5 py-1.5 text-[11.5px] leading-4 text-muted-foreground"
+              className="mb-2 px-2 py-1.5 text-[11.5px] leading-4 text-muted-foreground"
             />
           )}
 
@@ -189,7 +189,7 @@ export function PortsStatusSegment(): React.JSX.Element {
               <section className="mt-2">
                 <button
                   type="button"
-                  className="sticky top-0 z-10 flex min-h-8 w-full items-center gap-1.5 bg-(--status-popover-background) px-2.5 text-start text-2xs font-semibold text-muted-foreground hover:text-foreground"
+                  className="sticky top-0 z-10 flex min-h-8 w-full items-center gap-1.5 bg-(--status-popover-background) px-2 text-start text-2xs font-semibold text-muted-foreground hover:text-foreground"
                   aria-expanded={externalOpen}
                   onClick={() => {
                     recordFeatureInteraction('ports')

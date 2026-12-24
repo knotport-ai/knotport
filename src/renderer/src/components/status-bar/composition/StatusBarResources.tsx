@@ -211,7 +211,7 @@ export function StatusBarResources({
                   <p
                     key={id}
                     id={`${warningId}-${id}`}
-                    className="mt-2 px-2.5 text-[11.5px] leading-4 text-muted-foreground"
+                    className="mt-2 px-2 text-[11.5px] leading-4 text-muted-foreground"
                   >
                     <span className="font-medium">{title}</span> · {note}
                     {note && rowWarning && ' · '}

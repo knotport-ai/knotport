@@ -109,7 +109,7 @@ export function renderResourceUsagePopoverBody(
       className="flex min-h-8 flex-1 flex-col outline-none"
     >
       {(unifiedRepos.length > 0 || resourceSnapshot) && (
-        <div className="flex mb-2 h-8 shrink-0 items-center gap-2 px-2.5 text-2xs text-muted-foreground">
+        <div className="flex mb-2 h-8 shrink-0 items-center gap-2 px-2 text-2xs text-muted-foreground">
           <div className="flex min-w-0 flex-1">
             <SortHeaderButton
               active={sortOption === 'name'}

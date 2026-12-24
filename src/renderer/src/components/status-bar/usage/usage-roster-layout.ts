@@ -3,13 +3,13 @@ import { isUsageExhausted } from './usage-health-tone'
 
 /** Name · resets in · percent, with the bar on its own line below. */
 export const USAGE_ROSTER_GRID =
-  'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5'
+  'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1'
 
 /** The bar runs from under the agent name to the row's end. */
-export const USAGE_ROSTER_BAR = 'order-last col-span-full ms-8 h-[3px]'
+export const USAGE_ROSTER_BAR = 'order-last col-span-full ms-[30px] h-[2.5px]'
 
-/** Second lines start under the agent name: 24px icon tile + 8px gap. */
-export const USAGE_ROSTER_NAME_INDENT = 'ps-8'
+/** Second lines start under the agent name: 20px icon column + 10px gap. */
+export const USAGE_ROSTER_NAME_INDENT = 'ps-[30px]'
 
 export function usageRosterTrackClass(usedPercent: number): string {
   return isUsageExhausted(usedPercent)

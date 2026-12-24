@@ -8,6 +8,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import {
   refocusTriggerIfFocusLost,
   useAppRailCustomizeLabel,
@@ -48,7 +49,7 @@ export function AppRailMoreMenuContent({
     <DropdownMenuContent
       side="right"
       align="start"
-      sideOffset={8}
+      sideOffset={RAIL_POPOVER_PLACEMENT.sideOffset}
       surface="status"
       className="w-52"
       onCloseAutoFocus={(event) => {

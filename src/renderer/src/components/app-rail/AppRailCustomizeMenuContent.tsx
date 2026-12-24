@@ -2,6 +2,7 @@ import React from 'react'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import {
   refocusTriggerIfFocusLost,
   useMenuHeldInPlace,
@@ -52,7 +53,7 @@ export function AppRailCustomizeMenuContent({
     <DropdownMenuContent
       side="right"
       align="start"
-      sideOffset={8}
+      sideOffset={RAIL_POPOVER_PLACEMENT.sideOffset}
       surface="status"
       {...heldInPlace}
       onCloseAutoFocus={() => refocusTriggerIfFocusLost(triggerRef.current)}

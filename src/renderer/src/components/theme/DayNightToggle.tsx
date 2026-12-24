@@ -6,8 +6,10 @@ import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { resolvePaintedTheme } from '@/app-shell/appearance/terminal-app-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { cn } from '@/lib/class-names'
-import { STATUS_POPOVER_ROW_TITLE } from '@/components/status-bar/popover/status-popover-parts'
+import {
+  STATUS_POPOVER_ICON,
+  STATUS_POPOVER_ROW_TITLE
+} from '@/components/status-bar/popover/status-popover-parts'
 
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315]
 
@@ -16,12 +18,12 @@ function DayNightArt({ dark }: { dark: boolean }): React.JSX.Element {
   const maskId = `${useId()}eclipse`
   return (
     <span className="day-night-toggle" data-night={dark ? '' : undefined}>
-      <svg aria-hidden viewBox="0 0 52 26" className="size-full">
+      <svg aria-hidden viewBox="0 0 47 26" className="size-full">
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="26" height="26">
           <rect width="26" height="26" className="day-night-mask-show" />
           <circle className="day-night-eclipse" cx="16.6" cy="10.6" r="5.8" />
         </mask>
-        <rect className="day-night-track" width="52" height="26" rx="13" />
+        <rect className="day-night-track" width="47" height="26" rx="13" />
         <g className="day-night-stars">
           <circle cx="11" cy="9" r="1.1" />
           <circle cx="18.5" cy="13.5" r="0.8" />
@@ -81,19 +83,12 @@ export function DayNightToggle(): React.JSX.Element {
 }
 
 /** The same toggle as a whole menu row. The menu stays open, so the switch can be seen and undone. */
-export function DayNightMenuItem({
-  icon,
-  tall = false
-}: {
-  icon?: ReactNode
-  /** As tall as the two-line rows it sits among, with their name style. */
-  tall?: boolean
-}): React.JSX.Element {
+export function DayNightMenuItem({ icon }: { icon?: ReactNode }): React.JSX.Element {
   const t = useTranslate()
   const { dark, toggle } = useDayNight()
   return (
     <DropdownMenuItem
-      variant={tall ? 'status-two-line' : 'status-row'}
+      variant="status-row"
       role="menuitemcheckbox"
       aria-checked={dark}
       data-day-night-toggle=""
@@ -102,11 +97,9 @@ export function DayNightMenuItem({
         toggle()
       }}
     >
-      <span className={cn('flex min-w-0 flex-1 items-center', tall ? 'gap-2.5' : 'gap-2')}>
-        {icon}
-        <span className={tall ? STATUS_POPOVER_ROW_TITLE : 'truncate'}>
-          {t('theme.darkMode', 'Dark mode')}
-        </span>
+      <span className="flex min-w-0 flex-1 items-center gap-2.5">
+        {icon ? <span className={STATUS_POPOVER_ICON}>{icon}</span> : null}
+        <span className={STATUS_POPOVER_ROW_TITLE}>{t('theme.darkMode', 'Dark mode')}</span>
       </span>
       <DayNightArt dark={dark} />
     </DropdownMenuItem>

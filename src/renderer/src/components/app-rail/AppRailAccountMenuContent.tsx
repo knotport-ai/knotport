@@ -7,7 +7,7 @@ import {
   LogIn,
   LogOut,
   Settings,
-  SunMoon
+  Moon
 } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
@@ -114,7 +114,7 @@ export function AppRailAccountMenuContent({
       }}
     >
       {account ? (
-        <div className="flex h-11 min-w-0 items-center gap-2.5 px-2.5">
+        <div className="flex h-11 min-w-0 items-center gap-2.5 px-2">
           <AccountAvatar
             avatar={cloud?.self?.avatar}
             fallbackSeed={cloud?.userId}
@@ -176,7 +176,7 @@ export function AppRailAccountMenuContent({
       ) : null}
 
       {showAccountBlock ? <DropdownMenuSeparator /> : null}
-      <DayNightMenuItem icon={<SunMoon className="size-3.5" />} />
+      <DayNightMenuItem icon={<Moon aria-hidden />} />
       <QuickTipsMenuItem milestones={milestones} progress="badge" />
       <DropdownMenuItem
         onSelect={onOpenSettings}

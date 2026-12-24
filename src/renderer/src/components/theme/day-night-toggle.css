@@ -5,8 +5,8 @@
 .day-night-toggle {
   display: block;
   flex: none;
-  width: 52px;
-  height: 26px;
+  width: 40px;
+  height: 22px;
 }
 
 /* A mask reads brightness: white keeps the sun's disc, black cuts the crescent out of it. */
@@ -53,7 +53,7 @@
 }
 
 .day-night-toggle[data-night] .day-night-orb {
-  transform: translateX(26px) rotate(-30deg);
+  transform: translateX(21px) rotate(-30deg);
 }
 
 .day-night-toggle[data-night] .day-night-disc {

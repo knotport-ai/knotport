@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import React, { type ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../../shared/knotport-profiles/constants'
-import type { ComputerAwakeStatus } from '../../../../../shared/app-lifecycle/computer-awake-mode'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
@@ -86,7 +85,6 @@ const codex: ProviderRateLimits = {
   weekly: { usedPercent: 41, windowMinutes: 10_080, resetsAt: null, resetDescription: null }
 }
 
-let notifyAwake: (status: ComputerAwakeStatus) => void
 const updateSettings = vi.fn()
 const controllerBase = {
   anyFetching: false,
@@ -147,13 +145,6 @@ beforeEach(() => {
       canPair: true,
       listDevices: () => new Promise(() => {}),
       onDevicesChanged: () => () => {}
-    },
-    agentAwake: {
-      getStatus: async () => ({ mode: 'off', active: false }),
-      onChanged: (callback: typeof notifyAwake) => {
-        notifyAwake = callback
-        return () => {}
-      }
     },
     memory: {
       onResourceWindowVisibility: () => () => {},
@@ -227,7 +218,7 @@ it('holds usage, four rows, the light switch and two links in one status surface
   expect(controllerBase.handleUsageDetails).toHaveBeenCalledOnce()
 })
 
-it('switches keep awake in place and fills the icon only while the computer is held awake', async () => {
+it('switches keep awake in place and shows the new choice on its row', async () => {
   render(<Harness />)
   const menu = await openMenu()
   fireEvent.click(row('keep-awake')!)
@@ -251,11 +242,7 @@ it('switches keep awake in place and fills the icon only while the computer is h
       }
     }))
   )
-  const face = (): string | undefined =>
-    row('keep-awake')?.querySelector<SVGElement>('[data-awake-face]')?.dataset.awakeFace
-  expect(face()).toBe('idle')
-  act(() => notifyAwake({ mode: 'auto', active: true }))
-  expect(face()).toBe('auto')
+  expect(row('keep-awake')?.textContent).toMatch(/Agent$/)
 })
 
 it('leaves out what this computer cannot offer', async () => {
