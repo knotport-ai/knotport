@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/index'
+import { useWindowForegroundFocused } from '@/components/people/use-window-foreground-focused'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   showHolidayDecorations,
@@ -15,29 +16,27 @@ import {
 import { rowLabelBoxes, snowfallMask } from './composer-snowfall-mask'
 import './composer-holiday.css'
 
-// A fixed field of flakes spread across the strip: each its own size, speed, phase and sway, so
-// the snowfall never looks like it repeats in rows.
-const FLAKE_COUNT = 34
-const flakes = Array.from({ length: FLAKE_COUNT }, (_, index) => {
-  const left = ((index * 61) % 100) + ((index * 37) % 7) / 7
-  const size = [2, 2.5, 3, 2, 3.5, 2.5][index % 6]
-  const dur = 5.5 + ((index * 13) % 9) * 0.45
-  const delay = -(((index * 29) % 41) / 41) * dur
-  const sway = (((index * 17) % 9) - 4) * 1.5
-  const op = 0.5 + ((index * 23) % 5) * 0.08
-  return {
+// Two sheets of snow, near and far. The flakes sit still on their sheet and the sheet alone moves: a loop per flake
+// woke the main thread for every one of them, all day, while the app was idle.
+type SnowSheet = 'near' | 'far'
+const FLAKE_COUNTS: Record<SnowSheet, number> = { near: 20, far: 12 }
+
+function sheetFlakes(sheet: SnowSheet): { key: number; style: React.CSSProperties }[] {
+  const count = FLAKE_COUNTS[sheet]
+  return Array.from({ length: count }, (_, index) => ({
     key: index,
     style: {
-      left: `${left}%`,
-      width: size,
-      height: size,
-      '--dur': `${dur.toFixed(2)}s`,
-      '--delay': `${delay.toFixed(2)}s`,
-      '--op': op.toFixed(2),
-      '--sway': `${sway}px`
+      // Uneven steps, so neither the columns nor the rows line up.
+      left: `${(((index * 61) % 100) + ((index * 37) % 7) / 7 + (sheet === 'far' ? 3 : 0)).toFixed(2)}%`,
+      top: `${((((index * 13) % count) / count + ((index * 7) % 5) / (5 * count)) * 100).toFixed(2)}%`,
+      width: sheet === 'near' ? [2.5, 3, 3.5][index % 3] : 2,
+      height: sheet === 'near' ? [2.5, 3, 3.5][index % 3] : 2,
+      opacity: sheet === 'near' ? 0.62 + ((index * 23) % 4) * 0.08 : 0.5
     }
-  }
-})
+  }))
+}
+
+const SNOW_SHEETS = (['near', 'far'] as const).map((name) => ({ name, flakes: sheetFlakes(name) }))
 
 function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null)
@@ -66,7 +65,7 @@ function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
 
 /** Snow falling across the strip under the card. It passes behind the context row's labels and
  *  the switch: the snow is masked clear round each one, so a flake never shows between letters. */
-function Snowfall(): React.JSX.Element {
+const Snowfall = memo(function Snowfall(): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const fallRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -117,16 +116,20 @@ function Snowfall(): React.JSX.Element {
   return (
     <div ref={ref} aria-hidden="true" className="composer-snow">
       <div ref={fallRef} className="snow-fall">
-        {flakes.map((flake) => (
-          <span key={flake.key} className="flake" style={flake.style} />
+        {SNOW_SHEETS.map((sheet) => (
+          <div key={sheet.name} className="snow-sheet" data-snow-sheet={sheet.name}>
+            {sheet.flakes.map((flake) => (
+              <span key={flake.key} className="flake" style={flake.style} />
+            ))}
+          </div>
         ))}
       </div>
     </div>
   )
-}
+})
 
 /** The snowbank, drawn for the card's width inside the card's own bottom contour. */
-function Snowbank(): React.JSX.Element {
+const Snowbank = memo(function Snowbank(): React.JSX.Element {
   const id = useId()
   const [ref, width] = useWidth()
   const geometry = useMemo(() => (width > 0 ? snowbankGeometry(width) : null), [width])
@@ -195,29 +198,34 @@ function Snowbank(): React.JSX.Element {
             <div className="snowbank-shimmer" />
           </div>
           <div className="snowbank-sparkle">
-            {geometry.glints.map((glint, index) => {
-              const style = {
-                left: glint.x,
-                top: glint.y,
-                '--delay': `${(-((index * 7) % 13) * 0.37).toFixed(2)}s`,
-                '--dur': `${(2.6 + ((index * 5) % 7) * 0.3).toFixed(2)}s`
-              }
-              return <span key={`glint-${glint.x}`} className="snowbank-glint" style={style} />
-            })}
-            {geometry.peaks.map((peak, index) => {
-              const style = {
-                left: peak.x - 6,
-                top: peak.y - 1,
-                '--delay': `${(-((index * 11) % 9) * 0.6).toFixed(2)}s`
-              }
-              return <span key={`drift-${peak.x}`} className="snowbank-drift" style={style} />
-            })}
+            {/* Every other glint, so the two halves twinkle in turn; the wisps ride with the second. */}
+            {[0, 1].map((half) => (
+              <div key={half} className="snowbank-glints" data-glints={half}>
+                {geometry.glints
+                  .filter((_, index) => index % 2 === half)
+                  .map((glint) => (
+                    <span
+                      key={`glint-${glint.x}`}
+                      className="snowbank-glint"
+                      style={{ left: glint.x, top: glint.y }}
+                    />
+                  ))}
+                {half === 1 &&
+                  geometry.peaks.map((peak) => (
+                    <span
+                      key={`drift-${peak.x}`}
+                      className="snowbank-drift"
+                      style={{ left: peak.x - 6, top: peak.y - 1 }}
+                    />
+                  ))}
+              </div>
+            ))}
           </div>
         </div>
       )}
     </div>
   )
-}
+})
 
 /** Full strength along the straight edge, fading out over each corner arc. */
 function fadeStops(width: number): [number, number][] {
@@ -328,10 +336,14 @@ export function ComposerHolidayDecoration({
   contextRow?: boolean
 }): React.JSX.Element {
   const { enabled, label, toggle } = useHolidaySwitch()
+  const focused = useWindowForegroundFocused()
   return (
     <div
       className="composer-holiday"
       data-composer-holiday=""
+      // Nobody watches the snow in a window behind others, so it holds still there. The chat's own working mark
+      // holds it during a turn (composer-holiday.css).
+      data-composer-holiday-still={focused ? undefined : ''}
       data-composer-holiday-low={contextRow ? undefined : ''}
     >
       {enabled && contextRow && <Snowfall />}

@@ -124,19 +124,50 @@ it('stills the snow and the snowbank and holds the switch still under reduced mo
     /\.snow-fall,\s*\.snowbank-glow,\s*\.snowbank-sparkle\s*\{\s*display:\s*none/
   )
   expect(reduced).toMatch(/\.snowflake-toggle\s*\{\s*transition:\s*none/)
-  // Only the snowfall and the snowbank's shimmer, glints and wisps move; the switch never spins.
+  // Whole sheets move, never a flake or a glint on its own, and all on one clock with no offsets.
   const outside = css.replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\n\}\n/, '')
-  expect(outside.match(/animation:/g)).toHaveLength(4)
-  expect(outside).toMatch(/\.flake\s*\{[^}]*animation: composer-snowFall/)
-  expect(outside).toMatch(/\.snowbank-shimmer\s*\{[^}]*animation: composer-bankShimmer/)
-  expect(outside).toMatch(/\.snowbank-glint\s*\{[^}]*animation: composer-bankGlint/)
-  expect(outside).toMatch(/\.snowbank-drift\s*\{[^}]*animation: composer-bankDrift/)
+  const loops = outside.match(/animation: [^;]+;/g) ?? []
+  expect(loops).toHaveLength(3)
+  for (const loop of loops) {
+    expect(loop).toMatch(
+      /^animation: composer-\w+ var\(--holiday-cycle\) (linear|ease-in-out) infinite;$/
+    )
+  }
   // Every frame moves by transform and opacity alone, so nothing relayouts or repaints the card.
   const frames = css.split('@keyframes').slice(1)
-  expect(frames).toHaveLength(4)
+  expect(frames).toHaveLength(5)
   for (const frame of frames) {
     for (const [, property] of frame.matchAll(/([a-z-]+)\s*:/g)) {
       expect(['transform', 'opacity'], property).toContain(property)
     }
   }
+})
+
+it('moves a handful of sheets instead of every flake', () => {
+  useAppStore.setState({
+    settings: { ...getDefaultSettings('/test'), holidayDecorations: 'on' }
+  })
+  const { container } = render(<NativeChatComposerCard>text</NativeChatComposerCard>)
+  expect(container.querySelectorAll('.snow-fall > .snow-sheet')).toHaveLength(2)
+  expect(container.querySelectorAll('.snow-sheet > .flake').length).toBeGreaterThan(20)
+})
+
+it('holds still in a window behind others and while a reply streams', () => {
+  useAppStore.setState({
+    settings: { ...getDefaultSettings('/test'), holidayDecorations: 'on' }
+  })
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const { container } = render(<NativeChatComposerCard>text</NativeChatComposerCard>)
+  const holiday = container.querySelector('[data-composer-holiday]')!
+  expect(holiday.hasAttribute('data-composer-holiday-still')).toBe(false)
+  focus.mockReturnValue(false)
+  fireEvent.blur(window)
+  expect(holiday.hasAttribute('data-composer-holiday-still')).toBe(true)
+  focus.mockReturnValue(true)
+  fireEvent.focus(window)
+  expect(holiday.hasAttribute('data-composer-holiday-still')).toBe(false)
+  const css = readFileSync(join(import.meta.dirname, 'composer-holiday.css'), 'utf8')
+  expect(css).toMatch(
+    /\[data-native-chat-working='true'\] \.composer-holiday, \[data-composer-holiday-still\]\)\s*:is\(\.snow-sheet, \.snowbank-shimmer, \.snowbank-glints\) \{\s*animation-play-state: paused/
+  )
 })
