@@ -204,7 +204,7 @@ export function SlugDialogBody({
               <button
                 type="button"
                 disabled={!row}
-                className="mt-1 text-left text-[15px] font-semibold leading-tight hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-80"
+                className="mt-1 text-left text-sm font-semibold leading-tight hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-80"
                 onClick={() => {
                   setTitleDraft(title)
                   setEditingTitle(true)

@@ -1257,13 +1257,13 @@
 
 .linear-issue-markdown-editor-page {
   margin-top: 1.75rem;
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .linear-issue-markdown-editor-drawer {
-  font-size: 14px;
-  line-height: 1.625;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .linear-issue-markdown-editor:hover {

@@ -118,7 +118,7 @@ export function ConversationTabDescription({
           )
         ) : null}
       </div>
-      <div className="px-4 py-4 text-[14px] leading-relaxed text-foreground">
+      <div className="px-4 py-4 text-[13px] leading-relaxed text-foreground">
         {loading && !detailsLoaded ? (
           <div className="flex items-center justify-center py-5">
             <LoaderCircle className="size-4 animate-spin text-muted-foreground" />
@@ -141,7 +141,7 @@ export function ConversationTabDescription({
             bodyImageUrls={bodyImageUrls}
             variant="document"
             githubRepo={markdownGitHubRepo}
-            className="min-w-0 max-w-full overflow-hidden break-words text-[14px] leading-relaxed [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full"
+            className="min-w-0 max-w-full overflow-hidden break-words text-[13px] leading-relaxed [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full"
           />
         ) : (
           <span className="italic text-muted-foreground">

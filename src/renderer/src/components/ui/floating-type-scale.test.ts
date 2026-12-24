@@ -58,7 +58,7 @@ const ALLOWED: readonly { file: string; token: string; why: string }[] = [
   },
   {
     file: 'components/people/nearby/NearbyLanePanel.tsx',
-    token: 'text-[22px]',
+    token: 'text-[18px]',
     why: 'the matching code two people compare digit by digit'
   }
 ]

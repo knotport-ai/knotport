@@ -341,9 +341,7 @@ export function WslAgentSkillSetupPanel({
                 ) : null}
                 <div className="min-w-0 flex-1 self-center">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h3 className="text-[15px] font-semibold leading-tight text-foreground">
-                      {title}
-                    </h3>
+                    <h3 className="text-sm font-semibold leading-tight text-foreground">{title}</h3>
                     {statusPill}
                   </div>
                   {error ? <p className="mt-1 text-[12px] text-destructive">{error}</p> : null}

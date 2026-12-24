@@ -53,7 +53,7 @@ export function IntegrationStep(props: {
           {done ? <Check className="size-3.5" /> : props.index + 1}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-tight text-foreground">
+          <span className="block text-sm font-semibold leading-tight text-foreground">
             {props.title}
           </span>
           <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">

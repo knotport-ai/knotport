@@ -108,7 +108,7 @@ function SurfaceTile({
             <Check className="size-3" strokeWidth={3} />
           ) : null}
         </span>
-        <span className="text-[15px] font-semibold">{title}</span>
+        <span className="text-sm font-semibold">{title}</span>
       </div>
       <p className="mt-0.5 pr-1 pl-[34px] text-[12.5px] leading-[18px] text-muted-foreground">
         {description}

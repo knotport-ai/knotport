@@ -146,7 +146,8 @@ function DropdownMenuItem({
    *  `sortable`: compact drag-handle rows that lift while `data-dragging` is set.
    *  `account-row` / `account-row-action`: an account row and its inline action; the row's wrapper draws one fill for both.
    *  `status-*`: status-bar popovers. `status-row` 32px footer action, `status-roster` usage row,
-   *  `status-two-line` a name over one line of state, `status-icon` header icon button,
+   *  `status-two-line` a name over one line of state, `status-readout` the same row when it only
+   *  reports, `status-icon` header icon button,
    *  `status-chip` small text toggle such as a column header. */
   variant?:
     | 'default'
@@ -162,6 +163,7 @@ function DropdownMenuItem({
     | 'status-icon'
     | 'status-chip'
     | 'status-two-line'
+    | 'status-readout'
   density?: MenuDensity
 }) {
   const rowDensity = useMenuDensity(density)
@@ -177,7 +179,8 @@ function DropdownMenuItem({
         'data-[variant=account-row]:min-h-9 data-[variant=account-row]:rounded-[8px] data-[variant=account-row]:focus:bg-transparent data-[variant=account-row]:data-[current=true]:bg-transparent dark:data-[variant=account-row]:focus:bg-transparent',
         'data-[variant=account-row-action]:gap-1 data-[variant=account-row-action]:px-2.5 data-[variant=account-row-action]:text-xs data-[variant=account-row-action]:font-medium data-[variant=account-row-action]:focus:bg-transparent dark:data-[variant=account-row-action]:focus:bg-transparent',
         STATUS_ITEM_VARIANTS,
-        variant === 'status-two-line' && STATUS_MENU_TWO_LINE_ROW,
+        (variant === 'status-two-line' || variant === 'status-readout') && STATUS_MENU_TWO_LINE_ROW,
+        variant === 'status-readout' && 'aria-disabled:opacity-100',
         className
       )}
       onPointerMove={keepFocusWhileMenuCloses(onPointerMove)}

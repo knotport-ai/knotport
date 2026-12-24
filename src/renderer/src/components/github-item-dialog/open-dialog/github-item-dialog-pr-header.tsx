@@ -87,9 +87,7 @@ export function GitHubItemDialogPRHeader({
                 : t('auto.components.GitHubItemDialog.3e544d966d', 'Issue')}
             </span>
           </div>
-          <h2 className="text-[15px] font-semibold leading-snug text-foreground">
-            {workItem.title}
-          </h2>
+          <h2 className="text-sm font-semibold leading-snug text-foreground">{workItem.title}</h2>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
             <span>
               {workItem.author ?? t('auto.components.GitHubItemDialog.773ff70035', 'unknown')}

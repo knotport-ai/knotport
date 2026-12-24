@@ -45,7 +45,7 @@ export function GitHubRow(props: { compact?: boolean } = {}): React.JSX.Element 
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[15px] font-semibold leading-tight text-foreground">
+              <h3 className="text-sm font-semibold leading-tight text-foreground">
                 {t('auto.components.onboarding.IntegrationsStep.217beb0658', 'GitHub')}
               </h3>
               {state === 'connected' ? (
@@ -149,7 +149,7 @@ export function LinearRow(props: { compact?: boolean } = {}): React.JSX.Element 
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[15px] font-semibold leading-tight text-foreground">
+                <h3 className="text-sm font-semibold leading-tight text-foreground">
                   {t('auto.components.onboarding.IntegrationsStep.27743304b1', 'Linear')}
                 </h3>
                 {linearStatus.connected ? (
@@ -244,7 +244,7 @@ export function IntegrationsStep(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      <ul className="-mt-6 space-y-1.5 text-[14px] leading-relaxed text-muted-foreground">
+      <ul className="-mt-6 space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
         {CAPABILITIES.map(({ key, fallback }) => (
           <li key={key} className="flex gap-2.5">
             <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" aria-hidden />
@@ -257,7 +257,7 @@ export function IntegrationsStep(): React.JSX.Element {
         <GitHubRow />
         <div className="mt-4 rounded-xl bg-surface-inner px-5 py-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[14px] font-medium text-foreground/70">
+            <span className="text-[13px] font-medium text-foreground/70">
               {t('auto.components.onboarding.IntegrationsStep.3a3e360289', 'More task sources')}
             </span>
             <span className="text-[13px] leading-relaxed text-muted-foreground">

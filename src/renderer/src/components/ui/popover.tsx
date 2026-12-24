@@ -17,15 +17,7 @@ import { PopoverLayerContext } from './popover-layer-context'
 // React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
 
-type PopoverTone =
-  | 'default'
-  | 'inverted'
-  | 'menu'
-  | 'panel'
-  | 'activity'
-  | 'status'
-  | 'requests'
-  | 'rail-notice'
+type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity' | 'status' | 'requests'
 
 const popoverToneVariants = cva('', {
   variants: {
@@ -41,10 +33,7 @@ const popoverToneVariants = cva('', {
       // A downward sheet over the People list needs elevation even when dark menus have no shadow.
       requests:
         'knotport-popover-glass scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
-      activity: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground',
-      // A rail button's short notice, on the same elevated surface as the notification cards it can reopen.
-      'rail-notice':
-        'overflow-hidden rounded-xl bg-(--floating-glass-surface) p-0 text-popover-foreground shadow-(--floating-glass-shadow)'
+      activity: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground'
     }
   }
 })

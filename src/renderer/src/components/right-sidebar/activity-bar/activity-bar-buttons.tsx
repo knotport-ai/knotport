@@ -155,7 +155,8 @@ export function TopActivityOverflowMenu({
           {hiddenItemStatus && (
             <div
               className={cn(
-                'absolute top-[3px] right-[4px] size-[7px] rounded-full ring-1 ring-[var(--activity-bar-surface,var(--app-canvas))]',
+                'absolute top-[8px] right-[4px] size-[7px] rounded-full ring-1 ring-[var(--activity-bar-surface,var(--app-canvas))]',
+                'top-[3px]',
                 ACTIVITY_BAR_STATUS_DOT_COLOR[hiddenItemStatus]
               )}
             />
@@ -285,8 +286,8 @@ export function ActivityBarButton({
       ) : (
         <span
           className={cn(
-            'flex items-center justify-center rounded-md border border-transparent transition-colors group-focus-visible:ring-1 group-focus-visible:ring-ring forced-colors:group-focus-visible:outline-solid! forced-colors:group-focus-visible:outline-2! forced-colors:group-focus-visible:outline-offset-1! forced-colors:group-focus-visible:outline-[Highlight]!',
-            isTop ? 'size-pill' : 'size-7',
+            'flex size-7 items-center justify-center rounded-md border border-transparent transition-colors group-focus-visible:ring-1 group-focus-visible:ring-ring forced-colors:group-focus-visible:outline-solid! forced-colors:group-focus-visible:outline-2! forced-colors:group-focus-visible:outline-offset-1! forced-colors:group-focus-visible:outline-[Highlight]!',
+            isTop && 'size-pill',
             active
               ? 'strip-tab-active bg-pill-active-bg forced-colors:border-[Highlight] forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]'
               : 'bg-pill-bg group-hover:bg-pill-hover-bg'

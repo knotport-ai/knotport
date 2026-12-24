@@ -19,7 +19,7 @@ export type NativeChatPersona = {
   badge?: string
   subtitle: string
 }
-export const NATIVE_CHAT_EMPTY_AVATAR_CLASS_NAME = 'size-14 rounded-xl text-xl'
+export const NATIVE_CHAT_EMPTY_AVATAR_CLASS_NAME = 'size-14 rounded-xl text-3xl'
 
 export function NativeChatEmptyState({
   kind,

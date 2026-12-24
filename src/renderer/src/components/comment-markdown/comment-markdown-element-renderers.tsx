@@ -58,9 +58,9 @@ const COMPACT_HEADING_COMPONENTS: Pick<Components, 'h1' | 'h2' | 'h3' | 'h4' | '
 }
 
 const DOCUMENT_HEADING_COMPONENTS: Pick<Components, 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'> = {
-  h1: documentHeading('h1', 'mb-2 mt-4 text-[18px] font-semibold leading-tight first:mt-0'),
-  h2: documentHeading('h2', 'mb-2 mt-4 text-[16px] font-semibold leading-tight first:mt-0'),
-  h3: documentHeading('h3', 'mb-2 mt-3 text-[15px] font-semibold leading-tight first:mt-0'),
+  h1: documentHeading('h1', 'mb-2 mt-4 text-[15px] font-semibold leading-tight first:mt-0'),
+  h2: documentHeading('h2', 'mb-2 mt-4 text-[14px] font-semibold leading-tight first:mt-0'),
+  h3: documentHeading('h3', 'mb-2 mt-3 text-[13px] font-semibold leading-tight first:mt-0'),
   h4: documentHeading('h4', 'mb-1 mt-3 font-semibold first:mt-0'),
   h5: documentHeading('h5', 'mb-1 mt-3 font-semibold first:mt-0'),
   h6: documentHeading('h6', 'mb-1 mt-3 font-semibold first:mt-0')

@@ -30,7 +30,7 @@ export function SettingsSetupGuideNavRow({
       className={cn(
         'flex min-h-7 w-full items-center gap-2 rounded-lg px-3 py-1 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50',
         setupActive
-          ? 'bg-worktree-sidebar-accent font-medium text-worktree-sidebar-accent-foreground'
+          ? 'bg-worktree-sidebar-accent font-semibold text-worktree-sidebar-accent-foreground'
           : 'text-worktree-sidebar-foreground/80 hover:bg-worktree-sidebar-foreground/8 hover:text-worktree-sidebar-foreground'
       )}
     >

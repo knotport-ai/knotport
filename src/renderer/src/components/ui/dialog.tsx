@@ -400,8 +400,8 @@ function DialogTitle({
       data-slot="dialog-title"
       data-size={size}
       className={cn(
-        'text-sm leading-snug font-semibold break-words data-[size=compact]:text-sm data-[size=display]:text-base data-[size=display]:leading-snug data-[size=display]:tracking-tight',
-        size === 'sheet' && 'text-[21px] leading-8 tracking-tight',
+        'text-sm leading-snug font-semibold break-words data-[size=compact]:text-sm data-[size=display]:text-lg data-[size=display]:leading-snug data-[size=display]:tracking-tight',
+        size === 'sheet' && 'text-[15px] leading-5',
         unified && 'text-sm data-[size=compact]:text-sm',
         className
       )}

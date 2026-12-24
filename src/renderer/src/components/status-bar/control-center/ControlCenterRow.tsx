@@ -68,11 +68,9 @@ export function ControlCenterActionRow({
 }: ControlCenterRowProps & { rowId: string; onSelect?: () => void }): React.JSX.Element {
   return (
     <DropdownMenuItem
-      variant="status-two-line"
+      variant={onSelect ? 'status-two-line' : 'status-readout'}
       data-control-center-row={rowId}
       aria-disabled={onSelect ? undefined : true}
-      // A row that only reports reads at full strength.
-      className="aria-disabled:opacity-100"
       onSelect={(event) => {
         if (onSelect) {
           onSelect()

@@ -161,8 +161,8 @@ export function LinearIssueTextEditor({
 
   const titleClass =
     density === 'page'
-      ? 'text-[28px] font-semibold leading-tight'
-      : 'text-[15px] font-semibold leading-tight'
+      ? 'text-[16px] font-semibold leading-tight'
+      : 'text-sm font-semibold leading-tight'
   return (
     <div className="min-w-0">
       {fields !== 'description' ? (

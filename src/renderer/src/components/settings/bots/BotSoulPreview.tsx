@@ -137,7 +137,7 @@ export function BotSoulPreview({ content }: { content: string }): React.JSX.Elem
             return <hr key={key} className="border-border/60" />
           case 'h1':
             return (
-              <h1 key={key} className="text-[16px] font-semibold tracking-tight text-foreground">
+              <h1 key={key} className="text-[14px] font-semibold tracking-tight text-foreground">
                 {renderInline(block.text)}
               </h1>
             )

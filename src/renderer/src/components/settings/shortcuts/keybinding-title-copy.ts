@@ -37,6 +37,9 @@ const STATIC_TITLE_COPY = {
   'voice.dictation': () => translate('keybindings.title.voiceDictation', 'Dictation'),
   'view.tasks': () => translate('keybindings.title.81bcb6ec24', 'Open tasks'),
   'sidebar.left.toggle': () => translate('keybindings.title.196b416429', 'Toggle sidebar'),
+  'sidebar.page.bots': () => translate('keybindings.title.sidebarPageBots', 'Show Bots'),
+  'sidebar.page.people': () => translate('keybindings.title.sidebarPagePeople', 'Show People'),
+  'sidebar.page.groups': () => translate('keybindings.title.sidebarPageGroups', 'Show Groups'),
   'sidebar.projects.toggleCollapse': () =>
     translate('keybindings.title.5468defe61', 'Collapse / expand all projects'),
   'sidebar.right.toggle': () => translate('keybindings.title.e0d7e6b665', 'Toggle right sidebar'),

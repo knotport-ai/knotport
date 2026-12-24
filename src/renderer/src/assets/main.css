@@ -52,15 +52,31 @@
 
 /* Not inline: the chat root rescales these, so utilities must read the variables. */
 @theme {
+  /* The app's compact scale: 13px rows, bodies and dialog titles, 11.5px subtitles, 11px hints. Headings
+     stop at 18px; a glyph that must be larger, such as an emoji or a picture's initial, names its px size. */
+  --text-3xl: 1.125rem;
+  --text-3xl--line-height: calc(1.5 / 1.125);
+  --text-2xl: 1rem;
+  --text-2xl--line-height: calc(1.375 / 1);
+  --text-xl: 0.9375rem;
+  --text-xl--line-height: calc(1.25 / 0.9375);
+  --text-lg: 0.875rem;
+  --text-lg--line-height: calc(1.25 / 0.875);
+  --text-base: 0.84375rem;
+  --text-base--line-height: calc(1.25 / 0.84375);
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: calc(1.25 / 0.8125);
+  --text-xs: 0.71875rem;
+  --text-xs--line-height: calc(1 / 0.71875);
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: calc(1 / 0.6875);
   --text-3xs: 0.625rem;
   --text-3xs--line-height: calc(0.875 / 0.625);
   /* Settings' S1 compact scale: 12.5px section and row titles, 12px subtitles, 11.5px detail and
      controls, 11px captions, 10.5px badges, 15px stat values. */
-  --text-settings-metric-lead: 1.75rem;
+  --text-settings-metric-lead: 1.375rem;
   --text-settings-metric-lead--line-height: 1.2;
-  --text-settings-metric: 1.1875rem;
+  --text-settings-metric: 1rem;
   --text-settings-metric--line-height: 1.25;
   --text-settings-stat: 0.9375rem;
   --text-settings-stat--line-height: 1.25;
@@ -552,7 +568,7 @@
   --popover-foreground: #0a0a0a;
   /* Plugin themes override floating and dialog surfaces independently. */
   --floating-surface: #fcfcfe;
-  --dialog-surface: rgba(255, 255, 255, 0.82);
+  --dialog-surface: color-mix(in srgb, var(--floating-surface) 97%, transparent);
   /* Keep the blur for translucent theme overrides. */
   --floating-glass-filter: blur(24px) saturate(185%);
   --floating-glass-surface: var(--surface-popover-glass);
@@ -857,7 +873,7 @@
   --popover: #171717;
   --popover-foreground: #f0f0f0;
   --floating-surface: #303033;
-  --dialog-surface: rgba(26, 26, 29, 0.78);
+  --dialog-surface: color-mix(in srgb, var(--floating-surface) 97%, transparent);
   --surface-popover-glass: var(--floating-surface);
   --surface-popover-glass-shadow: none;
   --surface-modal-glass: var(--dialog-surface);
@@ -1121,8 +1137,7 @@
 }
 
 /* Decoration follows Quiet into grey. Avatars and status colors keep theirs. */
-:root[data-app-icon='quiet']
-  :is(.composer-holiday, [data-slot='bot-chief-of-staff-badge'], [data-usage-row] svg) {
+:root[data-app-icon='quiet'] :is(.composer-holiday, [data-usage-row] svg) {
   filter: grayscale(1);
 }
 
@@ -2654,6 +2669,31 @@ body[data-modal-overlay-open]
   --muted-foreground: var(--shell-muted-foreground);
   --worktree-sidebar-accent: color-mix(in srgb, var(--foreground) 9%, transparent);
   background: transparent;
+}
+
+/* The current page's row is the same tile as the current row in the sidebar. */
+[data-shell-card]
+  [data-settings-sidebar]:not([data-sidebar-tinted])
+  :is([data-current='true'], [data-current='true']:hover) {
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  box-shadow: var(--shell-tile-shadow);
+}
+
+.dark
+  [data-shell-card]
+  [data-settings-sidebar]:not([data-sidebar-tinted])
+  :is([data-current='true'], [data-current='true']:hover) {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  box-shadow: none;
+}
+
+/* Every page in the shell, and the floating workspace, opens on the same card as a chat. */
+:root:not([data-theme-background], [data-window-material])
+  :is(
+    [data-shell-card] :is([data-rail-page], [data-task-page]),
+    [data-floating-terminal-empty-state]
+  ) {
+  --background: var(--shell-card-surface);
 }
 
 [data-shell-card] [data-settings-card] {
@@ -4789,8 +4829,8 @@ html.native-shell .app-layout {
 }
 
 /* Floating layers portal to <body>, outside the rail page, right-hand panel and chat scales that size
-   the rows they open from, so a bare text-sm painted 14px and text-base 16px over 12.5-13px rows. They
-   read the desktop scale instead: 13px titles and body lines, text-xs (12px) metadata, text-2xs (11px)
+   the rows they open from, so their headings would outgrow 12.5-13px rows. They
+   read the desktop scale instead: 13px titles and body lines, text-xs (11.5px) metadata, text-2xs (11px)
    hints. Steps above text-sm stop at the title size; a glyph that must be larger, such as an emoji or a
    picture's initial, names its px size. A scale class on the layer itself still wins. */
 :where(
@@ -5629,7 +5669,7 @@ details[open]::details-content {
 }
 
 .landing-title {
-  font-size: 48px;
+  font-size: 28px;
   font-weight: 700;
   color: var(--muted-foreground);
   letter-spacing: -0.02em;
@@ -5640,7 +5680,7 @@ details[open]::details-content {
   border: 1px solid var(--border);
   color: var(--foreground);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   padding: 8px 24px;
   border-radius: 6px;
   cursor: pointer;
@@ -6949,7 +6989,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   --settings-nav-active: #e9eaec;
   --settings-danger-bg: #fce7e6;
   --settings-danger-fg: #b42324;
-  --settings-canvas: #fff;
+  --settings-canvas: var(--shell-card-surface);
   --settings-off: #85888e;
 }
 .dark .settings-view-shell {
@@ -6959,7 +6999,6 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   --settings-nav-active: #303135;
   --settings-danger-bg: #492a2b;
   --settings-danger-fg: #ffaaa5;
-  --settings-canvas: #1d1e20;
   --settings-off: #74777e;
 }
 
@@ -7134,8 +7173,8 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   margin-bottom: 0.25rem;
 }
 .settings-view-shell .settings-page-title {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
 .settings-view-shell [data-settings-section-header] {

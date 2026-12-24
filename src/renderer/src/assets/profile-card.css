@@ -36,10 +36,10 @@
 
 .profile-name {
   color: var(--foreground);
-  font-size: 19px;
-  line-height: 24px;
-  font-weight: 610;
-  letter-spacing: -0.023em;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
 }
 
 .profile-handle {
@@ -54,8 +54,8 @@
 }
 
 .profile-dossier[data-compact] .profile-name {
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .profile-actions {

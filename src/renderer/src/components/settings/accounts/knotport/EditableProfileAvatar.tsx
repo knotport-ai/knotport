@@ -32,7 +32,7 @@ export function EditableProfileAvatar({
         avatar={avatar}
         fallbackSeed={fallbackSeed}
         name={name}
-        className="size-14 text-lg"
+        className="size-14 text-[18px]"
       />
       <input
         ref={fileInputRef}

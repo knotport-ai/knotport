@@ -64,7 +64,7 @@ export function ClientHostedBrowserUnavailableNotice({
           Relative so the Details box hangs below without re-centering the block under the pointer. */}
       <div className="relative m-auto flex max-w-sm flex-col items-center">
         <Globe className="size-5 text-muted-foreground" />
-        <div className="mt-3 text-balance text-[15px] font-semibold leading-5 text-foreground">
+        <div className="mt-3 text-balance text-sm font-semibold leading-5 text-foreground">
           {runtimeCanHostPage
             ? t('browser.clientHosted.runsOnServerTitle', 'This tab runs on your server')
             : t('browser.clientHosted.noBrowserTitle', 'Can’t open this tab here')}
