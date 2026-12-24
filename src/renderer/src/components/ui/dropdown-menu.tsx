@@ -20,6 +20,8 @@ import {
   MENU_SUB_TRIGGER_CHEVRON_CLASS,
   STATUS_ITEM_VARIANTS,
   STATUS_MENU_TWO_LINE_ROW,
+  statusTwoLineClasses,
+  type StatusMenuItemVariant,
   MenuDensityProvider,
   menuIndicatorItemVariants,
   menuItemVariants,
@@ -158,12 +160,7 @@ function DropdownMenuItem({
     | 'create'
     | 'account-row'
     | 'account-row-action'
-    | 'status-row'
-    | 'status-roster'
-    | 'status-icon'
-    | 'status-chip'
-    | 'status-two-line'
-    | 'status-readout'
+    | StatusMenuItemVariant
   density?: MenuDensity
 }) {
   const rowDensity = useMenuDensity(density)
@@ -179,8 +176,7 @@ function DropdownMenuItem({
         'data-[variant=account-row]:min-h-9 data-[variant=account-row]:rounded-[8px] data-[variant=account-row]:focus:bg-transparent data-[variant=account-row]:data-[current=true]:bg-transparent dark:data-[variant=account-row]:focus:bg-transparent',
         'data-[variant=account-row-action]:gap-1 data-[variant=account-row-action]:px-2.5 data-[variant=account-row-action]:text-xs data-[variant=account-row-action]:font-medium data-[variant=account-row-action]:focus:bg-transparent dark:data-[variant=account-row-action]:focus:bg-transparent',
         STATUS_ITEM_VARIANTS,
-        (variant === 'status-two-line' || variant === 'status-readout') && STATUS_MENU_TWO_LINE_ROW,
-        variant === 'status-readout' && 'aria-disabled:opacity-100',
+        statusTwoLineClasses(variant),
         className
       )}
       onPointerMove={keepFocusWhileMenuCloses(onPointerMove)}

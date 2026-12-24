@@ -40,11 +40,8 @@ import {
   type ShownSample
 } from './native-chat-word-fade-window'
 import type { LiveReplyText } from './use-live-reply-text'
-import { streamingTextFrameLoop } from '../streaming-text/streaming-text-frame-loop'
-import {
-  createNativeChatRevealScheduler,
-  documentInputPending
-} from '../../../../../shared/native-chat/transcript/row-content/native-chat-reveal-scheduler'
+import { revealFrames } from './native-chat-reveal-frames'
+import { documentInputPending } from '../../../../../shared/native-chat/transcript/row-content/native-chat-reveal-scheduler'
 
 /** A step that shows a long stretch at once (a slow-to-draw reply steps seconds apart) fades only
  *  its last words; one element per word across thousands of words would make each step slower. */
@@ -52,20 +49,6 @@ const FADE_MAX_CHARS = 400
 
 /** Reduced motion still steps on the clock, so slow replies back off, but each step shows all it has. */
 const PLAIN_REVEAL_MS = 1
-
-/** Text arrives every 60 ms; stepping faster would parse and draw the reply again between arrivals. */
-const ARRIVAL_STEP_MS = 60
-/** A reply that renders slowly leaves most of the thread to typing and scrolling. Until a reply
- *  switches to its saves (a 100 ms step), steps stay under 0.4 s apart, so none is a visible pause. */
-const REVEAL_BUSY_SHARE = 1 / 4
-
-/** Every streaming reply in the window steps on one clock and shares that one busy share. */
-const revealFrames = createNativeChatRevealScheduler(
-  ARRIVAL_STEP_MS,
-  REVEAL_BUSY_SHARE,
-  documentInputPending,
-  streamingTextFrameLoop
-)
 
 export type NativeChatPacedText = {
   text: string

@@ -137,6 +137,22 @@ export const MENU_SUB_TRIGGER_CHEVRON_CLASS = 'ml-auto size-3.5 text-current opa
 export const MENU_SWATCH_ITEM_CLASS =
   'relative flex h-4 w-4 min-w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border p-0 outline-hidden select-none transition-transform duration-150 hover:scale-110 focus:scale-110 focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-[1.5px] focus-visible:ring-offset-popover motion-reduce:transition-none data-[selected=true]:ring-[1.5px] data-[selected=true]:ring-foreground/80 data-[selected=true]:ring-offset-[1.5px] data-[selected=true]:ring-offset-popover data-[empty=true]:border-muted-foreground/50 data-[empty=true]:bg-transparent data-[empty=false]:border-transparent'
 
+export type StatusMenuItemVariant =
+  | 'status-row'
+  | 'status-roster'
+  | 'status-icon'
+  | 'status-chip'
+  | 'status-two-line'
+  | 'status-readout'
+
+/** A status row with a second line. A readout is the same row, never dimmed: it only reports. */
+export function statusTwoLineClasses(variant: string): string | false {
+  if (variant === 'status-readout') {
+    return `${STATUS_MENU_TWO_LINE_ROW} aria-disabled:opacity-100`
+  }
+  return variant === 'status-two-line' && STATUS_MENU_TWO_LINE_ROW
+}
+
 // Status-bar popover rows and header controls; see the variant notes on DropdownMenuItem.
 export const STATUS_ITEM_VARIANTS = [
   'data-[variant=status-row]:min-h-8 data-[variant=status-row]:rounded-lg data-[variant=status-row]:justify-between data-[variant=status-row]:px-2 data-[variant=status-row]:py-0 data-[variant=status-row]:text-[12.5px]',

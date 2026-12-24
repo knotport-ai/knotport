@@ -1,6 +1,5 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
-import { useRef } from 'react'
-import { StatusBarResources } from '../../composition/StatusBarResources'
+import { ResourcesOpener } from './resources-fixture-opener'
 import type {
   ChatAgentMemory,
   MemorySnapshot,
@@ -295,28 +294,6 @@ function selectResourceTab(index: 1 | 2): void {
       `[data-slot="popover-content"] [role="tab"]:nth-child(${index})`
     )
     ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
-}
-
-/** A plain button that opens the Resource Manager, standing in for the control center. */
-function ResourcesOpener(): React.JSX.Element {
-  const anchorRef = useRef<HTMLButtonElement>(null)
-  return (
-    <div className="relative">
-      <StatusBarResources showResourceUsage showPorts={false} showSsh={false} anchorRef={anchorRef}>
-        {({ open }) => (
-          <button
-            ref={anchorRef}
-            type="button"
-            data-resources-opener=""
-            disabled={!open}
-            onClick={() => open?.()}
-          >
-            Resources
-          </button>
-        )}
-      </StatusBarResources>
-    </div>
-  )
 }
 
 /** `width` null keeps the popover's own width and height, as the status bar opens it. */

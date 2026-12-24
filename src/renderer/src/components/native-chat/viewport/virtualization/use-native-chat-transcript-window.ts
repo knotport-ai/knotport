@@ -2,7 +2,7 @@
 
 import { stageBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { elementScroll, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
+import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
 import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import {
   estimatedNativeChatVirtualRowHeight,
@@ -29,14 +29,11 @@ import {
 } from './use-native-chat-kept-row-sizes'
 import { useNativeChatFallbackAnchor } from './use-native-chat-fallback-anchor'
 import { nextKeyedTranscriptState } from '../keyed-transcript-state'
+import { PANE_RECT_OPTIONS } from './native-chat-viewport-rect'
 import { readDrawnWindow, renderOnlyDrawnChanges } from './native-chat-drawn-window'
 
 /** Overscan by row because chat rows vary widely in height and rendering cost. */
 export const NATIVE_CHAT_WINDOW_OVERSCAN = 6
-
-/** A pane can mount before it has a height. Without one the virtualizer returns no rows at all,
- * not even the pinned tail, so assume a modest viewport until the first positive measurement. */
-const INITIAL_RECT = { width: 0, height: 600 }
 
 export function useNativeChatTranscriptWindow({
   scrollRef,
@@ -110,16 +107,7 @@ export function useNativeChatTranscriptWindow({
   const virtualizer = useVirtualizer({
     count: slots.length,
     getScrollElement: () => scrollRef.current,
-    // The fitted dock can briefly take the entire pane. A zero height bypasses the
-    // range extractor (including the live tail), leaving only spacers on restore.
-    // Keep the last measured window until the scroller has room again.
-    observeElementRect: (instance, notify) =>
-      observeElementRect(instance, (rect) => {
-        if (rect.height > 0) {
-          notify(rect)
-        }
-      }),
-    initialRect: INITIAL_RECT,
+    ...PANE_RECT_OPTIONS,
     estimateSize,
     getItemKey,
     initialMeasurementsCache,

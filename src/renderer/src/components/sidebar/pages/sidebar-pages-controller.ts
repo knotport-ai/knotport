@@ -22,6 +22,7 @@ import {
   toolbarGeometry,
   type ToolbarGeometry
 } from './sidebar-toolbar-geometry'
+import { collectParts, type SidebarPagesParts } from './sidebar-pages-parts'
 
 const GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const GLIDE_MS = 520
@@ -35,46 +36,8 @@ const PAGE_DIM = 0.35
 /** Let go this far into the next page and it takes over. */
 export const RELEASE_THRESHOLD = 0.18
 
-type Parts = {
-  track: HTMLElement
-  capsule: HTMLElement
-  ink: HTMLElement
-  /** Both copies of each tab: the muted row and the ink the capsule reveals. */
-  tabs: { muted: HTMLElement[]; ink: HTMLElement[] }
-  labels: { muted: HTMLElement[]; ink: HTMLElement[] }
-  dots: HTMLElement[]
-  search: HTMLElement
-  searchFill: HTMLElement
-  searchField: HTMLElement
-  carousel: HTMLElement
-  pages: HTMLElement[]
-}
-
-function collect(bar: HTMLElement, host: HTMLElement): Parts {
-  const one = (root: HTMLElement, name: string): HTMLElement =>
-    root.querySelector<HTMLElement>(`[data-part="${name}"]`)!
-  const all = (root: HTMLElement, name: string): HTMLElement[] => [
-    ...root.querySelectorAll<HTMLElement>(`[data-part="${name}"]`)
-  ]
-  const muted = one(bar, 'tabs')
-  const ink = one(bar, 'ink')
-  return {
-    track: one(bar, 'track'),
-    capsule: one(bar, 'capsule'),
-    ink,
-    tabs: { muted: all(muted, 'tab'), ink: all(ink, 'tab') },
-    labels: { muted: all(muted, 'label'), ink: all(ink, 'label') },
-    dots: all(muted, 'dot'),
-    search: one(bar, 'search'),
-    searchFill: one(bar, 'search-fill'),
-    searchField: one(bar, 'search-field'),
-    carousel: one(host, 'carousel'),
-    pages: all(host, 'page')
-  }
-}
-
 export class SidebarPagesController {
-  private readonly parts: Parts
+  private readonly parts: SidebarPagesParts
   private readonly loop: FrameLoop
   private readonly capsule: Edges
   private readonly reveal: Tween[]
@@ -97,7 +60,7 @@ export class SidebarPagesController {
     page: number,
     private readonly reducedMotion: () => boolean
   ) {
-    this.parts = collect(bar, host)
+    this.parts = collectParts(bar, host)
     this.page = page
     this.geometry = toolbarGeometry(0)
     this.capsule = { left: new Tween(0), right: new Tween(0) }

@@ -1,5 +1,6 @@
 // definitions.ts concatenates core-1..4 in palette order; slices follow line limits, so thematic regrouping would reorder commands.
 import type { KeybindingDefinition } from './types'
+import { KEYBINDING_DEFINITION_SIDEBAR_PAGES } from './definitions-sidebar-pages'
 import { platformBindings } from './definitions-support'
 
 export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
@@ -188,30 +189,7 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     searchKeywords: ['shortcut', 'sidebar', 'left'],
     defaultBindings: platformBindings(['Mod+B'])
   },
-  {
-    id: 'sidebar.page.bots',
-    title: 'Show Bots',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'bots', 'page'],
-    defaultBindings: platformBindings(['Mod+Alt+1'])
-  },
-  {
-    id: 'sidebar.page.people',
-    title: 'Show People',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'people', 'page'],
-    defaultBindings: platformBindings(['Mod+Alt+2'])
-  },
-  {
-    id: 'sidebar.page.groups',
-    title: 'Show Groups',
-    group: 'Global',
-    scope: 'global',
-    searchKeywords: ['shortcut', 'sidebar', 'groups', 'page'],
-    defaultBindings: platformBindings(['Mod+Alt+3'])
-  },
+  ...KEYBINDING_DEFINITION_SIDEBAR_PAGES,
   {
     id: 'sidebar.right.toggle',
     title: 'Toggle Right Sidebar',
