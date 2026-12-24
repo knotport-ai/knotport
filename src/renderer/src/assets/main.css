@@ -1399,6 +1399,14 @@
   --text-xs: 11.5px;
 }
 
+/* The `/` and `@` menus read in the compact popover type: 13px labels and 11.5px descriptions. */
+[data-picker-palette] {
+  --text-sm: 13px;
+  --text-sm--line-height: 16px;
+  --text-xs: 11.5px;
+  --text-xs--line-height: 16px;
+}
+
 /* Notice cards and custom toasts read in the S1 type of the styled toasts: 12.5px titles, 11.5px body,
    and compact 24px controls at 11px. Remapping the steps reaches every card without touching each one. */
 .notification-card-stack,
@@ -4599,6 +4607,12 @@ html.native-shell .app-layout {
     [data-native-chat-code-content] {
       outline: 1px solid CanvasText;
     }
+  }
+
+  /* The `/` and `@` menus fade their last 26px while more rows wait below, so a row never ends on a hard cut. */
+  .knotport-picker-fade {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
   }
 
   /* Balanced frosted glass shared across modal dialogs and command palettes. */

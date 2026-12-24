@@ -13,6 +13,8 @@ import { BotDirectoryNotice } from './BotDirectoryNotice'
 import { DirectBotMentionStatus, type MentionDirectory } from './DirectBotMentionStatus'
 import type { DirectMentionCandidate } from './use-direct-chat-bot-mentions'
 import { PreviewBotAvailabilityRows } from '../bots/PreviewBotAvailabilityRows'
+import { pickerRowClassName } from '../native-chat/composer/pickers/NativeChatPickerParts'
+import { ComposerInlinePalette } from './composer/ComposerInlinePalette'
 
 function DirectMentionAvatar({
   candidate
@@ -20,7 +22,7 @@ function DirectMentionAvatar({
   candidate: DirectMentionCandidate
 }): React.JSX.Element {
   if (candidate.localBot) {
-    return <BotAvatar bot={candidate.localBot} className="size-6 shrink-0" />
+    return <BotAvatar bot={candidate.localBot} className="size-5 shrink-0" />
   }
   const desc = candidate.remoteBot?.avatarDescriptor
   const src =
@@ -33,7 +35,7 @@ function DirectMentionAvatar({
     <BotAvatarTile
       src={src}
       fallback={botInitial(candidate.name)}
-      className="size-6 shrink-0 text-2xs"
+      className="size-5 shrink-0 text-3xs"
     />
   )
 }
@@ -55,17 +57,31 @@ export function DirectChatBotMentionPopover({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const activeIndex = Math.min(selectedIndex, candidates.length - 1)
+  const footer =
+    candidates.length === 0 && directoryStatus ? (
+      <DirectBotMentionStatus directory={directoryStatus} query={query} />
+    ) : (
+      <PreviewBotAvailabilityRows
+        query={query}
+        excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
+        retainFocus
+      />
+    )
   return (
-    <div
+    <ComposerInlinePalette
       data-testid="direct-chat-bot-mention-picker"
-      className="empty:hidden knotport-popover-glass scrollbar-sleek mb-1.5 max-h-52 overflow-y-auto rounded-xl p-1 text-popover-foreground"
+      maxHeight={208}
+      after={footer}
     >
       {candidates.length > 0 ? (
         <div
           role="listbox"
           aria-label={t('people.chat.mentionOwnBotLabel', 'Mention one of your bots')}
         >
-          <div className="px-2 py-1 text-2xs font-semibold text-muted-foreground" aria-hidden>
+          <div
+            className="flex h-6 items-center px-2.25 text-2xs font-medium text-muted-foreground"
+            aria-hidden
+          >
             {t('people.chat.agentsSection', 'Agents')}
           </div>
           {candidates.map((candidate, index) => {
@@ -94,48 +110,35 @@ export function DirectChatBotMentionPopover({
                 role="option"
                 aria-selected={selected}
                 data-direct-bot-option={candidate.botId}
+                title={`@${candidate.name} · ${subtitle}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => onHoverIndex(index)}
                 onClick={() => onSelect(candidate)}
-                className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors',
-                  selected && 'bg-accent text-accent-foreground'
-                )}
+                className={pickerRowClassName({ selected, hoverTint: false })}
               >
                 <DirectMentionAvatar candidate={candidate} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <span className="truncate text-xs font-medium text-foreground">
-                      @{candidate.name}
-                    </span>
-                    <span
-                      className={cn(
-                        'shrink-0 rounded-md px-1.5 py-0.5 text-3xs font-medium',
-                        candidate.isOwn
-                          ? 'bg-muted text-muted-foreground'
-                          : 'bg-chat-mention-surface text-chat-mention-ink'
-                      )}
-                    >
-                      {candidate.isOwn ? t('people.chat.you', 'You') : candidate.ownerName}
-                    </span>
-                  </span>
-                  <span className="truncate text-2xs text-muted-foreground">{subtitle}</span>
+                <span className="min-w-0 max-w-[45%] shrink-0 truncate font-medium text-foreground">
+                  @{candidate.name}
+                </span>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-md px-1.5 py-0.5 text-3xs font-medium',
+                    candidate.isOwn
+                      ? 'bg-muted text-muted-foreground'
+                      : 'bg-chat-mention-surface text-chat-mention-ink'
+                  )}
+                >
+                  {candidate.isOwn ? t('people.chat.you', 'You') : candidate.ownerName}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  {subtitle}
                 </span>
               </button>
             )
           })}
         </div>
       ) : null}
-      {candidates.length === 0 && directoryStatus ? (
-        <DirectBotMentionStatus directory={directoryStatus} query={query} />
-      ) : (
-        <PreviewBotAvailabilityRows
-          query={query}
-          excludedIds={new Set(candidates.map((candidate) => candidate.botId))}
-          retainFocus
-        />
-      )}
-    </div>
+    </ComposerInlinePalette>
   )
 }
 

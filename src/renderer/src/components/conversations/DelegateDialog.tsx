@@ -34,6 +34,7 @@ export type DelegateTargetOption =
       kind: 'bot'
       botId: BotId
       ownerAccountId: AccountId
+      /** Empty for your own Bot, which reads as just its name. */
       ownerName: string
       name: string
       canPassToOwner: boolean
@@ -143,7 +144,7 @@ export function DelegateDialog({
                   >
                     <span className="truncate">
                       {option.name}
-                      {option.kind === 'bot' ? (
+                      {option.kind === 'bot' && option.ownerName ? (
                         <span className="ml-1 font-normal text-muted-foreground">
                           {t('conversations.delegation.ownerPossessive', "{{owner}}'s", {
                             owner: option.ownerName

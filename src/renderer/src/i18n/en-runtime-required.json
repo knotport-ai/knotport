@@ -3885,7 +3885,49 @@
   "people": {
     "chat": {
       "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
-      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access."
+      "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access.",
+      "slash": {
+        "argQuestion": "question",
+        "argTask": "task",
+        "argTitle": "title",
+        "argTopic": "topic",
+        "askDescription": "Ask a Bot in this chat",
+        "delegateDescription": "Hand a tracked task to a Bot",
+        "discussDescription": "Let two Bots talk it through",
+        "docDescription": "Create or open a document",
+        "inviteDescription": "Add people or Bots",
+        "noteAddBot": "Add a Bot to use these",
+        "noteNeedsTitle": "Type a title, then press Enter",
+        "noteNeedsTopic": "Type a topic, then press Enter",
+        "noteNoMatch": "No commands match “{{query}}”",
+        "noteSendsAsMessage": "Enter sends it as a message",
+        "pairOwners": "Yours and {{owner}}’s",
+        "privateDescription": "Switch to Private mode",
+        "reasonCannotInvite": "You can't add members here",
+        "reasonClosed": "This chat takes no messages now",
+        "reasonDocsChecking": "Checking whether docs are on…",
+        "reasonDocsOff": "Docs aren't on here",
+        "reasonNeedsBot": "Add a Bot to this chat first",
+        "reasonNeedsLocalBot": "Set up a Bot on this computer first",
+        "reasonNeedsOwnBot": "Add one of your Bots here first",
+        "reasonNeedsPeerBot": "Needs someone else's Bot here",
+        "reasonNeedsSecondBot": "Needs a second Bot here",
+        "reasonPrivateMode": "Not available in Private mode",
+        "summarizeDescription": "Recap and open decisions",
+        "summary": {
+          "close": "Close summary",
+          "copied": "Summary copied",
+          "copy": "Copy",
+          "empty": "Nothing to summarize yet.",
+          "failed": "Couldn't summarize this chat. Try again.",
+          "loading": "Summarizing recent messages…",
+          "noBot": "Set up a Bot on this computer to summarize chats.",
+          "onlyYou": "Only you can see this",
+          "post": "Post to chat",
+          "title": "Summary",
+          "titleBy": "Summary by {{bot}}"
+        }
+      }
     },
     "section": {
       "collapse": "Collapse People",

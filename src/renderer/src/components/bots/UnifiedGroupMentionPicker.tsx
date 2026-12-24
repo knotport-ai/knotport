@@ -10,6 +10,8 @@ import { usePeople } from '../people/use-people'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
 import { groupBotAvatarSrc, groupBotFaceSrc, personFaceOf } from './BotGroupMosaic'
 import type { UnifiedGroupMentionCandidate } from './unified-group-mentions'
+import { pickerRowClassName } from '../native-chat/composer/pickers/NativeChatPickerParts'
+import { ComposerInlinePalette } from '../people/composer/ComposerInlinePalette'
 
 const NO_GROUP_BOTS: readonly GroupBotMemberView[] = []
 
@@ -47,20 +49,17 @@ export function UnifiedGroupMentionPicker({
     <>
       {candidates.length === 0 ? (
         status ? (
-          <div className="empty:hidden knotport-popover-glass mb-1.5 rounded-xl p-1 text-popover-foreground">
-            {status}
-          </div>
+          <ComposerInlinePalette>{status}</ComposerInlinePalette>
         ) : (
-          <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
+          <p role="status" className="px-2 py-1.5 text-[11.5px] text-muted-foreground">
             {t('bots.search.noMatches', 'No matches')}
           </p>
         )
       ) : (
-        <div
+        <ComposerInlinePalette
           role="listbox"
           aria-label={t('bots.groups.mentionPickerLabel', 'Mention a member')}
           data-testid="unified-group-mention-picker"
-          className="knotport-popover-glass scrollbar-sleek mb-1.5 max-h-56 overflow-y-auto rounded-xl p-1 text-popover-foreground"
         >
           {candidates.map((candidate, index) => {
             const selected = index === activeIndex
@@ -97,6 +96,10 @@ export function UnifiedGroupMentionPicker({
                   ? t('bots.groups.hostLastOffline', 'Last seen offline')
                   : null
             const note = [ownerSubtitle, statusNote, action].filter(Boolean).join(' · ') || null
+            const label =
+              candidate.kind === 'everyone'
+                ? t('bots.groups.mentionEveryone', '@everyone')
+                : `@${candidate.name}`
             return (
               <button
                 key={candidate.key}
@@ -111,9 +114,12 @@ export function UnifiedGroupMentionPicker({
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => onHoverIndex(index)}
                 onClick={() => onPick(candidate)}
+                title={note ? `${label} · ${note}` : label}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors',
-                  selected && !candidate.disabled && 'bg-accent text-accent-foreground',
+                  pickerRowClassName({
+                    selected: selected && !candidate.disabled,
+                    hoverTint: false
+                  }),
                   candidate.disabled && 'cursor-not-allowed'
                 )}
               >
@@ -140,29 +146,30 @@ export function UnifiedGroupMentionPicker({
                   </span>
                 )}
                 <span
-                  className={cn('flex min-w-0 flex-1 flex-col', candidate.dimmed && 'opacity-55')}
+                  className={cn(
+                    'flex min-w-0 flex-1 items-center gap-1.5',
+                    candidate.dimmed && 'opacity-55'
+                  )}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="min-w-0 truncate font-medium text-foreground">
-                      {candidate.kind === 'everyone'
-                        ? t('bots.groups.mentionEveryone', '@everyone')
-                        : `@${candidate.name}`}
-                    </span>
-                    {candidate.kind === 'person' ? (
-                      <OnlinePresenceDot
-                        online={Boolean(onlinePersonIds?.has(candidate.accountId))}
-                      />
-                    ) : null}
+                  <span className="min-w-0 max-w-[55%] shrink-0 truncate font-medium text-foreground">
+                    {label}
                   </span>
+                  {candidate.kind === 'person' ? (
+                    <OnlinePresenceDot
+                      online={Boolean(onlinePersonIds?.has(candidate.accountId))}
+                    />
+                  ) : null}
                   {note ? (
-                    <span className="truncate text-2xs text-muted-foreground">{note}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                      {note}
+                    </span>
                   ) : null}
                 </span>
               </button>
             )
           })}
           {status}
-        </div>
+        </ComposerInlinePalette>
       )}
     </>
   )

@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import { CONVERSATION_SUMMARY_CHANNEL } from '../../../shared/conversations/conversation-summary'
 import {
   CHAT_CHANGED_CHANNEL,
   CHAT_IPC_CHANNELS,
@@ -82,6 +83,7 @@ export const chatApi = {
   putSignoffPolicy: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.putSignoffPolicy, args),
   deleteSignoffPolicy: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.deleteSignoffPolicy, args),
   ensureScope: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.ensureScope, args),
+  summarizeConversation: (args) => ipcRenderer.invoke(CONVERSATION_SUMMARY_CHANNEL, args),
   privateCopilotSnapshot: () => ipcRenderer.invoke(PRIVATE_COPILOT_IPC_CHANNELS.snapshot),
   onPrivateCopilotChanged: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, event: PrivateCopilotChangedEvent) =>

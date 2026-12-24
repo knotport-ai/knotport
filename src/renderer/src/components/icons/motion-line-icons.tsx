@@ -10,13 +10,16 @@ import KubaiBot from 'kubai-icons-react/line/icons/bot'
 import KubaiBug from 'kubai-icons-react/line/icons/bug'
 import KubaiCalendarClock from 'kubai-icons-react/line/icons/calendar-clock'
 import KubaiChartBar from 'kubai-icons-react/line/icons/chart-bar'
+import KubaiChartColumnIncreasing from 'kubai-icons-react/line/icons/chart-column-increasing'
 import KubaiCircleArrowUp from 'kubai-icons-react/line/icons/circle-arrow-up'
 import KubaiCircleCheck from 'kubai-icons-react/line/icons/circle-check'
 import KubaiCircleEllipsis from 'kubai-icons-react/line/icons/circle-ellipsis'
 import KubaiColumns2 from 'kubai-icons-react/line/icons/columns-2'
 import KubaiCopy from 'kubai-icons-react/line/icons/copy'
 import KubaiCrosshair from 'kubai-icons-react/line/icons/crosshair'
+import KubaiCube from 'kubai-icons-react/line/icons/cube'
 import KubaiDownload from 'kubai-icons-react/line/icons/download'
+import KubaiEraser from 'kubai-icons-react/line/icons/eraser'
 import KubaiEye from 'kubai-icons-react/line/icons/eye'
 import KubaiFile from 'kubai-icons-react/line/icons/file'
 import KubaiFileArchive from 'kubai-icons-react/line/icons/file-archive'
@@ -32,8 +35,11 @@ import KubaiFiles from 'kubai-icons-react/line/icons/files'
 import KubaiFilter from 'kubai-icons-react/line/icons/filter'
 import KubaiFlask from 'kubai-icons-react/line/icons/flask'
 import KubaiFolderPlus from 'kubai-icons-react/line/icons/folder-plus'
+import KubaiGauge from 'kubai-icons-react/line/icons/gauge'
 import KubaiGitBranch from 'kubai-icons-react/line/icons/git-branch'
+import KubaiGitFork from 'kubai-icons-react/line/icons/git-fork'
 import KubaiGlobe from 'kubai-icons-react/line/icons/globe'
+import KubaiHammer from 'kubai-icons-react/line/icons/hammer'
 import KubaiHistory from 'kubai-icons-react/line/icons/history'
 import KubaiHome from 'kubai-icons-react/line/icons/home'
 import KubaiInbox from 'kubai-icons-react/line/icons/inbox'
@@ -41,12 +47,17 @@ import KubaiKanban from 'kubai-icons-react/line/icons/kanban'
 import KubaiKeyboard from 'kubai-icons-react/line/icons/keyboard'
 import KubaiLaptop from 'kubai-icons-react/line/icons/laptop'
 import KubaiListChecks from 'kubai-icons-react/line/icons/list-checks'
+import KubaiListTodo from 'kubai-icons-react/line/icons/list-todo'
+import KubaiLockKeyhole from 'kubai-icons-react/line/icons/lock-keyhole'
+import KubaiLockKeyholeOpen from 'kubai-icons-react/line/icons/lock-keyhole-open'
 import KubaiMessageSquare from 'kubai-icons-react/line/icons/message-square'
 import KubaiMessageSquarePlus from 'kubai-icons-react/line/icons/message-square-plus'
 import KubaiMessages from 'kubai-icons-react/line/icons/messages'
 import KubaiMic from 'kubai-icons-react/line/icons/mic'
 import KubaiMousePointerClick from 'kubai-icons-react/line/icons/mouse-pointer-click'
 import KubaiNetwork from 'kubai-icons-react/line/icons/network'
+import KubaiNotebookText from 'kubai-icons-react/line/icons/notebook-text'
+import KubaiPackage from 'kubai-icons-react/line/icons/package'
 import KubaiPalette from 'kubai-icons-react/line/icons/palette'
 import KubaiPanelsTopLeft from 'kubai-icons-react/line/icons/panels-top-left'
 import KubaiPictureInPicture from 'kubai-icons-react/line/icons/picture-in-picture'
@@ -58,10 +69,13 @@ import KubaiSearch from 'kubai-icons-react/line/icons/search'
 import KubaiServer from 'kubai-icons-react/line/icons/server'
 import KubaiSettings from 'kubai-icons-react/line/icons/settings'
 import KubaiShieldCheck from 'kubai-icons-react/line/icons/shield-check'
+import KubaiShrink from 'kubai-icons-react/line/icons/shrink'
 import KubaiSliders from 'kubai-icons-react/line/icons/sliders'
 import KubaiSmartphone from 'kubai-icons-react/line/icons/smartphone'
+import KubaiSquareSlash from 'kubai-icons-react/line/icons/square-slash'
 import KubaiSquareTerminal from 'kubai-icons-react/line/icons/square-terminal'
 import KubaiTabletSmartphone from 'kubai-icons-react/line/icons/tablet-smartphone'
+import KubaiTarget from 'kubai-icons-react/line/icons/target'
 import KubaiTerminal from 'kubai-icons-react/line/icons/terminal'
 import KubaiTextCursorInput from 'kubai-icons-react/line/icons/text-cursor-input'
 import KubaiUserCog from 'kubai-icons-react/line/icons/user-cog'
@@ -127,13 +141,16 @@ export const Bot = lineIcon(KubaiBot)
 export const Bug = lineIcon(KubaiBug)
 export const CalendarClock = lineIcon(KubaiCalendarClock)
 export const ChartBar = lineIcon(KubaiChartBar)
+export const ChartColumnIncreasing = lineIcon(KubaiChartColumnIncreasing)
 export const CircleArrowUp = lineIcon(KubaiCircleArrowUp)
 export const CircleCheck = lineIcon(KubaiCircleCheck)
 export const CircleEllipsis = lineIcon(KubaiCircleEllipsis)
 export const Columns2 = lineIcon(KubaiColumns2)
 export const Copy = lineIcon(KubaiCopy)
 export const Crosshair = lineIcon(KubaiCrosshair)
+export const Cube = lineIcon(KubaiCube)
 export const Download = lineIcon(KubaiDownload)
+export const Eraser = lineIcon(KubaiEraser)
 export const Eye = lineIcon(KubaiEye)
 // The marks of a sent file stay still: the pointer crosses them on the way to every file.
 export const File = lineIcon(KubaiFile, 'none')
@@ -150,9 +167,12 @@ export const Files = lineIcon(KubaiFiles)
 export const Filter = lineIcon(KubaiFilter)
 export const Flask = lineIcon(KubaiFlask)
 export const FolderPlus = lineIcon(KubaiFolderPlus)
+export const Gauge = lineIcon(KubaiGauge)
 export const GitBranch = lineIcon(KubaiGitBranch)
+export const GitFork = lineIcon(KubaiGitFork)
 // Globe and Workflow stay still: their motion loops for as long as the pointer rests on the control.
 export const Globe = lineIcon(KubaiGlobe, 'none')
+export const Hammer = lineIcon(KubaiHammer)
 export const History = lineIcon(KubaiHistory)
 export const Home = lineIcon(KubaiHome)
 export const Inbox = lineIcon(KubaiInbox)
@@ -160,12 +180,17 @@ export const Kanban = lineIcon(KubaiKanban)
 export const Keyboard = lineIcon(KubaiKeyboard)
 export const Laptop = lineIcon(KubaiLaptop)
 export const ListChecks = lineIcon(KubaiListChecks)
+export const ListTodo = lineIcon(KubaiListTodo)
+export const LockKeyhole = lineIcon(KubaiLockKeyhole)
+export const LockKeyholeOpen = lineIcon(KubaiLockKeyholeOpen)
 export const MessageSquare = lineIcon(KubaiMessageSquare)
 export const MessageSquarePlus = lineIcon(KubaiMessageSquarePlus)
 export const Messages = lineIcon(KubaiMessages)
 export const Mic = lineIcon(KubaiMic)
 export const MousePointerClick = lineIcon(KubaiMousePointerClick)
 export const Network = lineIcon(KubaiNetwork)
+export const NotebookText = lineIcon(KubaiNotebookText)
+export const Package = lineIcon(KubaiPackage)
 export const Palette = lineIcon(KubaiPalette)
 export const PanelsTopLeft = lineIcon(KubaiPanelsTopLeft)
 export const PictureInPicture = lineIcon(KubaiPictureInPicture)
@@ -177,10 +202,13 @@ export const Search = lineIcon(KubaiSearch)
 export const Server = lineIcon(KubaiServer)
 export const Settings = lineIcon(KubaiSettings)
 export const ShieldCheck = lineIcon(KubaiShieldCheck)
+export const Shrink = lineIcon(KubaiShrink)
 export const Sliders = lineIcon(KubaiSliders)
 export const Smartphone = lineIcon(KubaiSmartphone)
+export const SquareSlash = lineIcon(KubaiSquareSlash)
 export const SquareTerminal = lineIcon(KubaiSquareTerminal)
 export const TabletSmartphone = lineIcon(KubaiTabletSmartphone)
+export const Target = lineIcon(KubaiTarget)
 export const Terminal = lineIcon(KubaiTerminal)
 export const TextCursorInput = lineIcon(KubaiTextCursorInput)
 export const UserCog = lineIcon(KubaiUserCog)

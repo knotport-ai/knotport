@@ -24628,7 +24628,20 @@
         "workspaceAttachmentMismatch": "Files can only be attached to their source workspace.",
         "worktreeNotReady": "Worktree not ready — try again in a moment.",
         "attachmentPreparationFailed": "An attachment could not be prepared. Attach it again and retry.",
-        "addToQueue": "Add to the queue"
+        "addToQueue": "Add to the queue",
+        "palette": {
+          "groupChat": "Chat",
+          "groupMode": "Mode",
+          "groupTools": "Account and Tools",
+          "groupMore": "More",
+          "groupThisChat": "This Chat",
+          "groupThisGroup": "This Group",
+          "groupDiscussBetween": "Discuss Between",
+          "alsoAlias": "also /{{alias}}",
+          "navigate": "Navigate",
+          "select": "Select",
+          "close": "Close"
+        }
       },
       "composerErrors": {
         "commandTakesNoArguments": "Use /{{name}} without arguments.",
@@ -29420,7 +29433,53 @@
         "keepPrivate": "Keep private"
       },
       "showBurst": "Show {{count}} messages",
-      "foldBurst": "Fold {{count}} messages"
+      "foldBurst": "Fold {{count}} messages",
+      "slash": {
+        "summary": {
+          "titleBy": "Summary by {{bot}}",
+          "title": "Summary",
+          "copied": "Summary copied",
+          "onlyYou": "Only you can see this",
+          "close": "Close summary",
+          "loading": "Summarizing recent messages…",
+          "noBot": "Set up a Bot on this computer to summarize chats.",
+          "empty": "Nothing to summarize yet.",
+          "failed": "Couldn't summarize this chat. Try again.",
+          "post": "Post to chat",
+          "copy": "Copy"
+        },
+        "askDescription": "Ask a Bot in this chat",
+        "delegateDescription": "Hand a tracked task to a Bot",
+        "discussDescription": "Let two Bots talk it through",
+        "summarizeDescription": "Recap and open decisions",
+        "docDescription": "Create or open a document",
+        "privateDescription": "Switch to Private mode",
+        "inviteDescription": "Add people or Bots",
+        "argQuestion": "question",
+        "argTask": "task",
+        "argTopic": "topic",
+        "argTitle": "title",
+        "reasonClosed": "This chat takes no messages now",
+        "reasonPrivateMode": "Not available in Private mode",
+        "reasonNeedsBot": "Add a Bot to this chat first",
+        "reasonNeedsSecondBot": "Needs a second Bot here",
+        "reasonNeedsOwnBot": "Add one of your Bots here first",
+        "reasonNeedsPeerBot": "Needs someone else's Bot here",
+        "reasonNeedsLocalBot": "Set up a Bot on this computer first",
+        "reasonDocsChecking": "Checking whether docs are on…",
+        "reasonDocsOff": "Docs aren't on here",
+        "reasonCannotInvite": "You can't add members here",
+        "noteAddBot": "Add a Bot to use these",
+        "noteNeedsTopic": "Type a topic, then press Enter",
+        "noteNeedsTitle": "Type a title, then press Enter",
+        "noteNoMatch": "No commands match “{{query}}”",
+        "noteSendsAsMessage": "Enter sends it as a message",
+        "pairOwners": "Yours and {{owner}}’s",
+        "summaryYou": "You",
+        "discussStarted": "Discussion started",
+        "discussFailed": "Couldn't start the discussion",
+        "docFailed": "Couldn't open the document"
+      }
     },
     "error": {
       "cantAccept": "This request can no longer be accepted.",

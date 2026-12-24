@@ -1,14 +1,24 @@
 import { translate } from '@/i18n/i18n'
-import type { Translate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { SkillSourceKind } from '../../../../../../shared/skills/discovery/skills'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
 // The `@`, `/` and `$` menus' shared pieces: the portaled listbox, an option row and a status line.
 import { createPortal } from 'react-dom'
 import { autoUpdate, computePosition, offset, size } from '@floating-ui/dom'
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { ComposerMenuClaimContext } from '../editor/composer-float-slot'
+
+/** The palette's width: wide enough for a command, its argument and a short description on one line. */
+export const PICKER_PALETTE_WIDTH = 372
+/** The `/` palette's tallest: every group of a full catalog fits, keyboard hints included. */
+export const SLASH_PICKER_MAX_HEIGHT = 480
+const DEFAULT_PICKER_MAX_HEIGHT = 288
+/** Gap between the composer and the menu above it. */
+const PICKER_OFFSET = 6
+/** `.knotport-picker-fade`'s height: the strip under the last whole row where the next one fades in. */
+const FADE_HEIGHT = 26
 
 export function PickerStatus({
   busy = false,
@@ -21,7 +31,11 @@ export function PickerStatus({
 }): React.JSX.Element {
   return (
     <div
-      className={cn('flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground', className)}
+      data-picker-row=""
+      className={cn(
+        'flex min-h-7.5 items-center gap-2 px-2.25 py-1.5 text-xs text-muted-foreground',
+        className
+      )}
     >
       {busy ? <LoadingSpinner className="size-3.5" /> : null}
       {children}
@@ -29,21 +43,55 @@ export function PickerStatus({
   )
 }
 
+/** Ends a scrolling list on a whole row: the last one that fits stays clear of the fade, and only the
+ *  top of the next fades in under it. */
+export function fitListToWholeRows(list: HTMLElement, limit: number): void {
+  // Measuring at the full height clamps the scroll, so put back where the wheel left the list.
+  const scrolled = list.scrollTop
+  list.style.maxHeight = `${Math.max(0, limit)}px`
+  if (list.scrollHeight <= list.clientHeight + 1) {
+    return
+  }
+  const top = list.getBoundingClientRect().top - list.scrollTop
+  let fit = 0
+  for (const row of list.querySelectorAll<HTMLElement>('[data-picker-row], [role="option"]')) {
+    const bottom = row.getBoundingClientRect().bottom - top
+    if (bottom + FADE_HEIGHT <= limit && bottom > fit) {
+      fit = bottom
+    }
+  }
+  if (fit > 0) {
+    list.style.maxHeight = `${fit + FADE_HEIGHT}px`
+  }
+  list.scrollTop = scrolled
+}
+
 export function PickerListbox({
   id,
-  maxHeight = 'calc(var(--spacing) * 72)',
+  maxHeight = DEFAULT_PICKER_MAX_HEIGHT,
+  footer,
   children
 }: {
   id: string
-  maxHeight?: string
+  /** Tallest the menu grows, in px, keyboard hints included; less when the window has less room. */
+  maxHeight?: number
+  /** Drawn under the list, outside its scroll, such as the keyboard hints. */
+  footer?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   const marker = useRef<HTMLSpanElement>(null)
+  const surface = useRef<HTMLDivElement>(null)
   const listbox = useRef<HTMLDivElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
   const claimMenu = useContext(ComposerMenuClaimContext)
   const [container, setContainer] = useState<HTMLElement | null>(null)
+  const [faded, setFaded] = useState(false)
   // Inside the launch setup (a popover or the new-tab menu's submenu), take the menu layer those overlays use.
   const [inOverlay, setInOverlay] = useState(false)
+  const updateFade = useCallback(() => {
+    const list = listbox.current
+    setFaded(Boolean(list && list.scrollHeight - list.scrollTop - list.clientHeight > 1))
+  }, [])
   useLayoutEffect(() => {
     setContainer(marker.current?.closest<HTMLElement>('.native-chat-appearance') ?? document.body)
     setInOverlay(
@@ -58,7 +106,7 @@ export function PickerListbox({
   useLayoutEffect(() => claimMenu?.(), [claimMenu])
   useLayoutEffect(() => {
     const anchor = marker.current?.parentElement
-    const floating = listbox.current
+    const floating = surface.current
     if (!anchor || !floating) {
       return
     }
@@ -68,12 +116,18 @@ export function PickerListbox({
         strategy: 'fixed',
         placement: 'top-start',
         middleware: [
-          offset(4),
+          offset(PICKER_OFFSET),
           size({
             padding: 8,
             apply: ({ rects, availableHeight }) => {
-              floating.style.width = `${rects.reference.width}px`
-              floating.style.maxHeight = `min(${maxHeight}, ${Math.max(0, availableHeight)}px)`
+              floating.style.width = `${Math.min(PICKER_PALETTE_WIDTH, rects.reference.width)}px`
+              const limit = Math.max(0, Math.min(maxHeight, availableHeight))
+              floating.style.maxHeight = `${limit}px`
+              const list = listbox.current
+              if (list) {
+                fitListToWholeRows(list, limit - (footerRef.current?.offsetHeight ?? 0))
+                updateFade()
+              }
             }
           })
         ]
@@ -82,24 +136,75 @@ export function PickerListbox({
         floating.style.top = `${y}px`
       })
     })
-  }, [container, maxHeight])
+  }, [container, maxHeight, updateFade])
+  // Rows change with every keystroke; the list's height and fade follow them.
+  useLayoutEffect(() => {
+    const list = listbox.current
+    const floating = surface.current
+    if (list && floating) {
+      const limit = Number.parseFloat(floating.style.maxHeight) || maxHeight
+      fitListToWholeRows(list, limit - (footerRef.current?.offsetHeight ?? 0))
+    }
+    updateFade()
+  })
   return (
     <>
       <span ref={marker} />
       {container &&
         createPortal(
           <div
-            ref={listbox}
-            id={id}
-            role="listbox"
+            ref={surface}
+            data-picker-palette=""
             data-focus-behavior="composer-suggestions"
-            className={`knotport-popover-glass scrollbar-sleek fixed top-0 left-0 overflow-y-auto rounded-xl p-1 text-popover-foreground ${inOverlay ? 'z-[70]' : 'z-50'}`}
+            data-kubai-still=""
+            className={cn(
+              'knotport-popover-glass fixed top-0 left-0 flex flex-col overflow-hidden rounded-[14px] text-popover-foreground',
+              inOverlay ? 'z-[70]' : 'z-50'
+            )}
           >
-            {children}
+            <div
+              ref={listbox}
+              id={id}
+              role="listbox"
+              onScroll={updateFade}
+              className={cn(
+                'scrollbar-sleek relative min-h-0 flex-1 overflow-y-auto scroll-pb-7 px-1.5 pt-1.5 pb-1',
+                faded && 'knotport-picker-fade'
+              )}
+            >
+              {children}
+            </div>
+            {footer ? <div ref={footerRef}>{footer}</div> : null}
           </div>,
           container
         )}
     </>
+  )
+}
+
+/** `↑↓ Navigate · ↵ Select · Esc Close` under the `/` palette. */
+export function PickerKeyHints(): React.JSX.Element {
+  const t = useTranslate()
+  const hints: [string, string][] = [
+    ['↑↓', t('components.native-chat.composer.palette.navigate', 'Navigate')],
+    ['↵', t('components.native-chat.composer.palette.select', 'Select')],
+    ['Esc', t('components.native-chat.composer.palette.close', 'Close')]
+  ]
+  return (
+    <div
+      aria-hidden
+      data-picker-key-hints=""
+      className="flex h-8 shrink-0 items-center gap-3.5 bg-foreground/[0.03] px-3.75 text-2xs text-muted-foreground"
+    >
+      {hints.map(([key, label]) => (
+        <span key={key} className="flex items-center gap-1.25">
+          <kbd className="inline-flex h-4.25 min-w-4.25 items-center justify-center rounded-[5px] bg-foreground/[0.06] px-1.25 font-sans text-3xs font-medium">
+            {key}
+          </kbd>
+          {label}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -111,6 +216,7 @@ export function PickerOptionButton({
   onHover,
   title,
   onPointerEnter,
+  disabled = false,
   className,
   children
 }: {
@@ -123,6 +229,8 @@ export function PickerOptionButton({
   onHover?: () => void
   title?: string
   onPointerEnter?: () => void
+  /** Shown and selectable, so its reason reads; choosing it runs nothing. */
+  disabled?: boolean
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
@@ -134,6 +242,7 @@ export function PickerOptionButton({
       ref={selected ? activeItemRef : null}
       role="option"
       aria-selected={selected}
+      aria-disabled={disabled || undefined}
       type="button"
       onPointerDown={(event) => {
         // Accept before focus transfer because the textarea owns query and caret state.
@@ -149,26 +258,94 @@ export function PickerOptionButton({
           onHover()
         }
       }}
-      className={
-        onHover
-          ? cn(
-              'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs',
-              // A tint alone vanishes under forced colors, so High Contrast gets an outline.
-              selected &&
-                'bg-foreground/10 dark:bg-foreground/12 forced-colors:outline forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]',
-              className
-            )
-          : cn(
-              'flex w-full items-start gap-2 rounded-md border border-transparent px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground hover:[--muted-foreground:var(--accent-foreground)]',
-              selected &&
-                'border-border bg-accent text-accent-foreground [--muted-foreground:var(--accent-foreground)]',
-              className
-            )
-      }
+      className={cn(pickerRowClassName({ selected, hoverTint: !onHover }), className)}
     >
       {children}
     </button>
   )
+}
+
+/** One soft tint, no outline, the same in every `/` and `@` menu; High Contrast gets an outline,
+ *  as a tint alone vanishes under forced colors. */
+export function pickerRowClassName({
+  selected,
+  hoverTint = true
+}: {
+  selected: boolean
+  hoverTint?: boolean
+}): string {
+  return cn(
+    'flex h-7.5 w-full shrink-0 items-center gap-2.25 rounded-[9px] px-2.25 text-left text-sm leading-none',
+    hoverTint && !selected && 'hover:bg-foreground/[0.04]',
+    selected &&
+      'bg-foreground/[0.07] dark:bg-foreground/[0.1] forced-colors:outline forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]'
+  )
+}
+
+/** A `/` row's columns: icon, command with its argument, then a description that starts at the same
+ *  place on every row. */
+export function PickerCommandRowContent({
+  icon: Icon,
+  token,
+  argument,
+  description,
+  trailing,
+  selected,
+  muted = false
+}: {
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: boolean }>
+  token: string
+  argument?: string | null
+  description?: string | null
+  trailing?: React.ReactNode
+  selected: boolean
+  muted?: boolean
+}): React.JSX.Element {
+  return (
+    <>
+      <Icon
+        aria-hidden
+        strokeWidth={1.6}
+        className={cn(
+          'size-4 shrink-0',
+          selected ? 'text-foreground' : 'text-muted-foreground',
+          muted && 'opacity-50'
+        )}
+      />
+      <span
+        className={cn(
+          'flex max-w-[60%] min-w-[126px] shrink-0 items-baseline gap-1.5',
+          muted && 'opacity-50'
+        )}
+      >
+        <span className="min-w-0 truncate font-medium">{token}</span>
+        {argument ? (
+          <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
+            {argument}
+          </span>
+        ) : null}
+      </span>
+      {description ? (
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate text-xs',
+            selected && !muted ? 'text-foreground' : 'text-muted-foreground'
+          )}
+        >
+          {description}
+        </span>
+      ) : (
+        <span className="flex-1" />
+      )}
+      {trailing}
+    </>
+  )
+}
+
+/** `<question>` and `[instructions]` read as plain words in the argument column. */
+export function pickerArgumentLabel(hint: string | undefined): string | null {
+  const plain = hint?.replace(/[<>[\]]/g, '').trim()
+  return plain ? plain : null
 }
 
 export function getPickerAnnotation(

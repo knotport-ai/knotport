@@ -11,8 +11,7 @@ import {
   useContactChatMessageFlow
 } from './use-contact-chat-message-flow'
 import type { NativeChatComposerInput } from '../native-chat/composer/editor/native-chat-composer-input'
-import { openBotSession } from '../bots/bot-session-open'
-import { PrivateCopilotHeaderToggle } from '../conversations/private-copilot/PrivateCopilotHeaderToggle'
+import { useOpenBotThread } from '../bots/use-open-bot-thread'
 import { PrivateCopilotTray } from '../conversations/private-copilot/PrivateCopilotTray'
 import { usePrivateCopilotConversation } from '../conversations/private-copilot/private-copilot-client-store'
 import { usePrivateCopilotTrayState } from '../conversations/private-copilot/use-private-copilot-tray-state'
@@ -26,7 +25,8 @@ import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { ContactChatTranscriptBody } from './ContactChatTranscriptBody'
 import { useProvideComposerBotMention } from '../conversations/composer-bot-mention'
 import { useConversationMessageTarget } from '../conversations/conversation-open-target'
-import { ContactChatComposer, ContactChatHeader } from './ContactChatHeader'
+import { ContactChatComposer } from './ContactChatHeader'
+import { ContactChatFloatingHeader } from './ContactChatFloatingHeader'
 import { DirectChatBotMentionOverlays } from './DirectChatBotMentionBar'
 import { ChatDevicePendingReviewNotice } from './PeopleDevicePendingReviewNotice'
 import { SharedBotApprovalStack } from './SharedBotApprovalCard'
@@ -41,8 +41,8 @@ import {
 } from './use-contact-chat-composer-handlers'
 import { useDirectChat } from './use-direct-chat'
 import { useDirectChatBotMentions } from './use-direct-chat-bot-mentions'
+import { useDirectChatSlash } from './slash/use-direct-chat-slash'
 import { PrivateModeChatPane } from './private-mode/PrivateModeChatPane'
-import { PrivateModeHeaderControl } from './private-mode/PrivateModeHeaderControl'
 import { usePrivateModeChat } from './private-mode/use-private-mode-chat'
 import { createBoundedDraftsMap } from './contact-chat-drafts-lru'
 import { ConversationReturnToEndTrim } from './ConversationReturnToEndTrim'
@@ -134,6 +134,20 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     setHasDraftText
   })
   useProvideComposerBotMention(chat.conversation?.id, botMentions.mentionBot, chat.send)
+  const slash = useDirectChatSlash({
+    accountId,
+    personName,
+    origin,
+    chat,
+    localBots: ownBots,
+    messages: visibleMessages,
+    privateMode,
+    inputRef,
+    chatKey,
+    drafts,
+    setHasDraftText,
+    botMentions
+  })
 
   const surfaceMenu = useDirectChatSurfaceMenu({
     accountId,
@@ -195,7 +209,8 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     insertAtMention,
     submitDraft,
     sendVoiceMessage,
-    handleKeyDownCapture
+    handleKeyDownCapture,
+    syncComposerTriggers
   } = useContactChatComposerHandlers({
     chatKey,
     drafts,
@@ -204,6 +219,7 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
     followLatest: bridge.followLatest,
     setHasDraftText,
     botMentions,
+    slash,
     composerImages,
     documents,
     enrichSendMetadata,
@@ -214,37 +230,16 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
 
   const handleLoadEarlier = useAnchoredLoadEarlier(scrollRef, prependAnchorRef, chat.loadEarlier)
   const insertPrivateDraftReply = useInsertPrivateDraftReply(inputRef, handleEditorChange)
-  const openDelegatedThread = useCallback(
-    (botId: string, sessionId: string) => {
-      const bot = ownBots.find((entry) => entry.id === botId)
-      if (bot) {
-        openBotSession(bot, sessionId)
-      }
-    },
-    [ownBots]
-  )
+  const openDelegatedThread = useOpenBotThread(ownBots)
   const statusHint = contactChatStatusHint(t, peerUnavailable, chat.reachable)
   const showCopilot = !privateMode.enabled && !peerUnavailable && chat.conversation
   const floatingHeader = (
-    <ContactChatHeader
+    <ContactChatFloatingHeader
       person={person}
       light={light}
       peerUnavailable={peerUnavailable}
-      privateModeActive={privateMode.enabled}
-      peerPrivateActive={privateMode.peerPrivateActive}
-      onSwitchToPrivate={privateMode.switchToPrivate}
-      privateCopilotControl={
-        showCopilot ? (
-          <PrivateCopilotHeaderToggle
-            enabled={privateCopilot?.config.enabled ?? false}
-            paused={privateCopilot?.config.paused ?? false}
-            pendingCount={copilotTray.pendingCount}
-            open={copilotTray.isOpen}
-            onToggle={copilotTray.toggleFromHeader}
-          />
-        ) : null
-      }
-      privateModeControl={<PrivateModeHeaderControl {...privateMode.headerProps} />}
+      privateMode={privateMode}
+      copilot={showCopilot ? { snapshot: privateCopilot, tray: copilotTray } : null}
     />
   )
 
@@ -357,24 +352,27 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                       </>
                     }
                     composerPopover={
-                      <DirectChatBotMentionOverlays
-                        personName={person.name}
-                        firstBringBot={botMentions.firstBringBot}
-                        bringingBot={false}
-                        invitesOnSend
-                        mentionOpen={botMentions.mentionOpen}
-                        matchingBots={botMentions.matchingBots}
-                        query={botMentions.mentionTrigger?.query}
-                        directoryStatus={chat}
-                        mentionIndex={botMentions.mentionIndex}
-                        onHoverIndex={botMentions.setMentionIndex}
-                        onPickBot={botMentions.pickBot}
-                        onChoosePermission={botMentions.handlePermissionChoice}
-                        onDismissPermission={botMentions.dismissFirstBring}
-                      />
+                      <>
+                        {slash.elements}
+                        <DirectChatBotMentionOverlays
+                          personName={person.name}
+                          firstBringBot={botMentions.firstBringBot}
+                          bringingBot={false}
+                          invitesOnSend
+                          mentionOpen={botMentions.mentionOpen}
+                          matchingBots={botMentions.matchingBots}
+                          query={botMentions.mentionTrigger?.query}
+                          directoryStatus={chat}
+                          mentionIndex={botMentions.mentionIndex}
+                          onHoverIndex={botMentions.setMentionIndex}
+                          onPickBot={botMentions.pickBot}
+                          onChoosePermission={botMentions.handlePermissionChoice}
+                          onDismissPermission={botMentions.dismissFirstBring}
+                        />
+                      </>
                     }
                     onClearReply={interactions.clearQuote}
-                    onSelect={botMentions.syncTrigger}
+                    onSelect={syncComposerTriggers}
                     onChange={handleEditorChange}
                     onKeyDownCapture={handleKeyDownCapture}
                     onPasteCapture={fileIntake.handlePasteCapture}
