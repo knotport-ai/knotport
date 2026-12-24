@@ -269,7 +269,7 @@ export function AppRail({
   }
 
   return (
-    <AppRailFrame label={navigationLabel} style={style}>
+    <AppRailFrame label={navigationLabel} style={style} divided={listVisible || settingsActive}>
       {/* The account button's centre stays 42px above the window's edge, on one line with the sidebar's status strip and
           the composers' last rows. Clipping leaves a margin for focus rings. */}
       <div

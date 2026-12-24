@@ -1,6 +1,7 @@
 export type LeftTitlebarChromeLayoutInput = {
   workspaceChromeActive: boolean
-  stackedSidebarOpen: boolean
+  /** A page beside the list with a title bar of its own: People and Group chats, and the empty workspace. */
+  stackedLayoutActive: boolean
   creationLayoutActive: boolean
   sidebarOpen: boolean
 }
@@ -12,13 +13,14 @@ export type LeftTitlebarChromeLayout = {
 
 export function resolveLeftTitlebarChromeLayout({
   workspaceChromeActive,
-  stackedSidebarOpen,
+  stackedLayoutActive,
   creationLayoutActive,
   sidebarOpen
 }: LeftTitlebarChromeLayoutInput): LeftTitlebarChromeLayout {
-  const shouldMount = workspaceChromeActive || stackedSidebarOpen || creationLayoutActive
+  const shouldMount = workspaceChromeActive || stackedLayoutActive || creationLayoutActive
   return {
     shouldMount,
-    isFloating: shouldMount && !sidebarOpen && !stackedSidebarOpen
+    // The list folded: the header floats over the page's top row, which keeps its place.
+    isFloating: shouldMount && !sidebarOpen
   }
 }

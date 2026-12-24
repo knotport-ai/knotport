@@ -108,13 +108,13 @@ export function useAppChromeLayout() {
     activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
   // Activity/Space own full pages and hide the workspace sidebar.
   const showSidebar = viewHasSidebar(activeView)
-  // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
-  const stackedSidebarOpen =
-    !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen
+  // Folded or not, these keep the same shell, so folding the list moves only the page's left edge.
+  const stackedLayoutActive =
+    !workspaceChromeActive && !creationLayoutActive && showSidebar && !listHiddenByRailPage
   // Creation retains sidebar chrome; workspaceChromeActive gates the workspace tabs.
   const leftTitlebarChromeLayout = resolveLeftTitlebarChromeLayout({
     workspaceChromeActive,
-    stackedSidebarOpen,
+    stackedLayoutActive,
     creationLayoutActive,
     sidebarOpen
   })
@@ -187,7 +187,7 @@ export function useAppChromeLayout() {
     savedSidebarOpen,
     sidebarWidth,
     listHiddenByRailPage,
-    stackedSidebarOpen,
+    stackedLayoutActive,
     // Retained workbench panes need a separate visibility condition.
     terminalWorkbenchVisible: workspaceChromeActive || conversationWorkbenchTabActive,
     titlebarLeftControlsRef,

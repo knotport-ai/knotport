@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
+import { keepClickedRowWhole } from './reveal-bot-sidebar-row'
 import { useAnimatedCollapseOpen } from '@/hooks/useAnimatedCollapseOpen'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -170,9 +171,10 @@ export function SidebarGroupsSection({
           <div
             ref={listRef}
             data-bot-sidebar-list={GROUPS_GROUP_KEY}
+            onClick={keepClickedRowWhole}
             className={cn(
               'bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none]',
-              'px-1 pb-1 in-[[data-sidebar-groups-pane]]:flex-1'
+              'py-1 pl-1 in-[[data-sidebar-groups-pane]]:flex-1'
             )}
           >
             {!bodyMounted ? null : !hasAnyGroups ? (

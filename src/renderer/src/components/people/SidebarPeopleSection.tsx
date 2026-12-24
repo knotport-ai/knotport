@@ -9,6 +9,7 @@ import { useAnimatedCollapseOpen } from '@/hooks/useAnimatedCollapseOpen'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAppStore } from '@/store'
 import { PEOPLE_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
+import { keepClickedRowWhole } from '../bots/reveal-bot-sidebar-row'
 import { BotSidebarVirtualRows } from '../bots/BotSidebarVirtualRows'
 import { usePreloadConversationPages } from '../conversations/conversation-page-preload'
 import { PeopleSectionHeader } from './PeopleSectionHeader'
@@ -210,7 +211,8 @@ function PeopleSection({
       >
         <div
           data-bot-sidebar-list={PEOPLE_GROUP_KEY}
-          className="bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-1 pb-1 in-[[data-sidebar-people-pane]]:flex-1"
+          onClick={keepClickedRowWhole}
+          className="bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] py-1 pl-1 in-[[data-sidebar-people-pane]]:flex-1"
         >
           {!bodyMounted || snapshot.connection !== 'disconnected' ? null : (
             <PeopleUnreachableLine loading={snapshot.kind === 'loading'} />

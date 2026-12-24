@@ -7,6 +7,7 @@ import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { useKnownNoBot } from '@/lib/bot-known-no-bot'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
+import { keepClickedRowWhole } from './reveal-bot-sidebar-row'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { SIDEBAR_BOTS_PANE_MIN_HEIGHT } from '../../../../shared/sidebar-people-groups-height'
 import type { BotAgent } from '../../../../shared/bot-types'
@@ -294,10 +295,11 @@ export function SidebarBotsSection({
               <div
                 ref={listRef}
                 data-bot-sidebar-list={BOTS_GROUP_KEY}
+                onClick={keepClickedRowWhole}
                 data-sidebar-motion="sidebar-rows"
                 className={cn(
                   'bot-sidebar-scrollbar relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [overflow-anchor:none]',
-                  (rows.length > 0 || hasRequests) && 'px-1 pb-1'
+                  (rows.length > 0 || hasRequests) && 'py-1 pl-1'
                 )}
               >
                 {/* Shares offered to this account sit first, where each agent will join the list. */}

@@ -21,9 +21,8 @@ function foldMark(frameRef: RefObject<HTMLElement | null>): { set: () => void; c
 }
 
 /**
- * Marks the shell while the list folds or opens on the same page, so the card's top edge and the tab strip's room for
- * the header move with it (main.css [data-sidebar-folding]). Set outside React, before the fold's first frame; a page
- * change moves the same edges without the motion.
+ * Marks the shell while the list folds or opens on the same page, so the tab strip's room for the header opens with it
+ * (main.css [data-sidebar-folding]). Set outside React, before the fold's first frame; a page change has no motion.
  */
 export function useSidebarFoldMotion(frameRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {

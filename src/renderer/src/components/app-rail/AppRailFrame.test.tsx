@@ -7,7 +7,7 @@ import { APP_RAIL_WIDTH } from './app-rail-layout'
 afterEach(cleanup)
 it('keeps navigation docked on pointer exit and keyboard focus', () => {
   render(
-    <AppRailFrame label="Navigation">
+    <AppRailFrame label="Navigation" divided>
       <button type="button">Chat</button>
     </AppRailFrame>
   )

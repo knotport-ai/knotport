@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useAppStore } from '@/store'
 import {
   BOTS_GROUP_KEY,
@@ -46,14 +47,30 @@ const READY_DEADLINE_MS = 500
 
 // One owner for "show a Bots or Groups row": the sidebar search (focuses the row's name) and Cmd+K (never moves focus).
 
+// The lists' own padding (py-1): a revealed row keeps it, so its rounded highlight is never cut.
+const LIST_INSET_PX = 4
+
 /** Scrolls only the bot list, never its overflow-hidden ancestors, so the sidebar shell can't shift. */
 function scrollListToRow(list: HTMLElement, row: HTMLElement): void {
   const listBox = list.getBoundingClientRect()
   const rowBox = row.getBoundingClientRect()
-  if (rowBox.top < listBox.top) {
-    list.scrollTop -= listBox.top - rowBox.top
-  } else if (rowBox.bottom > listBox.bottom) {
-    list.scrollTop += rowBox.bottom - listBox.bottom
+  const top = listBox.top + LIST_INSET_PX
+  const bottom = listBox.bottom - LIST_INSET_PX
+  if (rowBox.top < top) {
+    list.scrollTop -= top - rowBox.top
+  } else if (rowBox.bottom > bottom) {
+    list.scrollTop += rowBox.bottom - bottom
+  }
+}
+
+/** A list's click handler: a row clicked while part of it is scrolled out comes fully into view. */
+export function keepClickedRowWhole(event: React.MouseEvent<HTMLElement>): void {
+  const row =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>('[data-worktree-card-surface]')
+      : null
+  if (row && event.currentTarget.contains(row)) {
+    scrollListToRow(event.currentTarget, row)
   }
 }
 

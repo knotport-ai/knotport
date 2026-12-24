@@ -232,9 +232,9 @@ export function AppWorkspaceShell(props: {
   // With a titlebar above, the content column starts at the pane panel's top edge (main.css [data-shell-card-top]).
   const contentStartsAtCardTop = !layout.leftTitlebarChromeLayout.shouldMount
   const settingsActive = layout.activeView === 'settings'
-  // Window controls and the floating left header reach over the cards' top edge (main.css [data-shell-flush-top]).
-  const cardsMeetWindowTop =
-    hasCustomTitleBar || contentStartsAtCardTop || layout.leftTitlebarChromeLayout.isFloating
+  // Window controls reach over the cards' top edge (main.css [data-shell-flush-top]). Folding the list never changes it,
+  // so the cards keep their place.
+  const cardsMeetWindowTop = hasCustomTitleBar || contentStartsAtCardTop
 
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
@@ -301,8 +301,18 @@ export function AppWorkspaceShell(props: {
               data-shell-content-settings={settingsActive ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-              {layout.stackedSidebarOpen ? (
-                <div className="titlebar">{titlebarMainStrip}</div>
+              {layout.stackedLayoutActive ? (
+                <div className="titlebar">
+                  {/* Room for the floating header, outside the bar's drag area so its buttons stay clickable. */}
+                  <div
+                    data-collapsed-header-room=""
+                    className="shrink-0 self-stretch [-webkit-app-region:no-drag]"
+                    style={{
+                      width: layout.sidebarOpen ? 0 : 'var(--collapsed-sidebar-header-width)'
+                    }}
+                  />
+                  {titlebarMainStrip}
+                </div>
               ) : null}
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
