@@ -138,7 +138,7 @@ export function LinearIssueActivity({
                   </span>
                 </div>
                 <div className="rounded-lg border border-border/60 bg-card px-4 py-3">
-                  <CommentMarkdown content={comment.body} className="text-[14px] leading-7" />
+                  <CommentMarkdown content={comment.body} className="text-[13px] leading-7" />
                 </div>
               </div>
             </article>

@@ -58,9 +58,9 @@ const COMPACT_HEADING_COMPONENTS: Pick<Components, 'h1' | 'h2' | 'h3' | 'h4' | '
 }
 
 const DOCUMENT_HEADING_COMPONENTS: Pick<Components, 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'> = {
-  h1: documentHeading('h1', 'mb-2 mt-4 text-[18px] font-semibold leading-tight first:mt-0'),
-  h2: documentHeading('h2', 'mb-2 mt-4 text-[16px] font-semibold leading-tight first:mt-0'),
-  h3: documentHeading('h3', 'mb-2 mt-3 text-[15px] font-semibold leading-tight first:mt-0'),
+  h1: documentHeading('h1', 'mb-2 mt-4 text-[15px] font-semibold leading-tight first:mt-0'),
+  h2: documentHeading('h2', 'mb-2 mt-4 text-[14px] font-semibold leading-tight first:mt-0'),
+  h3: documentHeading('h3', 'mb-2 mt-3 text-[13px] font-semibold leading-tight first:mt-0'),
   h4: documentHeading('h4', 'mb-1 mt-3 font-semibold first:mt-0'),
   h5: documentHeading('h5', 'mb-1 mt-3 font-semibold first:mt-0'),
   h6: documentHeading('h6', 'mb-1 mt-3 font-semibold first:mt-0')
@@ -295,7 +295,10 @@ export function createDocumentCommentMarkdownComponents(
     img: ({ alt, src }) => <DocumentMarkdownImage alt={alt} src={src} onLinkClick={onLinkClick} />,
     // Contain document GFM tables even in wider dashboard dialogs.
     table: ({ node, children }) => (
-      <div className="my-3 max-w-full overflow-x-auto rounded-md bg-surface-raised shadow-surface-raised">
+      <div
+        data-markdown-table-frame=""
+        className="my-3 max-w-full overflow-x-auto rounded-md bg-surface-raised shadow-surface-raised"
+      >
         <table
           dir={markdownNodeDirection(node)}
           className="min-w-full border-collapse text-[13px] [&_td]:border-t [&_td]:border-chat-divider [&_td]:px-2 [&_td]:py-1.5 [&_th]:bg-surface-inner [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-start [&_th]:font-semibold"

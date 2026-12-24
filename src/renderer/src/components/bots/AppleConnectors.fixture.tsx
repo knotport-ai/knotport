@@ -8,7 +8,7 @@ import { useReadOnScreenAttention } from '@/attention/useReadOnScreenAttention'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { useFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/use-floating-workspace-panel'
 import { LinkRoutingPreferenceDialogProvider } from '@/components/link-actions/link-routing-preference-dialog'
-import { StatusBar } from '@/components/status-bar/StatusBar'
+import { AppStatusBar } from '@/app-shell/AppStatusBar'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import {
   botPanelPage,
@@ -37,7 +37,7 @@ function Workspace(): React.JSX.Element {
       <ConfirmationDialogProvider>
         <LinkRoutingPreferenceDialogProvider>
           <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
-          <StatusBar floatingTerminalOpen={floatingWorkspace.open} />
+          <AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />
         </LinkRoutingPreferenceDialogProvider>
       </ConfirmationDialogProvider>
     </div>

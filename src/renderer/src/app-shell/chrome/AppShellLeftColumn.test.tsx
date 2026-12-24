@@ -107,7 +107,7 @@ it('keeps the list instance when a legacy profile is applied with the header mou
     mounts = 0
     const container = start(state, true)
     act(() => setRail(false))
-    expect(container.querySelector('[data-app-left-column] [data-rail-width="40"]')).not.toBeNull()
+    expect(container.querySelector('[data-app-left-column] [data-rail-width="56"]')).not.toBeNull()
     expect(probeInColumn(container)).toBe(true)
     act(() => setRail(true))
     expect(mounts).toBe(1)

@@ -3,7 +3,8 @@ export const APP_ICON_OPTIONS = [
   { id: 'caramel', label: 'Caramel' },
   { id: 'coral', label: 'Coral' },
   { id: 'glacier', label: 'Glacier Blue' },
-  { id: 'milk', label: 'Milk White' }
+  { id: 'milk', label: 'Milk White' },
+  { id: 'quiet', label: 'Quiet' }
 ] as const
 
 export type AppIconId = (typeof APP_ICON_OPTIONS)[number]['id']

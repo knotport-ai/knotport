@@ -3,7 +3,7 @@
    moves. A white and ice-blue snowbank has settled inside the card's 9px bottom padding, under its
    controls: its underside is the card's own bottom contour, so it follows the 22px corners and never
    reaches past the card, and round each corner it thins away into the outline. Under the card lies
-   a strip: the context row (4px gap, 22px row) when the composer has one, then the dock's 16px
+   a strip: the context row (9px gap, 22px row) when the composer has one, then the dock's 21px
    bottom margin. Snow falls across that strip behind the row's labels, so the row stays crisp and
    clickable. The snowflake switch sits at the far left of the row, in its 12px inset beside the
    first item, styled like the row's own icons. Only the switch takes the pointer, and everything
@@ -23,14 +23,17 @@
   --holiday-glint-glow: rgba(92, 152, 240, 0.95);
   --holiday-switch-on: color-mix(in srgb, var(--chat-accent-ink) 82%, transparent);
   /* The strip under the card: just the dock's bottom margin, or the context row above it too. */
-  --holiday-strip: 16px;
+  --holiday-strip: 21px;
+  /* One clock for everything that moves. Loops of different lengths and offsets each wake the main thread on their
+     own; sharing one length and one start keeps it asleep between frames. */
+  --holiday-cycle: 7.2s;
 
   position: relative;
   height: 0;
   pointer-events: none;
 }
 .composer-holiday:has(+ [data-composer-footer]) {
-  --holiday-strip: 42px;
+  --holiday-strip: 52px;
 }
 .dark .composer-holiday {
   --holiday-snow: rgba(232, 240, 255, 0.78);
@@ -115,9 +118,18 @@
       transparent 56%
     );
     transform: translate3d(-60%, 0, 0);
-    animation: composer-bankShimmer 6.4s ease-in-out infinite;
+    animation: composer-bankShimmer var(--holiday-cycle) ease-in-out infinite;
   }
-  /* Ice glints twinkle just under the crest. */
+  /* Ice glints twinkle just under the crest, half of them at a time. */
+  .snowbank-glints {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: composer-bankGlint var(--holiday-cycle) ease-in-out infinite;
+  }
+  .snowbank-glints[data-glints='1'] {
+    animation-name: composer-bankGlintTurn;
+  }
   .snowbank-glint {
     position: absolute;
     width: 2px;
@@ -126,8 +138,6 @@
     border-radius: 999px;
     background: var(--holiday-glint);
     box-shadow: 0 0 4px var(--holiday-glint-glow);
-    opacity: 0;
-    animation: composer-bankGlint var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
   }
   .snowbank-glint::before,
   .snowbank-glint::after {
@@ -143,15 +153,13 @@
   .snowbank-glint::after {
     transform: rotate(90deg);
   }
-  /* Wind lifts a wisp of snow off each crest peak and carries it along the drift. */
+  /* Wind lifts a wisp of snow off each crest peak; it shows and fades with the glints beside it. */
   .snowbank-drift {
     position: absolute;
     width: 12px;
     height: 2px;
     border-radius: 999px;
     background: linear-gradient(to right, transparent, var(--holiday-glint) 65%, transparent);
-    opacity: 0;
-    animation: composer-bankDrift 3.6s ease-out var(--delay, 0s) infinite;
   }
 
   /* Faded in under the card and out at the gutters; the row mask (measured, see Snowfall) clears
@@ -175,20 +183,41 @@
     -webkit-mask-repeat: no-repeat;
     -webkit-mask-composite: source-in;
   }
+  /* A sheet stands one fall above the strip and moves down by one fall. Each flake also draws itself a fall lower,
+     so the end of the loop looks exactly like its start. The far sheet falls half as far in the same time. */
+  .snow-sheet {
+    --snow-fall-height: calc(var(--holiday-strip) + 8px);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--snow-fall-height) * -1);
+    height: var(--snow-fall-height);
+    animation: composer-snowFall var(--holiday-cycle) linear infinite;
+  }
+  .snow-sheet[data-snow-sheet='far'] {
+    animation-name: composer-snowFallFar;
+  }
   .flake {
     position: absolute;
-    top: -4px;
     border-radius: 999px;
     background: var(--holiday-snow);
-    box-shadow: 0 0 3px var(--holiday-snow-glow);
-    animation: composer-snowFall var(--dur, 7s) linear var(--delay, 0s) infinite;
+    box-shadow:
+      0 0 3px var(--holiday-snow-glow),
+      0 var(--snow-fall-height) 0 var(--holiday-snow),
+      0 var(--snow-fall-height) 3px var(--holiday-snow-glow);
+  }
+  [data-snow-sheet='far'] .flake {
+    box-shadow:
+      0 calc(var(--snow-fall-height) * 0.5) 0 var(--holiday-snow),
+      0 var(--snow-fall-height) 0 var(--holiday-snow),
+      0 calc(var(--snow-fall-height) * 1.5) 0 var(--holiday-snow);
   }
 
   /* Styled like the context row's server, folder and branch icons: muted, 12px, no chip. */
   .snowflake-toggle {
     position: absolute;
     left: -11px;
-    top: 4px;
+    top: 9px;
     width: 22px;
     height: 22px;
     z-index: 1;
@@ -221,10 +250,26 @@
     height: 12px;
   }
 }
+/* No strip under the card: the bank settles half as deep, clear of the lower tool row. */
+.composer-holiday[data-composer-holiday-low] :is(.snowbank-art, .snowbank-glow, .snowbank-sparkle) {
+  transform: translateY(4px);
+}
+[data-composer-holiday-tool][aria-pressed='true'] {
+  color: color-mix(in srgb, var(--chat-accent-ink) 82%, transparent);
+}
+.dark [data-composer-holiday-tool][aria-pressed='true'] {
+  color: color-mix(in srgb, var(--chat-accent-ink) 90%, transparent);
+}
 /* With no context row, the switch keeps to the dock's bottom margin at the same left inset. */
 .composer-holiday:not(:has(+ [data-composer-footer])) .snowflake-toggle {
   top: 0;
-  height: 16px;
+  height: 21px;
+}
+/* The snow holds still while a reply streams above it and while the window is behind others: it would cost those
+   frames, or be watched by nobody. */
+:is([data-native-chat-working='true'] .composer-holiday, [data-composer-holiday-still])
+  :is(.snow-sheet, .snowbank-shimmer, .snowbank-glints) {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .composer-holiday {
@@ -240,22 +285,19 @@
 }
 
 @keyframes composer-snowFall {
-  0% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--op, 0.7);
-  }
   50% {
-    transform: translate3d(var(--sway, 4px), calc(var(--holiday-strip) * 0.5 + 2px), 0);
-  }
-  88% {
-    opacity: var(--op, 0.7);
+    transform: translate3d(5px, calc((var(--holiday-strip) + 8px) * 0.5), 0);
   }
   100% {
-    transform: translate3d(calc(var(--sway, 4px) * -0.5), calc(var(--holiday-strip) + 4px), 0);
-    opacity: 0;
+    transform: translate3d(0, calc(var(--holiday-strip) + 8px), 0);
+  }
+}
+@keyframes composer-snowFallFar {
+  50% {
+    transform: translate3d(-4px, calc((var(--holiday-strip) + 8px) * 0.25), 0);
+  }
+  100% {
+    transform: translate3d(0, calc((var(--holiday-strip) + 8px) * 0.5), 0);
   }
 }
 @keyframes composer-bankShimmer {
@@ -269,25 +311,23 @@
 }
 @keyframes composer-bankGlint {
   0%,
+  50%,
   100% {
     opacity: 0;
-    transform: scale(0.3);
   }
-  50% {
+  25%,
+  75% {
     opacity: 1;
-    transform: scale(1);
   }
 }
-@keyframes composer-bankDrift {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0);
-  }
-  25% {
+@keyframes composer-bankGlintTurn {
+  0%,
+  50%,
+  100% {
     opacity: 0.9;
   }
-  100% {
+  25%,
+  75% {
     opacity: 0;
-    transform: translate3d(18px, -1px, 0);
   }
 }

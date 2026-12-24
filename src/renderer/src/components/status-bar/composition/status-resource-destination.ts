@@ -5,6 +5,8 @@ export type StatusResourceId = 'resources' | 'ports' | 'hosts'
 type StatusResourceSummary = {
   title: string
   count: string
+  /** The count alone, for the control center's row; left out while it is unknown. */
+  brief?: string
   note?: string
   warning?: string
 }
@@ -25,7 +27,7 @@ export function useStatusResourceDestination(
   const group = useContext(StatusResourceContext)
   const openRef = useRef(open)
   const closeReason = useRef<'escape' | 'outside' | null>(null)
-  const { title, count, note, warning } = summary ?? {}
+  const { title, count, brief, note, warning } = summary ?? {}
   useLayoutEffect(() => {
     openRef.current = open
   }, [open])
@@ -33,9 +35,9 @@ export function useStatusResourceDestination(
     if (!group || title === undefined || count === undefined) {
       return
     }
-    group.register(id, { title, count, note, warning, open: () => openRef.current() })
+    group.register(id, { title, count, brief, note, warning, open: () => openRef.current() })
     return () => group.register(id, null)
-  }, [group, id, title, count, note, warning])
+  }, [group, id, title, count, brief, note, warning])
 
   return {
     anchorRef: group?.anchorRef,

@@ -1,5 +1,5 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
-import { ResourceUsageStatusSegment } from '../ResourceUsageStatusSegment'
+import { ResourcesOpener } from './resources-fixture-opener'
 import type {
   ChatAgentMemory,
   MemorySnapshot,
@@ -301,9 +301,15 @@ async function openResourcePopover(
   frame: HTMLElement,
   width: number | null
 ): Promise<HTMLElement | null> {
-  frame.querySelector<HTMLButtonElement>('button[data-resource-manager-trigger]')?.click()
-  for (let i = 0; i < 20; i++) {
+  // The panel's code loads lazily, so its opener takes a moment to be ready.
+  let clicked = false
+  for (let i = 0; i < 200; i++) {
     await new Promise(requestAnimationFrame)
+    if (!clicked) {
+      const opener = frame.querySelector<HTMLButtonElement>('[data-resources-opener]:enabled')
+      opener?.click()
+      clicked = Boolean(opener)
+    }
     const popover = document.querySelector<HTMLElement>('[data-slot="popover-content"]')
     if (popover) {
       if (width !== null) {
@@ -337,7 +343,7 @@ function popoverScenario(
     },
     render: () => (
       <div className="flex h-[600px] items-end justify-end">
-        <ResourceUsageStatusSegment />
+        <ResourcesOpener />
       </div>
     ),
     interact:

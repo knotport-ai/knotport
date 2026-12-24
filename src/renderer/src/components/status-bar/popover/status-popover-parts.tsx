@@ -3,15 +3,18 @@ import { ChevronRight } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
 
-// One type scale for every status-bar popover: 12.5px rows, 11.5px secondary text, 11px controls.
+// One type scale for every status-bar popover: 12.5px rows, 11px secondary text, 11.5px quiet headers.
 export const STATUS_POPOVER_ROW_TEXT = 'text-[12.5px] leading-4'
-export const STATUS_POPOVER_META_TEXT = 'text-[11.5px] leading-4'
+export const STATUS_POPOVER_META_TEXT = 'text-2xs leading-[14px]'
 
 /** Title and subtitle of a two-line row (hosts, sessions). */
 export const STATUS_POPOVER_ROW_TITLE =
   'truncate text-[12.5px] leading-4 font-medium text-foreground'
 export const STATUS_POPOVER_ROW_SUBTITLE =
-  'flex min-w-0 items-center gap-1.5 text-[11.5px] leading-4 text-(--status-popover-secondary) whitespace-nowrap'
+  'flex min-w-0 items-center gap-1.5 text-2xs leading-[14px] text-(--status-popover-secondary) whitespace-nowrap'
+/** A bare 16px line icon in a 20px column, so every row's text starts on one line. */
+export const STATUS_POPOVER_ICON =
+  'flex w-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4! [&_svg]:stroke-[1.5]'
 export { STATUS_MENU_TWO_LINE_ROW as STATUS_POPOVER_TWO_LINE_ROW } from '@/components/ui/menu-item'
 
 /** Small text action at a row's end (Connect, Disconnect, Open). */
@@ -20,7 +23,7 @@ export const STATUS_POPOVER_INLINE_ACTION =
 
 /** Single-line action shared by status panels. */
 export const STATUS_POPOVER_ROW =
-  'flex h-8 min-w-0 items-center gap-2 rounded-[9px] px-2.5 text-[12.5px] leading-4 text-foreground'
+  'flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-[12.5px] leading-4 text-foreground'
 
 const BUTTON_ROW = cn(
   STATUS_POPOVER_ROW,
@@ -43,13 +46,13 @@ export function StatusPopoverHeader({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex h-9 shrink-0 items-center gap-2 px-2.5', className)}>
+    <div className={cn('flex h-7 shrink-0 items-center gap-2 px-2', className)}>
       {icon ? (
         <span className="flex shrink-0 text-muted-foreground [&_svg]:size-3">{icon}</span>
       ) : null}
       <span
         title={typeof title === 'string' ? title : undefined}
-        className={cn('min-w-0 truncate font-semibold text-foreground', STATUS_POPOVER_ROW_TEXT)}
+        className="min-w-0 truncate text-[11.5px] leading-4 font-semibold text-muted-foreground"
       >
         {title}
       </span>
@@ -93,8 +96,10 @@ export function StatusPopoverSectionLabel({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex min-h-9 items-center gap-2 px-2.5', className)}>
-      <span className="min-w-0 truncate text-[12.5px] font-semibold text-foreground">{label}</span>
+    <div className={cn('flex min-h-7 items-center gap-2 px-2', className)}>
+      <span className="min-w-0 truncate text-[11.5px] font-semibold text-muted-foreground">
+        {label}
+      </span>
       {action ? <span className="ms-auto shrink-0">{action}</span> : null}
     </div>
   )
@@ -139,7 +144,7 @@ function ActionRowContent({
             {icon}
           </span>
         ) : null}
-        <span className="truncate">{children}</span>
+        <span className="truncate text-xs font-medium">{children}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
         {trailing ? <span className={STATUS_POPOVER_META_TEXT}>{trailing}</span> : null}
@@ -202,65 +207,5 @@ export function StatusPopoverButtonAction({
         {children}
       </ActionRowContent>
     </button>
-  )
-}
-
-type SegmentOption<T extends string> = { value: T; label: string; tooltip?: string }
-
-const SEGMENT_TRACK = 'inline-flex items-center gap-px rounded-md bg-settings-control p-0.5'
-const SEGMENT_BUTTON =
-  'h-4 cursor-pointer rounded-[4px] px-1.5 text-2xs leading-4 font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-pressed:bg-settings-segment-active aria-pressed:text-foreground aria-pressed:shadow-xs'
-
-/**
- * Small two- or three-way switch for a popover header. Inside a DropdownMenu each segment is a menu
- * item: Radix menus swallow Tab, so plain buttons would be unreachable from the keyboard.
- */
-export function StatusPopoverSegmented<T extends string>({
-  value,
-  options,
-  onChange,
-  ariaLabel,
-  inMenu = false
-}: {
-  value: T
-  options: readonly SegmentOption<T>[]
-  onChange: (value: T) => void
-  ariaLabel: string
-  inMenu?: boolean
-}): React.JSX.Element {
-  return (
-    <div role="group" aria-label={ariaLabel} className={SEGMENT_TRACK}>
-      {options.map((option) =>
-        inMenu ? (
-          <DropdownMenuItem
-            key={option.value}
-            variant="status-segment"
-            role="menuitemradio"
-            aria-checked={option.value === value}
-            title={option.tooltip}
-            data-status-popover-segment={option.value}
-            onSelect={(event) => {
-              // Keep the popover open so the new layout shows right away.
-              event.preventDefault()
-              onChange(option.value)
-            }}
-          >
-            {option.label}
-          </DropdownMenuItem>
-        ) : (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={option.value === value}
-            title={option.tooltip}
-            data-status-popover-segment={option.value}
-            className={SEGMENT_BUTTON}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        )
-      )}
-    </div>
   )
 }

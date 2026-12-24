@@ -7,7 +7,11 @@ import { getDefaultSettings } from '../../../../../../shared/knotport-profiles/c
 import type { ComposerAutocomplete } from '../../../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import { useAppStore } from '@/store/index'
 import { installWebPreloadApi } from '@/web/web-preload-api'
-import { NativeChatComposerCard, NativeChatComposerColumn } from '../editor/NativeChatComposerCard'
+import {
+  COMPOSER_CARD_PADDING,
+  NativeChatComposerCard,
+  NativeChatComposerColumn
+} from '../editor/NativeChatComposerCard'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerFooter } from '../controls/NativeChatComposerFooter'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
@@ -17,6 +21,7 @@ import type {
   SessionOptionsSurface
 } from '../../../../../../shared/native-chat/input/native-chat-session-options'
 import { SNOWBANK_HEIGHT, SNOWBANK_RADIUS } from './composer-snowbank'
+import { ComposerHolidayTool } from './ComposerHolidayDecoration'
 import { snowfallMask } from './composer-snowfall-mask'
 
 // The holiday decorations live under the composer card: nothing holiday-related sits above the
@@ -56,12 +61,12 @@ function px(value: string | undefined): number {
 
 const DECORATIVE_LAYERS = ['.composer-snow', '.snow-fall']
 
-// Under the card: the context row (4px gap, 22px row) when the composer has one, then the dock's
-// 16px bottom margin (pb-4). The row insets its first item 12px (px-3), and the composer gutter
+// Under the card: the context row (9px gap, 22px row) when the composer has one, then the dock's
+// 21px bottom margin. The row insets its first item 12px (px-3), and the composer gutter
 // leaves 16px either side of the card.
-const CONTEXT_ROW_TOP = 4
+const CONTEXT_ROW_TOP = 9
 const CONTEXT_ROW_HEIGHT = 22
-const DOCK_BOTTOM_MARGIN = 16
+const DOCK_BOTTOM_MARGIN = 21
 const CONTEXT_ROW_INSET = 12
 const SIDE_GUTTER = 16
 
@@ -221,7 +226,7 @@ it('fits the snowbank exactly to the card: its bottom padding, its edges and its
     'utf8'
   )
   const cardRadius = Number(cardSource.match(/rounded-\[(\d+)px\]/)![1])
-  const cardBottomPadding = Number(cardSource.match(/pb-\[(\d+)px\]/)![1])
+  const cardBottomPadding = Number(COMPOSER_CARD_PADDING.match(/pb-\[(\d+)px\]/)![1])
   const box = declarations('.composer-snowbank')
   // Zero overhang: flush with the card's left, right and bottom edges, filling only its bottom
   // padding, which nothing but the snow occupies (every control sits above it).
@@ -342,9 +347,9 @@ it('keeps the composer the same with decorations on and off', async () => {
   // No inline height, padding or background sneaks onto the layer either.
   expect(holiday.style.cssText).toBe('')
   const on = shape(container)
-  // The dock keeps its usual spacing: the gutter's pt-2 above the card and pb-4 below.
+  // The dock keeps its usual spacing: the gutter's pt-2 above the card and pb-[21px] below.
   expect(on.gutter).toContain('pt-2')
-  expect(on.gutter).toContain('pb-4')
+  expect(on.gutter).toContain('pb-[21px]')
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn off holiday decorations' }))
   })
@@ -378,7 +383,7 @@ it('falls behind the context row across the whole strip under the card', () => {
 it('keeps falling snow from showing between the letters of the context row', () => {
   // The snow layer under the card, the row's label and icon, and the switch's icon, as measured.
   const boxes: Record<string, DOMRect> = {
-    snow: new DOMRect(84, 600, 768, 42),
+    snow: new DOMRect(84, 600, 768, 52),
     icon: new DOMRect(112, 609, 12, 12),
     label: new DOMRect(128, 611, 58, 8),
     toggle: new DOMRect(95, 609, 12, 12)
@@ -460,6 +465,27 @@ it('marks the context row so the strip can reach under it', () => {
   )
   const holiday = container.querySelector('[data-composer-holiday]')!
   expect(holiday.nextElementSibling?.matches('[data-composer-footer]')).toBe(true)
+})
+
+it('moves the switch into the tool row and drops the snowfall where no row sits under the card', () => {
+  const { container } = render(
+    <NativeChatComposerColumn contextRow={false}>
+      <NativeChatComposerCard contextRow={false}>
+        <ComposerHolidayTool />
+      </NativeChatComposerCard>
+    </NativeChatComposerColumn>
+  )
+  const holiday = container.querySelector('[data-composer-holiday]')!
+  expect(holiday.hasAttribute('data-composer-holiday-low')).toBe(true)
+  expect(holiday.querySelector('.composer-snowbank')).not.toBeNull()
+  expect(holiday.querySelector('.composer-snow, .snowflake-toggle')).toBeNull()
+  // One switch, and it still turns the decorations off.
+  const tool = screen.getByRole('button', { name: 'Turn off holiday decorations' })
+  expect(tool.closest('.native-chat-composer-card')).not.toBeNull()
+  fireEvent.click(tool)
+  expect(useAppStore.getState().settings?.holidayDecorations).toBe('off')
+  expect(container.querySelector('.composer-snowbank')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Turn on holiday decorations' })).toBe(tool)
 })
 
 it('opens a portaled `@` menu right on the composer, with no holiday headroom or roof edge', async () => {

@@ -64,7 +64,7 @@ function savedAvailability(profileId: string): boolean | undefined {
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the create handlers ignore the event.
 const EVENT = {} as IpcMainInvokeEvent
 
-describe('profiles created over IPC inherit the creator’s Workspace board', () => {
+describe('profiles created over IPC get no Workspace board', () => {
   beforeEach(() => {
     paths.userData = mkdtempSync(join(tmpdir(), 'knotport-profile-ipc-board-'))
   })
@@ -73,22 +73,8 @@ describe('profiles created over IPC inherit the creator’s Workspace board', ()
     rmSync(paths.userData, { recursive: true, force: true })
   })
 
-  it('keeps the board for profiles an existing person creates, locally or cloud-linked', async () => {
+  it('creates local and cloud-linked profiles without the removed board, whoever creates them', async () => {
     const handlers = register({ workspaceBoardAvailable: true })
-    handlers.get('knotportProfiles:createLocal')!(EVENT)
-    await handlers.get('knotportProfiles:createCloudLinked')!(EVENT, {})
-    expect(savedAvailability('created-local')).toBe(true)
-    expect(savedAvailability('created-cloud')).toBe(true)
-  })
-
-  it('keeps the board when the creator predates the stamp (fail-open)', () => {
-    const handlers = register({})
-    handlers.get('knotportProfiles:createLocal')!(EVENT)
-    expect(savedAvailability('created-local')).toBe(true)
-  })
-
-  it('leaves profiles a new person creates without the board', async () => {
-    const handlers = register({ workspaceBoardAvailable: false })
     handlers.get('knotportProfiles:createLocal')!(EVENT)
     await handlers.get('knotportProfiles:createCloudLinked')!(EVENT, {})
     expect(savedAvailability('created-local')).toBe(false)

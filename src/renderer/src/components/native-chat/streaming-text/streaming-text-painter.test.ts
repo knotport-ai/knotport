@@ -7,6 +7,7 @@ type FakeRange = { startContainer: Node; startOffset: number; endOffset: number 
 
 let registry: Map<string, Set<FakeRange>>
 let clock = 0
+let rules = ''
 let frames = new Map<number, (at: number) => void>()
 let nextFrame = 0
 
@@ -38,7 +39,10 @@ beforeEach(() => {
   vi.stubGlobal(
     'CSSStyleSheet',
     class {
-      replaceSync(): void {}
+      cssRules: CSSRule[] = []
+      replaceSync(css: string): void {
+        rules = css
+      }
     }
   )
   vi.spyOn(performance, 'now').mockImplementation(() => clock)
@@ -47,6 +51,10 @@ beforeEach(() => {
     return nextFrame
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+  // Nothing lays out here, so letters are measured where they are drawn.
+  vi.stubGlobal('ResizeObserver', undefined)
+  // Between frames the paced clock sleeps on a timer.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   Object.defineProperty(document, 'adoptedStyleSheets', {
     value: [],
     writable: true,
@@ -55,6 +63,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   document.body.replaceChildren()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -63,6 +72,7 @@ afterEach(() => {
 function runFrames(count: number): void {
   for (let index = 0; index < count; index++) {
     clock += 1000 / 60
+    vi.advanceTimersByTime(1000 / 60)
     const due = [...frames.values()]
     frames.clear()
     due.forEach((step) => step(clock))
@@ -157,4 +167,20 @@ it('lets go once it has ended and settled', async () => {
   root.innerHTML = '<p>Last words, edited</p>'
   await drawn()
   expect(softEdge()).toBe('')
+})
+
+it.each([
+  ['the playing text alone where highlights inherit', 'rgba(0, 0, 0, 0)', false],
+  ['every element in it where they do not', 'rgb(0, 0, 0)', true]
+])('styles %s', async (_, childColor, reachesDescendants) => {
+  const child = document.createElement('span')
+  child.style.color = childColor
+  vi.spyOn(globalThis, 'getComputedStyle').mockReturnValue(child.style)
+  const { attachStreamingText } = await import('./streaming-text-painter')
+  const root = document.createElement('p')
+  root.textContent = 'New words'
+  document.body.append(root)
+  attachStreamingText(root, { kind: 'soft-edge', playsFromStart: true })
+  expect(rules.includes('] ::highlight(')).toBe(reachesDescendants)
+  expect(document.body.children).toHaveLength(1)
 })

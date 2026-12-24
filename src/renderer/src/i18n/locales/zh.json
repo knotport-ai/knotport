@@ -466,7 +466,8 @@
         "coral": "珊瑚红",
         "glacier": "冰川蓝",
         "milk": "奶白",
-        "orange": "亮橙"
+        "orange": "亮橙",
+        "quiet": "静谧"
       },
       "uiZoom": {
         "zoomOut": "缩小",
@@ -1921,8 +1922,7 @@
         "slack": "仅用于搜索。机器人自己的 Slack 应用在其面板中设置。",
         "timneh": "本地个人记忆节点"
       },
-      "slackHistoryName": "Slack 历史记录（只读令牌）",
-      "signOut": {}
+      "slackHistoryName": "Slack 历史记录（只读令牌）"
     },
     "profileCard": {
       "aboutHeading": "简介",
@@ -5862,9 +5862,6 @@
             "runtime_workspace_window_closed": "工作区窗口已关闭"
           },
           "CaffeinateStatusSegment": {
-            "active": "生效中",
-            "inactive": "未生效",
-            "ariaLabel": "{{title}}，{{status}}",
             "onDescription": "始终防止电脑休眠",
             "autoDescription": "仅在代理工作时防止休眠",
             "offDescription": "使用系统休眠设置"
@@ -5878,7 +5875,6 @@
             "c1df0d67ec": "Gemini 使用情况",
             "c0909c686e": "Codex 使用情况",
             "3885eb74d8": "Claude 使用情况",
-            "c8857b40f7": "刷新使用数据",
             "75ded02687": "管理账户…",
             "ff0fbe9311": "当前",
             "38b5647724": "Codex 使用量运行时",
@@ -5910,7 +5906,6 @@
             "codexSignInSuccess": "已登录 Codex",
             "codexSignInError": "Codex 登录失败，请重试",
             "cursorUsageMenu": "Cursor 用量",
-            "hiddenUsageProviders": "另有：{{value0}}",
             "zcodeUsageMenu": "Z代码使用",
             "rateLimitResetsUnsupportedWsl_other": "可重置速率限制 {{count}} 次 · WSL 暂不支持",
             "rateLimitResetsAvailable_other": "可重置速率限制 {{count}} 次",
@@ -5928,15 +5923,8 @@
             "copilotUsageMenu": "Copilot 用量"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "连接账户",
-            "caa0f39811": "支持：",
-            "97957ad3a3": "连接 AI 提供商账户，即可实时查看使用量并在账户间快速切换",
-            "9a542f46c7": "从状态栏隐藏",
-            "84c3b15dca": "代理用量限制",
             "d663430cf9": "设置用量跟踪",
-            "remoteLabel": "{{host}} 上没有用量",
-            "remoteNoUsageYet": "暂无用量。请在该主机上登录。",
-            "remoteAccounts": "账户"
+            "remoteLabel": "{{host}} 上没有用量"
           },
           "UpdateStatusSegment": {
             "2201df6987": "更新失败 — 点击查看详情",
@@ -6145,14 +6133,6 @@
             "remaining": "剩余 {{value0}}%",
             "bare": "{{value0}}%"
           },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "用量显示现已精简",
-            "compactBody": "每个服务提供商显示一个主要指标，在用量菜单中选择“<detailed>详细</detailed>”即可查看更多限额"
-          },
-          "usageUnitLabel": {
-            "used": "已用",
-            "remaining": "剩余"
-          },
           "UsagePercentageDisplayChangeNotice": {
             "title": "用量现在显示已用百分比",
             "body": "更喜欢剩余额度？请在设置中更改",
@@ -6165,15 +6145,9 @@
             "title": "使用量",
             "openDetails": "查看使用详情",
             "notSignedIn": "未登录",
-            "usageDetails": "使用详情与历史",
             "loadingUsage": "正在加载使用量…",
             "usageUnavailable": "使用量不可用",
             "noUsageData": "无使用数据",
-            "detailed": "详细",
-            "compact": "精简",
-            "footerDetailAria": "使用情况页脚详情",
-            "detailedTooltip": "完整使用情况，包含条形图、标签和百分比",
-            "compactTooltip": "精简使用情况：每个提供方显示一项汇总",
             "notChecked": "未检查",
             "modelWeeklyLimit": "{{model}} 每周上限：{{usage}}"
           },
@@ -6336,9 +6310,7 @@
             "insufficientBalance": "余额不足，无法调用 API",
             "currencyBalance": "余额（{{currency}}）",
             "toppedUp": "充值余额 {{amount}}",
-            "granted": "赠金余额 {{amount}}",
-            "splitShort": "（充值 {{toppedUp}} · 赠金 {{granted}}）",
-            "insufficientShort": "余额不足"
+            "granted": "赠金余额 {{amount}}"
           }
         }
       },
@@ -7446,10 +7418,6 @@
           "4e8f5710d3": "无法重新启动 Knotport",
           "5161eef55d": "正在重启 Knotport…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "关闭工作区板",
-          "49f62c5665": "工作区板"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "隐藏默认分支",
           "ed1611b65b": "隐藏休眠项",
@@ -7518,37 +7486,6 @@
         "SshTargetRow": {
           "4677394048": "正在连接…",
           "75ad429b5d": "连接"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "已固定"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "关闭",
-          "e1a34450fc": "按状态组织工作区并打开工作区卡",
-          "c6a77ab0f4": "工作区板",
-          "selectedCount_other": "已选择 {{count}} 项"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "拖放到此处即可固定，无需更改状态",
-          "8fae2d0862": "已固定"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "添加状态",
-          "054cb50df7": "删除 {{value0}}",
-          "b45b350eb0": "向左手机 {{value0}}",
-          "moveStatusRight": "将 {{value0}} 向右移动",
-          "8ce44af9a8": "重命名 {{value0}}",
-          "395e541d5d": "状态",
-          "34f03eb0de": "看板设置",
-          "26cbc92150": "工作区板设置",
-          "87d24a0c2f": "同步看板和议题状态",
-          "4c2eaa78cc": "移动已关联的工作区时，如果存在匹配的工作流状态，将更新其 Linear 议题状态"
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "空",
-          "3611d1ae7f": "调整工作区板列的大小",
-          "2df01a03ff": "没有匹配项",
-          "newWorkspaceIn": "在 {{status}} 中新建工作区"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "将 {{value0}} 颜色设置为 {{value1}}",
@@ -8111,20 +8048,6 @@
           "6e7f8a9b0c": "删除主机...",
           "repair": "Re-pair…"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "任务状态同步失败",
-          "e02b0d92ff": "任务状态同步已跳过",
-          "c1d2e3f4a5": "无法读取 Linear 议题 {{value0}}",
-          "d2e3f4a5b6": "没有与 {{value0}} 匹配的 Linear 工作流状态",
-          "e3f4a5b6c7": "有多个 Linear 工作流状态与 {{value0}} 匹配",
-          "f4a5b6c7d8": "无法更新 Linear 议题 {{value0}}",
-          "a5b6c7d8e9": "无法同步 Linear 议题 {{value0}}",
-          "b6c7d8e9f0": "无法完成任务状态同步",
-          "f0a1b2c3d4": "已跳过 Linear 问题 {{value0}}：此工作区位于多个主机上",
-          "c7d8e9f0a1": "已更新 {{value0}} 个",
-          "d8e9f0a1b2": "已跳过 {{value0}} 个",
-          "e9f0a1b2c3": "失败 {{value0}} 个"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "无法设置父工作树",
           "current": "当前",
@@ -8257,12 +8180,7 @@
           "screenshotsHint": "最多附加 {{count}} 张截图，总计 {{maxSize}}"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "没有匹配的工作区",
-          "c0cd6bdf6c": "搜索工作区",
-          "3b7ea51793": "清除搜索",
-          "7f1c2e94a5": "搜索文本过长 — 看板未被筛选",
-          "9a4d0f6b21": "过长",
-          "workspacesMatch_other": "{{count}} 个工作区中有 {{matchCount}} 个匹配"
+          "3b7ea51793": "清除搜索"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "SSH 连接失败",
@@ -8434,9 +8352,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "{{name}} 工作区"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "状态 {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_other": "{{preview}}，另有 {{count}} 个"
@@ -10858,13 +10773,6 @@
             "c29089716e": "Kimi 使用情况",
             "96e32c1118": "MiniMax 使用情况",
             "aff6e6afdf": "IDE字体",
-            "statusBarUsageFormat": {
-              "title": "用量格式",
-              "description": "使用占位符自定义各提供商的用量在状态栏中的显示方式",
-              "format": "格式",
-              "template": "模板",
-              "placeholder": "占位符"
-            },
             "museUsageDescription": "在状态栏中显示 Muse 订阅配额",
             "muse": "muse",
             "meta": "meta",
@@ -14450,20 +14358,6 @@
           "codexSignInTimedOut": "Codex 登录等待超时，请重试",
           "codexSignInUnavailable": "Codex 登录暂时不可用，请一分钟后重试",
           "claudeSignInFailed": "Claude 登录失败，请重试"
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "重置",
-          "previewLabel": "预览",
-          "previewBuiltin": "留空以使用 Knotport 的内置格式",
-          "placeholder": {
-            "provider": "提供商名称",
-            "plan": "套餐（Codex）",
-            "windows": "时间窗口的已用或剩余百分比",
-            "reset": "距重置的时间，例如 3h 15m",
-            "resetAt": "重置时刻，例如 20:50",
-            "optional": "其中的占位符为空时省略该组",
-            "namedUsagePools": "命名用量池，例如 Antigravity 和 Cursor 套餐池"
-          }
         },
         "editorTypography": {
           "fontSizeUnit": "px",
@@ -33575,5 +33469,24 @@
     "sessions": "会话",
     "providersSummary": "已启用 {{enabled}} 个 · {{withData}} 个有数据 · {{sessions}}",
     "inferredPricing": "推算价格"
+  },
+  "controlCenter": {
+    "title": "控制中心",
+    "phone": "手机",
+    "phoneNotPaired": "未配对",
+    "noUpdates": "已是最新",
+    "usageDetails": "用量详情",
+    "manageAccounts": "管理账户",
+    "phonePaired": "手机已配对",
+    "keepAwake": "保持唤醒",
+    "portsAndHosts": "端口和主机",
+    "terminals_other": "{{count}} 个终端",
+    "error": "控制中心出现错误。",
+    "errorDescription": "重试即可重新加载。",
+    "updatesReady_other": "{{count}} 个更新就绪",
+    "cliUpdatesReady_other": "{{count}} 个 CLI 更新就绪"
+  },
+  "theme": {
+    "darkMode": "深色模式"
   }
 }

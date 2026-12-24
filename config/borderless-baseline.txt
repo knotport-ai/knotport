@@ -120,10 +120,6 @@ src/components/automations/authoring/AutomationSetupDecisionField.tsx border 39f
 src/components/automations/authoring/AutomationTimeField.tsx border 8398bd286ab2
 src/components/bots/BotAgentAvatar.tsx border 88c286e57441
 src/components/bots/BotAvatar.tsx border 214a80949b77
-src/components/bots/BotCollapsedPreview.tsx ring-2 cb1aa98fdfc0
-src/components/bots/BotCollapsedPreview.tsx ring-[1.5px] 5116e5811240
-src/components/bots/BotCollapsedPreview.tsx ring-[1.5px] 560b479efb2f
-src/components/bots/BotCollapsedPreview.tsx ring-[1.5px] 6c33bf43acfb
 src/components/bots/BotNameInlineEdit.tsx outline ea23c2ebf0a1
 src/components/bots/BotNameInlineEdit.tsx outline-1 ea23c2ebf0a1
 src/components/bots/BotNameInlineEdit.tsx ring-[3px] ea23c2ebf0a1
@@ -713,7 +709,6 @@ src/components/setup-guide/steps/ProfilePeopleStepPanel.tsx border 1a9ed2312445
 src/components/setup-guide/steps/ProfilePeopleStepPanel.tsx border 3befd053b77e
 src/components/setup-guide/steps/ProfilePeopleStepPanel.tsx border dd3500bf264a
 src/components/setup-guide/steps/UcpNetworkStepPanel.tsx border 1a9ed2312445
-src/components/sidebar/SidebarSectionDragOverlay.tsx ring-1 3977f32268a5
 src/components/sidebar/SidebarSectionHeader.tsx outline-1 0f46bc4a51f0
 src/components/sidebar/chrome/HelpMenuItems.tsx ring 16b974583155
 src/components/sidebar/chrome/help-menu-controller.tsx ring 16b974583155
@@ -747,12 +742,6 @@ src/components/sidebar/sidebar-feedback/SidebarFeedbackImageAttachments.tsx bord
 src/components/sidebar/workspace-actions/deletion/preserved-branch-toast.tsx border 4b062b7d7aa8
 src/components/sidebar/workspace-actions/parenting/WorktreeParentPickerRow.tsx border 376b5415ef9b
 src/components/sidebar/workspace-actions/parenting/WorktreeParentPickerRow.tsx border b0b8622771b0
-src/components/sidebar/workspace-board/drag/WorkspaceKanbanPinDropTarget.tsx border c631a093e97d
-src/components/sidebar/workspace-board/selection/WorkspaceKanbanAreaSelectionOverlay.tsx border 7aea2726138a
-src/components/sidebar/workspace-board/surface/WorkspaceKanbanCard.tsx ring-1 26da41705588
-src/components/sidebar/workspace-board/surface/WorkspaceKanbanSettingsMenu.tsx border c5e8a75207ca
-src/components/sidebar/workspace-board/viewport/WorkspaceKanbanStatusLane.tsx border 1d72b73a252e
-src/components/sidebar/workspace-board/viewport/WorkspaceKanbanStatusLane.tsx border f47bfe3434fb
 src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx border 30f9578780b3
 src/components/sidebar/workspace-card/host/WorktreeCardSshHostControl.tsx border 090184ea7882
 src/components/sidebar/workspace-card/host/WorktreeCardSshHostControl.tsx border 769e3a6a0de4

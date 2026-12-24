@@ -15,10 +15,7 @@ import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-group.test-fixture'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
-import {
-  BOTS_GROUP_KEY,
-  getLineageGroupKey
-} from '../../../../shared/sidebar-list/sections/group-keys'
+import { getLineageGroupKey } from '../../../../shared/sidebar-list/sections/group-keys'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { DefaultBotStartup } from './DefaultBotStartup'
 
@@ -92,7 +89,7 @@ beforeEach(() => {
     activeView: 'terminal',
     folderWorkspaces: homes,
     fetchFolderWorkspaces: vi.fn(async () => {}),
-    collapsedGroups: new Set([BOTS_GROUP_KEY, groupKey, 'other-fold']),
+    collapsedGroups: new Set([groupKey, 'other-fold']),
     unifiedTabsByWorktree: {
       [superagentKey]: [
         makeStructuredChatTab({ id: homeTabId, worktreeId: superagentKey, entityId: homeId }),

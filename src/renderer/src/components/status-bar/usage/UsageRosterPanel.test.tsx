@@ -36,16 +36,12 @@ it('does not mount account drill-ins while the owner cannot provide account acti
                 }
               ]}
               display="used"
-              statusBarUsageMode="verbose"
               actionsAvailable={available}
               isRefreshing={false}
-              onStatusBarUsageModeChange={() => {}}
               onRefresh={() => {}}
               onOpenProvider={() => {}}
               onSignIn={() => {}}
               canSignIn={() => false}
-              onManageAccounts={() => {}}
-              onUsageDetails={() => {}}
               renderRow={() => <button>Host account drill-in</button>}
             />
           </DropdownMenuContent>
@@ -70,7 +66,6 @@ it('shows installed Claude waiting for live statusLine with calm copy, clickable
     usageMetadata: { failureKind: 'usage-unavailable' as const, attemptedSources: [] }
   }
   const onOpenProvider = vi.fn()
-  const onUsageDetails = vi.fn()
 
   render(
     <TooltipProvider>
@@ -81,15 +76,11 @@ it('shows installed Claude waiting for live statusLine with calm copy, clickable
           <UsageRosterPanel
             providers={[waitingClaude]}
             display="used"
-            statusBarUsageMode="verbose"
             isRefreshing={false}
-            onStatusBarUsageModeChange={() => {}}
             onRefresh={() => {}}
             onOpenProvider={onOpenProvider}
             onSignIn={() => {}}
             canSignIn={() => true}
-            onManageAccounts={() => {}}
-            onUsageDetails={onUsageDetails}
           />
         </DropdownMenuContent>
       </DropdownMenu>
@@ -108,13 +99,6 @@ it('shows installed Claude waiting for live statusLine with calm copy, clickable
 
   fireEvent.click(screen.getByText('No Claude session has reported usage for this account yet.'))
   expect(onOpenProvider).toHaveBeenCalledWith('claude')
-
-  const footer = screen.getByText('Usage details & history').closest('[role=menuitem]')
-  expect(footer?.getAttribute('data-variant')).toBe('status-row')
-  expect(footer?.classList.contains('h-[52px]')).toBe(false)
-  expect(screen.queryByRole('separator')).toBeNull()
-  fireEvent.click(screen.getByText('Usage details & history'))
-  expect(onUsageDetails).toHaveBeenCalledTimes(1)
 })
 
 it('keeps an expired reading out of the meter and explains it in Claude details', () => {

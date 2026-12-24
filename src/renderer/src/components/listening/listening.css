@@ -64,7 +64,7 @@ button[data-hearing][data-state='open']::after {
 }
 
 /* Leave the latest row and Jump to latest clear of the docked controls. */
-:has(> [data-listening-layer]) {
+[data-native-chat-dock-transcript]:has(> [data-listening-layer]) {
   padding-block-end: 70px;
 }
 [data-listening-layer] {

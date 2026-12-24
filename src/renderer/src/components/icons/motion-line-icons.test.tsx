@@ -8,6 +8,7 @@ let container: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
+  vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   container = document.createElement('div')
   document.body.append(container)
@@ -19,14 +20,19 @@ afterEach(() => {
   container.remove()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 function render(element: React.ReactElement): void {
   act(() => root.render(element))
 }
 
+/** Long enough for the shared clock to ask for the frame an icon's first step is due in. */
+const ONE_STEP_MS = 50
+
 function hoverButton(): void {
   container.querySelector('button')?.dispatchEvent(new Event('pointerenter'))
+  vi.advanceTimersByTime(ONE_STEP_MS)
 }
 
 it('draws on the 24 px grid at the requested size and stays decorative', () => {

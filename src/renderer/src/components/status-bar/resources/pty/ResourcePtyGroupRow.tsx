@@ -35,7 +35,7 @@ export const ResourcePtyGroupRow = memo(function ResourcePtyGroupRow({
   return (
     <div
       data-resource-pty-group={group.key}
-      className="group/line flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 hover:bg-accent"
+      className="group/line flex h-8 items-center gap-1.5 rounded-lg px-2 hover:bg-accent"
     >
       <button
         type="button"

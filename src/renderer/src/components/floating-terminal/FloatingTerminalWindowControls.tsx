@@ -26,9 +26,6 @@ type FloatingTerminalWindowControlsProps = {
   onMinimize: () => void
 }
 
-const controlButtonClassName =
-  'border-border bg-secondary text-secondary-foreground shadow-xs hover:bg-accent hover:text-accent-foreground'
-
 export function FloatingTerminalWindowControls({
   maximized,
   onToggleMaximized,
@@ -89,9 +86,8 @@ export function FloatingTerminalWindowControls({
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon-xs"
-              className={controlButtonClassName}
               aria-label={t(
                 'auto.components.floating.terminal.FloatingTerminalWindowControls.648352c51f',
                 'Open {{value0}} in floating workspace',
@@ -115,9 +111,8 @@ export function FloatingTerminalWindowControls({
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon-xs"
-            className={controlButtonClassName}
             aria-label={
               maximized
                 ? t(
@@ -157,9 +152,8 @@ export function FloatingTerminalWindowControls({
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon-xs"
-            className={controlButtonClassName}
             aria-label={t(
               'auto.components.floating.terminal.FloatingTerminalWindowControls.1bbaa0302f',
               'Minimize floating workspace'

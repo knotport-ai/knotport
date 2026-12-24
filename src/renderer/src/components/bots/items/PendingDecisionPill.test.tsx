@@ -188,7 +188,7 @@ it('keeps the slot on the card next to an in-flow list, which hides it while ope
   const { container, findByRole } = render(<Chat popover={list} />)
   const pill = await findByRole('button', { name: '1 needs you Review' })
   const line = container.querySelector('[data-composer-float-line]')!
-  expect(line.nextElementSibling?.matches('[data-composer-popover-slot]')).toBe(true)
+  expect(line.nextElementSibling?.matches('[data-composer-popover-filled]')).toBe(true)
   expect(slotOf(container).contains(pill)).toBe(true)
   // The pill's line belongs to the card, not to the holiday decorations on its bottom edge.
   expect(line.closest('.composer-holiday')).toBeNull()
@@ -199,7 +199,7 @@ it('keeps the slot on the card next to an in-flow list, which hides it while ope
   )
   expect(css).toMatch(/\.composer-float-slot \{[^}]*padding-bottom: 10px;/)
   expect(css).toMatch(
-    /\.composer-float-slot:empty,\s*\.composer-float-slot\[data-composer-float-yield\],\s*\.composer-float-line:has\(\+ \[data-composer-popover-slot\] > \*\) \.composer-float-slot \{\s*display: none;/
+    /\.composer-float-slot:empty,\s*\.composer-float-slot\[data-composer-float-yield\],\s*\.composer-float-line:has\(\+ \[data-composer-popover-filled\]\) \.composer-float-slot \{\s*display: none;/
   )
 })
 

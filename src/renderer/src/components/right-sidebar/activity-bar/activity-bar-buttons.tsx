@@ -139,7 +139,7 @@ export function TopActivityOverflowMenu({
           data-activity-overflow-trigger=""
           data-holds-active-tab={holdsActiveTab ? '' : undefined}
           className={cn(
-            'relative flex h-[36px] w-8 shrink-0 items-center justify-center transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            'relative flex h-pill w-8 shrink-0 items-center justify-center transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
             holdsActiveTab ? 'text-foreground' : 'text-muted-foreground/60',
             RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME
           )}
@@ -156,6 +156,7 @@ export function TopActivityOverflowMenu({
             <div
               className={cn(
                 'absolute top-[8px] right-[4px] size-[7px] rounded-full ring-1 ring-[var(--activity-bar-surface,var(--app-canvas))]',
+                'top-[3px]',
                 ACTIVITY_BAR_STATUS_DOT_COLOR[hiddenItemStatus]
               )}
             />
@@ -233,21 +234,22 @@ export function ActivityBarButton({
         buttonProps?.onKeyDown?.(event)
         openKeyboardContextMenu(event)
       }}
+      // Only the fill fades, as on the rail: a fading text color restyles every shape of the icon on each frame.
       className={cn(
-        'relative flex items-center justify-center transition-colors',
+        'relative flex items-center justify-center transition-[background-color]',
         RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME,
         isPill
           ? cn(
-              'h-7 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring forced-colors:focus-visible:outline-solid! forced-colors:focus-visible:outline-2! forced-colors:focus-visible:outline-offset-1! forced-colors:focus-visible:outline-[Highlight]!',
-              showLabel ? 'min-w-0 shrink gap-1.5 px-2' : 'w-7 shrink-0',
+              'h-pill rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring forced-colors:focus-visible:outline-solid! forced-colors:focus-visible:outline-2! forced-colors:focus-visible:outline-offset-1! forced-colors:focus-visible:outline-[Highlight]!',
+              showLabel ? 'min-w-0 shrink gap-1.5 px-2.5' : 'w-7 shrink-0',
               active
-                ? 'bg-pill-active-bg text-tab-active-foreground forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]'
+                ? 'strip-tab-active bg-pill-active-bg text-tab-active-foreground forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]'
                 : 'bg-pill-bg text-tab-inactive-foreground hover:bg-pill-hover-bg hover:text-tab-active-foreground'
             )
           : cn(
               // The hit area keeps the strip's full size; the selected pill inside it matches a selected tab.
               'group shrink-0 focus-visible:outline-none',
-              isTop ? 'h-[36px] w-9' : 'w-10 h-10',
+              isTop ? 'h-pill w-[34px]' : 'w-10 h-10',
               active
                 ? 'text-tab-active-foreground'
                 : 'text-tab-inactive-foreground hover:text-tab-active-foreground'
@@ -286,8 +288,9 @@ export function ActivityBarButton({
         <span
           className={cn(
             'flex size-7 items-center justify-center rounded-md border border-transparent transition-colors group-focus-visible:ring-1 group-focus-visible:ring-ring forced-colors:group-focus-visible:outline-solid! forced-colors:group-focus-visible:outline-2! forced-colors:group-focus-visible:outline-offset-1! forced-colors:group-focus-visible:outline-[Highlight]!',
+            isTop && 'size-pill',
             active
-              ? 'bg-pill-active-bg forced-colors:border-[Highlight] forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]'
+              ? 'strip-tab-active bg-pill-active-bg forced-colors:border-[Highlight] forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]'
               : 'bg-pill-bg group-hover:bg-pill-hover-bg'
           )}
         >
@@ -300,11 +303,15 @@ export function ActivityBarButton({
           className={cn(
             'absolute rounded-full size-[7px] ring-1',
             // Ring the surface under the dot: the selected pill, else the strip.
-            active ? 'ring-pill-active-bg' : 'ring-[var(--activity-bar-surface,var(--app-canvas))]',
+            active
+              ? isTop
+                ? 'ring-(--tab-surface)'
+                : 'ring-pill-active-bg'
+              : 'ring-[var(--activity-bar-surface,var(--app-canvas))]',
             isPill
               ? 'top-0.5 right-0.5'
               : isTop
-                ? 'top-[8px] right-[5px]'
+                ? 'top-[3px] right-[4px]'
                 : 'top-[7px] right-[7px]',
             ACTIVITY_BAR_STATUS_DOT_COLOR[effectiveStatus]
           )}
@@ -317,7 +324,7 @@ export function ActivityBarButton({
           className={cn(
             'absolute flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-border bg-background px-0.5 text-3xs leading-none text-foreground tabular-nums',
             // Inside the pill's height and 2px gap, so the badge never depends on the strip's clip.
-            isPill ? '-right-0.5 top-0' : 'right-0.5 top-1.5'
+            isPill ? '-right-0.5 top-0' : isTop ? 'right-0.5 top-0' : 'right-0.5 top-1.5'
           )}
         >
           {item.count}
@@ -327,15 +334,26 @@ export function ActivityBarButton({
   )
 
   // A visible title names the tab; only icon-only tabs need a tooltip.
-  if (showLabel) {
-    return button
-  }
-  return (
+  const tab = showLabel ? (
+    button
+  ) : (
     <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent side={isTop ? 'bottom' : 'left'} sideOffset={6}>
         {activityItemTooltip(item)}
       </TooltipContent>
     </Tooltip>
+  )
+  if (!isTop) {
+    return tab
+  }
+  return (
+    <span
+      className={cn('flex h-full items-center', showLabel ? 'min-w-0 shrink' : 'shrink-0')}
+      data-tab-strip-slot={item.id}
+      data-active-tab-slot={active ? '' : undefined}
+    >
+      {tab}
+    </span>
   )
 }

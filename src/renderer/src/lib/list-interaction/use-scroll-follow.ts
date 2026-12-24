@@ -26,6 +26,23 @@ type ScrollFollowOptions = {
   alignOnCommit?: boolean
 }
 
+/** Reports a new size of the viewport, its content or the content's frame. Returns the way to stop. */
+function watchSizes(viewport: HTMLElement, content: Element | null, changed: () => void) {
+  if (typeof ResizeObserver === 'undefined') {
+    return () => {}
+  }
+  const observer = new ResizeObserver(changed)
+  observer.observe(viewport)
+  if (content && content !== viewport) {
+    observer.observe(content, { box: 'border-box' })
+    const frame = content.parentElement
+    if (frame && frame !== viewport) {
+      observer.observe(frame, { box: 'border-box' })
+    }
+  }
+  return () => observer.disconnect()
+}
+
 export function useScrollFollow(options: ScrollFollowOptions) {
   const localFollow = useRef(options.initiallyFollowing ?? true)
   const followingRef = options.followingRef ?? localFollow
@@ -34,6 +51,7 @@ export function useScrollFollow(options: ScrollFollowOptions) {
   const shown = useRef(false)
   const reported = useRef(true)
   const frame = useRef<number | null>(null)
+  const settling = useRef<number | null>(null)
   const pendingInput = useRef(false)
   const clearInput = useRef<() => void>(() => {})
   const binding = useRef<{
@@ -89,6 +107,27 @@ export function useScrollFollow(options: ScrollFollowOptions) {
         frame.current = null
         align()
       })
+    }
+  }, [align])
+
+  // A second look once the next frame is laid out and drawn. In the frame itself, before its layout, every read here
+  // would lay the page out an extra time; a real change of size is aligned by the observer before it paints anyway.
+  const settle = useCallback(() => {
+    if (settling.current === null) {
+      const channel = new MessageChannel()
+      settling.current = requestAnimationFrame(() => channel.port2.postMessage(null))
+      channel.port1.addEventListener(
+        'message',
+        () => {
+          channel.port1.close()
+          if (settling.current !== null) {
+            settling.current = null
+            align()
+          }
+        },
+        { once: true }
+      )
+      channel.port1.start()
     }
   }, [align])
 
@@ -166,29 +205,18 @@ export function useScrollFollow(options: ScrollFollowOptions) {
               (event) => committed.current.isProgrammaticScroll?.(event, viewport) ?? false
             )
         clearInput.current = input?.clear ?? (() => {})
-        const observer =
-          typeof ResizeObserver === 'undefined'
-            ? null
-            : new ResizeObserver(() => {
-                committed.current.onLayout?.()
-                // ResizeObserver runs before paint. Align now and reconcile any virtual row measurements.
-                align()
-                schedule()
-              })
-        observer?.observe(viewport)
-        if (content && content !== viewport) {
-          observer?.observe(content, { box: 'border-box' })
-          const frame = content.parentElement
-          if (frame && frame !== viewport) {
-            observer?.observe(frame, { box: 'border-box' })
-          }
-        }
+        const stopWatching = watchSizes(viewport, content, () => {
+          committed.current.onLayout?.()
+          // ResizeObserver runs before paint. Align now and reconcile any virtual row measurements.
+          align()
+          settle()
+        })
         binding.current = {
           viewport,
           content,
           disconnect: () => {
             input?.disconnect()
-            observer?.disconnect()
+            stopWatching()
           }
         }
       } else {
@@ -207,6 +235,10 @@ export function useScrollFollow(options: ScrollFollowOptions) {
       if (frame.current !== null) {
         cancelAnimationFrame(frame.current)
         frame.current = null
+      }
+      if (settling.current !== null) {
+        cancelAnimationFrame(settling.current)
+        settling.current = null
       }
     },
     []

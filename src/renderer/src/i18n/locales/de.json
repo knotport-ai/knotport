@@ -1139,7 +1139,8 @@
         "coral": "Korallenrot",
         "glacier": "Gletscherblau",
         "milk": "Milchweiß",
-        "orange": "Orange"
+        "orange": "Orange",
+        "quiet": "Ruhig"
       },
       "uiZoom": {
         "zoomOut": "Verkleinern",
@@ -6292,7 +6293,6 @@
             "c1df0d67ec": "Gemini-Nutzung",
             "c0909c686e": "Codex-Nutzung",
             "3885eb74d8": "Claude-Nutzung",
-            "c8857b40f7": "Nutzungsdaten aktualisieren",
             "75ded02687": "Konten verwalten…",
             "ff0fbe9311": "Aktiv",
             "38b5647724": "Codex-Nutzung: Laufzeitumgebung",
@@ -6323,7 +6323,6 @@
             "codexSignInSuccess": "Bei Codex angemeldet",
             "codexSignInError": "Anmeldung bei Codex fehlgeschlagen. Bitte erneut versuchen.",
             "cursorUsageMenu": "Cursor-Nutzung",
-            "hiddenUsageProviders": "Außerdem: {{value0}}",
             "zcodeUsageMenu": "ZCode-Nutzung",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} Ratenlimit-Zurücksetzung verfügbar · noch nicht in WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} Ratenlimit-Zurücksetzungen verfügbar · noch nicht in WSL",
@@ -6341,15 +6340,8 @@
             "antigravityUsageMenu": "Antigravity-Nutzung"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "Konto verbinden",
-            "caa0f39811": "Unterstützt:",
-            "97957ad3a3": "Konten bei KI-Anbietern verbinden, um deren Nutzung in Echtzeit anzuzeigen und einfach zwischen Konten zu wechseln.",
-            "9a542f46c7": "In der Statusleiste ausblenden",
-            "84c3b15dca": "Nutzungslimits der Agenten",
             "d663430cf9": "Nutzungserfassung konfigurieren",
-            "remoteLabel": "Keine Nutzung auf {{host}}",
-            "remoteNoUsageYet": "Noch keine Nutzung. Dort anmelden.",
-            "remoteAccounts": "Konten"
+            "remoteLabel": "Keine Nutzung auf {{host}}"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "Skills werden aktualisiert",
@@ -6587,15 +6579,9 @@
             "title": "Nutzung",
             "openDetails": "Nutzungsdetails öffnen",
             "notSignedIn": "nicht angemeldet",
-            "usageDetails": "Nutzungsdetails und Verlauf",
             "loadingUsage": "Nutzung wird geladen…",
             "usageUnavailable": "Nutzung nicht verfügbar",
             "noUsageData": "Keine Nutzungsdaten",
-            "detailed": "Detailliert",
-            "compact": "Kompakt",
-            "detailedTooltip": "Vollständige Nutzung mit Balken, Beschriftungen und Prozentwerten",
-            "compactTooltip": "Kompakte Nutzung: eine Zusammenfassung pro Anbieter",
-            "footerDetailAria": "Detailangabe in der Nutzungsfußzeile",
             "notChecked": "Nicht geprüft",
             "modelWeeklyLimit": "Wöchentliches {{model}}-Limit: {{usage}}"
           },
@@ -6630,13 +6616,6 @@
             }
           },
           "CaffeinateStatusSegment": {
-            "active": "Aktiv",
-            "inactive": "Inaktiv",
-            "ariaLabel": "{{title}}, {{status}}",
-            "tooltipOn": "Computer wach halten: Ein",
-            "tooltipAutoActive": "Computer wach halten: Aktiv",
-            "tooltipAutoIdle": "Computer wach halten: Inaktiv",
-            "tooltipOff": "Computer wach halten: Aus",
             "onDescription": "Immer wach bleiben",
             "autoDescription": "Bei Agentenaktivität wach bleiben",
             "offDescription": "Ruhemodus wie im System festgelegt"
@@ -6676,14 +6655,6 @@
             "labelCount_other": "{{count}} Agenten zum Fortsetzen",
             "checkLabelCount_one": "{{count}} Agent zu prüfen",
             "checkLabelCount_other": "{{count}} Agenten zu prüfen"
-          },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "Nutzungsanzeige ist jetzt kompakt",
-            "compactBody": "Eine Hauptkennzahl pro Anbieter. Im Menü „Nutzung“ <detailed>Detailliert</detailed> auswählen, um weitere Limits anzuzeigen."
-          },
-          "usageUnitLabel": {
-            "used": "Verbraucht",
-            "remaining": "Verbleibend"
           },
           "mergeSnapshotAndSessions": {
             "unattributed": "Nicht zugeordnet"
@@ -7948,10 +7919,6 @@
           "4e8f5710d3": "Knotport konnte nicht neu gestartet werden.",
           "5161eef55d": "Knotport wird neu gestartet…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "Arbeitsbereichsübersicht schließen",
-          "49f62c5665": "Arbeitsbereichsübersicht"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "Standard-Branch ausblenden",
           "ed1611b65b": "Ruhende Arbeitsbereiche ausblenden",
@@ -8028,38 +7995,6 @@
         "SshTargetRow": {
           "4677394048": "Verbindung wird hergestellt…",
           "75ad429b5d": "Verbinden"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "Angeheftet"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "Schließen",
-          "e1a34450fc": "Arbeitsbereiche nach Status organisieren und Arbeitsbereichskarten öffnen.",
-          "c6a77ab0f4": "Arbeitsbereichsübersicht",
-          "selectedCount_one": "{{count}} ausgewählt",
-          "selectedCount_other": "{{count}} ausgewählt"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "Zum Anheften hier ablegen, ohne den Status zu ändern.",
-          "8fae2d0862": "Angeheftet"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "Status hinzufügen",
-          "054cb50df7": "{{value0}} entfernen",
-          "b45b350eb0": "{{value0}} nach links verschieben",
-          "moveStatusRight": "{{value0}} nach rechts verschieben",
-          "8ce44af9a8": "{{value0}} umbenennen",
-          "395e541d5d": "Status",
-          "34f03eb0de": "Board-Einstellungen",
-          "26cbc92150": "Board-Einstellungen für Arbeitsbereiche",
-          "87d24a0c2f": "Board- und Issue-Status synchronisieren",
-          "4c2eaa78cc": "Beim Verschieben eines verknüpften Arbeitsbereichs wird der Status seines Linear-Issues aktualisiert, sofern ein passender Workflow-Status vorhanden ist."
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "Leer",
-          "3611d1ae7f": "Spaltenbreite des Arbeitsbereich-Boards ändern",
-          "2df01a03ff": "Keine Treffer",
-          "newWorkspaceIn": "Neuen Arbeitsbereich in {{status}} erstellen"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "Farbe für {{value0}} auf {{value1}} festlegen",
@@ -8568,20 +8503,6 @@
         "FolderWorkspaceComposerDialog": {
           "create": "Arbeitsbereich erstellen"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "Synchronisierung des Aufgabenstatus fehlgeschlagen",
-          "e02b0d92ff": "Synchronisierung des Aufgabenstatus übersprungen",
-          "c1d2e3f4a5": "Linear-Issue {{value0}} konnte nicht gelesen werden.",
-          "d2e3f4a5b6": "Kein passender Linear-Workflow-Status für {{value0}}.",
-          "e3f4a5b6c7": "Mehrere Linear-Workflow-Status stimmen mit {{value0}} überein.",
-          "f4a5b6c7d8": "Linear-Issue {{value0}} konnte nicht aktualisiert werden.",
-          "a5b6c7d8e9": "Linear-Issue {{value0}} konnte nicht synchronisiert werden.",
-          "b6c7d8e9f0": "Synchronisierung des Aufgabenstatus konnte nicht abgeschlossen werden.",
-          "f0a1b2c3d4": "Linear-Issue {{value0}} übersprungen: Dieser Arbeitsbereich befindet sich auf mehr als einem Host.",
-          "c7d8e9f0a1": "{{value0}} aktualisiert",
-          "d8e9f0a1b2": "{{value0}} übersprungen",
-          "e9f0a1b2c3": "{{value0}} fehlgeschlagen"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "Übergeordneter Worktree konnte nicht festgelegt werden",
           "current": "Aktuell",
@@ -8717,13 +8638,7 @@
           "removeImage": "{{fileName}} entfernen"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "Keine passenden Arbeitsbereiche",
-          "c0cd6bdf6c": "Arbeitsbereiche durchsuchen",
-          "3b7ea51793": "Suche leeren",
-          "7f1c2e94a5": "Suchtext ist zu lang — das Board ist ungefiltert",
-          "9a4d0f6b21": "Zu lang",
-          "workspacesMatch_one": "Passende Arbeitsbereiche: {{matchCount}} von {{count}}",
-          "workspacesMatch_other": "Passende Arbeitsbereiche: {{matchCount}} von {{count}}"
+          "3b7ea51793": "Suche leeren"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "SSH-Verbindung fehlgeschlagen",
@@ -8919,9 +8834,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "Arbeitsbereich {{name}}"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "Status {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_one": "{{preview}}, +{{count}} mehr",
@@ -11377,13 +11289,6 @@
             "museUsageDescription": "Muse-Abonnementkontingent in der Statusleiste anzeigen.",
             "muse": "muse",
             "meta": "meta",
-            "statusBarUsageFormat": {
-              "title": "Nutzungsformat",
-              "description": "Lege mit Platzhaltern fest, wie die Nutzung jedes Anbieters in der Statusleiste angezeigt wird.",
-              "format": "Format",
-              "template": "Vorlage",
-              "placeholder": "Platzhalter"
-            },
             "37e6b58b0e": "Zoom der Benutzeroberfläche",
             "931c53cd16": "Claude-Nutzung",
             "183e6b8ef9": "ZCode-Nutzung",
@@ -14946,20 +14851,6 @@
           "codexSignInTimedOut": "Die Codex-Anmeldung hat zu lange gedauert. Bitte versuche es erneut.",
           "codexSignInUnavailable": "Die Codex-Anmeldung ist vorübergehend nicht verfügbar. Bitte versuche es in einer Minute erneut.",
           "claudeSignInFailed": "Claude-Anmeldung fehlgeschlagen. Bitte versuche es erneut."
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "Zurücksetzen",
-          "previewLabel": "Vorschau",
-          "previewBuiltin": "Leer lassen, um Knotports integriertes Format zu verwenden.",
-          "placeholder": {
-            "provider": "Name des Anbieters",
-            "plan": "Tarif (Codex)",
-            "windows": "Prozentsatz des Fensters",
-            "reset": "Zeit bis zum Zurücksetzen, z. B. 3h 15m",
-            "resetAt": "Uhrzeit des Zurücksetzens, z. B. 20:50",
-            "optional": "entfällt, wenn ein Platzhalter darin leer ist",
-            "namedUsagePools": "benannte Nutzungspools, z. B. Antigravity- und Cursor-Tarifpools"
-          }
         },
         "RepositoryRemoveProjectSection": {
           "filesNoteVmRecipe": "VM-Rezepte bestimmen, ob ihre Umgebungen und Dateien gelöscht werden.",
@@ -31582,5 +31473,27 @@
       "save": "{{name}} speichern",
       "uploading": "Wird hochgeladen"
     }
+  },
+  "controlCenter": {
+    "title": "Kontrollzentrum",
+    "phone": "Telefon",
+    "phoneNotPaired": "Nicht gekoppelt",
+    "noUpdates": "Aktuell",
+    "usageDetails": "Nutzungsdetails",
+    "manageAccounts": "Konten verwalten",
+    "phonePaired": "Telefon gekoppelt",
+    "keepAwake": "Wach halten",
+    "portsAndHosts": "Ports und Hosts",
+    "terminals_one": "{{count}} Terminal",
+    "terminals_other": "{{count}} Terminals",
+    "error": "Im Kontrollzentrum ist ein Fehler aufgetreten.",
+    "errorDescription": "Erneut versuchen, um es neu zu laden.",
+    "updatesReady_one": "{{count}} Update bereit",
+    "updatesReady_other": "{{count}} Updates bereit",
+    "cliUpdatesReady_one": "{{count}} CLI-Update bereit",
+    "cliUpdatesReady_other": "{{count}} CLI-Updates bereit"
+  },
+  "theme": {
+    "darkMode": "Dunkelmodus"
   }
 }

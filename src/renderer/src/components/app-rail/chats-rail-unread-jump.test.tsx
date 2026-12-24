@@ -32,12 +32,7 @@ import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { emptyChatTopics, type ChatTopics } from '../../../../shared/bots/bot-chat-topics'
-import {
-  BOTS_GROUP_KEY,
-  GROUPS_GROUP_KEY,
-  PEOPLE_GROUP_KEY,
-  getLineageGroupKey
-} from '../../../../shared/sidebar-list/sections/group-keys'
+import { getLineageGroupKey } from '../../../../shared/sidebar-list/sections/group-keys'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { AppRail } from './AppRail'
 
@@ -57,7 +52,6 @@ vi.mock(
   })
 )
 
-const SECTIONS = [PEOPLE_GROUP_KEY, GROUPS_GROUP_KEY, BOTS_GROUP_KEY]
 const unread = (id: string, extra: Partial<BotChatTreeChat> = {}): BotChatTreeChat =>
   chat(id, id, 'side', {}, { unread: true, turnDone: { paneKey: id, at: 1 }, ...extra })
 
@@ -93,8 +87,9 @@ function renderChats({
   const foldKey = getLineageGroupKey(folderWorkspaceKey(id))
   useAppStore.setState({
     folderWorkspaces: [makeFolderWorkspace({ id, name: bot.name })],
-    collapsedGroups: new Set([...SECTIONS, foldKey]),
+    collapsedGroups: new Set([foldKey]),
     sidebarOpen: true,
+    sidebarPage: person || group ? 'bots' : 'groups',
     activeView: 'terminal'
   })
   const people = readySnapshot([data!.contact])
@@ -165,7 +160,7 @@ it('counts exactly the messages of the conversations it can open', async () => {
   expect(selectUnreadMessageTotal(useMessageCounts.getState())).toBe(6)
 })
 
-it('opens an unread person from a folded People section and scrolls to their row', async () => {
+it('opens an unread person on the People page and scrolls to their row', async () => {
   const { badge, press, personId } = renderChats({ person: 1 })
   await waitFor(() => expect(badge()).toBe('1'))
   act(() => useAppStore.setState({ sidebarOpen: false }))
@@ -174,25 +169,24 @@ it('opens an unread person from a folded People section and scrolls to their row
   expect(state.activeView).toBe('contact-chat')
   expect(state.activeContactChat).toMatchObject({ accountId: BENCH_ME_ID, personId })
   expect(state.sidebarOpen).toBe(true)
-  expect(folded(PEOPLE_GROUP_KEY)).toBe(false)
-  expect(folded(GROUPS_GROUP_KEY)).toBe(true)
+  expect(state.sidebarPage).toBe('people')
   await waitFor(() => expect(revealed('data-person-row', personId)).toBe(true), { timeout: 3000 })
 })
 
-it('opens an unread group from a folded Groups section and scrolls to its row', async () => {
+it('opens an unread group on the Groups page and scrolls to its row', async () => {
   const { badge, press, groupId } = renderChats({ group: 1 })
   await waitFor(() => expect(badge()).toBe('1'))
   press()
   const state = useAppStore.getState()
   expect(state.activeView).toBe('group-chat')
   expect(state.activeGroupChat).toMatchObject({ conversationId: groupId })
-  expect(folded(GROUPS_GROUP_KEY)).toBe(false)
+  expect(state.sidebarPage).toBe('groups')
   await waitFor(() => expect(revealed('data-unified-group-row', groupId)).toBe(true), {
     timeout: 3000
   })
 })
 
-it('opens an unread bot chat through its folded section, bot and topic group, and scrolls to its row', async () => {
+it('opens an unread bot chat on the Bots page, through its folded bot and topic group, and scrolls to its row', async () => {
   const { badge, press, bot, foldKey, container } = renderChats({
     chats: [unread('named')],
     topics: {
@@ -204,7 +198,7 @@ it('opens an unread bot chat through its folded section, bot and topic group, an
   })
   await waitFor(() => expect(badge()).toBe('1'))
   press()
-  expect(folded(BOTS_GROUP_KEY)).toBe(false)
+  expect(useAppStore.getState().sidebarPage).toBe('bots')
   expect(folded(foldKey)).toBe(false)
   expect(seen.session).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ id: bot.id }),
@@ -218,12 +212,12 @@ it('opens an unread bot chat through its folded section, bot and topic group, an
   })
 })
 
-it('keeps a bot whose only news is a chat reply listed and marked in the folded Bots header', async () => {
+it('keeps a bot whose only news is a chat reply listed when sleeping bots hide', async () => {
   const { badge, container } = renderChats({ chats: [unread('side')] })
   const { botSidebarView } = useAppStore.getState()
   act(() => useAppStore.setState({ botSidebarView: { ...botSidebarView, hideSleepingBots: true } }))
   await waitFor(() => expect(badge()).toBe('1'))
-  expect(container.querySelector('[aria-label*="1 bots, 0 need you, 1 unread"]')).toBeTruthy()
+  expect(container.querySelector('[data-bot-sidebar-entry]')).toBeTruthy()
 })
 
 it('opens the history an unread former Home sits in', async () => {

@@ -163,6 +163,29 @@ export function AppearancePane({
 
   return (
     <>
+      {appIconMatches ? (
+        <SettingsGroup>
+          <SearchableSetting
+            title={t('auto.components.settings.AppearancePane.907888cd09', 'App icon')}
+            description={t(
+              'auto.components.settings.AppearancePane.0cd9b8228f',
+              'Choose the icon for the Dock and window switcher.'
+            )}
+            keywords={getAppIconEntries().flatMap((entry) => [
+              entry.title,
+              entry.description ?? '',
+              ...(entry.keywords ?? [])
+            ])}
+            className="py-3"
+          >
+            <AppIconSelector
+              value={normalizeAppIconId(settings.appIcon)}
+              onChange={(appIcon) => updateSettings({ appIcon })}
+            />
+          </SearchableSetting>
+        </SettingsGroup>
+      ) : null}
+
       {interfaceMatches ? (
         <SettingsGroup title={interfaceTitle}>
           <AppearanceInterfaceSection
@@ -204,30 +227,6 @@ export function AppearancePane({
             workspaceCardLayoutEntry={workspaceCardLayoutEntry}
             forceVisiblePrimary={windowLabelMatches}
           />
-        </SettingsGroup>
-      ) : null}
-
-      {/* Keep the App Icon easter egg at the bottom instead of inside Interface advanced. */}
-      {appIconMatches ? (
-        <SettingsGroup>
-          <SearchableSetting
-            title={t('auto.components.settings.AppearancePane.907888cd09', 'App icon')}
-            description={t(
-              'auto.components.settings.AppearancePane.0cd9b8228f',
-              'Choose the icon for the Dock and window switcher.'
-            )}
-            keywords={getAppIconEntries().flatMap((entry) => [
-              entry.title,
-              entry.description ?? '',
-              ...(entry.keywords ?? [])
-            ])}
-            className="py-4"
-          >
-            <AppIconSelector
-              value={normalizeAppIconId(settings.appIcon)}
-              onChange={(appIcon) => updateSettings({ appIcon })}
-            />
-          </SearchableSetting>
         </SettingsGroup>
       ) : null}
     </>

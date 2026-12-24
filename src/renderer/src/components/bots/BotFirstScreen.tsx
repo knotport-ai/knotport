@@ -238,7 +238,7 @@ export function BotFirstScreen({
       <BotAvatar
         bot={bot}
         className={cn(
-          'size-20 rounded-2xl text-3xl',
+          'size-20 rounded-2xl text-[30px]',
           !failed && isVisible && 'animate-pulse motion-reduce:animate-none'
         )}
       />

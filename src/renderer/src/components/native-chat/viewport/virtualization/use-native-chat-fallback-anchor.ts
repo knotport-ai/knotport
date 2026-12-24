@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { Virtualizer } from '@tanstack/react-virtual'
 import { UNSEEN_SCROLL_PX } from './use-native-chat-scroll-margin'
 
@@ -57,6 +57,7 @@ function fallbackAnchorOffset(
   return item && !(item.start <= currentOffset && currentOffset < item.end) ? item.start : null
 }
 
+/** Returns how to record the rows' latest places when they moved without a render. */
 export function useNativeChatFallbackAnchor({
   itemKeys,
   scrollRef,
@@ -71,8 +72,20 @@ export function useNativeChatFallbackAnchor({
   isVisible: boolean
   isAlignPending: () => boolean
   endAlign: () => void
-}): void {
+}): () => void {
   const drawnRef = useRef<DrawnRows | null>(null)
+  const noteDrawn = useCallback(
+    (keys: readonly string[]) => {
+      drawnRef.current = {
+        keys,
+        rows: virtualizer
+          .getVirtualItems()
+          .map((item) => ({ key: String(item.key), start: item.start })),
+        offset: virtualizer.scrollOffset
+      }
+    },
+    [virtualizer]
+  )
   // Read after the virtualizer's render-time anchoring and before mounting rows compensate it.
   const renderOffset = virtualizer.scrollOffset
   useLayoutEffect(() => {
@@ -107,12 +120,11 @@ export function useNativeChatFallbackAnchor({
         virtualizer.scrollToOffset(target)
       }
     }
-    drawnRef.current = {
-      keys: itemKeys,
-      rows: virtualizer
-        .getVirtualItems()
-        .map((item) => ({ key: String(item.key), start: item.start })),
-      offset: virtualizer.scrollOffset
-    }
+    noteDrawn(itemKeys)
   })
+  return useCallback(() => {
+    if (drawnRef.current) {
+      noteDrawn(drawnRef.current.keys)
+    }
+  }, [noteDrawn])
 }

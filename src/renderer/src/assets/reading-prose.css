@@ -90,7 +90,7 @@
   margin-inline: auto;
 }
 
-.reading-prose .markdown-body[data-markdown-variant='document'] :has(> table) {
+.reading-prose .markdown-body[data-markdown-variant='document'] [data-markdown-table-frame] {
   border-radius: 0;
   background: none;
   box-shadow: none;

@@ -146,12 +146,7 @@ export function registerKnotportProfileActionHandlers(
         throw new Error('local_profile_disabled_by_managed_policy')
       }
       const result = createLocalKnotportProfile(args)
-      initializeNewKnotportProfileState(
-        result.profile.id,
-        store.getSettings().telemetry,
-        undefined,
-        store.getSettings()
-      )
+      initializeNewKnotportProfileState(result.profile.id, store.getSettings().telemetry)
       return result
     }
   )
@@ -254,13 +249,7 @@ export function registerKnotportProfileActionHandlers(
     ): Promise<CreateCloudLinkedKnotportProfileResult> =>
       knotportAccount.createCloudLinked(
         createCloudLinkedProfileArgsFromUnknown(rawArgs),
-        (profileId) =>
-          initializeNewKnotportProfileState(
-            profileId,
-            store.getSettings().telemetry,
-            undefined,
-            store.getSettings()
-          )
+        (profileId) => initializeNewKnotportProfileState(profileId, store.getSettings().telemetry)
       )
   )
 

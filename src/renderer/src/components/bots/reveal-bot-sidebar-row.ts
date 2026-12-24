@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useAppStore } from '@/store'
 import {
   BOTS_GROUP_KEY,
@@ -12,22 +13,29 @@ import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-hos
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { SidebarBotsRevealTarget } from '../../../../shared/sidebar-list/sidebar-reveal-target'
 import { wantedDepth } from './bots-sidebar-reveal-dom'
+import type { SidebarPage } from '../../../../shared/sidebar-list/sidebar-pages'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 type RevealableEntry = { kind: 'bot' | 'group'; paused: boolean; hostId: ExecutionHostId }
 
-/** The sidebar section that lists a row of this kind: the key it folds under, which also names its list. */
+/** The key that names the list with rows of this kind. */
 export function botSidebarSectionKey(kind: 'bot' | 'group'): string {
   return kind === 'group' ? GROUPS_GROUP_KEY : BOTS_GROUP_KEY
 }
 
+function botSidebarPage(kind: 'bot' | 'group'): SidebarPage {
+  return kind === 'group' ? 'groups' : 'bots'
+}
+
+/** Turns to the row's page and opens the rows it sits under. */
 export function unfoldBotsSidebarPath(
   kind: 'bot' | 'group',
   target: SidebarBotsRevealTarget,
   homeId: string | undefined
 ): void {
   const store = useAppStore.getState()
-  const keys = [botSidebarSectionKey(kind)]
+  store.setSidebarPage(botSidebarPage(kind))
+  const keys: string[] = []
   const depth = wantedDepth(target)
   if (depth > 1 && homeId) {
     keys.push(getLineageGroupKey(folderWorkspaceKey(homeId)))
@@ -46,14 +54,30 @@ const READY_DEADLINE_MS = 500
 
 // One owner for "show a Bots or Groups row": the sidebar search (focuses the row's name) and Cmd+K (never moves focus).
 
+// The lists' own padding (py-1): a revealed row keeps it, so its rounded highlight is never cut.
+const LIST_INSET_PX = 4
+
 /** Scrolls only the bot list, never its overflow-hidden ancestors, so the sidebar shell can't shift. */
 function scrollListToRow(list: HTMLElement, row: HTMLElement): void {
   const listBox = list.getBoundingClientRect()
   const rowBox = row.getBoundingClientRect()
-  if (rowBox.top < listBox.top) {
-    list.scrollTop -= listBox.top - rowBox.top
-  } else if (rowBox.bottom > listBox.bottom) {
-    list.scrollTop += rowBox.bottom - listBox.bottom
+  const top = listBox.top + LIST_INSET_PX
+  const bottom = listBox.bottom - LIST_INSET_PX
+  if (rowBox.top < top) {
+    list.scrollTop -= top - rowBox.top
+  } else if (rowBox.bottom > bottom) {
+    list.scrollTop += rowBox.bottom - bottom
+  }
+}
+
+/** A list's click handler: a row clicked while part of it is scrolled out comes fully into view. */
+export function keepClickedRowWhole(event: React.MouseEvent<HTMLElement>): void {
+  const row =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>('[data-worktree-card-surface]')
+      : null
+  if (row && event.currentTarget.contains(row)) {
+    scrollListToRow(event.currentTarget, row)
   }
 }
 
@@ -69,8 +93,8 @@ function findListedRow(
 }
 
 /**
- * Unfolds the row's section if folded, then scrolls the entry's row into the list's view.
- * Checks `isCurrent` before unfolding and before scrolling or focusing. Returns a cancel.
+ * Turns to the row's page, then scrolls the entry's row into the list's view.
+ * Checks `isCurrent` before turning and before scrolling or focusing. Returns a cancel.
  */
 export function revealBotSidebarRow({
   sidebarKey,
@@ -103,11 +127,7 @@ export function revealBotSidebarRow({
   if (!isCurrent()) {
     return cancel
   }
-  const store = useAppStore.getState()
-  const section = botSidebarSectionKey(kind)
-  if (store.collapsedGroups.has(section)) {
-    store.toggleCollapsedGroup(section)
-  }
+  useAppStore.getState().setSidebarPage(botSidebarPage(kind))
   let retries = defer ? 1 : 0
   let seekDeadline: number | null = null
   const step = (): void => {
@@ -142,22 +162,15 @@ export function revealBotSidebarRow({
   return cancel
 }
 
-// The sidebar's bot search hides the list while it shows results; a reveal then has nothing to show.
-let sidebarSearchHasQuery = false
-
-export function setBotSidebarSearchHasQuery(hasQuery: boolean): void {
-  sidebarSearchHasQuery = hasQuery
-}
-
 /**
- * Whether Cmd+K may reveal this entry: the sidebar shows its unfolded section, the entry is listed under
- * the current view options, and the sidebar's own search isn't showing results. When false, nothing changes.
+ * Whether Cmd+K may reveal this entry: the sidebar shows its page, and the entry is listed under the current
+ * view options. When false, nothing changes.
  */
 export function canRevealBotSidebarEntry(entry: RevealableEntry): boolean {
   const state = useAppStore.getState()
   return (
     state.sidebarOpen &&
-    !state.collapsedGroups.has(botSidebarSectionKey(entry.kind)) &&
+    state.sidebarPage === botSidebarPage(entry.kind) &&
     (state.sidebarBody ?? 'workspaces') !== 'agents' &&
     readBotsEnabled() &&
     !(entry.kind === 'bot' && entry.paused && state.botSidebarView.hidePausedBots) &&
@@ -166,8 +179,7 @@ export function canRevealBotSidebarEntry(entry: RevealableEntry): boolean {
       state.botSidebarView.hideSharedBots &&
       isSharedBotHost(entry.hostId)
     ) &&
-    botSidebarHostShown(entry.hostId, state.botsVisibleHostIds, isSharedBotHost) &&
-    !sidebarSearchHasQuery
+    botSidebarHostShown(entry.hostId, state.botsVisibleHostIds, isSharedBotHost)
   )
 }
 

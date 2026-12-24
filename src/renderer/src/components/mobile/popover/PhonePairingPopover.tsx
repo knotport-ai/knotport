@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { extractOwnGatewayHost } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import { useMobileGatewayStatus } from '../use-mobile-gateway-status'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { PhoneInstallAppView } from './PhoneInstallAppView'
 import { PhonePairDeviceTab } from './PhonePairDeviceTab'
 import { PhonePairedDevicesTab } from './PhonePairedDevicesTab'
@@ -65,7 +66,7 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
   const count = paired.devices.length
 
   return (
-    <div className="flex h-full flex-col p-3">
+    <div className="flex h-full flex-col p-1">
       <div className="flex h-6 shrink-0 items-center gap-2">
         <KnotportKnotMark className="size-4 text-popover-foreground" />
         <h2 id={titleId} className="text-[13px] font-semibold tracking-[-0.005em]">
@@ -152,17 +153,20 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
   )
 }
 
-/** The anchored Phone pairing popover, opened from the rail's Phone button beside live chat. */
-export function PhonePairingPopoverContent(): React.JSX.Element {
+/** The anchored Phone pairing popover: it takes the control center's place. */
+export function PhonePairingPopoverContent(
+  focusReturn: Pick<
+    React.ComponentProps<typeof PopoverContent>,
+    'onInteractOutside' | 'onCloseAutoFocus'
+  >
+): React.JSX.Element {
   const titleId = useId()
   return (
     <PopoverContent
       id={PHONE_PAIRING_POPOVER_ID}
-      side="right"
-      align="end"
-      sideOffset={8}
-      collisionPadding={8}
-      tone="rail-panel"
+      {...RAIL_POPOVER_PLACEMENT}
+      {...focusReturn}
+      tone="status"
       wheelScroll
       aria-labelledby={titleId}
       data-phone-pairing-popover=""

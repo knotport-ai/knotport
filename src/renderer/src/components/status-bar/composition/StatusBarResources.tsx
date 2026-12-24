@@ -1,8 +1,8 @@
-import { Activity, ChevronRight, MemoryStick, Plug, Server } from 'lucide-react'
+import { ChevronRight, MemoryStick, Plug, Server } from 'lucide-react'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from './status-bar-context-menu-policy'
 import {
@@ -11,6 +11,7 @@ import {
   type StatusResourceId
 } from './status-resource-destination'
 import { cn } from '@/lib/class-names'
+import { useAnchorFocusReturn } from '../popover/use-anchor-focus-return'
 import {
   StatusPopoverHeader,
   StatusPopoverSection,
@@ -41,37 +42,60 @@ const destinations = [
   { id: 'hosts', Icon: Server }
 ] as const
 
+export type StatusBarResourcesView = Readonly<{
+  /** The terminal count, such as "3 terminals"; null while the Resource Manager is hidden or the count unknown. */
+  terminals: string | null
+  warning: string
+  /** Null when Resource Manager, Ports and Remote Hosts are all hidden. */
+  open: (() => void) | null
+}>
+
+/**
+ * Resource Manager, Ports and Remote Hosts. `children` draws whatever opens them; every panel hangs from `anchorRef`.
+ * With more than one of them shown, a short chooser opens first.
+ */
 export function StatusBarResources({
   showResourceUsage,
   showPorts,
-  showSsh
+  showSsh,
+  anchorRef,
+  children
 }: {
   showResourceUsage: boolean
   showPorts: boolean
   showSsh: boolean
+  anchorRef: React.RefObject<HTMLButtonElement | null>
+  children: (resources: StatusBarResourcesView) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const label = t('statusBar.resources.label', 'Terminals, ports, and remote hosts')
   const warningId = useId()
-  const anchorRef = useRef<HTMLButtonElement>(null)
   const chooserRef = useRef<HTMLDivElement>(null)
   const destinationToOpen = useRef<StatusResourceId | null>(null)
   const destinationToFocus = useRef<StatusResourceId | null>(null)
   const [open, setOpen] = useState(false)
-  const [tooltipOpen, setTooltipOpen] = useState(false)
   const [registered, setRegistered] = useState<
     Partial<Record<StatusResourceId, StatusResourceDestination | null>>
   >({})
   const register = useCallback((id: StatusResourceId, value: StatusResourceDestination | null) => {
     setRegistered((current) => ({ ...current, [id]: value }))
   }, [])
-  const returnToChooser = useCallback((id: StatusResourceId) => {
-    destinationToFocus.current = id
-    setOpen(true)
-  }, [])
+  const focusReturn = useAnchorFocusReturn(anchorRef)
+  const hasChooser = Object.values(registered).filter(Boolean).length > 1
+  const returnToChooser = useCallback(
+    (id: StatusResourceId) => {
+      if (!hasChooser) {
+        anchorRef.current?.focus({ preventScroll: true })
+        return
+      }
+      destinationToFocus.current = id
+      setOpen(true)
+    },
+    [anchorRef, hasChooser]
+  )
   const group = useMemo(
     () => ({ anchorRef, register, returnToChooser }),
-    [register, returnToChooser]
+    [anchorRef, register, returnToChooser]
   )
   const rows = destinations.flatMap(({ id, Icon }) => {
     const row = registered[id]
@@ -85,145 +109,120 @@ export function StatusBarResources({
       destinationToOpen.current = null
       destinationToFocus.current = null
       setOpen(false)
-      setTooltipOpen(false)
     }
   }, [hasDestinations])
 
+  const show = (): void => {
+    if (hasChooser) {
+      setOpen(true)
+    } else {
+      rows[0]?.open()
+    }
+  }
+
   return (
     <StatusResourceContext value={group}>
-      <div className={hasDestinations ? 'relative inline-flex shrink-0' : 'contents'}>
+      {children({
+        terminals: registered.resources?.brief ?? null,
+        warning,
+        open: hasDestinations ? show : null
+      })}
+      {/* Remote Hosts hangs from its own box, so this one covers the control center's button. */}
+      <span className="pointer-events-none absolute inset-0">
         <Suspense fallback={null}>
           {showResourceUsage && <ResourceUsageStatusSegment />}
           {showPorts && <PortsStatusSegment />}
           {showSsh && <SshStatusSegment />}
         </Suspense>
-        {hasDestinations && (
-          <Popover
-            open={open}
-            onOpenChange={(next) => {
-              setOpen(next)
-              setTooltipOpen(false)
+      </span>
+      {hasDestinations && (
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverAnchor virtualRef={anchorRef} />
+          <PopoverContent
+            ref={chooserRef}
+            {...RAIL_POPOVER_PLACEMENT}
+            onInteractOutside={focusReturn.onInteractOutside}
+            {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
+            aria-label={label}
+            tone="status"
+            className="w-[304px] max-w-[calc(100vw-1rem)] whitespace-normal"
+            onOpenAutoFocus={(event) => {
+              const id = destinationToFocus.current
+              destinationToFocus.current = null
+              const row = id
+                ? chooserRef.current?.querySelector<HTMLButtonElement>(
+                    `[data-status-resource-destination="${id}"]`
+                  )
+                : null
+              if (row) {
+                event.preventDefault()
+                row.focus()
+              }
+            }}
+            onCloseAutoFocus={(event) => {
+              const id = destinationToOpen.current
+              destinationToOpen.current = null
+              const destination = id ? registered[id] : null
+              if (destination) {
+                // Hand off only after the chooser's focus scope closes.
+                event.preventDefault()
+                destination.open()
+              } else {
+                focusReturn.onCloseAutoFocus(event)
+              }
             }}
           >
-            <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
-              <TooltipTrigger asChild>
-                <PopoverTrigger asChild>
+            <div className="scrollbar-sleek max-h-[calc(var(--radix-popover-content-available-height)-1rem)] overflow-y-auto">
+              <StatusPopoverHeader title={t('resourceManager.resources', 'Resources')} />
+              <StatusPopoverSection>
+                {rows.map(({ id, Icon, title, count, note, warning: rowWarning }) => (
                   <button
-                    ref={anchorRef}
+                    key={id}
                     type="button"
-                    {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-                    aria-label={label}
-                    aria-describedby={warning ? warningId : undefined}
-                    data-resource-manager-trigger={registered.resources ? '' : undefined}
-                    className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent/70 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent/70"
-                  >
-                    <Activity aria-hidden="true" className="size-3" />
-                    {warning && (
-                      <span
-                        aria-hidden="true"
-                        data-status-resource-warning=""
-                        className="pointer-events-none absolute -end-0.5 -top-0.5 grid size-2.5 place-items-center rounded-full bg-status-warning-text text-[8px] leading-none font-bold text-background ring-1 ring-background"
-                      >
-                        !
-                      </span>
+                    data-status-resource-destination={id}
+                    className={cn(
+                      STATUS_POPOVER_TWO_LINE_ROW,
+                      'w-full min-w-0 cursor-pointer text-start outline-none hover:bg-accent focus-visible:bg-accent'
                     )}
-                  </button>
-                </PopoverTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={6}>
-                {label}
-              </TooltipContent>
-            </Tooltip>
-            {warning && (
-              <span id={warningId} className="sr-only">
-                {warning}
-              </span>
-            )}
-            <PopoverContent
-              ref={chooserRef}
-              side="top"
-              align="end"
-              sideOffset={8}
-              {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-              aria-label={label}
-              tone="status"
-              className="w-[304px] max-w-[calc(100vw-1rem)] whitespace-normal"
-              onOpenAutoFocus={(event) => {
-                const id = destinationToFocus.current
-                destinationToFocus.current = null
-                const row = id
-                  ? chooserRef.current?.querySelector<HTMLButtonElement>(
-                      `[data-status-resource-destination="${id}"]`
-                    )
-                  : null
-                if (row) {
-                  event.preventDefault()
-                  row.focus()
-                }
-              }}
-              onCloseAutoFocus={(event) => {
-                const id = destinationToOpen.current
-                destinationToOpen.current = null
-                const destination = id ? registered[id] : null
-                if (destination) {
-                  // Hand off only after the chooser's focus scope closes.
-                  event.preventDefault()
-                  destination.open()
-                }
-              }}
-            >
-              <div className="scrollbar-sleek max-h-[calc(var(--radix-popover-content-available-height)-1rem)] overflow-y-auto">
-                <StatusPopoverHeader title={t('resourceManager.resources', 'Resources')} />
-                <StatusPopoverSection>
-                  {rows.map(({ id, Icon, title, count, note, warning: rowWarning }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      data-status-resource-destination={id}
-                      className={cn(
-                        STATUS_POPOVER_TWO_LINE_ROW,
-                        'w-full min-w-0 cursor-pointer text-start outline-none hover:bg-accent focus-visible:bg-accent'
-                      )}
-                      aria-describedby={note || rowWarning ? `${warningId}-${id}` : undefined}
-                      onClick={() => {
-                        destinationToOpen.current = id
-                        setOpen(false)
-                      }}
-                    >
-                      <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className={STATUS_POPOVER_ROW_TITLE}>{title}</span>
-                        <span className={STATUS_POPOVER_ROW_SUBTITLE}>
-                          <span className="truncate" title={count}>
-                            {count}
-                          </span>
+                    aria-describedby={note || rowWarning ? `${warningId}-${id}` : undefined}
+                    onClick={() => {
+                      destinationToOpen.current = id
+                      setOpen(false)
+                    }}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className={STATUS_POPOVER_ROW_TITLE}>{title}</span>
+                      <span className={STATUS_POPOVER_ROW_SUBTITLE}>
+                        <span className="truncate" title={count}>
+                          {count}
                         </span>
                       </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 text-muted-foreground"
-                      />
-                    </button>
-                  ))}
-                </StatusPopoverSection>
-                {rows.map(({ id, title, note, warning: rowWarning }) =>
-                  note || rowWarning ? (
-                    <p
-                      key={id}
-                      id={`${warningId}-${id}`}
-                      className="mt-2 px-2.5 text-[11.5px] leading-4 text-muted-foreground"
-                    >
-                      <span className="font-medium">{title}</span> · {note}
-                      {note && rowWarning && ' · '}
-                      {rowWarning && <span className="text-status-warning-text">{rowWarning}</span>}
-                    </p>
-                  ) : null
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
-        )}
-      </div>
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                  </button>
+                ))}
+              </StatusPopoverSection>
+              {rows.map(({ id, title, note, warning: rowWarning }) =>
+                note || rowWarning ? (
+                  <p
+                    key={id}
+                    id={`${warningId}-${id}`}
+                    className="mt-2 px-2 text-[11.5px] leading-4 text-muted-foreground"
+                  >
+                    <span className="font-medium">{title}</span> · {note}
+                    {note && rowWarning && ' · '}
+                    {rowWarning && <span className="text-status-warning-text">{rowWarning}</span>}
+                  </p>
+                ) : null
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
     </StatusResourceContext>
   )
 }

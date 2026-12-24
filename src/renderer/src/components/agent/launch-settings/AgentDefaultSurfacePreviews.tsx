@@ -49,22 +49,36 @@ function MiniWindow({
         className
       )}
     >
-      <div className="flex h-7 shrink-0 items-center gap-tab-strip-gap border-b border-strip-border bg-tab-bar pl-tab-strip-inset pr-tab-strip-gap">
-        <span
-          className={cn(
-            'relative flex h-[calc(var(--pill-height)_-_4px)] max-w-[150px] min-w-0 shrink-0 items-center px-2 text-[10.5px]',
-            getTabRootStateClasses(true)
-          )}
+      <div
+        data-tab-strip-band="card"
+        className="flex h-(--tab-strip-height) shrink-0 [--tab-strip-height:32px]"
+      >
+        <div
+          data-tab-strip-row=""
+          className="flex min-w-0 flex-1 items-center gap-tab-strip-shoulder pl-tab-strip-inset"
         >
-          <span className="mr-1.5 flex shrink-0">
-            <AgentIcon agent="claude" size={12} />
+          <span
+            data-tab-strip-slot=""
+            data-active-tab-slot=""
+            className="flex h-full min-w-0 items-center"
+          >
+            <span
+              className={cn(
+                'relative flex h-[calc(var(--pill-height)_-_4px)] max-w-[150px] min-w-0 shrink-0 items-center px-2 text-[10.5px]',
+                getTabRootStateClasses(true)
+              )}
+            >
+              <span className="mr-1.5 flex shrink-0">
+                <AgentIcon agent="claude" size={12} />
+              </span>
+              <span className="mr-1.5 min-w-0 truncate">{title}</span>
+              <X className="size-2.5 shrink-0 text-muted-foreground" />
+            </span>
           </span>
-          <span className="mr-1.5 min-w-0 truncate">{title}</span>
-          <X className="size-2.5 shrink-0 text-muted-foreground" />
-        </span>
-        <span className="flex size-5 items-center justify-center self-center text-muted-foreground">
-          <Plus className="size-3" />
-        </span>
+          <span className="flex size-5 items-center justify-center self-center text-muted-foreground">
+            <Plus className="size-3" />
+          </span>
+        </div>
       </div>
       {children}
     </div>

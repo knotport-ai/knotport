@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Server } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -232,9 +233,7 @@ export function SshStatusSegment(): React.JSX.Element | null {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         aria-label={title}
-        side="top"
-        align="end"
-        sideOffset={8}
+        {...RAIL_POPOVER_PLACEMENT}
         variant="picker"
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         onOpenAutoFocus={destination.onOpenAutoFocus}

@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import type React from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideProps } from 'lucide-react'
 import type { KubaiIconComponent } from 'kubai-icons-react/line'
 import KubaiActivity from 'kubai-icons-react/line/icons/activity'
 import KubaiAtSign from 'kubai-icons-react/line/icons/at-sign'
@@ -11,6 +11,8 @@ import KubaiBug from 'kubai-icons-react/line/icons/bug'
 import KubaiCalendarClock from 'kubai-icons-react/line/icons/calendar-clock'
 import KubaiChartBar from 'kubai-icons-react/line/icons/chart-bar'
 import KubaiCircleArrowUp from 'kubai-icons-react/line/icons/circle-arrow-up'
+import KubaiCircleCheck from 'kubai-icons-react/line/icons/circle-check'
+import KubaiCircleEllipsis from 'kubai-icons-react/line/icons/circle-ellipsis'
 import KubaiColumns2 from 'kubai-icons-react/line/icons/columns-2'
 import KubaiCopy from 'kubai-icons-react/line/icons/copy'
 import KubaiCrosshair from 'kubai-icons-react/line/icons/crosshair'
@@ -68,10 +70,28 @@ import KubaiUserRound from 'kubai-icons-react/line/icons/user-round'
 import KubaiUsers from 'kubai-icons-react/line/icons/users'
 import KubaiWorkflow from 'kubai-icons-react/line/icons/workflow'
 import KubaiWrench from 'kubai-icons-react/line/icons/wrench'
+import { setFrameClock } from 'kubai-icons/runtime'
+import { nextPacedFrame, pacedFrames } from '@/lib/window-activity/paced-frames'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+
+const STEPS_PER_SECOND = 60
+
+// Every icon in motion steps in the same frame. Each used to run a loop of its own at the display's full rate, and
+// crossing a row of buttons leaves several of them running.
+setFrameClock({
+  request: (step) => pacedFrames.request(step, nextPacedFrame(performance.now(), STEPS_PER_SECOND)),
+  cancel: (id) => pacedFrames.cancel(id)
+})
 
 /** Menu rows thin their icons with CSS on the <svg>, which can't reach Kubai's paths; pass this inside a menu item. */
 export const MENU_ICON_STROKE_WIDTH = 1.5
+
+/** Plain strokes, or the same strokes over a light fill of the text colour, for a selected control. */
+export type LineIconVariant = 'outline' | 'solid-tint'
+
+type MotionLineIconComponent = React.ForwardRefExoticComponent<
+  Omit<LucideProps, 'ref'> & { variant?: LineIconVariant } & React.RefAttributes<SVGSVGElement>
+>
 
 /**
  * Kubai's line style on lucide's 24 px grid, with lucide's props. The motion plays once when the surrounding button,
@@ -81,7 +101,7 @@ export const MENU_ICON_STROKE_WIDTH = 1.5
 function lineIcon(
   Icon: KubaiIconComponent,
   trigger: React.ComponentProps<KubaiIconComponent>['trigger'] = 'auto'
-): LucideIcon {
+): MotionLineIconComponent {
   return forwardRef(function MotionLineIcon(
     { absoluteStrokeWidth: _absoluteStrokeWidth, strokeWidth = 2, ...props },
     ref
@@ -108,6 +128,8 @@ export const Bug = lineIcon(KubaiBug)
 export const CalendarClock = lineIcon(KubaiCalendarClock)
 export const ChartBar = lineIcon(KubaiChartBar)
 export const CircleArrowUp = lineIcon(KubaiCircleArrowUp)
+export const CircleCheck = lineIcon(KubaiCircleCheck)
+export const CircleEllipsis = lineIcon(KubaiCircleEllipsis)
 export const Columns2 = lineIcon(KubaiColumns2)
 export const Copy = lineIcon(KubaiCopy)
 export const Crosshair = lineIcon(KubaiCrosshair)

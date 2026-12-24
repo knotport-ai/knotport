@@ -197,6 +197,16 @@ function withFloatingSurfaces(tokens: Record<string, string>): Record<string, st
     : tokens
 }
 
+/** An app theme colors the shell itself: no built-in corner wash, its own muted text on the frame, and
+ *  a right sidebar in its --sidebar, which its text was checked against. */
+function plainShellTokens(): Record<string, string> {
+  return {
+    '--shell-wash': 'none',
+    '--shell-muted-foreground': 'var(--muted-foreground)',
+    '--shell-panel': 'var(--sidebar)'
+  }
+}
+
 const MAX_WARNED_TOKENS = 8
 let lastUnpaintableWarning = ''
 
@@ -239,6 +249,7 @@ function paintPluginTokens(
     '--app-canvas': 'var(--tab-bar, var(--card))',
     // Why: the theme contrast check judges tab text over --card, so the pill keeps mixing into it, not the frame.
     '--tab-active-base': 'var(--tab-bar, var(--card))',
+    ...plainShellTokens(),
     ...withFloatingSurfaces(safe),
     // Keep a custom theme's validated card and foreground paired on raised surfaces.
     ...(safe['--card']

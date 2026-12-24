@@ -123,7 +123,7 @@ export function ConversationDescription({
           <span aria-hidden="true" className="ml-auto size-7 shrink-0" />
         ) : null}
       </div>
-      <div className="px-4 py-4 text-[14px] leading-relaxed text-foreground">
+      <div className="px-4 py-4 text-[13px] leading-relaxed text-foreground">
         {loading && !detailsLoaded ? (
           <DescriptionBodyLoading />
         ) : bodyEditing ? (
@@ -167,7 +167,7 @@ export function ConversationDescription({
             bodyImageUrls={bodyImageUrls}
             variant="document"
             githubRepo={markdownGitHubRepo}
-            className="min-w-0 max-w-full overflow-hidden break-words text-[14px] leading-relaxed [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full"
+            className="min-w-0 max-w-full overflow-hidden break-words text-[13px] leading-relaxed [&_a]:break-all [&_code]:break-words [&_pre]:max-w-full"
           />
         ) : (
           <span className="italic text-muted-foreground">

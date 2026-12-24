@@ -10,6 +10,8 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { isContactPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { personStarKey } from '@/components/sidebar/pages/sidebar-star-keys'
+import { StarMenuItem } from '@/components/sidebar/pages/StarMenuItem'
 import type { ContactView, PersonId } from './people-view-model'
 import type { People } from './use-people'
 
@@ -74,6 +76,7 @@ export function PersonRowMenu({
           {t('people.card.contactDetails', 'Contact details…')}
         </ContextMenuItem>
       ) : null}
+      <StarMenuItem star={personStarKey(contact.id)} />
       <ContextMenuItem onSelect={() => togglePinnedContact(contact.id)}>
         {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
         {pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')}

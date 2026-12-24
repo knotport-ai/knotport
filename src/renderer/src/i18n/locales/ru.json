@@ -1273,7 +1273,8 @@
         "coral": "Коралловый",
         "glacier": "Ледниковый голубой",
         "milk": "Молочно-белый",
-        "orange": "Оранжевый"
+        "orange": "Оранжевый",
+        "quiet": "Спокойный"
       },
       "uiZoom": {
         "zoomOut": "Уменьшить",
@@ -6810,7 +6811,6 @@
             "c1df0d67ec": "Использование Gemini",
             "c0909c686e": "Использование Codex",
             "3885eb74d8": "Использование Claude",
-            "c8857b40f7": "Обновить данные использования",
             "75ded02687": "Управление учётными записями…",
             "ff0fbe9311": "Активен",
             "38b5647724": "Среда выполнения для учёта использования Codex",
@@ -6844,7 +6844,6 @@
             "codexSignInSuccess": "Вход в Codex выполнен",
             "codexSignInError": "Не удалось войти в Codex. Повторите попытку.",
             "cursorUsageMenu": "Использование Cursor",
-            "hiddenUsageProviders": "Также: {{value0}}",
             "zcodeUsageMenu": "Использование ZCode",
             "rateLimitResetsUnsupportedWsl_one": "Доступен {{count}} сброс лимита · в WSL пока не поддерживается",
             "rateLimitResetsUnsupportedWsl_other": "Доступно {{count}} сброса лимита · в WSL пока не поддерживается",
@@ -6867,15 +6866,8 @@
             "deepseekUsageMenu": "Баланс DeepSeek"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "Подключить учётную запись",
-            "caa0f39811": "Поддерживаются:",
-            "97957ad3a3": "Подключите учётные записи ИИ-провайдеров, чтобы видеть данные об использовании в реальном времени и легко переключаться между учётными записями.",
-            "9a542f46c7": "Скрыть из строки состояния",
-            "84c3b15dca": "Лимиты использования агентов",
             "d663430cf9": "Настроить учёт использования",
-            "remoteLabel": "Нет данных об использовании на {{host}}",
-            "remoteNoUsageYet": "Использования пока нет. Войдите там.",
-            "remoteAccounts": "Аккаунты"
+            "remoteLabel": "Нет данных об использовании на {{host}}"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "Обновление навыков",
@@ -7128,15 +7120,9 @@
             "title": "Использование",
             "openDetails": "Открыть сведения об использовании",
             "notSignedIn": "вход не выполнен",
-            "usageDetails": "Сведения и история использования",
             "loadingUsage": "Загрузка данных об использовании…",
             "usageUnavailable": "Данные об использовании недоступны",
             "noUsageData": "Нет данных об использовании",
-            "detailed": "Подробно",
-            "compact": "Компактно",
-            "detailedTooltip": "Полные данные с полосами, подписями и процентами",
-            "compactTooltip": "Сжатый вид: одна сводка на провайдера",
-            "footerDetailAria": "Сведения об использовании в нижней части панели",
             "notChecked": "Не проверено",
             "modelWeeklyLimit": "Недельный лимит {{model}}: {{usage}}"
           },
@@ -7177,13 +7163,6 @@
             }
           },
           "CaffeinateStatusSegment": {
-            "active": "Активно",
-            "inactive": "Неактивно",
-            "ariaLabel": "{{title}}, {{status}}",
-            "tooltipOn": "Не давать компьютеру спать: Включено",
-            "tooltipAutoActive": "Не давать компьютеру спать: Активно",
-            "tooltipAutoIdle": "Не давать компьютеру спать: В ожидании",
-            "tooltipOff": "Не давать компьютеру спать: Выключено",
             "onDescription": "Всегда оставаться активным",
             "autoDescription": "Не засыпать, пока работает агент",
             "offDescription": "Применять настройки сна системы"
@@ -7231,14 +7210,6 @@
             "checkLabelCount_other": "Нужно проверить {{count}} агента",
             "checkLabelCount_few": "Нужно проверить {{count}} агента",
             "checkLabelCount_many": "Нужно проверить {{count}} агента"
-          },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "Вид данных об использовании стал компактным",
-            "compactBody": "Один основной показатель на провайдера. Выберите <detailed>Подробно</detailed> в меню использования, чтобы увидеть больше лимитов."
-          },
-          "usageUnitLabel": {
-            "used": "Использовано",
-            "remaining": "Осталось"
           },
           "mergeSnapshotAndSessions": {
             "unattributed": "Без привязки"
@@ -7345,9 +7316,7 @@
             "currencyBalance": "Баланс ({{currency}})",
             "granted": "Начислено: {{amount}}",
             "insufficientBalance": "Недостаточно средств для вызовов API",
-            "insufficientShort": "Недостаточно средств",
             "noBalanceEntries": "Нет данных о балансе",
-            "splitShort": "(пополнено: {{toppedUp}} · начислено: {{granted}})",
             "toppedUp": "Пополнено: {{amount}}"
           }
         }
@@ -8623,10 +8592,6 @@
           "4e8f5710d3": "Не удалось перезапустить Knotport.",
           "5161eef55d": "Перезапуск Knotport…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "Закрыть доску рабочих пространств",
-          "49f62c5665": "Доска рабочих пространств"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "Скрыть основную ветку",
           "ed1611b65b": "Скрыть спящие рабочие пространства",
@@ -8711,40 +8676,6 @@
         "SshTargetRow": {
           "4677394048": "Подключение…",
           "75ad429b5d": "Подключить"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "Закреплено"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "Закрыть",
-          "e1a34450fc": "Распределяйте рабочие пространства по статусам и открывайте их карточки.",
-          "c6a77ab0f4": "Доска рабочих пространств",
-          "selectedCount_one": "Выбрано: {{count}}",
-          "selectedCount_other": "Выбрано: {{count}}",
-          "selectedCount_few": "Выбрано: {{count}}",
-          "selectedCount_many": "Выбрано: {{count}}"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "Перетащите сюда для закрепления без изменения статуса.",
-          "8fae2d0862": "Закреплено"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "Добавить статус",
-          "054cb50df7": "Удалить {{value0}}",
-          "b45b350eb0": "Переместить {{value0}} влево",
-          "8ce44af9a8": "Переименовать {{value0}}",
-          "395e541d5d": "Статусы",
-          "34f03eb0de": "Настройки доски",
-          "26cbc92150": "Настройки доски рабочих пространств",
-          "87d24a0c2f": "Синхронизировать статусы доски и задач",
-          "4c2eaa78cc": "Перемещение связанного рабочего пространства меняет статус задачи Linear, если существует соответствующий статус процесса.",
-          "moveStatusRight": "Переместить {{value0}} вправо"
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "Пусто",
-          "3611d1ae7f": "Изменить ширину столбцов доски рабочих пространств",
-          "2df01a03ff": "Нет совпадений",
-          "newWorkspaceIn": "Создать рабочее пространство со статусом «{{status}}»"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "Задать цвет {{value1}} для {{value0}}",
@@ -9269,20 +9200,6 @@
         "FolderWorkspaceComposerDialog": {
           "create": "Создать рабочее пространство"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "Не удалось синхронизировать статус задачи",
-          "e02b0d92ff": "Синхронизация статуса задачи пропущена",
-          "c1d2e3f4a5": "Не удалось прочитать задачу Linear {{value0}}.",
-          "d2e3f4a5b6": "Нет подходящего статуса процесса Linear для {{value0}}.",
-          "e3f4a5b6c7": "Для {{value0}} подходят несколько статусов процесса Linear.",
-          "f4a5b6c7d8": "Не удалось обновить задачу Linear {{value0}}.",
-          "a5b6c7d8e9": "Не удалось синхронизировать задачу Linear {{value0}}.",
-          "b6c7d8e9f0": "Не удалось завершить синхронизацию статуса задачи.",
-          "f0a1b2c3d4": "Задача Linear {{value0}} пропущена: рабочее пространство относится к нескольким компьютерам.",
-          "c7d8e9f0a1": "Обновлено: {{value0}}",
-          "d8e9f0a1b2": "Пропущено: {{value0}}",
-          "e9f0a1b2c3": "С ошибкой: {{value0}}"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "Не удалось задать родительское рабочее дерево",
           "current": "Текущий",
@@ -9424,15 +9341,7 @@
           "removeImage": "Убрать {{fileName}}"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "Подходящих рабочих пространств нет",
-          "c0cd6bdf6c": "Поиск рабочих пространств",
-          "3b7ea51793": "Очистить поиск",
-          "7f1c2e94a5": "Поисковый текст слишком длинный — доска показана без фильтра",
-          "9a4d0f6b21": "Слишком длинный запрос",
-          "workspacesMatch_one": "Совпадений: {{matchCount}} из {{count}} рабочего пространства",
-          "workspacesMatch_other": "Совпадений: {{matchCount}} из {{count}} рабочего пространства",
-          "workspacesMatch_few": "Совпадений: {{matchCount}} из {{count}} рабочего пространства",
-          "workspacesMatch_many": "Совпадений: {{matchCount}} из {{count}} рабочего пространства"
+          "3b7ea51793": "Очистить поиск"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "Не удалось подключиться по SSH",
@@ -9658,9 +9567,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "Рабочее пространство {{name}}"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "Статус {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_one": "{{preview}}, +{{count}} ещё",
@@ -12148,13 +12054,6 @@
             "museUsageDescription": "Показывать квоту подписки Muse в строке состояния.",
             "muse": "muse",
             "meta": "meta",
-            "statusBarUsageFormat": {
-              "title": "Формат использования",
-              "description": "Настройте с помощью плейсхолдеров, как использование каждого провайдера отображается в строке состояния.",
-              "format": "формат",
-              "template": "шаблон",
-              "placeholder": "плейсхолдер"
-            },
             "37e6b58b0e": "Масштаб интерфейса",
             "931c53cd16": "Использование Claude",
             "183e6b8ef9": "Использование ZCode",
@@ -15765,20 +15664,6 @@
           "codexSignInUnavailable": "Вход в Codex временно недоступен. Повторите попытку через минуту.",
           "claudeSignInFailed": "Не удалось войти в Claude. Повторите попытку.",
           "claudeCliNotFound": "CLI Claude Code не найден. Установите Claude Code и убедитесь, что команда `{{command}}` доступна через {{pathVariable}}. Если вы только что установили Claude Code, перезапустите Knotport. Затем повторите попытку."
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "Сбросить",
-          "previewLabel": "Предпросмотр",
-          "previewBuiltin": "Оставьте пустым, чтобы использовать встроенный формат Knotport.",
-          "placeholder": {
-            "provider": "название провайдера",
-            "plan": "план (Codex)",
-            "windows": "процент окна",
-            "reset": "время до сброса, например 3h 15m",
-            "resetAt": "время сброса по часам, например 20:50",
-            "optional": "опускается, если плейсхолдер внутри пуст",
-            "namedUsagePools": "именованные пулы использования, например пулы тарифов Antigravity и Cursor"
-          }
         },
         "RepositoryRemoveProjectSection": {
           "filesNoteVmRecipe": "Рецепты VM определяют, будут ли удалены их окружения и файлы.",
@@ -32645,7 +32530,6 @@
     "attention": {
       "agents": "Агенты",
       "showAgents": "Показать агентов",
-      "ariaWithMore": "{{headline}}, есть и другие",
       "busy": "Занято",
       "busyOn": "Занято: {{names}}",
       "failed_one": "С ошибками: {{count}}",
@@ -33483,5 +33367,33 @@
       "save": "Сохранить {{name}}",
       "uploading": "Загрузка"
     }
+  },
+  "controlCenter": {
+    "title": "Центр управления",
+    "phone": "Телефон",
+    "phoneNotPaired": "Не сопряжён",
+    "noUpdates": "Обновлено",
+    "usageDetails": "Подробности использования",
+    "manageAccounts": "Управление аккаунтами",
+    "phonePaired": "Телефон сопряжён",
+    "keepAwake": "Не засыпать",
+    "portsAndHosts": "Порты и хосты",
+    "terminals_one": "{{count}} терминал",
+    "terminals_few": "{{count}} терминала",
+    "terminals_many": "{{count}} терминалов",
+    "terminals_other": "{{count}} терминала",
+    "error": "В центре управления произошла ошибка.",
+    "errorDescription": "Повторите попытку, чтобы загрузить его снова.",
+    "updatesReady_one": "{{count}} обновление готово",
+    "updatesReady_few": "{{count}} обновления готовы",
+    "updatesReady_many": "{{count}} обновлений готово",
+    "updatesReady_other": "{{count}} обновления готово",
+    "cliUpdatesReady_one": "{{count}} обновление CLI готово",
+    "cliUpdatesReady_few": "{{count}} обновления CLI готовы",
+    "cliUpdatesReady_many": "{{count}} обновлений CLI готово",
+    "cliUpdatesReady_other": "{{count}} обновления CLI готово"
+  },
+  "theme": {
+    "darkMode": "Тёмная тема"
   }
 }

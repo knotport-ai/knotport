@@ -10,6 +10,8 @@
 @import './terminal.css';
 @import './profile-card.css';
 @import '../components/status-bar/popover/status-popover.css';
+@import '../components/theme/day-night-toggle.css';
+@import './connected-tabs.css';
 @import './text-shimmer.css';
 @import '../components/ui/overlay-motion.css';
 @import '../components/forward-message/message-batch.css';
@@ -50,15 +52,31 @@
 
 /* Not inline: the chat root rescales these, so utilities must read the variables. */
 @theme {
+  /* The app's compact scale: 13px rows, bodies and dialog titles, 11.5px subtitles, 11px hints. Headings
+     stop at 18px; a glyph that must be larger, such as an emoji or a picture's initial, names its px size. */
+  --text-3xl: 1.125rem;
+  --text-3xl--line-height: calc(1.5 / 1.125);
+  --text-2xl: 1rem;
+  --text-2xl--line-height: calc(1.375 / 1);
+  --text-xl: 0.9375rem;
+  --text-xl--line-height: calc(1.25 / 0.9375);
+  --text-lg: 0.875rem;
+  --text-lg--line-height: calc(1.25 / 0.875);
+  --text-base: 0.84375rem;
+  --text-base--line-height: calc(1.25 / 0.84375);
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: calc(1.25 / 0.8125);
+  --text-xs: 0.71875rem;
+  --text-xs--line-height: calc(1 / 0.71875);
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: calc(1 / 0.6875);
   --text-3xs: 0.625rem;
   --text-3xs--line-height: calc(0.875 / 0.625);
   /* Settings' S1 compact scale: 12.5px section and row titles, 12px subtitles, 11.5px detail and
      controls, 11px captions, 10.5px badges, 15px stat values. */
-  --text-settings-metric-lead: 1.75rem;
+  --text-settings-metric-lead: 1.375rem;
   --text-settings-metric-lead--line-height: 1.2;
-  --text-settings-metric: 1.1875rem;
+  --text-settings-metric: 1rem;
   --text-settings-metric--line-height: 1.25;
   --text-settings-stat: 0.9375rem;
   --text-settings-stat--line-height: 1.25;
@@ -197,7 +215,7 @@
     var(--worktree-sidebar-foreground) 15%,
     var(--worktree-sidebar-border)
   );
-  /* Bots/Projects split line; stronger than --worktree-sidebar-border so the seam reads. */
+  /* The lines between the rail, People, Groups and Bots; stronger than --worktree-sidebar-border so each seam reads. */
   --color-worktree-sidebar-section-divider: var(--worktree-sidebar-section-divider);
   --color-worktree-sidebar-ring: var(--worktree-sidebar-ring);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -354,6 +372,7 @@
   --spacing-pane-card-gap: var(--pane-card-gap);
   --spacing-tab-strip-gap: var(--tab-strip-gap);
   --spacing-tab-strip-inset: var(--tab-strip-inset);
+  --spacing-tab-strip-shoulder: var(--tab-surface-shoulder);
   --spacing-pill: var(--pill-height);
   --spacing-pane-card-header: var(--pane-card-header-height);
 }
@@ -387,12 +406,14 @@
   --card-gutter: 6px;
   --pane-card-gap: 6px;
   --tab-strip-gap: 2px;
-  --tab-strip-inset: 6px;
+  /* Room for the selected tab's left shoulder; none where the first tab stands on the card's own edge. */
+  --tab-strip-inset: 10px;
+  --tab-width: 144px;
   --pill-height: 26px;
-  --split-tab-strip-height: 36px;
+  --split-tab-strip-height: 34px;
   --strip-unfocused-actions-opacity: 0.6;
   --pane-card-header-height: 24px;
-  /* Motion: six curves and four durations. `ease-in`, `ease-out` and `ease-in-out` utilities read these. */
+  /* Motion: seven curves and four durations. `ease-in`, `ease-out` and `ease-in-out` utilities read these. */
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.42, 0, 1, 1);
@@ -421,6 +442,29 @@
     1.0011,
     1
   );
+  /* A spring that lands with almost no overshoot, for things that travel a distance. */
+  --ease-spring-settle: linear(
+    0,
+    0.0614,
+    0.196,
+    0.3526,
+    0.5031,
+    0.6339,
+    0.7404,
+    0.8227,
+    0.8839,
+    0.9276,
+    0.9576,
+    0.9775,
+    0.99,
+    0.9974,
+    1.0014,
+    1.0033,
+    1.0039,
+    1.0033,
+    1.0021,
+    1
+  );
   --dur-press: 120ms;
   --dur-small: 200ms;
   --dur-medium: 300ms;
@@ -428,13 +472,33 @@
   /* How far a split divider's invisible grab area reaches past its visible line. */
   --divider-grab-reach: 7px;
   --divider-hover-delay: 200ms;
-  --app-header-height: 36px;
-  /* The app-rail shell: header row, rail, list, right sidebar, gutter and status bar share the sidebar color;
-     the panes sit on a rounded canvas below the header row. */
+  --app-header-height: 40px;
+  /* The app-rail shell: one sheet of glass runs behind the whole window, and the rail, the list and their
+     status strip sit straight on it. The panes and the right sidebar are rounded cards on that glass. */
   --shell-frame: var(--worktree-sidebar);
-  /* Matches the pane card radius so a pane in a card corner follows the same arc. */
-  --shell-card-radius: var(--radius-md);
-  --shell-card-inset: 6px;
+  /* Painted over the glass: soft corner washes in light, a neutral top light in dark. */
+  --shell-wash: none;
+  --shell-edge-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  /* The pane card, its tab strip included: a theme's --tab-bar, else the chat canvas it opens onto. */
+  --shell-card-surface: var(
+    --tab-bar,
+    color-mix(in srgb, var(--foreground) var(--chat-canvas-mix), var(--background))
+  );
+  /* No drawn line: a close, soft shadow is the light card's edge. */
+  --shell-card-shadow: 0 1px 3px rgb(24 24 27 / 0.07), 0 6px 20px rgb(24 24 27 / 0.06);
+  --shell-card-radius: 14px;
+  --shell-card-inset: 10px;
+  /* Glass above the cards, as tall as the header row, so the window controls never reach a card's corner. */
+  --shell-card-top: var(--app-header-height);
+  /* The right sidebar is a second, lighter layer of the glass. It is solid, because its sticky headers paint
+     the same fill over scrolling rows. */
+  --shell-panel: color-mix(in srgb, #fff 58%, var(--worktree-sidebar));
+  /* The current sidebar row, a white tile raised off the glass. */
+  --shell-tile-shadow: 0 1px 2px rgb(24 24 27 / 0.05), 0 2px 8px rgb(24 24 27 / 0.05);
+  /* A soft well on the glass: the search field and the status strip. */
+  --shell-well: rgb(255 255 255 / 0.5);
+  /* Quiet text straight on the glass, 4.5:1 over the deepest corner wash. */
+  --shell-muted-foreground: #565656;
   --app-font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: var(--app-font-family);
   --font-mono:
@@ -503,7 +567,7 @@
   --popover-foreground: #0a0a0a;
   /* Plugin themes override floating and dialog surfaces independently. */
   --floating-surface: #fcfcfe;
-  --dialog-surface: rgba(255, 255, 255, 0.82);
+  --dialog-surface: color-mix(in srgb, var(--floating-surface) 97%, transparent);
   /* Keep the blur for translucent theme overrides. */
   --floating-glass-filter: blur(24px) saturate(185%);
   --floating-glass-surface: var(--surface-popover-glass);
@@ -567,19 +631,12 @@
   --worktree-sidebar-foreground: #0a0a0a;
   --worktree-sidebar-accent: #eaeaea;
   --worktree-sidebar-accent-foreground: #171717;
-  --worktree-sidebar-border: #e5e5e5;
-  --worktree-sidebar-section-divider: #d4d4d8;
+  /* Translucent, so dividers stay quiet over every wash. */
+  --worktree-sidebar-border: rgb(24 24 27 / 0.08);
+  --worktree-sidebar-section-divider: rgb(24 24 27 / 0.2);
   --worktree-sidebar-ring: #a1a1a1;
-  /* 70%: the light material is near white, so this shows about as much wallpaper as the dark glass at 74%. */
-  --sidebar-vibrancy-surface: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--worktree-sidebar) 35%, #fafafc) 70%,
-    transparent
-  );
-  --sidebar-vibrancy-divider: color-mix(in srgb, var(--foreground) 11%, transparent);
-  --status-bar-surface: var(--sidebar);
-  --status-bar-vibrancy-surface: rgba(249, 249, 251, 0.7);
-  --status-bar-top-border: rgba(0, 0, 0, 0.06);
+  /* The native material behind it is near white, so this shows about as much wallpaper as the dark glass. */
+  --sidebar-vibrancy-surface: color-mix(in srgb, var(--worktree-sidebar) 74%, transparent);
   --sidebar-seam-border: none;
   --sidebar: #fafafa;
   --sidebar-foreground: #0a0a0a;
@@ -633,11 +690,11 @@
   --split-divider-hover-line-mix: 80%;
   --split-divider-hover-band-mix: 6%;
   /* `--tab-bar` and `--tab-inactive` are set only by themes; keep in sync with PLUGIN_APP_THEME_CSS_FALLBACKS. */
-  /* Active tab pills mix `--foreground` into `--tab-bar`, else the frame the strip sits on (not --card); app themes lower the mix when needed (tab-contrast-mix.ts). */
+  /* Active tab pills mix `--foreground` into `--tab-bar`, else the pane card the strip sits on (not --card); app themes lower the mix when needed (tab-contrast-mix.ts). */
   --tab-contrast-mix: 14%;
-  /* What the active pill mixes into: a theme's --tab-bar, else the frame the strip sits on. Plugin themes, whose
+  /* What the active pill mixes into: a theme's --tab-bar, else the pane card the strip sits on. Plugin themes, whose
      tab text is validated over --card, set this to var(--tab-bar, var(--card)) (document-theme.ts). */
-  --tab-active-base: var(--tab-bar, var(--shell-frame));
+  --tab-active-base: var(--tab-bar, var(--shell-card-surface));
   --tab-active: color-mix(
     in srgb,
     var(--foreground) var(--tab-contrast-mix),
@@ -650,8 +707,6 @@
   /* A filled field on a strip-colored pane toolbar (address bar); one step off the canvas. */
   --toolbar-field: color-mix(in srgb, black 6%, var(--app-canvas));
   --pill-hover-mix: 5%;
-  /* The short rule between two unselected tabs. */
-  --tab-strip-divider: var(--worktree-sidebar-border);
   /* Low so only the focused group's selected tab reads as strongly selected. */
   --pill-active-unfocused-mix: 35%;
   /* Mix base for the selected pill in an unfocused group. */
@@ -755,8 +810,8 @@
   --tab-decoration-copied: color-mix(in srgb, black 20%, var(--git-decoration-copied));
 }
 
-.light .bg-pill-active-bg,
-.dark .bg-pill-active-bg {
+.light :is(.bg-pill-active-bg, .strip-tab-active),
+.dark :is(.bg-pill-active-bg, .strip-tab-active) {
   --tab-status-ink: var(--tab-status-mixed-ink);
 }
 
@@ -780,8 +835,8 @@
   --knotport-security-border: rgb(255 255 255 / 0.07);
   --knotport-security-input: rgb(255 255 255 / 0.15);
   --knotport-security-ring: #737373;
-  --knotport-security-floating-surface: rgba(24, 25, 31, 0.76);
-  --knotport-security-dialog-surface: rgba(24, 25, 31, 0.78);
+  --knotport-security-floating-surface: rgba(26, 26, 29, 0.76);
+  --knotport-security-dialog-surface: rgba(26, 26, 29, 0.78);
   --background: #0a0a0a;
   --editor-surface: #1e1e1e;
   --foreground: #f0f0f0;
@@ -791,8 +846,9 @@
   --chat-faint-mix: 83%;
   --chat-hint-mix: 67%;
   --chat-user-mix: 7%;
-  --chat-user-tint-mix: 17%;
-  --chat-user-base-mix: 7%;
+  /* Mostly a grey lift, with a trace of the accent. */
+  --chat-user-tint-mix: 7%;
+  --chat-user-base-mix: 10%;
   --chat-peer-mix: 6%;
   --chat-bubble-muted-mix: 80%;
   --chat-mention-ink-mix: 75%;
@@ -815,8 +871,8 @@
   --brand-mark-foreground: #0a0a0a;
   --popover: #171717;
   --popover-foreground: #f0f0f0;
-  --floating-surface: #303239;
-  --dialog-surface: rgba(24, 25, 31, 0.78);
+  --floating-surface: #303033;
+  --dialog-surface: color-mix(in srgb, var(--floating-surface) 97%, transparent);
   --surface-popover-glass: var(--floating-surface);
   --surface-popover-glass-shadow: none;
   --surface-modal-glass: var(--dialog-surface);
@@ -856,21 +912,25 @@
   --chart-3: var(--color-blue-600);
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
-  /* Mirror light mode’s lifted worktree sidebar above the dark canvas. */
-  --worktree-sidebar: #2a2a2a;
+  /* Smoked glass: neutral in every theme, a step above the dark canvas. No accent reaches it. */
+  --worktree-sidebar: #272729;
+  --shell-wash: linear-gradient(rgb(255 255 255 / 0.045), rgb(255 255 255 / 0));
+  --shell-edge-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  /* The dark cards read by their fill alone, a clear step below the glass. The system's material lifts the glass,
+     so a panel only a little above its base color would melt into it. */
+  --shell-card-shadow: none;
+  --shell-panel: color-mix(in srgb, #000 22%, var(--worktree-sidebar));
+  --shell-well: rgb(255 255 255 / 0.06);
+  --shell-muted-foreground: var(--muted-foreground);
   --worktree-sidebar-foreground: #f0f0f0;
-  --worktree-sidebar-accent: #353535;
+  --worktree-sidebar-accent: #353537;
   --worktree-sidebar-accent-foreground: #f0f0f0;
   /* Match --border / --sidebar-border (7%) so the left sidebar's divider lines
      aren't brighter than the rest of the UI in dark mode (#5906). */
   --worktree-sidebar-border: rgb(255 255 255 / 0.07);
-  --worktree-sidebar-section-divider: rgb(255 255 255 / 0.14);
+  --worktree-sidebar-section-divider: rgb(255 255 255 / 0.2);
   --worktree-sidebar-ring: #737373;
   --sidebar-vibrancy-surface: color-mix(in srgb, var(--worktree-sidebar) 74%, transparent);
-  --sidebar-vibrancy-divider: color-mix(in srgb, var(--foreground) 10%, transparent);
-  --status-bar-surface: var(--sidebar);
-  --status-bar-vibrancy-surface: rgba(24, 24, 28, 0.76);
-  --status-bar-top-border: rgba(255, 255, 255, 0.07);
   --sidebar-seam-border: none;
   --sidebar: #171717;
   --sidebar-foreground: #f0f0f0;
@@ -932,7 +992,6 @@
   --tab-decoration-deleted: color-mix(in srgb, white 35%, var(--git-decoration-deleted));
   --pill-hover-mix: 6%;
   /* The sidebar border (7% white) nearly vanishes on the dark frame. */
-  --tab-strip-divider: rgb(255 255 255 / 0.16);
   --pill-active-unfocused-mix: 30%;
   --strip-bg-unfocused-group: color-mix(in srgb, var(--tab-active-base) 55%, var(--background));
   --pill-active-bg-unfocused-group: color-mix(
@@ -1004,6 +1063,83 @@
   --app-icon-accent-ink-light: #245e3a;
   --app-icon-accent-dark: #5ec082;
   --app-icon-accent-ink-dark: #67ca8b;
+}
+
+/* Quiet has no hue at all: ink black in light, white in dark. */
+[data-app-icon='quiet'] {
+  --app-icon-accent-light: #18181b;
+  --app-icon-accent-ink-light: #27272a;
+  --app-icon-accent-dark: #ffffff;
+  --app-icon-accent-ink-dark: #f4f4f5;
+}
+
+/* Light glass per theme: a pale base with a wash settling into each corner. Dark mode has one neutral
+   glass, so nothing here applies to it. App themes turn the wash off inline (document-theme.ts). */
+:root:not(.dark, [data-reduce-effects]) {
+  --shell-wash:
+    radial-gradient(62% 58% at 0% 0%, var(--shell-wash-tl, transparent), transparent),
+    radial-gradient(52% 46% at 100% 0%, var(--shell-wash-tr, transparent), transparent),
+    radial-gradient(58% 48% at 0% 100%, var(--shell-wash-bl, transparent), transparent),
+    radial-gradient(56% 52% at 100% 100%, var(--shell-wash-br, transparent), transparent);
+}
+
+:root:not(.dark):is([data-app-icon='orange'], :not([data-app-icon])) {
+  --worktree-sidebar: #f7ece5;
+  --shell-wash-tl: #f8cca9;
+  --shell-wash-tr: #f0d2d2;
+  --shell-wash-bl: #edddb5;
+  --shell-wash-br: #f3ccac;
+}
+
+:root:not(.dark)[data-app-icon='caramel'] {
+  --worktree-sidebar: #f3eee6;
+  --shell-wash-tl: #ecd4a8;
+  --shell-wash-tr: #edd5ca;
+  --shell-wash-bl: #dce3c2;
+  --shell-wash-br: #e2d2af;
+}
+
+:root:not(.dark)[data-app-icon='coral'] {
+  --worktree-sidebar: #f7ebea;
+  --shell-wash-tl: #f7c7c5;
+  --shell-wash-tr: #edd1df;
+  --shell-wash-bl: #f7d7c0;
+  --shell-wash-br: #f3c5c0;
+}
+
+:root:not(.dark)[data-app-icon='glacier'] {
+  --worktree-sidebar: #e5f0f6;
+  --shell-wash-tl: #a8e1f8;
+  --shell-wash-tr: #bfe4e6;
+  --shell-wash-bl: #d2ddf8;
+  --shell-wash-br: #b6d9f1;
+}
+
+:root:not(.dark)[data-app-icon='milk'] {
+  --worktree-sidebar: #eaefeb;
+  --shell-wash-tl: #c6dfcd;
+  --shell-wash-tr: #d9ddd0;
+  --shell-wash-bl: #cbe4e1;
+  --shell-wash-br: #c2dacf;
+}
+
+/* Quiet: near-achromatic glass, and an own bubble that is plain grey. */
+:root:not(.dark)[data-app-icon='quiet'] {
+  --worktree-sidebar: #f4f4f5;
+  --shell-wash-tl: #ececee;
+  --shell-wash-bl: #f0f0f2;
+  --chat-user-tint-mix: 7%;
+}
+
+:root.dark[data-app-icon='quiet'] {
+  --chat-canvas-mix: 4.5%;
+  --chat-user-tint-mix: 0%;
+  --chat-user-base-mix: 9%;
+}
+
+/* Decoration follows Quiet into grey. Avatars and status colors keep theirs. */
+:root[data-app-icon='quiet'] :is(.composer-holiday, [data-usage-row] svg) {
+  filter: grayscale(1);
 }
 
 /* Status and diff colors follow the chat scheme without copying the app palette. */
@@ -1099,8 +1235,8 @@
   --status-wash-mix: 13%;
   /* Keep light text readable on the brightest floating surface during hover. */
   --status-wash-hover-mix: 9%;
-  --surface-raised: #27292e;
-  --surface-inner: #1e2025;
+  --surface-raised: #29292b;
+  --surface-inner: #202022;
   --surface-shadow: none;
   /* Dark: a step off the chat canvas, and its chips a step off it, so neither melts into the other. */
   --surface-peek: color-mix(in srgb, var(--popover-foreground) 5%, var(--popover));
@@ -1146,14 +1282,12 @@
   --diff-removed-gutter: color-mix(in srgb, var(--diff-removed) 32%, transparent);
   --diff-removed-emphasis: color-mix(in srgb, var(--diff-removed) 20%, transparent);
   /* M1 feather-light floating capsule chat composer tokens (dark). */
-  --chat-composer-glass: rgba(34, 35, 41, 0.86);
+  --chat-composer-glass: rgba(37, 37, 40, 0.86);
   --chat-composer-rim: rgba(255, 255, 255, 0.09);
   --chat-composer-rim-focus: color-mix(in srgb, var(--chat-accent) 38%, transparent);
   --chat-composer-shadow: 0 8px 26px rgba(0, 0, 0, 0.34), inset 0 0.75px 0 rgba(255, 255, 255, 0.1);
   --chat-composer-shadow-focus:
-    0 8px 28px rgba(0, 0, 0, 0.38),
-    0 0 14px color-mix(in srgb, var(--chat-accent) 14%, transparent),
-    inset 0 0.75px 0 rgba(255, 255, 255, 0.14);
+    0 8px 28px rgba(0, 0, 0, 0.38), inset 0 0.75px 0 rgba(255, 255, 255, 0.14);
   /* Bot chat status chip marks (dark). */
   --bot-activity-pill-chip-bg: rgba(255, 255, 255, 0.09);
   --bot-activity-pill-needs-dot: #ddb777;
@@ -1830,6 +1964,66 @@ body[data-modal-overlay-open]
   scrollbar-color: auto;
 }
 
+:where(
+  .worktree-sidebar-scrollbar > *,
+  .bot-sidebar-scrollbar > *,
+  .account-list-scrollbar > *,
+  .resource-list-scrollbar > *
+) {
+  scrollbar-color: auto;
+}
+
+/* People, Groups and Bots: the first and last row keep a margin, and a row scrolled part way out fades at the edge
+   rather than losing its rounded corners to a straight cut. The scrollbar's lane stays solid. */
+@property --sidebar-list-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sidebar-list-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+[data-bot-sidebar-list] {
+  scroll-padding-block: 4px;
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--sidebar-list-fade-top),
+      #000 calc(100% - var(--sidebar-list-fade-bottom)),
+      transparent
+    ),
+    linear-gradient(#000, #000);
+  mask-position: left, right;
+  mask-repeat: no-repeat;
+  mask-size:
+    calc(100% - 8px) 100%,
+    8px 100%;
+  animation:
+    sidebar-list-fade-top linear both,
+    sidebar-list-fade-bottom linear both;
+  animation-timeline: scroll(self);
+  animation-range:
+    0 12px,
+    calc(100% - 12px) 100%;
+}
+
+@keyframes sidebar-list-fade-top {
+  to {
+    --sidebar-list-fade-top: 12px;
+  }
+}
+
+@keyframes sidebar-list-fade-bottom {
+  from {
+    --sidebar-list-fade-bottom: 12px;
+  }
+}
+
 .worktree-sidebar-scrollbar::-webkit-scrollbar,
 .bot-sidebar-scrollbar::-webkit-scrollbar {
   width: 8px;
@@ -2140,12 +2334,6 @@ body[data-modal-overlay-open]
 /* Keeps the docked tab's z-index local, so it never covers chrome beside the strip (floating panel resize edge). */
 .terminal-tab-strip {
   isolation: isolate;
-  --tab-strip-dock-start: var(--tab-strip-inset);
-  --tab-strip-dock-end: var(--tab-strip-gap);
-}
-
-.terminal-tab-strip[data-pinned-home-adjacent] {
-  --tab-strip-dock-start: var(--tab-strip-gap);
 }
 
 .terminal-tab-strip::-webkit-scrollbar,
@@ -2154,66 +2342,42 @@ body[data-modal-overlay-open]
   height: 0;
 }
 
-/* Why: mask fades avoid painting card-colored overlays that mismatch active tabs. */
-.terminal-tab-strip--fade-start.terminal-tab-strip--fade-end {
-  -webkit-mask-image: linear-gradient(
+/* Why: mask fades avoid painting colored overlays over the glass. Not where a selected tab docks: it would fade too. */
+.terminal-tab-strip:is(.terminal-tab-strip--fade-start, .terminal-tab-strip--fade-end):not(
+    :has(> [data-active-tab-dock])
+  ) {
+  --tab-strip-mask: linear-gradient(
     to right,
     transparent,
-    #000 1.5rem,
-    #000 calc(100% - 1.5rem),
+    #000 var(--tab-strip-fade-start, 0px),
+    #000 calc(100% - var(--tab-strip-fade-end, 0px)),
     transparent
   );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 1.5rem,
-    #000 calc(100% - 1.5rem),
-    transparent
-  );
+  -webkit-mask-image: var(--tab-strip-mask);
+  mask-image: var(--tab-strip-mask);
 }
 
-.terminal-tab-strip--fade-start:not(.terminal-tab-strip--fade-end) {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 100%);
-  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 100%);
+.terminal-tab-strip--fade-start {
+  --tab-strip-fade-start: 1.5rem;
 }
 
-.terminal-tab-strip--fade-end:not(.terminal-tab-strip--fade-start) {
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent);
+.terminal-tab-strip--fade-end {
+  --tab-strip-fade-end: 1.5rem;
 }
 
-/* The active tab docks flush to the scroll edge (sticky stops at the strip padding without the negative inset).
-   Above z-10 so inactive tabs' close buttons passing underneath never stack over it. */
+/* The selected tab docks at the strip's edge instead of scrolling away, stopping at the padding that holds its
+   shoulder. Above z-10 so inactive tabs' close buttons passing underneath never stack over it. */
 .terminal-tab-strip:not([data-active-tab-dock-disabled]) > [data-active-tab-dock] {
   position: sticky;
-  inset-inline-start: calc(-1 * var(--tab-strip-dock-start));
-  inset-inline-end: calc(-1 * var(--tab-strip-dock-end));
+  inset-inline: 0;
   z-index: 11;
-  container-type: scroll-state;
-  --tab-dock-fill: var(--app-canvas);
 }
 
-/* Only while docked: an opaque backing, a gap wider on each side, hides tabs scrolling underneath.
-   The strip fill is flattened over the page so a translucent strip neither shows tabs through nor darkens. */
-@container not scroll-state(stuck: none) {
-  .terminal-tab-strip > [data-active-tab-dock]::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inset-inline: calc(-1 * var(--tab-strip-gap));
-    z-index: -1;
-    pointer-events: none;
-    background:
-      linear-gradient(var(--tab-dock-fill), var(--tab-dock-fill)),
-      var(--tab-dock-base, var(--background));
-  }
-}
-
-/* Browsers without scroll-state queries keep an always-on backing behind the docked slot. */
-@supports not (container-type: scroll-state) {
-  .terminal-tab-strip:not([data-active-tab-dock-disabled]) > [data-active-tab-dock] {
-    background: var(--tab-dock-fill);
-  }
+/* Where the first tab stands on the card's edge, any other docks clear of the card's rounded corner. */
+[data-tab-strip-flush]
+  .terminal-tab-strip:not([data-active-tab-dock-disabled], [data-pinned-home-adjacent])
+  > [data-active-tab-dock]:not(:first-child) {
+  inset-inline-start: calc(var(--shell-card-radius) + var(--tab-surface-shoulder));
 }
 
 /* SortableTab renders activity as a DOM child, reserving ::before/::after for drop-indicator feedback. */
@@ -2232,18 +2396,9 @@ body[data-modal-overlay-open]
   overflow: hidden;
 }
 
-/* Full-width global status bar beneath the 3-column workspace with one continuous whisper-quiet top hairline. */
+/* The status bar is a strip at the foot of the sidebar, straight on the shell's glass. */
 [data-knotport-status-bar] {
-  background-color: var(--status-bar-surface);
-  border-top: 1px solid var(--status-bar-top-border);
-}
-
-:root:is([data-sidebar-vibrancy='true'], [data-window-material]):not(
-    [data-theme-background],
-    [data-reduce-effects]
-  )
-  [data-knotport-status-bar] {
-  background-color: var(--status-bar-vibrancy-surface);
+  --muted-foreground: var(--shell-muted-foreground);
 }
 
 /* An app theme's image (lib/theme-background.ts): one static layer, veiled toward --background by its opacity. */
@@ -2305,47 +2460,127 @@ body[data-modal-overlay-open]
   border-left: var(--sidebar-seam-border, none);
 }
 
-/* App-rail shell (AppWorkspaceShell [data-shell-card]): rail, header row, list, right sidebar and status bar share
-   the frame color; the pane canvas is one rounded panel on it, below the header row. */
+/* App-rail shell (AppWorkspaceShell [data-shell-card]): the frame paints one sheet of glass over the whole window.
+   The rail and the list sit straight on it; the pane column and the right sidebar are rounded cards inset from it. */
 .app-shell-frame[data-shell-card] {
+  position: relative;
   padding-right: var(--shell-card-inset);
   background-color: var(--shell-frame);
+  background-image: var(--shell-wash);
+  box-shadow: var(--shell-edge-highlight);
 }
 
-[data-shell-card] [data-workspace-shell-content] {
-  position: relative;
-  isolation: isolate;
-  border-left: 1px solid var(--sidebar-border);
-  border-radius: 0;
-}
-
-/* Against the docked rail, the rail's own 1px divider is the seam; a second border here would double it. */
-[data-shell-card] [data-workspace-shell-content][data-shell-content-at-rail] {
-  border-left-width: 0;
-}
-
-/* The canvas fill starts below the header row, so tab strips sit on the softer --shell-frame color. */
-[data-shell-card] [data-workspace-shell-content]::before {
+/* The strip of glass above the cards still drags the window. */
+.app-shell-frame[data-shell-card]::before {
   content: '';
   position: absolute;
-  inset: var(--app-header-height) 0 0;
+  inset: 0 0 auto;
+  height: var(--shell-card-top);
+  -webkit-app-region: drag;
+}
+
+/* The page column runs up to the window's top edge, so its tabs sit in the glass. The card itself is painted behind
+   the page, from below that strip down (connected-tabs.css draws the tab that joins it). */
+[data-shell-card] [data-workspace-shell-content] {
+  --card-top: var(--shell-card-top);
+  position: relative;
+  isolation: isolate;
+  margin-bottom: var(--shell-card-inset);
+}
+
+/* The cap is a copy of the card's left end, shown only while the list folds (play-sidebar-fold.ts). */
+[data-shell-card] [data-workspace-shell-content]::before,
+[data-shell-card] [data-shell-card-cap] {
+  content: '';
+  position: absolute;
+  inset: var(--card-top) 0 0;
   z-index: -1;
-  border-radius: 0;
-  background-color: var(--app-canvas);
   pointer-events: none;
+  border-radius: var(--shell-card-radius);
+  background-color: var(--shell-card-surface);
+  box-shadow: var(--shell-card-shadow);
 }
 
-[data-shell-card] [data-workspace-shell-content][data-shell-card-top]::before {
-  top: 0;
+[data-shell-card] [data-shell-card-cap] {
+  display: none;
+  right: auto;
 }
 
-/* Tab group strips sit on --shell-frame so they match the sidebar chrome instead of high-contrast --app-canvas. */
-[data-shell-card] .tab-group-canvas {
-  background-color: var(--shell-frame);
+/* The folded list keeps its width and its layout, covered from its right edge, so folding never lays it out. */
+[data-left-column-list][data-list-folded] {
+  clip-path: inset(0 100% 0 0);
 }
 
-/* Header-row chrome sits on the frame. The docked left header keeps its own --worktree-sidebar fill: that is the
-   frame color, except under a tinted sidebar, whose tint is scoped to the left column and must reach its header. */
+/* A title bar above already separates the card from the window's edge. */
+[data-shell-card] [data-workspace-shell-content][data-shell-card-top] {
+  --card-top: 0px;
+}
+
+/* The page, clipped to the card's corners. */
+[data-shell-card] [data-shell-page-frame] {
+  border-radius: var(--shell-card-radius);
+}
+
+/* A workspace draws its own strips inside this box: their row keeps square corners and the rounding starts below. */
+[data-shell-card] [data-shell-page-frame='strips'] {
+  border-radius: 0;
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    vline to var(--card-top),
+    hline to calc(100% - var(--shell-card-radius)),
+    arc to 100% calc(var(--card-top) + var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    vline to calc(100% - var(--shell-card-radius)),
+    arc to calc(100% - var(--shell-card-radius)) 100% of var(--shell-card-radius) cw,
+    hline to var(--shell-card-radius),
+    arc to 0 calc(100% - var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    vline to calc(var(--card-top) + var(--shell-card-radius)),
+    arc to var(--shell-card-radius) var(--card-top) of var(--shell-card-radius) cw,
+    hline to 0,
+    close
+  );
+}
+
+/* The first tab, selected on the card's own edge: that corner goes square, so the tab runs straight up from it. The
+   strip marks the card (first-tab-card-join.ts). A :has() here restyled the whole page on every fold and tab switch. */
+[data-shell-card]
+  :is([data-workspace-shell-content], [data-right-sidebar-open])[data-first-tab-joined]::before,
+[data-shell-card] [data-first-tab-joined] > [data-shell-page-frame],
+[data-shell-card] [data-first-tab-joined] [data-right-sidebar-panel-card] {
+  border-top-left-radius: 0;
+}
+
+[data-shell-card] [data-first-tab-joined] > [data-shell-page-frame='strips'] {
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    vline to var(--card-top),
+    hline to calc(100% - var(--shell-card-radius)),
+    arc to 100% calc(var(--card-top) + var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    vline to calc(100% - var(--shell-card-radius)),
+    arc to calc(100% - var(--shell-card-radius)) 100% of var(--shell-card-radius) cw,
+    hline to var(--shell-card-radius),
+    arc to 0 calc(100% - var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    close
+  );
+}
+
+/* A lifted sheet leaves the card. */
+[data-shell-card][data-peek-open] [data-workspace-shell-content] > [data-shell-page-frame] {
+  clip-path: none;
+}
+
+/* The card is painted once behind the page, so the groups' canvas adds nothing over the glass or the card. */
+[data-shell-card] :is(.tab-group-canvas, [data-creation-surface]) {
+  background-color: transparent;
+}
+
+/* The line between two side-by-side groups starts at the card, below the tabs on the glass. */
+[data-shell-card] [data-seam-below-strip] {
+  clip-path: inset(var(--shell-card-top) -8px 0);
+}
+
+/* Header rows paint nothing of their own: over the rail they show the glass, inside a card the card. */
 [data-shell-card] :is(.titlebar, .titlebar-left-floating) {
   background: transparent;
 }
@@ -2362,62 +2597,123 @@ body[data-modal-overlay-open]
   border-left: none;
 }
 
-/* The right sidebar's header strip and activity icons sit on the frame; below them its panel
-   (RightSidebarPanelCard) keeps its --sidebar fill, so its content has a surface. */
-[data-shell-card] :is(:has(> [data-right-sidebar-panel-card]), .side-activity-bar-windows-inset) {
+/* The rail, the list and their header show the shell's glass. A tinted sidebar keeps its own fill. */
+[data-shell-card]
+  [data-app-left-column]:not([data-sidebar-tinted])
+  :is(
+    .titlebar-left:not(.titlebar-left-floating),
+    [data-sidebar-content-shell],
+    nav:not([data-paints-over-native-views])
+  ) {
+  background: transparent;
+}
+
+[data-shell-card] :is([data-app-left-column]:not([data-sidebar-tinted]), .titlebar) {
+  --muted-foreground: var(--shell-muted-foreground);
+}
+
+/* The open right sidebar is the second card, one inset from the panes. */
+[data-shell-card] [data-right-sidebar-open] {
+  --sidebar: var(--shell-panel);
+  --tab-surface: var(--shell-panel);
+  isolation: isolate;
+  margin-bottom: var(--shell-card-inset);
+}
+
+[data-shell-card] [data-right-sidebar-open]::before {
+  content: '';
+  position: absolute;
+  inset: var(--shell-card-top) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--shell-card-radius);
+  background-color: var(--shell-panel);
+  box-shadow: var(--shell-card-shadow);
+}
+
+[data-shell-card] [data-right-sidebar-open='open'] {
+  margin-left: var(--shell-card-inset);
+}
+
+[data-shell-card] [data-right-sidebar-panel-column] {
+  border-radius: 0 0 var(--shell-card-radius) var(--shell-card-radius);
+}
+
+[data-shell-card] [data-right-sidebar-panel-card] {
+  border-radius: var(--shell-card-radius) var(--shell-card-radius) 0 0;
+}
+
+[data-shell-card] [data-right-sidebar-panel-card][data-activity-bar-position='side'] {
+  border-top-right-radius: 0;
+}
+
+/* Its side activity icons and panel show that one surface; its header sits on the glass. */
+[data-shell-card]
+  :is(
+    [data-right-sidebar-panel-column],
+    [data-right-sidebar-panel-column] > div,
+    [data-right-sidebar-panel-card],
+    .side-activity-bar-windows-inset
+  ) {
   background-color: transparent;
 }
 
-/* The open sidebar reaches the window's right edge instead of sitting inside the frame's right inset. */
-[data-shell-card] [data-right-sidebar-open] {
-  margin-right: calc(-1 * var(--shell-card-inset));
+/* Settings: the nav sits on the glass beside the rail, and the page body is the card. */
+[data-shell-card] [data-workspace-shell-content][data-shell-content-settings]::before {
+  display: none;
 }
 
-/* Settings: the nav sidebar sits on the frame and the page body is the card, so the card's left corners round
-   where it meets the sidebar instead of hiding under the sidebar's frame-colored fill. */
+[data-shell-card] [data-shell-content-settings] [data-shell-page-frame] {
+  border-radius: 0;
+}
+
 [data-shell-card] .settings-view-shell:has(> [data-settings-sidebar]) {
-  background-color: var(--worktree-sidebar);
+  background-color: transparent;
 }
 
 [data-shell-card] [data-settings-sidebar] {
   border-right: none;
 }
 
+[data-shell-card] .settings-view-shell [data-settings-sidebar]:not([data-sidebar-tinted]) {
+  --muted-foreground: var(--shell-muted-foreground);
+  --worktree-sidebar-accent: color-mix(in srgb, var(--foreground) 9%, transparent);
+  background: transparent;
+}
+
+/* The current page's row is the same tile as the current row in the sidebar. */
+[data-shell-card]
+  [data-settings-sidebar]:not([data-sidebar-tinted])
+  :is([data-current='true'], [data-current='true']:hover) {
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  box-shadow: var(--shell-tile-shadow);
+}
+
+.dark
+  [data-shell-card]
+  [data-settings-sidebar]:not([data-sidebar-tinted])
+  :is([data-current='true'], [data-current='true']:hover) {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  box-shadow: none;
+}
+
+/* Every page in the shell, and the floating workspace, opens on the same card as a chat. */
+:root:not([data-theme-background], [data-window-material])
+  :is(
+    [data-shell-card] :is([data-rail-page], [data-task-page]),
+    [data-floating-terminal-empty-state]
+  ) {
+  --background: var(--shell-card-surface);
+}
+
 [data-shell-card] [data-settings-card] {
   overflow: hidden;
-  border-top-left-radius: var(--shell-card-radius);
-  border-bottom-left-radius: var(--shell-card-radius);
+  border-radius: var(--shell-card-radius);
   background-color: var(--background);
 }
 
-/* Window material and theme backgrounds show through the seams and translucent bodies, so the frame and the
-   canvas panel paint nothing there. The chrome that otherwise borrows the frame's fill paints it itself, and the
-   inset shadow fills the frame's right padding. */
-:root:is([data-window-material], [data-theme-background]) .app-shell-frame[data-shell-card] {
-  background-color: transparent;
-  box-shadow: inset calc(-1 * var(--shell-card-inset)) 0 0 var(--shell-frame);
-}
-
-:root:is([data-window-material], [data-theme-background])
-  [data-shell-card]
-  [data-workspace-shell-content]::before {
-  background-color: transparent;
-}
-
-:root:is([data-window-material], [data-theme-background])
-  [data-shell-card]
-  :is(
-    .titlebar,
-    .titlebar-left-floating,
-    [data-tab-group-strip-id],
-    :has(> [data-right-sidebar-panel-card]),
-    .side-activity-bar-windows-inset
-  ) {
-  background-color: var(--shell-frame);
-}
-
-/* Safari-style macOS native frosted sidebar: only the left App Rail + Sidebar show native vibrancy;
-   the main content pane, top header, and right sidebar stay solid opaque behind a crisp hairline. */
+/* macOS draws its own frosted material behind the window: the shell's glass turns translucent over it, while the
+   cards keep their own fills so text on them never depends on the wallpaper. */
 :root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects]) body {
   background-color: transparent;
 }
@@ -2429,168 +2725,32 @@ body[data-modal-overlay-open]
 
 :root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
   .app-shell-frame[data-shell-card] {
-  background-color: transparent;
-  box-shadow: inset calc(-1 * var(--shell-card-inset)) 0 0 var(--shell-frame);
+  background-color: var(--sidebar-vibrancy-surface);
 }
 
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
+/* A window material or a theme's image shows through the gaps and translucent bodies, so the frame and the pane card
+   paint nothing there and the chrome that borrows their fill paints it itself. */
+:root:is([data-window-material], [data-theme-background]) .app-shell-frame[data-shell-card] {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root:is([data-window-material], [data-theme-background])
+  [data-shell-card]
+  [data-workspace-shell-content]::before {
+  display: none;
+}
+
+:root:is([data-window-material], [data-theme-background])
   [data-shell-card]
   :is(
     .titlebar,
     .titlebar-left-floating,
-    [data-tab-group-strip-id],
-    :has(> [data-right-sidebar-panel-card]),
-    .side-activity-bar-windows-inset
+    [data-tab-strip-band='glass'],
+    [data-app-left-column]:not([data-sidebar-tinted]),
+    .settings-view-shell:has(> [data-settings-sidebar])
   ) {
   background-color: var(--shell-frame);
-}
-
-:root[data-sidebar-vibrancy='true']:not(
-    [data-window-material],
-    [data-theme-background],
-    [data-reduce-effects]
-  )
-  [data-shell-card]
-  [data-workspace-shell-content] {
-  background-color: var(--background);
-  border-left-color: var(--sidebar-vibrancy-divider);
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  [data-app-left-column] {
-  background-color: var(--sidebar-vibrancy-surface);
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  [data-app-left-column]
-  :is(
-    .titlebar-left:not(.titlebar-left-floating),
-    [data-sidebar-content-shell]:not([data-sidebar-tinted]),
-    nav:not([data-paints-over-native-views])
-  ) {
-  background: transparent;
-}
-
-/* A page's header row carries the glass over the rail (and Settings' nav) as the Chats list header does, then the
-   frame. Two solid fills, since a gradient rasterizes the glass a level off from the column below. */
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  .titlebar[data-titlebar-glass] {
-  position: relative;
-  isolation: isolate;
-  background: transparent;
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  .titlebar[data-titlebar-glass]::before,
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  .titlebar[data-titlebar-glass]::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  .titlebar[data-titlebar-glass]::before {
-  left: 0;
-  width: var(--titlebar-glass-width);
-  background-color: var(--sidebar-vibrancy-surface);
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  .titlebar[data-titlebar-glass]::after {
-  left: var(--titlebar-glass-width);
-  right: 0;
-  background-color: var(--shell-frame);
-}
-
-/* Settings' nav is this page's sidebar, so it sits on the same glass as the Chats list: the column under it paints
-   nothing, the shell paints the glass once, and the page body keeps its own fill. */
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  [data-workspace-shell-content][data-shell-content-settings] {
-  background-color: transparent;
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  [data-workspace-shell-content][data-shell-content-settings]::before {
-  background-color: transparent;
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  .settings-view-shell:has(> [data-settings-sidebar]) {
-  background-color: var(--sidebar-vibrancy-surface);
-}
-
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  [data-settings-sidebar]:not([data-sidebar-tinted]) {
-  background: transparent;
-}
-
-/* The page body meets the glass nav square, as the Chats page meets the list; the change of fill is the edge. */
-:root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
-  [data-shell-card]
-  [data-shell-content-settings]
-  [data-settings-card] {
-  border-radius: 0;
-}
-
-/* A short divider sits between two unselected, unhovered tabs only. It is the left tab's ::after, because the active slot's
-   ::before is the docked tab's backing; [data-active-tab-dock] marks the selected slot. */
-:where([data-shell-card] [data-tab-group-strip-id]) [data-tab-strip-slot] {
-  position: relative;
-}
-
-[data-shell-card]
-  [data-tab-group-strip-id]
-  [data-tab-strip-slot]:not([data-active-tab-dock], :hover):has(
-    + [data-tab-strip-slot]:not([data-active-tab-dock], :hover)
-  )::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
-  width: 1px;
-  pointer-events: none;
-  background-color: var(--tab-strip-divider);
-}
-
-/* Like .tab-group-canvas: the creation stand-in sits on the frame, as a real tab group does, so the swap to the
-   created workspace does not flash a different backdrop. */
-[data-shell-card] [data-creation-surface] {
-  background-color: var(--shell-frame);
-}
-
-/* The worktree-creation stand-in strip matches the real one: one selected pill, vertically centered and indented. */
-[data-shell-card] [data-creation-tab-strip] {
-  align-items: center;
-  padding-left: var(--tab-strip-inset);
-  border-bottom: 1px solid var(--sidebar-border);
-  background-color: var(--shell-frame);
-}
-
-[data-shell-card] [data-creation-tab-strip] > [data-creation-tab] {
-  height: var(--pill-height);
-  border-right: none;
-  border-radius: var(--radius-md);
-  background-color: var(--color-pill-active-bg);
-}
-
-/* The strip sits on the frame here, so a docked tab's backing must be frame-colored too. */
-[data-shell-card] .terminal-tab-strip > [data-active-tab-dock] {
-  --tab-dock-fill: var(--shell-frame);
 }
 
 /* Blur source regions independently so status-bar animation cannot re-filter the workspace. */
@@ -2613,9 +2773,7 @@ body[data-modal-overlay-open]
     [data-slot='command-dialog-content'],
     [data-slot='sheet-content'],
     [data-onboarding-overlay]
-  ):has(
-    ~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']):not([data-state='closed'])
-  ) {
+  ):has(~ :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay'])[data-state='open']) {
   filter: blur(2px);
 }
 
@@ -2714,10 +2872,6 @@ html.native-shell .app-layout {
   background-color: transparent;
 }
 
-:root:is([data-window-material], [data-theme-background]) [data-tab-group-strip-id] {
-  background-color: var(--app-canvas);
-}
-
 /* Tab group splits draw a 1px line (pre-E′ thin seam). The invisible grab area reaches into one neighbor: right of a
    vertical line (the left pane's scrollbar is on its right edge) and above a horizontal line (the lower group's tab
    strip sits below it). */
@@ -2764,13 +2918,7 @@ html.native-shell .app-layout {
   transform: translateX(-50%);
 }
 
-/* The open right sidebar draws a 1px seam on its panel column's left edge (the container's first child). It uses the
-   section-divider color: --sidebar-border (7% white in dark) disappears against the frame. */
-[data-shell-card] [data-right-sidebar-open] > :first-child {
-  border-left: 1px solid var(--worktree-sidebar-section-divider);
-}
-
-/* The right sidebar handle sits on that 1px left border; center the band on the line. */
+/* The right sidebar handle straddles its card's left edge; center the band on it. */
 .panel-drag-handle.is-vertical.is-edge-left > .panel-drag-handle-band {
   left: 0;
 }
@@ -2811,7 +2959,7 @@ html.native-shell .app-layout {
 }
 
 /* The gutter uses the sidebar seam tone at rest, with a restrained tint for custom divider colors;
-   the right sidebar draws its own 1px border-left. */
+   the right sidebar is a card with a gap, so it needs no line. */
 .panel-drag-handle.is-gutter > .panel-drag-handle-band::before {
   background-color: color-mix(
     in srgb,
@@ -2937,8 +3085,10 @@ html.native-shell .app-layout {
 }
 
 .titlebar {
-  height: 36px;
-  min-height: 36px;
+  height: var(--app-header-height);
+  min-height: var(--app-header-height);
+  /* Its controls center 22px down, on the window controls' line. */
+  padding-top: 4px;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -2949,10 +3099,11 @@ html.native-shell .app-layout {
   user-select: none;
 }
 
-/* Reserve the same 36px header height for macOS traffic lights and sidebar chrome. */
+/* Reserve the same header height for macOS traffic lights and sidebar chrome. */
 .titlebar-left {
   height: var(--app-header-height);
   min-height: var(--app-header-height);
+  padding-top: 4px;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -2967,6 +3118,8 @@ html.native-shell .app-layout {
 
 /* Why: when the sidebar is collapsed this header floats over the tab strip, so it takes the strip's canvas. */
 .titlebar-left-floating {
+  /* As wide as its controls, so nothing is cut; Back and Forward ride past it with the opening list. */
+  overflow: visible;
   background: var(--bg-titlebar, var(--app-canvas));
 }
 
@@ -3506,7 +3659,7 @@ html.native-shell .app-layout {
   background: color-mix(in srgb, var(--sidebar-foreground) 5.5%, transparent);
 }
 
-/* Unified Option N4 left-sidebar active highlight: borderless velvety spotlight wash + quiet hover. */
+/* The current row is a borderless tile on the glass: a raised white one in light, a soft white lift in dark. */
 [data-sidebar-interactive-row]:not([data-sidebar-active-row='true']):not(:disabled):hover {
   background: color-mix(in srgb, var(--sidebar-foreground) 4.5%, transparent);
 }
@@ -3516,41 +3669,25 @@ html.native-shell .app-layout {
 }
 
 [data-sidebar-active-row='true'] {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--sidebar-foreground) 9%, transparent) 0%,
-    color-mix(in srgb, var(--sidebar-foreground) 3.5%, transparent) 100%
-  );
+  background: color-mix(in srgb, var(--background) 72%, transparent);
   color: var(--sidebar-foreground);
   border-color: transparent;
-  box-shadow: none;
+  box-shadow: var(--shell-tile-shadow);
 }
 
 [data-sidebar-active-row='true']:hover {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--sidebar-foreground) 10.5%, transparent) 0%,
-    color-mix(in srgb, var(--sidebar-foreground) 5%, transparent) 100%
-  );
+  background: color-mix(in srgb, var(--background) 84%, transparent);
 }
 
 .dark [data-sidebar-active-row='true'] {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--sidebar-foreground) 15%, transparent) 0%,
-    color-mix(in srgb, var(--sidebar-foreground) 6.5%, transparent) 100%
-  );
+  background: color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
   color: var(--sidebar-foreground);
   border-color: transparent;
   box-shadow: none;
 }
 
 .dark [data-sidebar-active-row='true']:hover {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--sidebar-foreground) 16.5%, transparent) 0%,
-    color-mix(in srgb, var(--sidebar-foreground) 8%, transparent) 100%
-  );
+  background: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
 }
 
 .sidebar-active-dot {
@@ -3755,7 +3892,7 @@ html.native-shell .app-layout {
 }
 
 /* Why: title-only cards use py-2 instead of pt-1.25, which drops the title center by 3px. */
-[data-worktree-lineage-row]:has(> * [data-worktree-card-single-line]) {
+[data-worktree-lineage-row]:has([data-worktree-card-single-line]) {
   --worktree-lineage-title-center: 19px;
 }
 
@@ -4702,8 +4839,8 @@ html.native-shell .app-layout {
 }
 
 /* Floating layers portal to <body>, outside the rail page, right-hand panel and chat scales that size
-   the rows they open from, so a bare text-sm painted 14px and text-base 16px over 12.5-13px rows. They
-   read the desktop scale instead: 13px titles and body lines, text-xs (12px) metadata, text-2xs (11px)
+   the rows they open from, so their headings would outgrow 12.5-13px rows. They
+   read the desktop scale instead: 13px titles and body lines, text-xs (11.5px) metadata, text-2xs (11px)
    hints. Steps above text-sm stop at the title size; a glyph that must be larger, such as an emoji or a
    picture's initial, names its px size. A scale class on the layer itself still wins. */
 :where(
@@ -5542,7 +5679,7 @@ details[open]::details-content {
 }
 
 .landing-title {
-  font-size: 48px;
+  font-size: 28px;
   font-weight: 700;
   color: var(--muted-foreground);
   letter-spacing: -0.02em;
@@ -5553,7 +5690,7 @@ details[open]::details-content {
   border: 1px solid var(--border);
   color: var(--foreground);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   padding: 8px 24px;
   border-radius: 6px;
   cursor: pointer;
@@ -5823,11 +5960,11 @@ details[open]::details-content {
   transform-origin: center;
 }
 
-.tab-entry-omnibox > input:focus:placeholder-shown:not(:read-only) {
+.tab-entry-omnibox > input:focus:placeholder-shown:read-write {
   caret-color: transparent;
 }
 
-.tab-entry-omnibox:has(> input:focus:placeholder-shown:not(:read-only))::after {
+.tab-entry-omnibox:has(> input:focus:placeholder-shown:read-write)::after {
   content: '';
   position: absolute;
   inset-inline-start: calc(var(--spacing) * 3);
@@ -6862,7 +6999,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   --settings-nav-active: #e9eaec;
   --settings-danger-bg: #fce7e6;
   --settings-danger-fg: #b42324;
-  --settings-canvas: #fff;
+  --settings-canvas: var(--shell-card-surface);
   --settings-off: #85888e;
 }
 .dark .settings-view-shell {
@@ -6872,7 +7009,6 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   --settings-nav-active: #303135;
   --settings-danger-bg: #492a2b;
   --settings-danger-fg: #ffaaa5;
-  --settings-canvas: #1d1e20;
   --settings-off: #74777e;
 }
 
@@ -6999,10 +7135,10 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
     flex-wrap: wrap;
     row-gap: 0.625rem;
   }
-  [data-settings-group] > :has([data-settings-group-heading]) {
+  [data-settings-group] > [data-settings-group-header] {
     flex-wrap: wrap;
   }
-  [data-settings-group] > :has([data-settings-group-heading]) > .shrink-0,
+  [data-settings-group] > [data-settings-group-header] > .shrink-0,
   [data-settings-row] > .shrink-0 {
     max-width: 100%;
   }
@@ -7047,8 +7183,8 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   margin-bottom: 0.25rem;
 }
 .settings-view-shell .settings-page-title {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
 .settings-view-shell [data-settings-section-header] {

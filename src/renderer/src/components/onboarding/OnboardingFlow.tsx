@@ -212,11 +212,11 @@ export default function OnboardingFlow({
                   {t('auto.components.onboarding.OnboardingFlow.1b5e182e9f', 'Welcome to Knotport')}
                 </div>
               )}
-              <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-foreground">
+              <h1 className="text-[22px] font-semibold leading-[1.15] tracking-tight text-foreground">
                 {copy.title}
               </h1>
               {copy.subtitle ? (
-                <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {copy.subtitle}
                 </p>
               ) : null}

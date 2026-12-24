@@ -1,10 +1,11 @@
 import React, { Suspense, useRef, useState } from 'react'
-import { Ellipsis } from 'lucide-react'
+import { CircleEllipsis } from '@/components/icons/motion-line-icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
+import { AppRailButton } from './AppRailButton'
+import { AppRailIcon } from './AppRailIcon'
 import { useAppRailCustomizeLabel, type AppRailCustomizeRow } from './app-rail-menu-focus'
 
 export type { AppRailCustomizeRow }
@@ -39,13 +40,7 @@ export function AppRailCustomizeMenu({
               itemId="customize"
               label={label}
               tabStop={tabStop}
-              icon={
-                <Ellipsis
-                  size={APP_RAIL_ICON_SIZE}
-                  strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-                  aria-hidden
-                />
-              }
+              icon={<AppRailIcon icon={CircleEllipsis} />}
             />
           </DropdownMenuTrigger>
         </TooltipTrigger>

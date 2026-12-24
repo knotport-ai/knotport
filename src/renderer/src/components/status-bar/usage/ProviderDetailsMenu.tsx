@@ -1,4 +1,5 @@
 import React, { useRef } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,7 +75,7 @@ export function ProviderDetailsMenu({
     <>
       {topContent}
       {provider ? (
-        <div className={asSubmenu ? 'px-2.5' : 'p-2'}>
+        <div className={asSubmenu ? 'px-2' : 'p-2'}>
           {variant === 'account' || asSubmenu ? (
             <ProviderIdentityCard
               p={provider}
@@ -114,7 +115,7 @@ export function ProviderDetailsMenu({
   if (asSubmenu) {
     return (
       <DropdownMenuSub open={open} onOpenChange={handleOpenChange}>
-        <DropdownMenuSubTrigger variant="status-roster" className="w-full">
+        <DropdownMenuSubTrigger hideChevron variant="status-roster" className="w-full">
           {triggerContent}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent
@@ -156,7 +157,7 @@ export function ProviderDetailsMenu({
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         side="top"
         align="start"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         className="w-[440px] max-w-[calc(100vw-1rem)]"
         onPointerDownOutside={menuFocusHandoff.onPointerDownOutside}
         onCloseAutoFocus={menuFocusHandoff.onCloseAutoFocus}

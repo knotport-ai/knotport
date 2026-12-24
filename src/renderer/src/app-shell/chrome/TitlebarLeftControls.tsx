@@ -15,6 +15,7 @@ import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
+import { trackCollapsedSidebarHeaderWidth } from './collapsed-sidebar-header-width'
 import {
   registerTitlebarSidebarToggle,
   unregisterTitlebarSidebarToggle
@@ -111,22 +112,18 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     }
   }, [])
   useTitlebarControlFocusHandoff(controlsRef)
-  const {
-    titlebarLeftControlsRef,
-    leftTitlebarChromeLayout,
-    isFullScreen,
-    showSidebar,
-    activeView
-  } = layout
+  const { isFullScreen, showSidebar, activeView } = layout
+  const rowRef = useRef<HTMLDivElement | null>(null)
+  const showsHistory = shouldShowWorktreeHistoryControls(activeView)
+  // Its groups mount and unmount with these.
+  useLayoutEffect(
+    () => (rowRef.current ? trackCollapsedSidebarHeaderWidth(rowRef.current) : undefined),
+    [isFullScreen, showSidebar, showsHistory]
+  )
 
   return (
-    // Measure the whole row for tab-strip spacing. w-max prevents the collapsed w-0 wrapper shrinking Windows text to one glyph.
-    <div
-      ref={titlebarLeftControlsRef}
-      className={`flex h-full shrink-0 items-center${
-        leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'
-      }`}
-    >
+    // The floating wrapper's min-w-max keeps Windows text from shrinking to one glyph over the collapsed list.
+    <div ref={rowRef} className="flex h-full w-full shrink-0 items-center">
       <div className="flex h-full items-center">
         {hasMacTrafficLights && !isFullScreen ? (
           <div className="titlebar-traffic-light-pad" />
@@ -180,9 +177,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         )}
       </div>
       {/* Show shared workspace/page history wherever its shortcut is available. */}
-      {shouldShowWorktreeHistoryControls(activeView) && (
+      {showsHistory && (
         // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
-        <div className="ml-auto mr-3 flex items-center pl-2">
+        <div data-titlebar-history="" className="ml-auto mr-3 flex items-center pl-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <button

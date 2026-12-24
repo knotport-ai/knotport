@@ -20,6 +20,7 @@ import { openAssociatedTabInWorkspace } from '../conversations/ConversationAssoc
 import { ConversationNewTabMenuContent } from '../conversations/ConversationNewTabMenuContent'
 import { DeleteThreadConfirmDialog } from '../conversations/message-actions/ConversationThreadDialogs'
 import { useConversationTabStatuses } from '../conversations/use-conversation-tab-statuses'
+import { useSidebarRoom } from '@/app-shell/chrome/sidebar-room'
 import { ChatTabStrip } from '../tab-bar/strip/ChatTabStrip'
 import { getChatClientStore } from './chat-client-store'
 import { PersonAvatar } from './PersonAvatar'
@@ -32,6 +33,7 @@ const EMPTY_CLOSED_THREADS: readonly string[] = []
 
 export default function ContactChatTabStrip(): React.JSX.Element | null {
   const t = useTranslate()
+  const sidebarOpen = useSidebarRoom()
   const target = useAppStore((s) => s.activeContactChat)
   const tabs = useAppStore((s) => s.contactChatTabs)
   const open = useAppStore((s) => s.openContactChat)
@@ -132,6 +134,7 @@ export default function ContactChatTabStrip(): React.JSX.Element | null {
   return (
     <>
       <ChatTabStrip
+        flush={sidebarOpen}
         label={t('people.section.title', 'People')}
         tabs={combinedTabs}
         availableTabs={contacts}

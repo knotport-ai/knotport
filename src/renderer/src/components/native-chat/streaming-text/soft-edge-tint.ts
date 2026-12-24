@@ -32,11 +32,34 @@ export function softEdgeColor(level: number): string {
     : `color-mix(in oklab, ${color} ${opacity.toFixed(1)}%, transparent)`
 }
 
-/** Generated from the numbers above, so the letters' looks have one source. */
-export function streamingTextHighlightCss(): string {
-  const levels = Array.from(
-    { length: SOFT_EDGE_LEVELS },
-    (_, level) => `::highlight(${softEdgeHighlightName(level)}) { color: ${softEdgeColor(level)}; }`
+/** On text while it plays. */
+export const PLAYING_ATTRIBUTE = 'data-native-chat-text-playing'
+
+/** Generated from the numbers above, so the letters' looks have one source. An element takes a style for every
+ *  highlight that could color it, so the rules reach only text that is playing: applied everywhere, one hover in a long
+ *  chat resolved forty-nine styles for each element it touched. `reach` is `root` where elements inherit their parent's
+ *  highlights. Matching every descendant instead makes each change in playing text restyle the text around it. */
+export function streamingTextHighlightCss(reach: 'root' | 'descendants'): string {
+  const rule = (name: string, color: string): string => {
+    const root = `[${PLAYING_ATTRIBUTE}]::highlight(${name})`
+    const selector =
+      reach === 'root' ? root : `${root}, [${PLAYING_ATTRIBUTE}] ::highlight(${name})`
+    return `${selector} { color: ${color}; }`
+  }
+  const levels = Array.from({ length: SOFT_EDGE_LEVELS }, (_, level) =>
+    rule(softEdgeHighlightName(level), softEdgeColor(level))
   )
-  return [...levels, `::highlight(${DECODE_HIGHLIGHT}) { color: transparent; }`].join('\n')
+  return [...levels, rule(DECODE_HIGHLIGHT, 'transparent')].join('\n')
+}
+
+/** Whether an element takes its parent's highlight styles, which not every browser does. Asked once the rules for
+ *  `root` are in the page. */
+export function highlightsInherit(): boolean {
+  const root = document.createElement('span')
+  root.setAttribute(PLAYING_ATTRIBUTE, '')
+  const child = root.appendChild(document.createElement('span'))
+  document.body.append(root)
+  const { color } = getComputedStyle(child, `::highlight(${DECODE_HIGHLIGHT})`)
+  root.remove()
+  return color === 'rgba(0, 0, 0, 0)'
 }

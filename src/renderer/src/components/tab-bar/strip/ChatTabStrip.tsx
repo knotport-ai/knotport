@@ -21,6 +21,7 @@ import { SortableTabCloseButton } from '../terminal-tabs/SortableTabCloseButton'
 import { TabColorPickerRow } from '../terminal-tabs/TabColorPickerRow'
 import { getTabRootStateClasses } from './drop-indicator'
 import { getTabColorAttributes } from './tab-color-style'
+import { trackFirstTabCardJoin } from './first-tab-card-join'
 import { TAB_CONTAINER_WIDTH_CLASSES, TAB_LABEL_WIDTH_CLASSES } from './tab-width-rules'
 
 export type ChatTabItem = {
@@ -46,6 +47,7 @@ export function chatTabPanelId(id: string): string {
 }
 
 export function ChatTabStrip({
+  flush = false,
   label,
   tabs,
   availableTabs,
@@ -59,6 +61,8 @@ export function ChatTabStrip({
   onSetTabColor,
   renderNewTabMenu
 }: {
+  /** The first tab stands on the card's left edge: the sidebar is open, so no header sits before it. */
+  flush?: boolean
   label: string
   tabs: readonly ChatTabItem[]
   availableTabs: readonly ChatTabItem[]
@@ -106,14 +110,18 @@ export function ChatTabStrip({
       value={selected}
       onValueChange={onSelect}
       activationMode="manual"
-      className="flex h-full min-w-0 flex-1 items-center border-b border-sidebar-border"
+      // The empty end always drags the window. Pulled up over the bar's own top padding.
+      className="-mt-1 flex min-w-0 flex-1 items-center self-start pr-[min(120px,20%)]"
+      ref={trackFirstTabCardJoin}
       data-contact-chat-tab-strip=""
+      data-tab-strip-row=""
+      data-tab-strip-flush={flush ? '' : undefined}
     >
       <TabsPrimitive.List
         aria-label={label}
         className={cn(
-          'terminal-tab-strip flex h-pill min-w-0 items-center gap-tab-strip-gap overflow-x-auto overflow-y-hidden pl-tab-strip-inset',
-          tabs.length > 0 && 'pr-tab-strip-gap'
+          'terminal-tab-strip flex h-full min-w-0 items-center gap-tab-strip-gap overflow-x-auto overflow-y-hidden pl-tab-strip-inset',
+          tabs.length > 0 && 'pr-tab-strip-shoulder'
         )}
       >
         {tabs.map((tab) => {
@@ -123,7 +131,6 @@ export function ChatTabStrip({
           const tabColorAttrs = getTabColorAttributes(color)
           const tabPill = (
             <div
-              key={id}
               role="presentation"
               data-active={active ? 'true' : 'false'}
               data-chat-tab-associated={associated ? 'true' : undefined}
@@ -141,8 +148,7 @@ export function ChatTabStrip({
                 onSelect(id)
               }}
               className={cn(
-                TAB_CONTAINER_WIDTH_CLASSES,
-                'relative flex h-pill items-center',
+                'relative flex h-pill w-full items-center',
                 getTabRootStateClasses(active)
               )}
             >
@@ -242,74 +248,91 @@ export function ChatTabStrip({
             </div>
           )
 
+          const slotProps = {
+            role: 'presentation',
+            className: cn(
+              'flex h-full items-center',
+              TAB_CONTAINER_WIDTH_CLASSES,
+              'has-[[data-chat-tab-rename-input]]:w-[220px] has-[[data-chat-tab-rename-input]]:flex-none'
+            ),
+            'data-tab-strip-slot': id,
+            'data-active-tab-slot': active ? '' : undefined,
+            'data-active-tab-dock': active ? '' : undefined
+          }
+
           if (!associated && !onSetTabColor) {
-            return tabPill
+            return (
+              <div key={id} {...slotProps}>
+                {tabPill}
+              </div>
+            )
           }
 
           return (
-            <ContextMenu
-              key={id}
-              onOpenChange={(open) => {
-                if (open) {
-                  skipFocusRestoreRef.current = false
-                }
-              }}
-            >
-              <ContextMenuTrigger asChild>{tabPill}</ContextMenuTrigger>
-              <ContextMenuContent
-                density="compact"
-                className="min-w-44 max-w-[calc(100vw-1rem)] whitespace-nowrap"
-                onCloseAutoFocus={(event) => {
-                  if (!skipFocusRestoreRef.current) {
-                    return
+            <div key={id} {...slotProps}>
+              <ContextMenu
+                onOpenChange={(open) => {
+                  if (open) {
+                    skipFocusRestoreRef.current = false
                   }
-                  skipFocusRestoreRef.current = false
-                  event.preventDefault()
                 }}
               >
-                {associated && onRenameTab ? (
-                  <ContextMenuItem
-                    onSelect={() => {
-                      skipFocusRestoreRef.current = true
-                      beginRename(id, name)
-                    }}
-                  >
-                    <Pencil className="size-3.5" />
-                    {thread
-                      ? t('bots.groups.renameThreadMenu', 'Rename thread')
-                      : t('conversations.tab.rename', 'Rename')}
-                  </ContextMenuItem>
-                ) : null}
-                {associated && !thread && tab.workspaceOpenable !== false && onSplitTab ? (
-                  <ContextMenuItem onSelect={() => onSplitTab(id)}>
-                    <Columns2 className="size-3.5" />
-                    {t('conversations.associatedTab.openInWorkspace', 'Open in workspace')}
-                  </ContextMenuItem>
-                ) : null}
-                {associated && (onRenameTab || (!thread && onSplitTab)) ? (
-                  <ContextMenuSeparator />
-                ) : null}
-                <ContextMenuItem onSelect={() => onClose(id)}>
-                  <X className="size-3.5" />
-                  {t('conversations.tab.close', 'Close tab')}
-                </ContextMenuItem>
-                {thread && onDeleteTab ? (
-                  <ContextMenuItem variant="destructive" onSelect={() => onDeleteTab(id)}>
-                    <Trash2 className="size-3.5" />
-                    {t('bots.groups.deleteThreadMenu', 'Delete thread')}
-                  </ContextMenuItem>
-                ) : null}
-                {onSetTabColor ? (
-                  <>
+                <ContextMenuTrigger asChild>{tabPill}</ContextMenuTrigger>
+                <ContextMenuContent
+                  density="compact"
+                  className="min-w-44 max-w-[calc(100vw-1rem)] whitespace-nowrap"
+                  onCloseAutoFocus={(event) => {
+                    if (!skipFocusRestoreRef.current) {
+                      return
+                    }
+                    skipFocusRestoreRef.current = false
+                    event.preventDefault()
+                  }}
+                >
+                  {associated && onRenameTab ? (
+                    <ContextMenuItem
+                      onSelect={() => {
+                        skipFocusRestoreRef.current = true
+                        beginRename(id, name)
+                      }}
+                    >
+                      <Pencil className="size-3.5" />
+                      {thread
+                        ? t('bots.groups.renameThreadMenu', 'Rename thread')
+                        : t('conversations.tab.rename', 'Rename')}
+                    </ContextMenuItem>
+                  ) : null}
+                  {associated && !thread && tab.workspaceOpenable !== false && onSplitTab ? (
+                    <ContextMenuItem onSelect={() => onSplitTab(id)}>
+                      <Columns2 className="size-3.5" />
+                      {t('conversations.associatedTab.openInWorkspace', 'Open in workspace')}
+                    </ContextMenuItem>
+                  ) : null}
+                  {associated && (onRenameTab || (!thread && onSplitTab)) ? (
                     <ContextMenuSeparator />
-                    <TabColorPickerRow
-                      selectedColor={color}
-                      onSelectColor={(nextColor) => onSetTabColor(id, nextColor)}
-                    />
-                  </>
-                ) : null}
-              </ContextMenuContent>
-            </ContextMenu>
+                  ) : null}
+                  <ContextMenuItem onSelect={() => onClose(id)}>
+                    <X className="size-3.5" />
+                    {t('conversations.tab.close', 'Close tab')}
+                  </ContextMenuItem>
+                  {thread && onDeleteTab ? (
+                    <ContextMenuItem variant="destructive" onSelect={() => onDeleteTab(id)}>
+                      <Trash2 className="size-3.5" />
+                      {t('bots.groups.deleteThreadMenu', 'Delete thread')}
+                    </ContextMenuItem>
+                  ) : null}
+                  {onSetTabColor ? (
+                    <>
+                      <ContextMenuSeparator />
+                      <TabColorPickerRow
+                        selectedColor={color}
+                        onSelectColor={(nextColor) => onSetTabColor(id, nextColor)}
+                      />
+                    </>
+                  ) : null}
+                </ContextMenuContent>
+              </ContextMenu>
+            </div>
           )
         })}
       </TabsPrimitive.List>

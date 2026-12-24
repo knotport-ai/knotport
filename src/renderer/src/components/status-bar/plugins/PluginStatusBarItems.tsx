@@ -63,7 +63,12 @@ function PluginStatusBarItem({ item }: { item: ActivePluginStatusBarItem }): Rea
             {content}
           </button>
         ) : (
-          <span className={ITEM_CLASS} data-tone={item.tone} aria-label={item.tooltip}>
+          <span
+            data-status-strip-item=""
+            className={ITEM_CLASS}
+            data-tone={item.tone}
+            aria-label={item.tooltip}
+          >
             {content}
           </span>
         )}

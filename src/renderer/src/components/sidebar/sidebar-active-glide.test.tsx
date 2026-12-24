@@ -48,7 +48,7 @@ beforeEach(() => {
   viewport = document.createElement('div')
   for (const pane of ['people', 'groups']) {
     const section = document.createElement('div')
-    section.setAttribute(`data-sidebar-${pane}-pane`, '')
+    section.setAttribute('data-sidebar-page', pane)
     for (let index = 0; index < 14; index += 1) {
       const row = document.createElement('div')
       row.setAttribute('data-sidebar-interactive-row', '')

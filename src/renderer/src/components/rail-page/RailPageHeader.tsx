@@ -66,7 +66,8 @@ export function RailPageHeader({
 }): React.JSX.Element {
   return (
     <RailPageBand className={className}>
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      {/* The scope and actions can mount a frame after the title; the row already has their height. */}
+      <div className="flex min-h-7 min-w-0 flex-1 items-center gap-2.5">
         <h1
           {...headingProps}
           className={cn(

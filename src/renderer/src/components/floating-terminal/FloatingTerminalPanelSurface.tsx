@@ -9,6 +9,7 @@ import { FloatingTerminalEmptyState } from './FloatingTerminalEmptyState'
 import { renderFloatingTerminalOrchestrationCard } from './orchestration/FloatingTerminalOrchestrationCard'
 import { FloatingTerminalOrchestrationDialog } from './orchestration/FloatingTerminalOrchestrationDialog'
 import { FloatingTerminalResizeHandles } from './geometry/FloatingTerminalResizeHandles'
+import { FloatingTerminalStripBand } from './FloatingTerminalStripBand'
 import { FloatingTerminalWindowControls } from './FloatingTerminalWindowControls'
 import type { useFloatingTerminalPanelController } from './use-floating-terminal-panel-controller'
 import type { Translate } from '@/i18n/use-translate'
@@ -117,18 +118,17 @@ export function renderFloatingTerminalPanelSurface(
         {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
           <div
             ref={setDragRootNode}
-            className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-dock-base:var(--card)]"
+            className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-surface:var(--app-canvas)]"
           >
-            <div
-              className="flex h-9 shrink-0 cursor-grab items-center bg-app-canvas active:cursor-grabbing"
-              data-floating-terminal-shortcut-surface
+            <FloatingTerminalStripBand
+              activeTab={activeTab}
               onPointerDown={handleDragStart}
               onPointerMove={handleDragMove}
               onPointerUp={handleDragEnd}
               onPointerCancel={handleDragEnd}
               onDoubleClick={handleTitlebarDoubleClick}
             >
-              <div className="flex h-full min-w-0 flex-1">
+              <div data-tab-strip-row="" className="flex min-w-0 flex-1 self-start">
                 {open ? (
                   <TabBar
                     tabs={terminalItems}
@@ -199,7 +199,7 @@ export function renderFloatingTerminalPanelSurface(
                 onToggleMaximized={toggleMaximized}
                 onMinimize={() => onOpenChange(false)}
               />
-            </div>
+            </FloatingTerminalStripBand>
 
             <div
               className="relative min-h-0 flex-1 overflow-hidden bg-app-canvas"

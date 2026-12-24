@@ -28,12 +28,10 @@ vi.mock('@/components/setup-guide/setup-guide-progress-snapshot', () => ({
   useSetupGuideProgressSnapshot: () => null
 }))
 vi.mock('./ActivityRailButton', () => ({ ActivityRailButton: () => null }))
-vi.mock('./WorkspaceBoardRailButton', () => ({ WorkspaceBoardRailButton: () => null }))
-vi.mock('./PhoneRailButton', () => ({
-  usePhoneRailButtonShown: () => true,
-  PhoneRailButton: () => (
-    <button type="button" data-app-rail-item="phone">
-      Phone
+vi.mock('./ControlCenterRailItem', () => ({
+  ControlCenterRailItem: () => (
+    <button type="button" data-app-rail-item="control-center">
+      Control center
     </button>
   )
 }))
@@ -69,8 +67,7 @@ beforeEach(() => {
   useAppStore.setState({
     settings: {
       ...getDefaultSettings('/fixture-home'),
-      experimentalActivityCenter: false,
-      workspaceBoardAvailable: false
+      experimentalActivityCenter: false
     },
     updateStatus: READY,
     setUpdateCardCollapsed
@@ -105,13 +102,13 @@ async function openPopover(): Promise<HTMLElement> {
   return screen.getByRole('dialog', { name: LABEL })
 }
 
-it('sits right above Phone and takes the arrow keys', () => {
+it('sits right above the control center and takes the arrow keys', () => {
   renderRail()
-  expect(railItemIds().slice(-3)).toEqual(['update', 'phone', 'account'])
+  expect(railItemIds().slice(-3)).toEqual(['update', 'control-center', 'account'])
   const button = screen.getByRole('button', { name: LABEL })
   button.focus()
   fireEvent.keyDown(button, { key: 'ArrowDown' })
-  expect(document.activeElement?.textContent).toBe('Phone')
+  expect(document.activeElement?.textContent).toBe('Control center')
   fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
   expect(document.activeElement).toBe(button)
   expect(button.tabIndex).toBe(0)
@@ -136,14 +133,21 @@ it('stays out of clients that cannot restart the app', () => {
 it('reserves its slot so a short window folds pages instead of clipping it', () => {
   railCapacity.mockReturnValue(6)
   renderRail()
-  expect(railItemIds()).toEqual(['workspaces', 'tasks', 'more', 'update', 'phone', 'account'])
+  expect(railItemIds()).toEqual([
+    'workspaces',
+    'tasks',
+    'more',
+    'update',
+    'control-center',
+    'account'
+  ])
   act(() => useAppStore.setState({ updateStatus: { state: 'idle' } }))
   expect(railItemIds()).toEqual([
     'workspaces',
     'tasks',
     'automations',
     'customize',
-    'phone',
+    'control-center',
     'account'
   ])
 })

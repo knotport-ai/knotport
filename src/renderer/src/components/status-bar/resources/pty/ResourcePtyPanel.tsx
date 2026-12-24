@@ -295,7 +295,7 @@ export function ResourcePtyPanel({
       {inventory.sessionsError && (
         <div
           role="alert"
-          className="flex shrink-0 items-center gap-1.5 mb-2 px-2.5 py-1.5 text-2xs text-destructive"
+          className="flex shrink-0 items-center gap-1.5 mb-2 px-2 py-1.5 text-2xs text-destructive"
         >
           <AlertCircle aria-hidden className="size-3 shrink-0" />
           <span className="min-w-0 flex-1">
@@ -350,7 +350,7 @@ export function ResourcePtyPanel({
       {selection.selectedItems.length > 0 && (
         <div
           data-resource-pty-selection
-          className="mt-2 flex h-8 shrink-0 items-center gap-1.5 px-2.5"
+          className="mt-2 flex h-8 shrink-0 items-center gap-1.5 px-2"
         >
           <span className="text-xs tabular-nums">
             {t('resourceManager.pty.selectedCount', '{{count}} selected', {

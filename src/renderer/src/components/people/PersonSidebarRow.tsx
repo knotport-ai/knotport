@@ -133,7 +133,7 @@ export function PersonSidebarRow({
       className={cn(
         WORKTREE_CARD_SURFACE_CLASS_NAME,
         SIDEBAR_ROW_PICTURE_COLUMN_CLASS_NAME,
-        'group/bot-row @container/bot-row flex h-9 min-h-[36px] w-full cursor-pointer items-center pr-[9px] py-0.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
+        'group/bot-row @container/bot-row flex h-9 min-h-[36px] cursor-pointer items-center pr-[9px] py-0.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring'
       )}
       onFocus={() => {
         preloadContactChatPage()

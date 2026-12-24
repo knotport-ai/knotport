@@ -59,25 +59,58 @@ async function settle(): Promise<void> {
   })
 }
 
-it('keeps focus on the rail when leaving Workspaces turns More back into Customize', async () => {
-  // Measure how many slots the rail needs off Workspaces, then give it exactly that many.
-  act(() => useAppStore.setState({ activeView: 'tasks' }))
+it('shows Activity, Chats, Tasks, Automations and "…", then the control center and account buttons, on every page', () => {
+  act(() =>
+    useAppStore.setState((state) => ({
+      settings: state.settings ? { ...state.settings, experimentalActivityCenter: true } : null
+    }))
+  )
   renderRail()
-  expect(item('customize')).not.toBeNull()
-  rail.capacity = railItemCount()
-  act(() => useAppStore.setState({ activeView: 'terminal' }))
-  // On Workspaces, the board takes a slot, so a page folds into More.
-  expect(item('more')).not.toBeNull()
-  act(() => item('more')?.focus())
+  const ids = (): (string | undefined)[] =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('[data-app-rail-item]'),
+      (button) => button.dataset.appRailItem
+    )
+  // The profile in this file was saved with the removed Workspace board on; it must not come back.
+  for (const activeView of [
+    'terminal',
+    'group-chat',
+    'tasks',
+    'automations',
+    'settings'
+  ] as const) {
+    act(() => useAppStore.setState({ activeView }))
+    expect(ids()).toEqual([
+      'activity',
+      'workspaces',
+      'tasks',
+      'automations',
+      'customize',
+      'control-center',
+      'account'
+    ])
+  }
+})
 
-  act(() => useAppStore.setState({ activeView: 'tasks' }))
-  await settle()
-  expect(item('more')).toBeNull()
-  expect(document.activeElement).toBe(item('customize'))
+it('slides the highlight to the current page and drops it where no top button is current', () => {
+  renderRail()
+  const highlight = (): string | undefined =>
+    document.querySelector<HTMLElement>('[data-app-rail-highlight]')?.dataset.appRailHighlight
+  const indexOf = (id: string): string =>
+    String(
+      Array.from(document.querySelectorAll<HTMLElement>('[data-app-rail-item]'), (button) =>
+        button.getAttribute('data-app-rail-item')
+      ).indexOf(id)
+    )
+  expect(highlight()).toBe(indexOf('workspaces'))
+  act(() => useAppStore.setState({ activeView: 'automations' }))
+  expect(highlight()).toBe(indexOf('automations'))
+  act(() => useAppStore.setState({ activeView: 'settings' }))
+  expect(highlight()).toBeUndefined()
 })
 
 it('does not keep a focus sample from a list-state change that moved nothing on the rail', async () => {
-  // With the board hidden, leaving Workspaces changes the list state but no rail item.
+  // Leaving Workspaces changes the list state but no rail item.
   const { rerender } = render(
     <TooltipProvider>
       <AppRail listVisible={false} />
@@ -107,29 +140,6 @@ it('does not keep a focus sample from a list-state change that moved nothing on 
   await settle()
   expect(item('more')).not.toBeNull()
   expect(document.activeElement).toBe(document.body)
-})
-
-it('keeps focus on the rail when closing the list turns More back into Customize', async () => {
-  // Measure the slots the rail needs with the list closed, then give it exactly that many.
-  const railWithList = (listVisible: boolean): React.JSX.Element => (
-    <TooltipProvider>
-      <AppRail listVisible={listVisible} />
-    </TooltipProvider>
-  )
-  const { rerender } = render(railWithList(false))
-  expect(item('customize')).not.toBeNull()
-  rail.capacity = railItemCount()
-  rerender(railWithList(true))
-  // With the list open, the board takes a slot, so a page folds into More.
-  expect(item('more')).not.toBeNull()
-  act(() => item('more')?.focus())
-
-  // Mod+B: the store closes the list, then the shell re-renders the rail with the list hidden.
-  act(() => useAppStore.setState({ sidebarOpen: false }))
-  rerender(railWithList(false))
-  await settle()
-  expect(item('more')).toBeNull()
-  expect(document.activeElement).toBe(item('customize'))
 })
 
 it('does not keep a focus sample from a list toggle off Workspaces', async () => {

@@ -5,7 +5,6 @@ import { resolveStatusBarUsageTemplate } from '../../../../../shared/status-bar/
 import { buildUsageFormatValues, renderUsageFormatTemplate } from './usage-format-template'
 import { AlertTriangle } from 'lucide-react'
 import React from 'react'
-import { useSectionOnScreen } from '../../right-sidebar/source-control/panel/section-viewport-presence'
 import type {
   ProviderRateLimits,
   RateLimitWindow
@@ -126,15 +125,6 @@ export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX
   )
 }
 
-/**
- * A provider at 80%+ used keeps its chip when the status bar runs out of room, whatever % display
- * the user chose. Why 80: the status bar's original threshold; it drives collapsing, not color.
- */
-export function isUsageUrgent(p: ProviderRateLimits): boolean {
-  const headline = getUsageHeadlineSection(p, undefined, 'all')
-  return headline !== null && clampUsedPercent(headline.window.usedPercent) >= USAGE_WARNING_PERCENT
-}
-
 function getProviderLetter(provider: ProviderRateLimits['provider']): string {
   switch (provider) {
     case 'claude':
@@ -239,16 +229,6 @@ type ProviderSegmentProps = {
   countdownActive?: boolean
   /** Off-layout copy read only for its width: tooltips can't change width, so it builds none. */
   measuring?: boolean
-}
-
-/** A chip in the clipping status bar row: clipped chips stop their countdown wakes. */
-export function ClippedRowProviderSegment(props: ProviderSegmentProps): React.JSX.Element {
-  const [ref, onScreen] = useSectionOnScreen('viewport')
-  return (
-    <span ref={ref} className="inline-flex items-center">
-      <ProviderSegment {...props} countdownActive={onScreen} />
-    </span>
-  )
 }
 
 export function ProviderSegment({

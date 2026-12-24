@@ -17,6 +17,15 @@ import { isPersonWorkspaceKey } from '../../../../shared/workspace/identity/pers
 
 import { ResizeHandle } from '../pane-resize/PaneSplitResizeHandle'
 
+function touchesTopEdge(
+  node: TabGroupLayoutNode,
+  edgesByGroupId: ReadonlyMap<string, TabGroupEdgeTouch>
+): boolean {
+  return node.type === 'leaf'
+    ? edgesByGroupId.get(node.groupId)?.top === true
+    : touchesTopEdge(node.first, edgesByGroupId)
+}
+
 function SplitNode({
   node,
   nodePath,
@@ -46,6 +55,9 @@ function SplitNode({
   const setTabGroupSplitRatio = useAppStore((state) => state.setTabGroupSplitRatio)
   const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
 
+  // A teammate's workspace puts its viewing row in the window's top bar, so its strips start inside the card.
+  const stripsReachWindowBar = !isPersonWorkspaceKey(worktreeId)
+
   if (node.type === 'leaf') {
     const edges = edgesByGroupId.get(node.groupId) ?? ALL_OUTER_EDGES
     return (
@@ -57,15 +69,11 @@ function SplitNode({
         isFocused={isWorktreeActive && node.groupId === focusedGroupId}
         hasSplitGroups={hasSplitGroups}
         isTopEdge={edges.top}
+        stripOnGlass={edges.top && stripsReachWindowBar}
         tabStrip={tabStrip}
         markdownAnnotationsEnabled={markdownAnnotationsEnabled}
-        // A teammate's workspace keeps that space in its viewing row above the strips.
-        reserveClosedExplorerToggleSpace={
-          edges.top && edges.right && !isPersonWorkspaceKey(worktreeId)
-        }
-        reserveCollapsedSidebarHeaderSpace={
-          edges.top && edges.left && !isPersonWorkspaceKey(worktreeId)
-        }
+        reserveClosedExplorerToggleSpace={edges.top && edges.right && stripsReachWindowBar}
+        reserveCollapsedSidebarHeaderSpace={edges.top && edges.left && stripsReachWindowBar}
         isTabDragActive={isTabDragActive}
         hoveredTabInsertion={
           hoveredTabInsertion?.groupId === node.groupId ? hoveredTabInsertion : null
@@ -117,6 +125,12 @@ function SplitNode({
           direction={isHorizontal ? 'horizontal' : 'vertical'}
           // Groups resize from a 1px seam whose grab area reaches past the line.
           gutter
+          belowStrip={
+            isHorizontal &&
+            tabStrip === 'attached' &&
+            stripsReachWindowBar &&
+            touchesTopEdge(node, edgesByGroupId)
+          }
           // Hidden attached strips unmount; re-arm tab-row measurement when the workspace reveals.
           avoidTabRows={isHorizontal && tabStrip === 'attached' && isWorktreeActive}
           layoutKey={node.second}

@@ -258,8 +258,9 @@ export const WorkerDockRow = memo(function WorkerDockRow({
               pending
                 ? 'opacity-100 [&>*]:pointer-events-auto'
                 : // Takes presses whenever it shows. Hover is not gated on (hover: hover): Linux can report
-                  // hover: none with a mouse attached, and the action would then be focus-only.
-                  'opacity-0 group-[:hover]/worker:opacity-100 group-[:hover]/worker:[&>*:not(svg)]:pointer-events-auto group-focus-within/worker:opacity-100 group-focus-within/worker:[&>*:not(svg)]:pointer-events-auto [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:[&>*:not(svg)]:pointer-events-auto'
+                  // hover: none with a mouse attached, and the action would then be focus-only. Named, as `*`
+                  // would restyle everything under the pointer on each hover anywhere in the app.
+                  'opacity-0 group-[:hover]/worker:opacity-100 group-[:hover]/worker:[&>[data-worker-dock-press]]:pointer-events-auto group-focus-within/worker:opacity-100 group-focus-within/worker:[&>[data-worker-dock-press]]:pointer-events-auto [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:[&>[data-worker-dock-press]]:pointer-events-auto'
             )}
           >
             {row ? <WorkerDockRowAction row={row} pending={pending} onAction={onAction} /> : null}

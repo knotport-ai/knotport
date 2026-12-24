@@ -31,7 +31,7 @@ export function AiCommitPrSettingsCard(): JSX.Element | null {
       <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold leading-tight text-foreground">
+            <div className="text-sm font-semibold leading-tight text-foreground">
               {t('auto.components.feature.wall.AiCommitPrSettingsCard.1c0cb4fabb', 'AI author')}
             </div>
           </div>

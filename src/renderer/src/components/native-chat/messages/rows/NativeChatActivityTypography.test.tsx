@@ -260,14 +260,14 @@ describe('Option T3 chat activity & expanded detail card typography', () => {
     expect(h1Code.className).toContain('text-[11px]')
   })
 
-  it('preserves standard document Markdown scale for normal assistant messages', () => {
+  it('preserves the compact document heading scale for normal assistant messages', () => {
     const { container } = render(
       <NativeChatMarkdown content={TASK_MARKDOWN} variant="document" className="text-sm" />
     )
     const markdownRoot = container.querySelector<HTMLElement>('.native-chat-markdown')!
     expect(markdownRoot.getAttribute('data-markdown-variant')).toBe('document')
-    expect(markdownRoot.querySelector('h1')?.className).toContain('text-[18px]')
-    expect(markdownRoot.querySelector('h2')?.className).toContain('text-[16px]')
+    expect(markdownRoot.querySelector('h1')?.className).toContain('text-[15px]')
+    expect(markdownRoot.querySelector('h2')?.className).toContain('text-[14px]')
     expect(markdownRoot.querySelector('h1 code')?.className).toContain('text-[0.92em]')
   })
 })

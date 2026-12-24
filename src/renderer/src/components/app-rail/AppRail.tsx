@@ -2,13 +2,13 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from '
 import {
   MENU_ICON_STROKE_WIDTH,
   CalendarClock,
+  CircleCheck,
   Messages
 } from '@/components/icons/motion-line-icons'
 import { selectUnreadMessageTotal, useMessageCounts } from '@/attention/unread/message-counts'
 import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
-import { KnotportTasksIcon } from '@/components/icons/KnotportTasksIcon'
 import { preloadAppPage } from '@/app-shell/preload-rail-pages'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
@@ -19,25 +19,19 @@ import { WORKSPACE_LIST_REGION_ID } from './app-rail-layout'
 import { AppRailFrame } from './AppRailFrame'
 import { navigateFromRail } from './app-rail-navigation'
 import { activateChatsRailItem } from './activate-chats-rail-item'
-import {
-  decodeRailListState,
-  selectRailListState,
-  selectWorkspaceBoardShown
-} from './app-rail-list-state'
+import { decodeRailListState, selectRailListState } from './app-rail-list-state'
 import { ActivityRailButton } from './ActivityRailButton'
-import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
-import { PhoneRailButton, usePhoneRailButtonShown } from './PhoneRailButton'
+import { ControlCenterRailItem } from './ControlCenterRailItem'
 import { UpdateRailButton, selectUpdateRailButtonShown } from './UpdateRailButton'
-import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
-  APP_RAIL_ICON_SIZE,
-  APP_RAIL_ICON_STROKE_WIDTH,
   APP_RAIL_ITEM_ATTRIBUTE,
   AppRailButton,
   RailItem,
   isAppRailItemId,
   type AppRailItemId
 } from './AppRailButton'
+import { AppRailHighlight } from './AppRailHighlight'
+import { AppRailIcon } from './AppRailIcon'
 import { AppRailMoreMenu, useAppRailSlotCapacity } from './AppRailMoreMenu'
 import { AppRailCustomizeMenu, type AppRailCustomizeRow } from './AppRailCustomizeMenu'
 import { AppRailAccountMenu } from './AppRailAccountMenu'
@@ -54,6 +48,13 @@ import {
   type AppRailDestinationId
 } from './app-rail-destinations'
 
+const DESTINATION_ICONS = {
+  tasks: CircleCheck,
+  automations: CalendarClock,
+  artifacts: KnotportNetworkIcon,
+  skills: KnotportSkillsIcon
+} satisfies Record<AppRailDestinationId, unknown>
+
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
   listVisible,
@@ -67,11 +68,9 @@ export function AppRail({
   const { workspacesActive, activityActive, listShowsWorkspaces, activityInbox } =
     decodeRailListState(railListState)
   const settingsActive = useAppStore((s) => s.activeView === 'settings')
-  const workspaceBoardAvailable = useAppStore((s) => isWorkspaceBoardAvailable(s.settings))
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
-  const phoneShown = usePhoneRailButtonShown()
   const updateShown = useAppStore(selectUpdateRailButtonShown)
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
@@ -106,11 +105,9 @@ export function AppRail({
         const shownChanged =
           state.settings !== prev.settings &&
           selectShownRailDestinationsKey(state) !== selectShownRailDestinationsKey(prev)
-        // The board's and the update's slots can swap More and Customize as they come and go.
         if (
           toolbarRef.current &&
           (shownChanged ||
-            selectWorkspaceBoardShown(state) !== selectWorkspaceBoardShown(prev) ||
             selectUpdateRailButtonShown(state) !== selectUpdateRailButtonShown(prev) ||
             selectRailListState(state) !== selectRailListState(prev))
         ) {
@@ -123,12 +120,8 @@ export function AppRail({
   )
   // Hidden destinations are left out before partitioning; hidden is never folded.
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
-  const workspaceBoardShown = workspacesActive && listVisible && workspaceBoardAvailable
-  const fixedExtraSlots =
-    (activityInbox ? 1 : 0) +
-    (workspaceBoardShown ? 1 : 0) +
-    (updateShown ? 1 : 0) +
-    (phoneShown ? 1 : 0)
+  // The control center, and the bell where it is on.
+  const fixedExtraSlots = (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + 1
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
@@ -138,13 +131,12 @@ export function AppRail({
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
 
   const renderedItems: AppRailItemId[] = [
-    'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
+    'workspaces',
     ...railDestinations,
     partition.more ? 'more' : 'customize',
-    ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
     ...(updateShown ? (['update'] as const) : []),
-    ...(phoneShown ? (['phone'] as const) : []),
+    'control-center',
     'account'
   ]
   const shownCurrentDestination =
@@ -160,6 +152,8 @@ export function AppRail({
         : settingsActive
           ? 'account'
           : null
+  const highlightedIndex =
+    activeItem && activeItem !== 'account' ? renderedItems.indexOf(activeItem) : -1
   const [lastFocusedItem, setLastFocusedItem] = useState<AppRailItemId | null>(null)
   const tabStopItem =
     lastFocusedItem && renderedItems.includes(lastFocusedItem)
@@ -221,30 +215,16 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
     }
   }
-  const destinationIcon = (
-    id: AppRailDestinationId,
-    size: number,
-    strokeWidth?: number,
-    className?: string
-  ): React.ReactNode => {
-    const props = { size, strokeWidth, className, 'aria-hidden': true }
-    switch (id) {
-      case 'tasks':
-        return <KnotportTasksIcon {...props} />
-      case 'automations':
-        return <CalendarClock {...props} />
-      case 'artifacts':
-        return <KnotportNetworkIcon {...props} />
-      case 'skills':
-        return <KnotportSkillsIcon {...props} />
-    }
+  const destinationMenuIcon = (id: AppRailDestinationId): React.ReactNode => {
+    const Icon = DESTINATION_ICONS[id]
+    return <Icon size={14} strokeWidth={MENU_ICON_STROKE_WIDTH} className="size-3.5" aria-hidden />
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.map((id) => ({
     id,
     label: destinationLabel(id),
-    icon: destinationIcon(id, 14, MENU_ICON_STROKE_WIDTH, 'size-3.5'),
+    icon: destinationMenuIcon(id),
     shown: shownDestinationSet.has(id),
     onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
   }))
@@ -286,23 +266,25 @@ export function AppRail({
   }
 
   return (
-    <AppRailFrame label={navigationLabel} style={style}>
-      {/* Leave room for the account button focus ring. */}
+    <AppRailFrame label={navigationLabel} style={style} divided={listVisible || settingsActive}>
+      {/* The account button's centre stays 42px above the window's edge, on one line with the sidebar's status strip and
+          the composers' last rows. Clipping leaves a margin for focus rings. */}
       <div
         ref={attachToolbar}
         role="toolbar"
         aria-orientation="vertical"
         aria-label={toolsLabel}
-        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-1"
+        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-clip pt-0.5 [overflow-clip-margin:4px] pb-[22px]"
         onKeyDownCapture={handleKeyDown}
         onFocus={handleFocus}
       >
-        <div className="flex flex-col items-center gap-3.5">
+        <div className="relative flex flex-col items-center gap-1.5">
+          {highlightedIndex >= 0 ? <AppRailHighlight index={highlightedIndex} /> : null}
+          {activityInbox ? <ActivityRailButton tabStop={tabStopItem === 'activity'} /> : null}
           <RailItem tooltip={chatLabel}>
             <AppRailButton
               itemId="workspaces"
-              className="relative"
-              icon={<ChatRailIcon />}
+              icon={<ChatRailIcon selected={workspacesActive} />}
               label={chatLabel}
               active={workspacesActive}
               // Expansion describes only the content actually in the list column.
@@ -314,12 +296,11 @@ export function AppRail({
               onClick={({ detail }) => navigateFromRail(() => activateChatsRailItem(detail))}
             />
           </RailItem>
-          {activityInbox ? <ActivityRailButton tabStop={tabStopItem === 'activity'} /> : null}
           {railDestinations.map((id) => (
             <RailItem key={id} tooltip={destinationLabel(id)}>
               <AppRailButton
                 itemId={id}
-                icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
+                icon={<AppRailIcon icon={DESTINATION_ICONS[id]} selected={destinationActive(id)} />}
                 label={destinationLabel(id)}
                 active={destinationActive(id)}
                 tabStop={tabStopItem === id}
@@ -336,7 +317,7 @@ export function AppRail({
               destinations={foldedDestinations.map((id) => ({
                 id,
                 label: destinationLabel(id),
-                icon: destinationIcon(id, 14, MENU_ICON_STROKE_WIDTH),
+                icon: destinationMenuIcon(id),
                 current: destinationActive(id),
                 // Automations focuses its own title when opened.
                 ownsFocusOnOpen: id === 'automations',
@@ -347,12 +328,9 @@ export function AppRail({
             <AppRailCustomizeMenu rows={customizeRows} tabStop={tabStopItem === 'customize'} />
           )}
         </div>
-        <div className="flex flex-col items-center gap-3.5">
-          {workspaceBoardShown ? (
-            <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
-          ) : null}
+        <div className="relative flex flex-col items-center gap-1.5">
           {updateShown ? <UpdateRailButton tabStop={tabStopItem === 'update'} /> : null}
-          {phoneShown ? <PhoneRailButton tabStop={tabStopItem === 'phone'} /> : null}
+          <ControlCenterRailItem tabStop={tabStopItem === 'control-center'} />
           <AppRailAccountMenu
             help={help}
             milestones={milestones}
@@ -366,11 +344,11 @@ export function AppRail({
   )
 }
 
-function ChatRailIcon(): React.JSX.Element {
+function ChatRailIcon({ selected }: { selected: boolean }): React.JSX.Element {
   const count = useMessageCounts(selectUnreadMessageTotal)
   return (
     <>
-      <Messages size={APP_RAIL_ICON_SIZE} strokeWidth={APP_RAIL_ICON_STROKE_WIDTH} aria-hidden />
+      <AppRailIcon icon={Messages} selected={selected} />
       <UnreadMessagePill count={count} rail />
     </>
   )

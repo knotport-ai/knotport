@@ -7,6 +7,7 @@ import { createReadOwnerCommandCredit } from './structured-agent-session-read-ow
 import { createStructuredAgentSessionReadActivity } from './structured-agent-session-read-activity'
 import { createStructuredAgentSessionOlderPageLoader } from './structured-agent-session-older-page-loader'
 import { createStructuredAgentSessionReadSnapshotStore } from './structured-agent-session-read-snapshot-store'
+import { createReaderSnapshot } from './live-reply-text'
 import { NATIVE_CHAT_INITIAL_LIMIT } from '../../../viewport/history/native-chat-pagination'
 import type {
   StructuredAgentSessionReadOwner,
@@ -36,7 +37,7 @@ export function createReadOwner(
     }
   }
   const store = createStructuredAgentSessionReadSnapshotStore({
-    emit,
+    emit: () => reader.changed(),
     observeActivity: (state) => activity.observe(state),
     canTrim: () => !disposed && historyReaders.size === 0
   })
@@ -50,6 +51,7 @@ export function createReadOwner(
     trimUnusedHistory,
     trimUnusedHistoryToByteBudget
   } = store
+  const reader = createReaderSnapshot(sessionId, getSnapshot, emit)
   const activity = createStructuredAgentSessionReadActivity(
     () => !disposed,
     () => getSnapshot().state,
@@ -189,10 +191,12 @@ export function createReadOwner(
       activity.dispose()
       activations.clear()
       listeners.clear()
+      reader.dispose()
       commandListeners.clear()
       transport.stop()
     },
     getSnapshot,
+    getReaderSnapshot: reader.get,
     trimHistory,
     trimHistoryToByteBudget: (maxBytes: number) => {
       if (!disposed) {

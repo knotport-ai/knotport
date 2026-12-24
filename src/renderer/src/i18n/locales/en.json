@@ -10677,20 +10677,6 @@
           "selectConfigGroup": "Select all hosts from ~/.ssh/config",
           "selectManualGroup": "Select all hosts added in Knotport"
         },
-        "StatusBarUsageFormatSetting": {
-          "placeholder": {
-            "namedUsagePools": "named usage pools, e.g. Antigravity and Cursor plan pools",
-            "optional": "dropped when a placeholder inside is empty",
-            "plan": "plan (Codex)",
-            "provider": "provider name",
-            "reset": "time until reset, e.g. 3h 15m",
-            "resetAt": "reset clock time, e.g. 20:50",
-            "windows": "window percentage"
-          },
-          "previewBuiltin": "Leave empty to use Knotport’s built-in format.",
-          "previewLabel": "Preview",
-          "reset": "Reset"
-        },
         "TaskSourceLinearSetup": {
           "addAccess": "Add Linear access",
           "connectDescription": "Add a Personal API key so Knotport can browse issues and open workspaces with ticket context.",
@@ -11554,13 +11540,6 @@
               "title": "Also show pinned worktrees in their original lists",
               "workspace": "workspace",
               "worktree": "worktree"
-            },
-            "statusBarUsageFormat": {
-              "description": "Customize how each provider’s usage is written in the status bar with placeholders.",
-              "format": "format",
-              "placeholder": "placeholder",
-              "template": "template",
-              "title": "Usage format"
             },
             "tray": {
               "background": "background",
@@ -14633,10 +14612,6 @@
           "ad3d3ed7f1": "Restart Knotport",
           "e565171a7c": "Keyboard Shortcuts"
         },
-        "SidebarToolbar": {
-          "49f62c5665": "Workspace board",
-          "a30e34eb5c": "Close workspace board"
-        },
         "SidebarWorkspaceFilterSection": {
           "82594419ba": "Filters",
           "automationCreated": "Hide automation-created",
@@ -14724,60 +14699,8 @@
           "8c0b2e7a41": "Worktree settings",
           "a4c2d8f1b0": "Hide external worktrees?"
         },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "Pinned"
-        },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "Task status sync failed",
-          "a5b6c7d8e9": "Could not sync Linear issue {{value0}}.",
-          "b6c7d8e9f0": "Task status sync could not finish.",
-          "c1d2e3f4a5": "Linear issue {{value0}} could not be read.",
-          "c7d8e9f0a1": "{{value0}} updated",
-          "d2e3f4a5b6": "No matching Linear workflow state for {{value0}}.",
-          "d8e9f0a1b2": "{{value0}} skipped",
-          "e02b0d92ff": "Task status sync skipped",
-          "e3f4a5b6c7": "Multiple Linear workflow states match {{value0}}.",
-          "e9f0a1b2c3": "{{value0}} failed",
-          "f0a1b2c3d4": "Skipped Linear issue {{value0}}: this workspace is on more than one host.",
-          "f4a5b6c7d8": "Could not update Linear issue {{value0}}."
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "c6a77ab0f4": "Workspace board",
-          "e1a34450fc": "Organize workspaces by status and open workspace cards.",
-          "f369f5c5a3": "Close",
-          "selectedCount_one": "{{count}} selected",
-          "selectedCount_other": "{{count}} selected"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "8fae2d0862": "Pinned",
-          "c30151c5ee": "Drop here to pin without changing status."
-        },
         "WorkspaceKanbanSearchField": {
-          "3b7ea51793": "Clear search",
-          "7f1c2e94a5": "Search text is too long — the board is unfiltered",
-          "9a4d0f6b21": "Too long",
-          "bdb753c78d": "No workspaces match",
-          "c0cd6bdf6c": "Search workspaces",
-          "workspacesMatch_one": "{{matchCount}} of {{count}} workspace matches",
-          "workspacesMatch_other": "{{matchCount}} of {{count}} workspaces match"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "054cb50df7": "Remove {{value0}}",
-          "26cbc92150": "Workspace board settings",
-          "34f03eb0de": "Board settings",
-          "395e541d5d": "Statuses",
-          "4c2eaa78cc": "Moving a linked workspace updates its Linear issue status when a matching workflow state exists.",
-          "79eb990aa4": "Add status",
-          "87d24a0c2f": "Sync board and issue status",
-          "8ce44af9a8": "Rename {{value0}}",
-          "b45b350eb0": "Move {{value0}} left",
-          "moveStatusRight": "Move {{value0}} right"
-        },
-        "WorkspaceKanbanStatusLane": {
-          "2df01a03ff": "No matches",
-          "3611d1ae7f": "Resize workspace board columns",
-          "8ad104642b": "Empty",
-          "newWorkspaceIn": "New workspace in {{status}}"
+          "3b7ea51793": "Clear search"
         },
         "WorkspaceStatusAppearancePopover": {
           "2ac106f6b2": "Color",
@@ -15379,9 +15302,6 @@
           "inProgress": "In progress",
           "inReview": "In review",
           "todo": "Todo"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "Status {{number}}"
         },
         "workspaceKanbanStatusLane": {
           "newWorkspaceInStatus": "New workspace in {{status}}"
@@ -16229,16 +16149,9 @@
             "used": "Used"
           },
           "CaffeinateStatusSegment": {
-            "active": "Active",
-            "ariaLabel": "{{title}}, {{status}}",
             "autoDescription": "Stay awake while an agent works",
-            "inactive": "Inactive",
             "offDescription": "Use system sleep settings",
-            "onDescription": "Stay awake all the time",
-            "tooltipAutoActive": "Keep computer awake: Active",
-            "tooltipAutoIdle": "Keep computer awake: Idle",
-            "tooltipOff": "Keep computer awake: Off",
-            "tooltipOn": "Keep computer awake: On"
+            "onDescription": "Stay awake all the time"
           },
           "InlineUsageBars": {
             "now": "now",
@@ -16421,7 +16334,6 @@
             "c1df0d67ec": "Gemini Usage",
             "c35af53b73": "Sign in",
             "c676918adc": "System default",
-            "c8857b40f7": "Refresh usage data",
             "cd9d7b40ff": "Restart {{value0}} Sessions",
             "codexSignInError": "Codex sign-in failed. Please try again.",
             "codexSignInSuccess": "Signed in to Codex",
@@ -16436,7 +16348,6 @@
             "ff0fbe9311": "Active",
             "floatingTerminalNewActivity": "{{label}}, new activity",
             "grokUsageMenu": "Grok Usage",
-            "hiddenUsageProviders": "Also: {{value0}}",
             "museUsageMenu": "Muse Usage",
             "rateLimitResetsAvailable_one": "{{count}} rate-limit reset available",
             "rateLimitResetsAvailable_other": "{{count}} rate-limit resets available",
@@ -16451,20 +16362,9 @@
             "windowWeeks": "{{value0}}wk",
             "zcodeUsageMenu": "ZCode Usage"
           },
-          "StatusBarUsageChangeNotices": {
-            "compactBody": "One headline metric per provider. Choose <detailed>Detailed</detailed> in the Usage menu to show more limits.",
-            "compactTitle": "Usage display is now compact"
-          },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "Connect an account",
-            "84c3b15dca": "Agent usage limits",
-            "97957ad3a3": "Connect your AI provider accounts to see their usage in real time and easily switch between accounts.",
-            "9a542f46c7": "Hide from status bar",
-            "caa0f39811": "Supports:",
             "d663430cf9": "Configure usage tracking",
-            "remoteAccounts": "Accounts",
-            "remoteLabel": "No usage on {{host}}",
-            "remoteNoUsageYet": "No usage yet. Sign in there."
+            "remoteLabel": "No usage on {{host}}"
           },
           "UpdateStatusSegment": {
             "2201df6987": "Update failed — click to see details",
@@ -16487,12 +16387,6 @@
             "title": "Usage now shows % used"
           },
           "UsageRosterPanel": {
-            "agentColumn": "Agent",
-            "compact": "Compact",
-            "compactTooltip": "Condensed usage: one summary per provider",
-            "detailed": "Detailed",
-            "detailedTooltip": "Full usage with bars, labels, and percentages",
-            "footerDetailAria": "Usage footer detail",
             "loadingUsage": "Loading usage…",
             "modelWeeklyLimit": "{{model}} weekly limit: {{usage}}",
             "noUsageData": "No usage data",
@@ -16500,9 +16394,7 @@
             "notSignedIn": "not signed in",
             "openDetails": "Open usage details",
             "resetsAt": "Resets {{time}}",
-            "resetsInColumn": "Resets in",
             "title": "Usage",
-            "usageDetails": "Usage details & history",
             "usageUnavailable": "Usage unavailable",
             "wslUsageNotShown": "WSL usage isn't shown yet"
           },
@@ -16622,9 +16514,7 @@
             "currencyBalance": "Balance ({{currency}})",
             "granted": "Granted {{amount}}",
             "insufficientBalance": "Insufficient balance for API calls",
-            "insufficientShort": "Insufficient balance",
             "noBalanceEntries": "No balance reported",
-            "splitShort": "({{toppedUp}} topped up · {{granted}} granted)",
             "toppedUp": "Topped up {{amount}}"
           },
           "provider": {
@@ -16763,10 +16653,6 @@
             "bare": "{{value0}}%",
             "remaining": "{{value0}}% left",
             "used": "{{value0}}% used"
-          },
-          "usageUnitLabel": {
-            "remaining": "Remaining",
-            "used": "Used"
           },
           "workspaceSpaceDecision": {
             "activeAgents_one": "{{count}} active agent",
@@ -30741,7 +30627,8 @@
         "coral": "Coral",
         "glacier": "Glacier Blue",
         "milk": "Milk White",
-        "orange": "Orange"
+        "orange": "Orange",
+        "quiet": "Quiet"
       },
       "chat": {
         "blurIn": "Blur in",
@@ -32904,8 +32791,7 @@
         "slack": "For search only. A bot's own Slack app is set up in its panel.",
         "timneh": "Personal local memory node"
       },
-      "slackHistoryName": "Slack history (read-only token)",
-      "signOut": {}
+      "slackHistoryName": "Slack history (read-only token)"
     },
     "remoteMcp": {
       "title": "Remote MCP Server (ChatGPT / Claude)",
@@ -33942,7 +33828,6 @@
     "attention": {
       "actionFor": "{{action}}, {{name}}",
       "agents": "Agents",
-      "ariaWithMore": "{{headline}}, more waiting",
       "busy": "Busy",
       "busyOn": "Busy: {{names}}",
       "failed_one": "{{count}} failed",
@@ -36231,5 +36116,27 @@
     "sessions": "Sessions",
     "providersSummary": "{{enabled}} enabled · {{withData}} with data · {{sessions}}",
     "inferredPricing": "inferred pricing"
+  },
+  "controlCenter": {
+    "title": "Control center",
+    "phone": "Phone",
+    "phoneNotPaired": "Not paired",
+    "noUpdates": "Up to date",
+    "usageDetails": "Usage details",
+    "manageAccounts": "Manage accounts",
+    "phonePaired": "Phone paired",
+    "keepAwake": "Keep awake",
+    "portsAndHosts": "Ports and hosts",
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminals",
+    "error": "The control center hit an error.",
+    "errorDescription": "Retry to load it again.",
+    "updatesReady_one": "{{count}} update ready",
+    "updatesReady_other": "{{count}} updates ready",
+    "cliUpdatesReady_one": "{{count}} CLI update ready",
+    "cliUpdatesReady_other": "{{count}} CLI updates ready"
+  },
+  "theme": {
+    "darkMode": "Dark mode"
   }
 }

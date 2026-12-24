@@ -1,5 +1,8 @@
-/** One rail button (28px) plus its 14px gap; two groups with 28px between them use exactly one slot per button. */
-export const APP_RAIL_SLOT_PX = 42
+/** One rail button's height. */
+export const APP_RAIL_BUTTON_PX = 40
+
+/** One rail button plus its 6px gap; the top group and the bottom one fit in one slot per button. */
+export const APP_RAIL_SLOT_PX = 46
 
 /** Whole slots that fit in the toolbar's content height (padding already excluded). */
 export function appRailSlotCapacity(contentHeightPx: number): number {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { handlePacedLoopStart } from '@/lib/window-activity/paced-loops'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import type { ChiefOfStaffAvatarState } from './chief-of-staff-avatar'
 import './tomorrow-avatar.css'
@@ -90,6 +91,7 @@ export function TomorrowAvatar({
       data-cos-avatar-state={state}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
+      onAnimationStart={handlePacedLoopStart}
       style={mergedStyle}
       className={cn(
         'tomorrow-avatar relative flex size-6 shrink-0 items-center justify-center overflow-hidden select-none',

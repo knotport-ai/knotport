@@ -3,7 +3,7 @@ import type { ActiveRightSidebarTab } from '../../../../../shared/ui-chrome/ui-c
 const TOP_ACTIVITY_BUTTON_WIDTH = 36
 const TOP_ACTIVITY_MORE_BUTTON_WIDTH = 32
 // A labeled tab: padding, icon, gap and the 2px gap after it; unmeasured, its title is about 7px a character.
-const LABELED_TAB_CHROME_WIDTH = 38
+const LABELED_TAB_CHROME_WIDTH = 42
 const LABELED_TAB_CHAR_WIDTH = 7
 const LABELED_TAB_COUNT_WIDTH = 22
 // A labeled tab drawn as its icon alone, plus the gap after it.

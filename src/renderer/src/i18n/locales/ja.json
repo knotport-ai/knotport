@@ -359,7 +359,8 @@
         "coral": "コーラル",
         "glacier": "グレイシャーブルー",
         "milk": "ミルクホワイト",
-        "orange": "オレンジ"
+        "orange": "オレンジ",
+        "quiet": "クワイエット"
       },
       "tilingWindowMode": {
         "title": "タイル型ウィンドウマネージャーモード",
@@ -5454,13 +5455,6 @@
             "runtime_workspace_window_closed": "ワークスペースウィンドウを閉じた"
           },
           "CaffeinateStatusSegment": {
-            "active": "アクティブ",
-            "inactive": "非アクティブ",
-            "ariaLabel": "{{title}}、{{status}}",
-            "tooltipOn": "コンピュータをスリープさせない: オン",
-            "tooltipAutoActive": "コンピュータをスリープさせない: アクティブ",
-            "tooltipAutoIdle": "コンピュータをスリープさせない: アイドル",
-            "tooltipOff": "コンピュータをスリープさせない: オフ",
             "onDescription": "常にスリープを防ぐ",
             "autoDescription": "Agent の作業中はスリープを防ぐ",
             "offDescription": "システムのスリープ設定に従う"
@@ -5474,7 +5468,6 @@
             "c1df0d67ec": "Gemini 使用量",
             "c0909c686e": "Codex 使用量",
             "3885eb74d8": "Claude 使用量",
-            "c8857b40f7": "使用状況データを更新する",
             "75ded02687": "アカウントを管理…",
             "ff0fbe9311": "アクティブ",
             "38b5647724": "Codex 使用ランタイム",
@@ -5507,7 +5500,6 @@
             "codexSignInSuccess": "Codex にサインインしました",
             "codexSignInError": "Codex のサインインに失敗しました。もう一度お試しください。",
             "cursorUsageMenu": "Cursor の使用状況",
-            "hiddenUsageProviders": "ほかに: {{value0}}",
             "zcodeUsageMenu": "ZCode の使用量",
             "rateLimitResetsUnsupportedWsl_other": "レート制限リセットが {{count}} 回利用可能 · WSL では未対応",
             "rateLimitResetsAvailable_other": "レート制限リセットが {{count}} 回利用可能",
@@ -5520,15 +5512,8 @@
             "antigravityUsageMenu": "Antigravity 使用量"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "アカウントを接続する",
-            "caa0f39811": "サポート:",
-            "97957ad3a3": "AI プロバイダーアカウントに接続すると、その使用状況をリアルタイムで確認し、アカウント間を簡単に切り替えることができます。",
-            "9a542f46c7": "ステータスバーから隠す",
-            "84c3b15dca": "Agent の使用量制限",
             "d663430cf9": "使用状況の追跡を設定",
-            "remoteLabel": "{{host}} の使用量はありません",
-            "remoteNoUsageYet": "まだ使用量はありません。そのホストでサインインしてください。",
-            "remoteAccounts": "アカウント"
+            "remoteLabel": "{{host}} の使用量はありません"
           },
           "UpdateStatusSegment": {
             "2201df6987": "更新に失敗しました — クリックして詳細を表示します",
@@ -5732,14 +5717,6 @@
             "remaining": "残り {{value0}}%",
             "bare": "{{value0}}%"
           },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "使用量がコンパクト表示になりました",
-            "compactBody": "プロバイダーごとに主要な指標を1つ表示します。より多くの上限を表示するには、使用量メニューで「<detailed>詳細</detailed>」を選択してください。"
-          },
-          "usageUnitLabel": {
-            "used": "使用済み",
-            "remaining": "残り"
-          },
           "UsagePercentageDisplayChangeNotice": {
             "title": "使用状況に、使用済みの割合を表示するようになりました",
             "body": "残量表示にしたい場合は、[設定] で変更できます。",
@@ -5752,15 +5729,9 @@
             "title": "使用量",
             "openDetails": "使用量の詳細を開く",
             "notSignedIn": "未サインイン",
-            "usageDetails": "使用量の詳細と履歴",
             "loadingUsage": "使用量を読み込み中…",
             "usageUnavailable": "使用量を取得できません",
             "noUsageData": "使用量データなし",
-            "detailed": "詳細",
-            "compact": "コンパクト",
-            "footerDetailAria": "使用量フッターの詳細",
-            "detailedTooltip": "バー・ラベル・パーセントを含む完全な使用状況",
-            "compactTooltip": "簡潔な使用状況：プロバイダーごとに1つの概要",
             "notChecked": "未確認",
             "modelWeeklyLimit": "{{model}} の週間上限: {{usage}}"
           },
@@ -7023,10 +6994,6 @@
           "4e8f5710d3": "Knotport を再起動できませんでした。",
           "5161eef55d": "Knotport を再起動しています…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "ワークスペースボードを閉じる",
-          "49f62c5665": "ワークスペースボード"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "デフォルトのブランチを非表示にする",
           "ed1611b65b": "スリープ中を非表示",
@@ -7095,37 +7062,6 @@
         "SshTargetRow": {
           "4677394048": "接続中…",
           "75ad429b5d": "接続"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "ピン留め済み"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "閉じる",
-          "e1a34450fc": "ワークスペースをステータスごとに整理し、ワークスペースカードを開きます。",
-          "c6a77ab0f4": "ワークスペースボード",
-          "selectedCount_other": "{{count}} 件選択中"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "ここにドロップすると、ステータスを変更せずにピンを固定できます。",
-          "8fae2d0862": "ピン留め済み"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "ステータスの追加",
-          "054cb50df7": "{{value0}} を削除",
-          "b45b350eb0": "{{value0}} を左に移動",
-          "moveStatusRight": "{{value0}} を右に移動",
-          "8ce44af9a8": "{{value0}} の名前を変更",
-          "395e541d5d": "ステータス",
-          "34f03eb0de": "ボード設定",
-          "26cbc92150": "ワークスペースボードの設定",
-          "87d24a0c2f": "ボードと Issue のステータスを同期",
-          "4c2eaa78cc": "リンク済みワークスペースを移動すると、一致するワークフロー状態がある場合に Linear Issue のステータスが更新されます。"
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "空の",
-          "3611d1ae7f": "ワークスペースボードの列のサイズを変更する",
-          "2df01a03ff": "一致なし",
-          "newWorkspaceIn": "「{{status}}」に新しいワークスペースを作成"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "{{value0}} の色を {{value1}} に設定します",
@@ -7686,20 +7622,6 @@
           "6e7f8a9b0c": "ホストを削除…",
           "repair": "Re-pair…"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "タスクステータスの同期に失敗しました",
-          "e02b0d92ff": "タスクステータスの同期をスキップしました",
-          "c1d2e3f4a5": "Linear Issue {{value0}} を読み取れませんでした。",
-          "d2e3f4a5b6": "{{value0}} に一致する Linear ワークフロー状態がありません。",
-          "e3f4a5b6c7": "{{value0}} に一致する Linear ワークフロー状態が複数あります。",
-          "f4a5b6c7d8": "Linear Issue {{value0}} を更新できませんでした。",
-          "a5b6c7d8e9": "Linear Issue {{value0}} を同期できませんでした。",
-          "b6c7d8e9f0": "タスクステータスの同期を完了できませんでした。",
-          "f0a1b2c3d4": "Linear の課題 {{value0}} をスキップしました: このワークスペースは複数のホストにあります。",
-          "c7d8e9f0a1": "{{value0}} 件更新",
-          "d8e9f0a1b2": "{{value0}} 件スキップ",
-          "e9f0a1b2c3": "{{value0}} 件失敗"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "親ワークツリーを設定できませんでした",
           "current": "現在",
@@ -7832,12 +7754,7 @@
           "screenshotsHint": "スクリーンショットを最大 {{count}} 件、合計 {{maxSize}} まで添付できます"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "一致するワークスペースはありません",
-          "c0cd6bdf6c": "ワークスペースの検索",
-          "3b7ea51793": "検索をクリア",
-          "7f1c2e94a5": "検索テキストが長すぎます — ボードは絞り込まれていません",
-          "9a4d0f6b21": "長すぎます",
-          "workspacesMatch_other": "{{count}} 件のワークスペース中 {{matchCount}} 件が一致"
+          "3b7ea51793": "検索をクリア"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "SSH 接続に失敗しました",
@@ -8009,9 +7926,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "{{name}} ワークスペース"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "ステータス {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_other": "{{preview}}、ほか {{count}} 件"
@@ -10440,13 +10354,6 @@
             "museUsageDescription": "ステータスバーに Muse のサブスクリプションのクォータを表示します。",
             "muse": "muse",
             "meta": "meta",
-            "statusBarUsageFormat": {
-              "title": "使用量の表示形式",
-              "description": "プレースホルダーを使って、ステータスバーでの各プロバイダーの使用量の表記をカスタマイズします。",
-              "format": "形式",
-              "template": "テンプレート",
-              "placeholder": "プレースホルダー"
-            },
             "37e6b58b0e": "UIズーム",
             "931c53cd16": "Claude 使用量",
             "183e6b8ef9": "ZCode の使用量",
@@ -14031,20 +13938,6 @@
           "codexSignInTimedOut": "Codex へのサインインに時間がかかりすぎました。もう一度お試しください。",
           "codexSignInUnavailable": "Codex へのサインインは一時的に利用できません。少し待ってからもう一度お試しください。",
           "claudeSignInFailed": "Claude へのサインインに失敗しました。もう一度お試しください。"
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "リセット",
-          "previewLabel": "プレビュー",
-          "previewBuiltin": "空欄にすると Knotport の組み込みフォーマットを使用します。",
-          "placeholder": {
-            "provider": "プロバイダー名",
-            "plan": "プラン (Codex)",
-            "windows": "ウィンドウごとの使用率",
-            "reset": "リセットまでの時間 (例: 3h 15m)",
-            "resetAt": "リセット時刻 (例: 20:50)",
-            "optional": "内側のプレースホルダーが空の場合は省略されます",
-            "namedUsagePools": "名前付き使用量プール（例: Antigravity や Cursor のプランプール）"
-          }
         },
         "RepositoryRemoveProjectSection": {
           "filesNoteVmRecipe": "環境とファイルを削除するかどうかは VM レシピによって決まります。",
@@ -31172,5 +31065,24 @@
       "save": "{{name}} を保存",
       "uploading": "アップロード中"
     }
+  },
+  "controlCenter": {
+    "title": "コントロールセンター",
+    "phone": "スマートフォン",
+    "phoneNotPaired": "未ペアリング",
+    "noUpdates": "最新",
+    "usageDetails": "使用量の詳細",
+    "manageAccounts": "アカウントを管理",
+    "phonePaired": "スマートフォンとペアリング済み",
+    "keepAwake": "スリープしない",
+    "portsAndHosts": "ポートとホスト",
+    "terminals_other": "{{count}} ターミナル",
+    "error": "コントロールセンターでエラーが発生しました。",
+    "errorDescription": "再試行すると読み込み直します。",
+    "updatesReady_other": "{{count}} 件のアップデートが準備完了",
+    "cliUpdatesReady_other": "{{count}} 件の CLI アップデートが準備完了"
+  },
+  "theme": {
+    "darkMode": "ダークモード"
   }
 }

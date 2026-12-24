@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Plug, ChevronDown, ChevronRight } from 'lucide-react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useAppStore } from '@/store/index'
@@ -128,9 +129,7 @@ export function PortsStatusSegment(): React.JSX.Element {
       <PopoverAnchor virtualRef={destination.anchorRef} />
       <PopoverContent
         aria-label={title}
-        side="top"
-        align="end"
-        sideOffset={8}
+        {...RAIL_POPOVER_PLACEMENT}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         tone="status"
         className="w-[24rem] max-w-[calc(100vw-2rem)]"
@@ -154,7 +153,7 @@ export function PortsStatusSegment(): React.JSX.Element {
           {unavailableNotices.length > 0 && !noticeReplacesList && (
             <PortScanUnavailableNotices
               notices={unavailableNotices}
-              className="mb-2 px-2.5 py-1.5 text-[11.5px] leading-4 text-muted-foreground"
+              className="mb-2 px-2 py-1.5 text-[11.5px] leading-4 text-muted-foreground"
             />
           )}
 
@@ -190,7 +189,7 @@ export function PortsStatusSegment(): React.JSX.Element {
               <section className="mt-2">
                 <button
                   type="button"
-                  className="sticky top-0 z-10 flex min-h-8 w-full items-center gap-1.5 bg-(--status-popover-background) px-2.5 text-start text-2xs font-semibold text-muted-foreground hover:text-foreground"
+                  className="sticky top-0 z-10 flex min-h-8 w-full items-center gap-1.5 bg-(--status-popover-background) px-2 text-start text-2xs font-semibold text-muted-foreground hover:text-foreground"
                   aria-expanded={externalOpen}
                   onClick={() => {
                     recordFeatureInteraction('ports')

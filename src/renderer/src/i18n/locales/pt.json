@@ -1924,7 +1924,8 @@
         "coral": "Coral",
         "glacier": "Azul glacial",
         "milk": "Branco leite",
-        "orange": "Laranja"
+        "orange": "Laranja",
+        "quiet": "Sereno"
       },
       "uiZoom": {
         "zoomOut": "Diminuir zoom",
@@ -5128,7 +5129,6 @@
             "c1df0d67ec": "Uso do Gemini",
             "c0909c686e": "Uso do Codex",
             "3885eb74d8": "Uso do Claude",
-            "c8857b40f7": "Atualizar dados de uso",
             "75ded02687": "Gerenciar Contas…",
             "ff0fbe9311": "Ativo",
             "38b5647724": "Runtime de uso do Codex",
@@ -5161,7 +5161,6 @@
             "4025a6f62f": "Ilimitado",
             "a95969101f": "{{value0}} créditos",
             "cursorUsageMenu": "Uso do Cursor",
-            "hiddenUsageProviders": "Também: {{value0}}",
             "zcodeUsageMenu": "Uso do ZCode",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} redefinição disponível · ainda não no WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} redefinições disponíveis · ainda não no WSL",
@@ -5180,15 +5179,8 @@
             "antigravityUsageMenu": "Uso do Antigravity"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "Conectar uma conta",
-            "caa0f39811": "Suporta:",
-            "97957ad3a3": "Conecte suas contas de provedores de IA para ver o uso em tempo real e alternar facilmente entre contas.",
-            "9a542f46c7": "Ocultar da barra de status",
-            "84c3b15dca": "Limites de uso do agente",
             "d663430cf9": "Configurar acompanhamento de uso",
-            "remoteLabel": "Sem dados de uso em {{host}}",
-            "remoteNoUsageYet": "Ainda sem uso. Entre lá.",
-            "remoteAccounts": "Contas"
+            "remoteLabel": "Sem dados de uso em {{host}}"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "Atualizando skills",
@@ -5421,15 +5413,9 @@
             "title": "Uso",
             "openDetails": "Abrir detalhes de uso",
             "notSignedIn": "não conectado",
-            "usageDetails": "Detalhes e histórico de uso",
             "loadingUsage": "Carregando uso…",
             "usageUnavailable": "Uso indisponível",
             "noUsageData": "Nenhum dado de uso",
-            "detailed": "Detalhado",
-            "compact": "Compacto",
-            "detailedTooltip": "Uso completo com barras, rótulos e porcentagens",
-            "compactTooltip": "Uso condensado: somente a janela mais restrita",
-            "footerDetailAria": "Detalhe do rodapé de uso",
             "notChecked": "Não verificado",
             "modelWeeklyLimit": "Limite semanal do {{model}}: {{usage}}"
           },
@@ -5467,13 +5453,6 @@
             }
           },
           "CaffeinateStatusSegment": {
-            "active": "Ativo",
-            "inactive": "Inativo",
-            "ariaLabel": "{{title}}, {{status}}",
-            "tooltipOn": "Manter o computador ativo: Ativado",
-            "tooltipAutoActive": "Manter o computador ativo: Ativo",
-            "tooltipAutoIdle": "Manter o computador ativo: Inativo",
-            "tooltipOff": "Manter o computador ativo: Desativado",
             "onDescription": "Manter sempre ativo",
             "autoDescription": "Manter ativo se um agente trabalhar",
             "offDescription": "Usar os ajustes de repouso do sistema"
@@ -5527,14 +5506,6 @@
             "checkLabelCount_one": "{{count}} agente para verificar",
             "checkLabelCount_other": "{{count}} agentes para verificar",
             "checkLabelCount_many": "{{count}} agentes para verificar"
-          },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "A exibição de uso agora é compacta",
-            "compactBody": "Uma métrica principal por provedor. Escolha <detailed>Detalhado</detailed> no menu Uso para mostrar mais limites."
-          },
-          "usageUnitLabel": {
-            "used": "Usado",
-            "remaining": "Restante"
           },
           "mergeSnapshotAndSessions": {
             "unattributed": "Sem atribuição"
@@ -6383,13 +6354,6 @@
             "96e32c1118": "Uso do MiniMax",
             "e8d2710689": "Uso do Muse",
             "aff6e6afdf": "Fonte do IDE",
-            "statusBarUsageFormat": {
-              "title": "Formato de uso",
-              "description": "Personalize, com marcadores, como o uso de cada provedor aparece na barra de status.",
-              "format": "formato",
-              "template": "modelo",
-              "placeholder": "marcador"
-            },
             "ba1f9d39a6": "Uso do Antigravity",
             "antigravityUsageDescription": "Mostra o uso da assinatura do Antigravity na barra de status.",
             "antigravityKeyword": "antigravity",
@@ -11559,20 +11523,6 @@
           "kitty_description": "Revise as configurações que serão importadas do seu kitty.conf e os arquivos que ele inclui.",
           "kitty_not_found": "Nenhum kitty.conf encontrado neste computador. Escolha um arquivo de configuração para importar um de outro local."
         },
-        "StatusBarUsageFormatSetting": {
-          "reset": "Redefinir",
-          "previewLabel": "Prévia",
-          "previewBuiltin": "Deixe em branco para usar o formato padrão do Knotport.",
-          "placeholder": {
-            "provider": "nome do provedor",
-            "plan": "plano (Codex)",
-            "windows": "porcentagem usada ou restante no período",
-            "reset": "tempo até a redefinição, por exemplo, 3h 15m",
-            "resetAt": "horário da redefinição, por exemplo, 20:50",
-            "optional": "omitido quando um marcador dentro do grupo está vazio",
-            "namedUsagePools": "pools de uso nomeados, ex.: pools de plano do Antigravity e Cursor"
-          }
-        },
         "RepositoryRemoveProjectSection": {
           "filesNoteVmRecipe": "As receitas de VM determinam se seus ambientes e arquivos são excluídos.",
           "filesNote": "Os arquivos permanecem no disco, então você pode adicionar o projeto novamente mais tarde.",
@@ -13947,20 +13897,6 @@
           "livePorts_other": "{{count}} portas ativas",
           "livePorts_many": "{{count}} portas ativas"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "Falha na sincronização do status da tarefa",
-          "e02b0d92ff": "Sincronização do status da tarefa ignorada",
-          "c1d2e3f4a5": "Não foi possível ler a issue {{value0}} do Linear.",
-          "d2e3f4a5b6": "Nenhum estado de workflow do Linear correspondente a {{value0}}.",
-          "e3f4a5b6c7": "Vários estados de workflow do Linear correspondem a {{value0}}.",
-          "f4a5b6c7d8": "Não foi possível atualizar a issue {{value0}} do Linear.",
-          "a5b6c7d8e9": "Não foi possível sincronizar a issue {{value0}} do Linear.",
-          "b6c7d8e9f0": "A sincronização do status da tarefa não pôde ser concluída.",
-          "c7d8e9f0a1": "{{value0}} atualizado",
-          "d8e9f0a1b2": "{{value0}} ignorado",
-          "e9f0a1b2c3": "{{value0}} falhou",
-          "f0a1b2c3d4": "Issue do Linear {{value0}} ignorada: este espaço de trabalho está em mais de um host."
-        },
         "WorktreeCardSshHostControl": {
           "connectFailed": "Falha na conexão SSH",
           "removedTooltip": "Host SSH removido — reconexão indisponível",
@@ -14079,18 +14015,6 @@
           "moreLocations_one": "+ {{count}} local a mais",
           "moreLocations_other": "+ {{count}} locais a mais",
           "moreLocations_many": "+ {{count}} locais a mais"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "Adicionar status",
-          "054cb50df7": "Remover {{value0}}",
-          "b45b350eb0": "Mover {{value0}} para a esquerda",
-          "moveStatusRight": "Mover {{value0}} para a direita",
-          "8ce44af9a8": "Renomear {{value0}}",
-          "395e541d5d": "Status",
-          "34f03eb0de": "Configurações do quadro",
-          "26cbc92150": "Configurações do quadro do espaço de trabalho",
-          "87d24a0c2f": "Sincronizar quadro e status da issue",
-          "4c2eaa78cc": "Mover um espaço de trabalho vinculado atualiza o status da sua issue do Linear quando existe um estado de workflow correspondente."
         },
         "worktree": {
           "card": {
@@ -14262,18 +14186,7 @@
           "3b7e4a1c96": "Ocultar worktrees externas"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "Nenhum espaço de trabalho corresponde",
-          "c0cd6bdf6c": "Buscar espaços de trabalho",
-          "3b7ea51793": "Limpar busca",
-          "7f1c2e94a5": "O texto de busca é muito longo — o quadro está sem filtro",
-          "9a4d0f6b21": "Muito longo",
-          "workspacesMatch_one": "Espaços de trabalho correspondentes: {{matchCount}} de {{count}}",
-          "workspacesMatch_other": "Espaços de trabalho correspondentes: {{matchCount}} de {{count}}",
-          "workspacesMatch_many": "Espaços de trabalho correspondentes: {{matchCount}} de {{count}}"
-        },
-        "SidebarToolbar": {
-          "a30e34eb5c": "Fechar o quadro do espaço de trabalho",
-          "49f62c5665": "Quadro do espaço de trabalho"
+          "3b7ea51793": "Limpar busca"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "Definir a cor de {{value0}} para {{value1}}",
@@ -14328,14 +14241,6 @@
           "7726a16374": "Cancelar",
           "046751dbfb": "Adicione esta pasta como um projeto separado do Knotport."
         },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "Fechar",
-          "e1a34450fc": "Organize os espaços de trabalho por status e abra os cartões de espaço de trabalho.",
-          "c6a77ab0f4": "Quadro do espaço de trabalho",
-          "selectedCount_one": "{{count}} selecionado",
-          "selectedCount_other": "{{count}} selecionados",
-          "selectedCount_many": "{{count}} selecionados"
-        },
         "repo": {
           "header": {
             "create": {
@@ -14361,12 +14266,6 @@
           "defaultGroupName": "Grupo {{name}}",
           "create": "Criar",
           "rename": "Renomear"
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "Vazio",
-          "3611d1ae7f": "Redimensionar colunas do quadro de espaço de trabalho",
-          "2df01a03ff": "Nenhuma correspondência",
-          "newWorkspaceIn": "Novo espaço de trabalho em {{status}}"
         },
         "WorktreeTitleInlineRename": {
           "2f42ae024f": "Não lido:",
@@ -14418,10 +14317,6 @@
           "4677394048": "Conectando…",
           "75ad429b5d": "Conectar"
         },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "Solte aqui para fixar sem alterar o status.",
-          "8fae2d0862": "Fixado"
-        },
         "HiddenWorktreeRecoveryList": {
           "showWorktree": "Mostrar {{value0}} em {{value1}}"
         },
@@ -14469,9 +14364,6 @@
           "changesLost_many": "{{count}} alterações não commitadas serão perdidas",
           "uncountedChangesLost": "As alterações não commitadas serão perdidas",
           "moreLoadedPaths": "e mais {{value0}} caminhos carregados"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "Fixado"
         },
         "WorktreeCardAgents": {
           "1b0a156717": "Agentes",
@@ -14616,9 +14508,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "Espaço de trabalho {{name}}"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "Status {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_one": "{{preview}}, +{{count}} a mais",
@@ -32513,5 +32402,30 @@
       "save": "Salvar {{name}}",
       "uploading": "Enviando"
     }
+  },
+  "controlCenter": {
+    "title": "Central de controle",
+    "phone": "Celular",
+    "phoneNotPaired": "Não pareado",
+    "noUpdates": "Atualizado",
+    "usageDetails": "Detalhes de uso",
+    "manageAccounts": "Gerenciar contas",
+    "phonePaired": "Celular pareado",
+    "keepAwake": "Manter ativo",
+    "portsAndHosts": "Portas e hosts",
+    "terminals_one": "{{count}} terminal",
+    "terminals_many": "{{count}} terminais",
+    "terminals_other": "{{count}} terminais",
+    "error": "A central de controle encontrou um erro.",
+    "errorDescription": "Tente novamente para recarregá-la.",
+    "updatesReady_one": "{{count}} atualização pronta",
+    "updatesReady_many": "{{count}} atualizações prontas",
+    "updatesReady_other": "{{count}} atualizações prontas",
+    "cliUpdatesReady_one": "{{count}} atualização de CLI pronta",
+    "cliUpdatesReady_many": "{{count}} atualizações de CLI prontas",
+    "cliUpdatesReady_other": "{{count}} atualizações de CLI prontas"
+  },
+  "theme": {
+    "darkMode": "Modo escuro"
   }
 }

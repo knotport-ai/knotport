@@ -47,7 +47,7 @@ export function BotShareHero({
       <BotAvatar
         bot={bot}
         className={cn(
-          compact ? 'size-12 rounded-[12px] text-xl' : 'size-16 rounded-[16px] text-[26px]'
+          compact ? 'size-12 rounded-[12px] text-[20px]' : 'size-16 rounded-[16px] text-[26px]'
         )}
       />
       <DialogTitle

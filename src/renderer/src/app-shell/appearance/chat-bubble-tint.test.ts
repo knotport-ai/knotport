@@ -29,9 +29,18 @@ function valuesOf(name: string): string[] {
 const percent = (name: string, scheme: Scheme): number =>
   Number.parseFloat(valuesOf(name)[scheme === 'light' ? 0 : 1])
 
+/** A theme's own override of a mix, where main.css gives it one (Quiet). */
+function mixOverride(id: string, scheme: Scheme, name: string): number | null {
+  const root = scheme === 'light' ? ':root:not(.dark)' : ':root.dark'
+  const start = css.indexOf(`\n${root}[data-app-icon='${id}'] {`)
+  const rule = start === -1 ? '' : css.slice(start, css.indexOf('}', start))
+  const value = new RegExp(`${name}:\\s*([\\d.]+)%`).exec(rule)?.[1]
+  return value === undefined ? null : Number.parseFloat(value)
+}
+
 /** The chat colors main.css mixes for one built-in theme, from its own percentages. */
 function palette(id: keyof typeof APP_ICON_ACCENTS, scheme: Scheme) {
-  const p = (name: string): number => percent(name, scheme)
+  const p = (name: string): number => mixOverride(id, scheme, name) ?? percent(name, scheme)
   const foreground = hexToRgb(SOURCE[scheme].foreground)
   const canvas = mix(foreground, hexToRgb(SOURCE[scheme].background), p('--chat-canvas-mix'))
   const strong = mix(foreground, canvas, p('--chat-strong-mix'))
@@ -54,7 +63,7 @@ function palette(id: keyof typeof APP_ICON_ACCENTS, scheme: Scheme) {
     mentionInk: mix(ink, strong, p('--chat-mention-ink-mix')),
     userMentionInk: mix(ink, strong, p('--chat-user-mention-ink-mix')),
     userWash: mix(accent, user, p('--chat-user-mention-wash-mix')),
-    composer: scheme === 'light' ? canvas : hexToRgb('#222329')
+    composer: scheme === 'light' ? canvas : hexToRgb('#252528')
   }
 }
 
@@ -71,12 +80,12 @@ describe('chat bubble tint: the recipe in main.css', () => {
     expect(valuesOf('--chat-peer-surface')[0]).not.toMatch(/accent|link|callout/)
   })
 
-  it('keeps the tint a whisper: 10-14% in light, 14-18% in dark', () => {
+  it('keeps the tint a whisper: 10-14% in light, 5-9% in dark', () => {
     const [light, dark] = SCHEMES.map((scheme) => percent('--chat-user-tint-mix', scheme))
     expect(light).toBeGreaterThanOrEqual(10)
     expect(light).toBeLessThanOrEqual(14)
-    expect(dark).toBeGreaterThanOrEqual(14)
-    expect(dark).toBeLessThanOrEqual(18)
+    expect(dark).toBeGreaterThanOrEqual(5)
+    expect(dark).toBeLessThanOrEqual(9)
   })
 
   it('washes mentions and quotes in the accent, and swaps in the outgoing pair on that bubble', () => {
@@ -97,14 +106,16 @@ describe('chat bubble tint: the recipe in main.css', () => {
     expect(scope).toContain('--muted-foreground: var(--chat-bubble-muted)')
   })
 
-  it('lights the focused composer with the accent', () => {
-    for (const name of ['--chat-composer-rim-focus', '--chat-composer-shadow-focus']) {
-      const builtIn = valuesOf(name)
-      expect(builtIn).toHaveLength(2)
-      for (const value of builtIn) {
-        expect(value).toContain('var(--chat-accent)')
-        expect(value).not.toMatch(/37, 99, 235|96, 165, 250/)
-      }
+  it('lights the focused composer with the accent: its rim in both schemes, a halo in light only', () => {
+    const rim = valuesOf('--chat-composer-rim-focus')
+    const [lightShadow, darkShadow] = valuesOf('--chat-composer-shadow-focus')
+    expect(rim).toHaveLength(2)
+    for (const value of [...rim, lightShadow]) {
+      expect(value).toContain('var(--chat-accent)')
+    }
+    expect(darkShadow).not.toContain('var(--chat-accent)')
+    for (const value of [...rim, lightShadow, darkShadow]) {
+      expect(value).not.toMatch(/37, 99, 235|96, 165, 250/)
     }
   })
 })
@@ -113,7 +124,13 @@ describe('chat bubble tint: every built-in theme', () => {
   it.each(THEMES)('%s (%s) tells the outgoing bubble from the neutral incoming one', (id, s) => {
     const { user, peer } = palette(id, s)
     expect(chroma(peer)).toBeLessThan(1)
-    expect(chroma(user)).toBeGreaterThanOrEqual(8)
+    if (id === 'quiet') {
+      // Monochrome: the bubble is told apart by its grey step alone.
+      expect(chroma(user)).toBeLessThanOrEqual(1)
+      expect(contrastRatio(user, peer)).toBeGreaterThan(1.03)
+      return
+    }
+    expect(chroma(user)).toBeGreaterThanOrEqual(s === 'light' ? 8 : 6)
   })
 
   it.each(THEMES)('%s (%s) keeps bubble text at 4.5:1', (id, s) => {
@@ -153,7 +170,11 @@ describe('chat bubble tint: every built-in theme', () => {
       [userMentionInk, user]
     ] as const) {
       expect(contrastRatio(check, surface)).toBeGreaterThanOrEqual(4.5)
-      expect(chroma(check)).toBeGreaterThanOrEqual(30)
+      if (id === 'quiet') {
+        expect(chroma(check)).toBeLessThanOrEqual(3)
+      } else {
+        expect(chroma(check)).toBeGreaterThanOrEqual(30)
+      }
     }
   })
 

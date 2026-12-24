@@ -9,7 +9,7 @@ import type {
   ChatImageAttachment,
   ChatVoiceAttachment
 } from '../../../../../shared/conversations/chat-attachments'
-import { NativeChatComposerFooter } from '../../native-chat/composer/controls/NativeChatComposerFooter'
+import { ComposerHolidayTool } from '@/components/native-chat/composer/holiday/ComposerHolidayDecoration'
 import { NativeChatComposerPrimaryButton } from '../../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../../native-chat/composer/controls/NativeChatDictationButton'
 import {
@@ -141,13 +141,17 @@ export function PrivateModeComposer({
 
   return (
     <NativeChatDock keepFloatingTerminalTriggerClear>
-      <NativeChatComposerColumn>
+      <NativeChatComposerColumn contextRow={false}>
         <MentionComposerColumn
           data-private-composer-column=""
           className="mx-auto w-full max-w-(--chat-content-max-width)"
         >
           {aboveComposer}
-          <NativeChatComposerCard voiceActive={isVoiceRailActive} popover={composerPopover ?? null}>
+          <NativeChatComposerCard
+            contextRow={false}
+            voiceActive={isVoiceRailActive}
+            popover={composerPopover ?? null}
+          >
             <input
               ref={fileInputRef}
               type="file"
@@ -306,6 +310,7 @@ export function PrivateModeComposer({
                       </TooltipContent>
                     </Tooltip>
                   ) : null}
+                  <ComposerHolidayTool />
                   <span className="ml-1 truncate text-2xs text-muted-foreground">
                     {activeTransport === 'offline_queued'
                       ? t(
@@ -339,8 +344,6 @@ export function PrivateModeComposer({
               </div>
             </div>
           </NativeChatComposerCard>
-          {/* Matches the main chat and DM footer height so Private Mode aligns with right-pane item composers. */}
-          <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
         </MentionComposerColumn>
       </NativeChatComposerColumn>
     </NativeChatDock>

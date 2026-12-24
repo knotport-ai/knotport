@@ -12,8 +12,6 @@ export function botItemPanel<
   if (home.group || home.bot.id === ownerId) {
     return { panel: home.bot, opensFirst: null }
   }
-  const owner = hostBots.find(
-    (bot) => bot.id === ownerId && !bot.remoteBot && !bot.shareViewer
-  )
+  const owner = hostBots.find((bot) => bot.id === ownerId && !bot.remoteBot && !bot.shareViewer)
   return owner ? { panel: owner, opensFirst: owner } : null
 }

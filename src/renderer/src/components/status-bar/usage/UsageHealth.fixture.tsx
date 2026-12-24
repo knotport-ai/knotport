@@ -146,15 +146,11 @@ function RosterHarness({
           <UsageRosterPanel
             providers={providers}
             display={display}
-            statusBarUsageMode={mode}
-            onStatusBarUsageModeChange={noop}
             isRefreshing={false}
             onRefresh={noop}
             onOpenProvider={noop}
             onSignIn={noop}
             canSignIn={() => false}
-            onManageAccounts={noop}
-            onUsageDetails={noop}
             renderRow={(p, row) => (
               <ProviderDetailsMenu
                 provider={p}

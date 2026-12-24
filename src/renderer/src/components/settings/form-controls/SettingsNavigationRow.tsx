@@ -24,7 +24,7 @@ export function SettingsNavigationRow({
       data-settings-row-hover=""
       onClick={onClick}
       // The ::after bleeds over the card's px-3 inset as the hit area, fill and focus ring, so the
-      // edges stay clickable, the card's rounded clip shapes them, and the divider stays inset.
+      // edges stay clickable and the divider stays inset; main.css rounds it.
       className="relative isolate flex w-full items-center gap-3 py-3 text-left outline-none after:absolute after:-inset-x-3 after:-top-px after:bottom-0 after:-z-10 after:transition-colors hover:after:bg-settings-row-hover focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
     >
       {icon ? (

@@ -216,6 +216,7 @@ patchedDependencies:
   '@xterm/xterm@6.1.0-beta.340': 0e9cf828715c4ed0935bb9e7b1321b4eed084c1e2d8cd5a075bdcece521cea7a
   electron-updater@6.8.12: 6ddc01f52c272adebf8b6cce48f970c588bab29144fa53fcf687c7fd96ca1ce1
   i18next-cli@1.74.2: 2ee32eef742615cd133e1a6940f027deb3723a8430bb7953bba3a6769b0aac47
+  kubai-icons@0.28.2: a3396a7d9eb932b253f04e8a0f918a71f9a7dc551b41a923456a3746c92c2ebf
   lint-staged@16.4.0: 8b5699d7691c777b17f30a933847bf4e202c455c89a39886e65dc1dc05a17854
   monaco-editor@0.55.1: dd48d0914b7829276230853370cbe9b555cd14cdf723c5b69523ed6cda665c77
   node-pty@1.1.0: eca33cdac7a3affa0c7b33e58ed09be77acb84a66f6036ab3bc2f3a7a9c07e56
@@ -572,6 +573,9 @@ importers:
       katex:
         specifier: 0.18.10
         version: 0.18.10
+      kubai-icons:
+        specifier: 0.28.2
+        version: 0.28.2(patch_hash=a3396a7d9eb932b253f04e8a0f918a71f9a7dc551b41a923456a3746c92c2ebf)
       kubai-icons-react:
         specifier: 0.28.2
         version: 0.28.2(@types/react@19.2.18)(react@19.2.9)
@@ -12817,12 +12821,12 @@ snapshots:
 
   kubai-icons-react@0.28.2(@types/react@19.2.18)(react@19.2.9):
     dependencies:
-      kubai-icons: 0.28.2
+      kubai-icons: 0.28.2(patch_hash=a3396a7d9eb932b253f04e8a0f918a71f9a7dc551b41a923456a3746c92c2ebf)
       react: 19.2.9
     optionalDependencies:
       '@types/react': 19.2.18
 
-  kubai-icons@0.28.2: {}
+  kubai-icons@0.28.2(patch_hash=a3396a7d9eb932b253f04e8a0f918a71f9a7dc551b41a923456a3746c92c2ebf): {}
 
   lazy-val@1.0.5: {}
 

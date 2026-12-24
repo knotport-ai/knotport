@@ -25,6 +25,7 @@ import {
   useBotAvatarBadgeSleeping
 } from './bot-avatar-status-badge'
 import { BotSidebarRowMenuContent, type BotSidebarRowPinAction } from './BotRowContextMenu'
+import type { SidebarStarKey } from '../../../../shared/sidebar-list/sidebar-pages'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import type { UsageLimitStopBadgeTip } from './BotUsageLimitMark'
@@ -74,6 +75,8 @@ export type BotSidebarRowProps = {
   onPointerOn?: (on: boolean) => void
   /** The menu's first item, above Rename. */
   menuLead?: React.ReactNode
+  /** What the row's Star item puts in the grid above the lists. */
+  star: SidebarStarKey
   /** Local sidebar pin toggle and indicator. */
   pin?: BotSidebarRowPinAction
   /** Rename and Mark Read/Unread lead the menu; these follow. */
@@ -150,6 +153,7 @@ export function BotSidebarRow({
   hoverDetails,
   onPointerOn,
   menuLead,
+  star,
   pin,
   menuItems,
   menuFooter
@@ -304,6 +308,7 @@ export function BotSidebarRow({
         isUnread={isUnread}
         actionsDisabled={actionsDisabled}
         onRename={() => setRenameRequested(true)}
+        star={star}
         pin={pin}
         menuLead={menuLead}
         menuItems={menuItems}

@@ -53,6 +53,11 @@ function measuredRowsExcludingUnverifiedSeeds(
   return items.filter((item) => virtualizer.itemSizeCache.has(item.key) && !pending?.has(item.key))
 }
 
+/** Records the drawn rows' latest heights when they grew without a render. */
+export function noteDrawnRowSizes(virtualizer: VirtualizerHandle): void {
+  lastCommittedVirtualItems.set(virtualizer, virtualizer.getVirtualItems())
+}
+
 /** Reads the current tab's kept row heights across mounts and slot swaps. */
 export function useNativeChatKeptRowSizesState(
   spacingScale: number,

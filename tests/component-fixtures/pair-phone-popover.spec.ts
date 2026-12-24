@@ -3,11 +3,11 @@ import { measure, openDesktop } from './click-geometry'
 
 test.use({ reducedMotion: 'no-preference' })
 
-const fixture = 'app-rail/PhoneRailButton'
+const fixture = 'app-rail/ControlCenterPhone'
 const popover = '[data-phone-pairing-popover]'
 const tabBar = `${popover} > div > [data-slot="tabs"] > [role="tablist"]`
 const anchors = {
-  railButton: '[data-app-rail-item="phone"]',
+  pill: '[data-control-center-trigger]',
   popover,
   header: `${popover} > div > :first-child`,
   title: `${popover} h2`,
@@ -20,8 +20,11 @@ const anchors = {
 async function openPairPhone(page: Page, scene: string, theme: 'light' | 'dark') {
   await openDesktop(page, `${fixture}:${scene}`, theme)
   await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
-  await page.getByRole('button', { name: 'Pair phone' }).click()
+  await page.getByRole('button', { name: 'Control center' }).click()
+  await page.locator('[data-control-center-tile="phone"]').click()
   const dialog = page.getByRole('dialog', { name: 'Pair phone' })
+  // With a phone paired, the panel opens on the list of phones.
+  await dialog.getByRole('tab', { name: 'Pair device' }).click()
   await expect(dialog.getByRole('button', { name: 'Regenerate' })).toBeEnabled()
   // The opening animation is intentional. Sample tab and action geometry after it settles.
   await dialog.evaluate(async (element) => {

@@ -33,7 +33,7 @@ export function KeepAwakeCard(props: {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 shrink space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="text-[15px] font-semibold leading-tight text-foreground">{title}</div>
+            <div className="text-sm font-semibold leading-tight text-foreground">{title}</div>
             <StatusBadge variant="tag">
               {t('auto.components.feature.wall.KeepAwakeCard.209713d3c7', 'Optional')}
             </StatusBadge>

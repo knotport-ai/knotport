@@ -10,6 +10,7 @@ import type { deriveNativeChatRowContent } from '../../../../../../shared/native
 import type { MessageRowProps } from './NativeChatMessageRow'
 import { withLegacyNativeChatIdeasAsList } from '../../../../../../shared/native-chat/visuals/native-chat-visual-directive'
 import { NativeChatPacedMarkdown } from '../../markdown/NativeChatPacedMarkdown'
+import { kpUiBlockLines } from '../../../../../../shared/kp-ui/compiler/kp-ui-message-blocks'
 import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { NativeChatToolRun } from '../../tools/runs/NativeChatToolRun'
 import { NativeChatPlainCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
@@ -69,13 +70,19 @@ export function NativeChatAssistantMessageRow({
   const streaming = messageIsStreaming(message, activeTurnIsWorking, trailingRun)
   const inBotChat = useNativeChatBotAnswers()
   const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)
-  const quiet = quietBotAnswer(words, {
+  const answer = {
     botAnswer: inBotChat && message.role === 'assistant' && !unfoldedForFind,
     streaming,
     inAutomationTurn: props.inAutomationTurn === true,
     inActingTurn: props.inActingTurn === true
-  })
+  }
+  const quiet = quietBotAnswer(words, answer)
   const shownWords = withLegacyNativeChatIdeasAsList(quiet.words)
+  // While it streams, the reply takes its text itself and only it renders. A visual block needs its scope around it.
+  const liveWords = (text: string): string | null =>
+    kpUiBlockLines(text).length > 0
+      ? null
+      : withLegacyNativeChatIdeasAsList(quietBotAnswer(text, answer).words)
   // Hide controls on system asides and the still-working frontier, where more content may arrive. In
   // a turn they belong to its holder, which may draw only images when folding hid its words.
   // A subagent's sheet is read-only history: its rows offer no turn actions.
@@ -127,6 +134,7 @@ export function NativeChatAssistantMessageRow({
                 rowKey={message.id}
                 data-native-chat-find-entry={isSystem ? undefined : message.id}
                 savedRevision={message.journalRevision}
+                liveWords={isSystem ? undefined : liveWords}
                 content={text}
                 variant="document"
                 className="text-sm"

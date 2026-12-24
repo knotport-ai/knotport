@@ -5,6 +5,7 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
+      spacing: ['pill'],
       text: [
         '2xs',
         '3xs',

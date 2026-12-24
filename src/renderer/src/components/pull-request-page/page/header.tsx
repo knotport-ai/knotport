@@ -212,7 +212,7 @@ export function PullRequestPageHeader({
       </div>
 
       <h1
-        className="line-clamp-2 break-words px-6 pt-1 text-[18px] font-semibold leading-snug text-foreground @max-2xl:text-[16px]"
+        className="line-clamp-2 break-words px-6 pt-1 text-[15px] font-semibold leading-snug text-foreground @max-2xl:text-[14px]"
         title={workItem.title}
       >
         {workItem.title}

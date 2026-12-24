@@ -10,7 +10,8 @@ import {
   selectActivityNeedsYouCount,
   useActivityUnreadProjection
 } from '@/components/activity/inbox/activity-unread-projection'
-import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
+import { AppRailButton } from './AppRailButton'
+import { AppRailIcon } from './AppRailIcon'
 
 /**
  * Toggles Activity from the rail. The badge counts requests that still need the owner's action.
@@ -26,15 +27,9 @@ export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX
     <ActivityFloatingPopover tooltip={label} inbox>
       <AppRailButton
         itemId="activity"
-        className="relative"
         icon={
           <>
-            <Bell
-              className={count ? 'text-foreground opacity-100!' : undefined}
-              size={APP_RAIL_ICON_SIZE}
-              strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-              aria-hidden
-            />
+            <AppRailIcon icon={Bell} selected={open} />
             {count > 0 ? (
               <UnreadMessagePill
                 count={count}
@@ -46,6 +41,7 @@ export function ActivityRailButton({ tabStop }: { tabStop: boolean }): React.JSX
             ) : null}
           </>
         }
+        className={count ? 'text-foreground' : undefined}
         label={label}
         pressed={open}
         aria-expanded={open}

@@ -12,8 +12,8 @@ export type AppIconAccent = {
 
 /**
  * Each official icon's accent, the same tokens the iOS and Android apps use. Taken from the icon's
- * knot color; Milk White has no hue, so it takes the phone apps' soft sage green. main.css paints
- * these as --app-icon-accent; app-icon-accent.test.ts keeps the two in step.
+ * knot color; Milk White has no hue, so it takes the phone apps' soft sage green, and Quiet stays
+ * monochrome: ink black in light, white in dark. main.css paints these as --app-icon-accent; app-icon-accent.test.ts keeps the two in step.
  */
 export const APP_ICON_ACCENTS: Readonly<
   Record<AppIconId, Readonly<Record<'light' | 'dark', AppIconAccent>>>
@@ -37,6 +37,10 @@ export const APP_ICON_ACCENTS: Readonly<
   milk: {
     light: { fill: '#2f7449', ink: '#245e3a', label: '#fafafa' },
     dark: { fill: '#5ec082', ink: '#67ca8b', label: '#171717' }
+  },
+  quiet: {
+    light: { fill: '#18181b', ink: '#27272a', label: '#fafafa' },
+    dark: { fill: '#ffffff', ink: '#f4f4f5', label: '#171717' }
   }
 }
 

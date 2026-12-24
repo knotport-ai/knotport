@@ -13,8 +13,8 @@ import type {
 } from '../../../../shared/conversations/chat-attachments'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
+import { ComposerHolidayTool } from '@/components/native-chat/composer/holiday/ComposerHolidayDecoration'
 import { NativeChatAttachButton } from '../native-chat/composer/controls/NativeChatAttachButton'
-import { NativeChatComposerFooter } from '../native-chat/composer/controls/NativeChatComposerFooter'
 import { NativeChatComposerPrimaryButton } from '../native-chat/composer/controls/NativeChatComposerPrimaryButton'
 import { NativeChatDictationButton } from '../native-chat/composer/controls/NativeChatDictationButton'
 import {
@@ -147,13 +147,14 @@ export function ContactChatComposer({
     })
   }
   return (
-    <NativeChatComposerColumn>
+    <NativeChatComposerColumn contextRow={false}>
       <MentionComposerColumn
         data-contact-composer-column=""
         className="mx-auto w-full max-w-(--chat-content-max-width)"
       >
         {aboveComposer}
         <NativeChatComposerCard
+          contextRow={false}
           voiceActive={isVoiceRailActive && !edit?.target}
           popover={composerPopover ?? null}
           onDragOver={edit?.target ? undefined : onDragOver}
@@ -187,6 +188,7 @@ export function ContactChatComposer({
                   >
                     <AtSign className="size-3.5" />
                   </Button>
+                  <ComposerHolidayTool />
                 </>
               }
             />
@@ -296,6 +298,7 @@ export function ContactChatComposer({
                       {t('people.chat.mention', 'Mention')}
                     </TooltipContent>
                   </Tooltip>
+                  <ComposerHolidayTool />
                   {statusHint ? (
                     <span
                       id={hintId}
@@ -329,8 +332,6 @@ export function ContactChatComposer({
             </div>
           </div>
         </NativeChatComposerCard>
-        {/* The bot composer's context row height, so People and Bots composers end at the same line. */}
-        <NativeChatComposerFooter>{null}</NativeChatComposerFooter>
       </MentionComposerColumn>
     </NativeChatComposerColumn>
   )

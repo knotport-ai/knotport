@@ -2,6 +2,10 @@ import { StageTabActions } from '@/app-shell/stage/StageTabActions'
 import { StageContext } from '@/app-shell/stage/stage-context'
 import { useContext as useStageContext, useCallback } from 'react'
 import { useAppStore } from '../../../store/index'
+import { useTabPaneSurface } from './use-tab-pane-surface'
+import { useSidebarRoom } from '@/app-shell/chrome/sidebar-room'
+import { useCollapsedSidebarHeaderWidth } from '@/app-shell/chrome/collapsed-sidebar-header-width'
+import { trackFirstTabCardJoin } from '../../tab-bar/strip/first-tab-card-join'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
 import { useTabGroupWorkspaceModel } from '../workspace-model/useTabGroupWorkspaceModel'
@@ -26,6 +30,7 @@ type TabGroupHeaderStripProps = {
   isFocused: boolean
   hasSplitGroups: boolean
   isTopEdge?: boolean
+  stripOnGlass?: boolean
   reserveClosedExplorerToggleSpace: boolean
   reserveCollapsedSidebarHeaderSpace: boolean
   hoveredTabInsertion: HoveredTabInsertion | null
@@ -43,6 +48,7 @@ export function TabGroupHeaderStrip({
   isFocused,
   hasSplitGroups,
   isTopEdge = true,
+  stripOnGlass = false,
   reserveClosedExplorerToggleSpace,
   reserveCollapsedSidebarHeaderSpace,
   hoveredTabInsertion
@@ -50,7 +56,8 @@ export function TabGroupHeaderStrip({
   const savedOpen = useAppStore((state) => state.rightSidebarOpen)
   const stage = useStageContext(StageContext)
   const rightSidebarOpen = stage?.rightSidebarOpen ?? savedOpen
-  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const sidebarOpen = useSidebarRoom()
+  const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   const lifted =
     stage?.worktreeId === worktreeId && stage.groupId === groupId && stage.mode === 'peek'
   const reserveRightTitlebarSpace = !lifted && reserveClosedExplorerToggleSpace && !rightSidebarOpen
@@ -64,6 +71,7 @@ export function TabGroupHeaderStrip({
     tabBarOrder,
     terminalTabs
   } = model
+  const paneSurface = useTabPaneSurface(activeTab)
   // Why: one strip owns the worktree's client-hosted rows, or every split repeats them.
   const ownsClientHostedRows = useAppStore(
     (state) =>
@@ -89,19 +97,20 @@ export function TabGroupHeaderStrip({
 
   return (
     <div
-      className={`flex shrink-0 items-stretch border-b border-sidebar-border ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height)'}`}
+      className={`flex shrink-0 items-stretch ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height) [--tab-strip-height:var(--split-tab-strip-height)]'}`}
+      data-tab-strip-band={stripOnGlass ? 'glass' : 'card'}
+      style={paneSurface}
       data-tab-group-strip-id={groupId}
       data-worktree-id={worktreeId}
       onPointerDownCapture={holdTabStripPointerGesture}
     >
       {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag
           buttons only survive when this strip's drag surface starts after the spacer. */}
-      {reserveCollapsedSidebarHeaderSpace && !sidebarOpen ? (
+      {reserveCollapsedSidebarHeaderSpace ? (
         <div
+          data-collapsed-header-room=""
           className="shrink-0"
-          style={{
-            width: 'var(--collapsed-sidebar-header-width)'
-          }}
+          style={{ width: sidebarOpen ? 0 : collapsedHeaderWidth }}
         />
       ) : null}
       <div
@@ -109,7 +118,12 @@ export function TabGroupHeaderStrip({
         data-terminal-focus-release-surface="true"
       >
         {/* Why: the tab-strip container excludes reserved spacers, so width rules see only shared room. */}
-        <div className="@container/tab-strip group/tab-strip-row flex h-pill min-w-0 flex-1 items-stretch self-center">
+        <div
+          ref={trackFirstTabCardJoin}
+          data-tab-strip-row=""
+          data-tab-strip-flush={reserveCollapsedSidebarHeaderSpace && sidebarOpen ? '' : undefined}
+          className="@container/tab-strip group/tab-strip-row flex min-w-0 flex-1 items-stretch"
+        >
           <div className="min-w-10 flex-1 h-full">
             <TabBar
               tabs={terminalTabs}
@@ -218,8 +232,8 @@ export function TabGroupHeaderStrip({
             />
           </div>
           {/* Why: preserve a window-drag handle in narrow strips without clipping controls. */}
-          {reserveRightTitlebarSpace ? (
-            <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
+          {reserveClosedExplorerToggleSpace ? (
+            <div className="workspace-tab-drag-handle w-30 min-w-0 @max-[420px]/tab-strip:w-10 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
           ) : null}
           {/* A full strip still leaves this much empty room to move the floating sheet by. */}
           {lifted ? <div className="w-10 shrink-0 self-stretch" data-peek-move-area="" /> : null}

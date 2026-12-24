@@ -131,7 +131,7 @@ afterEach(() => {
 })
 
 describe('Global uniform 2px tab strip gaps', () => {
-  it('uses pl-tab-strip-gap pr-tab-strip-gap on tab-bar-surface when pinnedCount > 0 with extra tabs', () => {
+  it('uses pl-tab-strip-gap pr-tab-strip-shoulder on tab-bar-surface when pinnedCount > 0 with extra tabs', () => {
     const botHomeTab = makeAgentSessionTab({ id: 'tab-home', entityId: BOT_CHAT_SESSION_ID })
     const sideTab = makeAgentSessionTab({ id: 'tab-side', entityId: 'chat-side', label: 'Topic' })
     const botWorktree = makeWorktree({
@@ -171,7 +171,7 @@ describe('Global uniform 2px tab strip gaps', () => {
     expect(scroller.hasAttribute('data-pinned-home-adjacent')).toBe(true)
     expect(scroller.classList.contains('gap-tab-strip-gap')).toBe(true)
     expect(scroller.classList.contains('pl-tab-strip-gap')).toBe(true)
-    expect(scroller.classList.contains('pr-tab-strip-gap')).toBe(true)
+    expect(scroller.classList.contains('pr-tab-strip-shoulder')).toBe(true)
     expect(scroller.classList.contains('px-tab-strip-inset')).toBe(false)
     expect(scroller.classList.contains('pl-tab-strip-inset')).toBe(false)
 
@@ -214,7 +214,7 @@ describe('Global uniform 2px tab strip gaps', () => {
     expect(addButton.classList.contains('ml-tab-strip-inset')).toBe(false)
   })
 
-  it('uses pl-tab-strip-inset pr-tab-strip-gap on tab-bar-surface when pinnedCount === 0', () => {
+  it('uses pl-tab-strip-inset pr-tab-strip-shoulder on tab-bar-surface when pinnedCount === 0', () => {
     const checkout = makeWorktree({
       id: 'repo-1::/src/repo',
       repoId: 'repo-1',
@@ -251,7 +251,7 @@ describe('Global uniform 2px tab strip gaps', () => {
     expect(scroller.hasAttribute('data-pinned-home-adjacent')).toBe(false)
     expect(scroller.classList.contains('gap-tab-strip-gap')).toBe(true)
     expect(scroller.classList.contains('pl-tab-strip-inset')).toBe(true)
-    expect(scroller.classList.contains('pr-tab-strip-gap')).toBe(true)
+    expect(scroller.classList.contains('pr-tab-strip-shoulder')).toBe(true)
     expect(scroller.classList.contains('px-tab-strip-inset')).toBe(false)
     expect(addButton.classList.contains('ml-tab-strip-inset')).toBe(false)
     expect(addButton.classList.contains('ml-0.5')).toBe(false)
@@ -280,7 +280,7 @@ describe('Global uniform 2px tab strip gaps', () => {
     expect(addButton.classList.contains('ml-tab-strip-gap')).toBe(false)
   })
 
-  it('uses gap-tab-strip-gap pl-tab-strip-inset pr-tab-strip-gap on ChatTabStrip when tabs exist', () => {
+  it('uses gap-tab-strip-gap pl-tab-strip-inset pr-tab-strip-shoulder on ChatTabStrip when tabs exist', () => {
     const view = render(
       <TooltipProvider>
         <ChatTabStrip
@@ -300,7 +300,7 @@ describe('Global uniform 2px tab strip gaps', () => {
     const tablist = view.baseElement.querySelector<HTMLElement>('[role="tablist"]')!
     expect(tablist.classList.contains('gap-tab-strip-gap')).toBe(true)
     expect(tablist.classList.contains('pl-tab-strip-inset')).toBe(true)
-    expect(tablist.classList.contains('pr-tab-strip-gap')).toBe(true)
+    expect(tablist.classList.contains('pr-tab-strip-shoulder')).toBe(true)
     expect(tablist.classList.contains('px-tab-strip-inset')).toBe(false)
 
     cleanup()
@@ -319,7 +319,7 @@ describe('Global uniform 2px tab strip gaps', () => {
     )
     const emptyTablist = emptyView.baseElement.querySelector<HTMLElement>('[role="tablist"]')!
     expect(emptyTablist.classList.contains('pl-tab-strip-inset')).toBe(true)
-    expect(emptyTablist.classList.contains('pr-tab-strip-gap')).toBe(false)
+    expect(emptyTablist.classList.contains('pr-tab-strip-shoulder')).toBe(false)
     expect(emptyTablist.classList.contains('px-tab-strip-inset')).toBe(false)
   })
 })

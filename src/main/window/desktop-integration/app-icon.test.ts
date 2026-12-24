@@ -188,7 +188,7 @@ describe('app-icon theme switching', () => {
     rmSync(electronState.userDataDir, { recursive: true, force: true })
   })
 
-  it.each(['orange', 'caramel', 'coral', 'glacier', 'milk'])(
+  it.each(['orange', 'caramel', 'coral', 'glacier', 'milk', 'quiet'])(
     'uses both backgrounds for %s and ignores duplicate theme events',
     (id) => {
       electronState.isPackaged = false

@@ -22,7 +22,8 @@ async function showUpdates(page: Page, updates: AgentCliUpdate[]): Promise<Locat
       agentCliUpdates: new Map([['', { updates: offers, runs: {} }]])
     })
   }, updates)
-  await page.locator('[data-status-bar-attention]').click()
+  await page.getByRole('button', { name: 'Control center' }).click()
+  await page.locator('[data-control-center-tile="updates"]').click()
   const popover = page.getByRole('dialog', { name: 'Agents and updates' })
   await expect(popover.getByText('CLIs', { exact: true })).toBeVisible()
   return popover
@@ -181,5 +182,5 @@ test('keeps progress and success inline and offers terminal recovery after failu
   await expect(popover.getByText('Updated', { exact: true })).toBeVisible()
   expect(await rowLayoutHeight()).toBe(height)
   await page.keyboard.press('Escape')
-  await expect(page.locator('[data-status-bar-attention]')).toHaveCount(0)
+  await expect(page.locator('[data-control-center-attention]')).toHaveCount(0)
 })

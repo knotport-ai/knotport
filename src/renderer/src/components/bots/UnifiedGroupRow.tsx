@@ -15,6 +15,8 @@ import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
+import { groupStarKey } from '@/components/sidebar/pages/sidebar-star-keys'
+import { StarMenuItem } from '@/components/sidebar/pages/StarMenuItem'
 import { isGroupPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import {
   SIDEBAR_ROW_PICTURE_CLASS_NAME,
@@ -283,6 +285,7 @@ export function UnifiedGroupRow({
               <ContextMenuSeparator />
             </>
           ) : null}
+          <StarMenuItem star={groupStarKey(group.id)} />
           <ContextMenuItem onSelect={() => togglePinnedGroup(group.id)}>
             {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
             {pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')}

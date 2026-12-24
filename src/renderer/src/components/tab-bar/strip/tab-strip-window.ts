@@ -30,8 +30,8 @@ function readStripEdgePadding(strip: HTMLElement): { start: number; end: number 
   const parsedStart = Number.parseFloat(style.paddingLeft)
   const parsedEnd = Number.parseFloat(style.paddingRight)
   return {
-    start: Number.isFinite(parsedStart) && parsedStart > 0 ? parsedStart : TAB_STRIP_INSET_PX,
-    end: Number.isFinite(parsedEnd) && parsedEnd > 0 ? parsedEnd : TAB_STRIP_GAP_PX
+    start: Number.isFinite(parsedStart) && parsedStart >= 0 ? parsedStart : TAB_STRIP_INSET_PX,
+    end: Number.isFinite(parsedEnd) && parsedEnd >= 0 ? parsedEnd : TAB_STRIP_GAP_PX
   }
 }
 

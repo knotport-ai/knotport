@@ -15,7 +15,7 @@ import {
   BENCH_ME_ID,
   buildBenchDataset
 } from '@/components/people/conversation-transcript-memory-bench-data'
-import { StatusBar } from '@/components/status-bar/StatusBar'
+import { AppStatusBar } from '@/app-shell/AppStatusBar'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { stubBots } from '@/component-fixtures/fixture-bots'
 import { FixtureNearby, nearbySnapshot } from '@/component-fixtures/fixture-nearby'
@@ -130,7 +130,7 @@ function BadgeFixtureShell({
                 <MessageUnreadSync />
                 <ActivityUnreadProjectionHost />
                 <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
-                <StatusBar floatingTerminalOpen={floatingWorkspace.open} />
+                <AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />
               </StageContext>
             </LinkRoutingPreferenceDialogProvider>
           </ConfirmationDialogProvider>

@@ -1,0 +1,103 @@
+/*
+ * A sun that slides across its track and is eclipsed into a crescent moon. Everything here is a transition between two
+ * states, so nothing runs while the toggle rests.
+ */
+.day-night-toggle {
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 22px;
+}
+
+/* A mask reads brightness: white keeps the sun's disc, black cuts the crescent out of it. */
+.day-night-toggle .day-night-mask-show {
+  fill: #fff;
+}
+
+.day-night-toggle .day-night-track {
+  fill: #e2e2e5;
+}
+
+.day-night-toggle .day-night-disc {
+  fill: #48484d;
+}
+
+.day-night-toggle .day-night-rays {
+  stroke: #48484d;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.day-night-toggle .day-night-stars {
+  fill: #e4e4e7;
+  opacity: 0;
+  transform: translateX(8px);
+}
+
+.day-night-toggle :is(.day-night-orb, .day-night-rays, .day-night-eclipse) {
+  transform-box: view-box;
+}
+
+.day-night-toggle :is(.day-night-orb, .day-night-rays) {
+  transform-origin: 13px 13px;
+}
+
+.day-night-toggle .day-night-eclipse {
+  fill: #000;
+  transform-origin: 16.6px 10.6px;
+  transform: scale(0);
+}
+
+.day-night-toggle[data-night] .day-night-track {
+  fill: #47474b;
+}
+
+.day-night-toggle[data-night] .day-night-orb {
+  transform: translateX(21px) rotate(-30deg);
+}
+
+.day-night-toggle[data-night] .day-night-disc {
+  fill: #f4f4f5;
+}
+
+.day-night-toggle[data-night] .day-night-rays {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.day-night-toggle[data-night] .day-night-eclipse {
+  transform: scale(1);
+}
+
+.day-night-toggle[data-night] .day-night-stars {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Important: a theme switch turns every other transition off for two frames, which are this one's first. */
+  .day-night-toggle .day-night-orb {
+    transition: transform 0.6s cubic-bezier(0.5, 1.4, 0.5, 1) !important;
+  }
+
+  .day-night-toggle .day-night-eclipse {
+    transition: transform 0.5s cubic-bezier(0.25, 0.7, 0.25, 1) 0.12s !important;
+  }
+
+  .day-night-toggle :is(.day-night-track, .day-night-disc) {
+    transition: fill 0.4s ease !important;
+  }
+
+  .day-night-toggle :is(.day-night-rays, .day-night-stars) {
+    transition:
+      opacity 0.35s ease,
+      transform 0.5s cubic-bezier(0.25, 0.7, 0.25, 1) !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .day-night-toggle {
+    border-radius: 13px;
+    outline: 1px solid CanvasText;
+  }
+}

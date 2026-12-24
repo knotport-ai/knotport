@@ -11,10 +11,7 @@ import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-rec
 import type { Bot } from '../../../../shared/bot-types'
 import { isDefaultSuperagent } from '../../../../shared/bots/default-bots'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import {
-  BOTS_GROUP_KEY,
-  getLineageGroupKey
-} from '../../../../shared/sidebar-list/sections/group-keys'
+import { getLineageGroupKey } from '../../../../shared/sidebar-list/sections/group-keys'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { isLocalDesktopHost } from '../platform/web-client-location'
 
@@ -25,9 +22,7 @@ function expandDefaultBot(bot: Bot): void {
     return
   }
   const collapsed = new Set(state.collapsedGroups)
-  const sectionWasFolded = collapsed.delete(BOTS_GROUP_KEY)
-  const botWasFolded = collapsed.delete(getLineageGroupKey(workspace))
-  if (sectionWasFolded || botWasFolded) {
+  if (collapsed.delete(getLineageGroupKey(workspace))) {
     state.setCollapsedGroups(collapsed)
   }
 }

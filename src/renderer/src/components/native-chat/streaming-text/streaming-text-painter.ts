@@ -1,6 +1,8 @@
 import { createDecodeLayer, type DecodingLetter } from './decode-layer'
 import {
   DECODE_HIGHLIGHT,
+  highlightsInherit,
+  PLAYING_ATTRIBUTE,
   SOFT_EDGE_REACH,
   softEdgeHighlightName,
   softEdgeLevel,
@@ -62,8 +64,11 @@ function paintSurfaces(): void {
   if (!highlights) {
     highlights = new Map()
     const sheet = new CSSStyleSheet()
-    sheet.replaceSync(streamingTextHighlightCss())
+    sheet.replaceSync(streamingTextHighlightCss('root'))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    if (!highlightsInherit()) {
+      sheet.replaceSync(streamingTextHighlightCss('descendants'))
+    }
   }
   highlights.forEach((highlight) => highlight.clear())
   for (const paint of surfaces.values()) {
@@ -132,7 +137,8 @@ export function attachStreamingText(
   detachByRoot.get(root)?.()
   const id = {}
   const reader = createStreamingTextReader(root)
-  const decode = createDecodeLayer(root)
+  // Drawing stand-ins is this surface's own change, not new text.
+  const decode = createDecodeLayer(root, () => observer.takeRecords())
   const reach = kind === 'soft-edge' ? SOFT_EDGE_REACH : DECODE_TAIL_LETTERS
   let text = kind === 'step' && !playsFromStart ? reader.text() : ''
   let state = settledTextEdges(playsFromStart ? 0 : reader.length())
@@ -169,12 +175,11 @@ export function attachStreamingText(
       addLetter(ranges, letter)
     }
     decode.draw(decoding, performance.now())
-    // Drawing stand-ins is this surface's own change, not new text.
-    observer.takeRecords()
     return Array.from(byName, ([name, ranges]) => ({ name, ranges }))
   }
   const detach = (): void => {
     detachByRoot.delete(root)
+    root.removeAttribute(PLAYING_ATTRIBUTE)
     observer.disconnect()
     frameSteps.delete(id)
     decode.clear()
@@ -217,6 +222,7 @@ export function attachStreamingText(
   }
   const read = (records: readonly MutationRecord[]): void => {
     reader.changed(records)
+    decode.moved()
     const length = reader.length()
     let from = state.length
     if (kind === 'step') {
@@ -235,6 +241,7 @@ export function attachStreamingText(
     play()
   })
   detachByRoot.set(root, detach)
+  root.setAttribute(PLAYING_ATTRIBUTE, '')
   observer.observe(root, { childList: true, characterData: true, subtree: true })
   if (playsFromStart) {
     read([])

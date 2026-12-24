@@ -23,11 +23,14 @@ export function AccountSwitchRowItem({
   action?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const actionEnabled =
+    React.isValidElement<{ disabled?: boolean }>(action) && action.props.disabled !== true
   return (
     // Why the wrapper owns the fill: the row and its action are two menu items that must hover as one.
     <div
       data-current={active ? 'true' : undefined}
-      className="flex shrink-0 items-center rounded-[9px] data-[current=true]:bg-accent not-data-[current=true]:hover:has-[[role=menuitem]:not([data-disabled])]:bg-black/8 not-data-[current=true]:has-[[data-highlighted]]:bg-black/8 dark:not-data-[current=true]:hover:has-[[role=menuitem]:not([data-disabled])]:bg-white/14 dark:not-data-[current=true]:has-[[data-highlighted]]:bg-white/14"
+      data-pressable={!props.disabled || actionEnabled ? '' : undefined}
+      className="flex shrink-0 items-center rounded-lg data-[current=true]:bg-accent not-data-[current=true]:data-pressable:hover:bg-black/8 not-data-[current=true]:has-[[data-highlighted]]:bg-black/8 dark:not-data-[current=true]:data-pressable:hover:bg-white/14 dark:not-data-[current=true]:has-[[data-highlighted]]:bg-white/14"
     >
       <DropdownMenuItem
         title={detail ? `${label}\n${detail}` : label}

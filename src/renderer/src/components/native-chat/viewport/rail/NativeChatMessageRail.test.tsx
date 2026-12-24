@@ -45,6 +45,8 @@ function slotsOf(loaded: number, from: number): NativeChatTranscriptSlot[] {
   )
 }
 
+const noRows = (): [] => []
+
 function Rail({ loaded, outline = 0, listEnabled = true, onSelect }: Props): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const railRef = useRef<HTMLDivElement | null>(null)
@@ -63,7 +65,7 @@ function Rail({ loaded, outline = 0, listEnabled = true, onSelect }: Props): Rea
     scrollRef,
     slots,
     turnRows,
-    virtualItems: [],
+    readVirtualItems: noRows,
     outline: entries
   })
   return (

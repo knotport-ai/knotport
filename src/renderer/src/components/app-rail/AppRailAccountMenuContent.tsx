@@ -16,6 +16,12 @@ import {
   type HelpMenuController,
   type SetupMilestones
 } from '@/components/sidebar/chrome/help-menu-controller'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
+import {
+  STATUS_POPOVER_META_TEXT,
+  STATUS_POPOVER_ROW_TITLE
+} from '@/components/status-bar/popover/status-popover-parts'
+import { cn } from '@/lib/class-names'
 import { copyAccountInviteLink } from './account-invite-link'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
@@ -84,9 +90,8 @@ export function AppRailAccountMenuContent({
 
   return (
     <DropdownMenuContent
-      side="right"
-      align="end"
-      sideOffset={8}
+      {...RAIL_POPOVER_PLACEMENT}
+      surface="status"
       className="w-60"
       onCloseAutoFocus={(event) => {
         if (
@@ -99,19 +104,22 @@ export function AppRailAccountMenuContent({
       }}
     >
       {account ? (
-        <div className="flex min-w-0 items-center gap-2 px-1.5 py-1.5">
+        <div className="flex h-11 min-w-0 items-center gap-2.5 px-2">
           <AccountAvatar
             avatar={cloud?.self?.avatar}
             fallbackSeed={cloud?.userId}
             name={account.name}
-            className="size-6 text-3xs"
+            className="size-7 text-3xs"
           />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[12.5px] font-semibold" title={account.name}>
+            <div className={STATUS_POPOVER_ROW_TITLE} title={account.name}>
               {account.name}
             </div>
             {account.email && account.email !== account.name ? (
-              <div className="truncate text-2xs text-muted-foreground" title={account.email}>
+              <div
+                className={cn('block truncate text-muted-foreground', STATUS_POPOVER_META_TEXT)}
+                title={account.email}
+              >
                 {account.email}
               </div>
             ) : null}

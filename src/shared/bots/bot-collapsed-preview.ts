@@ -19,19 +19,6 @@ export function botPreviewSignal(bot: BotPreviewFacts): BotPreviewSignal {
   return bot.status === 'working' || bot.status === 'monitoring' ? 'working' : null
 }
 
-const PRIORITY = { attention: 0, unread: 1, working: 2 }
-
-/** Only the collapsed preview ranks bots; ties retain the host's saved order. */
-export function rankBotsForPreview<T extends BotPreviewFacts>(bots: readonly T[]): T[] {
-  return bots
-    .map((bot, index) => {
-      const signal = botPreviewSignal(bot)
-      return { bot, index, priority: signal === null ? 3 : PRIORITY[signal] }
-    })
-    .sort((a, b) => a.priority - b.priority || a.index - b.index)
-    .map(({ bot }) => bot)
-}
-
 export function summarizeBotPreview(bots: readonly BotPreviewFacts[]) {
   return {
     total: bots.length,

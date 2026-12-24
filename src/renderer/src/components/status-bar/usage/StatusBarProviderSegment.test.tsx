@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import * as usageSections from '../composition/status-bar-usage-sections'
 import { ProviderSegment } from './StatusBarProviderSegment'
-import { UsageOverflowChip } from './usage-overflow-chip'
 
 vi.mock('../composition/status-bar-usage-sections', async (importOriginal) => {
   const actual = await importOriginal<typeof usageSections>()
@@ -90,11 +89,4 @@ it('builds no tooltip for an off-layout measuring chip', () => {
   )
   expect(chipTitle(container)).toBeNull()
   expect(usageSections.getStatusBarUsageSections).toHaveBeenCalledTimes(1)
-})
-
-it('keeps naming hidden providers in the overflow chip tooltip', () => {
-  const { container } = render(
-    <UsageOverflowChip hidden={[FABLE]} providerCount={2} display="used" />
-  )
-  expect(chipTitle(container)).toBe('Also: Claude Fable 96% used')
 })

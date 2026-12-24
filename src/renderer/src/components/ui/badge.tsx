@@ -23,7 +23,7 @@ const badgeVariants = cva(
         compactSubtle: 'bg-status-wash text-2xs text-badge-neutral',
         // A bot row's role tag; in a narrow sidebar row only its icon shows, so it tightens to fit.
         sidebarRole:
-          'h-4 min-w-0 shrink bg-status-wash px-1.5 py-0 text-3xs text-badge-info @max-[227px]/bot-row:px-1',
+          'h-4 min-w-0 shrink bg-status-wash px-1.5 py-0 text-3xs text-badge-neutral @max-[227px]/bot-row:px-1',
         ghost: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 [a&]:hover:underline',
         hostContext:

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -163,7 +164,7 @@ export function AntigravityChatSwitcherMenu({
       <DropdownMenuContent
         side="top"
         align="start"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         className="w-72 max-w-[calc(100vw-1rem)]"
         onPointerDownOutside={focusHandoff.onPointerDownOutside}
         onCloseAutoFocus={focusHandoff.onCloseAutoFocus}

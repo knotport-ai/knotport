@@ -28,7 +28,7 @@ export function CodexRestartStatusPrompt(): React.JSX.Element | null {
   }
 
   return (
-    <div className="mb-2 flex items-center gap-2 rounded-[9px] bg-status-warning-background px-2 py-1.5">
+    <div className="mb-2 flex items-center gap-2 rounded-lg bg-status-warning-background px-2 py-1.5">
       <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-status-warning-text" />
       <div className="min-w-0 flex-1 text-xs font-medium text-status-warning-text">
         {/* Why: notices are per-PTY-session but restart is per-pane; show both counts so split panes don't look wrong. */}
@@ -84,7 +84,7 @@ export function AccountRuntimeToggle<TGroup extends { key: string; label: string
   }
 
   return (
-    <div className="px-2.5 py-2">
+    <div className="px-2 py-2">
       <div
         role="radiogroup"
         aria-label={ariaLabel}

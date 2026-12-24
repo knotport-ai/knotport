@@ -62,6 +62,7 @@ export function ResizeHandle({
   direction,
   gutter = false,
   avoidTabRows = false,
+  belowStrip = false,
   layoutKey,
   onResizeStart,
   onResizeEnd,
@@ -72,6 +73,8 @@ export function ResizeHandle({
   gutter?: boolean
   /** Vertical seams: keep the grab area off attached tab rows on the right, so tabs keep their presses. */
   avoidTabRows?: boolean
+  /** The seam passes the window's top bar, where nothing is drawn (main.css [data-seam-below-strip]). */
+  belowStrip?: boolean
   /** Changes when the layout beside the seam changes, so tab rows are found again. */
   layoutKey?: unknown
   onResizeStart: () => void
@@ -248,6 +251,7 @@ export function ResizeHandle({
   return (
     <div
       ref={handleRef}
+      data-seam-below-strip={belowStrip ? '' : undefined}
       className={`tab-group-split-resize-handle ${
         isHorizontal ? 'is-vertical' : 'is-horizontal'
       }${gutter ? ' is-gutter panel-drag-handle' : ''}${dragging ? ' is-dragging' : ''}`}

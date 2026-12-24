@@ -631,7 +631,8 @@
 }
 
 .pane-title-bar[data-chromeless] {
-  padding: 0 2px;
+  /* The last control sits under the strip's own menu button. */
+  padding: 0 7px 0 2px;
   pointer-events: none;
 }
 
@@ -662,14 +663,14 @@
 .pane-title-bar[data-chromeless] .pane-title-split-trigger,
 .pane-title-bar[data-chromeless] .pane-title-close {
   position: relative;
-  width: 18px;
-  min-width: 18px;
+  width: 22px;
+  min-width: 22px;
   height: var(--knotport-pane-title-height);
   padding: 0;
 }
 
 .pane-title-bar[data-chromeless] .pane-title-close {
-  margin-left: -1px;
+  margin-left: 0;
 }
 
 .pane-title-bar[data-chromeless] .pane-title-split-trigger::before,
@@ -678,16 +679,18 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 23px;
-  height: 23px;
-  background: radial-gradient(
-    circle,
-    var(--knotport-pane-title-bg, var(--background)) 0 44%,
-    color-mix(in srgb, var(--knotport-pane-title-bg, var(--background)) 74%, transparent) 62%,
-    transparent 100%
-  );
-  border-radius: 9999px;
+  width: 22px;
+  height: 22px;
+  background-color: var(--knotport-pane-title-bg, var(--background));
+  border-radius: 6px;
   transform: translate(-50%, -50%);
+}
+
+.pane-title-bar[data-chromeless] :is(.pane-title-split-trigger, .pane-title-close):hover::before {
+  background-image: linear-gradient(
+    color-mix(in srgb, currentColor 14%, transparent),
+    color-mix(in srgb, currentColor 14%, transparent)
+  );
 }
 
 .pane-title-close {
@@ -717,7 +720,9 @@
   /* Why: chromeless controls overlap row-one terminal text; the rounded backing
      clears text inside open glyphs without adding one shared toolbar fill. */
   position: relative;
-  stroke-width: 2.75px;
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75px;
 }
 
 .pane-title-bar[data-active-pane] .pane-title-split-trigger,

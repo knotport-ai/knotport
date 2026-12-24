@@ -1,6 +1,5 @@
 import React from 'react'
-import { ExternalLink, Keyboard, Loader2, RefreshCw, RotateCw } from 'lucide-react'
-import logo from '../../../../../../resources/logo.svg'
+import { ExternalLink, Keyboard, Lightbulb, Loader2, RefreshCw, RotateCw } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { SetupGuideProgressRing } from '../../setup-guide/SetupGuideProgressRing'
@@ -40,12 +39,7 @@ export function QuickTipsMenuItemContent({
           .openModal('setup-guide', { telemetrySource: 'help_menu', guide: 'chat' })
       }
     >
-      <img
-        src={logo}
-        alt=""
-        aria-hidden="true"
-        className="size-3.5 object-contain invert opacity-55 dark:invert-0"
-      />
+      <Lightbulb aria-hidden />
       {t('quickTips.menu.label', 'Quick tips')}
       {milestones ? (
         progress === 'badge' ? (

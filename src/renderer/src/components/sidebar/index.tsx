@@ -4,19 +4,17 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
-import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { cn } from '@/lib/class-names'
 import { FolderPlus, Loader2 } from 'lucide-react'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
-import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import './sidebar-disclosure-motion.css'
-import { SidebarPeopleGroupsSplit } from './SidebarPeopleGroupsSplit'
+import { SidebarPages } from './pages/SidebarPages'
 import {
   selectRailPageHidesWorkspaceList,
   selectWorkspaceListOpen,
@@ -33,6 +31,9 @@ import { SidebarPeopleSection } from '@/components/people/SidebarPeopleSection'
 const AgentDashboardSidebarHost = lazyWithRetry(
   () => import('../dashboard/sidebar/AgentDashboardSidebarHost')
 )
+
+// Opening a chat from the list leaves nothing else to close.
+const noFollowUp = (): void => {}
 
 const MIN_WIDTH = 220
 const MAX_WIDTH = 500
@@ -65,23 +66,12 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
   const startupWorktreeRefreshCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
   const settings = useAppStore((s) => s.settings)
   const showAgentDashboard = settings?.experimentalAgentDashboardPopout === true
-  // Frozen per profile at first load: new profiles get no Workspace board entry point at all.
   const agentDashboardDrawerOpen = useAppStore((s) => s.agentDashboardDrawerOpen)
   const setAgentDashboardDrawerOpen = useAppStore((s) => s.setAgentDashboardDrawerOpen)
   const fetchAllWorktrees = useAppStore((s) => s.fetchAllWorktrees)
   const activeModal = useAppStore((s) => s.activeModal)
-  const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
   const { dropOwnerRef, dropHandlers, affordance } = useSidebarProjectDrop()
-  const {
-    workspaceBoardOpen,
-    workspaceBoardRenderedOpen,
-    workspaceBoardDragPreviewOpen,
-    workspaceBoardMenuOpen,
-    handleWorkspaceBoardOpenChange,
-    setWorkspaceBoardMenuOpen,
-    closeWorkspaceBoard
-  } = useWorkspaceBoardPanel()
 
   const repoCount = repos.length
   const previousRepoCountRef = React.useRef(repoCount)
@@ -95,19 +85,14 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
   }, [repoCount, startupWorktreeRefreshCompleted, fetchAllWorktrees])
 
   useEffect(() => {
-    if (!sidebarOpen && workspaceBoardRenderedOpen) {
-      closeWorkspaceBoard()
-    }
-  }, [closeWorkspaceBoard, sidebarOpen, workspaceBoardRenderedOpen])
-
-  useEffect(() => {
     if (!showAgentDashboard && agentDashboardDrawerOpen) {
       setAgentDashboardDrawerOpen(false)
     }
   }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
 
   const { containerRef, isResizing, onResizeStart } = useSidebarResize<HTMLDivElement>({
-    isOpen: sidebarOpen,
+    // Folded, the column covers the list and gives up its room (AppShellLeftColumn); the list itself never changes.
+    isOpen: true,
     width: sidebarWidth,
     minWidth: MIN_WIDTH,
     maxWidth: MAX_WIDTH,
@@ -116,8 +101,7 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
     onDraftWidthChange: setSidebarLiveWidth
   })
 
-  const drawerCoversSeam =
-    workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
+  const drawerCoversSeam = showAgentDashboard && agentDashboardDrawerOpen
 
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -139,13 +123,7 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
           // Lets the app-rail shell fill the content panel's rounded corners with the tint (main.css).
           data-sidebar-tinted={leftSidebarStyle ? '' : undefined}
           id={WORKSPACE_LIST_REGION_ID}
-          className={cn(
-            'relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden',
-            // Keep rows at their full width. The clip and the adjacent workbench share one moving edge.
-            !isResizing &&
-              !hiddenByRailPage &&
-              'motion-safe:transition-[width] motion-safe:duration-210 motion-safe:ease-[cubic-bezier(0.25,0.7,0.25,1)]'
-          )}
+          className="relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden"
           style={leftSidebarStyle}
           // Hidden rows stay mounted but out of the tab order, pointer and accessibility tree.
           inert={!sidebarOpen || hiddenByRailPage || undefined}
@@ -159,13 +137,17 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
               className="flex min-h-0 flex-1 flex-col"
             >
               <SidebarContentViewport>
-                <SidebarNav />
-                <SeveredTerminalDaemonBanner />
-                <StalledTerminalDaemonBanner />
-                <SidebarPeopleGroupsSplit
+                <SidebarPages
+                  notices={
+                    <>
+                      <SidebarNav />
+                      <SeveredTerminalDaemonBanner />
+                      <StalledTerminalDaemonBanner />
+                    </>
+                  }
+                  bots={<SidebarBotsSection onOpenBot={noFollowUp} />}
                   people={<SidebarPeopleSection />}
-                  groups={<SidebarGroupsSection onOpenGroup={closeWorkspaceBoard} />}
-                  bots={<SidebarBotsSection onOpenBot={closeWorkspaceBoard} />}
+                  groups={<SidebarGroupsSection onOpenGroup={noFollowUp} />}
                 />
               </SidebarContentViewport>
             </div>
@@ -205,25 +187,11 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
       </div>
 
       <SidebarModalHost activeModal={activeModal} />
-      {sidebarOpen ? (
-        <WorkspaceKanbanDrawer
-          leftSidebarStyle={leftSidebarStyle}
-          open={workspaceBoardRenderedOpen}
-          statusBarVisible={statusBarVisible}
-          dragPreview={workspaceBoardDragPreviewOpen}
-          preserveOpenForMenu={workspaceBoardMenuOpen}
-          onOpenChange={handleWorkspaceBoardOpenChange}
-          onMenuOpenChange={setWorkspaceBoardMenuOpen}
-        />
-      ) : null}
       {showAgentDashboard ? (
         <React.Suspense fallback={null}>
           <AgentDashboardSidebarHost
             sidebarOpen={sidebarOpen}
-            workspaceBoardOpen={workspaceBoardOpen}
-            closeWorkspaceBoard={closeWorkspaceBoard}
             leftSidebarStyle={leftSidebarStyle}
-            statusBarVisible={statusBarVisible}
           />
         </React.Suspense>
       ) : null}

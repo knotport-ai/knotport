@@ -36,7 +36,7 @@ afterEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
-describe('AppRail Tasks (T5) and Skills (K5) entries', () => {
+describe('AppRail Tasks and Skills entries', () => {
   it('keeps all destinations on the docked rail when loading legacy flags', () => {
     const { container } = render(
       <I18nProvider>
@@ -46,16 +46,14 @@ describe('AppRail Tasks (T5) and Skills (K5) entries', () => {
         </TooltipProvider>
       </I18nProvider>
     )
-    const navigation = container.querySelector('[data-contextual-tour-target="sidebar-navigation"]')
-    expect(navigation?.textContent).toContain('Search')
-    expect(navigation?.textContent).not.toMatch(/Activity|Tasks|Automations/)
-    expect(container.querySelector('nav')?.style.width).toBe('40px')
+    expect(container.textContent).not.toMatch(/Search|Workspaces/)
+    expect(container.querySelector('nav')?.style.width).toBe('56px')
     for (const item of ['activity', 'tasks', 'automations']) {
       expect(container.querySelectorAll(`nav [data-app-rail-item="${item}"]`)).toHaveLength(1)
     }
     expect(container.querySelector('[data-app-rail-auto-hide]')).toBeNull()
   })
-  it('renders KnotportTasksIcon (T5) for Tasks and activates the tasks view on click', () => {
+  it('draws Tasks, tinted once its page is open, and activates the tasks view on click', () => {
     render(
       <I18nProvider>
         <TooltipProvider delayDuration={0}>
@@ -68,16 +66,15 @@ describe('AppRail Tasks (T5) and Skills (K5) entries', () => {
     expect(tasksButton).not.toBeNull()
     expect(tasksButton?.getAttribute('aria-label')).toBe('Tasks')
 
-    const svg = tasksButton?.querySelector<SVGSVGElement>('svg[data-icon="knotport-tasks"]')
-    expect(svg).not.toBeNull()
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24')
-    expect(svg?.getAttribute('stroke-width')).toBe('1.75')
-    expect(
-      Array.from(svg?.querySelectorAll('path') ?? []).map((path) => path.getAttribute('d'))
-    ).toEqual(['M12 3a9 9 0 1 0 9 9', 'M21 5 12 14l-3-3'])
+    expect(tasksButton?.querySelector('svg.kubai-icon-circle-check')?.getAttribute('width')).toBe(
+      '20'
+    )
+    const icon = tasksButton?.querySelector('[data-app-rail-icon]')
+    expect(icon?.getAttribute('data-app-rail-icon')).toBe('')
 
     fireEvent.click(tasksButton!)
     expect(useAppStore.getState().activeView).toBe('tasks')
+    expect(icon?.getAttribute('data-app-rail-icon')).toBe('selected')
   })
 
   it('renders KnotportSkillsIcon (K5) for Skills and activates the skills view on click', () => {

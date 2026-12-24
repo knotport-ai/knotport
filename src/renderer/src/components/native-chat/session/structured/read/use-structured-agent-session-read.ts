@@ -21,7 +21,11 @@ function useReadOwnerSnapshot(
     [sessionId, target]
   )
   useNativeChatPaneLifetimeEffect(useCallback(() => owner.retain(), [owner]))
-  const snapshot = useSyncExternalStore(owner.subscribe, owner.getSnapshot, owner.getSnapshot)
+  const snapshot = useSyncExternalStore(
+    owner.subscribe,
+    owner.getReaderSnapshot,
+    owner.getReaderSnapshot
+  )
   return { owner, snapshot }
 }
 

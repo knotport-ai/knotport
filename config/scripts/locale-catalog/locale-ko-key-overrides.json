@@ -3350,9 +3350,6 @@
   "auto.components.sidebar.SshDisconnectedDialog.reconnectionFailed": {
     "ko": "원격 호스트에 다시 연결하지 못했습니다."
   },
-  "auto.components.sidebar.WorkspaceKanbanStatusLane.8ad104642b": {
-    "ko": "비어 있음"
-  },
   "auto.components.sidebar.WorkspaceStatusAppearancePopover.8be427206b": {
     "ko": "아이콘"
   },

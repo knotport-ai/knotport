@@ -170,8 +170,8 @@ export function renderTabBarSurface(
               className={`terminal-tab-strip flex h-full min-w-0 max-w-full flex-1 items-center gap-tab-strip-gap overflow-x-auto overflow-y-hidden ${
                 strip.stripHasTabs
                   ? pinnedCount > 0
-                    ? 'pl-tab-strip-gap pr-tab-strip-gap'
-                    : 'pl-tab-strip-inset pr-tab-strip-gap'
+                    ? 'pl-tab-strip-gap pr-tab-strip-shoulder'
+                    : 'pl-tab-strip-inset pr-tab-strip-shoulder'
                   : ''
               }`}
             >

@@ -12,15 +12,17 @@ function Collapsible({
 }
 
 const collapsibleRowClass =
-  'group flex w-full cursor-pointer items-center justify-between gap-4 bg-transparent py-2 text-left text-sm font-medium outline-none hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50'
+  'group flex cursor-pointer items-center justify-between gap-4 bg-transparent py-2 text-left text-sm font-medium outline-none hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50'
 
 const collapsibleTriggerVariants = cva('', {
   variants: {
     variant: {
       default: '',
       chat: 'group flex max-w-full items-start gap-1 rounded-md py-0.5 text-left text-xs leading-[1.42] text-chat-foreground-faint hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-      row: `${collapsibleRowClass} rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50`,
-      'full-bleed-row': `${collapsibleRowClass} focus-visible:bg-accent focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring`,
+      row: `${collapsibleRowClass} w-full rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50`,
+      'full-bleed-row': `${collapsibleRowClass} w-full focus-visible:bg-accent focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring`,
+      // A row on a page without a box: its rounded hover reaches 12px past text that lines up with the page.
+      'bleed-row': `${collapsibleRowClass} -mx-3 w-[calc(100%+1.5rem)] rounded-xl px-3 focus-visible:ring-[3px] focus-visible:ring-ring/50`,
       // A one-line summary of settings inside a bordered box, opening to edit them.
       summary:
         'group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-muted-foreground outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50'

@@ -11,6 +11,8 @@ import glacierLight from './app-icons/glacier-light.png?asset&asarUnpack'
 import glacierDark from './app-icons/glacier-dark.png?asset&asarUnpack'
 import milkLight from './app-icons/milk-light.png?asset&asarUnpack'
 import milkDark from './app-icons/milk-dark.png?asset&asarUnpack'
+import quietLight from './app-icons/quiet-light.png?asset&asarUnpack'
+import quietDark from './app-icons/quiet-dark.png?asset&asarUnpack'
 import { normalizeAppIconId, type AppIconId } from '../../../shared/app-lifecycle/identity/app-icon'
 import {
   enqueueMacDockIconPersistence,
@@ -24,7 +26,8 @@ const icons = {
   caramel: { light: caramelLight, dark: caramelDark },
   coral: { light: coralLight, dark: coralDark },
   glacier: { light: glacierLight, dark: glacierDark },
-  milk: { light: milkLight, dark: milkDark }
+  milk: { light: milkLight, dark: milkDark },
+  quiet: { light: quietLight, dark: quietDark }
 } satisfies Record<AppIconId, { light: string; dark: string }>
 
 type PersistMacDockIconOptions = {

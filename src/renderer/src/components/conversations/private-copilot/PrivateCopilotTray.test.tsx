@@ -28,11 +28,7 @@ const MSG_CLIENT = ClientMessageIdSchema.parse('0193a600-0001-7000-8000-00000000
 const MSG_SERVER = ServerMessageIdSchema.parse('0193a600-1001-7000-8000-000000000009')
 const BOT = makeTestBot({ id: BotIdSchema.parse('bot-ops'), name: 'Release Ops', agent: 'codex' })
 
-function makeSuggestion(
-  id: string,
-  title: string,
-  createdAtMs: number
-): PrivateCopilotSuggestion {
+function makeSuggestion(id: string, title: string, createdAtMs: number): PrivateCopilotSuggestion {
   const sourceLink = buildPrivateCopilotSourceLink('group', CONV_ID, `srv:${MSG_SERVER}`)
   return {
     id,
@@ -135,7 +131,11 @@ function InteractiveHost({
           type="button"
           onClick={() =>
             setSuggestions((prev) => [
-              makeSuggestion(`sugg-new-${prev.length + 1}`, `Newest arrival ${prev.length + 1}`, 9_000),
+              makeSuggestion(
+                `sugg-new-${prev.length + 1}`,
+                `Newest arrival ${prev.length + 1}`,
+                9_000
+              ),
               ...prev
             ])
           }
@@ -314,9 +314,9 @@ describe('PrivateCopilotTray', () => {
     expect(document.querySelector('[data-private-copilot-tray]')).not.toBeNull()
     expect(screen.getByText('Your Copilot')).toBeTruthy()
     expect(screen.queryByText(/Only visible to you · Never posts to chat/)).toBeNull()
-    expect(
-      document.querySelector('[data-private-copilot-title]')?.getAttribute('title')
-    ).toBe('Only visible to you · Never posts to chat')
+    expect(document.querySelector('[data-private-copilot-title]')?.getAttribute('title')).toBe(
+      'Only visible to you · Never posts to chat'
+    )
     expect(document.querySelector('[data-private-copilot-badge]')?.textContent).toBe('3')
 
     // Collapse via tray collapse chevron even while 3 pending suggestions + 1 active task exist

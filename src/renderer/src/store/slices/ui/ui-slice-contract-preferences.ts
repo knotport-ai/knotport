@@ -30,146 +30,144 @@ import type { UISliceCore } from './ui-slice-contract-core'
 import type { BotSidebarView } from '../../../../../shared/bots/bot-sidebar-view'
 import type { BotChatFold } from '../../../../../shared/bots/bot-chat-tree'
 import type { BotItemActivityMark } from '../../../../../shared/bots/bot-item-activity-marks'
+import type { UISliceSidebarPages } from './sidebar-pages'
 import type { UISliceSidebarPins } from './sidebar-pins'
 
-export type UISlicePreferences = UISliceSidebarPins & {
-  gitGraphFiltersByWorktree?: PersistedUIState['gitGraphFiltersByWorktree']
-  /** Which list the sidebar body shows. Navigator-only; does not change the active view. */
-  sidebarBody: 'workspaces' | 'agents'
-  setSidebarBody: (body: UISlicePreferences['sidebarBody']) => void
-  groupBy: 'none' | 'workspace-status' | 'repo' | 'pr-status'
-  setGroupBy: (g: UISlicePreferences['groupBy']) => void
-  sortBy: 'name' | 'smart' | 'recent' | 'repo' | 'manual'
-  setSortBy: (s: UISlicePreferences['sortBy']) => void
-  projectOrderBy: ProjectOrderBy
-  setProjectOrderBy: (p: ProjectOrderBy) => void
-  showActiveOnly: boolean
-  setShowActiveOnly: (v: boolean) => void
-  showSleepingWorkspaces: boolean
-  setShowSleepingWorkspaces: (v: boolean) => void
-  workspaceHostScope: WorkspaceHostScope
-  setWorkspaceHostScope: (scope: WorkspaceHostScope) => void
-  visibleWorkspaceHostIds: VisibleWorkspaceHostIds
-  setVisibleWorkspaceHostIds: (ids: VisibleWorkspaceHostIds) => void
-  workspaceHostOrder: WorkspaceHostOrder
-  setWorkspaceHostOrder: (ids: WorkspaceHostOrder) => void
-  /** Automations page host filter, in stable form. Never written from an unhydrated catalog. */
-  automationHostFilter: AutomationHostFilter
-  setAutomationHostFilter: (filter: AutomationHostFilter) => void
-  manualRepoOrder: ManualRepoOrderEntry[]
-  hideDefaultBranchWorkspace: boolean
-  setHideDefaultBranchWorkspace: (v: boolean) => void
-  hideAutomationGeneratedWorkspaces: boolean
-  setHideAutomationGeneratedWorkspaces: (v: boolean) => void
-  hideCliCreatedWorkspaces: boolean
-  setHideCliCreatedWorkspaces: (v: boolean) => void
-  hideBotCreatedWorkspaces: boolean
-  setHideBotCreatedWorkspaces: (v: boolean) => void
-  botSidebarView: BotSidebarView
-  setBotSidebarView: (patch: Partial<BotSidebarView>) => void
-  /** The Bots section's host filter, this client's own; null lists every host's bots. */
-  botsVisibleHostIds: VisibleWorkspaceHostIds
-  setBotsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void
-  botChatFolds: Record<string, BotChatFold>
-  /** A chat's manual fold, shared by Activity and the sidebar; undefined while it folds by default. */
-  botChatFold: (hostId: string, botId: string, chatId: string) => BotChatFold | undefined
-  /** Null clears the manual choice, so the chat folds by its default again. */
-  setBotChatFold: (hostId: string, botId: string, chatId: string, fold: BotChatFold | null) => void
-  /** Bumped when the sidebar hides workspaces outside any listed chat. */
-  botSidebarCollapseRevision: number
-  collapseBotSidebarChats: () => void
-  /** Activity's marks on bots' Needs you items, keyed by `botItemActivityMarkKey`. */
-  botItemActivityMarks: Record<string, BotItemActivityMark>
-  /** Null deletes a mark; the rest replace theirs whole. */
-  applyBotItemActivityMarks: (patch: Record<string, BotItemActivityMark | null>) => void
-  /** What this device has sent its own marks to once (`activityMarkSeedKey`); only ever grows. */
-  activityMarkSeeds: readonly string[]
-  addActivityMarkSeed: (key: string) => void
-  hideDetachedHeadWorkspaces: boolean
-  setHideDetachedHeadWorkspaces: (v: boolean) => void
-  hideWorkspacesFromOtherDevices: boolean
-  setHideWorkspacesFromOtherDevices: (v: boolean) => void
-  alwaysShowDefaultBranchWorkspace: boolean
-  setAlwaysShowDefaultBranchWorkspace: (v: boolean) => void
-  explorerDisplayRootByWorktree: Record<string, string>
-  showDotfilesByWorktree: Record<string, boolean>
-  setExplorerDisplayRootForWorktree: (worktreeId: string, value: string) => void
-  setShowDotfilesForWorktree: (worktreeId: string, showDotfiles: boolean) => void
-  toggleShowDotfilesForWorktree: (worktreeId: string) => void
-  /** Per-worktree notification mute. Missing entries inherit the default: not muted. */
-  notificationsMutedByWorktree: Record<string, boolean>
-  toggleWorktreeNotificationsMuted: (worktreeId: string) => void
-  filterRepoIds: readonly string[]
-  setFilterRepoIds: (ids: readonly string[]) => void
-  /** Agents-view scope filters, independent from workspace navigation filters. */
-  agentsVisibleHostIds: VisibleWorkspaceHostIds
-  setAgentsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void
-  agentsFilterRepoIds: readonly string[]
-  setAgentsFilterRepoIds: (ids: readonly string[]) => void
-  agentsHideWorkspacesFromOtherDevices: boolean
-  setAgentsHideWorkspacesFromOtherDevices: (v: boolean) => void
-  agentsHideAutomationGeneratedWorkspaces: boolean
-  setAgentsHideAutomationGeneratedWorkspaces: (v: boolean) => void
-  agentsHideCliCreatedWorkspaces: boolean
-  setAgentsHideCliCreatedWorkspaces: (v: boolean) => void
-  agentsShowChildAgents: boolean
-  setAgentsShowChildAgents: (v: boolean) => void
-  agentsCompactMode: boolean
-  setAgentsCompactMode: (v: boolean) => void
-  agentsShowSearch: boolean
-  setAgentsShowSearch: (v: boolean) => void
-  agentsReadFilter: ThreadReadFilter
-  setAgentsReadFilter: (v: ThreadReadFilter) => void
-  agentsGroupBy: ActivityGroupBy
-  setAgentsGroupBy: (v: ActivityGroupBy) => void
-  collapsedGroups: Set<string>
-  toggleCollapsedGroup: (key: string) => void
-  setCollapsedGroups: (keys: Set<string>) => void
-  worktreeCardProperties: WorktreeCardProperty[]
-  _worktreeCardModeDefaulted: boolean
-  setWorktreeCardMode: (mode: WorktreeCardMode) => void
-  setWorktreeCardProperties: (properties: readonly WorktreeCardProperty[]) => void
-  showAgentModels: boolean
-  setShowAgentModels: (show: boolean) => void
-  agentActivityDisplayMode: AgentActivityDisplayMode
-  setAgentActivityDisplayMode: (mode: AgentActivityDisplayMode) => void
-  workspaceStatuses: WorkspaceStatusDefinition[]
-  setWorkspaceStatuses: (statuses: WorkspaceStatusDefinition[]) => void
-  /** Each paired runtime host's own columns, keyed by environment id; never persisted locally. */
-  hostWorkspaceStatuses: Readonly<Record<string, readonly WorkspaceStatusDefinition[]>>
-  fetchHostWorkspaceStatuses: (environmentId: string) => Promise<void>
-  clearHostWorkspaceStatuses: (environmentIds: readonly string[]) => void
-  workspaceBoardOpacity: number
-  setWorkspaceBoardOpacity: (opacity: number) => void
-  workspaceBoardColumnWidth: number
-  setWorkspaceBoardColumnWidth: (width: number) => void
-  /** Dragged cap on the sidebar Bots section; null keeps the default 40% cap. */
-  sidebarBotsHeight: number | null
-  setSidebarBotsHeight: (height: number | null) => void
-  /** Dragged height on the sidebar People pane; null keeps the balanced auto-fit default. */
-  sidebarPeopleHeight: number | null
-  setSidebarPeopleHeight: (height: number | null) => void
-  /** Dragged height on the sidebar Groups pane; null keeps the balanced auto-fit default. */
-  sidebarGroupsHeight: number | null
-  setSidebarGroupsHeight: (height: number | null) => void
-  sidebarProjectsFirst: boolean
-  setSidebarProjectsFirst: (projectsFirst: boolean) => void
-  syncTaskStatusFromWorkspaceBoard: boolean
-  setSyncTaskStatusFromWorkspaceBoard: (enabled: boolean) => void
-  /** Transient: the in-window Agent Dashboard companion drawer is open. Not persisted. */
-  agentDashboardDrawerOpen: boolean
-  setAgentDashboardDrawerOpen: (open: boolean) => void
-  statusBarItems: StatusBarItem[]
-  toggleStatusBarItem: (item: StatusBarItem) => void
-  statusBarVisible: boolean
-  setStatusBarVisible: (v: boolean) => void
-  usagePercentageDisplay: UsagePercentageDisplay
-  setUsagePercentageDisplay: (display: UsagePercentageDisplay) => void
-  statusBarUsageMode: StatusBarUsageMode
-  setStatusBarUsageMode: (mode: StatusBarUsageMode) => void
-  statusBarUsageFormat: StatusBarUsageFormat
-  setStatusBarUsageFormat: (format: StatusBarUsageFormat) => void
-}
+export type UISlicePreferences = UISliceSidebarPins &
+  UISliceSidebarPages & {
+    gitGraphFiltersByWorktree?: PersistedUIState['gitGraphFiltersByWorktree']
+    /** Which list the sidebar body shows. Navigator-only; does not change the active view. */
+    sidebarBody: 'workspaces' | 'agents'
+    setSidebarBody: (body: UISlicePreferences['sidebarBody']) => void
+    groupBy: 'none' | 'workspace-status' | 'repo' | 'pr-status'
+    setGroupBy: (g: UISlicePreferences['groupBy']) => void
+    sortBy: 'name' | 'smart' | 'recent' | 'repo' | 'manual'
+    setSortBy: (s: UISlicePreferences['sortBy']) => void
+    projectOrderBy: ProjectOrderBy
+    setProjectOrderBy: (p: ProjectOrderBy) => void
+    showActiveOnly: boolean
+    setShowActiveOnly: (v: boolean) => void
+    showSleepingWorkspaces: boolean
+    setShowSleepingWorkspaces: (v: boolean) => void
+    workspaceHostScope: WorkspaceHostScope
+    setWorkspaceHostScope: (scope: WorkspaceHostScope) => void
+    visibleWorkspaceHostIds: VisibleWorkspaceHostIds
+    setVisibleWorkspaceHostIds: (ids: VisibleWorkspaceHostIds) => void
+    workspaceHostOrder: WorkspaceHostOrder
+    setWorkspaceHostOrder: (ids: WorkspaceHostOrder) => void
+    /** Automations page host filter, in stable form. Never written from an unhydrated catalog. */
+    automationHostFilter: AutomationHostFilter
+    setAutomationHostFilter: (filter: AutomationHostFilter) => void
+    manualRepoOrder: ManualRepoOrderEntry[]
+    hideDefaultBranchWorkspace: boolean
+    setHideDefaultBranchWorkspace: (v: boolean) => void
+    hideAutomationGeneratedWorkspaces: boolean
+    setHideAutomationGeneratedWorkspaces: (v: boolean) => void
+    hideCliCreatedWorkspaces: boolean
+    setHideCliCreatedWorkspaces: (v: boolean) => void
+    hideBotCreatedWorkspaces: boolean
+    setHideBotCreatedWorkspaces: (v: boolean) => void
+    botSidebarView: BotSidebarView
+    setBotSidebarView: (patch: Partial<BotSidebarView>) => void
+    /** The Bots section's host filter, this client's own; null lists every host's bots. */
+    botsVisibleHostIds: VisibleWorkspaceHostIds
+    setBotsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void
+    botChatFolds: Record<string, BotChatFold>
+    /** A chat's manual fold, shared by Activity and the sidebar; undefined while it folds by default. */
+    botChatFold: (hostId: string, botId: string, chatId: string) => BotChatFold | undefined
+    /** Null clears the manual choice, so the chat folds by its default again. */
+    setBotChatFold: (
+      hostId: string,
+      botId: string,
+      chatId: string,
+      fold: BotChatFold | null
+    ) => void
+    /** Bumped when the sidebar hides workspaces outside any listed chat. */
+    botSidebarCollapseRevision: number
+    collapseBotSidebarChats: () => void
+    /** Activity's marks on bots' Needs you items, keyed by `botItemActivityMarkKey`. */
+    botItemActivityMarks: Record<string, BotItemActivityMark>
+    /** Null deletes a mark; the rest replace theirs whole. */
+    applyBotItemActivityMarks: (patch: Record<string, BotItemActivityMark | null>) => void
+    /** What this device has sent its own marks to once (`activityMarkSeedKey`); only ever grows. */
+    activityMarkSeeds: readonly string[]
+    addActivityMarkSeed: (key: string) => void
+    hideDetachedHeadWorkspaces: boolean
+    setHideDetachedHeadWorkspaces: (v: boolean) => void
+    hideWorkspacesFromOtherDevices: boolean
+    setHideWorkspacesFromOtherDevices: (v: boolean) => void
+    alwaysShowDefaultBranchWorkspace: boolean
+    setAlwaysShowDefaultBranchWorkspace: (v: boolean) => void
+    explorerDisplayRootByWorktree: Record<string, string>
+    showDotfilesByWorktree: Record<string, boolean>
+    setExplorerDisplayRootForWorktree: (worktreeId: string, value: string) => void
+    setShowDotfilesForWorktree: (worktreeId: string, showDotfiles: boolean) => void
+    toggleShowDotfilesForWorktree: (worktreeId: string) => void
+    /** Per-worktree notification mute. Missing entries inherit the default: not muted. */
+    notificationsMutedByWorktree: Record<string, boolean>
+    toggleWorktreeNotificationsMuted: (worktreeId: string) => void
+    filterRepoIds: readonly string[]
+    setFilterRepoIds: (ids: readonly string[]) => void
+    /** Agents-view scope filters, independent from workspace navigation filters. */
+    agentsVisibleHostIds: VisibleWorkspaceHostIds
+    setAgentsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void
+    agentsFilterRepoIds: readonly string[]
+    setAgentsFilterRepoIds: (ids: readonly string[]) => void
+    agentsHideWorkspacesFromOtherDevices: boolean
+    setAgentsHideWorkspacesFromOtherDevices: (v: boolean) => void
+    agentsHideAutomationGeneratedWorkspaces: boolean
+    setAgentsHideAutomationGeneratedWorkspaces: (v: boolean) => void
+    agentsHideCliCreatedWorkspaces: boolean
+    setAgentsHideCliCreatedWorkspaces: (v: boolean) => void
+    agentsShowChildAgents: boolean
+    setAgentsShowChildAgents: (v: boolean) => void
+    agentsCompactMode: boolean
+    setAgentsCompactMode: (v: boolean) => void
+    agentsShowSearch: boolean
+    setAgentsShowSearch: (v: boolean) => void
+    agentsReadFilter: ThreadReadFilter
+    setAgentsReadFilter: (v: ThreadReadFilter) => void
+    agentsGroupBy: ActivityGroupBy
+    setAgentsGroupBy: (v: ActivityGroupBy) => void
+    collapsedGroups: Set<string>
+    toggleCollapsedGroup: (key: string) => void
+    setCollapsedGroups: (keys: Set<string>) => void
+    worktreeCardProperties: WorktreeCardProperty[]
+    _worktreeCardModeDefaulted: boolean
+    setWorktreeCardMode: (mode: WorktreeCardMode) => void
+    setWorktreeCardProperties: (properties: readonly WorktreeCardProperty[]) => void
+    showAgentModels: boolean
+    setShowAgentModels: (show: boolean) => void
+    agentActivityDisplayMode: AgentActivityDisplayMode
+    setAgentActivityDisplayMode: (mode: AgentActivityDisplayMode) => void
+    workspaceStatuses: WorkspaceStatusDefinition[]
+    setWorkspaceStatuses: (statuses: WorkspaceStatusDefinition[]) => void
+    /** Each paired runtime host's own columns, keyed by environment id; never persisted locally. */
+    hostWorkspaceStatuses: Readonly<Record<string, readonly WorkspaceStatusDefinition[]>>
+    fetchHostWorkspaceStatuses: (environmentId: string) => Promise<void>
+    clearHostWorkspaceStatuses: (environmentIds: readonly string[]) => void
+    workspaceBoardOpacity: number
+    setWorkspaceBoardOpacity: (opacity: number) => void
+    workspaceBoardColumnWidth: number
+    setWorkspaceBoardColumnWidth: (width: number) => void
+    sidebarProjectsFirst: boolean
+    setSidebarProjectsFirst: (projectsFirst: boolean) => void
+    syncTaskStatusFromWorkspaceBoard: boolean
+    setSyncTaskStatusFromWorkspaceBoard: (enabled: boolean) => void
+    /** Transient: the in-window Agent Dashboard companion drawer is open. Not persisted. */
+    agentDashboardDrawerOpen: boolean
+    setAgentDashboardDrawerOpen: (open: boolean) => void
+    statusBarItems: StatusBarItem[]
+    toggleStatusBarItem: (item: StatusBarItem) => void
+    statusBarVisible: boolean
+    setStatusBarVisible: (v: boolean) => void
+    usagePercentageDisplay: UsagePercentageDisplay
+    setUsagePercentageDisplay: (display: UsagePercentageDisplay) => void
+    statusBarUsageMode: StatusBarUsageMode
+    setStatusBarUsageMode: (mode: StatusBarUsageMode) => void
+    statusBarUsageFormat: StatusBarUsageFormat
+    setStatusBarUsageFormat: (format: StatusBarUsageFormat) => void
+  }
 
 export type UISliceSurfaces = {
   workspacePortScan: { key: string; result: WorkspacePortScanResult } | null

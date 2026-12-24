@@ -27,13 +27,11 @@ import {
 import type { PreviewBotDirectoryInspection } from '../../../../shared/conversations/bot-host-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { GROUPS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
 import { botDirectoryMessage } from '../people/BotDirectoryNotice'
 import { chatErrorSentence, getChatClientStore } from '../people/chat-client-store'
 import type { ContactView } from '../people/people-view-model'
 import { personFaceOf, type GroupMosaicPersonTile } from './BotGroupMosaic'
-import { unfoldSidebarSection } from './bot-create-open'
 import { remoteRoster } from './bot-group-members-dialog-roster'
 import { botErrorText } from './bot-presentation'
 
@@ -250,7 +248,7 @@ export async function saveUnifiedGroupChanges(args: {
     if (!created.ok) {
       return { handled: true, error: chatErrorSentence(created.error) }
     }
-    unfoldSidebarSection(GROUPS_GROUP_KEY)
+    useAppStore.getState().setSidebarPage('groups')
     const snap = chatStore.getSnapshot?.()
     if (snap?.status === 'ready' && created.value?.id) {
       useAppStore
@@ -367,7 +365,7 @@ export async function saveLegacyBotGroupChanges(args: {
 }
 
 export function openCreatedGroup(group: BotGroup): void {
-  unfoldSidebarSection(GROUPS_GROUP_KEY)
+  useAppStore.getState().setSidebarPage('groups')
   void openBotGroup(group).catch((error: unknown) =>
     toast.error(
       translate('bots.groups.createdNotOpened', 'Created “{{name}}”, but couldn’t open it.', {

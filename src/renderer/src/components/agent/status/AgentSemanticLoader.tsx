@@ -16,6 +16,8 @@ import { paintLoader } from './semantic-loader/semantic-loader-paint'
 /** 1.5x a 14px label. */
 const DEFAULT_SIZE = 21
 const SMALLEST_DENSITY = 2
+/** A figure this small and slow reads the same at half the usual rate, and each frame uploads its canvas. */
+const FRAMES_PER_SECOND = 30
 
 type Drawing = {
   motion: LoaderMotion
@@ -47,11 +49,15 @@ function startDrawing(
   stepLoaderMotion(motion, 0)
   paint()
   if (!reduced) {
-    loop = joinFrameLoop(canvas, (seconds) => {
-      stepLoaderMotion(motion, seconds)
-      paint()
-      return loaderMotionActive(motion)
-    })
+    loop = joinFrameLoop(
+      canvas,
+      (seconds) => {
+        stepLoaderMotion(motion, seconds)
+        paint()
+        return loaderMotionActive(motion)
+      },
+      FRAMES_PER_SECOND
+    )
   }
   const stopTheme = onLoaderThemeChange(() => {
     ink = readLoaderInk(canvas)

@@ -13,7 +13,10 @@ import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
 import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
+import { AppStatusBar } from './AppStatusBar'
+import { useCollapsedSidebarHeaderWidth } from './chrome/collapsed-sidebar-header-width'
 import { AppRail } from '../components/app-rail/AppRail'
+import { selectWorkspaceListOpen } from '../components/app-rail/app-rail-layout'
 import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
@@ -27,11 +30,11 @@ import {
 } from '../components/conversations/conversation-page-preload'
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
+import { useSidebarFoldMotion } from './chrome/use-sidebar-fold-motion'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
-import { SETTINGS_SIDEBAR_WIDTH } from '../components/settings/navigation/settings-sidebar-width'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -201,6 +204,15 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   )
 }
 
+/** The rail answers a toggle at once, while the page beside it may still be moving. */
+function ShellRail(props: {
+  showSidebar: boolean
+  style: AppChromeLayout['leftSidebarStyle']
+}): React.JSX.Element {
+  const listOpen = useAppStore(selectWorkspaceListOpen)
+  return <AppRail listVisible={props.showSidebar && listOpen} style={props.style} />
+}
+
 export function AppWorkspaceShell(props: {
   layout: AppChromeLayout
   floatingWorkspace: FloatingWorkspacePanelState
@@ -208,9 +220,12 @@ export function AppWorkspaceShell(props: {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
   const stage = useContext(StageContext)
+  const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  useSidebarFoldMotion(frameRef)
   useEffect(() => scheduleIdleAppPagePreload(), [])
   const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
   // Keep scroll memory above sidebar view remounts to preserve list position.
@@ -227,19 +242,7 @@ export function AppWorkspaceShell(props: {
 
   // With a titlebar above, the content column starts at the pane panel's top edge (main.css [data-shell-card-top]).
   const contentStartsAtCardTop = !layout.leftTitlebarChromeLayout.shouldMount
-  // A full page meeting the docked rail leaves the seam to the rail's own divider, as the workspace list does.
-  const contentMeetsRail =
-    !(layout.showSidebar && layout.sidebarOpen) &&
-    !layout.workspaceChromeActive &&
-    !layout.creationLayoutActive
   const settingsActive = layout.activeView === 'settings'
-  // Under the sidebar glass the header row continues the glass over the rail, and over Settings' nav too.
-  const titlebarGlassWidth = layout.appRailWidth + (settingsActive ? SETTINGS_SIDEBAR_WIDTH : 0)
-  const titlebarGlassStyle:
-    | (React.CSSProperties & { '--titlebar-glass-width': string })
-    | undefined =
-    titlebarGlassWidth > 0 ? { '--titlebar-glass-width': `${titlebarGlassWidth}px` } : undefined
-
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
     <RecoverableRenderErrorBoundary
@@ -252,9 +255,10 @@ export function AppWorkspaceShell(props: {
         'The app is still running. Retry the shell or use the menu to report the crash details.'
       )}
     >
-      {/* The frame draws one card around the panes (main.css [data-shell-card]) so tabs
-          and sidebar look the same either way; the content column paints nothing of its own. */}
+      {/* The frame paints the window's glass; the content column and the right sidebar are cards on it
+          (main.css [data-shell-card]). */}
       <div
+        ref={frameRef}
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
         data-peek-open={stage?.mode === 'peek' ? '' : undefined}
@@ -263,17 +267,13 @@ export function AppWorkspaceShell(props: {
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
           {!layout.leftTitlebarChromeLayout.shouldMount ? (
-            <div
-              className="titlebar"
-              data-titlebar-glass={titlebarGlassStyle ? '' : undefined}
-              style={titlebarGlassStyle}
-            >
+            <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
                 // Why: a rail page lays the left segment out as Workspaces does for the saved state, so Back/Forward
                 // keep their x across the switch; untinted, because the list itself is not on screen.
                 style={
-                  layout.listHiddenByRailPage && layout.savedSidebarOpen
+                  layout.railPageKeepsListWidth
                     ? {
                         width: layout.appRailWidth + layout.sidebarWidth,
                         alignSelf: 'stretch',
@@ -291,31 +291,42 @@ export function AppWorkspaceShell(props: {
             <AppShellLeftColumn
               layout={layout}
               titlebarLeftControls={titlebarLeftControls}
-              rail={
-                <AppRail
-                  listVisible={layout.showSidebar && layout.sidebarOpen}
-                  style={layout.leftSidebarStyle}
-                />
-              }
+              rail={<ShellRail showSidebar={layout.showSidebar} style={layout.leftSidebarStyle} />}
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              statusBar={<AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />}
             />
             <div
-              className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
+              className="flex flex-col flex-1 min-w-0 min-h-0"
               data-workspace-shell-content=""
               data-shell-card-top={contentStartsAtCardTop ? '' : undefined}
-              data-shell-content-at-rail={contentMeetsRail ? '' : undefined}
               data-shell-content-settings={settingsActive ? '' : undefined}
             >
+              <div data-shell-card-cap="" aria-hidden="true" />
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-              {layout.stackedSidebarOpen ? (
-                <div className="titlebar">{titlebarMainStrip}</div>
+              {layout.stackedLayoutActive ? (
+                <div className="titlebar relative z-1" data-tab-strip-band="glass">
+                  {/* Room for the floating header, outside the bar's drag area so its buttons stay clickable. */}
+                  <div
+                    data-collapsed-header-room=""
+                    className="shrink-0 self-stretch [-webkit-app-region:no-drag]"
+                    style={{
+                      width: layout.sidebarOpen ? 0 : collapsedHeaderWidth
+                    }}
+                  />
+                  {titlebarMainStrip}
+                </div>
               ) : null}
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
-              <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
+              <div
+                className="relative flex flex-1 min-w-0 min-h-0 overflow-clip"
+                data-shell-page-frame={
+                  contentStartsAtCardTop || layout.stackedLayoutActive ? 'card' : 'strips'
+                }
+              >
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (
                   <div
-                    className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
+                    className="absolute top-0 z-10 flex h-(--app-header-height) items-center pt-1"
                     style={
                       {
                         // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.

@@ -4,6 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { handlePacedLoopStart } from '@/lib/window-activity/paced-loops'
 import type { NativeChatLiveLine } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-live-line'
 import { nativeChatReasoningDisclosureKey } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-reasoning-row'
 import type { NativeChatLiveSteps } from '../../../../../../shared/native-chat/transcript/turns/native-chat-live-steps'
@@ -117,6 +118,7 @@ export function NativeChatTurnFoot({
       <span
         ref={words}
         data-native-chat-step-text=""
+        onAnimationStart={handlePacedLoopStart}
         id={labelId}
         title={described?.label.source === 'tool' ? text : undefined}
         className={cn(

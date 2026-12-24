@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ComponentProps } from 'react'
+import { createContext, Fragment, useContext, useState, type ComponentProps } from 'react'
 import type { ExtraProps } from 'react-markdown'
 import { markdownWordTokens, type MarkdownFadeHold } from './comment-markdown-word-fade'
 
@@ -49,6 +49,10 @@ export function watchDocumentRange(): () => void {
  *  picks its fade up where it was instead of playing it again. */
 export const MarkdownWordBirthContext = createContext<((offset: number) => number) | null>(null)
 
+/** Whether arriving words get an element each, to animate. Otherwise each is a text node of its own: a word keeps its
+ *  node just the same, and a long reply adds no elements for styles and layout to visit. */
+export const MarkdownWordElementsContext = createContext(true)
+
 /** Far enough back that any fade is over. */
 const SETTLED_DELAY_MS = -10_000
 
@@ -80,6 +84,7 @@ export function CommentMarkdownWords({
   children,
   ...props
 }: ComponentProps<'span'> & ExtraProps): React.ReactNode {
+  const drawsWords = useContext(MarkdownWordElementsContext)
   const from = node?.properties.dataFadeFrom
   if (typeof from !== 'number') {
     return <span {...props}>{children}</span>
@@ -92,6 +97,8 @@ export function CommentMarkdownWords({
       {markdownWordTokens(text.slice(from)).map(({ value, offset }) =>
         value.trim() === '' ? (
           value
+        ) : !drawsWords ? (
+          <Fragment key={start + offset}>{value}</Fragment>
         ) : (
           <FadingWord key={start + offset} offset={start + offset}>
             {value}

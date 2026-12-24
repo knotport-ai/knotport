@@ -236,7 +236,7 @@ function keepArrowFocus(pane: HTMLElement | null, direction: BotItemStepDirectio
   }
 }
 
-/** Shared outer footer strip below the item composer (matching NativeChatComposerFooter's mt-1 h-5.5 rhythm). */
+/** Shared outer footer strip below the item composer (matching NativeChatComposerFooter's gap and h-5.5 row). */
 export function BotItemComposerFooter({
   label,
   nav

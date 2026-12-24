@@ -1,25 +1,23 @@
-import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
+import {
+  useFloatingWorkspaceShortcutLabel,
+  withShortcutHint
+} from '@/lib/keyboard/with-shortcut-hint'
+import { selectFloatingWorkspaceHasUnread } from '@/store/workspaces/floating/floating-workspace-unread-selector'
+import { useAppStore } from '@/store/index'
 import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { shouldOpenStatusBarContextMenu } from './composition/status-bar-context-menu-policy'
-import { CaffeinateStatusSegment } from './CaffeinateStatusSegment'
 import { PluginStatusBarItems } from './plugins/PluginStatusBarItems'
-import { StatusBarAttentionPill } from './attention/StatusBarAttentionPill'
 import { WorkspaceCleanupStatusChip } from '../workspace-cleanup/removal/run/WorkspaceCleanupStatusChip'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
-import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
-import { useStatusBarController } from './composition/use-status-bar-controller'
-import { StatusBarUsageArea } from './StatusBarUsageArea'
 import { scrollStripSidewaysOnWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
-import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
+import { bindUsageLimitFooter } from './usage/usage-limit-footer'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
-import { StatusBarResources } from './composition/StatusBarResources'
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -40,73 +38,47 @@ export type StatusBarProps = {
   floatingTerminalOpen: boolean
 }
 
-export function StatusBarSurface({
-  floatingTerminalOpen
-}: StatusBarProps): React.JSX.Element | null {
+/**
+ * The strip at the foot of the sidebar, for what the person turned on (plugins, Git blame, the pet, the floating
+ * workspace) and for short notices. It takes no room while it holds none of them.
+ */
+export function StatusBarSurface({ floatingTerminalOpen }: StatusBarProps): React.JSX.Element {
   const t = useTranslate()
   // Memoized labels still need to follow language changes.
   useTranslation()
-  const controller = useStatusBarController(floatingTerminalOpen)
-  if (!controller) {
-    return null
-  }
-  const {
-    floatingTerminalActionLabel,
-    floatingTerminalShortcut,
-    petEnabled,
-    setMenuOpen,
-    setMenuPoint,
-    showFloatingTerminalToggle,
-    showFloatingWorkspaceAttentionDot,
-    showGitBlame,
-    showPorts,
-    showResourceUsage,
-    showSsh
-  } = controller
+  const floatingTerminalShortcut = useFloatingWorkspaceShortcutLabel('floatingTerminal.toggle')
+  // Why: reuse the floating-button's unread dot so activity shows for either trigger location (see FloatingTerminalToggleButton).
+  const hasFloatingUnread = useAppStore(selectFloatingWorkspaceHasUnread)
+  const showFloatingTerminalToggle = useAppStore(
+    (s) =>
+      s.settings?.floatingTerminalEnabled === true &&
+      s.settings.floatingTerminalTriggerLocation === 'status-bar'
+  )
+  // Only experimentalPet controls this segment, so it cannot be toggled twice.
+  const petEnabled = useAppStore((s) => s.settings?.experimentalPet === true)
+  const showGitBlame = useAppStore((s) => s.statusBarItems.includes('git-blame'))
+  const floatingTerminalActionLabel = floatingTerminalOpen
+    ? t('auto.components.status.bar.floatingWorkspace.minimize', 'Minimize Floating Workspace')
+    : t('auto.components.status.bar.floatingWorkspace.show', 'Show Floating Workspace')
+  const showFloatingWorkspaceAttentionDot = !floatingTerminalOpen && hasFloatingUnread
   return (
     <div
       data-knotport-status-bar=""
       // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
-      // Surface fill and 1px top hairline come from [data-knotport-status-bar] in main.css so macOS vibrancy blends smoothly below the 3 columns.
-      className="flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap text-xs select-none shrink-0 relative"
-      onContextMenuCapture={(event) => {
-        if (!shouldOpenStatusBarContextMenu(event.target)) {
-          return
-        }
-        // Close peer menus and anchor at the cursor so repeated right-clicks reposition the menu.
-        event.preventDefault()
-        window.dispatchEvent(new Event(CLOSE_ALL_CONTEXT_MENUS_EVENT))
-        const bounds = event.currentTarget.getBoundingClientRect()
-        setMenuPoint({ x: event.clientX - bounds.left, y: event.clientY - bounds.top })
-        setMenuOpen(true)
-      }}
+      className="relative mx-2 mb-3 flex h-10 shrink-0 items-center gap-2 overflow-clip px-1 text-xs whitespace-nowrap select-none [overflow-clip-margin:3px] not-has-[button,[data-status-strip-item]]:hidden"
     >
-      <StatusBarUsageArea controller={controller} />
-
-      {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
-          compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}
+      {/* It scrolls rather than compresses, and the row's padding keeps edge badges and focus rings inside the scroll box. */}
       <div
         ref={attachSidewaysWheel}
         className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scrollbar-none"
       >
-        <div className="flex w-max items-center gap-3 px-1">
-          {isLocalDesktopHost() ? (
-            <>
-              <PluginStatusBarItems />
-              <CaffeinateStatusSegment />
-            </>
-          ) : null}
+        <div className="flex w-max items-center gap-1.5 px-1">
+          <span ref={bindUsageLimitFooter} className="inline-flex gap-1.5 empty:hidden" />
+          {isLocalDesktopHost() ? <PluginStatusBarItems /> : null}
           {showGitBlame ? <GitBlameStatusSegment /> : null}
           <React.Suspense fallback={null}>
             {petEnabled ? <PetStatusSegment /> : null}
           </React.Suspense>
-          {(showResourceUsage || showPorts || showSsh) && (
-            <StatusBarResources
-              showResourceUsage={showResourceUsage}
-              showPorts={showPorts}
-              showSsh={showSsh}
-            />
-          )}
           {showFloatingTerminalToggle && (
             <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative">
               <Tooltip>
@@ -147,11 +119,8 @@ export function StatusBarSurface({
         </div>
       </div>
 
-      {/* Why outside the scrolling strip: cleanup progress, resume and updates must stay in view at any width. */}
+      {/* Why outside the scrolling strip: cleanup progress must stay in view at any width. */}
       <WorkspaceCleanupStatusChip />
-      <StatusBarAttentionPill />
-
-      <StatusBarVisibilityMenu controller={controller} />
     </div>
   )
 }
