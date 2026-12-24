@@ -41,33 +41,33 @@ const DISPATCH_VARIANTS: Record<string, PreambleParams> = {
 
 const DISPATCH_DIGESTS = {
   'dispatch:bareShellNoHelpers:frontier-native':
-    'e0fa8efe2080a97a595568481bd7c76ba35ec34f8251cf35e46ebabbefbf65fd',
+    'b92c0fa1aa940d5dfe8d373967349a8295a203ab9283f69263053ab8441b3b7b',
   'dispatch:bareShellNoHelpers:guided':
-    'c339662ac999f8b9fe792e138137d0472d1fd3f4188a3f0bb45e3e1a1e58abc1',
+    '4b63690f7383c7a628b438f0538c5b0ad38261ef9b528e71eb9d36494bda276a',
   'dispatch:chat:frontier-native':
-    'e433163c3b9f313e7124ed6ee87a6634a8d4bbaf323df086efa20dd0a7e5aeac',
-  'dispatch:chat:guided': 'd279a543579eb3168a1f8ee7100d5dfea91c1c05af3549129095c770073c5d6e',
+    '65bfc4d00cadbfdd991729a1511f790daf290130bfa15521f1fd81f67c977cda',
+  'dispatch:chat:guided': '323000d6dd1c9dfe87ac7b12ee08ad5e259ec9caa5d9728c587f62892bfffede',
   'dispatch:terminal:frontier-native':
-    '9b22c362390ba11f41ebc005a68ae76a1af6914cc667b699d4c332e20d42e79e',
-  'dispatch:terminal:guided': 'c24b0357e920ac523e803bf6a72d595d426e687bf4a3972d2e73251a0f90eb44'
+    '1193fc20a925afdc520884aee2cebfba1b1140361e4ae3060916296ebd01ec0a',
+  'dispatch:terminal:guided': '8099eb68ada87f6f6d9e9612a418f85731707afb9d6d01ba79990583f1b76b34'
 }
 
 const EXPECTED: Record<(typeof PLATFORMS)[number], Record<string, string>> = {
   darwin: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      'ad278bbed51dc7a5a394f2698693c1a9d564877a8a6060040311a8443f5698bc',
-    'bot:claude:guided': 'ac9fd3f4091ab8bf8d8db76a8facb95812bb9ab1eb5c54ac749c6034175ada82',
-    'bot:codex:frontier-native': '534e0f03acad430cc0b42bb137fe8abf2b778c9c80558fb80ea2901ac63f208d',
-    'bot:codex:guided': '8ecff596b648924280539b1aa1d0327150a97ef4ebf78eb1daaff713a0dad6ca'
+      '4f88e6d4218e49a83186f24f44d24cede821546507ba84cc7df42bb817bf146a',
+    'bot:claude:guided': '7bc6b019654a4c4d8a6b1f68aadbca4c6e29ca59eb19d3c7ea16d6546ef65d66',
+    'bot:codex:frontier-native': '49e9cb5e3f2e328267adcf200232b13f239873a14a32f14578037b95b3921122',
+    'bot:codex:guided': 'a1d4a9f2471e7a795f1b545dff262af5b6ed9b3dbbff3228e752247aacd4d30a'
   },
   win32: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      'aad5d4eb191a44a068d7c72f57ce43c6e2affd46406d02bd3f4b12f789932c7c',
-    'bot:claude:guided': '906a1d57e4480b543c2c30877483cc2ffd92fba45d9689bbd82f13c9a2a6064f',
-    'bot:codex:frontier-native': '0d3d71d36ba4af84d2a5749ffbeeedd9a38ba2522d5c8ac84cbd3397ec024019',
-    'bot:codex:guided': 'b81eca00a049966a2fd66d710462d25bbb76d9dcedb692aaac85b500463ab728'
+      '9dbef8e634cd17e5481f3a7f2450967f19d0ecd950eb2ea817eccecb5c2b1107',
+    'bot:claude:guided': 'd4983fde26ea6e44bf872f7c5ffee51b6f13e14f0a0097814308b5af4ddfbeda',
+    'bot:codex:frontier-native': '52e08ac9199f1ff9d8be5213d72545e0a507c44521dea17647a6aa24ba100210',
+    'bot:codex:guided': '1a08df073e070d568ceb12473c760b2199113119190d933e292d0d7e59bfec2d'
   }
 }
 
@@ -217,6 +217,27 @@ describe('harness profile preamble guidance', () => {
       expect(frontierBrief).toContain(contract)
     }
   })
+
+  it.each(PROFILES)(
+    'keeps bot and worker coordination in English under %s within the byte budgets',
+    async (harnessProfile) => {
+      const { botRulesSections, buildDispatchPreamble } = await load(realPlatform)
+      const { workerProtocol } = await import('./worker-protocol-text')
+      expect(botRulesSections('claude', harnessProfile).rules).toContain(
+        'worker specs and worker/bot messages in English; reply to your owner in their language.'
+      )
+      const rule = 'Write ask, task-update and worker_done in English.'
+      const protocol = workerProtocol(harnessProfile)
+      expect(protocol.split(rule)).toHaveLength(2)
+      for (const params of Object.values(DISPATCH_VARIANTS)) {
+        expect(dispatchHeader(buildDispatchPreamble({ ...params, harnessProfile }))).toContain(rule)
+      }
+      // The rendered size before the English rule was added; the rule must not grow it.
+      expect(Buffer.byteLength(protocol, 'utf8')).toBeLessThanOrEqual(
+        harnessProfile === 'guided' ? 877 : 616
+      )
+    }
+  )
 
   it('caches bot rules per profile so profiles never share a rendered block', async () => {
     const { botRulesSections, botRulesBlock } = await load(realPlatform)
