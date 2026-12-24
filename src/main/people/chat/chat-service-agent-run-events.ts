@@ -120,6 +120,7 @@ export function applyAgentRunSyncEvent(
     case 'delegation.created':
     case 'delegation.updated':
     case 'discussion.updated':
+    case 'discussion.signoff_policy.updated':
     case 'delivery_cursor.updated':
     case 'membership.left':
     case 'membership.removed':

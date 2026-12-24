@@ -25,6 +25,7 @@ export function useDiscussionControls(
   const [busy, setBusy] = useState(false)
   const { id: delegationId, discussion } = delegation
   const expectedVersion = discussion?.version
+  const draft = discussion?.finalDraft
   // Nothing new came of continuing a discussion paused at its budget but more turns.
   const addsTurns = discussion?.pauseReason === 'budget'
 
@@ -41,7 +42,8 @@ export function useDiscussionControls(
         const conflict =
           !result.ok &&
           result.error.kind === 'refused' &&
-          result.error.discussionCode === 'DISCUSSION_STATE_CONFLICT'
+          (result.error.discussionCode === 'DISCUSSION_STATE_CONFLICT' ||
+            result.error.discussionCode === 'DISCUSSION_DRAFT_CHANGED')
         if (!result.ok && !conflict) {
           const code = result.error.kind === 'refused' ? result.error.discussionCode : undefined
           toast.error(
@@ -72,7 +74,13 @@ export function useDiscussionControls(
         void run((api) =>
           addsTurns ? api.extendDiscussion(target) : api.resumeDiscussion(target)
         ),
-      onApprove: () => void run((api) => api.approveDiscussion(target)),
+      onApprove: () =>
+        void run((api) =>
+          api.approveDiscussion({
+            ...target,
+            ...(draft ? { finalDraftSha256: draft.sha256, finalDraftVersion: draft.version } : {})
+          })
+        ),
       onEnd: () =>
         void run((api) =>
           api.closeDiscussion({

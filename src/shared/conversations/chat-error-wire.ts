@@ -9,13 +9,16 @@ import {
   type MessageFailedBotView,
   type MessageFailureReason
 } from './chat-view'
-import { discussionErrorCodeOf } from './discussion'
+import { discussionErrorCodeOf } from './discussion-error-codes'
+import { discussionNotStartedReasonOf } from './discussion-trigger'
 
 const ChatDomainErrorWire = lazyZodSchema(() =>
   z.object({
     error: z.object({
       code: z.string(),
       message: z.string().optional(),
+      // Which rule kept a discussion from starting.
+      reason: z.string().nullish().catch(null),
       // Why the server itself ended a run, on a heartbeat's RUN_CANCELED.
       failure_code: z.string().nullish(),
       details: z
@@ -52,6 +55,7 @@ export type ParsedChatServiceError = {
   bootstrapRequired: boolean
   retryAfterSeconds: number | null
   failureCode?: string
+  discussionReason?: string
   /** The mentioned bots a refused message failed on, in the order it mentions them. */
   failedBots?: MessageFailedBotView[]
 }
@@ -81,6 +85,7 @@ export function parseChatServiceError(value: unknown): ParsedChatServiceError {
       bootstrapRequired: domain.data.error.details?.bootstrap_required === true,
       retryAfterSeconds: null,
       ...(domain.data.error.failure_code ? { failureCode: domain.data.error.failure_code } : {}),
+      ...(domain.data.error.reason ? { discussionReason: domain.data.error.reason } : {}),
       ...(failedBots.length > 0 ? { failedBots } : {})
     }
   }
@@ -185,13 +190,14 @@ export function isBootstrapRequiredError(
 export function chatErrorOf(
   status: number,
   code: string | null,
-  retryAfterSeconds: number | null
+  retryAfterSeconds: number | null,
+  discussionReason?: string
 ): ChatError {
   if (status === 429 || code === 'rate_limited') {
     return { kind: 'rate-limited', retryAfterSeconds: retryAfterSeconds ?? 1 }
   }
   if (
-    (status === 404 && code !== 'BOT_NOT_FOUND') ||
+    (status === 404 && code !== 'BOT_NOT_FOUND' && code !== 'DISCUSSION_QUESTION_NOT_FOUND') ||
     code === 'CHAT_ENTITY_NOT_FOUND' ||
     code === 'DELEGATION_NOT_FOUND' ||
     code === 'DISCUSSION_NOT_FOUND'
@@ -200,10 +206,12 @@ export function chatErrorOf(
   }
   if (isTerminalChatSendStatus(status)) {
     const discussionCode = discussionErrorCodeOf(code)
+    const notStarted = discussionNotStartedReasonOf(discussionReason)
     return {
       kind: 'refused',
       reason: messageFailureReasonOf(status, code),
-      ...(discussionCode ? { discussionCode } : {})
+      ...(discussionCode ? { discussionCode } : {}),
+      ...(notStarted ? { discussionReason: notStarted } : {})
     }
   }
   return { kind: 'unreachable' }

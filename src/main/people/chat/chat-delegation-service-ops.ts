@@ -79,6 +79,8 @@ export class ChatServiceDelegationBridge {
           event.kind === 'discussion.updated'
         ) {
           this.notify(event)
+        } else if (event.kind === 'discussion.signoff_policy.updated') {
+          this.discussion.signoffChanged(this.getContext()?.cb)
         }
       }
     }

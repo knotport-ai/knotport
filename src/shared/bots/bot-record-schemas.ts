@@ -255,8 +255,7 @@ export const BotSchema = lazyZodSchema(() =>
     /** Whether a new Slack thread's chat posts the owner's Knotport messages back to it; absent is on.
      *  Teammates' DMs and group DMs start off whatever this says. */
     slackMirror: z.boolean().optional().catch(undefined),
-    /** Whether the owner's other bots may privately ask it things while they discuss with another
-     *  person's bot. Absent is off. */
+    /** Set by 0.1.9 and never read since: a discussion turn asks none of the owner's other bots. */
     allowDiscussionConsult: z.boolean().optional().catch(undefined),
     /** The bot may use the Google accounts signed in on its host, for its owner's own requests. Absent is off. */
     google: z.boolean().optional(),

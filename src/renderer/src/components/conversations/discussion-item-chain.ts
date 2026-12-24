@@ -3,9 +3,9 @@ import type { DelegationView } from '../../../../shared/conversations/delegation
 import {
   discussionAwaitsApprovalBy,
   discussionWaitsOnBot,
-  type DiscussionEventView,
   type DiscussionView
 } from '../../../../shared/conversations/discussion'
+import type { DiscussionEventView } from '../../../../shared/conversations/discussion-events'
 import {
   bot,
   commentSteps,

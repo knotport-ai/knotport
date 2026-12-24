@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { hardenForThisTest } from '../../../security/nightly-hardening.test-fixture'
 import { makeTestBot } from '../../../bots/bot.test-fixture'
 import * as botSessionTabs from '../../../bots/bot-session-tabs'
-import type { BotAgent } from '../../../../shared/bot-types'
+import { BOT_AGENTS, type BotAgent } from '../../../../shared/bot-types'
 import type { ChatService } from '../../../people/chat/chat-service'
 import { installActiveChatService } from '../../../people/chat/chat-service-slot'
 import type { RpcContext } from '../core'
-import { DISCUSSION_ERROR_CODES } from '../../../../shared/conversations/discussion'
+import { DISCUSSION_ERROR_CODES } from '../../../../shared/conversations/discussion-error-codes'
 import { BotDiscussParams } from '../../../../shared/rpc-contract/bots-delegate-params'
 import { BOT_DISCUSS_METHOD, discussionRefusalText } from './bots-discuss'
 
@@ -95,21 +94,10 @@ describe('bots.discuss', () => {
     expect(run.create).not.toHaveBeenCalled()
   })
 
-  it('opens one for a bot on any agent in a regular build', async () => {
-    for (const agent of ['antigravity', 'openai-dots', 'gemini'] as const) {
-      const run = setUp({ ok: true, value: { delegation: DELEGATION } }, agent)
-      await run.discuss()
-      expect(run.create).toHaveBeenCalledTimes(1)
-    }
-  })
-
-  it('refuses a bot whose agent can not be kept off the web where tools are cut off', async () => {
-    hardenForThisTest()
-    for (const agent of ['antigravity', 'openai-dots'] as const) {
-      const run = setUp({}, agent)
-      await expect(run.discuss()).rejects.toThrow("can't be kept off the web")
-      expect(run.create).not.toHaveBeenCalled()
-    }
+  it.each(BOT_AGENTS)('opens one for a bot on %s', async (agent) => {
+    const run = setUp({ ok: true, value: { delegation: DELEGATION } }, agent)
+    await run.discuss()
+    expect(run.create).toHaveBeenCalledTimes(1)
   })
 
   it('says why the server refused, in words for the owner', async () => {

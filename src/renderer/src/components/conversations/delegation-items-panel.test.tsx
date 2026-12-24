@@ -46,7 +46,12 @@ const awaiting = (...approved: AccountId[]): DelegationView =>
     pauseReason: 'approval',
     approval: {
       requiredAccountIds: [ALICE, BOB],
-      approved: approved.map((accountId) => ({ accountId, approvedAt: '2026-12-08T00:05:00Z' }))
+      approved: approved.map((accountId) => ({
+        accountId,
+        approvedAt: '2026-12-08T00:05:00Z',
+        method: 'manual' as const,
+        tier: null
+      }))
     }
   })
 

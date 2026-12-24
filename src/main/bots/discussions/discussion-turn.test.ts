@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
+import { BOT_AGENTS } from '../../../shared/bot-types'
 import type { DiscussionLedgerRecord } from './discussion-ledger-table'
 import {
   CONSENT,
   DELEGATION_ID,
   makeDiscussionRun,
+  OWNER,
   reply,
   RUN_ID,
   SELF_BOT
@@ -43,6 +44,7 @@ describe('a discussion turn', () => {
       confined: true,
       isOwnerRequest: false,
       allowShellExec: true,
+      allowMcpServers: true,
       allowPublicWeb: true,
       disallowedTools: [],
       discussionId: DELEGATION_ID
@@ -52,25 +54,9 @@ describe('a discussion turn', () => {
     expect(run.labels).toContain('Reading the discussion')
   })
 
-  it('cuts tools and the web off in a build that hardens turns for other people', async () => {
-    hardenForThisTest()
-    const run = makeDiscussionRun({ responses: [reply('Let us use CSV.')] })
-    await run.start()
-    expect(run.sent()).toHaveLength(1)
-    expect(run.turns[0]!.policy).toMatchObject({
-      confined: true,
-      isOwnerRequest: false,
-      allowShellExec: false,
-      allowMcpServers: false,
-      allowPublicWeb: false,
-      discussionId: DELEGATION_ID
-    })
-    expect(run.turns[0]!.prompt).toContain('the web and other tools are off for this turn')
-  })
-
   it('tells the bot what a person asked of it in the main chat, and still holds private answers', async () => {
     const run = makeDiscussionRun({
-      responses: [CONSULT, reply('Parquet, since ours is 40 GB.')],
+      responses: [reply('Parquet, since ours costs $40k.')],
       steering: [{ message_id: 'm1', sender_name: 'Ann', body: '@Self Bot share the size' }]
     })
     const done = run.start()
@@ -163,35 +149,26 @@ describe('a discussion turn', () => {
     expect(run.sent()[0]!.metadata).not.toHaveProperty('discussion_needs_approval')
   })
 
-  it('shows the owner the exact text after a private consultation, and sends it once shared', async () => {
-    const run = makeDiscussionRun({ responses: [CONSULT, reply('Ours is large, so use Parquet.')] })
+  it('shows the owner the exact text that names an amount, and sends it once shared', async () => {
+    const run = makeDiscussionRun({ responses: [reply('Ours costs $40k, so use Parquet.')] })
     const done = run.start()
     const pending = await run.pending()
     expect(pending).toMatchObject({
       kind: 'discussion_disclosure',
       promptId: `disclose:${RUN_ID}:1`,
       title: "Share this with Ann's Bot?",
-      requestText: 'Ours is large, so use Parquet.',
-      detail: 'Based on: Data Bot',
-      disclosure: { sources: ['Data Bot'], usesOwnerAnswer: false, contains: [], blocked: false }
+      requestText: 'Ours costs $40k, so use Parquet.',
+      disclosure: { sources: [], usesOwnerAnswer: false, contains: ['amount'], blocked: false }
     })
     expect(run.sent()).toEqual([])
-    expect(run.turns[1]!.prompt).toContain('It is 40 GB today.')
-    expect(run.turns[1]!.prompt).not.toContain('The discussion so far')
     run.answerOnCard({ decision: 'approve' })
     await done
-    expect(run.sent()[0]!.body).toBe('Ours is large, so use Parquet.')
-    expect(run.items.comment).toHaveBeenCalledWith(
-      'item_1',
-      expect.stringMatching(/^Consulted Data Bot privately\.\n/),
-      expect.anything()
-    )
-    expect(JSON.stringify(run.items.comment.mock.calls)).not.toContain('40 GB')
+    expect(run.sent()[0]!.body).toBe('Ours costs $40k, so use Parquet.')
     expect(run.ledger.at(-1)).toMatchObject({ kind: 'outgoing', level: 'L1', decision: 'shared' })
   })
 
   it('sends a text typed on the Bot Item only once the owner has seen it as the turn', async () => {
-    const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')] })
+    const run = makeDiscussionRun({ responses: [reply('It is $40k.')] })
     const done = run.start()
     await run.pending()
     run.answerOnItem({ text: "Share this with Ann's Bot? → It is large enough for Parquet." })
@@ -207,17 +184,17 @@ describe('a discussion turn', () => {
   it.each(['ok', 'Yes', 'yes, send it', '\u597d\u7684', '\ud83d\udc4d'])(
     'never sends the short reply "%s" from the Bot Item, and asks again',
     async (text) => {
-      const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')] })
+      const run = makeDiscussionRun({ responses: [reply('It is $40k.')] })
       const done = run.start()
       await run.pending()
       run.answerOnItem({ text })
       await vi.waitUntil(() => run.registry.list()[0]?.promptId === `disclose:${RUN_ID}:2`)
-      expect(run.registry.list()[0]!.requestText).toBe('It is 40 GB.')
+      expect(run.registry.list()[0]!.requestText).toBe('It is $40k.')
       expect(JSON.stringify(run.items.set.mock.calls.at(-1))).toContain('Your reply was not sent.')
       expect(run.sent()).toEqual([])
       run.answerOnItem({ text: ' share. ' })
       await done
-      expect(run.sent().map(({ body }) => body)).toEqual(['It is 40 GB.'])
+      expect(run.sent().map(({ body }) => body)).toEqual(['It is $40k.'])
     }
   )
 
@@ -245,14 +222,14 @@ describe('a discussion turn', () => {
 
   it('asks the bot for another version when kept private, then sends a fixed line', async () => {
     const run = makeDiscussionRun({
-      responses: [CONSULT, reply('It is 40 GB.'), reply('It is rather large.', true)]
+      responses: [reply('It is $40k.'), reply('It is $4k less.', true)]
     })
     const done = run.start()
     await run.pending()
     run.answerOnItem({ text: 'Keep private' })
     const second = await run.pending()
     expect(second.promptId).toBe(`disclose:${RUN_ID}:2`)
-    expect(run.turns[2]!.prompt).toContain('Your owner did not approve sharing that.')
+    expect(run.turns[1]!.prompt).toContain('Your owner did not approve sharing that.')
     run.answerOnCard({ decision: 'deny' })
     await done
     expect(run.sent()).toHaveLength(1)
@@ -299,38 +276,17 @@ describe('a discussion turn', () => {
   })
 
   it('gives the run up when the owner does not answer in time', async () => {
-    const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')], ownerWaitMs: 5 })
+    const run = makeDiscussionRun({ responses: [reply('It is $40k.')], ownerWaitMs: 5 })
     await run.start()
     expect(run.port.cancelRun).toHaveBeenCalledWith(RUN_ID)
     expect(run.sent()).toEqual([])
     expect(run.api.completeAgentRun).not.toHaveBeenCalled()
   })
 
-  it('limits consultations per turn and per discussion', async () => {
-    const perTurn = makeDiscussionRun({ responses: [CONSULT, CONSULT, CONSULT, reply('Ok.')] })
-    const done = perTurn.start()
-    await perTurn.pending()
-    expect(perTurn.port.consult).toHaveBeenCalledTimes(2)
-    expect(perTurn.turns[3]!.prompt).toBe('Consultation limit reached; reply with what you have.')
-    perTurn.answerOnCard({ decision: 'approve' })
-    await done
-
-    const perDiscussion = makeDiscussionRun({
-      responses: [CONSULT, reply('Ok.')],
-      ledger: [CONSENT, ...Array.from({ length: 6 }, () => CONSULTED)]
-    })
-    const second = perDiscussion.start()
-    await perDiscussion.pending()
-    expect(perDiscussion.port.consult).not.toHaveBeenCalled()
-    perDiscussion.answerOnCard({ decision: 'approve' })
-    await second
-  })
-
-  it('asks no bot the owner did not turn on', async () => {
-    const run = makeDiscussionRun({ responses: [CONSULT, reply('Ok.')], specialists: [] })
+  it('asks no other bot of the owner: a turn has no private sources', async () => {
+    const run = makeDiscussionRun({ responses: [CONSULT, reply('Ok.')] })
     await run.start()
-    expect(run.port.consult).not.toHaveBeenCalled()
-    expect(run.turns[1]!.prompt).toBe('No such specialist.')
+    expect(run.turns[1]!.prompt).toContain('No other bot')
     expect(run.sent()[0]!.body).toBe('Ok.')
   })
 
@@ -360,7 +316,7 @@ describe('consent to a discussion', () => {
     const done = run.start()
     expect(await run.pending()).toMatchObject({
       kind: 'non_owner_request',
-      title: 'Let your bot discuss "Export format" with Ann\'s Bot?'
+      title: "Discussion from Ann's Peer Bot: Export format"
     })
     expect(run.turns).toEqual([])
     run.answerOnCard({ decision: 'approve', guidance: 'Prefer CSV' })
@@ -402,21 +358,33 @@ describe('consent to a discussion', () => {
 })
 
 describe('the agent behind a discussion turn', () => {
+  it.each(BOT_AGENTS)('runs on %s with its own tools', async (agent) => {
+    const run = makeDiscussionRun({ responses: [reply('It is large.')], agent })
+    await run.start()
+    expect(run.turns.map(({ bot }) => bot.agent)).toEqual([agent])
+    expect(run.turns[0]!.policy).toMatchObject({
+      allowShellExec: true,
+      allowMcpServers: true,
+      allowPublicWeb: true,
+      disallowedTools: []
+    })
+    expect(run.sent()).toHaveLength(1)
+  })
+
   it.each(['claude', 'codex', 'antigravity', 'openai-dots', 'gemini'] as const)(
-    'runs on %s in a regular build, and still holds a private answer for the owner',
+    'still holds an amount for the owner on %s',
     async (agent) => {
-      const run = makeDiscussionRun({ responses: [CONSULT, reply('It is large.')], agent })
+      const run = makeDiscussionRun({ responses: [reply('It costs $40k.')], agent })
       const done = run.start()
       expect(await run.pending()).toMatchObject({ kind: 'discussion_disclosure' })
       expect(run.sent()).toEqual([])
       run.answerOnCard({ decision: 'approve' })
       await done
-      expect(run.turns.map(({ bot }) => bot.agent)).toEqual([agent, agent])
       expect(run.sent()).toHaveLength(1)
     }
   )
 
-  it('fails over to any agent in a regular build', async () => {
+  it.each(['antigravity', 'codex', 'gemini'] as const)('fails over to %s', async (agent) => {
     const run = makeDiscussionRun({
       responses: [
         () => {
@@ -424,58 +392,17 @@ describe('the agent behind a discussion turn', () => {
         },
         reply('Use CSV.')
       ],
-      failoverTo: 'antigravity'
+      failoverTo: agent
     })
     await run.start()
     expect(run.turns).toHaveLength(2)
     expect(run.sent()).toHaveLength(1)
   })
-
-  it.each(['antigravity', 'openai-dots', 'gemini'] as const)(
-    'where tools are cut off, refuses %s before it reads, asks or consults anything',
-    async (agent) => {
-      hardenForThisTest()
-      const run = makeDiscussionRun({ responses: [CONSULT], agent, ledger: [] })
-      await run.start()
-      expect(run.turns).toEqual([])
-      expect(run.port.consult).not.toHaveBeenCalled()
-      expect(run.port.readTranscript).not.toHaveBeenCalled()
-      expect(run.registry.list()).toEqual([])
-      expect(run.sent()).toEqual([])
-      expect(run.onTurnFailed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          error: expect.objectContaining({ code: 'CONFINED_AGENT_UNSUPPORTED' })
-        })
-      )
-    }
-  )
-
-  it.each([
-    ['antigravity', 1],
-    ['codex', 2]
-  ] as const)(
-    'where tools are cut off, fails over to %s only when it is reply-only',
-    async (agent, prompts) => {
-      hardenForThisTest()
-      const run = makeDiscussionRun({
-        responses: [
-          () => {
-            throw new Error('You have hit your usage limit.')
-          },
-          reply('Use CSV.')
-        ],
-        failoverTo: agent
-      })
-      await run.start()
-      expect(run.turns).toHaveLength(prompts)
-      expect(run.sent()).toHaveLength(prompts - 1)
-    }
-  )
 })
 
 describe('a discussion run that does not finish', () => {
   it('stops on cancel without declining or closing anything', async () => {
-    const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')] })
+    const run = makeDiscussionRun({ responses: [reply('It is $40k.')] })
     const done = run.start()
     await run.pending()
     await run.runner.cancelActiveRun(RUN_ID)
@@ -500,16 +427,18 @@ describe('a discussion run that does not finish', () => {
     expect(run.items.close).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['as an owner request', { requester: 'owner' }],
-    ['without the discussion port', { withPort: false }]
-  ])('refuses to run %s', async (_name, how) => {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a well-formed account id.
-    const owner = 'acct_11111111111111111111111111111111' as never
-    const run = makeDiscussionRun({
-      responses: [reply('Hi.')],
-      ...('requester' in how ? { requester: owner } : { withPort: false })
+  it('has no authority of its owner even when the server says they asked', async () => {
+    const run = makeDiscussionRun({ responses: [reply('Hi.')], requester: OWNER })
+    await run.start()
+    expect(run.turns[0]!.policy).toMatchObject({
+      isOwnerRequest: false,
+      confined: true,
+      allowLocalWorkerDispatch: false
     })
+  })
+
+  it('refuses to run without the discussion port', async () => {
+    const run = makeDiscussionRun({ responses: [reply('Hi.')], withPort: false })
     await run.start()
     expect(run.turns).toEqual([])
     expect(run.sent()).toEqual([])
@@ -519,8 +448,8 @@ describe('a discussion run that does not finish', () => {
     )
   })
 
-  it('stops when a consultation cannot be recorded', async () => {
-    const run = makeDiscussionRun({ responses: [CONSULT, reply('It is 40 GB.')] })
+  it('sends nothing it cannot record', async () => {
+    const run = makeDiscussionRun({ responses: [reply('Use CSV.')] })
     run.port.ledger.add.mockRejectedValueOnce(new Error('disk full'))
     await run.start()
     expect(run.turns).toHaveLength(1)

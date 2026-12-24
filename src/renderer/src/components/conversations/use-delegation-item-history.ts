@@ -7,10 +7,8 @@ import type {
   DelegationEventView,
   DelegationView
 } from '../../../../shared/conversations/delegation-wire'
-import type {
-  DiscussionEventView,
-  DiscussionSteeringView
-} from '../../../../shared/conversations/discussion'
+import type { DiscussionSteeringView } from '../../../../shared/conversations/discussion'
+import type { DiscussionEventView } from '../../../../shared/conversations/discussion-events'
 import { getChatClientStore } from '../people/chat-client-store'
 import { useDiscussionTurns } from '../people/delegations/use-discussion-turns'
 import { useChatStoreSelection } from '../people/use-chat-store-selection'

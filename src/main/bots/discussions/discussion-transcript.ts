@@ -6,7 +6,7 @@ import {
   type ConversationId,
   type MessageView
 } from '../../../shared/conversations/chat-view'
-import { DISCUSSION_MAX_TURNS } from '../../../shared/conversations/discussion'
+import { DISCUSSION_TRANSCRIPT_MAX_TURNS } from '../../../shared/conversations/discussion'
 import {
   extractDiscussionId,
   extractDiscussionTurn
@@ -33,7 +33,9 @@ export async function readDiscussionTranscript(args: {
     throw new Error('Not a discussion run.')
   }
   // A turn reads what came before it; a report reads every turn there was.
-  const lastTurn = turn ? turn.turn_index - 1 : (report?.turn_count ?? DISCUSSION_MAX_TURNS)
+  const lastTurn = turn
+    ? turn.turn_index - 1
+    : (report?.turn_count ?? DISCUSSION_TRANSCRIPT_MAX_TURNS)
   const snapshot = chat.snapshot()
   const group =
     snapshot.status === 'ready' ? snapshot.groups?.find(({ id }) => id === conversationId) : null
@@ -43,7 +45,7 @@ export async function readDiscussionTranscript(args: {
   let origin: MessageView | undefined
   let beforeSequence: number | null = null
 
-  // Only the pair's own messages are turns: anyone can put a discussion's id in their own metadata.
+  // Only the pair's and their owners' own messages are turns, whatever another message's metadata says.
   const collect = (message: MessageView): void => {
     if (originId !== null && message.serverId === originId) {
       origin = message
@@ -53,14 +55,26 @@ export async function readDiscussionTranscript(args: {
     if (
       index === null ||
       index > lastTurn ||
-      message.senderKind !== 'bot' ||
       message.deletedAt ||
-      extractDiscussionId(message.metadata) !== discussion.delegation_id ||
-      (message.senderBotId !== claimed.bot_id && message.senderBotId !== peerBotId)
+      extractDiscussionId(message.metadata) !== discussion.delegation_id
     ) {
       return
     }
-    turns.set(index, { index, own: message.senderBotId === claimed.bot_id, text: message.body })
+    // An owner who took over writes their own side's turns.
+    const person = message.metadata?.discussion_speaker === 'person'
+    const own = person
+      ? message.senderId === identity.owner_account_id
+      : message.senderBotId === claimed.bot_id
+    const peer = person
+      ? message.senderId === identity.requester_account_id
+      : message.senderBotId === peerBotId
+    if (
+      (person ? message.senderKind !== 'person' : message.senderKind !== 'bot') ||
+      !(own || peer)
+    ) {
+      return
+    }
+    turns.set(index, { index, own, text: message.body })
   }
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -89,11 +103,12 @@ export async function readDiscussionTranscript(args: {
     opening: origin?.body.trim() || discussion.topic?.trim() || 'Discussion',
     turns: [...turns.values()]
       .sort((left, right) => left.index - right.index)
-      .slice(-DISCUSSION_MAX_TURNS),
+      .slice(-DISCUSSION_TRANSCRIPT_MAX_TURNS),
     botName: args.resolveBotName(conversationId, claimed.bot_id) ?? 'Bot',
     ownerName: accountName(identity.owner_account_id),
     peerBotName:
       (parsedPeer.success ? args.resolveBotName(conversationId, parsedPeer.data) : null) ??
+      turn?.peer_bot_name?.trim() ??
       'the other bot',
     peerOwnerName:
       identity.requester_display_name.trim() ||

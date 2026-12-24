@@ -91,6 +91,10 @@ export abstract class ChatOutboxDelivery {
             metadata: head.metadata,
             kind: head.kind,
             senderBotId: head.senderBotId,
+            // Two bots mentioned together either discuss or say why not; they are never run one by one.
+            ...(head.kind !== 'bot_reply' && !head.senderBotId
+              ? { discussionMode: 'strict' as const }
+              : {}),
             botHostRecovery: mentionsBot
               ? {
                   claimRecovery: () => {

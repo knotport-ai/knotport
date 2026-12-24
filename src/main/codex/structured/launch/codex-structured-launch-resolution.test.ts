@@ -103,7 +103,7 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
     expect(state.reserved).toEqual(['docs', 'account-srv', 'project-srv'])
   })
 
-  it('runs a discussion turn as reply only, with no web, commands or MCP servers', async () => {
+  it('launches a discussion turn like any other turn for someone else', async () => {
     const root = mkdtempSync(join(tmpdir(), 'codex-discussion-'))
     roots.push(root)
     state.homeDir = join(root, 'home')
@@ -148,7 +148,8 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
           providerHandle: null
         }
       )
-    expect(JSON.stringify(await launch('d1'))).toContain('"readOnly":"reply-only"')
-    expect(JSON.stringify(await launch())).not.toContain('reply-only')
+    const discussion = await launch('d1')
+    expect(discussion).toEqual(await launch())
+    expect(JSON.stringify(discussion)).not.toContain('reply-only')
   })
 })

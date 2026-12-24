@@ -39,6 +39,7 @@ import type { ParticipantOf } from './delegation-participants'
 import { DelegationItemStep } from './DelegationItemStep'
 import type { DelegationParticipantDisplay, InlineDelegationActions } from './InlineDelegationBlock'
 import { DelegationParticipantAvatar } from './InlineDelegationSlots'
+import { DiscussionItemBody } from './discussion/DiscussionItemBody'
 import { useDelegationItemComment } from './use-delegation-item-comment'
 import { useDelegationItemHistory } from './use-delegation-item-history'
 import type { DelegationItemWalk } from './use-delegation-item-walk'
@@ -64,7 +65,14 @@ export function DelegationItemPane({
 }: DelegationItemPaneProps): React.JSX.Element {
   return (
     <BotItemPaneFrame walk={walk} offline={false} onBack={onBack}>
-      {(slots) => <DelegationItemBody key={item.delegation.id} {...item} slots={slots} />}
+      {(slots) => {
+        const { id, discussion } = item.delegation
+        return discussion && discussion.revision >= 2 ? (
+          <DiscussionItemBody key={id} {...item} discussion={discussion} slots={slots} />
+        ) : (
+          <DelegationItemBody key={id} {...item} slots={slots} />
+        )
+      }}
     </BotItemPaneFrame>
   )
 }

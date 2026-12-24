@@ -73,13 +73,13 @@ export function extractDiscussionId(metadata?: Record<string, unknown> | null): 
   return trimOrNull(metadata?.discussion_id)
 }
 
-/** Whether a message is one bot's turn in a discussion, which only its card shows. Same rule as the local
- *  store's unread count: a person's message is never one, whatever its metadata says. */
-export function isDiscussionTurn(message: {
-  senderKind?: string | null
-  metadata?: Record<string, unknown> | null
-}): boolean {
-  return message.senderKind === 'bot' && extractDiscussionId(message.metadata) !== null
+/** Whether a message is a turn in a discussion, which only its card and timeline show: never in the main
+ *  chat, a preview or an unread count. Same rule as the local store's. The server removes both keys from
+ *  anything that is not a turn, and an owner who took over writes turns too. */
+export function isDiscussionTurn(message: { metadata?: Record<string, unknown> | null }): boolean {
+  return (
+    extractDiscussionId(message.metadata) !== null || message.metadata?.exclude_from_unread === true
+  )
 }
 
 /** The discussion thread an origin card opened; the card itself stays an ordinary main-chat message. */

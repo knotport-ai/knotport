@@ -2,6 +2,7 @@
 import type { Bot } from '../../../shared/bot-types'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
 import { sharedTurnModelPlan } from '../shared-groups/non-owner-confinement-enforcement'
+import { withoutFileMentions } from './discussion-file-mentions'
 import type { DiscussionRun } from './discussion-ports'
 
 /** Prompts the envoy, keeping one session through the run. An agent the run fails over to starts its own
@@ -46,7 +47,7 @@ export function createEnvoy(
           runId: claimed.run_id,
           triggerMessageId: claimed.trigger_message_id,
           threadId: run.discussion.thread_id,
-          prompt: said.slice(from).join('\n\n'),
+          prompt: withoutFileMentions(said.slice(from).join('\n\n')),
           policy,
           joinedIn: false,
           memoryScope: null,

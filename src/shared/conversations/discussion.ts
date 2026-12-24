@@ -1,24 +1,30 @@
 // Wire shapes and pure view helpers for a bounded bot-to-bot discussion carried by one delegation.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  DiscussionApprovalWire,
+  DiscussionFinalDraftWire,
+  DiscussionQuestionCountsWire,
+  DiscussionQuestionWire,
+  toDiscussionApproval,
+  toDiscussionFinalDraftView,
+  type DiscussionApproval,
+  type DiscussionFinalDraftView,
+  type DiscussionQuestionCounts
+} from './discussion-records'
 
-/** Rises with the discussion protocol; the server only pairs bots whose hosts registered 1 or more. */
-export const BOT_DISCUSSION_PROTOCOL_VERSION = 1
+export type { DiscussionApproval } from './discussion-records'
+
+/** Rises with the discussion protocol; the server only pairs bots whose hosts registered 1 or more. It says
+ *  what the host speaks, never which agent a bot runs on. */
+export const BOT_DISCUSSION_PROTOCOL_VERSION = 2
 
 export const DISCUSSION_MIN_TURNS = 2
 export const DISCUSSION_MAX_TURNS = 20
+/** The most turns any discussion can have; revision 2 counts 20 rounds of two. */
+export const DISCUSSION_TRANSCRIPT_MAX_TURNS = 40
 export const DISCUSSION_MAX_TOPIC_CHARS = 240
 export const DISCUSSION_TURN_MAX_CHARS = 1_200
-
-/** Who has to approve what the bots agreed on before it counts, and who already did. */
-const DiscussionApprovalWire = lazyZodSchema(() =>
-  z.object({
-    required_account_ids: z.array(z.string()).default([]),
-    approved: z
-      .array(z.object({ account_id: z.string(), approved_at: z.string().nullable().optional() }))
-      .default([])
-  })
-)
 
 /** What a person wrote in the main chat, mentioning one of the two bots, to steer their discussion. */
 export const DiscussionSteeringMessageWire = lazyZodSchema(() =>
@@ -55,7 +61,19 @@ export const DiscussionSnapshotWire = lazyZodSchema(() =>
     /** The latest ones, and only where one delegation is read by itself. */
     steering_messages: z.array(DiscussionSteeringMessageWire).nullable().optional(),
     expires_at: z.string(),
-    version: z.number().int().positive()
+    version: z.number().int().positive(),
+    revision: z.number().int().optional(),
+    opener_bot_id: z.string().nullable().optional(),
+    initiator_consented: z.boolean().optional(),
+    round_budget: z.number().int().positive().optional(),
+    max_rounds: z.number().int().positive().optional(),
+    rounds_completed: z.number().int().nonnegative().optional(),
+    current_round: z.number().int().positive().optional(),
+    question_counts: DiscussionQuestionCountsWire.nullable().optional(),
+    final_draft: DiscussionFinalDraftWire.nullable().optional(),
+    taken_over_account_ids: z.array(z.string()).nullable().optional(),
+    awaiting_person_account_id: z.string().nullable().optional(),
+    close_reason: z.string().nullable().optional()
   })
 )
 export type DiscussionSnapshot = z.infer<typeof DiscussionSnapshotWire>
@@ -81,7 +99,21 @@ export const DiscussionRunIdentityWire = lazyZodSchema(() =>
     peer_owner_account_id: z.string().optional(),
     initiator_account_id: z.string().optional(),
     origin_message_id: z.string().optional(),
-    steering_messages: z.array(DiscussionSteeringMessageWire).nullable().optional()
+    steering_messages: z.array(DiscussionSteeringMessageWire).nullable().optional(),
+    revision: z.number().int().optional(),
+    discussion_id: z.string().optional(),
+    round_index: z.number().int().positive().optional(),
+    round_budget: z.number().int().positive().optional(),
+    max_rounds: z.number().int().positive().optional(),
+    /** Turn 1 of revision 2, which the initiator's bot writes. */
+    opening: z.boolean().optional(),
+    brief: z.string().nullable().optional(),
+    /** The initiator's owner started this discussion, so they are never asked again. */
+    initiator_consented: z.boolean().optional(),
+    peer_bot_name: z.string().nullable().optional(),
+    peer_owner_name: z.string().nullable().optional(),
+    questions: z.array(DiscussionQuestionWire).nullable().optional(),
+    final_draft: DiscussionFinalDraftWire.nullable().optional()
   })
 )
 export type DiscussionRunIdentity = z.infer<typeof DiscussionRunIdentityWire>
@@ -108,31 +140,25 @@ export const DiscussionReportIdentityWire = lazyZodSchema(() =>
 )
 export type DiscussionReportIdentity = z.infer<typeof DiscussionReportIdentityWire>
 
-export const DiscussionEventWire = lazyZodSchema(() =>
-  z.object({
-    event_id: z.string(),
-    event_kind: z.string(),
-    actor_kind: z.string(),
-    actor_account_id: z.string().nullable().optional(),
-    actor_bot_id: z.string().nullable().optional(),
-    turn_index: z.number().int().nullable().optional(),
-    payload: z.record(z.string(), z.unknown()).default({}),
-    created_at: z.string()
-  })
-)
-
-export const ListDiscussionEventsResponseWire = lazyZodSchema(() =>
-  z.object({ events: z.array(DiscussionEventWire) })
-)
-
 export type DiscussionPhase = 'active' | 'paused' | 'closed'
-export type DiscussionPauseReason = 'budget' | 'owner' | 'admin' | 'stalled' | 'approval' | 'other'
+export type DiscussionPauseReason =
+  | 'budget'
+  | 'owner'
+  | 'admin'
+  | 'stalled'
+  | 'approval'
+  | 'question'
+  | 'bot_offline'
+  | 'other'
 export type DiscussionOutcome = 'concluded' | 'stopped' | 'turn_limit' | 'expired' | 'other'
 
-export type DiscussionApproval = {
-  requiredAccountIds: string[]
-  approved: { accountId: string; approvedAt: string | null }[]
-}
+export type DiscussionCloseReason =
+  | 'agreed'
+  | 'stopped'
+  | 'declined'
+  | 'turn_limit'
+  | 'expired'
+  | 'other'
 
 export type DiscussionView = {
   threadId: string
@@ -152,17 +178,17 @@ export type DiscussionView = {
   approval?: DiscussionApproval
   expiresAt: string
   version: number
-}
-
-export type DiscussionEventView = {
-  id: string
-  kind: string
-  actorKind: string
-  actorAccountId: string | null
-  actorBotId: string | null
-  turnIndex: number | null
-  payload: Record<string, unknown>
-  createdAt: string
+  /** 2 is initiator first, with open questions, an exact draft and sign-off tiers. */
+  revision: number
+  /** Two turns are one round; an older server's snapshot is counted the same way. */
+  currentRound: number
+  roundBudget: number
+  maxRounds: number
+  questionCounts: DiscussionQuestionCounts
+  finalDraft: DiscussionFinalDraftView | null
+  takenOverAccountIds: string[]
+  awaitingPersonAccountId: string | null
+  closeReason: DiscussionCloseReason | null
 }
 
 export type DiscussionSteeringView = {
@@ -187,7 +213,16 @@ export function discussionSteeringOf(
     }))
 }
 
-const PAUSE_REASONS = ['budget', 'owner', 'admin', 'stalled', 'approval'] as const
+const PAUSE_REASONS = [
+  'budget',
+  'owner',
+  'admin',
+  'stalled',
+  'approval',
+  'question',
+  'bot_offline'
+] as const
+const CLOSE_REASONS = ['agreed', 'stopped', 'declined', 'turn_limit', 'expired'] as const
 const OUTCOMES = ['concluded', 'stopped', 'turn_limit', 'expired'] as const
 
 function knownOrOther<T extends string>(
@@ -209,6 +244,7 @@ export function toDiscussionView(
       : delegationOpen
         ? 'active'
         : 'closed'
+  const maxRounds = wire.max_rounds ?? Math.ceil(wire.max_turns / 2)
   return {
     threadId: wire.thread_id,
     topic: wire.topic,
@@ -223,19 +259,25 @@ export function toDiscussionView(
     nextSpeakerBotId: wire.next_speaker_bot_id ?? null,
     lastTurnMessageId: wire.last_turn_message_id ?? null,
     outcomeMessageId: wire.outcome_message_id ?? null,
-    ...(wire.approval
-      ? {
-          approval: {
-            requiredAccountIds: wire.approval.required_account_ids,
-            approved: wire.approval.approved.map((entry) => ({
-              accountId: entry.account_id,
-              approvedAt: entry.approved_at ?? null
-            }))
-          }
-        }
-      : {}),
+    ...(wire.approval ? { approval: toDiscussionApproval(wire.approval) } : {}),
     expiresAt: wire.expires_at,
-    version: wire.version
+    version: wire.version,
+    revision: wire.revision ?? 1,
+    currentRound: wire.current_round ?? Math.min(Math.floor(wire.turn_count / 2) + 1, maxRounds),
+    roundBudget: wire.round_budget ?? Math.ceil(wire.turn_budget / 2),
+    maxRounds,
+    questionCounts: {
+      open: wire.question_counts?.open ?? 0,
+      answered: wire.question_counts?.answered ?? 0,
+      openForAccountIds: wire.question_counts?.open_for_account_ids ?? []
+    },
+    finalDraft: wire.final_draft ? toDiscussionFinalDraftView(wire.final_draft) : null,
+    takenOverAccountIds: wire.taken_over_account_ids ?? [],
+    awaitingPersonAccountId: wire.awaiting_person_account_id ?? null,
+    closeReason:
+      phase === 'closed' && wire.close_reason
+        ? knownOrOther(wire.close_reason, CLOSE_REASONS)
+        : null
   }
 }
 
@@ -248,9 +290,12 @@ export function discussionWaitsOnBot(view: DiscussionView): string | null {
     case 'owner':
     case 'stalled':
       return view.nextSpeakerBotId
-    // Both owners approve, so `discussionAwaitsApprovalBy` answers for each of them.
+    // Both owners approve, so `discussionAwaitsApprovalBy` answers for each of them. A question
+    // names whom it waits for, and an offline bot resumes by itself.
     case 'approval':
     case 'admin':
+    case 'question':
+    case 'bot_offline':
     case 'other':
     case null:
       return null
@@ -260,6 +305,9 @@ export function discussionWaitsOnBot(view: DiscussionView): string | null {
 /** Whether the agreement still waits for this owner of one of the two bots. */
 export function discussionAwaitsApprovalBy(view: DiscussionView, ownerAccountId: string): boolean {
   const { approval, pauseReason } = view
+  if (pauseReason === 'approval' && approval?.pendingAccountIds) {
+    return approval.pendingAccountIds.includes(ownerAccountId)
+  }
   return (
     pauseReason === 'approval' &&
     (!approval || approval.requiredAccountIds.includes(ownerAccountId)) &&
@@ -267,39 +315,7 @@ export function discussionAwaitsApprovalBy(view: DiscussionView, ownerAccountId:
   )
 }
 
-export function parseListDiscussionEventsResponse(value: unknown): DiscussionEventView[] {
-  return ListDiscussionEventsResponseWire.parse(value).events.map((event) => ({
-    id: event.event_id,
-    kind: event.event_kind,
-    actorKind: event.actor_kind,
-    actorAccountId: event.actor_account_id ?? null,
-    actorBotId: event.actor_bot_id ?? null,
-    turnIndex: event.turn_index ?? null,
-    payload: event.payload,
-    createdAt: event.created_at
-  }))
-}
-
-export const DISCUSSION_ERROR_CODES = [
-  'DISCUSSION_REQUIRES_BOTS',
-  'DISCUSSION_PURPOSE',
-  'DISCUSSION_SAME_OWNER',
-  'DISCUSSION_UNSUPPORTED_ENCRYPTION',
-  'DISCUSSION_NESTING',
-  'DISCUSSION_PEER_UNSUPPORTED',
-  'DISCUSSION_LIMIT',
-  'DISCUSSION_ALREADY_OPEN',
-  'DISCUSSION_TURN_NOT_ALLOWED',
-  'DISCUSSION_TURN_LIMIT',
-  'DISCUSSION_PEER_UNAVAILABLE',
-  'DISCUSSION_NOT_FOUND',
-  'DISCUSSION_STATE_CONFLICT',
-  'DISCUSSION_UNSUPPORTED_TRANSITION'
-] as const
-export type DiscussionErrorCode = (typeof DISCUSSION_ERROR_CODES)[number]
-
-export function discussionErrorCodeOf(
-  code: string | null | undefined
-): DiscussionErrorCode | undefined {
-  return DISCUSSION_ERROR_CODES.find((known) => known === code)
+/** Whether an open question waits for this owner's answer. */
+export function discussionAwaitsAnswerBy(view: DiscussionView, ownerAccountId: string): boolean {
+  return view.phase !== 'closed' && view.questionCounts.openForAccountIds.includes(ownerAccountId)
 }

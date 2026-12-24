@@ -8,6 +8,7 @@ import {
 } from '../../../shared/conversations/chat-view'
 import type {
   DiscussionReportIdentity,
+  DiscussionRunIdentity,
   DiscussionSteeringMessage
 } from '../../../shared/conversations/discussion'
 import { AccountIdSchema } from '../../../shared/conversations/people'
@@ -55,8 +56,9 @@ export function makeDiscussionRun(options: {
   turnIndex?: number
   role?: 'initiator' | 'invitee'
   requester?: typeof OWNER
-  consult?: DiscussionsPort['consult']
-  specialists?: { id: string; name: string }[]
+  /** Fields of a revision 2 discussion, or anything else the server says about the turn. */
+  discussion?: Partial<DiscussionRunIdentity>
+  signoffTier?: DiscussionsPort['signoffTier']
   ownerWaitMs?: number
   withPort?: boolean
   agent?: BotAgent
@@ -116,6 +118,7 @@ export function makeDiscussionRun(options: {
               max_turns: 20,
               peer_bot_id: PEER_BOT,
               origin_message_id: ORIGIN,
+              ...options.discussion,
               ...(options.steering ? { steering_messages: options.steering } : {})
             }
           })
@@ -172,10 +175,8 @@ export function makeDiscussionRun(options: {
         ledger.push(record)
       })
     },
-    specialists: () => options.specialists ?? [{ id: 'bot_data', name: 'Data Bot' }],
-    consult: vi.fn<DiscussionsPort['consult']>(
-      options.consult ??
-        (async () => ({ outcome: 'answered', answer: 'It is 40 GB today.', deniedPrompts: 1 }))
+    signoffTier: vi.fn<DiscussionsPort['signoffTier']>(
+      options.signoffTier ?? (async () => 'ask_every_time')
     ),
     conclude: vi.fn(async () => ({ ok: true })),
     cancelRun: vi.fn(async () => undefined),

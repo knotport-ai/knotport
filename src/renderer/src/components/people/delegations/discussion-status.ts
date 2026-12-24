@@ -3,6 +3,7 @@ import { getIntlLocale } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { DelegationView } from '../../../../../shared/conversations/delegation-wire'
 import {
+  discussionAwaitsAnswerBy,
   discussionAwaitsApprovalBy,
   type DiscussionView
 } from '../../../../../shared/conversations/discussion'
@@ -46,6 +47,28 @@ export function nextSpeakerOf(
   return [initiator, invitee].find(({ botId }) => botId === discussion.nextSpeakerBotId) ?? null
 }
 
+/** Which discussion this is to whoever reads it, from who started it: never a handoff. */
+export function discussionHeading(
+  { initiator, invitee }: DiscussionPair,
+  viewerAccountId: AccountId,
+  t: Translate
+): string {
+  return viewerAccountId === initiator.ownerAccountId
+    ? t('people.discussion.headingWith', "Discussion with {{owner}}'s {{bot}}", {
+        owner: invitee.ownerName,
+        bot: invitee.name
+      })
+    : viewerAccountId === invitee.ownerAccountId
+      ? t('people.discussion.headingFrom', "Discussion from {{owner}}'s {{bot}}", {
+          owner: initiator.ownerName,
+          bot: initiator.name
+        })
+      : t('people.discussion.headingBetween', 'Discussion between {{first}} and {{second}}', {
+          first: initiator.name,
+          second: invitee.name
+        })
+}
+
 type StatusInput = {
   delegation: LiveDelegationView
   discussion: DiscussionView
@@ -72,9 +95,34 @@ function approvalText({ discussion, pair, viewerAccountId, t }: StatusInput): st
     return t('people.discussion.status.agreed', 'Agreed')
   }
   const name = ownerNames(waiting)
-  return discussion.approval?.approved.some(({ accountId }) => accountId === viewerAccountId)
+  const own = discussion.approval?.approved.find(({ accountId }) => accountId === viewerAccountId)
+  if (own?.method === 'automatic') {
+    return t(
+      'people.discussion.status.youConfirmedAutomatically',
+      'Confirmed for you automatically · Waiting for {{name}}',
+      { name }
+    )
+  }
+  return own
     ? t('people.discussion.status.youApproved', 'You approved · Waiting for {{name}}', { name })
     : t('people.discussion.status.waitingForApproval', 'Waiting for {{name}} to approve', { name })
+}
+
+function questionText({ discussion, pair, viewerAccountId, t }: StatusInput): string {
+  if (discussionAwaitsAnswerBy(discussion, viewerAccountId)) {
+    // The snapshot counts every open question; it says which are the viewer's only by naming them.
+    return discussion.questionCounts.open === 1
+      ? t('people.discussion.status.needsYouOne', 'Needs you · 1 question')
+      : t('people.discussion.status.needsYouAnswers', 'Needs you · open questions')
+  }
+  const waiting = [pair.initiator, pair.invitee].filter(({ ownerAccountId }) =>
+    discussionAwaitsAnswerBy(discussion, ownerAccountId)
+  )
+  return waiting.length > 0
+    ? t('people.discussion.status.waitingForAnswer', 'Waiting for {{name}} to answer', {
+        name: ownerNames(waiting)
+      })
+    : t('people.discussion.status.openQuestions', 'Waiting for an answer')
 }
 
 function pausedText(input: StatusInput): string {
@@ -82,6 +130,9 @@ function pausedText(input: StatusInput): string {
   const next = nextSpeakerOf(discussion, pair)
   switch (discussion.pauseReason) {
     case 'budget':
+      if (discussion.revision >= 2) {
+        return t('people.discussion.status.outOfRounds', 'Paused · out of rounds')
+      }
       return t('people.discussion.status.pausedBudget', 'Paused after {{turns}} turns', {
         turns: discussion.turnCount
       })
@@ -108,6 +159,14 @@ function pausedText(input: StatusInput): string {
           })
     case 'approval':
       return approvalText(input)
+    case 'question':
+      return questionText(input)
+    case 'bot_offline':
+      return next
+        ? t('people.discussion.status.botOffline', 'Waiting for {{bot}} to come online', {
+            bot: next.name
+          })
+        : t('people.discussion.status.paused', 'Paused')
     case 'other':
     case null:
       return t('people.discussion.status.paused', 'Paused')
@@ -115,6 +174,16 @@ function pausedText(input: StatusInput): string {
 }
 
 function closedText({ discussion, pair, actor = null, t }: StatusInput): string {
+  if (discussion.closeReason === 'declined') {
+    return actor
+      ? t('people.discussion.status.declinedBy', 'Declined by {{name}}', { name: actor.name })
+      : t('people.discussion.status.declined', 'Declined')
+  }
+  if (discussion.closeReason === 'stopped') {
+    return actor
+      ? t('people.discussion.status.stoppedBy', 'Stopped by {{name}}', { name: actor.name })
+      : t('people.discussion.status.stopped', 'Stopped')
+  }
   switch (discussion.outcome) {
     case 'concluded': {
       const approved = [pair.initiator, pair.invitee].filter(({ ownerAccountId }) =>
@@ -131,6 +200,9 @@ function closedText({ discussion, pair, actor = null, t }: StatusInput): string 
         ? t('people.discussion.status.endedBy', 'Ended by {{name}}', { name: actor.name })
         : t('people.discussion.status.ended', 'Ended')
     case 'turn_limit':
+      if (discussion.revision >= 2) {
+        return t('people.discussion.status.noAgreement', 'Ended without agreement')
+      }
       return t('people.discussion.status.turnLimit', 'Ended at {{turns}} turns without agreement', {
         turns: discussion.maxTurns
       })
@@ -142,8 +214,36 @@ function closedText({ discussion, pair, actor = null, t }: StatusInput): string 
   }
 }
 
+/** Where an open discussion is: "Round 2 of 6". */
+export function discussionRoundText(discussion: DiscussionView, t: Translate): string {
+  return t('people.discussion.round', 'Round {{round}} of {{rounds}}', {
+    round: Math.min(discussion.currentRound, discussion.roundBudget),
+    rounds: discussion.roundBudget
+  })
+}
+
+function activeText({ discussion, pair, viewerAccountId, t }: StatusInput): string {
+  const writer = discussion.awaitingPersonAccountId
+  if (!writer) {
+    return t('people.discussion.status.live', 'Active')
+  }
+  if (writer === viewerAccountId) {
+    return t('people.discussion.status.yourTurn', 'Needs you · your turn')
+  }
+  const owner = [pair.initiator, pair.invitee].find(
+    ({ ownerAccountId }) => ownerAccountId === writer
+  )
+  return t('people.discussion.status.waitingForWriter', 'Waiting for {{name}} to write', {
+    name: owner?.ownerName ?? ''
+  })
+}
+
 export function discussionStatusText(input: StatusInput): string {
   const { delegation, discussion, pair, viewerAccountId, t } = input
+  if (discussion.revision >= 2 && discussion.phase !== 'closed') {
+    const state = discussion.phase === 'paused' ? pausedText(input) : activeText(input)
+    return `${state} · ${discussionRoundText(discussion, t)}`
+  }
   if (discussion.phase === 'paused') {
     return pausedText(input)
   }

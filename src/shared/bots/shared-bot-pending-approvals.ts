@@ -69,6 +69,8 @@ export type SharedBotPendingApproval = {
   requesterAccountId?: string
   requesterDisplayName?: string
   fromBotName?: string
+  /** Set when the request is to join a discussion another person's bot started. */
+  discussion?: { id: string; topic: string; role: 'initiator' | 'invitee' }
   /** For `discussion_disclosure`, the exact text that would go to the other person's Bot. */
   requestText?: string
   /** Why a `discussion_disclosure` is asked. */

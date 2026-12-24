@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DiscussionEventView } from '../../../../shared/conversations/discussion'
+import type { DiscussionEventView } from '../../../../shared/conversations/discussion-events'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import {
   ALICE,
@@ -60,7 +60,12 @@ const told = (steps: readonly ChainStep[]) => steps.map((step) => [step.kind, ac
 const approval = (...approved: string[]) => ({
   approval: {
     requiredAccountIds: [ALICE, BOB],
-    approved: approved.map((accountId) => ({ accountId, approvedAt: at(5) }))
+    approved: approved.map((accountId) => ({
+      accountId,
+      approvedAt: at(5),
+      method: 'manual' as const,
+      tier: null
+    }))
   }
 })
 

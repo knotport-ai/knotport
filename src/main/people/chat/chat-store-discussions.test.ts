@@ -144,7 +144,6 @@ describe('discussions in the local chat store', () => {
     ['nested in another key', 'person', { x: { discussion_id: 1 } }],
     ['nested, from a bot', 'bot', { x: { discussion_id: 'd1' } }],
     ['only a word in a list', 'person', { tags: ['discussion_id'] }],
-    ['a person’s own key', 'person', { discussion_id: 'd1' }],
     ['null', 'bot', { discussion_id: null }]
   ])('counts and previews a message whose discussion_id is %s', (_name, sender_kind, metadata) => {
     const store = openDiscussion(AVA)
@@ -166,6 +165,31 @@ describe('discussions in the local chat store', () => {
     const view = store.getConversationView(CONV_ID)
     expect(view?.unreadCount).toBe(2)
     expect(view?.lastMessage?.body).toBe('Do not miss this')
+    store.close()
+  })
+
+  it.each([
+    [
+      'a turn an owner wrote after taking over',
+      { discussion_id: 'd1', discussion_speaker: 'person' }
+    ],
+    ['a message the server keeps out of unread', { exclude_from_unread: true }]
+  ])('leaves %s out of the unread count and the preview', (_name, metadata) => {
+    const store = openDiscussion(AVA)
+    const before = store.getConversationView(CONV_ID)
+    store.applySyncBatch(
+      [
+        makeSyncEvent(9, 'message.created', {
+          message: { ...makeServerMessage(9, BEN, 'My turn'), sender_kind: 'person', metadata },
+          conversation: makeConversation({ latestSeq: 9 })
+        })
+      ],
+      'v2.cursor.9',
+      9
+    )
+    const view = store.getConversationView(CONV_ID)
+    expect(view?.unreadCount).toBe(before?.unreadCount)
+    expect(view?.lastMessage?.body).toBe(before?.lastMessage?.body)
     store.close()
   })
 

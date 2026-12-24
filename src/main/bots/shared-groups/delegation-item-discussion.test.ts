@@ -93,7 +93,7 @@ describe('the Bot Item of an open discussion', () => {
     expect(projector.markNeedsOwner).toHaveBeenLastCalledWith(
       expect.objectContaining({
         question: 'Approve what the bots agreed on?',
-        context: expect.stringContaining('from its card in the chat')
+        context: expect.stringContaining('from the discussion in the chat')
       })
     )
     // The report on the agreement raises the version; the owner is not asked again.
@@ -109,6 +109,31 @@ describe('the Bot Item of an open discussion', () => {
     )
     await sync(INVITEE, paused([OPENER], 3))
     expect(projector.markNeedsOwner).toHaveBeenCalledTimes(2)
+  })
+
+  it('needs the owner an open question waits for, and only them', async () => {
+    const { projector, sync } = setUp()
+    const paused = {
+      phase: 'paused',
+      pause_reason: 'question',
+      question_counts: { open: 1, answered: 0, open_for_account_ids: [INVITED] }
+    }
+    await sync(INVITEE, paused)
+    await sync(INVITEE, { ...paused, version: 2 })
+    expect(projector.markNeedsOwner).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ question: 'The bots need an answer from you' })
+    )
+    await sync(INITIATOR, paused)
+    expect(projector.markWaiting).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ waitNote: 'Waiting for Ann to answer' })
+    )
+  })
+
+  it('waits for a bot that is offline, which resumes by itself', async () => {
+    const { projector, sync } = setUp()
+    await sync(INITIATOR, { phase: 'paused', pause_reason: 'bot_offline' })
+    expect(projector.markNeedsOwner).not.toHaveBeenCalled()
+    expect(projector.markWaiting).toHaveBeenCalledTimes(1)
   })
 
   it('only waits when an admin, or a reason it does not know, paused it', async () => {

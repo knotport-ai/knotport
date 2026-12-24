@@ -1,4 +1,4 @@
-import { BotReplyDeliveryStatus } from './BotReplyDeliveryStatus'
+import { MessageFollowUps } from './MessageFollowUps'
 import { useMessageEdit } from './message-edit'
 import { messageSelectionFields } from '../forward-message/message-batch'
 import { memo } from 'react'
@@ -25,9 +25,8 @@ import {
 import { MessageQuoteHeader } from '../conversations/message-actions/ConversationQuotePreviewBar'
 import { MessageSelectCheckbox } from '../conversations/message-actions/ConversationSelectionBar'
 import {
-  MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS,
   MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
-  MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+  messageRowHighlightClass
 } from '../conversations/message-actions/message-highlight-style'
 import {
   MessageDiscussionLink,
@@ -209,9 +208,7 @@ function ContactChatMessageRowView({
           MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
           showHeader ? 'mt-4 first:mt-0' : CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS,
           selectionMode && 'cursor-pointer select-none',
-          highlighted && !selectionMode
-            ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-            : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+          messageRowHighlightClass(highlighted && !selectionMode)
         )}
       >
         {selectable ? <MessageSelectCheckbox selected={selected} /> : null}
@@ -293,7 +290,7 @@ function ContactChatMessageRowView({
               onOpenDiscussion={onOpenDiscussionThread}
             />
           ) : null}
-          {!selectionMode ? <BotReplyDeliveryStatus message={message} align="left" /> : null}
+          {!selectionMode ? <MessageFollowUps message={message} isOwn={false} /> : null}
         </div>
       </div>
     )
@@ -328,9 +325,7 @@ function ContactChatMessageRowView({
         MESSAGE_ROW_HIGHLIGHT_BASE_CLASS,
         selectionMode ? 'cursor-pointer justify-between gap-2.5 select-none' : 'flex-col items-end',
         showHeader ? 'mt-4 first:mt-0' : CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS,
-        highlighted && !selectionMode
-          ? MESSAGE_ROW_HIGHLIGHT_ACTIVE_CLASS
-          : MESSAGE_ROW_HIGHLIGHT_IDLE_CLASS
+        messageRowHighlightClass(highlighted && !selectionMode)
       )}
     >
       {selectable ? <MessageSelectCheckbox selected={selected} /> : null}
@@ -401,7 +396,7 @@ function ContactChatMessageRowView({
             onOpenDiscussion={onOpenDiscussionThread}
           />
         ) : null}
-        {!selectionMode ? <BotReplyDeliveryStatus message={message} /> : null}
+        {!selectionMode ? <MessageFollowUps message={message} isOwn /> : null}
         {isFailed && !selectionMode ? (
           <OutgoingFailedLine
             isGroup={isGroup}

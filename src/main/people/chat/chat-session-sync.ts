@@ -130,7 +130,8 @@ function dispatchDelegationSyncEvents(
       if (
         parsed.kind === 'delegation.created' ||
         parsed.kind === 'delegation.updated' ||
-        parsed.kind === 'discussion.updated'
+        parsed.kind === 'discussion.updated' ||
+        parsed.kind === 'discussion.signoff_policy.updated'
       ) {
         cb.onDelegationEvent(parsed)
       }

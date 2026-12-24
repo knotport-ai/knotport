@@ -1,6 +1,7 @@
 import { BotIdSchema } from '../../../shared/conversations/chat-view'
 import { afterEach, expect, it, vi } from 'vitest'
 import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
+import { BOT_AGENTS } from '../../../shared/bot-types'
 import { makeTestBot } from '../bot.test-fixture'
 import { AccountIdSchema } from '../../../shared/conversations/people'
 import { setActiveSink } from '../../observability/tracer'
@@ -50,29 +51,23 @@ afterEach(() => {
 it('announces that its bots understand discussions, without which the server refuses one', async () => {
   const { directory, registerBots } = setup()
   await directory.onSignedIn()
-  expect(registerBots.mock.calls[0]?.[1].bots[0]?.capabilities).toMatchObject({ bot_discussion: 1 })
+  expect(registerBots.mock.calls[0]?.[1].bots[0]?.capabilities).toMatchObject({ bot_discussion: 2 })
 })
 
-it('announces discussions for a bot on any agent in a regular build', async () => {
+it.each([
+  ['a regular build', () => undefined],
+  ['a build that hardens turns for other people', hardenForThisTest]
+])('announces discussions alike for a bot on every agent in %s', async (_name, setBuild) => {
+  setBuild()
   const { directory, registerBots } = setup({
-    listBots: () => [{ ...bot, id: 'dots', agent: 'openai-dots' }]
+    listBots: () => BOT_AGENTS.map((agent) => ({ ...bot, id: `bot-${agent}`, agent }))
   })
   await directory.onSignedIn()
-  expect(registerBots.mock.calls[0]![1].bots[0]!.capabilities).toMatchObject({ bot_discussion: 1 })
-})
-
-it('announces discussions only for a bot that can hold them without web access where tools are cut off', async () => {
-  hardenForThisTest()
-  const { directory, registerBots } = setup({
-    listBots: () => [
-      { ...bot, id: 'dots', agent: 'openai-dots' },
-      { ...bot, id: 'chained', agent: 'antigravity', fallbacks: [{ agent: 'codex' }] }
-    ]
-  })
-  await directory.onSignedIn()
-  const [dots, chained] = registerBots.mock.calls[0]![1].bots
-  expect(dots!.capabilities).toEqual({ web_search: true })
-  expect(chained!.capabilities).toMatchObject({ bot_discussion: 1 })
+  const { bots } = registerBots.mock.calls[0]![1]
+  expect(bots.map(({ agent_kind }) => agent_kind)).toEqual([...BOT_AGENTS])
+  for (const { capabilities } of bots) {
+    expect(capabilities).toEqual({ web_search: true, bot_discussion: 2 })
+  }
 })
 
 it('publishes the initial sync, without flicker on keepalive, and clears on sign-out', async () => {

@@ -6,6 +6,7 @@ import type { BotItemGroups } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem, BotItemStatus } from '../../../../shared/bots/bot-items'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
+  discussionAwaitsAnswerBy,
   discussionAwaitsApprovalBy,
   discussionWaitsOnBot,
   type DiscussionView
@@ -32,12 +33,15 @@ function discussionPanelBucket(
   discussion: DiscussionView,
   viewerAccountId: AccountId
 ): DelegationPanelBucket {
+  const ownsOne = viewerAccountId === fromAccountId || viewerAccountId === toAccountId
+  if (ownsOne && discussionAwaitsAnswerBy(discussion, viewerAccountId)) {
+    return 'needs_you'
+  }
   switch (discussion.phase) {
     case 'closed':
       return 'done'
     case 'paused': {
       if (discussion.pauseReason === 'approval') {
-        const ownsOne = viewerAccountId === fromAccountId || viewerAccountId === toAccountId
         return ownsOne && discussionAwaitsApprovalBy(discussion, viewerAccountId)
           ? 'needs_you'
           : 'waiting'
@@ -47,6 +51,13 @@ function discussionPanelBucket(
       return owner === viewerAccountId ? 'needs_you' : 'waiting'
     }
     case 'active':
+      if (discussion.awaitingPersonAccountId) {
+        return discussion.awaitingPersonAccountId === viewerAccountId ? 'needs_you' : 'waiting'
+      }
+      // From revision 2 the initiator's own bot opens, so nothing waits to be picked up.
+      if (discussion.revision >= 2) {
+        return 'working'
+      }
       return state === 'requested' && discussion.turnCount === 0 && !botWorking
         ? 'waiting'
         : 'working'
@@ -117,7 +128,9 @@ export function discussionSpeaksForItem(
     return (
       Boolean(discussion) &&
       (item.status !== 'needs_you' ||
-        (discussion?.phase === 'paused' && discussionAwaitsApprovalBy(discussion, viewerAccountId)))
+        (discussion?.phase === 'paused' &&
+          (discussionAwaitsApprovalBy(discussion, viewerAccountId) ||
+            discussionAwaitsAnswerBy(discussion, viewerAccountId))))
     )
   })
 }

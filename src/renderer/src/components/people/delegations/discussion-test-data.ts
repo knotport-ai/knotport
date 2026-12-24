@@ -41,6 +41,15 @@ export function discussionView(overrides: Partial<DiscussionView> = {}): Discuss
     outcomeMessageId: null,
     expiresAt: at(59),
     version: 1,
+    revision: 1,
+    currentRound: 1,
+    roundBudget: 3,
+    maxRounds: 10,
+    questionCounts: { open: 0, answered: 0, openForAccountIds: [] },
+    finalDraft: null,
+    takenOverAccountIds: [],
+    awaitingPersonAccountId: null,
+    closeReason: null,
     ...overrides
   }
 }

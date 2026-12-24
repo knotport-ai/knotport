@@ -10,8 +10,8 @@ import {
 import { publishClaimedBotReply } from '../shared-groups/shared-group-bot-reply-publication'
 import { acceptRunDelegation } from '../shared-groups/shared-group-bot-delegation-lifecycle'
 import { ensureConsent } from './discussion-consent'
-import { runConsultStep } from './discussion-consult-step'
 import { createEnvoy } from './discussion-envoy'
+import { isExchangeDiscussion, runDiscussionExchange } from './discussion-exchange'
 import { openLedger } from './discussion-turn-ledger'
 import { isPrivatelyInformed, namesCommitment } from './discussion-disclosure'
 import {
@@ -25,8 +25,6 @@ import type { DiscussionRun } from './discussion-ports'
 import { approveOutgoing, askOwnerQuestion } from './discussion-owner-decision'
 import {
   buildDiscussionTurnPrompt,
-  DISCUSSION_CONSULTS_PER_DISCUSSION,
-  DISCUSSION_CONSULTS_PER_TURN,
   DISCUSSION_HOST_NOTES,
   newGuidancePrompt,
   ownerAnswerPrompt
@@ -37,7 +35,7 @@ import {
   settleQuietDiscussionRun
 } from './discussion-settlement'
 
-/** Bounds one run whatever the envoy answers: its reply, 2 consults, 1 question, 2 rewrites, and a few
+/** Bounds one run whatever the envoy answers: its reply, 1 question, 2 rewrites, and a few
  *  retries. */
 const MAX_PROMPTS_PER_TURN = 12
 /** How often guidance that arrives mid-turn may send a written reply back; the next turn has it anyway. */
@@ -49,8 +47,7 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   if (policy.discussionId !== discussion.delegation_id) {
     throw new Error('Refused a discussion turn without a session of its own.')
   }
-  // Before anyone is asked anything: a build that cuts tools off refuses an agent that keeps its own web
-  // access, which could carry a private answer out past the owner's approval.
+  // Before anyone is asked anything, so an agent this computer can't run never starts one.
   const plan = sharedTurnModelPlan(
     run.bot,
     policy,
@@ -62,6 +59,10 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
   const transcript = await run.port.readTranscript(claimed)
   const ledger = await openLedger(run)
   if (!isActive()) {
+    return
+  }
+  if (isExchangeDiscussion(run)) {
+    await runDiscussionExchange(run, transcript, ledger)
     return
   }
   const consent = await ensureConsent(run, transcript, ledger)
@@ -91,13 +92,11 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
       steering: newGuidance(),
       transcript,
       policy,
-      specialists: run.port.specialists(claimed.bot_id),
       brief: consents.find(({ brief }) => brief)?.brief ?? null,
       ownerGuidance: consents.find(({ guidance }) => guidance)?.guidance ?? null
     })
   )
   let nextNote: string | undefined
-  let consults = 0
   let asked = false
   let reminded = false
   let refused = false
@@ -129,19 +128,8 @@ export async function runDiscussionTurn(run: DiscussionRun): Promise<void> {
       }
     }
     if (directive.kind === 'consult') {
-      const before = ledger.records.filter((record) => record.kind === 'consult').length
-      if (
-        consults >= DISCUSSION_CONSULTS_PER_TURN ||
-        before >= DISCUSSION_CONSULTS_PER_DISCUSSION
-      ) {
-        nextNote = DISCUSSION_HOST_NOTES.consultLimit
-        continue
-      }
-      consults += 1
-      nextNote = await runConsultStep(run, ledger, directive)
-      if (!isActive()) {
-        return
-      }
+      // Asking another of the owner's bots needs a turn with the owner's authority, which none has.
+      nextNote = DISCUSSION_HOST_NOTES.noConsult
       continue
     }
     if (directive.kind === 'ask_owner') {

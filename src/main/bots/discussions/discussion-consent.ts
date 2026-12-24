@@ -11,8 +11,12 @@ function shortTopic(topic: string): string {
   return line.length > QUESTION_TOPIC_MAX ? `${line.slice(0, QUESTION_TOPIC_MAX - 1)}…` : line
 }
 
+function isInitiatorOfExchange({ discussion }: DiscussionRun): boolean {
+  return (discussion.revision ?? 1) >= 2 && discussion.role === 'initiator'
+}
+
 /** The owner agrees to a discussion once: the invitee's owner before its first turn, the initiator's by
- *  opening it. Without that record on this computer, any turn asks. */
+ *  opening it. Without that record, only the invitee's owner is asked. */
 export async function ensureConsent(
   run: DiscussionRun,
   transcript: DiscussionTranscript,
@@ -20,6 +24,26 @@ export async function ensureConsent(
 ): Promise<'given' | 'declined' | 'aborted'> {
   if (ledger.records.some((record) => record.kind === 'consent')) {
     return 'given'
+  }
+  // The initiator's owner consented by starting it, which the server recorded: they are never asked.
+  if (run.discussion.initiator_consented === true || isInitiatorOfExchange(run)) {
+    await ledger.add({ kind: 'consent' })
+    return 'given'
+  }
+  // An owner who chose to be asked less for this pair already agreed to its discussions. Anything that
+  // can't be read asks.
+  if ((run.discussion.revision ?? 1) >= 2) {
+    const tier = await run.port
+      .signoffTier({
+        botId: run.claimed.bot_id,
+        peerAccountId: run.claimed.requester_account_id,
+        conversationId: run.claimed.conversation_id
+      })
+      .catch(() => null)
+    if (tier === 'ask_on_key_actions' || tier === 'full_access') {
+      await ledger.add({ kind: 'consent' })
+      return 'given'
+    }
   }
   const topic = shortTopic(run.discussion.topic ?? transcript.opening)
   const gate = await whileOwnerDecides(run.discussion.delegation_id, run.claimed.bot_id, () =>
@@ -35,7 +59,8 @@ export async function ensureConsent(
       signal: run.active.controller.signal,
       ensureRunItem: run.ensureRunItem,
       getItemUid: () => run.active.itemUid,
-      question: `Let your bot discuss "${topic}" with ${transcript.peerOwnerName}'s Bot?`
+      question: `Discussion from ${transcript.peerOwnerName}'s ${transcript.peerBotName}: ${topic}`,
+      discussion: { id: run.discussion.delegation_id, topic, role: 'invitee' }
     })
   )
   if (gate.outcome === 'aborted' || gate.outcome === 'declined') {

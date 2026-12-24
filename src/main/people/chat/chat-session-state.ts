@@ -132,7 +132,8 @@ export async function callChatApi<T>(
     const err: ChatError = chatErrorOf(
       error.statusCode,
       error.errorCode ?? null,
-      error.retryAfterSeconds
+      error.retryAfterSeconds,
+      error.discussionReason
     )
     return { ok: false, error: err }
   }
