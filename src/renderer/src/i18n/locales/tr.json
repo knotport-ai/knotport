@@ -32000,5 +32000,18 @@
     "sessions": "Oturumlar",
     "providersSummary": "{{enabled}} etkin · {{withData}} verili · {{sessions}}",
     "inferredPricing": "tahmini fiyatlandırma"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "{{name}} dosyasını kopyala",
+      "downloading": "İndiriliyor",
+      "gone": "Kullanılamıyor",
+      "notSent": "Gönderilmedi",
+      "preview": "{{name}} önizlemesi",
+      "retry": "Yeniden dene",
+      "retrySend": "{{name}} dosyasını yeniden gönder",
+      "save": "{{name}} dosyasını kaydet",
+      "uploading": "Yükleniyor"
+    }
   }
 }

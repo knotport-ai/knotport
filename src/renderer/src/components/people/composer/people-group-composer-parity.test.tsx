@@ -19,6 +19,8 @@ import { ContactChatComposer } from '../ContactChatHeader'
 import { ContactChatMessageRow } from '../ContactChatMessageRow'
 import type { ContactView } from '../people-view-model'
 import { PrivateModeComposer } from '../private-mode/PrivateModeComposer'
+import { useChatComposerFileIntake } from '../../conversations/files/use-chat-composer-file-intake'
+import { useDirectChatDocuments } from '../use-contact-chat-composer-handlers'
 import { useChatComposerImages } from './use-chat-composer-images'
 import { useRef, useState } from 'react'
 import { COMPOSER_EDITOR_MAX_HEIGHT } from '../../native-chat/composer/editor/NativeChatComposerCard'
@@ -222,6 +224,14 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
       const inputRef = useRef<NativeChatComposerInput>(null)
       const [hasDraftText, setHasDraftText] = useState(true)
       const composerImages = useChatComposerImages({ disabled: false })
+      const documents = useDirectChatDocuments(ME_ID, undefined, false)
+      const fileIntake = useChatComposerFileIntake({
+        disabled: false,
+        paneRootRef: useRef(null),
+        composerImages,
+        documents,
+        focusInput: () => {}
+      })
       return (
         <TooltipProvider>
           <ContactChatComposer
@@ -249,8 +259,8 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
             onDragOver={composerImages.handleDragOver}
             onDragLeave={composerImages.handleDragLeave}
             onDrop={composerImages.handleDrop}
-            onOpenImagePicker={composerImages.openImagePicker}
-            onFileInputChange={composerImages.handleFileInputChange}
+            onOpenFilePicker={composerImages.openFilePicker}
+            onFileInputChange={fileIntake.handleFileInputChange}
             onRemoveImage={composerImages.removeImage}
             onSubmit={() => {
               onSend(
@@ -369,7 +379,7 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
     })
 
     // Select 2 images via the multi-file input.
-    const fileInput = container.querySelector('[data-chat-image-input]') as HTMLInputElement
+    const fileInput = container.querySelector<HTMLInputElement>('[data-chat-file-input]')!
     expect(fileInput.multiple).toBe(true)
     fireEvent.change(fileInput, {
       target: { files: [makePngFile('shot-1.png'), makePngFile('shot-2.png')] }
@@ -444,7 +454,7 @@ describe('People DM, Private Mode, and Group chat composer parity', () => {
     }
 
     // Multi-image picker accepts multiple images, previews thumbnails, removes 1, and sends remaining.
-    const fileInput = container.querySelector('[data-chat-image-input]') as HTMLInputElement
+    const fileInput = container.querySelector<HTMLInputElement>('[data-chat-file-input]')!
     expect(fileInput.multiple).toBe(true)
     fireEvent.change(fileInput, {
       target: { files: [makePngFile('a.png'), makePngFile('b.png')] }

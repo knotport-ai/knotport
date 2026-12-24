@@ -14,6 +14,7 @@ export function PeerMessageText({
   message,
   shape,
   quoteHeader,
+  files,
   virtualized,
   renderBody
 }: {
@@ -21,12 +22,14 @@ export function PeerMessageText({
   /** Corner classes for the bubble's place in its author's run. */
   shape: string
   quoteHeader?: React.ReactNode
+  /** The message's files, drawn under its words. */
+  files?: React.ReactNode
   virtualized: boolean
   renderBody: (text: string) => React.ReactNode
 }): React.JSX.Element {
   if (message.senderKind !== 'bot') {
     return (
-      <ChatTextBubble side="peer" shape={shape}>
+      <ChatTextBubble side="peer" shape={shape} files={files}>
         {quoteHeader}
         <MessageTextWithMeta message={message} isOwn={false}>
           {renderBody(message.body)}
@@ -52,6 +55,7 @@ export function PeerMessageText({
           className={COMPACT_CHAT_MARKDOWN_CLASS}
         />
       </MessageTextWithMeta>
+      {files}
     </div>
   )
 }

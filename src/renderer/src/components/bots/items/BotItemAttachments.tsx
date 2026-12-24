@@ -1,6 +1,9 @@
 import { basename } from '@/lib/path'
 import type { BotItemCommentImage } from '../../../../../shared/bots/bot-items'
 import { isAgentInlineImagePath } from '../../../../../shared/native-chat/input/composer/agent-inline-image-types'
+import { FileAttachment } from '../../native-chat/files/FileAttachment'
+import { FileAttachmentList } from '../../native-chat/files/FileAttachmentList'
+import { BOT_ITEM_FILE_CLASS, BOT_ITEM_FILES_CLASS } from './bot-item-file-classes'
 import { BotItemCommentFiles } from './BotItemCommentFiles'
 import { BotItemCommentImages } from './BotItemCommentImages'
 
@@ -31,11 +34,22 @@ export function BotItemAttachments({
     <>
       <BotItemCommentImages images={gallery} localPreviews={localPreviews} />
       <BotItemCommentFiles paths={other} />
-      {localFileNames?.map((name, index) => (
-        <span key={index} className="block truncate text-2xs text-muted-foreground">
-          {name}
-        </span>
-      ))}
+      {localFileNames?.length ? (
+        <FileAttachmentList
+          layout="embedded"
+          fileCount={localFileNames.length}
+          className={BOT_ITEM_FILES_CLASS}
+        >
+          {localFileNames.map((name, index) => (
+            <FileAttachment
+              key={index}
+              layout="embedded"
+              name={name}
+              className={BOT_ITEM_FILE_CLASS}
+            />
+          ))}
+        </FileAttachmentList>
+      ) : null}
     </>
   )
 }

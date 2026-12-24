@@ -33150,13 +33150,22 @@
     "files": {
       "attach": "添加文件",
       "attachFailed": "无法添加文件。请重新发送。",
+      "copy": "复制 {{name}}",
       "downloadFailed": "无法打开此文件。",
+      "downloading": "正在下载",
+      "gone": "已失效",
+      "notSent": "未发送",
+      "preview": "预览 {{name}}",
       "remove": "移除 {{name}}",
       "result": "结果文件",
       "resultUnavailable": "附件不可用",
+      "retry": "重试",
+      "retrySend": "重新发送 {{name}}",
+      "save": "保存 {{name}}",
       "selectFailed": "无法选择文件。",
       "tooMany": "每条消息最多可添加 {{max}} 个文件。",
-      "unavailable": "此对话目前无法添加文件附件。"
+      "unavailable": "此对话目前无法添加文件附件。",
+      "uploading": "正在上传"
     },
     "shares": {
       "acceptAction": "接受",

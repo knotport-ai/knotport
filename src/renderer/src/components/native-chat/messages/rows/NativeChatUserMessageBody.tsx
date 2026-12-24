@@ -2,6 +2,7 @@
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { ForwardedMessageCard } from '@/components/forward-message/ForwardedMessageCard'
 import { parseForwardedMessage } from '@/components/forward-message/forwarded-message-model'
+import { CHAT_BUBBLE_FILES_INSET_CLASS } from '@/components/people/chat-bubble-shape'
 import { KpUiSubmissionSummary } from '../../kp-ui/KpUiSubmissionSummary'
 import { parseKpUiSubmission } from '../../../../../../shared/kp-ui/kp-ui-submission'
 import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
@@ -47,6 +48,8 @@ export function NativeChatUserMessageBody({
         <NativeChatTextAttachments
           content={drawnMarkdown ?? markdown}
           structured={structuredAttachments}
+          tone="bubble"
+          className={CHAT_BUBBLE_FILES_INSET_CLASS}
           runtimeContext={runtimeContext}
           renderText={(text) => (
             <NativeChatMarkdown

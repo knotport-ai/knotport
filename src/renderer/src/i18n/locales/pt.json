@@ -32500,5 +32500,18 @@
     "sessions": "Sessões",
     "providersSummary": "{{enabled}} ativados · {{withData}} com dados · {{sessions}}",
     "inferredPricing": "preços estimados"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "Copiar {{name}}",
+      "downloading": "Baixando",
+      "gone": "Indisponível",
+      "notSent": "Não enviado",
+      "preview": "Pré-visualizar {{name}}",
+      "retry": "Tentar novamente",
+      "retrySend": "Tentar enviar {{name}} novamente",
+      "save": "Salvar {{name}}",
+      "uploading": "Enviando"
+    }
   }
 }

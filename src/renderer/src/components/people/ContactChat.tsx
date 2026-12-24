@@ -378,8 +378,8 @@ export function ContactChat(props: ContactChatProps): React.JSX.Element {
                     onChange={handleEditorChange}
                     onKeyDownCapture={handleKeyDownCapture}
                     onPasteCapture={fileIntake.handlePasteCapture}
-                    onOpenImagePicker={composerImages.openImagePicker}
-                    onFileInputChange={composerImages.handleFileInputChange}
+                    onOpenFilePicker={composerImages.openFilePicker}
+                    onFileInputChange={fileIntake.handleFileInputChange}
                     onRemoveImage={composerImages.removeImage}
                     onSubmit={submitDraft}
                     onSendVoice={sendVoiceMessage}

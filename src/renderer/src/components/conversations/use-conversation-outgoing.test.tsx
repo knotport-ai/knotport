@@ -35,7 +35,7 @@ it('publishes the local row before uploading documents and reconciles it by clie
   )
   act(() => {
     void view.result.current.send('For review', undefined, undefined, {
-      names: ['review.pdf'],
+      documents: [{ name: 'review.pdf', sizeBytes: 2048 }],
       publish: () =>
         new Promise((resolve) => {
           publish = resolve
@@ -46,7 +46,7 @@ it('publishes the local row before uploading documents and reconciles it by clie
   expect(pending).toMatchObject({
     body: 'For review',
     state: 'sending',
-    localDocumentNames: ['review.pdf']
+    localDocuments: [{ name: 'review.pdf', sizeBytes: 2048 }]
   })
   expect(post).not.toHaveBeenCalled()
 
@@ -56,7 +56,7 @@ it('publishes the local row before uploading documents and reconciles it by clie
   const recorded: MessageView = {
     ...pending,
     metadata,
-    localDocumentNames: undefined,
+    localDocuments: undefined,
     state: 'sent'
   }
   // A subscription can deliver the host copy before the original IPC returns.

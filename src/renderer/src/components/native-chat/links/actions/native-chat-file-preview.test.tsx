@@ -7,7 +7,7 @@ import { makeStructuredChatTab, makeTabGroup } from '@/store/slices/tabs/tab-gro
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { BrowserFilePreviewPopup } from '@/components/browser-pane/file-popup/BrowserFilePreviewPopup'
 import { useBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
-import { ChatDocumentAttachmentButton } from '@/components/conversations/files/ChatDocumentAttachments'
+import { SharedFileAttachment } from '@/components/conversations/files/ChatDocumentAttachments'
 import { BotItemAttachments } from '@/components/bots/items/BotItemAttachments'
 import { activateFileExplorerNode } from '@/components/right-sidebar/file-explorer/mutations/useFileExplorerHandlers'
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
@@ -232,7 +232,12 @@ describe('Desktop chat file preview', () => {
     })
     render(
       <>
-        <ChatDocumentAttachmentButton spaceId={revision.spaceId} document={sharedDocument} />
+        <SharedFileAttachment
+          layout="standalone"
+          tone="peer"
+          spaceId={revision.spaceId}
+          document={sharedDocument}
+        />
         <BrowserFilePreviewPopup />
       </>
     )

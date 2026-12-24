@@ -133,6 +133,9 @@ export type GroupBotMemberView = {
 
 export type GroupMemberView = GroupPersonMemberView | GroupBotMemberView
 
+/** A document this computer is still sending, drawn from what was picked. */
+export type LocalChatDocument = { name: string; sizeBytes?: number }
+
 export type EditMessageArgs = {
   conversationId: ConversationId
   messageId: ServerMessageId
@@ -156,8 +159,8 @@ export type MessageView = {
   bodyFormat?: 'plain' | 'e2e-v1' | null
   mentions?: MessageMentionView[]
   metadata?: Record<string, unknown>
-  /** Renderer-only names until document upload publishes their canonical IDs. */
-  localDocumentNames?: readonly string[]
+  /** Renderer-only files until document upload publishes their canonical IDs. */
+  localDocuments?: readonly LocalChatDocument[]
   createdAt: string
   state: MessageDeliveryState
   failureReason: MessageFailureReason | null

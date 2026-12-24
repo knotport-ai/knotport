@@ -31569,5 +31569,18 @@
     "sessions": "Sitzungen",
     "providersSummary": "{{enabled}} aktiviert · {{withData}} mit Daten · {{sessions}}",
     "inferredPricing": "geschätzte Preise"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "{{name}} kopieren",
+      "downloading": "Wird heruntergeladen",
+      "gone": "Nicht verfügbar",
+      "notSent": "Nicht gesendet",
+      "preview": "Vorschau von {{name}}",
+      "retry": "Erneut versuchen",
+      "retrySend": "{{name}} erneut senden",
+      "save": "{{name}} speichern",
+      "uploading": "Wird hochgeladen"
+    }
   }
 }

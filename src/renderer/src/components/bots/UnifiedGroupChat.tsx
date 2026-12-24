@@ -359,8 +359,8 @@ export function UnifiedGroupChatView({
                   onCaretChange={setCaret}
                   onKeyDown={handleComposerKeyDown}
                   onPasteCapture={fileIntake.handlePasteCapture}
-                  onOpenImagePicker={composerImages.openImagePicker}
-                  onFileInputChange={composerImages.handleFileInputChange}
+                  onOpenFilePicker={composerImages.openFilePicker}
+                  onFileInputChange={fileIntake.handleFileInputChange}
                   onRemoveImage={composerImages.removeImage}
                   onInsertAtMention={insertAtMention}
                   onSendVoice={sendVoiceMessage}

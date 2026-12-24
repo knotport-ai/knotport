@@ -12,6 +12,12 @@ export const CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS = '-mt-0.5'
 /** Human text keeps a comfortable measure in wide windows; the wrapper caps it at 88%. */
 export const CHAT_BUBBLE_MEASURE_CLASS = 'max-w-[min(100%,34em)] text-pretty'
 
+/** With files under the words it may run wider, so three short names share a line. */
+export const CHAT_FILES_BUBBLE_MEASURE_CLASS = 'max-w-[min(100%,560px)] text-pretty'
+
+/** Files reach further into the bubble's padding than its words do. */
+export const CHAT_BUBBLE_FILES_INSET_CLASS = '-mx-1.5 mt-2 max-w-[calc(100%+12px)]'
+
 export function chatBubbleShapeClass(
   side: ChatBubbleSide,
   { startsGroup, continuesGroup }: { startsGroup: boolean; continuesGroup: boolean }

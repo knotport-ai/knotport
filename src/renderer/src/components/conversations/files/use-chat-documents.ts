@@ -287,7 +287,7 @@ export function prepareChatDocuments(
     return undefined
   }
   return {
-    names: snapshot.map(({ selection }) => selection.name),
+    documents: snapshot.map(({ selection: { name, sizeBytes } }) => ({ name, sizeBytes })),
     publish: async () => {
       const published = await documents.publish(snapshot)
       return published === null ? null : appendChatDocuments(metadata, published)

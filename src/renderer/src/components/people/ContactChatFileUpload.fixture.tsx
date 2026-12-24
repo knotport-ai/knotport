@@ -1,6 +1,6 @@
 // Visual verification fixtures for People DM (CHAO) drag-and-drop overlay and staged file chips
 // (Light & Dark 2x snapshots).
-import { ArrowUp, AtSign, FileText, Mic, Plus } from 'lucide-react'
+import { ArrowUp, AtSign, Mic, Plus } from 'lucide-react'
 import { Fragment } from 'react'
 import { Button } from '@/components/ui/button'
 import { defineFixture } from '../../component-fixtures/component-fixture'
@@ -23,6 +23,7 @@ import {
 } from '../native-chat/composer/editor/NativeChatComposerCard'
 import { ChatPaneFileDropOverlay } from '../conversations/files/ChatPaneFileDropOverlay'
 import { StagedFileChip } from '../conversations/files/ChatDocumentAttachments'
+import { StagedFileList } from '../native-chat/files/FileAttachmentList'
 import { ChatImageAttachmentStrip } from './composer/ChatImageAttachmentStrip'
 import { chatCalendarDayKey, ChatDateDivider } from './chat-date-divider'
 import { ContactChatMessageRow } from './ContactChatMessageRow'
@@ -82,8 +83,8 @@ const STAGED_IMAGES: readonly ChatImageAttachment[] = [
 ]
 
 const STAGED_DOCS = [
-  { id: 'doc-1', name: 'Knotport-E2EE-Blind-Relay-Architecture.md' },
-  { id: 'doc-2', name: 'Q4-Security-Review.pdf' }
+  { id: 'doc-1', name: 'Knotport-E2EE-Blind-Relay-Architecture.md', sizeBytes: 42_000 },
+  { id: 'doc-2', name: 'Q4-Security-Review.pdf', sizeBytes: 2_516_582 }
 ] as const
 
 const noop = (): void => {}
@@ -130,16 +131,17 @@ function PeopleDmFileUploadScene({
             {showStagedFiles ? (
               <>
                 <ChatImageAttachmentStrip attachments={STAGED_IMAGES} onRemove={noop} />
-                <ul className="mb-1.5 flex flex-wrap items-center gap-1.5 pt-0.5 pr-1 pl-0.5">
+                <StagedFileList fileCount={STAGED_DOCS.length}>
                   {STAGED_DOCS.map((doc) => (
                     <StagedFileChip
                       key={doc.id}
                       name={doc.name}
+                      sizeBytes={doc.sizeBytes}
                       removeLabel={`Remove ${doc.name}`}
                       onRemove={noop}
                     />
                   ))}
-                </ul>
+                </StagedFileList>
               </>
             ) : null}
             <div
@@ -157,17 +159,9 @@ function PeopleDmFileUploadScene({
                   type="button"
                   variant="composer-icon"
                   size="composer-icon"
-                  aria-label="Attach image"
-                >
-                  <Plus className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="composer-icon"
-                  size="composer-icon"
                   aria-label="Attach file"
                 >
-                  <FileText className="size-3.5" />
+                  <Plus className="size-3.5" />
                 </Button>
                 <Button
                   type="button"

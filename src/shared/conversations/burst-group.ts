@@ -31,7 +31,7 @@ export type BurstMessage = {
   body: string
   mentions?: readonly { kind: string; botId?: string }[]
   metadata?: Record<string, unknown>
-  localDocumentNames?: readonly string[]
+  localDocuments?: readonly unknown[]
   createdAt: string
   state?: string
   replyToMessageId?: string | null
@@ -120,7 +120,7 @@ export function burstIneligibleReason(
   if (message.state === 'failed') {
     return 'failed-send'
   }
-  if (hasMessageAttachments(message.metadata) || message.localDocumentNames?.length) {
+  if (hasMessageAttachments(message.metadata) || message.localDocuments?.length) {
     return 'attachment'
   }
   const body = message.body.trim()

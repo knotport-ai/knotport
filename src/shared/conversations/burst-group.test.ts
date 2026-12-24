@@ -78,7 +78,7 @@ describe('projectBurstGroups', () => {
     ['forwarded', { metadata: { forwarded: { from: 'x' } } }],
     ['attachment', { metadata: { attachments: [{ kind: 'image' }] } }],
     ['attachment', { metadata: { attachments: [{ kind: 'voice' }] }, body: '' }],
-    ['attachment', { localDocumentNames: ['a.pdf'] }],
+    ['attachment', { localDocuments: [{ name: 'a.pdf' }] }],
     ['discussion', { metadata: { discussion_thread_id: 'd1' } }],
     ['several-bots', { mentions: [...bot('a').mentions, ...bot('b').mentions] }]
   ])('never joins a message that is %s', (reason, overrides) => {

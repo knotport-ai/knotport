@@ -1,4 +1,4 @@
-// Unified file paste (Cmd+V menu & DOM paste) and full-pane drag-and-drop controller for
+// Unified file picking, paste (Cmd+V menu & DOM paste) and full-pane drag-and-drop controller for
 // People DM and Unified Group composers. Routes images to inline thumbnails and all other files
 // (.md, .pdf, .zip, .csv, .txt, code, etc.) to collaboration staged document chips.
 import { useCallback, useState, type RefObject } from 'react'
@@ -143,6 +143,19 @@ export function useChatComposerFileIntake({
     [stageEntries]
   )
 
+  /** The composer's `+`: images become thumbnails and every other file a staged document. */
+  const handleFileInputChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      // The list empties with the input, which must reset so the same file can be picked again.
+      const picked = Array.from(event.currentTarget.files ?? [])
+      event.currentTarget.value = ''
+      if (picked.length > 0) {
+        void stageFiles(picked)
+      }
+    },
+    [stageFiles]
+  )
+
   const handlePasteCapture = useChatClipboardFilePaste({
     disabled,
     paneRootRef,
@@ -161,6 +174,7 @@ export function useChatComposerFileIntake({
   const notice = intakeNotice ?? documents.notice ?? composerImages.notice
 
   return {
+    handleFileInputChange,
     handlePasteCapture,
     isDragActive: paneDrop.isDragActive,
     paneDropProps: paneDrop.paneDropProps,

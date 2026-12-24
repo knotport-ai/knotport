@@ -1,4 +1,4 @@
-// Shared multi-image attachment state & intake handlers (picker, paste, drag-drop) for People DM & Group composers.
+// Shared multi-image attachment state & intake handlers (paste, drag-drop) and the composer's file picker for People DM & Group composers.
 import { useCallback, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ChatImageAttachment } from '../../../../../shared/conversations/chat-attachments'
@@ -46,22 +46,11 @@ export function useChatComposerImages({ disabled = false }: { disabled?: boolean
     [disabled, t]
   )
 
-  const openImagePicker = useCallback(() => {
+  const openFilePicker = useCallback(() => {
     if (!disabled) {
       fileInputRef.current?.click()
     }
   }, [disabled])
-
-  const handleFileInputChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const picked = extractImageFilesFromList(event.currentTarget.files)
-      event.currentTarget.value = ''
-      if (picked.length > 0) {
-        void addImageFiles(picked)
-      }
-    },
-    [addImageFiles]
-  )
 
   const handlePasteCapture = useCallback(
     (event: React.ClipboardEvent) => {
@@ -134,8 +123,7 @@ export function useChatComposerImages({ disabled = false }: { disabled?: boolean
     notice,
     isDraggingImages,
     addImageFiles,
-    openImagePicker,
-    handleFileInputChange,
+    openFilePicker,
     handlePasteCapture,
     handleDragOver,
     handleDragLeave,

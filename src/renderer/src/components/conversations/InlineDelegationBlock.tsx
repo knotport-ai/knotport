@@ -20,7 +20,7 @@ import {
 } from '../../../../shared/conversations/chat-document-attachments'
 import {
   AddChatDocumentButton,
-  ChatDocumentAttachmentButton,
+  SharedFileAttachment,
   StagedChatDocuments
 } from './files/ChatDocumentAttachments'
 import { useChatDocuments } from './files/use-chat-documents'
@@ -338,8 +338,10 @@ export function InlineDelegationBlock({
                 {delegation.resultAttachmentIds.map((id) => {
                   const document = delegationFileAttachment(id)
                   return document ? (
-                    <ChatDocumentAttachmentButton
+                    <SharedFileAttachment
                       key={id}
+                      layout="embedded"
+                      tone="canvas"
                       spaceId={delegation.conversationId}
                       useStoredFilename
                       document={{

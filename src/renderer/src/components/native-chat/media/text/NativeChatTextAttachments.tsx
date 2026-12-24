@@ -2,7 +2,17 @@ import { isBrowserPreviewDocument } from '@/components/browser-pane/file-popup/b
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { createContext, useContext, useState, useMemo, type ReactNode } from 'react'
-import { NativeChatFileCard } from '../../files/NativeChatFileCard'
+import { Copy, Eye } from '@/components/icons/motion-line-icons'
+import {
+  chatCopyFileAttribute,
+  copyChatAttachmentFromMenu
+} from '@/lib/clipboard/attachments/chat-attachment-copy'
+import {
+  FileAttachment,
+  type FileAttachmentAction,
+  type FileAttachmentTone
+} from '../../files/FileAttachment'
+import { FileAttachmentList } from '../../files/FileAttachmentList'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import {
   nativeChatAttachmentPaths,
@@ -18,6 +28,7 @@ import {
 import type { NativeChatFileOpener } from '../../links/actions/use-native-chat-file-link-click'
 import { NativeChatAttachmentPreview } from '../files/NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
+import { nativeChatProseWithoutAttachments } from './native-chat-attachment-prose'
 import { nativeChatLocalCopyFile } from './native-chat-local-copy-file'
 import { handleChatAttachmentClick, isChatAttachmentHtmlPage } from './native-chat-attachment-click'
 
@@ -118,9 +129,13 @@ function StructuredAttachmentScope({ children }: { children: ReactNode }) {
 
 function AttachmentButton({
   path,
+  layout,
+  tone,
   runtimeContext
 }: {
   path: string
+  layout: 'standalone' | 'embedded'
+  tone: FileAttachmentTone
   runtimeContext?: RuntimeFileOperationArgs | null
 }) {
   const t = useTranslate()
@@ -161,19 +176,40 @@ function AttachmentButton({
     openBrowserPreview || (openPreview && !isHtmlPage)
       ? t('components.native-chat.attachment.preview', 'Preview attachment')
       : t('auto.components.terminal.pane.TerminalLinkActionPopover.openFile', 'Open file')
+  const copyFile = nativeChatLocalCopyFile(path, runtimeContext)
+  const actions: FileAttachmentAction[] = []
+  if (layout === 'standalone') {
+    const preview = openBrowserPreview ?? (isHtmlPage ? null : openPreview)
+    if (preview) {
+      actions.push({
+        name: t('collaboration.files.preview', 'Preview {{name}}', { name }),
+        icon: Eye,
+        run: () => (visible ? preview() : undefined)
+      })
+    }
+    if (copyFile && chatCopyFileAttribute(copyFile)) {
+      actions.push({
+        name: t('collaboration.files.copy', 'Copy {{name}}', { name }),
+        icon: Copy,
+        run: () => void copyChatAttachmentFromMenu(copyFile, 'file')
+      })
+    }
+  }
   return (
     <>
-      <NativeChatFileCard
-        variant="card"
-        path={path}
+      <FileAttachment
+        layout={layout}
+        tone={tone}
         name={name}
-        copyFile={nativeChatLocalCopyFile(path, runtimeContext)}
-        action={
+        iconName={path}
+        copyFile={copyFile}
+        actions={actions}
+        open={
           canOpen
             ? {
                 label: actionLabel,
                 // The full name alongside what a click does.
-                tooltip: `${actionLabel}: ${name}`,
+                title: `${actionLabel}: ${name}`,
                 onOpen: (event) => {
                   if (!visible) {
                     return
@@ -202,31 +238,67 @@ function AttachmentButton({
   )
 }
 
-export function NativeChatTextAttachments({
-  content,
-  structured,
+/** The files a message names, one under another where they are the whole message, otherwise in lines. */
+export function NativeChatAttachmentFiles({
+  paths,
+  layout,
+  tone,
   runtimeContext,
-  renderText
+  className
 }: {
-  content: string
-  structured: boolean
+  paths: readonly string[]
+  layout: 'standalone' | 'embedded'
+  tone: FileAttachmentTone
   runtimeContext?: RuntimeFileOperationArgs | null
-  renderText: (text: string) => ReactNode
-}) {
-  const paths = useMemo(
-    () => (structured ? nativeChatAttachmentPaths(content) : []),
-    [content, structured]
-  )
+  className?: string
+}): React.JSX.Element | null {
+  if (paths.length === 0) {
+    return null
+  }
   return (
-    <>
-      {renderText(content)}
+    <FileAttachmentList layout={layout} fileCount={paths.length} className={className}>
       {paths.map((path) => (
         <AttachmentButton
           key={JSON.stringify([path, runtimeContext])}
           path={path}
+          layout={layout}
+          tone={tone}
           runtimeContext={runtimeContext}
         />
       ))}
+    </FileAttachmentList>
+  )
+}
+
+export function NativeChatTextAttachments({
+  content,
+  structured,
+  tone = 'canvas',
+  runtimeContext,
+  className = 'mt-2',
+  renderText
+}: {
+  content: string
+  structured: boolean
+  tone?: FileAttachmentTone
+  runtimeContext?: RuntimeFileOperationArgs | null
+  className?: string
+  renderText: (text: string) => ReactNode
+}) {
+  const { paths, words } = useMemo(() => {
+    const found = structured ? nativeChatAttachmentPaths(content) : []
+    return { paths: found, words: nativeChatProseWithoutAttachments(content, found) }
+  }, [content, structured])
+  return (
+    <>
+      {renderText(words)}
+      <NativeChatAttachmentFiles
+        paths={paths}
+        layout="embedded"
+        tone={tone}
+        runtimeContext={runtimeContext}
+        className={className}
+      />
     </>
   )
 }

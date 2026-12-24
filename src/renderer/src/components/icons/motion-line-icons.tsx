@@ -12,10 +12,20 @@ import KubaiCalendarClock from 'kubai-icons-react/line/icons/calendar-clock'
 import KubaiChartBar from 'kubai-icons-react/line/icons/chart-bar'
 import KubaiCircleArrowUp from 'kubai-icons-react/line/icons/circle-arrow-up'
 import KubaiColumns2 from 'kubai-icons-react/line/icons/columns-2'
+import KubaiCopy from 'kubai-icons-react/line/icons/copy'
 import KubaiCrosshair from 'kubai-icons-react/line/icons/crosshair'
+import KubaiDownload from 'kubai-icons-react/line/icons/download'
+import KubaiEye from 'kubai-icons-react/line/icons/eye'
+import KubaiFile from 'kubai-icons-react/line/icons/file'
+import KubaiFileArchive from 'kubai-icons-react/line/icons/file-archive'
+import KubaiFileCode from 'kubai-icons-react/line/icons/file-code'
 import KubaiFileDiff from 'kubai-icons-react/line/icons/file-diff'
+import KubaiFileImage from 'kubai-icons-react/line/icons/file-image'
+import KubaiFileMusic from 'kubai-icons-react/line/icons/file-music'
 import KubaiFilePlus from 'kubai-icons-react/line/icons/file-plus'
+import KubaiFileSpreadsheet from 'kubai-icons-react/line/icons/file-spreadsheet'
 import KubaiFileText from 'kubai-icons-react/line/icons/file-text'
+import KubaiFileVideo from 'kubai-icons-react/line/icons/file-video'
 import KubaiFiles from 'kubai-icons-react/line/icons/files'
 import KubaiFilter from 'kubai-icons-react/line/icons/filter'
 import KubaiFlask from 'kubai-icons-react/line/icons/flask'
@@ -40,6 +50,7 @@ import KubaiPanelsTopLeft from 'kubai-icons-react/line/icons/panels-top-left'
 import KubaiPictureInPicture from 'kubai-icons-react/line/icons/picture-in-picture'
 import KubaiPlay from 'kubai-icons-react/line/icons/play'
 import KubaiPlug from 'kubai-icons-react/line/icons/plug'
+import KubaiRotateCw from 'kubai-icons-react/line/icons/rotate-cw'
 import KubaiSave from 'kubai-icons-react/line/icons/save'
 import KubaiSearch from 'kubai-icons-react/line/icons/search'
 import KubaiServer from 'kubai-icons-react/line/icons/server'
@@ -98,7 +109,18 @@ export const CalendarClock = lineIcon(KubaiCalendarClock)
 export const ChartBar = lineIcon(KubaiChartBar)
 export const CircleArrowUp = lineIcon(KubaiCircleArrowUp)
 export const Columns2 = lineIcon(KubaiColumns2)
+export const Copy = lineIcon(KubaiCopy)
 export const Crosshair = lineIcon(KubaiCrosshair)
+export const Download = lineIcon(KubaiDownload)
+export const Eye = lineIcon(KubaiEye)
+// The marks of a sent file stay still: the pointer crosses them on the way to every file.
+export const File = lineIcon(KubaiFile, 'none')
+export const FileArchive = lineIcon(KubaiFileArchive, 'none')
+export const FileCode = lineIcon(KubaiFileCode, 'none')
+export const FileImage = lineIcon(KubaiFileImage, 'none')
+export const FileMusic = lineIcon(KubaiFileMusic, 'none')
+export const FileSpreadsheet = lineIcon(KubaiFileSpreadsheet, 'none')
+export const FileVideo = lineIcon(KubaiFileVideo, 'none')
 export const FileDiff = lineIcon(KubaiFileDiff)
 export const FilePlus = lineIcon(KubaiFilePlus)
 export const FileText = lineIcon(KubaiFileText)
@@ -127,6 +149,7 @@ export const PanelsTopLeft = lineIcon(KubaiPanelsTopLeft)
 export const PictureInPicture = lineIcon(KubaiPictureInPicture)
 export const Play = lineIcon(KubaiPlay)
 export const Plug = lineIcon(KubaiPlug)
+export const RotateCw = lineIcon(KubaiRotateCw)
 export const Save = lineIcon(KubaiSave)
 export const Search = lineIcon(KubaiSearch)
 export const Server = lineIcon(KubaiServer)

@@ -584,6 +584,47 @@ describe('Unified Group Chat file paste & full-pane drag-and-drop', () => {
   })
 })
 
+describe("the People and Group composer's `+`", () => {
+  const direct = <ContactChat chatKey="contact:chao:pick" accountId={ME_ID} person={CHAO} />
+  const group = (
+    <UnifiedGroupChatView
+      group={GROUP}
+      accountId={ME_ID}
+      messages={[]}
+      localBots={[]}
+      onSend={vi.fn(async () => true)}
+      onRetry={vi.fn()}
+      onDiscard={vi.fn()}
+      onManageMembers={vi.fn()}
+    />
+  )
+  it.each([
+    ['People', direct],
+    ['Group', group]
+  ])('is the only attach button in %s and takes files and images alike', async (_name, chat) => {
+    stubDesktopApi({})
+    const { container } = render(<TooltipProvider>{chat}</TooltipProvider>)
+    const input = container.querySelector<HTMLInputElement>('[data-chat-file-input]')!
+    const opened = vi.spyOn(input, 'click')
+    fireEvent.click(screen.getByRole('button', { name: 'Attach file' }))
+    expect(opened).toHaveBeenCalledOnce()
+    expect(input.accept).toBe('')
+    expect(input.multiple).toBe(true)
+
+    fireEvent.change(input, {
+      target: {
+        files: [makeDocFile('design.pdf', '%PDF-1.4', 'application/pdf'), makePngFile('shot.png')]
+      }
+    })
+    await waitFor(() => {
+      expect(container.querySelector('[data-staged-chat-document="design.pdf"]')).not.toBeNull()
+      expect(container.querySelectorAll('[data-chat-composer-attachment]')).toHaveLength(1)
+    })
+    // The document service answering must not bring a second attach button back.
+    expect(screen.getAllByRole('button', { name: 'Attach file' })).toHaveLength(1)
+  })
+})
+
 describe('Private Mode file paste & full-pane drag-and-drop', () => {
   it('stages pasted Finder .md file and dropped .zip file as chips and sends them encrypted on submit', async () => {
     stubDesktopApi({
