@@ -47,6 +47,10 @@ beforeEach(() => {
     return nextFrame
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+  // Nothing lays out here, so letters are measured where they are drawn.
+  vi.stubGlobal('ResizeObserver', undefined)
+  // Between frames the paced clock sleeps on a timer.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   Object.defineProperty(document, 'adoptedStyleSheets', {
     value: [],
     writable: true,
@@ -55,6 +59,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   document.body.replaceChildren()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -63,6 +68,7 @@ afterEach(() => {
 function runFrames(count: number): void {
   for (let index = 0; index < count; index++) {
     clock += 1000 / 60
+    vi.advanceTimersByTime(1000 / 60)
     const due = [...frames.values()]
     frames.clear()
     due.forEach((step) => step(clock))

@@ -1963,6 +1963,15 @@ body[data-modal-overlay-open]
   scrollbar-color: auto;
 }
 
+:where(
+  .worktree-sidebar-scrollbar > *,
+  .bot-sidebar-scrollbar > *,
+  .account-list-scrollbar > *,
+  .resource-list-scrollbar > *
+) {
+  scrollbar-color: auto;
+}
+
 /* People, Groups and Bots: the first and last row keep a margin, and a row scrolled part way out fades at the edge
    rather than losing its rounded corners to a straight cut. The scrollbar's lane stays solid. */
 @property --sidebar-list-fade-top {

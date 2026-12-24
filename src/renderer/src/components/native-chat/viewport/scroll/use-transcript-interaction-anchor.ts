@@ -69,6 +69,16 @@ export function useTranscriptInteractionAnchor(
     let offset = scroller.scrollTop
     const contentHeight = () => scroller.scrollHeight - room
     let content = contentHeight()
+    // Kept by the observer below, so a scroll compares numbers instead of laying out the rows it just brought in.
+    let measured = { height, content }
+    const measure = () => {
+      measured = { height: scroller.clientHeight, content: contentHeight() }
+    }
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    sizes?.observe(scroller)
+    if (scroller.firstElementChild) {
+      sizes?.observe(scroller.firstElementChild)
+    }
     const stop = () => {
       window.clearTimeout(timeout)
       mutations.disconnect()
@@ -253,9 +263,15 @@ export function useTranscriptInteractionAnchor(
         if (read && height !== scroller.clientHeight) {
           restore()
         }
-        if (!read && height === scroller.clientHeight) {
-          observe()
-          trim()
+        if (!read) {
+          if (!sizes) {
+            measure()
+          }
+          if (height === measured.height) {
+            offset = scroller.scrollTop
+            content = measured.content
+            trim()
+          }
         }
       },
       options
@@ -263,6 +279,7 @@ export function useTranscriptInteractionAnchor(
     active.current = { restore, release, endRoom: () => room }
     return () => {
       dockChanges.disconnect()
+      sizes?.disconnect()
       controller.abort()
       release()
       active.current = null

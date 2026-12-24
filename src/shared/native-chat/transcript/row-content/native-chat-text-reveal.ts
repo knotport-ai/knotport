@@ -342,13 +342,18 @@ export function playNativeChatTextRevealOnClock(
   frames: NativeChatTextRevealFrames,
   pacing: NativeChatRevealPacing = NATIVE_CHAT_TEXT_REVEAL_DELAY_MS
 ): () => void {
+  let stopped = false
   const tick = (): void => {
     const next = advanceNativeChatText(current(), frames.now(), pacing)
     step(next)
-    if (next.shown < next.source.length) {
+    // A step can bring in new text, whose render replaces this reveal with one of its own.
+    if (!stopped && next.shown < next.source.length) {
       frame = frames.request(tick)
     }
   }
   let frame = frames.request(tick)
-  return () => frames.cancel(frame)
+  return () => {
+    stopped = true
+    frames.cancel(frame)
+  }
 }

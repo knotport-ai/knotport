@@ -34,6 +34,7 @@ export function useScrollFollow(options: ScrollFollowOptions) {
   const shown = useRef(false)
   const reported = useRef(true)
   const frame = useRef<number | null>(null)
+  const settling = useRef<number | null>(null)
   const pendingInput = useRef(false)
   const clearInput = useRef<() => void>(() => {})
   const binding = useRef<{
@@ -89,6 +90,27 @@ export function useScrollFollow(options: ScrollFollowOptions) {
         frame.current = null
         align()
       })
+    }
+  }, [align])
+
+  // A second look once the next frame is laid out and drawn. In the frame itself, before its layout, every read here
+  // would lay the page out an extra time; a real change of size is aligned by the observer before it paints anyway.
+  const settle = useCallback(() => {
+    if (settling.current === null) {
+      const channel = new MessageChannel()
+      settling.current = requestAnimationFrame(() => channel.port2.postMessage(null))
+      channel.port1.addEventListener(
+        'message',
+        () => {
+          channel.port1.close()
+          if (settling.current !== null) {
+            settling.current = null
+            align()
+          }
+        },
+        { once: true }
+      )
+      channel.port1.start()
     }
   }, [align])
 
@@ -173,7 +195,7 @@ export function useScrollFollow(options: ScrollFollowOptions) {
                 committed.current.onLayout?.()
                 // ResizeObserver runs before paint. Align now and reconcile any virtual row measurements.
                 align()
-                schedule()
+                settle()
               })
         observer?.observe(viewport)
         if (content && content !== viewport) {
@@ -207,6 +229,10 @@ export function useScrollFollow(options: ScrollFollowOptions) {
       if (frame.current !== null) {
         cancelAnimationFrame(frame.current)
         frame.current = null
+      }
+      if (settling.current !== null) {
+        cancelAnimationFrame(settling.current)
+        settling.current = null
       }
     },
     []

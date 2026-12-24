@@ -263,7 +263,7 @@ export function NativeChatMessageList({
     // The rail outlines the conversation's prompts; a subagent's view has none.
     slots: subagentId === null ? slots : NO_SLOTS,
     turnRows,
-    virtualItems: transcriptWindow.virtualItems,
+    readVirtualItems: transcriptWindow.readVirtualItems,
     outline: railOutline
   })
   // Reserve the rail's gutter before its prompts are known: the deferred outline read would otherwise narrow the column after first paint.

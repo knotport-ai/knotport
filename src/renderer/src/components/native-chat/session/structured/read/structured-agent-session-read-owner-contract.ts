@@ -39,6 +39,8 @@ export type StructuredAgentSessionReadOwner = {
   resync?: () => void
   dispose: () => void
   getSnapshot: () => StructuredAgentSessionReadSnapshot
+  /** What subscribers render: the snapshot, whose streaming words may trail the rows that draw them. */
+  getReaderSnapshot: () => StructuredAgentSessionReadSnapshot
   loadOlder: StructuredAgentSessionLoadOlder
   retainHistory: () => () => void
   trimHistory: () => void

@@ -32,11 +32,17 @@ export function softEdgeColor(level: number): string {
     : `color-mix(in oklab, ${color} ${opacity.toFixed(1)}%, transparent)`
 }
 
-/** Generated from the numbers above, so the letters' looks have one source. */
+/** On text while it plays. */
+export const PLAYING_ATTRIBUTE = 'data-native-chat-text-playing'
+
+/** Generated from the numbers above, so the letters' looks have one source. An element takes a style for every
+ *  highlight that could color it, so the rules reach only text that is playing: applied everywhere, one hover in a long
+ *  chat resolved forty-nine styles for each element it touched. */
 export function streamingTextHighlightCss(): string {
-  const levels = Array.from(
-    { length: SOFT_EDGE_LEVELS },
-    (_, level) => `::highlight(${softEdgeHighlightName(level)}) { color: ${softEdgeColor(level)}; }`
+  const rule = (name: string, color: string): string =>
+    `[${PLAYING_ATTRIBUTE}]::highlight(${name}), [${PLAYING_ATTRIBUTE}] ::highlight(${name}) { color: ${color}; }`
+  const levels = Array.from({ length: SOFT_EDGE_LEVELS }, (_, level) =>
+    rule(softEdgeHighlightName(level), softEdgeColor(level))
   )
-  return [...levels, `::highlight(${DECODE_HIGHLIGHT}) { color: transparent; }`].join('\n')
+  return [...levels, rule(DECODE_HIGHLIGHT, 'transparent')].join('\n')
 }

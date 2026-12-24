@@ -75,6 +75,7 @@ function completionFixture(isBot: boolean) {
       const noSubscription = () => () => {}
       const owner: StructuredAgentSessionReadOwner = {
         getSnapshot: () => snapshot,
+        getReaderSnapshot: () => snapshot,
         subscribe: (listener) => {
           listeners.add(listener)
           return () => listeners.delete(listener)

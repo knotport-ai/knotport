@@ -55,14 +55,14 @@ export function useNativeChatMessageRail({
   scrollRef,
   slots,
   turnRows,
-  virtualItems,
+  readVirtualItems,
   outline = null
 }: {
   scrollRef: React.RefObject<HTMLDivElement | null>
   slots: readonly NativeChatTranscriptSlot[]
   /** The rows the slots were built from, for the previewed turn's reply. */
   turnRows: NativeChatRailTurnRows
-  virtualItems: NativeChatTranscriptWindow['virtualItems']
+  readVirtualItems: NativeChatTranscriptWindow['readVirtualItems']
   /** User messages older than the loaded window; null when none are known. */
   outline?: readonly NativeChatRailOutlineEntry[] | null
 }): NativeChatMessageRailState {
@@ -88,8 +88,6 @@ export function useNativeChatMessageRail({
   )
 
   // Read fresh per-frame arrays through refs so scroll listeners and idle timers stay subscribed.
-  const virtualItemsRef = useRef(virtualItems)
-  virtualItemsRef.current = virtualItems
   const slotsRef = useRef(slots)
   slotsRef.current = slots
   // Keep a clicked tick lit at its settled row offset; clamped jumps cannot place the row at the fold.
@@ -104,7 +102,7 @@ export function useNativeChatMessageRail({
     if (clicked !== null) {
       const top = element.scrollTop
       const slotIndex = previousItemsRef.current.find((item) => item.id === clicked.id)?.slotIndex
-      const row = virtualItemsRef.current.find((item) => item.index === slotIndex)
+      const row = readVirtualItems().find((item) => item.index === slotIndex)
       if (row && row.end > top && row.start < top + element.clientHeight) {
         if (clicked.offset == null) {
           clicked.offset = row.start - top
@@ -119,14 +117,14 @@ export function useNativeChatMessageRail({
       findActiveNativeChatRailItem({
         slots: slotsRef.current,
         ticks: previousItemsRef.current,
-        virtualItems: virtualItemsRef.current,
+        virtualItems: readVirtualItems(),
         scrollTop: element.scrollTop,
         clientHeight: element.clientHeight,
         scrollHeight: element.scrollHeight,
         previousActiveId: previous
       })
     )
-  }, [scrollRef])
+  }, [readVirtualItems, scrollRef])
 
   const idleTimerRef = useRef<number | null>(null)
   const scheduleRead = useCallback(() => {

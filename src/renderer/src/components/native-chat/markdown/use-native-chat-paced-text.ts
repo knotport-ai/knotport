@@ -16,6 +16,7 @@ import {
   documentRowStreams
 } from '../session/structured/read/document-viewer-visibility'
 import {
+  arriveNativeChatText,
   nativeChatTextAppended,
   playNativeChatSaveReveal,
   nativeChatSaveReceived,
@@ -38,6 +39,7 @@ import {
   wordShownAt,
   type ShownSample
 } from './native-chat-word-fade-window'
+import type { LiveReplyText } from './use-live-reply-text'
 import { streamingTextFrameLoop } from '../streaming-text/streaming-text-frame-loop'
 import {
   createNativeChatRevealScheduler,
@@ -89,7 +91,9 @@ export function useNativeChatPacedText(
   root: React.RefObject<HTMLElement | null>,
   /** The row's saved journal revision: a save bumps it, live text keeps it. */
   rowRevision?: number,
-  effect: NativeChatStreamingTextEffect = DEFAULT_NATIVE_CHAT_STREAMING_TEXT
+  effect: NativeChatStreamingTextEffect = DEFAULT_NATIVE_CHAT_STREAMING_TEXT,
+  /** Where the row takes its own text: what has arrived since, for the reveal's next step to draw. */
+  live?: Pick<LiveReplyText, 'arrived' | 'reach' | 'setRevealing'>
 ): NativeChatPacedText {
   // Only a row whose saves follow its growth can fall back to them.
   const savedRevision = useContext(NativeChatSaveFallbackContext) ? rowRevision : undefined
@@ -247,6 +251,10 @@ export function useNativeChatPacedText(
   useLayoutEffect(() => {
     onScreen.current = shown
   }, [shown])
+  const { arrived, reach, setRevealing } = live ?? {}
+  useLayoutEffect(() => {
+    setRevealing?.(behind && !drawsWhole)
+  }, [behind, drawsWhole, setRevealing])
   useEffect(() => {
     if (!behind) {
       if (!streaming) {
@@ -269,7 +277,14 @@ export function useNativeChatPacedText(
       )
     }
     return playNativeChatTextRevealOnClock(
-      () => pace.current,
+      () => {
+        // Words that came since the last step join it, so an arrival costs no render of its own.
+        const arrival = arrived?.(pace.current.source)
+        if (arrival) {
+          pace.current = arriveNativeChatText(pace.current, arrival.text, arrival.at)
+        }
+        return pace.current
+      },
       (next) => {
         pace.current = next
         reveals?.drawn.set(rowKey, next)
@@ -278,7 +293,10 @@ export function useNativeChatPacedText(
         }
         // Rendered here, so a step's cost is its own render and never the work queued before it.
         const startedAt = performance.now()
-        flushSync(() => setShown(next.shown))
+        flushSync(() => {
+          reach?.(next.source)
+          setShown(next.shown)
+        })
         frames.stepCost?.(performance.now() - startedAt)
         if (savedRevision !== undefined && frames.redrawsWhole?.() && !pace.current.drawsWhole) {
           // From here it shows each save as main does, finishing the reveal of the one it has.
@@ -316,7 +334,9 @@ export function useNativeChatPacedText(
     pacing,
     drawsWhole,
     savedRevision,
-    pacesSaves
+    pacesSaves,
+    arrived,
+    reach
   ])
   const revealing = !reducedMotion && ((streaming && grew) || behind)
   const lingering = useWordFadeLinger(revealing, root)

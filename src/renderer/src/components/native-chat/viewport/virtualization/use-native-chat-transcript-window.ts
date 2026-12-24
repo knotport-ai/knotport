@@ -22,12 +22,14 @@ import { useNativeChatRetiredMeasurements } from './use-native-chat-retired-meas
 import {
   measureNativeChatRowElement,
   mermaidDiagramCountChanged,
+  noteDrawnRowSizes,
   syncVirtualizerKeptRowSizesOnSwap,
   useNativeChatKeptRowSizesEffects,
   useNativeChatKeptRowSizesState
 } from './use-native-chat-kept-row-sizes'
 import { useNativeChatFallbackAnchor } from './use-native-chat-fallback-anchor'
 import { nextKeyedTranscriptState } from '../keyed-transcript-state'
+import { readDrawnWindow, renderOnlyDrawnChanges } from './native-chat-drawn-window'
 
 /** Overscan by row because chat rows vary widely in height and rendering cost. */
 export const NATIVE_CHAT_WINDOW_OVERSCAN = 6
@@ -185,13 +187,18 @@ export function useNativeChatTranscriptWindow({
     isVisible,
     transcriptKey
   })
-  useNativeChatFallbackAnchor({
+  const noteDrawnRows = useNativeChatFallbackAnchor({
     itemKeys,
     scrollRef,
     virtualizer,
     isVisible,
     isAlignPending,
     endAlign
+  })
+
+  renderOnlyDrawnChanges(virtualizer, readDrawnWindow(virtualizer), () => {
+    noteDrawnRows()
+    noteDrawnRowSizes(virtualizer)
   })
 
   // Compensate rows above the reader, excluding visible/first jump-target measurements, unseen scroll writes and backward-reader scrolling (except a diagram swapping with its source); preserve landed jumps.
@@ -315,8 +322,11 @@ export function useNativeChatTranscriptWindow({
     restoreScrollOffset
   })
 
+  const readVirtualItems = useCallback(() => virtualizer.getVirtualItems(), [virtualizer])
+
   return {
     virtualItems,
+    readVirtualItems,
     totalSize: virtualizer.getTotalSize(),
     scrollMargin,
     sizerRef,

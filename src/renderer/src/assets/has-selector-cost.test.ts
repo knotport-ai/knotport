@@ -73,3 +73,16 @@ const NAMED = [
   '[data-settings-group-heading]',
   '+ [data-composer-footer]'
 ]
+
+// A hovered element restyles whatever its rules could reach. `group-hover:[&>*]` reaches everything inside every
+// hovered element in the app, so crossing a long reply restyled thousands of elements.
+it('names what a hover rule reaches inside', () => {
+  const wide = files.flatMap(({ path, text }) =>
+    [
+      ...text.matchAll(
+        /(?:group|peer)-(?:hover|\[:hover\])(?:\/[\w-]+)?:(?:\*{1,2}:|\[&[^'"\s]*?[>_]\*)[^'"\s]*/g
+      )
+    ].map(([rule]) => `${path}: ${rule}`)
+  )
+  expect(wide).toEqual([])
+})
