@@ -70,7 +70,18 @@ import KubaiUserRound from 'kubai-icons-react/line/icons/user-round'
 import KubaiUsers from 'kubai-icons-react/line/icons/users'
 import KubaiWorkflow from 'kubai-icons-react/line/icons/workflow'
 import KubaiWrench from 'kubai-icons-react/line/icons/wrench'
+import { setFrameClock } from 'kubai-icons/runtime'
+import { nextPacedFrame, pacedFrames } from '@/lib/window-activity/paced-frames'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+
+const STEPS_PER_SECOND = 60
+
+// Every icon in motion steps in the same frame. Each used to run a loop of its own at the display's full rate, and
+// crossing a row of buttons leaves several of them running.
+setFrameClock({
+  request: (step) => pacedFrames.request(step, nextPacedFrame(performance.now(), STEPS_PER_SECOND)),
+  cancel: (id) => pacedFrames.cancel(id)
+})
 
 /** Menu rows thin their icons with CSS on the <svg>, which can't reach Kubai's paths; pass this inside a menu item. */
 export const MENU_ICON_STROKE_WIDTH = 1.5

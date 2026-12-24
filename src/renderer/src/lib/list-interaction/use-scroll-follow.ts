@@ -26,6 +26,23 @@ type ScrollFollowOptions = {
   alignOnCommit?: boolean
 }
 
+/** Reports a new size of the viewport, its content or the content's frame. Returns the way to stop. */
+function watchSizes(viewport: HTMLElement, content: Element | null, changed: () => void) {
+  if (typeof ResizeObserver === 'undefined') {
+    return () => {}
+  }
+  const observer = new ResizeObserver(changed)
+  observer.observe(viewport)
+  if (content && content !== viewport) {
+    observer.observe(content, { box: 'border-box' })
+    const frame = content.parentElement
+    if (frame && frame !== viewport) {
+      observer.observe(frame, { box: 'border-box' })
+    }
+  }
+  return () => observer.disconnect()
+}
+
 export function useScrollFollow(options: ScrollFollowOptions) {
   const localFollow = useRef(options.initiallyFollowing ?? true)
   const followingRef = options.followingRef ?? localFollow
@@ -188,29 +205,18 @@ export function useScrollFollow(options: ScrollFollowOptions) {
               (event) => committed.current.isProgrammaticScroll?.(event, viewport) ?? false
             )
         clearInput.current = input?.clear ?? (() => {})
-        const observer =
-          typeof ResizeObserver === 'undefined'
-            ? null
-            : new ResizeObserver(() => {
-                committed.current.onLayout?.()
-                // ResizeObserver runs before paint. Align now and reconcile any virtual row measurements.
-                align()
-                settle()
-              })
-        observer?.observe(viewport)
-        if (content && content !== viewport) {
-          observer?.observe(content, { box: 'border-box' })
-          const frame = content.parentElement
-          if (frame && frame !== viewport) {
-            observer?.observe(frame, { box: 'border-box' })
-          }
-        }
+        const stopWatching = watchSizes(viewport, content, () => {
+          committed.current.onLayout?.()
+          // ResizeObserver runs before paint. Align now and reconcile any virtual row measurements.
+          align()
+          settle()
+        })
         binding.current = {
           viewport,
           content,
           disconnect: () => {
             input?.disconnect()
-            observer?.disconnect()
+            stopWatching()
           }
         }
       } else {

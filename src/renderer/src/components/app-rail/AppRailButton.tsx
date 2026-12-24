@@ -61,8 +61,9 @@ export function AppRailButton({
       aria-label={label}
       aria-current={activePage ? 'page' : undefined}
       aria-pressed={pressed}
+      // Only the fill fades: a fading text color restyles every shape of both icon drawings on each frame.
       className={cn(
-        'group/rail-item relative flex size-10 shrink-0 items-center justify-center rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar',
+        'group/rail-item relative flex size-10 shrink-0 items-center justify-center rounded-xl outline-none transition-[background-color] focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar',
         active
           ? activePage
             ? 'text-theme-accent-ink'

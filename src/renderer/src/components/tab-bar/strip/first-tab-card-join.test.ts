@@ -9,8 +9,11 @@ afterEach(() => {
 })
 
 function card(strips: string): HTMLElement {
-  document.body.innerHTML = `<div data-workspace-shell-content>${strips}</div>`
-  return document.body.firstElementChild as HTMLElement
+  const host = document.createElement('div')
+  host.setAttribute('data-workspace-shell-content', '')
+  host.innerHTML = strips
+  document.body.replaceChildren(host)
+  return host
 }
 
 function strip(first: 'active' | 'plain', flush = true): string {

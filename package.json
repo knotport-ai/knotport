@@ -369,6 +369,7 @@
     "husky": "^9.1.7",
     "i18next-cli": "1.74.2",
     "katex": "0.18.10",
+    "kubai-icons": "0.28.2",
     "kubai-icons-react": "0.28.2",
     "lint-staged": "^16.4.0",
     "lowlight": "^3.3.0",

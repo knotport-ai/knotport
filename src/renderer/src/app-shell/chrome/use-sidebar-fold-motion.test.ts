@@ -42,7 +42,9 @@ beforeEach(() => {
   play.mockReturnValue(fold)
   reducedMotion = false
   vi.spyOn(window, 'matchMedia').mockImplementation(
-    () => ({ matches: reducedMotion }) as MediaQueryList
+    () =>
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fold reads only `matches`.
+      ({ matches: reducedMotion }) as MediaQueryList
   )
   useAppStore.setState({ activeView: 'terminal', sidebarOpen: true })
 })

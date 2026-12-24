@@ -252,7 +252,8 @@ export class SidebarPagesController {
     const { carousel, pages } = this.parts
     const timing = transition ? `${transition} ${delay}ms` : ''
     carousel.style.transition = timing && `transform ${timing}`
-    carousel.style.transform = `translate3d(${(-position * 100) / pages.length}%, 0, 0)`
+    // Flat at rest: a 3D transform keeps the three pages in a layer, and the whole card beside it in more over that one.
+    carousel.style.transform = `translateX(${(-position * 100) / pages.length}%)`
     pages.forEach((page, index) => {
       page.style.transition = timing && `opacity ${timing}`
       page.style.opacity = String(1 - Math.min(PAGE_DIM, Math.abs(position - index) * PAGE_DIM))
@@ -304,7 +305,7 @@ export class SidebarPagesController {
     const right = this.capsule.right.at(now)
     // Stretched, the capsule thins a little; gathered, it swells.
     const thin = clamp(((right - left) / geometry.capsule - 1) * 3.2, -0.8, 2.6)
-    parts.capsule.style.transform = `translate3d(${left.toFixed(2)}px, 0, 0)`
+    parts.capsule.style.transform = `translateX(${left.toFixed(2)}px)`
     parts.capsule.style.width = `${(right - left).toFixed(2)}px`
     parts.capsule.style.top = `${(3 + thin).toFixed(2)}px`
     parts.capsule.style.bottom = `${(3 + thin).toFixed(2)}px`

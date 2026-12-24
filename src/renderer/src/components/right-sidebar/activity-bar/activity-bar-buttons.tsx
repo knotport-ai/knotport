@@ -234,8 +234,9 @@ export function ActivityBarButton({
         buttonProps?.onKeyDown?.(event)
         openKeyboardContextMenu(event)
       }}
+      // Only the fill fades, as on the rail: a fading text color restyles every shape of the icon on each frame.
       className={cn(
-        'relative flex items-center justify-center transition-colors',
+        'relative flex items-center justify-center transition-[background-color]',
         RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME,
         isPill
           ? cn(

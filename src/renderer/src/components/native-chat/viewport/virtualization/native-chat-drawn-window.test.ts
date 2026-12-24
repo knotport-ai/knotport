@@ -5,15 +5,16 @@ import { readDrawnWindow, renderOnlyDrawnChanges } from './native-chat-drawn-win
 type Row = { index: number; start: number; end: number }
 
 function fakeVirtualizer(rows: Row[], total: number) {
-  const render = vi.fn()
+  const render = vi.fn<(instance: unknown, sync: boolean) => void>()
   const virtualizer = {
     rows,
     total,
-    options: { scrollMargin: 0, onChange: render as (instance: unknown, sync: boolean) => void },
+    options: { scrollMargin: 0, onChange: render },
     getVirtualItems: () => virtualizer.rows,
     getTotalSize: () => virtualizer.total
   }
   const held = vi.fn()
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the code under test reads only the members defined above.
   const typed = virtualizer as unknown as Virtualizer<HTMLDivElement, Element>
   renderOnlyDrawnChanges(typed, readDrawnWindow(typed), held)
   return {

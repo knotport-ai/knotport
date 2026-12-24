@@ -38,7 +38,9 @@ async function startLoop(iterations = Infinity) {
     pause: vi.fn(),
     effect: { getTiming: () => ({ iterations }) }
   })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the loop uses only the members defined above.
   target.getAnimations = () => [animation as unknown as Animation]
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only the target and the animation name.
   handlePacedLoopStart({ target, animationName: 'sway' } as unknown as React.AnimationEvent)
   return { target, animation }
 }

@@ -20,6 +20,7 @@ afterEach(() => {
 })
 
 function reply(text: string): AgentJournalRenderItem {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: following a reply reads only its id and its body.
   return {
     itemId: 'reply',
     body: { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text }] }
@@ -30,6 +31,7 @@ function snapshot(
   items: readonly AgentJournalRenderItem[],
   state: Record<string, unknown> = {}
 ): StructuredAgentSessionReadSnapshot {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the reader reads only the members defined here.
   return {
     state: { items, cursor: Symbol('cursor'), activity: null, ...state },
     loadingOlder: false,

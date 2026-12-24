@@ -85,7 +85,7 @@ export class FavoritesHighlight {
   private paint(now: number): void {
     const left = this.edges.left.at(now)
     const { style } = this.element
-    style.transform = `translate3d(${left.toFixed(2)}px, ${this.top.at(now).toFixed(2)}px, 0)`
+    style.transform = `translate(${left.toFixed(2)}px, ${this.top.at(now).toFixed(2)}px)`
     style.width = `${Math.max(0, this.edges.right.at(now) - left).toFixed(2)}px`
     style.opacity = this.opacity.at(now).toFixed(3)
   }
