@@ -252,6 +252,8 @@ function makeCollaborationMock() {
   }))
   return {
     capabilities,
+    // The chats now read capabilities for `/doc`, which also follows their changes.
+    onChanged: vi.fn(() => () => {}),
     spaces: { ensureDirect, ensureGroup },
     files: {
       select: vi.fn(),

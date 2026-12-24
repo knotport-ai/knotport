@@ -30,7 +30,7 @@ import {
   useUnifiedGroupFind
 } from '../people/use-conversation-transcript-bridge'
 import { SharedBotApprovalStack } from '../people/SharedBotApprovalCard'
-import { openBotSession } from './bot-session-open'
+import { useOpenBotThread } from './use-open-bot-thread'
 import { PrivateCopilotHeaderToggle } from '../conversations/private-copilot/PrivateCopilotHeaderToggle'
 import { PrivateCopilotTray } from '../conversations/private-copilot/PrivateCopilotTray'
 import { usePrivateCopilotConversation } from '../conversations/private-copilot/private-copilot-client-store'
@@ -147,15 +147,7 @@ export function UnifiedGroupChatView({
   })
   const privateCopilot = usePrivateCopilotConversation(accountId, group.id, privateCopilotOverride)
   const copilotTray = usePrivateCopilotTrayState(privateCopilot, privateCopilotInitialOpen)
-  const openDelegatedThread = useCallback(
-    (botId: string, sessionId: string) => {
-      const bot = localBots.find((entry) => entry.id === botId)
-      if (bot) {
-        openBotSession(bot, sessionId)
-      }
-    },
-    [localBots]
-  )
+  const openDelegatedThread = useOpenBotThread(localBots)
   const {
     draft,
     setCaret,
@@ -178,7 +170,8 @@ export function UnifiedGroupChatView({
     submitDraft,
     sendVoiceMessage,
     handleComposerKeyDown,
-    insertPrivateDraftReply
+    insertPrivateDraftReply,
+    slashPopover
   } = useUnifiedGroupDraft({
     initialDraft,
     onDraftChange,
@@ -189,6 +182,8 @@ export function UnifiedGroupChatView({
     isClosed,
     activeThread,
     interactions,
+    messages: visibleMessages,
+    onManageMembers,
     onDiscard,
     onSend: (...args) => {
       bridge.followLatest()
@@ -352,6 +347,7 @@ export function UnifiedGroupChatView({
                       <SharedBotApprovalStack conversationId={group.id} bots={localBots} />
                     </>
                   }
+                  slashPopover={slashPopover}
                   onClearQuote={interactions.clearQuote}
                   onHoverMentionIndex={setMentionIndex}
                   onPickMention={pickMention}

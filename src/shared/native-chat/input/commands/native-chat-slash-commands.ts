@@ -273,7 +273,14 @@ export function classifyNativeChatSend(
   if (pickerSkillOriginToken && firstToken === pickerSkillOriginToken) {
     return 'chat'
   }
-  if (commands.some((command) => firstToken === `/${command.name}`)) {
+  // A folded name (`/btw`, `/new`) lives on as its row's alias and still runs as that command.
+  if (
+    commands.some(
+      (command) =>
+        firstToken === `/${command.name}` ||
+        command.aliases?.some((alias) => firstToken === `/${alias}`) === true
+    )
+  ) {
     return 'command'
   }
   if (firstToken.startsWith('/')) {

@@ -93,6 +93,7 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
           memoryDir: '',
           filesDir: ''
         }),
+      summarizeConversation: () => Promise.resolve({ ok: false, error: 'failed' }),
       privateCopilotSnapshot: () => Promise.resolve({ status: 'off' }),
       onPrivateCopilotChanged: () => noopUnsubscribe,
       privateCopilotSetConfig: desktopOnly,

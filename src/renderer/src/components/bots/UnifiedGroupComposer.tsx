@@ -56,6 +56,7 @@ export function UnifiedGroupComposer({
   imageNotice,
   isDraggingImages,
   aboveComposer,
+  slashPopover,
   onClearQuote,
   onHoverMentionIndex,
   onPickMention,
@@ -91,6 +92,8 @@ export function UnifiedGroupComposer({
   imageNotice: string | null
   isDraggingImages: boolean
   aboveComposer?: React.ReactNode
+  /** The `/` palette and what its commands open: the private summary and the task form. */
+  slashPopover?: React.ReactNode
   onClearQuote: () => void
   onHoverMentionIndex: (index: number) => void
   onPickMention: (candidate: UnifiedGroupMentionCandidate) => void
@@ -146,17 +149,22 @@ export function UnifiedGroupComposer({
           contextRow={false}
           voiceActive={isVoiceRailActive && !edit?.target}
           popover={
-            mentionOpen && !edit?.target ? (
-              <UnifiedGroupMentionPicker
-                status={mentionStatus}
-                candidates={mentionCandidates}
-                activeIndex={activeMentionIndex}
-                localBots={localBots}
-                groupBots={group.botMembers.filter((b) => b.membershipState === 'active')}
-                onHoverIndex={onHoverMentionIndex}
-                onPick={onPickMention}
-              />
-            ) : null
+            edit?.target ? null : (
+              <>
+                {mentionOpen ? (
+                  <UnifiedGroupMentionPicker
+                    status={mentionStatus}
+                    candidates={mentionCandidates}
+                    activeIndex={activeMentionIndex}
+                    localBots={localBots}
+                    groupBots={group.botMembers.filter((b) => b.membershipState === 'active')}
+                    onHoverIndex={onHoverMentionIndex}
+                    onPick={onPickMention}
+                  />
+                ) : null}
+                {slashPopover}
+              </>
+            )
           }
           onDragOver={edit?.target ? undefined : onDragOver}
           onDragLeave={edit?.target ? undefined : onDragLeave}

@@ -20443,7 +20443,20 @@
         "sessionAttachmentsStarting": "{{agent}} 聊天仍在打开中，请等待其打开后再重新附加文件",
         "moreControls": "更多聊天控件",
         "exitPlanMode": "退出计划模式",
-        "addToQueue": "添加到队列"
+        "addToQueue": "添加到队列",
+        "palette": {
+          "alsoAlias": "也可用 /{{alias}}",
+          "close": "关闭",
+          "groupChat": "聊天",
+          "groupDiscussBetween": "讨论双方",
+          "groupMode": "模式",
+          "groupMore": "更多",
+          "groupThisChat": "本聊天",
+          "groupThisGroup": "本群组",
+          "groupTools": "账户与工具",
+          "navigate": "移动",
+          "select": "选择"
+        }
       },
       "tool": {
         "result": "结果",
@@ -31943,7 +31956,53 @@
         "keepPrivate": "保密"
       },
       "showBurst": "展开 {{count}} 条消息",
-      "foldBurst": "收起 {{count}} 条消息"
+      "foldBurst": "收起 {{count}} 条消息",
+      "slash": {
+        "argQuestion": "问题",
+        "argTask": "任务",
+        "argTitle": "标题",
+        "argTopic": "主题",
+        "askDescription": "向本聊天中的 Bot 提问",
+        "delegateDescription": "把可跟踪的任务交给 Bot",
+        "discussDescription": "让两个 Bot 讨论一下",
+        "discussFailed": "无法开始讨论",
+        "discussStarted": "讨论已开始",
+        "docDescription": "新建或打开文档",
+        "docFailed": "无法打开文档",
+        "inviteDescription": "添加成员或 Bot",
+        "noteAddBot": "添加 Bot 后即可使用这些命令",
+        "noteNeedsTitle": "输入标题，然后按 Enter",
+        "noteNeedsTopic": "输入主题，然后按 Enter",
+        "noteNoMatch": "没有与“{{query}}”匹配的命令",
+        "noteSendsAsMessage": "按 Enter 会作为消息发送",
+        "pairOwners": "你的和 {{owner}} 的",
+        "privateDescription": "切换到私密模式",
+        "reasonCannotInvite": "你不能在这里添加成员",
+        "reasonClosed": "此聊天现在无法发送消息",
+        "reasonDocsChecking": "正在确认文档是否可用…",
+        "reasonDocsOff": "这里尚未开启文档",
+        "reasonNeedsBot": "请先在此聊天中添加 Bot",
+        "reasonNeedsLocalBot": "请先在这台电脑上设置 Bot",
+        "reasonNeedsOwnBot": "请先把你的 Bot 加到这里",
+        "reasonNeedsPeerBot": "这里需要其他人的 Bot",
+        "reasonNeedsSecondBot": "这里需要第二个 Bot",
+        "reasonPrivateMode": "私密模式下不可用",
+        "summarizeDescription": "回顾内容和未决事项",
+        "summary": {
+          "close": "关闭总结",
+          "copied": "已复制总结",
+          "copy": "复制",
+          "empty": "还没有可以总结的内容。",
+          "failed": "无法总结此聊天，请重试。",
+          "loading": "正在总结最近的消息…",
+          "noBot": "请先在这台电脑上设置 Bot，才能总结聊天。",
+          "onlyYou": "仅你可见",
+          "post": "发到聊天",
+          "title": "总结",
+          "titleBy": "{{bot}} 的总结"
+        },
+        "summaryYou": "你"
+      }
     },
     "error": {
       "off": "请先登录 Knotport。",

@@ -81,6 +81,7 @@ export function useContactChatComposerHandlers({
   followLatest,
   setHasDraftText,
   botMentions,
+  slash,
   composerImages,
   documents,
   enrichSendMetadata,
@@ -103,6 +104,11 @@ export function useContactChatComposerHandlers({
     }
     handleMentionKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => boolean
   }
+  /** The `/` palette: it follows the draft and takes its keys while open. */
+  slash: {
+    sync: (input: NativeChatComposerInput) => void
+    handleKeyDown: (event: React.KeyboardEvent) => boolean
+  }
   composerImages: {
     images: readonly ChatImageAttachment[]
     clearImages: () => void
@@ -115,6 +121,7 @@ export function useContactChatComposerHandlers({
   send: ConversationSend
   discard: (clientId: ClientMessageId) => void
 }) {
+  const { sync: syncSlash, handleKeyDown: handleSlashKeyDown } = slash
   const handleEditorChange = useCallback(
     (input: NativeChatComposerInput) => {
       const text = input.value
@@ -125,8 +132,16 @@ export function useContactChatComposerHandlers({
       }
       setHasDraftText(text.trim().length > 0)
       botMentions.syncTrigger(input)
+      syncSlash(input)
     },
-    [botMentions, chatKey, drafts, setHasDraftText]
+    [botMentions, chatKey, drafts, setHasDraftText, syncSlash]
+  )
+  const syncComposerTriggers = useCallback(
+    (input: NativeChatComposerInput) => {
+      botMentions.syncTrigger(input)
+      syncSlash(input)
+    },
+    [botMentions, syncSlash]
   )
   const insertAtMention = useCallback(() => {
     const input = inputRef.current
@@ -192,7 +207,7 @@ export function useContactChatComposerHandlers({
   ])
   const handleKeyDownCapture = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (botMentions.handleMentionKeyDown(event)) {
+      if (botMentions.handleMentionKeyDown(event) || handleSlashKeyDown(event)) {
         return
       }
       if (
@@ -205,7 +220,7 @@ export function useContactChatComposerHandlers({
         submitDraft()
       }
     },
-    [botMentions, submitDraft]
+    [botMentions, handleSlashKeyDown, submitDraft]
   )
   const sendVoiceMessage = useCallback(
     (voice: ChatVoiceAttachment) => {
@@ -244,7 +259,8 @@ export function useContactChatComposerHandlers({
     insertAtMention,
     submitDraft,
     sendVoiceMessage,
-    handleKeyDownCapture
+    handleKeyDownCapture,
+    syncComposerTriggers
   }
 }
 

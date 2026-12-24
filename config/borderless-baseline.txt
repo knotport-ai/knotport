@@ -451,7 +451,6 @@ src/components/native-chat/composer/editor/NativeChatComposerCard.tsx border 976
 src/components/native-chat/composer/editor/markdown/native-chat-composer-markdown.css border 8b3da55fb556
 src/components/native-chat/composer/editor/markdown/native-chat-composer-markdown.css border d95c6fd8baa2
 src/components/native-chat/composer/editor/native-chat-prompt-document.ts border 1833934839cd
-src/components/native-chat/composer/pickers/NativeChatPickerParts.tsx border 59034328da0d
 src/components/native-chat/host-access/NativeChatInstallStrip.tsx border bd35d48fb1cb
 src/components/native-chat/host-access/NativeChatInstallTile.tsx border b1a896fee0cd
 src/components/native-chat/host-access/NativeChatSignInStrip.tsx border 1e5545ed3637

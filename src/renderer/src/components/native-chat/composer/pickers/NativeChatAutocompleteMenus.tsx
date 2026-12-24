@@ -1,5 +1,5 @@
-import { memo, useContext, useEffect, useRef, useState } from 'react'
-import { ChevronRight, Package, RotateCcw } from 'lucide-react'
+import { Fragment, memo, useContext, useEffect, useRef, useState } from 'react'
+import { ChevronRight, RotateCcw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import {
@@ -11,6 +11,11 @@ import {
   nativeChatMentionTitle
 } from '../../NativeChatMentionOption'
 import { PickerGroupHeading } from '../../NativeChatPickerGroupHeading'
+import {
+  nativeChatSlashAliasMatch,
+  nativeChatSlashCommandGroup
+} from '../../../../../../shared/native-chat/input/commands/native-chat-slash-command-groups'
+import { SkillCommandIcon, slashCommandIcon } from './native-chat-slash-command-icons'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import type { ComposerAutocomplete } from '../../../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
@@ -19,10 +24,14 @@ import { nativeChatMentionValue } from '../native-chat-composer-types'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import {
   getPickerAnnotation,
+  pickerArgumentLabel,
   scopeLabel,
+  PickerCommandRowContent,
+  PickerKeyHints,
   PickerListbox,
   PickerOptionButton,
-  PickerStatus
+  PickerStatus,
+  SLASH_PICKER_MAX_HEIGHT
 } from './NativeChatPickerParts'
 import { NativeChatMentionChatList } from './NativeChatMentionChatList'
 import { cn } from '@/lib/class-names'
@@ -52,14 +61,18 @@ export const NativeChatPickerMenu = memo(function NativeChatPickerMenu({
     (item): item is Extract<NativeChatPickerItem, { kind: 'skill' }> => item.kind === 'skill'
   )
 
+  // Keyed by the rows, not the array: a re-render with the same rows keeps where the wheel left the list.
+  const rowsKey = autocomplete.items.map((item) => item.id).join('\n')
   useEffect(() => {
     activeItemRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [activeIndex, autocomplete.items])
+  }, [activeIndex, rowsKey])
 
   const hasSkillStatus =
     autocomplete.skillStatus === 'loading' || autocomplete.skillStatus === 'error'
-  const showCommandsHeading = autocomplete.grouped && commands.length > 0
-  const showSkillsHeading = autocomplete.grouped && (skills.length > 0 || hasSkillStatus)
+  // The full list reads in groups; once a name is typed only the matches remain, without headings.
+  const browsing = autocomplete.prefix === '/' && autocomplete.query === ''
+  const showSkillsHeading =
+    browsing && autocomplete.grouped && (skills.length > 0 || hasSkillStatus)
   const noMatches =
     autocomplete.skillStatus === 'ready' && commands.length === 0 && skills.length === 0
   const checkingSkills = noMatches && autocomplete.skillsChecking && autocomplete.skillsEnabled
@@ -77,20 +90,25 @@ export const NativeChatPickerMenu = memo(function NativeChatPickerMenu({
 
   let optionIndex = 0
   return (
-    <PickerListbox id={listboxId}>
-      {showCommandsHeading ? <PickerGroupHeading kind="commands" /> : null}
-      {commands.map((item) => {
+    <PickerListbox id={listboxId} maxHeight={SLASH_PICKER_MAX_HEIGHT} footer={<PickerKeyHints />}>
+      {commands.map((item, at) => {
         const index = optionIndex++
+        const group = nativeChatSlashCommandGroup(item.name)
+        const heading =
+          browsing && (at === 0 || nativeChatSlashCommandGroup(commands[at - 1].name) !== group)
         return (
-          <PickerOption
-            key={item.id}
-            item={item}
-            index={index}
-            activeIndex={activeIndex}
-            listboxId={listboxId}
-            activeItemRef={activeItemRef}
-            onChoose={onChoose}
-          />
+          <Fragment key={item.id}>
+            {heading ? <PickerGroupHeading kind={group} /> : null}
+            <PickerOption
+              item={item}
+              query={autocomplete.query}
+              index={index}
+              activeIndex={activeIndex}
+              listboxId={listboxId}
+              activeItemRef={activeItemRef}
+              onChoose={onChoose}
+            />
+          </Fragment>
         )
       })}
       {showSkillsHeading ? <PickerGroupHeading kind="skills" /> : null}
@@ -121,6 +139,7 @@ export const NativeChatPickerMenu = memo(function NativeChatPickerMenu({
           <PickerOption
             key={item.id}
             item={item}
+            query={autocomplete.query}
             index={index}
             activeIndex={activeIndex}
             listboxId={listboxId}
@@ -156,6 +175,7 @@ export const NativeChatPickerMenu = memo(function NativeChatPickerMenu({
 
 function PickerOption({
   item,
+  query,
   index,
   activeIndex,
   listboxId,
@@ -163,6 +183,7 @@ function PickerOption({
   onChoose
 }: {
   item: NativeChatPickerItem
+  query: string
   index: number
   activeIndex: number
   listboxId: string
@@ -170,44 +191,40 @@ function PickerOption({
   onChoose: (item: NativeChatPickerItem) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const selected = index === activeIndex
   const annotation = getPickerAnnotation(item, t)
   const description =
     item.kind === 'command'
       ? localizeSlashCommandDescription(item.name, item.description)
       : item.description
+  const alias = item.kind === 'command' ? nativeChatSlashAliasMatch(item, query) : null
+  const detail = [description, annotation].filter(Boolean).join(' · ')
   return (
     <PickerOptionButton
       id={`${listboxId}-option-${index}`}
-      selected={index === activeIndex}
+      selected={selected}
       activeItemRef={activeItemRef}
+      title={detail ? `${item.token} · ${detail}` : item.token}
       onChoose={() => onChoose(item)}
     >
-      {item.kind === 'skill' ? (
-        <Package className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-      ) : null}
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="min-w-0 truncate font-mono text-chat-code font-medium">
-            {item.token}
-          </span>
-          {item.argumentHint ? (
-            <span className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
-              {item.argumentHint}
+      <PickerCommandRowContent
+        icon={item.kind === 'skill' ? SkillCommandIcon : slashCommandIcon(item.name)}
+        token={item.token}
+        argument={
+          alias
+            ? t('components.native-chat.composer.palette.alsoAlias', 'also /{{alias}}', { alias })
+            : pickerArgumentLabel(item.argumentHint)
+        }
+        description={detail || null}
+        selected={selected}
+        trailing={
+          item.kind === 'skill' ? (
+            <span className="shrink-0 text-2xs text-muted-foreground">
+              {scopeLabel(item.sources[0]?.sourceKind, t)}
             </span>
-          ) : null}
-        </span>
-        {description ? (
-          <span className="block truncate text-xs text-muted-foreground">{description}</span>
-        ) : null}
-        {annotation ? (
-          <span className="block break-all text-xs text-muted-foreground">{annotation}</span>
-        ) : null}
-      </span>
-      {item.kind === 'skill' ? (
-        <span className="shrink-0 pt-0.5 text-2xs text-muted-foreground">
-          {scopeLabel(item.sources[0]?.sourceKind, t)}
-        </span>
-      ) : null}
+          ) : null
+        }
+      />
     </PickerOptionButton>
   )
 }
@@ -360,7 +377,7 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   }
   // In a room the polite region counts what Enter can pick.
   return (
-    <PickerListbox id={listboxId} maxHeight={room ? 'calc(var(--spacing) * 74)' : undefined}>
+    <PickerListbox id={listboxId} maxHeight={room ? 296 : undefined}>
       {recent > 0 ? <PickerGroupHeading kind="recent" /> : null}
       <div className="flex flex-col gap-0.5" onPointerLeave={() => setHovered(null)}>
         {files.slice(0, recent).map(option)}

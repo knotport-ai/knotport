@@ -6,6 +6,10 @@ import type {
   SlashCommandSuggestion
 } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import { nativeChatSessionSkills } from '../../../../../../shared/native-chat/input/commands/native-chat-skill-visibility'
+import {
+  foldNativeChatSlashCommands,
+  orderNativeChatSlashCommands
+} from '../../../../../../shared/native-chat/input/commands/native-chat-slash-command-groups'
 import { structuredSessionSlashCommands } from '../../../../../../shared/agent-session/view/structured-agent-session-slash-menu'
 import { withNativeChatResumeCommand } from '@/components/native-chat/composer/pickers/use-native-chat-resume-command'
 import { withNativeChatSideChatRows } from '@/components/native-chat/composer/pickers/use-native-chat-side-chat-command'
@@ -16,7 +20,7 @@ export type NativeChatComposerCatalog = {
   sessionSkills: readonly NativeChatSessionSkill[] | undefined
 }
 
-/** Structured chats use host and session-loaded commands/skills plus Knotport /resume, /btw and /mcp; PTY chats retain curated catalogs. */
+/** Structured chats use host and session-loaded commands/skills plus Knotport /resume, /side and /mcp; PTY chats retain curated catalogs. Both list in the menu's groups. */
 export function useNativeChatComposerCatalog(
   agent: AgentType,
   structuredTransport?: NativeChatStructuredComposerTransport
@@ -25,8 +29,12 @@ export function useNativeChatComposerCatalog(
   const reported = structuredTransport?.sessionCommands
   const conversationCommands = structuredTransport?.conversationCommands
   const compactInstructions = structuredTransport?.compactInstructions
-  const interactionModeSupported =
-    structuredTransport?.optionSnapshot.some((entry) => entry.id === 'interactionMode') === true
+  const interactionMode = structuredTransport?.optionSnapshot.find(
+    (entry) => entry.id === 'interactionMode'
+  )
+  const interactionModeSupported = interactionMode !== undefined
+  const planModeActive =
+    interactionMode?.kind.type === 'select' && interactionMode.kind.currentValue === 'plan'
   const accountUsage = structuredTransport?.accountUsage !== undefined
   const mcpPanel = structuredTransport?.mcpPanel !== undefined
   const fork = structuredTransport?.fork !== undefined
@@ -34,7 +42,7 @@ export function useNativeChatComposerCatalog(
   const sideChatNotReady = structuredTransport?.sideChat?.notReadyReason ?? null
   const agentCommands = useMemo(() => {
     if (!structured) {
-      return getVerifiedNativeChatCommands(agent)
+      return orderNativeChatSlashCommands(getVerifiedNativeChatCommands(agent))
     }
     const commands = withNativeChatResumeCommand(
       structuredSessionSlashCommands(
@@ -48,9 +56,12 @@ export function useNativeChatComposerCatalog(
       accountUsage,
       fork
     )
-    return sideChat ? withNativeChatSideChatRows(commands, sideChatNotReady) : commands
+    const rows = sideChat ? withNativeChatSideChatRows(commands, sideChatNotReady) : commands
+    // One row per action, in the menu's groups; folded names stay typeable as aliases.
+    return orderNativeChatSlashCommands(foldNativeChatSlashCommands(rows, { planModeActive }))
   }, [
     accountUsage,
+    planModeActive,
     agent,
     fork,
     sideChat,

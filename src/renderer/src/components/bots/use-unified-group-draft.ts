@@ -3,7 +3,8 @@ import type { Bot } from '../../../../shared/bot-types'
 import type {
   ClientMessageId,
   GroupConversationView,
-  MessageMentionView
+  MessageMentionView,
+  MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -26,6 +27,7 @@ import type { ConversationSendPreparation } from '../conversations/use-conversat
 import { captureSendOrigin } from '../people/message-motion/send-origin'
 import { buildGroupMentionHints } from './unified-group-mentions'
 import { useUnifiedGroupMentions } from './use-unified-group-mentions'
+import { useGroupChatSlash } from '../people/slash/use-group-chat-slash'
 
 type MessageFlow = ReturnType<typeof useUnifiedGroupMessageFlow>
 
@@ -39,6 +41,8 @@ export function useUnifiedGroupDraft({
   isClosed,
   activeThread,
   interactions,
+  messages,
+  onManageMembers,
   onDiscard,
   onSend
 }: Pick<MessageFlow, 'activeThread' | 'interactions'> & {
@@ -49,6 +53,9 @@ export function useUnifiedGroupDraft({
   accountId: AccountId
   localBots: readonly Bot[]
   isClosed: boolean
+  /** What `/summarize` reads: the messages on screen. */
+  messages: readonly MessageView[]
+  onManageMembers?: () => void
   onDiscard: (id: ClientMessageId) => void
   onSend: (
     text: string,
@@ -121,6 +128,21 @@ export function useUnifiedGroupDraft({
     isClosed,
     initialDraft,
     inputRef
+  })
+
+  const slash = useGroupChatSlash({
+    group,
+    accountId,
+    localBots,
+    messages,
+    draft,
+    caret,
+    mentionOpen: mentionTrigger !== null,
+    isClosed,
+    inputRef,
+    onDraftChange: handleDraftChange,
+    onManageMembers,
+    onSend
   })
 
   const editUnsentMessage = useEditGroupUnsentMessage(
@@ -225,6 +247,9 @@ export function useUnifiedGroupDraft({
         return
       }
     }
+    if (slash.handleKeyDown(event)) {
+      return
+    }
     if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
       event.preventDefault()
       submitDraft()
@@ -253,6 +278,7 @@ export function useUnifiedGroupDraft({
     submitDraft,
     sendVoiceMessage,
     handleComposerKeyDown,
-    insertPrivateDraftReply
+    insertPrivateDraftReply,
+    slashPopover: slash.elements
   }
 }

@@ -21285,7 +21285,20 @@
         "noMatchingChats": "沒有符合的聊天",
         "noOtherChats": "沒有其他聊天",
         "retryChats": "重試",
-        "addToQueue": "加入佇列"
+        "addToQueue": "加入佇列",
+        "palette": {
+          "alsoAlias": "也可用 /{{alias}}",
+          "close": "關閉",
+          "groupChat": "聊天",
+          "groupDiscussBetween": "討論雙方",
+          "groupMode": "模式",
+          "groupMore": "更多",
+          "groupThisChat": "本聊天",
+          "groupThisGroup": "本群組",
+          "groupTools": "帳戶與工具",
+          "navigate": "移動",
+          "select": "選擇"
+        }
       },
       "tool": {
         "exitCode": "結束碼 {{value0}}",
@@ -31385,7 +31398,53 @@
         "keepPrivate": "保密"
       },
       "showBurst": "展開 {{count}} 則訊息",
-      "foldBurst": "收合 {{count}} 則訊息"
+      "foldBurst": "收合 {{count}} 則訊息",
+      "slash": {
+        "argQuestion": "問題",
+        "argTask": "任務",
+        "argTitle": "標題",
+        "argTopic": "主題",
+        "askDescription": "向本聊天中的 Bot 提問",
+        "delegateDescription": "把可追蹤的任務交給 Bot",
+        "discussDescription": "讓兩個 Bot 討論一下",
+        "discussFailed": "無法開始討論",
+        "discussStarted": "討論已開始",
+        "docDescription": "新增或開啟文件",
+        "docFailed": "無法開啟文件",
+        "inviteDescription": "新增成員或 Bot",
+        "noteAddBot": "新增 Bot 後即可使用這些命令",
+        "noteNeedsTitle": "輸入標題，然後按 Enter",
+        "noteNeedsTopic": "輸入主題，然後按 Enter",
+        "noteNoMatch": "沒有與「{{query}}」相符的命令",
+        "noteSendsAsMessage": "按 Enter 會當作訊息傳送",
+        "pairOwners": "你的和 {{owner}} 的",
+        "privateDescription": "切換到私密模式",
+        "reasonCannotInvite": "你不能在這裡新增成員",
+        "reasonClosed": "此聊天現在無法傳送訊息",
+        "reasonDocsChecking": "正在確認文件是否可用…",
+        "reasonDocsOff": "這裡尚未開啟文件",
+        "reasonNeedsBot": "請先在此聊天中新增 Bot",
+        "reasonNeedsLocalBot": "請先在這台電腦上設定 Bot",
+        "reasonNeedsOwnBot": "請先把你的 Bot 加到這裡",
+        "reasonNeedsPeerBot": "這裡需要其他人的 Bot",
+        "reasonNeedsSecondBot": "這裡需要第二個 Bot",
+        "reasonPrivateMode": "私密模式下無法使用",
+        "summarizeDescription": "回顧內容和待決事項",
+        "summary": {
+          "close": "關閉摘要",
+          "copied": "已複製摘要",
+          "copy": "複製",
+          "empty": "還沒有可以摘要的內容。",
+          "failed": "無法摘要此聊天，請再試一次。",
+          "loading": "正在摘要最近的訊息…",
+          "noBot": "請先在這台電腦上設定 Bot，才能摘要聊天。",
+          "onlyYou": "僅你可見",
+          "post": "傳到聊天",
+          "title": "摘要",
+          "titleBy": "{{bot}} 的摘要"
+        },
+        "summaryYou": "你"
+      }
     },
     "error": {
       "off": "請先登入 Knotport。",
