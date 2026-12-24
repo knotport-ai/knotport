@@ -71,6 +71,7 @@ export function TabGroupEditorSlot({
   return (
     <div
       ref={attachEditorFileDropOwner}
+      data-shown-editor={isVisible ? '' : undefined}
       className={isVisible ? 'absolute inset-0 flex min-h-0 min-w-0' : 'hidden'}
     >
       <PaneCard surfaceClassName="bg-editor-surface">

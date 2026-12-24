@@ -16,6 +16,7 @@ import Sidebar from '../components/sidebar/index'
 import { AppStatusBar } from './AppStatusBar'
 import { useCollapsedSidebarHeaderWidth } from './chrome/collapsed-sidebar-header-width'
 import { AppRail } from '../components/app-rail/AppRail'
+import { selectWorkspaceListOpen } from '../components/app-rail/app-rail-layout'
 import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
@@ -203,6 +204,15 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   )
 }
 
+/** The rail answers a toggle at once, while the page beside it may still be moving. */
+function ShellRail(props: {
+  showSidebar: boolean
+  style: AppChromeLayout['leftSidebarStyle']
+}): React.JSX.Element {
+  const listOpen = useAppStore(selectWorkspaceListOpen)
+  return <AppRail listVisible={props.showSidebar && listOpen} style={props.style} />
+}
+
 export function AppWorkspaceShell(props: {
   layout: AppChromeLayout
   floatingWorkspace: FloatingWorkspacePanelState
@@ -263,7 +273,7 @@ export function AppWorkspaceShell(props: {
                 // Why: a rail page lays the left segment out as Workspaces does for the saved state, so Back/Forward
                 // keep their x across the switch; untinted, because the list itself is not on screen.
                 style={
-                  layout.listHiddenByRailPage && layout.savedSidebarOpen
+                  layout.railPageKeepsListWidth
                     ? {
                         width: layout.appRailWidth + layout.sidebarWidth,
                         alignSelf: 'stretch',
@@ -281,12 +291,7 @@ export function AppWorkspaceShell(props: {
             <AppShellLeftColumn
               layout={layout}
               titlebarLeftControls={titlebarLeftControls}
-              rail={
-                <AppRail
-                  listVisible={layout.showSidebar && layout.sidebarOpen}
-                  style={layout.leftSidebarStyle}
-                />
-              }
+              rail={<ShellRail showSidebar={layout.showSidebar} style={layout.leftSidebarStyle} />}
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
               statusBar={<AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />}
             />
@@ -296,6 +301,7 @@ export function AppWorkspaceShell(props: {
               data-shell-card-top={contentStartsAtCardTop ? '' : undefined}
               data-shell-content-settings={settingsActive ? '' : undefined}
             >
+              <div data-shell-card-cap="" aria-hidden="true" />
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {layout.stackedLayoutActive ? (
                 <div className="titlebar relative z-1" data-tab-strip-band="glass">

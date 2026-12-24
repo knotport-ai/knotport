@@ -1,6 +1,7 @@
 // Page parts the floating terminal button must never cover, such as the item page's comment box. The button
 // gets out of their way by showing just below or above them, so pages never reserve space for it.
 import { useEffect, useSyncExternalStore, type RefObject } from 'react'
+import { isSidebarFolding, onSidebarFoldSettled } from '@/app-shell/chrome/sidebar-room'
 import type { FloatingTerminalTriggerKeepClearRect } from './floating-terminal-trigger-position'
 
 const NONE: readonly FloatingTerminalTriggerKeepClearRect[] = []
@@ -24,6 +25,7 @@ const columnWatchers = new Map<HTMLElement, ColumnWatcher>()
 const listeners = new Set<() => void>()
 let rects = NONE
 let pendingFrame: number | null = null
+let stopWaitingForFold: (() => void) | null = null
 
 function sameCoord(a: number, b: number): boolean {
   return Math.abs(a - b) < 0.5
@@ -34,9 +36,20 @@ function cancelScheduledMeasure(): void {
     cancelAnimationFrame(pendingFrame)
   }
   pendingFrame = null
+  stopWaitingForFold?.()
+  stopWaitingForFold = null
 }
 
 function scheduleMeasure(): void {
+  // The page is drawn away from its own layout until the list has folded or opened; one measure after that will do.
+  if (isSidebarFolding()) {
+    stopWaitingForFold ??= onSidebarFoldSettled(() => {
+      stopWaitingForFold?.()
+      stopWaitingForFold = null
+      scheduleMeasure()
+    })
+    return
+  }
   if (typeof requestAnimationFrame === 'undefined') {
     measure()
     return

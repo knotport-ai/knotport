@@ -3,6 +3,7 @@ import { StageContext } from '@/app-shell/stage/stage-context'
 import { useContext as useStageContext, useCallback } from 'react'
 import { useAppStore } from '../../../store/index'
 import { useTabPaneSurface } from './use-tab-pane-surface'
+import { useSidebarRoom } from '@/app-shell/chrome/sidebar-room'
 import { useCollapsedSidebarHeaderWidth } from '@/app-shell/chrome/collapsed-sidebar-header-width'
 import { trackFirstTabCardJoin } from '../../tab-bar/strip/first-tab-card-join'
 import TabBar from '../../tab-bar/TabBar'
@@ -55,7 +56,7 @@ export function TabGroupHeaderStrip({
   const savedOpen = useAppStore((state) => state.rightSidebarOpen)
   const stage = useStageContext(StageContext)
   const rightSidebarOpen = stage?.rightSidebarOpen ?? savedOpen
-  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
+  const sidebarOpen = useSidebarRoom()
   const collapsedHeaderWidth = useCollapsedSidebarHeaderWidth()
   const lifted =
     stage?.worktreeId === worktreeId && stage.groupId === groupId && stage.mode === 'peek'
@@ -106,13 +107,10 @@ export function TabGroupHeaderStrip({
       {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag
           buttons only survive when this strip's drag surface starts after the spacer. */}
       {reserveCollapsedSidebarHeaderSpace ? (
-        // Stays mounted so its width can follow the folding list (main.css [data-sidebar-folding]).
         <div
           data-collapsed-header-room=""
           className="shrink-0"
-          style={{
-            width: sidebarOpen ? 0 : collapsedHeaderWidth
-          }}
+          style={{ width: sidebarOpen ? 0 : collapsedHeaderWidth }}
         />
       ) : null}
       <div

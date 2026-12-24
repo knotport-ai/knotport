@@ -21,6 +21,7 @@ import { openAssociatedTabInWorkspace } from '../conversations/ConversationAssoc
 import { ConversationNewTabMenuContent } from '../conversations/ConversationNewTabMenuContent'
 import { DeleteThreadConfirmDialog } from '../conversations/message-actions/ConversationThreadDialogs'
 import { useConversationTabStatuses } from '../conversations/use-conversation-tab-statuses'
+import { useSidebarRoom } from '@/app-shell/chrome/sidebar-room'
 import { ChatTabStrip } from '../tab-bar/strip/ChatTabStrip'
 import { BotGroupMosaic, groupMosaicBots, groupMosaicPeople } from './BotGroupMosaic'
 import { useUnifiedGroups } from './use-unified-groups'
@@ -31,7 +32,7 @@ const EMPTY_CLOSED_THREADS: readonly string[] = []
 
 export default function UnifiedGroupChatTabStrip(): React.JSX.Element | null {
   const t = useTranslate()
-  const sidebarOpen = useAppStore((s) => s.sidebarOpen)
+  const sidebarOpen = useSidebarRoom()
   const target = useAppStore((s) => s.activeGroupChat)
   const tabs = useAppStore((s) => s.groupChatTabs)
   const open = useAppStore((s) => s.openGroupChat)

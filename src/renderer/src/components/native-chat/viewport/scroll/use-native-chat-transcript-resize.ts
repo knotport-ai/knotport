@@ -44,11 +44,11 @@ export function useNativeChatReaderResize({
       }
       width = element.clientWidth
       window.clearTimeout(settling)
-      // Scope writes to the 210ms disclosure and its last measurement. Keep only a
+      // The page changes width once: at the start of a fold, or as the 210ms opening ends. Keep only a
       // passive bookmark for a later inverse wrap while the same text is still in place.
       settling = window.setTimeout(() => {
         settling = 0
-      }, 300)
+      }, 500)
     })
     const input = new AbortController()
     for (const event of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {

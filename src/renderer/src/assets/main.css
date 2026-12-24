@@ -2487,7 +2487,9 @@ body[data-modal-overlay-open]
   margin-bottom: var(--shell-card-inset);
 }
 
-[data-shell-card] [data-workspace-shell-content]::before {
+/* The cap is a copy of the card's left end, shown only while the list folds (play-sidebar-fold.ts). */
+[data-shell-card] [data-workspace-shell-content]::before,
+[data-shell-card] [data-shell-card-cap] {
   content: '';
   position: absolute;
   inset: var(--card-top) 0 0;
@@ -2496,6 +2498,16 @@ body[data-modal-overlay-open]
   border-radius: var(--shell-card-radius);
   background-color: var(--shell-card-surface);
   box-shadow: var(--shell-card-shadow);
+}
+
+[data-shell-card] [data-shell-card-cap] {
+  display: none;
+  right: auto;
+}
+
+/* The folded list keeps its width and its layout, covered from its right edge, so folding never lays it out. */
+[data-left-column-list][data-list-folded] {
+  clip-path: inset(0 100% 0 0);
 }
 
 /* A title bar above already separates the card from the window's edge. */
@@ -2555,13 +2567,6 @@ body[data-modal-overlay-open]
 /* A lifted sheet leaves the card. */
 [data-shell-card][data-peek-open] [data-workspace-shell-content] > [data-shell-page-frame] {
   clip-path: none;
-}
-
-/* Folding the list: the tab strip's room for the header opens with it instead of jumping. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-shell-card][data-sidebar-folding] [data-collapsed-header-room] {
-    transition: width 210ms cubic-bezier(0.25, 0.7, 0.25, 1);
-  }
 }
 
 /* The card is painted once behind the page, so the groups' canvas adds nothing over the glass or the card. */
@@ -3112,6 +3117,8 @@ html.native-shell .app-layout {
 
 /* Why: when the sidebar is collapsed this header floats over the tab strip, so it takes the strip's canvas. */
 .titlebar-left-floating {
+  /* As wide as its controls, so nothing is cut; Back and Forward ride past it with the opening list. */
+  overflow: visible;
   background: var(--bg-titlebar, var(--app-canvas));
 }
 

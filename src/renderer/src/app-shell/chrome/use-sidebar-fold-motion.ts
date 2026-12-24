@@ -1,40 +1,85 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useAppStore } from '@/store/index'
+import { playSidebarFold, type SidebarFold } from './play-sidebar-fold'
+import {
+  onSidebarFoldSettled,
+  setSidebarFoldMotion,
+  settleSidebarFold,
+  useSidebarRoom
+} from './sidebar-room'
+import { viewHasSidebar } from './status-strip-shown'
 
-// Slightly past the list's 210ms width transition (sidebar/index.tsx).
-const FOLD_MS = 240
-
-function foldMark(frameRef: RefObject<HTMLElement | null>): { set: () => void; clear: () => void } {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const clear = (): void => {
-    clearTimeout(timer)
-    frameRef.current?.removeAttribute('data-sidebar-folding')
-  }
-  return {
-    set: () => {
-      clearTimeout(timer)
-      frameRef.current?.setAttribute('data-sidebar-folding', '')
-      timer = setTimeout(clear, FOLD_MS)
-    },
-    clear
-  }
+function canPlay(frame: HTMLElement | null): frame is HTMLElement {
+  return (
+    frame !== null &&
+    typeof frame.animate === 'function' &&
+    document.visibilityState === 'visible' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    viewHasSidebar(useAppStore.getState().activeView) &&
+    // The lifted sheet belongs to the window, not the card.
+    !frame.hasAttribute('data-peek-open')
+  )
 }
 
-/**
- * Marks the shell while the list folds or opens on the same page, so the tab strip's room for the header opens with it
- * (main.css [data-sidebar-folding]). Set outside React, before the fold's first frame; a page change has no motion.
- */
+/** Plays the list folding and opening over one fixed layout (sidebar-room.ts). */
 export function useSidebarFoldMotion(frameRef: RefObject<HTMLElement | null>): void {
+  const room = useSidebarRoom()
+  const foldRef = useRef<SidebarFold | null>(null)
+  // A fold starts in the commit that gives the page the list's room.
+  const pendingRef = useRef(false)
+
   useEffect(() => {
-    const mark = foldMark(frameRef)
-    const unsubscribe = useAppStore.subscribe((state, prev) => {
-      if (state.sidebarOpen !== prev.sidebarOpen && state.activeView === prev.activeView) {
-        mark.set()
+    const stop = (): void => {
+      foldRef.current?.stop()
+      foldRef.current = null
+      pendingRef.current = false
+    }
+    setSidebarFoldMotion((open) => {
+      const frame = frameRef.current
+      if (!canPlay(frame)) {
+        return false
+      }
+      if (foldRef.current) {
+        foldRef.current.turn(open)
+        return true
+      }
+      if (open) {
+        // Closed and reopened before the page took the room: nothing has moved.
+        foldRef.current = pendingRef.current
+          ? null
+          : playSidebarFold(frame, true, settleSidebarFold)
+        return foldRef.current !== null
+      }
+      pendingRef.current = true
+      return true
+    })
+    const offSettled = onSidebarFoldSettled(() => {
+      // Open, the motion's last frame holds until the page is laid out beside the list (below).
+      if (!useAppStore.getState().sidebarOpen) {
+        stop()
       }
     })
     return () => {
-      unsubscribe()
-      mark.clear()
+      setSidebarFoldMotion(null)
+      settleSidebarFold()
+      offSettled()
+      stop()
     }
   }, [frameRef])
+
+  useLayoutEffect(() => {
+    if (room) {
+      foldRef.current?.stop()
+      foldRef.current = null
+      pendingRef.current = false
+    } else if (pendingRef.current) {
+      pendingRef.current = false
+      foldRef.current = frameRef.current
+        ? playSidebarFold(frameRef.current, false, settleSidebarFold)
+        : null
+      if (!foldRef.current) {
+        settleSidebarFold()
+      }
+    }
+  }, [frameRef, room])
 }

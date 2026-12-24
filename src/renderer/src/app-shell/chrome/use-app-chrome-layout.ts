@@ -10,6 +10,7 @@ import { useAppStore } from '../../store/index'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
 import { associatedTabUsesWorkbench } from '@/components/conversations/ConversationAssociatedTabPane'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
+import { useSidebarRoom } from './sidebar-room'
 import { viewHasSidebar } from './status-strip-shown'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import {
@@ -26,11 +27,13 @@ export type AppChromeLayout = ReturnType<typeof useAppChromeLayout>
 /** Derive titlebar, tab-strip ownership and surface mount decisions from store state. */
 export function useAppChromeLayout() {
   const activeView = useAppStore((s) => s.activeView)
-  const savedSidebarOpen = useAppStore((s) => s.sidebarOpen)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
-  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
+  const railPageKeepsListWidth = useAppStore(
+    (s) => selectRailPageHidesWorkspaceList(s) && s.sidebarOpen
+  )
+  const sidebarOpen = useSidebarRoom() && !listHiddenByRailPage
   const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
@@ -143,10 +146,10 @@ export function useAppChromeLayout() {
     showRightSidebarControls: canShowRightSidebarForView(activeView),
     showTitlebarAppName: settings?.showTitlebarAppName !== false,
     showTitlebarExpandButton: workspaceChromeActive && !hasTabBar && effectiveActiveTabExpanded,
-    // Whether the list shows (the saved state, except collapsed on a rail page).
+    // Whether the page is laid out beside the list; a fold's motion can still be playing (sidebar-room.ts).
     sidebarOpen,
-    // The user's saved choice and width; rail pages size the titlebar's left segment from them.
-    savedSidebarOpen,
+    // A rail page over an open list: its titlebar's left segment keeps the list's width.
+    railPageKeepsListWidth,
     sidebarWidth,
     listHiddenByRailPage,
     stackedLayoutActive,

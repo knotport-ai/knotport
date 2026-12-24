@@ -6,6 +6,7 @@ type LeftColumnLayout = Pick<
   AppChromeLayout,
   | 'showSidebar'
   | 'sidebarOpen'
+  | 'sidebarWidth'
   | 'listHiddenByRailPage'
   | 'leftTitlebarChromeLayout'
   | 'leftSidebarStyle'
@@ -26,6 +27,7 @@ export function AppShellLeftColumn({
   statusBar?: React.ReactNode
 }): React.JSX.Element {
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
+  const folded = !layout.sidebarOpen && !layout.listHiddenByRailPage
   // Keep both slots mounted across page changes so the list retains drafts and the rail retains focus.
   return (
     <div
@@ -37,7 +39,7 @@ export function AppShellLeftColumn({
         <div
           className={`titlebar-left absolute top-0 left-0 z-10${
             isFloating
-              ? // As wide as the list while it folds, then its own controls: Back and Forward ride the list's edge.
+              ? // As wide as its own controls; Back and Forward ride the list's edge while it folds.
                 ' titlebar-left-floating right-0 min-w-max border-r border-border'
               : ' right-0 min-w-min'
           }`}
@@ -53,6 +55,9 @@ export function AppShellLeftColumn({
       {layout.showSidebar ? (
         <div
           data-left-column-list=""
+          data-list-folded={folded ? '' : undefined}
+          // Folded, the list keeps its width and gives its room to the page.
+          style={folded ? { marginRight: -layout.sidebarWidth } : undefined}
           className={cn(
             'flex min-h-0 shrink-0 flex-col pb-(--shell-card-inset)',
             layout.listHiddenByRailPage
