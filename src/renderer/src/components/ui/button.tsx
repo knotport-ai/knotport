@@ -44,6 +44,10 @@ const buttonVariants = cva(
         // it darkens under a light label and lightens under a dark one.
         'theme-accent':
           'bg-theme-accent-fill text-theme-accent-foreground hover:bg-theme-accent-fill-hover',
+        // The buttons of a choice already made: settled and readable rather than faded, with the one
+        // that was pressed in the accent's wash.
+        decided: 'bg-foreground/4 text-muted-foreground disabled:opacity-100',
+        'decided-chosen': 'bg-theme-accent/14 text-theme-accent-ink disabled:opacity-100',
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
         // A quiet secondary action under a title, such as a toast's "Show list": muted until hovered.
         'ghost-muted': mutedGhostButtonClasses,

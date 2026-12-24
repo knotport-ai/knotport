@@ -1,0 +1,130 @@
+/* Colours a kp-ui drawing can name. Everything neutral is mixed from the chat's own ink and canvas,
+   so app themes and matching chats recolour it; only the five data hues are fixed per scheme. */
+[data-kp-ui-block] {
+  --kp-text-result: 2rem;
+  --kp-text-lead: 1.375rem;
+  --kp-text-title: 1.1875rem;
+  --kp-text-node: 0.8125rem;
+  --kp-grip: #fff;
+  --kp-wash: color-mix(in srgb, var(--color-theme-accent) 9%, var(--chat-canvas));
+  --kp-wash-strong: color-mix(in srgb, var(--color-theme-accent) 16%, var(--chat-canvas));
+  --kp-lift: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+  --kp-panel: color-mix(in srgb, var(--foreground) 3.5%, var(--chat-canvas));
+  --kp-thumb: #fff;
+  --kp-node: var(--chat-canvas);
+  --kp-node-hover: color-mix(in srgb, var(--foreground) 2%, var(--chat-canvas));
+  --kp-area: 0.2;
+  --kp-blue: #2f6fde;
+  --kp-green: #0f9d7a;
+  --kp-amber: #c07a00;
+  --kp-violet: #8a55d7;
+  --kp-pink: #d1477f;
+  --kp-success-wash: color-mix(in srgb, var(--status-success) 9%, var(--chat-canvas));
+  --kp-warning-wash: color-mix(in srgb, var(--status-warning) 12%, var(--chat-canvas));
+  --kp-danger-wash: color-mix(in srgb, var(--destructive) 8%, var(--chat-canvas));
+  --kp-syn-keyword: #8250df;
+  --kp-syn-string: #0f7a5c;
+  --kp-syn-number: #b35900;
+  --kp-syn-call: #245797;
+}
+
+/* On a dark canvas a wash of the accent turns brown, so what is picked lifts in neutral. */
+.dark [data-kp-ui-block],
+[data-native-chat-scheme='dark'] [data-kp-ui-block] {
+  --kp-wash: color-mix(in srgb, var(--foreground) 9%, var(--chat-canvas));
+  --kp-wash-strong: color-mix(in srgb, var(--foreground) 15%, var(--chat-canvas));
+  --kp-lift: color-mix(in srgb, var(--foreground) 4.5%, transparent);
+  --kp-panel: color-mix(in srgb, var(--foreground) 4.5%, var(--chat-canvas));
+  --kp-thumb: #3a3a3c;
+  --kp-node: color-mix(in srgb, var(--foreground) 15%, var(--chat-canvas));
+  --kp-node-hover: color-mix(in srgb, var(--foreground) 19%, var(--chat-canvas));
+  --kp-area: 0.1;
+  --kp-blue: #5b93f5;
+  --kp-green: #1fae88;
+  --kp-amber: #c98a1b;
+  --kp-violet: #a37cec;
+  --kp-pink: #e0669a;
+  --kp-success-wash: color-mix(in srgb, var(--status-success) 9%, var(--chat-canvas));
+  --kp-warning-wash: color-mix(in srgb, var(--foreground) 7%, var(--chat-canvas));
+  --kp-danger-wash: color-mix(in srgb, var(--destructive) 12%, var(--chat-canvas));
+  --kp-syn-keyword: #c4a5ff;
+  --kp-syn-string: #7fd6b4;
+  --kp-syn-number: #f0b072;
+  --kp-syn-call: #95c5ff;
+}
+
+/* A light chat inside a dark window. */
+[data-native-chat-scheme='light'] [data-kp-ui-block] {
+  --kp-wash: color-mix(in srgb, var(--color-theme-accent) 9%, var(--chat-canvas));
+  --kp-wash-strong: color-mix(in srgb, var(--color-theme-accent) 16%, var(--chat-canvas));
+  --kp-lift: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+  --kp-panel: color-mix(in srgb, var(--foreground) 3.5%, var(--chat-canvas));
+  --kp-thumb: #fff;
+  --kp-node: var(--chat-canvas);
+  --kp-node-hover: color-mix(in srgb, var(--foreground) 2%, var(--chat-canvas));
+  --kp-area: 0.2;
+  --kp-blue: #2f6fde;
+  --kp-green: #0f9d7a;
+  --kp-amber: #c07a00;
+  --kp-violet: #8a55d7;
+  --kp-pink: #d1477f;
+  --kp-success-wash: color-mix(in srgb, var(--status-success) 9%, var(--chat-canvas));
+  --kp-warning-wash: color-mix(in srgb, var(--status-warning) 12%, var(--chat-canvas));
+  --kp-danger-wash: color-mix(in srgb, var(--destructive) 8%, var(--chat-canvas));
+  --kp-syn-keyword: #8250df;
+  --kp-syn-string: #0f7a5c;
+  --kp-syn-number: #b35900;
+  --kp-syn-call: #245797;
+}
+
+/* The monochrome theme has no hues, so data series differ by grey instead. */
+[data-app-icon='quiet'] [data-kp-ui-block] {
+  --kp-blue: #18181b;
+  --kp-green: #6b6b70;
+  --kp-amber: #a1a1a6;
+  --kp-violet: #45454a;
+  --kp-pink: #c4c4c8;
+}
+
+.dark[data-app-icon='quiet'] [data-kp-ui-block]:not([data-native-chat-scheme='light'] *),
+[data-app-icon='quiet'] [data-native-chat-scheme='dark'] [data-kp-ui-block] {
+  --kp-blue: #fff;
+  --kp-green: #a1a1a6;
+  --kp-amber: #6e6e73;
+  --kp-violet: #d0d0d4;
+  --kp-pink: #55555a;
+}
+
+[data-kp-ui-formula] {
+  font-family: 'New York', 'Iowan Old Style', 'STIX Two Text', Georgia, serif;
+}
+
+[data-kp-ui-handle] {
+  cursor: grab;
+  touch-action: none;
+}
+
+[data-kp-ui-handle]:active {
+  cursor: grabbing;
+}
+
+[data-kp-ui-handle]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@keyframes kp-ui-flowing {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+[data-kp-ui-flowing] {
+  stroke-dasharray: 3 11;
+  animation: kp-ui-flowing 1.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kp-ui-flowing] {
+    animation: none;
+  }
+}

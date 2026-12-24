@@ -1,0 +1,79 @@
+import { cn } from '@/lib/class-names'
+import {
+  KP_UI_CHART_TYPES,
+  KP_UI_SIZES,
+  type KpUiChartType
+} from '../../../../../shared/kp-ui/document/kp-ui-catalog'
+import {
+  kpUiChartLabel,
+  readKpUiSeries
+} from '../../../../../shared/kp-ui/document/kp-ui-data-series'
+import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
+import { readKpUiChoice, readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
+import { formatKpUiNumber } from '../../../../../shared/kp-ui/expression/kp-ui-number-format'
+import { useKpUiBlockScope } from './kp-ui-block-context'
+import type { KpUiPlotProps } from './kp-ui-chart-geometry'
+import { KpUiBarChart } from './KpUiBarChart'
+import { KpUiDonutChart } from './KpUiDonutChart'
+import { KpUiLineChart } from './KpUiLineChart'
+import { useKpUiEntrance } from './use-kp-ui-entrance'
+
+const HEIGHTS = { sm: 'h-32.5', md: 'h-36', lg: 'h-40' }
+
+function Plot({ type, ...props }: KpUiPlotProps & { type: KpUiChartType }): React.JSX.Element {
+  switch (type) {
+    case 'bar':
+      return <KpUiBarChart {...props} />
+    case 'donut':
+      return <KpUiDonutChart {...props} />
+    case 'line':
+    case 'area':
+      return <KpUiLineChart {...props} filled={type === 'area'} bare={false} />
+    case 'sparkline':
+      return <KpUiLineChart {...props} heightClass="h-8" filled={false} bare />
+  }
+}
+
+export function KpUiChart({ node }: { node: KpUiElementNode }): React.JSX.Element | null {
+  const { scope, words } = useKpUiBlockScope()
+  const entrance = useKpUiEntrance()
+  const points = readKpUiSeries(node, scope).map(({ label, value }) => ({
+    label: kpUiChartLabel(label),
+    value
+  }))
+  if (points.length === 0) {
+    return null
+  }
+  const title = readKpUiText(node, 'title', scope, words)
+  const format = readKpUiText(node, 'format', scope) ?? undefined
+  const print = (value: number): string => formatKpUiNumber(value, format)
+  const spoken = points.map(({ label, value }) => `${label} ${print(value)}`).join(', ')
+  return (
+    <figure
+      data-kp-ui="Chart"
+      className={cn(
+        'm-0 flex min-w-0 grow flex-col gap-3 rounded-xl bg-foreground/4 p-4',
+        entrance
+      )}
+    >
+      {title ? (
+        <figcaption className="font-medium text-chat-foreground [overflow-wrap:anywhere]">
+          {title}
+        </figcaption>
+      ) : null}
+      <div
+        role="img"
+        aria-label={title ? `${title}: ${spoken}` : spoken}
+        className="flex min-w-0 flex-1 flex-col justify-center"
+      >
+        <Plot
+          type={readKpUiChoice(node, 'type', KP_UI_CHART_TYPES, scope)}
+          points={points}
+          highlight={readKpUiText(node, 'highlight', scope)}
+          print={print}
+          heightClass={HEIGHTS[readKpUiChoice(node, 'height', KP_UI_SIZES, scope)]}
+        />
+      </div>
+    </figure>
+  )
+}

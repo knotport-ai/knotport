@@ -34,6 +34,7 @@ describe('isSafeKnotportDiscoveryCommand', () => {
       'knotport network discover --json',
       'knotport skills list',
       'knotport skills get knotport-cli --reference bots',
+      `${KNOTPORT_CLI_SHELL_LAUNCHER} skills get knotport-cli --reference kp-ui`,
       ['/bin/zsh', '-lc', 'knotport bot list --json'],
       ['knotport-dev', 'bot', 'item', 'show', '7']
     ]
@@ -119,6 +120,7 @@ describe('isSafeKnotportDiscoveryCommand', () => {
     for (const command of [
       'knotport skills list',
       'knotport skills get knotport-cli --reference bots',
+      `${KNOTPORT_CLI_SHELL_LAUNCHER} skills get knotport-cli --reference kp-ui`,
       '"${KNOTPORT_CLI_COMMAND:-knotport}" help --search files space',
       'knotport bot delegations --json'
     ]) {

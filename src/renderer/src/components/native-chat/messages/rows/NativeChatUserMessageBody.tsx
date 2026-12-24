@@ -2,6 +2,8 @@
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { ForwardedMessageCard } from '@/components/forward-message/ForwardedMessageCard'
 import { parseForwardedMessage } from '@/components/forward-message/forwarded-message-model'
+import { KpUiSubmissionSummary } from '../../kp-ui/KpUiSubmissionSummary'
+import { parseKpUiSubmission } from '../../../../../../shared/kp-ui/kp-ui-submission'
 import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
 import { NativeChatCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
@@ -24,6 +26,7 @@ export function NativeChatUserMessageBody({
   onRefolded?: () => void
 }): React.JSX.Element {
   const forwarded = drawnMarkdown === undefined ? parseForwardedMessage(markdown) : null
+  const submission = drawnMarkdown === undefined ? parseKpUiSubmission(markdown) : null
   return (
     <NativeChatUserMessageFold
       messageId={messageId}
@@ -32,7 +35,11 @@ export function NativeChatUserMessageBody({
       // List numbers hang into the bubble's padding; clipping at the text edge cut them off.
       className="-mx-3.5 px-3.5"
     >
-      {forwarded ? (
+      {submission ? (
+        <div data-native-chat-find-entry={messageId}>
+          <KpUiSubmissionSummary submission={submission} />
+        </div>
+      ) : forwarded ? (
         <div data-native-chat-find-entry={messageId}>
           <ForwardedMessageCard forwarded={forwarded} variant="embedded" />
         </div>

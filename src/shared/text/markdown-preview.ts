@@ -1,4 +1,5 @@
 import { stripInternalTurnXml } from '../agent-status/presentation/internal-turn-xml'
+import { withoutKpUiBlocks } from '../kp-ui/kp-ui-preview'
 import { isQuietBotResult, quietBotResultText } from '../bot-quiet-result'
 import { decodeHtmlEntities } from './html-entities'
 import { stripMarkdownLinksAndImages, stripUnclosedLeadingBracket } from './markdown-preview-links'
@@ -237,7 +238,7 @@ export function formatPlainTextPreview(
   options?: FormatPlainTextPreviewOptions
 ): string {
   const envelopeStripped = raw
-    ? stripInternalEnvelopes(raw.replace(/\r\n?|\u2028|\u2029/g, '\n'))
+    ? withoutKpUiBlocks(stripInternalEnvelopes(raw.replace(/\r\n?|\u2028|\u2029/g, '\n')))
     : ''
   if (!envelopeStripped) {
     return ''

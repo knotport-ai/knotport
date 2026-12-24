@@ -229,6 +229,12 @@ function verifySkillsCliRuntime(outDir, artifactRoot = dirname(outDir), options 
     }
   }
 
+  // Every bot's prompt points at this reference instead of carrying it.
+  const visuals = runCli(absoluteOutDir, ['skills', 'get', 'knotport-cli', '--reference', 'kp-ui'])
+  if (!visuals.startsWith('# kp-ui')) {
+    throw new Error('[verify-skills-cli-runtime] skills get returned the wrong kp-ui reference')
+  }
+
   const install = parseJson(
     'skills install --dry-run',
     runCli(absoluteOutDir, [
@@ -250,7 +256,7 @@ function verifySkillsCliRuntime(outDir, artifactRoot = dirname(outDir), options 
     throw new Error('[verify-skills-cli-runtime] a dry-run reported execution')
   }
 
-  return { closureFiles: closure.length, commands: 5 }
+  return { closureFiles: closure.length, commands: 6 }
 }
 
 if (require.main === module) {

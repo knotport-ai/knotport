@@ -12,7 +12,9 @@
 30 skill-guides/knotport-cli/references/collab.md
 46 skill-guides/knotport-cli/references/composio.md
 111 skill-guides/knotport-cli/references/google-setup.md
+73 skill-guides/knotport-cli/references/kp-ui.md
 19 skill-guides/knotport-cli/references/mcp-hub.md
+58 skill-guides/knotport-cli/references/paired-hosts-and-devices.md
 198 skill-guides/knotport-cli/references/plugins.md
 40 skill-guides/knotport-cli/references/skill-sharing.md
 68 skill-guides/knotport-cli/references/slack-cards.md
@@ -52,7 +54,7 @@
 17 skill-guides/listening-copilot.md
 257 src/main/bots/bot-preamble.ts
 14 src/main/bots/bot-preamble.ts:BOT_BOUNDARY_RULES # boundary rules every harness profile shares; replaced parts of botRules (37) and botItemRules
-9 src/main/bots/bot-preamble.ts:BOT_TOOLS
+11 src/main/bots/bot-preamble.ts:BOT_TOOLS # one pointer to the kp-ui reference
 48 src/main/bots/bot-process-guidance.ts # guided-only guidance moved out of bot-preamble.ts (309 -> 263; both files 383)
 1 src/main/bots/bot-process-guidance.ts:BOT_PROCESS_GUIDANCE # was bot-preamble.ts:botRules (37)
 8 src/main/bots/bot-process-guidance.ts:FIRST_RUN_RULES # was bot-preamble.ts:FIRST_RUN_RULES (9), now guided only

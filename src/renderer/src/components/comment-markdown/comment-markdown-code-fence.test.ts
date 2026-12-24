@@ -21,7 +21,7 @@ function confirmed(authored: string, drawn = authored): boolean[] {
   return result
 }
 
-describe('authored HTML fence closure', () => {
+describe('authored fence closure', () => {
   it.each([
     ['a split closer', '```html\n<html>\n``', false],
     ['a closer at the stream edge', '```html\n<html>\n```', false],
@@ -34,6 +34,8 @@ describe('authored HTML fence closure', () => {
     ['a quote ending without a closer', '> ```html\n> <html>\n\nMore', false],
     ['a list ending without a closer', '- ```html\n  <html>\n\nMore', false],
     ['a delimiter kept as indented code', '```html\n<html>\n    ```\n', false],
+    ['a visual block', '```kp-ui\n<Text>A</Text>\n```\n', true],
+    ['a visual block still open', '```kp-ui\n<Text>A</Text>\n``', false],
     ['an initial BOM', '\uFEFF~~~html\n<html>\n~~~\n', true]
   ])('recognizes %s', (_label, source, closed) => {
     expect(confirmed(source)).toEqual([closed])

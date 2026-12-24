@@ -7,6 +7,7 @@ import { getCodeFenceLanguageLabel } from './code-fence-language-label'
 import { NativeChatCopyButton } from '../../messages/actions/NativeChatCopyButton'
 import { NativeChatMarkdownCodeBlockContext } from '../native-chat-markdown-code-block-context'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
+import { nativeChatCodeText } from './native-chat-code-text'
 import { NativeChatHighlightedCode } from './NativeChatHighlightedCode'
 import { NativeChatHtmlPreview, NativeChatHtmlViewToggle } from './NativeChatHtmlPreview'
 import { isHtmlDocumentCodeBlock } from '../../../../../../shared/markdown/html-document-fences'
@@ -30,7 +31,7 @@ export function NativeChatCodeBlock({
   deferHighlight?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const code = extractCodeText(children)
+  const code = nativeChatCodeText(children)
   const { rowKey, growing, compact = false } = useContext(NativeChatMarkdownCodeBlockContext)
   // Keep wrap state in the transcript store so windowing and streaming block recuts cannot reset it; never persist it.
   const blockKey =
@@ -200,17 +201,4 @@ export function NativeChatPlainCodeBlock(props: {
   sourceLine?: number
 }): React.JSX.Element {
   return <NativeChatCodeBlock {...props} plain />
-}
-
-function extractCodeText(node: React.ReactNode): string {
-  if (typeof node === 'string' || typeof node === 'number') {
-    return String(node)
-  }
-  if (Array.isArray(node)) {
-    return node.map(extractCodeText).join('')
-  }
-  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
-    return extractCodeText(node.props.children)
-  }
-  return ''
 }

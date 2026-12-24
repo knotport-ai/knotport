@@ -52,4 +52,12 @@ describe('stripInternalTurnXml & sanitizeChatDisplayTitle', () => {
     expect(stripInternalTurnXml('<div> render layout fix')).toBe('<div> render layout fix')
     expect(sanitizeChatDisplayTitle('  Sprint planning  notes  ')).toBe('Sprint planning notes')
   })
+
+  it('titles a decision made in a visual by its label, even when the preview is cut short', () => {
+    const decision =
+      '<kp-ui-submit action="apply_plan" label="Apply &quot;Team&quot;" block="b0">{"plan":"team"}</kp-ui-submit>'
+    expect(sanitizeChatDisplayTitle(decision)).toBe('Apply "Team"')
+    expect(sanitizeChatDisplayTitle(decision.slice(0, 70))).toBe('Apply "Team"')
+    expect(sanitizeChatDisplayTitle('<kp-ui-submit> tag docs')).toBe('<kp-ui-submit> tag docs')
+  })
 })
