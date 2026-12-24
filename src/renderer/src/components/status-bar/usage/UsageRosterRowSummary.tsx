@@ -67,7 +67,7 @@ export function UsageRosterRowSummary({
       <span
         data-usage-balance
         className={cn(
-          'col-span-3 text-end font-medium tabular-nums text-foreground',
+          'col-span-2 text-end font-medium tabular-nums text-foreground',
           STATUS_POPOVER_ROW_TEXT
         )}
       >
@@ -82,7 +82,7 @@ export function UsageRosterRowSummary({
       return (
         <span
           data-usage-not-checked
-          className={cn('col-span-3 text-end text-muted-foreground', STATUS_POPOVER_META_TEXT)}
+          className={cn('col-span-2 text-end text-muted-foreground', STATUS_POPOVER_META_TEXT)}
         >
           {t('auto.components.status.bar.UsageRosterPanel.notChecked', 'Not checked')}
         </span>

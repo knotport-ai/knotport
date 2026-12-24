@@ -12,6 +12,7 @@ import {
   validResetAt
 } from './usage-reset-caption'
 import {
+  USAGE_ROSTER_BAR,
   usageRosterFillClass,
   usageRosterResetClass,
   usageRosterTrackClass,
@@ -72,7 +73,7 @@ export function UsageMeterCells({
       <UsageBar
         usedPercent={usedPercent}
         display={display}
-        className="h-1 w-full"
+        className={USAGE_ROSTER_BAR}
         trackClassName={usageRosterTrackClass(usedPercent)}
         fillClassName={usageRosterFillClass(usedPercent)}
       />

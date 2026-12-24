@@ -33471,7 +33471,6 @@
     "inferredPricing": "推算价格"
   },
   "controlCenter": {
-    "updatesReady": "{{count}} 项就绪",
     "title": "控制中心",
     "phone": "手机",
     "phoneNotPaired": "未配对",
@@ -33483,7 +33482,9 @@
     "portsAndHosts": "端口和主机",
     "terminals_other": "{{count}} 个终端",
     "error": "控制中心出现错误。",
-    "errorDescription": "重试即可重新加载。"
+    "errorDescription": "重试即可重新加载。",
+    "updatesReady_other": "{{count}} 个更新就绪",
+    "cliUpdatesReady_other": "{{count}} 个 CLI 更新就绪"
   },
   "theme": {
     "darkMode": "深色模式"

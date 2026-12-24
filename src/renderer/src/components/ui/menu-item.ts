@@ -96,8 +96,8 @@ export const menuSubTriggerVariants = cva([ROW_BASE, 'data-[inset]:pl-8', ROW_IC
       // A row of icon buttons that opens its submenu on hover; the active icon carries the highlight.
       'icon-row': 'gap-0.5 rounded-[9px] p-0 outline-hidden',
       'status-two-line': `${ROW_FOCUS} ${ROW_DISABLED} ${STATUS_MENU_TWO_LINE_ROW} data-[state=open]:bg-black/8 dark:data-[state=open]:bg-white/14`,
-      // A status-bar usage row; center the chevron beside the summary.
-      'status-roster': `${ROW_FOCUS} ${ROW_DISABLED} min-h-8 rounded-[9px] px-2.5 py-0 data-[state=open]:bg-black/8 dark:data-[state=open]:bg-white/14`,
+      // A status-bar usage row; its bar runs the full width, so it opens its details without a chevron.
+      'status-roster': `${ROW_FOCUS} ${ROW_DISABLED} min-h-9 rounded-[9px] px-2.5 py-1.5 data-[state=open]:bg-black/8 dark:data-[state=open]:bg-white/14`,
       'header-chip':
         'h-[22px] max-w-[9.5rem] min-w-0 gap-1 rounded-md px-1.5 py-0 text-2xs font-medium text-muted-foreground hover:bg-black/8 hover:text-foreground focus:bg-black/8 focus:text-foreground data-[state=open]:bg-black/8 data-[state=open]:text-foreground dark:hover:bg-white/14 dark:focus:bg-white/14 dark:data-[state=open]:bg-white/14 data-[disabled]:pointer-events-none data-[disabled]:opacity-40'
     },
@@ -138,15 +138,9 @@ export const MENU_SWATCH_ITEM_CLASS =
   'relative flex h-4 w-4 min-w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border p-0 outline-hidden select-none transition-transform duration-150 hover:scale-110 focus:scale-110 focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-[1.5px] focus-visible:ring-offset-popover motion-reduce:transition-none data-[selected=true]:ring-[1.5px] data-[selected=true]:ring-foreground/80 data-[selected=true]:ring-offset-[1.5px] data-[selected=true]:ring-offset-popover data-[empty=true]:border-muted-foreground/50 data-[empty=true]:bg-transparent data-[empty=false]:border-transparent'
 
 // Status-bar popover rows and header controls; see the variant notes on DropdownMenuItem.
-/** A square of the control center: an icon and a name above one line of state or a control. */
-export const STATUS_TILE_CLASS =
-  'flex h-[74px] min-w-0 flex-col items-stretch justify-between gap-0 rounded-[12px] bg-foreground/[0.045] p-2.5 dark:bg-white/[0.06]'
-
 export const STATUS_ITEM_VARIANTS = [
   'data-[variant=status-row]:min-h-8 data-[variant=status-row]:rounded-[9px] data-[variant=status-row]:justify-between data-[variant=status-row]:px-2.5 data-[variant=status-row]:py-0 data-[variant=status-row]:text-[12.5px]',
-  'data-[variant=status-roster]:min-h-8 data-[variant=status-roster]:rounded-[9px] data-[variant=status-roster]:px-2.5 data-[variant=status-roster]:py-0',
-  'data-[variant=status-segment]:h-4 data-[variant=status-segment]:rounded-[4px] data-[variant=status-segment]:px-1.5 data-[variant=status-segment]:py-0 data-[variant=status-segment]:text-2xs data-[variant=status-segment]:font-medium data-[variant=status-segment]:text-muted-foreground data-[variant=status-segment]:focus:bg-transparent data-[variant=status-segment]:focus:text-foreground dark:data-[variant=status-segment]:focus:bg-transparent',
-  'data-[variant=status-segment]:aria-checked:bg-settings-segment-active data-[variant=status-segment]:aria-checked:text-foreground data-[variant=status-segment]:aria-checked:shadow-xs data-[variant=status-segment]:aria-checked:focus:bg-settings-segment-active dark:data-[variant=status-segment]:aria-checked:focus:bg-settings-segment-active',
+  'data-[variant=status-roster]:min-h-9 data-[variant=status-roster]:rounded-[9px] data-[variant=status-roster]:px-2.5 data-[variant=status-roster]:py-1.5',
   'data-[variant=status-icon]:size-6 data-[variant=status-icon]:justify-center data-[variant=status-icon]:rounded-[5px] data-[variant=status-icon]:p-0 data-[variant=status-icon]:text-muted-foreground data-[variant=status-icon]:focus:text-foreground',
   'data-[variant=status-chip]:h-5 data-[variant=status-chip]:gap-0.5 data-[variant=status-chip]:rounded-[5px] data-[variant=status-chip]:px-1 data-[variant=status-chip]:py-0 data-[variant=status-chip]:text-2xs data-[variant=status-chip]:font-medium data-[variant=status-chip]:text-muted-foreground data-[variant=status-chip]:focus:text-foreground'
 ].join(' ')

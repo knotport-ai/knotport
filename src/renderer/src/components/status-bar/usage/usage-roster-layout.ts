@@ -1,9 +1,12 @@
 import { cn } from '@/lib/class-names'
 import { isUsageExhausted } from './usage-health-tone'
 
-/** Name · resets in · bar · percent. Every row shares it so columns align. */
+/** Name · resets in · percent, with the bar on its own line below. */
 export const USAGE_ROSTER_GRID =
-  'grid grid-cols-[minmax(0,1fr)_3rem_2.5rem_2.25rem] items-center gap-x-1.5'
+  'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5'
+
+/** The bar runs from under the agent name to the row's end. */
+export const USAGE_ROSTER_BAR = 'order-last col-span-full ms-8 h-[3px]'
 
 /** Second lines start under the agent name: 24px icon tile + 8px gap. */
 export const USAGE_ROSTER_NAME_INDENT = 'ps-8'
@@ -15,7 +18,7 @@ export function usageRosterTrackClass(usedPercent: number): string {
 }
 
 export function usageRosterFillClass(usedPercent: number): string {
-  return isUsageExhausted(usedPercent) ? 'bg-destructive/80' : 'bg-foreground/45'
+  return isUsageExhausted(usedPercent) ? 'bg-destructive/80' : 'bg-foreground/85'
 }
 
 export function usageRosterValueClass(usedPercent: number, className?: string): string {

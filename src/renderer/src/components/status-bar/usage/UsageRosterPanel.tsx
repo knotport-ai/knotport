@@ -151,11 +151,6 @@ export function UsageRow({
   )
 }
 
-/** Keeps a chevron-less row's columns aligned with the submenu rows above and below it. */
-function RosterChevronSpace(): React.JSX.Element {
-  return <span aria-hidden className="w-3.5 shrink-0" />
-}
-
 /** Render one usage row per provider; hosts can wrap rows with account controls or detail menus. */
 export function UsageRosterPanel({
   providers,
@@ -240,7 +235,6 @@ export function UsageRosterPanel({
                 className="w-full"
               >
                 {rowNode}
-                <RosterChevronSpace />
               </DropdownMenuItem>
             )
           }
@@ -258,7 +252,6 @@ export function UsageRosterPanel({
               className="w-full"
             >
               {rowNode}
-              <RosterChevronSpace />
             </DropdownMenuItem>
           )
         })}

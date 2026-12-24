@@ -15,21 +15,21 @@
 }
 
 .day-night-toggle .day-night-track {
-  fill: #dde6f0;
+  fill: #e2e2e5;
 }
 
 .day-night-toggle .day-night-disc {
-  fill: #e9a21b;
+  fill: #48484d;
 }
 
 .day-night-toggle .day-night-rays {
-  stroke: #e9a21b;
+  stroke: #48484d;
   stroke-width: 1.6;
   stroke-linecap: round;
 }
 
 .day-night-toggle .day-night-stars {
-  fill: #dfe3ea;
+  fill: #e4e4e7;
   opacity: 0;
   transform: translateX(8px);
 }
@@ -49,7 +49,7 @@
 }
 
 .day-night-toggle[data-night] .day-night-track {
-  fill: #3a3d45;
+  fill: #47474b;
 }
 
 .day-night-toggle[data-night] .day-night-orb {
@@ -57,7 +57,7 @@
 }
 
 .day-night-toggle[data-night] .day-night-disc {
-  fill: #eef0f4;
+  fill: #f4f4f5;
 }
 
 .day-night-toggle[data-night] .day-night-rays {

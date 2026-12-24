@@ -36118,7 +36118,6 @@
     "inferredPricing": "inferred pricing"
   },
   "controlCenter": {
-    "updatesReady": "{{count}} ready",
     "title": "Control center",
     "phone": "Phone",
     "phoneNotPaired": "Not paired",
@@ -36131,7 +36130,11 @@
     "terminals_one": "{{count}} terminal",
     "terminals_other": "{{count}} terminals",
     "error": "The control center hit an error.",
-    "errorDescription": "Retry to load it again."
+    "errorDescription": "Retry to load it again.",
+    "updatesReady_one": "{{count}} update ready",
+    "updatesReady_other": "{{count}} updates ready",
+    "cliUpdatesReady_one": "{{count}} CLI update ready",
+    "cliUpdatesReady_other": "{{count}} CLI updates ready"
   },
   "theme": {
     "darkMode": "Dark mode"

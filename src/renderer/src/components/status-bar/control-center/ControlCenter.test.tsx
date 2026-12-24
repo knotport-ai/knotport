@@ -128,8 +128,8 @@ function Harness({ over = NO_CHANGES }: { over?: object }): React.JSX.Element {
 const trigger = (): HTMLElement => screen.getByRole('button', { name: 'Control center' })
 const described = (): string =>
   document.getElementById(trigger().getAttribute('aria-describedby') ?? '')?.textContent ?? ''
-const tile = (id: string): HTMLElement | null =>
-  document.querySelector<HTMLElement>(`[data-control-center-tile="${id}"]`)
+const row = (id: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-control-center-row="${id}"]`)
 async function openMenu(): Promise<HTMLElement> {
   fireEvent.keyDown(trigger(), { key: 'Enter' })
   return screen.findByRole('menu', { name: 'Control center' })
@@ -206,22 +206,22 @@ it('offers to set usage up when no agent reports any', async () => {
   expect(controllerBase.handleManageAccounts).toHaveBeenCalledOnce()
 })
 
-it('holds usage, four tiles, the light switch and two links in one status surface', async () => {
+it('holds usage, four rows, the light switch and two links in one status surface', async () => {
   render(<Harness />)
   const menu = await openMenu()
   expect(menu.classList.contains('status-popover')).toBe(true)
   expect(
-    Array.from(menu.querySelectorAll<HTMLElement>('[data-control-center-tile]'), (element) => [
-      element.dataset.controlCenterTile,
+    Array.from(menu.querySelectorAll<HTMLElement>('[data-control-center-row]'), (element) => [
+      element.dataset.controlCenterRow,
       element.textContent
     ])
   ).toEqual([
     ['phone', 'PhoneNot paired'],
-    ['keep-awake', 'Keep awakeOffAgentOn'],
+    ['keep-awake', 'Keep awakeUse system sleep settingsOff'],
     ['resources', 'Resources3 terminals'],
     ['updates', 'UpdatesUp to date']
   ])
-  expect(tile('updates')?.getAttribute('aria-disabled')).toBe('true')
+  expect(row('updates')?.getAttribute('aria-disabled')).toBe('true')
   expect(within(menu).getByRole('menuitemcheckbox', { name: 'Dark mode' })).toBeTruthy()
   fireEvent.click(within(menu).getByRole('menuitem', { name: 'Usage details' }))
   expect(controllerBase.handleUsageDetails).toHaveBeenCalledOnce()
@@ -230,7 +230,10 @@ it('holds usage, four tiles, the light switch and two links in one status surfac
 it('switches keep awake in place and fills the icon only while the computer is held awake', async () => {
   render(<Harness />)
   const menu = await openMenu()
-  const mode = (name: string): HTMLElement => within(menu).getByRole('menuitemradio', { name })
+  fireEvent.click(row('keep-awake')!)
+  const mode = (name: string): HTMLElement =>
+    screen.getByRole('menuitemradio', { name: new RegExp(`^${name}`) })
+  await screen.findAllByRole('menuitemradio')
   expect(mode('Off').getAttribute('aria-checked')).toBe('true')
   fireEvent.click(mode('Agent'))
   expect(updateSettings).toHaveBeenCalledWith({
@@ -249,7 +252,7 @@ it('switches keep awake in place and fills the icon only while the computer is h
     }))
   )
   const face = (): string | undefined =>
-    tile('keep-awake')?.querySelector<SVGElement>('[data-awake-face]')?.dataset.awakeFace
+    row('keep-awake')?.querySelector<SVGElement>('[data-awake-face]')?.dataset.awakeFace
   expect(face()).toBe('idle')
   act(() => notifyAwake({ mode: 'auto', active: true }))
   expect(face()).toBe('auto')
@@ -261,16 +264,16 @@ it('leaves out what this computer cannot offer', async () => {
   Reflect.set(window.api.mobile, 'canPair', false)
   render(<Harness />)
   await openMenu()
-  expect(tile('phone')).toBeNull()
-  expect(tile('keep-awake')).toBeNull()
-  expect(tile('resources')).toBeNull()
-  expect(tile('updates')).not.toBeNull()
+  expect(row('phone')).toBeNull()
+  expect(row('keep-awake')).toBeNull()
+  expect(row('resources')).toBeNull()
+  expect(row('updates')).not.toBeNull()
 })
 
-it('puts the phone panel in its own place and gives focus back to the pill', async () => {
+it('puts the phone panel in its own place and gives focus back to the button', async () => {
   render(<Harness />)
   await openMenu()
-  fireEvent.click(tile('phone')!)
+  fireEvent.click(row('phone')!)
   await waitFor(() =>
     expect(getPhonePairingPopoverState()).toMatchObject({ open: true, tab: 'pair' })
   )
@@ -295,10 +298,10 @@ it('opens updates and resources after the menu has closed', async () => {
   views.resources = { terminals: null, warning: 'Daemon unreachable', open: openResources }
   render(<Harness />)
   await openMenu()
-  expect(tile('resources')?.textContent).toContain('Daemon unreachable')
-  fireEvent.click(tile('updates')!)
+  expect(row('resources')?.textContent).toContain('Daemon unreachable')
+  fireEvent.click(row('updates')!)
   await waitFor(() => expect(openUpdates).toHaveBeenCalledOnce())
   await openMenu()
-  fireEvent.click(tile('resources')!)
+  fireEvent.click(row('resources')!)
   await waitFor(() => expect(openResources).toHaveBeenCalledOnce())
 })

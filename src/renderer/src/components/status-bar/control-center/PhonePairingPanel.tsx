@@ -8,7 +8,7 @@ import {
 import { usePhonePairingButtonShown } from '@/components/mobile/popover/use-phone-pairing-button-shown'
 import { useAnchorFocusReturn } from '../popover/use-anchor-focus-return'
 
-/** Phone pairing in the control center's place, for its Phone tile, Cmd-J and the pairing toasts. */
+/** Phone pairing in the control center's place, for its Phone row, Cmd-J and the pairing toasts. */
 export function PhonePairingPanel({
   anchorRef
 }: {

@@ -31067,7 +31067,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}} 件準備完了",
     "title": "コントロールセンター",
     "phone": "スマートフォン",
     "phoneNotPaired": "未ペアリング",
@@ -31079,7 +31078,9 @@
     "portsAndHosts": "ポートとホスト",
     "terminals_other": "{{count}} ターミナル",
     "error": "コントロールセンターでエラーが発生しました。",
-    "errorDescription": "再試行すると読み込み直します。"
+    "errorDescription": "再試行すると読み込み直します。",
+    "updatesReady_other": "{{count}} 件のアップデートが準備完了",
+    "cliUpdatesReady_other": "{{count}} 件の CLI アップデートが準備完了"
   },
   "theme": {
     "darkMode": "ダークモード"

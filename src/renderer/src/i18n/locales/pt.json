@@ -32404,7 +32404,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}} prontas",
     "title": "Central de controle",
     "phone": "Celular",
     "phoneNotPaired": "Não pareado",
@@ -32418,7 +32417,13 @@
     "terminals_many": "{{count}} terminais",
     "terminals_other": "{{count}} terminais",
     "error": "A central de controle encontrou um erro.",
-    "errorDescription": "Tente novamente para recarregá-la."
+    "errorDescription": "Tente novamente para recarregá-la.",
+    "updatesReady_one": "{{count}} atualização pronta",
+    "updatesReady_many": "{{count}} atualizações prontas",
+    "updatesReady_other": "{{count}} atualizações prontas",
+    "cliUpdatesReady_one": "{{count}} atualização de CLI pronta",
+    "cliUpdatesReady_many": "{{count}} atualizações de CLI prontas",
+    "cliUpdatesReady_other": "{{count}} atualizações de CLI prontas"
   },
   "theme": {
     "darkMode": "Modo escuro"

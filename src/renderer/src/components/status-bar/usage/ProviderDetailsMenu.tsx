@@ -115,7 +115,7 @@ export function ProviderDetailsMenu({
   if (asSubmenu) {
     return (
       <DropdownMenuSub open={open} onOpenChange={handleOpenChange}>
-        <DropdownMenuSubTrigger variant="status-roster" className="w-full">
+        <DropdownMenuSubTrigger hideChevron variant="status-roster" className="w-full">
           {triggerContent}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent

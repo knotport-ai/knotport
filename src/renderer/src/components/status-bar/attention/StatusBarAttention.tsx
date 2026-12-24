@@ -97,7 +97,7 @@ function updatesAria(count: number, attention: number, t: Translate): string {
   })
 }
 
-/** What the control center's Updates tile says. Null when nothing waits. */
+/** What the control center's Updates row says. Null when nothing waits. */
 export type StatusBarAttentionNotice = Readonly<{
   label: string
   /** The person is needed: agents to resume or check, or updates to install. Finished or running resumes are not. */
@@ -106,6 +106,8 @@ export type StatusBarAttentionNotice = Readonly<{
 
 export function attentionNotice(
   headline: AttentionHeadline | null,
+  /** Every waiting update is a command line tool's. */
+  onlyClis: boolean,
   t: Translate
 ): StatusBarAttentionNotice | null {
   if (!headline) {
@@ -114,7 +116,15 @@ export function attentionNotice(
   return {
     label:
       headline.kind === 'updates' && headline.attention === 0
-        ? t('controlCenter.updatesReady', '{{count}} ready', { count: headline.count })
+        ? onlyClis
+          ? t('controlCenter.cliUpdatesReady', '{{count}} CLI updates ready', {
+              count: headline.count,
+              defaultValue_one: '{{count}} CLI update ready'
+            })
+          : t('controlCenter.updatesReady', '{{count}} updates ready', {
+              count: headline.count,
+              defaultValue_one: '{{count}} update ready'
+            })
         : headlineAria(headline, t),
     needsAttention: headline.kind !== 'resuming' && headline.kind !== 'resumed'
   }
@@ -263,7 +273,7 @@ export function StatusBarAttentionPresenter({
   }
   return (
     <>
-      {children({ notice: attentionNotice(headline, t), open: show })}
+      {children({ notice: attentionNotice(headline, input.notices.length === 0, t), open: show })}
       <Popover open={open} onOpenChange={setPopoverOpen}>
         <PopoverAnchor virtualRef={anchorRef} />
         <PopoverContent

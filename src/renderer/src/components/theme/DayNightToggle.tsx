@@ -6,6 +6,8 @@ import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { resolvePaintedTheme } from '@/app-shell/appearance/terminal-app-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
+import { cn } from '@/lib/class-names'
+import { STATUS_POPOVER_ROW_TITLE } from '@/components/status-bar/popover/status-popover-parts'
 
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315]
 
@@ -79,12 +81,19 @@ export function DayNightToggle(): React.JSX.Element {
 }
 
 /** The same toggle as a whole menu row. The menu stays open, so the switch can be seen and undone. */
-export function DayNightMenuItem({ icon }: { icon?: ReactNode }): React.JSX.Element {
+export function DayNightMenuItem({
+  icon,
+  tall = false
+}: {
+  icon?: ReactNode
+  /** As tall as the two-line rows it sits among, with their name style. */
+  tall?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const { dark, toggle } = useDayNight()
   return (
     <DropdownMenuItem
-      variant="status-row"
+      variant={tall ? 'status-two-line' : 'status-row'}
       role="menuitemcheckbox"
       aria-checked={dark}
       data-day-night-toggle=""
@@ -93,9 +102,11 @@ export function DayNightMenuItem({ icon }: { icon?: ReactNode }): React.JSX.Elem
         toggle()
       }}
     >
-      <span className="flex min-w-0 items-center gap-2">
+      <span className={cn('flex min-w-0 flex-1 items-center', tall ? 'gap-2.5' : 'gap-2')}>
         {icon}
-        <span className="truncate">{t('theme.darkMode', 'Dark mode')}</span>
+        <span className={tall ? STATUS_POPOVER_ROW_TITLE : 'truncate'}>
+          {t('theme.darkMode', 'Dark mode')}
+        </span>
       </span>
       <DayNightArt dark={dark} />
     </DropdownMenuItem>

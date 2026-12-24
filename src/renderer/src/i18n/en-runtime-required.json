@@ -3716,8 +3716,12 @@
     }
   },
   "controlCenter": {
+    "cliUpdatesReady_one": "{{count}} CLI update ready",
+    "cliUpdatesReady_other": "{{count}} CLI updates ready",
     "terminals_one": "{{count}} terminal",
-    "terminals_other": "{{count}} terminals"
+    "terminals_other": "{{count}} terminals",
+    "updatesReady_one": "{{count}} update ready",
+    "updatesReady_other": "{{count}} updates ready"
   },
   "dashboard": {
     "sidebar": {

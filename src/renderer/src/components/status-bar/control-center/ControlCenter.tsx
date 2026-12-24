@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Download } from 'lucide-react'
+import { Download, SunMoon } from 'lucide-react'
 import { Smartphone } from '@/components/icons/motion-line-icons'
 import { usePairedMobileDevices } from '@/components/mobile/paired-mobile-devices'
 import { openPhonePairingPopover } from '@/components/mobile/popover/phone-pairing-popover-store'
@@ -9,6 +9,7 @@ import { usePhonePairingButtonShown } from '@/components/mobile/popover/use-phon
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -36,16 +37,16 @@ import { useUsageLimitFooter } from '../usage/usage-limit-footer'
 import { formatUsagePercentageLabel } from '../usage/usage-percentage-label'
 import { UsagePercentageDisplayChangeNotice } from '../usage/UsagePercentageDisplayChangeNotice'
 import { useResetCountdownClock } from '../usage/useResetCountdownClock'
-import { ControlCenterActionTile } from './ControlCenterTile'
+import { ControlCenterActionRow, ControlCenterRowIcon } from './ControlCenterRow'
 import { ControlCenterButton } from './ControlCenterButton'
 import { ControlCenterUsage } from './ControlCenterUsage'
-import { KeepAwakeTile } from './KeepAwakeTile'
+import { KeepAwakeRow } from './KeepAwakeRow'
 import { PhonePairingPanel } from './PhonePairingPanel'
-import { ResourcesTile } from './ResourcesTile'
+import { ResourcesRow } from './ResourcesRow'
 import { useComputerAwakeAvailable } from './use-computer-awake'
 
 /**
- * Usage, phone, keep awake, resources and updates behind one rail button. Panels opened from its tiles take its place
+ * Usage, phone, keep awake, resources and updates behind one rail button. Panels opened from its rows take its place
  * beside the same button. A right-click chooses which of them it tracks.
  */
 export function ControlCenter({ tabStop }: { tabStop: boolean }): React.JSX.Element {
@@ -144,7 +145,7 @@ function ControlCenterMenu({
   const phoneAvailable = usePhonePairingButtonShown()
   const awakeAvailable = useComputerAwakeAvailable()
   const { devices, hasPairedDevice } = usePairedMobileDevices()
-  // The panel a tile asked for. It opens once this menu has let go of focus, so the two never fight over it.
+  // The panel a row asked for. It opens once this menu has let go of focus, so the two never fight over it.
   const nextPanel = useRef<(() => void) | null>(null)
   const hand = (open: () => void) => (): void => {
     nextPanel.current = open
@@ -188,7 +189,7 @@ function ControlCenterMenu({
         variant="picker"
         surface="status"
         aria-label={t('controlCenter.title', 'Control center')}
-        className="w-[320px] max-w-[calc(100vw-1rem)]"
+        className="w-[300px] max-w-[calc(100vw-1rem)]"
         onPointerDownOutside={usageMenuFocusHandoff.onPointerDownOutside}
         onCloseAutoFocus={(event) => {
           const open = nextPanel.current
@@ -202,10 +203,11 @@ function ControlCenterMenu({
         }}
       >
         <ControlCenterUsage controller={controller} />
-        <div className="mt-2 grid grid-cols-2 gap-2 *:last:odd:col-span-2">
+        <DropdownMenuSeparator />
+        <div className="flex flex-col">
           {phoneAvailable ? (
-            <ControlCenterActionTile
-              tileId="phone"
+            <ControlCenterActionRow
+              rowId="phone"
               icon={<Smartphone size={15} aria-hidden />}
               title={t('controlCenter.phone', 'Phone')}
               on={hasPairedDevice}
@@ -224,26 +226,23 @@ function ControlCenterMenu({
               }
             />
           ) : null}
-          {awakeAvailable ? <KeepAwakeTile /> : null}
+          {awakeAvailable ? <KeepAwakeRow /> : null}
           {resources.open ? (
-            <ResourcesTile
+            <ResourcesRow
               resources={resources}
               showMemory={showResourceUsage}
               onOpen={hand(resources.open)}
             />
           ) : null}
-          <ControlCenterActionTile
-            tileId="updates"
+          <ControlCenterActionRow
+            rowId="updates"
             icon={<Download className="size-[15px]" aria-hidden />}
             title={t('statusBar.attention.updates', 'Updates')}
             attention={attention.notice?.needsAttention}
             onSelect={attention.notice ? hand(attention.open) : undefined}
             status={
               attention.notice ? (
-                <span
-                  className="truncate font-medium text-foreground"
-                  title={attention.notice.label}
-                >
+                <span className="truncate" title={attention.notice.label}>
                   {attention.notice.label}
                 </span>
               ) : (
@@ -251,11 +250,16 @@ function ControlCenterMenu({
               )
             }
           />
+          <DayNightMenuItem
+            icon={
+              <ControlCenterRowIcon>
+                <SunMoon className="size-[15px]" aria-hidden />
+              </ControlCenterRowIcon>
+            }
+            tall
+          />
         </div>
-        <div className="mt-2">
-          <DayNightMenuItem />
-        </div>
-        <div aria-hidden className="mx-2.5 my-1 h-px bg-menu-separator" />
+        <DropdownMenuSeparator />
         <div className="grid grid-cols-2 gap-1">
           <StatusPopoverMenuAction onSelect={handleUsageDetails}>
             {t('controlCenter.usageDetails', 'Usage details')}

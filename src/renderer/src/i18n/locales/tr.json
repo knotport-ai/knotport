@@ -31906,7 +31906,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}} hazır",
     "title": "Denetim merkezi",
     "phone": "Telefon",
     "phoneNotPaired": "Eşleştirilmedi",
@@ -31919,7 +31918,11 @@
     "terminals_one": "{{count}} terminal",
     "terminals_other": "{{count}} terminal",
     "error": "Denetim merkezinde bir hata oluştu.",
-    "errorDescription": "Yeniden yüklemek için tekrar deneyin."
+    "errorDescription": "Yeniden yüklemek için tekrar deneyin.",
+    "updatesReady_one": "{{count}} güncelleme hazır",
+    "updatesReady_other": "{{count}} güncelleme hazır",
+    "cliUpdatesReady_one": "{{count}} CLI güncellemesi hazır",
+    "cliUpdatesReady_other": "{{count}} CLI güncellemesi hazır"
   },
   "theme": {
     "darkMode": "Koyu mod"

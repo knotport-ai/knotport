@@ -33369,7 +33369,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "Готово: {{count}}",
     "title": "Центр управления",
     "phone": "Телефон",
     "phoneNotPaired": "Не сопряжён",
@@ -33384,7 +33383,15 @@
     "terminals_many": "{{count}} терминалов",
     "terminals_other": "{{count}} терминала",
     "error": "В центре управления произошла ошибка.",
-    "errorDescription": "Повторите попытку, чтобы загрузить его снова."
+    "errorDescription": "Повторите попытку, чтобы загрузить его снова.",
+    "updatesReady_one": "{{count}} обновление готово",
+    "updatesReady_few": "{{count}} обновления готовы",
+    "updatesReady_many": "{{count}} обновлений готово",
+    "updatesReady_other": "{{count}} обновления готово",
+    "cliUpdatesReady_one": "{{count}} обновление CLI готово",
+    "cliUpdatesReady_few": "{{count}} обновления CLI готовы",
+    "cliUpdatesReady_many": "{{count}} обновлений CLI готово",
+    "cliUpdatesReady_other": "{{count}} обновления CLI готово"
   },
   "theme": {
     "darkMode": "Тёмная тема"

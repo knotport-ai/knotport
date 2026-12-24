@@ -31475,7 +31475,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}} bereit",
     "title": "Kontrollzentrum",
     "phone": "Telefon",
     "phoneNotPaired": "Nicht gekoppelt",
@@ -31488,7 +31487,11 @@
     "terminals_one": "{{count}} Terminal",
     "terminals_other": "{{count}} Terminals",
     "error": "Im Kontrollzentrum ist ein Fehler aufgetreten.",
-    "errorDescription": "Erneut versuchen, um es neu zu laden."
+    "errorDescription": "Erneut versuchen, um es neu zu laden.",
+    "updatesReady_one": "{{count}} Update bereit",
+    "updatesReady_other": "{{count}} Updates bereit",
+    "cliUpdatesReady_one": "{{count}} CLI-Update bereit",
+    "cliUpdatesReady_other": "{{count}} CLI-Updates bereit"
   },
   "theme": {
     "darkMode": "Dunkelmodus"

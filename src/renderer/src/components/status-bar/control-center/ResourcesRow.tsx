@@ -5,14 +5,14 @@ import type { StatusBarResourcesView } from '../composition/StatusBarResources'
 import { formatMemoryCompact } from '../resources/popover/resource-usage-metrics'
 import { useResourceMemorySnapshot } from '../resources/use-resource-memory-snapshot'
 import { useResourceViewVisible } from '../resources/use-resource-view-visible'
-import { ControlCenterActionTile } from './ControlCenterTile'
+import { ControlCenterActionRow } from './ControlCenterRow'
 import { memoryTrend, trendPoints } from './memory-trend'
 
-const TREND_WIDTH = 30
-const TREND_HEIGHT = 14
+const TREND_WIDTH = 48
+const TREND_HEIGHT = 16
 
 /** Mounted only while the control center is open, so memory is sampled only while someone can see it. */
-export function ResourcesTile({
+export function ResourcesRow({
   resources,
   showMemory,
   onOpen
@@ -28,8 +28,8 @@ export function ResourcesTile({
   const points = snapshot ? trendPoints(memoryTrend(snapshot), TREND_WIDTH, TREND_HEIGHT) : ''
   const memory = snapshot ? formatMemoryCompact(snapshot.totalMemory) : null
   return (
-    <ControlCenterActionTile
-      tileId="resources"
+    <ControlCenterActionRow
+      rowId="resources"
       icon={<Activity size={15} aria-hidden />}
       title={t('resourceManager.resources', 'Resources')}
       attention={resources.warning !== ''}

@@ -5,7 +5,7 @@ export type StatusResourceId = 'resources' | 'ports' | 'hosts'
 type StatusResourceSummary = {
   title: string
   count: string
-  /** The count alone, for the control center's tile; left out while it is unknown. */
+  /** The count alone, for the control center's row; left out while it is unknown. */
   brief?: string
   note?: string
   warning?: string

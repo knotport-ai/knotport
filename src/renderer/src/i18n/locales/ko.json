@@ -31835,7 +31835,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}}개 준비됨",
     "title": "제어 센터",
     "phone": "휴대폰",
     "phoneNotPaired": "페어링 안 됨",
@@ -31847,7 +31846,9 @@
     "portsAndHosts": "포트 및 호스트",
     "terminals_other": "터미널 {{count}}개",
     "error": "제어 센터에서 오류가 발생했습니다.",
-    "errorDescription": "다시 시도하면 새로 불러옵니다."
+    "errorDescription": "다시 시도하면 새로 불러옵니다.",
+    "updatesReady_other": "업데이트 {{count}}개 준비됨",
+    "cliUpdatesReady_other": "CLI 업데이트 {{count}}개 준비됨"
   },
   "theme": {
     "darkMode": "다크 모드"

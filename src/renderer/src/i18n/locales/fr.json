@@ -31973,7 +31973,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}} prêtes",
     "title": "Centre de contrôle",
     "phone": "Téléphone",
     "phoneNotPaired": "Non associé",
@@ -31987,7 +31986,13 @@
     "terminals_many": "{{count}} terminaux",
     "terminals_other": "{{count}} terminaux",
     "error": "Le centre de contrôle a rencontré une erreur.",
-    "errorDescription": "Réessayez pour le recharger."
+    "errorDescription": "Réessayez pour le recharger.",
+    "updatesReady_one": "{{count}} mise à jour prête",
+    "updatesReady_many": "{{count}} mises à jour prêtes",
+    "updatesReady_other": "{{count}} mises à jour prêtes",
+    "cliUpdatesReady_one": "{{count}} mise à jour de CLI prête",
+    "cliUpdatesReady_many": "{{count}} mises à jour de CLI prêtes",
+    "cliUpdatesReady_other": "{{count}} mises à jour de CLI prêtes"
   },
   "theme": {
     "darkMode": "Mode sombre"

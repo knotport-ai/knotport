@@ -32496,7 +32496,6 @@
     }
   },
   "controlCenter": {
-    "updatesReady": "{{count}} 項就緒",
     "title": "控制中心",
     "phone": "手機",
     "phoneNotPaired": "未配對",
@@ -32508,7 +32507,9 @@
     "portsAndHosts": "連接埠和主機",
     "terminals_other": "{{count}} 個終端",
     "error": "控制中心發生錯誤。",
-    "errorDescription": "重試即可重新載入。"
+    "errorDescription": "重試即可重新載入。",
+    "updatesReady_other": "{{count}} 個更新就緒",
+    "cliUpdatesReady_other": "{{count}} 個 CLI 更新就緒"
   },
   "theme": {
     "darkMode": "深色模式"
