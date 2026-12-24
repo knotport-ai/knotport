@@ -237,6 +237,7 @@ export function TaskBoard({
           onFocusCard={(focused) => setFocusKey(focused.item.key)}
           onCardDragStart={handleDragStart}
           onCardDragEnd={handleDragEnd}
+          onClose={actions.close}
         />
       </TaskBoardCardMenu>
     ),
@@ -250,6 +251,9 @@ export function TaskBoard({
       aria-label={t('taskBoard.label', 'Tasks board')}
       // Swiping pans the columns and drags cards; it never leaves the board.
       data-knotport-history-swipe-ignore=""
+      // Cards that close here play their exit over the whole board.
+      data-exit-motion-scope=""
+      data-exit-motion-clip=""
       onKeyDown={handleKeyDown}
       className="flex min-h-0 min-w-0 flex-1 items-stretch gap-2 overflow-x-auto overflow-y-hidden px-(--rail-page-gutter) py-3.5 scrollbar-sleek"
     >

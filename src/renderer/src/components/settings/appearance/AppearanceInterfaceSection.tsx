@@ -29,6 +29,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { matchesSettingsSearch, normalizeSettingsSearchQuery } from '../search/settings-search'
 import { AppearanceThemeControl } from './themes/AppearanceThemeControl'
 import { AppearanceLanguageSetting } from './AppearanceLanguageSetting'
+import { CardExitMotionSetting } from './CardExitMotionSetting'
 
 type AppearanceInterfaceSectionProps = {
   settings: GlobalSettings
@@ -121,6 +122,11 @@ export function AppearanceInterfaceSection({
           }
         />
       </SearchableSetting>
+      <CardExitMotionSetting
+        settings={settings}
+        updateSettings={updateSettings}
+        forceVisible={forceVisiblePrimary}
+      />
       {SHOW_UI_LANGUAGE_SETTING ? (
         <AppearanceLanguageSetting
           uiLanguage={settings.uiLanguage}

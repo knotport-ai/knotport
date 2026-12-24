@@ -15,8 +15,6 @@ import { TaskBoardChrome } from './TaskBoardChrome'
 import { TaskQuadrant } from '../quadrant/TaskQuadrant'
 import { Button } from '@/components/ui/button'
 import { TaskBoard } from './TaskBoard'
-import { KnotportCardHead } from './TaskBoardKnotportParts'
-import { TaskBoardColumnIcon, taskBoardColumnLabel } from './TaskBoardColumnParts'
 import { TaskBoardDetail } from './TaskBoardDetail'
 import type { TaskBoardCardActions } from './TaskBoardCardMenu'
 import type { TaskBoardItem } from './task-board-items'
@@ -27,6 +25,12 @@ import { useTaskBoardKnotport } from './use-task-board-knotport'
 import { useTaskBoardFeed } from './use-task-board-feed'
 import { useTaskBoardColumns, type TaskBoardCard } from './use-task-board-columns'
 import { useTaskBoardPrChecks } from './use-task-board-pr-checks'
+import {
+  useTaskBoardCardClose,
+  useTaskBoardHideExit,
+  useVisibleTaskBoardColumns
+} from './use-task-board-card-close'
+import { TaskBoardListRow } from './TaskBoardListRow'
 import { useAppStore } from '@/store/index'
 import { selectRepoCatalogPending } from '../repo-catalog-pending'
 import {
@@ -129,7 +133,7 @@ export function TaskBoardView({
       ),
     [pending, pendingKey]
   )
-  const { columns } = useTaskBoardColumns({
+  const { columns: boardColumns } = useTaskBoardColumns({
     items: folded.items,
     linkedPrs: folded.linkedPrs,
     workspaces: model.linearAttachmentWorkspaces,
@@ -141,7 +145,9 @@ export function TaskBoardView({
     hidden: preferences.hidden,
     now
   })
-  useTaskBoardPrChecks(columns, model.repos, feed.patchChecks, model.taskPageActive)
+  useTaskBoardPrChecks(boardColumns, model.repos, feed.patchChecks, model.taskPageActive)
+  // Cards the owner just closed leave every view at once, before their host's read moves them.
+  const columns = useVisibleTaskBoardColumns(boardColumns)
   // Keep the panel on the freshest copy of the selected task while it stays loaded.
   const selectedItem = selected
     ? (folded.items.find((item) => item.key === selected.key) ?? selected)
@@ -169,6 +175,14 @@ export function TaskBoardView({
     [model, t]
   )
   const openDetails = useCallback((card: TaskBoardCard) => setSelected(card.item), [])
+  const closeCard = useTaskBoardCardClose(
+    useCallback(
+      (card: TaskBoardCard) =>
+        setSelected((current) => (current?.key === card.item.key ? null : current)),
+      []
+    )
+  )
+  const hideExit = useTaskBoardHideExit()
   const actions = useMemo<TaskBoardCardActions>(
     () => ({
       openDetails,
@@ -191,7 +205,9 @@ export function TaskBoardView({
           .then(() => toast.success(issueCopiedMessage('url')))
           .catch(() => toast.error(issueCopyFailedMessage('url')))
       },
+      close: closeCard,
       hide: (card) => {
+        hideExit(card)
         hideTaskBoardItem(card.item.key)
         if (selected?.key === card.item.key) {
           setSelected(null)
@@ -207,7 +223,7 @@ export function TaskBoardView({
         )
       }
     }),
-    [openDetails, start, selected, t]
+    [openDetails, start, selected, t, closeCard, hideExit]
   )
 
   const detail = (item: TaskBoardItem, onClose: () => void) => (
@@ -275,24 +291,17 @@ export function TaskBoardView({
             }
           />
         ) : preferences.view === 'list' ? (
-          <div className="min-w-0 flex-1 overflow-y-auto scrollbar-sleek">
+          <div data-exit-motion-scope="" className="min-w-0 flex-1 overflow-y-auto scrollbar-sleek">
             {TASK_BOARD_COLUMN_IDS.flatMap((id) =>
               columns[id].map((card) => (
-                <button
-                  type="button"
+                <TaskBoardListRow
                   key={card.item.key}
-                  data-task-detail-trigger=""
-                  aria-pressed={selectedItem?.key === card.item.key}
-                  onClick={() => openDetails(card)}
-                  className="flex w-full items-center gap-4 border-b border-border/60 px-(--rail-page-gutter) py-3 text-left text-sm hover:bg-muted/50 aria-pressed:bg-muted"
-                >
-                  <span className="flex w-32 items-center gap-2 text-xs text-muted-foreground">
-                    <TaskBoardColumnIcon id={id} />
-                    {taskBoardColumnLabel(id, t)}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{card.item.title}</span>
-                  <KnotportCardHead card={card} />
-                </button>
+                  id={id}
+                  card={card}
+                  selected={selectedItem?.key === card.item.key}
+                  onOpen={openDetails}
+                  onClose={closeCard}
+                />
               ))
             )}
             {!pending && Object.values(columns).every((cards) => !cards.length) && (

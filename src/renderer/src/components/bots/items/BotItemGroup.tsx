@@ -2,6 +2,7 @@ import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } fro
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAnimatedCollapseOpen } from '@/hooks/useAnimatedCollapseOpen'
+import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useLatestHandler } from '@/lib/use-latest-handler'
@@ -91,6 +92,15 @@ export function BotItemGroup({
   const open = foldedByDefault ? !fold.open : fold.open
   const setOpen = (next: boolean): void => fold.onOpenChange(foldedByDefault ? !next : next)
   const { mounted: bodyMounted, expanded: bodyExpanded } = useAnimatedCollapseOpen(open, 200)
+  // The body clips fully only while it folds or unfolds. Open, it clips only sideways, so the rows
+  // under a closing row stay visible while they wait to close the gap. Reduced motion has no
+  // unfold transition to wait for.
+  const reducedMotion = usePrefersReducedMotion()
+  const [unfolding, setUnfolding] = useState(!open)
+  if (!bodyExpanded && !unfolding) {
+    setUnfolding(true)
+  }
+  const bodyClips = unfolding && !(bodyExpanded && reducedMotion)
   // Back's row, taken as the list mounts: past the five shown rows, the group shows down to it.
   const [focusIndex] = useState(() =>
     focusUid ? items.findIndex((item) => item.uid === focusUid) : -1
@@ -210,7 +220,7 @@ export function BotItemGroup({
     setShown(next.shown)
   }
   return count === 0 ? null : (
-    <section ref={section} className="flex flex-col gap-0.5">
+    <section ref={section} data-exit-motion-item="block" className="flex flex-col gap-0.5">
       <BotPanelSectionHeader
         title={botItemGroupName(id, t)}
         fold={{ open, onOpenChange: setOpen }}
@@ -295,8 +305,18 @@ export function BotItemGroup({
         )}
         inert={!open || undefined}
         aria-hidden={!open || undefined}
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && bodyExpanded) {
+            setUnfolding(false)
+          }
+        }}
       >
-        <div className="flex min-h-0 flex-col overflow-hidden">
+        <div
+          className={cn(
+            'flex min-h-0 min-w-0 flex-col',
+            bodyClips ? 'overflow-hidden' : 'overflow-x-clip'
+          )}
+        >
           {bodyMounted && needsYou ? (
             <div className="flex flex-col">
               {approvalBot && connectorApprovals.length > 0 ? (

@@ -12,6 +12,7 @@ import { getStatusBarToggles } from './appearance-status-bar-search'
 import { getUsagePercentageDisplayEntry } from './appearance-usage-percentage-search'
 import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system-presence-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
+import { getCardExitMotionEntries } from './appearance-card-exit-motion-search'
 import { getAppIconEntries } from './appearance-app-icon-search'
 import { getFollowSymlinkedDirectoriesEntry } from './appearance-symlink-search'
 export * from './appearance-symlink-search'
@@ -252,6 +253,7 @@ export function getAppearancePaneSearchEntries(
     ...getAppearanceSectionEntries(),
     ...getThemeEntries(),
     getHolidayEntry(),
+    ...getCardExitMotionEntries(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTypographyEntries(),
     ...getZoomEntries(),

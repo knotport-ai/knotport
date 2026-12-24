@@ -20,6 +20,15 @@ import { getChecksLabel, getChecksPillTone } from '../task-page-checks-pill'
 import { getProviderChecksOutcome } from '../../../../../shared/source-control/checks/provider-check-summary'
 import type { TaskBoardCard as TaskBoardCardModel } from './use-task-board-columns'
 import { KnotportCardHead, KnotportCardMeta, LinkedPrChip } from './TaskBoardKnotportParts'
+import {
+  TaskBoardCardCloseActions,
+  taskBoardCardCloses,
+  type TaskBoardCardClose
+} from './TaskBoardCardCloseActions'
+
+/** Over the head row's right end, where the time gives way to them. */
+const CLOSE_ACTIONS =
+  'pointer-events-none absolute right-1.5 top-[5px] flex items-center gap-0.5 opacity-0 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-visible/card:pointer-events-auto group-focus-visible/card:opacity-100 group-has-[:focus-visible]/card:pointer-events-auto group-has-[:focus-visible]/card:opacity-100'
 
 const MAX_LABELS = 2
 
@@ -157,6 +166,8 @@ export type TaskBoardCardProps = {
   onFocusCard: (card: TaskBoardCardModel) => void
   onCardDragStart: (card: TaskBoardCardModel, event: React.DragEvent<HTMLDivElement>) => void
   onCardDragEnd: () => void
+  /** Done, Cancel or Dismiss from the card's hover actions (Knotport items only). */
+  onClose?: (card: TaskBoardCardModel, close: TaskBoardCardClose) => void
 }
 
 export const TaskBoardCard = React.memo(
@@ -172,6 +183,7 @@ export const TaskBoardCard = React.memo(
         onFocusCard,
         onCardDragStart,
         onCardDragEnd,
+        onClose,
         ...rest
       },
       ref
@@ -179,6 +191,7 @@ export const TaskBoardCard = React.memo(
       const t = useTranslate()
       const { item } = card
       const knotport = item.provider === 'knotport'
+      const closable = Boolean(onClose && taskBoardCardCloses(card))
       const badge = knotport ? null : stateBadge(card, t)
       const labels = item.labels.slice(0, MAX_LABELS)
       return (
@@ -187,6 +200,7 @@ export const TaskBoardCard = React.memo(
           role="button"
           tabIndex={focused ? 0 : -1}
           data-task-board-card={item.key}
+          data-exit-motion-item="card"
           aria-current={selected ? 'true' : undefined}
           aria-label={`${knotport && item.source.provider === 'knotport' && item.source.kind === 'item' ? `${item.source.bot.name} ` : ''}${item.ref} ${item.title}`}
           draggable
@@ -200,12 +214,13 @@ export const TaskBoardCard = React.memo(
             'hover:bg-list-row-hover focus-visible:ring-2 focus-visible:ring-ring/50',
             selected && 'bg-list-row-selected hover:bg-list-row-selected',
             contextOpen && 'bg-list-row-selected',
-            dragging && 'opacity-50'
+            dragging && 'opacity-50',
+            'group/card relative'
           )}
           {...rest}
         >
           {knotport ? (
-            <KnotportCardHead card={card} />
+            <KnotportCardHead card={card} actionsOnHover={closable} />
           ) : (
             <div className="flex h-4.5 min-w-0 items-center gap-1.5">
               <SourceIcon provider={item.provider} />
@@ -252,6 +267,9 @@ export const TaskBoardCard = React.memo(
               ))}
             </div>
           )}
+          {closable && onClose ? (
+            <TaskBoardCardCloseActions card={card} className={CLOSE_ACTIONS} onClose={onClose} />
+          ) : null}
         </div>
       )
     }

@@ -2,6 +2,7 @@ import React from 'react'
 import { AlertCircle, Bot as BotIcon, CheckCircle2, Clock3, Github } from 'lucide-react'
 import { getCheckStatusTone, ReviewStateIcon } from '@/components/github/review-state-presentation'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
 import { BotItemStatusGlyph } from '@/components/bots/items/BotItemStatusGlyph'
 import { BotItemOwnerActionLine } from '@/components/bots/items/BotItemOwnerAction'
@@ -30,8 +31,19 @@ export function AgentTile(): React.JSX.Element {
   )
 }
 
+/** Hover or keyboard focus on a closable card hands its time to the Done and Cancel actions. */
+const GIVES_WAY_ON_HOVER =
+  'group-hover/card:invisible group-focus-visible/card:invisible group-has-[:focus-visible]/card:invisible'
+
 /** Bot face and name with the item number; a standalone worker shows its agent instead. */
-export function KnotportCardHead({ card }: { card: TaskBoardCard }): React.JSX.Element | null {
+export function KnotportCardHead({
+  card,
+  actionsOnHover = false
+}: {
+  card: TaskBoardCard
+  /** The card shows Done and Cancel on hover, over the time. */
+  actionsOnHover?: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const { source } = card.item
   if (source.provider !== 'knotport') {
@@ -59,16 +71,20 @@ export function KnotportCardHead({ card }: { card: TaskBoardCard }): React.JSX.E
       <BotItemStatusGlyph status={source.item.status} />
       <span className="shrink-0 font-mono text-2xs text-muted-foreground">{card.item.ref}</span>
       <span className="flex-1" />
-      <time
-        className="shrink-0 text-2xs text-muted-foreground"
-        dateTime={new Date(source.item.createdAt).toISOString()}
+      <span
+        className={cn('flex shrink-0 items-center gap-1.5', actionsOnHover && GIVES_WAY_ON_HOVER)}
       >
-        {new Date(source.item.createdAt).toLocaleTimeString(undefined, {
-          hour: 'numeric',
-          minute: '2-digit'
-        })}
-      </time>
-      {card.agent === 'working' ? <AgentTile /> : null}
+        <time
+          className="shrink-0 text-2xs text-muted-foreground"
+          dateTime={new Date(source.item.createdAt).toISOString()}
+        >
+          {new Date(source.item.createdAt).toLocaleTimeString(undefined, {
+            hour: 'numeric',
+            minute: '2-digit'
+          })}
+        </time>
+        {card.agent === 'working' ? <AgentTile /> : null}
+      </span>
     </div>
   )
 }

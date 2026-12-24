@@ -37,6 +37,7 @@ import { useBotItemWorktreeChanges } from './use-bot-item-worktree-changes'
 import { isRichBotItemPreview } from './bot-item-hover-tier'
 import { botTakesDismiss } from './bot-item-bulk-writes'
 import { sameBotItemForRow } from './bot-item-row-equality'
+import { clickPoint } from '@/lib/card-exit-motion/use-card-exit-motion'
 
 type BotItemRowProps = {
   item: BotItem
@@ -83,7 +84,13 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   )
 }
 
-export type BotItemRowAction = { kind: 'open' | 'done' | 'cancel' | 'dismiss' }
+export type BotItemRowAction = {
+  kind: 'open' | 'done' | 'cancel' | 'dismiss'
+  /** The button pressed, so the row's exit can start from it. */
+  from?: Element | null
+  /** Where the pointer pressed it; null from the keyboard. */
+  point?: { x: number; y: number } | null
+}
 
 function BotItemRowView({
   item,
@@ -140,6 +147,7 @@ function BotItemRowView({
       ref={rowRef}
       role={listItem ? 'listitem' : undefined}
       data-bot-item={item.number}
+      data-exit-motion-item="card"
       className={cn(
         'group/item relative flex min-w-0 items-start rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
         'gap-1',
@@ -256,6 +264,7 @@ function BotItemRowView({
         {closed ? null : (
           // Keep actions in the tab order so focus can move from the title to an action.
           <span
+            data-exit-snapshot="skip"
             className={cn(
               BOT_ITEM_ROW_ACTION_OVERLAY,
               'right-0 top-0 pointer-events-none flex gap-0.5 opacity-0 group-has-[:focus-visible]/item:pointer-events-auto group-has-[:focus-visible]/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100'
@@ -268,7 +277,13 @@ function BotItemRowView({
                   size="icon-xs"
                   aria-label={doneLabel}
                   tabIndex={tabbable ? undefined : -1}
-                  onClick={() => onAction(item, { kind: 'done' })}
+                  onClick={(event) =>
+                    onAction(item, {
+                      kind: 'done',
+                      from: event.currentTarget,
+                      point: clickPoint(event)
+                    })
+                  }
                 >
                   <Check className="size-3.5" />
                 </Button>
@@ -306,7 +321,13 @@ function BotItemRowView({
                   size="icon-xs"
                   aria-label={endLabel}
                   tabIndex={tabbable ? undefined : -1}
-                  onClick={() => onAction(item, { kind: dismissable ? 'dismiss' : 'cancel' })}
+                  onClick={(event) =>
+                    onAction(item, {
+                      kind: dismissable ? 'dismiss' : 'cancel',
+                      from: event.currentTarget,
+                      point: clickPoint(event)
+                    })
+                  }
                 >
                   <X className="size-3.5" />
                 </Button>
@@ -319,6 +340,7 @@ function BotItemRowView({
         )}
       </div>
       <Checkbox
+        data-exit-snapshot="skip"
         tabIndex={tabbable ? undefined : -1}
         aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
         checked={selected}

@@ -30746,6 +30746,27 @@
       "worktreeCardStyle": {
         "minimal": "Minimal",
         "prFocused": "PR focused"
+      },
+      "cardExitMotion": {
+        "title": "Card exit motion",
+        "description": "How a task card or item leaves its list when you close it. Done peels it away like a sticker. Reduce motion in your system settings always uses a short fade.",
+        "expressive": "Expressive",
+        "subtle": "Subtle",
+        "off": "Off",
+        "keywords": {
+          "animation": "animation",
+          "motion": "motion",
+          "done": "done",
+          "peel": "peel",
+          "cancel": "cancel"
+        },
+        "cancelEffect": {
+          "title": "Cancel effect",
+          "description": "Plays when you cancel or dismiss a card.",
+          "burn": "Burn",
+          "plume": "Plume",
+          "blocks": "Blocks"
+        }
       }
     },
     "artifacts": {
