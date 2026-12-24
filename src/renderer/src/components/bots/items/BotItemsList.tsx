@@ -30,6 +30,9 @@ import { useBotItemSnoozing } from './BotItemSnooze'
 import { BOT_ITEMS_SCROLLER_ATTR, useBotItemsViewport } from './bot-items-viewport'
 import { useBotTaskHandoffs } from '../use-bot-task-handoffs'
 import { listOwner, type BotItemsListMembers } from './bot-items-list-owner'
+import { useCardExitMotion } from '@/lib/card-exit-motion/use-card-exit-motion'
+import { useExitingCards } from '@/lib/card-exit-motion/card-exit-removals'
+import { botItemExitKey, botItemExitSignature, withoutExitingItems } from './bot-item-exits'
 
 export type { BotItemsListMembers }
 
@@ -66,7 +69,11 @@ export type BotItemsListProps = {
 }
 
 export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
-  const { groups, onOpen, scroller: panelScroller } = props
+  const { onOpen, scroller: panelScroller } = props
+  // A row the owner just closed leaves at once; the host's next read places it where it belongs.
+  const exiting = useExitingCards()
+  const groups = useMemo(() => withoutExitingItems(props.groups, exiting), [props.groups, exiting])
+  const leave = useCardExitMotion()
   const owner = listOwner(props.bot, props.seenEventId, props.personMark)
   const { botOf } = owner
   // Only a bot's own list: a group's or a conversation's names no other bot's work.
@@ -129,7 +136,11 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
     setAnchor(item.uid)
   })
 
-  const move = async (items: readonly BotItem[], to: BotItemStatus, reason?: string) => {
+  const move = async (
+    items: readonly BotItem[],
+    to: BotItemStatus,
+    reason?: string
+  ): Promise<boolean> => {
     try {
       await Promise.all(
         botItemsByBot(items, botOf).map(([ref, mine]) =>
@@ -142,17 +153,21 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
         )
       )
       setSelected(new Set())
+      return true
     } catch (error) {
       toast.error(botErrorMessage(error))
+      return false
     }
   }
 
-  const dismiss = async (items: readonly BotItem[]): Promise<void> => {
+  const dismiss = async (items: readonly BotItem[]): Promise<boolean> => {
     try {
       await dismissShownBotItems(items, botOf)
       setSelected(new Set())
+      return true
     } catch (error) {
       toast.error(botErrorMessage(error))
+      return false
     }
   }
 
@@ -172,13 +187,23 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
   const act = useLatestHandler((item: BotItem, action: BotItemRowAction): void => {
     if (action.kind === 'open') {
       onOpen(item)
-    } else if (action.kind === 'done') {
-      void move([item], 'done')
-    } else if (action.kind === 'dismiss') {
-      void dismiss([item])
-    } else {
-      void move([item], 'canceled')
+      return
     }
+    // The row leaves in this task; a failed write brings it back.
+    const restore = leave({
+      from: action.from ?? null,
+      action: action.kind,
+      point: action.point,
+      key: botItemExitKey(item),
+      signature: botItemExitSignature(item)
+    })
+    const write =
+      action.kind === 'done'
+        ? move([item], 'done')
+        : action.kind === 'dismiss'
+          ? dismiss([item])
+          : move([item], 'canceled')
+    void write.then((ok) => (ok ? undefined : restore()))
   })
 
   const staleReason =
@@ -190,6 +215,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
       {props.allClear}
       <div
         ref={listRef}
+        data-exit-motion-scope=""
         className="flex flex-col gap-2"
         style={numberColumn}
         onKeyDown={(event) => event.key === 'Escape' && setSelected(new Set())}
@@ -199,6 +225,7 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
             key={id}
             id={id}
             {...props}
+            groups={groups}
             owner={owner}
             handoffs={handoffs}
             waitingGroups={waitingGroups}
@@ -207,10 +234,18 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
             onAction={act}
             snoozing={snoozing}
             viewport={viewport}
-            onCancelAll={id === 'stale' ? () => move(groups.stale, 'canceled', staleReason) : null}
+            onCancelAll={
+              id === 'stale'
+                ? async () => {
+                    await move(groups.stale, 'canceled', staleReason)
+                  }
+                : null
+            }
             staleReason={staleReason}
             olderCount={id === 'needs_you' ? older.length : 0}
-            onClearOlder={() => dismiss(older)}
+            onClearOlder={async () => {
+              await dismiss(older)
+            }}
           />
         ))}
         {selectedItems.length > 0 ? (

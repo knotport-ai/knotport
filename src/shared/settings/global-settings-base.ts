@@ -1,5 +1,6 @@
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
 import type { PausedAccounts } from './paused-accounts'
+import type { CardExitMotionSettings } from './card-exit-motion'
 import type { WorkspaceChatHistorySettings } from './workspace-chat-history-settings'
 import type { AntigravityChatAuthSettings } from '../agent-accounts/antigravity/antigravity-chat-auth-config'
 import type { EmulatorOpeningSettings } from '../emulator/emulator-opening-preferences'
@@ -78,6 +79,7 @@ type MobileRailButtonSettings = {
 
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
 export type GlobalSettingsBase = AntigravityChatAuthSettings &
+  CardExitMotionSettings &
   MobileRailButtonSettings &
   UncHostGlobalSettings &
   TerminalDividerSettings &

@@ -133,6 +133,7 @@ function ExpandedTaskBoardColumn({
     <section
       aria-label={label}
       data-task-board-column={id}
+      data-exit-motion-list=""
       className={cn(
         'flex h-full w-[266px] shrink-0 flex-col rounded-[10px] bg-settings-surface-subtle transition-[box-shadow,background-color]',
         dropTarget && 'bg-foreground/[0.07]'

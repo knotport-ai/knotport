@@ -476,6 +476,27 @@
       "worktreeCardStyle": {
         "prFocused": "PR 优先",
         "minimal": "极简"
+      },
+      "cardExitMotion": {
+        "title": "卡片离场动效",
+        "description": "关闭任务卡片或事项时它离开列表的方式。完成时像贴纸一样被撕下。如果系统设置中开启了“减弱动态效果”，则始终使用短暂淡出。",
+        "expressive": "生动",
+        "subtle": "简洁",
+        "off": "关闭",
+        "keywords": {
+          "animation": "动画",
+          "motion": "动效",
+          "done": "完成",
+          "peel": "撕贴纸",
+          "cancel": "取消"
+        },
+        "cancelEffect": {
+          "title": "取消效果",
+          "description": "取消或忽略卡片时播放。",
+          "burn": "燃烧",
+          "plume": "火焰",
+          "blocks": "碎块"
+        }
       }
     },
     "browser": {

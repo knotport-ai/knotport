@@ -15,7 +15,8 @@ const ACTIONS = {
   start: noop,
   openInBrowser: noop,
   copyLink: noop,
-  hide: noop
+  hide: noop,
+  close: noop
 }
 
 const EMPTY_COLUMNS: TaskBoardColumns = {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type * as BotHosts from '@/lib/bot-hosts'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { resetCardRemovals } from '@/lib/card-exit-motion/card-exit-removals'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botItemAskText, botItemQuestionView } from '../../../../../shared/bots/bot-item-ask'
 import { botItemDeliveryAsk } from '../../../../../shared/bots/bot-item-delivery'
@@ -42,6 +43,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  // A row closed in one case stays dropped for a while; the next case shows the same items again.
+  resetCardRemovals()
   vi.resetAllMocks()
 })
 

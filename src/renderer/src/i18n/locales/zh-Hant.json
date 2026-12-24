@@ -1220,6 +1220,27 @@
       "uiZoom": {
         "zoomOut": "縮小",
         "zoomIn": "放大"
+      },
+      "cardExitMotion": {
+        "title": "卡片離場動效",
+        "description": "關閉任務卡片或事項時它離開列表的方式。完成時像貼紙一樣被撕下。若系統設定中開啟了「減少動態效果」，則一律使用短暫淡出。",
+        "expressive": "生動",
+        "subtle": "簡潔",
+        "off": "關閉",
+        "keywords": {
+          "animation": "動畫",
+          "motion": "動效",
+          "done": "完成",
+          "peel": "撕貼紙",
+          "cancel": "取消"
+        },
+        "cancelEffect": {
+          "title": "取消效果",
+          "description": "取消或忽略卡片時播放。",
+          "burn": "燃燒",
+          "plume": "火焰",
+          "blocks": "碎塊"
+        }
       }
     },
     "browser": {

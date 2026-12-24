@@ -4,6 +4,7 @@ import {
   parseGatewayOrigin
 } from '../../../shared/gateway/gateway-service-address'
 import { normalizeHolidayDecorations } from '../../../shared/settings/holiday-decorations'
+import { cardExitMotionUpdates } from '../../../shared/settings/card-exit-motion'
 import { sanitizeWorkerSettings } from '../../../shared/settings/worker-settings'
 import { publishSettingsUpdate } from './settings-update-effects'
 import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
@@ -122,6 +123,7 @@ export function updateSettings(
   if ('holidayDecorations' in updates) {
     sanitizedUpdates.holidayDecorations = normalizeHolidayDecorations(updates.holidayDecorations)
   }
+  Object.assign(sanitizedUpdates, cardExitMotionUpdates(updates))
   if ('nativeChatAppearance' in updates) {
     sanitizedUpdates.nativeChatAppearance = normalizeNativeChatAppearanceSettings(
       updates.nativeChatAppearance

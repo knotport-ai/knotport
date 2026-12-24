@@ -1,6 +1,7 @@
 import React from 'react'
 import {
   ArrowRight,
+  Check,
   CircleX,
   ExternalLink,
   EyeOff,
@@ -9,7 +10,8 @@ import {
   GitPullRequestClosed,
   Link,
   PanelRight,
-  UserPlus
+  UserPlus,
+  X
 } from 'lucide-react'
 import {
   ContextMenu,
@@ -21,6 +23,7 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { TaskBoardCard } from './use-task-board-columns'
+import { taskBoardCardCloses, type TaskBoardCardClose } from './TaskBoardCardCloseActions'
 
 export type TaskBoardCardActions = {
   openDetails: (card: TaskBoardCard) => void
@@ -29,6 +32,8 @@ export type TaskBoardCardActions = {
   openInBrowser: (card: TaskBoardCard) => void
   copyLink: (card: TaskBoardCard) => void
   hide: (card: TaskBoardCard) => void
+  /** Done, Cancel or Dismiss for a Knotport item, from its hover actions or this menu. */
+  close: (card: TaskBoardCard, close: TaskBoardCardClose) => void
 }
 
 function providerLabel(card: TaskBoardCard, t: ReturnType<typeof useTranslate>): string {
@@ -62,6 +67,7 @@ export function TaskBoardCardMenu({
   const { source } = item
   const knotportItem = source.provider === 'knotport' && source.kind === 'item' ? source.item : null
   const worker = source.provider === 'knotport' && source.kind === 'worker' ? source.worker : null
+  const closes = taskBoardCardCloses(card)
   const canStart = knotportItem
     ? knotportItem.status === 'planned'
     : !worker && !card.workspace && !finished
@@ -110,6 +116,30 @@ export function TaskBoardCardMenu({
             <ContextMenuItem onSelect={() => actions.openDetails(card)}>
               <UserPlus />
               {t('taskBoard.menu.requestReview', 'Request review…')}
+            </ContextMenuItem>
+          </>
+        ) : null}
+        {closes ? (
+          <>
+            <ContextMenuItem
+              onSelect={() => actions.close(card, { kind: 'done', from: null, point: null })}
+            >
+              <Check />
+              {t('bots.items.row.done', 'Done')}
+            </ContextMenuItem>
+            <ContextMenuItem
+              onSelect={() =>
+                actions.close(card, {
+                  kind: closes.dismiss ? 'dismiss' : 'cancel',
+                  from: null,
+                  point: null
+                })
+              }
+            >
+              <X />
+              {closes.dismiss
+                ? t('bots.items.dismiss.action', 'Dismiss')
+                : t('bots.items.row.cancel', 'Cancel')}
             </ContextMenuItem>
           </>
         ) : null}

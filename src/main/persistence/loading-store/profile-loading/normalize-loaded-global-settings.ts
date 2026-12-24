@@ -1,4 +1,8 @@
 import { normalizeHolidayDecorations } from '../../../../shared/settings/holiday-decorations'
+import {
+  normalizeCardExitCancelEffect,
+  normalizeCardExitMotion
+} from '../../../../shared/settings/card-exit-motion'
 import { loadedWorkerSettings } from '../../../../shared/settings/worker-settings'
 import { normalizeAgentDefaultSurfaceDefaultChat } from '../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeUsageLimitAutoContinueDefaultOn } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
@@ -118,6 +122,8 @@ export function normalizeLoadedGlobalSettings(
     ),
     ...normalizeAgentDefaultSurfaceDefaultChat(parsed.settings),
     holidayDecorations: normalizeHolidayDecorations(parsed.settings?.holidayDecorations),
+    cardExitMotion: normalizeCardExitMotion(parsed.settings?.cardExitMotion),
+    cardExitCancelEffect: normalizeCardExitCancelEffect(parsed.settings?.cardExitCancelEffect),
     nativeChatAppearance: normalizeNativeChatAppearanceSettings(
       parsed.settings?.nativeChatAppearance
     ),
