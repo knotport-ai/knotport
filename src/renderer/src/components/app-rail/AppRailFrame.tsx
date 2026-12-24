@@ -15,7 +15,7 @@ export function AppRailFrame({
     <nav
       aria-label={label}
       style={{ ...style, width: APP_RAIL_WIDTH }}
-      className="group/rail relative flex min-h-0 flex-1 shrink-0 flex-col bg-worktree-sidebar after:pointer-events-none after:absolute after:top-2.5 after:right-0 after:bottom-2.5 after:w-px after:bg-worktree-sidebar-border"
+      className="group/rail relative flex min-h-0 flex-1 shrink-0 flex-col bg-worktree-sidebar after:pointer-events-none after:absolute after:top-2.5 after:right-0 after:bottom-2.5 after:w-px after:bg-worktree-sidebar-section-divider"
     >
       {children}
     </nav>

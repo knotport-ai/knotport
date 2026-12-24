@@ -342,7 +342,7 @@ export function HorizontalSplitterHandle({
       <div
         aria-hidden="true"
         className={cn(
-          'h-px w-full bg-border/60 transition-colors duration-150',
+          'h-px w-full bg-worktree-sidebar-section-divider transition-colors duration-150',
           'group-hover:bg-worktree-sidebar-ring group-focus-visible:bg-worktree-sidebar-ring',
           isResizing && 'bg-worktree-sidebar-ring'
         )}

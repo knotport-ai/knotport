@@ -197,7 +197,7 @@
     var(--worktree-sidebar-foreground) 15%,
     var(--worktree-sidebar-border)
   );
-  /* Bots/Projects split line; stronger than --worktree-sidebar-border so the seam reads. */
+  /* The lines between the rail, People, Groups and Bots; stronger than --worktree-sidebar-border so each seam reads. */
   --color-worktree-sidebar-section-divider: var(--worktree-sidebar-section-divider);
   --color-worktree-sidebar-ring: var(--worktree-sidebar-ring);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -609,7 +609,7 @@
   --worktree-sidebar-accent-foreground: #171717;
   /* Translucent, so dividers stay quiet over every wash. */
   --worktree-sidebar-border: rgb(24 24 27 / 0.08);
-  --worktree-sidebar-section-divider: #d4d4d8;
+  --worktree-sidebar-section-divider: rgb(24 24 27 / 0.2);
   --worktree-sidebar-ring: #a1a1a1;
   /* The native material behind it is near white, so this shows about as much wallpaper as the dark glass. */
   --sidebar-vibrancy-surface: color-mix(in srgb, var(--worktree-sidebar) 74%, transparent);
@@ -904,7 +904,7 @@
   /* Match --border / --sidebar-border (7%) so the left sidebar's divider lines
      aren't brighter than the rest of the UI in dark mode (#5906). */
   --worktree-sidebar-border: rgb(255 255 255 / 0.07);
-  --worktree-sidebar-section-divider: rgb(255 255 255 / 0.14);
+  --worktree-sidebar-section-divider: rgb(255 255 255 / 0.2);
   --worktree-sidebar-ring: #737373;
   --sidebar-vibrancy-surface: color-mix(in srgb, var(--worktree-sidebar) 74%, transparent);
   --sidebar-seam-border: none;
