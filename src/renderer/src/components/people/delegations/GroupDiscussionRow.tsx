@@ -46,7 +46,7 @@ export function GroupDiscussionRow({
     }
   }
   return (
-    <div data-contact-message={message.clientId} data-group-rail-anchor={message.clientId}>
+    <div data-contact-message={message.clientId} data-timeline-anchor={message.clientId}>
       <ConversationDiscussionCard
         delegation={delegation}
         number={number}

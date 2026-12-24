@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { UnifiedGroupChatView } from '@/components/bots/UnifiedGroupChat'
-import { extractUnifiedGroupRailItems } from '@/components/bots/rail/group-message-rail-items'
+import { conversationTimelineItems } from '@/components/conversations/timeline/conversation-timeline-items'
 import { filterAgentRunsForThread } from '@/components/conversations/message-actions/message-quote-model'
 import { buildConversationTranscriptSlots } from '@/lib/list-interaction/chat-transcript-window/conversation-transcript-slots'
 import { computeHydratedThreadsFromMessages } from '@/store/slices/ui/conversation-threads-hydration'
@@ -285,22 +285,21 @@ it('names the sender again after a card in a short one-to-one chat too', () => {
   expect(named.length).toBeGreaterThan(continued.length)
 })
 
-it('gives the rail one stop for the card, with how it stands', () => {
-  const items = extractUnifiedGroupRailItems({
-    group: GROUP,
+it('gives the timeline one stop for the card', () => {
+  const items = conversationTimelineItems({
+    roster: GROUP,
     accountId: ALICE,
     messages: [ORIGIN, after],
     delegations: [delegation],
-    attachmentText: () => '',
-    discussionStatus: () => 'Discussing · turn 4 of 6'
+    attachmentText: () => ''
   })
   expect(items).toMatchObject([
     {
       id: ORIGIN.clientId,
-      scrollKey: ORIGIN.clientId,
+      rowId: ORIGIN.clientId,
       senderName: 'Finance',
-      promptPreview: 'Split the launch budget',
-      replyPreview: 'Discussing · turn 4 of 6'
+      text: 'Split the launch budget',
+      decision: 'settled'
     },
     { id: after.clientId }
   ])

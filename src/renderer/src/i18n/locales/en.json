@@ -20669,17 +20669,6 @@
       "useSuggestion": "Use “{{name}}”",
       "you": "You",
       "yourBot": "Your bot",
-      "rail": {
-        "openListLabel": "Browse group messages",
-        "railLabel": "Group messages",
-        "tickLabel": "{{sender}} ({{index}} of {{count}}): {{text}}",
-        "filterChipsLabel": "Filter by sender or request type",
-        "filterAll": "All",
-        "filterBotRequests": "Bot requests",
-        "botRequestBadge": "Bot request",
-        "delegationBadge": "Delegation",
-        "filterPlaceholder": "Filter group messages"
-      },
       "newThreadMenu": "New thread",
       "deleteThreadTitle": "Delete thread?",
       "deleteThreadDescription": "Remove \"{{title}}\" from this conversation and return to the main room.",
@@ -25376,13 +25365,6 @@
         "tooLongToSaveQuoted": "Too long to save. Shorten it or remove the quote.",
         "withdrawnHold": "Stopped before it was sent"
       },
-      "railEmptyMessage": "Message",
-      "railFilterPlaceholder": "Filter your messages",
-      "railImageMessage": "Image attachment",
-      "railLabel": "Your messages",
-      "railMatchCount": "{{count}} of {{total}}",
-      "railNoMatches": "No messages match",
-      "railTickLabel": "Message {{index}} of {{count}}: {{text}}",
       "reasoning": "Reasoning",
       "receipt": {
         "cancelled": "Cancelled",
@@ -26266,6 +26248,22 @@
         "unconfirmed": "Delivery unconfirmed. Check the chat before sending again.",
         "failed": "Could not send. Your edit is still here.",
         "plain": "Use plain text to resend a message."
+      },
+      "timeline": {
+        "label": "Chat timeline",
+        "search": "Search and filter",
+        "searchPlaceholder": "Search this chat",
+        "searchHint": "Type to search, or pick a filter",
+        "filters": "Show on the timeline",
+        "filterAll": "All",
+        "filterFiles": "Files",
+        "filterDecisions": "Decisions",
+        "filterStarred": "Starred",
+        "matches": "{{count}} found",
+        "matchPosition": "{{position}} of {{total}}",
+        "message": "Message",
+        "needsYou": "Needs you",
+        "value": "Message {{index}} of {{count}}, {{sender}}: {{text}}"
       }
     },
     "newWorkspace": {
@@ -27853,6 +27851,8 @@
       "forward": "Forward",
       "pin": "Pin",
       "unpin": "Unpin",
+      "star": "Star",
+      "unstar": "Unstar",
       "select": "Select",
       "report": "Report",
       "delete": "Delete",
@@ -29399,11 +29399,6 @@
       "botSyncSigningKeyUnavailable": "Couldn’t unlock this computer’s signing key for cloud sync.",
       "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
       "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access.",
-      "rail": {
-        "railLabel": "Chat messages",
-        "openListLabel": "Browse messages",
-        "filterPlaceholder": "Filter messages"
-      },
       "disclosure": {
         "reasons": {
           "internalMarkup": "internal instructions",

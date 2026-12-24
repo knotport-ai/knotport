@@ -73,6 +73,7 @@ export function useConversationModelFind({
 }): {
   matchCount: number
   activeIndex: number
+  activeMessageId: string | null
   step: (direction: 1 | -1) => void
 } {
   const query = nativeChatFindQuery(rawQuery)
@@ -93,7 +94,8 @@ export function useConversationModelFind({
       ? -1
       : selection.query === query && selection.index >= 0 && selection.index < matches.length
         ? selection.index
-        : 0
+        : // The newest match first: the reader is usually at the end of the chat.
+          matches.length - 1
 
   const activeMatch = activeIndex >= 0 ? matches[activeIndex] : undefined
   const activeMatchRef = useRef<ConversationModelFindMatch | undefined>(activeMatch)
@@ -189,7 +191,9 @@ export function useConversationModelFind({
       }
       setSelection((prev) => {
         const current =
-          prev.query === query && prev.index >= 0 && prev.index < matches.length ? prev.index : 0
+          prev.query === query && prev.index >= 0 && prev.index < matches.length
+            ? prev.index
+            : matches.length - 1
         const next = (current + direction + matches.length) % matches.length
         return { query, index: next }
       })
@@ -200,6 +204,7 @@ export function useConversationModelFind({
   return {
     matchCount: matches.length,
     activeIndex,
+    activeMessageId: activeMatch?.messageId ?? null,
     step
   }
 }

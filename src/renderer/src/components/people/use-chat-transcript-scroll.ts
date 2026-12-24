@@ -40,7 +40,17 @@ export function useConversationScroll(
     reset()
     resumeFollowAfterCommit()
   }, [cancelReveal, reset, resumeFollowAfterCommit])
-  return { ...follow, resume, resumeAfterCommit }
+  const { pause } = follow
+  /** The timeline drum is about to move the transcript: moving back stops following. */
+  const beforeTimelineScroll = useCallback(
+    (delta: number) => {
+      if (delta < 0) {
+        pause()
+      }
+    },
+    [pause]
+  )
+  return { ...follow, resume, resumeAfterCommit, beforeTimelineScroll }
 }
 
 /** Keep the reader's offset when earlier pages are prepended to an unwindowed transcript. */

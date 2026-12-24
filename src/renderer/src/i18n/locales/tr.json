@@ -21333,13 +21333,6 @@
       "loadingEarlier": "Yükleniyor…",
       "loadEarlier": "Önceki mesajları yükle",
       "loadingEarlierMessages": "Önceki mesajlar yükleniyor…",
-      "railLabel": "Mesajlarınız",
-      "railImageMessage": "Görsel eki",
-      "railEmptyMessage": "Mesaj",
-      "railFilterPlaceholder": "Mesajlarınızı filtreleyin",
-      "railNoMatches": "Eşleşen mesaj yok",
-      "railTickLabel": "Mesaj {{index}} / {{count}}: {{text}}",
-      "railMatchCount": "{{count}} / {{total}}",
       "prompt": {
         "collapse": "Daralt",
         "expand": "Genişlet"
@@ -22680,6 +22673,22 @@
         "goneNotAdded": "{{name}} için notlar eklenmedi.",
         "closeAdds": "Kapattığınızda mesajınıza eklenir",
         "closeAndAdd": "Kapat ve notları mesaja ekle"
+      },
+      "timeline": {
+        "label": "Sohbet zaman çizelgesi",
+        "search": "Ara ve filtrele",
+        "searchPlaceholder": "Bu sohbette ara",
+        "searchHint": "Aramak için yazın veya bir filtre seçin",
+        "filters": "Zaman çizelgesinde göster",
+        "filterAll": "Tümü",
+        "filterFiles": "Dosyalar",
+        "filterDecisions": "Kararlar",
+        "filterStarred": "Yıldızlı",
+        "matches": "{{count}} bulundu",
+        "matchPosition": "{{position}} / {{total}}",
+        "message": "Mesaj",
+        "needsYou": "Sizi bekliyor",
+        "value": "Mesaj {{index}} / {{count}}, {{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -31977,7 +31986,9 @@
       "copyText": "Metni kopyala",
       "copyFileFailed": "Dosya kopyalanamadı",
       "fileCopied": "Dosya kopyalandı",
-      "firstAttachmentCopied": "{{count}} ekten ilki kopyalandı. Başka birini kopyalamak için ona sağ tıklayın."
+      "firstAttachmentCopied": "{{count}} ekten ilki kopyalandı. Başka birini kopyalamak için ona sağ tıklayın.",
+      "star": "Yıldız ekle",
+      "unstar": "Yıldızı kaldır"
     }
   },
   "voice": {

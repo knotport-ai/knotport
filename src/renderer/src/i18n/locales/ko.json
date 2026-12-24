@@ -20630,13 +20630,6 @@
         "stateWorkingCount": "{{value0}} 작업 중",
         "openAgent": "{{value0}} 열기"
       },
-      "railLabel": "내 메시지",
-      "railImageMessage": "이미지 첨부",
-      "railEmptyMessage": "메시지",
-      "railFilterPlaceholder": "메시지 필터",
-      "railNoMatches": "일치하는 메시지 없음",
-      "railTickLabel": "메시지 {{index}}/{{count}}: {{text}}",
-      "railMatchCount": "{{count}} / {{total}}",
       "ask": {
         "awaiting": "사용자 입력을 기다리는 중:",
         "awaitingUnnamed": "사용자 입력을 기다리는 중",
@@ -21879,6 +21872,22 @@
         "goneNotAdded": "{{name}}의 메모가 추가되지 않았습니다.",
         "closeAdds": "닫으면 메시지에 추가됩니다",
         "closeAndAdd": "닫고 메모를 메시지에 추가"
+      },
+      "timeline": {
+        "label": "채팅 타임라인",
+        "search": "검색 및 필터",
+        "searchPlaceholder": "이 채팅 검색",
+        "searchHint": "입력해 검색하거나 필터를 선택하세요",
+        "filters": "타임라인에 표시",
+        "filterAll": "전체",
+        "filterFiles": "파일",
+        "filterDecisions": "결정",
+        "filterStarred": "별표",
+        "matches": "{{count}}개 찾음",
+        "matchPosition": "{{total}}개 중 {{position}}번째",
+        "message": "메시지",
+        "needsYou": "확인 필요",
+        "value": "메시지 {{count}}개 중 {{index}}번째, {{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -31906,7 +31915,9 @@
       "copyText": "텍스트 복사",
       "copyFileFailed": "파일을 복사할 수 없음",
       "fileCopied": "파일이 복사됨",
-      "firstAttachmentCopied": "첨부 {{count}}개 중 첫 번째를 복사했습니다. 다른 첨부는 마우스 오른쪽 버튼으로 복사하세요."
+      "firstAttachmentCopied": "첨부 {{count}}개 중 첫 번째를 복사했습니다. 다른 첨부는 마우스 오른쪽 버튼으로 복사하세요.",
+      "star": "별표 표시",
+      "unstar": "별표 해제"
     }
   },
   "voice": {

@@ -3,7 +3,7 @@ import { isDirectSystemNotice } from './ContactChatSystemNotice'
 import { useBurstMotionMessages } from './burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from './message-motion/use-transcript-message-motion'
 import { Loader2 } from 'lucide-react'
-import { useImperativeHandle, useMemo } from 'react'
+import { useCallback, useImperativeHandle, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ConversationTranscriptControl } from '@/lib/list-interaction/chat-transcript-window'
@@ -20,8 +20,12 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
 import { useTranscriptExitMotion } from '../conversations/delete-motion/use-transcript-exit-motion'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
-import { GroupMessageRail } from '../bots/rail/GroupMessageRail'
+import { personFaceOf } from '../bots/BotGroupMosaic'
+import { RowTimelineDrum } from '../conversations/timeline/RowTimelineDrum'
+import { timelineSenderAvatars } from '../conversations/timeline/timeline-sender-avatars'
 import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessageCard'
+import type { TimelineItem } from '../native-chat/viewport/timeline/timeline-item'
+import { useTimelineFit } from '../native-chat/viewport/timeline/use-timeline-fit'
 import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
 import { useConversationScroll } from './use-chat-transcript-scroll'
 import { ContactChatTranscriptMessages } from './ContactChatTranscriptMessages'
@@ -29,7 +33,7 @@ import { ContactChatVirtualizedList } from './ContactChatVirtualizedList'
 import type { MentionLabelHint } from './message-mention-segments'
 import type { ContactView } from './people-view-model'
 import { useContactChatTranscriptVirtualization } from './use-contact-chat-transcript-virtualization'
-import { useContactChatMessageRail } from './use-contact-chat-message-rail'
+import { useContactChatTimelineItems } from './use-contact-chat-timeline-items'
 import { useStableRowHandlers } from './use-stable-row-handlers'
 
 const messageId = (message: MessageView): string => message.clientId
@@ -164,17 +168,32 @@ export function ContactChatTranscriptScroll({
     messages: motionMessages,
     threadKey: virt.resolvedResetKey
   })
-  const rail = useContactChatMessageRail({
-    scrollRef,
+  const timelineItems = useContactChatTimelineItems({
     messages: virt.visibleMessages,
     conversation,
     ownBots,
     accountId,
     person,
-    delegations,
-    onBeforeScroll: follow.pause,
-    virtualizedRail: virt.virtualizedRail
+    delegations
   })
+  const timelineAvatars = useMemo(
+    () =>
+      timelineSenderAvatars(timelineItems, {
+        people: [
+          { id: accountId, face: personFaceOf(accountId, null) },
+          { id: person.id, face: person.face }
+        ],
+        botMembers: conversation?.botMembers,
+        localBots: ownBots
+      }),
+    [accountId, conversation?.botMembers, ownBots, person.face, person.id, timelineItems]
+  )
+  const timelineFits = useTimelineFit(scrollRef)
+  const { slotIndexByMessageId } = virt
+  const slotIndexOf = useCallback(
+    (item: TimelineItem) => slotIndexByMessageId.get(item.rowId),
+    [slotIndexByMessageId]
+  )
   const t = useTranslate()
   const scroller = (
     <div
@@ -194,7 +213,7 @@ export function ContactChatTranscriptScroll({
       <div
         className={cn(
           'flex min-h-full flex-col justify-end pt-11 pb-2',
-          rail.wideEnough ? 'px-11' : 'px-4 sm:px-5'
+          timelineFits ? 'px-11' : 'px-4 sm:px-5'
         )}
       >
         <div
@@ -273,13 +292,18 @@ export function ContactChatTranscriptScroll({
     <NativeChatLinkPeekProvider fileLinkContext={null}>
       {scroller}
       {exitMotion}
-      <GroupMessageRail
-        rail={rail}
-        kind="direct"
-        scrollRef={scrollRef}
-        onSelect={rail.jumpToItem}
-        onReaderScroll={follow.scrollByReader}
-      />
+      {timelineFits ? (
+        <RowTimelineDrum
+          key={virt.resolvedResetKey}
+          items={timelineItems}
+          avatars={timelineAvatars}
+          scrollRef={scrollRef}
+          readRowStarts={virt.transcriptWindow.readRowStarts}
+          slotIndexOf={slotIndexOf}
+          beforeScroll={follow.beforeTimelineScroll}
+          reachEnd={follow.resume}
+        />
+      ) : null}
       <NativeChatJumpToLatest visible={follow.showJump} onJump={follow.resume} />
     </NativeChatLinkPeekProvider>
   )

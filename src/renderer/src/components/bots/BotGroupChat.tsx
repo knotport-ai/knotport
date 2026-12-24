@@ -44,8 +44,11 @@ import {
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
 import { BotGroupDelegationList } from './BotGroupDelegationList'
 import { BotGroupRoomTitleRow } from './BotGroupRoomTitleRow'
-import { GroupMessageRail } from './rail/GroupMessageRail'
-import { useBotGroupRail } from './rail/use-bot-group-rail'
+import type { ConversationTranscriptWindow } from '@/lib/list-interaction/chat-transcript-window'
+import { RowTimelineDrum } from '../conversations/timeline/RowTimelineDrum'
+import { useTimelineFit } from '../native-chat/viewport/timeline/use-timeline-fit'
+import type { TimelineItem } from '../native-chat/viewport/timeline/timeline-item'
+import { useBotGroupTimeline } from './use-bot-group-timeline'
 import {
   readNativeChatDraftCache,
   writeNativeChatDraftCache
@@ -53,6 +56,7 @@ import {
 import type { NativeChatComposerHandle } from '../native-chat/composer/native-chat-composer-types'
 
 const EMPTY_MESSAGES: BotGroupMessage[] = []
+const timelineSlotIndex = (item: TimelineItem): number => item.slotIndex ?? -1
 
 export function BotGroupChat({
   roomId,
@@ -174,14 +178,10 @@ export function BotGroupChat({
     isWorking: working,
     isVisible
   })
-  const rail = useBotGroupRail({
-    placeGroup,
-    group,
-    bots,
-    messages,
-    scrollRef: follow.scrollRef,
-    onBeforeScroll: follow.leaveEnd
-  })
+  const timeline = useBotGroupTimeline(placeGroup, bots, messages)
+  const timelineFits = useTimelineFit(follow.scrollRef)
+  const rowStartsRef = useRef<ConversationTranscriptWindow['readRowStarts']>(null)
+  const readRowStarts = useCallback(() => rowStartsRef.current?.() ?? null, [])
   const roomLinkContext = roomContext?.fileLinkContext ?? null
   const linkContextFor = useBotGroupLinkContextFor(fileContexts, roomLinkContext)
   const surface = useNativeChatSurface({
@@ -277,12 +277,17 @@ export function BotGroupChat({
               onJump={follow.jumpToLatest}
               overlays={
                 <>
-                  <GroupMessageRail
-                    rail={rail}
-                    scrollRef={follow.scrollRef}
-                    onSelect={rail.jumpToItem}
-                    listEnabled={isVisible}
-                  />
+                  {timelineFits ? (
+                    <RowTimelineDrum
+                      key={roomId}
+                      items={timeline.items}
+                      avatars={timeline.avatars}
+                      scrollRef={follow.scrollRef}
+                      readRowStarts={readRowStarts}
+                      slotIndexOf={timelineSlotIndex}
+                      beforeScroll={follow.railWheel}
+                    />
+                  ) : null}
                   <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
                 </>
               }
@@ -295,7 +300,7 @@ export function BotGroupChat({
               >
                 <NativeChatTranscriptColumn
                   ref={follow.contentRef}
-                  className={cn(BOT_GROUP_TRANSCRIPT_COLUMN_CLASS, rail.visible && 'px-7')}
+                  className={cn(BOT_GROUP_TRANSCRIPT_COLUMN_CLASS, timelineFits && 'px-11')}
                 >
                   {data?.hasEarlier ? (
                     <Button variant="ghost" size="sm" onClick={loadEarlier}>
@@ -318,6 +323,7 @@ export function BotGroupChat({
                     </div>
                   ) : (
                     <BotGroupVirtualizedTimeline
+                      rowStartsRef={rowStartsRef}
                       roomKey={roomId}
                       scrollRef={follow.scrollRef}
                       isVisible={isVisible}

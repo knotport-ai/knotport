@@ -1,0 +1,52 @@
+/* The chat's timeline drum. Monochrome ink on the pane: no frame, shadow or glow. */
+[data-timeline-drum] {
+  --drum-ink: var(--chat-foreground-strong, var(--foreground));
+  /* A chat can keep its own light or dark, so these follow its color-scheme. */
+  --drum-tick: light-dark(
+    color-mix(in srgb, var(--drum-ink) 46%, transparent),
+    color-mix(in srgb, var(--drum-ink) 62%, transparent)
+  );
+  --drum-hit: var(--drum-ink);
+}
+
+/* Glacier tints what a search finds with its own ice blue. */
+:root[data-app-icon='glacier'] [data-timeline-drum] {
+  --drum-hit: light-dark(#2a74c9, #82b9f0);
+}
+
+[data-timeline-tick] {
+  background-color: var(--drum-tick);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+[data-timeline-tick][data-tone='hit'] {
+  background-color: var(--drum-hit);
+}
+
+[data-timeline-tick][data-tone='decision'] {
+  background-color: var(--unread-bell);
+}
+
+[data-timeline-bar] {
+  background-color: var(--drum-ink);
+  will-change: transform;
+}
+
+[data-timeline-preview] mark {
+  border-radius: var(--radius-xs);
+  background-color: color-mix(in srgb, var(--markdown-search-match) 50%, transparent);
+  color: inherit;
+}
+
+/* The row a jump landed on. */
+[data-timeline-flash] {
+  border-radius: var(--radius-lg);
+  animation: timeline-row-flash 1200ms ease-out;
+}
+
+@keyframes timeline-row-flash {
+  from {
+    background-color: color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+}

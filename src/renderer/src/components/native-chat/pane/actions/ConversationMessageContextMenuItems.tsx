@@ -16,6 +16,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { AgentSessionContinuationMenuItem } from '@/components/agent-session-continuation/AgentSessionContinuationMenuItem'
+import { MessageStarMenuItem } from '@/components/native-chat/viewport/timeline/MessageStarMenuItem'
 import type { ConversationMessageMenuActions } from '@/components/conversations/message-actions/use-conversation-message-interactions'
 import { AgentSessionContextCopyMenuItem } from '@/components/terminal-pane/clipboard/AgentSessionContextCopyMenuItem'
 import {
@@ -311,6 +312,7 @@ export function ConversationMessageContextMenuItems({
           ? t('conversations.messageMenu.unpin', 'Unpin')
           : t('conversations.messageMenu.pin', 'Pin')}
       </DropdownMenuItem>
+      <MessageStarMenuItem messageId={messageId} />
       <DropdownMenuSeparator />
       {!conversationMessageActions.batch && (
         <DropdownMenuItem

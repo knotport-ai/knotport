@@ -35,7 +35,8 @@ export type ConversationTranscriptWindow = {
   measureElement: (node: Element | null) => void
   /** Reads rows in view that changed height, before they paint. True when the window will commit again. */
   remeasureRows: () => boolean
-  getOffsetForIndex: (index: number, align?: 'start' | 'center' | 'end' | 'auto') => number | null
+  /** Where rows start now, in the scroller's own coordinates; null while every row is in the DOM. */
+  readRowStarts: () => ((index: number) => number | null) | null
   settleRevealIndex: (
     index: number,
     align: 'start' | 'center' | 'end',
@@ -259,13 +260,26 @@ export function useConversationTranscriptWindow({
     return changed
   }, [isVisible, scrollRef, virtualized, virtualizer])
 
-  const getOffsetForIndex = useCallback(
-    (index: number, align: 'start' | 'center' | 'end' | 'auto' = 'start'): number | null =>
-      !virtualized || index < 0 || index >= count
-        ? null
-        : (virtualizer.getOffsetForIndex(index, align)?.[0] ?? null),
-    [count, virtualized, virtualizer]
-  )
+  const readRowStarts = useCallback((): ((index: number) => number | null) | null => {
+    const scroller = scrollRef.current
+    if (!virtualized || !scroller) {
+      return null
+    }
+    // The list opens below the transcript's padding and header, which its own rows don't count.
+    let listTop = 0
+    for (const node of virtualizer.elementsCache.values()) {
+      const item = virtualizer.measurementsCache[virtualizer.indexFromElement(node)]
+      if (node.isConnected && item) {
+        const top = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        listTop = top + scroller.scrollTop - item.start
+        break
+      }
+    }
+    return (index) => {
+      const start = virtualizer.measurementsCache[index]?.start
+      return start === undefined ? null : start + listTop
+    }
+  }, [scrollRef, virtualized, virtualizer])
 
   const settleRevealIndex = useCallback(
     async (
@@ -294,7 +308,7 @@ export function useConversationTranscriptWindow({
     totalSize: virtualized ? virtualizer.getTotalSize() : 0,
     measureElement,
     remeasureRows,
-    getOffsetForIndex,
+    readRowStarts,
     settleRevealIndex,
     programmaticScrollMarks
   }

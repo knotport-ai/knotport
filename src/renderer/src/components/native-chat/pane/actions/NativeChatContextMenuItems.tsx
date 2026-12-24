@@ -15,6 +15,7 @@ import {
   useNativeChatRewindConfirm,
   useNativeChatSlackMirrorContext
 } from '../../slack-mirror/native-chat-slack-mirror'
+import { MessageStarMenuItem } from '../../viewport/timeline/MessageStarMenuItem'
 import { startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
@@ -87,6 +88,7 @@ export function NativeChatContextMenuTargetItems({
           {t('components.native-chat.reply.action', 'Reply')}
         </DropdownMenuItem>
       ) : null}
+      <MessageStarMenuItem messageId={target.messageId} />
       <NativeChatResendAction menu messageId={target.messageId} />
       {rewindItemId && rewind ? (
         <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />

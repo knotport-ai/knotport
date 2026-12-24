@@ -142,9 +142,9 @@ it.each(['alpha', '  ', 'beta'])(
     const chat = mountSurface(sourceQuery)
     const scroll = chat.view.getByRole('region')
     const search = () => chat.view.getByRole('search').textContent
-    expect(search()).toContain('2/2')
+    expect(search()).toContain('2 of 2')
     fireEvent.click(chat.view.getByRole('button', { name: 'Previous match' }))
-    expect(search()).toContain('1/2')
+    expect(search()).toContain('1 of 2')
     expect(chat.leaveEnd).toHaveBeenCalledOnce()
     chat.leaveEnd.mockClear()
     scroll.scrollTop = 800
@@ -155,12 +155,12 @@ it.each(['alpha', '  ', 'beta'])(
     expect(scroll.scrollTop).toBe(800)
     expect(chat.leaveEnd).not.toHaveBeenCalled()
     expect(chat.loadEarlier).not.toHaveBeenCalled()
-    expect(search()).toContain('1/2')
+    expect(search()).toContain('1 of 2')
 
     fireEvent.change(chat.view.getByRole('textbox', { name: 'Find in chat' }), {
       target: { value: 'revised' }
     })
-    expect(search()).toContain('1/1')
+    expect(search()).toContain('1 of 1')
     expect(chat.leaveEnd).toHaveBeenCalledOnce()
     expect(scroll.scrollTop).toBeLessThan(800)
   }

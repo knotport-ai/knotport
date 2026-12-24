@@ -187,7 +187,9 @@ export function useNativeChatSurface({
     closeLinkActions,
     menu: contextMenu.menu,
     selection,
-    sessionHistory
+    sessionHistory,
+    /** Names this chat wherever something is kept for it, such as its starred messages. */
+    chatKey: sessionId ?? tabId
   }
 }
 

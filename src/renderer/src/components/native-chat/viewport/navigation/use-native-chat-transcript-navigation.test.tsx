@@ -11,8 +11,8 @@ import type { NativeChatMessage } from '../../../../../../shared/native-chat/nat
 import type { NativeChatMessageSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { NativeChatVisualFrame } from '../../media/visuals/NativeChatVisualFrame'
 import type { NativeChatOlderPageResult } from '../history/native-chat-pagination'
-import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
 import { useNativeChatReaderScrollInput } from '../scroll/native-chat-reader-scroll-input'
+import type { NativeChatJumpItem } from './use-native-chat-history-jump'
 import {
   useNativeChatNavigation,
   useNativeChatNavigationRequest
@@ -47,13 +47,7 @@ const fold: NativeChatMessageSlot = {
 const olderSlot = { ...fold, message: older, updates: undefined }
 const beforePage = [fold]
 const afterPage = [olderSlot, fold]
-const railItem = (id: string, slotIndex: number | null): NativeChatRailItem => ({
-  id,
-  slotIndex,
-  text: id,
-  hasImages: false,
-  timestamp: null
-})
+const railItem = (id: string, slotIndex: number | null): NativeChatJumpItem => ({ id, slotIndex })
 
 afterEach(() => {
   cleanup()

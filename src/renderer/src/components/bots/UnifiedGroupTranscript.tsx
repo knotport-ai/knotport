@@ -2,7 +2,7 @@ import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native
 import { useBurstMotionMessages } from '../people/burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from '../people/message-motion/use-transcript-message-motion'
 import { Loader2 } from 'lucide-react'
-import { useImperativeHandle, useMemo, useRef } from 'react'
+import { useCallback, useImperativeHandle, useMemo, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -21,7 +21,6 @@ import type { ForwardedAvatarDirectory } from '../forward-message/ForwardedMessa
 import { captionlessAttachmentText } from '../conversations/attachment-preview-text'
 import { useTranscriptExitMotion } from '../conversations/delete-motion/use-transcript-exit-motion'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
-import { delegationDiscussionStatus } from '../people/delegations/discussion-status'
 import { useStableRowHandlers } from '../people/use-stable-row-handlers'
 import type { MentionLabelHint } from '../people/message-mention-segments'
 import {
@@ -29,11 +28,13 @@ import {
   useConversationPrependAnchor,
   useConversationScroll
 } from '../people/use-chat-transcript-scroll'
+import { conversationTimelineItems } from '../conversations/timeline/conversation-timeline-items'
+import { RowTimelineDrum } from '../conversations/timeline/RowTimelineDrum'
+import { timelineSenderAvatars } from '../conversations/timeline/timeline-sender-avatars'
+import type { TimelineItem } from '../native-chat/viewport/timeline/timeline-item'
+import { useTimelineFit } from '../native-chat/viewport/timeline/use-timeline-fit'
 import { NativeChatJumpToLatest } from '../native-chat/viewport/scroll/NativeChatJumpToLatest'
 import { personFaceOf } from './BotGroupMosaic'
-import { extractUnifiedGroupRailItems } from './rail/group-message-rail-items'
-import { GroupMessageRail } from './rail/GroupMessageRail'
-import { useGroupMessageRail } from './rail/use-group-message-rail'
 import type { UnifiedGroupAgentRunView } from './UnifiedGroupChatParts'
 import { UnifiedGroupVirtualizedList } from './UnifiedGroupVirtualizedList'
 import {
@@ -161,19 +162,26 @@ export function UnifiedGroupTranscript({
     }),
     [group.botMembers, group.members, localBots]
   )
-  const railItems = useMemo(
+  const timelineItems = useMemo(
     () =>
-      extractUnifiedGroupRailItems({
-        group,
+      conversationTimelineItems({
+        roster: group,
         accountId,
         messages: virt.visibleMessages,
         delegations,
         localBots,
-        attachmentText: (message) => captionlessAttachmentText(message, t),
-        discussionStatus: (delegation) =>
-          delegationDiscussionStatus(delegation, accountId, group, t)
+        attachmentText: (message) => captionlessAttachmentText(message, t)
       }),
     [group, accountId, virt.visibleMessages, delegations, localBots, t]
+  )
+  const timelineAvatars = useMemo(
+    () =>
+      timelineSenderAvatars(timelineItems, {
+        people: forwardAvatarDirectory.people ?? [],
+        botMembers: group.botMembers,
+        localBots
+      }),
+    [forwardAvatarDirectory.people, group.botMembers, localBots, timelineItems]
   )
   useConversationPrependAnchor(
     scrollRef,
@@ -209,12 +217,12 @@ export function UnifiedGroupTranscript({
     messages: motionMessages,
     threadKey: virt.resolvedResetKey
   })
-  const rail = useGroupMessageRail({
-    scrollRef,
-    items: railItems,
-    onBeforeScroll: follow.pause,
-    virtualizedRail: virt.virtualizedRail
-  })
+  const timelineFits = useTimelineFit(scrollRef)
+  const { slotIndexByMessageId } = virt
+  const slotIndexOf = useCallback(
+    (item: TimelineItem) => slotIndexByMessageId.get(item.rowId),
+    [slotIndexByMessageId]
+  )
 
   const mentionHints = useMemo<MentionLabelHint[]>(() => {
     const hints: MentionLabelHint[] = []
@@ -256,7 +264,7 @@ export function UnifiedGroupTranscript({
         <div
           className={cn(
             'flex min-h-full flex-col justify-end pt-10 pb-2',
-            rail.wideEnough ? 'px-11' : 'px-4 sm:px-5'
+            timelineFits ? 'px-11' : 'px-4 sm:px-5'
           )}
         >
           <div
@@ -310,12 +318,18 @@ export function UnifiedGroupTranscript({
           </div>
         </div>
       </div>
-      <GroupMessageRail
-        rail={rail}
-        scrollRef={scrollRef}
-        onSelect={rail.jumpToItem}
-        onReaderScroll={follow.scrollByReader}
-      />
+      {timelineFits ? (
+        <RowTimelineDrum
+          key={virt.resolvedResetKey}
+          items={timelineItems}
+          avatars={timelineAvatars}
+          scrollRef={scrollRef}
+          readRowStarts={virt.transcriptWindow.readRowStarts}
+          slotIndexOf={slotIndexOf}
+          beforeScroll={follow.beforeTimelineScroll}
+          reachEnd={follow.resume}
+        />
+      ) : null}
       <NativeChatJumpToLatest visible={follow.showJump} onJump={follow.resume} />
     </div>
   )

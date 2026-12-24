@@ -6,7 +6,7 @@ import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { cn } from '@/lib/class-names'
-import { buildSenderNameClasses } from '../bots/rail/group-rail-sender-color'
+import { buildSenderNameClasses } from './sender-name-classes'
 import { messageTime, type ForwardRecord } from './message-batch'
 
 const clockOptions = { timeStyle: 'short' } satisfies Intl.DateTimeFormatOptions

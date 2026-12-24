@@ -1,15 +1,17 @@
 // Page until the target renders, checking committed state after each page; stop on no progress, omission, page bound or aborted navigation.
 
 import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
-import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
 import type { NativeChatOlderPageResult } from '../history/native-chat-pagination'
 
 /** Bound runaway paging beyond any expected session size. */
 export const NATIVE_CHAT_HISTORY_JUMP_MAX_PAGES = 1000
 
-/** A rail pick, or the subagent a view shows, whose spawn may sit in older history. */
+/** A message the timeline can go to: its id, and its slot once its history is loaded. */
+export type NativeChatJumpItem = { id: string; slotIndex: number | null }
+
+/** A timeline pick, or the subagent a view shows, whose spawn may sit in older history. */
 export type NativeChatHistoryJumpTarget =
-  | { kind: 'rail'; id: string }
+  | { kind: 'rail'; id: string; offset?: number }
   /** `budget` counts down the older pages it may read, shared by every try; spent, it is `missing`. */
   | { kind: 'item'; id: string; offset?: number; budget?: { pages: number } }
   | { kind: 'bot-item'; uid: string }
@@ -22,11 +24,11 @@ export type NativeChatHistoryJumpStep = (
   target: NativeChatHistoryJumpTarget
 ) => 'landed' | 'page' | 'stop'
 
-/** A rail pick lands once its message has a slot; an omitted one stops. */
+/** A timeline pick lands once its message has a slot; an omitted one stops. */
 export function nativeChatRailJumpStep(
-  items: readonly NativeChatRailItem[],
+  items: readonly NativeChatJumpItem[],
   id: string,
-  jumpToLoaded: (item: NativeChatRailItem) => void
+  jumpToLoaded: (item: NativeChatJumpItem) => void
 ): ReturnType<NativeChatHistoryJumpStep> {
   const target = items.find((item) => item.id === id)
   if (!target) {

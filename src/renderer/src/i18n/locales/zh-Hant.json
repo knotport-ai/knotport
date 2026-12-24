@@ -21505,13 +21505,6 @@
       "loadEarlierFailed": "無法載入較早的訊息。",
       "loadEarlierRetry": "重試",
       "loadingEarlierMessages": "正在載入更早的訊息…",
-      "railLabel": "你的訊息",
-      "railImageMessage": "圖片附件",
-      "railEmptyMessage": "訊息",
-      "railFilterPlaceholder": "篩選你的訊息",
-      "railNoMatches": "沒有相符的訊息",
-      "railTickLabel": "第 {{index}} 則訊息，共 {{count}} 則：{{text}}",
-      "railMatchCount": "{{count}} / {{total}}",
       "prompt": {
         "collapse": "收合",
         "expand": "展開"
@@ -22836,6 +22829,22 @@
         "goneNotAdded": "{{name}} 的備註未加入。",
         "closeAdds": "關閉時會加入你的訊息",
         "closeAndAdd": "關閉並將備註加入訊息"
+      },
+      "timeline": {
+        "label": "聊天時間軸",
+        "search": "搜尋與篩選",
+        "searchPlaceholder": "搜尋此聊天",
+        "searchHint": "輸入以搜尋，或選擇篩選條件",
+        "filters": "在時間軸上顯示",
+        "filterAll": "全部",
+        "filterFiles": "檔案",
+        "filterDecisions": "決策",
+        "filterStarred": "已加星號",
+        "matches": "找到 {{count}} 則",
+        "matchPosition": "第 {{position}} 則，共 {{total}} 則",
+        "message": "訊息",
+        "needsYou": "需要你處理",
+        "value": "第 {{index}} 則訊息，共 {{count}} 則，{{sender}}：{{text}}"
       }
     },
     "tab": {
@@ -29682,17 +29691,6 @@
       "starting": "正在啟動…",
       "notStarted": "尚未啟動",
       "renameThreadNeedsHostUpdate": "請更新 {{host}} 上的 Knotport，才能重新命名討論串。",
-      "rail": {
-        "openListLabel": "瀏覽群組訊息",
-        "railLabel": "群組訊息",
-        "tickLabel": "{{sender}}（第 {{index}} 則，共 {{count}} 則）：{{text}}",
-        "filterChipsLabel": "依傳送者或請求類型篩選",
-        "filterAll": "全部",
-        "filterBotRequests": "Bot 請求",
-        "botRequestBadge": "Bot 請求",
-        "delegationBadge": "委派",
-        "filterPlaceholder": "篩選群組訊息"
-      },
       "newThreadMenu": "新建討論串",
       "renameThreadMenu": "重新命名討論串",
       "deleteThreadMenu": "刪除討論串",
@@ -32311,6 +32309,8 @@
       "forward": "轉寄",
       "pin": "置頂",
       "unpin": "取消置頂",
+      "star": "加星號",
+      "unstar": "取消星號",
       "select": "多選",
       "report": "檢舉",
       "delete": "刪除",

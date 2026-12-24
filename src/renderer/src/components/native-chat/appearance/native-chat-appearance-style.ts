@@ -30,14 +30,14 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 export const NATIVE_CHAT_APPEARANCE_ROOT_CLASS = 'native-chat-appearance bg-chat-canvas'
 /** A subagent sheet's header already tops its transcript, so it pads like the sheet's body. */
 export function nativeChatTranscriptOuterClass(
-  railGutter: boolean,
+  timelineGutter: boolean,
   inSheet = false,
   dockedBotChat = false
 ): string {
   if (inSheet) {
     return 'overflow-x-clip px-4 py-3'
   }
-  return `native-chat-transcript-inset overflow-x-clip pt-10 ${dockedBotChat ? 'native-chat-compact-transcript flex min-h-full flex-col justify-end pb-2' : 'pb-8'} ${railGutter ? 'px-9' : 'px-3 sm:px-4'}`
+  return `native-chat-transcript-inset overflow-x-clip pt-10 ${dockedBotChat ? 'native-chat-compact-transcript flex min-h-full flex-col justify-end pb-2' : 'pb-8'} ${timelineGutter ? 'px-11' : 'px-3 sm:px-4'}`
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-4 px-[5px]'

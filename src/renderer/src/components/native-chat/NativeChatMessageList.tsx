@@ -30,7 +30,6 @@ import { useNativeChatTranscriptSlots } from './conversation/slots/use-native-ch
 import { useNativeChatTranscriptWindow } from './viewport/virtualization/use-native-chat-transcript-window'
 import { useNativeChatHistoryRetention } from './viewport/history/use-native-chat-history-retention'
 import { useNativeChatSubagentScope } from './subagents/use-native-chat-subagent-scope'
-import type { NativeChatTranscriptSlot } from './conversation/slots/native-chat-transcript-slots'
 import {
   useNativeChatSideChatForkOffer,
   useNativeChatSideChatForkPointReport
@@ -38,8 +37,8 @@ import {
 import { useNativeChatTranscriptScroll } from './viewport/scroll/use-native-chat-transcript-scroll'
 import { useNativeChatOlderHistoryAutoload } from './viewport/history/use-native-chat-older-history-autoload'
 import { NativeChatOlderHistoryRow } from './viewport/history/NativeChatOlderHistoryRow'
-import { useNativeChatMessageRail } from './viewport/rail/use-native-chat-message-rail'
-import { NativeChatMessageRail } from './viewport/rail/NativeChatMessageRail'
+import { NativeChatTimelineDrum } from './viewport/timeline/NativeChatTimelineDrum'
+import { useNativeChatTimeline } from './viewport/timeline/use-native-chat-timeline'
 import {
   useNativeChatNavigation,
   useNativeChatNavigationRequest
@@ -55,8 +54,6 @@ import { useNativeChatTranscriptTail } from './conversation/slots/native-chat-tr
 import { useRereadWorkersOnNewRows } from './native-chat-workers-context'
 import { NativeChatBotHomeScope } from './NativeChatBotHomeScope'
 
-const NO_SLOTS: readonly NativeChatTranscriptSlot[] = []
-
 export function NativeChatMessageList({
   ref,
   session,
@@ -66,7 +63,7 @@ export function NativeChatMessageList({
   journalHostWork: hostWork,
   subagentRoster,
   subagentView,
-  railOutline = null,
+  timelineOutline = null,
   isVisible = true,
   isWorking,
   expandSignal,
@@ -258,19 +255,19 @@ export function NativeChatMessageList({
     loadingEarlier: paging,
     loadEarlier
   })
-  const rail = useNativeChatMessageRail({
+  const timeline = useNativeChatTimeline({
     scrollRef,
-    // The rail outlines the conversation's prompts; a subagent's view has none.
-    slots: subagentId === null ? slots : NO_SLOTS,
-    turnRows,
-    readVirtualItems: transcriptWindow.readVirtualItems,
-    outline: railOutline
+    shown: subagentId === null,
+    slots,
+    outline: timelineOutline,
+    bot: turnBot ?? null,
+    agent: session.agent,
+    botChat,
+    awaitingInput: awaitingInput !== null
   })
-  // Reserve the rail's gutter before its prompts are known: the deferred outline read would otherwise narrow the column after first paint.
-  const railGutter = subagentId === null ? rail.fitsPane : rail.visible
   const navigation = useNativeChatNavigation({
     request: navigationRequest,
-    rail,
+    rail: timeline.jumps,
     slots,
     waitingSlots,
     conversation,
@@ -290,7 +287,6 @@ export function NativeChatMessageList({
     readerAtEnd,
     scrollToBottom
   })
-  const railRef = useRef<HTMLDivElement | null>(null)
   const onReaderScroll = useCallback(() => {
     navigation.beginNavigation()
     transcriptScroll.recordReaderScroll()
@@ -351,15 +347,13 @@ export function NativeChatMessageList({
             memoryKey={transcriptKey}
             overlays={
               <>
-                <NativeChatMessageRail
+                <NativeChatTimelineDrum
                   key={session.transcriptIdentity ?? session.sessionId}
-                  rail={rail}
-                  railRef={railRef}
+                  timeline={timeline}
                   scrollRef={scrollRef}
-                  onSelect={navigation.selectRailItem}
+                  readRowStart={transcriptWindow.readRowStart}
                   onReaderScroll={readerInput.railWheel}
-                  pendingId={navigation.pendingRailId}
-                  listEnabled={isVisible}
+                  navigation={navigation}
                 />
                 <NativeChatNewRowsAnnouncement marked={newRows.marker !== undefined} />
               </>
@@ -368,7 +362,7 @@ export function NativeChatMessageList({
             {showOlderHistory && (
               <NativeChatOlderHistoryRow olderHistory={olderHistory} loadingEarlier={paging} />
             )}
-            <div className={nativeChatTranscriptOuterClass(railGutter, scope.inSheet, botChat)}>
+            <div className={nativeChatTranscriptOuterClass(timeline.fits, scope.inSheet, botChat)}>
               <NativeChatTranscriptColumn
                 ref={measureContent}
                 botFindUnfolded={botChat ? unfoldedForFind : undefined}
