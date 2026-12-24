@@ -131,11 +131,11 @@ it('keeps the real Find bar idle for blank input and matches literal spaces with
   const input = view.getByRole('textbox', { name: 'Find in chat' })
   const search = view.getByRole('search')
   fireEvent.change(input, { target: { value: '  ' } })
-  expect(search.textContent).toContain('0/0')
+  expect(search.textContent).toContain('Type to search, or pick a filter')
   expect(revealFindMatch).not.toHaveBeenCalled()
 
   fireEvent.change(input, { target: { value: queryWithTwoSpaces } })
-  expect(search.textContent).toContain('1/1')
+  expect(search.textContent).toContain('1 of 1')
   expect(revealFindMatch).toHaveBeenCalledTimes(1)
 })
 

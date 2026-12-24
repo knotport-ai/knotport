@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
 import { NATIVE_CHAT_APPEARANCE_ROOT_CLASS } from './appearance/native-chat-appearance-style'
+import { TimelineLinkProvider } from './viewport/timeline/TimelineLinkProvider'
 import { NativeChatFindBar } from './viewport/find/NativeChatFindBar'
 import {
   NativeChatFindQueryContext,
@@ -55,19 +56,21 @@ export function NativeChatSurface({
       style={appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
-      <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
-        <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
-          <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
-            <NativeSelectionContext.Provider
-              value={surface.selection?.mode ? surface.selection : null}
-            >
-              {children}
-            </NativeSelectionContext.Provider>
-          </NativeChatFindQueryContext>
-        </NativeChatSessionHistoryScopeContext.Provider>
-      </NativeChatLinkProviders>
+      <TimelineLinkProvider find={find} chatKey={surface.chatKey}>
+        <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
+          <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
+            <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
+              <NativeSelectionContext.Provider
+                value={surface.selection?.mode ? surface.selection : null}
+              >
+                {children}
+              </NativeSelectionContext.Provider>
+            </NativeChatFindQueryContext>
+          </NativeChatSessionHistoryScopeContext.Provider>
+        </NativeChatLinkProviders>
 
-      {menu}
+        {menu}
+      </TimelineLinkProvider>
       {surface.selection?.dialog}
       <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />
     </div>

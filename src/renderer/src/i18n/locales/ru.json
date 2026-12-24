@@ -22575,13 +22575,6 @@
       "loadEarlierFailed": "Не удалось загрузить предыдущие сообщения.",
       "loadEarlierRetry": "Повторить",
       "loadingEarlierMessages": "Загрузка предыдущих сообщений…",
-      "railLabel": "Ваши сообщения",
-      "railImageMessage": "Вложенное изображение",
-      "railEmptyMessage": "Сообщение",
-      "railFilterPlaceholder": "Фильтр сообщений",
-      "railNoMatches": "Нет подходящих сообщений",
-      "railTickLabel": "Сообщение {{index}} из {{count}}: {{text}}",
-      "railMatchCount": "{{count}} из {{total}}",
       "prompt": {
         "collapse": "Свернуть",
         "expand": "Развернуть"
@@ -24033,6 +24026,22 @@
         "notSent": "Не отправлено",
         "sendAgain": "Отправить снова",
         "waiting": "Ожидание компьютера пользователя {{owner}}"
+      },
+      "timeline": {
+        "label": "Лента чата",
+        "search": "Поиск и фильтр",
+        "searchPlaceholder": "Поиск в этом чате",
+        "searchHint": "Введите текст или выберите фильтр",
+        "filters": "Показать на ленте",
+        "filterAll": "Все",
+        "filterFiles": "Файлы",
+        "filterDecisions": "Решения",
+        "filterStarred": "Избранное",
+        "matches": "Найдено: {{count}}",
+        "matchPosition": "{{position}} из {{total}}",
+        "message": "Сообщение",
+        "needsYou": "Нужен ваш ответ",
+        "value": "Сообщение {{index}} из {{count}}, {{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -33445,7 +33454,9 @@
       "copyText": "Копировать текст",
       "copyFileFailed": "Не удалось скопировать файл",
       "fileCopied": "Файл скопирован",
-      "firstAttachmentCopied": "Скопировано первое вложение из {{count}}. Чтобы скопировать другое, нажмите на него правой кнопкой."
+      "firstAttachmentCopied": "Скопировано первое вложение из {{count}}. Чтобы скопировать другое, нажмите на него правой кнопкой.",
+      "star": "В избранное",
+      "unstar": "Убрать из избранного"
     }
   },
   "voice": {

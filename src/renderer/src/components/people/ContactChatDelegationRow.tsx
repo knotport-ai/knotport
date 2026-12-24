@@ -78,7 +78,7 @@ export function ContactChatDelegationRow({
 
   if (delegation.discussion && delegation.fromBotId && delegation.toBotId) {
     return (
-      <div data-group-rail-anchor={message.clientId}>
+      <div data-timeline-anchor={message.clientId}>
         <DirectDiscussionCard
           delegation={delegation}
           number={delegationItemNumbers(delegations.delegations).get(delegation.id) ?? 0}
@@ -92,7 +92,7 @@ export function ContactChatDelegationRow({
   }
 
   return (
-    <div data-group-rail-anchor={message.clientId} className="py-1.5">
+    <div data-timeline-anchor={message.clientId} className="py-1.5">
       <LiveInlineDelegationBlock
         delegation={delegation}
         conversationKind="direct"

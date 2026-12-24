@@ -139,6 +139,7 @@ export function useBotTranscriptFollow({
     showJump: scroll.showJump,
     jumpToLatest: scroll.scrollToBottom,
     leaveEnd: scroll.readerLeavesEnd,
+    railWheel: reader.railWheel,
     forwardedGesture: reader.forwardedGesture,
     transcriptRef,
     scrollMessageToTop: scroll.scrollMessageToTop

@@ -21030,13 +21030,6 @@
         "byteCount_other": "{{count}} bytes",
         "byteCount_many": "{{count}} bytes"
       },
-      "railLabel": "Tus mensajes",
-      "railImageMessage": "Imagen adjunta",
-      "railEmptyMessage": "Mensaje",
-      "railFilterPlaceholder": "Filtrar tus mensajes",
-      "railNoMatches": "Ningún mensaje coincide",
-      "railTickLabel": "Mensaje {{index}} de {{count}}: {{text}}",
-      "railMatchCount": "{{count}} de {{total}}",
       "ask": {
         "awaiting": "Esperando entrada del usuario:",
         "awaitingUnnamed": "Esperando entrada del usuario",
@@ -22165,6 +22158,22 @@
         "goneNotAdded": "Las notas sobre {{name}} no se añadieron.",
         "closeAdds": "Se añaden a tu mensaje al cerrar",
         "closeAndAdd": "Cerrar y añadir las notas al mensaje"
+      },
+      "timeline": {
+        "label": "Cronología del chat",
+        "search": "Buscar y filtrar",
+        "searchPlaceholder": "Buscar en este chat",
+        "searchHint": "Escribe para buscar o elige un filtro",
+        "filters": "Mostrar en la cronología",
+        "filterAll": "Todo",
+        "filterFiles": "Archivos",
+        "filterDecisions": "Decisiones",
+        "filterStarred": "Destacados",
+        "matches": "{{count}} encontrados",
+        "matchPosition": "{{position}} de {{total}}",
+        "message": "Mensaje",
+        "needsYou": "Te necesita",
+        "value": "Mensaje {{index}} de {{count}}, {{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -32059,7 +32068,9 @@
       "copyText": "Copiar texto",
       "copyFileFailed": "No se pudo copiar el archivo",
       "fileCopied": "Archivo copiado",
-      "firstAttachmentCopied": "Se copió el primero de {{count}} adjuntos. Haz clic derecho en otro para copiarlo."
+      "firstAttachmentCopied": "Se copió el primero de {{count}} adjuntos. Haz clic derecho en otro para copiarlo.",
+      "star": "Destacar",
+      "unstar": "Quitar destacado"
     }
   },
   "voice": {

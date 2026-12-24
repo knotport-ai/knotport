@@ -42,3 +42,13 @@ export function useNativeChatRowMeasure(
     [virtualizer]
   )
 }
+
+/** Reads where any row starts now, drawn or not, in scroll coordinates. */
+export function useNativeChatRowStartReader(
+  virtualizer: Virtualizer<HTMLDivElement, Element>
+): (index: number) => number | null {
+  return useCallback(
+    (index: number) => virtualizer.measurementsCache[index]?.start ?? null,
+    [virtualizer]
+  )
+}

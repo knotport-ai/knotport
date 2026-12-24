@@ -1,0 +1,183 @@
+// One timeline item per prompt, reply and decision an agent or bot chat draws, oldest first. Tool
+// steps, folded work and grouped updates get none.
+import {
+  assistantReplyProse,
+  nativeChatUserMessagePreview
+} from '../../../../../../shared/agent-session/view/messages/agent-session-conversation-outline'
+import { quietBotAnswer } from '../../../../../../shared/bot-quiet-result'
+import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
+import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
+import { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
+import type {
+  NativeChatMessageSlot,
+  NativeChatTranscriptSlot
+} from '../../conversation/slots/native-chat-transcript-slots'
+import type { TimelineItem } from './timeline-item'
+
+/** A user message older than the loaded window, oldest first. */
+export type NativeChatTimelineOutlineEntry = {
+  id: string
+  text: string
+  hasImages: boolean
+  /** The host's preview of the agent's reply. */
+  reply?: string
+  /** On a prompt that did not open its turn: the message that did. */
+  turnKey?: string
+}
+
+export type NativeChatTimelineSenders = {
+  you: string
+  /** The bot whose chat this is, else the agent. */
+  agent: string
+  /** Someone else who wrote here: from a connected app, or on a paired computer. */
+  other: (message: NativeChatMessage) => { key: string; name: string } | null
+  imageOnly: string
+  empty: string
+}
+
+export const YOU_SENDER_KEY = 'you'
+export const AGENT_SENDER_KEY = 'agent'
+
+const promptText = (prompt: NativeChatResolvedPrompt): string =>
+  prompt.kind === 'question'
+    ? prompt.question || (prompt.questions?.[0]?.question ?? '')
+    : prompt.displayName || prompt.title
+
+const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim()
+
+export function nativeChatTimelineItems(
+  slots: readonly NativeChatTranscriptSlot[],
+  senders: NativeChatTimelineSenders,
+  { botChat, awaitingInput }: { botChat: boolean; awaitingInput: boolean }
+): TimelineItem[] {
+  const items: TimelineItem[] = []
+  slots.forEach((slot, slotIndex) => {
+    const item = slot.kind === 'message' ? slotItem(slot, slotIndex, senders, botChat) : null
+    if (item) {
+      items.push(item)
+    }
+  })
+  const newest = items.at(-1)
+  if (awaitingInput && newest && !newest.decision && newest.senderKey === AGENT_SENDER_KEY) {
+    items[items.length - 1] = { ...newest, decision: 'open' }
+  }
+  return items
+}
+
+function slotItem(
+  slot: NativeChatMessageSlot,
+  slotIndex: number,
+  senders: NativeChatTimelineSenders,
+  botChat: boolean
+): TimelineItem | null {
+  const { message, receipt, needsYou } = slot
+  const place = { id: message.id, rowId: message.id, slotIndex, timestamp: message.timestamp }
+  const agent = { ...place, senderKey: AGENT_SENDER_KEY, senderName: senders.agent }
+  if (!slot.drawsMessage || slot.updates) {
+    return null
+  }
+  if (needsYou) {
+    const text = oneLine(needsYou.map(({ question }) => question).join(' '))
+    return { ...agent, text: text || senders.empty, decision: 'open' }
+  }
+  if (receipt) {
+    return {
+      ...agent,
+      text: oneLine(promptText(receipt)) || senders.empty,
+      decision: receipt.resolution.state === 'pending' ? 'open' : 'settled'
+    }
+  }
+  if (message.role === 'user') {
+    return userItem(message, place, senders)
+  }
+  if (message.role !== 'assistant' || slot.folded) {
+    return null
+  }
+  const { hasImages } = deriveNativeChatRowContent(message.blocks)
+  const prose = assistantReplyProse(message.blocks)
+  const text = botChat
+    ? quietBotAnswer(prose, {
+        botAnswer: true,
+        streaming: slot.activeTurnIsWorking,
+        inAutomationTurn: slot.inAutomationTurn === true,
+        inActingTurn: slot.inActingTurn === true
+      }).words.trim()
+    : prose
+  if (!text && !hasImages) {
+    return null
+  }
+  return {
+    ...agent,
+    text: text || senders.imageOnly,
+    readSearchText: () => deriveNativeChatRowContent(message.blocks).markdown,
+    hasFile: hasImages || slot.turnDiff !== undefined
+  }
+}
+
+function userItem(
+  message: NativeChatMessage,
+  place: Pick<TimelineItem, 'id' | 'rowId' | 'slotIndex' | 'timestamp'>,
+  senders: NativeChatTimelineSenders
+): TimelineItem | null {
+  // Knotport's own notes, other agents' mail and withdrawn sends are nobody's message here.
+  if (
+    message.knotportNotice !== undefined ||
+    message.from !== undefined ||
+    message.stoppedBeforeStart === true
+  ) {
+    return null
+  }
+  const run = message.automationRun
+  // A run's tick names its automation, never the prompt as if the owner wrote it.
+  const preview = run
+    ? { text: run.automation.name, imageCount: 0 }
+    : nativeChatUserMessagePreview(message)
+  const hasImages = preview.imageCount > 0
+  const other = run ? null : senders.other(message)
+  return {
+    ...place,
+    senderKey: other?.key ?? YOU_SENDER_KEY,
+    senderName: other?.name ?? senders.you,
+    text: preview.text || (hasImages ? senders.imageOnly : senders.empty),
+    readSearchText: () => deriveNativeChatRowContent(message.blocks).markdown,
+    hasFile: hasImages
+  }
+}
+
+/** Puts history the client has not loaded before what it has: each prompt, and its turn's reply. */
+export function withUnloadedTimeline(
+  outline: readonly NativeChatTimelineOutlineEntry[] | null,
+  loaded: readonly TimelineItem[],
+  senders: Pick<NativeChatTimelineSenders, 'you' | 'agent' | 'imageOnly' | 'empty'>
+): readonly TimelineItem[] {
+  if (!outline || outline.length === 0) {
+    return loaded
+  }
+  const loadedIds = new Set(loaded.map((item) => item.id))
+  const unloaded: TimelineItem[] = []
+  for (const entry of outline) {
+    if (loadedIds.has(entry.id)) {
+      continue
+    }
+    const place = { rowId: entry.id, slotIndex: null, timestamp: null }
+    unloaded.push({
+      ...place,
+      id: entry.id,
+      senderKey: YOU_SENDER_KEY,
+      senderName: senders.you,
+      text: entry.text || (entry.hasImages ? senders.imageOnly : senders.empty),
+      hasFile: entry.hasImages
+    })
+    // A turn's reply rides on the prompt that opened it.
+    if (entry.reply && entry.turnKey === undefined) {
+      unloaded.push({
+        ...place,
+        id: `${entry.id}:reply`,
+        senderKey: AGENT_SENDER_KEY,
+        senderName: senders.agent,
+        text: entry.reply
+      })
+    }
+  }
+  return unloaded.length === 0 ? loaded : [...unloaded, ...loaded]
+}

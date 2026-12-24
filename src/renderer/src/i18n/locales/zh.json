@@ -20867,13 +20867,6 @@
         "stateWorkingCount": "{{value0}} 处理中",
         "openAgent": "打开 {{value0}}"
       },
-      "railLabel": "你的消息",
-      "railImageMessage": "图片附件",
-      "railEmptyMessage": "消息",
-      "railFilterPlaceholder": "筛选你的消息",
-      "railNoMatches": "没有匹配的消息",
-      "railTickLabel": "第 {{index}} 条消息，共 {{count}} 条：{{text}}",
-      "railMatchCount": "{{count}} / {{total}}",
       "ask": {
         "awaiting": "等待用户输入：",
         "awaitingUnnamed": "等待用户输入",
@@ -22093,6 +22086,22 @@
         "goneNotAdded": "{{name}} 的备注未添加。",
         "closeAdds": "关闭时会添加到你的消息",
         "closeAndAdd": "关闭并将备注添加到消息"
+      },
+      "timeline": {
+        "label": "聊天时间轴",
+        "search": "搜索与筛选",
+        "searchPlaceholder": "搜索此聊天",
+        "searchHint": "输入以搜索，或选择筛选条件",
+        "filters": "在时间轴上显示",
+        "filterAll": "全部",
+        "filterFiles": "文件",
+        "filterDecisions": "决策",
+        "filterStarred": "已加星标",
+        "matches": "找到 {{count}} 条",
+        "matchPosition": "第 {{position}} 条，共 {{total}} 条",
+        "message": "消息",
+        "needsYou": "需要你处理",
+        "value": "第 {{index}} 条消息，共 {{count}} 条，{{sender}}：{{text}}"
       }
     },
     "tab": {
@@ -29968,17 +29977,6 @@
       "notStarted": "尚未启动",
       "renameThreadNeedsHostUpdate": "需要先更新 {{host}} 上的 Knotport，才能重命名话题",
       "pickLocalBot": "请选择此电脑上的 bot",
-      "rail": {
-        "openListLabel": "浏览群组消息",
-        "railLabel": "群组消息",
-        "tickLabel": "{{sender}}（第 {{index}} 条，共 {{count}} 条）：{{text}}",
-        "filterChipsLabel": "按发送者或请求类型筛选",
-        "filterAll": "全部",
-        "filterBotRequests": "Bot 请求",
-        "botRequestBadge": "Bot 请求",
-        "delegationBadge": "委派",
-        "filterPlaceholder": "筛选群组消息"
-      },
       "newThreadMenu": "新建话题",
       "renameThreadMenu": "重命名话题",
       "deleteThreadMenu": "删除话题",
@@ -32879,6 +32877,8 @@
       "forward": "转发",
       "pin": "置顶",
       "unpin": "取消置顶",
+      "star": "加星标",
+      "unstar": "取消星标",
       "select": "多选",
       "report": "举报",
       "delete": "删除",

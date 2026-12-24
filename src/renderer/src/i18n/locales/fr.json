@@ -21304,13 +21304,6 @@
         "stateWorkingCount": "{{value0}} en cours",
         "openAgent": "Ouvrir {{value0}}"
       },
-      "railLabel": "Vos messages",
-      "railImageMessage": "Image jointe",
-      "railEmptyMessage": "Message",
-      "railFilterPlaceholder": "Filtrer vos messages",
-      "railNoMatches": "Aucun message ne correspond",
-      "railTickLabel": "Message {{index}} sur {{count}} : {{text}}",
-      "railMatchCount": "{{count}} sur {{total}}",
       "ask": {
         "awaiting": "En attente de la saisie de l'utilisateur :",
         "awaitingUnnamed": "En attente de la saisie de l'utilisateur",
@@ -22569,6 +22562,22 @@
         "goneNotAdded": "Les notes sur {{name}} n’ont pas été ajoutées.",
         "closeAdds": "Ajoutées à votre message à la fermeture",
         "closeAndAdd": "Fermer et ajouter les notes au message"
+      },
+      "timeline": {
+        "label": "Chronologie du chat",
+        "search": "Rechercher et filtrer",
+        "searchPlaceholder": "Rechercher dans ce chat",
+        "searchHint": "Saisissez du texte ou choisissez un filtre",
+        "filters": "Afficher sur la chronologie",
+        "filterAll": "Tout",
+        "filterFiles": "Fichiers",
+        "filterDecisions": "Décisions",
+        "filterStarred": "Favoris",
+        "matches": "{{count}} trouvés",
+        "matchPosition": "{{position}} sur {{total}}",
+        "message": "Message",
+        "needsYou": "Vous attend",
+        "value": "Message {{index}} sur {{count}}, {{sender}} : {{text}}"
       }
     },
     "tab": {
@@ -32049,7 +32058,9 @@
       "copyText": "Copier le texte",
       "copyFileFailed": "Impossible de copier le fichier",
       "fileCopied": "Fichier copié",
-      "firstAttachmentCopied": "Première des {{count}} pièces jointes copiée. Faites un clic droit sur une autre pour la copier."
+      "firstAttachmentCopied": "Première des {{count}} pièces jointes copiée. Faites un clic droit sur une autre pour la copier.",
+      "star": "Ajouter aux favoris",
+      "unstar": "Retirer des favoris"
     }
   },
   "voice": {

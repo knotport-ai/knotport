@@ -21329,13 +21329,6 @@
       "loadEarlierFailed": "Frühere Nachrichten konnten nicht geladen werden.",
       "loadEarlierRetry": "Erneut versuchen",
       "loadingEarlierMessages": "Frühere Nachrichten werden geladen…",
-      "railLabel": "Eigene Nachrichten",
-      "railImageMessage": "Bildanhang",
-      "railEmptyMessage": "Nachricht",
-      "railFilterPlaceholder": "Nachrichten filtern",
-      "railNoMatches": "Keine passenden Nachrichten",
-      "railTickLabel": "Nachricht {{index}} von {{count}}: {{text}}",
-      "railMatchCount": "{{count}} von {{total}}",
       "prompt": {
         "collapse": "Einklappen",
         "expand": "Ausklappen"
@@ -22674,6 +22667,22 @@
         "goneNotAdded": "Die Notizen zu {{name}} wurden nicht hinzugefügt.",
         "closeAdds": "Wird beim Schließen zu deiner Nachricht hinzugefügt",
         "closeAndAdd": "Schließen und Notizen zur Nachricht hinzufügen"
+      },
+      "timeline": {
+        "label": "Chat-Zeitachse",
+        "search": "Suchen und filtern",
+        "searchPlaceholder": "Diesen Chat durchsuchen",
+        "searchHint": "Zum Suchen tippen oder einen Filter wählen",
+        "filters": "Auf der Zeitachse zeigen",
+        "filterAll": "Alle",
+        "filterFiles": "Dateien",
+        "filterDecisions": "Entscheidungen",
+        "filterStarred": "Markiert",
+        "matches": "{{count}} gefunden",
+        "matchPosition": "{{position}} von {{total}}",
+        "message": "Nachricht",
+        "needsYou": "Wartet auf dich",
+        "value": "Nachricht {{index}} von {{count}}, {{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -31551,7 +31560,9 @@
       "copyText": "Text kopieren",
       "copyFileFailed": "Datei konnte nicht kopiert werden",
       "fileCopied": "Datei kopiert",
-      "firstAttachmentCopied": "Der erste von {{count}} Anhängen wurde kopiert. Klicke mit der rechten Maustaste auf einen anderen, um ihn zu kopieren."
+      "firstAttachmentCopied": "Der erste von {{count}} Anhängen wurde kopiert. Klicke mit der rechten Maustaste auf einen anderen, um ihn zu kopieren.",
+      "star": "Mit Stern markieren",
+      "unstar": "Stern entfernen"
     }
   },
   "voice": {

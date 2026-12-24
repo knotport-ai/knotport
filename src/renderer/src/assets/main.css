@@ -4815,21 +4815,6 @@ html.native-shell .app-layout {
   }
 }
 
-[data-group-rail-flash='true'] {
-  border-radius: var(--radius-lg);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--theme-accent) 14%, transparent);
-  background-color: color-mix(in srgb, var(--theme-accent) 8%, transparent);
-  transition:
-    background-color 900ms ease-out,
-    box-shadow 900ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-group-rail-flash='true'] {
-    transition: none;
-  }
-}
-
 /* A capped list flush with its card's rounded corner keeps the square thumb out of the curve,
    directly in the card or inside a setting's wrapper row (search can leave that row alone). */
 [data-settings-group-body]

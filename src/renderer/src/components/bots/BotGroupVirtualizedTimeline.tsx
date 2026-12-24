@@ -1,8 +1,9 @@
 // Virtualized timeline for long BotGroupChat rooms (>= CONVERSATION_VIRTUALIZE_MIN_ROWS).
-import { useCallback } from 'react'
+import { useCallback, useImperativeHandle, type Ref } from 'react'
 import {
   CONVERSATION_VIRTUALIZE_MIN_ROWS,
-  useConversationTranscriptWindow
+  useConversationTranscriptWindow,
+  type ConversationTranscriptWindow
 } from '@/lib/list-interaction/chat-transcript-window'
 import type { BotGroupRoomRow } from '../../../../shared/bots/bot-group-room-order'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -27,6 +28,7 @@ function estimateBotGroupMessageHeight(message: BotGroupRoomRow): number {
 }
 
 export function BotGroupVirtualizedTimeline({
+  rowStartsRef,
   roomKey,
   scrollRef,
   isVisible,
@@ -43,6 +45,8 @@ export function BotGroupVirtualizedTimeline({
   onReply,
   scrollMessageToTop
 }: {
+  /** Where rows start now, for the room's timeline drum. */
+  rowStartsRef?: Ref<ConversationTranscriptWindow['readRowStarts']>
   roomKey: string
   scrollRef: React.RefObject<HTMLDivElement | null>
   isVisible: boolean
@@ -80,9 +84,11 @@ export function BotGroupVirtualizedTimeline({
     isVisible,
     minRows: CONVERSATION_VIRTUALIZE_MIN_ROWS
   })
+  const { readRowStarts } = transcriptWindow
+  useImperativeHandle(rowStartsRef, () => readRowStarts, [readRowStarts])
 
   const renderMessage = (message: BotGroupRoomRow): React.JSX.Element => (
-    <div key={message.id} data-group-rail-anchor={message.id} className="space-y-5 empty:hidden">
+    <div key={message.id} data-timeline-anchor={message.id} className="space-y-5 empty:hidden">
       {message.detached ? null : ownerRows.has(message.id) ? (
         <MessageRow
           message={ownerRows.get(message.id)!}

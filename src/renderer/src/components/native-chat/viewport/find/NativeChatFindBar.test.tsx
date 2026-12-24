@@ -131,11 +131,11 @@ it('clears a known count on host failure and ignores the canceled query on recov
   }
   render(<Transcript search={search} />)
   await act(() => vi.advanceTimersByTimeAsync(100))
-  expect(screen.getByText(/\/6$/)).toBeTruthy()
+  expect(screen.getByText(/^(\d of )?6( found)?$/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
   await act(() => vi.advanceTimersByTimeAsync(0))
   expect(screen.getByText('Chat search incomplete')).toBeTruthy()
-  expect(screen.queryByText(/\/6$/)).toBeNull()
+  expect(screen.queryByText(/^(\d of )?6( found)?$/)).toBeNull()
 
   const input = screen.getByRole('textbox', { name: 'Find in chat' })
   fireEvent.change(input, { target: { value: 'pending' } })
@@ -146,12 +146,12 @@ it('clears a known count on host failure and ignores the canceled query on recov
     return vi.advanceTimersByTimeAsync(300)
   })
   expect(screen.queryByText('Chat search incomplete')).toBeNull()
-  expect(screen.getByText(/\/6$/)).toBeTruthy()
+  expect(screen.getByText(/^(\d of )?6( found)?$/)).toBeTruthy()
 
   fireEvent.change(input, { target: { value: 'on screen' } })
   await act(() => vi.advanceTimersByTimeAsync(100))
   expect(screen.getByText('Chat search incomplete')).toBeTruthy()
-  expect(screen.queryByText(/\/1$/)).toBeNull()
+  expect(screen.queryByText(/^(\d of )?1( found)?$/)).toBeNull()
 })
 
 it.each(['failed', 'incomplete'])(
@@ -166,13 +166,13 @@ it.each(['failed', 'incomplete'])(
         : navigation.promise
     const { rerender } = render(<Transcript search={search} />)
     await act(() => vi.advanceTimersByTimeAsync(100))
-    expect(screen.getByText(/\/6$/)).toBeTruthy()
+    expect(screen.getByText(/^(\d of )?6( found)?$/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
 
     totalMatches = 7
     rerender(<Transcript search={search} settled />)
     await act(() => vi.advanceTimersByTimeAsync(300))
-    expect(screen.getByText(/\/8$/)).toBeTruthy()
+    expect(screen.getByText(/^(\d of )?8( found)?$/)).toBeTruthy()
     await act(() => {
       if (outcome === 'failed') {
         navigation.reject(new Error('Reader offline'))
@@ -188,6 +188,6 @@ it.each(['failed', 'incomplete'])(
       return vi.advanceTimersByTimeAsync(0)
     })
     expect(screen.queryByText('Chat search incomplete')).toBeNull()
-    expect(screen.getByText(/\/8$/)).toBeTruthy()
+    expect(screen.getByText(/^(\d of )?8( found)?$/)).toBeTruthy()
   }
 )

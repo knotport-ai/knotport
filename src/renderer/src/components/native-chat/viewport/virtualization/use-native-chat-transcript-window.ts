@@ -11,7 +11,7 @@ import {
   DEFAULT_ROW_TYPOGRAPHY
 } from './native-chat-row-height-estimate'
 import { nativeChatPinnedRowIndexes, nativeChatTranscriptRange } from './native-chat-pinned-rows'
-import { useNativeChatRowMeasure } from './use-native-chat-row-measure'
+import { useNativeChatRowMeasure, useNativeChatRowStartReader } from './use-native-chat-row-measure'
 import { nativeChatSlotKey } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import { useNativeChatRestoreFindAnchor } from '../find/NativeChatFindLayoutAnchor'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
@@ -310,11 +310,9 @@ export function useNativeChatTranscriptWindow({
     restoreScrollOffset
   })
 
-  const readVirtualItems = useCallback(() => virtualizer.getVirtualItems(), [virtualizer])
-
   return {
     virtualItems,
-    readVirtualItems,
+    readRowStart: useNativeChatRowStartReader(virtualizer),
     totalSize: virtualizer.getTotalSize(),
     scrollMargin,
     sizerRef,

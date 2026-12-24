@@ -56,7 +56,7 @@ export function structuredTranscriptState(
     journalLatestTurn: controller.latestTurn,
     journalHostWork: controller.hostWork,
     subagentRoster: controller.subagentRoster,
-    railOutline: controller.railOutline,
+    timelineOutline: controller.timelineOutline,
     isWorking: controller.isWorking,
     workingStartedAt: controller.workingStartedAt,
     settledTurns: controller.settledTurns,

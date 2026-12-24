@@ -30,7 +30,7 @@ import {
 import { useStructuredAgentSessionOptions } from '../options/structured/use-structured-agent-session-options'
 import { useStructuredAgentSessionThreadGoal } from '../goals/use-structured-agent-session-thread-goal'
 import { useStructuredAgentSessionContextUsage } from '../../usage/use-structured-agent-session-context-usage'
-import { useStructuredAgentSessionRailOutline } from '../../viewport/rail/use-structured-agent-session-rail-outline'
+import { useStructuredAgentSessionTimelineOutline } from '../../viewport/timeline/use-structured-agent-session-timeline-outline'
 import { useStructuredAgentSessionQueuedMessages } from '../../queue/use-structured-agent-session-queued-messages'
 import { structuredConversationCommandRunner } from './writes/structured-conversation-command-send'
 import { hostStatesTurnScopes } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-membership'
@@ -149,7 +149,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
   const usage = useStructuredAgentSessionContextUsage(transportState, usageSupport, state.epoch)
 
   const contextFloor = usageSupport?.contextFloor ?? threadGoalSupport?.contextFloor
-  const railOutline = useStructuredAgentSessionRailOutline({
+  const timelineOutline = useStructuredAgentSessionTimelineOutline({
     sessionId,
     target,
     state,
@@ -264,7 +264,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     ...sends.returned,
     /** The refusal the failed read met, while `status` is `error`. */
     readRefusal: transportEnabled ? state.readRefusal : undefined,
-    railOutline: transportEnabled ? railOutline : null,
+    timelineOutline: transportEnabled ? timelineOutline : null,
     ...transcript.paging,
     initialHistoryAutoLoad,
     historyWindow: transcript.historyWindow,

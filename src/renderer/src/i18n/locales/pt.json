@@ -22186,13 +22186,6 @@
       "loadEarlier": "Carregar mensagens anteriores",
       "loadEarlierFailed": "Não foi possível carregar as mensagens anteriores.",
       "loadEarlierRetry": "Tentar novamente",
-      "railLabel": "Suas mensagens",
-      "railImageMessage": "Anexo de imagem",
-      "railEmptyMessage": "Mensagem",
-      "railFilterPlaceholder": "Filtrar suas mensagens",
-      "railNoMatches": "Nenhuma mensagem corresponde",
-      "railTickLabel": "Mensagem {{index}} de {{count}}: {{text}}",
-      "railMatchCount": "{{count}} de {{total}}",
       "question": {
         "answerDraft": "Responder com rascunho",
         "customAnswer": "Resposta personalizada",
@@ -23803,6 +23796,22 @@
         "goneNotAdded": "As notas sobre {{name}} não foram adicionadas.",
         "closeAdds": "Adicionadas à sua mensagem ao fechar",
         "closeAndAdd": "Fechar e adicionar as notas à mensagem"
+      },
+      "timeline": {
+        "label": "Linha do tempo do chat",
+        "search": "Pesquisar e filtrar",
+        "searchPlaceholder": "Pesquisar neste chat",
+        "searchHint": "Digite para pesquisar ou escolha um filtro",
+        "filters": "Mostrar na linha do tempo",
+        "filterAll": "Tudo",
+        "filterFiles": "Arquivos",
+        "filterDecisions": "Decisões",
+        "filterStarred": "Com estrela",
+        "matches": "{{count}} encontrados",
+        "matchPosition": "{{position}} de {{total}}",
+        "message": "Mensagem",
+        "needsYou": "Precisa de você",
+        "value": "Mensagem {{index}} de {{count}}, {{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -32480,7 +32489,9 @@
       "copyText": "Copiar texto",
       "copyFileFailed": "Não foi possível copiar o arquivo",
       "fileCopied": "Arquivo copiado",
-      "firstAttachmentCopied": "O primeiro de {{count}} anexos foi copiado. Clique com o botão direito em outro para copiá-lo."
+      "firstAttachmentCopied": "O primeiro de {{count}} anexos foi copiado. Clique com o botão direito em outro para copiá-lo.",
+      "star": "Marcar com estrela",
+      "unstar": "Remover estrela"
     }
   },
   "voice": {

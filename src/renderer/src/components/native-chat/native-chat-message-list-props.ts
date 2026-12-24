@@ -7,7 +7,7 @@ import type { NativeChatDeliveryNotice } from './messages/rows/NativeChatMessage
 import type { NativeChatTimedRow } from './conversation/slots/native-chat-timed-rows'
 import type { NativeChatSubagentView } from './subagents/native-chat-open-subagent'
 import type { StructuredAgentSubagentRoster } from '../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
-import type { NativeChatRailOutlineEntry } from './viewport/rail/native-chat-message-rail-items'
+import type { NativeChatTimelineOutlineEntry } from './viewport/timeline/native-chat-timeline-items'
 import type { AgentSessionLatestTurn } from '../../../../shared/agent-session/agent-session-wire'
 import type { NativeChatSettledTurns } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatAwaitingInput } from '../../../../shared/native-chat/transcript/turns/native-chat-terminal-turn'
@@ -36,7 +36,7 @@ export type NativeChatMessageListProps = {
   /** The subagent a sheet shows instead of the conversation (its own rows, no turns), and how to open one. */
   subagentView?: NativeChatSubagentView
   /** User messages older than the loaded window, from the host's outline. */
-  railOutline?: readonly NativeChatRailOutlineEntry[] | null
+  timelineOutline?: readonly NativeChatTimelineOutlineEntry[] | null
   isVisible?: boolean
   isWorking: boolean
   /** Toolbar-driven desired open state for every tool run; each flip re-syncs. */

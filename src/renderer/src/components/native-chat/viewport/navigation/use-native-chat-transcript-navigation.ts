@@ -8,7 +8,6 @@ import type { StructuredAgentSubagentRoster } from '../../../../../../shared/age
 import type { NativeChatDiffTarget } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatSubagentRow } from '../../../../../../shared/native-chat/transcript/native-chat-transcript-projection'
-import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
 import type { NativeChatOlderPageResult } from '../history/native-chat-pagination'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
 import { nativeChatSubagentHistoryStep } from '../../subagents/native-chat-subagent-history'
@@ -17,7 +16,11 @@ import {
   nativeChatSlotKeyAt
 } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
-import { nativeChatRailJumpStep, useNativeChatHistoryJump } from './use-native-chat-history-jump'
+import {
+  nativeChatRailJumpStep,
+  useNativeChatHistoryJump,
+  type NativeChatJumpItem
+} from './use-native-chat-history-jump'
 import { useNativeChatRailJumpLanding } from './use-native-chat-rail-jump-landing'
 import { useNativeChatBotLinkJump } from './use-native-chat-bot-link-jump'
 import { useNativeChatMessageReveal } from './use-native-chat-message-reveal'
@@ -66,7 +69,7 @@ export function useNativeChatNavigation({
   scrollToBottom
 }: {
   request: NativeChatNavigationRequest
-  rail: { items: readonly NativeChatRailItem[]; onActivate: (id: string) => void }
+  rail: { items: readonly NativeChatJumpItem[]; onActivate: (id: string) => void }
   slots: readonly NativeChatTranscriptSlot[]
   /** Rows held behind the running turn, drawn after the window. */
   waitingSlots: readonly NativeChatTranscriptSlot[]
@@ -93,8 +96,8 @@ export function useNativeChatNavigation({
   const { issue, cancelRailJump, nextRequestId } = request
   const { sessionId, returnToLive, readPhase } = session
   const requestRailJump = useCallback(
-    (item: Pick<NativeChatRailItem, 'id'>) => {
-      issue({ kind: 'rail', messageId: item.id, requestId: nextRequestId() })
+    (id: string, offset?: number) => {
+      issue({ kind: 'rail', messageId: id, requestId: nextRequestId(), offset })
     },
     [issue, nextRequestId]
   )
@@ -157,7 +160,9 @@ export function useNativeChatNavigation({
         return 'landed'
       }
       if (target.kind === 'rail') {
-        return nativeChatRailJumpStep(rail.items, target.id, requestRailJump)
+        return nativeChatRailJumpStep(rail.items, target.id, ({ id }) =>
+          requestRailJump(id, target.offset)
+        )
       }
       const step = nativeChatSubagentHistoryStep({
         agentId: target.agentId,
@@ -183,15 +188,15 @@ export function useNativeChatNavigation({
   }, [abortHistoryJump, cancelRailJump])
   // Abort paging navigation before any new jump so late history cannot pull the reader back.
   const selectRailItem = useCallback(
-    (item: Pick<NativeChatRailItem, 'id' | 'slotIndex'>) => {
+    (item: NativeChatJumpItem, offset?: number) => {
       beginNavigation()
       readerLeavesEnd()
       if (item.slotIndex === null) {
         returnToLive?.()
-        startHistoryJump({ kind: 'rail', id: item.id })
+        startHistoryJump({ kind: 'rail', id: item.id, offset })
         return
       }
-      requestRailJump(item)
+      requestRailJump(item.id, offset)
     },
     [beginNavigation, readerLeavesEnd, requestRailJump, returnToLive, startHistoryJump]
   )

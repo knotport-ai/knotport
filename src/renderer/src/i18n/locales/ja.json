@@ -20384,13 +20384,6 @@
         "stateWorkingCount": "{{value0}} 実行中",
         "openAgent": "{{value0}} を開く"
       },
-      "railLabel": "あなたのメッセージ",
-      "railImageMessage": "画像添付",
-      "railEmptyMessage": "メッセージ",
-      "railFilterPlaceholder": "メッセージを絞り込む",
-      "railNoMatches": "一致するメッセージはありません",
-      "railTickLabel": "メッセージ {{index}}/{{count}}: {{text}}",
-      "railMatchCount": "{{count}} / {{total}}",
       "ask": {
         "awaiting": "ユーザー入力を待っています:",
         "awaitingUnnamed": "ユーザー入力を待っています",
@@ -21613,6 +21606,22 @@
         "goneNotAdded": "{{name}} のメモは追加されませんでした。",
         "closeAdds": "閉じるとメッセージに追加されます",
         "closeAndAdd": "閉じてメモをメッセージに追加"
+      },
+      "timeline": {
+        "label": "チャットのタイムライン",
+        "search": "検索と絞り込み",
+        "searchPlaceholder": "このチャットを検索",
+        "searchHint": "入力して検索するか、フィルターを選択",
+        "filters": "タイムラインに表示",
+        "filterAll": "すべて",
+        "filterFiles": "ファイル",
+        "filterDecisions": "判断",
+        "filterStarred": "スター付き",
+        "matches": "{{count}} 件見つかりました",
+        "matchPosition": "{{total}} 件中 {{position}} 件目",
+        "message": "メッセージ",
+        "needsYou": "対応が必要",
+        "value": "{{count}} 件中 {{index}} 件目のメッセージ、{{sender}}: {{text}}"
       }
     },
     "tab": {
@@ -31143,7 +31152,9 @@
       "copyText": "テキストをコピー",
       "copyFileFailed": "ファイルをコピーできませんでした",
       "fileCopied": "ファイルをコピーしました",
-      "firstAttachmentCopied": "{{count}} 件の添付のうち最初の 1 件をコピーしました。ほかの添付は右クリックでコピーできます。"
+      "firstAttachmentCopied": "{{count}} 件の添付のうち最初の 1 件をコピーしました。ほかの添付は右クリックでコピーできます。",
+      "star": "スターを付ける",
+      "unstar": "スターを外す"
     }
   },
   "voice": {
