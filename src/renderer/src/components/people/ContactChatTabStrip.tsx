@@ -32,6 +32,7 @@ const EMPTY_CLOSED_THREADS: readonly string[] = []
 
 export default function ContactChatTabStrip(): React.JSX.Element | null {
   const t = useTranslate()
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const target = useAppStore((s) => s.activeContactChat)
   const tabs = useAppStore((s) => s.contactChatTabs)
   const open = useAppStore((s) => s.openContactChat)
@@ -132,6 +133,7 @@ export default function ContactChatTabStrip(): React.JSX.Element | null {
   return (
     <>
       <ChatTabStrip
+        flush={sidebarOpen}
         label={t('people.section.title', 'People')}
         tabs={combinedTabs}
         availableTabs={contacts}

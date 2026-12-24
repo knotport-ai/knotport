@@ -31,6 +31,7 @@ const EMPTY_CLOSED_THREADS: readonly string[] = []
 
 export default function UnifiedGroupChatTabStrip(): React.JSX.Element | null {
   const t = useTranslate()
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const target = useAppStore((s) => s.activeGroupChat)
   const tabs = useAppStore((s) => s.groupChatTabs)
   const open = useAppStore((s) => s.openGroupChat)
@@ -125,6 +126,7 @@ export default function UnifiedGroupChatTabStrip(): React.JSX.Element | null {
   return (
     <>
       <ChatTabStrip
+        flush={sidebarOpen}
         label={t('sidebar.groups.title', 'Groups')}
         tabs={combinedTabs}
         availableTabs={groupTabs}

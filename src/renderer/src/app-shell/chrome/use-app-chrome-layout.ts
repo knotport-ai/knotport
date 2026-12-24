@@ -10,7 +10,6 @@ import { useAppStore } from '../../store/index'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
 import { associatedTabUsesWorkbench } from '@/components/conversations/ConversationAssociatedTabPane'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
-import { hasCustomTitleBar } from './app-window-chrome'
 import { viewHasSidebar } from './status-strip-shown'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import {
@@ -129,9 +128,9 @@ export function useAppChromeLayout() {
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
   useLayoutEffect(() => {
     const controls = titlebarLeftControlsRef.current
-    // Only a floating header overlaps the strip, and only where the cards start at the window's top edge. The row itself is as wide as the folding list, so measuring it would
+    // Only a floating header overlaps the strip. The row itself is as wide as the folding list, so measuring it would
     // re-render the app at every intermediate width; its groups keep their size.
-    if (!hasCustomTitleBar || !controls || sidebarOpen) {
+    if (!controls || sidebarOpen) {
       return
     }
 

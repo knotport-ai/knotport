@@ -112,6 +112,7 @@ export default function TabGroupPanel({
   isFocused,
   hasSplitGroups,
   isTopEdge = true,
+  stripOnGlass = false,
   tabStrip = 'attached',
   markdownAnnotationsEnabled = true,
   reserveClosedExplorerToggleSpace,
@@ -125,6 +126,8 @@ export default function TabGroupPanel({
   isFocused: boolean
   hasSplitGroups: boolean
   isTopEdge?: boolean
+  /** The strip sits in the window's top bar, above the card. */
+  stripOnGlass?: boolean
   tabStrip?: TabGroupPanelTabStrip
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
@@ -222,6 +225,7 @@ export default function TabGroupPanel({
           isFocused={isFocused}
           hasSplitGroups={hasSplitGroups}
           isTopEdge={isTopEdge}
+          stripOnGlass={stripOnGlass}
           reserveClosedExplorerToggleSpace={reserveClosedExplorerToggleSpace}
           reserveCollapsedSidebarHeaderSpace={reserveCollapsedSidebarHeaderSpace}
           hoveredTabInsertion={hoveredTabInsertion}

@@ -53,8 +53,6 @@ export function RightSidebarTopActivityBar({
 }): React.JSX.Element {
   const contextPlugin = useActivityBarContextPlugin()
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
-  const pillGap =
-    topActivityLayout.visibleItems.some((item) => item.labeledTab) && 'gap-tab-strip-gap'
   const tabs = (
     <SortableContext
       items={topActivityLayout.visibleItems.map((item) => item.id)}
@@ -92,7 +90,7 @@ export function RightSidebarTopActivityBar({
   )
   if (hasDesktopWindowChrome && placement === 'titlebar') {
     return (
-      <div className="flex h-(--app-header-height) min-h-(--app-header-height) items-center overflow-hidden border-b border-sidebar-border right-sidebar-header-inset right-sidebar-header-drag">
+      <div className="flex h-(--app-header-height) min-h-(--app-header-height) items-center pt-1 right-sidebar-header-inset right-sidebar-header-drag">
         <TooltipProvider>
           <div
             className={cn(
@@ -115,18 +113,26 @@ export function RightSidebarTopActivityBar({
             onContextMenu={contextPlugin.onContextMenu}
             onPointerDown={contextPlugin.onPointerDown}
           >
-            <div
-              ref={topActivityStripRef}
-              className={RIGHT_SIDEBAR_WINDOWS_TOP_ACTIVITY_STRIP_CLASS_NAME}
-            >
-              {/* Keep navigation in the body so custom desktop titlebars remain visually native and uncrowded. */}
-              <div className={cn('flex min-w-0 flex-1 shrink items-center', pillGap)}>{tabs}</div>
-              {overflowMenu}
+            <div className="h-(--tab-strip-height) shrink-0" data-tab-strip-band="card">
+              <div
+                ref={topActivityStripRef}
+                data-tab-strip-row=""
+                className={RIGHT_SIDEBAR_WINDOWS_TOP_ACTIVITY_STRIP_CLASS_NAME}
+              >
+                {/* Keep navigation in the body so custom desktop titlebars remain visually native and uncrowded. */}
+                <div className="terminal-tab-strip flex h-full min-w-0 flex-1 shrink items-center gap-tab-strip-gap">
+                  {tabs}
+                </div>
+                {overflowMenu}
+              </div>
             </div>
           </ContextMenuTrigger>
         </TooltipProvider>
       ) : (
-        <div className="flex h-(--app-header-height) min-h-(--app-header-height) items-center overflow-hidden border-b border-sidebar-border right-sidebar-header-inset right-sidebar-header-drag">
+        <div
+          data-tab-strip-band="glass"
+          className="flex h-(--app-header-height) min-h-(--app-header-height) items-start right-sidebar-header-inset right-sidebar-header-drag"
+        >
           <TooltipProvider>
             <ContextMenuTrigger
               asChild
@@ -135,18 +141,27 @@ export function RightSidebarTopActivityBar({
             >
               <div
                 ref={topActivityStripRef}
+                data-tab-strip-row=""
+                data-tab-strip-flush=""
                 className={RIGHT_SIDEBAR_TOP_ACTIVITY_STRIP_CLASS_NAME}
               >
-                <div className={cn('flex min-w-0 shrink', RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME)}>
+                <div
+                  className={cn(
+                    'flex h-full min-w-0 shrink items-center',
+                    RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME
+                  )}
+                >
                   {/* Use More for overflow because this narrow titlebar also holds close/window controls. */}
-                  <div className={cn('flex min-w-0 shrink items-center', pillGap)}>{tabs}</div>
+                  <div className="terminal-tab-strip flex h-full min-w-0 shrink items-center gap-tab-strip-gap">
+                    {tabs}
+                  </div>
                   {overflowMenu}
                 </div>
               </div>
             </ContextMenuTrigger>
             <div
               className={cn(
-                'flex shrink-0 items-center pr-1',
+                'flex h-full shrink-0 items-center pt-1 pr-1',
                 RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME
               )}
             >

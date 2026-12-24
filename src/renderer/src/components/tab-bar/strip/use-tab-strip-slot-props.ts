@@ -5,6 +5,7 @@ import { TAB_CONTAINER_WIDTH_CLASSES, TAB_RENAME_WIDTH_CLASSES } from './tab-wid
 type TabStripSlotProps = {
   className: string
   'data-tab-strip-slot': string
+  'data-active-tab-slot': '' | undefined
   'data-active-tab-dock': '' | undefined
 }
 
@@ -20,6 +21,7 @@ export function useTabStripSlotProps(tabId: string, isActive: boolean): TabStrip
       TAB_RENAME_WIDTH_CLASSES
     ),
     'data-tab-strip-slot': tabId,
+    'data-active-tab-slot': isActive ? '' : undefined,
     'data-active-tab-dock': docks ? '' : undefined
   }
 }

@@ -117,10 +117,11 @@ export function renderFloatingTerminalPanelSurface(
         {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
           <div
             ref={setDragRootNode}
-            className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-dock-base:var(--card)]"
+            className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-surface:var(--app-canvas)]"
           >
             <div
-              className="flex h-9 shrink-0 cursor-grab items-center bg-app-canvas active:cursor-grabbing"
+              data-tab-strip-band="card"
+              className="flex h-9 shrink-0 cursor-grab items-center [--tab-strip-height:36px] active:cursor-grabbing"
               data-floating-terminal-shortcut-surface
               onPointerDown={handleDragStart}
               onPointerMove={handleDragMove}
@@ -128,7 +129,7 @@ export function renderFloatingTerminalPanelSurface(
               onPointerCancel={handleDragEnd}
               onDoubleClick={handleTitlebarDoubleClick}
             >
-              <div className="flex h-full min-w-0 flex-1">
+              <div data-tab-strip-row="" className="flex min-w-0 flex-1 self-start">
                 {open ? (
                   <TabBar
                     tabs={terminalItems}

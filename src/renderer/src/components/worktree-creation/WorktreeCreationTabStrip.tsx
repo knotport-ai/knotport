@@ -1,5 +1,7 @@
 import React from 'react'
 import { AlertTriangle, GitBranch, X } from 'lucide-react'
+import { getTabRootStateClasses } from '@/components/tab-bar/strip/drop-indicator'
+import { TAB_CONTAINER_WIDTH_CLASSES } from '@/components/tab-bar/strip/tab-width-rules'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** Match real tab chrome for same-frame creation handoff; name/cancel live here, status in the body. */
@@ -16,38 +18,53 @@ export default function WorktreeCreationTabStrip({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    // data-creation-tab-strip: the app-rail shell restyles this as its pill strip on the frame (main.css).
     <div
-      data-creation-tab-strip=""
-      className="flex h-[36px] shrink-0 items-stretch border-b border-border bg-card"
+      data-tab-strip-band="glass"
+      className="flex h-(--app-header-height) shrink-0 items-stretch"
     >
       {reserveCollapsedSidebarHeaderSpace ? (
         // Reserve the real tab strip’s measured width; no app-region, so the floating header's drag area survives.
         <div className="shrink-0" style={{ width: 'var(--collapsed-sidebar-header-width)' }} />
       ) : null}
       <div
-        data-creation-tab=""
-        className="flex h-full max-w-[240px] items-center gap-1.5 border-r border-border px-2.5 text-xs"
+        data-tab-strip-row=""
+        data-tab-strip-flush={reserveCollapsedSidebarHeaderSpace ? undefined : ''}
+        className="flex min-w-0 flex-1"
       >
-        {isError ? (
-          <AlertTriangle className="size-3.5 shrink-0 text-destructive" />
-        ) : (
-          // Keep the tab glyph static; the body owns the single loading spinner.
-          <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
-        )}
-        <span className="truncate font-medium text-foreground">{title}</span>
-        <button
-          type="button"
-          title={t('auto.components.worktree.creation.WorktreeCreationPanel.532aea14ce', 'Cancel')}
-          aria-label={t(
-            'auto.components.worktree.creation.WorktreeCreationPanel.a3346fc6ed',
-            'Cancel worktree creation'
-          )}
-          onClick={onCancel}
-          className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <X className="size-3" />
-        </button>
+        <div className="terminal-tab-strip flex min-w-0 pr-tab-strip-shoulder pl-tab-strip-inset">
+          <div
+            data-tab-strip-slot=""
+            data-active-tab-slot=""
+            className={`flex h-full items-center ${TAB_CONTAINER_WIDTH_CLASSES}`}
+          >
+            <div
+              className={`flex h-pill w-full items-center gap-1.5 px-2 text-xs ${getTabRootStateClasses(true)}`}
+            >
+              {isError ? (
+                <AlertTriangle className="size-3.5 shrink-0 text-destructive" />
+              ) : (
+                // Keep the tab glyph static; the body owns the single loading spinner.
+                <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="truncate font-medium text-foreground">{title}</span>
+              <button
+                type="button"
+                title={t(
+                  'auto.components.worktree.creation.WorktreeCreationPanel.532aea14ce',
+                  'Cancel'
+                )}
+                aria-label={t(
+                  'auto.components.worktree.creation.WorktreeCreationPanel.a3346fc6ed',
+                  'Cancel worktree creation'
+                )}
+                onClick={onCancel}
+                className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

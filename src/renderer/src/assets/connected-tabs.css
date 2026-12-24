@@ -1,0 +1,159 @@
+/* Connected tabs. Tab strips sit on the glass above a card and paint nothing; the selected tab is the card itself
+   rising into the strip, in the card's own color. A strip inside a card (a lower split, a floating panel) gets a
+   quiet band instead of glass, and its selected tab joins the pane below the same way.
+
+   [data-tab-strip-band]        the strip; sets --tab-strip-height, and "glass" or "card" as its value
+   [data-tab-strip-row]         the row of tabs inside it
+   [data-tab-strip-flush]       the row starts on the card's left edge
+   [data-tab-strip-slot]        one tab; [data-active-tab-slot] is the selected one */
+
+:root {
+  /* What the selected tab grows out of. */
+  --tab-surface: var(--shell-card-surface);
+  --tab-surface-stroke: rgb(24 24 27 / 0.08);
+  --tab-surface-radius: 12px;
+  /* The inverted curve where the selected tab meets the card. */
+  --tab-surface-shoulder: 10px;
+  --tab-strip-height: var(--app-header-height);
+  --tab-strip-separator: color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+.dark {
+  --tab-surface-stroke: rgb(255 255 255 / 0.06);
+}
+
+[data-tab-strip-band='glass'] {
+  --tab-inactive-foreground: var(--shell-muted-foreground);
+}
+
+[data-tab-strip-band='card'] {
+  background-color: color-mix(in srgb, var(--foreground) 5%, var(--tab-surface));
+}
+
+/* One pixel taller than the strip, so the selected tab covers the hairline along the card's top edge. The top padding
+   puts labels 22px down in a 40px strip, level with the window controls. */
+[data-tab-strip-row] {
+  height: calc(var(--tab-strip-height) + 1px);
+  margin-bottom: -1px;
+  padding-top: 3px;
+}
+
+[data-tab-strip-flush] {
+  --tab-strip-inset: 0px;
+}
+
+[data-tab-strip-slot] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-active-tab-slot] {
+  z-index: 11;
+}
+
+/* A terminal lighter or darker than the window: only the tab painted with it takes its label color. */
+[data-tab-strip-band][style*='--tab-pane-foreground'] [data-active-tab-slot] {
+  --tab-active-foreground: var(--tab-pane-foreground);
+}
+
+/* The selected tab's body: 6px below the strip's top, down into the card. */
+[data-active-tab-slot]::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 0.5px solid var(--tab-surface-stroke);
+  border-bottom: 0;
+  border-radius: var(--tab-surface-radius) var(--tab-surface-radius) 0 0;
+  background-color: var(--tab-surface);
+  background-clip: padding-box;
+}
+
+/* Its two shoulders. Each reaches half a pixel into the body, so the side line bends into the curve and ends there. */
+[data-active-tab-slot]::after {
+  --shoulder-curve:
+    transparent 92%, var(--tab-surface-stroke) 95%, var(--tab-surface-stroke) 97.5%,
+    var(--tab-surface) 100%;
+  --shoulder-size: calc(var(--tab-surface-shoulder) + 0.5px);
+  --shoulder-shape: var(--shoulder-size) var(--tab-surface-shoulder);
+  --shoulder-right: radial-gradient(ellipse var(--shoulder-shape) at 100% 0, var(--shoulder-curve))
+    right / var(--shoulder-size) 100% no-repeat;
+  content: '';
+  position: absolute;
+  right: calc(-1 * var(--tab-surface-shoulder));
+  bottom: 0;
+  left: calc(-1 * var(--tab-surface-shoulder));
+  z-index: -1;
+  height: calc(var(--tab-surface-shoulder) + 1px);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse var(--shoulder-shape) at 0 0, var(--shoulder-curve)) left /
+      var(--shoulder-size) 100% no-repeat,
+    var(--shoulder-right);
+}
+
+/* The first tab on the card's own edge runs straight up from it; main.css draws that edge's line. */
+[data-tab-strip-flush]
+  :is([data-pinned-home-slot], .terminal-tab-strip:not([data-pinned-home-adjacent]))
+  > [data-active-tab-slot]:first-child {
+  &::before {
+    border-left-color: var(--tab-surface);
+  }
+
+  &::after {
+    left: 0;
+    background: var(--shoulder-right);
+  }
+}
+
+/* The slot draws the selected fill, so a colored tab matches the pane below it like any other. Its color stays as a
+   short mark under the icon. */
+[data-active-tab-slot] .strip-tab-active {
+  background: transparent;
+}
+
+[data-active-tab-slot] .strip-tab-active[data-tab-color] {
+  background: linear-gradient(var(--tab-color), var(--tab-color)) left 8px bottom 2px / 14px 2px
+    no-repeat;
+}
+
+/* A short line between two unselected tabs, none beside the selected or the hovered one. */
+[data-tab-strip-slot]:not([data-active-tab-slot], :hover):has(
+    + [data-tab-strip-slot]:not([data-active-tab-slot], :hover)
+  )::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 8px);
+  right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
+  width: 1px;
+  height: 16px;
+  pointer-events: none;
+  background-color: var(--tab-strip-separator);
+}
+
+@media (forced-colors: active) {
+  [data-active-tab-slot]::before,
+  [data-active-tab-slot]::after {
+    display: none;
+  }
+}
+
+/* A long conversation fades out just under the card's top edge instead of being cut by it. The mark takes no room, and
+   the first message's own top margin keeps clear of it. */
+:root:not([data-window-material], [data-theme-background])
+  :is(
+    [data-native-chat-scroll],
+    [data-conversation-transcript-scroll],
+    [data-private-mode-timeline]
+  )::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  height: 16px;
+  margin-bottom: -16px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--chat-canvas), transparent);
+}

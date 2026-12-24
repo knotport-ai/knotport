@@ -14,7 +14,6 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
 import { AppStatusBar } from './AppStatusBar'
-import { hasCustomTitleBar } from './chrome/app-window-chrome'
 import { AppRail } from '../components/app-rail/AppRail'
 import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
@@ -250,7 +249,6 @@ export function AppWorkspaceShell(props: {
         ref={frameRef}
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
-        data-shell-flush-top={hasCustomTitleBar ? '' : undefined}
         data-peek-open={stage?.mode === 'peek' ? '' : undefined}
       >
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
@@ -291,14 +289,14 @@ export function AppWorkspaceShell(props: {
               statusBar={<AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />}
             />
             <div
-              className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
+              className="flex flex-col flex-1 min-w-0 min-h-0"
               data-workspace-shell-content=""
               data-shell-card-top={contentStartsAtCardTop ? '' : undefined}
               data-shell-content-settings={settingsActive ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {layout.stackedLayoutActive ? (
-                <div className="titlebar">
+                <div className="titlebar relative z-1" data-tab-strip-band="glass">
                   {/* Room for the floating header, outside the bar's drag area so its buttons stay clickable. */}
                   <div
                     data-collapsed-header-room=""
@@ -311,11 +309,16 @@ export function AppWorkspaceShell(props: {
                 </div>
               ) : null}
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
-              <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
+              <div
+                className="relative flex flex-1 min-w-0 min-h-0 overflow-clip"
+                data-shell-page-frame={
+                  contentStartsAtCardTop || layout.stackedLayoutActive ? 'card' : 'strips'
+                }
+              >
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (
                   <div
-                    className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
+                    className="absolute top-0 z-10 flex h-(--app-header-height) items-center pt-1"
                     style={
                       {
                         // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.

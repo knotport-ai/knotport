@@ -65,10 +65,10 @@ function makeStrip({
 }
 
 describe('tab-strip-slot-geometry inset edges', () => {
-  it('treats slots inside the horizontal inset (6px start, 2px end) as offscreen and agrees with revealTabStripSlot', () => {
-    // Strip width 240, paddingLeft 6, paddingRight 2 => padded viewport is [6, 238].
-    // Slots: a=[6, 106], b=[108, 208], c=[210, 310].
-    // At scrollLeft=3: a sits at [3, 103] (3px into the start inset), b at [105, 205].
+  it('treats slots inside the horizontal inset (10px start, 2px end) as offscreen and agrees with revealTabStripSlot', () => {
+    // Strip width 240, paddingLeft 10, paddingRight 2 => padded viewport is [10, 238].
+    // Slots: a=[10, 110], b=[112, 212], c=[214, 314].
+    // At scrollLeft=3: a sits at [7, 107] (3px into the start inset), b at [109, 209].
     const { strip, elements } = makeStrip({
       clientWidth: 240,
       scrollLeft: 3,
@@ -81,7 +81,7 @@ describe('tab-strip-slot-geometry inset edges', () => {
     const slotA = elements.get('a')!
     const slotC = elements.get('c')!
 
-    // Start inset: slot a's left edge (3) is inside the 6px start inset, so both dock and reveal agree.
+    // Start inset: slot a's left edge (7) is inside the 10px start inset, so both dock and reveal agree.
     expect(isDockedTabStripElement(strip, slotA)).toBe(true)
     expect(findOffscreenOpenedTabStripSlot(strip, new Set(['b', 'c']))).toBe(slotA)
 
@@ -90,13 +90,13 @@ describe('tab-strip-slot-geometry inset edges', () => {
     expect(isDockedTabStripElement(strip, slotA)).toBe(false)
     expect(findOffscreenOpenedTabStripSlot(strip, new Set(['b', 'c']))).toBeUndefined()
 
-    // End gap: scroll to 70 so slot c sits at [140, 240] — 2px past the 238px padded end edge
+    // End gap: scroll to 74 so slot c sits at [140, 240] — 2px past the 238px padded end edge
     // while still inside the 240px unpadded strip edge.
-    strip.scrollLeft = 70
+    strip.scrollLeft = 74
     expect(findOffscreenOpenedTabStripSlot(strip, new Set(['a', 'b']))).toBe(slotC)
 
     revealTabStripSlot(strip, slotC)
-    expect(strip.scrollLeft).toBe(72)
+    expect(strip.scrollLeft).toBe(76)
     expect(findOffscreenOpenedTabStripSlot(strip, new Set(['a', 'b']))).toBeUndefined()
 
     strip.remove()

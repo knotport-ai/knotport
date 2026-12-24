@@ -108,10 +108,9 @@
   cursor: nwse-resize;
 }
 [data-stage-peek] [data-tab-group-strip-id] {
+  --tab-strip-height: 38px;
   height: 38px;
   padding-inline: 5px 8px;
-  align-items: center;
-  border: 0;
   user-select: none;
   touch-action: none;
 }

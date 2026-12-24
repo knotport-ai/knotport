@@ -11,6 +11,7 @@
 @import './profile-card.css';
 @import '../components/status-bar/popover/status-popover.css';
 @import '../components/theme/day-night-toggle.css';
+@import './connected-tabs.css';
 @import './text-shimmer.css';
 @import '../components/ui/overlay-motion.css';
 @import '../components/forward-message/message-batch.css';
@@ -355,6 +356,7 @@
   --spacing-pane-card-gap: var(--pane-card-gap);
   --spacing-tab-strip-gap: var(--tab-strip-gap);
   --spacing-tab-strip-inset: var(--tab-strip-inset);
+  --spacing-tab-strip-shoulder: var(--tab-surface-shoulder);
   --spacing-pill: var(--pill-height);
   --spacing-pane-card-header: var(--pane-card-header-height);
 }
@@ -388,9 +390,11 @@
   --card-gutter: 6px;
   --pane-card-gap: 6px;
   --tab-strip-gap: 2px;
-  --tab-strip-inset: 6px;
+  /* Room for the selected tab's left shoulder; none where the first tab stands on the card's own edge. */
+  --tab-strip-inset: 10px;
+  --tab-width: 144px;
   --pill-height: 26px;
-  --split-tab-strip-height: 36px;
+  --split-tab-strip-height: 34px;
   --strip-unfocused-actions-opacity: 0.6;
   --pane-card-header-height: 24px;
   /* Motion: seven curves and four durations. `ease-in`, `ease-out` and `ease-in-out` utilities read these. */
@@ -452,7 +456,7 @@
   /* How far a split divider's invisible grab area reaches past its visible line. */
   --divider-grab-reach: 7px;
   --divider-hover-delay: 200ms;
-  --app-header-height: 36px;
+  --app-header-height: 40px;
   /* The app-rail shell: one sheet of glass runs behind the whole window, and the rail, the list and their
      status strip sit straight on it. The panes and the right sidebar are rounded cards on that glass. */
   --shell-frame: var(--worktree-sidebar);
@@ -464,7 +468,9 @@
     --tab-bar,
     color-mix(in srgb, var(--foreground) var(--chat-canvas-mix), var(--background))
   );
-  --shell-card-shadow: 0 1px 2px rgb(24 24 27 / 0.04), 0 6px 20px rgb(24 24 27 / 0.05);
+  --shell-card-shadow:
+    0 0 0 0.5px var(--tab-surface-stroke), 0 1px 2px rgb(24 24 27 / 0.04),
+    0 6px 20px rgb(24 24 27 / 0.05);
   --shell-card-radius: 14px;
   --shell-card-inset: 10px;
   /* Glass above the cards, as tall as the header row, so the window controls never reach a card's corner. */
@@ -686,8 +692,6 @@
   /* A filled field on a strip-colored pane toolbar (address bar); one step off the canvas. */
   --toolbar-field: color-mix(in srgb, black 6%, var(--app-canvas));
   --pill-hover-mix: 5%;
-  /* The short rule between two unselected tabs. */
-  --tab-strip-divider: var(--worktree-sidebar-border);
   /* Low so only the focused group's selected tab reads as strongly selected. */
   --pill-active-unfocused-mix: 35%;
   /* Mix base for the selected pill in an unfocused group. */
@@ -791,8 +795,8 @@
   --tab-decoration-copied: color-mix(in srgb, black 20%, var(--git-decoration-copied));
 }
 
-.light .bg-pill-active-bg,
-.dark .bg-pill-active-bg {
+.light :is(.bg-pill-active-bg, .strip-tab-active),
+.dark :is(.bg-pill-active-bg, .strip-tab-active) {
   --tab-status-ink: var(--tab-status-mixed-ink);
 }
 
@@ -897,7 +901,7 @@
   --worktree-sidebar: #272729;
   --shell-wash: linear-gradient(rgb(255 255 255 / 0.045), rgb(255 255 255 / 0));
   --shell-edge-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --shell-card-shadow: none;
+  --shell-card-shadow: 0 0 0 0.5px var(--tab-surface-stroke);
   --shell-panel: color-mix(in srgb, #fff 5%, var(--worktree-sidebar));
   --shell-well: rgb(255 255 255 / 0.06);
   --shell-muted-foreground: var(--muted-foreground);
@@ -971,7 +975,6 @@
   --tab-decoration-deleted: color-mix(in srgb, white 35%, var(--git-decoration-deleted));
   --pill-hover-mix: 6%;
   /* The sidebar border (7% white) nearly vanishes on the dark frame. */
-  --tab-strip-divider: rgb(255 255 255 / 0.16);
   --pill-active-unfocused-mix: 30%;
   --strip-bg-unfocused-group: color-mix(in srgb, var(--tab-active-base) 55%, var(--background));
   --pill-active-bg-unfocused-group: color-mix(
@@ -2306,12 +2309,6 @@ body[data-modal-overlay-open]
 /* Keeps the docked tab's z-index local, so it never covers chrome beside the strip (floating panel resize edge). */
 .terminal-tab-strip {
   isolation: isolate;
-  --tab-strip-dock-start: var(--tab-strip-inset);
-  --tab-strip-dock-end: var(--tab-strip-gap);
-}
-
-.terminal-tab-strip[data-pinned-home-adjacent] {
-  --tab-strip-dock-start: var(--tab-strip-gap);
 }
 
 .terminal-tab-strip::-webkit-scrollbar,
@@ -2320,66 +2317,42 @@ body[data-modal-overlay-open]
   height: 0;
 }
 
-/* Why: mask fades avoid painting card-colored overlays that mismatch active tabs. */
-.terminal-tab-strip--fade-start.terminal-tab-strip--fade-end {
-  -webkit-mask-image: linear-gradient(
+/* Why: mask fades avoid painting colored overlays over the glass. Not where a selected tab docks: it would fade too. */
+.terminal-tab-strip:is(.terminal-tab-strip--fade-start, .terminal-tab-strip--fade-end):not(
+    :has(> [data-active-tab-dock])
+  ) {
+  --tab-strip-mask: linear-gradient(
     to right,
     transparent,
-    #000 1.5rem,
-    #000 calc(100% - 1.5rem),
+    #000 var(--tab-strip-fade-start, 0px),
+    #000 calc(100% - var(--tab-strip-fade-end, 0px)),
     transparent
   );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 1.5rem,
-    #000 calc(100% - 1.5rem),
-    transparent
-  );
+  -webkit-mask-image: var(--tab-strip-mask);
+  mask-image: var(--tab-strip-mask);
 }
 
-.terminal-tab-strip--fade-start:not(.terminal-tab-strip--fade-end) {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 100%);
-  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 100%);
+.terminal-tab-strip--fade-start {
+  --tab-strip-fade-start: 1.5rem;
 }
 
-.terminal-tab-strip--fade-end:not(.terminal-tab-strip--fade-start) {
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent);
+.terminal-tab-strip--fade-end {
+  --tab-strip-fade-end: 1.5rem;
 }
 
-/* The active tab docks flush to the scroll edge (sticky stops at the strip padding without the negative inset).
-   Above z-10 so inactive tabs' close buttons passing underneath never stack over it. */
+/* The selected tab docks at the strip's edge instead of scrolling away, stopping at the padding that holds its
+   shoulder. Above z-10 so inactive tabs' close buttons passing underneath never stack over it. */
 .terminal-tab-strip:not([data-active-tab-dock-disabled]) > [data-active-tab-dock] {
   position: sticky;
-  inset-inline-start: calc(-1 * var(--tab-strip-dock-start));
-  inset-inline-end: calc(-1 * var(--tab-strip-dock-end));
+  inset-inline: 0;
   z-index: 11;
-  container-type: scroll-state;
-  --tab-dock-fill: var(--app-canvas);
 }
 
-/* Only while docked: an opaque backing, a gap wider on each side, hides tabs scrolling underneath.
-   The strip fill is flattened over the page so a translucent strip neither shows tabs through nor darkens. */
-@container not scroll-state(stuck: none) {
-  .terminal-tab-strip > [data-active-tab-dock]::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inset-inline: calc(-1 * var(--tab-strip-gap));
-    z-index: -1;
-    pointer-events: none;
-    background:
-      linear-gradient(var(--tab-dock-fill), var(--tab-dock-fill)),
-      var(--tab-dock-base, var(--background));
-  }
-}
-
-/* Browsers without scroll-state queries keep an always-on backing behind the docked slot. */
-@supports not (container-type: scroll-state) {
-  .terminal-tab-strip:not([data-active-tab-dock-disabled]) > [data-active-tab-dock] {
-    background: var(--tab-dock-fill);
-  }
+/* Where the first tab stands on the card's edge, any other docks clear of the card's rounded corner. */
+[data-tab-strip-flush]
+  .terminal-tab-strip:not([data-active-tab-dock-disabled], [data-pinned-home-adjacent])
+  > [data-active-tab-dock]:not(:first-child) {
+  inset-inline-start: calc(var(--shell-card-radius) + var(--tab-surface-shoulder));
 }
 
 /* SortableTab renders activity as a DOM child, reserving ::before/::after for drop-indicator feedback. */
@@ -2481,27 +2454,86 @@ body[data-modal-overlay-open]
   -webkit-app-region: drag;
 }
 
+/* The page column runs up to the window's top edge, so its tabs sit in the glass. The card itself is painted behind
+   the page, from below that strip down (connected-tabs.css draws the tab that joins it). */
 [data-shell-card] [data-workspace-shell-content] {
+  --card-top: var(--shell-card-top);
+  --card-corner: var(--shell-card-radius);
   position: relative;
   isolation: isolate;
-  margin-top: var(--shell-card-top);
   margin-bottom: var(--shell-card-inset);
-  border-radius: var(--shell-card-radius);
+}
+
+[data-shell-card] [data-workspace-shell-content]::before {
+  content: '';
+  position: absolute;
+  inset: var(--card-top) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--card-corner) var(--shell-card-radius) var(--shell-card-radius)
+    var(--shell-card-radius);
   background-color: var(--shell-card-surface);
   box-shadow: var(--shell-card-shadow);
 }
 
 /* A title bar above already separates the card from the window's edge. */
 [data-shell-card] [data-workspace-shell-content][data-shell-card-top] {
-  margin-top: 0;
+  --card-top: 0px;
 }
 
-/* Where the app draws its own window controls, the cards meet the window's top edge under them. */
-[data-shell-card][data-shell-flush-top]
-  :is([data-workspace-shell-content]:not([data-shell-card-top]), [data-right-sidebar-open]) {
-  margin-top: 0;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+/* The page, clipped to the card's corners. */
+[data-shell-card] [data-shell-page-frame] {
+  border-radius: var(--card-corner) var(--shell-card-radius) var(--shell-card-radius)
+    var(--shell-card-radius);
+}
+
+/* A workspace draws its own strips inside this box: their row keeps square corners and the rounding starts below. */
+[data-shell-card] [data-shell-page-frame='strips'] {
+  border-radius: 0;
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    vline to var(--card-top),
+    hline to calc(100% - var(--shell-card-radius)),
+    arc to 100% calc(var(--card-top) + var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    vline to calc(100% - var(--shell-card-radius)),
+    arc to calc(100% - var(--shell-card-radius)) 100% of var(--shell-card-radius) cw,
+    hline to var(--shell-card-radius),
+    arc to 0 calc(100% - var(--shell-card-radius)) of var(--shell-card-radius) cw,
+    vline to calc(var(--card-top) + var(--card-corner)),
+    arc to var(--card-corner) var(--card-top) of var(--shell-card-radius) cw,
+    hline to 0,
+    close
+  );
+}
+
+/* A lifted sheet leaves the card. */
+[data-shell-card][data-peek-open] [data-shell-page-frame] {
+  clip-path: none;
+}
+
+/* The first tab, selected on the card's own edge: that corner goes square and one line runs up both. */
+[data-shell-card]
+  :is([data-workspace-shell-content], [data-right-sidebar-open]):has(
+    [data-tab-strip-flush]
+      :is([data-pinned-home-slot], .terminal-tab-strip:not([data-pinned-home-adjacent]))
+      > [data-active-tab-slot]:first-child
+  ) {
+  --card-corner: 0px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: -0.5px;
+    width: var(--tab-surface-radius);
+    height: calc(var(--shell-card-top) - 6px);
+    pointer-events: none;
+    border: solid transparent;
+    border-width: 0.5px 0 0 0.5px;
+    border-left-color: var(--tab-surface-stroke);
+    border-top-left-radius: var(--tab-surface-radius);
+  }
 }
 
 /* Folding the list: the tab strip's room for the header opens with it instead of jumping. */
@@ -2511,9 +2543,14 @@ body[data-modal-overlay-open]
   }
 }
 
-/* Tab strips are part of the pane card, so the card reads as one surface from its top edge down. */
-[data-shell-card] .tab-group-canvas {
-  background-color: var(--shell-card-surface);
+/* The card is painted once behind the page, so the groups' canvas adds nothing over the glass or the card. */
+[data-shell-card] :is(.tab-group-canvas, [data-creation-surface]) {
+  background-color: transparent;
+}
+
+/* The line between two side-by-side groups starts at the card, below the tabs on the glass. */
+[data-shell-card] [data-seam-below-strip] {
+  clip-path: inset(var(--shell-card-top) -8px 0);
 }
 
 /* Header rows paint nothing of their own: over the rail they show the glass, inside a card the card. */
@@ -2548,18 +2585,25 @@ body[data-modal-overlay-open]
   --muted-foreground: var(--shell-muted-foreground);
 }
 
-/* Inside a card the quiet text goes back to the card's own. */
-[data-shell-card] [data-workspace-shell-content] .titlebar {
-  --muted-foreground: inherit;
-}
-
 /* The open right sidebar is the second card, one inset from the panes. */
 [data-shell-card] [data-right-sidebar-open] {
   --sidebar: var(--shell-panel);
-  margin-top: var(--shell-card-top);
+  --tab-surface: var(--shell-panel);
+  --card-corner: var(--shell-card-radius);
+  isolation: isolate;
   margin-bottom: var(--shell-card-inset);
-  border-radius: var(--shell-card-radius);
+}
+
+[data-shell-card] [data-right-sidebar-open]::before {
+  content: '';
+  position: absolute;
+  inset: var(--shell-card-top) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--card-corner) var(--shell-card-radius) var(--shell-card-radius)
+    var(--shell-card-radius);
   background-color: var(--shell-panel);
+  box-shadow: var(--shell-card-shadow);
 }
 
 [data-shell-card] [data-right-sidebar-open='open'] {
@@ -2567,10 +2611,18 @@ body[data-modal-overlay-open]
 }
 
 [data-shell-card] [data-right-sidebar-open] > :has([data-right-sidebar-panel-card]) {
-  border-radius: inherit;
+  border-radius: 0 0 var(--shell-card-radius) var(--shell-card-radius);
 }
 
-/* Its header strip, side activity icons and panel all show that one surface. */
+[data-shell-card] [data-right-sidebar-panel-card] {
+  border-radius: var(--card-corner) var(--shell-card-radius) 0 0;
+}
+
+[data-shell-card] [data-right-sidebar-panel-card][data-activity-bar-position='side'] {
+  border-top-right-radius: 0;
+}
+
+/* Its side activity icons and panel show that one surface; its header sits on the glass. */
 [data-shell-card]
   :is(
     :has(> [data-right-sidebar-panel-card]),
@@ -2582,11 +2634,12 @@ body[data-modal-overlay-open]
 }
 
 /* Settings: the nav sits on the glass beside the rail, and the page body is the card. */
-[data-shell-card] [data-workspace-shell-content][data-shell-content-settings] {
-  margin-top: 0;
+[data-shell-card] [data-workspace-shell-content][data-shell-content-settings]::before {
+  display: none;
+}
+
+[data-shell-card] [data-shell-content-settings] [data-shell-page-frame] {
   border-radius: 0;
-  background-color: transparent;
-  box-shadow: none;
 }
 
 [data-shell-card] .settings-view-shell:has(> [data-settings-sidebar]) {
@@ -2634,76 +2687,20 @@ body[data-modal-overlay-open]
 
 :root:is([data-window-material], [data-theme-background])
   [data-shell-card]
-  [data-workspace-shell-content] {
-  background-color: transparent;
-  box-shadow: none;
+  [data-workspace-shell-content]::before {
+  display: none;
 }
 
 :root:is([data-window-material], [data-theme-background])
   [data-shell-card]
   :is(
     .titlebar,
+    .titlebar-left-floating,
+    [data-tab-strip-band='glass'],
     [data-app-left-column]:not([data-sidebar-tinted]),
     .settings-view-shell:has(> [data-settings-sidebar])
   ) {
   background-color: var(--shell-frame);
-}
-
-:root:is([data-window-material], [data-theme-background])
-  [data-shell-card]
-  :is(
-    [data-workspace-shell-content] .titlebar,
-    .titlebar-left-floating,
-    [data-tab-group-strip-id]
-  ) {
-  background-color: var(--shell-card-surface);
-}
-
-/* A short divider sits between two unselected, unhovered tabs only. It is the left tab's ::after, because the active slot's
-   ::before is the docked tab's backing; [data-active-tab-dock] marks the selected slot. */
-:where([data-shell-card] [data-tab-group-strip-id]) [data-tab-strip-slot] {
-  position: relative;
-}
-
-[data-shell-card]
-  [data-tab-group-strip-id]
-  [data-tab-strip-slot]:not([data-active-tab-dock], :hover):has(
-    + [data-tab-strip-slot]:not([data-active-tab-dock], :hover)
-  )::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
-  width: 1px;
-  pointer-events: none;
-  background-color: var(--tab-strip-divider);
-}
-
-/* Like .tab-group-canvas: the creation stand-in sits on the pane card, as a real tab group does, so the swap to
-   the created workspace does not flash a different backdrop. */
-[data-shell-card] [data-creation-surface] {
-  background-color: var(--shell-card-surface);
-}
-
-/* The worktree-creation stand-in strip matches the real one: one selected pill, vertically centered and indented. */
-[data-shell-card] [data-creation-tab-strip] {
-  align-items: center;
-  padding-left: var(--tab-strip-inset);
-  border-bottom: 1px solid var(--sidebar-border);
-  background-color: var(--shell-card-surface);
-}
-
-[data-shell-card] [data-creation-tab-strip] > [data-creation-tab] {
-  height: var(--pill-height);
-  border-right: none;
-  border-radius: var(--radius-md);
-  background-color: var(--color-pill-active-bg);
-}
-
-/* The strip sits on the pane card here, so a docked tab's backing must match it too. */
-[data-shell-card] .terminal-tab-strip > [data-active-tab-dock] {
-  --tab-dock-fill: var(--shell-card-surface);
 }
 
 /* Blur source regions independently so status-bar animation cannot re-filter the workspace. */
@@ -2825,10 +2822,6 @@ html.native-shell .app-layout {
 /* Window material and theme backgrounds show through the seams and translucent bodies; strips keep their fill. */
 :root:is([data-window-material], [data-theme-background]) .tab-group-canvas {
   background-color: transparent;
-}
-
-:root:is([data-window-material], [data-theme-background]) [data-tab-group-strip-id] {
-  background-color: var(--app-canvas);
 }
 
 /* Tab group splits draw a 1px line (pre-E′ thin seam). The invisible grab area reaches into one neighbor: right of a
@@ -3044,8 +3037,10 @@ html.native-shell .app-layout {
 }
 
 .titlebar {
-  height: 36px;
-  min-height: 36px;
+  height: var(--app-header-height);
+  min-height: var(--app-header-height);
+  /* Its controls center 22px down, on the window controls' line. */
+  padding-top: 4px;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -3056,10 +3051,11 @@ html.native-shell .app-layout {
   user-select: none;
 }
 
-/* Reserve the same 36px header height for macOS traffic lights and sidebar chrome. */
+/* Reserve the same header height for macOS traffic lights and sidebar chrome. */
 .titlebar-left {
   height: var(--app-header-height);
   min-height: var(--app-header-height);
+  padding-top: 4px;
   display: flex;
   flex-direction: row;
   align-items: center;
