@@ -9,7 +9,8 @@ import type {
   ClientMessageId,
   ConversationId,
   DirectConversationView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 
 export function mergeOlderMessagesBySeq(
@@ -76,7 +77,7 @@ export type DirectChatState = {
   error: string | null
   send: ConversationSend
   inviteOwnBot: (botId: BotId, mentionableBy: BotMentionableByView) => Promise<boolean>
-  retry: (clientId: ClientMessageId) => void
+  retry: RetryUnsentMessage
   discard: (clientId: ClientMessageId) => void
   loadEarlier: () => void
   hasOlderLoaded?: boolean

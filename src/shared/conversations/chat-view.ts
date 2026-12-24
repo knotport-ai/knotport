@@ -64,6 +64,25 @@ export type MessageFailureReason =
   | 'delegation-state-conflict'
   | 'rejected'
 
+/** A mentioned bot that made the server refuse the whole message. */
+export type MessageFailedBotView = {
+  botId: BotId
+  /** The name the server gave, when it may tell this account. */
+  name: string | null
+  reason: MessageFailureReason
+}
+
+export type RetryMessageArgs = {
+  clientId: ClientMessageId
+  /** Send it without mentioning these bots. */
+  withoutBotIds?: readonly BotId[]
+}
+
+export type RetryUnsentMessage = (
+  clientId: ClientMessageId,
+  withoutBotIds?: RetryMessageArgs['withoutBotIds']
+) => void
+
 export type GroupSpeakingModeView = 'when_mentioned' | 'join_in' | 'muted'
 export type BotMemberSpeakingModeView = 'conversation' | 'when_mentioned' | 'join_in' | 'muted'
 export type BotMentionableByView = 'members' | 'owner'
@@ -142,6 +161,8 @@ export type MessageView = {
   createdAt: string
   state: MessageDeliveryState
   failureReason: MessageFailureReason | null
+  /** Which mentioned bots the refusal was about. Absent when the server did not say. */
+  failedBots?: MessageFailedBotView[]
   /** The message this one answers. Mobile sends quotes this way, without `metadata.quote`. */
   replyToMessageId?: ServerMessageId | null
   /** Set only on a pushed tombstone: the message was deleted for everyone and must leave transcripts. */

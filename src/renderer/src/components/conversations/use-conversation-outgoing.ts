@@ -5,7 +5,8 @@ import {
   type ClientMessageId,
   type ConversationId,
   type MessageMentionView,
-  type MessageView
+  type MessageView,
+  type RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
@@ -45,7 +46,7 @@ export function useConversationOutgoing({
     metadata?: Record<string, unknown>
   ) => Promise<MessageView | null>
   onRecorded: (message: MessageView) => void
-  retryRecorded: (id: ClientMessageId) => void
+  retryRecorded: RetryUnsentMessage
   discardRecorded: (id: ClientMessageId) => void
 }) {
   const [outgoing, setOutgoing] = useState<readonly Outgoing[]>([])
@@ -130,12 +131,12 @@ export function useConversationOutgoing({
     [accountId, conversationId, post, run]
   )
 
-  const retry = (id: ClientMessageId) => {
+  const retry: RetryUnsentMessage = (id, withoutBotIds) => {
     const entry = outgoing.find(({ message }) => message.clientId === id)
     if (entry && !messages.some(({ clientId }) => clientId === id)) {
       void run({ ...entry, message: { ...entry.message, state: 'sending', failureReason: null } })
     } else {
-      retryRecorded(id)
+      retryRecorded(id, withoutBotIds)
     }
   }
   const discard = (id: ClientMessageId) => {

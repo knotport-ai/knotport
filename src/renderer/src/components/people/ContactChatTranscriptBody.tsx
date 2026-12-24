@@ -8,7 +8,8 @@ import type {
   ActiveAgentRunView,
   ClientMessageId,
   DirectConversationView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -101,7 +102,7 @@ export function ContactChatTranscriptBody({
   onOpenDiscussionThread?: (threadId: string) => void
   onUnpin: (messageId: string) => void
   onLoadEarlier: () => void
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
   onReply: (message: MessageView) => void

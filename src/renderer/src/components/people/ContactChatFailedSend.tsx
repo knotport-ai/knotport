@@ -3,10 +3,13 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import { messageWithoutBots } from '../../../../shared/conversations/message-without-bots'
+import { failedBotMentions, failedBotSentence } from './failed-bot-mentions'
 import type {
   ClientMessageId,
   MessageFailureReason,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 
 /** The small red mark beside an unsent bubble; the reason is its tooltip and accessible name. */
@@ -18,7 +21,7 @@ export function FailedSendMark({
   isGroup?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const reason = failureReasonLabel(message.failureReason, t, isGroup)
+  const reason = failedSendLabel(message, t, isGroup)
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -51,11 +54,14 @@ export function OutgoingFailedLine({
 }: {
   message: MessageView
   isGroup?: boolean
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const failedBots = failedBotMentions(message)
+  const failedBotIds = failedBots.map(({ botId }) => botId)
+  const canSendWithoutBots = messageWithoutBots(message, failedBotIds) !== null
   const openAccountSettings = (): void => {
     const state = useAppStore.getState()
     state.openSettingsTarget({ pane: 'knotport-account', repoId: null })
@@ -66,10 +72,10 @@ export function OutgoingFailedLine({
       <span className="min-w-0 text-end font-medium wrap-break-word text-destructive">
         {message.failureReason?.startsWith('bot-') &&
         message.failureReason !== 'bot-signature-rejected' &&
-        !(isGroup && message.failureReason === 'bot-not-in-group') ? (
+        (failedBots.length > 0 || !(isGroup && message.failureReason === 'bot-not-in-group')) ? (
           <>{t('people.chat.notSent', 'Not sent')} · </>
         ) : null}
-        {failureReasonLabel(message.failureReason, t, isGroup)}
+        {failedSendLabel(message, t, isGroup)}
       </span>
       <span className="inline-flex flex-wrap items-center justify-end gap-x-1">
         {message.failureReason === 'device-pending-review' ? (
@@ -82,6 +88,22 @@ export function OutgoingFailedLine({
               onClick={openAccountSettings}
             >
               {t('people.chat.accountSettings', 'Account Settings')}
+            </Button>
+            <UnsentActionDot />
+          </>
+        ) : null}
+        {canSendWithoutBots ? (
+          <>
+            <Button
+              type="button"
+              variant="link-muted"
+              size="inlineInherit"
+              data-message-send-without-bots={message.clientId}
+              onClick={() => onRetry(message.clientId, failedBotIds)}
+            >
+              {t('people.chat.sendWithoutBots', 'Send without {{bots}}', {
+                bots: failedBots.map(({ name }) => `@${name}`).join(', ')
+              })}
             </Button>
             <UnsentActionDot />
           </>
@@ -122,6 +144,18 @@ export function OutgoingFailedLine({
       </span>
     </div>
   )
+}
+
+/** Names the bots a send was refused over when they are known. */
+function failedSendLabel(
+  message: MessageView,
+  t: ReturnType<typeof useTranslate>,
+  isGroup: boolean
+): string {
+  const failedBots = failedBotMentions(message)
+  return failedBots.length > 0
+    ? failedBots.map((bot) => failedBotSentence(bot, t, isGroup)).join(' ')
+    : failureReasonLabel(message.failureReason, t, isGroup)
 }
 
 function failureReasonLabel(

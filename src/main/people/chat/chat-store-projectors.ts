@@ -56,6 +56,9 @@ export function projectMessageView(
     createdAt: msg.createdAt,
     state: projectMessageDeliveryState(msg, conv, viewerAccountId),
     failureReason: msg.serverSeq === null && msg.state === 'failed' ? msg.failureReason : null,
+    ...(msg.serverSeq === null && msg.state === 'failed' && msg.failedBots.length > 0
+      ? { failedBots: msg.failedBots }
+      : {}),
     replyToMessageId: msg.replyToMessageId
       ? ServerMessageIdSchema.parse(msg.replyToMessageId)
       : null

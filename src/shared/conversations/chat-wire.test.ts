@@ -318,6 +318,38 @@ describe('chat-wire sync events and realtime frames', () => {
 })
 
 describe('chat-wire error envelopes and classification', () => {
+  it('names the bots a mention was refused over and skips entries it cannot read', () => {
+    const refusal = (failed_bots: unknown) =>
+      parseChatServiceError({
+        error: { code: 'BOT_NOT_IN_GROUP', message: 'Refused', details: { failed_bots } }
+      })
+    expect(
+      refusal([
+        { bot_id: 'bot_a', bot_name: ' Scout ', reason: 'BOT_NOT_IN_GROUP' },
+        { bot_id: 'bot_a', bot_name: 'Twice', reason: 'BOT_UNAVAILABLE' },
+        { bot_name: 'No id', reason: 'BOT_UNAVAILABLE' },
+        'bot_text',
+        { bot_id: 'bot_b', bot_name: null, reason: 'BOT_HOST_UNAVAILABLE' },
+        { bot_id: 'bot_c', bot_name: 7, reason: 'A_LATER_REASON', extra: true }
+      ])
+    ).toMatchObject({
+      code: 'BOT_NOT_IN_GROUP',
+      failedBots: [
+        { botId: 'bot_a', name: 'Scout', reason: 'bot-not-in-group' },
+        { botId: 'bot_b', name: null, reason: 'bot-host-unavailable' },
+        { botId: 'bot_c', name: null, reason: 'bot-unavailable' }
+      ]
+    })
+    for (const unreadable of [undefined, null, 'bot_a', {}, [], [{}]]) {
+      expect(refusal(unreadable)).toEqual({
+        code: 'BOT_NOT_IN_GROUP',
+        message: 'Refused',
+        bootstrapRequired: false,
+        retryAfterSeconds: null
+      })
+    }
+  })
+
   it('parses /v2/chat domain errors and service-wide auth/rate-limit errors', () => {
     const expired = parseChatServiceError({
       error: {

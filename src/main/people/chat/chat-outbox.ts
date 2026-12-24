@@ -51,8 +51,11 @@ export class ChatOutbox extends ChatOutboxDelivery {
     return view
   }
 
-  async retry(clientId: ClientMessageId): Promise<MessageView | null> {
-    const view = await this.ports.store.retryFailedMessage(clientId)
+  async retry(
+    clientId: ClientMessageId,
+    withoutBotIds?: readonly BotId[]
+  ): Promise<MessageView | null> {
+    const view = await this.ports.store.retryFailedMessage(clientId, withoutBotIds)
     if (view && !this.stopped) {
       this.ports.onTouched([view.conversationId])
       this.drain()

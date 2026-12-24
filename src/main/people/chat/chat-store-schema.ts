@@ -15,6 +15,7 @@ import {
   type GroupBotMemberView,
   type GroupPersonMemberView,
   type GroupSpeakingModeView,
+  type MessageFailedBotView,
   type MessageFailureReason,
   type MessageKindView,
   type MessageMentionView,
@@ -79,6 +80,7 @@ export type StoredMessageRow = {
   createdAt: string
   state: 'queued' | 'sending' | 'sent' | 'failed' | 'local'
   failureReason: MessageFailureReason | null
+  failedBots: MessageFailedBotView[]
   replyToMessageId: string | null
 }
 
@@ -221,6 +223,7 @@ export function parseMessageRow(row: Record<string, unknown>): StoredMessageRow 
     failureReason: row.failure_reason
       ? (VALID_FAILURE_REASONS.get(String(row.failure_reason)) ?? null)
       : null,
+    failedBots: parseJsonSafe<MessageFailedBotView[]>(row.failed_bots_json, []),
     replyToMessageId: row.reply_to_message_id ? String(row.reply_to_message_id) : null
   }
 }

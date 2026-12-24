@@ -221,12 +221,12 @@ export function ChatBotWorkingRow({
           {selfOwner
             ? t(
                 'bots.groups.botOfflineNoticeOwn',
-                '{{bot}} is offline — it will answer when your Knotport is back.',
+                '{{bot}} is offline. Open Knotport on the computer that hosts it.',
                 { bot: botName }
               )
             : t(
                 'bots.groups.botOfflineNotice',
-                '{{bot}} is offline — it will answer when {{owner}}’s Knotport is back.',
+                '{{bot}} is offline. Ask {{owner}} to open Knotport on the computer that hosts it.',
                 { bot: botName, owner: ownerName }
               )}
         </span>

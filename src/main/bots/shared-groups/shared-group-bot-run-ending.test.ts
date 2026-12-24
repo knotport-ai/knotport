@@ -37,6 +37,7 @@ function scenario(
     /** The Item an earlier claim of the run left behind. */
     keptItem?: { uid: string; open: boolean }
     leaseAttempts?: number
+    renewBotHost?: SharedGroupBotRunnerDeps['renewBotHost']
   } = {}
 ) {
   const base = makeClaimedRun()
@@ -102,6 +103,7 @@ function scenario(
     getDeviceId: () => 'dev_desktop_1',
     trustStore: createInMemoryNonOwnerTrustStore({ [BOT_ID]: [PEER_ID] }),
     withAuth,
+    renewBotHost: options.renewBotHost,
     api: {
       listPendingAgentRuns: vi.fn(async () => [{ ...(await completeAgentRun()) }]),
       claimAgentRun,
@@ -201,6 +203,49 @@ describe('a run that ends without an answer', () => {
     expect(run.delegations.fail).not.toHaveBeenCalled()
     expect(run.sendBotReply).not.toHaveBeenCalled()
   })
+
+  it.each([true, false, 'throws'] as const)(
+    'renews the host lease of its own waiting bot before claiming the run (renewed: %s)',
+    async (outcome) => {
+      const renewBotHost = vi.fn(async () => {
+        if (outcome === 'throws') {
+          throw new TypeError('fetch failed')
+        }
+        return outcome
+      })
+      const run = scenario({ renewBotHost })
+      const identity = makeClaimedRun().frozen_identity
+      const offline = (botId: typeof BOT_ID) =>
+        run.runner.handleSyncEvent({
+          kind: 'agent_run.offline',
+          offline: {
+            run_id: RUN_ID,
+            conversation_id: identity.conversation_id,
+            bot_id: botId,
+            owner_account_id: identity.owner_account_id,
+            trigger_message_id: null,
+            delegation_id: null
+          }
+        })
+      void offline(BotIdSchema.parse('bot_of_someone_else'))
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(renewBotHost).not.toHaveBeenCalled()
+
+      void offline(BOT_ID)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(renewBotHost).toHaveBeenCalledExactlyOnceWith(BOT_ID)
+      expect(run.claimAgentRun).toHaveBeenCalledTimes(1)
+      expect(renewBotHost.mock.invocationCallOrder[0]).toBeLessThan(
+        run.claimAgentRun.mock.invocationCallOrder[0]!
+      )
+
+      // The run already works here, so there is nothing to renew or claim again.
+      void offline(BOT_ID)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(renewBotHost).toHaveBeenCalledTimes(1)
+      expect(run.claimAgentRun).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('picks up its own waiting run when the lease from before a restart lapses', async () => {
     const run = scenario({})

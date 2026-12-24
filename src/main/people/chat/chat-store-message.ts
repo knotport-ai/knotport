@@ -3,7 +3,7 @@ import type SyncDatabase from '../../sqlite/sync-database'
 import { wireMentionsToView, parseJsonSafe } from './chat-store-schema'
 
 export const MESSAGE_COLUMNS =
-  'conv_id, client_id, server_id, server_seq, local_order, sender, sender_kind, sender_bot_id, kind, body, mentions_json, metadata_json, created_at, state, failure_reason, version, edited_at, body_format, reply_to_message_id'
+  'conv_id, client_id, server_id, server_seq, local_order, sender, sender_kind, sender_bot_id, kind, body, mentions_json, metadata_json, created_at, state, failure_reason, version, edited_at, body_format, reply_to_message_id, failed_bots_json'
 
 export function nextLocalOrderInDb(db: SyncDatabase): number {
   const row = db
@@ -62,7 +62,7 @@ export function upsertServerMessageInDb(db: SyncDatabase, msg: MessageSnapshot):
 
   db.prepare(
     `INSERT INTO message (${MESSAGE_COLUMNS})
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', NULL, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', NULL, ?, ?, ?, ?, NULL)
      ON CONFLICT(client_id) DO UPDATE SET
        conv_id = excluded.conv_id,
        server_id = excluded.server_id,
@@ -80,7 +80,8 @@ export function upsertServerMessageInDb(db: SyncDatabase, msg: MessageSnapshot):
        created_at = excluded.created_at,
        reply_to_message_id = excluded.reply_to_message_id,
        state = 'sent',
-       failure_reason = NULL`
+       failure_reason = NULL,
+       failed_bots_json = NULL`
   ).run(
     msg.conversation_id,
     msg.client_message_id,

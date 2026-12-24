@@ -152,7 +152,9 @@ export abstract class ChatOutboxDelivery {
           isTerminalChatSendStatus(error.statusCode) ||
           (error.statusCode === 401 && reason === 'bot-signature-rejected')
         ) {
-          await this.ports.store.markOutboxTerminalFailed(head.clientId, reason).catch(() => null)
+          await this.ports.store
+            .markOutboxTerminalFailed(head.clientId, reason, error.failedBots)
+            .catch(() => null)
           if (!this.stopped) {
             this.ports.onTouched([head.convId])
           }

@@ -11,7 +11,8 @@ import type {
   EditMessageArgs,
   DirectConversationView,
   MessageMentionView,
-  MessageView
+  MessageView,
+  RetryMessageArgs
 } from '../../../shared/conversations/chat-view'
 import * as groupOps from './chat-group-service-ops'
 import { ChatServiceDelegationBridge } from './chat-delegation-service-ops'
@@ -217,9 +218,9 @@ export class ChatService {
     return this.session === s ? res : CHAT_OFF_RESULT
   }
 
-  retry(clientId: ClientMessageId): Promise<ChatResult<MessageView>> {
+  retry({ clientId, withoutBotIds }: RetryMessageArgs): Promise<ChatResult<MessageView>> {
     return this.withSession(async (s) => {
-      const view = await s.outbox.retry(clientId)
+      const view = await s.outbox.retry(clientId, withoutBotIds)
       return view ? { ok: true, value: view } : { ok: false, error: { kind: 'not-found' } }
     })
   }

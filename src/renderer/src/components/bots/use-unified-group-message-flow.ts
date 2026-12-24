@@ -14,7 +14,8 @@ import type {
   EndedAgentRunView,
   GroupConversationView,
   MessageMentionView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
@@ -48,7 +49,7 @@ export type UnifiedGroupChatViewProps = {
     metadata?: Record<string, unknown>,
     preparation?: ConversationSendPreparation
   ) => void
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onDiscard: (clientId: ClientMessageId) => void
   onManageMembers: () => void
   initialDraft?: string

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
+  BotIdSchema,
   ClientMessageIdSchema,
   ConversationIdSchema,
   type MessageView
@@ -47,4 +48,79 @@ it('distinguishes direct and group membership refusals', () => {
   expect(screen.getByText(/Choose a bot from the mention list/)).toBeTruthy()
   rerender(<OutgoingFailedLine {...props} isGroup />)
   expect(screen.getByText(/that bot is not in this group/)).toBeTruthy()
+})
+
+const SCOUT = BotIdSchema.parse('bot_scout')
+const RELAY = BotIdSchema.parse('bot_relay')
+const mentioning: MessageView = {
+  ...failed,
+  body: '@Scout @Relay check the build',
+  mentions: [
+    { kind: 'bot', botId: SCOUT, label: 'Scout' },
+    { kind: 'bot', botId: RELAY, label: 'Relay' }
+  ]
+}
+
+it('names each refused bot with its own reason and sends without only those', () => {
+  const onRetry = vi.fn()
+  const { rerender } = render(
+    <OutgoingFailedLine
+      message={{
+        ...mentioning,
+        failureReason: 'bot-mention-owner-only',
+        failedBots: [{ botId: RELAY, name: 'Server name', reason: 'bot-mention-owner-only' }]
+      }}
+      isGroup
+      onRetry={onRetry}
+      onDiscard={vi.fn()}
+    />
+  )
+  expect(screen.getByText(/Only its owner can mention Relay/).textContent).toBe(
+    'Not sent · Only its owner can mention Relay. Ask them to share it.'
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Send without @Relay' }))
+  expect(onRetry).toHaveBeenCalledExactlyOnceWith(mentioning.clientId, [RELAY])
+
+  rerender(
+    <OutgoingFailedLine
+      message={{
+        ...mentioning,
+        failureReason: 'bot-not-in-group',
+        failedBots: [
+          { botId: SCOUT, name: null, reason: 'bot-not-in-group' },
+          { botId: RELAY, name: null, reason: 'bot-unavailable' }
+        ]
+      }}
+      isGroup
+      onRetry={onRetry}
+      onDiscard={vi.fn()}
+    />
+  )
+  expect(screen.getByText(/Scout is not in this group. Relay is unavailable./)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Send without @Scout, @Relay' })).toBeTruthy()
+})
+
+it('names the only mentioned bot for an older server, and does not guess between two', () => {
+  const props = { onRetry: vi.fn(), onDiscard: vi.fn() }
+  const { rerender } = render(
+    <OutgoingFailedLine
+      {...props}
+      message={{ ...mentioning, mentions: mentioning.mentions?.slice(0, 1) }}
+    />
+  )
+  expect(screen.getByText(/Scout is unavailable. Ask its owner/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Send without @Scout' })).toBeTruthy()
+
+  rerender(<OutgoingFailedLine {...props} message={mentioning} />)
+  expect(screen.getByText(/This bot is unavailable/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Send without/ })).toBeNull()
+
+  // Nothing would be left to send.
+  rerender(
+    <OutgoingFailedLine
+      {...props}
+      message={{ ...mentioning, body: '@Scout', mentions: mentioning.mentions?.slice(0, 1) }}
+    />
+  )
+  expect(screen.queryByRole('button', { name: /Send without/ })).toBeNull()
 })

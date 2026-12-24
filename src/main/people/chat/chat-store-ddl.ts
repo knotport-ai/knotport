@@ -1,7 +1,7 @@
 // SQLite schema and migrations for per-account direct and unified group chat.
 import type SyncDatabase from '../../sqlite/sync-database'
 
-export const CHAT_STORE_SCHEMA_VERSION = 8
+export const CHAT_STORE_SCHEMA_VERSION = 9
 
 export const CHAT_STORE_DDL = `
 CREATE TABLE IF NOT EXISTS sync_head (
@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS message (
   created_at TEXT NOT NULL,
   state TEXT NOT NULL,
   failure_reason TEXT,
+  failed_bots_json TEXT,
   reply_to_message_id TEXT
 );
 
@@ -299,6 +300,9 @@ export function migrateChatStoreSchema(db: SyncDatabase): void {
     if (!columns.has('reply_to_message_id')) {
       db.exec('ALTER TABLE message ADD COLUMN reply_to_message_id TEXT')
     }
+  }
+  if (currentVersion < 9 && !columnNames(db, 'message').has('failed_bots_json')) {
+    db.exec('ALTER TABLE message ADD COLUMN failed_bots_json TEXT')
   }
   db.pragma(`user_version = ${CHAT_STORE_SCHEMA_VERSION}`)
 }

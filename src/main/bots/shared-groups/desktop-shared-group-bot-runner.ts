@@ -35,6 +35,7 @@ import {
 } from './shared-bot-pending-approvals'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import { SharedGroupBotRunner } from './shared-group-bot-runner'
+import type { SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
 import { createDesktopDiscussionsPort } from '../discussions/desktop-discussions'
 import { createDesktopDelegationsPort } from './shared-group-bot-delegation-lifecycle'
 import { resolveBotFailoverProvider } from '../bot-provider-failover'
@@ -73,6 +74,7 @@ export function createDesktopSharedGroupBotRunner(deps: {
   requireSignedOwnerRuns?: boolean | (() => boolean)
   trustStore?: NonOwnerTrustStore
   approvalRegistry?: SharedBotPendingApprovalRegistry
+  renewBotHost?: SharedGroupBotRunnerDeps['renewBotHost']
   onError?: (error: unknown) => void
   isCurrentAccount?: () => boolean
 }): DesktopSharedGroupBotRunnerHandle {
@@ -109,6 +111,7 @@ export function createDesktopSharedGroupBotRunner(deps: {
     listBots: deps.listBots,
     getDeviceId: deps.getDeviceId ?? (() => deps.chat.agentRuns.currentDeviceId()?.trim() || null),
     withAuth: deps.withAuth,
+    renewBotHost: deps.renewBotHost,
     api: {
       listPendingAgentRuns: (auth, args) => deps.chatClient.listPendingAgentRuns(auth, args),
       claimAgentRun: async (auth, args) => {

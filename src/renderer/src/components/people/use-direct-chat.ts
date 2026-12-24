@@ -10,7 +10,8 @@ import type {
   ConversationId,
   DirectConversationView,
   MessageMentionView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -277,8 +278,8 @@ export function useDirectChat(
     setNextBeforeSeq(cached?.nextBeforeSequence ?? tailPagingRef.current.nextBeforeSequence)
   }, [conversationId, olderBySeq.size, store])
 
-  const retry = useCallback(
-    (clientId: ClientMessageId) => void store.api?.retry({ clientId }),
+  const retry = useCallback<RetryUnsentMessage>(
+    (clientId, withoutBotIds) => void store.api?.retry({ clientId, withoutBotIds }),
     [store.api]
   )
   const discard = useCallback(

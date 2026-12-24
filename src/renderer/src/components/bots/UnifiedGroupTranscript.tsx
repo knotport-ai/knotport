@@ -12,7 +12,8 @@ import type {
   ClientMessageId,
   EndedAgentRunView,
   GroupConversationView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import type { AccountId } from '../../../../shared/conversations/people'
@@ -105,7 +106,7 @@ export function UnifiedGroupTranscript({
   onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
   onReply: (message: MessageView) => void

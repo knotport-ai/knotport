@@ -74,10 +74,10 @@ export class SharedGroupBotRunner {
       }
       return this.tryClaimAndRun(event.run.run_id, event.run.bot_id, true)
     }
-    // Sent once a lapsed lease leaves a run waiting. After a restart this computer is the host it waits
-    // for, and it asked for pending runs while the old lease still held.
+    // Sent when a message reaches a bot whose host lease has lapsed, or once a lapsed run lease leaves
+    // a run waiting. This computer may be the host it waits for.
     if (event.kind === 'agent_run.offline') {
-      return this.tryClaimAndRun(event.offline.run_id, event.offline.bot_id, false)
+      return this.renewHostAndRun(event.offline.run_id, event.offline.bot_id)
     }
     if (event.kind === 'agent_run.canceled') {
       return this.activeRuns.has(event.canceled.run_id)
@@ -199,6 +199,16 @@ export class SharedGroupBotRunner {
     const created = `bot-group-member-${randomUUID()}`
     await this.deps.setSessionBinding(conversationId, botId, created)
     return created
+  }
+
+  private async renewHostAndRun(runId: string, botId: BotId): Promise<void> {
+    if (this.disposed || this.activeRuns.has(runId) || !this.findLocalBot(botId)) {
+      return
+    }
+    // The server refuses a claim from a host without a lease. A failed renewal still tries, since
+    // the lease may be held already.
+    await this.deps.renewBotHost?.(botId).catch(() => false)
+    await this.tryClaimAndRun(runId, botId, false)
   }
 
   private async tryClaimAndRun(runId: string, botId: BotId, live: boolean): Promise<void> {

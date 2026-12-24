@@ -1,4 +1,5 @@
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
+import type { MessageFailedBotView } from '../../../shared/conversations/chat-view'
 import { KnotportCloudRequestError } from '../../knotport-profiles/cloud-auth/profile-cloud-client'
 export class ChatRequestError extends KnotportCloudRequestError {
   constructor(
@@ -8,7 +9,9 @@ export class ChatRequestError extends KnotportCloudRequestError {
     public readonly bootstrapRequired: boolean,
     public readonly retryAfterSeconds: number | null,
     /** Why the server itself ended the run the request was about. */
-    public readonly failureCode?: string
+    public readonly failureCode?: string,
+    /** The mentioned bots a refused message failed on. */
+    public readonly failedBots?: readonly MessageFailedBotView[]
   ) {
     super(statusCode, errorCode)
     this.name = 'ChatRequestError'

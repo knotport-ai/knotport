@@ -13,7 +13,8 @@ import type {
   ActiveAgentRunView,
   ClientMessageId,
   DirectConversationView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
@@ -95,7 +96,7 @@ export function ContactChatTranscriptScroll({
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
   onLoadEarlier: () => void
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
   onReply: (message: MessageView) => void
