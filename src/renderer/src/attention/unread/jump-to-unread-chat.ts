@@ -2,8 +2,6 @@ import { isBotChatInFront, openBotSidebarChat } from '@/components/bots/open-bot
 import { openBotSession } from '@/components/bots/bot-session-open'
 import { unfoldBotsSidebarPath } from '@/components/bots/reveal-bot-sidebar-row'
 import { useUnreadBotChatReveal } from '@/components/bots/unread-bot-chat-reveal'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
-import { isWorkspaceBoardOpen } from '@/components/sidebar/workspace-board/surface/workspace-board-open-state'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
@@ -61,10 +59,6 @@ function showChatList(): void {
   state.setSidebarBody('workspaces')
   if (!state.sidebarOpen) {
     state.setSidebarOpen(true)
-  }
-  // The board covers the chat, so opening one from the sidebar closes it too.
-  if (isWorkspaceBoardOpen()) {
-    window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))
   }
 }
 

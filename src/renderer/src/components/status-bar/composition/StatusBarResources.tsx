@@ -1,4 +1,5 @@
 import { Activity, ChevronRight, MemoryStick, Plug, Server } from 'lucide-react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -143,7 +144,7 @@ export function StatusBarResources({
               ref={chooserRef}
               side="top"
               align="end"
-              sideOffset={8}
+              {...STATUS_POPOVER_PLACEMENT}
               {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
               aria-label={label}
               tone="status"

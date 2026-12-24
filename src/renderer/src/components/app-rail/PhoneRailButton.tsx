@@ -1,7 +1,8 @@
 import React from 'react'
+import { selectStatusStripShown } from '@/app-shell/chrome/status-strip-shown'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { Popover, PopoverTrigger } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { usePairedMobileDevices } from '@/components/mobile/paired-mobile-devices'
 import {
@@ -54,6 +55,24 @@ export function PhoneRailButton({ tabStop }: { tabStop: boolean }): React.JSX.El
         </TooltipContent>
       </Tooltip>
       {/* Radix mounts the content only while open, so the pairing session lives exactly as long as the popover. */}
+      <PhonePairingPopoverContent />
+    </Popover>
+  )
+}
+
+/** Cmd-J and the pairing toasts can ask for the popover while the strip is folded away; it then opens beside the account button. */
+export function FoldedPhonePairingPopover(): React.JSX.Element | null {
+  const open = usePhonePairingPopoverOpen()
+  const folded = useAppStore((s) => s.statusBarVisible && !selectStatusStripShown(s))
+  const available = usePhonePairingButtonShown()
+  if (!open || !folded || !available) {
+    return null
+  }
+  return (
+    <Popover open onOpenChange={setPhonePairingPopoverOpen}>
+      <PopoverAnchor asChild>
+        <span aria-hidden className="pointer-events-none absolute inset-0" />
+      </PopoverAnchor>
       <PhonePairingPopoverContent />
     </Popover>
   )

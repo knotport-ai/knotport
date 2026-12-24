@@ -2,7 +2,6 @@ import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -40,13 +39,11 @@ function attachSidewaysWheel(el: HTMLDivElement | null): (() => void) | undefine
 
 export type StatusBarProps = {
   floatingTerminalOpen: boolean
-  /** The strip at the foot of the sidebar, rather than the full-width row under the cards. */
-  docked?: boolean
 }
 
+/** The strip at the foot of the sidebar. */
 export function StatusBarSurface({
-  floatingTerminalOpen,
-  docked = false
+  floatingTerminalOpen
 }: StatusBarProps): React.JSX.Element | null {
   const t = useTranslate()
   // Memoized labels still need to follow language changes.
@@ -71,13 +68,9 @@ export function StatusBarSurface({
   return (
     <div
       data-knotport-status-bar=""
-      data-docked={docked ? '' : undefined}
       // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
       // The surface fill comes from [data-knotport-status-bar] in main.css.
-      className={cn(
-        'flex items-center overflow-clip [overflow-clip-margin:3px] whitespace-nowrap text-xs select-none shrink-0 relative',
-        docked ? 'mx-2 mb-3 h-10 gap-2 rounded-xl px-2' : 'h-6 min-h-[24px] gap-4 px-3.5'
-      )}
+      className="relative mx-2 mb-3 flex h-10 shrink-0 items-center gap-2 overflow-clip rounded-xl px-2 text-xs whitespace-nowrap select-none [overflow-clip-margin:3px]"
       onContextMenuCapture={(event) => {
         if (!shouldOpenStatusBarContextMenu(event.target)) {
           return
@@ -90,7 +83,7 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
-      <StatusBarUsageArea controller={controller} docked={docked} />
+      <StatusBarUsageArea controller={controller} />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}
@@ -98,7 +91,7 @@ export function StatusBarSurface({
         ref={attachSidewaysWheel}
         className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scrollbar-none"
       >
-        <div className={cn('flex w-max items-center px-1', docked ? 'gap-1.5' : 'gap-3')}>
+        <div className="flex w-max items-center gap-1.5 px-1">
           {isLocalDesktopHost() ? <PluginStatusBarItems /> : null}
           <PhoneStatusSegment />
           {isLocalDesktopHost() ? <CaffeinateStatusSegment /> : null}

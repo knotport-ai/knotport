@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { BarChart3 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EyeOffDismissButton } from '@/components/dismiss/EyeOffDismissButton'
@@ -73,7 +74,7 @@ export function StatusBarUsageEmptyCta({
           <span>{remoteOwner ? '--' : label}</span>
         </button>
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" sideOffset={8} variant="status">
+      <HoverCardContent side="top" align="start" {...STATUS_POPOVER_PLACEMENT} variant="status">
         {remoteOwner ? (
           // Why this short: the bar already says the workspace is remote; the card names the host and the fix.
           <div className="px-2.5 text-[12.5px] leading-4">

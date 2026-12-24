@@ -29,6 +29,7 @@ import {
 } from '../components/conversations/conversation-page-preload'
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
+import { useSidebarFoldMotion } from './chrome/use-sidebar-fold-motion'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
@@ -212,6 +213,8 @@ export function AppWorkspaceShell(props: {
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  useSidebarFoldMotion(frameRef)
   useEffect(() => scheduleIdleAppPagePreload(), [])
   const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
   // Keep scroll memory above sidebar view remounts to preserve list position.
@@ -248,6 +251,7 @@ export function AppWorkspaceShell(props: {
       {/* The frame paints the window's glass; the content column and the right sidebar are cards on it
           (main.css [data-shell-card]). */}
       <div
+        ref={frameRef}
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
         data-shell-flush-top={cardsMeetWindowTop ? '' : undefined}
@@ -288,7 +292,7 @@ export function AppWorkspaceShell(props: {
                 />
               }
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
-              statusBar={<AppStatusBar floatingTerminalOpen={floatingWorkspace.open} docked />}
+              statusBar={<AppStatusBar floatingTerminalOpen={floatingWorkspace.open} />}
             />
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"

@@ -2,14 +2,12 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
 import { APP_RAIL_DESTINATION_IDS } from '@/components/app-rail/app-rail-layout'
 import { getDefaultSettings } from '../../../../shared/knotport-profiles/constants'
 import { createAppCommandHandlers, type AppShortcutState } from './app-command-handlers'
 
 // Invariant: with the rail on, a rail page hides the workspace list, so the list commands must first return to
-// Workspaces with the list showing, writing nothing else, and only then act. A board-open event that fires while the
-// view is still the page is lost to the collapsed list.
+// Workspaces with the list showing, writing nothing else, and only then act.
 
 const OPEN_PAGE: Record<(typeof APP_RAIL_DESTINATION_IDS)[number], (s: AppState) => void> = {
   tasks: (s) => s.openTaskPage(),
@@ -22,7 +20,7 @@ const initial = useAppStore.getState()
 
 function handlers(): Map<string, () => boolean> {
   const s = useAppStore.getState()
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the two list commands under test read only activeView/workspaceChromeActive and call actions.toggleSidebar, which is the store's own; the rest of the shortcut actions are never reached.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the list command under test reads only activeView/workspaceChromeActive and calls actions.toggleSidebar, which is the store's own; the rest of the shortcut actions are never reached.
   const state = {
     activeView: s.activeView,
     activeWorktreeId: s.activeWorktreeId,
@@ -74,22 +72,6 @@ it('on a rail page the list commands return to Workspaces with the list showing 
         sidebarOpen: true,
         sidebarWidth: 312
       })
-
-      setUp(true, savedOpen)
-      OPEN_PAGE[id](useAppStore.getState())
-      const seen: { activeView: string; sidebarOpen: boolean }[] = []
-      const listener = (): void => {
-        const { activeView, sidebarOpen } = useAppStore.getState()
-        seen.push({ activeView, sidebarOpen })
-      }
-      window.addEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
-      try {
-        expect(handlers().get('workspace.openBoard')?.()).toBe(true)
-      } finally {
-        window.removeEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
-      }
-      expect(seen).toEqual([{ activeView: 'terminal', sidebarOpen: true }])
-      expect(useAppStore.getState().sidebarWidth).toBe(312)
     }
   }
 })
@@ -105,18 +87,6 @@ it('elsewhere the list commands keep their behavior', () => {
   handlers().get('sidebar.left.toggle')?.()
   expect(useAppStore.getState()).toMatchObject({ activeView: 'terminal', sidebarOpen: true })
 
-  // Settings: the board command is not claimed and fires nothing.
-  setUp(true, true)
-  useAppStore.setState({ activeView: 'settings' })
-  let fired = 0
-  const listener = (): void => {
-    fired += 1
-  }
-  window.addEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
-  try {
-    expect(handlers().get('workspace.openBoard')?.()).toBe(false)
-  } finally {
-    window.removeEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
-  }
-  expect(fired).toBe(0)
+  // The Workspace board was removed, so nothing claims its command.
+  expect(handlers().has('workspace.openBoard')).toBe(false)
 })

@@ -9,8 +9,6 @@ import { selectUnreadMessageTotal, useMessageCounts } from '@/attention/unread/m
 import { UnreadMessagePill } from '@/attention/unread/UnreadMessagePill'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
-import { cn } from '@/lib/class-names'
-import { selectStatusBarDocked } from '@/app-shell/chrome/status-bar-dock'
 import { preloadAppPage } from '@/app-shell/preload-rail-pages'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,10 +21,12 @@ import { navigateFromRail } from './app-rail-navigation'
 import { activateChatsRailItem } from './activate-chats-rail-item'
 import { decodeRailListState, selectRailListState } from './app-rail-list-state'
 import { ActivityRailButton } from './ActivityRailButton'
-import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
-import { PhoneRailButton, usePhoneRailButtonShown } from './PhoneRailButton'
+import {
+  FoldedPhonePairingPopover,
+  PhoneRailButton,
+  usePhoneRailButtonShown
+} from './PhoneRailButton'
 import { UpdateRailButton, selectUpdateRailButtonShown } from './UpdateRailButton'
-import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
   APP_RAIL_ITEM_ATTRIBUTE,
   AppRailButton,
@@ -72,12 +72,10 @@ export function AppRail({
   const { workspacesActive, activityActive, listShowsWorkspaces, activityInbox } =
     decodeRailListState(railListState)
   const settingsActive = useAppStore((s) => s.activeView === 'settings')
-  const workspaceBoardShown = useAppStore((s) => isWorkspaceBoardAvailable(s.settings))
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
   const updateShown = useAppStore(selectUpdateRailButtonShown)
-  const statusRowBelow = useAppStore((s) => s.statusBarVisible && !selectStatusBarDocked(s))
   const phoneShown = usePhoneRailButtonShown()
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
@@ -112,14 +110,9 @@ export function AppRail({
         const shownChanged =
           state.settings !== prev.settings &&
           selectShownRailDestinationsKey(state) !== selectShownRailDestinationsKey(prev)
-        // The board's slot can swap More and Customize when the board is turned on or off.
         if (
           toolbarRef.current &&
-          (shownChanged ||
-            isWorkspaceBoardAvailable(state.settings) !==
-              isWorkspaceBoardAvailable(prev.settings) ||
-            selectUpdateRailButtonShown(state) !== selectUpdateRailButtonShown(prev) ||
-            selectRailListState(state) !== selectRailListState(prev))
+          (shownChanged || selectRailListState(state) !== selectRailListState(prev))
         ) {
           // A second change before the commit must not drop the owner the first one sampled.
           transitionOwnerRef.current =
@@ -131,7 +124,7 @@ export function AppRail({
   // Hidden destinations are left out before partitioning; hidden is never folded.
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
   const fixedExtraSlots =
-    (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + (workspaceBoardShown ? 1 : 0) + (phoneShown ? 1 : 0)
+    (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + (phoneShown ? 1 : 0)
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
@@ -144,7 +137,6 @@ export function AppRail({
     'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
     ...railDestinations,
-    ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
     partition.more ? 'more' : 'customize',
     ...(updateShown ? (['update'] as const) : []),
     ...(phoneShown ? (['phone'] as const) : []),
@@ -279,17 +271,13 @@ export function AppRail({
   return (
     <AppRailFrame label={navigationLabel} style={style}>
       {/* The account button's centre stays 42px above the window's edge, on one line with the sidebar's status strip and
-          the composers' last rows. A status row under the shell already takes 24px of that. Clipping leaves a margin
-          for focus rings. */}
+          the composers' last rows. Clipping leaves a margin for focus rings. */}
       <div
         ref={attachToolbar}
         role="toolbar"
         aria-orientation="vertical"
         aria-label={toolsLabel}
-        className={cn(
-          'flex min-h-0 flex-1 flex-col items-center justify-between overflow-clip pt-0.5 [overflow-clip-margin:4px]',
-          statusRowBelow ? '-mb-0.5' : 'pb-[22px]'
-        )}
+        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-clip pt-0.5 [overflow-clip-margin:4px] pb-[22px]"
         onKeyDownCapture={handleKeyDown}
         onFocus={handleFocus}
       >
@@ -325,9 +313,6 @@ export function AppRail({
               />
             </RailItem>
           ))}
-          {workspaceBoardShown ? (
-            <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
-          ) : null}
           {partition.more ? (
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}
@@ -346,7 +331,8 @@ export function AppRail({
             <AppRailCustomizeMenu rows={customizeRows} tabStop={tabStopItem === 'customize'} />
           )}
         </div>
-        <div className="flex flex-col items-center gap-1.5">
+        <div className="relative flex flex-col items-center gap-1.5">
+          <FoldedPhonePairingPopover />
           {updateShown ? <UpdateRailButton tabStop={tabStopItem === 'update'} /> : null}
           {phoneShown ? <PhoneRailButton tabStop={tabStopItem === 'phone'} /> : null}
           <AppRailAccountMenu

@@ -7,6 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { extractOwnGatewayHost } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
 import { useMobileGatewayStatus } from '../use-mobile-gateway-status'
+import {
+  STATUS_POPOVER_EDGE_GAP,
+  STATUS_POPOVER_PLACEMENT
+} from '@/components/status-bar/popover/status-popover-placement'
 import { PhoneInstallAppView } from './PhoneInstallAppView'
 import { PhonePairDeviceTab } from './PhonePairDeviceTab'
 import { PhonePairedDevicesTab } from './PhonePairedDevicesTab'
@@ -164,8 +168,9 @@ export function PhonePairingPopoverContent({
       id={PHONE_PAIRING_POPOVER_ID}
       side={side}
       align="end"
-      sideOffset={8}
-      collisionPadding={8}
+      {...(side === 'top'
+        ? STATUS_POPOVER_PLACEMENT
+        : { sideOffset: 8, collisionPadding: STATUS_POPOVER_EDGE_GAP })}
       tone="rail-panel"
       wheelScroll
       aria-labelledby={titleId}

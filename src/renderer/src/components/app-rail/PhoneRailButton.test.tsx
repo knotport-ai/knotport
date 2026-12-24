@@ -52,9 +52,6 @@ vi.mock('@/components/setup-guide/setup-guide-progress-snapshot', () => ({
   useSetupGuideProgressSnapshot: () => null
 }))
 vi.mock('@/components/app-rail/ActivityRailButton', () => ({ ActivityRailButton: () => null }))
-vi.mock('@/components/app-rail/WorkspaceBoardRailButton', () => ({
-  WorkspaceBoardRailButton: () => null
-}))
 vi.mock('@/components/app-rail/AppRailAccountMenu', () => ({
   AppRailAccountMenu: () => (
     <button type="button" data-app-rail-item="account">
@@ -189,7 +186,7 @@ it('leaves Phone to the status strip while the status bar is on', () => {
 it('leaves only the account button at the bottom while the status strip carries Phone', () => {
   useAppStore.setState({
     statusBarVisible: true,
-    settings: { ...getDefaultSettings('/fixture-home'), workspaceBoardAvailable: true }
+    settings: { ...getDefaultSettings('/fixture-home') }
   })
   renderRail()
   const account = document.querySelector('[data-app-rail-item="account"]')!
@@ -355,15 +352,14 @@ it('offers to pair again from the unpaired-device notice', async () => {
 })
 
 it('reserves its own fixed rail slot so short windows fold destinations before clipping Phone', () => {
-  // With Activity and Board off and 2 top destinations shown (tasks + automations), the rail needs 6 slots:
+  // With Activity off and 2 top destinations shown (tasks + automations), the rail needs 6 slots:
   // workspaces + tasks + automations + customize + phone + account.
   // At capacity 5, Phone and Account stay unclipped while the 2nd destination folds into More.
   useAppStore.setState({
     settings: {
       ...getDefaultSettings('/fixture-home'),
       showMobileButton: true,
-      experimentalActivityCenter: false,
-      workspaceBoardAvailable: false
+      experimentalActivityCenter: false
     }
   })
   railCapacity.mockReturnValue(5)

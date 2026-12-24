@@ -96,11 +96,13 @@ export function TabGroupHeaderStrip({
     >
       {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag
           buttons only survive when this strip's drag surface starts after the spacer. */}
-      {reserveCollapsedSidebarHeaderSpace && !sidebarOpen ? (
+      {reserveCollapsedSidebarHeaderSpace ? (
+        // Stays mounted so its width can follow the folding list (main.css [data-sidebar-folding]).
         <div
+          data-collapsed-header-room=""
           className="shrink-0"
           style={{
-            width: 'var(--collapsed-sidebar-header-width)'
+            width: sidebarOpen ? 0 : 'var(--collapsed-sidebar-header-width)'
           }}
         />
       ) : null}

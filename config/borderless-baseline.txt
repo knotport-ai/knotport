@@ -747,12 +747,6 @@ src/components/sidebar/sidebar-feedback/SidebarFeedbackImageAttachments.tsx bord
 src/components/sidebar/workspace-actions/deletion/preserved-branch-toast.tsx border 4b062b7d7aa8
 src/components/sidebar/workspace-actions/parenting/WorktreeParentPickerRow.tsx border 376b5415ef9b
 src/components/sidebar/workspace-actions/parenting/WorktreeParentPickerRow.tsx border b0b8622771b0
-src/components/sidebar/workspace-board/drag/WorkspaceKanbanPinDropTarget.tsx border c631a093e97d
-src/components/sidebar/workspace-board/selection/WorkspaceKanbanAreaSelectionOverlay.tsx border 7aea2726138a
-src/components/sidebar/workspace-board/surface/WorkspaceKanbanCard.tsx ring-1 26da41705588
-src/components/sidebar/workspace-board/surface/WorkspaceKanbanSettingsMenu.tsx border c5e8a75207ca
-src/components/sidebar/workspace-board/viewport/WorkspaceKanbanStatusLane.tsx border 1d72b73a252e
-src/components/sidebar/workspace-board/viewport/WorkspaceKanbanStatusLane.tsx border f47bfe3434fb
 src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx border 30f9578780b3
 src/components/sidebar/workspace-card/host/WorktreeCardSshHostControl.tsx border 090184ea7882
 src/components/sidebar/workspace-card/host/WorktreeCardSshHostControl.tsx border 769e3a6a0de4

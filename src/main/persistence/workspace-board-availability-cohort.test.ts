@@ -6,12 +6,9 @@ import {
   closeTestStores,
   createStore,
   makeRepo,
-  readPersistedState,
   testState,
   writeDataFile
 } from './persistence-test-harness'
-import { initializeNewKnotportProfileState } from '../knotport-profiles/storage/new-profile-state'
-import { getKnotportProfileDataFile } from '../knotport-profiles/profile-storage-paths'
 import { sanitizeRendererSettingsUpdate } from '../ipc/settings/renderer-settings-update'
 import { isWorkspaceBoardAvailable } from '../../shared/settings/workspace-board-availability'
 import { getUnavailableKeybindingActionIds } from '../keybindings/keybinding-feature-gates'
@@ -54,7 +51,7 @@ describe('workspace board availability cohort', () => {
     rmSync(testState.dir, { recursive: true, force: true })
   })
 
-  it('hides the board for a fresh profile and keeps that after it gains projects and restarts', async () => {
+  it('saves the stamp off for a fresh profile and keeps that after it gains projects and restarts', async () => {
     const fresh = createStore()
     expect(fresh.getSettings().workspaceBoardAvailable).toBe(false)
     // Prior state added after first launch must never reclassify the profile as existing.
@@ -65,13 +62,13 @@ describe('workspace board availability cohort', () => {
     expect(await loadedAvailability()).toBe(false)
   })
 
-  it('keeps the board for a profile saved by an older version, and keeps it across restarts', async () => {
+  it('leaves the stamp on for a profile saved by an older version, and keeps it across restarts', async () => {
     writeDataFile(legacyProfile({ theme: 'dark' }))
     expect(await loadedAvailability()).toBe(true)
     expect(await loadedAvailability()).toBe(true)
   })
 
-  it('keeps the board for an upgrading profile with projects and no saved settings', async () => {
+  it('leaves the stamp on for an upgrading profile with projects and no saved settings', async () => {
     writeDataFile(legacyProfile({}, { repos: [makeRepo()] }))
     expect(await loadedAvailability()).toBe(true)
   })
@@ -89,38 +86,19 @@ describe('workspace board availability cohort', () => {
     expect(await loadedAvailability()).toBe(true)
   })
 
-  it('carries an existing person’s board into a profile they create, and only theirs', () => {
-    initializeNewKnotportProfileState('from-existing', undefined, testState.dir, {
-      workspaceBoardAvailable: true
-    })
-    initializeNewKnotportProfileState('from-new', undefined, testState.dir, {
-      workspaceBoardAvailable: false
-    })
-    initializeNewKnotportProfileState('no-creator', undefined, testState.dir)
-    const read = (id: string): boolean | undefined =>
-      readPersistedState(getKnotportProfileDataFile(id, testState.dir), id).settings
-        .workspaceBoardAvailable
-    expect([read('from-existing'), read('from-new'), read('no-creator')]).toEqual([
-      true,
-      false,
-      false
-    ])
-  })
-
   it('never accepts the stamp from a renderer update', () => {
     expect(
       sanitizeRendererSettingsUpdate({ workspaceBoardAvailable: true, theme: 'dark' })
     ).toEqual({ theme: 'dark' })
   })
 
-  it('fails open when a settings record carries no stamp', () => {
-    expect(isWorkspaceBoardAvailable(undefined)).toBe(true)
-    expect(isWorkspaceBoardAvailable({})).toBe(true)
-    expect(isWorkspaceBoardAvailable({ workspaceBoardAvailable: true })).toBe(true)
-    expect(isWorkspaceBoardAvailable({ workspaceBoardAvailable: false })).toBe(false)
+  it('is unavailable whatever an older version saved', () => {
+    expect(isWorkspaceBoardAvailable(undefined)).toBe(false)
+    expect(isWorkspaceBoardAvailable({})).toBe(false)
+    expect(isWorkspaceBoardAvailable({ workspaceBoardAvailable: true })).toBe(false)
   })
 
-  it('masks the board chord for loaded new profiles only, as main wires the keybinding service', async () => {
+  it('masks the board chord for new and older profiles, as main wires the keybinding service', async () => {
     // main-process-account-services passes store.getSettings() straight to this gate.
     const masked = (): boolean => {
       const ids = getUnavailableKeybindingActionIds(createStore().getSettings())
@@ -130,6 +108,6 @@ describe('workspace board availability cohort', () => {
     await closeTestStores()
     rmSync(testState.dir, { recursive: true, force: true })
     writeDataFile(legacyProfile({ theme: 'dark' }))
-    expect(masked()).toBe(false)
+    expect(masked()).toBe(true)
   })
 })

@@ -10,7 +10,7 @@ import { useAppStore } from '../../store/index'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
 import { associatedTabUsesWorkbench } from '@/components/conversations/ConversationAssociatedTabPane'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
-import { viewHasSidebar } from './status-bar-dock'
+import { viewHasSidebar } from './status-strip-shown'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
 import {
   APP_RAIL_WIDTH,
@@ -128,21 +128,29 @@ export function useAppChromeLayout() {
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
   useLayoutEffect(() => {
     const controls = titlebarLeftControlsRef.current
-    // Only a floating header overlaps the strip. Measuring the full-width header
-    // during disclosure would re-render the app at every intermediate width.
+    // Only a floating header overlaps the strip. The row itself is as wide as the folding list, so measuring it would
+    // re-render the app at every intermediate width; its groups keep their size.
     if (!controls || sidebarOpen) {
       return
     }
 
     const updateWidth = (): void => {
-      setCollapsedSidebarHeaderWidth(controls.getBoundingClientRect().width)
+      let width = 0
+      for (const group of controls.children) {
+        width +=
+          group.getBoundingClientRect().width +
+          (Number.parseFloat(getComputedStyle(group).marginRight) || 0)
+      }
+      setCollapsedSidebarHeaderWidth(width)
     }
 
     updateWidth()
     const observer = new ResizeObserver(() => {
       updateWidth()
     })
-    observer.observe(controls)
+    for (const group of controls.children) {
+      observer.observe(group)
+    }
     return () => observer.disconnect()
   }, [
     isFullScreen,

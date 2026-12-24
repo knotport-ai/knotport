@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import {
   Command,
   CommandEmpty,
@@ -54,6 +55,7 @@ export function SshHostFindPopover({
       <PopoverContent
         side="top"
         align="start"
+        {...STATUS_POPOVER_PLACEMENT}
         tone="status"
         className="w-[min(20rem,calc(100vw-1rem))]"
         onOpenAutoFocus={() => {

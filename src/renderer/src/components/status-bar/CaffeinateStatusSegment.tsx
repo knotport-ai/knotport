@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { AwakeFace } from './AwakeFace'
 import {
   StatusPopoverHeader,
@@ -148,7 +149,7 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         side="top"
         align="end"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         surface="status"
         className="w-[304px] max-w-[calc(100vw-1rem)]"
       >

@@ -68,6 +68,8 @@ beforeEach(() => {
   setPhonePairingPopoverOpen(false)
   replacePairedMobileDevices([])
   setMobileSetting(true)
+  // The strip, and so its anchor, shows beside an open list.
+  useAppStore.setState({ activeView: 'terminal', sidebarOpen: true })
 })
 
 afterEach(() => {
@@ -93,6 +95,13 @@ it('opens the pairing popover above the strip and returns focus on Escape', asyn
   })
   expect(getPhonePairingPopoverState().open).toBe(false)
   await waitFor(() => expect(document.activeElement).toBe(phone()))
+})
+
+it('leaves an explicit open to the rail while the strip is folded', () => {
+  useAppStore.setState({ sidebarOpen: false })
+  renderStrip()
+  act(() => openPhonePairingPopover('pair'))
+  expect(document.querySelector('[data-phone-pairing-popover]')).toBeNull()
 })
 
 it('names the button in a tooltip on keyboard focus', async () => {

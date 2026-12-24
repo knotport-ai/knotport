@@ -1,4 +1,5 @@
 import React, { useRef } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,7 +157,7 @@ export function ProviderDetailsMenu({
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         side="top"
         align="start"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         className="w-[440px] max-w-[calc(100vw-1rem)]"
         onPointerDownOutside={menuFocusHandoff.onPointerDownOutside}
         onCloseAutoFocus={menuFocusHandoff.onCloseAutoFocus}

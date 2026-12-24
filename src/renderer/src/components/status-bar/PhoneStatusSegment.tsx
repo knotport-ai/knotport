@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
+import { selectStatusStripShown } from '@/app-shell/chrome/status-strip-shown'
+import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Popover, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -22,7 +24,9 @@ export function PhoneStatusSegment(): React.JSX.Element | null {
 
 function PhoneStatusButton(): React.JSX.Element {
   const t = useTranslate()
-  const open = usePhonePairingPopoverOpen()
+  const requested = usePhonePairingPopoverOpen()
+  // Folded away with the sidebar, this button anchors nothing; the rail opens the popover instead (PhoneRailButton).
+  const open = useAppStore(selectStatusStripShown) && requested
   const { hasPairedDevice } = usePairedMobileDevices()
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   // Hiding the button (the Mobile setting) can remove the focused control; hand focus to the next one in the strip.

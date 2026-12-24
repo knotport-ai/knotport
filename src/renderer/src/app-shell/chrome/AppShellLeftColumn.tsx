@@ -22,7 +22,7 @@ export function AppShellLeftColumn({
   titlebarLeftControls: React.ReactNode
   rail: React.ReactNode
   list: React.ReactNode
-  /** The status strip at the foot of the list; it takes the list's width. */
+  /** The status strip at the foot of the list; the column clips it as the list folds. */
   statusBar?: React.ReactNode
 }): React.JSX.Element {
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
@@ -37,7 +37,8 @@ export function AppShellLeftColumn({
         <div
           className={`titlebar-left absolute top-0 left-0 z-10${
             isFloating
-              ? ' titlebar-left-floating w-max border-r border-border'
+              ? // As wide as the list while it folds, then its own controls: Back and Forward ride the list's edge.
+                ' titlebar-left-floating right-0 min-w-max border-r border-border'
               : ' right-0 min-w-min'
           }`}
           style={layout.sidebarOpen ? layout.leftSidebarStyle : undefined}
@@ -62,7 +63,7 @@ export function AppShellLeftColumn({
           <div className="flex min-h-0 flex-1">{list}</div>
           {statusBar ? (
             <div
-              className={`w-0 min-w-full shrink-0${layout.leftSidebarStyle ? ' bg-worktree-sidebar' : ''}`}
+              className={`w-0 min-w-full shrink-0 overflow-x-clip${layout.leftSidebarStyle ? ' bg-worktree-sidebar' : ''}`}
               style={layout.leftSidebarStyle}
             >
               {statusBar}

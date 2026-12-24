@@ -1,4 +1,5 @@
 import { Activity, GitCommitHorizontal, Plug, Server } from 'lucide-react'
+import { STATUS_POPOVER_EDGE_GAP } from '@/components/status-bar/popover/status-popover-placement'
 import React from 'react'
 import {
   DropdownMenu,
@@ -43,7 +44,13 @@ export function StatusBarVisibilityMenu({
           style={{ left: menuPoint.x, top: menuPoint.y }}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent surface="status" className="min-w-0 w-fit" sideOffset={0} align="start">
+      <DropdownMenuContent
+        surface="status"
+        className="min-w-0 w-fit"
+        sideOffset={0}
+        align="start"
+        collisionPadding={STATUS_POPOVER_EDGE_GAP}
+      >
         {isStatusBarItemAvailable('claude', detectedAgentIds) && (
           <DropdownMenuCheckboxItem
             checked={statusBarItems.includes('claude')}

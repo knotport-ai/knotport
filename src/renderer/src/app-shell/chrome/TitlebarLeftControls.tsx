@@ -111,22 +111,11 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     }
   }, [])
   useTitlebarControlFocusHandoff(controlsRef)
-  const {
-    titlebarLeftControlsRef,
-    leftTitlebarChromeLayout,
-    isFullScreen,
-    showSidebar,
-    activeView
-  } = layout
+  const { titlebarLeftControlsRef, isFullScreen, showSidebar, activeView } = layout
 
   return (
-    // Measure the whole row for tab-strip spacing. w-max prevents the collapsed w-0 wrapper shrinking Windows text to one glyph.
-    <div
-      ref={titlebarLeftControlsRef}
-      className={`flex h-full shrink-0 items-center${
-        leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'
-      }`}
-    >
+    // The floating wrapper's min-w-max keeps Windows text from shrinking to one glyph over the collapsed list.
+    <div ref={titlebarLeftControlsRef} className="flex h-full w-full shrink-0 items-center">
       <div className="flex h-full items-center">
         {hasMacTrafficLights && !isFullScreen ? (
           <div className="titlebar-traffic-light-pad" />

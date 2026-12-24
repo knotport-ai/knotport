@@ -1,8 +1,9 @@
 import { Suspense } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { trackSidebarLiveWidth } from '@/components/sidebar/chrome/sidebar-live-width'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { selectStatusBarDocked } from './chrome/status-bar-dock'
+import { selectStatusStripShown } from './chrome/status-strip-shown'
 import { OverlayBoundary } from './root-surfaces/app-root-surface-boundaries'
 
 const StatusBar = lazyWithRetry(() =>
@@ -10,40 +11,44 @@ const StatusBar = lazyWithRetry(() =>
 )
 
 /**
- * The status bar in one of its two homes: `docked` is the strip at the foot of the sidebar, the other the full-width
- * row under the cards for when the list is not on screen. Both are mounted by their hosts; only the current one renders.
+ * The status strip at the foot of the sidebar. It is part of the sidebar: it stays mounted at the list's full width
+ * and the column clips it, so closing the list folds both away together and nothing is laid out again elsewhere.
  */
 export function AppStatusBar({
-  floatingTerminalOpen,
-  docked = false
+  floatingTerminalOpen
 }: {
   floatingTerminalOpen: boolean
-  docked?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const activeView = useAppStore((s) => s.activeView)
-  const shown = useAppStore((s) => s.statusBarVisible && selectStatusBarDocked(s) === docked)
-  if (!shown) {
+  const statusBarVisible = useAppStore((s) => s.statusBarVisible)
+  const sidebarWidth = useAppStore((s) => s.sidebarWidth)
+  const folded = !useAppStore(selectStatusStripShown)
+  if (!statusBarVisible) {
     return null
   }
   return (
-    <Suspense
-      fallback={
-        <div
-          data-knotport-status-bar=""
-          data-docked={docked ? '' : undefined}
-          className={docked ? 'mx-2 mb-3 h-10 shrink-0 rounded-xl' : 'h-6 min-h-[24px] shrink-0'}
-        />
-      }
+    <div
+      ref={trackSidebarLiveWidth}
+      data-status-strip=""
+      style={{ width: `var(--workspace-sidebar-live-width, ${sidebarWidth}px)` }}
+      inert={folded || undefined}
+      aria-hidden={folded || undefined}
     >
-      <OverlayBoundary
-        boundaryId="overlay.status-bar"
-        resetKey={activeView}
-        title={t('auto.App.2e8ff36f94', 'The status bar hit an error.')}
-        description={t('auto.App.8a023cea1f', 'Retry the status bar to remount its controls.')}
+      <Suspense
+        fallback={
+          <div data-knotport-status-bar="" className="mx-2 mb-3 h-10 shrink-0 rounded-xl" />
+        }
       >
-        <StatusBar floatingTerminalOpen={floatingTerminalOpen} docked={docked} />
-      </OverlayBoundary>
-    </Suspense>
+        <OverlayBoundary
+          boundaryId="overlay.status-bar"
+          resetKey={activeView}
+          title={t('auto.App.2e8ff36f94', 'The status bar hit an error.')}
+          description={t('auto.App.8a023cea1f', 'Retry the status bar to remount its controls.')}
+        >
+          <StatusBar floatingTerminalOpen={floatingTerminalOpen} />
+        </OverlayBoundary>
+      </Suspense>
+    </div>
   )
 }

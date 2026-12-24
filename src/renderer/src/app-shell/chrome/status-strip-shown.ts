@@ -6,10 +6,9 @@ export function viewHasSidebar(activeView: UISlice['activeView']): boolean {
   return activeView !== 'settings' && activeView !== 'activity' && activeView !== 'space'
 }
 
-/**
- * The status bar sits at the foot of the sidebar while the list is on screen. Everywhere else it is the full-width row
- * under the cards, so its controls stay reachable with the list closed.
- */
-export function selectStatusBarDocked(state: Pick<UISlice, 'activeView' | 'sidebarOpen'>): boolean {
+/** The status strip belongs to the sidebar: it is on screen exactly while the workspace list is. */
+export function selectStatusStripShown(
+  state: Pick<UISlice, 'activeView' | 'sidebarOpen'>
+): boolean {
   return viewHasSidebar(state.activeView) && selectWorkspaceListOpen(state)
 }

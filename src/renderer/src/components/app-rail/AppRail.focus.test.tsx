@@ -59,39 +59,35 @@ async function settle(): Promise<void> {
   })
 }
 
-it('keeps focus on the rail when turning the board off turns More back into Customize', async () => {
-  const setBoard = (workspaceBoardAvailable: boolean): void =>
+it('shows Chats, Activity, Tasks, Automations and "…", then only the account button, on every page', () => {
+  act(() =>
     useAppStore.setState((state) => ({
-      settings: state.settings ? { ...state.settings, workspaceBoardAvailable } : null
+      settings: state.settings ? { ...state.settings, experimentalActivityCenter: true } : null
     }))
-  // Measure how many slots the rail needs without the board, then give it exactly that many.
-  act(() => setBoard(false))
+  )
   renderRail()
-  expect(item('customize')).not.toBeNull()
-  rail.capacity = railItemCount()
-  act(() => setBoard(true))
-  // The board takes a slot, so a page folds into More.
-  expect(item('more')).not.toBeNull()
-  act(() => item('more')?.focus())
-
-  act(() => setBoard(false))
-  await settle()
-  expect(item('more')).toBeNull()
-  expect(document.activeElement).toBe(item('customize'))
-})
-
-it('keeps the board above "…" in the top group, with every button in place on every page', () => {
-  renderRail()
-  const ids = (): string[] =>
-    Array.from(document.querySelectorAll<HTMLElement>('[data-app-rail-item]')).map(
-      (button) => button.dataset.appRailItem ?? ''
+  const ids = (): (string | undefined)[] =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('[data-app-rail-item]'),
+      (button) => button.dataset.appRailItem
     )
-  const onWorkspaces = ids()
-  expect(onWorkspaces.slice(-3)).toEqual(['workspaceBoard', 'customize', 'account'])
-  expect(item('workspaceBoard')?.parentElement).toBe(item('workspaces')?.parentElement)
-  for (const activeView of ['group-chat', 'tasks', 'automations', 'settings'] as const) {
+  // The profile in this file was saved with the removed Workspace board on; it must not come back.
+  for (const activeView of [
+    'terminal',
+    'group-chat',
+    'tasks',
+    'automations',
+    'settings'
+  ] as const) {
     act(() => useAppStore.setState({ activeView }))
-    expect(ids()).toEqual(onWorkspaces)
+    expect(ids()).toEqual([
+      'workspaces',
+      'activity',
+      'tasks',
+      'automations',
+      'customize',
+      'account'
+    ])
   }
 })
 
@@ -113,7 +109,7 @@ it('slides the highlight to the current page and drops it where no top button is
 })
 
 it('does not keep a focus sample from a list-state change that moved nothing on the rail', async () => {
-  // With the board hidden, leaving Workspaces changes the list state but no rail item.
+  // Leaving Workspaces changes the list state but no rail item.
   const { rerender } = render(
     <TooltipProvider>
       <AppRail listVisible={false} />

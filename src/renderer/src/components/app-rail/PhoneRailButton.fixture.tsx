@@ -185,7 +185,7 @@ function PhoneRailScene(): React.JSX.Element {
         <AppRail listVisible />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-end bg-worktree-sidebar">
-        <StatusBar floatingTerminalOpen={false} docked />
+        <StatusBar floatingTerminalOpen={false} />
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import { UsageLimitHint } from './usage/UsageLimitHint'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { bindUsageLimitFooter } from './usage/usage-limit-footer'
 import { usageLimitTitle, limitDeadlines } from './usage/usage-limit-status'
 import { useResetCountdownClock } from './usage/useResetCountdownClock'
@@ -42,12 +43,9 @@ type StatusBarController = NonNullable<ReturnType<typeof useStatusBarController>
 
 /** The status bar's usage chips, their roster popover and the refresh button. */
 export function StatusBarUsageArea({
-  controller,
-  docked = false
+  controller
 }: {
   controller: StatusBarController
-  /** The sidebar strip is narrow, so usage gives the utility buttons more of it. */
-  docked?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [usageAreaRef, usageWidths] = useUsageRowWidths()
@@ -110,7 +108,7 @@ export function StatusBarUsageArea({
       data-usage-area=""
       className={cn(
         'relative flex flex-1 items-center overflow-clip [overflow-clip-margin:3px] text-[11px]',
-        !hasVisibleUsageMeters ? 'min-w-0' : docked ? 'min-w-10' : 'min-w-16'
+        !hasVisibleUsageMeters ? 'min-w-0' : 'min-w-10'
       )}
     >
       <div data-usage-row="" className="flex shrink-0 items-center gap-3">
@@ -169,9 +167,9 @@ export function StatusBarUsageArea({
                 {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
                 side="top"
                 align="start"
-                sideOffset={8}
-                // Reserve footer height so the popover and drill-in submenus stay above the status bar.
-                collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
+                // Back over the strip's padding, to its left edge.
+                alignOffset={-8}
+                {...STATUS_POPOVER_PLACEMENT}
                 variant="picker"
                 // Why fixed: long names and statuses truncate rather than widen the popover.
                 surface="status"

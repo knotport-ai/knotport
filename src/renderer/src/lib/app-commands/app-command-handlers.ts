@@ -10,7 +10,6 @@ import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/vir
 import { setShowSleepingWorkspacesKeepingActiveRow } from '@/components/sidebar/worktree-list/controls/sleeping-workspaces-visibility'
 import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
 import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
 import {
   getRenderedLineageChipKeys,
   resolveChildWorkspacesToggleGroupKey
@@ -18,7 +17,6 @@ import {
 import { requestTerminalTabRename } from '../../components/tab-bar/terminal-tabs/terminal-tab-rename-request'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
-import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
@@ -239,28 +237,6 @@ export function createAppCommandHandlers(
           }
           useAppStore.getState().setSidebarOpen(true)
           requestScrollToCurrentWorkspaceRevealAndRename()
-        })
-      }
-    ],
-    [
-      'workspace.openBoard',
-      () => {
-        // A new profile has no board, so its (user-bound) chord falls through like any unbound key.
-        if (
-          activeView === 'settings' ||
-          !isWorkspaceBoardAvailable(useAppStore.getState().settings)
-        ) {
-          return false
-        }
-        return claim('workspace.openBoard', () => {
-          const toggleBoard = (): void => {
-            window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))
-          }
-          if (showWorkspaceListThen(useAppStore, toggleBoard)) {
-            return
-          }
-          useAppStore.getState().setSidebarOpen(true)
-          toggleBoard()
         })
       }
     ],

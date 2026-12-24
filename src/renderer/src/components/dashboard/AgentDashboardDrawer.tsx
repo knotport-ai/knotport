@@ -88,13 +88,11 @@ function AgentDashboardDrawerBody({
 
 type AgentDashboardDrawerProps = {
   leftSidebarStyle?: React.CSSProperties
-  statusBarVisible: boolean
 }
 
 /** Share the pop-out board in a non-modal sidebar companion sheet, leaving the rest of the app interactive. */
 export function AgentDashboardDrawer({
-  leftSidebarStyle,
-  statusBarVisible
+  leftSidebarStyle
 }: AgentDashboardDrawerProps): React.JSX.Element {
   const t = useTranslate()
   const open = useAppStore((s) => s.agentDashboardDrawerOpen)
@@ -187,8 +185,7 @@ export function AgentDashboardDrawer({
     sidebarWidth,
     railWidth: APP_RAIL_WIDTH
   })
-  // Reserve the same status-row space as App so the portal cannot cover its controls.
-  const drawerInsets = workspaceDrawerInsets({ sidebarOpen, statusBarVisible })
+  const drawerInsets = workspaceDrawerInsets({ sidebarOpen })
 
   const guardSidebarInteraction = (
     event: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>

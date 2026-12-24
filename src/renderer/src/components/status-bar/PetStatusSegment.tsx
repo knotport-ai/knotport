@@ -1,4 +1,5 @@
 import React from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Check, PackageOpen, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -143,7 +144,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
       <DropdownMenuContent
         side="top"
         align="end"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         surface="status"
         className="min-w-[220px]"
       >

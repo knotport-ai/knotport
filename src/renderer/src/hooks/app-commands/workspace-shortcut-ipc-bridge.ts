@@ -1,5 +1,4 @@
 import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '@/lib/terminal/quick-commands/quick-commands-menu-events'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
 import { activateTabNumberShortcut } from '@/lib/keyboard/tab-number-shortcuts'
 import { emitCmdJRowIndexJump } from '@/lib/workspace/search/palette/cmd-j-row-index-jump'
 import { getVisibleWorktreeShortcutTargets } from '@/components/sidebar/worktree-list/listing/visible-worktrees'
@@ -7,8 +6,6 @@ import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
 import { useAppStore } from '../../store/index'
-import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
-import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { toggleAgentDashboardFromShortcut } from './agent-dashboard-command'
 import { openNewWorkspaceFromShortcut } from './new-workspace-command'
 import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
@@ -35,27 +32,6 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
       openNewWorkspaceFromShortcut(store)
     })
   )
-
-  if (window.api.ui.onOpenWorkspaceBoard) {
-    unsubs.push(
-      window.api.ui.onOpenWorkspaceBoard(() => {
-        const store = useAppStore.getState()
-        if (store.activeView === 'settings' || !isWorkspaceBoardAvailable(store.settings)) {
-          return
-        }
-        runBuiltInOrReplacement('workspace.openBoard', () => {
-          const toggleBoard = (): void => {
-            window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))
-          }
-          if (showWorkspaceListThen(useAppStore, toggleBoard)) {
-            return
-          }
-          store.setSidebarOpen(true)
-          toggleBoard()
-        })
-      })
-    )
-  }
 
   if (window.api.ui.onToggleAgentDashboard) {
     unsubs.push(

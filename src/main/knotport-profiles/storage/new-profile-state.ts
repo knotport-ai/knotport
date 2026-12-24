@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { getDefaultPersistedState } from '../../../shared/knotport-profiles/constants'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { isWorkspaceBoardAvailable } from '../../../shared/settings/workspace-board-availability'
 import { createInitialHomeWorkspaceState } from '../../persistence/loading-store/profile-loading/initial-home-workspace'
 import { LoadedCohortMigrationOperations } from '../../persistence/loading-store/profile-loading/loaded-cohort-migrations'
 import { acquireProfileStateRuntimeAdmission } from '../../persistence/profile-state/access/profile-state-access'
@@ -18,8 +17,7 @@ import {
 export function initializeNewKnotportProfileState(
   profileId: string,
   telemetry: GlobalSettings['telemetry'],
-  userDataPath = getProfileUserDataPath(),
-  creator?: Pick<GlobalSettings, 'workspaceBoardAvailable'>
+  userDataPath = getProfileUserDataPath()
 ): void {
   if (!isSqliteAvailable()) {
     throw new Error('Creating profile state requires the bundled Knotport runtime.')
@@ -51,7 +49,7 @@ export function initializeNewKnotportProfileState(
     )
     const initialState = createInitialHomeWorkspaceState(
       cohorts.seedDeleteKnotportChatsWithWorkspace(
-        cohorts.seedWorktreeCardStyle(inheritWorkspaceBoard(initial, creator), undefined),
+        cohorts.seedWorktreeCardStyle(initial, undefined),
         undefined
       )
     )
@@ -69,15 +67,4 @@ export function initializeNewKnotportProfileState(
   } finally {
     admission.release()
   }
-}
-
-/** A person who already has the Workspace board keeps it in each profile they create. */
-function inheritWorkspaceBoard<T extends { settings: GlobalSettings }>(
-  state: T,
-  creator: Pick<GlobalSettings, 'workspaceBoardAvailable'> | undefined
-): T {
-  if (creator === undefined || !isWorkspaceBoardAvailable(creator)) {
-    return state
-  }
-  return { ...state, settings: { ...state.settings, workspaceBoardAvailable: true } }
 }

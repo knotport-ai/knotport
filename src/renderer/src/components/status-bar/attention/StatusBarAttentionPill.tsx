@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { AlertCircle, CheckCircle2, Download, Loader2, RotateCcw } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -332,7 +333,7 @@ function OpenablePill({
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         side="top"
         align="end"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
         tone="status"
         // Keep the popover mounted under the dialog for focus restoration.

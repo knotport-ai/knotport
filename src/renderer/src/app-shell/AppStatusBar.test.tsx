@@ -1,48 +1,55 @@
 // @vitest-environment happy-dom
 
+import { useEffect } from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store/index'
 import { AppStatusBar } from './AppStatusBar'
 
+const mounts = vi.hoisted(() => ({ count: 0 }))
+
 vi.mock('../components/status-bar/StatusBar', () => ({
-  StatusBar: ({ docked }: { docked?: boolean }) => (
-    <div data-testid="status-bar">{docked ? 'sidebar strip' : 'full-width row'}</div>
-  )
+  StatusBar: () => {
+    useEffect(() => {
+      mounts.count += 1
+    }, [])
+    return <div data-testid="status-bar" />
+  }
 }))
 
 const initial = useAppStore.getState()
 
 beforeEach(() => {
-  useAppStore.setState({ activeView: 'terminal', sidebarOpen: true, statusBarVisible: true })
+  mounts.count = 0
+  useAppStore.setState({
+    activeView: 'terminal',
+    sidebarOpen: true,
+    sidebarWidth: 312,
+    statusBarVisible: true
+  })
 })
 afterEach(() => {
   cleanup()
   useAppStore.setState(initial, true)
 })
 
-const homes = (): (string | null)[] =>
-  screen.queryAllByTestId('status-bar').map((bar) => bar.textContent)
-
-it('renders in exactly one of its two homes as the sidebar and the page change', async () => {
-  render(
-    <>
-      <AppStatusBar floatingTerminalOpen={false} docked />
-      <AppStatusBar floatingTerminalOpen={false} />
-    </>
-  )
-  expect(await screen.findByTestId('status-bar')).toBeTruthy()
-  expect(homes()).toEqual(['sidebar strip'])
+it('stays mounted at the list width while folded, out of reach until the list opens again', async () => {
+  render(<AppStatusBar floatingTerminalOpen={false} />)
+  const bar = await screen.findByTestId('status-bar')
+  const strip = bar.closest<HTMLElement>('[data-status-strip]')!
+  const width = strip.style.width
+  expect(width).toContain('312px')
+  expect(strip.hasAttribute('inert')).toBe(false)
 
   act(() => useAppStore.setState({ sidebarOpen: false }))
-  expect(homes()).toEqual(['full-width row'])
+  expect(screen.getByTestId('status-bar')).toBe(bar)
+  expect(strip.hasAttribute('inert')).toBe(true)
+  expect(strip.style.width).toBe(width)
 
-  act(() => useAppStore.setState({ sidebarOpen: true, activeView: 'settings' }))
-  expect(homes()).toEqual(['full-width row'])
-
-  act(() => useAppStore.setState({ activeView: 'terminal' }))
-  expect(homes()).toEqual(['sidebar strip'])
+  act(() => useAppStore.setState({ sidebarOpen: true }))
+  expect(strip.hasAttribute('inert')).toBe(false)
+  expect(mounts.count).toBe(1)
 
   act(() => useAppStore.setState({ statusBarVisible: false }))
-  expect(homes()).toEqual([])
+  expect(screen.queryByTestId('status-bar')).toBeNull()
 })

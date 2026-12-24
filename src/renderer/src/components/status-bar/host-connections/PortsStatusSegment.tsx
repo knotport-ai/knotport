@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react'
+import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Plug, ChevronDown, ChevronRight } from 'lucide-react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useAppStore } from '@/store/index'
@@ -130,7 +131,7 @@ export function PortsStatusSegment(): React.JSX.Element {
         aria-label={title}
         side="top"
         align="end"
-        sideOffset={8}
+        {...STATUS_POPOVER_PLACEMENT}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         tone="status"
         className="w-[24rem] max-w-[calc(100vw-2rem)]"
