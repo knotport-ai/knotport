@@ -13,6 +13,7 @@ import type {
   GroupConversationView,
   GroupHistoryPage,
   GroupSpeakingModeView,
+  MessageFailedBotView,
   MessageFailureReason,
   MessageMentionView,
   MessageView
@@ -188,9 +189,13 @@ export type ChatStoreSession = {
   ): Promise<ConversationId | null>
   markOutboxTerminalFailed(
     clientId: ClientMessageId,
-    reason: MessageFailureReason
+    reason: MessageFailureReason,
+    failedBots?: readonly MessageFailedBotView[]
   ): Promise<MessageView | null>
-  retryFailedMessage(clientId: ClientMessageId): Promise<MessageView | null>
+  retryFailedMessage(
+    clientId: ClientMessageId,
+    withoutBotIds?: readonly BotId[]
+  ): Promise<MessageView | null>
   discardUnsentMessage(clientId: ClientMessageId): Promise<ConversationId | null>
   listOutboxHeads(): Promise<StoredOutboxRow[]>
   listGroupCreateOutbox(): Promise<StoredGroupCreateOutboxRow[]>

@@ -10,6 +10,7 @@ import type {
   DelegationId,
   DirectConversationView,
   GroupConversationView,
+  MessageFailedBotView,
   MessageFailureReason,
   MessageMentionView,
   MessageView
@@ -50,6 +51,8 @@ import {
 } from './chat-store-upsert'
 
 export { chatStoreDatabasePath, DEFAULT_HISTORY_PAGE_LIMIT }
+
+type HistoryPageOptions = { beforeSequence?: number | null; limit?: number }
 
 async function hardenDatabaseFilesAsync(dbPath: (string & {}) | ':memory:'): Promise<void> {
   if (dbPath === ':memory:' || process.platform === 'win32') {
@@ -193,13 +196,19 @@ export class ChatStore {
   recordOutboxRetry(id: ClientMessageId, attempts: number, nextAt: number, lastError: string) {
     return this.tx(() => outboxOps.recordOutboxRetryInDb(this.db, id, attempts, nextAt, lastError))
   }
-  markOutboxTerminalFailed(id: ClientMessageId, reason: MessageFailureReason) {
+  markOutboxTerminalFailed(
+    id: ClientMessageId,
+    reason: MessageFailureReason,
+    failedBots?: readonly MessageFailedBotView[]
+  ) {
     return this.tx(() =>
-      outboxOps.markOutboxTerminalFailedInDb(this.db, this.accountId, id, reason)
+      outboxOps.markOutboxTerminalFailedInDb(this.db, this.accountId, id, reason, failedBots)
     )
   }
-  retryFailedMessage(id: ClientMessageId) {
-    return this.tx(() => outboxOps.retryFailedMessageInDb(this.db, this.accountId, id))
+  retryFailedMessage(id: ClientMessageId, withoutBotIds?: readonly BotId[]) {
+    return this.tx(() =>
+      outboxOps.retryFailedMessageInDb(this.db, this.accountId, id, withoutBotIds)
+    )
   }
   discardUnsentMessage(id: ClientMessageId) {
     return this.tx(() => outboxOps.discardUnsentMessageInDb(this.db, id))
@@ -246,16 +255,10 @@ export class ChatStore {
   listGroups(): GroupConversationView[] {
     return readOps.listGroupConversationsInDb(this.db, this.accountId)
   }
-  readHistoryPage(
-    id: ConversationId,
-    options: { beforeSequence?: number | null; limit?: number } = {}
-  ) {
+  readHistoryPage(id: ConversationId, options: HistoryPageOptions = {}) {
     return readOps.readHistoryPageInDb(this.db, this.accountId, id, options)
   }
-  readGroupHistoryPage(
-    id: ConversationId,
-    options: { beforeSequence?: number | null; limit?: number } = {}
-  ) {
+  readGroupHistoryPage(id: ConversationId, options: HistoryPageOptions = {}) {
     return readOps.readGroupHistoryPageInDb(this.db, this.accountId, id, options)
   }
   createPendingGroup(args: CreatePendingGroupArgs): GroupConversationView {

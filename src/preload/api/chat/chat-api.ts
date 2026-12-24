@@ -24,6 +24,7 @@ import type {
   MessageMentionView,
   MessageReaderView,
   MessageView,
+  RetryMessageArgs,
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
 import type {
@@ -77,7 +78,7 @@ export type ChatApi = {
     mentions?: readonly MessageMentionView[]
     metadata?: Record<string, unknown>
   }) => Promise<ChatResult<MessageView>>
-  retry: (args: { clientId: ClientMessageId }) => Promise<ChatResult<MessageView>>
+  retry: (args: RetryMessageArgs) => Promise<ChatResult<MessageView>>
   discard: (args: { clientId: ClientMessageId }) => Promise<ChatResult<void>>
   editMessage: (args: EditMessageArgs) => Promise<ChatResult<void>>
   /** Deletes a sent message for everyone; allowed for its sender, or any message for a group owner. */

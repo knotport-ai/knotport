@@ -1,6 +1,13 @@
 // Pure tracked-range mention state and occurrence-safe disambiguation helpers shared across
 // 1:1 DM, Private Mode, and Unified Group chat composers.
 import type { BotId, MessageMentionView } from '../../../../shared/conversations/chat-view'
+import {
+  findBoundaryMentionIndex,
+  isMentionPrefix,
+  isMentionSuffix
+} from '../../../../shared/conversations/mention-boundary'
+
+export { findBoundaryMentionIndex, isMentionPrefix, isMentionSuffix }
 
 export type TrackedMention<M> = {
   mention: M
@@ -10,46 +17,6 @@ export type TrackedMention<M> = {
   start: number
   /** Exclusive end offset in the composer draft. */
   end: number
-}
-
-export function isMentionPrefix(ch: string | undefined): boolean {
-  return (
-    ch === undefined ||
-    /[\s([{\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3001\u3002\u300c\u300e\uff08\uff0c\uff01\uff1f\uff1a\uff1b]/u.test(
-      ch
-    )
-  )
-}
-
-export function isMentionSuffix(ch: string | undefined): boolean {
-  return (
-    ch === undefined ||
-    /[\s.,!?:;)\]}\u3001\u3002\u300d\u300f\uff09\uff0c\uff01\uff1f\uff1a\uff1b]/u.test(ch)
-  )
-}
-
-/** Finds the next boundary-valid index of `@<label>` in `lowerText`, or -1 if absent. */
-export function findBoundaryMentionIndex(
-  lowerText: string,
-  labelLower: string,
-  fromIndex = 0
-): number {
-  const token = `@${labelLower}`
-  const normalized = lowerText.replace(/\uff20/g, '@')
-  let pos = Math.max(0, fromIndex)
-  while (pos <= lowerText.length - token.length) {
-    const idx = normalized.indexOf(token, pos)
-    if (idx === -1) {
-      return -1
-    }
-    const before = idx > 0 ? lowerText[idx - 1] : undefined
-    const after = lowerText[idx + token.length]
-    if (isMentionPrefix(before) && isMentionSuffix(after)) {
-      return idx
-    }
-    pos = idx + 1
-  }
-  return -1
 }
 
 /** Counts how many boundary-valid occurrences of `@<label>` appear in `text`. */

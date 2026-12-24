@@ -194,7 +194,7 @@ describe('group mention picker and live working status', () => {
     // Live step label & offline notice rendered (owned by viewer -> "your Knotport").
     expect(getByText('Searching web')).toBeTruthy()
     expect(
-      getByText('Quiet watcher is offline — it will answer when your Knotport is back.')
+      getByText('Quiet watcher is offline. Open Knotport on the computer that hosts it.')
     ).toBeTruthy()
 
     // Deprecated "Asked to bring a bot" / "Bring a bot" / "Not now" UI is completely removed.
@@ -477,7 +477,7 @@ describe('group mention picker and live working status', () => {
     )
     expect(anchored).not.toBeNull()
     expect(anchored?.textContent).toContain(
-      'Remember anything is offline — it will answer when your Knotport is back.'
+      'Remember anything is offline. Open Knotport on the computer that hosts it.'
     )
     expect(anchored?.textContent).not.toContain('You’s')
     expect(container.querySelector('[data-unified-group-active-runs]')).toBeNull()

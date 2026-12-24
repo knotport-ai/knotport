@@ -75,11 +75,18 @@ export function DirectChatBotMentionPopover({
               : t('bots.groups.ownerAttribution', 'Owner · {{owner}}', {
                   owner: candidate.ownerName ?? ''
                 })
-            const subtitle = candidate.accountHosted
+            const placeNote = candidate.accountHosted
               ? t('bots.previewPeople.originalHost', 'Runs on its original installation')
-              : candidate.inChat
-                ? `${ownerTag} · ${t('people.chat.botInChat', 'In this chat')}`
-                : ownerTag
+              : ownerTag
+            const subtitle = [
+              placeNote,
+              candidate.offline ? t('bots.groups.hostLastOffline', 'Last seen offline') : null,
+              candidate.inChat && !candidate.accountHosted
+                ? t('people.chat.botInChat', 'In this chat')
+                : null
+            ]
+              .filter(Boolean)
+              .join(' · ')
             return (
               <button
                 key={`${candidate.isOwn ? 'own' : 'peer'}:${candidate.botId}`}

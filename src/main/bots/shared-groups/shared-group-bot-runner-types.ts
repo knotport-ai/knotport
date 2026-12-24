@@ -157,6 +157,8 @@ export type SharedGroupBotRunnerDeps = {
   listBots: () => readonly Bot[]
   getDeviceId: () => string | null
   withAuth: WithSyncAuth
+  /** Renews this computer's hold on one of its bots; false when it is not the bot's host. */
+  renewBotHost?: (botId: BotId) => Promise<boolean>
   api: SharedGroupBotRunnerApi
   getSessionBinding: (conversationId: ConversationId, botId: BotId) => Promise<string | null>
   setSessionBinding: (

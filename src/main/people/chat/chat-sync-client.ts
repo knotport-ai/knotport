@@ -73,7 +73,8 @@ export function chatSyncClient(
           ((s) => (Number.isInteger(s) && s > 0 ? s : null))(
             Number(response.headers.get('retry-after'))
           ),
-        parsed.failureCode
+        parsed.failureCode,
+        parsed.failedBots
       )
     }
     return readJson(response)

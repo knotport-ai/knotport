@@ -1,13 +1,17 @@
 // Stable handlers for transcript rows, so memoized rows skip re-rendering when a parent passes fresh
 // inline handlers, while every call still reaches the latest one.
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import type { ClientMessageId, MessageView } from '../../../../shared/conversations/chat-view'
+import type {
+  ClientMessageId,
+  MessageView,
+  RetryUnsentMessage
+} from '../../../../shared/conversations/chat-view'
 
 export type TranscriptRowHandlers = {
   onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
   onReply?: (message: MessageView) => void
@@ -35,7 +39,7 @@ export function useStableRowHandlers(handlers: TranscriptRowHandlers): Transcrip
       onOpenDiscussionThread: hasOpenDiscussion
         ? (threadId: string) => latest.current.onOpenDiscussionThread?.(threadId)
         : undefined,
-      onRetry: (clientId: ClientMessageId) => latest.current.onRetry(clientId),
+      onRetry: (clientId, withoutBotIds) => latest.current.onRetry(clientId, withoutBotIds),
       onEdit: hasEdit ? (message: MessageView) => latest.current.onEdit?.(message) : undefined,
       onDiscard: (clientId: ClientMessageId) => latest.current.onDiscard(clientId),
       onReply: hasReply ? (message: MessageView) => latest.current.onReply?.(message) : undefined

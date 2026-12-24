@@ -70,6 +70,12 @@ const SendArgs = lazyZodSchema(() =>
     metadata: z.record(z.string(), z.unknown()).optional()
   })
 )
+const RetryArgs = lazyZodSchema(() =>
+  z.object({
+    clientId: ClientMessageIdSchema,
+    withoutBotIds: z.array(BotIdSchema).max(64).optional()
+  })
+)
 const ClientMessageArgs = lazyZodSchema(() => z.object({ clientId: ClientMessageIdSchema }))
 const EditMessageArgs = lazyZodSchema(() =>
   z.object({
@@ -214,9 +220,7 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
     return chat.groups.groupHistory(conversationId, { beforeSequence, limit })
   })
   ipc.handle(CHAT_IPC_CHANNELS.send, (_event, raw: unknown) => chat.send(SendArgs.parse(raw)))
-  ipc.handle(CHAT_IPC_CHANNELS.retry, (_event, raw: unknown) =>
-    chat.retry(ClientMessageArgs.parse(raw).clientId)
-  )
+  ipc.handle(CHAT_IPC_CHANNELS.retry, (_event, raw: unknown) => chat.retry(RetryArgs.parse(raw)))
   ipc.handle(CHAT_IPC_CHANNELS.discard, (_event, raw: unknown) =>
     chat.discard(ClientMessageArgs.parse(raw).clientId)
   )

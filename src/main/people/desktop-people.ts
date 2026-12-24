@@ -35,6 +35,7 @@ import {
   createDesktopSharedGroupBotRunner,
   type DesktopSharedGroupBotRunnerHandle
 } from '../bots/shared-groups/desktop-shared-group-bot-runner'
+import type { BotId } from '../../shared/conversations/chat-view'
 import { parseP2pEndpointId } from '../../shared/p2p/p2p-endpoint'
 import { chatStoreDatabasePath } from './chat/chat-store-ops'
 import { ChatStoreWorkerClient } from './chat/chat-store-worker-client'
@@ -68,12 +69,13 @@ export async function installDesktopPeople({
   let privateCopilot: GroupPrivateCopilotService | null = null
   let stopPeopleIpc: (() => void) | undefined
   const peopleClient = peopleSyncClient(mainSessionFetch)
+  const prepareBotHostRecovery = (ids: readonly BotId[]): (() => Promise<boolean>) | undefined =>
+    directory.prepareBotHostRecovery(ids, () =>
+      getDesktopOwnerCommandSigner().getOrCreateBotHostKeyId()
+    )
   const chatClient = chatSyncClient(mainSessionFetch, {
     getSignerDeviceId: () => chat?.agentRuns.currentDeviceId() ?? null,
-    prepareBotHostRecovery: (ids): (() => Promise<boolean>) | undefined =>
-      directory.prepareBotHostRecovery(ids, () =>
-        getDesktopOwnerCommandSigner().getOrCreateBotHostKeyId()
-      )
+    prepareBotHostRecovery
   })
   const { withAuth, withdraw } = desktopPeopleAuth(
     signIn,
@@ -258,6 +260,7 @@ export async function installDesktopPeople({
       chatClient,
       withAuth: scopePeopleAuth(withAuth, current),
       listBots,
+      renewBotHost: async (botId) => (await prepareBotHostRecovery([botId])?.()) ?? false,
       readSharedOwnerProfile: (owner, recipient) =>
         people.sharedProfileForContact(owner, recipient),
       resolveAccountName: (accountId) => {

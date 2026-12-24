@@ -3,7 +3,12 @@
 // rate-limit errors (`{ errorCode, message, retryAfterSeconds }`).
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import type { ChatError, MessageFailureReason } from './chat-view'
+import {
+  BotIdSchema,
+  type ChatError,
+  type MessageFailedBotView,
+  type MessageFailureReason
+} from './chat-view'
 import { discussionErrorCodeOf } from './discussion'
 
 const ChatDomainErrorWire = lazyZodSchema(() =>
@@ -15,11 +20,21 @@ const ChatDomainErrorWire = lazyZodSchema(() =>
       failure_code: z.string().nullish(),
       details: z
         .object({
-          bootstrap_required: z.boolean().optional()
+          bootstrap_required: z.boolean().optional(),
+          // Read one entry at a time, so a malformed one cannot hide the error code.
+          failed_bots: z.array(z.unknown()).optional().catch(undefined)
         })
         .passthrough()
         .optional()
     })
+  })
+)
+
+const FailedBotWire = lazyZodSchema(() =>
+  z.object({
+    bot_id: BotIdSchema,
+    bot_name: z.string().trim().min(1).nullish().catch(null),
+    reason: z.string()
   })
 )
 
@@ -37,17 +52,36 @@ export type ParsedChatServiceError = {
   bootstrapRequired: boolean
   retryAfterSeconds: number | null
   failureCode?: string
+  /** The mentioned bots a refused message failed on, in the order it mentions them. */
+  failedBots?: MessageFailedBotView[]
+}
+
+function parseFailedBots(entries: readonly unknown[] | undefined): MessageFailedBotView[] {
+  const byId = new Map<string, MessageFailedBotView>()
+  for (const entry of entries ?? []) {
+    const parsed = FailedBotWire.safeParse(entry)
+    if (parsed.success && !byId.has(parsed.data.bot_id)) {
+      byId.set(parsed.data.bot_id, {
+        botId: parsed.data.bot_id,
+        name: parsed.data.bot_name ?? null,
+        reason: FAILURE_REASONS.get(parsed.data.reason) ?? 'bot-unavailable'
+      })
+    }
+  }
+  return [...byId.values()]
 }
 
 export function parseChatServiceError(value: unknown): ParsedChatServiceError {
   const domain = ChatDomainErrorWire.safeParse(value)
   if (domain.success) {
+    const failedBots = parseFailedBots(domain.data.error.details?.failed_bots)
     return {
       code: domain.data.error.code,
       message: domain.data.error.message ?? null,
       bootstrapRequired: domain.data.error.details?.bootstrap_required === true,
       retryAfterSeconds: null,
-      ...(domain.data.error.failure_code ? { failureCode: domain.data.error.failure_code } : {})
+      ...(domain.data.error.failure_code ? { failureCode: domain.data.error.failure_code } : {}),
+      ...(failedBots.length > 0 ? { failedBots } : {})
     }
   }
   const middleware = ServiceMiddlewareErrorWire.safeParse(value)

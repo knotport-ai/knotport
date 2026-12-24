@@ -3,7 +3,11 @@ import { useMessageEdit } from './message-edit'
 import { messageSelectionFields } from '../forward-message/message-batch'
 import { memo } from 'react'
 import { cn } from '@/lib/class-names'
-import type { ClientMessageId, MessageView } from '../../../../shared/conversations/chat-view'
+import type {
+  ClientMessageId,
+  MessageView,
+  RetryUnsentMessage
+} from '../../../../shared/conversations/chat-view'
 import { ChatMessageDocuments } from '../conversations/files/ChatDocumentAttachments'
 import {
   extractMessageImageAttachments,
@@ -113,7 +117,7 @@ function ContactChatMessageRowView({
   onToggleSelect?: (messageId: string, shift?: boolean) => void
   onJumpToMessage?: (messageId: string) => void
   onOpenDiscussionThread?: (threadId: string) => void
-  onRetry: (clientId: ClientMessageId) => void
+  onRetry: RetryUnsentMessage
   onEdit?: (message: MessageView) => void
   onDiscard: (clientId: ClientMessageId) => void
   onReply?: (message: MessageView) => void

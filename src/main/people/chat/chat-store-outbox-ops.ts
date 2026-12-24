@@ -8,10 +8,12 @@ import {
   type BotId,
   type ClientMessageId,
   type ConversationId,
+  type MessageFailedBotView,
   type MessageFailureReason,
   type MessageMentionView,
   type MessageView
 } from '../../../shared/conversations/chat-view'
+import { messageWithoutBots } from '../../../shared/conversations/message-without-bots'
 import type { MessageSnapshot } from '../../../shared/conversations/chat-wire'
 import type SyncDatabase from '../../sqlite/sync-database'
 import {
@@ -63,7 +65,7 @@ export function enqueueOutboxMessageInDb(
   const outbound = resolveOutboundReferencesInDb(db, args.conversationId, args.metadata ?? {})
   db.prepare(
     `INSERT INTO message (${MESSAGE_COLUMNS})
-     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, 0, NULL, NULL, ?)`
+     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, 0, NULL, NULL, ?, NULL)`
   ).run(
     args.conversationId,
     args.clientId,
@@ -140,17 +142,17 @@ export function markOutboxTerminalFailedInDb(
   db: SyncDatabase,
   accountId: AccountId,
   clientId: ClientMessageId,
-  reason: MessageFailureReason
+  reason: MessageFailureReason,
+  failedBots: readonly MessageFailedBotView[] = []
 ): MessageView | null {
   const msg = getStoredMessageInDb(db, clientId)
   if (!msg || msg.serverSeq !== null) {
     return null
   }
   db.prepare('DELETE FROM outbox WHERE client_id = ?').run(clientId)
-  db.prepare(`UPDATE message SET state = 'failed', failure_reason = ? WHERE client_id = ?`).run(
-    reason,
-    clientId
-  )
+  db.prepare(
+    `UPDATE message SET state = 'failed', failure_reason = ?, failed_bots_json = ? WHERE client_id = ?`
+  ).run(reason, failedBots.length > 0 ? JSON.stringify(failedBots) : null, clientId)
   const conv = getStoredConversationInDb(db, msg.convId)
   const updated = getStoredMessageInDb(db, clientId)
   return conv && updated ? projectMessageView(updated, conv, accountId) : null
@@ -159,15 +161,23 @@ export function markOutboxTerminalFailedInDb(
 export function retryFailedMessageInDb(
   db: SyncDatabase,
   accountId: AccountId,
-  clientId: ClientMessageId
+  clientId: ClientMessageId,
+  withoutBotIds: readonly BotId[] = []
 ): MessageView | null {
   const msg = getStoredMessageInDb(db, clientId)
   if (!msg || msg.serverSeq !== null) {
     return null
   }
-  db.prepare(`UPDATE message SET state = 'queued', failure_reason = NULL WHERE client_id = ?`).run(
-    clientId
-  )
+  // The server never stored a refused message, so its ID may carry the shorter one.
+  const next = withoutBotIds.length > 0 ? messageWithoutBots(msg, withoutBotIds) : msg
+  if (!next) {
+    return null
+  }
+  db.prepare(
+    `UPDATE message SET state = 'queued', failure_reason = NULL, failed_bots_json = NULL,
+       body = ?, mentions_json = ?, metadata_json = ?
+     WHERE client_id = ?`
+  ).run(next.body, JSON.stringify(next.mentions), JSON.stringify(next.metadata), clientId)
   db.prepare(
     `INSERT INTO outbox (client_id, conv_id, local_order, attempts, next_at, last_error)
      VALUES (?, ?, ?, 0, 0, NULL)

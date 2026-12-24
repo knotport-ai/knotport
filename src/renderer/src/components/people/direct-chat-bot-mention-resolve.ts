@@ -58,6 +58,8 @@ export type DirectMentionCandidate = {
   inChat: boolean
   ownerName: string | null
   accountHosted?: boolean
+  /** Its computer was last seen offline. It can still be mentioned. */
+  offline?: boolean
   localBot?: Bot
   remoteBot?: GroupBotMemberView
 }
@@ -74,6 +76,7 @@ export function buildDirectMentionCandidates(args: {
   const q = args.query.trim().toLowerCase()
   const list: DirectMentionCandidate[] = []
   const seen = new Set<string>()
+  const members = mentionableDirectBotMembers(args.conversation, args.accountId)
   for (const bot of args.ownBots) {
     if (q !== '' && !bot.name.toLowerCase().includes(q)) {
       continue
@@ -86,10 +89,11 @@ export function buildDirectMentionCandidates(args: {
       inChat: args.invitedBotIds.has(bot.id),
       ownerName: null,
       accountHosted: args.accountHostedBots?.some((entry) => entry.botId === bot.id),
+      offline: members.some((member) => member.botId === bot.id && !member.hostOnline),
       localBot: bot
     })
   }
-  for (const bm of mentionableDirectBotMembers(args.conversation, args.accountId)) {
+  for (const bm of members) {
     const isOwn = bm.ownerAccountId === args.accountId
     if (seen.has(bm.botId) || (q !== '' && !bm.displayName.toLowerCase().includes(q))) {
       continue
@@ -101,6 +105,7 @@ export function buildDirectMentionCandidates(args: {
       isOwn,
       inChat: true,
       ownerName: isOwn ? null : args.personName,
+      offline: !bm.hostOnline,
       remoteBot: bm
     })
   }

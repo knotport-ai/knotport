@@ -69,9 +69,10 @@ export function wrapChatStoreAsSession(store: ChatStore): ChatStoreSession {
     acknowledgeSentMessage: (snapshot) => mutate(() => store.acknowledgeSentMessage(snapshot)),
     recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
       mutate(() => store.recordOutboxRetry(clientId, attempts, nextAt, lastError)),
-    markOutboxTerminalFailed: (clientId, reason) =>
-      mutate(() => store.markOutboxTerminalFailed(clientId, reason)),
-    retryFailedMessage: (clientId) => mutate(() => store.retryFailedMessage(clientId)),
+    markOutboxTerminalFailed: (clientId, reason, failedBots) =>
+      mutate(() => store.markOutboxTerminalFailed(clientId, reason, failedBots)),
+    retryFailedMessage: (clientId, withoutBotIds) =>
+      mutate(() => store.retryFailedMessage(clientId, withoutBotIds)),
     discardUnsentMessage: (clientId) => mutate(() => store.discardUnsentMessage(clientId)),
     listOutboxHeads: async () => store.listOutboxHeads(),
     listGroupCreateOutbox: async () => store.listGroupCreateOutbox(),

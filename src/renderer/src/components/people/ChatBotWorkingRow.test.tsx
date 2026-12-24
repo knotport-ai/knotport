@@ -200,7 +200,7 @@ describe('1:1 DM Bot offline anchoring and grammar', () => {
     )
     expect(anchored).not.toBeNull()
     expect(anchored?.textContent).toContain(
-      'Remember anything is offline — it will answer when your Knotport is back.'
+      'Remember anything is offline. Open Knotport on the computer that hosts it.'
     )
     expect(anchored?.textContent).not.toContain('You’s')
 
@@ -221,7 +221,7 @@ describe('1:1 DM Bot offline anchoring and grammar', () => {
     // Out-of-window trigger falls back to bottom container with peer's possessive name.
     const bottom = container.querySelector<HTMLElement>('[data-contact-chat-active-runs]')
     expect(bottom?.textContent).toContain(
-      'kordi is offline — it will answer when Sam York’s Knotport is back.'
+      'kordi is offline. Ask Sam York to open Knotport on the computer that hosts it.'
     )
   })
 })

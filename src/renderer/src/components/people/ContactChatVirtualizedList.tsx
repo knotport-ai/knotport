@@ -8,7 +8,8 @@ import type {
   ActiveAgentRunView,
   ClientMessageId,
   DirectConversationView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { AnchoredDiscussionInfo } from '../conversations/message-actions/MessageDiscussionLink'
@@ -87,7 +88,7 @@ export const ContactChatVirtualizedList = memo(function ContactChatVirtualizedLi
     onToggleSelect?: (messageId: string, shift?: boolean) => void
     onJumpToMessage?: (messageId: string) => void
     onOpenDiscussionThread?: (threadId: string) => void
-    onRetry: (clientId: ClientMessageId) => void
+    onRetry: RetryUnsentMessage
     onEdit?: (message: MessageView) => void
     onDiscard: (clientId: ClientMessageId) => void
     onReply?: (message: MessageView) => void

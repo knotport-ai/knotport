@@ -239,7 +239,7 @@ it.each(['direct', 'group'] as const)(
     expect(ava.runTurn).not.toHaveBeenCalled()
     expect(await ben.storedMessages()).toEqual([])
     cloud.refuseMention = false
-    await ava.chat.retry(clientId)
+    await ava.chat.retry({ clientId })
     await vi.waitFor(async () =>
       expect(await ben.storedMessages()).toContainEqual(
         expect.objectContaining({

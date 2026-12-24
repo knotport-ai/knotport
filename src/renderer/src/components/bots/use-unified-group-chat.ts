@@ -11,7 +11,8 @@ import type {
   ConversationId,
   GroupConversationView,
   MessageMentionView,
-  MessageView
+  MessageView,
+  RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import {
@@ -35,7 +36,7 @@ export type UnifiedGroupChatState = {
   hasMore: boolean
   error: string | null
   send: ConversationSend
-  retry: (clientId: ClientMessageId) => void
+  retry: RetryUnsentMessage
   discard: (clientId: ClientMessageId) => void
   loadEarlier: () => void
   hasOlderLoaded?: boolean
@@ -250,10 +251,10 @@ export function useUnifiedGroupChat(
     [conversationId, store]
   )
 
-  const retry = useCallback(
-    (clientId: ClientMessageId) => {
+  const retry = useCallback<RetryUnsentMessage>(
+    (clientId, withoutBotIds) => {
       if (store.api) {
-        void store.api.retry({ clientId })
+        void store.api.retry({ clientId, withoutBotIds })
       }
     },
     [store.api]

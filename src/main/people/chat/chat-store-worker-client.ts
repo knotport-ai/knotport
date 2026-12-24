@@ -161,9 +161,10 @@ export class ChatStoreWorkerClient {
       acknowledgeSentMessage: (snapshot) => call('acknowledgeSentMessage', snapshot),
       recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
         call('recordOutboxRetry', clientId, attempts, nextAt, lastError),
-      markOutboxTerminalFailed: (clientId, reason) =>
-        call('markOutboxTerminalFailed', clientId, reason),
-      retryFailedMessage: (clientId) => call('retryFailedMessage', clientId),
+      markOutboxTerminalFailed: (clientId, reason, failedBots) =>
+        call('markOutboxTerminalFailed', clientId, reason, failedBots),
+      retryFailedMessage: (clientId, withoutBotIds) =>
+        call('retryFailedMessage', clientId, withoutBotIds),
       discardUnsentMessage: (clientId) => call('discardUnsentMessage', clientId),
       listOutboxHeads: () => call('listOutboxHeads'),
       listGroupCreateOutbox: () => call('listGroupCreateOutbox'),
