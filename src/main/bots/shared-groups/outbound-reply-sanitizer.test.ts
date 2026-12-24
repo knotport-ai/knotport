@@ -1,6 +1,12 @@
 import { homedir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { findSensitiveText, sanitizeExternalBotReply } from './outbound-reply-sanitizer'
+
+// CI runs in a home folder that is itself one of the generic names.
+vi.mock(import('node:os'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  homedir: () => '/Users/ann'
+}))
 
 describe('sanitizeExternalBotReply', () => {
   it.each([

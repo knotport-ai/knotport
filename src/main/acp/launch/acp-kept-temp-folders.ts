@@ -116,7 +116,8 @@ export async function allocateAcpKeptTempFolder(input: {
 }) {
   const root = await acpKeptTempRoot(input.dataDirectory, input.agent, input.poolKey)
   // Closing the last old relay can remove the empty pool directory between these two
-  // operations. Retry only the reservation, before a new launch or owner write can occur.
+  // operations, or during the first, which Bun then reports as EEXIST. Retry only the reservation,
+  // before a new launch or owner write can occur.
   const reserve = async () => {
     await mkdir(root, { recursive: true, mode: 0o700 })
     return mkdtemp(join(root, 'run-'))
@@ -124,7 +125,8 @@ export async function allocateAcpKeptTempFolder(input: {
   let path: string
   try {
     path = await reserve().catch((error: unknown) => {
-      if (errnoCodeOrUnknown(error) !== 'ENOENT') {
+      const code = errnoCodeOrUnknown(error)
+      if (code !== 'ENOENT' && code !== 'EEXIST') {
         throw error
       }
       return reserve()
