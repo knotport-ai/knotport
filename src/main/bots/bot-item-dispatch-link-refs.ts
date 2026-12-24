@@ -47,6 +47,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   discussionLedger: 'neutral',
   // Writes that never insert rows into item_links
   set: 'write',
+  adoptLineage: 'neutral',
   deliverQuietly: 'write',
   // At a cap it moves the watch's item to Needs you.
   prWatchUpdate: 'write',

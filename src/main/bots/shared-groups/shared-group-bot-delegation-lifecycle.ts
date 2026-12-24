@@ -8,6 +8,7 @@ import {
   PRE_EXEC_POLITE_DECLINE_REPLY,
   PRE_EXEC_TIMED_OUT_REASON
 } from './non-owner-pre-execution-gate'
+import { REQUEST_NO_LONGER_ALLOWED, type SharedTurnAuthority } from './shared-turn-authority'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
 import type { ActiveClaimedRunHandle } from './shared-group-bot-claimed-run'
 import type { SharedGroupBotItemProjector } from './shared-group-bot-item-projector'
@@ -214,16 +215,21 @@ export async function settleQuietClaimedRun(args: {
   claimed: ClaimedAgentRunSnapshot
   sessionId: string
   policy: ResolvedTurnToolPolicy
+  /** Says why nothing is said, when the bot itself did not choose so. */
+  authority: Pick<SharedTurnAuthority, 'isAllowed'>
 }): Promise<void> {
   const { deps, projector, active, claimed, sessionId, policy } = args
+  const refused = args.authority.isAllowed() ? undefined : REQUEST_NO_LONGER_ALLOWED
   if (projector && active.itemUid) {
     await projector.cancelItem({
       itemUid: active.itemUid,
       botId: claimed.bot_id,
       sessionId,
-      reason: claimed.frozen_identity.joined_in
-        ? 'Quiet join-in (no reply needed)'
-        : 'Quiet turn (no reply needed)',
+      reason:
+        refused ??
+        (claimed.frozen_identity.joined_in
+          ? 'Quiet join-in (no reply needed)'
+          : 'Quiet turn (no reply needed)'),
       policy
     })
   }
@@ -236,6 +242,6 @@ export async function settleQuietClaimedRun(args: {
   )
   if (claimed.delegation_id && !active.delegationSettled) {
     active.delegationSettled = true
-    await declineRunDelegation(deps, claimed.delegation_id, 'No reply needed')
+    await declineRunDelegation(deps, claimed.delegation_id, refused ?? 'No reply needed')
   }
 }

@@ -1,20 +1,27 @@
-import { BOT_REPLY_PUBLISH_FAILED } from '../../../shared/conversations/agent-run-wire'
 // Wires `SharedGroupBotRunner` into desktop `ChatService` and `KnotportRuntimeService`
 // so local Bots claim and reply to `@Bot` mentions in 1:1 DMs and unified groups using
 // the real Knotport Bot structured session runtime with live step streaming and Bot Items.
 import type { Bot } from '../../../shared/bot-types'
 import { botEditsWithoutAsking, botRunsCommandsWithoutAsking } from '../bot-session-permission-mode'
+import { ConversationIdSchema } from '../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../shared/conversations/people'
 import type { ChatService } from '../../people/chat/chat-service'
 import type { ChatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
+import type { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import {
   createKnotportRuntimeBotAdapter,
   createRuntimeBotItemsPort,
   type DesktopBotRuntimeAdapter
 } from './desktop-bot-runtime-adapter'
 import { readConversationModelPolicy } from './conversation-model-policy'
+import { readDesktopSharedChatMemory } from './desktop-shared-chat-memory'
+import { createRecordedRunApi } from './desktop-shared-run-api'
+import { DesktopSharedRunRecord } from './desktop-shared-run-record'
+import { leftRunOf, settleLeftSharedRuns } from './left-shared-runs'
+import { mayStillAskBot } from './shared-turn-authority'
+import { sentDelegationLineage } from './shared-run-lineage'
 import { followSentDelegationRun } from './sent-delegation-run'
 import { resolveDesktopBotConversationScope } from './desktop-bot-conversation-scope'
 import {
@@ -106,74 +113,37 @@ export function createDesktopSharedGroupBotRunner(deps: {
   const { getSessionBinding, setSessionBinding, ensureMemberSessionId } =
     createDesktopBotSessionBindings(deps.chat, isCurrent)
 
+  const readLedger = (): OrchestrationDb | null =>
+    deps.getRuntime?.()?.getOrchestrationDb?.() ?? null
+  const record = new DesktopSharedRunRecord({
+    chat: deps.chat,
+    ledger: readLedger,
+    isCurrent,
+    onError: logError
+  })
+
   const delegations = createDesktopDelegationsPort(deps.chat.delegations)
   const runner = new SharedGroupBotRunner({
     listBots: deps.listBots,
     getDeviceId: deps.getDeviceId ?? (() => deps.chat.agentRuns.currentDeviceId()?.trim() || null),
     withAuth: deps.withAuth,
     renewBotHost: deps.renewBotHost,
-    api: {
-      listPendingAgentRuns: (auth, args) => deps.chatClient.listPendingAgentRuns(auth, args),
-      claimAgentRun: async (auth, args) => {
-        const claimed = await deps.chatClient.claimAgentRun(auth, args)
-        if (isCurrent()) {
-          deps.chat.agentRuns.upsertLocalActiveRun?.(claimed)
-        }
-        return claimed
-      },
-      heartbeatAgentRun: async (auth, args) => {
-        const updated = await deps.chatClient.heartbeatAgentRun(auth, args)
-        if (!isCurrent()) {
-          return updated
-        }
-        if (updated?.conversation_id && updated.run_id && updated.bot_id) {
-          deps.chat.agentRuns.upsertLocalActiveRun?.(updated)
-        } else {
-          deps.chat.agentRuns.updateLocalActiveRun?.(args.runId, {
-            state: args.state ?? 'working',
-            ...(args.stepLabel !== undefined ? { stepLabel: args.stepLabel } : {})
+    api: createRecordedRunApi({ chat: deps.chat, chatClient: deps.chatClient, record, isCurrent }),
+    onReplyPublishFailed: (claimed) => record.replyPublishFailed(claimed),
+    onRunEndedElsewhere: (runId, end) => record.endedElsewhere(runId, end),
+    mayStillAsk: (run) => !isCurrent() || mayStillAskBot(deps.chat.snapshot(), run),
+    readChatMemory: async ({ claimed, context, beforeSequence }) => {
+      const db = readLedger()
+      return db && isCurrent()
+        ? readDesktopSharedChatMemory({
+            chat: deps.chat,
+            db,
+            claimed,
+            context,
+            beforeSequence,
+            resolveAccountName: deps.resolveAccountName
           })
-        }
-        return updated
-      },
-      completeAgentRun: async (auth, args) => {
-        const ended = await deps.chatClient.completeAgentRun(auth, args)
-        if (isCurrent()) {
-          deps.chat.agentRuns.recordLocalRunEnded?.(ended)
-        }
-        return ended
-      },
-      sendBotReply: async (auth, args) => {
-        const snapshot = await deps.chatClient.sendMessage(auth, {
-          conversationId: args.conversationId,
-          clientMessageId: args.clientMessageId,
-          body: args.body,
-          kind: 'bot_reply',
-          senderBotId: args.senderBotId,
-          ...(args.runId ? { runId: args.runId, leaseToken: args.leaseToken } : {}),
-          metadata: args.metadata
-        })
-        if (isCurrent() && typeof deps.chat.agentRuns.recordBotReplyMessage === 'function') {
-          const mirroredSnapshot =
-            snapshot && typeof snapshot === 'object' && 'conversation_id' in snapshot
-              ? { ...snapshot, metadata: { ...args.metadata, ...snapshot.metadata } }
-              : snapshot
-          await deps.chat.agentRuns.recordBotReplyMessage(mirroredSnapshot).catch(() => undefined)
-        }
-        return snapshot
-      }
-    },
-    onReplyPublishFailed: (claimed) => {
-      if (isCurrent()) {
-        deps.chat.agentRuns.recordLocalRunEnded?.({
-          ...claimed,
-          state: 'failed',
-          reply_message_id: null,
-          failure_code: BOT_REPLY_PUBLISH_FAILED,
-          completed_at: new Date().toISOString(),
-          offline_notified_at: null
-        })
-      }
+        : []
     },
     getSessionBinding,
     setSessionBinding,
@@ -278,11 +248,15 @@ export function createDesktopSharedGroupBotRunner(deps: {
         botItems,
         listBots: deps.listBots,
         ensureMemberSessionId,
-        resolveAccountName: deps.resolveAccountName
+        resolveAccountName: deps.resolveAccountName,
+        lineageOf: (delegation) => sentDelegationLineage(readLedger(), delegation)
       })
     : null
 
   const unsubscribeAgentRuns = deps.chat.agentRuns.onAgentRunEvent((event) => {
+    if (isCurrent()) {
+      record.heard(event)
+    }
     void runner.handleSyncEvent(event).catch(logError)
     if (delegationBridge) {
       void followSentDelegationRun({ event, chat: deps.chat, bridge: delegationBridge }).catch(
@@ -296,14 +270,38 @@ export function createDesktopSharedGroupBotRunner(deps: {
           void delegationBridge.syncDelegation(event.delegation).catch(logError)
         })
       : () => {}
+  // What waits for this computer is claimed first, so that only runs nobody works on count as left.
+  const catchUp = async (): Promise<void> => {
+    await runner.catchUpPendingRuns()
+    const ledger = readLedger()
+    const snapshot = deps.chat.snapshot()
+    if (!ledger || snapshot.status !== 'ready' || !isCurrent()) {
+      return
+    }
+    await settleLeftSharedRuns({
+      ledger,
+      ownerAccountId: snapshot.accountId,
+      isInHand: (runId) => runner.isInHand(runId),
+      listOpenRunIds: async (conversationId) => {
+        const listed = await deps.withAuth((auth) =>
+          deps.chatClient.listActiveAgentRuns(auth, {
+            conversationId: ConversationIdSchema.parse(conversationId)
+          })
+        )
+        return listed.status === 'off' || !isCurrent()
+          ? null
+          : listed.value.map((run) => run.run_id)
+      },
+      end: (run) => runner.endLeftRun(leftRunOf(run, snapshot.accountId)),
+      onError: logError
+    })
+  }
   const unsubscribeRealtime = deps.chat.agentRuns.onRealtimeConnected(() => {
-    void runner.catchUpPendingRuns().catch(logError)
+    void catchUp().catch(logError)
   })
 
   return {
-    onSignedIn: async () => {
-      await runner.catchUpPendingRuns().catch(logError)
-    },
+    onSignedIn: () => catchUp().catch(logError),
     dispose: () => {
       unsubscribeAgentRuns()
       unsubscribeDelegations()

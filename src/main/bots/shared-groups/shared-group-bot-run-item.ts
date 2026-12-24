@@ -1,4 +1,5 @@
 // The one Bot Item a claimed run writes to, made at most once and only when the run needs it.
+import { botItemUidOfRef } from '../../../shared/conversations/origin-chain-wire'
 import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import { isDiscussionRun } from '../discussions/discussion-claimed-run'
 import type { ResolvedTurnToolPolicy } from './non-owner-tool-policy'
@@ -70,6 +71,9 @@ export function createRunItemState(args: {
           policy,
           // A discussion's reports and turns about one message share a run id, not an Item.
           runId: isDiscussionRun(claimed) ? null : claimed.run_id,
+          parentRunId: claimed.origin_chain?.parent_run_id,
+          parentItemId: botItemUidOfRef(claimed.origin_chain?.parent_item_ref),
+          originMessageId: claimed.trigger_message_id,
           delegationId: claimed.delegation_id,
           ucpNegotiationId: claimed.negotiation_id ?? claimed.frozen_identity.ucp_negotiation_id,
           ucpOrderId: claimed.checkout_id ?? claimed.frozen_identity.ucp_checkout_id

@@ -124,14 +124,17 @@ const PEOPLE_LINK = /^knotport:\/\/people\/(?:dm|direct|group)\/([^/?#]+)(?:\/me
 
 /**
  * Whether an item kept in its owner's Home links back to this conversation. A Home item can't record
- * where it started, so it carries the conversation as a link instead. Such an item is the owner's
+ * where it started, so it carries the conversation as its origin, or as a link in older items. Such an item is the owner's
  * alone: it belongs in what only they see, never in the conversation's own (shared) items.
  */
 export function botItemLinksToConversation(
-  item: Pick<BotItem, 'links'>,
+  item: Pick<BotItem, 'links' | 'origin'>,
   conversationId: string
 ): boolean {
-  return item.links.some(
-    (link) => link.kind === 'url' && PEOPLE_LINK.exec(link.ref)?.[1] === conversationId
+  return (
+    item.origin?.conversationId === conversationId ||
+    item.links.some(
+      (link) => link.kind === 'url' && PEOPLE_LINK.exec(link.ref)?.[1] === conversationId
+    )
   )
 }

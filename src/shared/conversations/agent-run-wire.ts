@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { DiscussionReportIdentityWire, DiscussionRunIdentityWire } from './discussion'
+import { OriginChainWire, RunVersionWire } from './origin-chain-wire'
 import { AccountIdSchema } from './people'
 import {
   BotIdSchema,
@@ -113,6 +114,8 @@ export type OwnerCommandSignatureSnapshot = z.infer<typeof OwnerCommandSignature
 export const AgentRunSnapshotWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
+    origin_chain: OriginChainWire,
     conversation_id: ConversationIdSchema,
     trigger_message_id: ServerMessageIdSchema,
     delegation_id: UuidStringSchema.nullable().optional().default(null),
@@ -132,6 +135,7 @@ export const AgentRunSnapshotWire = lazyZodSchema(() =>
     current_step_label: z.string().nullable().optional().default(null),
     reply_message_id: ServerMessageIdSchema.nullable().optional().default(null),
     failure_code: z.string().nullable().optional().default(null),
+    cancel_code: z.string().nullish(),
     offline_notified_at: z.string().nullable().optional().default(null),
     started_at: z.string().nullable().optional().default(null),
     completed_at: z.string().nullable().optional().default(null),
@@ -143,6 +147,8 @@ export type AgentRunSnapshot = z.infer<typeof AgentRunSnapshotWire>
 export const ClaimedAgentRunSnapshotWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
+    origin_chain: OriginChainWire,
     conversation_id: ConversationIdSchema,
     trigger_message_id: ServerMessageIdSchema,
     delegation_id: UuidStringSchema.nullable().optional().default(null),
@@ -160,6 +166,8 @@ export const ClaimedAgentRunSnapshotWire = lazyZodSchema(() =>
     lease_token: UuidStringSchema,
     lease_expires_at: z.string(),
     lease_attempts: z.number().int().min(1),
+    /** Read by `readSharedChatTurnContext`, which knows its versions. */
+    context_contract: z.unknown().optional(),
     current_step_label: z.string().nullable().optional().default(null),
     started_at: z.string().nullable().optional().default(null),
     created_at: z.string()
@@ -170,6 +178,7 @@ export type ClaimedAgentRunSnapshot = z.infer<typeof ClaimedAgentRunSnapshotWire
 export const AgentRunQueuedPayloadWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
     conversation_id: ConversationIdSchema,
     trigger_message_id: ServerMessageIdSchema,
     delegation_id: UuidStringSchema.nullable().optional().default(null),
@@ -189,6 +198,7 @@ export type AgentRunQueuedPayload = z.infer<typeof AgentRunQueuedPayloadWire>
 export const AgentRunProgressPayloadWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
     conversation_id: ConversationIdSchema,
     bot_id: BotIdSchema,
     owner_account_id: AccountIdSchema,
@@ -210,6 +220,7 @@ export const BOT_REPLY_PUBLISH_FAILED = 'BOT_REPLY_PUBLISH_FAILED'
 export const AgentRunCompletedPayloadWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
     conversation_id: ConversationIdSchema,
     bot_id: BotIdSchema,
     owner_account_id: AccountIdSchema,
@@ -226,6 +237,7 @@ export type AgentRunCompletedPayload = z.infer<typeof AgentRunCompletedPayloadWi
 export const AgentRunOfflinePayloadWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
     conversation_id: ConversationIdSchema,
     bot_id: BotIdSchema,
     owner_account_id: AccountIdSchema,
@@ -238,12 +250,15 @@ export type AgentRunOfflinePayload = z.infer<typeof AgentRunOfflinePayloadWire>
 export const AgentRunCanceledPayloadWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
     conversation_id: ConversationIdSchema,
     bot_id: BotIdSchema,
     owner_account_id: AccountIdSchema,
     trigger_message_id: ServerMessageIdSchema.nullable().optional().default(null),
     delegation_id: UuidStringSchema.nullable().optional().default(null),
     canceled_by_account_id: AccountIdSchema.nullable().optional().default(null),
+    /** Why it was canceled. Older servers send none, and newer ones may send codes not known here. */
+    cancel_code: z.string().nullish(),
     canceled_at: z.string().nullable().optional().default(null)
   })
 )
@@ -253,6 +268,7 @@ export type AgentRunCanceledPayload = z.infer<typeof AgentRunCanceledPayloadWire
 export const ActiveAgentRunListEntryWire = lazyZodSchema(() =>
   z.object({
     run_id: UuidStringSchema,
+    version: RunVersionWire,
     conversation_id: ConversationIdSchema,
     trigger_message_id: ServerMessageIdSchema,
     delegation_id: UuidStringSchema.nullable().optional().default(null),

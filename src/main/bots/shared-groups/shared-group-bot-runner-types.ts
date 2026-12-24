@@ -30,6 +30,8 @@ import type {
   SharedConversationHistoryEntry,
   CoMentionedBot
 } from './shared-group-bot-turn-prompt'
+import type { SharedChatTurnContext } from '../../../shared/conversations/shared-chat-context-contract'
+import type { SharedChatMemoryTurn } from './shared-chat-memory'
 import type { ConversationParticipant } from './conversation-participants'
 import type { DelegatedRequest } from './delegated-request'
 import type { StepEventInput } from './step-label-sanitizer'
@@ -175,6 +177,19 @@ export type SharedGroupBotRunnerDeps = {
     /** The last message of the same request, when it went on after the trigger. */
     throughSequence?: number
   ) => Promise<SharedConversationContextSnapshot>
+  /** What this chat already asked the bot, from before the messages the turn quotes. */
+  readChatMemory?: (args: {
+    claimed: ClaimedAgentRunSnapshot
+    context: SharedChatTurnContext
+    beforeSequence: number
+  }) => Promise<readonly SharedChatMemoryTurn[]>
+  /** False once this computer knows the requester may no longer ask the bot in that chat. */
+  mayStillAsk?: (
+    run: Pick<
+      ClaimedAgentRunSnapshot,
+      'conversation_id' | 'bot_id' | 'requester_account_id' | 'trigger_kind'
+    >
+  ) => boolean
   /** Waits for the rest of a request sent as several short messages; absent, every run starts at once. */
   triggerBursts?: TriggerBurstPorts
   resolveDirectOwnerIntroduction?: (
@@ -202,6 +217,8 @@ export type SharedGroupBotRunnerDeps = {
   onTurnFailed?: (info: BotTurnFailureNotice) => Promise<boolean> | void
   onReplyPublishFailed?: (run: ClaimedAgentRunSnapshot) => void
   stopSession?: (sessionId: string) => Promise<void>
+  /** A run this computer worked on ended, or was given away, elsewhere. */
+  onRunEndedElsewhere?: (runId: string, end: RunEndedElsewhere) => void
   botItems?: SharedGroupBotItemsPort
   /** Optional server delegation lifecycle port so claimed delegation runs settle cleanly. */
   delegations?: SharedGroupBotDelegationsPort
@@ -255,6 +272,8 @@ export type ActiveClaimedRunHandle = {
 export type RunEndedElsewhere = {
   /** Set when the server ended it; its delegation has failed there already. */
   failureCode?: string
+  /** Set when it was canceled and the server says why. */
+  cancelCode?: string | null
   /** Set when the lease alone was lost: the run may go on, here or on another computer. */
   leaseLost?: boolean
 }

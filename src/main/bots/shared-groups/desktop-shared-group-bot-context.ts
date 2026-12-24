@@ -17,6 +17,7 @@ import { buildConversationHistoryEntries } from './conversation-history-entries'
 import { readConversationParticipants } from './conversation-participants'
 import { readDelegatedRequest } from './delegated-request'
 import { DelegationItemBridge } from './delegation-item-bridge'
+import type { DelegationItemBridgePorts } from './delegation-items'
 import { desktopHistoryReader } from './desktop-trigger-bursts'
 import type {
   SharedGroupBotItemsPort,
@@ -95,6 +96,7 @@ export function createDesktopDelegationItemBridge(args: {
   listBots: () => readonly Bot[]
   ensureMemberSessionId: (conversationId: ConversationId, botId: BotId) => Promise<string>
   resolveAccountName?: (accountId: AccountId) => string | null
+  lineageOf?: DelegationItemBridgePorts['lineageOf']
 }): DelegationItemBridge {
   return new DelegationItemBridge({
     items: args.botItems,
@@ -109,6 +111,7 @@ export function createDesktopDelegationItemBridge(args: {
     resolveConversationInfo: (conversationId) =>
       resolveDesktopConversationInfo(args.chat, conversationId, args.resolveAccountName),
     resolveMemberSessionId: args.ensureMemberSessionId,
+    lineageOf: args.lineageOf,
     resolveAccountName: args.resolveAccountName,
     resolveBotName: (conversationId, botId) =>
       resolveDesktopBotDisplayName(args.chat, conversationId, botId) ??

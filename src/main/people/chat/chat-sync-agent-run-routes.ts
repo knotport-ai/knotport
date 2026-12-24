@@ -149,9 +149,19 @@ export function chatSyncAgentRunRoutes(call: HttpCall) {
         })
       ),
 
-    cancelAgentRun: async (auth: SyncAuth, args: { runId: string }): Promise<AgentRunSnapshot> =>
+    /** With `includeChildren`, also stops the open runs that follow from this one, at any depth and as
+     *  far as the caller may; a server older than the option stops this run alone. */
+    cancelAgentRun: async (
+      auth: SyncAuth,
+      args: { runId: string; includeChildren?: boolean }
+    ): Promise<AgentRunSnapshot> =>
       parseAgentRunResponse(
-        await call(auth, 'POST', `/v1/cloud/agent-runs/${enc(args.runId)}/cancel`, {})
+        await call(
+          auth,
+          'POST',
+          `/v1/cloud/agent-runs/${enc(args.runId)}/cancel`,
+          args.includeChildren ? { include_children: true } : {}
+        )
       )
   }
 }

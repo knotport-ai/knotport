@@ -7,10 +7,7 @@ import { getActivePeopleOwnerTurn } from './people-owner-turn-context'
 // and handles cancellation.
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../shared/bot-types'
-import type {
-  AgentRunCanceledPayload,
-  ClaimedAgentRunSnapshot
-} from '../../../shared/conversations/agent-run-wire'
+import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
 import type { ParsedChatSyncEvent } from '../../../shared/conversations/chat-sync-event-wire'
 import { ChatRequestError } from '../../people/chat/chat-sync-client'
@@ -21,13 +18,17 @@ import { createSharedBotTurnCallbacks } from './shared-group-bot-turn-callbacks'
 import { TriggerBurstHolds } from './trigger-burst-hold'
 import { settleCoveredClaimedRun } from './trigger-burst-run'
 import type { RunEndedElsewhere, SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
+import type { LeftRun } from './left-shared-runs'
 import { isDiscussionRun } from '../discussions/discussion-claimed-run'
 import { settleFailedDiscussionRun } from '../discussions/discussion-settlement'
 import { formatSanitizedBotFailureReply } from './non-owner-confinement-enforcement'
 import { declineRunDelegation } from './shared-group-bot-delegation-lifecycle'
 import { settleClaimedRunFailure } from './shared-group-bot-run-failure'
 import { SharedTurnFailureError } from './shared-turn-failure'
-import { agentRunFailureReason } from '../../../shared/conversations/agent-run-failure-reason'
+import {
+  agentRunCancelReason,
+  agentRunFailureReason
+} from '../../../shared/conversations/agent-run-failure-reason'
 export { formatSanitizedBotFailureReply }
 export { LEASE_HEARTBEAT_MS, STEP_HEARTBEAT_MIN_INTERVAL_MS }
 export type * from './shared-group-bot-runner-types'
@@ -81,7 +82,7 @@ export class SharedGroupBotRunner {
     }
     if (event.kind === 'agent_run.canceled') {
       return this.activeRuns.has(event.canceled.run_id)
-        ? this.cancelActiveRun(event.canceled.run_id)
+        ? this.cancelActiveRun(event.canceled.run_id, { cancelCode: event.canceled.cancel_code })
         : this.cancelLeftRunItem(event.canceled)
     }
     return Promise.resolve()
@@ -116,6 +117,7 @@ export class SharedGroupBotRunner {
     }
     active.canceled = true
     active.leaseLost = end.leaseLost
+    this.deps.onRunEndedElsewhere?.(runId, end)
     active.heartbeat?.stop()
     const lead = getActivePeopleOwnerTurn(active.sessionId)
     active.controller.abort()
@@ -137,7 +139,7 @@ export class SharedGroupBotRunner {
             ? 'This computer lost the run'
             : end.failureCode
               ? agentRunFailureReason(end.failureCode)
-              : 'Canceled',
+              : agentRunCancelReason(end.cancelCode),
           policy: active.policy
         })
         .catch(() => undefined)
@@ -153,7 +155,24 @@ export class SharedGroupBotRunner {
     }
   }
 
-  private async cancelLeftRunItem(run: AgentRunCanceledPayload): Promise<void> {
+  isInHand(runId: string): boolean {
+    return this.activeRuns.has(runId)
+  }
+
+  /** Ends what a run that is over left on this computer: its hidden session and its open item. */
+  async endLeftRun(run: LeftRun & { sessionId: string | null }): Promise<void> {
+    const { sessionId } = run
+    // Runs of one bot in one chat can share a session; one still in hand keeps it.
+    const shared = [...this.activeRuns.values()].some(
+      (active) => active.sessionId && sessionId?.startsWith(active.sessionId)
+    )
+    if (sessionId && !shared) {
+      await this.deps.stopSession?.(sessionId).catch(() => undefined)
+    }
+    await this.cancelLeftRunItem(run, 'The run ended while this computer was away')
+  }
+
+  private async cancelLeftRunItem(run: LeftRun, note?: string): Promise<void> {
     if (!this.projector || !this.findLocalBot(run.bot_id)) {
       return
     }
@@ -164,7 +183,8 @@ export class SharedGroupBotRunner {
           runId: run.run_id,
           botId: run.bot_id,
           sessionId,
-          scope: { accountId: run.owner_account_id, conversationId: run.conversation_id }
+          scope: { accountId: run.owner_account_id, conversationId: run.conversation_id },
+          ...(note ? { note } : {})
         })
         .catch(() => undefined)
     }

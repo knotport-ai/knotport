@@ -4,6 +4,12 @@ import { DelegationIdSchema } from '../../../../shared/conversations/chat-view'
 import { BotDelegateParams } from '../../../../shared/rpc-contract/bots-delegate-params'
 import { getActiveChatService } from '../../../people/chat/chat-service-slot'
 import { defineMethod, InvalidArgumentError } from '../core'
+import {
+  PEER_CALL_PARENT_ENDED,
+  peerCallParent,
+  peerCallParentFields,
+  recordPeerCallParent
+} from './bots-peer-call-parent'
 import { resolvePeerBotCall } from './bots-peer-call-target'
 
 export const BOT_DELEGATE_METHOD = defineMethod({
@@ -38,6 +44,7 @@ export const BOT_DELEGATE_METHOD = defineMethod({
       throw new InvalidArgumentError('Knotport Cloud chat is not connected.')
     }
 
+    const parent = await peerCallParent(params, context, fromBotId)
     const res = await chat.delegations.create({
       conversationId,
       from: { kind: 'bot', bot_id: fromBotId },
@@ -49,7 +56,8 @@ export const BOT_DELEGATE_METHOD = defineMethod({
         ...(member ? [`(Asked by ${member.askedBy}, not by this bot's owner.)`] : []),
         ...(params.brief?.trim() ? [params.brief.trim()] : [])
       ].join('\n\n'),
-      ...(parentDelegationId ? { parentDelegationId } : {})
+      ...(parentDelegationId ? { parentDelegationId } : {}),
+      ...peerCallParentFields(parent)
     })
     if (!res.ok) {
       switch (res.error.kind) {
@@ -58,13 +66,18 @@ export const BOT_DELEGATE_METHOD = defineMethod({
         case 'not-found':
           throw new Error('Conversation or target bot was not found.')
         case 'refused':
-          throw new Error(`Delegation refused: ${res.error.reason}`)
+          throw new Error(
+            res.error.parentRunEnded
+              ? PEER_CALL_PARENT_ENDED
+              : `Delegation refused: ${res.error.reason}`
+          )
         case 'rate-limited':
           throw new Error(`Rate limited. Retry after ${res.error.retryAfterSeconds}s.`)
         case 'unreachable':
           throw new Error('Knotport Cloud chat is unreachable.')
       }
     }
+    recordPeerCallParent(context, res.value.delegation.id, parent)
     return {
       delegation: res.value.delegation,
       ...(res.value.runId ? { runId: res.value.runId } : {})

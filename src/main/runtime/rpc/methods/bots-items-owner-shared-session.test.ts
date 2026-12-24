@@ -14,6 +14,7 @@ vi.mock('../../orchestration/addressing/session-lineage/structured-session-linea
   readAgentSessionRecordStore: () => ({ getRecord })
 }))
 
+const recordedRun = vi.fn((_runId: string): object | null => null)
 const SESSION = 'bot-group-member-fixture-confined-0123456789ab'
 const mine = makeTestBot({ id: 'mine', folderWorkspaceId: 'home-mine' })
 const other = makeTestBot({ id: 'other', folderWorkspaceId: 'home-other' })
@@ -26,7 +27,10 @@ const shared = makeTestBot({
 function ask(params: { botId: string; runId?: string; sessionId?: string }, over = {}) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every field the handler reads.
   const context = {
-    runtime: { bots: { list: () => [mine, other, shared] } },
+    runtime: {
+      bots: { list: () => [mine, other, shared] },
+      getOrchestrationDb: () => ({ getSharedBotRun: recordedRun })
+    },
     caller: { kind: 'desktop' },
     ...over
   } as unknown as RpcContext
@@ -49,6 +53,18 @@ it('gives the owner the session a run is in, by run or by session', () => {
   const session = { sessionId: SESSION, agent: 'claude' }
   expect(ask({ botId: 'mine', runId: 'run-1' })).toEqual({ session })
   expect(ask({ botId: 'mine', sessionId: SESSION })).toEqual({ session })
+})
+
+it('finds a run of before the app restarted by this computer’s lasting record of it', () => {
+  recordedRun.mockImplementation((runId) =>
+    runId === 'run-0' ? { botId: 'mine', sessionId: SESSION } : null
+  )
+  expect(ask({ botId: 'mine', runId: 'run-0' })).toEqual({
+    session: { sessionId: SESSION, agent: 'claude' }
+  })
+  expect(ask({ botId: 'other', runId: 'run-0' })).toEqual({ session: null })
+  recordedRun.mockReset()
+  recordedRun.mockReturnValue(null)
 })
 
 it('gives nothing for another bot, a shared bot, an ordinary chat or an unknown run', () => {

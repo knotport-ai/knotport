@@ -6,6 +6,7 @@ import { BotItemError } from './bot-item-error'
 import { BotItemQuietDelivery } from './bot-item-quiet-delivery'
 import { assertBotItemAddable, type BotItemAddInput } from './bot-items-input'
 import { itemRecordOf } from './bot-items-rows'
+import type { BotItemLineage } from '../../shared/bots/bot-item-lineage'
 import type { BotRequestPurpose } from './bot-request-policy'
 
 export type ReceivedRequest = Pick<
@@ -27,6 +28,8 @@ export type ReceivedRequest = Pick<
   threadItem?: string
   legacy?: boolean
   receivedAt: string
+  /** What the sender was working on, for a task made of this request. One it joins keeps its own. */
+  lineage?: BotItemLineage
 }
 
 const normalized = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -99,7 +102,8 @@ export class BotItemsRequests extends BotItemQuietDelivery {
             BOT_ITEM_LIMITS.title
           ),
           status: 'working',
-          links: []
+          links: [],
+          ...(mail.lineage ? { lineage: mail.lineage } : {})
         }
         assertBotItemAddable(input)
         uid = this.insertItem(input, { kind: 'bot', botId: ownerBotId, chatId }, now).uid

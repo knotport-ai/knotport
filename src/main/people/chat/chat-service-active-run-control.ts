@@ -133,7 +133,7 @@ export class ChatServiceActiveRunControl {
     })
   }
 
-  /** Stops a run. One that had already ended is as stopped as the person wanted. */
+  /** Stops a run and the work it handed on. One that had already ended is as stopped as the person wanted. */
   async cancel(args: { conversationId: ConversationId; runId: string }): Promise<ChatResult<void>> {
     const ctx = this.context()
     if (!ctx) {
@@ -141,7 +141,7 @@ export class ChatServiceActiveRunControl {
     }
     const { session, client, withAuth, cb } = ctx
     const canceled = await callChatApi(session, withAuth, cb, (auth) =>
-      client.cancelAgentRun(auth, { runId: args.runId })
+      client.cancelAgentRun(auth, { runId: args.runId, includeChildren: true })
     )
     if (!cb.isCurrent(session)) {
       return CHAT_OFF_RESULT

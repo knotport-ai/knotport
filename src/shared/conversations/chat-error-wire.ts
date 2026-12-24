@@ -211,7 +211,8 @@ export function chatErrorOf(
       kind: 'refused',
       reason: messageFailureReasonOf(status, code),
       ...(discussionCode ? { discussionCode } : {}),
-      ...(notStarted ? { discussionReason: notStarted } : {})
+      ...(notStarted ? { discussionReason: notStarted } : {}),
+      ...(code === 'PARENT_RUN_ENDED' ? { parentRunEnded: true } : {})
     }
   }
   return { kind: 'unreachable' }

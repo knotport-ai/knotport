@@ -31,6 +31,8 @@ import type {
   SharedGroupBotRunnerDeps,
   TurnItemState
 } from './shared-group-bot-runner-types'
+import { readRunChatHistory } from './shared-group-bot-chat-history'
+import { createSharedTurnAuthority } from './shared-turn-authority'
 import { readVerifiedRequest } from './verified-run-request'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
 import { isDiscussionRun, runClaimedDiscussion } from '../discussions/discussion-claimed-run'
@@ -73,6 +75,7 @@ export async function runClaimedBotTurn(args: {
       : {})
   })
   active.policy = policy
+  const authority = createSharedTurnAuthority({ claimed, policy, mayStillAsk: deps.mayStillAsk })
   const sessionId = await args.ensureMemberSessionId(claimed.conversation_id, claimed.bot_id)
   active.sessionId = sessionId
   const triggerContext = await deps.readConversationContext(
@@ -109,6 +112,7 @@ export async function runClaimedBotTurn(args: {
     onLeaseLost: () => args.onCancel(claimed.run_id, { leaseLost: true }),
     onStalled: args.onStalled,
     onRunUpdated: (updated) => {
+      authority.renewed(updated)
       steering = updated.frozen_identity.discussion?.steering_messages ?? steering
     },
     heartbeatIntervalMs: deps.heartbeatIntervalMs,
@@ -140,6 +144,12 @@ export async function runClaimedBotTurn(args: {
     return
   }
 
+  const settling = { deps, projector, active, claimed, sessionId, policy, authority }
+  if (!authority.isAllowed()) {
+    await settleQuietClaimedRun(settling)
+    return
+  }
+
   const gate = await gateClaimedBotTurn({
     bot,
     claimed,
@@ -156,9 +166,13 @@ export async function runClaimedBotTurn(args: {
   if (gate.outcome === 'aborted' || !args.isActive()) {
     return
   }
-  const settling = { deps, projector, active, claimed, sessionId, policy }
   if (gate.outcome === 'declined') {
     await settleDeclinedPreExecutionRun({ ...settling, timedOut: gate.timedOut })
+    return
+  }
+  // Its owner can take half an hour to answer, and the requester may be gone by then.
+  if (!authority.isAllowed()) {
+    await settleQuietClaimedRun(settling)
     return
   }
   const ownerApproved = gate.outcome === 'approved'
@@ -168,6 +182,8 @@ export async function runClaimedBotTurn(args: {
   }
 
   const memoryScope = await readRunMemoryScope({ bot, claimed, context, deps, policy })
+  const turnContext = authority.context
+  const history = await readRunChatHistory({ claimed, context, deps, policy, turnContext })
 
   const promptInput: SharedTurnPromptInput = {
     conversationKind: context.kind,
@@ -179,7 +195,7 @@ export async function runClaimedBotTurn(args: {
     triggerBurst,
     delegatedRequest: context.delegatedRequest,
     participants: context.participants,
-    recentMessages: context.recentMessages,
+    ...history,
     memoryScope,
     peerBots: context.peerBots,
     coMentionedBots: context.coMentionedBots,
@@ -211,6 +227,10 @@ export async function runClaimedBotTurn(args: {
       })
     },
     executeTurn: (effectiveBot) => {
+      // Nothing runs for someone who lost their place here while another agent was tried.
+      if (!args.isActive() || !authority.isAllowed()) {
+        return Promise.resolve({ replyText: '' })
+      }
       ownerIntroduction = readOwnerIntroduction()
       return deps.executeTurn({
         bot: effectiveBot,
@@ -234,6 +254,10 @@ export async function runClaimedBotTurn(args: {
     return
   }
 
+  if (!authority.isAllowed()) {
+    await settleQuietClaimedRun(settling)
+    return
+  }
   const deliverableReply = resolveDeliverableBotReply(result.replyText)
   const cleanReply = deliverableReply
     ? !policy.isOwnerRequest
@@ -260,8 +284,8 @@ export async function runClaimedBotTurn(args: {
     replyMetadata,
     signal: active.controller.signal,
     canPublish: () => {
-      if (!ownerIntroduction?.shared) {
-        return true
+      if (!authority.isAllowed() || !ownerIntroduction?.shared) {
+        return authority.isAllowed()
       }
       // The reply may hold the profile: it goes out only while that same profile is still shared.
       const current = readOwnerIntroduction()

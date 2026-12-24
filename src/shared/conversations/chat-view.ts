@@ -1,5 +1,6 @@
 // Direct 1:1 and unified group conversations and messages as main projects them from the local
 // SQLite store and `/v2/chat/*` sync stream for the renderer over IPC.
+import type { EndedAgentRunView } from './ended-agent-run-view'
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { AccountId } from './people'
@@ -296,7 +297,11 @@ export type MessageReaderView = {
 export type ChatError =
   | { kind: 'off' }
   | { kind: 'not-found' }
-  | ({ kind: 'refused'; reason: MessageFailureReason } & DiscussionRefusal)
+  | ({
+      kind: 'refused'
+      reason: MessageFailureReason
+      parentRunEnded?: true
+    } & DiscussionRefusal)
   | { kind: 'rate-limited'; retryAfterSeconds: number }
   | { kind: 'unreachable' }
 
@@ -319,15 +324,6 @@ export type ActiveAgentRunView = {
   /** When its computer's hold on a claimed or working run lapses unless renewed, by this computer's
    *  clock; null or absent when unknown. */
   leaseExpiresAt?: number | null
-}
-
-export type EndedAgentRunView = {
-  runId: string
-  botId: BotId
-  outcome: 'completed' | 'quiet' | 'failed' | 'canceled'
-  replyPublishFailed?: boolean
-  replyMessageId: ServerMessageId | null
-  triggerMessageId: ServerMessageId | null
 }
 
 export type ChatSnapshot =
@@ -355,4 +351,5 @@ export type ChatChangedEvent = {
   pushedMessages?: MessageView[]
 }
 
+export type { EndedAgentRunView } from './ended-agent-run-view'
 export { CHAT_CHANGED_CHANNEL, CHAT_IPC_CHANNELS } from './chat-channels'

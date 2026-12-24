@@ -74,6 +74,10 @@ export async function routeBotRequestTask(
     senderBotId: record.fromBotId,
     fromWorker: record.fromWorker,
     sender: record.fromBotName ?? 'Bot',
+    lineage: {
+      ...(record.senderItem ? { parentItemId: record.senderItem } : {}),
+      ...(record.senderRun ? { parentRunId: record.senderRun.runId, origin: record.senderRun } : {})
+    },
     purpose: record.purpose,
     subject: message.subject,
     body: message.body,

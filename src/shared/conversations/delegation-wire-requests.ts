@@ -34,6 +34,9 @@ export function createDelegationBody(args: {
   passToOwner?: boolean
   replyToMessageId?: ServerMessageId | null
   parentDelegationId?: DelegationId | null
+  /** The sending bot's own run and item this is part of. Older servers ignore both. */
+  parentRunId?: string
+  parentItemRef?: string
   discussion?: CreateDiscussionInput
 }): Record<string, unknown> {
   return {
@@ -48,6 +51,8 @@ export function createDelegationBody(args: {
     ...(args.parentDelegationId !== undefined
       ? { parent_delegation_id: args.parentDelegationId }
       : {}),
+    ...(args.parentRunId ? { parent_run_id: args.parentRunId } : {}),
+    ...(args.parentItemRef ? { parent_item_ref: args.parentItemRef } : {}),
     ...(args.discussion ? { discussion: CreateDiscussionInputWire.parse(args.discussion) } : {})
   }
 }
