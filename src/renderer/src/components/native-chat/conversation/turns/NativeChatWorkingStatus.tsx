@@ -1,7 +1,6 @@
 import type { BotChatIdentity } from '../../../bots/use-bot-chat-identity'
-import { BotAvatarTile } from '../../../bots/BotAvatar'
+import { BotTurnAvatar } from '../../../bots/BotTurnAvatar'
 import type { ChiefOfStaffAvatarState } from '../../../bots/chief-of-staff-avatar'
-import { TomorrowAvatar } from '../../../bots/TomorrowAvatar'
 import type { ReactNode } from 'react'
 import { botProviderDisplayName } from '../../../../../../shared/bots/provider-failover'
 import { sayAgentSessionFailureTranslated } from '../../messages/notices/agent-session-failure-words-text'
@@ -149,22 +148,15 @@ export function NativeChatWorkingStatus({
     NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails
   )
   const active = workedSeconds == null && !pendingLabel
-  const dawnPuffState: ChiefOfStaffAvatarState =
+  const avatarState: ChiefOfStaffAvatarState =
     bot?.reactiveState ??
     (active
       ? 'working'
       : verdict === 'interruption' || verdict === 'failure'
         ? 'needs-you'
-        : 'idle')
-  const identity = bot ? (
-    <span role="img" aria-label={bot.name} className="mr-1 shrink-0">
-      {bot.dawnPuff ? (
-        <TomorrowAvatar state={dawnPuffState} className="size-4.5 text-2xs" />
-      ) : (
-        <BotAvatarTile src={bot.src} fallback={bot.fallback} className="size-4.5 text-2xs" />
-      )}
-    </span>
-  ) : null
+        : workedSeconds == null
+          ? 'idle'
+          : 'done')
   // `tabular-nums`: the live clock reflows its own label every second otherwise.
   const className = cn(
     'flex items-center gap-1 text-chat-foreground-faint tabular-nums',
@@ -188,6 +180,16 @@ export function NativeChatWorkingStatus({
     NATIVE_CHAT_TURN_STATUS_COPY.working
   )
   const trimmedStep = active ? resolveDisplayStepLabel(stepLabel, localizedWorking) : null
+  const identity = bot ? (
+    <span role="img" aria-label={bot.name} className="mr-1 shrink-0">
+      <BotTurnAvatar
+        bot={bot}
+        state={avatarState}
+        thinking={active && trimmedStep === null}
+        className="size-4.5 text-2xs"
+      />
+    </span>
+  ) : null
   const content = (
     <>
       {loader ? (

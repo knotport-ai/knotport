@@ -27,7 +27,7 @@ export type TomorrowAvatarProps = {
 /**
  * Approved "Dawn Puff" personal Chief-of-Staff mascot for Tomorrow.
  * Pure SVG with a seamless open-bottom skirt, hand-free silhouette, matte charcoal backdrop,
- * 4 Grokbot-style reactive states, and subtle desktop pointer gaze following.
+ * 4 reactive states, and subtle desktop pointer gaze following.
  */
 export function TomorrowAvatar({
   state = 'idle',

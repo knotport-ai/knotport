@@ -101,7 +101,8 @@ function ContactChatActiveRunRow({
   const avatar = renderDirectBotAvatar(
     localBot,
     resolveRemoteBotAvatarSrc(botMember, localBot, run.botId),
-    botName
+    botName,
+    run.state === 'working' ? 'working' : 'idle'
   )
   return (
     <ChatBotWorkingRow

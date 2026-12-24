@@ -122,3 +122,24 @@ describe('DialogContent solid surface', () => {
     }
   })
 })
+
+describe('DialogContent raised surface', () => {
+  it.each(['raised', 'security-raised'] as const)(
+    '%s is opaque in the control center tones',
+    (surface) => {
+      render(
+        <Dialog open>
+          <DialogContent surface={surface}>
+            <DialogTitle>New bot</DialogTitle>
+            <DialogDescription>Description</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      )
+      const { classList } = screen.getByRole('dialog')
+      for (const token of ['bg-popover', 'dark:bg-surface-raised', 'backdrop-blur-none']) {
+        expect(classList.contains(token)).toBe(true)
+      }
+      expect(classList.contains('plugin-security-chrome')).toBe(surface === 'security-raised')
+    }
+  )
+})

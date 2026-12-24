@@ -1,0 +1,33 @@
+@keyframes avatar-brood {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes avatar-land {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+.avatar-brooding {
+  transform-origin: 50% 88%;
+  animation: avatar-brood 1.1s ease-in-out infinite;
+}
+
+.avatar-landing {
+  animation: avatar-land 0.5s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-brooding,
+  .avatar-landing {
+    animation: none;
+  }
+}

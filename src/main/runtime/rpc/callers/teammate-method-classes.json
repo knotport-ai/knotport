@@ -743,6 +743,8 @@
     "bots.access.redeem",
     "bots.apple.perform",
     "bots.attachments.owner.readChunk",
+    "bots.avatar.cancelDraw",
+    "bots.avatar.draw",
     "bots.avatar.slackIcon.upload",
     "bots.avatar.slackIcon.wanted",
     "bots.avatar.upload",

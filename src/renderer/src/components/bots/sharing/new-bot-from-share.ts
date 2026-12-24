@@ -89,7 +89,7 @@ export async function createBotFromShare(
 }
 
 /** New bot's Create for a link: the reviewed bot under the owner's name, agent, permission and
- *  picture. The shared picture is written by Create itself; another upload is saved after, as for any
+ *  picture. The shared picture is written by Create itself; another picture is saved after, as for any
  *  bot. Null once `onMoved` has sent the owner back to the review. */
 export async function createNewBotFromShare(
   source: NewBotShareSource,
@@ -97,12 +97,11 @@ export async function createNewBotFromShare(
   made: { name: string; setup: BotAgentSetup; intent: BotPermissionIntent | undefined },
   picture: NewBotPicture
 ): Promise<Bot | null> {
-  const sharedPng = sharedPicturePng(source.review)
-  const keepsShared = sharedPng !== undefined && picture.upload === sharedPng
   const bot = await createBotFromShare(source, hostId, {
     name: made.name,
     ...sharedBotSetup(made.setup, made.intent),
-    ...(keepsShared ? {} : { avatar: picture.upload ? null : picture.face })
+    // Without `avatar`, Create writes the shared picture itself.
+    ...(picture.initial ? {} : { avatar: null })
   })
-  return !bot || keepsShared ? bot : picture.saveUpload(bot)
+  return !bot || picture.initial ? bot : picture.save(bot)
 }

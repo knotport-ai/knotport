@@ -186,7 +186,7 @@ vi.mock('../bots/PreviewBotPeopleAccess', async (importOriginal) => {
 
 vi.mock('@/lib/bot-catalog', () => ({
   useBots: () => mockOwnBots.value,
-  readBotAvatarPng: vi.fn(async () => null)
+  readBotAvatarImage: vi.fn(async () => null)
 }))
 
 afterEach(() => {

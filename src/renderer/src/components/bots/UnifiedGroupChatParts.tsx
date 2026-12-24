@@ -179,7 +179,11 @@ export function UnifiedGroupActiveRunRow({
     t
   })
   const avatar = localBot ? (
-    <BotAvatar bot={localBot} className="size-6 rounded-[17%] text-2xs" />
+    <BotAvatar
+      bot={localBot}
+      reactiveState={run.state === 'working' ? 'working' : 'idle'}
+      className="size-6 rounded-[17%] text-2xs"
+    />
   ) : (
     <BotAvatarTile
       src={botMember ? groupBotAvatarSrc(botMember) : null}

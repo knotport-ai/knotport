@@ -53,6 +53,7 @@ export type TextGenerationOperation =
   | 'branch-name'
   | 'conversation-name'
   | 'bot-suggestions'
+  | 'bot-avatar'
   | 'document-suggestion'
   | 'dictation-cleanup'
 

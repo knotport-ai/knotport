@@ -27,8 +27,9 @@ import { BotRunsOnPicker } from './BotRunsOnPicker'
 import { NewBotDialogFooter } from './NewBotDialogFooter'
 import { BotImportNudge } from './BotImportNudge'
 import { openCreatedBot } from './bot-create-open'
-import { NewBotPictureButton } from './NewBotPictureButton'
+import { NewBotHero } from './NewBotHero'
 import { useNewBotPicture } from './use-new-bot-picture'
+import { useAvatarStudio } from './avatar-studio/use-avatar-studio'
 import { useBotAvatarIntakeState } from './use-bot-avatar-intake'
 import { useNewBotAgentMenu } from './use-bot-agent-choices'
 import { useBotOfferHostChoice } from './use-bot-offer-host-choice'
@@ -42,9 +43,13 @@ import { botTemplateWord } from '../../../../shared/bots/bot-template-text'
 import { NewBotTemplateParts } from './NewBotTemplateParts'
 import { NewBotProposalFields, NewBotTakesOver } from './NewBotProposalFields'
 import { NewBotPurposeField } from './NewBotPurposeField'
-import { BARE_HEADING_CLASS, FIELD_ERROR, keyboardNavMarkerHandlers } from './new-bot-bare-fields'
+import {
+  BARE_HEADING_CLASS,
+  FIELD_ERROR,
+  keyboardNavMarkerHandlers,
+  SOFT_PICKERS_CLASS
+} from './new-bot-bare-fields'
 import { openBotTemplates } from './templates/bot-templates-open'
-import { pictureTintFor } from './avatar-picture-tint'
 import {
   canonicalDraft,
   draftOf,
@@ -57,8 +62,7 @@ import {
 import { botShareErrorMessage } from './sharing/bot-share-error-copy'
 import { createNewBotFromShare, freeBotName, sharedPicturePng } from './sharing/new-bot-from-share'
 import { useShareOrigin } from './sharing/NewBotFromShareParts'
-import { OpenAiDotsFields } from './OpenAiDotsFields'
-import { useOpenAiDotsNewBotState, type NewBotDialogProps } from './use-openai-dots-new-bot'
+import type { NewBotDialogProps } from './new-bot-dialog-props'
 import { usePreviewBotPeopleForCreate } from './PreviewBotPeopleAccess'
 
 export function NewBotDialog({
@@ -99,19 +103,19 @@ export function NewBotDialog({
   )
   const hostBots = useHostBots(hostId)
   const name = typedName ?? (fromShare ? freeBotName(fromShare.review.bot.name, hostBots) : '')
-  const menu = useNewBotAgentMenu(hostId, open, initialAgent)
+  const menu = useNewBotAgentMenu(hostId, open)
   // A bot from someone else's link starts on Ask, whatever the owner's chats do.
   const runnable = agentAskedBy ? menu.ready : undefined
   const agentSetup = useBotAgentSetup(menu, hostId, initialAgent, fromShare && 'ask', runnable)
-  const openAiDots = useOpenAiDotsNewBotState(hostId, agentSetup.setup.agent)
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
   const [submitted, setSubmitted] = useState(false)
   const trimmedName = name.trim()
   const createdBot = useRef(false)
   const picture = useNewBotPicture(fromShare && sharedPicturePng(fromShare.review))
-  // Pictures pasted, dropped or uploaded in the dialog and its picture popover alike; none while Create
-  // runs, which has taken the picture.
+  const studio = useAvatarStudio(picture.onLook, creating)
+  // Pictures pasted, dropped or uploaded anywhere in the dialog; none while Create runs, which has taken
+  // the picture.
   const intake = useBotAvatarIntakeState({
     onPicture: picture.onUpload,
     undoable: false,
@@ -133,7 +137,7 @@ export function NewBotDialog({
     {
       typedName,
       draft,
-      setupDirty: picture.dirty || agentSetup.dirty || openAiDots.dirty,
+      setupDirty: picture.dirty || agentSetup.dirty,
       skills: kept
     },
     { proposal, fromShare: fromShare !== undefined, initialName, initialPurpose }
@@ -145,9 +149,9 @@ export function NewBotDialog({
     setName(fromShare ? null : (proposal?.name ?? ''))
     setAddHostMode(null)
     setDraft(draftOf(proposal, initialPurpose))
-    openAiDots.reset()
     agentSetup.reset()
     picture.reset()
+    studio.reset()
     intake.dismiss()
     hostChoice.reset()
     onOpenChange(false, made)
@@ -175,7 +179,7 @@ export function NewBotDialog({
       blocked ||
       !menu.choices.length ||
       intake.reading ||
-      openAiDots.invalid
+      studio.status.kind === 'drawing'
     ) {
       flushSync(() => setSubmitted(true))
       formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
@@ -195,27 +199,23 @@ export function NewBotDialog({
           picture
         )
       } else {
-        bot = await openAiDots.createWithRemoteConfig(
-          (params) => create(hostId, params),
-          {
-            ...(made
-              ? proposalCreateParams(
-                  offer.here ? made : { ...made, worktrees: undefined },
-                  agentSetup.setup.agent,
-                  {
-                    templatePackages,
-                    skills: [...kept],
-                    templateNameShown: template ? botTemplateWord(template, 'name', t) : undefined
-                  }
-                )
-              : { name: trimmedName }),
-            ...agentSetup.setup,
-            ...preview.params,
-            ...(picture.upload ? {} : { avatar: picture.face }),
-            ...(takingOver ? { takingOver } : {})
-          },
-          (created) => picture.saveUpload(created)
-        )
+        const created = await create(hostId, {
+          ...(made
+            ? proposalCreateParams(
+                offer.here ? made : { ...made, worktrees: undefined },
+                agentSetup.setup.agent,
+                {
+                  templatePackages,
+                  skills: [...kept],
+                  templateNameShown: template ? botTemplateWord(template, 'name', t) : undefined
+                }
+              )
+            : { name: trimmedName }),
+          ...agentSetup.setup,
+          ...preview.params,
+          ...(takingOver ? { takingOver } : {})
+        })
+        bot = created && (await picture.save(created))
       }
     } catch (error) {
       createInFlight.current = false
@@ -242,21 +242,14 @@ export function NewBotDialog({
   }
 
   const shownOrigin = useShareOrigin(fromShare) ?? origin
-  const pictureButton = { picture, intake, submitted, disabled: creating }
   const showTemplateLink = !proposal && !fromShare && !fromTemplates && !name && !draft.purpose
-  // A picture's band is its background's colour, read when it was taken in; the face, not drawn until the
-  // bot is made, has none.
-  const band = picture.upload ? pictureTintFor(picture.upload) : null
-  const bandStyle: React.CSSProperties & { '--new-bot-band'?: string } = {
-    '--new-bot-band': band ?? undefined
-  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         size="form"
         // Running someone else's instructions: a plugin theme never restyles it.
-        surface={fromShare ? 'security' : undefined}
+        surface={fromShare ? 'security-raised' : 'raised'}
         showCloseButton
         className={cn(
           'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden',
@@ -287,15 +280,6 @@ export function NewBotDialog({
           }
         }}
       >
-        {/* A soft band of the picture's colour behind the top of the dialog; none for a picture whose
-            edge is transparent. */}
-        {band === null ? null : (
-          <div
-            aria-hidden
-            style={bandStyle}
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[84px] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--new-bot-band)_46%,transparent),transparent)] dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--new-bot-band)_26%,transparent),transparent)]"
-          />
-        )}
         <DialogHeader>
           <DialogTitle>{t('bots.new.title', 'New bot')}</DialogTitle>
           {shownOrigin ? <DialogDescription>{shownOrigin}</DialogDescription> : null}
@@ -319,7 +303,13 @@ export function NewBotDialog({
               />
             ) : null}
             <div className="space-y-3 pt-1">
-              <NewBotPictureButton {...pictureButton}>
+              <NewBotHero
+                picture={picture}
+                studio={studio}
+                intake={intake}
+                submitted={submitted}
+                disabled={creating}
+              >
                 <ImeInput
                   ref={nameRef}
                   className={cn(
@@ -341,7 +331,7 @@ export function NewBotDialog({
                     {t('bots.new.validation.addName', 'Add a name')}
                   </p>
                 ) : null}
-              </NewBotPictureButton>
+              </NewBotHero>
               {fromShare ? null : (
                 <NewBotPurposeField
                   value={shown.purpose}
@@ -352,32 +342,26 @@ export function NewBotDialog({
                 />
               )}
             </div>
-            <BotRunsOnPicker
-              hostChoice={hostChoice}
-              setup={agentSetup.setup}
-              model={menu.model}
-              choices={menu.choices}
-              onSetupChange={agentSetup.setSetup}
-              keptPermission={agentSetup.intent}
-              chatDefault={agentSetup.chatDefault}
-              onAddHost={hosts || offerAcceptance ? undefined : setAddHostMode}
-              onManageHosts={handleManageHosts}
-              showSubmitFeedback={submitted}
-              agentAsked={
-                agentAskedBy && initialAgent && agentSetup.initial
-                  ? { by: agentAskedBy, agent: initialAgent, on: agentSetup.initial }
-                  : undefined
-              }
-            />
-            {preview.control}
-            {openAiDots.active && !fromShare ? (
-              <OpenAiDotsFields
-                draft={openAiDots.draft}
-                onChange={openAiDots.setDraft}
-                disabled={creating}
-                showValidation={submitted}
+            <div className={SOFT_PICKERS_CLASS}>
+              <BotRunsOnPicker
+                hostChoice={hostChoice}
+                setup={agentSetup.setup}
+                model={menu.model}
+                choices={menu.choices}
+                onSetupChange={agentSetup.setSetup}
+                keptPermission={agentSetup.intent}
+                chatDefault={agentSetup.chatDefault}
+                onAddHost={hosts || offerAcceptance ? undefined : setAddHostMode}
+                onManageHosts={handleManageHosts}
+                showSubmitFeedback={submitted}
+                agentAsked={
+                  agentAskedBy && initialAgent && agentSetup.initial
+                    ? { by: agentAskedBy, agent: initialAgent, on: agentSetup.initial }
+                    : undefined
+                }
               />
-            ) : null}
+            </div>
+            {preview.control}
             <NewBotTakesOver worktrees={offer.omitted} staysBehind />
             {template ? <NewBotTakesOver worktrees={offer.worktrees} /> : null}
             {template ? (

@@ -1,34 +1,29 @@
-// The bot settings picture: an upload, or the generated face. Choices save one after another, in order.
+// The bot settings picture: an upload or a drawing, or the generated face. Choices save one after another,
+// in order.
 import { useRef } from 'react'
 import { toast } from 'sonner'
 import { botErrorMessage } from '@/components/bots/bot-presentation'
-import { readBotUploadSrc } from '@/components/bots/bot-avatar-image'
-import { uploadBotAvatar } from '@/lib/bot-catalog'
-import {
-  botFaceSeed,
-  botUploadVersion,
-  faceAvatar,
-  rollFaceSeed
-} from '../../../../../shared/bot-avatar'
+import { readBotUpload } from '@/components/bots/bot-avatar-image'
+import { uploadBotAvatar, type BotAvatarImage } from '@/lib/bot-catalog'
+import { serializeAvatarDrawing } from '../../../../../shared/avatars/drawing/avatar-drawing-sanitizer'
+import { botUploadVersion, isFaceAvatar } from '../../../../../shared/bot-avatar'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { withSlackIconPublish } from '../../bots/use-bot-slack-icons'
 
 const PNG_DATA_URL_PREFIX = 'data:image/png;base64,'
 
-/** What an upload replaced: the face (null), or the earlier upload's PNG, read before it was overwritten. */
-type Replaced = { png: string | null }
+/** What a new picture replaced: a face, by the bot's `avatar`, or the earlier picture, read before it was
+ *  overwritten. */
+type Replaced = { face: string | null } | { image: BotAvatarImage }
 
 export type BotPictureSetting = {
-  /** The bot shows an upload rather than its generated face. */
+  /** The bot shows a picture of its own rather than its generated face. */
   uploaded: boolean
-  /** A square 512 px PNG, base64. */
-  upload: (png: string) => Promise<boolean>
+  save: (image: BotAvatarImage) => Promise<boolean>
+  /** Back to the face the bot had with no picture. */
   useFace: () => void
-  saveFaceSeed: (seed: string) => Promise<boolean>
-  /** Rolls another generated face, whatever the bot shows now. */
-  shuffle: () => void
-  /** Puts back the picture the last upload replaced. */
+  /** Puts back the picture the last `save` replaced. */
   undo: () => void
 }
 
@@ -48,43 +43,38 @@ export function useBotPictureSetting(
     queue.current = pending
     return pending
   }
-  const sendUpload = (png: string): Promise<Bot> => uploadBotAvatar(bot, png)
-  const sendFace = (): Promise<Bot | null> => update({ avatar: null })
+  const sendFace = (face: string | null): Promise<Bot | null> => update({ avatar: face })
   return {
     uploaded: botUploadVersion(bot.avatar) !== null,
-    upload: (png) =>
+    save: (image) =>
       then(async () => {
         const version = botUploadVersion(bot.avatar)
-        const before = version ? await readBotUploadSrc(bot, version) : null
-        const previousPng = before?.startsWith(PNG_DATA_URL_PREFIX)
-          ? before.slice(PNG_DATA_URL_PREFIX.length)
-          : null
-        await sendUpload(png)
-        // An earlier upload whose bytes could not be read can't be put back.
-        replaced.current = version && previousPng === null ? null : { png: previousPng }
+        const before = version ? await readBotUpload(bot, version) : null
+        await uploadBotAvatar(bot, image)
+        if (!version) {
+          replaced.current = { face: isFaceAvatar(bot.avatar) ? bot.avatar : null }
+        } else if (before?.src?.startsWith(PNG_DATA_URL_PREFIX)) {
+          replaced.current = {
+            image: {
+              png: before.src.slice(PNG_DATA_URL_PREFIX.length),
+              ...(before.drawing ? { svg: serializeAvatarDrawing(before.drawing) } : {})
+            }
+          }
+        } else {
+          // An earlier picture whose bytes could not be read can't be put back.
+          replaced.current = null
+        }
         return true
       }).then((saved) => saved === true),
     useFace: () => {
       replaced.current = null
-      then(sendFace)
-    },
-    saveFaceSeed: (seed) =>
-      then(async () => {
-        const saved = await update({ avatar: faceAvatar(seed) })
-        if (saved) {
-          replaced.current = null
-        }
-        return saved !== null
-      }).then((saved) => saved === true),
-    shuffle: () => {
-      replaced.current = null
-      then(() => update({ avatar: faceAvatar(rollFaceSeed(botFaceSeed(bot))) }))
+      then(() => sendFace(null))
     },
     undo: () => {
       const before = replaced.current
       replaced.current = null
       if (before) {
-        then(() => (before.png ? sendUpload(before.png) : sendFace()))
+        then(() => ('image' in before ? uploadBotAvatar(bot, before.image) : sendFace(before.face)))
       }
     }
   }

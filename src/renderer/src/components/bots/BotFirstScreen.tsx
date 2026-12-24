@@ -237,6 +237,8 @@ export function BotFirstScreen({
     <div className="scrollbar-sleek absolute inset-0 flex flex-col items-center justify-center-safe overflow-y-auto px-6 pb-10">
       <BotAvatar
         bot={bot}
+        lively
+        large
         className={cn(
           'size-20 rounded-2xl text-[30px]',
           !failed && isVisible && 'animate-pulse motion-reduce:animate-none'

@@ -1,27 +1,29 @@
 // A bot's picture, edited where it shows: a click opens the picture menu in a popover.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { botRefKey } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
-import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy'
 import type { BotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotAvatar } from './BotAvatar'
-import { useBotAvatarSrc } from './bot-avatar-image'
+import type { ChiefOfStaffAvatarState } from './chief-of-staff-avatar'
 import { BOT_EDIT_HINT } from './bot-edit-hint'
 import { BOT_PICTURE_DROP_OUTLINE, BotPicturePicker } from './BotPicturePicker'
 
 export function BotPictureButton({
   bot,
   picture,
+  state,
   avatarClassName,
   className,
   disabled = false
 }: {
   bot: Bot
   picture: BotPictureSetting
+  /** What the bot is doing, for a picture that acts it out. */
+  state?: ChiefOfStaffAvatarState
   avatarClassName: string
   className?: string
   disabled?: boolean
@@ -31,7 +33,7 @@ export function BotPictureButton({
   if (disabled && open) {
     setOpen(false)
   }
-  const previewSrc = useBotAvatarSrc(bot)
+  const contentRef = useRef<HTMLDivElement>(null)
   return (
     <Popover open={open && !disabled} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -44,7 +46,7 @@ export function BotPictureButton({
           aria-label={t('settings.bots.editPicture', 'Edit bot picture')}
           disabled={disabled}
         >
-          <BotAvatar bot={bot} className={avatarClassName} />
+          <BotAvatar bot={bot} reactiveState={state} lively large className={avatarClassName} />
           <span
             aria-hidden
             className={cn(
@@ -57,7 +59,14 @@ export function BotPictureButton({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        tone="menu"
+        ref={contentRef}
+        tone="status"
+        // A stray click elsewhere doesn't throw away a drawing under way; Esc does.
+        onInteractOutside={(event) => {
+          if (contentRef.current?.querySelector('[data-avatar-drawing]')) {
+            event.preventDefault()
+          }
+        }}
         collisionPadding={8}
         wheelScroll
         className="flex w-80 max-w-(--radix-popover-content-available-width) flex-col"
@@ -69,20 +78,7 @@ export function BotPictureButton({
             'scrollbar-sleek min-h-0 overflow-y-auto overscroll-contain'
           )}
         >
-          <BotPicturePicker
-            key={botRefKey(bot)}
-            previewSrc={previewSrc}
-            preview={<BotAvatar bot={bot} className="size-full text-[18px]" />}
-            uploaded={picture.uploaded}
-            onUpload={picture.upload}
-            onUseFace={picture.useFace}
-            onShuffle={picture.shuffle}
-            onUndo={picture.undo}
-            editor={{
-              currentKey: bot.avatar,
-              saveFaceSeed: isChiefOfStaffBot(bot) ? undefined : picture.saveFaceSeed
-            }}
-          />
+          <BotPicturePicker key={botRefKey(bot)} bot={bot} picture={picture} />
         </div>
       </PopoverContent>
     </Popover>

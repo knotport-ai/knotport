@@ -8,6 +8,7 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import { botFaceSrc } from '../bots/bot-avatar-image'
+import type { ChiefOfStaffAvatarState } from '../bots/chief-of-staff-avatar'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
 import { isDisplayableAvatarImageUrl } from '../bots/BotGroupMosaic'
 import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
@@ -62,10 +63,11 @@ export function resolveDirectBotBadge(
 export function renderDirectBotAvatar(
   localBot: Bot | undefined,
   remoteSrc: string | null,
-  botName: string
+  botName: string,
+  state: ChiefOfStaffAvatarState = 'idle'
 ): React.ReactNode {
   return localBot ? (
-    <BotAvatar bot={localBot} className="size-6 rounded-[17%] text-2xs" />
+    <BotAvatar bot={localBot} reactiveState={state} className="size-6 rounded-[17%] text-2xs" />
   ) : (
     <BotAvatarTile
       src={remoteSrc}

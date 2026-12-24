@@ -1,66 +1,57 @@
-// A new bot's picture before it exists: a face rolled at once (shown, and saved with the bot), or an upload
-// saved after it is made. New bot and Import from another app share it.
+// A new bot's picture before it exists: one of the app's own drawings at once, or one drawn or uploaded
+// for it, saved after it is made. New bot and Import from another app share it.
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { uploadBotAvatar } from '@/lib/bot-catalog'
-import { faceAvatar, rollFaceSeed } from '../../../../shared/bot-avatar'
 import type { Bot } from '../../../../shared/bot-types'
-import { botFaceSrc } from './bot-avatar-image'
+import { lookImage, type AvatarLook } from './avatar-studio/avatar-look'
+import { randomPreset } from './avatar-studio/avatar-presets'
 import { botErrorMessage } from './bot-presentation'
 
 export type NewBotPicture = {
-  /** The upload shown, as base64 PNG; null while the bot is to get its generated face. */
-  upload: string | null
-  /** What shows now: the upload or the rolled face, never empty. */
-  src: string
-  /** The bot's `avatar` for Create while it takes the face. */
-  face: string
+  /** What shows now and the bot will get. */
+  look: AvatarLook
+  /** Still the picture it opened on, as a shared bot's own, which Create writes itself. */
+  initial: boolean
   onUpload: (png: string) => void
-  onUseFace: () => void
-  /** Rolls another face, dropping an upload. */
+  onLook: (look: AvatarLook) => void
+  /** Another of the app's drawings. */
   onShuffle: () => void
   /** Whether the owner changed the picture, so leaving must confirm the discard. */
   dirty: boolean
-  /** Saves an upload to the bot just made; the bot as it is afterwards. */
-  saveUpload: (bot: Bot) => Promise<Bot>
+  /** Saves the picture to the bot just made; the bot as it is afterwards. */
+  save: (bot: Bot) => Promise<Bot>
   reset: () => void
 }
 
-/** `initialUpload` (base64 PNG) opens on that picture, as a shared bot's own. */
-export function useNewBotPicture(initialUpload?: string): NewBotPicture {
+/** `initialPng` (base64) opens on that picture, as a shared bot's own. */
+export function useNewBotPicture(initialPng?: string): NewBotPicture {
+  const open = (): AvatarLook =>
+    initialPng ? { kind: 'picture', png: initialPng } : randomPreset()
   const [dirty, setDirty] = useState(false)
-  const [upload, setUpload] = useState<string | null>(initialUpload ?? null)
-  const [seed, setSeed] = useState(() => rollFaceSeed(null))
+  const [look, setLook] = useState(open)
+  const change = (next: AvatarLook | ((current: AvatarLook) => AvatarLook)): void => {
+    setDirty(true)
+    setLook(next)
+  }
   return {
-    upload,
-    src: upload ? `data:image/png;base64,${upload}` : botFaceSrc(seed),
-    face: faceAvatar(seed),
-    onUpload: (png) => {
-      setDirty(true)
-      setUpload(png)
-    },
-    onUseFace: () => {
-      setDirty(true)
-      setUpload(null)
-    },
-    onShuffle: () => {
-      setDirty(true)
-      setUpload(null)
-      setSeed((current) => rollFaceSeed(current))
-    },
+    look,
+    initial: initialPng !== undefined && look.kind === 'picture' && look.png === initialPng,
+    onUpload: (png) => change({ kind: 'picture', png }),
+    onLook: change,
+    onShuffle: () => change((current) => randomPreset(current)),
     dirty,
-    saveUpload: async (bot) =>
-      upload
-        ? // Settings can try again if the upload is refused.
-          uploadBotAvatar(bot, upload).catch((error: unknown) => {
-            toast.error(botErrorMessage(error))
-            return bot
-          })
-        : bot,
+    save: (bot) =>
+      // Settings can try again if the picture is refused.
+      lookImage(look)
+        .then((image) => uploadBotAvatar(bot, image))
+        .catch((error: unknown) => {
+          toast.error(botErrorMessage(error))
+          return bot
+        }),
     reset: () => {
       setDirty(false)
-      setUpload(initialUpload ?? null)
-      setSeed(rollFaceSeed(null))
+      setLook(open())
     }
   }
 }

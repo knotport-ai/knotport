@@ -58,6 +58,7 @@ import KubaiMousePointerClick from 'kubai-icons-react/line/icons/mouse-pointer-c
 import KubaiNetwork from 'kubai-icons-react/line/icons/network'
 import KubaiNotebookText from 'kubai-icons-react/line/icons/notebook-text'
 import KubaiPackage from 'kubai-icons-react/line/icons/package'
+import KubaiPaintbrush from 'kubai-icons-react/line/icons/paintbrush'
 import KubaiPalette from 'kubai-icons-react/line/icons/palette'
 import KubaiPanelsTopLeft from 'kubai-icons-react/line/icons/panels-top-left'
 import KubaiPictureInPicture from 'kubai-icons-react/line/icons/picture-in-picture'
@@ -191,6 +192,7 @@ export const MousePointerClick = lineIcon(KubaiMousePointerClick)
 export const Network = lineIcon(KubaiNetwork)
 export const NotebookText = lineIcon(KubaiNotebookText)
 export const Package = lineIcon(KubaiPackage)
+export const Paintbrush = lineIcon(KubaiPaintbrush)
 export const Palette = lineIcon(KubaiPalette)
 export const PanelsTopLeft = lineIcon(KubaiPanelsTopLeft)
 export const PictureInPicture = lineIcon(KubaiPictureInPicture)

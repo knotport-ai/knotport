@@ -20,7 +20,7 @@ import {
 } from '../native-chat/subagents/native-chat-open-subagent'
 import { useBots } from '@/lib/bot-catalog'
 import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy'
-import { useBotAvatarSrc, useBotUploadSrc } from './bot-avatar-image'
+import { useBotAvatarSrc, useBotUpload } from './bot-avatar-image'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 import {
   type BotGroupMessage,
@@ -96,7 +96,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     }),
     [hostId, turn.botId, turn.botName, turn.avatar]
   )
-  const upload = useBotUploadSrc(bot)
+  const upload = useBotUpload(bot)
   const src = useBotAvatarSrc(bot)
   const dawnPuff = Boolean(liveBot && isChiefOfStaffBot(liveBot) && upload === null)
   const submissions = session?.submissions ?? noItems
@@ -288,6 +288,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
               src,
               fallback: botInitial(turn.botName),
               showName: true,
+              ...(upload?.drawing ? { upload, avatar: bot.avatar } : {}),
               ...(dawnPuff ? { dawnPuff: true } : {})
             }}
             {...status}

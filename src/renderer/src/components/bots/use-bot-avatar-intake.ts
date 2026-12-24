@@ -1,5 +1,4 @@
 // The picker's intake: the file chooser, and image paste and drop anywhere in its dialog or popover.
-// New bot's picture button and its popover picker share one intake state, each listening on its own surface.
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   avatarPngFromBlob,
@@ -40,15 +39,11 @@ export type BotAvatarIntake = {
 export function useBotAvatarIntakeState({
   onPicture,
   undoable,
-  onTake,
   disabled = false
 }: {
   onPicture: (png: string) => void
   /** The picture saves at once, so "Picture updated · Undo" follows it. */
   undoable: boolean
-  /** A picture is being taken in: a choice as it begins, before it is read. The returned call runs
-   *  once that read settles, whichever way. */
-  onTake?: () => () => void
   /** Takes nothing in (New bot while Create runs). */
   disabled?: boolean
 }): BotAvatarIntake {
@@ -58,17 +53,10 @@ export function useBotAvatarIntakeState({
   const run = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // A decode can finish after the picker's callbacks changed; the picture lands with the newest ones.
-  const latest = useRef({ onPicture, undoable, onTake, disabled })
+  const latest = useRef({ onPicture, undoable, disabled })
   useEffect(() => {
-    latest.current = { onPicture, undoable, onTake, disabled }
+    latest.current = { onPicture, undoable, disabled }
   })
-  // The read in flight's settle call, run when it lands, fails, or is dropped.
-  const settleTake = useRef<(() => void) | null>(null)
-  const settle = (): void => {
-    const end = settleTake.current
-    settleTake.current = null
-    end?.()
-  }
 
   const setLine = (next: BotAvatarIntakeLine, resetAfterMs?: number): void => {
     if (timer.current) {
@@ -83,7 +71,6 @@ export function useBotAvatarIntakeState({
 
   const dismiss = (): void => {
     run.current += 1
-    settle()
     setReading(false)
     setLine(HINT)
   }
@@ -93,9 +80,7 @@ export function useBotAvatarIntakeState({
       return
     }
     run.current += 1
-    settle()
     const id = run.current
-    settleTake.current = latest.current.onTake?.() ?? null
     setReading(true)
     setLine(HINT)
     void avatarPngFromBlob(image).then(
@@ -105,7 +90,6 @@ export function useBotAvatarIntakeState({
         }
         setReading(false)
         latest.current.onPicture(png)
-        settle()
         if (latest.current.undoable) {
           setLine({ kind: 'saved' }, SAVED_MS)
         } else {
@@ -116,7 +100,6 @@ export function useBotAvatarIntakeState({
         if (run.current !== id) {
           return
         }
-        settle()
         setReading(false)
         if (error instanceof BotAvatarIntakeFailure) {
           setLine({ kind: 'error', error: error.error }, ERROR_MS)
@@ -137,7 +120,6 @@ export function useBotAvatarIntakeState({
   useEffect(
     () => () => {
       run.current += 1
-      settle()
       if (timer.current) {
         clearTimeout(timer.current)
       }

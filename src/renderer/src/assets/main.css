@@ -526,6 +526,7 @@
   --knotport-security-ring: #a1a1a1;
   --knotport-security-floating-surface: rgba(255, 255, 255, 0.78);
   --knotport-security-dialog-surface: rgba(255, 255, 255, 0.82);
+  --knotport-security-surface-raised: #fafbfc;
   --background: #fff;
   --editor-surface: #ffffff;
   --foreground: #0a0a0a;
@@ -837,6 +838,7 @@
   --knotport-security-ring: #737373;
   --knotport-security-floating-surface: rgba(26, 26, 29, 0.76);
   --knotport-security-dialog-surface: rgba(26, 26, 29, 0.78);
+  --knotport-security-surface-raised: #29292b;
   --background: #0a0a0a;
   --editor-surface: #1e1e1e;
   --foreground: #f0f0f0;
@@ -1317,6 +1319,7 @@
   /* A plugin theme copies its --popover into these, so trust dialogs would paint on it. */
   --floating-surface: var(--knotport-security-floating-surface);
   --dialog-surface: var(--knotport-security-dialog-surface);
+  --surface-raised: var(--knotport-security-surface-raised);
   --floating-border: var(--floating-border-default);
   --menu-separator: var(--menu-separator-default);
 }

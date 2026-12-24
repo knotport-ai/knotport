@@ -27760,6 +27760,35 @@
         "saved": "圖片已更新",
         "undo": "復原",
         "drop": "放開即可使用"
+      },
+      "studio": {
+        "describe": "描述角色",
+        "alsoPlaceholder": "要改什麼？可不填",
+        "shortPlaceholder": "描述任意角色",
+        "placeholder": "任意角色：綿羊、貓頭鷹、動漫人物",
+        "stop": "停止繪製",
+        "draw": "開始畫",
+        "looks": "剛畫好的頭像",
+        "drawnBy": "由 {{agent}} 繪製",
+        "addReference": "用照片或圖片轉繪",
+        "removeReference": "移除圖片",
+        "moving": "會動的畫",
+        "still": "靜態圖片",
+        "stillNeedsOther": "{{agent}} 無法產生靜態圖片，請改選 Codex 或 Antigravity。",
+        "stillNeedsSignIn": "靜態圖片需要這台電腦上有 Codex 或 Antigravity。",
+        "painting": "{{agent}} 正在作畫，可能需要幾分鐘。",
+        "drawing": "{{agent}} 正在畫，大約一分鐘。",
+        "failed": {
+          "busy": "其他頭像還在繪製，請一分鐘後再試。",
+          "noImage": "{{agent}} 沒有產生圖片。請重試，或畫一張會動的。",
+          "agent": "{{agent}} 沒能畫出來，請重試。",
+          "noDrawing": "{{agent}} 沒有傳回畫作。請重試，或換個描述。"
+        },
+        "findingAgents": "正在尋找你的代理程式…",
+        "noAgent": "請先在這台電腦上設定 Claude、Codex 或 Antigravity，再來畫頭像。",
+        "plan": "使用你的 {{agent}} 訂閱額度。",
+        "beingDrawn": "正在畫新頭像",
+        "generate": "產生"
       }
     },
     "linear": {
@@ -28149,7 +28178,6 @@
       "fromTemplate": "範本",
       "purposeLabel": "身分",
       "purposePlaceholder": "它是誰，負責做什麼",
-      "changePicture": "更換圖片",
       "hostNeedsServer": "需要 Knotport 伺服器",
       "hostNeedsServerHint": "在「設定 → 遠端 Knotport 伺服器」中，為 {{host}} 設定 Knotport 伺服器以執行機器人。",
       "hostAs": "以 {{account}} 身分",
@@ -28182,7 +28210,8 @@
         "noAgents": "無代理程式",
         "noAgentsAvailable": "沒有可用的代理程式",
         "pictureLoading": "正在載入圖片…",
-        "updateKnotport": "更新 Knotport"
+        "updateKnotport": "更新 Knotport",
+        "pictureDrawing": "請等新頭像畫完，或先停止繪製。"
       },
       "parts": {
         "olderHost": "{{host}} 需要更新 Knotport，才能新增技能和排程",
@@ -28225,7 +28254,8 @@
       },
       "hostSleeping": "休眠中 · 使用時喚醒",
       "wslWaking": "正在喚醒 {{distro}}…",
-      "hostWaking": "正在喚醒…"
+      "hostWaking": "正在喚醒…",
+      "picture": "機器人頭像"
     },
     "apps": {
       "close": "關閉",
@@ -28920,8 +28950,7 @@
       "expand": "展開 Bots",
       "collapse": "收合 Bots",
       "summary": "{{action}}，共 {{total}} 個機器人，{{attention}} 個需要你，{{unread}} 個未讀，{{working}} 個工作中",
-      "collapseAll": "收合所有機器人",
-      "connectOpenAiDot": "連線 OpenAI Dot…"
+      "collapseAll": "收合所有機器人"
     },
     "errors": {
       "nameTaken": "已有其他機器人使用該名稱。",
@@ -31254,18 +31283,19 @@
   },
   "avatars": {
     "menu": {
-      "apply": "使用此頭像",
       "avatarChoices": "頭像選項",
       "currentAvatar": "目前的頭像",
-      "nextFace": "下一個頭像",
-      "preview": "頭像預覽",
-      "previousFace": "上一個頭像",
-      "saveFailed": "頭像儲存失敗，請再試一次。",
-      "saving": "正在儲存頭像…",
-      "shuffle": "隨機頭像",
       "upload": "上傳圖片",
       "uploadShort": "上傳",
-      "useFace": "使用產生的頭像"
+      "useFace": "使用產生的頭像",
+      "randomize": "隨機",
+      "previousPicture": "上一個頭像",
+      "nextPicture": "下一個頭像",
+      "picturePreview": "頭像預覽",
+      "pictureSaveFailed": "無法儲存頭像，請重試。",
+      "savingPicture": "正在儲存…",
+      "usePicture": "用這個",
+      "useDefault": "恢復預設頭像"
     }
   },
   "people": {

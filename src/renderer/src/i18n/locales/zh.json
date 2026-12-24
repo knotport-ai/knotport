@@ -28388,7 +28388,6 @@
       "agentsKeepRunning": "其中的智能体会继续运行",
       "purposeLabel": "身份",
       "purposePlaceholder": "它是谁，负责做什么",
-      "changePicture": "更换头像",
       "validation": {
         "addName": "添加名称",
         "botsUnavailable": "无法运行机器人",
@@ -28398,7 +28397,8 @@
         "noAgents": "无代理",
         "noAgentsAvailable": "没有可用的代理",
         "pictureLoading": "正在加载图片…",
-        "updateKnotport": "更新 Knotport"
+        "updateKnotport": "更新 Knotport",
+        "pictureDrawing": "请等新头像画完，或先停止绘制。"
       },
       "parts": {
         "olderHost": "{{host}} 需要更新 Knotport 才能添加技能和计划",
@@ -28443,7 +28443,8 @@
       "wslWaking": "正在唤醒 {{distro}}…",
       "hostWaking": "正在唤醒…",
       "offerUnavailable": "无法在 {{host}} 上接受该提议。请在该主机上检查其名称、智能体和账户",
-      "staysBehind": "留在发起提议的主机上"
+      "staysBehind": "留在发起提议的主机上",
+      "picture": "机器人头像"
     },
     "googleSetup": {
       "otherAccount": "切换账号",
@@ -30568,6 +30569,35 @@
         "saved": "头像已更新",
         "undo": "撤销",
         "drop": "拖放以使用"
+      },
+      "studio": {
+        "describe": "描述角色",
+        "alsoPlaceholder": "要改点什么？可不填",
+        "shortPlaceholder": "描述任意角色",
+        "placeholder": "任意角色：绵羊、猫头鹰、动漫人物",
+        "stop": "停止绘制",
+        "draw": "开始画",
+        "looks": "刚画好的头像",
+        "drawnBy": "由 {{agent}} 绘制",
+        "addReference": "用照片或图片转绘",
+        "removeReference": "移除图片",
+        "moving": "会动的画",
+        "still": "静态图片",
+        "stillNeedsOther": "{{agent}} 不能生成静态图片，请改选 Codex 或 Antigravity。",
+        "stillNeedsSignIn": "静态图片需要这台电脑上有 Codex 或 Antigravity。",
+        "painting": "{{agent}} 正在作画，可能需要几分钟。",
+        "drawing": "{{agent}} 正在画，大约一分钟。",
+        "failed": {
+          "busy": "其他头像还在绘制，请一分钟后再试。",
+          "noImage": "{{agent}} 没有生成图片。请重试，或画一张会动的。",
+          "agent": "{{agent}} 没能画出来，请重试。",
+          "noDrawing": "{{agent}} 没有返回画作。请重试，或换个描述。"
+        },
+        "findingAgents": "正在查找你的智能体…",
+        "noAgent": "请先在这台电脑上设置 Claude、Codex 或 Antigravity，再来画头像。",
+        "plan": "使用你的 {{agent}} 订阅额度。",
+        "beingDrawn": "正在画新头像",
+        "generate": "生成"
       }
     },
     "section": {
@@ -30580,8 +30610,7 @@
       "expand": "展开 Bots",
       "collapse": "折叠 Bots",
       "summary": "{{action}}，{{total}} 个 bot，{{attention}} 个需要你，{{unread}} 个未读，{{working}} 个工作中",
-      "collapseAll": "折叠所有 bots",
-      "connectOpenAiDot": "连接 OpenAI Dot…"
+      "collapseAll": "折叠所有 bots"
     },
     "paused": {
       "banner": "已暂停。在你重新开启之前，不会为你运行任何内容",
@@ -31798,18 +31827,19 @@
   },
   "avatars": {
     "menu": {
-      "apply": "使用此头像",
       "avatarChoices": "头像选项",
       "currentAvatar": "当前头像",
-      "nextFace": "下一个头像",
-      "preview": "头像预览",
-      "previousFace": "上一个头像",
-      "saveFailed": "头像保存失败，请重试。",
-      "saving": "正在保存头像…",
-      "shuffle": "随机头像",
       "upload": "上传图片",
       "uploadShort": "上传",
-      "useFace": "使用生成的头像"
+      "useFace": "使用生成的头像",
+      "randomize": "随机",
+      "previousPicture": "上一个头像",
+      "nextPicture": "下一个头像",
+      "picturePreview": "头像预览",
+      "pictureSaveFailed": "无法保存头像，请重试。",
+      "savingPicture": "正在保存…",
+      "usePicture": "用这个",
+      "useDefault": "恢复默认头像"
     }
   },
   "people": {

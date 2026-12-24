@@ -27234,6 +27234,35 @@
         "saved": "Bild aktualisiert",
         "undo": "Rückgängig",
         "drop": "Zum Verwenden loslassen"
+      },
+      "studio": {
+        "describe": "Figur beschreiben",
+        "alsoPlaceholder": "Etwas ändern? Optional",
+        "shortPlaceholder": "Beliebige Figur beschreiben",
+        "placeholder": "Jede Figur: ein Schaf, eine Eule, jemand aus einem Anime",
+        "stop": "Zeichnen stoppen",
+        "draw": "Zeichnen",
+        "looks": "Gerade entstandene Bilder",
+        "drawnBy": "Gezeichnet von {{agent}}",
+        "addReference": "Foto oder Bild umzeichnen",
+        "removeReference": "Bild entfernen",
+        "moving": "Bewegte Zeichnung",
+        "still": "Standbild",
+        "stillNeedsOther": "{{agent}} kann keine Standbilder erstellen. Wähle dafür Codex oder Antigravity.",
+        "stillNeedsSignIn": "Standbilder brauchen Codex oder Antigravity auf diesem Computer.",
+        "painting": "{{agent}} malt. Das kann einige Minuten dauern.",
+        "drawing": "{{agent}} zeichnet. Etwa eine Minute.",
+        "failed": {
+          "busy": "Andere Bilder werden noch gezeichnet. Versuche es in einer Minute erneut.",
+          "noImage": "{{agent}} hat kein Bild erstellt. Versuche es erneut oder zeichne ein bewegtes.",
+          "agent": "{{agent}} konnte es nicht zeichnen. Versuche es erneut.",
+          "noDrawing": "{{agent}} hat keine Zeichnung geschickt. Versuche es erneut oder beschreibe sie anders."
+        },
+        "findingAgents": "Deine Agenten werden gesucht…",
+        "noAgent": "Richte Claude, Codex oder Antigravity auf diesem Computer ein, um eins zu zeichnen.",
+        "plan": "Nutzt deinen {{agent}}-Plan.",
+        "beingDrawn": "Ein neues Bild wird gezeichnet",
+        "generate": "Generieren"
       }
     },
     "linear": {
@@ -27614,7 +27643,6 @@
       "fromTemplate": "Vorlage",
       "purposeLabel": "Identität",
       "purposePlaceholder": "Wer er ist und was er tut",
-      "changePicture": "Bild ändern",
       "hostNeedsServer": "Knotport-Server erforderlich",
       "hostNeedsServerHint": "Richte unter Einstellungen → Entfernte Knotport-Server einen Knotport-Server auf {{host}} ein, um Bots auszuführen.",
       "hostAs": "als {{account}}",
@@ -27647,7 +27675,8 @@
         "noAgents": "Keine Agents",
         "noAgentsAvailable": "Keine Agents verfügbar",
         "pictureLoading": "Bild wird geladen…",
-        "updateKnotport": "Knotport aktualisieren"
+        "updateKnotport": "Knotport aktualisieren",
+        "pictureDrawing": "Warte auf das neue Bild oder stoppe es."
       },
       "parts": {
         "olderHost": "{{host}} braucht ein Knotport-Update, um Skills und Zeitpläne hinzuzufügen",
@@ -27695,7 +27724,8 @@
       },
       "hostSleeping": "Ruht · wird bei Nutzung aufgeweckt",
       "wslWaking": "{{distro}} wird aufgeweckt…",
-      "hostWaking": "Wird aufgeweckt…"
+      "hostWaking": "Wird aufgeweckt…",
+      "picture": "Bot-Bild"
     },
     "apps": {
       "close": "Schließen",
@@ -28358,8 +28388,7 @@
       "expand": "Bots ausklappen",
       "collapse": "Bots einklappen",
       "summary": "{{action}}, Bots insgesamt: {{total}}, Hilfe nötig: {{attention}}, ungelesen: {{unread}}, in Arbeit: {{working}}",
-      "collapseAll": "Alle Bots einklappen",
-      "connectOpenAiDot": "OpenAI Dot verbinden…"
+      "collapseAll": "Alle Bots einklappen"
     },
     "errors": {
       "nameTaken": "Ein anderer Bot hat bereits diesen Namen.",
@@ -30713,7 +30742,15 @@
   "avatars": {
     "menu": {
       "upload": "Bild hochladen",
-      "useFace": "Generiertes Gesicht verwenden"
+      "useFace": "Generiertes Gesicht verwenden",
+      "randomize": "Zufällig",
+      "previousPicture": "Vorheriges Bild",
+      "nextPicture": "Nächstes Bild",
+      "picturePreview": "Bildvorschau",
+      "pictureSaveFailed": "Das Bild konnte nicht gespeichert werden. Versuche es erneut.",
+      "savingPicture": "Wird gespeichert…",
+      "usePicture": "Dieses verwenden",
+      "useDefault": "Standardbild verwenden"
     }
   },
   "people": {

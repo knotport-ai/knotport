@@ -19080,18 +19080,19 @@
   },
   "avatars": {
     "menu": {
-      "apply": "Use this face",
       "avatarChoices": "Avatar choices",
       "currentAvatar": "Current avatar",
-      "nextFace": "Next face",
-      "preview": "Generated face preview",
-      "previousFace": "Previous face",
-      "saveFailed": "Couldn’t save the face. Try again.",
-      "saving": "Saving face…",
-      "shuffle": "Randomize face",
       "upload": "Upload a picture",
       "uploadShort": "Upload",
-      "useFace": "Use the generated face"
+      "useFace": "Use the generated face",
+      "previousPicture": "Previous picture",
+      "picturePreview": "Picture preview",
+      "nextPicture": "Next picture",
+      "pictureSaveFailed": "Couldn’t save the picture. Try again.",
+      "savingPicture": "Saving…",
+      "usePicture": "Use This One",
+      "randomize": "Randomize",
+      "useDefault": "Use the default picture"
     }
   },
   "backgroundWorkerPaused": {
@@ -19545,6 +19546,35 @@
         "tooSmall": "Too small. Use an image at least 128 px.",
         "type": "Knotport can't read that image. Try PNG or JPEG.",
         "undo": "Undo"
+      },
+      "studio": {
+        "beingDrawn": "A new picture is being drawn",
+        "generate": "Generate",
+        "describe": "Describe the character",
+        "alsoPlaceholder": "Anything to change? Optional",
+        "shortPlaceholder": "Describe any character",
+        "placeholder": "Any character: a sheep, an owl, someone from an anime",
+        "stop": "Stop drawing",
+        "draw": "Draw it",
+        "looks": "Pictures made just now",
+        "drawnBy": "Drawn by {{agent}}",
+        "addReference": "Restyle a photo or picture",
+        "removeReference": "Remove the picture",
+        "moving": "Moving drawing",
+        "still": "Still picture",
+        "stillNeedsOther": "{{agent}} can’t make still pictures. Pick Codex or Antigravity for one.",
+        "stillNeedsSignIn": "Still pictures need Codex or Antigravity on this computer.",
+        "painting": "{{agent}} is painting. This can take a few minutes.",
+        "drawing": "{{agent}} is drawing. About a minute.",
+        "failed": {
+          "busy": "Other pictures are still being drawn. Try again in a minute.",
+          "noImage": "{{agent}} didn’t make a picture. Try again, or draw a moving one.",
+          "agent": "{{agent}} couldn’t draw it. Try again.",
+          "noDrawing": "{{agent}} didn’t send a drawing. Try again, or describe it another way."
+        },
+        "findingAgents": "Finding your agents…",
+        "noAgent": "Set up Claude, Codex or Antigravity on this computer to draw one.",
+        "plan": "Uses your {{agent}} plan."
       }
     },
     "chat": {
@@ -21293,7 +21323,6 @@
       "agentClaude": "Claude Code",
       "agentsKeepRunning": "Their agents keep running.",
       "cancel": "Cancel",
-      "changePicture": "Change picture",
       "chatDefault": "Chat default",
       "computer": "Host",
       "computerAccountHint": "Where the bot runs, signed in to Knotport as {{account}}.",
@@ -21352,7 +21381,8 @@
         "noAgents": "No agents",
         "noAgentsAvailable": "No agents available",
         "pictureLoading": "Picture loading…",
-        "updateKnotport": "Update Knotport"
+        "updateKnotport": "Update Knotport",
+        "pictureDrawing": "Wait for the new picture, or stop it."
       },
       "watches": "Watches",
       "wslNoAgent": {
@@ -21382,7 +21412,8 @@
         "waiting": "Waiting for {{distro}}…"
       },
       "wslSetupFailedShort": "Setup didn’t finish",
-      "wslWaking": "Waking {{distro}}…"
+      "wslWaking": "Waking {{distro}}…",
+      "picture": "Bot picture"
     },
     "newAgentChatSentence": "New {{agent}} chat",
     "newChat": {
@@ -21556,8 +21587,7 @@
       "scrollRight": "Scroll right · {{amount}} hidden",
       "startFromScratch": "Start from scratch",
       "summary": "{{action}}, {{total}} bots, {{attention}} need you, {{unread}} unread, {{working}} working",
-      "title": "Bots",
-      "connectOpenAiDot": "Connect OpenAI Dot…"
+      "title": "Bots"
     },
     "settingsPage": {
       "active": "Active",

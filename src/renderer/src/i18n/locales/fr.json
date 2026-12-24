@@ -28001,7 +28001,6 @@
       "fromTemplate": "Modèle",
       "purposeLabel": "Identité",
       "purposePlaceholder": "Qui il est et ce qu’il fait",
-      "changePicture": "Changer d’image",
       "hostNeedsServer": "Nécessite un serveur Knotport",
       "hostNeedsServerHint": "Configurez un serveur Knotport sur {{host}} dans Paramètres → Serveurs Knotport distants pour exécuter des bots.",
       "hostAs": "en tant que {{account}}",
@@ -28034,7 +28033,8 @@
         "noAgents": "Aucun agent",
         "noAgentsAvailable": "Aucun agent disponible",
         "pictureLoading": "Chargement de l’image…",
-        "updateKnotport": "Mettre Knotport à jour"
+        "updateKnotport": "Mettre Knotport à jour",
+        "pictureDrawing": "Attendez la nouvelle image ou arrêtez-la."
       },
       "parts": {
         "olderHost": "{{host}} a besoin d’une mise à jour d’Knotport pour ajouter des skills et des planifications",
@@ -28087,7 +28087,8 @@
       },
       "hostSleeping": "En veille · se réveille à l’utilisation",
       "wslWaking": "{{distro}} : réveil…",
-      "hostWaking": "Réveil…"
+      "hostWaking": "Réveil…",
+      "picture": "Image du bot"
     },
     "googleSetup": {
       "otherAccount": "Changer de compte",
@@ -28869,8 +28870,7 @@
       "expand": "Déplier la section Bots",
       "collapse": "Replier la section Bots",
       "summary": "{{action}} · bots : {{total}} · à traiter : {{attention}} · non lus : {{unread}} · en activité : {{working}}",
-      "collapseAll": "Réduire tous les bots",
-      "connectOpenAiDot": "Connecter un OpenAI Dot…"
+      "collapseAll": "Réduire tous les bots"
     },
     "errors": {
       "nameTaken": "Un autre bot porte déjà ce nom.",
@@ -30129,6 +30129,35 @@
         "saved": "Image mise à jour",
         "undo": "Annuler",
         "drop": "Déposez ici"
+      },
+      "studio": {
+        "describe": "Décrire le personnage",
+        "alsoPlaceholder": "Quelque chose à changer ? Facultatif",
+        "shortPlaceholder": "Décrivez un personnage",
+        "placeholder": "Un personnage : mouton, hibou, héros d’anime",
+        "stop": "Arrêter le dessin",
+        "draw": "Dessiner",
+        "looks": "Images créées à l’instant",
+        "drawnBy": "Dessiné par {{agent}}",
+        "addReference": "Redessiner une photo ou une image",
+        "removeReference": "Retirer l’image",
+        "moving": "Dessin animé",
+        "still": "Image fixe",
+        "stillNeedsOther": "{{agent}} ne peut pas créer d’images fixes. Choisissez Codex ou Antigravity.",
+        "stillNeedsSignIn": "Les images fixes nécessitent Codex ou Antigravity sur cet ordinateur.",
+        "painting": "{{agent}} peint. Cela peut prendre quelques minutes.",
+        "drawing": "{{agent}} dessine. Environ une minute.",
+        "failed": {
+          "busy": "D’autres images sont en cours. Réessayez dans une minute.",
+          "noImage": "{{agent}} n’a pas créé d’image. Réessayez ou faites un dessin animé.",
+          "agent": "{{agent}} n’a pas pu le dessiner. Réessayez.",
+          "noDrawing": "{{agent}} n’a pas envoyé de dessin. Réessayez ou décrivez-le autrement."
+        },
+        "findingAgents": "Recherche de vos agents…",
+        "noAgent": "Configurez Claude, Codex ou Antigravity sur cet ordinateur pour dessiner.",
+        "plan": "Utilise votre forfait {{agent}}.",
+        "beingDrawn": "Une nouvelle image est en cours de dessin",
+        "generate": "Générer"
       }
     },
     "linear": {
@@ -31211,7 +31240,15 @@
   "avatars": {
     "menu": {
       "upload": "Importer une image",
-      "useFace": "Utiliser le visage généré"
+      "useFace": "Utiliser le visage généré",
+      "randomize": "Aléatoire",
+      "previousPicture": "Image précédente",
+      "nextPicture": "Image suivante",
+      "picturePreview": "Aperçu de l’image",
+      "pictureSaveFailed": "Impossible d’enregistrer l’image. Réessayez.",
+      "savingPicture": "Enregistrement…",
+      "usePicture": "Utiliser celle-ci",
+      "useDefault": "Utiliser l’image par défaut"
     }
   },
   "people": {

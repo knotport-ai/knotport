@@ -46,10 +46,8 @@ const RUNNING: BotQuietFacts = { running: 'Mentions triage', next: null }
 const NOTHING: BotQuietFacts = { running: null, next: null }
 const noPicture: Parameters<typeof BotPanelHeader>[0]['picture'] = {
   uploaded: false,
-  upload: async () => false,
+  save: async () => false,
   useFace: () => {},
-  saveFaceSeed: async () => false,
-  shuffle: () => {},
   undo: () => {}
 }
 

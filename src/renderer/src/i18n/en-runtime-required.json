@@ -1609,6 +1609,12 @@
       "wslMoveOwnedByHost": "This automation's project now runs on its WSL host, which runs this automation there. Knotport no longer runs this local copy."
     }
   },
+  "avatars": {
+    "menu": {
+      "upload": "Upload a picture",
+      "useFace": "Use the generated face"
+    }
+  },
   "batch": {
     "send_one": "Forward to {{count}} chat",
     "send_other": "Forward to {{count}} chats",

@@ -17,12 +17,13 @@ type AvatarReads = {
 const avatars = vi.hoisted((): AvatarReads => ({ reads: [], answer: null }))
 
 vi.mock('@/lib/bot-catalog', () => ({
-  readBotAvatarPng: async (bot: { id: string }) => {
+  readBotAvatarImage: async (bot: { id: string }) => {
     avatars.reads.push(bot.id)
     if (!avatars.answer) {
       throw new Error('runtime_unavailable')
     }
-    return avatars.answer()
+    const png = avatars.answer()
+    return png ? { png } : null
   }
 }))
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({

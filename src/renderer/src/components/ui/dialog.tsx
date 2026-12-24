@@ -82,6 +82,9 @@ function DialogOverlay({
   )
 }
 
+/** The control center's own tones, opaque: the scrim behind a dialog must not grey them. */
+const RAISED_SURFACE_CLASS = 'bg-popover backdrop-blur-none dark:bg-surface-raised'
+
 /** Media sits straight on the scrim; scaling in would make its edge controls slide. */
 const MEDIA_SURFACE_CLASS = `inset-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none sm:max-w-none dark:shadow-none ${DIALOG_FADE_ONLY_CLASS}`
 
@@ -112,6 +115,10 @@ const dialogContentVariants = cva('', {
       'media-canvas': `h-dvh w-dvw max-w-none gap-0 rounded-none border-0 bg-media-canvas p-0 text-media-canvas-foreground shadow-none [-webkit-backdrop-filter:var(--media-canvas-filter)] [backdrop-filter:var(--media-canvas-filter)] sm:max-w-none ${DIALOG_FADE_ONLY_CLASS}`,
       /** Trust, consent and provenance decisions: host-owned tokens a plugin theme cannot restyle. */
       security: SECURITY_SURFACE_CLASS,
+      /** Forms built from soft tonal fields, which need a clean white or graphite sheet under them. */
+      raised: RAISED_SURFACE_CLASS,
+      /** `raised` for a trust decision: the same look from host-owned tokens. */
+      'security-raised': `${SECURITY_SURFACE_CLASS} ${RAISED_SURFACE_CLASS}`,
       media: MEDIA_SURFACE_CLASS,
       /** `media` stepping through a set: focus can rest on the dialog, whose ring the content draws
        *  above the image (`group-focus-visible/media-gallery`), since a zoomed image covers its edges. */

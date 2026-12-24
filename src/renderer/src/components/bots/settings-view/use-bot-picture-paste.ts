@@ -26,7 +26,7 @@ export function useBotPicturePaste(bot: Bot): (event: React.ClipboardEvent) => v
     event.preventDefault()
     void avatarPngFromBlob(image).then(
       (png) => {
-        picture.upload(png)
+        void picture.save({ png })
         toast.success(t('bots.avatar.intake.saved', 'Picture updated'), {
           action: { label: t('bots.avatar.intake.undo', 'Undo'), onClick: picture.undo }
         })

@@ -27333,6 +27333,35 @@
         "saved": "사진 업데이트됨",
         "undo": "실행 취소",
         "drop": "여기에 놓기"
+      },
+      "studio": {
+        "describe": "캐릭터 설명",
+        "alsoPlaceholder": "바꿀 점이 있나요? 선택 사항",
+        "shortPlaceholder": "어떤 캐릭터든 설명하세요",
+        "placeholder": "어떤 캐릭터든: 양, 부엉이, 애니메이션 인물",
+        "stop": "그리기 중지",
+        "draw": "그리기",
+        "looks": "방금 만든 그림",
+        "drawnBy": "{{agent}}이(가) 그림",
+        "addReference": "사진이나 그림을 다시 그리기",
+        "removeReference": "그림 제거",
+        "moving": "움직이는 그림",
+        "still": "정지 이미지",
+        "stillNeedsOther": "{{agent}}은(는) 정지 이미지를 만들 수 없습니다. Codex나 Antigravity를 선택하세요.",
+        "stillNeedsSignIn": "정지 이미지에는 이 컴퓨터의 Codex나 Antigravity가 필요합니다.",
+        "painting": "{{agent}}이(가) 그리는 중입니다. 몇 분 걸릴 수 있습니다.",
+        "drawing": "{{agent}}이(가) 그리는 중입니다. 약 1분 걸립니다.",
+        "failed": {
+          "busy": "다른 그림을 아직 그리는 중입니다. 1분 후 다시 시도하세요.",
+          "noImage": "{{agent}}이(가) 그림을 만들지 못했습니다. 다시 시도하거나 움직이는 그림을 그려 보세요.",
+          "agent": "{{agent}}이(가) 그리지 못했습니다. 다시 시도하세요.",
+          "noDrawing": "{{agent}}이(가) 그림을 보내지 않았습니다. 다시 시도하거나 다르게 설명해 보세요."
+        },
+        "findingAgents": "에이전트를 찾는 중…",
+        "noAgent": "그리려면 이 컴퓨터에 Claude, Codex 또는 Antigravity를 설정하세요.",
+        "plan": "내 {{agent}} 요금제를 사용합니다.",
+        "beingDrawn": "새 그림을 그리는 중",
+        "generate": "생성"
       }
     },
     "linear": {
@@ -28098,7 +28127,6 @@
       "fromTemplate": "템플릿",
       "purposeLabel": "정체성",
       "purposePlaceholder": "어떤 봇이고 무엇을 하는지",
-      "changePicture": "사진 변경",
       "hostNeedsServer": "Knotport 서버 필요",
       "hostNeedsServerHint": "봇을 실행하려면 설정 → 원격 Knotport 서버에서 {{host}}에 Knotport 서버를 설정하세요.",
       "hostAs": "{{account}} 계정",
@@ -28131,7 +28159,8 @@
         "noAgents": "에이전트 없음",
         "noAgentsAvailable": "쓸 수 있는 에이전트 없음",
         "pictureLoading": "이미지를 불러오는 중…",
-        "updateKnotport": "Knotport 업데이트"
+        "updateKnotport": "Knotport 업데이트",
+        "pictureDrawing": "새 그림을 기다리거나 중지하세요."
       },
       "parts": {
         "olderHost": "스킬과 일정을 추가하려면 {{host}}의 Knotport를 업데이트해야 합니다",
@@ -28174,7 +28203,8 @@
       },
       "hostSleeping": "절전 중 · 사용하면 깨어남",
       "wslWaking": "{{distro}}을(를) 깨우는 중…",
-      "hostWaking": "깨우는 중…"
+      "hostWaking": "깨우는 중…",
+      "picture": "봇 사진"
     },
     "googleSetup": {
       "receipt": {
@@ -28934,8 +28964,7 @@
       "expand": "봇 확장",
       "collapse": "봇 축소",
       "summary": "{{action}}, 봇 {{total}}개, 확인 필요 {{attention}}개, 읽지 않음 {{unread}}개, 작업 중 {{working}}개",
-      "collapseAll": "모든 봇 축소",
-      "connectOpenAiDot": "OpenAI Dot 연결…"
+      "collapseAll": "모든 봇 축소"
     },
     "errors": {
       "nameTaken": "다른 봇이 이미 그 이름을 사용하고 있습니다.",
@@ -31073,7 +31102,15 @@
   "avatars": {
     "menu": {
       "upload": "사진 업로드",
-      "useFace": "생성된 얼굴 사용"
+      "useFace": "생성된 얼굴 사용",
+      "randomize": "무작위",
+      "previousPicture": "이전 그림",
+      "nextPicture": "다음 그림",
+      "picturePreview": "그림 미리보기",
+      "pictureSaveFailed": "그림을 저장하지 못했습니다. 다시 시도하세요.",
+      "savingPicture": "저장 중…",
+      "usePicture": "이걸로 사용",
+      "useDefault": "기본 그림 사용"
     }
   },
   "people": {
