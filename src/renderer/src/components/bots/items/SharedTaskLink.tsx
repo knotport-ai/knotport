@@ -19,9 +19,7 @@ function isLocalOwnerBot(bot: {
   shareViewer?: unknown
   itemsPeopleScope?: unknown
 }): boolean {
-  return (
-    bot.hostId === 'local' && !bot.remoteBot && !bot.shareViewer && !bot.itemsPeopleScope
-  )
+  return bot.hostId === 'local' && !bot.remoteBot && !bot.shareViewer && !bot.itemsPeopleScope
 }
 
 export async function openSharedTask(
@@ -53,7 +51,9 @@ export async function openSharedTask(
   ) {
     return false
   }
-  const bot = readHostBots('local').find((entry) => entry.id === target.botId && isLocalOwnerBot(entry))
+  const bot = readHostBots('local').find(
+    (entry) => entry.id === target.botId && isLocalOwnerBot(entry)
+  )
   if (!bot || !openBotHome(bot)) {
     return false
   }

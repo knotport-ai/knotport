@@ -10,7 +10,11 @@ import { showDesktopPairingNotificationToast } from '../../components/mobile/pai
 import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/index'
-import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
+import { openSidebarSearch } from '../../components/sidebar/pages/sidebar-search-control'
+import {
+  listHiddenByRailPage,
+  showWorkspaceListThen
+} from '../../components/app-rail/app-rail-navigation'
 import { openPluginInstallLink } from '../../store/plugins/navigation/plugin-preview-request'
 import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -210,6 +214,15 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
         if (!options?.openOnly) {
           store.closeModal()
         }
+        return
+      }
+      if (
+        !options?.openOnly &&
+        store.activeModal === 'none' &&
+        store.sidebarOpen &&
+        !listHiddenByRailPage() &&
+        openSidebarSearch()
+      ) {
         return
       }
       store.openModal('worktree-palette')

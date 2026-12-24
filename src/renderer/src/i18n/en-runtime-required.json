@@ -2029,6 +2029,7 @@
     "palette": {
       "scopedStatus_one": "Showing only bots. {{count}} result found.",
       "scopedStatus_other": "Showing only bots. {{count}} results found.",
+      "sidebarSearchUnifiedLabel": "Search people, groups, bots, repositories, and tabs",
       "upNext_one": "{{count}} new suggestion",
       "upNext_other": "{{count}} new suggestions"
     },
@@ -2051,10 +2052,23 @@
       "waitingForUntil": "Waiting for {{label}} · until {{time}}"
     },
     "search": {
+      "announcement": "{{matches}}. {{paused}}",
+      "clear": "Clear search",
+      "label": "Search bots",
       "matchCount_one": "{{count}} match",
       "matchCount_other": "{{count}} matches",
+      "open": "Search bots",
       "pausedMatches_one": "{{count}} paused match",
-      "pausedMatches_other": "{{count}} paused matches"
+      "pausedMatches_other": "{{count}} paused matches",
+      "show": "Show",
+      "showPaused": "Show paused bots"
+    },
+    "section": {
+      "collapse": "Collapse Bots",
+      "expand": "Expand Bots",
+      "scrollLeft": "Scroll left · {{amount}} hidden",
+      "scrollRight": "Scroll right · {{amount}} hidden",
+      "summary": "{{action}}, {{total}} bots, {{attention}} need you, {{unread}} unread, {{working}} working"
     },
     "settingsView": {
       "backToBots": "Back to Bots",
@@ -3872,6 +3886,10 @@
     "chat": {
       "botLocalReadyCloudSyncPaused": "Local bots are ready. Cloud sharing will sync once reconnected.",
       "botLocalReadySigningKey": "Local bots are ready. Remote sharing needs signing key access."
+    },
+    "section": {
+      "collapse": "Collapse People",
+      "expand": "Expand People"
     }
   },
   "perfNotices": {
@@ -4423,6 +4441,9 @@
         "working_other": "{{count}} working"
       }
     },
+    "botsSplit": {
+      "resize": "Resize bots and projects"
+    },
     "createProject": {
       "errors": {
         "createDirectoryFailed": "Failed to create directory: {{detail}}",
@@ -4439,6 +4460,16 @@
         "targetNotEmpty": "\"{{name}}\" already exists at this location and is not empty.",
         "targetNotFolder": "\"{{name}}\" already exists at this location and is not a folder."
       }
+    },
+    "groups": {
+      "collapse": "Collapse Groups",
+      "expand": "Expand Groups"
+    },
+    "groupsSplit": {
+      "resize": "Resize Groups and Bots"
+    },
+    "peopleSplit": {
+      "resize": "Resize People and Groups"
     },
     "wslHosts": {
       "addErrors": {

@@ -1,6 +1,5 @@
 import SidebarNav from '@/components/sidebar/chrome/SidebarNav'
-// The sidebar a People fixture sits in: its own viewport, the split with Groups and Bots below People, a
-// Projects header, and stand-ins for the links above and the workspaces below.
+// The sidebar a People fixture sits in: its own viewport and the Bots, People and Groups pages.
 import { stubBots } from './fixture-bots'
 import { FixturePeople, type FixturePeopleBehavior } from './fixture-people'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
@@ -9,9 +8,8 @@ import type { BotGroup } from '../../../shared/bots/bot-group'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { SidebarBotsSection } from '@/components/bots/SidebarBotsSection'
 import { SidebarGroupsSection } from '@/components/bots/SidebarGroupsSection'
-import { SidebarBotsSplit, SidebarProjectsListSlot } from '@/components/sidebar/SidebarBotsSplit'
+import { SidebarPages } from '@/components/sidebar/pages/SidebarPages'
 import { SidebarContentViewport } from '@/components/sidebar/SidebarContentViewport'
-import SidebarHeader from '@/components/sidebar/chrome/SidebarHeader'
 import type { PeopleSnapshot } from '@/components/people/people-view-model'
 import { SidebarPeopleSection } from '@/components/people/SidebarPeopleSection'
 
@@ -85,24 +83,7 @@ export function setup(): void {
   stubBots(BOTS, undefined, { results: { 'bots.groups.list': { groups: GROUPS } } })
 }
 
-const PROJECT_STAND_INS = Array.from({ length: 6 }, (_, index) => `Project workspace ${index + 1}`)
-
-function ProjectsStandIn(): React.JSX.Element {
-  return (
-    <div className="worktree-sidebar-scrollbar h-full overflow-y-auto overflow-x-hidden pl-1">
-      {PROJECT_STAND_INS.map((label) => (
-        <div
-          key={label}
-          className="my-0.5 rounded-md bg-worktree-sidebar-accent px-2 py-1.5 text-xs"
-        >
-          {label}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** The sidebar's own viewport, split and Projects header, so People sits where the app puts it. */
+/** The sidebar's own viewport and pages, so People sits where the app puts it. */
 export function SidebarFrame({
   snapshot,
   behavior,
@@ -127,22 +108,20 @@ export function SidebarFrame({
       >
         {lead ? <div aria-hidden className="shrink-0" style={{ height: lead }} /> : null}
         <SidebarContentViewport>
-          {nav ? <SidebarNav /> : null}
-          <SidebarBotsSplit>
-            {snapshot ? (
-              <FixturePeople snapshot={snapshot} behavior={behavior}>
-                {people}
-              </FixturePeople>
-            ) : (
-              people
-            )}
-            <SidebarGroupsSection onOpenGroup={() => {}} />
-            <SidebarBotsSection onOpenBot={() => {}} />
-          </SidebarBotsSplit>
-          <SidebarHeader collapsible onWorkspaceBoardMenuOpenChange={() => {}} />
-          <SidebarProjectsListSlot botsShown>
-            <ProjectsStandIn />
-          </SidebarProjectsListSlot>
+          <SidebarPages
+            notices={nav ? <SidebarNav /> : null}
+            bots={<SidebarBotsSection onOpenBot={() => {}} />}
+            people={
+              snapshot ? (
+                <FixturePeople snapshot={snapshot} behavior={behavior}>
+                  {people}
+                </FixturePeople>
+              ) : (
+                people
+              )
+            }
+            groups={<SidebarGroupsSection onOpenGroup={() => {}} />}
+          />
         </SidebarContentViewport>
       </div>
     </ConfirmationDialogProvider>

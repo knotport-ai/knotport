@@ -1,15 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
+import { SidebarPageHeader } from '@/components/sidebar/pages/SidebarPageHeader'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { keepClickedRowWhole } from './reveal-bot-sidebar-row'
-import { useAnimatedCollapseOpen } from '@/hooks/useAnimatedCollapseOpen'
-import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
@@ -35,8 +32,7 @@ const NO_BOTS: readonly Bot[] = []
 const NO_ASLEEP: ReadonlySet<string> = new Set()
 const noop = (): void => {}
 
-/** Lists unified groups between People and Bots; always shown so its + button is where every
- *  new group starts (0+ other people, 0+ bots). */
+/** The sidebar's Groups page; its + button is where every new group starts (0+ other people, 0+ bots). */
 export function SidebarGroupsSection({
   onOpenGroup
 }: {
@@ -72,11 +68,6 @@ export function SidebarGroupsSection({
     [savedEntries]
   )
   const entries = useBotSidebarArrangement(savedEntries, useBotHomeWorkers(homes), NO_ASLEEP)
-  const hasAnyGroups = entries.length > 0 || unifiedGroups.length > 0
-  const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(GROUPS_GROUP_KEY))
-  const collapsed = savedCollapsed
-  const { mounted: bodyMounted, expanded: bodyExpanded } = useAnimatedCollapseOpen(!collapsed, 150)
-  const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
   const draggable = useAppStore((s) => s.botSidebarView.sortBy === 'manual')
   const activeRoomId = useAppStore((s) =>
     s.activeView === 'contact-chat' || s.activeView === 'group-chat'
@@ -95,17 +86,8 @@ export function SidebarGroupsSection({
   )
   const listRef = useRef<HTMLDivElement>(null)
   const drag = useBotSidebarDrag(entries, listRef)
-  const reveal = useBotsSidebarReveal(
-    listRef,
-    !collapsed && entries.length > 0,
-    savedEntries,
-    noop,
-    'group'
-  )
-  const collapseLabel = collapsed
-    ? t('sidebar.groups.expand', 'Expand Groups')
-    : t('sidebar.groups.collapse', 'Collapse Groups')
-  const newGroupLabel = t('bots.groups.newGroup', 'New group')
+  const reveal = useBotsSidebarReveal(listRef, entries.length > 0, savedEntries, noop, 'group')
+  const total = unifiedGroups.length + entries.length
 
   let unifiedEditGroup: GroupConversationView | undefined
   let legacyEditGroup: BotGroup | undefined
@@ -119,120 +101,87 @@ export function SidebarGroupsSection({
 
   return (
     <>
-      <div
-        className={cn(
-          'flex min-h-10 shrink-0 flex-col',
-          !collapsed &&
-            'max-h-[30%] in-[[data-sidebar-groups-pane]]:min-h-0 in-[[data-sidebar-groups-pane]]:max-h-none in-[[data-sidebar-groups-pane]]:flex-1'
-        )}
-      >
-        <SidebarSectionHeader
-          title={t('sidebar.groups.title', 'Groups')}
-          sectionId={GROUPS_GROUP_KEY}
-          fold={{
-            collapsed,
-            disabled: false,
-            label: collapseLabel,
-            onToggle: () => toggleCollapsedGroup(GROUPS_GROUP_KEY)
-          }}
-          actions={
-            collapsed ? null : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="shrink-0"
-                    aria-label={newGroupLabel}
-                    onClick={() => setEditingGroup('new')}
-                  >
-                    <Plus className="size-3" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {newGroupLabel}
-                </TooltipContent>
-              </Tooltip>
-            )
+      <div className="flex min-h-0 flex-1 flex-col">
+        <SidebarPageHeader
+          summary={
+            total === 0
+              ? null
+              : total === 1
+                ? t('sidebar.pages.oneGroup', '1 group')
+                : t('sidebar.pages.groups', '{{count}} groups', { count: total })
           }
-        />
-        <div
-          className={cn(
-            // A plain height reveal: fading the rows as well read as a flash.
-            'grid min-h-0 transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none',
-            bodyExpanded
-              ? 'grid-rows-[1fr] in-[[data-sidebar-groups-pane]]:min-h-0 in-[[data-sidebar-groups-pane]]:flex-1'
-              : 'grid-rows-[0fr] pointer-events-none'
-          )}
-          inert={collapsed || undefined}
-          aria-hidden={collapsed || undefined}
         >
-          <div
-            ref={listRef}
-            data-bot-sidebar-list={GROUPS_GROUP_KEY}
-            onClick={keepClickedRowWhole}
-            className={cn(
-              'bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none]',
-              'py-1 pl-1 in-[[data-sidebar-groups-pane]]:flex-1'
-            )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="page-action"
+            onClick={() => setEditingGroup('new')}
           >
-            {!bodyMounted ? null : !hasAnyGroups ? (
-              <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                {t('sidebar.groups.emptyHint', 'Create a group with people or bots')}
-              </p>
-            ) : (
-              <>
-                {orderedUnifiedGroups.map((unified) => (
-                  <UnifiedGroupRow
-                    key={unified.id}
-                    group={unified}
-                    accountId={accountId}
-                    localBots={bots}
-                    isActive={activeUnifiedGroupId === unified.id}
-                    onSelect={() => {
-                      if (accountId) {
-                        useAppStore
-                          .getState()
-                          .openGroupChat({ accountId, conversationId: unified.id })
-                      }
-                      onOpenGroup()
-                    }}
-                    onManageMembers={() => setEditingGroup(unified)}
-                    onThreadActivated={onOpenGroup}
+            <Plus aria-hidden />
+            <span>{t('bots.groups.newGroup', 'New group')}</span>
+          </Button>
+        </SidebarPageHeader>
+        <div
+          ref={listRef}
+          data-bot-sidebar-list={GROUPS_GROUP_KEY}
+          onClick={keepClickedRowWhole}
+          className="bot-sidebar-scrollbar relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pb-2 pl-1 [overflow-anchor:none]"
+        >
+          {total === 0 ? (
+            <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+              {t('sidebar.groups.emptyHint', 'Create a group with people or bots')}
+            </p>
+          ) : (
+            <>
+              {orderedUnifiedGroups.map((unified) => (
+                <UnifiedGroupRow
+                  key={unified.id}
+                  group={unified}
+                  accountId={accountId}
+                  localBots={bots}
+                  isActive={activeUnifiedGroupId === unified.id}
+                  onSelect={() => {
+                    if (accountId) {
+                      useAppStore
+                        .getState()
+                        .openGroupChat({ accountId, conversationId: unified.id })
+                    }
+                    onOpenGroup()
+                  }}
+                  onManageMembers={() => setEditingGroup(unified)}
+                  onThreadActivated={onOpenGroup}
+                />
+              ))}
+              {entries.length > 0 ? (
+                <BotsRevealProvider value={reveal}>
+                  <BotSidebarVirtualRows
+                    entries={entries}
+                    draggingId={drag.draggingId}
+                    revealId={reveal.request?.target.entryKey}
+                    renderEntry={(entry, index) => (
+                      <BotSidebarDragFrame
+                        id={entry.id}
+                        drag={draggable ? drag.rowDrag(entry.id, index) : undefined}
+                      >
+                        <BotGroupSidebarEntry
+                          group={entry.group}
+                          home={entry.home}
+                          members={botGroupMemberBots(entry.group, bots)}
+                          isActive={activeGroupId === entry.group.id}
+                          activeRoomId={activeRoomId}
+                          onOpen={onOpenGroup}
+                          onManageMembers={() => setEditingGroup(entry.group)}
+                          onDelete={() => void deleteGroup(entry.group)}
+                          dragHandle={draggable}
+                        />
+                      </BotSidebarDragFrame>
+                    )}
                   />
-                ))}
-                {entries.length > 0 ? (
-                  <BotsRevealProvider value={reveal}>
-                    <BotSidebarVirtualRows
-                      entries={entries}
-                      draggingId={drag.draggingId}
-                      revealId={reveal.request?.target.entryKey}
-                      renderEntry={(entry, index) => (
-                        <BotSidebarDragFrame
-                          id={entry.id}
-                          drag={draggable ? drag.rowDrag(entry.id, index) : undefined}
-                        >
-                          <BotGroupSidebarEntry
-                            group={entry.group}
-                            home={entry.home}
-                            members={botGroupMemberBots(entry.group, bots)}
-                            isActive={activeGroupId === entry.group.id}
-                            activeRoomId={activeRoomId}
-                            onOpen={onOpenGroup}
-                            onManageMembers={() => setEditingGroup(entry.group)}
-                            onDelete={() => void deleteGroup(entry.group)}
-                            dragHandle={draggable}
-                          />
-                        </BotSidebarDragFrame>
-                      )}
-                    />
-                    {drag.indicator}
-                  </BotsRevealProvider>
-                ) : null}
-              </>
-            )}
-          </div>
+                  {drag.indicator}
+                </BotsRevealProvider>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
       {editingGroup ? (

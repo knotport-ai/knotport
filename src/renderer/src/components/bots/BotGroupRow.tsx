@@ -25,6 +25,7 @@ import { BotRowFoldToggle, type BotRowFold } from './BotRow'
 import { botErrorMessage } from './bot-presentation'
 import { BotGroupMosaic } from './BotGroupMosaic'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import { roomStarKey } from '@/components/sidebar/pages/sidebar-star-keys'
 import { isLegacyBotGroupPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import { SIDEBAR_ROW_PICTURE_CLASS_NAME } from '@/components/sidebar/sidebar-row-picture'
 
@@ -129,6 +130,7 @@ export function BotGroupRow({
           <ContextMenuSeparator />
         </>
       }
+      star={roomStarKey(group)}
       pin={{ pinned, onToggle: () => togglePinnedGroup(groupKey, [group.id]) }}
       menuItems={
         <ContextMenuItem onSelect={onManageMembers}>

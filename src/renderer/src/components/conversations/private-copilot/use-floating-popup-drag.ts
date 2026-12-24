@@ -42,13 +42,7 @@ type DragSession = {
   containerRect: RectBox
 }
 
-export function useFloatingPopupDrag({
-  open,
-  onEscape
-}: {
-  open: boolean
-  onEscape?: () => void
-}) {
+export function useFloatingPopupDrag({ open, onEscape }: { open: boolean; onEscape?: () => void }) {
   const popupRef = useRef<HTMLElement | null>(null)
   const dragRef = useRef<DragSession | null>(null)
   const [offset, setOffset] = useState<PopupOffset>({ x: 0, y: 0 })
@@ -80,7 +74,8 @@ export function useFloatingPopupDrag({
       if (!popup) {
         return
       }
-      const parent = popup.offsetParent instanceof HTMLElement ? popup.offsetParent : popup.parentElement
+      const parent =
+        popup.offsetParent instanceof HTMLElement ? popup.offsetParent : popup.parentElement
       const rect = popup.getBoundingClientRect()
       const containerRect: RectBox = parent
         ? parent.getBoundingClientRect()

@@ -189,6 +189,30 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+B'])
   },
   {
+    id: 'sidebar.page.bots',
+    title: 'Show Bots',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'bots', 'page'],
+    defaultBindings: platformBindings(['Mod+Alt+1'])
+  },
+  {
+    id: 'sidebar.page.people',
+    title: 'Show People',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'people', 'page'],
+    defaultBindings: platformBindings(['Mod+Alt+2'])
+  },
+  {
+    id: 'sidebar.page.groups',
+    title: 'Show Groups',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'groups', 'page'],
+    defaultBindings: platformBindings(['Mod+Alt+3'])
+  },
+  {
     id: 'sidebar.right.toggle',
     title: 'Toggle Right Sidebar',
     group: 'Global',

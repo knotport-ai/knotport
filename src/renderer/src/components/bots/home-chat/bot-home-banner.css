@@ -18,7 +18,7 @@
   -webkit-backdrop-filter: var(--floating-glass-filter);
   backdrop-filter: var(--floating-glass-filter);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;

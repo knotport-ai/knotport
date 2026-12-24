@@ -193,7 +193,7 @@ export const incomingCancelledByPeer = inbox(
 function sidebar(nearby: NearbySnapshot, open?: string, behavior: FixtureNearbyBehavior = {}) {
   return defineFixture({
     width: 300,
-    store: { ...STORE, sidebarBotsHeight: 620 },
+    store: { ...STORE, sidebarPage: 'people' },
     setup,
     render: () => (
       <FixtureNearby snapshot={nearby} behavior={behavior}>

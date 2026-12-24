@@ -46,9 +46,7 @@ describe('AppRail Tasks and Skills entries', () => {
         </TooltipProvider>
       </I18nProvider>
     )
-    const navigation = container.querySelector('[data-contextual-tour-target="sidebar-navigation"]')
-    expect(navigation?.textContent).toContain('Search')
-    expect(navigation?.textContent).not.toMatch(/Activity|Tasks|Automations/)
+    expect(container.textContent).not.toMatch(/Search|Workspaces/)
     expect(container.querySelector('nav')?.style.width).toBe('56px')
     for (const item of ['activity', 'tasks', 'automations']) {
       expect(container.querySelectorAll(`nav [data-app-rail-item="${item}"]`)).toHaveLength(1)

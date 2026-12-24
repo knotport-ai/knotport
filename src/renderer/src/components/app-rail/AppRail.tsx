@@ -107,7 +107,9 @@ export function AppRail({
           selectShownRailDestinationsKey(state) !== selectShownRailDestinationsKey(prev)
         if (
           toolbarRef.current &&
-          (shownChanged || selectRailListState(state) !== selectRailListState(prev))
+          (shownChanged ||
+            selectUpdateRailButtonShown(state) !== selectUpdateRailButtonShown(prev) ||
+            selectRailListState(state) !== selectRailListState(prev))
         ) {
           // A second change before the commit must not drop the owner the first one sampled.
           transitionOwnerRef.current =
@@ -119,8 +121,7 @@ export function AppRail({
   // Hidden destinations are left out before partitioning; hidden is never folded.
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
   // The control center, and the bell where it is on.
-  const fixedExtraSlots =
-    (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + 1
+  const fixedExtraSlots = (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + 1
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)

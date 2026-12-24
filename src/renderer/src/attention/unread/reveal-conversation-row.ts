@@ -14,7 +14,12 @@ export function cancelConversationRowReveal(): void {
 }
 
 /** Scrolls a People or Groups row into view once its list has mounted and stopped growing. */
-export function revealConversationRow(listKey: string, rowAttribute: string, id: string): void {
+export function revealConversationRow(
+  listKey: string,
+  rowAttribute: string,
+  id: string,
+  onRevealed?: (row: HTMLElement) => void
+): void {
   cancelConversationRowReveal()
   const deadline = performance.now() + REVEAL_DEADLINE_MS
   let height = 0
@@ -29,6 +34,7 @@ export function revealConversationRow(listKey: string, rowAttribute: string, id:
     height = list?.clientHeight ?? 0
     if (list && row && (still || expired)) {
       revealElementInScrollContainer(list, row, 'smooth')
+      onRevealed?.(row)
       return
     }
     if (expired) {

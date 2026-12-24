@@ -9,8 +9,7 @@ const HANDOVER_MS = 120
 const ROW = '[data-sidebar-interactive-row], [data-worktree-card-surface]'
 const ACTIVE =
   "[data-sidebar-active-row='true'], [data-worktree-card-surface][data-worktree-card-active='primary']"
-const SECTION =
-  '[data-sidebar-people-pane], [data-sidebar-groups-pane], [data-sidebar-bots-split], [data-worktree-sidebar]'
+const SECTION = '[data-sidebar-page], [data-worktree-sidebar]'
 const TARGET = 'data-sidebar-glide-target'
 
 /** Where a row sits in its own list, unaffected by scrolling. */
@@ -78,7 +77,8 @@ export function installSidebarActiveGlide(viewport: HTMLElement): () => void {
   const move = (from: HTMLElement | null, to: HTMLElement): void => {
     const inFlight = running?.overlay.getBoundingClientRect() ?? null
     running?.end()
-    if (typeof to.animate !== 'function' || prefersReducedMotion()) {
+    // A favorite opens a chat whose row can be on a page out of sight.
+    if (typeof to.animate !== 'function' || prefersReducedMotion() || to.closest('[inert]')) {
       return
     }
     const target = to.getBoundingClientRect()

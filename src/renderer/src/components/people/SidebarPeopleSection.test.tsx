@@ -77,7 +77,6 @@ describe('SidebarPeopleSection signed-out and reconnect-required states', () => 
 
     renderPeopleSection()
 
-    expect(screen.getByText('People')).toBeTruthy()
     const promptButton = screen.getByRole('button', {
       name: 'Sign in to add people and chat 1:1'
     })
@@ -120,7 +119,6 @@ describe('SidebarPeopleSection signed-out and reconnect-required states', () => 
 
     renderPeopleSection()
 
-    expect(screen.getByText('People')).toBeTruthy()
     const promptButton = screen.getByRole('button', {
       name: 'Session expired — sign in again'
     })

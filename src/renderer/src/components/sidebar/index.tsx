@@ -14,7 +14,7 @@ import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/Seve
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import './sidebar-disclosure-motion.css'
-import { SidebarPeopleGroupsSplit } from './SidebarPeopleGroupsSplit'
+import { SidebarPages } from './pages/SidebarPages'
 import {
   selectRailPageHidesWorkspaceList,
   selectWorkspaceListOpen,
@@ -142,13 +142,17 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
               className="flex min-h-0 flex-1 flex-col"
             >
               <SidebarContentViewport>
-                <SidebarNav />
-                <SeveredTerminalDaemonBanner />
-                <StalledTerminalDaemonBanner />
-                <SidebarPeopleGroupsSplit
+                <SidebarPages
+                  notices={
+                    <>
+                      <SidebarNav />
+                      <SeveredTerminalDaemonBanner />
+                      <StalledTerminalDaemonBanner />
+                    </>
+                  }
+                  bots={<SidebarBotsSection onOpenBot={noFollowUp} />}
                   people={<SidebarPeopleSection />}
                   groups={<SidebarGroupsSection onOpenGroup={noFollowUp} />}
-                  bots={<SidebarBotsSection onOpenBot={noFollowUp} />}
                 />
               </SidebarContentViewport>
             </div>

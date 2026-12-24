@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotShareLink } from './sharing/bot-share-receive-open'
 import { openBotTemplates } from './templates/bot-templates-open'
@@ -31,28 +30,15 @@ export function BotSidebarNewMenu({
   onImport: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const newBotLabel = t('bots.section.newBot', 'New bot')
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="shrink-0"
-              aria-label={newBotLabel}
-            >
-              <Plus className="size-3" />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          {newBotLabel}
-        </TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent side="top" align="end" sideOffset={6}>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="page-action">
+          <Plus aria-hidden />
+          <span>{t('bots.section.newBot', 'New bot')}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="end" sideOffset={6}>
         <ListeningMenuItem />
         <DropdownMenuItem onSelect={onNewBot}>
           <span className={BOT_MENU_ROW}>

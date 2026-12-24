@@ -62,7 +62,7 @@ it('renders the first-bot onboarding card without Skip or Hide from sidebar cont
   expect(screen.queryByRole('menuitem', { name: 'Hide from sidebar' })).toBeNull()
 
   const botsPlus = container.querySelector<HTMLElement>(
-    '[data-sidebar-section-header="bots"] [aria-label="New bot"]'
+    '[data-sidebar-page-header] [aria-haspopup="menu"]:not([aria-label])'
   )!
   fireEvent.pointerDown(botsPlus, { button: 0, pointerType: 'mouse' })
   expect(await screen.findByRole('menuitem', { name: 'Start from scratch' })).toBeTruthy()

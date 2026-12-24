@@ -53,7 +53,7 @@ export function BotAppStepHeading({
     <div className="mt-1 mb-4.5 flex items-center gap-3">
       {logo}
       <div className="min-w-0">
-        <p className="truncate text-[15px] font-semibold" title={title}>
+        <p className="truncate text-sm font-semibold" title={title}>
           {title}
         </p>
         <p className="mt-0.5 text-sm leading-[18px] break-words text-muted-foreground">{line}</p>
@@ -124,7 +124,7 @@ export function BotAppOutcome({
         {logo}
         {badge ? <BotAppLogoBadge kind={badge} /> : null}
       </span>
-      <p className="mt-3.5 max-w-full truncate text-[15px] font-semibold" title={title}>
+      <p className="mt-3.5 max-w-full truncate text-sm font-semibold" title={title}>
         {title}
       </p>
       <div className="mt-1.5 max-w-85 text-sm break-words text-muted-foreground">{line}</div>

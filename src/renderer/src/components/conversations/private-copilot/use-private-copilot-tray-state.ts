@@ -22,8 +22,7 @@ export function usePrivateCopilotTrayState(
 
   const toggleFromHeader = useCallback(() => {
     setPreference((prev) => {
-      const currentlyOpen =
-        prev === 'open' || (prev === 'auto' && enabled && hasVisibleContent)
+      const currentlyOpen = prev === 'open' || (prev === 'auto' && enabled && hasVisibleContent)
       return currentlyOpen ? 'collapsed' : 'open'
     })
   }, [enabled, hasVisibleContent])

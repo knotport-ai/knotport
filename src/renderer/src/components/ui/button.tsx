@@ -167,6 +167,9 @@ const buttonVariants = cva(
         // `inlineText` at the surrounding sentence's own size and line height, for prose not set in text-xs.
         inlineInherit:
           "h-auto gap-1 rounded-sm p-0 align-baseline text-[length:inherit] leading-[inherit] [&_svg:not([class*='size-'])]:size-3",
+        /** A sidebar page's own action beside its count; its word folds away before the count does. */
+        'page-action':
+          'h-6 gap-1 rounded-md px-1.5 text-xs [&>span]:@max-[220px]/page-header:sr-only [&>svg]:size-3.5',
         inline: 'h-6 gap-1 px-0 has-[>svg]:px-0',
         // A ghost name inside a row label: `inline`'s height, padded so its hover fill clears the text.
         inlineChip: 'h-6 gap-1 px-1.5',

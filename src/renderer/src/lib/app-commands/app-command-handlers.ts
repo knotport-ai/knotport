@@ -26,6 +26,7 @@ import type {
   KeybindingContext,
   PhysicalModifierToken
 } from '../../../../shared/keybindings/types'
+import { SIDEBAR_PAGES } from '../../../../shared/sidebar-list/sidebar-pages'
 import { shortcutPlatform } from '../../app-shell/chrome/app-window-chrome'
 import '../../hooks/app-commands/use-app-shortcut-actions'
 import type { useAppShortcutActions } from '../../hooks/app-commands/use-app-shortcut-actions'
@@ -156,6 +157,15 @@ export function createAppCommandHandlers(
           }
         })
     ],
+    ...SIDEBAR_PAGES.map((page): [KeybindingActionId, () => boolean] => [
+      `sidebar.page.${page}`,
+      () =>
+        claim(`sidebar.page.${page}`, () => {
+          showWorkspaceListThen(useAppStore)
+          useAppStore.getState().setSidebarOpen(true)
+          useAppStore.getState().setSidebarPage(page)
+        })
+    ]),
     [
       'sidebar.sleepingWorkspaces.toggle',
       () =>

@@ -62,13 +62,6 @@ function showChatList(): void {
   }
 }
 
-function unfoldSection(key: string): void {
-  const state = useAppStore.getState()
-  if (state.collapsedGroups.has(key)) {
-    state.toggleCollapsedGroup(key)
-  }
-}
-
 /**
  * Opens the next unread conversation the Chats badge counts and shows its row in the sidebar, going round
  * them all before repeating one. False when nothing is unread.
@@ -84,14 +77,14 @@ export function jumpToNextUnreadChat(): boolean {
   showChatList()
   if (target.kind === 'person') {
     const { accountId, personId } = target
-    unfoldSection(PEOPLE_GROUP_KEY)
+    useAppStore.getState().setSidebarPage('people')
     useAppStore.getState().openContactChat({ accountId, personId })
     revealConversationRow(PEOPLE_GROUP_KEY, 'data-person-row', personId)
     return true
   }
   if (target.kind === 'group') {
     const { accountId, conversationId } = target
-    unfoldSection(GROUPS_GROUP_KEY)
+    useAppStore.getState().setSidebarPage('groups')
     useAppStore.getState().openGroupChat({ accountId, conversationId })
     revealConversationRow(GROUPS_GROUP_KEY, 'data-unified-group-row', conversationId)
     return true

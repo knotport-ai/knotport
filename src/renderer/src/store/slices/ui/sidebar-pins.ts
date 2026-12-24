@@ -4,6 +4,7 @@ import {
   removePinnedIds,
   togglePinnedId
 } from '../../../../../shared/sidebar-pins'
+import { sidebarStarKey } from '../../../../../shared/sidebar-list/sidebar-pages'
 import type { UISliceGet, UISliceSet } from './ui-slice-contract'
 
 const SIDEBAR_PINS_STORAGE_KEY = 'knotport:sidebar-pins:v1'
@@ -157,9 +158,19 @@ export function createUiSidebarPinActions(set: UISliceSet, get: UISliceGet): UIS
       toggleKey('pinnedBotChatIds', sessionId, aliasIds),
     togglePinnedContact: (contactId) => toggleKey('pinnedContactIds', contactId),
     togglePinnedGroup: (groupId, aliasIds) => toggleKey('pinnedGroupIds', groupId, aliasIds),
-    removePinnedBot: (...ids) => removeKey('pinnedBotIds', ids),
+    // What is gone loses its star with its pin.
+    removePinnedBot: (...ids) => {
+      removeKey('pinnedBotIds', ids)
+      get().removeSidebarStars(...ids.map((id) => sidebarStarKey('bot', id)))
+    },
     removePinnedBotChat: (...ids) => removeKey('pinnedBotChatIds', ids),
-    removePinnedContact: (...ids) => removeKey('pinnedContactIds', ids),
-    removePinnedGroup: (...ids) => removeKey('pinnedGroupIds', ids)
+    removePinnedContact: (...ids) => {
+      removeKey('pinnedContactIds', ids)
+      get().removeSidebarStars(...ids.map((id) => sidebarStarKey('person', id)))
+    },
+    removePinnedGroup: (...ids) => {
+      removeKey('pinnedGroupIds', ids)
+      get().removeSidebarStars(...ids.map((id) => sidebarStarKey('group', id)))
+    }
   }
 }

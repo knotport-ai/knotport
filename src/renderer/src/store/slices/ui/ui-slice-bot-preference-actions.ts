@@ -1,12 +1,11 @@
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
-import { normalizeSidebarBotsHeight } from '../../../../../shared/sidebar-bots-height'
-import { normalizeSidebarSectionHeight } from '../../../../../shared/sidebar-people-groups-height'
 import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../../../shared/bots/bot-sidebar-view'
 import { normalizeVisibleExecutionHostIds } from '../../../../../shared/execution-host/execution-host'
 import { botChatFoldKey, withBotChatFold } from '../../../../../shared/bots/bot-chat-tree'
 import { BOT_ITEM_ACTIVITY_MARKS_MAX } from '../../../../../shared/bots/bot-item-activity-marks'
 import { writeBotItemActivityMarks } from './bot-item-activity-marks-write'
 import { withActivityMarkSeeds } from '../../../../../shared/agent-status/activity-marks/activity-mark-seeds'
+import { createUiSidebarPageActions } from './sidebar-pages'
 import { createUiSidebarPinActions } from './sidebar-pins'
 
 /** The bot sidebar's persisted preferences: its height, view, chat folds and hidden bot workspaces. */
@@ -86,29 +85,12 @@ export function createUiBotPreferenceActions(set: UISliceSet, get: UISliceGet): 
         resolve(window.api.ui.set({ activityMarkSeeds: [...activityMarkSeeds] }))
       ).catch(console.error)
     },
-    sidebarBotsHeight: null,
-    setSidebarBotsHeight: (height) => {
-      const normalized = normalizeSidebarBotsHeight(height)
-      window.api.ui.set({ sidebarBotsHeight: normalized }).catch(console.error)
-      set({ sidebarBotsHeight: normalized })
-    },
-    sidebarPeopleHeight: null,
-    setSidebarPeopleHeight: (height) => {
-      const normalized = normalizeSidebarSectionHeight(height)
-      set({ sidebarPeopleHeight: normalized })
-      window.api?.ui?.set?.({ sidebarPeopleHeight: normalized })?.catch(console.error)
-    },
-    sidebarGroupsHeight: null,
-    setSidebarGroupsHeight: (height) => {
-      const normalized = normalizeSidebarSectionHeight(height)
-      set({ sidebarGroupsHeight: normalized })
-      window.api?.ui?.set?.({ sidebarGroupsHeight: normalized })?.catch(console.error)
-    },
     sidebarProjectsFirst: false,
     setSidebarProjectsFirst: (sidebarProjectsFirst) => {
       set({ sidebarProjectsFirst })
       window.api.ui.set({ sidebarProjectsFirst }).catch(console.error)
     },
+    ...createUiSidebarPageActions(set, get),
     ...createUiSidebarPinActions(set, get)
   }
 }

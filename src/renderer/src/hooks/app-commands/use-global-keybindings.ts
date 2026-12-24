@@ -1,3 +1,4 @@
+import { SIDEBAR_PAGES } from '../../../../shared/sidebar-list/sidebar-pages'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -236,6 +237,11 @@ export function useGlobalKeybindings(args: {
         handlers.get('sidebar.childWorkspaces.toggle')?.()
       ) {
         return
+      }
+      for (const page of SIDEBAR_PAGES) {
+        if (matchAppShortcut(`sidebar.page.${page}`) && handlers.get(`sidebar.page.${page}`)?.()) {
+          return
+        }
       }
       for (const actionId of PLUGIN_COMMAND_ALIAS_ACTION_IDS) {
         if (matchAppShortcut(actionId) && handlers.get(actionId)?.()) {

@@ -13,6 +13,7 @@ import {
   restartForUpdateNow,
   useUpdateRestartWarning
 } from '@/app-shell/updates/public-update-restart'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
 import { useRailItemFocusHandoff } from './use-rail-item-focus-handoff'
 
@@ -66,11 +67,8 @@ export function UpdateRailButton({ tabStop }: { tabStop: boolean }): React.JSX.E
       <PopoverContent
         id={POPOVER_ID}
         aria-label={label}
-        side="right"
-        align="end"
-        sideOffset={8}
-        collisionPadding={8}
-        tone="rail-notice"
+        {...RAIL_POPOVER_PLACEMENT}
+        tone="status"
         className="w-[264px]"
         // A held Enter that opened this must not go on to press Restart now.
         onOpenAutoFocus={(event) => {
@@ -112,10 +110,10 @@ function UpdateRestartPopoverBody({
     })
   }
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-2.5 p-3">
       <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="text-[12.5px] font-semibold">{title}</h3>
+        <p className="text-[11.5px] text-muted-foreground">
           {t('updates.rail.ready', 'Knotport {{version}} is ready.', { version })}
         </p>
         {warning ? <p className="text-xs text-status-warning-foreground">{warning}</p> : null}

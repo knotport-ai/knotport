@@ -23,19 +23,15 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { updateBot } from '@/lib/bot-catalog'
-import { useBotHostOffline } from '@/lib/bot-host-views'
-import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { botErrorMessage } from './bot-presentation'
 import { openBotSettings } from './bot-settings-open'
-import { BotRowNewChatMenuItem } from './BotRowNewChatMenuItem'
 import { useDeleteBot } from './use-delete-bot'
-import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
-import { isBotPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { StarMenuItem } from '@/components/sidebar/pages/StarMenuItem'
+import type { SidebarStarKey } from '../../../../shared/sidebar-list/sidebar-pages'
 
 export type BotSidebarRowPinAction = {
   pinned: boolean
@@ -48,6 +44,7 @@ export function BotSidebarRowMenuContent({
   isUnread,
   actionsDisabled = false,
   onRename,
+  star,
   pin,
   menuLead,
   menuItems,
@@ -58,6 +55,7 @@ export function BotSidebarRowMenuContent({
   isUnread: boolean
   actionsDisabled?: boolean
   onRename: () => void
+  star: SidebarStarKey
   pin?: BotSidebarRowPinAction
   menuLead?: React.ReactNode
   menuItems: React.ReactNode
@@ -73,6 +71,7 @@ export function BotSidebarRowMenuContent({
         <Pencil className="size-3.5" />
         {t('bots.row.rename', 'Rename')}
       </ContextMenuItem>
+      <StarMenuItem star={star} />
       {pin ? (
         <ContextMenuItem onSelect={pin.onToggle}>
           {pin.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
@@ -157,45 +156,6 @@ export function BotRowMenuFooter({
         {t('bots.row.delete', 'Delete bot')}
       </ContextMenuItem>
     </>
-  )
-}
-
-/** The bot row's full context menu, shared by the expanded list and the folded avatar strip. */
-export function BotRowContextMenuContent({
-  bot,
-  home,
-  onRename
-}: {
-  bot: Bot
-  home: FolderWorkspace
-  onRename: () => void
-}): React.JSX.Element {
-  const offline = useBotHostOffline(bot.hostId)
-  const shared = useSharedBotHostOf(bot.hostId) !== null
-  const workspaceId = folderWorkspaceKey(home.id)
-  const isUnread = home.isUnread && !offline
-  const pinned = useAppStore((s) => isBotPinned(s.pinnedBotIds, bot))
-  const togglePinnedBot = useAppStore((s) => s.togglePinnedBot)
-  const botKey = botSidebarEntryKey(bot)
-  return (
-    <BotSidebarRowMenuContent
-      workspaceId={workspaceId}
-      hostId={bot.hostId}
-      isUnread={isUnread}
-      actionsDisabled={offline || shared}
-      onRename={onRename}
-      pin={{ pinned, onToggle: () => togglePinnedBot(botKey, [bot.id]) }}
-      menuLead={
-        <BotRowNewChatMenuItem
-          bot={bot}
-          workspaceId={workspaceId}
-          shared={shared}
-          disabled={offline}
-        />
-      }
-      menuItems={shared ? null : <BotRowMenuItems bot={bot} home={home} offline={offline} />}
-      menuFooter={shared ? null : <BotRowMenuFooter bot={bot} offline={offline} />}
-    />
   )
 }
 

@@ -1,6 +1,7 @@
 import { BotOrganizeMenu } from './BotOrganizeMenu'
 import { useMessageCounts } from '@/attention/unread/message-counts'
 import React, { useEffect, useState } from 'react'
+import { botStarKey } from '@/components/sidebar/pages/sidebar-star-keys'
 import { Crown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { SIDEBAR_ROW_PICTURE_CLASS_NAME } from '@/components/sidebar/sidebar-row-picture'
@@ -277,6 +278,7 @@ export function BotRow({
             />
           )
         }
+        star={botStarKey(bot)}
         pin={
           pinnedAtTop
             ? undefined

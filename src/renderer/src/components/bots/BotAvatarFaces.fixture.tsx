@@ -39,6 +39,7 @@ function Row({
       age={null}
       line={null}
       hoverDetails={() => null}
+      star="bot:fixture"
       menuItems={null}
       menuFooter={null}
     />

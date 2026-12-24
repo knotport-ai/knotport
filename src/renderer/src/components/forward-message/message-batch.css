@@ -22,7 +22,7 @@
   box-shadow:
     0 26px 85px -15px #0004,
     0 6px 22px #0001;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .message-sheet :is(button, input),

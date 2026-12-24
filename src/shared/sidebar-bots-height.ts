@@ -1,12 +1,8 @@
-import { SIDEBAR_BOTS_PANE_MIN_HEIGHT } from './sidebar-people-groups-height'
-
-/** The Projects split also includes bottom padding and a one-pixel divider. */
-export const SIDEBAR_BOTS_MIN_HEIGHT = SIDEBAR_BOTS_PANE_MIN_HEIGHT + 8 + 1
-/** About three project rows below the Projects header stay visible. */
-export const SIDEBAR_PROJECTS_MIN_LIST_HEIGHT = 120
+// Read and kept only so that an older version sharing the profile finds the height it saved.
+const SIDEBAR_BOTS_MIN_HEIGHT = 105
 const SIDEBAR_BOTS_MAX_STORED_HEIGHT = 4000
 
-/** A saved Bots section cap in px, or null for the default content-sized 40% cap. */
+/** A saved Bots section height in px, or null for the default. */
 export function normalizeSidebarBotsHeight(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     return null
@@ -14,19 +10,5 @@ export function normalizeSidebarBotsHeight(value: unknown): number | null {
   return Math.min(
     SIDEBAR_BOTS_MAX_STORED_HEIGHT,
     Math.max(SIDEBAR_BOTS_MIN_HEIGHT, Math.round(value))
-  )
-}
-
-/** Tallest Bots section now: its height plus what the Projects list can give up above its minimum. */
-export function computeSidebarBotsMaxHeight(
-  botsHeight: number,
-  projectsListHeight: number
-): number {
-  if (!Number.isFinite(botsHeight) || !Number.isFinite(projectsListHeight)) {
-    return SIDEBAR_BOTS_MAX_STORED_HEIGHT
-  }
-  return Math.max(
-    SIDEBAR_BOTS_MIN_HEIGHT,
-    botsHeight + projectsListHeight - SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
   )
 }

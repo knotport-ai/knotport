@@ -1,6 +1,4 @@
 import type { PersistedUIState } from '../../../../../shared/knotport-profiles/persisted-ui-state-types'
-import { normalizeSidebarBotsHeight } from '../../../../../shared/sidebar-bots-height'
-import { normalizeSidebarSectionHeight } from '../../../../../shared/sidebar-people-groups-height'
 import { normalizeBotSidebarView } from '../../../../../shared/bots/bot-sidebar-view'
 import { normalizeBotChatFolds } from '../../../../../shared/bots/bot-chat-tree'
 import type { BotItemActivityMark } from '../../../../../shared/bots/bot-item-activity-marks'
@@ -23,9 +21,6 @@ export function hydrateBotSidebarState(
   | 'botSidebarView'
   | 'botChatFolds'
   | 'botItemActivityMarks'
-  | 'sidebarBotsHeight'
-  | 'sidebarPeopleHeight'
-  | 'sidebarGroupsHeight'
   | 'sidebarProjectsFirst'
   | 'pinnedBotIds'
   | 'pinnedBotChatIds'
@@ -37,9 +32,6 @@ export function hydrateBotSidebarState(
     botSidebarView: normalizeBotSidebarView(ui.botSidebarView),
     botChatFolds: normalizeBotChatFolds(ui.botChatFolds),
     botItemActivityMarks: hydrateBotItemActivityMarks(ui.botItemActivityMarks, localMarks),
-    sidebarBotsHeight: normalizeSidebarBotsHeight(ui.sidebarBotsHeight),
-    sidebarPeopleHeight: normalizeSidebarSectionHeight(ui.sidebarPeopleHeight),
-    sidebarGroupsHeight: normalizeSidebarSectionHeight(ui.sidebarGroupsHeight),
     sidebarProjectsFirst: ui.sidebarProjectsFirst === true,
     ...hydrateSidebarPins(ui, localPins)
   }

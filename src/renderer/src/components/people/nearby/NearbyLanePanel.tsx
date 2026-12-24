@@ -182,7 +182,7 @@ function Compare({
           aria-label={t('people.nearby.codeSpoken', 'Matching code {{digits}}', {
             digits: lane.code.split('').join(' ')
           })}
-          className="mt-1 block font-mono text-[22px] leading-7 font-semibold tracking-[0.12em] tabular-nums"
+          className="mt-1 block font-mono text-[18px] leading-7 font-semibold tracking-[0.12em] tabular-nums"
         >
           {formatNearbyCode(lane.code)}
         </output>

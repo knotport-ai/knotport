@@ -64,14 +64,11 @@ describe('PeopleRequestsPanel', () => {
     'keeps the trigger in the header at %i px and opens below it',
     async (width) => {
       show(readySnapshot([], { incoming: [incoming] }), undefined, width)
-      const header = screen.getByText('People').closest('[data-sidebar-section-header]')
+      const header = document.querySelector('[data-sidebar-page-header]')
       const trigger = button('Requests, 1 waiting')
       expect(header?.contains(trigger)).toBe(true)
       expect(trigger.textContent).toBe('Requests1')
       expect(header?.querySelector('[aria-label="Add a person"]')).toBeTruthy()
-      fireEvent.click(button('Collapse People'))
-      expect(button('Requests, 1 waiting')).toBe(trigger)
-      fireEvent.click(button('Expand People'))
       fireEvent.click(trigger)
       const panel = await screen.findByRole('dialog', { name: 'Requests' })
       expect(panel.getAttribute('data-side')).toBe('bottom')
