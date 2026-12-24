@@ -8,7 +8,7 @@ import { useKpUiBlockScope } from './kp-ui-block-context'
 
 export function KpUiAccordion({ children }: { children: ReactNode }): React.JSX.Element {
   return (
-    <div data-kp-ui="Accordion" className="flex min-w-0 flex-col gap-2">
+    <div data-kp-ui="Accordion" className="flex min-w-0 flex-col gap-1.5">
       {children}
     </div>
   )
@@ -34,7 +34,7 @@ export function KpUiSection({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => set({ [cell]: !open })}
-        className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-left font-medium text-chat-foreground-strong transition-colors hover:bg-foreground/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left font-medium text-chat-foreground-strong transition-colors hover:bg-foreground/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronRight
           aria-hidden
@@ -48,7 +48,7 @@ export function KpUiSection({
         </span>
       </button>
       <Collapse open={open} keepMounted id={id}>
-        <div className="flex min-w-0 flex-col gap-3 px-4 pt-0.5 pb-4">{children}</div>
+        <div className="flex min-w-0 flex-col gap-2.5 px-3.5 pt-0.5 pb-3.5">{children}</div>
       </Collapse>
     </div>
   )

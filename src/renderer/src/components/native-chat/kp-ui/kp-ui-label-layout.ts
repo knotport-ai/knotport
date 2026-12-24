@@ -20,7 +20,7 @@ import {
 } from '../../../../../shared/kp-ui/figures/kp-ui-canvas-labels'
 import { KP_UI_CANVAS_WIDTH, kpUiTextWidth, type KpUiCanvasSpace } from './kp-ui-canvas-space'
 
-const LABEL_SIZES = { sm: 11, md: 12.5, lg: 15 }
+const LABEL_SIZES = { sm: 10, md: 11, lg: 13 }
 const EDGE = 8
 /** A dot up to this size is a point the drawing makes, which a label may stand by but not on. */
 const DOT = 10

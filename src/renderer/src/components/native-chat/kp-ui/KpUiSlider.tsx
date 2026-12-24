@@ -26,7 +26,7 @@ export function KpUiSlider({ node }: { node: KpUiElementNode }): React.JSX.Eleme
     readKpUiText(node, 'show', scope, words) ??
     formatKpUiNumber(shown, readKpUiText(node, 'format', scope) ?? undefined)
   return (
-    <div data-kp-ui="Slider" className="flex min-w-52 flex-1 flex-col gap-2">
+    <div data-kp-ui="Slider" className="flex min-w-52 flex-1 flex-col gap-1.5">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
         <span className="min-w-0 text-xs text-chat-foreground-faint [overflow-wrap:anywhere]">
           {label}

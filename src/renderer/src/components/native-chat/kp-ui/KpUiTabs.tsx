@@ -70,7 +70,7 @@ export function KpUiTab({
       className="col-start-1 row-start-1 min-w-0 data-[state=inactive]:invisible"
     >
       {/* A chart takes up the height a taller panel leaves; everything else keeps its own. */}
-      <div className="flex h-full min-w-0 flex-col gap-3 [&>:not(figure)]:flex-none">
+      <div className="flex h-full min-w-0 flex-col gap-2.5 [&>:not(figure)]:flex-none">
         {children}
       </div>
     </TabsContent>

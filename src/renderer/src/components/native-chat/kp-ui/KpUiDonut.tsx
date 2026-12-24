@@ -66,7 +66,7 @@ export function KpUiDonut({ node }: { node: KpUiElementNode }): React.JSX.Elemen
             x="80"
             y="82"
             textAnchor="middle"
-            fontSize="22"
+            fontSize="18"
             fontWeight="600"
             fill="var(--chat-foreground-strong)"
           >
@@ -76,7 +76,7 @@ export function KpUiDonut({ node }: { node: KpUiElementNode }): React.JSX.Elemen
             x="80"
             y="100"
             textAnchor="middle"
-            fontSize="11.5"
+            fontSize="10.5"
             fill="var(--chat-foreground-faint)"
           >
             {sub}
@@ -92,7 +92,7 @@ export function KpUiDonut({ node }: { node: KpUiElementNode }): React.JSX.Elemen
               disabled={decision !== null}
               onClick={() => pick(part.id)}
               className={cn(
-                'grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_3.5rem_2.5rem] @md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.5rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--kp-lift) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_3.5rem_2.5rem] @md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left text-xs transition-colors hover:bg-(--kp-lift) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 part === picked && 'bg-(--kp-wash) hover:bg-(--kp-wash)'
               )}
             >

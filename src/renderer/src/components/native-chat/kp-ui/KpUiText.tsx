@@ -38,16 +38,16 @@ const TONE_INK = {
   violet: 'text-(--kp-violet)',
   pink: 'text-(--kp-pink)'
 }
+const TITLE = 'text-(length:--kp-text-title) leading-[1.35] tracking-[-0.015em]'
+/** A short level 1 is a result and stands at the size of a figure; a sentence there is a title. */
 const HEADING_SIZES = [
   '',
-  'text-(length:--kp-text-result) leading-[1.19] tracking-[-0.025em]',
-  'text-(length:--kp-text-title) leading-[1.42] tracking-[-0.012em]',
+  'text-(length:--kp-text-result) leading-[1.22] tracking-[-0.02em]',
+  TITLE,
   'text-sm leading-snug'
 ]
-/** A sentence at level 1 is a title, not a result, and is set smaller. */
-const LONG_HEADING = 'text-(length:--kp-text-lead) leading-[1.32] tracking-[-0.015em]'
 const HEADING_WIDTH = 500
-const TEXT_SIZES = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' }
+const TEXT_SIZES = { sm: 'text-xs', md: 'text-sm', lg: 'text-(length:--kp-text-lead) leading-snug' }
 const WEIGHTS = { regular: 'font-normal', medium: 'font-medium', semibold: 'font-semibold' }
 const CALLOUT_ICONS = {
   neutral: Info,
@@ -71,7 +71,7 @@ export function KpUiHeading({ node, children }: TextProps): React.JSX.Element {
       className={cn(
         'min-w-0 font-semibold tabular-nums [overflow-wrap:anywhere]',
         tone === 'default' ? 'text-chat-foreground-strong' : TONE_INK[tone],
-        long ? LONG_HEADING : HEADING_SIZES[level]
+        long ? TITLE : HEADING_SIZES[level]
       )}
     >
       {children}
@@ -129,12 +129,12 @@ export function KpUiCallout({ node, children }: TextProps): React.JSX.Element {
       data-tone={tone}
       role="note"
       className={cn(
-        'flex min-w-0 gap-3 rounded-xl bg-status-wash px-4 py-3.5',
+        'flex min-w-0 gap-2.5 rounded-xl bg-status-wash px-3.5 py-3',
         TONE_INK[tone],
         entrance
       )}
     >
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {title ? <div className="font-medium [overflow-wrap:anywhere]">{title}</div> : null}
         <div className="flex min-w-0 flex-col gap-1.5 text-chat-foreground empty:hidden">
@@ -155,22 +155,22 @@ export function KpUiMetric({ node }: { node: KpUiElementNode }): React.JSX.Eleme
   const unit = read('unit')
   return (
     <div data-kp-ui="Metric" className={cn('flex min-w-20 flex-col gap-0.5', entrance)}>
-      <div className="truncate text-xs text-chat-foreground-faint">{read('label')}</div>
+      <div className="truncate text-2xs text-chat-foreground-faint">{read('label')}</div>
       <div
         className={cn(
-          'text-(length:--kp-text-lead) leading-7 font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]',
+          'text-(length:--kp-text-result) leading-[1.22] font-bold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]',
           delta === null && tone !== 'neutral' ? TONE_INK[tone] : 'text-chat-foreground-strong'
         )}
       >
         {read('value') ?? '—'}
         {unit ? (
-          <span className="ml-1 text-sm font-normal tracking-normal text-chat-foreground-faint">
+          <span className="ml-1 text-(length:--kp-text-unit) font-normal tracking-normal text-chat-foreground-faint">
             {unit}
           </span>
         ) : null}
       </div>
       {delta || hint ? (
-        <div className="flex flex-wrap gap-x-1.5 text-xs text-chat-foreground-faint">
+        <div className="flex flex-wrap gap-x-1.5 text-2xs text-chat-foreground-faint">
           {delta ? (
             <span className={cn('tabular-nums', tone !== 'neutral' && TONE_INK[tone])}>
               {delta}

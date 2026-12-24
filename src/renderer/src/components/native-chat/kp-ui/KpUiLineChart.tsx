@@ -73,7 +73,7 @@ export function KpUiLineChart({
         </div>
       </div>
       {bare ? null : (
-        <div className="relative mx-1 h-9 text-xs leading-tight">
+        <div className="relative mx-1 h-8 text-2xs leading-tight">
           {points.map(({ label, value }, index) =>
             named(index) ? (
               <span

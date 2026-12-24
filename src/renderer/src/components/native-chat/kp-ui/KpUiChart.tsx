@@ -52,7 +52,7 @@ export function KpUiChart({ node }: { node: KpUiElementNode }): React.JSX.Elemen
     <figure
       data-kp-ui="Chart"
       className={cn(
-        'm-0 flex min-w-0 grow flex-col gap-3 rounded-xl bg-foreground/4 p-4',
+        'm-0 flex min-w-0 grow flex-col gap-2.5 rounded-xl bg-foreground/4 p-3.5',
         entrance
       )}
     >
