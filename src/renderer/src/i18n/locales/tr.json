@@ -6302,7 +6302,6 @@
             "c1df0d67ec": "Gemini Kullanımı",
             "c0909c686e": "Codex Kullanımı",
             "3885eb74d8": "Claude Kullanımı",
-            "c8857b40f7": "Kullanım verilerini yenile",
             "75ded02687": "Hesapları Yönet…",
             "ff0fbe9311": "Etkin",
             "38b5647724": "Codex kullanım çalışma zamanı",
@@ -6335,7 +6334,6 @@
             "codexSignInSuccess": "Codex'te oturum açıldı",
             "codexSignInError": "Codex'te oturum açılamadı. Lütfen tekrar deneyin.",
             "cursorUsageMenu": "Cursor Kullanımı",
-            "hiddenUsageProviders": "Ayrıca: {{value0}}",
             "zcodeUsageMenu": "ZCode Kullanımı",
             "rateLimitResetsAvailable_other": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
             "rateLimitResetsAvailable_one": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
@@ -6351,15 +6349,8 @@
             "antigravityUsageMenu": "Antigravity Kullanımı"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "Bir hesap bağlayın",
-            "caa0f39811": "Destekler:",
-            "97957ad3a3": "Kullanımlarını gerçek zamanlı görmek ve hesaplar arasında kolayca geçiş yapmak için AI sağlayıcı hesaplarınızı bağlayın.",
-            "9a542f46c7": "Durum çubuğundan gizle",
-            "84c3b15dca": "Ajan kullanım sınırları",
             "d663430cf9": "Kullanım izlemeyi yapılandır",
-            "remoteLabel": "{{host}} üzerinde kullanım yok",
-            "remoteNoUsageYet": "Henüz kullanım yok. Orada oturum açın.",
-            "remoteAccounts": "Hesaplar"
+            "remoteLabel": "{{host}} üzerinde kullanım yok"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "Beceriler güncelleniyor",
@@ -6596,15 +6587,9 @@
             "title": "Kullanım",
             "openDetails": "Kullanım ayrıntılarını aç",
             "notSignedIn": "oturum açılmadı",
-            "usageDetails": "Kullanım ayrıntıları ve geçmişi",
             "loadingUsage": "Kullanım yükleniyor…",
             "usageUnavailable": "Kullanım bilgisi yok",
             "noUsageData": "Kullanım verisi yok",
-            "detailed": "Ayrıntılı",
-            "compact": "Kompakt",
-            "detailedTooltip": "Çubuklar, etiketler ve yüzdelerle tam kullanım",
-            "compactTooltip": "Özet kullanım: sağlayıcı başına tek özet",
-            "footerDetailAria": "Kullanım altbilgi ayrıntısı",
             "notChecked": "Kontrol edilmedi",
             "modelWeeklyLimit": "{{model}} haftalık sınırı: {{usage}}",
             "wslUsageNotShown": "WSL kullanımı henüz gösterilmiyor"
@@ -6640,13 +6625,6 @@
             }
           },
           "CaffeinateStatusSegment": {
-            "active": "Etkin",
-            "inactive": "Etkin Değil",
-            "ariaLabel": "{{title}}, {{status}}",
-            "tooltipOn": "Bilgisayarı uyanık tut: Açık",
-            "tooltipAutoActive": "Bilgisayarı uyanık tut: Etkin",
-            "tooltipAutoIdle": "Bilgisayarı uyanık tut: Boşta",
-            "tooltipOff": "Bilgisayarı uyanık tut: Kapalı",
             "onDescription": "Her zaman uyanık tut",
             "autoDescription": "Ajan çalışırken uyanık tut",
             "offDescription": "Sistemin uyku ayarlarını kullan"
@@ -6686,14 +6664,6 @@
             "labelCount_one": "Devam ettirilecek {{count}} ajan",
             "checkLabelCount_other": "Kontrol edilecek {{count}} ajan",
             "checkLabelCount_one": "Kontrol edilecek {{count}} ajan"
-          },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "Kullanım görünümü artık kompakt",
-            "compactBody": "Her sağlayıcı için tek bir temel ölçüm gösterilir. Daha fazla sınır görmek için Kullanım menüsünden <detailed>Ayrıntılı</detailed> seçeneğini seçin."
-          },
-          "usageUnitLabel": {
-            "used": "Kullanılan",
-            "remaining": "Kalan"
           },
           "mergeSnapshotAndSessions": {
             "unattributed": "İlişkilendirilmemiş"
@@ -7958,10 +7928,6 @@
           "4e8f5710d3": "Knotport yeniden başlatılamadı.",
           "5161eef55d": "Knotport yeniden başlatılıyor…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "Çalışma alanı panosunu kapat",
-          "49f62c5665": "Çalışma alanı panosu"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "Varsayılan branch'i gizle",
           "ed1611b65b": "Uyuyanları gizle",
@@ -8038,38 +8004,6 @@
         "SshTargetRow": {
           "4677394048": "Bağlanıyor…",
           "75ad429b5d": "Bağlan"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "Sabitlendi"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "Kapat",
-          "e1a34450fc": "Çalışma alanlarını duruma göre düzenleyin ve çalışma alanı kartlarını açın.",
-          "c6a77ab0f4": "Çalışma alanı panosu",
-          "selectedCount_other": "{{count}} seçili",
-          "selectedCount_one": "{{count}} seçili"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "Durumu değiştirmeden sabitlemek için buraya bırakın.",
-          "8fae2d0862": "Sabitlendi"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "Durum ekle",
-          "054cb50df7": "{{value0}} durumunu kaldır",
-          "b45b350eb0": "{{value0}} durumunu sola taşı",
-          "moveStatusRight": "{{value0}} durumunu sağa taşı",
-          "8ce44af9a8": "{{value0}} durumunu yeniden adlandır",
-          "395e541d5d": "Durumlar",
-          "34f03eb0de": "Pano ayarları",
-          "26cbc92150": "Çalışma alanı panosu ayarları",
-          "87d24a0c2f": "Panoyu ve sorun durumunu senkronize et",
-          "4c2eaa78cc": "Bağlı bir çalışma alanını taşımak, eşleşen bir iş akışı durumu varsa ilgili Linear sorununun durumunu günceller."
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "Boş",
-          "3611d1ae7f": "Çalışma alanı panosu sütunlarını yeniden boyutlandır",
-          "2df01a03ff": "Eşleşme yok",
-          "newWorkspaceIn": "{{status}} durumunda yeni çalışma alanı"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "{{value0}} rengini {{value1}} olarak ayarla",
@@ -8578,20 +8512,6 @@
         "FolderWorkspaceComposerDialog": {
           "create": "Çalışma alanı oluştur"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "Görev durumu senkronizasyonu başarısız oldu",
-          "e02b0d92ff": "Görev durumu senkronizasyonu atlandı",
-          "c1d2e3f4a5": "{{value0}} kodlu Linear sorunu okunamadı.",
-          "d2e3f4a5b6": "{{value0}} için eşleşen Linear iş akışı durumu yok.",
-          "e3f4a5b6c7": "{{value0}} ile birden fazla Linear iş akışı durumu eşleşiyor.",
-          "f4a5b6c7d8": "{{value0}} kodlu Linear sorunu güncellenemedi.",
-          "a5b6c7d8e9": "{{value0}} kodlu Linear sorunu senkronize edilemedi.",
-          "b6c7d8e9f0": "Görev durumu senkronizasyonu tamamlanamadı.",
-          "f0a1b2c3d4": "{{value0}} kodlu Linear sorunu atlandı: bu çalışma alanı birden fazla ana makinede bulunuyor.",
-          "c7d8e9f0a1": "{{value0}} güncellendi",
-          "d8e9f0a1b2": "{{value0}} atlandı",
-          "e9f0a1b2c3": "{{value0}} başarısız oldu"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "Üst worktree ayarlanamadı",
           "current": "Mevcut",
@@ -8727,13 +8647,7 @@
           "removeImage": "{{fileName}} kaldır"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "Eşleşen çalışma alanı yok",
-          "c0cd6bdf6c": "Çalışma alanlarında ara",
-          "3b7ea51793": "Aramayı temizle",
-          "7f1c2e94a5": "Arama metni çok uzun, pano filtrelenmedi",
-          "9a4d0f6b21": "Çok uzun",
-          "workspacesMatch_other": "{{count}} çalışma alanından {{matchCount}} tanesi eşleşiyor",
-          "workspacesMatch_one": "{{count}} çalışma alanından {{matchCount}} tanesi eşleşiyor"
+          "3b7ea51793": "Aramayı temizle"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "SSH bağlantısı başarısız oldu",
@@ -8929,9 +8843,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "{{name}} çalışma alanı"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "Durum {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_other": "{{preview}}, +{{count}} tane daha",
@@ -11408,13 +11319,6 @@
             "museUsageDescription": "Muse abonelik kotasını durum çubuğunda göster.",
             "muse": "muse",
             "meta": "meta",
-            "statusBarUsageFormat": {
-              "title": "Kullanım biçimi",
-              "description": "Her sağlayıcının kullanım bilgisinin durum çubuğunda nasıl gösterileceğini yer tutucularla özelleştirin.",
-              "format": "biçim",
-              "template": "şablon",
-              "placeholder": "yer tutucu"
-            },
             "e8d2710689": "Muse kullanımı",
             "ba1f9d39a6": "Antigravity kullanımı",
             "antigravityUsageDescription": "Durum çubuğunda Antigravity abonelik kullanımını gösterin.",
@@ -14985,20 +14889,6 @@
           "codexSignInTimedOut": "Codex oturumu açılırken zaman aşımına uğrandı. Yeniden deneyin.",
           "codexSignInUnavailable": "Codex’te şu anda oturum açılamıyor. Bir dakika sonra yeniden deneyin.",
           "claudeSignInFailed": "Claude oturumu açılamadı. Yeniden deneyin."
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "Sıfırla",
-          "previewLabel": "Önizleme",
-          "previewBuiltin": "Knotport’nın yerleşik biçimini kullanmak için boş bırakın.",
-          "placeholder": {
-            "provider": "sağlayıcı adı",
-            "plan": "abonelik planı (Codex)",
-            "windows": "kullanım aralığının yüzdesi",
-            "reset": "sıfırlamaya kalan süre, ör. 3 sa 15 dk",
-            "resetAt": "sıfırlama saati, ör. 20:50",
-            "optional": "içindeki yer tutuculardan biri boşsa bu bölüm gösterilmez",
-            "namedUsagePools": "adlandırılmış kullanım havuzları, örn. Antigravity ve Cursor plan havuzları"
-          }
         }
       },
       "right": {
@@ -32014,5 +31904,24 @@
       "save": "{{name}} dosyasını kaydet",
       "uploading": "Yükleniyor"
     }
+  },
+  "controlCenter": {
+    "updatesReady": "{{count}} hazır",
+    "title": "Denetim merkezi",
+    "phone": "Telefon",
+    "phoneNotPaired": "Eşleştirilmedi",
+    "noUpdates": "Güncel",
+    "usageDetails": "Kullanım ayrıntıları",
+    "manageAccounts": "Hesapları yönet",
+    "phonePaired": "Telefon eşleştirildi",
+    "keepAwake": "Uyanık tut",
+    "portsAndHosts": "Portlar ve ana makineler",
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminal",
+    "error": "Denetim merkezinde bir hata oluştu.",
+    "errorDescription": "Yeniden yüklemek için tekrar deneyin."
+  },
+  "theme": {
+    "darkMode": "Koyu mod"
   }
 }

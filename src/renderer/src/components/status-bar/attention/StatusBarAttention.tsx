@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
-import { AlertCircle, CheckCircle2, Download, Loader2, RotateCcw } from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
+import { useAnchorFocusReturn } from '@/components/status-bar/popover/use-anchor-focus-return'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { agentCliUpdateHostTarget } from '@/store/slices/runtime-host-updates/agent-cli-updates'
@@ -27,31 +26,7 @@ import { useStatusBarAttention, type AttentionHost } from './use-status-bar-atte
 import { openAttentionUpdate } from './attention-open-update'
 import type { RestartContinueAdmission } from '../../native-chat-recovery/offers/native-chat-restart-action-turn'
 
-type PillHeadline = AttentionHeadline | { kind: 'cli-updated'; count: number }
-
-function headlineIcon(headline: PillHeadline): React.ReactNode {
-  switch (headline.kind) {
-    case 'resume':
-      return <RotateCcw className="size-3" />
-    case 'resuming':
-      return <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-    case 'failed':
-      return <AlertCircle className="size-3 text-status-warning-text" />
-    case 'resumed':
-    case 'cli-updated':
-      return <CheckCircle2 className="size-3 text-status-success" />
-    case 'updates':
-      return <Download className="size-3" />
-  }
-}
-
-function headlineLabel(headline: PillHeadline): string {
-  return headline.kind === 'resuming'
-    ? `${headline.done}/${headline.total}`
-    : String(headline.count)
-}
-
-function headlineAria(headline: PillHeadline, t: Translate): string {
+function headlineAria(headline: AttentionHeadline, t: Translate): string {
   switch (headline.kind) {
     case 'resume':
       return t(
@@ -95,8 +70,6 @@ function headlineAria(headline: PillHeadline, t: Translate): string {
       )
     case 'updates':
       return updatesAria(headline.count, headline.attention, t)
-    case 'cli-updated':
-      return t('agentCliUpdate.updated', 'Updated')
   }
 }
 
@@ -124,15 +97,27 @@ function updatesAria(count: number, attention: number, t: Translate): string {
   })
 }
 
-/** The pill's spoken name. The dot on an agent count means other items wait; on updates it
- *  means some of those updates need the person, which the updates wording already says. */
-function attentionPillAria(headline: PillHeadline, dot: boolean, t: Translate): string {
-  const label = headlineAria(headline, t)
-  return dot && headline.kind !== 'updates'
-    ? t('statusBar.attention.ariaWithMore', '{{headline}}, more waiting', {
-        headline: label
-      })
-    : label
+/** What the control center's Updates tile says. Null when nothing waits. */
+export type StatusBarAttentionNotice = Readonly<{
+  label: string
+  /** The person is needed: agents to resume or check, or updates to install. Finished or running resumes are not. */
+  needsAttention: boolean
+}>
+
+export function attentionNotice(
+  headline: AttentionHeadline | null,
+  t: Translate
+): StatusBarAttentionNotice | null {
+  if (!headline) {
+    return null
+  }
+  return {
+    label:
+      headline.kind === 'updates' && headline.attention === 0
+        ? t('controlCenter.updatesReady', '{{count}} ready', { count: headline.count })
+        : headlineAria(headline, t),
+    needsAttention: headline.kind !== 'resuming' && headline.kind !== 'resumed'
+  }
 }
 
 export type StatusBarAttentionInput = Readonly<{
@@ -142,8 +127,8 @@ export type StatusBarAttentionInput = Readonly<{
   cliFact: AttentionUpdateFact | null
 }>
 
-/** What the pill does when a row is pressed. Resume and Retry report what the computer's
- *  occurrence did with the action; the pill closes only when it was taken. */
+/** What the panel does when a row is pressed. Resume and Retry report what the computer's
+ *  occurrence did with the action; the panel closes only when it was taken. */
 export type StatusBarAttentionHandlers = Readonly<{
   onOpen: () => void
   onShowHost: (key: string) => void
@@ -176,25 +161,36 @@ function keepFocusInside(content: HTMLElement | null, last: HTMLElement | null):
   ;(next ?? content).focus()
 }
 
-function OpenablePill({
+export type StatusBarAttentionView = Readonly<{
+  notice: StatusBarAttentionNotice | null
+  open: () => void
+}>
+
+/**
+ * The "Agents and updates" panel of the control center. `children` draws whatever opens it; the panel itself hangs from
+ * `anchorRef`. When nothing waits any more it closes, so new attention never reopens it on its own.
+ */
+export function StatusBarAttentionPresenter({
   input,
-  pending,
-  dot,
-  handlers
+  handlers,
+  anchorRef,
+  children
 }: {
   input: StatusBarAttentionInput
-  pending: AttentionHeadline | null
-  dot: boolean
   handlers: StatusBarAttentionHandlers
-}): React.JSX.Element | null {
+  anchorRef: React.RefObject<HTMLElement | null>
+  children: (attention: StatusBarAttentionView) => React.ReactNode
+}): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const focusReturn = useAnchorFocusReturn(anchorRef)
+  const { headline } = summarizeAttention(
+    input.hosts.map((host) => host.summary),
+    input.cliFact ? [...input.notices, input.cliFact] : input.notices
+  )
   const completed = input.cliGroups
     .flatMap((group) => group.rows)
     .filter((row) => row.updated).length
-  const headline: PillHeadline | null =
-    pending ?? (open && completed > 0 ? { kind: 'cli-updated', count: completed } : null)
-  const [tooltipOpen, setTooltipOpen] = useState(false)
   // Computers that refused a Resume or Retry while this popover was open.
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(NO_BUSY)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -218,15 +214,15 @@ function OpenablePill({
     const timer = window.setTimeout(() => keepFocusInside(contentRef.current, lastFocused.current))
     return () => window.clearTimeout(timer)
   }, [open, modalOpen])
+  if (open && !headline && completed === 0) {
+    setOpen(false)
+    setRefused(NO_BUSY)
+  }
   const setPopoverOpen = (next: boolean): void => {
     setOpen(next)
     setRefused(NO_BUSY)
     if (completed > 0) {
       useAppStore.getState().dismissCompletedAgentCliUpdates()
-    }
-    if (next) {
-      // The popover owns focus now; an earlier hover or focus must not reopen the tooltip.
-      setTooltipOpen(false)
     }
   }
   const closing =
@@ -261,116 +257,57 @@ function OpenablePill({
     onUpdateCli: handlers.onUpdateCli,
     onUpdateAllClis: handlers.onUpdateAllClis
   }
-  if (!headline) {
-    return null
+  const show = (): void => {
+    handlers.onOpen()
+    setPopoverOpen(true)
   }
-  const aria = attentionPillAria(headline, dot, t)
-  const tooltip =
-    headline.kind === 'updates' || headline.kind === 'cli-updated'
-      ? t('statusBar.attention.updates', 'Updates')
-      : t('statusBar.attention.agents', 'Agents')
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          handlers.onOpen()
-        }
-        setPopoverOpen(next)
-      }}
-    >
-      {/* Always controlled; it stays closed while the popover is open, so the two never overlap. */}
-      <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              data-status-bar-attention=""
-              {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-              // Why -ms-1: keeps the strip's 12px item gap rather than the bar's 16px.
-              className="-ms-1 inline-flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-foreground/10"
-              aria-label={aria}
-            >
-              <span className="relative inline-flex">
-                {headlineIcon(headline)}
-                {dot ? (
-                  // Why: warning-text, not warning, keeps 3:1 against the light bar.
-                  <span
-                    aria-hidden
-                    data-attention-dot=""
-                    className="pointer-events-none absolute -end-0.5 -top-0.5 size-1.5 rounded-full bg-status-warning-text ring-1 ring-background"
-                  />
-                ) : null}
-              </span>
-              <span className="text-2xs tabular-nums text-foreground">
-                {headlineLabel(headline)}
-              </span>
-            </button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={6}>
-          {tooltip}
-        </TooltipContent>
-      </Tooltip>
-      <PopoverContent
-        ref={contentRef}
-        tabIndex={-1}
-        onFocusCapture={(event) => {
-          if (event.target instanceof HTMLElement) {
-            lastFocused.current = event.target
-          }
-        }}
-        // A CLI's failure dialog opens over the popover; it stays open underneath, so closing the
-        // dialog returns focus to the row that opened it.
-        onInteractOutside={(event) => {
-          if (
-            event.target instanceof Element &&
-            event.target.closest('[role="dialog"], [role="alertdialog"]')
-          ) {
-            event.preventDefault()
-          }
-        }}
-        {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-        side="top"
-        align="end"
-        {...STATUS_POPOVER_PLACEMENT}
-        aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
-        tone="status"
-        // Keep the popover mounted under the dialog for focus restoration.
-        className={`${input.cliGroups.length > 0 ? 'w-92' : 'w-80'} max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
-      >
-        {/* Why a wrapper: the popover owns its own styling; the scroll box lives inside it. */}
-        <div className="max-h-[min(32rem,calc(var(--radix-popover-content-available-height)-1rem))] overflow-y-auto scrollbar-sleek">
-          <StatusBarAttentionPopoverBody
-            hosts={input.hosts}
-            notices={input.notices}
-            cliGroups={input.cliGroups}
-            busy={busy}
-            actions={actions}
-          />
-        </div>
-      </PopoverContent>
-    </Popover>
+    <>
+      {children({ notice: attentionNotice(headline, t), open: show })}
+      <Popover open={open} onOpenChange={setPopoverOpen}>
+        <PopoverAnchor virtualRef={anchorRef} />
+        <PopoverContent
+          ref={contentRef}
+          tabIndex={-1}
+          onFocusCapture={(event) => {
+            if (event.target instanceof HTMLElement) {
+              lastFocused.current = event.target
+            }
+          }}
+          // A CLI's failure dialog opens over the popover; it stays open underneath, so closing the
+          // dialog returns focus to the row that opened it.
+          onInteractOutside={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest('[role="dialog"], [role="alertdialog"]')
+            ) {
+              event.preventDefault()
+            } else {
+              focusReturn.onInteractOutside()
+            }
+          }}
+          {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
+          {...RAIL_POPOVER_PLACEMENT}
+          onCloseAutoFocus={focusReturn.onCloseAutoFocus}
+          aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
+          tone="status"
+          // Keep the popover mounted under the dialog for focus restoration.
+          className={`${input.cliGroups.length > 0 ? 'w-92' : 'w-80'} max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
+        >
+          {/* Why a wrapper: the popover owns its own styling; the scroll box lives inside it. */}
+          <div className="max-h-[min(32rem,calc(var(--radix-popover-content-available-height)-1rem))] overflow-y-auto scrollbar-sleek">
+            <StatusBarAttentionPopoverBody
+              hosts={input.hosts}
+              notices={input.notices}
+              cliGroups={input.cliGroups}
+              busy={busy}
+              actions={actions}
+            />
+          </div>
+        </PopoverContent>
+      </Popover>
+    </>
   )
-}
-
-/** One pill at the bar's right edge: the most pressing agent count, a dot for anything else.
- *  Nothing renders when nothing waits, which also drops the popover's open state, so new
- *  attention never reopens it on its own. */
-export function StatusBarAttentionPillPresenter({
-  input,
-  handlers
-}: {
-  input: StatusBarAttentionInput
-  handlers: StatusBarAttentionHandlers
-}): React.JSX.Element | null {
-  const { headline, dot } = summarizeAttention(
-    input.hosts.map((host) => host.summary),
-    input.cliFact ? [...input.notices, input.cliFact] : input.notices
-  )
-  return headline || input.cliGroups.some((group) => group.rows.some((row) => row.updated)) ? (
-    <OpenablePill input={input} pending={headline} dot={dot} handlers={handlers} />
-  ) : null
 }
 
 function startHost(
@@ -417,13 +354,22 @@ export function attentionHandlers(
   }
 }
 
-/** Replaces the resume and update status items. */
-export function StatusBarAttentionPill(): React.JSX.Element | null {
+/** Agents to resume and waiting updates, read from the live app. */
+export function StatusBarAttention({
+  anchorRef,
+  children
+}: Pick<
+  React.ComponentProps<typeof StatusBarAttentionPresenter>,
+  'anchorRef' | 'children'
+>): React.JSX.Element {
   const attention = useStatusBarAttention()
   return (
-    <StatusBarAttentionPillPresenter
+    <StatusBarAttentionPresenter
       input={attention}
       handlers={attentionHandlers(attention.hosts, attention.cliGroups)}
-    />
+      anchorRef={anchorRef}
+    >
+      {children}
+    </StatusBarAttentionPresenter>
   )
 }

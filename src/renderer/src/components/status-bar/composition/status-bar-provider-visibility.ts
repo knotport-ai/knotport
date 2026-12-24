@@ -45,10 +45,6 @@ type UsageProviderSnapshots = {
 
 type UsageProviderId = ProviderRateLimits['provider']
 
-function isProviderSnapshotPending(provider: ProviderRateLimits | null | undefined): boolean {
-  return provider == null || (provider.status === 'fetching' && !hasUsageData(provider))
-}
-
 // Hide unavailable/unproven snapshots; retain configured providers through transient errors to avoid flicker.
 export function isProviderConfigured(
   provider: ProviderRateLimits | null | undefined
@@ -180,53 +176,6 @@ export function getVisibleUsageProvider(
     return null
   }
   return provider ?? createPendingProviderSnapshot(providerId)
-}
-
-export function isUsageEmptyState(
-  providers: UsageProviderSnapshots,
-  settings: Partial<UsageProviderSettings> | null | undefined
-): boolean {
-  // Wait for settings hydration before offering setup that could contradict saved accounts.
-  if (!settings) {
-    return false
-  }
-  // System-default Claude/Codex have no saved account row; wait for snapshots before proposing setup.
-  if (
-    isProviderSnapshotPending(providers.claude) ||
-    isProviderSnapshotPending(providers.codex) ||
-    isProviderSnapshotPending(providers.gemini) ||
-    isProviderSnapshotPending(providers.opencodeGo) ||
-    isProviderSnapshotPending(providers.kimi) ||
-    isProviderSnapshotPending(providers.minimax) ||
-    isProviderSnapshotPending(providers.grok) ||
-    isProviderSnapshotPending(providers.cursor) ||
-    (providers.copilot !== undefined && isProviderSnapshotPending(providers.copilot)) ||
-    (providers.antigravity !== undefined &&
-      providers.antigravity !== null &&
-      isProviderSnapshotPending(providers.antigravity)) ||
-    (providers.zcode !== undefined && isProviderSnapshotPending(providers.zcode)) ||
-    (providers.muse !== undefined && isProviderSnapshotPending(providers.muse)) ||
-    (providers.deepseek !== undefined && isProviderSnapshotPending(providers.deepseek))
-  ) {
-    return false
-  }
-  return (
-    !hasUsageProviderSettings(settings) &&
-    !isProviderConfigured(providers.claude) &&
-    !isClaudeLiveSessionWaitingVisible(providers.claude, settings) &&
-    !isProviderConfigured(providers.codex) &&
-    !isProviderConfigured(providers.gemini) &&
-    !isProviderConfigured(providers.opencodeGo) &&
-    !isProviderConfigured(providers.kimi) &&
-    !isProviderConfigured(providers.minimax) &&
-    !isProviderConfigured(providers.grok) &&
-    !isProviderConfigured(providers.antigravity) &&
-    !isProviderConfigured(providers.cursor) &&
-    !isProviderConfigured(providers.copilot) &&
-    !isProviderConfigured(providers.zcode) &&
-    !isProviderConfigured(providers.muse) &&
-    !isProviderConfigured(providers.deepseek)
-  )
 }
 
 export function isAnyUsageProviderFetching(providers: UsageProviderSnapshots): boolean {

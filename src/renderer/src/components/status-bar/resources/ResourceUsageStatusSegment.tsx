@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { STATUS_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { Activity, Terminal } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { ResourcePtyPanel, type ResourcePtyEndAllConfirmation } from './pty/ResourcePtyPanel'
@@ -115,6 +115,13 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
     {
       title,
       count: formatTerminalSessionCount(triggerSessionCount, t),
+      brief:
+        triggerSessionCount === null
+          ? undefined
+          : t('controlCenter.terminals', '{{count}} terminals', {
+              count: triggerSessionCount,
+              defaultValue_one: '{{count}} terminal'
+            }),
       note,
       warning
     },
@@ -128,9 +135,7 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
       <PopoverContent
         ref={popoverRef}
         aria-label={title}
-        side="top"
-        align="end"
-        {...STATUS_POPOVER_PLACEMENT}
+        {...RAIL_POPOVER_PLACEMENT}
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         // Why max-h: the popover fits its content and keeps the footer under it; only past the cap does the list scroll.
         tone="status"

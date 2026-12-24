@@ -49,6 +49,7 @@ export function AppRailMoreMenuContent({
       side="right"
       align="start"
       sideOffset={8}
+      surface="status"
       className="w-52"
       onCloseAutoFocus={(event) => {
         if (yieldCloseFocusRef.current) {
@@ -78,7 +79,7 @@ export function AppRailMoreMenuContent({
           <SlidersHorizontal className="size-3.5" aria-hidden />
           {customizeLabel}
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent scrollable {...customizeHeldInPlace}>
+        <DropdownMenuSubContent surface="status" scrollable {...customizeHeldInPlace}>
           <AppRailCustomizeRows rows={customizeRows} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>

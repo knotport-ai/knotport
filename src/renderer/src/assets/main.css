@@ -10,6 +10,7 @@
 @import './terminal.css';
 @import './profile-card.css';
 @import '../components/status-bar/popover/status-popover.css';
+@import '../components/theme/day-night-toggle.css';
 @import './text-shimmer.css';
 @import '../components/ui/overlay-motion.css';
 @import '../components/forward-message/message-batch.css';
@@ -466,6 +467,8 @@
   --shell-card-shadow: 0 1px 2px rgb(24 24 27 / 0.04), 0 6px 20px rgb(24 24 27 / 0.05);
   --shell-card-radius: 14px;
   --shell-card-inset: 10px;
+  /* Glass above the cards, as tall as the header row, so the window controls never reach a card's corner. */
+  --shell-card-top: var(--app-header-height);
   /* The right sidebar is a second, lighter layer of the glass. It is solid, because its sticky headers paint
      the same fill over scrolling rows. */
   --shell-panel: color-mix(in srgb, #fff 58%, var(--worktree-sidebar));
@@ -2395,10 +2398,9 @@ body[data-modal-overlay-open]
   overflow: hidden;
 }
 
-/* The status bar is a strip at the foot of the sidebar, on the shell's glass. */
+/* The status bar is a strip at the foot of the sidebar, straight on the shell's glass. */
 [data-knotport-status-bar] {
   --muted-foreground: var(--shell-muted-foreground);
-  background-color: var(--shell-well);
 }
 
 /* An app theme's image (lib/theme-background.ts): one static layer, veiled toward --background by its opacity. */
@@ -2475,14 +2477,14 @@ body[data-modal-overlay-open]
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: var(--shell-card-inset);
+  height: var(--shell-card-top);
   -webkit-app-region: drag;
 }
 
 [data-shell-card] [data-workspace-shell-content] {
   position: relative;
   isolation: isolate;
-  margin-top: var(--shell-card-inset);
+  margin-top: var(--shell-card-top);
   margin-bottom: var(--shell-card-inset);
   border-radius: var(--shell-card-radius);
   background-color: var(--shell-card-surface);
@@ -2494,7 +2496,7 @@ body[data-modal-overlay-open]
   margin-top: 0;
 }
 
-/* Window controls reach over the card's top edge, so it meets the window there. */
+/* Where the app draws its own window controls, the cards meet the window's top edge under them. */
 [data-shell-card][data-shell-flush-top]
   :is([data-workspace-shell-content]:not([data-shell-card-top]), [data-right-sidebar-open]) {
   margin-top: 0;
@@ -2554,7 +2556,7 @@ body[data-modal-overlay-open]
 /* The open right sidebar is the second card, one inset from the panes. */
 [data-shell-card] [data-right-sidebar-open] {
   --sidebar: var(--shell-panel);
-  margin-top: var(--shell-card-inset);
+  margin-top: var(--shell-card-top);
   margin-bottom: var(--shell-card-inset);
   border-radius: var(--shell-card-radius);
   background-color: var(--shell-panel);

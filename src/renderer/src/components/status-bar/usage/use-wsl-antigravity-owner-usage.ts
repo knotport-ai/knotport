@@ -66,7 +66,6 @@ export function useWslAntigravityOwnerUsage(
   const enabled = useAppStore(
     (s) =>
       active &&
-      s.statusBarVisible !== false &&
       isTuiAgentEnabled('antigravity', s.settings?.disabledTuiAgents) &&
       (s.statusBarItems ? s.statusBarItems.includes('antigravity') : true)
   )

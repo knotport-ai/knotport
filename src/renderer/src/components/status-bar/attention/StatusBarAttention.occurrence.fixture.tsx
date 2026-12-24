@@ -10,7 +10,8 @@ import type {
   ResumeFailure
 } from '../../native-chat-recovery/tree/native-chat-resume-on-restart-grouping'
 import { attentionHostRevision, resumeHostHasItems, summarizeResumeHost } from './attention-summary'
-import { StatusBarAttentionPillPresenter, attentionHandlers } from './StatusBarAttentionPill'
+import { attentionHandlers } from './StatusBarAttention'
+import { AttentionFixtureOpener } from './attention-fixture-opener'
 import type { AttentionHost } from './use-status-bar-attention'
 
 // Production-shaped: real restart stores, occurrences, summaries and pill handlers. Only the RPC
@@ -201,7 +202,7 @@ function RealOccurrences(): React.JSX.Element | null {
           <span>Used</span>
           <span className="tabular-nums text-foreground">34%</span>
         </div>
-        <StatusBarAttentionPillPresenter
+        <AttentionFixtureOpener
           input={{ hosts, notices: [], cliGroups: [], cliFact: null }}
           handlers={attentionHandlers(hosts, [])}
         />

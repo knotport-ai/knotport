@@ -42,7 +42,7 @@ export async function captureChrome(
       code: 'chrome_hidden',
       message:
         region === 'status-bar'
-          ? "Knotport's status bar is hidden; turn on Appearance > Show Status Bar, then shoot again."
+          ? "Knotport's status bar is hidden or has nothing in it; turn on Appearance > Show Status Bar and an item, then shoot again."
           : "Knotport's window has no area to capture."
     }
   }

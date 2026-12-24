@@ -14,7 +14,7 @@ import {
   trackWorkspaceBoardBounds,
   workspaceBoardSheetWidth
 } from '../sidebar/workspace-board/surface/workspace-board-sheet-bounds'
-import { workspaceDrawerInsets } from '../../app-shell/chrome/workspace-chrome-metrics'
+import { WORKSPACE_DRAWER_INSETS } from '../../app-shell/chrome/workspace-chrome-metrics'
 import { AgentDashboardSettingsMenu } from './settings/AgentDashboardSettingsMenu'
 import { useLiveDashboardSnapshot } from './snapshot/useLiveDashboardSnapshot'
 import { useAgentDashboardTelemetry } from './board/use-agent-dashboard-telemetry'
@@ -185,7 +185,6 @@ export function AgentDashboardDrawer({
     sidebarWidth,
     railWidth: APP_RAIL_WIDTH
   })
-  const drawerInsets = workspaceDrawerInsets({ sidebarOpen })
 
   const guardSidebarInteraction = (
     event: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>
@@ -218,8 +217,8 @@ export function AgentDashboardDrawer({
         aria-describedby={undefined}
         className="workspace-kanban-sheet-content bg-worktree-sidebar p-0 sm:max-w-none"
         overlayStyle={{
-          top: drawerInsets.top,
-          bottom: drawerInsets.bottom,
+          top: WORKSPACE_DRAWER_INSETS.top,
+          bottom: WORKSPACE_DRAWER_INSETS.bottom,
           left: drawerLeftCss,
           pointerEvents: 'none'
         }}
@@ -228,8 +227,8 @@ export function AgentDashboardDrawer({
           // Why: the board is a companion to the workspace sidebar, so it
           // expands from the sidebar edge instead of covering the sidebar.
           left: drawerLeftCss,
-          top: drawerInsets.top,
-          bottom: drawerInsets.bottom,
+          top: WORKSPACE_DRAWER_INSETS.top,
+          bottom: WORKSPACE_DRAWER_INSETS.bottom,
           height: 'auto',
           width: workspaceBoardSheetWidth(drawerLeftCss)
         }}

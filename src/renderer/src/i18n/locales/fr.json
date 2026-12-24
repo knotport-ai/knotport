@@ -5984,7 +5984,6 @@
             "c1df0d67ec": "Utilisation Gemini",
             "c0909c686e": "Utilisation Codex",
             "3885eb74d8": "Utilisation Claude",
-            "c8857b40f7": "Actualiser les données d'utilisation",
             "75ded02687": "Gérer les comptes…",
             "ff0fbe9311": "Actif",
             "38b5647724": "Runtime d'utilisation Codex",
@@ -6016,7 +6015,6 @@
             "codexSignInSuccess": "Connecté à Codex",
             "codexSignInError": "Échec de la connexion à Codex. Veuillez réessayer.",
             "cursorUsageMenu": "Utilisation Cursor",
-            "hiddenUsageProviders": "Aussi : {{value0}}",
             "zcodeUsageMenu": "Utilisation du code Z",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} réinitialisation disponible · pas encore dans WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} réinitialisations disponibles · pas encore dans WSL",
@@ -6034,15 +6032,8 @@
             "antigravityUsageMenu": "Utilisation d’Antigravity"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "Connecter un compte",
-            "caa0f39811": "Prend en charge :",
-            "97957ad3a3": "Connectez vos comptes de fournisseurs d'IA pour voir leur utilisation en temps réel et basculer facilement entre les comptes.",
-            "9a542f46c7": "Masquer de la barre d'état",
-            "84c3b15dca": "Limites d'utilisation des agents",
             "d663430cf9": "Configurer le suivi d'utilisation",
-            "remoteLabel": "Aucune utilisation sur {{host}}",
-            "remoteNoUsageYet": "Aucune utilisation pour l’instant. Connectez-vous là-bas.",
-            "remoteAccounts": "Comptes"
+            "remoteLabel": "Aucune utilisation sur {{host}}"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "Mise à jour des skills",
@@ -6255,14 +6246,6 @@
             "remaining": "{{value0}} % restants",
             "bare": "{{value0}} %"
           },
-          "usageUnitLabel": {
-            "used": "Utilisé",
-            "remaining": "Restant"
-          },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "L’affichage de l’utilisation est désormais compact",
-            "compactBody": "Une mesure principale par fournisseur. Choisissez <detailed>Détaillé</detailed> dans le menu Utilisation pour afficher plus de limites."
-          },
           "UsagePercentageDisplayChangeNotice": {
             "title": "L'utilisation affiche désormais le pourcentage consommé",
             "body": "Vous préférez le restant ? Changez ce choix dans les paramètres.",
@@ -6275,15 +6258,9 @@
             "title": "Utilisation",
             "openDetails": "Ouvrir les détails d'utilisation",
             "notSignedIn": "non connecté",
-            "usageDetails": "Détails et historique d'utilisation",
             "loadingUsage": "Chargement de l'utilisation…",
             "usageUnavailable": "Utilisation indisponible",
             "noUsageData": "Aucune donnée d'utilisation",
-            "detailed": "Détaillé",
-            "compact": "Compact",
-            "detailedTooltip": "Utilisation complète avec barres, libellés et pourcentages",
-            "compactTooltip": "Utilisation condensée : un résumé par fournisseur",
-            "footerDetailAria": "Détail du pied de page d'utilisation",
             "notChecked": "Non vérifié",
             "modelWeeklyLimit": "Limite hebdomadaire {{model}} : {{usage}}"
           },
@@ -6321,13 +6298,6 @@
             }
           },
           "CaffeinateStatusSegment": {
-            "active": "Actif",
-            "inactive": "Inactif",
-            "ariaLabel": "{{title}}, {{status}}",
-            "tooltipOn": "Empêcher la mise en veille de l'ordinateur : Activé",
-            "tooltipAutoActive": "Empêcher la mise en veille de l'ordinateur : Actif",
-            "tooltipAutoIdle": "Empêcher la mise en veille de l'ordinateur : Inactif",
-            "tooltipOff": "Empêcher la mise en veille de l'ordinateur : Désactivé",
             "onDescription": "Toujours rester éveillé",
             "autoDescription": "Rester éveillé si un agent travaille",
             "offDescription": "Utiliser la veille du système"
@@ -7700,10 +7670,6 @@
           "4e8f5710d3": "Impossible de redémarrer Knotport.",
           "5161eef55d": "Redémarrage d'Knotport…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "Fermer le tableau des espaces de travail",
-          "49f62c5665": "Tableau des espaces de travail"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "Masquer la branche par défaut",
           "ed1611b65b": "Masquer les espaces en veille",
@@ -7783,39 +7749,6 @@
         "SshTargetRow": {
           "4677394048": "Connexion…",
           "75ad429b5d": "Se connecter"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "Épinglés"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "Fermer",
-          "e1a34450fc": "Organisez les espaces de travail par statut et ouvrez les cartes d'espace de travail.",
-          "c6a77ab0f4": "Tableau des espaces de travail",
-          "selectedCount_one": "{{count}} sélectionné",
-          "selectedCount_other": "{{count}} sélectionnés",
-          "selectedCount_many": "{{count}} sélectionnés"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "Déposez ici pour épingler sans changer de statut.",
-          "8fae2d0862": "Épinglés"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "Ajouter un statut",
-          "054cb50df7": "Supprimer {{value0}}",
-          "b45b350eb0": "Déplacer {{value0}} vers la gauche",
-          "moveStatusRight": "Déplacer {{value0}} vers la droite",
-          "8ce44af9a8": "Renommer {{value0}}",
-          "395e541d5d": "Statuts",
-          "34f03eb0de": "Paramètres du tableau",
-          "26cbc92150": "Paramètres du tableau des espaces de travail",
-          "87d24a0c2f": "Synchroniser le tableau et le statut des issues",
-          "4c2eaa78cc": "Déplacer un espace de travail lié met à jour le statut de son issue Linear quand un état de workflow correspondant existe."
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "Vide",
-          "3611d1ae7f": "Redimensionner les colonnes du tableau des espaces de travail",
-          "2df01a03ff": "Aucun résultat",
-          "newWorkspaceIn": "Nouvel espace de travail dans {{status}}"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "Définir la couleur de {{value0}} sur {{value1}}",
@@ -8319,20 +8252,6 @@
         "FolderWorkspaceComposerDialog": {
           "create": "Créer un espace de travail"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "Échec de la synchronisation du statut des tâches",
-          "e02b0d92ff": "Synchronisation du statut des tâches ignorée",
-          "c1d2e3f4a5": "L'issue Linear {{value0}} n'a pas pu être lue.",
-          "d2e3f4a5b6": "Aucun état de workflow Linear ne correspond à {{value0}}.",
-          "e3f4a5b6c7": "Plusieurs états de workflow Linear correspondent à {{value0}}.",
-          "f4a5b6c7d8": "Impossible de mettre à jour l'issue Linear {{value0}}.",
-          "a5b6c7d8e9": "Impossible de synchroniser l'issue Linear {{value0}}.",
-          "b6c7d8e9f0": "La synchronisation du statut des tâches n'a pas pu aboutir.",
-          "f0a1b2c3d4": "Ticket Linear {{value0}} ignoré : cet espace de travail se trouve sur plusieurs hôtes.",
-          "c7d8e9f0a1": "{{value0}} mis à jour",
-          "d8e9f0a1b2": "{{value0}} ignoré",
-          "e9f0a1b2c3": "{{value0}} a échoué"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "Échec de la définition du worktree parent",
           "current": "Actuel",
@@ -8471,14 +8390,7 @@
           "screenshotsHint": "Joignez jusqu'à {{count}} captures d'écran, {{maxSize}} au total"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "Aucun espace de travail correspondant",
-          "c0cd6bdf6c": "Rechercher des espaces de travail",
-          "3b7ea51793": "Effacer la recherche",
-          "7f1c2e94a5": "Texte de recherche trop long — le tableau n'est pas filtré",
-          "9a4d0f6b21": "Trop long",
-          "workspacesMatch_one": "Espaces de travail correspondants : {{matchCount}} sur {{count}}",
-          "workspacesMatch_other": "Espaces de travail correspondants : {{matchCount}} sur {{count}}",
-          "workspacesMatch_many": "Espaces de travail correspondants : {{matchCount}} sur {{count}}"
+          "3b7ea51793": "Effacer la recherche"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "Échec de la connexion SSH",
@@ -8694,9 +8606,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "Espace de travail {{name}}"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "Statut {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_one": "{{preview}}, +{{count}} de plus",
@@ -11155,13 +11064,6 @@
             "museUsageDescription": "Afficher le quota d'abonnement Muse dans la barre d'état.",
             "muse": "muse",
             "meta": "meta",
-            "statusBarUsageFormat": {
-              "title": "Format d'utilisation",
-              "description": "Personnalisez avec des espaces réservés la façon dont l'utilisation de chaque fournisseur est affichée dans la barre d'état.",
-              "format": "format",
-              "template": "modèle",
-              "placeholder": "espace réservé"
-            },
             "37e6b58b0e": "Zoom de l'interface",
             "931c53cd16": "Utilisation Claude",
             "183e6b8ef9": "Utilisation du code Z",
@@ -14736,20 +14638,6 @@
           "codexSignInTimedOut": "La connexion Codex a pris trop de temps. Réessayez.",
           "codexSignInUnavailable": "La connexion Codex est temporairement indisponible. Réessayez dans une minute.",
           "claudeSignInFailed": "Échec de la connexion Claude. Réessayez."
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "Réinitialiser",
-          "previewLabel": "Aperçu",
-          "previewBuiltin": "Laissez vide pour utiliser le format intégré d'Knotport.",
-          "placeholder": {
-            "provider": "nom du fournisseur",
-            "plan": "forfait (Codex)",
-            "windows": "pourcentage de la fenêtre",
-            "reset": "temps restant avant réinitialisation, p. ex. 3h 15m",
-            "resetAt": "heure de réinitialisation, p. ex. 20:50",
-            "optional": "omis lorsqu'un espace réservé à l'intérieur est vide",
-            "namedUsagePools": "groupes d’utilisation nommés, p. ex. pools Antigravity et Cursor"
-          }
         },
         "RepositoryRemoveProjectSection": {
           "filesNoteVmRecipe": "Les recettes de VM déterminent si leurs environnements et fichiers sont supprimés.",
@@ -32083,5 +31971,25 @@
       "save": "Enregistrer {{name}}",
       "uploading": "Envoi en cours"
     }
+  },
+  "controlCenter": {
+    "updatesReady": "{{count}} prêtes",
+    "title": "Centre de contrôle",
+    "phone": "Téléphone",
+    "phoneNotPaired": "Non associé",
+    "noUpdates": "À jour",
+    "usageDetails": "Détails d’utilisation",
+    "manageAccounts": "Gérer les comptes",
+    "phonePaired": "Téléphone associé",
+    "keepAwake": "Garder éveillé",
+    "portsAndHosts": "Ports et hôtes",
+    "terminals_one": "{{count}} terminal",
+    "terminals_many": "{{count}} terminaux",
+    "terminals_other": "{{count}} terminaux",
+    "error": "Le centre de contrôle a rencontré une erreur.",
+    "errorDescription": "Réessayez pour le recharger."
+  },
+  "theme": {
+    "darkMode": "Mode sombre"
   }
 }

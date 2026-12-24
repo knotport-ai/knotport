@@ -1,5 +1,6 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
-import { ResourceUsageStatusSegment } from '../ResourceUsageStatusSegment'
+import { useRef } from 'react'
+import { StatusBarResources } from '../../composition/StatusBarResources'
 import type {
   ChatAgentMemory,
   MemorySnapshot,
@@ -296,14 +297,42 @@ function selectResourceTab(index: 1 | 2): void {
     ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
 }
 
+/** A plain button that opens the Resource Manager, standing in for the control center. */
+function ResourcesOpener(): React.JSX.Element {
+  const anchorRef = useRef<HTMLButtonElement>(null)
+  return (
+    <div className="relative">
+      <StatusBarResources showResourceUsage showPorts={false} showSsh={false} anchorRef={anchorRef}>
+        {({ open }) => (
+          <button
+            ref={anchorRef}
+            type="button"
+            data-resources-opener=""
+            disabled={!open}
+            onClick={() => open?.()}
+          >
+            Resources
+          </button>
+        )}
+      </StatusBarResources>
+    </div>
+  )
+}
+
 /** `width` null keeps the popover's own width and height, as the status bar opens it. */
 async function openResourcePopover(
   frame: HTMLElement,
   width: number | null
 ): Promise<HTMLElement | null> {
-  frame.querySelector<HTMLButtonElement>('button[data-resource-manager-trigger]')?.click()
-  for (let i = 0; i < 20; i++) {
+  // The panel's code loads lazily, so its opener takes a moment to be ready.
+  let clicked = false
+  for (let i = 0; i < 200; i++) {
     await new Promise(requestAnimationFrame)
+    if (!clicked) {
+      const opener = frame.querySelector<HTMLButtonElement>('[data-resources-opener]:enabled')
+      opener?.click()
+      clicked = Boolean(opener)
+    }
     const popover = document.querySelector<HTMLElement>('[data-slot="popover-content"]')
     if (popover) {
       if (width !== null) {
@@ -337,7 +366,7 @@ function popoverScenario(
     },
     render: () => (
       <div className="flex h-[600px] items-end justify-end">
-        <ResourceUsageStatusSegment />
+        <ResourcesOpener />
       </div>
     ),
     interact:

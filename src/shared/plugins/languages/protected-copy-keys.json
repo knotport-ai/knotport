@@ -1834,6 +1834,7 @@
     "connectorConsent.subtitle",
     "connectorConsent.summary",
     "connectorConsent.unlock",
+    "controlCenter.terminals",
     "conversations.messageMenu.report",
     "conversations.reportDialog.description",
     "conversations.reportDialog.notePlaceholder",

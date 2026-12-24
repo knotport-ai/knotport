@@ -75,11 +75,7 @@ const CLAUDE_5H_CAPPED: ProviderRateLimits = {
   fableWeekly: win(50, 10_080, 4 * DAY + 13 * HOUR)
 }
 
-function renderRoster(
-  providers: ProviderRateLimits[],
-  mode: 'compact' | 'verbose',
-  display: UsagePercentageDisplay = 'used'
-) {
+function renderRoster(providers: ProviderRateLimits[], display: UsagePercentageDisplay = 'used') {
   return render(
     <TooltipProvider>
       <DropdownMenu open>
@@ -88,15 +84,11 @@ function renderRoster(
           <UsageRosterPanel
             providers={providers}
             display={display}
-            statusBarUsageMode={mode}
             isRefreshing={false}
-            onStatusBarUsageModeChange={() => {}}
             onRefresh={() => {}}
             onOpenProvider={() => {}}
             onSignIn={() => {}}
             canSignIn={() => false}
-            onManageAccounts={() => {}}
-            onUsageDetails={() => {}}
           />
         </DropdownMenuContent>
       </DropdownMenu>
@@ -105,10 +97,10 @@ function renderRoster(
 }
 
 describe('Usage summary consistency', () => {
-  it('shows Gemini weekly and its reset alongside Claude and Codex weekly windows in Compact', () => {
-    renderRoster([ANTIGRAVITY_USAGE, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED], 'compact')
+  it('shows Gemini weekly and its reset alongside Claude and Codex weekly windows', () => {
+    renderRoster([ANTIGRAVITY_USAGE, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED])
 
-    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-usage-mode="compact"]'))
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-usage-row]'))
     expect(rows).toHaveLength(3)
 
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -144,7 +136,7 @@ describe('Usage summary consistency', () => {
   })
 
   it('shows 40% left for Gemini weekly with the same reset', () => {
-    renderRoster([ANTIGRAVITY_USAGE], 'compact', 'remaining')
+    renderRoster([ANTIGRAVITY_USAGE], 'remaining')
 
     expect(screen.getByText('40%')).toBeTruthy()
     expect(screen.getByLabelText('resets in 1d 1h').textContent).toBe('1d 1h')
@@ -152,48 +144,14 @@ describe('Usage summary consistency', () => {
 
   it('uses the first available pool and its reset when Gemini weekly is missing', () => {
     const [, ...availableBuckets] = ANTIGRAVITY_USAGE.buckets
-    renderRoster([{ ...ANTIGRAVITY_USAGE, buckets: availableBuckets }], 'compact')
+    renderRoster([{ ...ANTIGRAVITY_USAGE, buckets: availableBuckets }])
 
     expect(screen.getByText('Gemini · 5h')).toBeTruthy()
     expect(screen.getByText('2%')).toBeTruthy()
     expect(screen.getByLabelText('resets in 4h 11m').textContent).toBe('4h 11m')
   })
 
-  it('keeps all granular 5h and per-model buckets visible in Usage Detailed', () => {
-    renderRoster([ANTIGRAVITY_USAGE, CODEX_5H_CAPPED, CLAUDE_5H_CAPPED], 'verbose')
-
-    const agyRow = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-usage-mode="verbose"]')
-    ).find((row) => row.textContent?.includes('Antigravity'))
-    expect(agyRow).toBeTruthy()
-    expect(agyRow!.querySelector('[data-usage-window="Gemini · Weekly"]')?.textContent).toBe(
-      'Gemini wk1d 1h60%'
-    )
-    expect(agyRow!.querySelector('[data-usage-window="Gemini · 5h"]')?.textContent).toBe(
-      'Gemini 5h4h 11m2%'
-    )
-    expect(agyRow!.querySelector('[data-usage-window="Claude/GPT · Weekly"]')?.textContent).toBe(
-      'Claude/GPT wk5d 19h100%'
-    )
-
-    const claudeRow = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-usage-mode="verbose"]')
-    ).find((row) => row.textContent?.includes('Claude'))
-    expect(claudeRow!.textContent).toContain('5h')
-    expect(claudeRow!.textContent).toContain('100%')
-    expect(claudeRow!.textContent).toContain('wk')
-    expect(claudeRow!.textContent).toContain('86%')
-
-    const codexRow = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-usage-mode="verbose"]')
-    ).find((row) => row.textContent?.includes('Codex'))
-    expect(codexRow!.textContent).toContain('5h')
-    expect(codexRow!.textContent).toContain('100%')
-    expect(codexRow!.textContent).toContain('wk')
-    expect(codexRow!.textContent).toContain('42%')
-  })
-
-  it('shows the same reading in the compact bottom status bar and account switcher gauges', () => {
+  it('shows the same reading in the chip of each provider and the account switcher gauges', () => {
     const { container } = render(
       <TooltipProvider>
         <div data-testid="bar">

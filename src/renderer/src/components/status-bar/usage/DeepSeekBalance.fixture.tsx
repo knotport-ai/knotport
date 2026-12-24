@@ -113,15 +113,11 @@ export const usageRoster = defineFixture({
           <UsageRosterPanel
             providers={[sampleClaude, deepSeekMultiCurrency]}
             display="used"
-            statusBarUsageMode="verbose"
-            onStatusBarUsageModeChange={noop}
             isRefreshing={false}
             onRefresh={noop}
             onOpenProvider={noop}
             onSignIn={noop}
             canSignIn={() => false}
-            onManageAccounts={noop}
-            onUsageDetails={noop}
           />
         </DropdownMenuContent>
       </DropdownMenu>

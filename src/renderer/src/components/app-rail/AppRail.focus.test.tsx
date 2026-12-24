@@ -59,7 +59,7 @@ async function settle(): Promise<void> {
   })
 }
 
-it('shows Chats, Activity, Tasks, Automations and "…", then only the account button, on every page', () => {
+it('shows Activity, Chats, Tasks, Automations and "…", then the control center and account buttons, on every page', () => {
   act(() =>
     useAppStore.setState((state) => ({
       settings: state.settings ? { ...state.settings, experimentalActivityCenter: true } : null
@@ -81,11 +81,12 @@ it('shows Chats, Activity, Tasks, Automations and "…", then only the account b
   ] as const) {
     act(() => useAppStore.setState({ activeView }))
     expect(ids()).toEqual([
-      'workspaces',
       'activity',
+      'workspaces',
       'tasks',
       'automations',
       'customize',
+      'control-center',
       'account'
     ])
   }
@@ -101,7 +102,7 @@ it('slides the highlight to the current page and drops it where no top button is
         button.getAttribute('data-app-rail-item')
       ).indexOf(id)
     )
-  expect(highlight()).toBe('0')
+  expect(highlight()).toBe(indexOf('workspaces'))
   act(() => useAppStore.setState({ activeView: 'automations' }))
   expect(highlight()).toBe(indexOf('automations'))
   act(() => useAppStore.setState({ activeView: 'settings' }))

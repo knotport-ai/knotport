@@ -1,5 +1,14 @@
 import React from 'react'
-import { CircleUserRound, IdCard, Link2, Loader2, LogIn, LogOut, Settings } from 'lucide-react'
+import {
+  CircleUserRound,
+  IdCard,
+  Link2,
+  Loader2,
+  LogIn,
+  LogOut,
+  Settings,
+  SunMoon
+} from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
@@ -16,8 +25,13 @@ import {
   type HelpMenuController,
   type SetupMilestones
 } from '@/components/sidebar/chrome/help-menu-controller'
-import { selectStatusStripShown } from '@/app-shell/chrome/status-strip-shown'
-import { STATUS_POPOVER_EDGE_GAP } from '@/components/status-bar/popover/status-popover-placement'
+import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
+import {
+  STATUS_POPOVER_META_TEXT,
+  STATUS_POPOVER_ROW_TITLE
+} from '@/components/status-bar/popover/status-popover-parts'
+import { DayNightMenuItem } from '@/components/theme/DayNightToggle'
+import { cn } from '@/lib/class-names'
 import { copyAccountInviteLink } from './account-invite-link'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
@@ -82,19 +96,12 @@ export function AppRailAccountMenuContent({
     openAccountSettings('knotport-account-profile')
   }
 
-  const stripShown = useAppStore((s) => s.statusBarVisible && selectStatusStripShown(s))
   const showAccountBlock = Boolean(account) || canSignIn
 
   return (
     <DropdownMenuContent
-      side="right"
-      align="end"
-      // In line with the popovers of the status strip: at the sidebar's edge and, while the strip shows, above it.
-      sideOffset={16}
-      alignOffset={stripShown ? 48 : 0}
-      // The default keeps the menu overlapping its button, which would pull it back down onto the strip.
-      sticky="always"
-      collisionPadding={STATUS_POPOVER_EDGE_GAP}
+      {...RAIL_POPOVER_PLACEMENT}
+      surface="status"
       className="w-60"
       onCloseAutoFocus={(event) => {
         if (
@@ -107,19 +114,22 @@ export function AppRailAccountMenuContent({
       }}
     >
       {account ? (
-        <div className="flex min-w-0 items-center gap-2 px-1.5 py-1.5">
+        <div className="flex h-11 min-w-0 items-center gap-2.5 px-2.5">
           <AccountAvatar
             avatar={cloud?.self?.avatar}
             fallbackSeed={cloud?.userId}
             name={account.name}
-            className="size-6 text-3xs"
+            className="size-7 text-3xs"
           />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[12.5px] font-semibold" title={account.name}>
+            <div className={STATUS_POPOVER_ROW_TITLE} title={account.name}>
               {account.name}
             </div>
             {account.email && account.email !== account.name ? (
-              <div className="truncate text-2xs text-muted-foreground" title={account.email}>
+              <div
+                className={cn('block truncate text-muted-foreground', STATUS_POPOVER_META_TEXT)}
+                title={account.email}
+              >
                 {account.email}
               </div>
             ) : null}
@@ -166,6 +176,7 @@ export function AppRailAccountMenuContent({
       ) : null}
 
       {showAccountBlock ? <DropdownMenuSeparator /> : null}
+      <DayNightMenuItem icon={<SunMoon className="size-3.5" />} />
       <QuickTipsMenuItem milestones={milestones} progress="badge" />
       <DropdownMenuItem
         onSelect={onOpenSettings}

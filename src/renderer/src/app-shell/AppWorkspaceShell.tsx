@@ -232,10 +232,6 @@ export function AppWorkspaceShell(props: {
   // With a titlebar above, the content column starts at the pane panel's top edge (main.css [data-shell-card-top]).
   const contentStartsAtCardTop = !layout.leftTitlebarChromeLayout.shouldMount
   const settingsActive = layout.activeView === 'settings'
-  // Window controls reach over the cards' top edge (main.css [data-shell-flush-top]). Folding the list never changes it,
-  // so the cards keep their place.
-  const cardsMeetWindowTop = hasCustomTitleBar || contentStartsAtCardTop
-
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
     <RecoverableRenderErrorBoundary
@@ -254,7 +250,7 @@ export function AppWorkspaceShell(props: {
         ref={frameRef}
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
-        data-shell-flush-top={cardsMeetWindowTop ? '' : undefined}
+        data-shell-flush-top={hasCustomTitleBar ? '' : undefined}
         data-peek-open={stage?.mode === 'peek' ? '' : undefined}
       >
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}

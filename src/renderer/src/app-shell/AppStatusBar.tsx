@@ -35,11 +35,7 @@ export function AppStatusBar({
       inert={folded || undefined}
       aria-hidden={folded || undefined}
     >
-      <Suspense
-        fallback={
-          <div data-knotport-status-bar="" className="mx-2 mb-3 h-10 shrink-0 rounded-xl" />
-        }
-      >
+      <Suspense fallback={null}>
         <OverlayBoundary
           boundaryId="overlay.status-bar"
           resetKey={activeView}

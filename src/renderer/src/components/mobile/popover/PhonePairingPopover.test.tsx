@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { PhoneRailButton } from '@/components/app-rail/PhoneRailButton'
+import { useRef } from 'react'
+import { PhonePairingPanel } from '@/components/status-bar/control-center/PhonePairingPanel'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type {
@@ -124,11 +125,23 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+function PhoneOpener(): React.JSX.Element {
+  const ref = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <button ref={ref} type="button" onClick={() => setPhonePairingPopoverOpen(true)}>
+        Pair phone
+      </button>
+      <PhonePairingPanel anchorRef={ref} />
+    </>
+  )
+}
+
 function renderButton(): HTMLElement {
   render(
     <TooltipProvider>
       <div role="toolbar">
-        <PhoneRailButton tabStop />
+        <PhoneOpener />
       </div>
     </TooltipProvider>
   )
@@ -161,9 +174,7 @@ it('opens a 380px borderless popover with the live pairing code, and Escape clos
   const surface = popover()
   expect(surface.getAttribute('data-side') ?? 'right').toBe('right')
   expect(surface.classList.contains('w-[380px]')).toBe(true)
-  expect(surface.classList.contains('rounded-xl')).toBe(true)
-  expect(surface.classList.contains('knotport-popover-glass')).toBe(true)
-  expect(surface.classList.contains('dark:bg-surface-peek')).toBe(true)
+  expect(surface.classList.contains('status-popover')).toBe(true)
   expect(edgeUtilities(surface)).toEqual([])
   expect(within(surface).getByRole('heading', { name: 'Pair phone' })).toBeTruthy()
   // The pretzel-knot mark, never a generic sparkle or the old wordmark.

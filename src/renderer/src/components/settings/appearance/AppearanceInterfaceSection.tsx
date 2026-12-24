@@ -1,6 +1,7 @@
 import type React from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { DayNightToggle } from '@/components/theme/DayNightToggle'
 import { UIZoomControl } from './UIZoomControl'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { ReduceVisualEffectsSetting } from './ReduceVisualEffectsSetting'
@@ -83,12 +84,15 @@ export function AppearanceInterfaceSection({
         <SettingsRow
           label={themeLabel}
           control={
-            <AppearanceThemeControl
-              label={themeLabel}
-              settings={settings}
-              updateSettings={updateSettings}
-              applyTheme={applyTheme}
-            />
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <DayNightToggle />
+              <AppearanceThemeControl
+                label={themeLabel}
+                settings={settings}
+                updateSettings={updateSettings}
+                applyTheme={applyTheme}
+              />
+            </div>
           }
         />
       </SearchableSetting>

@@ -1,20 +1,33 @@
-/* Each portal opts in independently. The status bar itself is not an ancestor of its menus. */
+/*
+ * One frosted surface for the control center, the panels it opens, and the rail's account, More and Customize menus.
+ * Each portal opts in independently. The status bar itself is not an ancestor of its menus.
+ */
 .status-popover {
-  --status-popover-background: var(--popover);
-  --status-popover-shadow: var(--surface-popover-glass-shadow);
+  --status-popover-background: color-mix(in srgb, var(--popover) 94%, transparent);
+  --status-popover-shadow: 0 18px 48px rgb(0 0 0 / 13%), 0 3px 10px rgb(0 0 0 / 6%);
   --status-popover-secondary: color-mix(in srgb, var(--foreground) 20%, var(--muted-foreground));
   padding: 8px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   color: var(--foreground);
   background: var(--status-popover-background);
   box-shadow: var(--status-popover-shadow);
-  backdrop-filter: none;
+  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  backdrop-filter: blur(30px) saturate(140%);
 }
 
 .dark .status-popover {
+  --status-popover-background: color-mix(in srgb, var(--surface-raised) 97%, transparent);
+  --status-popover-shadow: 0 22px 56px rgb(0 0 0 / 42%), 0 3px 10px rgb(0 0 0 / 26%);
+}
+
+/* Solid where nothing blurs what is behind it. */
+:root[data-reduce-effects] .status-popover {
+  --status-popover-background: var(--popover);
+}
+
+:root[data-reduce-effects].dark .status-popover {
   --status-popover-background: var(--surface-raised);
-  --status-popover-shadow: 0 5px 16px rgb(0 0 0 / 14%), 0 16px 36px rgb(0 0 0 / 23%);
 }
 
 /* Leave segmented controls and expandable details at their natural heights. */
@@ -60,27 +73,15 @@
 }
 
 .status-popover [data-slot='dropdown-menu-separator'] {
-  height: 8px;
-  margin: 0;
-  background: transparent;
+  height: 1px;
+  margin: 6px 10px;
+  background: var(--color-menu-separator);
 }
 
 .status-popover [role='menuitemcheckbox']:focus-visible,
 .status-popover [role='menuitemradio']:focus-visible {
   outline: 1px solid var(--ring);
   outline-offset: -1px;
-}
-
-/* Point at the meters without drawing a seam across the notice. */
-.status-bar-change-notice-card::after {
-  content: '';
-  position: absolute;
-  left: 1.25rem;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  background: var(--status-popover-background);
 }
 
 @media (forced-colors: active) {

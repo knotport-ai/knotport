@@ -17,7 +17,7 @@ const APP_RAIL_ITEM_IDS = [
   'customize',
   'more',
   'update',
-  'phone',
+  'control-center',
   'account'
 ] as const
 export type AppRailItemId = (typeof APP_RAIL_ITEM_IDS)[number]

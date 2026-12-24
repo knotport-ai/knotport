@@ -21,11 +21,7 @@ import { navigateFromRail } from './app-rail-navigation'
 import { activateChatsRailItem } from './activate-chats-rail-item'
 import { decodeRailListState, selectRailListState } from './app-rail-list-state'
 import { ActivityRailButton } from './ActivityRailButton'
-import {
-  FoldedPhonePairingPopover,
-  PhoneRailButton,
-  usePhoneRailButtonShown
-} from './PhoneRailButton'
+import { ControlCenterRailItem } from './ControlCenterRailItem'
 import { UpdateRailButton, selectUpdateRailButtonShown } from './UpdateRailButton'
 import {
   APP_RAIL_ITEM_ATTRIBUTE,
@@ -76,7 +72,6 @@ export function AppRail({
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
   const updateShown = useAppStore(selectUpdateRailButtonShown)
-  const phoneShown = usePhoneRailButtonShown()
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
   const milestones = useMemo(
@@ -123,8 +118,9 @@ export function AppRail({
   )
   // Hidden destinations are left out before partitioning; hidden is never folded.
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
+  // The control center, and the bell where it is on.
   const fixedExtraSlots =
-    (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + (phoneShown ? 1 : 0)
+    (updateShown ? 1 : 0) + (activityInbox ? 1 : 0) + 1
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
@@ -134,12 +130,12 @@ export function AppRail({
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
 
   const renderedItems: AppRailItemId[] = [
-    'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
+    'workspaces',
     ...railDestinations,
     partition.more ? 'more' : 'customize',
     ...(updateShown ? (['update'] as const) : []),
-    ...(phoneShown ? (['phone'] as const) : []),
+    'control-center',
     'account'
   ]
   const shownCurrentDestination =
@@ -283,6 +279,7 @@ export function AppRail({
       >
         <div className="relative flex flex-col items-center gap-1.5">
           {highlightedIndex >= 0 ? <AppRailHighlight index={highlightedIndex} /> : null}
+          {activityInbox ? <ActivityRailButton tabStop={tabStopItem === 'activity'} /> : null}
           <RailItem tooltip={chatLabel}>
             <AppRailButton
               itemId="workspaces"
@@ -298,7 +295,6 @@ export function AppRail({
               onClick={({ detail }) => navigateFromRail(() => activateChatsRailItem(detail))}
             />
           </RailItem>
-          {activityInbox ? <ActivityRailButton tabStop={tabStopItem === 'activity'} /> : null}
           {railDestinations.map((id) => (
             <RailItem key={id} tooltip={destinationLabel(id)}>
               <AppRailButton
@@ -332,9 +328,8 @@ export function AppRail({
           )}
         </div>
         <div className="relative flex flex-col items-center gap-1.5">
-          <FoldedPhonePairingPopover />
           {updateShown ? <UpdateRailButton tabStop={tabStopItem === 'update'} /> : null}
-          {phoneShown ? <PhoneRailButton tabStop={tabStopItem === 'phone'} /> : null}
+          <ControlCenterRailItem tabStop={tabStopItem === 'control-center'} />
           <AppRailAccountMenu
             help={help}
             milestones={milestones}

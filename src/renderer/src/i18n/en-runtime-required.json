@@ -1075,14 +1075,6 @@
           "optionsFilterCount_one": "Workspace options ({{count}} filter)",
           "optionsFilterCount_other": "Workspace options ({{count}} filters)"
         },
-        "WorkspaceKanbanDrawerHeader": {
-          "selectedCount_one": "{{count}} selected",
-          "selectedCount_other": "{{count}} selected"
-        },
-        "WorkspaceKanbanSearchField": {
-          "workspacesMatch_one": "{{matchCount}} of {{count}} workspace matches",
-          "workspacesMatch_other": "{{matchCount}} of {{count}} workspaces match"
-        },
         "WorktreeCardPorts": {
           "livePorts_one": "{{count}} live port",
           "livePorts_other": "{{count}} live ports"
@@ -3722,6 +3714,10 @@
         }
       }
     }
+  },
+  "controlCenter": {
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminals"
   },
   "dashboard": {
     "sidebar": {

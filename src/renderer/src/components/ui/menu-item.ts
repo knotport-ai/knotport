@@ -138,6 +138,10 @@ export const MENU_SWATCH_ITEM_CLASS =
   'relative flex h-4 w-4 min-w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border p-0 outline-hidden select-none transition-transform duration-150 hover:scale-110 focus:scale-110 focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-[1.5px] focus-visible:ring-offset-popover motion-reduce:transition-none data-[selected=true]:ring-[1.5px] data-[selected=true]:ring-foreground/80 data-[selected=true]:ring-offset-[1.5px] data-[selected=true]:ring-offset-popover data-[empty=true]:border-muted-foreground/50 data-[empty=true]:bg-transparent data-[empty=false]:border-transparent'
 
 // Status-bar popover rows and header controls; see the variant notes on DropdownMenuItem.
+/** A square of the control center: an icon and a name above one line of state or a control. */
+export const STATUS_TILE_CLASS =
+  'flex h-[74px] min-w-0 flex-col items-stretch justify-between gap-0 rounded-[12px] bg-foreground/[0.045] p-2.5 dark:bg-white/[0.06]'
+
 export const STATUS_ITEM_VARIANTS = [
   'data-[variant=status-row]:min-h-8 data-[variant=status-row]:rounded-[9px] data-[variant=status-row]:justify-between data-[variant=status-row]:px-2.5 data-[variant=status-row]:py-0 data-[variant=status-row]:text-[12.5px]',
   'data-[variant=status-roster]:min-h-8 data-[variant=status-roster]:rounded-[9px] data-[variant=status-roster]:px-2.5 data-[variant=status-roster]:py-0',

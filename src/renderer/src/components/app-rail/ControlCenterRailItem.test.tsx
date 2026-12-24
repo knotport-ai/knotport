@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useRef } from 'react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../shared/knotport-profiles/constants'
@@ -28,8 +29,7 @@ vi.mock('@/store/index', async () => {
       activeView: 'terminal',
       sidebarBody: 'workspaces',
       sidebarOpen: true,
-      updateStatus: { state: 'idle' },
-      statusBarVisible: false
+      updateStatus: { state: 'idle' }
     }))
   }
 })
@@ -69,6 +69,24 @@ vi.mock('@/components/mobile/popover/PhonePairingPopover', async () => {
         Pair phone body
       </PopoverContent>
     )
+  }
+})
+// The panel has its own suite; here its place on the rail and the explicit ways to the phone panel matter.
+vi.mock('@/components/status-bar/control-center/ControlCenter', async () => {
+  const { ControlCenterButton } =
+    await import('@/components/status-bar/control-center/ControlCenterButton')
+  const { PhonePairingPanel } =
+    await import('@/components/status-bar/control-center/PhonePairingPanel')
+  return {
+    ControlCenter: ({ tabStop }: { tabStop: boolean }) => {
+      const ref = useRef<HTMLButtonElement>(null)
+      return (
+        <div data-testid="control-center-loaded">
+          <ControlCenterButton ref={ref} tabStop={tabStop} />
+          <PhonePairingPanel anchorRef={ref} />
+        </div>
+      )
+    }
   }
 })
 const railCapacity = vi.hoisted(() => vi.fn(() => Number.POSITIVE_INFINITY))
@@ -126,8 +144,6 @@ beforeEach(() => {
   replacePairedMobileDevices([])
   useAppStore.setState({
     activeView: 'terminal',
-    // The status strip carries Phone while it is on screen; the rail takes over only without it.
-    statusBarVisible: false,
     openSettingsPage,
     openSettingsTarget,
     setActiveView: (activeView) => useAppStore.setState({ activeView }),
@@ -158,74 +174,16 @@ function railItemIds(): string[] {
   )
 }
 
-it('puts Phone in the bottom cluster right above the account button, never in the top rail', () => {
+it('keeps one control center right above the account button, whether or not the list is open', async () => {
   renderRail()
-  const ids = railItemIds()
-  expect(ids).not.toContain('mobile')
-  expect(ids.slice(-2)).toEqual(['phone', 'account'])
-  const phone = screen.getByRole('button', { name: 'Pair phone' })
-  // Keep the standard hit box and hover wash with the custom artwork.
-  expect(phone.classList.contains('size-10')).toBe(true)
-  expect(phone.classList.contains('hover:bg-worktree-sidebar-foreground/6')).toBe(true)
-  expect([...phone.classList].some((token) => token.startsWith('bg-'))).toBe(false)
-  const icon = phone.querySelector('[data-phone-pairing-icon]')
-  const drawing = icon?.querySelector('svg.kubai-icon-smartphone')
-  expect(drawing?.getAttribute('width')).toBe('20')
-  expect(drawing?.getAttribute('aria-hidden')).toBe('true')
-  expect(phone.getAttribute('aria-expanded')).toBe('false')
+  expect(railItemIds().slice(-2)).toEqual(['control-center', 'account'])
+  expect(await screen.findByRole('button', { name: 'Control center' })).toBeTruthy()
+  act(() => useAppStore.setState({ sidebarOpen: false }))
+  expect(railItemIds().slice(-2)).toEqual(['control-center', 'account'])
 })
 
-it('leaves Phone to the status strip while the status bar is on', () => {
-  useAppStore.setState({ statusBarVisible: true })
-  renderRail()
-  expect(railItemIds()).not.toContain('phone')
-  act(() => setPhonePairingPopoverOpen(true))
-  expect(railItemIds()).not.toContain('phone')
-})
-
-it('leaves only the account button at the bottom while the status strip carries Phone', () => {
-  useAppStore.setState({
-    statusBarVisible: true,
-    settings: { ...getDefaultSettings('/fixture-home') }
-  })
-  renderRail()
-  const account = document.querySelector('[data-app-rail-item="account"]')!
-  expect(account.parentElement?.children).toHaveLength(1)
-
-  act(() => useAppStore.setState({ statusBarVisible: false }))
-  expect(railItemIds().slice(-2)).toEqual(['phone', 'account'])
-})
-
-it('shows the paired indicator only while a saved phone is present', () => {
-  renderRail()
-  const phone = screen.getByRole('button', { name: 'Pair phone' })
-  expect(phone.querySelector('[data-phone-paired-indicator]')).toBeNull()
-
-  act(() =>
-    replacePairedMobileDevices([
-      { deviceId: 'saved-phone', name: 'Saved phone', pairedAt: 1, lastSeenAt: 0 }
-    ])
-  )
-  expect(phone.querySelector('[data-phone-paired-indicator]')).not.toBeNull()
-
-  act(() => replacePairedMobileDevices([]))
-  expect(phone.querySelector('[data-phone-paired-indicator]')).toBeNull()
-})
-
-it('keeps Phone out of the folded More menu', async () => {
-  railCapacity.mockReturnValue(3)
-  renderRail()
-  fireEvent.pointerDown(screen.getByRole('button', { name: 'More' }), { button: 0, ctrlKey: false })
-  const items = await screen.findAllByRole('menuitem')
-  expect(items.length).toBeGreaterThan(0)
-  expect(items.map((item) => item.textContent)).not.toContain('Knotport Mobile')
-  expect(items.some((item) => /phone/i.test(item.textContent ?? ''))).toBe(false)
-})
-
-it('hides Phone where this host cannot pair', () => {
+it('offers no pairing action where this host cannot pair', () => {
   stubMobileApi({ canPair: false })
-  renderRail()
-  expect(railItemIds()).not.toContain('phone')
   expect(
     getCmdJQuickActions()
       .find((action) => action.id === 'pair-phone')
@@ -233,41 +191,18 @@ it('hides Phone where this host cannot pair', () => {
   ).toEqual({ available: false, reason: 'client-action-unsupported' })
 })
 
-it('toggles the anchored popover from the rail button and marks the tile active', async () => {
-  renderRail()
-  const phone = screen.getByRole('button', { name: 'Pair phone' })
-  await act(async () => {
-    fireEvent.click(phone)
-  })
-  expect(getPhonePairingPopoverState().open).toBe(true)
-  expect(getPhonePairingPopoverState().tab).toBe('pair')
-  expect(phone.getAttribute('aria-expanded')).toBe('true')
-  expect(phone.getAttribute('aria-pressed')).toBe('true')
-  expect(phone.getAttribute('aria-controls')).toBe('phone-pairing-popover')
-  expect(document.querySelector('[data-phone-pairing-popover]')).not.toBeNull()
-  // A popover over live chat, never a page: the workspace view stays put.
-  expect(useAppStore.getState().activeView).toBe('terminal')
-  await act(async () => {
-    fireEvent.keyDown(document.querySelector('[data-phone-pairing-popover]')!, { key: 'Escape' })
-  })
-  expect(getPhonePairingPopoverState().open).toBe(false)
-  expect(useAppStore.getState().activeView).toBe('terminal')
-  await waitFor(() => expect(document.activeElement).toBe(phone))
-})
-
 it('honors the Mobile setting yet still anchors an explicit open', async () => {
   useAppStore.setState({
     settings: { ...getDefaultSettings('/fixture-home'), showMobileButton: false }
   })
   renderRail()
-  expect(railItemIds()).not.toContain('phone')
+  await screen.findByTestId('control-center-loaded')
   const action = getCmdJQuickActions().find((candidate) => candidate.id === 'pair-phone')
   expect(action?.title).toBe('Pair a phone')
   await act(async () => {
     await action?.run(quickActionContext)
   })
   expect(getPhonePairingPopoverState()).toMatchObject({ open: true, tab: 'pair' })
-  expect(railItemIds()).toContain('phone')
   expect(document.querySelector('[data-phone-pairing-popover]')).not.toBeNull()
   expect(useAppStore.getState().activeView).toBe('terminal')
 })
@@ -351,10 +286,10 @@ it('offers to pair again from the unpaired-device notice', async () => {
   }
 })
 
-it('reserves its own fixed rail slot so short windows fold destinations before clipping Phone', () => {
+it('reserves its own fixed rail slot so short windows fold destinations before clipping the control center', () => {
   // With Activity off and 2 top destinations shown (tasks + automations), the rail needs 6 slots:
-  // workspaces + tasks + automations + customize + phone + account.
-  // At capacity 5, Phone and Account stay unclipped while the 2nd destination folds into More.
+  // workspaces + tasks + automations + customize + control center + account.
+  // At capacity 5, the control center and Account stay unclipped while the 2nd destination folds into More.
   useAppStore.setState({
     settings: {
       ...getDefaultSettings('/fixture-home'),
@@ -364,7 +299,7 @@ it('reserves its own fixed rail slot so short windows fold destinations before c
   })
   railCapacity.mockReturnValue(5)
   renderRail()
-  expect(railItemIds()).toEqual(['workspaces', 'tasks', 'more', 'phone', 'account'])
+  expect(railItemIds()).toEqual(['workspaces', 'tasks', 'more', 'control-center', 'account'])
 })
 
 it('hydrates a persisted or peer-sent Phone page back to the workspace', () => {

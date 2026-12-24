@@ -175,7 +175,7 @@ function setupPhoneRailFixture(deviceCount = FIXTURE_DEVICES.length): void {
   }
 }
 
-function PhoneRailScene(): React.JSX.Element {
+function ControlCenterScene(): React.JSX.Element {
   return (
     <div
       className="flex bg-background"
@@ -200,7 +200,7 @@ export const pairPopoverOpen = defineFixture({
   width: 472,
   store: SIGNED_IN_STORE,
   setup: setupPhoneRailFixture,
-  render: () => <PhoneRailScene />,
+  render: () => <ControlCenterScene />,
   interact: () => openTabAndSettle('pair')
 })
 
@@ -208,7 +208,7 @@ export const pairedPopoverOpen = defineFixture({
   width: 472,
   store: SIGNED_IN_STORE,
   setup: setupPhoneRailFixture,
-  render: () => <PhoneRailScene />,
+  render: () => <ControlCenterScene />,
   interact: () => openTabAndSettle('paired')
 })
 
@@ -217,7 +217,7 @@ function phoneRailWithDevices(deviceCount: number) {
     width: 472,
     store: SIGNED_IN_STORE,
     setup: () => setupPhoneRailFixture(deviceCount),
-    render: () => <PhoneRailScene />
+    render: () => <ControlCenterScene />
   })
 }
 

@@ -19,12 +19,6 @@ const mocks = vi.hoisted(() => {
 vi.mock('../../../store/index', () => ({
   useAppStore: (selector: (state: Record<string, unknown>) => unknown) => selector(mocks.state)
 }))
-vi.mock('../../../store/workspaces/floating/floating-workspace-unread-selector', () => ({
-  selectFloatingWorkspaceHasUnread: () => false
-}))
-vi.mock('@/lib/keyboard/with-shortcut-hint', () => ({
-  useFloatingWorkspaceShortcutLabel: () => null
-}))
 vi.mock('@/lib/keyboard/useShortcutLabel', () => ({
   useShortcutKeyComboDetails: () => []
 }))
@@ -39,11 +33,9 @@ vi.mock('../usage/use-owner-usage-rate-limits', () => ({
   })
 }))
 
-function Menu(): React.JSX.Element | null {
-  const controller = useStatusBarController(false)
-  return controller ? (
-    <StatusBarVisibilityMenu controller={{ ...controller, menuOpen: true }} />
-  ) : null
+function Menu(): React.JSX.Element {
+  const controller = useStatusBarController()
+  return <StatusBarVisibilityMenu controller={{ ...controller, menuOpen: true }} />
 }
 
 function renderMenu(zcodePlanApiKeyConfigured: boolean): void {
@@ -53,7 +45,6 @@ function renderMenu(zcodePlanApiKeyConfigured: boolean): void {
 
 beforeEach(() => {
   mocks.state = {
-    statusBarVisible: true,
     statusBarItems: ['zcode'],
     // Detection ran and found no ZCode CLI on PATH.
     detectedAgentIds: [],
@@ -139,17 +130,16 @@ it('keeps installed Claude visible in rosterProviders while waiting for statusLi
     settings: { disabledTuiAgents: [], claudeManagedAccounts: [] }
   }
   mocks.rateLimits = createEmptyRateLimitState({ claude: waitingClaude })
-  const installed = renderHook(() => useStatusBarController(false)).result.current
-  expect(installed?.rosterProviders.map((p) => p.provider)).toEqual(['claude'])
-  expect(installed?.isEmptyUsageState).toBe(false)
+  const installed = renderHook(() => useStatusBarController()).result.current
+  expect(installed.rosterProviders.map((p) => p.provider)).toEqual(['claude'])
 
   // Uninstalled Claude (not detected on PATH): hidden.
   mocks.state = {
     ...mocks.state,
     detectedAgentIds: ['codex']
   }
-  const uninstalled = renderHook(() => useStatusBarController(false)).result.current
-  expect(uninstalled?.rosterProviders).toEqual([])
+  const uninstalled = renderHook(() => useStatusBarController()).result.current
+  expect(uninstalled.rosterProviders).toEqual([])
 
   // Explicitly disabled in settings (disabledTuiAgents + disabled snapshot): hidden.
   mocks.state = {
@@ -158,13 +148,13 @@ it('keeps installed Claude visible in rosterProviders while waiting for statusLi
     settings: { disabledTuiAgents: ['claude', 'claude-agent-teams'], claudeManagedAccounts: [] }
   }
   mocks.rateLimits = createEmptyRateLimitState({ claude: disabledClaude })
-  const disabledByPolicy = renderHook(() => useStatusBarController(false)).result.current
-  expect(disabledByPolicy?.rosterProviders).toEqual([])
+  const disabledByPolicy = renderHook(() => useStatusBarController()).result.current
+  expect(disabledByPolicy.rosterProviders).toEqual([])
 
   // Explicitly disabled even if a waiting snapshot lingers: hidden.
   mocks.rateLimits = createEmptyRateLimitState({ claude: waitingClaude })
-  const disabledBySettings = renderHook(() => useStatusBarController(false)).result.current
-  expect(disabledBySettings?.rosterProviders).toEqual([])
+  const disabledBySettings = renderHook(() => useStatusBarController()).result.current
+  expect(disabledBySettings.rosterProviders).toEqual([])
 
   // Explicitly unchecked from statusBarItems: hidden.
   mocks.state = {
@@ -172,6 +162,6 @@ it('keeps installed Claude visible in rosterProviders while waiting for statusLi
     statusBarItems: ['codex'],
     settings: { disabledTuiAgents: [], claudeManagedAccounts: [] }
   }
-  const unchecked = renderHook(() => useStatusBarController(false)).result.current
-  expect(unchecked?.rosterProviders).toEqual([])
+  const unchecked = renderHook(() => useStatusBarController()).result.current
+  expect(unchecked.rosterProviders).toEqual([])
 })

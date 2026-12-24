@@ -220,16 +220,23 @@ export function StatusPopoverSegmented<T extends string>({
   options,
   onChange,
   ariaLabel,
-  inMenu = false
+  inMenu = false,
+  stretch = false
 }: {
   value: T
   options: readonly SegmentOption<T>[]
   onChange: (value: T) => void
   ariaLabel: string
   inMenu?: boolean
+  /** Equal segments across the full width. */
+  stretch?: boolean
 }): React.JSX.Element {
   return (
-    <div role="group" aria-label={ariaLabel} className={SEGMENT_TRACK}>
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className={cn(SEGMENT_TRACK, stretch && 'flex w-full *:min-w-0 *:flex-1 *:justify-center')}
+    >
       {options.map((option) =>
         inMenu ? (
           <DropdownMenuItem

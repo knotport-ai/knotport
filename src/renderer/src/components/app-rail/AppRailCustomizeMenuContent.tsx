@@ -53,6 +53,7 @@ export function AppRailCustomizeMenuContent({
       side="right"
       align="start"
       sideOffset={8}
+      surface="status"
       {...heldInPlace}
       onCloseAutoFocus={() => refocusTriggerIfFocusLost(triggerRef.current)}
     >

@@ -5,13 +5,8 @@ const TOP_CHROME_HEIGHT = 36
 const SHELL_CARD_INSET = 10
 
 /** Board sheets portal to document.body, so they inset themselves to cover the pane card below its tab strip. */
-export function workspaceDrawerInsets({ sidebarOpen }: { sidebarOpen: boolean }): {
-  top: number
-  bottom: number
-} {
-  const cardMeetsWindowTop = hasCustomTitleBar || !sidebarOpen
-  return {
-    top: TOP_CHROME_HEIGHT + (cardMeetsWindowTop ? 0 : SHELL_CARD_INSET),
-    bottom: SHELL_CARD_INSET
-  }
-}
+export const WORKSPACE_DRAWER_INSETS = {
+  // The card's own top (--shell-card-top; zero under custom window controls) plus its tab strip.
+  top: (hasCustomTitleBar ? 0 : TOP_CHROME_HEIGHT) + TOP_CHROME_HEIGHT,
+  bottom: SHELL_CARD_INSET
+} as const

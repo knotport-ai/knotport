@@ -13,11 +13,8 @@ import {
   type AttentionUpdateNotice
 } from './attention-update-notices'
 import type { AttentionHostRow } from './StatusBarAttentionPopover'
-import {
-  StatusBarAttentionPillPresenter,
-  type StatusBarAttentionHandlers,
-  type StatusBarAttentionInput
-} from './StatusBarAttentionPill'
+import type { StatusBarAttentionHandlers, StatusBarAttentionInput } from './StatusBarAttention'
+import { AttentionFixtureOpener } from './attention-fixture-opener'
 
 // Invented computers and agents only.
 const host = (
@@ -198,7 +195,7 @@ function Bar({ hosts, updates, toggles }: Scenario): React.JSX.Element {
           <span className="tabular-nums text-foreground">34%</span>
           <span className="tabular-nums text-foreground">20%</span>
         </div>
-        <StatusBarAttentionPillPresenter input={input} handlers={handlersFor(input.hosts)} />
+        <AttentionFixtureOpener input={input} handlers={handlersFor(input.hosts)} />
       </div>
     </div>
   )

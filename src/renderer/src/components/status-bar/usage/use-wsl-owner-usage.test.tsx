@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => {
   const state: {
     distro: string | null
     settings: unknown
-    statusBarVisible: boolean
     statusBarItems: string[] | undefined
     focused: boolean
     readUsageForRuntimeTarget: Mock
@@ -16,7 +15,6 @@ const mocks = vi.hoisted(() => {
   } = {
     distro: null,
     settings: null,
-    statusBarVisible: true,
     statusBarItems: undefined,
     focused: true,
     readUsageForRuntimeTarget: vi.fn(),
@@ -35,7 +33,6 @@ vi.mock('../../../store/index', () => ({
   useAppStore: (selector: (state: unknown) => unknown) =>
     selector({
       settings: mocks.settings,
-      statusBarVisible: mocks.statusBarVisible,
       statusBarItems: mocks.statusBarItems,
       runtimeEnvironments: []
     })
@@ -67,7 +64,6 @@ describe('WSL host owner usage', () => {
   beforeEach(() => {
     mocks.distro = null
     mocks.settings = null
-    mocks.statusBarVisible = true
     mocks.statusBarItems = undefined
     mocks.focused = true
     mocks.readUsageForRuntimeTarget.mockReset().mockReturnValue(new Promise(() => {}))
@@ -474,17 +470,12 @@ describe('WSL host owner usage', () => {
     expect(refreshAntigravity).toHaveBeenCalledTimes(1)
   })
 
-  it('skips WSL Antigravity probing when statusBarVisible is false, hidden from statusBarItems, or excluded by caller', () => {
+  it('skips WSL Antigravity probing when hidden from statusBarItems or excluded by caller', () => {
     mocks.distro = 'Ubuntu-Hidden'
-    mocks.statusBarVisible = false
+    mocks.statusBarItems = ['claude', 'codex']
     const { result, rerender } = renderHook(() => useOwnerUsageRateLimits(local))
     expect(mocks.readAntigravityUsageForTarget).not.toHaveBeenCalled()
     expect(result.current.rateLimits.antigravity).toBeNull()
-
-    mocks.statusBarVisible = true
-    mocks.statusBarItems = ['claude', 'codex']
-    rerender()
-    expect(mocks.readAntigravityUsageForTarget).not.toHaveBeenCalled()
 
     mocks.statusBarItems = ['claude', 'codex', 'antigravity']
     const claudeOnly = renderHook(() =>

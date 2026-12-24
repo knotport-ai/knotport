@@ -2695,8 +2695,7 @@
         "slack": "僅用於搜尋。機器人自己的 Slack 應用程式在其面板中設定。",
         "timneh": "本機個人記憶節點"
       },
-      "slackHistoryName": "Slack 歷史記錄（唯讀權杖）",
-      "signOut": {}
+      "slackHistoryName": "Slack 歷史記錄（唯讀權杖）"
     },
     "profileCard": {
       "aboutHeading": "簡介",
@@ -6642,7 +6641,6 @@
             "c1df0d67ec": "Gemini 用量",
             "c0909c686e": "Codex 用量",
             "3885eb74d8": "Claude 用量",
-            "c8857b40f7": "重新整理用量資料",
             "75ded02687": "管理帳戶…",
             "ff0fbe9311": "目前",
             "38b5647724": "Codex 用量執行環境",
@@ -6676,7 +6674,6 @@
             "codexSignInSuccess": "已登入 Codex",
             "codexSignInError": "Codex 登入失敗。請再試一次。",
             "cursorUsageMenu": "Cursor 用量",
-            "hiddenUsageProviders": "另有：{{value0}}",
             "zcodeUsageMenu": "ZCode 用量",
             "rateLimitResetsUnsupportedWsl_other": "可重設速率限制 {{count}} 次 · 尚不支援 WSL",
             "rateLimitResetsAvailable_other": "可重設速率限制 {{count}} 次",
@@ -6690,15 +6687,8 @@
             "antigravityUsageMenu": "Antigravity 用量"
           },
           "StatusBarUsageEmptyCta": {
-            "828c764a79": "連結帳戶",
-            "caa0f39811": "支援：",
-            "97957ad3a3": "連結 AI 供應商帳戶，即可即時檢視用量並在帳戶間快速切換。",
-            "9a542f46c7": "從狀態列隱藏",
-            "84c3b15dca": "代理程式用量限制",
             "d663430cf9": "設定用量追蹤",
-            "remoteLabel": "{{host}} 上沒有用量資料",
-            "remoteNoUsageYet": "尚無用量。請在該主機上登入。",
-            "remoteAccounts": "帳戶"
+            "remoteLabel": "{{host}} 上沒有用量資料"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "正在更新技能",
@@ -6931,15 +6921,9 @@
             "title": "用量",
             "openDetails": "開啟用量詳細資訊",
             "notSignedIn": "未登入",
-            "usageDetails": "用量詳細資訊與歷程記錄",
             "loadingUsage": "正在載入用量…",
             "usageUnavailable": "無法取得用量",
             "noUsageData": "無用量資料",
-            "detailed": "詳細",
-            "compact": "精簡",
-            "detailedTooltip": "完整用量資訊，包含長條圖、標籤和百分比",
-            "compactTooltip": "精簡用量資訊：每個供應商顯示一項摘要",
-            "footerDetailAria": "用量頁尾詳細資訊",
             "notChecked": "未檢查",
             "modelWeeklyLimit": "{{model}} 每週上限：{{usage}}"
           },
@@ -6972,13 +6956,6 @@
             }
           },
           "CaffeinateStatusSegment": {
-            "active": "生效中",
-            "inactive": "未生效",
-            "ariaLabel": "{{title}}，{{status}}",
-            "tooltipOn": "保持電腦處於喚醒狀態：開啟",
-            "tooltipAutoActive": "保持電腦處於喚醒狀態：生效中",
-            "tooltipAutoIdle": "保持電腦處於喚醒狀態：閒置",
-            "tooltipOff": "保持電腦處於喚醒狀態：關閉",
             "onDescription": "一律防止電腦進入睡眠",
             "autoDescription": "僅在代理程式工作時防止睡眠",
             "offDescription": "使用系統睡眠設定"
@@ -7014,14 +6991,6 @@
             "resumedLabelCount_other": "已恢復 {{count}} 個代理程式",
             "checkLabelCount_other": "{{count}} 個代理程式待檢查",
             "labelCount_other": "{{count}} 個代理程式待恢復"
-          },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "用量顯示現已精簡",
-            "compactBody": "每個服務供應商顯示一個主要指標。在用量選單中選擇「<detailed>詳細</detailed>」即可檢視更多限額。"
-          },
-          "usageUnitLabel": {
-            "used": "已用",
-            "remaining": "剩餘"
           },
           "mergeSnapshotAndSessions": {
             "unattributed": "歸屬不明"
@@ -8238,10 +8207,6 @@
           "4e8f5710d3": "無法重新啟動 Knotport。",
           "5161eef55d": "正在重新啟動 Knotport…"
         },
-        "SidebarToolbar": {
-          "a30e34eb5c": "關閉工作區看板",
-          "49f62c5665": "工作區看板"
-        },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "隱藏預設分支",
           "ed1611b65b": "隱藏休眠項",
@@ -8315,37 +8280,6 @@
         "SshTargetRow": {
           "4677394048": "正在連線…",
           "75ad429b5d": "連線"
-        },
-        "WorkspaceKanbanCard": {
-          "cefae8983e": "已固定"
-        },
-        "WorkspaceKanbanDrawerHeader": {
-          "f369f5c5a3": "關閉",
-          "e1a34450fc": "按狀態組織工作區並開啟工作區卡。",
-          "c6a77ab0f4": "工作區看板",
-          "selectedCount_other": "已選取 {{count}} 項"
-        },
-        "WorkspaceKanbanPinDropTarget": {
-          "c30151c5ee": "拖放到此處即可固定，無需變更狀態。",
-          "8fae2d0862": "已固定"
-        },
-        "WorkspaceKanbanSettingsMenu": {
-          "79eb990aa4": "新增狀態",
-          "054cb50df7": "刪除 {{value0}}",
-          "b45b350eb0": "向左移動 {{value0}}",
-          "moveStatusRight": "向右移動 {{value0}}",
-          "8ce44af9a8": "重新命名 {{value0}}",
-          "395e541d5d": "狀態",
-          "34f03eb0de": "看板設定",
-          "26cbc92150": "工作區看板設定",
-          "87d24a0c2f": "同步看板和議題狀態",
-          "4c2eaa78cc": "移動已關聯的工作區時，如果存在符合的工作流程狀態，將更新其 Linear 議題狀態。"
-        },
-        "WorkspaceKanbanStatusLane": {
-          "8ad104642b": "空的",
-          "3611d1ae7f": "調整工作區看板欄寬",
-          "2df01a03ff": "沒有符合項",
-          "newWorkspaceIn": "在 {{status}} 中建立工作區"
         },
         "WorkspaceStatusAppearancePopover": {
           "514be2f569": "將 {{value0}} 顏色設定為 {{value1}}",
@@ -8845,20 +8779,6 @@
         "FolderWorkspaceComposerDialog": {
           "create": "建立工作區"
         },
-        "WorkspaceKanbanDrawer": {
-          "1975a4e480": "任務狀態同步失敗",
-          "e02b0d92ff": "任務狀態同步已跳過",
-          "c1d2e3f4a5": "無法讀取 Linear 議題 {{value0}}。",
-          "d2e3f4a5b6": "沒有與 {{value0}} 符合的 Linear 工作流程狀態。",
-          "e3f4a5b6c7": "有多個 Linear 工作流程狀態與 {{value0}} 符合。",
-          "f4a5b6c7d8": "無法更新 Linear 議題 {{value0}}。",
-          "a5b6c7d8e9": "無法同步 Linear 議題 {{value0}}。",
-          "b6c7d8e9f0": "無法完成任務狀態同步。",
-          "f0a1b2c3d4": "已略過 Linear 議題 {{value0}}：此工作區位於多台主機上。",
-          "c7d8e9f0a1": "已更新 {{value0}} 個",
-          "d8e9f0a1b2": "已跳過 {{value0}} 個",
-          "e9f0a1b2c3": "失敗 {{value0}} 個"
-        },
         "WorktreeParentPickerPopover": {
           "failedSetParent": "無法設定父工作樹",
           "current": "目前",
@@ -8991,12 +8911,7 @@
           "removeImage": "移除 {{fileName}}"
         },
         "WorkspaceKanbanSearchField": {
-          "bdb753c78d": "沒有符合的工作區",
-          "c0cd6bdf6c": "搜尋工作區",
-          "3b7ea51793": "清除搜尋",
-          "7f1c2e94a5": "搜尋文字過長 — 看板未被篩選",
-          "9a4d0f6b21": "過長",
-          "workspacesMatch_other": "{{count}} 個工作區中有 {{matchCount}} 個符合"
+          "3b7ea51793": "清除搜尋"
         },
         "WorktreeCardSshHostControl": {
           "connectFailed": "SSH 連線失敗",
@@ -9191,9 +9106,6 @@
         },
         "folderWorkspaceComposer": {
           "defaultWorkspaceName": "{{name}} 工作區"
-        },
-        "workspaceKanbanStatus": {
-          "defaultLabel": "狀態 {{number}}"
         },
         "worktreeCardModel": {
           "sparsePreviewMore_other": "{{preview}}，另有 {{count}} 個"
@@ -11651,13 +11563,6 @@
             "museUsageDescription": "在狀態列中顯示 Muse 訂閱配額。",
             "muse": "muse",
             "meta": "meta",
-            "statusBarUsageFormat": {
-              "title": "用量格式",
-              "description": "使用預留位置自訂各供應商用量在狀態列中的顯示方式。",
-              "format": "格式",
-              "template": "範本",
-              "placeholder": "預留位置"
-            },
             "37e6b58b0e": "使用者介面縮放",
             "931c53cd16": "Claude 用量",
             "183e6b8ef9": "ZCode 用量",
@@ -15218,20 +15123,6 @@
           "codexSignInTimedOut": "Codex 登入花費太久，未能完成。請再試一次。",
           "codexSignInUnavailable": "Codex 登入暫時無法使用。請過一分鐘再試一次。",
           "claudeSignInFailed": "Claude 登入失敗。請再試一次。"
-        },
-        "StatusBarUsageFormatSetting": {
-          "reset": "重設",
-          "previewLabel": "預覽",
-          "previewBuiltin": "留空以使用 Knotport 的內建格式。",
-          "placeholder": {
-            "provider": "供應商名稱",
-            "plan": "方案（Codex）",
-            "windows": "用量週期百分比",
-            "reset": "距離重設的時間，例如 3h 15m",
-            "resetAt": "重設的時刻，例如 20:50",
-            "optional": "其中任一預留位置為空時，整段省略",
-            "namedUsagePools": "命名用量池，例如 Antigravity 與 Cursor 方案池"
-          }
         },
         "RepositoryRemoveProjectSection": {
           "filesNoteVmRecipe": "虛擬機器環境範本決定是否刪除其環境與檔案。",
@@ -32603,5 +32494,23 @@
       "save": "儲存 {{name}}",
       "uploading": "正在上傳"
     }
+  },
+  "controlCenter": {
+    "updatesReady": "{{count}} 項就緒",
+    "title": "控制中心",
+    "phone": "手機",
+    "phoneNotPaired": "未配對",
+    "noUpdates": "已是最新",
+    "usageDetails": "用量詳細資料",
+    "manageAccounts": "管理帳號",
+    "phonePaired": "手機已配對",
+    "keepAwake": "保持喚醒",
+    "portsAndHosts": "連接埠和主機",
+    "terminals_other": "{{count}} 個終端",
+    "error": "控制中心發生錯誤。",
+    "errorDescription": "重試即可重新載入。"
+  },
+  "theme": {
+    "darkMode": "深色模式"
   }
 }

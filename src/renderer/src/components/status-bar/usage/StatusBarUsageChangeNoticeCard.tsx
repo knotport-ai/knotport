@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom'
 import { BarChart3 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NoticeCloseButton } from '@/components/ui/notice-close-button'
+import { RAIL_POPOVER_PLACEMENT } from '../popover/status-popover-placement'
 import { useTranslate } from '@/i18n/use-translate'
 
 const SHOW_DELAY_MS = 1_800
-const ANCHOR_GAP_PX = 10
+const ANCHOR_GAP_PX = RAIL_POPOVER_PLACEMENT.sideOffset
 const CARD_WIDTH_PX = 352
 
 type AnchorPosition = { bottom: number; left: number }
@@ -15,13 +16,13 @@ function measureAnchorPosition(anchor: HTMLElement): AnchorPosition {
   const rect = anchor.getBoundingClientRect()
   const maxLeft = Math.max(8, window.innerWidth - CARD_WIDTH_PX - 16)
   return {
-    // Anchor fixed positioning above the meters through viewport resizing.
-    bottom: Math.max(8, window.innerHeight - rect.top + ANCHOR_GAP_PX),
-    left: Math.min(Math.max(8, rect.left), maxLeft)
+    // Where the control center itself opens, through viewport resizing.
+    bottom: Math.max(8, window.innerHeight - rect.bottom),
+    left: Math.min(rect.right + ANCHOR_GAP_PX, maxLeft)
   }
 }
 
-/** Portals above the usage meters without taking focus or obscuring their menus. */
+/** Portals beside the control center's button without taking focus or obscuring their menus. */
 export function StatusBarUsageChangeNoticeCard({
   children,
   noticeKey,
@@ -112,7 +113,7 @@ export function StatusBarUsageChangeNoticeCard({
             role="status"
             aria-label={title}
             // Stay below provider menus so they remain clickable.
-            className="status-popover status-bar-change-notice-card fixed z-[50] w-[352px] max-w-[calc(100vw-16px)]"
+            className="status-popover fixed z-[50] w-[352px] max-w-[calc(100vw-16px)]"
             style={{
               bottom: anchorPosition.bottom,
               left: anchorPosition.left
