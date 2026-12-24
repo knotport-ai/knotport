@@ -54,9 +54,9 @@ function PhoneStatusButton(): React.JSX.Element {
               aria-expanded={open}
               aria-pressed={open}
               aria-controls={open ? PHONE_PAIRING_POPOVER_ID : undefined}
-              className="group/phone-pairing inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-expanded:bg-accent aria-expanded:text-foreground motion-safe:[&>svg]:transition-[opacity,translate,scale]"
+              className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-expanded:bg-accent aria-expanded:text-foreground"
             >
-              <PhonePairingIcon paired={hasPairedDevice} size={18} />
+              <PhonePairingIcon paired={hasPairedDevice} size={16} />
             </button>
           </PopoverTrigger>
         </TooltipTrigger>

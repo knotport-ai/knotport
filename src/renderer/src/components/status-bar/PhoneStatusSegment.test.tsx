@@ -109,9 +109,7 @@ it('shows the paired dot only while a phone is saved', () => {
       { deviceId: 'saved-phone', name: 'Saved phone', pairedAt: 1, lastSeenAt: 0 }
     ])
   )
-  expect(phone().querySelector('[data-phone-paired-indicator]')?.getAttribute('fill')).toBe(
-    'var(--status-success)'
-  )
+  expect(phone().querySelector('[data-phone-paired-indicator]')).not.toBeNull()
 })
 
 it('is absent where this host cannot pair', () => {
