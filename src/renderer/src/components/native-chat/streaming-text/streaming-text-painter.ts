@@ -1,6 +1,7 @@
 import { createDecodeLayer, type DecodingLetter } from './decode-layer'
 import {
   DECODE_HIGHLIGHT,
+  highlightsInherit,
   PLAYING_ATTRIBUTE,
   SOFT_EDGE_REACH,
   softEdgeHighlightName,
@@ -63,8 +64,11 @@ function paintSurfaces(): void {
   if (!highlights) {
     highlights = new Map()
     const sheet = new CSSStyleSheet()
-    sheet.replaceSync(streamingTextHighlightCss())
+    sheet.replaceSync(streamingTextHighlightCss('root'))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    if (!highlightsInherit()) {
+      sheet.replaceSync(streamingTextHighlightCss('descendants'))
+    }
   }
   highlights.forEach((highlight) => highlight.clear())
   for (const paint of surfaces.values()) {

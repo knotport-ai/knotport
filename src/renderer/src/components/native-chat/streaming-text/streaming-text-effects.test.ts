@@ -19,7 +19,7 @@ import {
 
 describe('soft edge', () => {
   it('takes its tint from the theme and clears to the text color in OKLab', () => {
-    const css = streamingTextHighlightCss()
+    const css = streamingTextHighlightCss('root')
     expect(css).toContain('var(--native-chat-streaming-tint)')
     expect(css).toContain('currentColor')
     expect(css).not.toMatch(/oklch\(|#[0-9a-f]{3}|in srgb/)
