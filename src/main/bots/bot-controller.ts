@@ -5,13 +5,13 @@ import {
   type BotStore,
   persistBotStore,
   requireBotStore,
-  requireStoredBot
+  requireStoredBot,
+  storedBotOf
 } from './bot-controller-store'
 // The bots on this computer, each homed in a folder workspace of the hidden Bots project group.
 import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { BOT_AVATAR_FILE, isUploadAvatar } from '../../shared/bot-avatar'
 import type { Bot } from '../../shared/bot-types'
 import { isRemovedDemoBotPresetId } from '../../shared/bots/default-bots'
 import { botFolderName } from '../../shared/bots/bot-folder-name'
@@ -31,7 +31,13 @@ import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
 import { editsBotGrants } from '../context-adapters/connector-grants'
 import { BotMemoryLedgerStore } from './memory/ledger-store'
 import { stampBotLinkOwners } from '../../shared/bot-link-owners'
-import { botForManualPicture, readBotHomePicture, writeBotAvatarImage } from './bot-avatar-revision'
+import {
+  botForManualPicture,
+  readBotAvatarDrawing,
+  readBotAvatarPng,
+  readBotHomePicture,
+  writeBotAvatarImage
+} from './bot-avatar-revision'
 import { allocateBotHome, makeBotsHome } from './bot-home-workspace'
 import { newBotRecord } from './bot-new-record'
 
@@ -232,12 +238,13 @@ export class BotController {
     })
   }
 
-  /** A square PNG of at least Slack's 512 px becomes the bot's picture, kept in its home. */
-  setAvatarImage(botId: string, png: Uint8Array): Promise<Bot> {
+  /** A square PNG of at least Slack's 512 px becomes the bot's picture, kept in its home with the
+   *  moving drawing it is a still of, if any. */
+  setAvatarImage(botId: string, png: Uint8Array, svg?: string): Promise<Bot> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
       const bot = requireStoredBot(store, botId)
-      const next = await writeBotAvatarImage(this.deps, bot, png, () => store.getFolderWorkspaces())
+      const next = await writeBotAvatarImage(this.deps, bot, { png, svg }, store)
       store.saveBot(next)
       this.deps.notifyBotsWritten(false)
       return next
@@ -246,13 +253,12 @@ export class BotController {
 
   /** The uploaded picture's PNG; null when the bot shows its generated face. */
   async readAvatarImage(botId: string): Promise<Buffer | null> {
-    const bot = requireStoredBot(requireBotStore(this.deps.getStore()), botId)
-    if (!isUploadAvatar(bot.avatar)) {
-      return null
-    }
-    return this.deps.filesystem.readBytes(
-      join(botHomeFolder(bot, this.deps.botsRoot()), BOT_AVATAR_FILE)
-    )
+    return readBotAvatarPng(this.deps, storedBotOf(this.deps.getStore(), botId))
+  }
+
+  /** The moving drawing of the uploaded picture; null when it is a plain picture. */
+  async readAvatarDrawing(botId: string): Promise<string | null> {
+    return readBotAvatarDrawing(this.deps, storedBotOf(this.deps.getStore(), botId))
   }
 
   /** Not a user edit: the Chat module names which session is that person's Home Chat. Throws

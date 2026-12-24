@@ -191,8 +191,10 @@ export function BotRow({
         avatar={
           <BotAvatar
             bot={bot}
-            // Only the bot under the pointer or open in front moves; every other face is still.
+            // Only the bot under the pointer or open in front moves; every other face is still. A
+            // drawing also moves while its bot works or waits.
             moving={(pointerOn || isActive) && faceWorking}
+            lively={pointerOn || isActive}
             reactiveState={mapWorktreeStatusToCosAvatarState(offline ? null : status, faceWorking)}
             className={cn(SIDEBAR_ROW_PICTURE_CLASS_NAME, 'text-sm')}
           />

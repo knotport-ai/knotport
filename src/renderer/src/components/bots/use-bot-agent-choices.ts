@@ -12,11 +12,7 @@ import type {
   AgentMenuRowsTarget,
   NewTabAgentMenuModel
 } from '../agent/launch-menu/new-tab-agent-menu-model'
-import {
-  botAgentChoices,
-  isCloudBackedBotAgent,
-  newBotAgentOnHost
-} from '../../../../shared/bots/bot-agent-choices'
+import { botAgentChoices, newBotAgentOnHost } from '../../../../shared/bots/bot-agent-choices'
 import { useWslHostDistro } from '@/components/wsl-host-mark/WslHostMark'
 
 export type BotAgentMenu = {
@@ -66,7 +62,9 @@ export function useBotAgentMenu(
   hostId: ExecutionHostId,
   open: boolean,
   current?: BotAgent,
-  installedOnly = false
+  installedOnly = false,
+  /** Off where a new bot is made: cloud-backed agents run the bots already on them, never a new one. */
+  offerCloud = true
 ): BotAgentMenu {
   // A bot lives in a folder workspace on its host.
   const home = useMemo<AgentMenuRowsTarget>(
@@ -82,7 +80,7 @@ export function useBotAgentMenu(
   const { model: rowsModel, preferences } = useAgentMenuObservation(home, open, detection, {
     offerAgentSetup: true
   })
-  const cloudReadyAgents = useCloudReadyBotAgents(hostId, open)
+  const cloudReadyAgents = useCloudReadyBotAgents(hostId, open && offerCloud)
   const model = useMemo(
     () => (rowsModel.state === 'settled' ? { ...rowsModel, cloudReadyAgents } : rowsModel),
     [rowsModel, cloudReadyAgents]
@@ -122,15 +120,6 @@ export function useBotAgentChoices(
 }
 
 /** New bot's menu: on a WSL host, whose install chats offer agents only Windows has, only installed agents. */
-export function useNewBotAgentMenu(
-  hostId: ExecutionHostId,
-  open: boolean,
-  initialAgent?: BotAgent
-): BotAgentMenu {
-  return useBotAgentMenu(
-    hostId,
-    open,
-    initialAgent && isCloudBackedBotAgent(initialAgent) ? initialAgent : undefined,
-    useWslHostDistro(hostId) !== null
-  )
+export function useNewBotAgentMenu(hostId: ExecutionHostId, open: boolean): BotAgentMenu {
+  return useBotAgentMenu(hostId, open, undefined, useWslHostDistro(hostId) !== null, false)
 }

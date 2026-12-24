@@ -154,7 +154,7 @@ const mockOwnBots: { value: Bot[] } = { value: [] }
 
 vi.mock('@/lib/bot-catalog', () => ({
   useBots: () => mockOwnBots.value,
-  readBotAvatarPng: vi.fn(async () => null)
+  readBotAvatarImage: vi.fn(async () => null)
 }))
 
 afterEach(() => {

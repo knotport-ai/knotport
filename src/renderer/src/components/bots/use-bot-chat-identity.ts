@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { isListedBotHost } from '@/lib/bot-hosts'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { useBotAvatarSrc, useBotUploadSrc } from './bot-avatar-image'
+import { useBotAvatarSrc, useBotUpload, type BotUpload } from './bot-avatar-image'
 import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy'
 import type { ChiefOfStaffAvatarState } from './chief-of-staff-avatar'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
@@ -22,7 +22,10 @@ export type BotChatIdentity = {
   fallback: string
   /** True when the bot renders the reactive Dawn Puff mascot instead of a Gaze face image. */
   dawnPuff?: boolean
-  /** Optional reactive state override for Dawn Puff (`idle`, `working`, `needs-you`, `done`). */
+  /** The bot's own picture and its `avatar`, for one that is a drawing. */
+  upload?: BotUpload | null
+  avatar?: string | null
+  /** Optional state override for a picture that acts it out (`idle`, `working`, `needs-you`, `done`). */
   reactiveState?: ChiefOfStaffAvatarState
 }
 
@@ -64,19 +67,26 @@ export function useBotChatOwner(
   const ownerWorktreeId = useNativeChatTabOwnerWorktreeId(props.tabId)
   const turnBot = useBotChatIdentity(ownerWorktreeId, props.sessionId, props.target)
   const avatarTarget = turnBot ?? NO_BOT_AVATAR
-  const upload = useBotUploadSrc(avatarTarget)
+  const upload = useBotUpload(avatarTarget)
   const src = useBotAvatarSrc(avatarTarget)
   // Keyed on what it shows, not the Bot object: a re-read bot is a new object, and a new identity here
   // would re-render every mounted row of the chat.
   const name = turnBot?.name ?? null
   const fallback = turnBot ? botInitial(turnBot.name) : null
+  const avatar = avatarTarget.avatar
   const dawnPuff = Boolean(turnBot && isChiefOfStaffBot(turnBot) && upload === null)
   const identity = useMemo<BotChatIdentity | null>(
     () =>
       name !== null && fallback !== null
-        ? { name, src, fallback, ...(dawnPuff ? { dawnPuff: true } : {}) }
+        ? {
+            name,
+            src,
+            fallback,
+            ...(upload?.drawing ? { upload, avatar } : {}),
+            ...(dawnPuff ? { dawnPuff: true } : {})
+          }
         : null,
-    [name, src, fallback, dawnPuff]
+    [name, src, fallback, upload, avatar, dawnPuff]
   )
   return { ownerWorktreeId, turnBot: identity, bot: turnBot }
 }

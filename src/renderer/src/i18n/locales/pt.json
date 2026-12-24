@@ -27740,6 +27740,35 @@
         "saved": "Imagem atualizada",
         "undo": "Desfazer",
         "drop": "Solte para usar"
+      },
+      "studio": {
+        "describe": "Descrever o personagem",
+        "alsoPlaceholder": "Algo a mudar? Opcional",
+        "shortPlaceholder": "Descreva qualquer personagem",
+        "placeholder": "Qualquer personagem: ovelha, coruja, alguém de um anime",
+        "stop": "Parar o desenho",
+        "draw": "Desenhar",
+        "looks": "Imagens criadas agora",
+        "drawnBy": "Desenhado por {{agent}}",
+        "addReference": "Redesenhar uma foto ou imagem",
+        "removeReference": "Remover a imagem",
+        "moving": "Desenho animado",
+        "still": "Imagem estática",
+        "stillNeedsOther": "{{agent}} não cria imagens estáticas. Escolha Codex ou Antigravity.",
+        "stillNeedsSignIn": "Imagens estáticas precisam do Codex ou Antigravity neste computador.",
+        "painting": "{{agent}} está pintando. Pode levar alguns minutos.",
+        "drawing": "{{agent}} está desenhando. Cerca de um minuto.",
+        "failed": {
+          "busy": "Outras imagens ainda estão sendo desenhadas. Tente em um minuto.",
+          "noImage": "{{agent}} não criou uma imagem. Tente de novo ou faça um desenho animado.",
+          "agent": "{{agent}} não conseguiu desenhar. Tente de novo.",
+          "noDrawing": "{{agent}} não enviou um desenho. Tente de novo ou descreva de outra forma."
+        },
+        "findingAgents": "Procurando seus agentes…",
+        "noAgent": "Configure Claude, Codex ou Antigravity neste computador para desenhar.",
+        "plan": "Usa seu plano do {{agent}}.",
+        "beingDrawn": "Uma nova imagem está sendo desenhada",
+        "generate": "Gerar"
       }
     },
     "github": {
@@ -28364,7 +28393,8 @@
         "noAgents": "Sem agentes",
         "noAgentsAvailable": "Agentes indisponíveis",
         "pictureLoading": "Carregando imagem…",
-        "updateKnotport": "Atualize o Knotport"
+        "updateKnotport": "Atualize o Knotport",
+        "pictureDrawing": "Aguarde a nova imagem ou pare o desenho."
       },
       "identityWatches": "Observa {{what}}",
       "identityReports": "Relata {{what}}",
@@ -28419,7 +28449,6 @@
       "agentsKeepRunning": "Os agentes deles continuam em execução.",
       "purposeLabel": "Identidade",
       "purposePlaceholder": "Quem é e o que faz",
-      "changePicture": "Trocar imagem",
       "parts": {
         "olderHost": "{{host}} precisa de uma atualização do Knotport para adicionar skills e agendamentos",
         "skillsKept_one": "{{kept}}/{{count}} skill",
@@ -28439,7 +28468,8 @@
         "needsApps_other": "Precisa de {{count}} apps",
         "needsApps_many": "Precisa de {{count}} apps",
         "setUpInFirstChat": "Configurar no primeiro chat"
-      }
+      },
+      "picture": "Imagem do bot"
     },
     "googleSetup": {
       "receipt": {
@@ -29842,8 +29872,7 @@
       "expand": "Expandir bots",
       "collapse": "Recolher bots",
       "summary": "{{action}}, {{total}} bots, {{attention}} precisam de você, {{unread}} não lidos, {{working}} trabalhando",
-      "collapseAll": "Recolher todos os bots",
-      "connectOpenAiDot": "Conectar OpenAI Dot…"
+      "collapseAll": "Recolher todos os bots"
     },
     "settingsView": {
       "backToItems": "Voltar para Início",
@@ -31642,7 +31671,15 @@
   "avatars": {
     "menu": {
       "upload": "Enviar uma imagem",
-      "useFace": "Usar o rosto gerado"
+      "useFace": "Usar o rosto gerado",
+      "randomize": "Aleatório",
+      "previousPicture": "Imagem anterior",
+      "nextPicture": "Próxima imagem",
+      "picturePreview": "Prévia da imagem",
+      "pictureSaveFailed": "Não foi possível salvar a imagem. Tente de novo.",
+      "savingPicture": "Salvando…",
+      "usePicture": "Usar esta",
+      "useDefault": "Usar a imagem padrão"
     }
   },
   "people": {

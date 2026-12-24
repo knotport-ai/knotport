@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -130,6 +130,33 @@ describe('BotController', () => {
       const next = await bots.update(bot.id, { paused: true })
       expect(next).toMatchObject({ avatar: saved.avatar, avatarRevision: 1, paused: true })
       expect(await bots.readAvatarImage(bot.id)).toEqual(Buffer.from(squarePng(512)))
+    })
+
+    it('keeps a moving drawing with the picture it belongs to, and only that one', async () => {
+      const bot = await bots.create({ name: 'Reviewer' })
+      const svg =
+        '<svg viewBox="0 0 120 120"><g data-anim="head"><circle cx="60" cy="60" r="40" fill="#EEEEEE"/><g data-anim="eyes"><circle cx="45" cy="60" r="5" fill="#222222"/><circle cx="75" cy="60" r="5" fill="#222222"/></g></g></svg>'
+      const still = await bots.setAvatarImage(bot.id, squarePng(512))
+      const drawn = await bots.setAvatarImage(bot.id, squarePng(512), svg)
+      expect(drawn.avatar).not.toBe(still.avatar)
+      expect(await bots.readAvatarDrawing(bot.id)).toContain('data-anim="eyes"')
+
+      const file = join(botsRoot(), 'reviewer', 'avatar-drawing.json')
+      const stored = JSON.parse(readFileSync(file, 'utf8'))
+      writeFileSync(file, JSON.stringify({ ...stored, svg: '<svg><script>1</script></svg>' }))
+      expect(await bots.readAvatarDrawing(bot.id)).toBeNull()
+
+      writeFileSync(file, JSON.stringify(stored))
+      await bots.setAvatarImage(bot.id, squarePng(512, 1))
+      expect(await bots.readAvatarDrawing(bot.id)).toBeNull()
+    })
+
+    it('refuses a drawing that is not one', async () => {
+      const bot = await bots.create({ name: 'Reviewer' })
+      await expect(bots.setAvatarImage(bot.id, squarePng(512), 'not a drawing')).rejects.toThrow(
+        'bot_avatar_invalid'
+      )
+      expect(await bots.readAvatarDrawing(bot.id)).toBeNull()
     })
   })
 })

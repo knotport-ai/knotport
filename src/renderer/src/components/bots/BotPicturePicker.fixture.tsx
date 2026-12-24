@@ -22,7 +22,9 @@ export const newMenu = defineFixture({
   setup: stubUpload,
   render: () => <NewBot />,
   interact: async () => {
-    document.querySelector<HTMLButtonElement>('button[aria-label="Change picture"]')?.click()
+    document
+      .querySelector<HTMLButtonElement>('[role="dialog"] button[aria-expanded="false"]')
+      ?.click()
     await settle(600)
   }
 })

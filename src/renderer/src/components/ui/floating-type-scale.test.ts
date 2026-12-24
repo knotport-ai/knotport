@@ -52,7 +52,7 @@ const ALLOWED: readonly { file: string; token: string; why: string }[] = [
     why: 'the emoji glyph beside its shortcode'
   },
   {
-    file: 'components/bots/BotPictureButton.tsx',
+    file: 'components/bots/BotPicturePicker.tsx',
     token: 'text-[18px]',
     why: "the large picture preview's initial"
   },

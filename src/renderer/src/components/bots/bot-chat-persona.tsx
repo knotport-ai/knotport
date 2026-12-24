@@ -24,7 +24,7 @@ export function useBotChatPersona(workspaceId: string | null): NativeChatPersona
   if (!bot) {
     return null
   }
-  const icon = <BotAvatar bot={bot} className={NATIVE_CHAT_EMPTY_AVATAR_CLASS_NAME} />
+  const icon = <BotAvatar bot={bot} lively large className={NATIVE_CHAT_EMPTY_AVATAR_CLASS_NAME} />
   if (isChiefOfStaffBot(bot)) {
     const defaultSidebarDesc = t(
       'bots.chiefOfStaff.sidebarDescription',

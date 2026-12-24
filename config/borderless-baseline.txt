@@ -124,16 +124,11 @@ src/components/bots/BotNameInlineEdit.tsx outline-1 ea23c2ebf0a1
 src/components/bots/BotNameInlineEdit.tsx ring-[3px] ea23c2ebf0a1
 src/components/bots/BotPickList.tsx border 3be981c783aa
 src/components/bots/BotPictureIntakeLine.tsx ring-[1.5px] ae935a9465d4
-src/components/bots/BotPicturePicker.tsx border-[1.5px] 925fb937af41
 src/components/bots/BotPicturePicker.tsx ring-[1.5px] 4216c7abb0b3
 src/components/bots/ImportBotExportFields.tsx border ac49eff04c6b
 src/components/bots/ImportBotExportFields.tsx border e12483f57fe5
 src/components/bots/ImportBotExportFields.tsx border e5795824edc3
 src/components/bots/NewBotDialog.tsx ring-1 3e80837e92f0
-src/components/bots/NewBotPictureButton.tsx border 599142a27d03
-src/components/bots/NewBotPictureButton.tsx spread 599142a27d03
-src/components/bots/NewBotPictureButton.tsx spread b9f164a4b7a4
-src/components/bots/NewBotPurposeField.tsx border 746e650a8a7b
 src/components/bots/NewBotTemplateParts.tsx border 1ba6d95735bd
 src/components/bots/apps/BotAppRow.tsx outline-1 b77646d53bfc
 src/components/bots/apps/BotAppRow.tsx outline-1 d47e659f58e1

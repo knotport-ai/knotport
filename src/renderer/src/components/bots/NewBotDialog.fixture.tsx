@@ -135,7 +135,9 @@ const named = (name: string, identity: string) => async (): Promise<void> => {
 }
 
 const openPicker = async (): Promise<void> => {
-  document.querySelector<HTMLButtonElement>('button[aria-label="Change picture"]')?.click()
+  document
+    .querySelector<HTMLButtonElement>('[role="dialog"] button[aria-expanded="false"]')
+    ?.click()
   await new Promise((resolve) => setTimeout(resolve, 300))
 }
 

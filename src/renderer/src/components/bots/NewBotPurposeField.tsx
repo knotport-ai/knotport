@@ -29,7 +29,7 @@ export function NewBotPurposeField({
   return (
     <div>
       {/* The field's frame holds the padding, so the scrolling text shows whole lines. */}
-      <div className="rounded-md border border-input px-3 py-2 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:bg-input/30 dark:has-aria-invalid:ring-destructive/40">
+      <div className="rounded-[10px] bg-foreground/4 px-3 py-2.5 transition-colors focus-within:bg-foreground/5 has-aria-invalid:bg-destructive/10 dark:bg-foreground/6 dark:focus-within:bg-foreground/8 dark:has-aria-invalid:bg-destructive/10">
         <ImeTextarea
           className={cn(
             'block w-full resize-none border-0 bg-transparent p-0 text-sm leading-5 outline-none scrollbar-sleek placeholder:text-muted-foreground',

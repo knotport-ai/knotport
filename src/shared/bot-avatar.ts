@@ -5,6 +5,8 @@ import { readPngDimensions } from './file-preview/raster-image-dimensions'
 
 /** An upload, stored as this file in the bot's home. */
 export const BOT_AVATAR_FILE = 'avatar.png'
+/** The moving drawing an upload was made from, beside it. Apps that don't know drawings show the PNG. */
+export const BOT_AVATAR_DRAWING_FILE = 'avatar-drawing.json'
 /** Uploads are cropped square to this size: Slack's app icons take 512 to 2000 px. */
 export const BOT_AVATAR_SIZE = 512
 export const MAX_BOT_AVATAR_SIZE = 2000

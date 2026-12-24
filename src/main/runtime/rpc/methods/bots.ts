@@ -28,6 +28,7 @@ import { forgetDeletedBotTools } from './bots-tools'
 import { composioBotsOf } from './bots-composio'
 import { BOT_CREATE_METHOD } from './bots-create'
 import { updateBot } from './bots-update'
+import { BOT_AVATAR_STUDIO_METHODS } from './bots-avatar-studio'
 import { BOT_AGENT_CHOICES_METHOD, hostOffersNewChatAgent } from './bots-agent-choices'
 import { BOT_CHAT_TOPIC_METHODS } from './bots-chat-topics'
 import { BOT_CHATS_METHODS } from './bots-chats'
@@ -74,6 +75,7 @@ export const BOT_METHODS = [
   ...BOT_LIST_METHODS,
   BOT_CREATE_METHOD,
   BOT_AGENT_CHOICES_METHOD,
+  ...BOT_AVATAR_STUDIO_METHODS,
   ...BOT_CHATS_METHODS,
   ...BOT_CHAT_TOPIC_METHODS,
   ...BOT_CHAT_TREE_METHODS,
@@ -106,7 +108,11 @@ export const BOT_METHODS = [
     ...notShared('workspace'),
     params: BotAvatarUpload,
     handler: async (params, { runtime }) => ({
-      bot: await runtime.bots.setAvatarImage(params.botId, Buffer.from(params.png, 'base64'))
+      bot: await runtime.bots.setAvatarImage(
+        params.botId,
+        Buffer.from(params.png, 'base64'),
+        params.svg
+      )
     })
   }),
   defineMethod({
@@ -115,7 +121,8 @@ export const BOT_METHODS = [
     share: SHARE_BY_BOT,
     params: BotAvatarRead,
     handler: async (params, { runtime }) => ({
-      png: (await runtime.bots.readAvatarImage(params.botId))?.toString('base64') ?? null
+      png: (await runtime.bots.readAvatarImage(params.botId))?.toString('base64') ?? null,
+      svg: await runtime.bots.readAvatarDrawing(params.botId)
     })
   }),
   defineMethod({

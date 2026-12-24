@@ -20,11 +20,14 @@ import { useAppStore } from '@/store'
 import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
 import type { Bot } from '../../../../shared/bot-types'
 import { lookedDay } from '../../../../shared/bots/bot-look-around'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { botErrorMessage } from './bot-presentation'
 import { setBotSettingsPlace } from './settings-view/bot-settings-place'
 import { BotPictureButton } from './BotPictureButton'
+import { mapWorktreeStatusToCosAvatarState } from './chief-of-staff-avatar'
+import { useBotHomeStatus } from './use-bot-home-status'
 import { BotPanelHostLine } from './BotPanelHostLine'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
 import { BotShareFlow } from './sharing/BotShareFlow'
@@ -163,6 +166,7 @@ export function BotPanelHeader({
   const home = useAppStore((state) =>
     selectFolderWorkspaceOnHost(state, bot.folderWorkspaceId, bot.hostId)
   )
+  const status = useBotHomeStatus(bot, folderWorkspaceKey(bot.folderWorkspaceId))
   const folderPath = home?.folderPath ?? null
   const settingsLabel = t('bots.row.settings', 'Bot settings…')
   const setRightSidebarTab = useAppStore((state) => state.setRightSidebarTab)
@@ -176,6 +180,11 @@ export function BotPanelHeader({
       <BotPictureButton
         bot={bot}
         picture={picture}
+        state={
+          needsYou > 0 && !offline
+            ? 'needs-you'
+            : mapWorktreeStatusToCosAvatarState(offline ? null : status, quiet.running !== null)
+        }
         avatarClassName="size-9 rounded-[9px] text-base"
         className="rounded-[9px]"
         disabled={offline || readOnly}

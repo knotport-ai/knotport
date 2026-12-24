@@ -132,7 +132,11 @@ export function PrivateActiveBotRunRow({
   const senderBadge = formatBotOwnerBadge({ isOwnOwner: isOwnBot, ownerName: peerName, t })
   const avatarSrc = localUploadSrc ?? resolvePrivateBotAvatarSrc(run.avatar, localBot, run.botId)
   const avatar = localBot ? (
-    <BotAvatar bot={localBot} className="size-6 rounded-[17%] text-2xs" />
+    <BotAvatar
+      bot={localBot}
+      reactiveState={run.state === 'queued' ? 'idle' : 'working'}
+      className="size-6 rounded-[17%] text-2xs"
+    />
   ) : (
     <BotAvatarTile
       src={avatarSrc}

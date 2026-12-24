@@ -130,7 +130,9 @@ export async function hostBotAgentChoices(
 ): Promise<HostBotAgentChoices> {
   const model = await hostBotAgentMenu(runtime)
   const settings = runtime.requireStore().getSettings()
-  let defaultAgent = newBotAgentOnHost(model, settings.defaultTuiAgent)
+  // A new bot is never offered a cloud-backed agent; the bots already on one keep it.
+  const forNewBot = { ...model, cloudReadyAgents: [] }
+  let defaultAgent = newBotAgentOnHost(forNewBot, settings.defaultTuiAgent)
   if (defaultAgent && isAutoSwitchProviderOnLimitEnabled(settings)) {
     const rateLimits = await runtime
       .getUsageRateLimits?.()
@@ -138,8 +140,8 @@ export async function hostBotAgentChoices(
       .catch(() => null)
     const fallback = selectHealthyFallbackProvider({
       currentAgent: defaultAgent,
-      readyAgents: botAgentChoices(model, undefined, true),
-      authenticatedAgents: model.cloudReadyAgents,
+      readyAgents: botAgentChoices(forNewBot, undefined, true),
+      authenticatedAgents: forNewBot.cloudReadyAgents,
       rateLimits
     })
     if (fallback) {
@@ -147,7 +149,7 @@ export async function hostBotAgentChoices(
     }
   }
   return {
-    agents: botAgentChoices(model),
+    agents: botAgentChoices(forNewBot),
     defaultAgent,
     newChatAgents: hostNewChatAgents(model),
     // Why each bot agent a card asks for can't run here as it is now, for that card; one New bot

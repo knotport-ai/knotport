@@ -13,7 +13,6 @@ import {
   BOTS_GROUP_KEY,
   getLineageGroupKey
 } from '../../../../shared/sidebar-list/sections/group-keys'
-import type { BotAgent } from '../../../../shared/bot-types'
 import {
   folderWorkspaceKey,
   getActiveSidebarWorkspaceId
@@ -62,15 +61,8 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
   const groups = useBotGroups()
   const folderWorkspaces = useBotHomeWorkspaces(bots, groups)
   const [newBotOpen, setNewBotOpen] = useState(false)
-  const [newBotInitialAgent, setNewBotInitialAgent] = useState<BotAgent | undefined>(undefined)
   const [newMenuOpen, setNewMenuOpen] = useState(false)
   const openNewBot = (): void => {
-    setNewBotInitialAgent(undefined)
-    setNewMenuOpen(false)
-    setNewBotOpen(true)
-  }
-  const openConnectOpenAiDot = (): void => {
-    setNewBotInitialAgent('openai-dots')
     setNewMenuOpen(false)
     setNewBotOpen(true)
   }
@@ -176,7 +168,6 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
           open={newMenuOpen}
           onOpenChange={setNewMenuOpen}
           onNewBot={openNewBot}
-          onConnectOpenAiDot={openConnectOpenAiDot}
           onImport={() => setImportOpen(true)}
         />
       </SidebarPageHeader>
@@ -226,13 +217,7 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
       {newBotOpen ? (
         <LazyNewBotDialog
           open={newBotOpen}
-          initialAgent={newBotInitialAgent}
-          onOpenChange={(next) => {
-            setNewBotOpen(next)
-            if (!next) {
-              setNewBotInitialAgent(undefined)
-            }
-          }}
+          onOpenChange={setNewBotOpen}
           onCreated={onOpenBot}
           onImport={() => setImportOpen(true)}
         />

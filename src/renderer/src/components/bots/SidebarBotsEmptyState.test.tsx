@@ -65,7 +65,7 @@ it('renders the first-bot onboarding card without Skip or Hide from sidebar cont
     '[data-sidebar-page-header] [aria-haspopup="menu"]:not([aria-label])'
   )!
   fireEvent.pointerDown(botsPlus, { button: 0, pointerType: 'mouse' })
-  expect(await screen.findByRole('menuitem', { name: 'Start from scratch' })).toBeTruthy()
+  expect(await screen.findByRole('menuitem', { name: /^New bot/ })).toBeTruthy()
   expect(screen.queryByRole('menuitem', { name: 'New group' })).toBeNull()
 })
 

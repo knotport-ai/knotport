@@ -2,7 +2,15 @@ import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import { BOT_AVATAR_FILE, isBotAvatarImage, uploadAvatar } from '../../shared/bot-avatar'
+import {
+  BOT_AVATAR_DRAWING_FILE,
+  BOT_AVATAR_FILE,
+  botUploadVersion,
+  isBotAvatarImage,
+  isUploadAvatar,
+  uploadAvatar
+} from '../../shared/bot-avatar'
+import { safeAvatarDrawing } from '../../shared/avatars/drawing/avatar-drawing-sanitizer'
 import type { Bot } from '../../shared/bot-types'
 import { normalizeRuntimePathForComparison } from '../../shared/file-access/cross-platform-path'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
@@ -23,6 +31,35 @@ const homePicture = lazyZodSchema(() =>
     avatarRevisionEpoch: z.uuid().optional()
   })
 )
+
+const storedDrawing = lazyZodSchema(() => z.object({ version: z.string(), svg: z.string() }))
+type StoredDrawing = z.infer<typeof storedDrawing>
+
+/** The uploaded picture's PNG; null when the bot shows its generated face. */
+export async function readBotAvatarPng(homes: RevisionHomes, bot: Bot): Promise<Buffer | null> {
+  return isUploadAvatar(bot.avatar)
+    ? homes.filesystem.readBytes(join(botHomeFolder(bot, homes.botsRoot()), BOT_AVATAR_FILE))
+    : null
+}
+
+/** The moving drawing of the bot's current upload; null when it has none, or none that is whole. */
+export async function readBotAvatarDrawing(homes: RevisionHomes, bot: Bot): Promise<string | null> {
+  const version = botUploadVersion(bot.avatar)
+  if (!version) {
+    return null
+  }
+  const path = join(botHomeFolder(bot, homes.botsRoot()), BOT_AVATAR_DRAWING_FILE)
+  const text = await homes.filesystem.readText(path).catch(() => null)
+  try {
+    const stored = storedDrawing.safeParse(JSON.parse(text ?? 'null'))
+    // The home is the user's own folder, so what is read back is checked again.
+    return stored.success && stored.data.version === version
+      ? safeAvatarDrawing(stored.data.svg)
+      : null
+  } catch {
+    return null
+  }
+}
 
 export async function readBotHomePicture(homes: RevisionHomes, bot: Bot): Promise<HomePicture> {
   const path = join(botHomeFolder(bot, homes.botsRoot()), 'bot.json')
@@ -104,17 +141,20 @@ export function botForManualPicture(
 export async function writeBotAvatarImage(
   homes: RevisionHomes,
   bot: Bot,
-  png: Uint8Array,
-  workspaces: Workspaces
+  image: { png: Uint8Array; svg?: string },
+  store: { getFolderWorkspaces: Workspaces }
 ): Promise<Bot> {
-  if (!isBotAvatarImage(png)) {
+  const { png } = image
+  const drawing = image.svg === undefined ? null : safeAvatarDrawing(image.svg)
+  if (!isBotAvatarImage(png) || (image.svg !== undefined && !drawing)) {
     throw new Error('bot_avatar_invalid')
   }
   const folder = botHomeFolder(bot, homes.botsRoot())
   const home = await readBotHomePicture(homes, bot)
-  const current = botForManualPicture(homes, home, workspaces)
+  const current = botForManualPicture(homes, home, () => store.getFolderWorkspaces())
   const revision = current.avatarRevision ?? 0
-  const version = createHash('sha256').update(png).digest('hex').slice(0, 16)
+  const hash = createHash('sha256').update(png)
+  const version = (drawing ? hash.update(drawing) : hash).digest('hex').slice(0, 16)
   const next: Bot = {
     ...current,
     avatar: uploadAvatar(version),
@@ -122,6 +162,14 @@ export async function writeBotAvatarImage(
     updatedAt: Date.now()
   }
   await homes.filesystem.writeBytes(join(folder, BOT_AVATAR_FILE), png)
+  if (drawing) {
+    // Names the upload it belongs to, so a picture saved over it later never plays the old drawing.
+    const stored: StoredDrawing = { version, svg: drawing }
+    await homes.filesystem.writeBytes(
+      join(folder, BOT_AVATAR_DRAWING_FILE),
+      Buffer.from(JSON.stringify(stored))
+    )
+  }
   await writeBotHome(homes.filesystem, folder, next)
   return next
 }

@@ -26,7 +26,7 @@ function encodeSvgDataUri(svg: string): string {
 }
 
 /**
- * Default 16x16 anime pixel-cartoon placeholder sprite for Tomorrow across Grokbot-style reactive states.
+ * Default 16x16 anime pixel-cartoon placeholder sprite for Tomorrow across its reactive states.
  * Replaced cleanly via `registerChiefOfStaffAvatarProvider` once final character artwork is selected.
  */
 function buildDefaultPixelSprite(state: ChiefOfStaffAvatarState): string {

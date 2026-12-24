@@ -27628,7 +27628,8 @@
         "noAgents": "Ajan yok",
         "noAgentsAvailable": "Kullanılabilir ajan yok",
         "pictureLoading": "Görsel yükleniyor…",
-        "updateKnotport": "Knotport’yı güncelleyin"
+        "updateKnotport": "Knotport’yı güncelleyin",
+        "pictureDrawing": "Yeni resmi bekleyin veya durdurun."
       },
       "agentClaude": "Claude Code",
       "hostUnreachable": "{{host}} adresine ulaşılamıyor",
@@ -27651,7 +27652,6 @@
       "agentsKeepRunning": "Ajanları çalışmaya devam eder.",
       "purposeLabel": "Kimlik",
       "purposePlaceholder": "Botun kimliği ve görevi",
-      "changePicture": "Resmi değiştir",
       "parts": {
         "olderHost": "Beceri ve zamanlama eklemek için {{host}} üzerindeki Knotport’yı güncelleyin",
         "skillsKept_one": "{{kept}}/{{count}} beceri",
@@ -27698,7 +27698,8 @@
       },
       "hostSleeping": "Uykuda · kullanıldığında uyanır",
       "wslWaking": "{{distro}} uyandırılıyor…",
-      "hostWaking": "Uyandırılıyor…"
+      "hostWaking": "Uyandırılıyor…",
+      "picture": "Bot resmi"
     },
     "apps": {
       "paste": {
@@ -28790,8 +28791,7 @@
       "expand": "Botları genişlet",
       "collapse": "Botları daralt",
       "summary": "{{action}}: {{total}} bot; {{attention}} bot sizden işlem bekliyor, {{unread}} okunmamış, {{working}} bot çalışıyor",
-      "collapseAll": "Tüm botları daralt",
-      "connectOpenAiDot": "OpenAI Dot bağla…"
+      "collapseAll": "Tüm botları daralt"
     },
     "settingsView": {
       "backToItems": "Ana sayfaya dön",
@@ -29795,6 +29795,35 @@
         "saved": "Resim güncellendi",
         "undo": "Geri al",
         "drop": "Kullanmak için buraya bırakın"
+      },
+      "studio": {
+        "describe": "Karakteri tarif edin",
+        "alsoPlaceholder": "Değişecek bir şey var mı? İsteğe bağlı",
+        "shortPlaceholder": "Herhangi bir karakter tarif edin",
+        "placeholder": "Herhangi biri: koyun, baykuş, bir anime karakteri",
+        "stop": "Çizimi durdur",
+        "draw": "Çiz",
+        "looks": "Az önce yapılan resimler",
+        "drawnBy": "Çizen: {{agent}}",
+        "addReference": "Fotoğrafı veya resmi yeniden çiz",
+        "removeReference": "Resmi kaldır",
+        "moving": "Hareketli çizim",
+        "still": "Sabit resim",
+        "stillNeedsOther": "{{agent}} sabit resim yapamaz. Codex veya Antigravity seçin.",
+        "stillNeedsSignIn": "Sabit resimler için bu bilgisayarda Codex veya Antigravity gerekir.",
+        "painting": "{{agent}} resmi yapıyor. Birkaç dakika sürebilir.",
+        "drawing": "{{agent}} çiziyor. Yaklaşık bir dakika.",
+        "failed": {
+          "busy": "Başka resimler hâlâ çiziliyor. Bir dakika sonra yeniden deneyin.",
+          "noImage": "{{agent}} resim yapmadı. Yeniden deneyin veya hareketli bir çizim yapın.",
+          "agent": "{{agent}} çizemedi. Yeniden deneyin.",
+          "noDrawing": "{{agent}} çizim göndermedi. Yeniden deneyin veya başka türlü tarif edin."
+        },
+        "findingAgents": "Ajanlarınız bulunuyor…",
+        "noAgent": "Çizmek için bu bilgisayarda Claude, Codex veya Antigravity kurun.",
+        "plan": "{{agent}} planınızı kullanır.",
+        "beingDrawn": "Yeni resim çiziliyor",
+        "generate": "Oluştur"
       }
     },
     "linear": {
@@ -31144,7 +31173,15 @@
   "avatars": {
     "menu": {
       "upload": "Resim yükle",
-      "useFace": "Oluşturulan yüzü kullan"
+      "useFace": "Oluşturulan yüzü kullan",
+      "randomize": "Rastgele",
+      "previousPicture": "Önceki resim",
+      "nextPicture": "Sonraki resim",
+      "picturePreview": "Resim önizlemesi",
+      "pictureSaveFailed": "Resim kaydedilemedi. Yeniden deneyin.",
+      "savingPicture": "Kaydediliyor…",
+      "usePicture": "Bunu kullan",
+      "useDefault": "Varsayılan resmi kullan"
     }
   },
   "people": {

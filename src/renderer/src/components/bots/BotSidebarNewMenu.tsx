@@ -1,6 +1,5 @@
-import { ListeningMenuItem } from '../listening/ListeningMenuItem'
-import React from 'react'
-import { Cloud, Download, LayoutTemplate, Link2, Plus } from 'lucide-react'
+import React, { useState } from 'react'
+import { Download, LayoutTemplate, Link2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -10,66 +9,73 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { openBotShareLink } from './sharing/bot-share-receive-open'
 import { openBotTemplates } from './templates/bot-templates-open'
+import { HatchingEgg } from './avatar-studio/HatchingEgg'
 
-// The + menu's rows only: 28px tall (a 20px line in the item's own 4px padding), roomier than other menus.
-const BOT_MENU_ROW = 'flex min-h-5 items-center gap-2'
+const BOT_MENU_ROW = 'flex items-center gap-2 whitespace-nowrap'
+const BOT_MENU_ICON = 'size-4 [stroke-width:1.6]!'
 
 export function BotSidebarNewMenu({
   open,
   onOpenChange,
   onNewBot,
-  onConnectOpenAiDot,
   onImport
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onNewBot: () => void
-  onConnectOpenAiDot?: () => void
   onImport: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const [lit, setLit] = useState(false)
+  const newBotLabel = t('bots.section.newBot', 'New bot')
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" size="page-action">
           <Plus aria-hidden />
-          <span>{t('bots.section.newBot', 'New bot')}</span>
+          <span>{newBotLabel}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="end" sideOffset={6}>
-        <ListeningMenuItem />
-        <DropdownMenuItem onSelect={onNewBot}>
-          <span className={BOT_MENU_ROW}>
-            <Plus className="size-3.5" />
-            {t('bots.section.startFromScratch', 'Start from scratch')}
+      <DropdownMenuContent
+        surface="status"
+        side="bottom"
+        align="end"
+        sideOffset={6}
+        className="max-w-none"
+      >
+        {/* A menu item is focused while the pointer or the keyboard is on it: the egg hatches then. */}
+        <DropdownMenuItem
+          onSelect={onNewBot}
+          onFocus={() => setLit(true)}
+          onBlur={() => setLit(false)}
+        >
+          <span className={cn(BOT_MENU_ROW, 'w-full')}>
+            <HatchingEgg hatched={lit} className="size-4" />
+            {newBotLabel}
+            <span className="ml-auto pl-6 text-muted-foreground">
+              {t('bots.section.startFromScratch', 'Start from scratch')}
+            </span>
           </span>
         </DropdownMenuItem>
-        {onConnectOpenAiDot ? (
-          <DropdownMenuItem onSelect={onConnectOpenAiDot}>
-            <span className={BOT_MENU_ROW}>
-              <Cloud className="size-3.5" />
-              {t('bots.section.connectOpenAiDot', 'Connect OpenAI Dot…')}
-            </span>
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => openBotTemplates()}>
           <span className={BOT_MENU_ROW}>
-            <LayoutTemplate className="size-3.5" />
+            <LayoutTemplate className={BOT_MENU_ICON} />
             {t('bots.templates.browse', 'Browse templates')}
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openBotShareLink(null)}>
           <span className={BOT_MENU_ROW}>
-            <Link2 className="size-3.5" />
+            <Link2 className={BOT_MENU_ICON} />
             {t('bots.share.receive.fromLinkMenu', 'From a link…')}
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onImport}>
           <span className={BOT_MENU_ROW}>
-            <Download className="size-3.5" />
+            <Download className={BOT_MENU_ICON} />
             {t('bots.import.menu', 'Import from another app…')}
           </span>
         </DropdownMenuItem>

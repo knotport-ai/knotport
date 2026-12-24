@@ -35,12 +35,14 @@ import {
   type ImportBotExport
 } from './ImportBotExportFields'
 import { importPickKey, ImportBotSourceTitle } from './ImportBotSourceTitle'
-import { NewBotPictureButton } from './NewBotPictureButton'
+import { NewBotHero } from './NewBotHero'
+import { SOFT_PICKERS_CLASS } from './new-bot-bare-fields'
 import { useBotAgentMenu } from './use-bot-agent-choices'
 import { useBotCreateHost } from './bot-create-hosts'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { useBotAgentSetup } from './use-bot-agent-setup'
 import { useNewBotPicture } from './use-new-bot-picture'
+import { useAvatarStudio } from './avatar-studio/use-avatar-studio'
 import { useBotAvatarIntakeState } from './use-bot-avatar-intake'
 
 export type ImportPick = { source: BotImportSource; bot: BotImportCandidate }
@@ -66,12 +68,13 @@ export function ImportBotDialog({
   const [exported, setExported] = useState<ImportBotExport>(NO_EXPORT)
   // Follows the picked bot until the owner types one.
   const [typedName, setTypedName] = useState<string | null>(null)
-  const menu = useBotAgentMenu(hostId, open)
+  const menu = useBotAgentMenu(hostId, open, undefined, false, false)
   const { choices } = menu
   const agentSetup = useBotAgentSetup(menu, hostId)
   const picture = useNewBotPicture()
   const [creating, setCreating] = useState(false)
-  // Kept by the dialog, not its picture button, so a decode outlives the popover; none while Create runs.
+  const studio = useAvatarStudio(picture.onLook, creating)
+  // None while Create runs.
   const intake = useBotAvatarIntakeState({
     onPicture: picture.onUpload,
     undoable: false,
@@ -117,7 +120,13 @@ export function ImportBotDialog({
   const ready =
     !notOnServer && Boolean(trimmedName) && (exporting ? exportPaths !== null : pick !== null)
   // Enter and the Create button share this, so neither creates before the agents are known.
-  const canCreate = ready && !creating && !intake.reading && !blocked && choices.length > 0
+  const canCreate =
+    ready &&
+    !creating &&
+    !intake.reading &&
+    studio.status.kind !== 'drawing' &&
+    !blocked &&
+    choices.length > 0
 
   const close = (): void => {
     setPicked(null)
@@ -126,6 +135,7 @@ export function ImportBotDialog({
     setTypedName(null)
     intake.dismiss()
     picture.reset()
+    studio.reset()
     agentSetup.reset()
     hostChoice.reset()
     onOpenChange(false)
@@ -165,9 +175,8 @@ export function ImportBotDialog({
       const bot = await createBot(hostId, {
         name: trimmedName,
         ...agentSetup.setup,
-        ...(picture.upload ? {} : { avatar: picture.face }),
         importFrom
-      }).then(picture.saveUpload)
+      }).then(picture.save)
       const opened = await openCreatedBot(bot)
       close()
       if (opened) {
@@ -196,7 +205,7 @@ export function ImportBotDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : !creating && close())}>
-      <DialogContent size="confirm" scrollable showCloseButton={false}>
+      <DialogContent size="confirm" surface="raised" scrollable showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="min-w-0">
             <ImportBotSourceTitle
@@ -221,14 +230,14 @@ export function ImportBotDialog({
             </DialogDescription>
           )}
         </DialogHeader>
-        <NewBotPictureButton
+        <NewBotHero
           picture={picture}
+          studio={studio}
           intake={intake}
           submitted
           disabled={creating}
-          pencil="hover"
           readOnly={
-            existing ? <BotAvatar bot={existing} className="size-16 shrink-0" /> : undefined
+            existing ? <BotAvatar bot={existing} large className="size-21 shrink-0" /> : undefined
           }
         >
           <Input
@@ -262,19 +271,21 @@ export function ImportBotDialog({
               ) : null}
             </BotNameSuggestion>
           ) : null}
-        </NewBotPictureButton>
+        </NewBotHero>
         {/* New bot's own Computer and Agent fields, so both dialogs pick where a bot runs the same way. */}
         {again ? null : (
-          <BotRunsOnPicker
-            hostChoice={hostChoice}
-            setup={agentSetup.setup}
-            model={menu.model}
-            choices={choices}
-            onSetupChange={agentSetup.setSetup}
-            keptPermission={agentSetup.intent}
-            chatDefault={agentSetup.chatDefault}
-            onManageHosts={handleManageHosts}
-          />
+          <div className={SOFT_PICKERS_CLASS}>
+            <BotRunsOnPicker
+              hostChoice={hostChoice}
+              setup={agentSetup.setup}
+              model={menu.model}
+              choices={choices}
+              onSetupChange={agentSetup.setSetup}
+              keptPermission={agentSetup.intent}
+              chatDefault={agentSetup.chatDefault}
+              onManageHosts={handleManageHosts}
+            />
+          </div>
         )}
         {picks.length > 0 ? (
           <button

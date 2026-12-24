@@ -93,3 +93,7 @@ export function requireStoredBot(store: BotStore, botId: string, includePending 
   }
   return bot
 }
+
+export function storedBotOf(store: RuntimeStore | null, botId: string): Bot {
+  return requireStoredBot(requireBotStore(store), botId)
+}

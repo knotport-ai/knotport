@@ -57,7 +57,7 @@ describe('chief-of-staff pluggable pixel-cartoon avatar', () => {
     )
   })
 
-  it('maps worktree statuses to Grokbot-style reactive avatar states', () => {
+  it('maps worktree statuses to reactive avatar states', () => {
     expect(mapWorktreeStatusToCosAvatarState('working', false)).toBe('working')
     expect(mapWorktreeStatusToCosAvatarState('monitoring', false)).toBe('working')
     expect(mapWorktreeStatusToCosAvatarState('inactive', true)).toBe('working')

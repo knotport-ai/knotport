@@ -1,11 +1,9 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { cn } from '@/lib/class-names'
-import { isKnotportWindowForegroundFocused } from '@/attention/knotport-window-foreground-focus'
-import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { botFaceSeed } from '../../../../shared/bot-avatar'
 import type { Bot } from '../../../../shared/bot-types'
 import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy'
-import { botFaceSrc, useBotUploadSrc } from './bot-avatar-image'
+import { botFaceSrc, useBotUpload } from './bot-avatar-image'
 import { useFaceMotion } from './bot-face-motion'
 import {
   useChiefOfStaffAvatarOverride,
@@ -13,13 +11,18 @@ import {
 } from './chief-of-staff-avatar'
 import { TomorrowAvatar } from './TomorrowAvatar'
 import type { BotOnHost } from '@/lib/bot-hosts'
+import { useDrawnAvatarSrc } from './use-drawn-avatar'
+import { useFaceMoves } from './use-face-moves'
 import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 
-/** The bot's uploaded picture, else its generated face, which may move while `moving`. */
+/** The bot's uploaded picture, which acts out its state when it is a drawing; else its generated face,
+ *  which may move while `moving`. */
 export function BotAvatar({
   bot,
   moving = false,
   reactiveState,
+  lively = false,
+  large = false,
   cell = false,
   className,
   style
@@ -27,16 +30,22 @@ export function BotAvatar({
   bot: Pick<Bot, 'id' | 'name' | 'avatar'> & Partial<Pick<Bot, 'chiefOfStaff'>> & BotOnHost
   /** The caller's say that this face moves: its bot works and is under the pointer or open in front. */
   moving?: boolean
-  /** Reactive Grokbot-style visual state for Chief-of-Staff avatars (Tomorrow / Dawn Puff). */
+  /** What the bot is doing, for a picture that acts it out: a drawing, or a Chief of Staff's mascot. */
   reactiveState?: ChiefOfStaffAvatarState
+  /** A drawing breathes and blinks here even while its bot is idle. */
+  lively?: boolean
+  /** Shown larger than a row's face, so a drawing keeps its detail. */
+  large?: boolean
   /** One tile of a group's mosaic. */
   cell?: boolean
   className?: string
   style?: React.CSSProperties
 }): React.JSX.Element {
-  const upload = useBotUploadSrc(bot)
+  const uploaded = useBotUpload(bot)
+  const upload = uploaded?.src ?? null
   const isCos = isChiefOfStaffBot(bot)
   const cosState: ChiefOfStaffAvatarState = reactiveState ?? (moving ? 'working' : 'idle')
+  const drawn = useDrawnAvatarSrc(uploaded, bot.avatar, { state: cosState, lively, large })
   const customCosFrame = useChiefOfStaffAvatarOverride(bot, cosState)
   const usesDawnPuff = isCos && upload === null && customCosFrame === null
   const motion = useFaceMotion(
@@ -47,12 +56,12 @@ export function BotAvatar({
     return <TomorrowAvatar state={cosState} cell={cell} className={className} style={style} />
   }
   const generatedFace = motion ?? botFaceSrc(botFaceSeed(bot))
-  const resolvedSrc = upload ?? customCosFrame?.src ?? generatedFace
+  const resolvedSrc = drawn ?? upload ?? customCosFrame?.src ?? generatedFace
   const pixelated = upload === null && customCosFrame?.pixelated === true
   return (
     <BotAvatarTile
       src={resolvedSrc}
-      fallbackSrc={upload || customCosFrame ? generatedFace : undefined}
+      fallbackSrc={drawn ? upload : upload || customCosFrame ? generatedFace : undefined}
       fallback={botInitial(bot.name)}
       cell={cell}
       pixelated={pixelated}
@@ -60,36 +69,6 @@ export function BotAvatar({
       className={cn(customCosFrame?.accentClass, className)}
       style={style}
     />
-  )
-}
-
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
-
-function subscribeToFaceMotion(onChange: () => void): () => void {
-  const media =
-    typeof window.matchMedia === 'function' ? window.matchMedia(REDUCED_MOTION_QUERY) : null
-  window.addEventListener('focus', onChange)
-  window.addEventListener('blur', onChange)
-  document.addEventListener('visibilitychange', onChange)
-  media?.addEventListener('change', onChange)
-  return () => {
-    window.removeEventListener('focus', onChange)
-    window.removeEventListener('blur', onChange)
-    document.removeEventListener('visibilitychange', onChange)
-    media?.removeEventListener('change', onChange)
-  }
-}
-
-const facesMove = (): boolean => isKnotportWindowForegroundFocused() && !readPrefersReducedMotion()
-const subscribeToNothing = (): (() => void) => () => {}
-const stayStill = (): boolean => false
-
-/** A face its caller lets move does so only while this window is in front and motion is welcome: a
- *  hidden or unfocused window, one launched in the background included, keeps every face still. */
-export function useFaceMoves(moving: boolean): boolean {
-  return useSyncExternalStore(
-    moving ? subscribeToFaceMotion : subscribeToNothing,
-    moving ? facesMove : stayStill
   )
 }
 

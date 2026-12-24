@@ -22,10 +22,8 @@ it('leaves the Needs you count to navigation and uses the shared Needs you glyph
   })
   const picture = {
     uploaded: false,
-    upload: async () => false,
+    save: async () => false,
     useFace: () => {},
-    saveFaceSeed: async () => false,
-    shuffle: () => {},
     undo: () => {}
   }
   const panel = (needsYou: number) => (

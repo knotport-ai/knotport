@@ -23,7 +23,7 @@ beforeEach(() => vi.clearAllMocks())
 
 async function sentPng(hostId: ExecutionHostId, webClient = false): Promise<unknown> {
   mocks.webClient.mockReturnValue(webClient)
-  await uploadBotAvatar({ hostId, id: 'bot' }, 'png')
+  await uploadBotAvatar({ hostId, id: 'bot' }, { png: 'png' })
   return mocks.rpc.mock.lastCall?.[2]
 }
 

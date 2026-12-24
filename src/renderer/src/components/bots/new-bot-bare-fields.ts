@@ -21,8 +21,12 @@ export const keyboardNavMarkerHandlers = {
 const BARE =
   'w-full min-w-0 resize-none border-0 bg-transparent outline-none placeholder:text-muted-foreground in-data-keyboard-nav:focus-visible:outline-1 in-data-keyboard-nav:focus-visible:outline-ring/60 in-data-keyboard-nav:focus-visible:outline-solid'
 
-/** The name, beside the picture: compact modal-title scale and left-aligned; a long one truncates. */
-export const BARE_HEADING_CLASS = `${BARE} truncate rounded-sm p-0 text-sm leading-5 font-semibold tracking-[-0.01em]`
+/** The name, beside the picture: the dialog's largest text, left-aligned; a long one truncates. */
+export const BARE_HEADING_CLASS = `${BARE} truncate rounded-sm p-0 text-lg leading-7 font-semibold tracking-[-0.015em]`
 
 /** A template's Watches / Does / Reports line. */
 export const BARE_LINE_CLASS = `${BARE} block rounded-sm p-0 text-xs leading-5 [field-sizing:content]`
+
+/** Around the Host and Agent pickers: soft surfaces like the identity box, with no outline at rest. */
+export const SOFT_PICKERS_CLASS =
+  '[&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger])]:rounded-[10px]! [&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger])]:bg-foreground/4! [&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger]):hover]:bg-foreground/6! dark:[&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger])]:bg-foreground/6! dark:[&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger]):hover]:bg-foreground/9! [&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger]):not([aria-invalid=true],:has([aria-invalid=true]))]:border-transparent! [&_:is(div[data-run-target-combobox-root],[data-agent-launch-picker-trigger]):not(:focus-visible,:focus-within)]:shadow-none!'

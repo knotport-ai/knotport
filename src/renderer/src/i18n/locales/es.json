@@ -27840,6 +27840,35 @@
         "saved": "Imagen actualizada",
         "undo": "Deshacer",
         "drop": "Suelta para usar"
+      },
+      "studio": {
+        "describe": "Describir el personaje",
+        "alsoPlaceholder": "¿Algo que cambiar? Opcional",
+        "shortPlaceholder": "Describe cualquier personaje",
+        "placeholder": "Cualquier personaje: una oveja, un búho, alguien de un anime",
+        "stop": "Detener el dibujo",
+        "draw": "Dibujar",
+        "looks": "Imágenes recién creadas",
+        "drawnBy": "Dibujado por {{agent}}",
+        "addReference": "Redibujar una foto o imagen",
+        "removeReference": "Quitar la imagen",
+        "moving": "Dibujo animado",
+        "still": "Imagen fija",
+        "stillNeedsOther": "{{agent}} no puede crear imágenes fijas. Elige Codex o Antigravity.",
+        "stillNeedsSignIn": "Las imágenes fijas necesitan Codex o Antigravity en este equipo.",
+        "painting": "{{agent}} está pintando. Puede tardar unos minutos.",
+        "drawing": "{{agent}} está dibujando. Un minuto aproximadamente.",
+        "failed": {
+          "busy": "Aún se dibujan otras imágenes. Inténtalo en un minuto.",
+          "noImage": "{{agent}} no creó una imagen. Inténtalo de nuevo o haz un dibujo animado.",
+          "agent": "{{agent}} no pudo dibujarlo. Inténtalo de nuevo.",
+          "noDrawing": "{{agent}} no envió un dibujo. Inténtalo de nuevo o descríbelo de otra forma."
+        },
+        "findingAgents": "Buscando tus agentes…",
+        "noAgent": "Configura Claude, Codex o Antigravity en este equipo para dibujar una.",
+        "plan": "Usa tu plan de {{agent}}.",
+        "beingDrawn": "Se está dibujando una imagen nueva",
+        "generate": "Generar"
       }
     },
     "linear": {
@@ -28225,7 +28254,6 @@
       "fromTemplate": "Plantilla",
       "purposeLabel": "Identidad",
       "purposePlaceholder": "Quién es y qué hace",
-      "changePicture": "Cambiar imagen",
       "hostNeedsServer": "Necesita un servidor de Knotport",
       "hostNeedsServerHint": "Configura un servidor de Knotport en {{host}} en Ajustes → Servidores remotos de Knotport para ejecutar bots.",
       "hostAs": "como {{account}}",
@@ -28258,7 +28286,8 @@
         "noAgents": "Sin agentes",
         "noAgentsAvailable": "No hay agentes",
         "pictureLoading": "Cargando imagen…",
-        "updateKnotport": "Actualiza Knotport"
+        "updateKnotport": "Actualiza Knotport",
+        "pictureDrawing": "Espera la imagen nueva o detenla."
       },
       "parts": {
         "olderHost": "Actualiza Knotport en {{host}} para agregar habilidades y programaciones",
@@ -28311,7 +28340,8 @@
       },
       "hostSleeping": "En reposo · se activa al usarse",
       "wslWaking": "Activando {{distro}}…",
-      "hostWaking": "Activando…"
+      "hostWaking": "Activando…",
+      "picture": "Imagen del bot"
     },
     "googleSetup": {
       "receipt": {
@@ -29092,8 +29122,7 @@
       "expand": "Expandir Bots",
       "collapse": "Contraer Bots",
       "summary": "{{action}}, total de bots: {{total}}, requieren tu atención: {{attention}}, sin leer: {{unread}}, en actividad: {{working}}",
-      "collapseAll": "Contraer todos los bots",
-      "connectOpenAiDot": "Conectar OpenAI Dot…"
+      "collapseAll": "Contraer todos los bots"
     },
     "errors": {
       "nameTaken": "Otro bot ya tiene ese nombre.",
@@ -31221,7 +31250,15 @@
   "avatars": {
     "menu": {
       "upload": "Subir una imagen",
-      "useFace": "Usar la cara generada"
+      "useFace": "Usar la cara generada",
+      "randomize": "Aleatorio",
+      "previousPicture": "Imagen anterior",
+      "nextPicture": "Imagen siguiente",
+      "picturePreview": "Vista previa de la imagen",
+      "pictureSaveFailed": "No se pudo guardar la imagen. Inténtalo de nuevo.",
+      "savingPicture": "Guardando…",
+      "usePicture": "Usar esta",
+      "useDefault": "Usar la imagen predeterminada"
     }
   },
   "people": {
