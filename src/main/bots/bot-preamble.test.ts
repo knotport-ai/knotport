@@ -24,7 +24,7 @@ const VERBATIM_SECURITY_SENTENCES = [
 ] as const
 
 const ENGLISH_COORDINATION_RULE =
-  '- Write coordination rules, commit guidelines, worker specs and bot-to-bot messages in English; reply to your owner in their language.'
+  '- Write coordination rules, commit guidelines, worker specs and worker/bot messages in English; reply to your owner in their language.'
 
 function utf8Bytes(text: string): number {
   return Buffer.byteLength(text, 'utf8')

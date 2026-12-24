@@ -6,11 +6,11 @@ import {
 
 /** Constant instructions only. Never interpolate a task, name, address or external content here.
  *  The mailbox and completion contract every worker gets; guided agents also get the cadence. */
-const WORKER_PROTOCOL_CONTRACT = `This dispatch only; coordinator cannot see here. Use CLI and --from below.
-Ask: ask --from <self> --question '...' (replies arrive as mail). Blocked? --type escalation, no --outcome.
-Send worker_done once (did/found/left) with verification {method:'end-state'|'check'|'manual'|'none',evidence,verdictPath?}. Failed only if unfinished; succeeded even on bad results; follow printed recovery.
-Honor new user requests without settled IDs; redispatch has fresh IDs.
-Respect permissions and human approvals (host-enforced). Created terminals close unless --keep-open.
+const WORKER_PROTOCOL_CONTRACT = `This dispatch only; coordinator can't see here. Use CLI, --from below.
+Ask: ask --from <self> --question '...' (replies: mail). Blocked? --type escalation, no --outcome. Write ask, task-update and worker_done in English.
+Send worker_done once (did/found/left) with verification {method:'end-state'|'check'|'manual'|'none',evidence,verdictPath?}. Failed means unfinished, not bad results; follow printed recovery.
+Honor new user requests without settled IDs; redispatch has new IDs.
+Respect permissions and human approvals. New terminals close unless --keep-open.
 Friction: friction report --where <cmd> --note '...'.`
 const WORKER_PROTOCOL_CADENCE = `Ask, then end your turn; never ask locally. Escalated? Stop.
 Use task-update --note for progress; an unthreaded status to your coordinator without --item does not wake it. Answer mail once, as asked.
