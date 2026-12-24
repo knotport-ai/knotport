@@ -916,9 +916,10 @@
   --worktree-sidebar: #272729;
   --shell-wash: linear-gradient(rgb(255 255 255 / 0.045), rgb(255 255 255 / 0));
   --shell-edge-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  /* The dark card reads by its fill alone, a clear step below the glass. */
+  /* The dark cards read by their fill alone, a clear step below the glass. The system's material lifts the glass,
+     so a panel only a little above its base color would melt into it. */
   --shell-card-shadow: none;
-  --shell-panel: color-mix(in srgb, #fff 5%, var(--worktree-sidebar));
+  --shell-panel: color-mix(in srgb, #000 22%, var(--worktree-sidebar));
   --shell-well: rgb(255 255 255 / 0.06);
   --shell-muted-foreground: var(--muted-foreground);
   --worktree-sidebar-foreground: #f0f0f0;
