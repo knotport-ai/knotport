@@ -22201,6 +22201,10 @@
         "willPropose": "將提議",
         "details": "{{name}} 的詳細資料"
       },
+      "botFold": {
+        "count": "{{count}} 則更新",
+        "created": "已建立"
+      },
       "usage": {
         "description": "顯示此聊天所用 Codex 帳戶的用量",
         "loading": "正在載入 Codex 用量…",

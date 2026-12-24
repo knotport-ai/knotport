@@ -9,6 +9,8 @@ import {
   nativeChatBotCardOf,
   nativeChatBotMessageCardOf
 } from '../../../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
+import { botItemNoteItems } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-status-update'
+import { botItemStatusName } from '../../../../../../shared/bots/bot-item-status-name'
 import { nativeChatNoticeBlock } from '../../../../../../shared/native-chat/transcript/notices/native-chat-notice'
 import { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 
@@ -69,6 +71,15 @@ function deriveLine(message: NativeChatMessage, t: Translate): NativeChatBotUpda
       sender: message.waitEnded.automation.name,
       line: t('components.native-chat.botFold.waitOver', 'Wait over'),
       mark: 'automation'
+    }
+  }
+  if (message.botItemNote) {
+    // The fold's own mark says an item changed, so the line says what became of which.
+    const items = botItemNoteItems(message.botItemNote)
+    return {
+      sender: null,
+      line: `${items.map((item) => item.title).join(', ')} · ${botItemStatusName(items.at(-1)!.status, t)}`,
+      mark: 'knotport'
     }
   }
   const card = nativeChatBotMessageCardOf(message)

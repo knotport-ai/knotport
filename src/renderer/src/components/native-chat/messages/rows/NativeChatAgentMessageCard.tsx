@@ -25,6 +25,14 @@ import {
 } from '../../../../../../shared/agent-session/view/messages/folded-mail-card'
 import { agentMessageTranscriptText } from '../../../../../../shared/agent-session/view/messages/agent-message-display-text'
 import { agentMessagePreviewLine } from '../../../../../../shared/agent-session/view/messages/agent-message-preview-line'
+import {
+  botStatusLine,
+  botWorkerEnd
+} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-status-update'
+import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
+import { describeNativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+import { turnStatusLabel } from '../../conversation/turns/NativeChatWorkingStatus'
+import { NativeChatBotFoldContext } from './native-chat-bot-fold-context'
 import { agentMessageSessionWorker } from '../../../../../../shared/agent-session/view/messages/agent-message-dispatch'
 import {
   senderActivityBadge,
@@ -33,6 +41,7 @@ import {
 import { NativeChatAgentMessageSenderNames } from '../agent-senders/NativeChatAgentMessageSenders'
 import { useAgentMessageSenderView } from '../agent-senders/native-chat-agent-message-sender-view'
 import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
+import { NativeChatEventIcon } from '../events/NativeChatEventRow'
 import { AgentMessageAvatar } from './AgentMessageAvatar'
 import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
@@ -144,18 +153,34 @@ function SingleAgentMessageCard({
   const heading = agentMessageHeading(from, message)
   const words = agentMessageRowLead(heading, t)
   const inTranscript = useContext(NativeChatTranscriptTaskLinks)
-  const items = message.agentStartItems ?? []
+  // Inside a fold the header names the item, so the row leaves it out.
+  const fold = useContext(NativeChatBotFoldContext)
+  const itemTitle = fold?.item?.title
+  const items = itemTitle === undefined ? (message.agentStartItems ?? []) : []
   const forItems = t('components.native-chat.agentMessage.row.forItems', 'for')
   const preview = useMemo(() => agentMessagePreviewLine(text), [text])
   const senderName = useAgentMessageSenderName(sender, worktreeId, target, senderDispatchId)
-  const label = foldedMailSenderLabel(sender, senderName, agentMessageRowFallback(heading, t))
+  const view = useAgentMessageSenderView(sender, worktreeId, target, dispatchId)
+  const ownLabel = foldedMailSenderLabel(sender, senderName, agentMessageRowFallback(heading, t))
+  const agentType = worker?.agent ?? view.agentType
+  const label =
+    itemTitle !== undefined && agentType && !botStatusLine(ownLabel, itemTitle)
+      ? formatAgentTypeLabel(agentType)
+      : ownLabel
+  const end = fold?.endsWorker || fold?.workerEndIds?.has(message.id) ? botWorkerEnd(worker) : null
+  const ran =
+    end &&
+    describeNativeChatTurnStatus({
+      workedSeconds: Math.floor(end.durationMs / 1000),
+      elapsedSeconds: 0,
+      verdict: end.outcome
+    })
   const title = agentMessageHeadingNamesRecipient(heading)
     ? agentMessageRowRecipientName(label, t)
     : label
   const isItemMail = isBotItemMailSource(from)
   const itemOwnerName = useBotItemOwnerName(botItemMailOwner(from), target)
   const itemUpdateLabel = t('bots.items.chat.itemUpdate', 'Item update')
-  const view = useAgentMessageSenderView(sender, worktreeId, target, dispatchId)
   // Not taken by the agent yet: dimmed, with no time, until its delivered row replaces it in place.
   const waiting = message.queued === true
   const waitingId = agentMessageWaitingQueuedId(message)
@@ -178,7 +203,7 @@ function SingleAgentMessageCard({
           <AgentMessageAvatar
             sender={sender}
             dispatchId={dispatchId}
-            agentType={worker?.agent ?? view.agentType}
+            agentType={agentType}
             worktreeId={worktreeId}
             target={target}
           />
@@ -259,7 +284,8 @@ function SingleAgentMessageCard({
           </>
         )
       }
-      preview={preview.line}
+      preview={itemTitle === undefined ? preview.line : botStatusLine(text, itemTitle)}
+      countLabel={ran ? turnStatusLabel(ran.key, ran.duration, t) : undefined}
       more={
         (unfoldedForFind && canCopy) ||
         preview.more ||
@@ -358,10 +384,13 @@ function MergedAgentMessage({
 /** The mark an agent's message row draws for its sender, on its own: a bot fold row's newest sender. */
 export function NativeChatAgentMessageMark({
   message,
-  from
+  from,
+  showsWork = false
 }: {
   message: NativeChatMessage
   from: AgentMessageSource
+  /** Whether the mark says the sender's worker is at work. */
+  showsWork?: boolean
 }): React.JSX.Element {
   const owner = useNativeChatVisualOwner()
   const worktreeId = owner?.worktreeId ?? null
@@ -370,12 +399,14 @@ export function NativeChatAgentMessageMark({
   const dispatchId = message.agentStartDispatchId ?? worker?.dispatchId
   const view = useAgentMessageSenderView(sender, worktreeId, owner?.target, dispatchId)
   return (
-    <AgentMessageAvatar
-      sender={sender}
-      dispatchId={dispatchId}
-      agentType={worker?.agent ?? view.agentType}
-      worktreeId={worktreeId}
-      target={owner?.target}
-    />
+    <NativeChatEventIcon badge={showsWork && worker ? sessionWorkerActivityBadge(worker) : null}>
+      <AgentMessageAvatar
+        sender={sender}
+        dispatchId={dispatchId}
+        agentType={worker?.agent ?? view.agentType}
+        worktreeId={worktreeId}
+        target={owner?.target}
+      />
+    </NativeChatEventIcon>
   )
 }

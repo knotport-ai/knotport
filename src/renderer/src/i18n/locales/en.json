@@ -24443,6 +24443,7 @@
         "automationCreated": "Automation created",
         "automationUpdated": "Automation updated",
         "count": "{{count}} updates",
+        "created": "Created",
         "memoryUpdated": "Memory updated",
         "ran": "Ran",
         "toolAdded": "Tool added",

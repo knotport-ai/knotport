@@ -21960,6 +21960,10 @@
         "willPropose": "Proposera",
         "details": "Détails de {{name}}"
       },
+      "botFold": {
+        "count": "{{count}} mises à jour",
+        "created": "Créé"
+      },
       "usage": {
         "description": "Afficher l’utilisation du compte Codex de ce chat",
         "loading": "Chargement de l’utilisation de Codex…",

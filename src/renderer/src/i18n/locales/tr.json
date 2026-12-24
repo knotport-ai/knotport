@@ -22060,6 +22060,10 @@
         "willPropose": "Öneride bulunacak",
         "details": "{{name}} için ayrıntılar"
       },
+      "botFold": {
+        "count": "{{count}} güncelleme",
+        "created": "Oluşturuldu"
+      },
       "usage": {
         "description": "Bu sohbette kullanılan Codex hesabının kullanım bilgilerini göster",
         "loading": "Codex kullanım bilgileri yükleniyor…",

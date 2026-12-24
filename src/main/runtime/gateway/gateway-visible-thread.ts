@@ -3,12 +3,13 @@ import type { AgentSessionLatestTurn } from '../../../shared/agent-session/agent
 import { visibleBotReplyText, visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { GATEWAY_THREAD_TEXT_LIMIT as limit } from '../../../shared/gateway/gateway-network-v1'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import type { GatewayStatusGroup } from './gateway-status-group-types'
 import { settledTurnLabel } from './gateway-settled-turn-label'
 
-export type GatewayThreadMessage = {
+export type GatewayThreadMessage = Partial<GatewayStatusGroup> & {
   id: string
   role: 'user' | 'assistant'
-  kind: 'human_comment' | 'bot_reply' | 'item_status' | 'work'
+  kind: 'human_comment' | 'bot_reply' | 'item_status' | 'work' | 'update_group'
   text: string
   at: number
   mobileAttachments?: MobileAttachment[]
@@ -18,6 +19,8 @@ export type GatewayThreadMessage = {
   itemNumber?: number
   itemUID?: string
   itemStatus?: string
+  /** An `update_group` row tells this item change, or the desktop chat leaves it to the item's page. */
+  grouped?: true
 }
 
 type JournalItem = {

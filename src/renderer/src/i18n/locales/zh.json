@@ -21461,6 +21461,10 @@
         "pairedComputer": "已配对的计算机",
         "recover": "检查创建结果"
       },
+      "botFold": {
+        "count": "{{count}} 条更新",
+        "created": "已创建"
+      },
       "cardKindHidden": {
         "description": "你可以随时在此处更改",
         "settingsLink": "设置 > 聊天界面 > 回合活动",

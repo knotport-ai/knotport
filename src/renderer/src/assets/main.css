@@ -1144,6 +1144,12 @@
   filter: grayscale(1);
 }
 
+/* An open Needs you card keeps its status color on the hand and label only; its surface takes the
+   own bubble's grey, so Quiet Dark never turns it brown. */
+:root[data-app-icon='quiet'] [data-bot-needs-you] {
+  background-color: var(--chat-user-surface);
+}
+
 /* Status and diff colors follow the chat scheme without copying the app palette. */
 :root,
 .native-chat-appearance[data-native-chat-scheme='light'] {
@@ -4703,6 +4709,40 @@ html.native-shell .app-layout {
 /* The previous bot update line stays in place as it fades out. */
 .native-chat-bot-fold-outgoing {
   animation: native-chat-bot-fold-outgoing 240ms both;
+}
+
+/* An update fold opens and closes on its grid track, so the measured transcript row follows it and a
+   click midway turns it around. The length matches NATIVE_CHAT_BOT_FOLD_MS. */
+.native-chat-bot-fold-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms var(--ease-out-strong),
+    opacity 180ms ease-out;
+}
+
+.native-chat-bot-fold-body[data-expanded] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.native-chat-bot-fold-body > * {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+/* A jump to an update lands on it, so its fold is open at once. */
+.native-chat-bot-fold-body[data-instant] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .native-chat-bot-fold-body {
+    transition: none;
+  }
 }
 
 /* On the tinted outgoing bubble, accent text and quiet text move toward the body color to keep 4.5:1. */

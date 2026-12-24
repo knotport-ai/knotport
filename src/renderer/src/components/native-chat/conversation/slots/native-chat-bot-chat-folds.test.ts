@@ -349,3 +349,75 @@ it('separates owners and canonicalizes a verified local handoff only on its own 
   expect(projectBotChatDecisions(rows, { ...scope, views: [view] }).size).toBe(1)
   expect(projectBotChatDecisions(rows, { ...scope, hostId: 'remote', views: [view] }).size).toBe(2)
 })
+
+const COPY = { uid: 'item-8', number: 8, title: 'Proofread the notes' }
+
+const botMove = (
+  id: string,
+  item: typeof ITEM,
+  to: 'planned' | 'working' | 'done' | 'needs_you'
+): NativeChatMessage =>
+  note(id, {
+    noteId: id,
+    by: 'bot',
+    entries: [{ ...item, status: to, event: 'status', from: 'planned', to }]
+  })
+
+it('folds parallel items apart, each under its item as last told', () => {
+  const slots = slotsOf([
+    row('you', 'user', 'Ship both.'),
+    botMove('a1', ITEM, 'working'),
+    botMove('b1', COPY, 'working'),
+    botMove('a2', ITEM, 'done'),
+    botMove('b2', COPY, 'working')
+  ])
+  expect(shape(slots)).toEqual(['you', 'fold:a1,a2', 'fold:b1,b2'])
+  expect(
+    slots.flatMap((slot) => (slot.kind === 'message' && slot.updateItem ? [slot.updateItem] : []))
+  ).toMatchObject([
+    { uid: 'item-7', status: 'done' },
+    { uid: 'item-8', status: 'working' }
+  ])
+})
+
+it('keeps an item that needs the owner out of every fold', () => {
+  expect(
+    shape(
+      slotsOf([
+        botMove('a1', ITEM, 'working'),
+        botMove('a2', ITEM, 'working'),
+        askNote('ask'),
+        botMove('a3', ITEM, 'working'),
+        botMove('a4', ITEM, 'done')
+      ])
+    )
+  ).toEqual(['fold:a1,a2', 'needs-you:item-7', 'fold:a3,a4'])
+})
+
+it("keeps a failed worker's last row in sight, saying it ended there", () => {
+  const worker: OrchestrationSessionWorker = {
+    dispatchId: 'd1',
+    taskId: 't1',
+    runId: 'run',
+    title: 'Export',
+    agent: 'codex',
+    state: 'failed',
+    liveness: 'exited',
+    host: 'local',
+    worktreeId: null,
+    address: 'term_failed',
+    paneKey: null,
+    chatSessionId: null,
+    startedAt: 0,
+    settledAt: 12_000
+  }
+  const slots = slotsOf([mail('one'), mail('two'), mail('failed', 'Atlas', 'd1'), mail('three')], {
+    workers: [worker]
+  })
+  expect(shape(slots)).toEqual(['fold:one,two', 'failed', 'three'])
+  expect(slots.map((slot) => slot.kind === 'message' && slot.endsWorker === true)).toEqual([
+    false,
+    true,
+    false
+  ])
+})

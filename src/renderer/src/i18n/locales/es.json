@@ -21556,6 +21556,10 @@
         "willPropose": "Propondrá",
         "details": "Detalles de {{name}}"
       },
+      "botFold": {
+        "count": "{{count}} actualizaciones",
+        "created": "Creado"
+      },
       "usage": {
         "description": "Mostrar el uso de la cuenta de Codex de este chat",
         "loading": "Cargando el uso de Codex…",

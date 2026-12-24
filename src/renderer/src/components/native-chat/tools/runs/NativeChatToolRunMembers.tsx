@@ -141,7 +141,7 @@ export function NativeChatToolRunMembers<Member extends KeyedMember>({
       ref={membersRef}
       className={
         botUpdates
-          ? 'relative ml-1.75 mt-1 border-l border-border pl-3.25'
+          ? "relative ml-1.75 pt-1 pl-3.5 before:absolute before:top-1.5 before:bottom-0.5 before:left-0 before:w-px before:rounded-full before:bg-chat-foreground/15 before:content-['']"
           : 'relative ml-1.75 mt-0.5 border-l border-chat-divider pl-3.25'
       }
       data-native-chat-tool-run-members

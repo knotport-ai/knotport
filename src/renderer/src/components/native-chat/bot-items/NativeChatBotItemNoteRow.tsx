@@ -47,7 +47,7 @@ import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-ow
 import { useNativeChatWorkers } from '../native-chat-workers-context'
 
 /** The Items panel of the chat's home, a bot's or a group's, opens the item. */
-function openChipItem(uid: string): void {
+export function openChipItem(uid: string): void {
   const workspaceId = useAppStore.getState().activeWorktreeId
   const home =
     findBotByWorkspace(readBots(), workspaceId) ?? botOfHomeWorkspace(readBotGroups(), workspaceId)
