@@ -4,6 +4,7 @@ import {
   ConversationIdSchema,
   type ClientMessageId,
   type ConversationId,
+  type LocalChatDocument,
   type MessageMentionView,
   type MessageView,
   type RetryUnsentMessage
@@ -13,7 +14,7 @@ import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-s
 import { hasMessageAttachments } from '../../../../shared/conversations/chat-attachments'
 
 export type ConversationSendPreparation = {
-  names: readonly string[]
+  documents: readonly LocalChatDocument[]
   publish: () => Promise<Record<string, unknown> | undefined | null>
 }
 
@@ -102,7 +103,7 @@ export function useConversationOutgoing({
   const send = useCallback<ConversationSend>(
     (text, mentions, metadata, preparation) => {
       const body = text.trim()
-      if (!body && !hasMessageAttachments(metadata) && !preparation?.names.length) {
+      if (!body && !hasMessageAttachments(metadata) && !preparation?.documents.length) {
         return Promise.resolve(false)
       }
       const id = ClientMessageIdSchema.parse(createNonSecureContextUuid())
@@ -120,7 +121,7 @@ export function useConversationOutgoing({
           createdAt: new Date().toISOString(),
           state: 'sending',
           failureReason: null,
-          localDocumentNames: preparation?.names
+          localDocuments: preparation?.documents
         },
         post: async () => {
           const ready = preparation ? await preparation.publish() : metadata

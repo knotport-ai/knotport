@@ -176,7 +176,8 @@ export function estimateConversationMessageHeight(
   }
   const docs = chatDocumentAttachments(message.metadata)
   if (docs.length > 0) {
-    height += docs.length * 42
+    // Under words, short names share lines; on their own, each is a 60px card with a 6px gap.
+    height += body.length > 0 ? Math.ceil(docs.length / 2) * 44 + 8 : docs.length * 66
   }
   const clamped = Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, Math.round(height)))
   heightEstimateCache.set(message, { showHeader, isSystem, isOwn, height: clamped })

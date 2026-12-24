@@ -39,6 +39,8 @@ import { slackMirrorPostLine } from '../../../../../../shared/connectors/slack-m
 import { NativeChatConnectorNoAccessNote } from '../../NativeChatConnectorNoAccessNote'
 import { NativeChatDetailsDisclosure } from '../diagnostics/NativeChatProviderDetails'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
+import { NativeChatAttachmentFiles } from '../../media/text/NativeChatTextAttachments'
+import { nativeChatFileOnlyPaths } from '../../media/text/native-chat-local-copy-file'
 import { userPromptAttachmentCopy } from './user-prompt-attachment-copy'
 import type { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 
@@ -213,12 +215,22 @@ export function NativeChatUserMessageRow({
     runtimeContext
   })
   const waitingLabel = t('components.native-chat.waitingToBeRead', 'Waiting to be read')
+  // Nothing but files: they are the message, so they take a bubble's place instead of sitting in one.
+  const hasOther = drawn !== undefined || replyQuote || prose.some((b) => b.type === 'image-ref')
+  const filesAlone = structuredAttachments && !hasOther ? nativeChatFileOnlyPaths(markdown) : []
   const userBubble = from ? null : message.voice ? (
     <VoiceMessageBubble
       key={message.voice.id}
       messageId={message.id}
       voice={message.voice}
       variant="own"
+    />
+  ) : filesAlone.length > 0 ? (
+    <NativeChatAttachmentFiles
+      paths={filesAlone}
+      layout="standalone"
+      tone="own"
+      runtimeContext={runtimeContext}
     />
   ) : (
     <NativeChatUserBubble

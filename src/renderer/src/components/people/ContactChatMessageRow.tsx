@@ -8,7 +8,6 @@ import type {
   MessageView,
   RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
-import { ChatMessageDocuments } from '../conversations/files/ChatDocumentAttachments'
 import {
   extractMessageImageAttachments,
   extractVoiceAttachments,
@@ -49,6 +48,7 @@ import type { MentionLabelHint } from './message-mention-segments'
 import { PersonAvatar } from './PersonAvatar'
 import { ChatTextBubble } from './ChatTextBubble'
 import { CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS, chatBubbleShapeClass } from './chat-bubble-shape'
+import { contactChatMessageFiles } from './ContactChatMessageFiles'
 import { sameMessageRowProps } from './contact-chat-message-row-props'
 import { useMessageCopy } from './use-message-copy'
 
@@ -149,7 +149,6 @@ function ContactChatMessageRowView({
   ) : undefined
   const imageAttachments = extractMessageImageAttachments(message.metadata)
   const voiceAttachments = extractVoiceAttachments(message.metadata)
-  const documents = <ChatMessageDocuments message={message} disabled={selectionMode} />
   const renderBody = (text: string): React.ReactNode =>
     renderHighlightedMessageBody(
       text,
@@ -157,6 +156,14 @@ function ContactChatMessageRowView({
       mentionHints ?? [{ kind: 'person', label: person.name }]
     )
   const hasBody = message.body.trim().length > 0
+  const filesInBubble = hasBody && !forwarded
+  const documents = contactChatMessageFiles({
+    message,
+    isOwn,
+    inBubble: filesInBubble,
+    disabled: selectionMode,
+    onRetry: () => onRetry(message.clientId)
+  })
   const resolvedSenderKind =
     senderAvatarDescriptor?.kind ?? (message.senderKind === 'bot' ? 'bot' : 'person')
   const resolvedSenderId =
@@ -241,7 +248,7 @@ function ContactChatMessageRowView({
               {imageAttachments.length > 0 ? (
                 <ChatMessageAttachments attachments={imageAttachments} align="left" />
               ) : null}
-              {documents}
+              {filesInBubble ? null : documents}
               <VoiceMessageList
                 messageId={message.clientId}
                 attachments={voiceAttachments}
@@ -261,6 +268,7 @@ function ContactChatMessageRowView({
                   message={message}
                   shape={bubbleShape}
                   quoteHeader={quoteHeader}
+                  files={documents}
                   virtualized={virtualized}
                   renderBody={renderBody}
                 />
@@ -297,7 +305,7 @@ function ContactChatMessageRowView({
     isFailed &&
     hasBody &&
     !forwarded &&
-    !message.localDocumentNames?.length &&
+    !message.localDocuments?.length &&
     !hasMessageAttachments(message.metadata)
 
   return (
@@ -350,7 +358,7 @@ function ContactChatMessageRowView({
             {imageAttachments.length > 0 ? (
               <ChatMessageAttachments attachments={imageAttachments} align="right" />
             ) : null}
-            {documents}
+            {filesInBubble ? null : documents}
             <VoiceMessageList
               messageId={message.clientId}
               attachments={voiceAttachments}
@@ -366,7 +374,7 @@ function ContactChatMessageRowView({
                 renderNote={renderBody}
               />
             ) : hasBody ? (
-              <ChatTextBubble side="own" shape={bubbleShape}>
+              <ChatTextBubble side="own" shape={bubbleShape} files={documents}>
                 {quoteHeader}
                 <MessageTextWithMeta message={message} isOwn>
                   {renderBody(message.body)}

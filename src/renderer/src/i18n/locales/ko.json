@@ -31929,5 +31929,18 @@
     "sessions": "세션",
     "providersSummary": "{{enabled}}개 사용 · {{withData}}개 데이터 있음 · {{sessions}}",
     "inferredPricing": "추정 가격"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "{{name}} 복사",
+      "downloading": "다운로드 중",
+      "gone": "사용할 수 없음",
+      "notSent": "전송되지 않음",
+      "preview": "{{name}} 미리보기",
+      "retry": "다시 시도",
+      "retrySend": "{{name}} 다시 보내기",
+      "save": "{{name}} 저장",
+      "uploading": "업로드 중"
+    }
   }
 }

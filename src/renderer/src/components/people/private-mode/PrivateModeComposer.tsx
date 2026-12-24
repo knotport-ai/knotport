@@ -27,17 +27,15 @@ import { appendVoiceTranscript } from '../../voice/voice-transcription'
 import { ChatImageAttachmentStrip } from '../composer/ChatImageAttachmentStrip'
 import { MentionHighlightTextarea } from '../composer/MentionHighlightTextarea'
 import { extractAllFilesFromClipboard } from '../../conversations/files/chat-file-intake'
-import {
-  STAGED_DOCUMENTS_CLASS,
-  StagedFileChip
-} from '../../conversations/files/ChatDocumentAttachments'
+import { StagedFileChip } from '../../conversations/files/ChatDocumentAttachments'
+import { StagedFileList } from '../../native-chat/files/FileAttachmentList'
 import { ConversationQuotePreviewBar } from '../../conversations/message-actions/ConversationQuotePreviewBar'
 import type { MessageQuoteReference } from '../../conversations/message-actions/message-quote-model'
 import type { MentionLabelHint } from '../message-mention-segments'
 import type { PrivateTransportMode } from './private-mode-types'
 
 const EMPTY_STAGED_IMAGES: readonly ChatImageAttachment[] = []
-const EMPTY_STAGED_FILES: readonly { id: string; name: string }[] = []
+const EMPTY_STAGED_FILES: readonly { id: string; name: string; file?: File }[] = []
 
 export type PrivateModeComposerProps = {
   peerName: string
@@ -51,7 +49,7 @@ export type PrivateModeComposerProps = {
   composerPopover?: React.ReactNode
   mentionHints?: readonly MentionLabelHint[]
   stagedImages?: readonly ChatImageAttachment[]
-  stagedFiles?: readonly { id: string; name: string }[]
+  stagedFiles?: readonly { id: string; name: string; file?: File }[]
   attachmentNotice?: string | null
   quotedMessage?: MessageQuoteReference | null
   onClearQuote?: () => void
@@ -173,18 +171,19 @@ export function PrivateModeComposer({
               />
             ) : null}
             {stagedFiles.length > 0 && onRemoveStagedFile ? (
-              <ul data-staged-chat-documents="" className={STAGED_DOCUMENTS_CLASS}>
+              <StagedFileList fileCount={stagedFiles.length}>
                 {stagedFiles.map((file) => (
                   <StagedFileChip
                     key={file.id}
                     name={file.name}
+                    sizeBytes={file.file?.size}
                     removeLabel={t('collaboration.files.remove', 'Remove {{name}}', {
                       name: file.name
                     })}
                     onRemove={() => onRemoveStagedFile(file.id)}
                   />
                 ))}
-              </ul>
+              </StagedFileList>
             ) : null}
             <VoiceRecordingRail
               state={voiceRecorder.state}

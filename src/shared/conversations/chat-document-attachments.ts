@@ -8,7 +8,9 @@ const documentAttachmentSchema = lazyZodSchema(() =>
     kind: z.literal('document'),
     fileId: z.uuid(),
     revisionId: z.uuid(),
-    name: z.string().min(1).max(255)
+    name: z.string().min(1).max(255),
+    // Older messages have none, and a bad one must not cost the reader the file.
+    sizeBytes: z.number().int().positive().optional().catch(undefined)
   })
 )
 

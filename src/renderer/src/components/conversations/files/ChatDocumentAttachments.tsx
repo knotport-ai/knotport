@@ -1,27 +1,37 @@
-import type { MessageView } from '../../../../../shared/conversations/chat-view'
-import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
-import { openSharedBrowserFilePreview } from '@/components/browser-pane/file-popup/browser-file-preview'
-import { FileText, Loader2, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
-import {
-  chatCopyFileAttribute,
-  sharedCopyFile
-} from '@/lib/clipboard/attachments/chat-attachment-copy'
-import { requireCollaboration } from '@/lib/collaboration/require-collaboration'
+import type { MessageView } from '../../../../../shared/conversations/chat-view'
 import {
   chatDocumentAttachments,
   type ChatDocumentAttachment
 } from '../../../../../shared/conversations/chat-document-attachments'
-import { ChatAttachmentTypeIcon } from '../../native-chat/files/ChatAttachmentTypeIcon'
+import type { CollaborationResult } from '../../../../../shared/conversations/collaboration-wire'
+import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
+import {
+  isBrowserPreviewDocument,
+  openSharedBrowserFilePreview
+} from '@/components/browser-pane/file-popup/browser-file-preview'
+import { Copy, Download, Eye } from '@/components/icons/motion-line-icons'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import {
+  chatCopyFileAttribute,
+  copyChatAttachmentFromMenu,
+  sharedCopyFile
+} from '@/lib/clipboard/attachments/chat-attachment-copy'
+import {
+  FileAttachment,
+  type FileAttachmentAction,
+  type FileAttachmentLayout,
+  type FileAttachmentStatus,
+  type FileAttachmentTone
+} from '../../native-chat/files/FileAttachment'
+import { FileAttachmentList, StagedFileList } from '../../native-chat/files/FileAttachmentList'
+import { beginChatFileDownload, useChatFileDownloadPercent } from './chat-file-transfers'
 import type { ChatDocuments } from './use-chat-documents'
 
-/** Staged file chips in every people composer: three whole rows, then it scrolls. */
-export const STAGED_DOCUMENTS_CLASS =
-  'scrollbar-sleek scrollbar-sleek-persistent mb-1.5 flex max-h-[92px] flex-wrap items-center gap-1.5 overflow-y-auto pt-0.5 pr-1 pl-0.5'
-
+/** For a form that takes files and has no `+` of its own. A composer's `+` attaches files itself. */
 export function AddChatDocumentButton({
   documents
 }: {
@@ -42,40 +52,31 @@ export function AddChatDocumentButton({
       title={label}
       onClick={() => void documents.select()}
     >
-      <FileText className="size-3.5" aria-hidden />
+      <Plus className="size-3.5" aria-hidden />
     </Button>
   )
 }
 
 export function StagedFileChip({
   name,
+  sizeBytes,
   disabled,
   onRemove,
   removeLabel
 }: {
   name: string
+  sizeBytes?: number
   disabled?: boolean
   onRemove: () => void
   removeLabel: string
 }): React.JSX.Element {
   return (
-    <li
-      data-staged-chat-document={name}
-      title={name}
-      className="group/file inline-flex max-w-[260px] items-center gap-1.5 rounded-lg bg-surface-inner py-1 pr-1 pl-2 text-xs text-chat-foreground-strong"
-    >
-      <ChatAttachmentTypeIcon name={name} className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">{name}</span>
-      <button
-        type="button"
-        disabled={disabled}
-        aria-label={removeLabel}
-        onClick={onRemove}
-        className="flex size-4.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
-      >
-        <X className="size-3" aria-hidden />
-      </button>
-    </li>
+    <FileAttachment
+      layout="composer"
+      name={name}
+      sizeBytes={sizeBytes}
+      onRemove={{ label: removeLabel, disabled, run: onRemove }}
+    />
   )
 }
 
@@ -89,11 +90,12 @@ export function StagedChatDocuments({
     return null
   }
   return (
-    <ul data-staged-chat-documents="" className={STAGED_DOCUMENTS_CLASS} aria-busy={documents.busy}>
+    <StagedFileList fileCount={documents.files.length} busy={documents.busy}>
       {documents.files.map(({ selection }) => (
         <StagedFileChip
           key={selection.selectionHandle}
           name={selection.name}
+          sizeBytes={selection.sizeBytes}
           disabled={documents.busy}
           removeLabel={t('collaboration.files.remove', 'Remove {{name}}', {
             name: selection.name
@@ -101,97 +103,186 @@ export function StagedChatDocuments({
           onRemove={() => documents.remove(selection.selectionHandle)}
         />
       ))}
-    </ul>
+    </StagedFileList>
   )
 }
 
-export function ChatDocumentAttachmentButton({
+/** The server no longer has the file; anything else may pass, so it can be tried again. */
+function fileIsGone(result: CollaborationResult<unknown>): boolean {
+  return !result.ok && (result.error.status === 404 || result.error.status === 410)
+}
+
+/** A file in a shared space. It opens in the desktop's preview, or downloads where there is none. */
+export function SharedFileAttachment({
+  layout,
+  tone,
   spaceId,
   document,
   disabled,
   useStoredFilename
 }: {
+  layout: Exclude<FileAttachmentLayout, 'composer'>
+  tone: FileAttachmentTone
   spaceId: string
   document: ChatDocumentAttachment
   disabled?: boolean
+  /** The shown name is only a label, so the file downloads under the name it was stored with. */
   useStoredFilename?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const [busy, setBusy] = useState(false)
-  const open = async (): Promise<void> => {
-    const files = window.api?.collaboration?.files
-    if (!files || disabled || busy) {
+  const [downloading, setDownloading] = useState(false)
+  const [gone, setGone] = useState(false)
+  const percent = useChatFileDownloadPercent(document.revisionId)
+  const files = window.api?.collaboration?.files
+  const { name, fileId, revisionId } = document
+  const revision = { spaceId, fileId, revisionId }
+  const take = async <T,>(request: Promise<CollaborationResult<T>>): Promise<T> => {
+    const result = await request
+    if (!result.ok) {
+      setGone(fileIsGone(result))
+      throw new Error(result.error.code)
+    }
+    return result.value
+  }
+  const download = async (): Promise<void> => {
+    if (!files || downloading) {
       return
     }
-    const revision = { spaceId, fileId: document.fileId, revisionId: document.revisionId }
-    const download = async () => {
-      await requireCollaboration(
-        files.download({ ...revision, name: useStoredFilename ? undefined : document.name })
-      )
-    }
-    if (isLocalDesktopHost() && files.preview) {
-      openSharedBrowserFilePreview(
-        document.name,
-        async () => (await requireCollaboration(files.preview(revision))).filePath,
-        download
-      )
-      return
-    }
-    setBusy(true)
+    beginChatFileDownload(revisionId)
+    setDownloading(true)
     try {
-      await download()
-    } catch {
-      toast.error(t('collaboration.files.downloadFailed', 'Could not open this file.'))
+      await take(files.download({ ...revision, name: useStoredFilename ? undefined : name }))
     } finally {
-      setBusy(false)
+      setDownloading(false)
     }
   }
+  const save = (): void => {
+    void download().catch(() => {
+      toast.error(t('collaboration.files.downloadFailed', 'Could not open this file.'))
+    })
+  }
+  const preview =
+    files?.preview && isLocalDesktopHost()
+      ? (): void =>
+          openSharedBrowserFilePreview(
+            name,
+            async () => (await take(files.preview(revision))).filePath,
+            download
+          )
+      : null
+  const copyFile = sharedCopyFile(spaceId, document)
+  const saveAction: FileAttachmentAction = {
+    name: t('collaboration.files.save', 'Save {{name}}', { name }),
+    icon: Download,
+    run: save
+  }
+  const actions: FileAttachmentAction[] = [saveAction]
+  if (layout === 'standalone') {
+    if (preview && isBrowserPreviewDocument(name)) {
+      actions.unshift({
+        name: t('collaboration.files.preview', 'Preview {{name}}', { name }),
+        icon: Eye,
+        run: preview
+      })
+    }
+    if (chatCopyFileAttribute(copyFile)) {
+      actions.push({
+        name: t('collaboration.files.copy', 'Copy {{name}}', { name }),
+        icon: Copy,
+        run: () => void copyChatAttachmentFromMenu(copyFile, 'file')
+      })
+    }
+  }
+  const status: FileAttachmentStatus | undefined = downloading
+    ? { kind: 'busy', label: t('collaboration.files.downloading', 'Downloading'), percent }
+    : gone
+      ? { kind: 'unavailable', label: t('collaboration.files.gone', 'Unavailable') }
+      : undefined
   return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="xs"
-      className="max-w-full justify-start gap-1.5"
-      data-chat-copy-file={chatCopyFileAttribute(sharedCopyFile(spaceId, document))}
-      disabled={disabled || busy || !window.api?.collaboration}
-      onClick={() => void open()}
-    >
-      {busy ? (
-        <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
-      ) : (
-        <ChatAttachmentTypeIcon name={document.name} className="size-3.5 shrink-0" />
-      )}
-      <span className="truncate">{document.name}</span>
-    </Button>
+    <FileAttachment
+      layout={layout}
+      tone={tone}
+      name={name}
+      sizeBytes={document.sizeBytes}
+      status={status}
+      disabled={disabled}
+      open={files ? { title: name, onOpen: preview ?? save } : null}
+      actions={files ? actions : undefined}
+      copyFile={copyFile}
+    />
   )
 }
 
+export function messageHasDocuments(message: MessageView): boolean {
+  return (
+    Boolean(message.localDocuments?.length) || chatDocumentAttachments(message.metadata).length > 0
+  )
+}
+
+/** Every file a message carries, sent or on its way; nothing when it has none. */
 export function ChatMessageDocuments({
   message,
-  disabled
+  layout,
+  tone,
+  disabled,
+  onRetry,
+  className
 }: {
   message: MessageView
+  layout: Exclude<FileAttachmentLayout, 'composer'>
+  tone: FileAttachmentTone
   disabled: boolean
-}): React.JSX.Element {
+  /** Sends a message whose files did not go out again. */
+  onRetry?: () => void
+  className?: string
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const documents = chatDocumentAttachments(message.metadata)
+  const local = message.localDocuments ?? []
+  const fileCount = documents.length + local.length
+  if (fileCount === 0) {
+    return null
+  }
   return (
-    <>
-      {chatDocumentAttachments(message.metadata).map((document) => (
-        <ChatDocumentAttachmentButton
+    <FileAttachmentList layout={layout} fileCount={fileCount} className={className}>
+      {documents.map((document) => (
+        <SharedFileAttachment
           key={`${document.fileId}:${document.revisionId}`}
+          layout={layout}
+          tone={tone}
           spaceId={message.conversationId}
           document={document}
           disabled={disabled}
         />
       ))}
-      {message.localDocumentNames?.map((name, index) => (
-        <span
+      {local.map(({ name, sizeBytes }, index) => (
+        <FileAttachment
           key={index}
-          className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-muted/65 px-2 py-1 text-settings-detail"
-        >
-          <ChatAttachmentTypeIcon name={name} className="size-3.5 shrink-0" />
-          <span className="truncate">{name}</span>
-        </span>
+          layout={layout}
+          tone={tone}
+          name={name}
+          sizeBytes={sizeBytes}
+          disabled={disabled}
+          status={
+            message.state === 'failed'
+              ? {
+                  kind: 'failed',
+                  label: t('collaboration.files.notSent', 'Not sent'),
+                  retry: onRetry && {
+                    label: t('collaboration.files.retry', 'Retry'),
+                    name: t('collaboration.files.retrySend', 'Retry sending {{name}}', { name }),
+                    run: onRetry
+                  }
+                }
+              : {
+                  // The whole file goes up in one request, so there is no progress in between to show.
+                  kind: 'busy',
+                  label: t('collaboration.files.uploading', 'Uploading'),
+                  percent: null
+                }
+          }
+        />
       ))}
-    </>
+    </FileAttachmentList>
   )
 }

@@ -33470,5 +33470,18 @@
     "sessions": "Сеансы",
     "providersSummary": "Включено: {{enabled}} · с данными: {{withData}} · {{sessions}}",
     "inferredPricing": "расчётные цены"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "Копировать {{name}}",
+      "downloading": "Скачивание",
+      "gone": "Недоступно",
+      "notSent": "Не отправлено",
+      "preview": "Просмотреть {{name}}",
+      "retry": "Повторить",
+      "retrySend": "Отправить {{name}} ещё раз",
+      "save": "Сохранить {{name}}",
+      "uploading": "Загрузка"
+    }
   }
 }

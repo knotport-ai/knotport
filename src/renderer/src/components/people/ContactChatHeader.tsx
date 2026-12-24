@@ -38,10 +38,7 @@ import { ConversationQuotePreviewBar } from '../conversations/message-actions/Co
 import type { MessageQuoteReference } from '../conversations/message-actions/message-quote-model'
 import type { MentionLabelHint } from './message-mention-segments'
 import { contactDisplayName, type ContactView } from './people-view-model'
-import {
-  AddChatDocumentButton,
-  StagedChatDocuments
-} from '../conversations/files/ChatDocumentAttachments'
+import { StagedChatDocuments } from '../conversations/files/ChatDocumentAttachments'
 import type { ChatDocuments } from '../conversations/files/use-chat-documents'
 
 const ignoreSelection = (): void => {}
@@ -75,7 +72,7 @@ export function ContactChatComposer({
   onDragOver,
   onDragLeave,
   onDrop,
-  onOpenImagePicker,
+  onOpenFilePicker,
   onFileInputChange,
   onRemoveImage,
   onSubmit,
@@ -109,7 +106,7 @@ export function ContactChatComposer({
   onDragOver?: (event: React.DragEvent<HTMLDivElement>) => void
   onDragLeave?: (event: React.DragEvent<HTMLDivElement>) => void
   onDrop?: (event: React.DragEvent<HTMLDivElement>) => void
-  onOpenImagePicker?: () => void
+  onOpenFilePicker?: () => void
   onFileInputChange?: (event: React.ChangeEvent<HTMLInputElement>) => void
   onRemoveImage?: (id: string) => void
   onSubmit: () => void
@@ -168,10 +165,9 @@ export function ContactChatComposer({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
               multiple
               className="hidden"
-              data-chat-image-input=""
+              data-chat-file-input=""
               onChange={onFileInputChange}
             />
           ) : null}
@@ -181,7 +177,7 @@ export function ContactChatComposer({
               message={edit.target}
               tools={
                 <>
-                  <NativeChatAttachButton disabled onAttach={onOpenImagePicker ?? (() => {})} />
+                  <NativeChatAttachButton disabled onAttach={onOpenFilePicker ?? (() => {})} />
                   <Button
                     type="button"
                     variant="composer-icon"
@@ -277,13 +273,12 @@ export function ContactChatComposer({
                 className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}
               >
                 <div className="flex items-center gap-0.5">
-                  {onOpenImagePicker ? (
+                  {onOpenFilePicker ? (
                     <NativeChatAttachButton
                       disabled={peerUnavailable}
-                      onAttach={onOpenImagePicker}
+                      onAttach={onOpenFilePicker}
                     />
                   ) : null}
-                  <AddChatDocumentButton documents={documents} />
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button

@@ -31159,5 +31159,18 @@
     "sessions": "セッション",
     "providersSummary": "有効 {{enabled}} · データあり {{withData}} · {{sessions}}",
     "inferredPricing": "推定料金"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "{{name}} をコピー",
+      "downloading": "ダウンロード中",
+      "gone": "利用できません",
+      "notSent": "未送信",
+      "preview": "{{name}} をプレビュー",
+      "retry": "再試行",
+      "retrySend": "{{name}} を再送信",
+      "save": "{{name}} を保存",
+      "uploading": "アップロード中"
+    }
   }
 }

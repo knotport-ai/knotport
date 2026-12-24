@@ -89,6 +89,11 @@ export async function stageChatDocumentBatch(
   return { addedDocs, skippedDirectories, skippedTooLarge, failed }
 }
 
+/** An empty file has no size to show, and readers take only a positive one. */
+function knownSize(sizeBytes: number | undefined): { sizeBytes?: number } {
+  return sizeBytes ? { sizeBytes } : {}
+}
+
 /** The same file already on the chat's shelf, so attaching it pins that version, not a copy. */
 export async function findSharedChatDocument(
   spaceId: string,
@@ -105,7 +110,8 @@ export async function findSharedChatDocument(
       kind: 'document',
       fileId: shared.fileId,
       revisionId: shared.latestRevision.revisionId,
-      name: shared.name
+      name: shared.name,
+      ...knownSize(shared.latestRevision.sizeBytes)
     }
   )
 }
@@ -144,7 +150,8 @@ export async function publishChatDocument(
     kind: 'document',
     fileId: file.fileId,
     revisionId: file.latestRevision.revisionId,
-    name: file.name
+    name: file.name,
+    ...knownSize(selection.sizeBytes)
   }
   return document.result
 }

@@ -35577,13 +35577,22 @@
     "files": {
       "attach": "Attach file",
       "attachFailed": "Could not attach the file. Try sending again.",
+      "copy": "Copy {{name}}",
       "downloadFailed": "Could not open this file.",
+      "downloading": "Downloading",
+      "gone": "Unavailable",
+      "notSent": "Not sent",
+      "preview": "Preview {{name}}",
       "remove": "Remove {{name}}",
       "result": "Result file",
       "resultUnavailable": "Attachment unavailable",
+      "retry": "Retry",
+      "retrySend": "Retry sending {{name}}",
+      "save": "Save {{name}}",
       "selectFailed": "Could not select a file.",
       "tooMany": "You can attach up to {{max}} files per message.",
-      "unavailable": "File attachments are not available in this conversation right now."
+      "unavailable": "File attachments are not available in this conversation right now.",
+      "uploading": "Uploading"
     },
     "shares": {
       "acceptAction": "Accept",

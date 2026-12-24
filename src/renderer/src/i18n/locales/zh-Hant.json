@@ -32589,5 +32589,18 @@
     "sessions": "工作階段",
     "providersSummary": "已啟用 {{enabled}} 個 · {{withData}} 個有資料 · {{sessions}}",
     "inferredPricing": "推算價格"
+  },
+  "collaboration": {
+    "files": {
+      "copy": "複製 {{name}}",
+      "downloading": "正在下載",
+      "gone": "已失效",
+      "notSent": "未傳送",
+      "preview": "預覽 {{name}}",
+      "retry": "重試",
+      "retrySend": "重新傳送 {{name}}",
+      "save": "儲存 {{name}}",
+      "uploading": "正在上傳"
+    }
   }
 }

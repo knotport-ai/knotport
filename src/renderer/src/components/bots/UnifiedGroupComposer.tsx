@@ -34,10 +34,7 @@ import { VoiceRecordingRail } from '../voice/VoiceRecordingRail'
 import { appendVoiceTranscript } from '../voice/voice-transcription'
 import type { UnifiedGroupMentionCandidate } from './unified-group-mentions'
 import { UnifiedGroupMentionPicker } from './UnifiedGroupChatParts'
-import {
-  AddChatDocumentButton,
-  StagedChatDocuments
-} from '../conversations/files/ChatDocumentAttachments'
+import { StagedChatDocuments } from '../conversations/files/ChatDocumentAttachments'
 import type { ChatDocuments } from '../conversations/files/use-chat-documents'
 
 export function UnifiedGroupComposer({
@@ -69,7 +66,7 @@ export function UnifiedGroupComposer({
   onDragOver,
   onDragLeave,
   onDrop,
-  onOpenImagePicker,
+  onOpenFilePicker,
   onFileInputChange,
   onRemoveImage,
   onInsertAtMention,
@@ -104,7 +101,7 @@ export function UnifiedGroupComposer({
   onDragOver?: (event: React.DragEvent<HTMLDivElement>) => void
   onDragLeave?: (event: React.DragEvent<HTMLDivElement>) => void
   onDrop?: (event: React.DragEvent<HTMLDivElement>) => void
-  onOpenImagePicker: () => void
+  onOpenFilePicker: () => void
   onFileInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void
   onRemoveImage: (id: string) => void
   onInsertAtMention: () => void
@@ -168,10 +165,9 @@ export function UnifiedGroupComposer({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
             multiple
             className="hidden"
-            data-chat-image-input=""
+            data-chat-file-input=""
             onChange={onFileInputChange}
           />
           {edit?.target ? (
@@ -180,7 +176,7 @@ export function UnifiedGroupComposer({
               message={edit.target}
               tools={
                 <>
-                  <NativeChatAttachButton disabled onAttach={onOpenImagePicker ?? (() => {})} />
+                  <NativeChatAttachButton disabled onAttach={onOpenFilePicker ?? (() => {})} />
                   <Button
                     type="button"
                     variant="composer-icon"
@@ -260,8 +256,7 @@ export function UnifiedGroupComposer({
                 className={`${COMPOSER_TOOLBAR_ROW_OFFSET} flex items-center justify-between gap-2 text-chat-foreground-faint`}
               >
                 <div className="flex items-center gap-0.5">
-                  <NativeChatAttachButton disabled={isClosed} onAttach={onOpenImagePicker} />
-                  <AddChatDocumentButton documents={documents} />
+                  <NativeChatAttachButton disabled={isClosed} onAttach={onOpenFilePicker} />
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button

@@ -5,7 +5,8 @@ import { NATIVE_CHAT_TURN_DIFF_SETTING_SECTION_ID } from '../../../settings/chat
 import { DiffLineCounts } from '../../../right-sidebar/source-control/listing/diff-line-counts'
 import { NativeChatDiffCard } from './NativeChatDiffCard'
 import { warmNativeChatDiffHighlighter } from './native-chat-diff-worker-pool'
-import { NativeChatFileCard, nativeChatFileType } from '../../files/NativeChatFileCard'
+import { NativeChatFileCard } from '../../files/NativeChatFileCard'
+import { nativeChatFileType } from '../../files/file-attachment-text'
 import { useNativeChatChangedFileOpen } from '../../files/use-native-chat-changed-file-open'
 import { useNativeChatFileOpen } from '../../links/actions/native-chat-link-click-context'
 import { getRelativePathInsideRoot } from '@/lib/path'
@@ -55,7 +56,6 @@ function TurnDiffFileRow({ file }: { file: NativeChatTurnDiffFile }): React.JSX.
     <div>
       <div className="flex min-w-0 items-center gap-0.5">
         <NativeChatFileCard
-          variant="row"
           path={file.path}
           name={name}
           detail={shownPath.slice(0, -name.length)}
