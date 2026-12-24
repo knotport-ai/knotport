@@ -75,7 +75,7 @@ export function KpUiBarChart({
                 <span
                   data-kp-ui-bar-value
                   className={cn(
-                    'absolute inset-x-0 truncate text-center text-xs leading-none tabular-nums transition-[bottom] duration-200 motion-reduce:transition-none',
+                    'absolute inset-x-0 truncate text-center text-2xs leading-none tabular-nums transition-[bottom] duration-200 motion-reduce:transition-none',
                     value < 0 ? 'translate-y-full pt-1.5' : 'pb-1.5',
                     emphasized && lit
                       ? 'font-semibold text-chat-foreground-strong'
@@ -93,7 +93,7 @@ export function KpUiBarChart({
       </div>
       <div
         className={cn(
-          'flex min-w-0 text-xs text-chat-foreground-faint',
+          'flex min-w-0 text-2xs text-chat-foreground-faint',
           labelled ? 'justify-center text-center' : 'justify-between gap-3'
         )}
       >

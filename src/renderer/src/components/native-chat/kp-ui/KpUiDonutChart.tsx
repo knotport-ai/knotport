@@ -38,8 +38,8 @@ export function KpUiDonutChart({
   )
   const shade = (index: number): number => Math.min(index, SLICE_STROKES.length - 1)
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-10 gap-y-4 py-1">
-      <div className="relative size-36 shrink-0">
+    <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-8 gap-y-3 py-1">
+      <div className="relative size-32 shrink-0">
         <svg viewBox="0 0 40 40" aria-hidden className="size-full -rotate-90">
           {slices.map(({ value }, index) => {
             const share = (value / total) * 100
@@ -58,16 +58,16 @@ export function KpUiDonutChart({
             )
           })}
         </svg>
-        <div className="absolute inset-6 flex flex-col items-center justify-center text-center">
-          <span className="max-w-full truncate text-base leading-tight font-semibold tabular-nums text-chat-foreground-strong">
+        <div className="absolute inset-5 flex flex-col items-center justify-center text-center">
+          <span className="max-w-full truncate text-(length:--kp-text-title) leading-tight font-semibold tabular-nums text-chat-foreground-strong">
             {print(total)}
           </span>
-          <span className="max-w-full truncate text-xs text-chat-foreground-faint">
+          <span className="max-w-full truncate text-2xs text-chat-foreground-faint">
             {t('components.native-chat.visualBlock.total', 'Total')}
           </span>
         </div>
       </div>
-      <ul className="flex max-w-80 min-w-52 flex-1 flex-col gap-2.5">
+      <ul className="flex max-w-80 min-w-52 flex-1 flex-col gap-2 text-xs">
         {slices.map(({ label, value }, index) => (
           <li key={starts[index]} className="flex min-w-0 items-center gap-2.5">
             <span
@@ -85,7 +85,7 @@ export function KpUiDonutChart({
             <span className="font-medium tabular-nums text-chat-foreground-strong">
               {print(value)}
             </span>
-            <span className="w-10 text-right text-xs tabular-nums text-chat-foreground-faint">
+            <span className="w-10 text-right text-2xs tabular-nums text-chat-foreground-faint">
               {formatKpUiNumber(value / total, 'pct')}
             </span>
           </li>

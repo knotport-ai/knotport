@@ -54,7 +54,7 @@ export function KpUiDisclose({ node, children }: Props): React.JSX.Element {
   const { scope } = useKpUiBlockScope()
   return (
     <Collapse open={readKpUiFlag(node, 'open', scope)} keepMounted>
-      <div data-kp-ui="Disclose" className="flex min-w-0 flex-col gap-3">
+      <div data-kp-ui="Disclose" className="flex min-w-0 flex-col gap-2.5">
         {children}
       </div>
     </Collapse>
@@ -73,7 +73,7 @@ export function KpUiPress({ node, children }: Props): React.JSX.Element {
     <div
       data-kp-ui="Press"
       className={cn(
-        'relative min-w-0 flex-1 rounded-xl p-3.5 transition-colors',
+        'relative min-w-0 flex-1 rounded-xl p-3 transition-colors',
         on ? 'bg-(--kp-wash)' : 'bg-(--kp-lift)',
         !on && !disabled && 'hover:bg-foreground/7',
         decision !== null && !on && 'opacity-60'
@@ -92,7 +92,7 @@ export function KpUiPress({ node, children }: Props): React.JSX.Element {
       />
       <div
         id={contentId}
-        className="pointer-events-none relative flex min-w-0 flex-col gap-2 [&_:is(a,button,input,textarea,[role=slider])]:pointer-events-auto"
+        className="pointer-events-none relative flex min-w-0 flex-col gap-1.5 [&_:is(a,button,input,textarea,[role=slider])]:pointer-events-auto"
       >
         {children}
       </div>

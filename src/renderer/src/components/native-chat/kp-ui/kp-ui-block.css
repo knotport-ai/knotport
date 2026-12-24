@@ -1,10 +1,14 @@
 /* Colours a kp-ui drawing can name. Everything neutral is mixed from the chat's own ink and canvas,
    so app themes and matching chats recolour it; only the five data hues are fixed per scheme. */
 [data-kp-ui-block] {
-  --kp-text-result: 2rem;
-  --kp-text-lead: 1.375rem;
-  --kp-text-title: 1.1875rem;
-  --kp-text-node: 0.8125rem;
+  /* The steps above body text, as ratios of the chat's text size so they follow its setting. At the
+     13px default: 18px results and figures, 15px titles, 14px large text, 12.5px node names and
+     11.5px units, one calm scale with the prose around the block. */
+  --kp-text-result: calc(var(--text-sm) * 18 / 13);
+  --kp-text-title: calc(var(--text-sm) * 15 / 13);
+  --kp-text-lead: calc(var(--text-sm) * 14 / 13);
+  --kp-text-node: calc(var(--text-sm) * 12.5 / 13);
+  --kp-text-unit: calc(var(--text-sm) * 11.5 / 13);
   --kp-grip: #fff;
   --kp-wash: color-mix(in srgb, var(--color-theme-accent) 9%, var(--chat-canvas));
   --kp-wash-strong: color-mix(in srgb, var(--color-theme-accent) 16%, var(--chat-canvas));

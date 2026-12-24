@@ -14,9 +14,9 @@ function MathPiece({ piece }: { piece: KpUiMathPiece }): ReactNode {
     case 'letter':
       return <i className="pr-px">{piece.text}</i>
     case 'sub':
-      return <sub className="text-2xs leading-none">{piece.text}</sub>
+      return <sub className="text-3xs leading-none">{piece.text}</sub>
     case 'sup':
-      return <sup className="text-2xs leading-none">{piece.text}</sup>
+      return <sup className="text-3xs leading-none">{piece.text}</sup>
     case 'text':
       return piece.text
   }
@@ -47,7 +47,7 @@ export function KpUiFormula({ node }: { node: KpUiElementNode }): React.JSX.Elem
     <div
       data-kp-ui="Formula"
       data-kp-ui-formula
-      className="min-w-0 text-base leading-7 tabular-nums text-chat-foreground-strong [overflow-wrap:anywhere]"
+      className="min-w-0 text-xs leading-5 tabular-nums text-chat-foreground-strong [overflow-wrap:anywhere]"
     >
       {pieces.map((piece, index) =>
         typeof piece === 'object' && 'mark' in piece ? (

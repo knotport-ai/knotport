@@ -82,7 +82,7 @@ export function KpUiBlockView({
     <KpUiBlockContext.Provider value={value}>
       <div
         data-kp-ui-block={root.id}
-        className="@container my-3 flex min-w-0 max-w-full flex-col gap-4 text-sm leading-normal text-chat-foreground first:mt-0 last:mb-1.5"
+        className="@container my-3 flex min-w-0 max-w-full flex-col gap-3 text-sm leading-[1.45] text-chat-foreground first:mt-0 last:mb-1.5"
       >
         <KpUiChildren node={root} />
       </div>

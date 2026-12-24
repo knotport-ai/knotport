@@ -30,7 +30,7 @@ export function KpUiTextInput({ node }: { node: KpUiElementNode }): React.JSX.El
   return (
     <div data-kp-ui="TextInput" className="flex min-w-52 flex-1 flex-col gap-1.5">
       {label ? <KpUiControlLabel htmlFor={id} label={label} /> : null}
-      <div className="rounded-lg bg-foreground/6 px-3.5 focus-within:ring-2 focus-within:ring-ring">
+      <div className="rounded-lg bg-foreground/6 px-3 focus-within:ring-2 focus-within:ring-ring">
         {readKpUiFlag(node, 'multiline', scope) ? (
           <div className="py-2">
             <Textarea

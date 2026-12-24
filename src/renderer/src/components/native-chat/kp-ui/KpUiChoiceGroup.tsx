@@ -20,16 +20,16 @@ import { useKpUiBlockScope, useKpUiCell } from './kp-ui-block-context'
 type Variant = (typeof KP_UI_CHOICE_VARIANTS)[number]
 
 const GROUPS: Record<Variant, string> = {
-  cards: 'grid grid-cols-1 gap-3 @sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]',
+  cards: 'grid grid-cols-1 gap-2 @sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]',
   list: 'grid grid-cols-1 gap-1',
   segmented: 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-[10px] bg-foreground/6 p-[3px]',
   pills: 'flex min-w-0 flex-wrap gap-1.5'
 }
 const CHOICES: Record<Variant, string> = {
-  cards: 'gap-2 rounded-xl px-4 py-3',
-  list: 'gap-2.5 rounded-lg px-3 py-2',
+  cards: 'gap-2 rounded-xl px-3.5 py-2.5',
+  list: 'gap-2.5 rounded-lg px-3 py-1.5',
   segmented: 'min-h-6.5 gap-1.5 rounded-[7px] px-3 text-xs font-medium',
-  pills: 'min-h-7 gap-1.5 rounded-full px-3 text-xs'
+  pills: 'min-h-6.5 gap-1.5 rounded-full px-3 text-xs'
 }
 
 /** What a picked choice stands on: a raised thumb, solid ink, or a wash of the accent. */

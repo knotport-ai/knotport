@@ -34,7 +34,7 @@ export function KpUiButton({
   const button = (
     <Button
       type="button"
-      size="sm"
+      size="visual"
       data-kp-ui="Button"
       variant={
         decision
@@ -73,7 +73,7 @@ export function KpUiButton({
     <div role="group" aria-label={question} className="flex min-w-0 flex-wrap items-center gap-2">
       <span className="min-w-0 [overflow-wrap:anywhere]">{question}</span>
       {button}
-      <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+      <Button type="button" size="visual" variant="ghost" onClick={() => setConfirming(false)}>
         {t('common.cancel', 'Cancel')}
       </Button>
     </div>

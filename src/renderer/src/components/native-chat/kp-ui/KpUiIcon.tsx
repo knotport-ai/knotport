@@ -74,7 +74,7 @@ const ICONS: ReadonlyMap<string, LucideIcon> = new Map([
   ['star', Star],
   ['zap', Zap]
 ])
-const SIZES = { sm: 14, md: 17, lg: 22 }
+const SIZES = { sm: 13, md: 15, lg: 19 }
 
 /** The icon a word stands for, or nothing for a word outside the set. */
 export function KpUiGlyph({

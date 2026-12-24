@@ -49,13 +49,13 @@ export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Eleme
                   aria-pressed={bound ? isPicked(col.id) : undefined}
                   disabled={!bound || decision !== null}
                   onClick={() => pick(col.id)}
-                  className="w-full rounded-xl px-1 pt-3 pb-2 text-center enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-xl px-1 pt-2.5 pb-1.5 text-center enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="block truncate font-semibold text-chat-foreground-strong">
+                  <span className="block truncate text-xs font-semibold text-chat-foreground-strong">
                     {col.label}
                   </span>
                   {col.sub ? (
-                    <span className="block truncate text-xs tabular-nums text-chat-foreground-faint">
+                    <span className="block truncate text-2xs tabular-nums text-chat-foreground-faint">
                       {col.sub}
                     </span>
                   ) : null}
@@ -68,7 +68,10 @@ export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Eleme
           {rows.map((row, index) => (
             // oxlint-disable-next-line react-doctor/no-array-index-as-key -- two rows may carry the same label; they hold no state.
             <tr key={index}>
-              <th scope="row" className="py-1 pr-2 text-left font-normal [overflow-wrap:anywhere]">
+              <th
+                scope="row"
+                className="py-1 pr-2 text-left text-xs font-normal [overflow-wrap:anywhere]"
+              >
                 {row.label}
               </th>
               {cols.map((col, at) => {
@@ -77,7 +80,7 @@ export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Eleme
                   <td
                     key={col.id}
                     className={cn(
-                      'h-10 px-1 text-center transition-colors duration-300',
+                      'h-9 px-1 text-center transition-colors duration-300',
                       isPicked(col.id) && 'bg-(--kp-wash)',
                       isPicked(col.id) && index === rows.length - 1 && 'rounded-b-xl'
                     )}
@@ -91,7 +94,7 @@ export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Eleme
                       {cell.status ? (
                         <KpUiStatusMark status={cell.status} />
                       ) : (
-                        <span className="text-xs">{cell.text}</span>
+                        <span className="text-2xs">{cell.text}</span>
                       )}
                     </span>
                   </td>

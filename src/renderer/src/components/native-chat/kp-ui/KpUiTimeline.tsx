@@ -47,7 +47,7 @@ function TimelineAxis({
           />
         )}
       </div>
-      <div className="relative h-6 text-xs tabular-nums text-chat-foreground-faint">
+      <div className="relative h-6 text-2xs tabular-nums text-chat-foreground-faint">
         {ticks.map(({ at, label }) =>
           now !== null && Math.abs(place(at) - now) < 8 ? null : (
             <span
@@ -109,7 +109,7 @@ function TrackBar({
       </span>
       <span
         className={cn(
-          'absolute top-0.5 ml-2 rounded-sm bg-chat-canvas px-0.5 text-xs leading-5 whitespace-nowrap tabular-nums text-chat-foreground-faint',
+          'absolute top-0.5 ml-2 rounded-sm bg-chat-canvas px-0.5 text-2xs leading-5 whitespace-nowrap tabular-nums text-chat-foreground-faint',
           SLIDE
         )}
         style={{ left: `${right}%` }}
@@ -122,13 +122,13 @@ function TrackBar({
 
 function TrackItems({ items }: { items: KpUiTrack['items'] }): React.JSX.Element {
   return (
-    <div className="relative my-1.5 flex flex-col gap-2 rounded-xl bg-(--kp-panel) px-4 py-3 @lg:ml-36">
+    <div className="relative my-1.5 flex flex-col gap-1.5 rounded-xl bg-(--kp-panel) px-3.5 py-2.5 text-xs @lg:ml-36">
       {items.map((item, index) => (
         // oxlint-disable-next-line react-doctor/no-array-index-as-key -- two steps may read the same; they hold no state.
         <span key={index} className="flex min-w-0 items-center gap-2.5">
           <KpUiStatusMark status={item.status} />
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.text}</span>
-          <span className="shrink-0 text-xs tabular-nums text-chat-foreground-faint">
+          <span className="shrink-0 text-2xs tabular-nums text-chat-foreground-faint">
             {item.when}
           </span>
         </span>
@@ -149,7 +149,7 @@ function Milestones({
   const placed = milestones
     .toSorted((a, b) => a.at - b.at)
     .map((stone) => {
-      const size = ((kpUiTextWidth(stone.label, 12) + 26) / PLAN_WIDTH) * 100
+      const size = ((kpUiTextWidth(stone.label, 11) + 26) / PLAN_WIDTH) * 100
       const at = place(stone.at)
       const before = at + size > 101
       const from = before ? at - size : at
@@ -167,7 +167,7 @@ function Milestones({
         <span
           key={`${stone.label}:${stone.line}:${stone.before}`}
           className={cn(
-            'absolute flex items-center gap-2 bg-chat-canvas text-xs font-medium whitespace-nowrap text-chat-foreground-strong',
+            'absolute flex items-center gap-2 bg-chat-canvas text-2xs font-medium whitespace-nowrap text-chat-foreground-strong',
             stone.before ? '-translate-x-full flex-row-reverse pl-1' : 'pr-1',
             SLIDE
           )}
@@ -214,7 +214,7 @@ export function KpUiTimeline({ node }: { node: KpUiElementNode }): React.JSX.Ele
                 aria-pressed={track.items.length > 0 ? undefined : open}
                 disabled={decision !== null}
                 onClick={() => pick(track.id)}
-                className="grid min-h-11 w-full cursor-pointer grid-cols-[7rem_minmax(0,1fr)] items-center rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @lg:grid-cols-[9rem_minmax(0,1fr)]"
+                className="grid min-h-10 w-full cursor-pointer grid-cols-[7rem_minmax(0,1fr)] items-center rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @lg:grid-cols-[9rem_minmax(0,1fr)]"
               >
                 <span className="flex min-w-0 flex-col pr-3">
                   <span
@@ -226,7 +226,7 @@ export function KpUiTimeline({ node }: { node: KpUiElementNode }): React.JSX.Ele
                     {track.label}
                   </span>
                   {track.owner ? (
-                    <span className="truncate text-xs text-chat-foreground-faint">
+                    <span className="truncate text-2xs text-chat-foreground-faint">
                       {track.owner}
                     </span>
                   ) : null}

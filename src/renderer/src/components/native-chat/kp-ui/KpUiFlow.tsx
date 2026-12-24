@@ -46,7 +46,7 @@ function FlowNode({
           <KpUiGlyph
             name={icon}
             aria-hidden
-            className={cn('size-4.5 shrink-0', lit && !picked && 'text-theme-accent-ink')}
+            className={cn('size-4 shrink-0', lit && !picked && 'text-theme-accent-ink')}
             strokeWidth={1.7}
             color={tone && !picked ? kpUiPaintColor(tone) : 'currentColor'}
           />
@@ -138,7 +138,7 @@ export function KpUiFlow({ node }: { node: KpUiElementNode }): React.JSX.Element
           <text
             x={lane.x + 16}
             y="27"
-            fontSize="12"
+            fontSize="11"
             fontWeight="550"
             fill="var(--chat-foreground-faint)"
           >
@@ -188,7 +188,7 @@ export function KpUiFlow({ node }: { node: KpUiElementNode }): React.JSX.Element
             x={x}
             y={y + 4}
             textAnchor="middle"
-            fontSize="11"
+            fontSize="10.5"
             fill={edge.active ? 'var(--color-theme-accent-ink)' : 'var(--chat-foreground-faint)'}
             stroke="var(--chat-canvas)"
             strokeWidth="4"

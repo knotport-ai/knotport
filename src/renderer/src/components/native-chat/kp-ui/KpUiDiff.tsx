@@ -41,12 +41,15 @@ export function KpUiDiff({ node }: { node: KpUiElementNode }): React.JSX.Element
     <div
       data-kp-ui="Diff"
       dir="ltr"
-      className="@container min-w-0 overflow-hidden rounded-xl bg-chat-code-surface py-2"
+      className="@container min-w-0 overflow-hidden rounded-xl bg-chat-code-surface py-1.5"
     >
       {file ? (
-        <div className="truncate px-4 pb-1.5 text-xs text-chat-foreground-faint">{file}</div>
+        <div className="truncate px-3.5 pt-0.5 pb-1 text-2xs text-chat-foreground-faint">
+          {file}
+        </div>
       ) : null}
-      <div className="scrollbar-sleek overflow-x-auto font-mono text-chat-code text-chat-code-foreground">
+      {/* Code lines are mono; a reviewer's note under one reads in the chat's own face. */}
+      <div className="scrollbar-sleek overflow-x-auto text-chat-code-foreground">
         <div className="w-max min-w-full">
           {lines.map((line, index) =>
             line.kind === 'note' ? (
@@ -54,9 +57,9 @@ export function KpUiDiff({ node }: { node: KpUiElementNode }): React.JSX.Element
                 // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a line of text has only its position.
                 key={index}
                 data-kp-ui-note
-                className="sticky left-0 my-2 w-[100cqw] pr-3.5 pl-14 font-sans text-sm leading-normal"
+                className="sticky left-0 my-1.5 w-[100cqw] pr-3.5 pl-14 text-xs leading-[1.45]"
               >
-                <div className="rounded-lg bg-(--kp-node) px-3 py-2 whitespace-pre-line text-chat-foreground [overflow-wrap:anywhere]">
+                <div className="rounded-lg bg-(--kp-node) px-2.5 py-1.5 whitespace-pre-line text-chat-foreground [overflow-wrap:anywhere]">
                   {line.who ? (
                     <span className="mr-2 font-semibold text-chat-foreground-strong">
                       {line.who}
@@ -70,7 +73,7 @@ export function KpUiDiff({ node }: { node: KpUiElementNode }): React.JSX.Element
                 // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a line of text has only its position.
                 key={index}
                 className={cn(
-                  'flex min-h-[1lh] pr-4 whitespace-pre',
+                  'flex min-h-[1lh] pr-4 font-mono text-chat-code whitespace-pre',
                   line.kind === 'added' && 'bg-chat-diff-added/10',
                   line.kind === 'removed' && 'bg-chat-diff-removed/10'
                 )}

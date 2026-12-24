@@ -24,8 +24,10 @@ import { kpUiSmoothPath } from './kp-ui-smooth-path'
 
 const WIDTH = 688
 const TOP = 14
-const BOTTOM = 28
-const TICK_SIZE = 11.5
+const BOTTOM = 26
+const TICK_SIZE = 10.5
+/** Names written into the plot: a note on the x axis, a marked point. */
+const NOTE_SIZE = 11
 
 /** The point of a series nearest to a place along the x axis. */
 function pointNear({ points }: KpUiPlotSeries, at: number): KpUiPoint2 | null {
@@ -50,7 +52,7 @@ function PlotLegend({
     return null
   }
   return (
-    <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs text-chat-foreground-faint">
+    <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-2xs text-chat-foreground-faint">
       {named.map((one) => {
         const point = at === null ? null : pointNear(one, at)
         return (
@@ -104,7 +106,7 @@ function PlotAxes({
           <text
             key={tick.at}
             x={Math.max(half, Math.min(WIDTH - half, x(tick.at)))}
-            y={base + 20}
+            y={base + 18}
             textAnchor="middle"
           >
             {tick.label}
@@ -166,7 +168,7 @@ function PlotMarks({
 }): React.JSX.Element {
   /** Keeps a label inside the figure, on whichever side has room. */
   const side = (at: number, label: string) =>
-    at + 10 + kpUiTextWidth(label, 12) > WIDTH
+    at + 10 + kpUiTextWidth(label, NOTE_SIZE) > WIDTH
       ? ({ x: at - 8, textAnchor: 'end' } as const)
       : ({ x: at + 8, textAnchor: 'start' } as const)
   return (
@@ -184,7 +186,7 @@ function PlotMarks({
           <text
             {...side(x(note.x), note.label)}
             y={TOP + 9 + (index % 3) * 15}
-            fontSize="12"
+            fontSize={NOTE_SIZE}
             fontWeight="500"
             fill="var(--chat-foreground)"
             stroke="var(--chat-canvas)"
@@ -209,7 +211,7 @@ function PlotMarks({
             <text
               {...side(x(mark.x), mark.label)}
               y={Math.max(TOP + 4, y(mark.y) - 9)}
-              fontSize="12"
+              fontSize={NOTE_SIZE}
               fontWeight="600"
               fill="var(--chat-foreground-strong)"
               stroke="var(--chat-canvas)"
