@@ -3,8 +3,9 @@ import { projectDecisionTask } from '../../../../shared/bots/bot-decision-state'
 import { botChatCacheGuard } from './bot-chat-cache-guard'
 import { botChatViewer } from './bot-chat-viewer'
 import { useBotReplyReceipts } from './use-bot-reply-receipts'
+import { useBotHostReadCatchup } from './use-bot-host-read-catchup'
 import {
-  unreadBotChat,
+  botChatUnreadFields,
   replyPane,
   botReplyReceiptKey,
   type BotReplyReceipts
@@ -32,8 +33,7 @@ import { useHandoffPeerRereads } from './use-handoff-peer-rereads'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { withViewerChatTabs } from '../../../../shared/bots/bot-sidebar-chat-groups'
-import { withBotChatArchives } from '../../../../shared/bots/bot-chat-archive'
-import { useBotChatArchives } from './use-chat-topics'
+import { useBotMarkedChats } from './use-bot-marked-chats'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 
 /** Work changes come in bursts, so reads start at most this often. */
@@ -200,6 +200,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
   const changeUnread = useChangeUnread(bot)
   useHandoffPeerRereads(chatTreeRead, bot, read?.chats)
   const receipts = useBotReplyReceipts(bot, read?.chats)
+  useBotHostReadCatchup(bot, read?.chats, receipts)
   const hostId = bot?.hostId ?? null
   const manualUnread = useAppStore(
     useShallow((state) =>
@@ -245,7 +246,11 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
         const receipt = hostId ? receipts[botReplyReceiptKey(hostId, replyPane(chat))] : undefined
         const unseen = chat.unseen && receipt === undefined
         const manuallyUnread = manualUnread[index] || undefined
-        const unread = unreadBotChat({ ...chat, unseen, manuallyUnread }, receipt) > 0
+        const { unreadReplies, quietActivity } = botChatUnreadFields(
+          { ...chat, unseen, manuallyUnread },
+          receipt
+        )
+        const unread = unreadReplies > 0
         // An unchanged chat keeps the read's object, so rows memoized on it skip the render.
         const tasks = writes.length
           ? chat.tasks?.map((task) => projectDecisionTask(task, writes))
@@ -255,6 +260,8 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
           unread === chat.unread &&
           unseen === chat.unseen &&
           !manuallyUnread &&
+          unreadReplies === (chat.unreadReplies ?? 0) &&
+          quietActivity === (chat.quietActivity ?? false) &&
           tasks === chat.tasks
         ) {
           return chat
@@ -265,6 +272,8 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
           unseen,
           manuallyUnread,
           unread,
+          unreadReplies,
+          quietActivity,
           ...(loaded
             ? {
                 finished: mergeShownFinished(chat.finished, loaded, runningKeys)
@@ -322,7 +331,8 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
 }
 
 /** The bot's chats as its own lists show them (Chats tab, sidebar, chat picker), group room sessions'
- *  workers under Home Chat (`botOwnChatTree`), each archived one marked (`archivedAt`) for History.
+ *  workers under Home Chat (`botOwnChatTree`), each archived one marked (`archivedAt`) for History and
+ *  each with the number its row and every total count (`withBotChatUnreadMarks`).
  *  What needs the owner reads `useBotChatTree`. */
 export function useBotOwnChatTree(bot: Bot | null): BotChatTree {
   const tree = useBotChatTree(bot)
@@ -330,13 +340,7 @@ export function useBotOwnChatTree(bot: Bot | null): BotChatTree {
     () => botOwnChatTree({ chats: tree.chats, workspaceChats: tree.workspaceChats }),
     [tree.chats, tree.workspaceChats]
   )
-  const archives = useBotChatArchives(bot)
-  const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
-  const chats = useMemo(
-    () =>
-      archives ? withBotChatArchives(own.chats, archives, new Set(pinnedBotChatIds)) : own.chats,
-    [own.chats, archives, pinnedBotChatIds]
-  )
+  const chats = useBotMarkedChats(bot, own.chats)
   return own.chats === tree.chats && chats === tree.chats
     ? tree
     : { ...tree, workspaceChats: own.workspaceChats, chats }

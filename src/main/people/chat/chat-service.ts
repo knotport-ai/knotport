@@ -14,6 +14,7 @@ import type {
   MessageView,
   RetryMessageArgs
 } from '../../../shared/conversations/chat-view'
+import { clearMarkedUnreadOp } from './chat-preference-ops'
 import * as groupOps from './chat-group-service-ops'
 import { ChatServiceDelegationBridge } from './chat-delegation-service-ops'
 import {
@@ -255,9 +256,13 @@ export class ChatService {
 
   markRead(conversationId: ConversationId, sequence: number): Promise<ChatResult<void>> {
     return this.withSession(async (s) => {
-      const moved = (await s.store.advanceLocalReadSequence(conversationId, sequence)).moved
-      if (moved && this.session === s) {
+      const read = await s.store.advanceLocalReadSequence(conversationId, sequence)
+      if (read.moved && this.session === s) {
         this.emit([conversationId])
+      }
+      const ctx = read.clearedMark ? this.opsContext() : null
+      if (ctx?.session === s) {
+        void clearMarkedUnreadOp(ctx, conversationId)
       }
       s.receipts.flush()
       return { ok: true, value: undefined }

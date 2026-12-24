@@ -13,6 +13,9 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
+import { QuietActivityDot } from '@/attention/unread/QuietActivityDot'
+import { MutedIndicator } from '@/components/sidebar/MutedIndicator'
+import { MuteMenuItem } from '@/components/sidebar/MuteMenuItem'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
 import { SidebarPinnedIndicator } from '@/components/sidebar/SidebarPinnedIndicator'
 import { groupStarKey } from '@/components/sidebar/pages/sidebar-star-keys'
@@ -39,6 +42,7 @@ import {
 import { preloadGroupChatPage } from '../conversations/conversation-page-preload'
 import { useConversationSidebarTree } from '../conversations/use-conversation-sidebar-tree'
 import { chatErrorSentence, getChatClientStore } from '../people/chat-client-store'
+import { useConversationMute } from '../people/use-conversation-mute'
 import { BotGroupMosaic, groupMosaicBots, groupMosaicPeople } from './BotGroupMosaic'
 import { BotSidebarRowPicture } from './BotSidebarRow'
 import { closeLeftGroupTab } from './BotGroupMembersDialogUnified'
@@ -68,6 +72,7 @@ export function UnifiedGroupRow({
   const t = useTranslate()
   const pinned = useAppStore((s) => isGroupPinned(s.pinnedGroupIds, group.id))
   const togglePinnedGroup = useAppStore((s) => s.togglePinnedGroup)
+  const mute = useConversationMute(group)
   const activePeople = group.members.filter((m) => m.membershipState === 'active')
   const activeBots = group.botMembers.filter((b) => b.membershipState === 'active')
   const botTiles = groupMosaicBots(group.botMembers, localBots)
@@ -229,7 +234,7 @@ export function UnifiedGroupRow({
                   className={SIDEBAR_ROW_PICTURE_CLASS_NAME}
                 />
               }
-              unreadCount={group.unreadCount}
+              unreadCount={mute.mark.count}
             />
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <div className="min-w-0 flex-1">
@@ -237,7 +242,7 @@ export function UnifiedGroupRow({
                   <SidebarRowName
                     className={cn(
                       'min-w-0 flex-1 truncate text-[13px] leading-snug',
-                      group.unreadCount > 0
+                      mute.mark.count > 0
                         ? 'font-bold text-foreground'
                         : titleActive
                           ? 'font-semibold text-sidebar-foreground'
@@ -248,7 +253,9 @@ export function UnifiedGroupRow({
                   >
                     {group.title}
                   </SidebarRowName>
+                  {mute.muted ? <MutedIndicator /> : null}
                   {pinned ? <SidebarPinnedIndicator /> : null}
+                  {mute.mark.dot ? <QuietActivityDot /> : null}
                   {isClosed ? (
                     <span
                       data-unified-group-closed-badge=""
@@ -290,6 +297,7 @@ export function UnifiedGroupRow({
             {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
             {pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')}
           </ContextMenuItem>
+          <MuteMenuItem muted={mute.muted} onToggle={mute.toggle} />
           <ContextMenuItem onSelect={onManageMembers}>
             <Users className="size-3.5" />
             {t('bots.groups.manageMembersMenu', 'Manage members…')}

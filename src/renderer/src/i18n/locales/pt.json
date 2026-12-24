@@ -862,6 +862,10 @@
       "title": "Grupos",
       "mainRoom": "Sala principal",
       "thread": "Thread"
+    },
+    "mute": {
+      "mute": "Silenciar",
+      "unmute": "Reativar notificações"
     }
   },
   "tray": {
@@ -2851,7 +2855,6 @@
     },
     "bots": {
       "muteNotifications": "Silenciar notificações",
-      "muteNotificationsDescription": "Parar de enviar notificações do sistema. Os indicadores de não lido continuam aparecendo.",
       "tidyUp": {
         "everyNightLine": "Todas as noites após as 3h, ou assim que este computador estiver ativo",
         "everyWeekLine": "Uma vez por semana após as 3h, ou assim que este computador estiver ativo",
@@ -3137,7 +3140,8 @@
         "description": "Move chats laterais sem atividade para History › Archived. Chats fixados, não lidos ou ocupados ficam, e qualquer mensagem nova traz o chat de volta.",
         "off": "Desativado",
         "title": "Arquivar chats inativos"
-      }
+      },
+      "muteEverywhereDescription": "Sem notificações nem contagem de não lidas em todos os seus dispositivos. Um ponto cinza indica nova atividade."
     },
     "automaticUpdates": {
       "title": "Atualizações automáticas",
@@ -29118,7 +29122,8 @@
       "archive": "Arquivar",
       "restore": "Restaurar na barra lateral",
       "archived": "Movido para History › Archived.",
-      "archiveUndo": "Desfazer"
+      "archiveUndo": "Desfazer",
+      "quietActivity": "Nova atividade"
     },
     "needs": {
       "chat": "Seu chat com {{name}}",

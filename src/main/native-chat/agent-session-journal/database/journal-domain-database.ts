@@ -15,6 +15,7 @@ import {
   journalDomainDatabasePath,
   journalRunningKnotportVersion
 } from './journal-host-database'
+import { trySortLegacyBotReplies } from '../journal-legacy-bot-replies'
 import { tryFoldJournalTextTails } from '../journal-text-tail'
 import { JOURNAL_DOMAIN_SCHEMA_VERSION, migrateJournalDomainSchema } from '../journal-domain-schema'
 import { importJournalDomainProfile } from './journal-domain-profile-import'
@@ -156,6 +157,8 @@ export function openJournalDomainDatabase(
     migrateJournalDomainSchema(db)
     // Before any chat opens or reader starts, so recovery settles the whole saved text.
     tryFoldJournalTextTails(db)
+    // Before the host loads its records, so the first count a window or phone reads is the sorted one.
+    trySortLegacyBotReplies(db)
     ensurePRWatchTables(db)
     hardenSqliteDatabaseFiles(filename)
     transferred = true

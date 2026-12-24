@@ -33,6 +33,7 @@ export const chatApi = {
   cancelAgentRun: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.cancelAgentRun, args),
   createGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createGroup, args),
   updateGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.updateGroup, args),
+  setConversationMuted: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.setConversationMuted, args),
   addGroupMembers: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.addGroupMembers, args),
   removeGroupMember: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.removeGroupMember, args),
   leaveGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.leaveGroup, args),

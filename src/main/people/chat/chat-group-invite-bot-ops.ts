@@ -19,6 +19,7 @@ import type {
   GroupInviteSnapshot
 } from '../../../shared/conversations/chat-wire'
 import { loadHistoryPageLocalFirst } from './chat-local-first-ops'
+import { setConversationMutedOp } from './chat-preference-ops'
 import { callChatApi, CHAT_OFF_RESULT } from './chat-session-runner'
 import type {
   addGroupMembersOp,
@@ -246,6 +247,8 @@ export function createChatGroupFacade(
       withCtx((c) => core.createGroupOp(c, a)),
     updateGroup: (a: Parameters<typeof core.updateGroupOp>[1]) =>
       withCtx((c) => core.updateGroupOp(c, a)),
+    setConversationMuted: (a: Parameters<typeof setConversationMutedOp>[1]) =>
+      withCtx((c) => setConversationMutedOp(c, a)),
     addGroupMembers: (a: Parameters<typeof core.addGroupMembersOp>[1]) =>
       withCtx((c) => core.addGroupMembersOp(c, a)),
     removeGroupMember: (a: Parameters<typeof core.removeGroupMemberOp>[1]) =>

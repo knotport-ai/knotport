@@ -103,6 +103,9 @@ export type GroupBotMutationResponse = {
   conversation: ConversationSnapshot
 }
 
+const ConversationPreferencesResponseWire = lazyZodSchema(() =>
+  z.object({ preferences: ConversationPreferencesWire })
+)
 const OpenConversationResponseWire = lazyZodSchema(() =>
   z.object({ conversation: ConversationSnapshotWire })
 )
@@ -269,6 +272,8 @@ export function realtimeHeartbeatFrame(lastAppliedSeq: number): string {
 
 export const parseConversationResponse = (v: unknown): ConversationSnapshot =>
   OpenConversationResponseWire.parse(v).conversation
+export const parseConversationPreferencesResponse = (v: unknown): ConversationPreferencesSnapshot =>
+  ConversationPreferencesResponseWire.parse(v).preferences
 export const parseBootstrapResponse = (v: unknown): ChatBootstrapResponse =>
   BootstrapResponseWire.parse(v)
 /** The sent message, with what became of the discussion it asked for. The server writes that into the

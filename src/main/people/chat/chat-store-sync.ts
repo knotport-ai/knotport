@@ -17,6 +17,7 @@ import { getStoredMessageInDb } from './chat-store-outbox-ops'
 import { projectDeletedMessageView } from './chat-store-projectors'
 import { projectMessageView } from './chat-store-schema'
 import {
+  applyConversationPreferencesInDb,
   applyCursorEventInDb,
   getStoredConversationInDb,
   upsertConversationSnapshotInDb,
@@ -163,6 +164,13 @@ export function applySyncBatchInDb(
       upsertServerMessageInDb(db, parsed.message)
       touched.add(parsed.message.conversation_id)
       appliedMessages.push(projectDeletedMessageView(parsed.message))
+    } else if (parsed.kind === 'conversation.preferences_updated') {
+      if (
+        parsed.preferences.account_id === viewerAccountId &&
+        applyConversationPreferencesInDb(db, parsed.preferences)
+      ) {
+        touched.add(parsed.preferences.conversation_id)
+      }
     } else if (parsed.kind === 'delivery_cursor.updated') {
       if (applyCursorEventInDb(db, viewerAccountId, parsed.cursor, null)) {
         touched.add(parsed.cursor.conversation_id)

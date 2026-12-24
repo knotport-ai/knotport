@@ -147,6 +147,52 @@ describe('projectBotChatSidebar', () => {
 
   it('carries each chat’s workers and items', () => {
     const source = SIDEBAR_FIXTURE.tree.chats.find((chat) => chat.chatId === 'app-first')
-    expect(project().groups[0]?.chats[0]).toEqual({ ...source, pinned: false })
+    expect(project().groups[0]?.chats[0]).toEqual({
+      ...source,
+      pinned: false,
+      unreadReplies: 0,
+      quietActivity: false
+    })
+  })
+
+  it('counts each row, and the bot as their exact sum, a former Home included', () => {
+    const unread = new Map([
+      ['app-first', 3],
+      ['app-second', 2]
+    ])
+    const tree = {
+      ...SIDEBAR_FIXTURE.tree,
+      chats: SIDEBAR_FIXTURE.tree.chats.map((chat) => {
+        const count = unread.get(chat.chatId) ?? (chat.formerHomeAt ? 1 : 0)
+        return {
+          ...chat,
+          unread: false,
+          unseen: false,
+          replyHistory: {
+            paneKey: chat.chatId,
+            turns: Array.from({ length: count }, (_, at) => ({ id: `${at}`, at })),
+            baseline: 0,
+            quiet: chat.origin === 'home' && !chat.formerHomeAt ? [{ id: 'wake', at: 9 }] : []
+          }
+        }
+      })
+    }
+    const total = (sidebar: ReturnType<typeof project>) =>
+      [
+        ...(sidebar.home ? [sidebar.home] : []),
+        ...sidebar.groups.flatMap((group) => group.chats),
+        ...sidebar.others,
+        ...sidebar.history.filter((row) => row.reason === 'formerHome')
+      ].reduce((sum, row) => sum + row.unreadReplies, 0)
+    const sidebar = project({ tree })
+    expect(sidebar.home).toMatchObject({ unreadReplies: 0, quietActivity: true })
+    expect(sidebar.unreadReplies).toBeGreaterThanOrEqual(5)
+    expect(sidebar).toMatchObject({ unreadReplies: total(sidebar), muted: false })
+    const muted = project({ tree, topics: { ...SIDEBAR_FIXTURE.topics, muted: true } })
+    expect(muted).toMatchObject({ unreadReplies: 0, quietActivity: true, muted: true })
+    expect(total(muted)).toBe(total(sidebar))
+    // The group chat this bot answers in counts that reply on its own row.
+    const shared = project({ tree, sharedSessionIds: new Set(['app-first']) })
+    expect(shared.unreadReplies).toBe(sidebar.unreadReplies - 3)
   })
 })

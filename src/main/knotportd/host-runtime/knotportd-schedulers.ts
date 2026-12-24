@@ -1,3 +1,4 @@
+import { closeHostBadges } from '../../runtime/gateway/host-badge-reporter'
 import type { Store } from '../../persistence/loading-store/store'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { startWorkspaceCleanupRunner } from '../../workspaces/cleanup/workspace-cleanup-runner-startup'
@@ -13,11 +14,15 @@ export function startKnotportdSchedulers(
   runtime: KnotportRuntimeService,
   store: Store,
   usage: KnotportdUsageClients,
-  registerCleanup: (cleanup: () => void) => void
+  registerCleanup: (cleanup: () => void | Promise<void>) => void
 ): void {
   startKnotportdAutomations(runtime, store, usage, registerCleanup)
   const cleanupRunner = startWorkspaceCleanupRunner(runtime, store)
   registerCleanup(() => cleanupRunner?.stop())
+  void import('../../runtime/gateway/host-badge-count')
+    .then(({ startHostBadgeReports }) => startHostBadgeReports(runtime))
+    .catch(() => console.warn('[gateway] Badge reports could not start'))
+  registerCleanup(closeHostBadges)
 }
 
 /** A cleanup run mid-removal must finish before idle exit, like a pending automation run. */

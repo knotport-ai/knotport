@@ -22,6 +22,7 @@ import { chatSyncAgentRunRoutes } from './chat-sync-agent-run-routes'
 import { chatSyncDelegationRoutes } from './chat-sync-delegation-routes'
 import { discussionRetrySignatures, type RetryDiscussionArgs } from './chat-discussion-retry'
 import { chatSyncMessageRoutes } from './chat-sync-message-routes'
+import { chatSyncPreferenceRoutes } from './chat-sync-preference-routes'
 import { chatSyncGroupRoutes } from './chat-sync-group-routes'
 
 export { ChatRequestError }
@@ -85,6 +86,7 @@ export function chatSyncClient(
   return {
     ...chatSyncMessageRoutes(call),
     ...chatSyncGroupRoutes(call),
+    ...chatSyncPreferenceRoutes(call),
     ...chatSyncAgentRunRoutes(call),
     ...chatSyncDelegationRoutes(call),
 

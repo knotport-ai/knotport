@@ -129,8 +129,24 @@ export function listDispatchLinksByIds(
     : dispatchLinkRows(this.db.prepare(DISPATCH_LINKS_BY_IDS_SQL).all(JSON.stringify(dispatchIds)))
 }
 
-export type DispatchLinksByIdMethods = { listDispatchLinksByIds: typeof listDispatchLinksByIds }
+const OPEN_DISPATCH_CREATED_BY_SESSION_SQL = `
+  SELECT EXISTS(SELECT 1 FROM dispatch_contexts d
+    WHERE d.creator_knotport_session_id = ?1 AND d.status IN ('pending', 'dispatched'))
+  OR EXISTS(SELECT 1 FROM remote_dispatches rd
+    LEFT JOIN remote_run_links rl ON rl.conversation_id = rd.conversation_id
+    WHERE rd.creator_knotport_session_id = ?1 AND ${REMOTE_LIVE}) AS open`
+
+/** Whether a worker this chat started, here or on a paired server, has not finished. */
+export function hasOpenDispatchCreatedBySession(this: OrchestrationDb, sessionId: string): boolean {
+  const row = this.db.prepare(OPEN_DISPATCH_CREATED_BY_SESSION_SQL).get(sessionId)
+  return Number(row?.open ?? 0) === 1
+}
+
+export type DispatchLinksByIdMethods = {
+  listDispatchLinksByIds: typeof listDispatchLinksByIds
+  hasOpenDispatchCreatedBySession: typeof hasOpenDispatchCreatedBySession
+}
 
 export function attachDispatchLinksById(ctor: { prototype: object }): void {
-  Object.assign(ctor.prototype, { listDispatchLinksByIds })
+  Object.assign(ctor.prototype, { listDispatchLinksByIds, hasOpenDispatchCreatedBySession })
 }

@@ -234,6 +234,9 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       // Re-read dispatch ownership each sweep; absence of a database cannot keep the worker alive.
       hasOpenDispatch: (record) =>
         structuredWorkerOwesWork(context.getOrchestrationDbIfAvailable(), record),
+      hasOpenDelegatedWork: (sessionId) =>
+        context.getOrchestrationDbIfAvailable()?.hasOpenDispatchCreatedBySession(sessionId) ===
+        true,
       // The worker itself, not a /clear successor; the DB may be unopened right after a restart.
       autoFallsBackToAsk: (sessionId) =>
         resolveStructuredWorkerIdentityForRoot(sessionId, context.getExistingOrchestrationDb()) !==

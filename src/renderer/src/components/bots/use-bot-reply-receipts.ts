@@ -5,6 +5,7 @@ import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import {
+  botReplyIsLater,
   observedBotReply,
   botReplyReceiptKey,
   replyPane,
@@ -101,11 +102,7 @@ export function useBotReplyReceipts(
       const id = botReplyReceiptKey(hostId, subjectKey)
       const next = decode(read(pending.key))
       const previous = next[id]
-      if (
-        previous &&
-        (previous.sequence > receipt.sequence ||
-          (previous.sequence === receipt.sequence && previous.at >= receipt.at))
-      ) {
+      if (previous && !botReplyIsLater(receipt, previous)) {
         return
       }
       next[id] = receipt
@@ -141,7 +138,7 @@ export function useBotReplyReceipts(
         if (!observed) {
           continue
         }
-        if (!newest || observed.sequence > newest.receipt.sequence) {
+        if (!newest || botReplyIsLater(observed, newest.receipt)) {
           newest = { receipt: observed, turnId: id }
         }
         ids.delete(id)
@@ -220,7 +217,10 @@ export function useBotReplyReceipts(
             continue
           }
         }
-        const last = chat.replyHistory?.turns.at(-1)
+        // The newest of either kind, so the quiet dot goes with the number.
+        const counted = chat.replyHistory?.turns.at(-1)
+        const quiet = chat.replyHistory?.quiet?.at(-1)
+        const last = quiet && quiet.at > (counted?.at ?? -1) ? quiet : counted
         commit(
           replyPane(chat),
           {

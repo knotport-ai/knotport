@@ -1195,7 +1195,6 @@
         "empty": "まだ変更はありません。"
       },
       "muteNotifications": "通知をミュート",
-      "muteNotificationsDescription": "システム通知を送信しなくなります。未読の表示は引き続き表示されます。",
       "notifyNeedsPermission": "許可が必要",
       "notifyNeedsPermissionDescription": "ボットまたはワーカーがあなたの承認を必要とするとき。",
       "notifyTaskComplete": "タスク完了",
@@ -1429,7 +1428,8 @@
         "description": "しばらく動きのないサイドチャットを History › Archived に移します。ピン留め、未読、作業中のチャットは残り、新しいメッセージが届くとチャットは戻ります。",
         "off": "オフ",
         "title": "非アクティブなチャットをアーカイブ"
-      }
+      },
+      "muteEverywhereDescription": "すべてのデバイスで通知も未読数も表示しません。新しい動きはグレーの点で示します。"
     },
     "sharedLinks": {
       "title": "共有リンク",
@@ -23609,6 +23609,10 @@
       "title": "グループ",
       "mainRoom": "メインルーム",
       "thread": "スレッド"
+    },
+    "mute": {
+      "mute": "ミュート",
+      "unmute": "ミュートを解除"
     }
   },
   "editor": {
@@ -28175,7 +28179,8 @@
       "archive": "アーカイブ",
       "restore": "サイドバーに戻す",
       "archived": "History › Archived に移動しました。",
-      "archiveUndo": "元に戻す"
+      "archiveUndo": "元に戻す",
+      "quietActivity": "新しい動き"
     },
     "needs": {
       "access": "{{person}} がアクセスをリクエストしました",

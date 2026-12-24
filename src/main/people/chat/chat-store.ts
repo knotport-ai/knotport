@@ -18,6 +18,7 @@ import type {
 import type {
   ChatBootstrapResponse,
   ConversationCursorSnapshot,
+  ConversationPreferencesSnapshot,
   ConversationSnapshot,
   DelegationSnapshot,
   DelegationView,
@@ -43,12 +44,7 @@ import {
   type StoredOutboxRow
 } from './chat-store-schema'
 import { applyBootstrapInDb, applySyncBatchInDb, type SyncApplyOutcome } from './chat-store-sync'
-import {
-  applyCursorEventInDb,
-  CONVERSATION_COLUMNS,
-  getStoredConversationInDb,
-  upsertConversationSnapshotInDb
-} from './chat-store-upsert'
+import * as upsertOps from './chat-store-upsert'
 
 export { chatStoreDatabasePath, DEFAULT_HISTORY_PAGE_LIMIT }
 
@@ -137,7 +133,7 @@ export class ChatStore {
 
   upsertConversation(snapshot: ConversationSnapshot): DirectConversationView | null {
     return this.tx(() => {
-      const u = upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
+      const u = upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
       return u && u.row.kind === 'direct'
         ? readOps.buildConversationViewInDb(this.db, this.accountId, u.row)
         : null
@@ -146,18 +142,22 @@ export class ChatStore {
 
   upsertGroupConversation(snapshot: ConversationSnapshot): GroupConversationView | null {
     return this.tx(() => {
-      const u = upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
+      const u = upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
       return u && u.row.kind === 'group'
         ? readOps.buildGroupConversationViewInDb(this.db, this.accountId, u.row)
         : null
     })
   }
 
+  applyConversationPreferences(preferences: ConversationPreferencesSnapshot): boolean {
+    return this.tx(() => upsertOps.applyConversationPreferencesInDb(this.db, preferences))
+  }
+
   refreshConversationSnapshots(conversations: readonly ConversationSnapshot[]): ConversationId[] {
     return this.tx(() => {
       const changed: ConversationId[] = []
       for (const s of conversations) {
-        if (upsertConversationSnapshotInDb(this.db, this.accountId, s)?.changed) {
+        if (upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, s)?.changed) {
           changed.push(s.id)
         }
       }
@@ -223,14 +223,14 @@ export class ChatStore {
   advanceLocalReadSequence = (id: ConversationId, seq: number) =>
     this.tx(() => readOps.advanceLocalReadSequenceInDb(this.db, id, seq))
   applyAckedCursor = (c: ConversationCursorSnapshot) =>
-    this.tx(() => applyCursorEventInDb(this.db, this.accountId, c, null))
+    this.tx(() => upsertOps.applyCursorEventInDb(this.db, this.accountId, c, null))
   listPendingCursorAcks = () => readOps.listPendingCursorAcksInDb(this.db)
   hasUndeliveredOutgoing = (): boolean =>
     readOps.hasUndeliveredOutgoingInDb(this.db, this.accountId)
   getConversationByPeer(peerAccountId: AccountId): DirectConversationView | null {
     const row = this.db
       .prepare(
-        `SELECT ${CONVERSATION_COLUMNS} FROM conversation WHERE kind = 'direct' AND peer_account_id = ?`
+        `SELECT ${upsertOps.CONVERSATION_COLUMNS} FROM conversation WHERE kind = 'direct' AND peer_account_id = ?`
       )
       .get(peerAccountId)
     return row
@@ -238,13 +238,13 @@ export class ChatStore {
       : null
   }
   getConversationView(conversationId: ConversationId): DirectConversationView | null {
-    const c = getStoredConversationInDb(this.db, conversationId)
+    const c = upsertOps.getStoredConversationInDb(this.db, conversationId)
     return c && c.kind === 'direct'
       ? readOps.buildConversationViewInDb(this.db, this.accountId, c)
       : null
   }
   getGroupView(conversationId: ConversationId): GroupConversationView | null {
-    const c = getStoredConversationInDb(this.db, conversationId)
+    const c = upsertOps.getStoredConversationInDb(this.db, conversationId)
     return c && c.kind === 'group'
       ? readOps.buildGroupConversationViewInDb(this.db, this.accountId, c)
       : null
@@ -267,14 +267,14 @@ export class ChatStore {
       return readOps.buildGroupConversationViewInDb(
         this.db,
         this.accountId,
-        getStoredConversationInDb(this.db, args.conversationId)!
+        upsertOps.getStoredConversationInDb(this.db, args.conversationId)!
       )
     })
   }
   completePendingGroupCreate(provisionalConvId: ConversationId, snapshot: ConversationSnapshot) {
     return this.tx(() => {
       groupOps.completePendingGroupCreateInDb(this.db, provisionalConvId, snapshot.id)
-      const u = upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
+      const u = upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
       return u && u.row.kind === 'group'
         ? readOps.buildGroupConversationViewInDb(this.db, this.accountId, u.row)
         : null

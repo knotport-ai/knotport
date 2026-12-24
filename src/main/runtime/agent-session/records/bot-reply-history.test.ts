@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
-import { countBotReplies, botReplyReceiptKey } from '../../../../shared/bots/bot-unread-replies'
+import { botReplyReceiptKey } from '../../../../shared/bots/bot-unread-replies'
+import { countBotReplies } from '../../../../shared/bots/bot-unread-replies.test-fixture'
 import { AgentSessionJournal } from '../../../native-chat/agent-session-journal/journal-store'
 import {
   closeTestAgentSessionDatabase,

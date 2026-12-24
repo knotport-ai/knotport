@@ -69,3 +69,18 @@ it('uses the phone-delivery enrollment, lease, alert and inbox wire shapes', asy
     Authorization: `Bearer ${credential}`
   })
 })
+
+it('reports one integer for the phone badge and can take it back', async () => {
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => new Response(null, { status: 204 }))
+  const owner = new GatewayAccountClient(origin, 'fixture-owner-token', transport)
+  await owner.reportHostBadge(3)
+  await owner.withdrawHostBadge()
+  expect(
+    transport.mock.calls.map(([url, request]) => [String(url), request?.method, request?.body])
+  ).toEqual([
+    [`${origin}/v1/cloud/account/host-badge-count`, 'PUT', JSON.stringify({ count: 3 })],
+    [`${origin}/v1/cloud/account/host-badge-count`, 'DELETE', undefined]
+  ])
+})

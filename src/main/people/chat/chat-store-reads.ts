@@ -56,11 +56,17 @@ function readUnreadAndLastMessageInDb(
       `SELECT COUNT(*) AS count FROM message
        WHERE conv_id = ? AND server_seq IS NOT NULL AND server_seq > ?
          AND (sender != ? OR sender_kind != 'person')
+         AND sender_kind != 'system'
          AND kind NOT IN ('event', 'bot_invite_request')
          AND ${MAIN_CHAT_ROW_SQL}`
     )
     .get(conv.id, conv.readSeq, accountId)
-  const unreadCount = Number(unreadRow?.count ?? 0)
+  // What history has not brought here yet is unread until it proves otherwise; the count must not start low.
+  const notLoaded = Math.max(0, Math.min(conv.historyFloorSeq - 1, conv.lastSeq) - conv.readSeq)
+  const unreadCount = Math.max(
+    Number(unreadRow?.count ?? 0) + notLoaded,
+    conv.markedUnreadAt ? 1 : 0
+  )
 
   const newestServer = db
     .prepare(

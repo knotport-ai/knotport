@@ -24,9 +24,11 @@ import {
 } from './delegation-wire'
 import {
   ConversationCursorWire,
+  ConversationPreferencesWire,
   ConversationSnapshotWire,
   MessageSnapshotWire,
   type ConversationCursorSnapshot,
+  type ConversationPreferencesSnapshot,
   type ConversationSnapshot,
   type MessageSnapshot,
   type SyncEventSnapshot
@@ -65,6 +67,7 @@ export type ParsedChatSyncEvent =
   | { kind: 'message.created'; message: MessageSnapshot; conversation: ConversationSnapshot }
   | { kind: 'message.edited'; message: MessageSnapshot; conversation: ConversationSnapshot }
   | { kind: 'message.deleted'; message: MessageSnapshot; conversation: ConversationSnapshot }
+  | { kind: 'conversation.preferences_updated'; preferences: ConversationPreferencesSnapshot }
   | { kind: 'delivery_cursor.updated'; cursor: ConversationCursorSnapshot }
   | {
       kind: 'read_cursor.updated'
@@ -128,6 +131,11 @@ export function parseSyncEventPayload(event: SyncEventSnapshot): ParsedChatSyncE
         kind: 'message.deleted',
         message: MessageSnapshotWire.parse(event.payload.message),
         conversation: ConversationSnapshotWire.parse(event.payload.conversation)
+      }
+    case 'conversation.preferences_updated':
+      return {
+        kind: 'conversation.preferences_updated',
+        preferences: ConversationPreferencesWire.parse(event.payload.preferences)
       }
     case 'delivery_cursor.updated':
       return {

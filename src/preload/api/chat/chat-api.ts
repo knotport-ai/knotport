@@ -13,6 +13,7 @@ import type {
   ChatSnapshot,
   ClientMessageId,
   ConversationId,
+  ConversationMuteArgs,
   EditMessageArgs,
   DelegationId,
   DirectConversationView,
@@ -62,11 +63,7 @@ export type ChatApi = DiscussionChatApi & {
     beforeSequence?: number | null
     limit?: number
   }) => Promise<ChatResult<ChatHistoryPage>>
-  groupHistory: (args: {
-    conversationId: ConversationId
-    beforeSequence?: number | null
-    limit?: number
-  }) => Promise<ChatResult<GroupHistoryPage>>
+  groupHistory: (args: Parameters<ChatApi['history']>[0]) => Promise<ChatResult<GroupHistoryPage>>
   send: (args: {
     expectedAccountId?: AccountId
     conversationId: ConversationId
@@ -112,6 +109,7 @@ export type ChatApi = DiscussionChatApi & {
     speakingMode?: GroupSpeakingModeView
     groupAvatarAsset?: string | null
   }) => Promise<ChatResult<GroupConversationView>>
+  setConversationMuted: (args: ConversationMuteArgs) => Promise<ChatResult<void>>
   addGroupMembers: (args: {
     conversationId: ConversationId
     memberAccountIds: readonly AccountId[]

@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useMessageCounts } from '@/attention/unread/message-counts'
+import { selectAnyUnreadTarget, useMessageCounts } from '@/attention/unread/message-counts'
 import { useUnifiedGroups } from '@/components/bots/use-unified-groups'
-import { usePeople } from '@/components/people/use-people'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
@@ -12,11 +11,7 @@ import {
   sidebarPageAt,
   type SidebarPage
 } from '../../../../../shared/sidebar-list/sidebar-pages'
-import {
-  selectAnyBotNeedsYou,
-  selectAnyBotUnread,
-  useSidebarBotSignals
-} from './sidebar-bot-signals'
+import { selectAnyBotNeedsYou, useSidebarBotSignals } from './sidebar-bot-signals'
 import { SIDEBAR_PAGE_DETAILS, sidebarPagePanelId, sidebarPageTabId } from './sidebar-page-details'
 import type { SidebarPagesController } from './sidebar-pages-controller'
 import { registerSidebarSearch } from './sidebar-search-control'
@@ -253,21 +248,17 @@ function PageTab({
   )
 }
 
+/** Unread here means a row on that page has a number, so no dot can outlast the Chats badge. */
 function usePageDots(): Record<SidebarPage, TabDot> {
-  const { snapshot } = usePeople()
   const { groups } = useUnifiedGroups()
-  const needsYou = useSidebarBotSignals(selectAnyBotNeedsYou)
-  const botUnread = useSidebarBotSignals(selectAnyBotUnread)
-  const roomUnread = useMessageCounts((s) => s.rows.size > 0)
-  const peopleUnread =
-    snapshot.kind === 'ready' && snapshot.contacts.some((contact) => (contact.unreadCount ?? 0) > 0)
+  const botNeedsYou = useSidebarBotSignals(selectAnyBotNeedsYou)
+  const botUnread = useMessageCounts((s) => selectAnyUnreadTarget(s, 'bot'))
+  const personUnread = useMessageCounts((s) => selectAnyUnreadTarget(s, 'person'))
+  const groupUnread = useMessageCounts((s) => selectAnyUnreadTarget(s, 'group'))
+  const groupNeedsYou = groups.some((group) => group.needsYouCount > 0)
   return {
-    bots: needsYou ? 'needs-you' : botUnread || roomUnread ? 'unread' : null,
-    people: peopleUnread ? 'unread' : null,
-    groups: groups.some((group) => group.needsYouCount > 0)
-      ? 'needs-you'
-      : groups.some((group) => group.unreadCount > 0)
-        ? 'unread'
-        : null
+    bots: botNeedsYou ? 'needs-you' : botUnread ? 'unread' : null,
+    people: personUnread ? 'unread' : null,
+    groups: groupNeedsYou ? 'needs-you' : groupUnread ? 'unread' : null
   }
 }

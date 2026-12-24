@@ -100,6 +100,17 @@ function renderRow(
 }
 
 describe('UnifiedGroupRow', () => {
+  it('turns a muted group’s number into a quiet dot, and back when the mute runs out', () => {
+    const muted = renderRow(4, { mutedUntil: '9999-12-31T23:59:59Z' })
+    expect(muted.querySelector('[data-avatar-unread-badge]')).toBeNull()
+    expect(muted.querySelector('[data-quiet-activity-dot]')).not.toBeNull()
+    expect(muted.querySelector('[data-worktree-card-muted-indicator]')).not.toBeNull()
+    cleanup()
+    const ended = renderRow(4, { mutedUntil: '2020-01-01T00:00:00Z' })
+    expect(ended.querySelector('[data-avatar-unread-badge]')?.textContent).toBe('4')
+    expect(ended.querySelector('[data-quiet-activity-dot]')).toBeNull()
+  })
+
   it('draws its 28px mosaic on the shared picture column', () => {
     const row = renderRow(0)
     expect(row.className).toContain('pl-1.25')

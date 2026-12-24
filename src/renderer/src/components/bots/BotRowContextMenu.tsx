@@ -23,12 +23,15 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { updateBot } from '@/lib/bot-catalog'
+import { readBotHostState } from '@/lib/bot-catalog-snapshot'
+import { MuteMenuItem } from '@/components/sidebar/MuteMenuItem'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { botErrorMessage } from './bot-presentation'
 import { openBotSettings } from './bot-settings-open'
+import type { BotMute } from './use-bot-mute'
 import { useDeleteBot } from './use-delete-bot'
 import { StarMenuItem } from '@/components/sidebar/pages/StarMenuItem'
 import type { SidebarStarKey } from '../../../../shared/sidebar-list/sidebar-pages'
@@ -46,6 +49,7 @@ export function BotSidebarRowMenuContent({
   onRename,
   star,
   pin,
+  mute,
   menuLead,
   menuItems,
   menuFooter
@@ -57,12 +61,16 @@ export function BotSidebarRowMenuContent({
   onRename: () => void
   star: SidebarStarKey
   pin?: BotSidebarRowPinAction
+  /** A bot's mute, on every device. A room without one mutes only this computer's notifications. */
+  mute?: BotMute
   menuLead?: React.ReactNode
   menuItems: React.ReactNode
   menuFooter: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const setWorkspaceUnreadByUser = useAppStore((s) => s.setWorkspaceUnreadByUser)
+  // A teammate's bot has its other actions off, but its mute is the viewer's own.
+  const muteDisabled = readBotHostState(hostId) !== 'live'
   const toggleUnread = (): void => setWorkspaceUnreadByUser(workspaceId, !isUnread, hostId)
   return (
     <ContextMenuContent density="sidebar" className="min-w-[164px] max-w-[220px]">
@@ -83,7 +91,11 @@ export function BotSidebarRowMenuContent({
         {isUnread ? <BellOff className="size-3.5" /> : <Bell className="size-3.5" />}
         {isUnread ? t('bots.row.markRead', 'Mark Read') : t('bots.row.markUnread', 'Mark Unread')}
       </ContextMenuItem>
-      <BotNotificationMuteMenuItem workspaceId={workspaceId} />
+      {mute ? (
+        <MuteMenuItem muted={mute.muted} disabled={muteDisabled} onToggle={mute.toggle} />
+      ) : (
+        <BotNotificationMuteMenuItem workspaceId={workspaceId} />
+      )}
       {menuFooter}
     </ContextMenuContent>
   )

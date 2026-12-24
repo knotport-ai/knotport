@@ -1,3 +1,4 @@
+import { withdrawHostBadges } from '../runtime/gateway/host-badge-reporter'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { botAccountSwitchBlocker } from '../bots/bot-account-switch-blocker'
 import { KnotportAccountService } from '../knotport-profiles/knotport-account-service'
@@ -92,7 +93,9 @@ export function installKnotportdKnotportAccount(
       onBeforeSignOut: () => {
         relay.signOutStarted()
         runtime.getConnectorCloud()?.signOutStarted()
-        return leaveActivePeopleServices()
+        return Promise.all([leaveActivePeopleServices(), withdrawHostBadges()]).then(
+          () => undefined
+        )
       },
       onAfterSignOut: () => {
         runtime.getConnectorCloud()?.signOutFinished()

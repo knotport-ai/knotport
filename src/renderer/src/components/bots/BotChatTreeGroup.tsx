@@ -12,6 +12,7 @@ import { chatTreeRead } from './use-bot-chat-tree'
 import { useBotUsageLimitStopIndex } from './use-bot-usage-limit-stops'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
 import type { Bot } from '../../../../shared/bot-types'
+import { botChatUnreadMark } from '../../../../shared/bots/bot-chat-unread-marks'
 import {
   CHAT_TREE_CAPS,
   chatRunningCount,
@@ -116,9 +117,11 @@ export function BotChatTreeGroup({
     }
   }
   const stop = stopIndex.bySession.get(chat.chatId)
+  const mark = botChatUnreadMark(chat)
   const activity = {
     needsYou: Number(chatNeedsYou(chat) || Boolean(stop && !stop.auto)),
-    unread: Number(chat.unread || Boolean(chat.unseen)),
+    unread: mark.count,
+    quiet: mark.dot,
     running: Number(chat.live === 'replying' || chatRunningCount(chat) > 0)
   }
   const attentionLabel = useChatGroupActivityLabel(activity)
@@ -186,8 +189,8 @@ export function BotChatTreeGroup({
               <WorktreeTitleInlineRename
                 displayName={title}
                 disabled={!canRename}
-                showUnreadEmphasis={chat.unread}
-                className={cn('text-[13px] leading-5', !chat.unread && 'font-medium')}
+                showUnreadEmphasis={mark.count > 0}
+                className={cn('text-[13px] leading-5', mark.count === 0 && 'font-medium')}
                 editingClassName="relative z-10 flex-1"
                 titleWrapper={(titleEl) => <span className="min-w-0 truncate">{titleEl}</span>}
                 titleTabIndex={null}

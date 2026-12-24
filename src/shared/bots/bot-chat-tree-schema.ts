@@ -222,7 +222,15 @@ const chatSchema = lazyZodSchema(() =>
         sequence: z.number().int().nonnegative().optional(),
         baseline: z.number().int().nonnegative().optional(),
         seenThrough: z.number().int().nonnegative().optional(),
-        turns: z.array(z.object({ id: z.string(), at: z.number() }))
+        turns: z.array(
+          z.object({
+            id: z.string(),
+            at: z.number(),
+            quiet: salvagedOptional('quiet', z.literal(true))
+          })
+        ),
+        quiet: salvagedOptional('quiet', z.array(z.object({ id: z.string(), at: z.number() }))),
+        quietSeenAt: salvagedOptional('quietSeenAt', z.number())
       })
     ),
     turnDone: salvagedOptional('turnDone', z.looseObject({ paneKey: z.string(), at: z.number() })),

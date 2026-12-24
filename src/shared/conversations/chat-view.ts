@@ -136,6 +136,12 @@ export type GroupMemberView = GroupPersonMemberView | GroupBotMemberView
 /** A document this computer is still sending, drawn from what was picked. */
 export type LocalChatDocument = { name: string; sizeBytes?: number }
 
+/** Mutes a one-to-one or group chat on all of the viewer's devices. */
+export const ConversationMuteArgsSchema = lazyZodSchema(() =>
+  z.object({ conversationId: ConversationIdSchema, muted: z.boolean() })
+)
+export type ConversationMuteArgs = z.infer<typeof ConversationMuteArgsSchema>
+
 export type EditMessageArgs = {
   conversationId: ConversationId
   messageId: ServerMessageId

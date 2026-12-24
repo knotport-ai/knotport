@@ -33,8 +33,17 @@ export type BotChatTreeChat = {
     sequence?: number
     baseline?: number
     seenThrough?: number
-    turns: { id: string; at: number }[]
+    /** `quiet`: an earlier build counted it though no person asked for it. */
+    turns: { id: string; at: number; quiet?: true }[]
+    /** Replies no person asked for: they show a dot and never count. Older hosts omit both. */
+    quiet?: { id: string; at: number }[]
+    quietSeenAt?: number
   }
+  /** Replies this viewer has not read. Filled by whoever knows the viewer's reads: the host in
+   *  `bots.chats.sidebar`, each desktop window from its own receipts. */
+  unreadReplies?: number
+  /** Something moved here that nobody asked for and this viewer has not seen. */
+  quietActivity?: boolean
   closed: boolean
   closedAt?: number
   /** When this viewer's Home was replaced. Absent on older hosts and on other chats. */

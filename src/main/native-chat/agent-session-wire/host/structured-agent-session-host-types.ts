@@ -185,6 +185,8 @@ export type StructuredAgentSessionHostSession = {
   restartResume?: NonNullable<AgentSessionStatusSummary['restartResume']> & { operationId: string }
 }
 
+type DispatchedRecord = Pick<AgentSessionRecord, 'sessionId' | 'location' | 'conversationCommand'>
+
 export type StructuredAgentSessionHostDeps = SessionPermissionPolicy & {
   readWorkerDockPresence?: (sessionId: string) => WorkerDockPresence | undefined
   /** The read gate's group membership, as a non-throwing predicate; absent means every session. */
@@ -259,9 +261,9 @@ export type StructuredAgentSessionHostDeps = SessionPermissionPolicy & {
   assertQueuedMessageAllowed?: (sessionId: string, messageId: string) => void
   startupLimits?: Partial<StructuredAgentSessionStartupLimits>
   /** Absent means no dispatch ownership. */
-  hasOpenDispatch?: (
-    record: Pick<AgentSessionRecord, 'sessionId' | 'location' | 'conversationCommand'>
-  ) => boolean
+  hasOpenDispatch?: (record: DispatchedRecord) => boolean
+  /** Whether workers this chat started are still running; absent means none are. */
+  hasOpenDelegatedWork?: (sessionId: string) => boolean
   /** Explicit switch admission also includes direct chat assignments, even at rest. */
   hasOwedSwitchWork?: (record: AgentSessionRecord) => boolean
   /** Read-only custody for an agent's queued mail; absent: always owed. */

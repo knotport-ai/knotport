@@ -9,11 +9,13 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import { MuteMenuItem } from '@/components/sidebar/MuteMenuItem'
 import { isContactPinned } from '@/components/sidebar/sidebar-pin-sorting'
 import { personStarKey } from '@/components/sidebar/pages/sidebar-star-keys'
 import { StarMenuItem } from '@/components/sidebar/pages/StarMenuItem'
 import type { ContactView, PersonId } from './people-view-model'
 import type { People } from './use-people'
+import { useConversationMute } from './use-conversation-mute'
 
 export function PersonRowMenu({
   people,
@@ -37,6 +39,7 @@ export function PersonRowMenu({
   const remove = t('people.card.remove', 'Remove contact')
   const handle = contact.handle
   const pinned = useAppStore((s) => isContactPinned(s.pinnedContactIds, contact.id))
+  const mute = useConversationMute(contact.conversation ?? null)
   const togglePinnedContact = useAppStore((s) => s.togglePinnedContact)
 
   async function removeContact(): Promise<void> {
@@ -81,6 +84,7 @@ export function PersonRowMenu({
         {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
         {pinned ? t('sidebar.pin.unpin', 'Unpin') : t('sidebar.pin.pin', 'Pin')}
       </ContextMenuItem>
+      {contact.conversation ? <MuteMenuItem muted={mute.muted} onToggle={mute.toggle} /> : null}
       {handle ? (
         <ContextMenuItem onSelect={() => void window.api.ui.writeClipboardText(handle)}>
           <Copy className="size-3.5" />

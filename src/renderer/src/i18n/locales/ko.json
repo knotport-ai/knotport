@@ -1023,7 +1023,6 @@
         "empty": "아직 변경 사항이 없습니다."
       },
       "muteNotifications": "알림 음소거",
-      "muteNotificationsDescription": "시스템 알림을 보내지 않습니다. 읽지 않음 표시는 계속 나타납니다.",
       "notifyNeedsPermission": "권한 필요",
       "notifyNeedsPermissionDescription": "봇이나 워커가 내 승인을 필요로 할 때.",
       "notifyTaskComplete": "작업 완료",
@@ -1257,7 +1256,8 @@
         "description": "한동안 조용한 사이드 채팅을 History › Archived로 옮깁니다. 고정, 읽지 않음, 작업 중인 채팅은 남고, 새 메시지가 오면 채팅이 다시 돌아옵니다.",
         "off": "끄기",
         "title": "비활성 채팅 보관"
-      }
+      },
+      "muteEverywhereDescription": "모든 기기에서 알림과 읽지 않은 수를 표시하지 않습니다. 새 활동은 회색 점으로 표시됩니다."
     },
     "windowMaterial": {
       "description": "반투명 터미널 뒤에 보이는 것을 정합니다. 다시 시작해야 합니다.",
@@ -23924,6 +23924,10 @@
       "title": "그룹",
       "mainRoom": "메인 방",
       "thread": "스레드"
+    },
+    "mute": {
+      "mute": "음소거",
+      "unmute": "음소거 해제"
     }
   },
   "editor": {
@@ -28856,7 +28860,8 @@
       "archive": "보관",
       "restore": "사이드바로 복원",
       "archived": "History › Archived로 옮겼습니다.",
-      "archiveUndo": "실행 취소"
+      "archiveUndo": "실행 취소",
+      "quietActivity": "새 활동"
     },
     "needs": {
       "access": "{{person}}님이 접근 권한을 요청함",

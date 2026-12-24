@@ -56,6 +56,8 @@ export function wrapChatStoreAsSession(store: ChatStore): ChatStoreSession {
     applySyncBatch: (events, nextCursor, lastStreamSeq) =>
       mutate(() => store.applySyncBatch(events, nextCursor, lastStreamSeq)),
     upsertConversation: (snapshot) => mutate(() => store.upsertConversation(snapshot)),
+    applyConversationPreferences: (preferences) =>
+      mutate(() => store.applyConversationPreferences(preferences)),
     upsertGroupConversation: (snapshot) => mutate(() => store.upsertGroupConversation(snapshot)),
     refreshConversationSnapshots: (conversations) =>
       mutate(() => store.refreshConversationSnapshots(conversations)),

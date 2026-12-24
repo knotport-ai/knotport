@@ -138,6 +138,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   turnContext?: StructuredAgentSessionHostDeps['turnContext']
   /** See `StructuredAgentSessionHostDeps.hasOpenDispatch`. */
   hasOpenDispatch?: StructuredAgentSessionHostDeps['hasOpenDispatch']
+  /** See `StructuredAgentSessionHostDeps.hasOpenDelegatedWork`. */
+  hasOpenDelegatedWork?: StructuredAgentSessionHostDeps['hasOpenDelegatedWork']
   /** See `StructuredAgentSessionHostDeps.autoFallsBackToAsk`. */
   autoFallsBackToAsk?: StructuredAgentSessionHostDeps['autoFallsBackToAsk']
   /** See `StructuredAgentSessionHostDeps.autoVersionFallback`. */

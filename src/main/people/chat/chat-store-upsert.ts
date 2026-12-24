@@ -3,6 +3,7 @@ import type { AccountId } from '../../../shared/conversations/people'
 import type { ConversationId } from '../../../shared/conversations/chat-view'
 import type {
   ConversationCursorSnapshot,
+  ConversationPreferencesSnapshot,
   ConversationSnapshot
 } from '../../../shared/conversations/chat-wire'
 import type SyncDatabase from '../../sqlite/sync-database'
@@ -17,7 +18,7 @@ import {
 } from './chat-store-schema'
 
 export const CONVERSATION_COLUMNS =
-  'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order, muted_until, preferences_version'
+  'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order, muted_until, preferences_version, marked_unread_at'
 
 export { MESSAGE_COLUMNS, nextLocalOrderInDb, upsertServerMessageInDb } from './chat-store-message'
 
@@ -97,6 +98,7 @@ export function upsertConversationSnapshotInDb(
   const changed =
     !existing ||
     existing.mutedUntil !== prefs.mutedUntil ||
+    existing.markedUnreadAt !== prefs.markedUnreadAt ||
     existing.kind !== snapshot.kind ||
     existing.peerActive !== peerActive ||
     existing.version !== version ||
@@ -117,10 +119,11 @@ export function upsertConversationSnapshotInDb(
 
   db.prepare(
     `INSERT INTO conversation (${CONVERSATION_COLUMNS})
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        muted_until = excluded.muted_until,
        preferences_version = excluded.preferences_version,
+       marked_unread_at = excluded.marked_unread_at,
        kind = excluded.kind,
        peer_account_id = excluded.peer_account_id,
        peer_active = excluded.peer_active,
@@ -168,7 +171,8 @@ export function upsertConversationSnapshotInDb(
     snapshot.closed_by_account_id ?? null,
     existing?.sidebarOrder ?? null,
     prefs.mutedUntil,
-    prefs.preferencesVersion
+    prefs.preferencesVersion,
+    prefs.markedUnreadAt
   )
 
   replaceConversationMembersInDb(db, snapshot.id, snapshot.members)
@@ -179,6 +183,22 @@ export function upsertConversationSnapshotInDb(
   }
 
   return { row: getStoredConversationInDb(db, snapshot.id)!, changed }
+}
+
+/** The viewer's own list preferences, changed here or on another of their devices. */
+export function applyConversationPreferencesInDb(
+  db: SyncDatabase,
+  preferences: ConversationPreferencesSnapshot
+): boolean {
+  const existing = getStoredConversationInDb(db, preferences.conversation_id)
+  if (!existing) {
+    return false
+  }
+  const next = mergeConversationPreferences(existing, preferences)
+  db.prepare(
+    'UPDATE conversation SET muted_until = ?, marked_unread_at = ?, preferences_version = ? WHERE id = ?'
+  ).run(next.mutedUntil, next.markedUnreadAt, next.preferencesVersion, existing.id)
+  return next.mutedUntil !== existing.mutedUntil || next.markedUnreadAt !== existing.markedUnreadAt
 }
 
 export function applyCursorEventInDb(

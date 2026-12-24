@@ -412,6 +412,10 @@
       "title": "Gruppen",
       "mainRoom": "Hauptraum",
       "thread": "Thread"
+    },
+    "mute": {
+      "mute": "Stummschalten",
+      "unmute": "Stummschaltung aufheben"
     }
   },
   "app": {
@@ -1958,7 +1962,6 @@
         "empty": "Noch keine Änderungen."
       },
       "muteNotifications": "Benachrichtigungen stummschalten",
-      "muteNotificationsDescription": "Keine Systembenachrichtigungen mehr senden. Ungelesen-Hinweise werden weiterhin angezeigt.",
       "notifyNeedsPermission": "Genehmigung erforderlich",
       "notifyNeedsPermissionDescription": "Wenn der Bot oder ein Worker deine Genehmigung braucht.",
       "notifyTaskComplete": "Aufgabe abgeschlossen",
@@ -2197,7 +2200,8 @@
         "description": "Ruhige Nebenchats nach History › Archived verschieben. Angeheftete, ungelesene und aktive Chats bleiben, und jede neue Nachricht holt einen Chat zurück.",
         "off": "Aus",
         "title": "Inaktive Chats archivieren"
-      }
+      },
+      "muteEverywhereDescription": "Keine Mitteilungen und keine Zahl ungelesener Nachrichten, auf allen deinen Geräten. Neue Aktivität zeigt ein grauer Punkt."
     },
     "windowMaterial": {
       "description": "Was hinter durchscheinenden Terminals angezeigt wird. Erfordert einen Neustart.",
@@ -28279,7 +28283,8 @@
       "archive": "Archivieren",
       "restore": "In Seitenleiste zurückholen",
       "archived": "Nach History › Archived verschoben.",
-      "archiveUndo": "Rückgängig"
+      "archiveUndo": "Rückgängig",
+      "quietActivity": "Neue Aktivität"
     },
     "needs": {
       "access": "{{person}} hat um Zugriff gebeten",

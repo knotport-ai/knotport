@@ -8,7 +8,9 @@ import {
   combineCutouts
 } from '@/attention/unread/AvatarUnreadBadge'
 import { useMessageCounts } from '@/attention/unread/message-counts'
+import { QuietActivityDot } from '@/attention/unread/QuietActivityDot'
 import { botSidebarEntryKey } from '@/components/bots/bot-sidebar-entry-keys'
+import { useConversationMute } from '@/components/people/use-conversation-mute'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useAppStore } from '@/store'
 import { SIDEBAR_STARS_MAX } from '../../../../../shared/sidebar-list/sidebar-pages'
@@ -100,15 +102,20 @@ const FavoriteTile = memo(function FavoriteTile({
       : null
   const rowCount = useMessageCounts((s) => (botKey ? (s.rows.get(botKey) ?? 0) : 0))
   const signal = useSidebarBotSignals((s) => (botKey ? (s.signals.get(botKey) ?? null) : null))
-  const unread =
+  const rowDot = useMessageCounts((s) => botKey !== null && s.dots.has(botKey))
+  const conversation =
     entry.kind === 'person'
-      ? (entry.contact.unreadCount ?? 0)
+      ? (entry.contact.conversation ?? null)
       : entry.kind === 'group'
-        ? entry.group.unreadCount
-        : rowCount
+        ? entry.group
+        : null
+  const { mark } = useConversationMute(conversation)
+  // The same number or quiet dot as the entry's own row.
+  const unread = botKey ? rowCount : mark.count
   const needsYou =
     signal === 'attention' || (entry.kind === 'group' && entry.group.needsYouCount > 0)
   const working = !needsYou && signal === 'working'
+  const quiet = !needsYou && !working && (botKey ? rowDot : mark.dot)
   const state = needsYou
     ? t('sidebar.cardSlot.needsYou', 'Needs you')
     : working
@@ -130,6 +137,7 @@ const FavoriteTile = memo(function FavoriteTile({
               className="block size-7"
               style={combineCutouts(
                 needsYou || working ? MARK_CUTOUT[needsYou ? 'needsYou' : 'working'] : undefined,
+                quiet ? MARK_CUTOUT.quiet : undefined,
                 avatarUnreadBadgeCutout(unread, 28)
               )}
             >
@@ -144,6 +152,7 @@ const FavoriteTile = memo(function FavoriteTile({
                 <AgentWorkingSpinner quiet />
               </span>
             ) : null}
+            {quiet ? <QuietActivityDot className="absolute -top-0.5 -right-0.5" /> : null}
             <AvatarUnreadBadge count={unread} />
           </span>
           <span className="sidebar-favorite-name">{entry.name}</span>
@@ -157,7 +166,7 @@ const FavoriteTile = memo(function FavoriteTile({
   )
 })
 
-/** A 2px gap around the bottom corner's mark, so the tile's own background shows through. */
+/** A 2px gap around a corner's mark, so the tile's own background shows through. */
 const MARK_CUTOUT = {
   needsYou: {
     maskImage:
@@ -166,5 +175,8 @@ const MARK_CUTOUT = {
   working: {
     maskImage:
       'radial-gradient(circle at calc(100% - 2px) calc(100% - 2px), transparent 8px, #000 8.5px)'
+  },
+  quiet: {
+    maskImage: 'radial-gradient(circle at calc(100% - 1px) 1px, transparent 5px, #000 5.5px)'
   }
 } satisfies Record<string, React.CSSProperties>

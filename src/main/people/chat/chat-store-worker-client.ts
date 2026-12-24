@@ -151,6 +151,8 @@ export class ChatStoreWorkerClient {
       applySyncBatch: (events, nextCursor, lastStreamSeq) =>
         call('applySyncBatch', events, nextCursor, lastStreamSeq),
       upsertConversation: (snapshot) => call('upsertConversation', snapshot),
+      applyConversationPreferences: (preferences) =>
+        call('applyConversationPreferences', preferences),
       upsertGroupConversation: (snapshot) => call('upsertGroupConversation', snapshot),
       refreshConversationSnapshots: (conversations) =>
         call('refreshConversationSnapshots', conversations),

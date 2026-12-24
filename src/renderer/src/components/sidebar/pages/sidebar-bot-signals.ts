@@ -19,12 +19,6 @@ export function selectAnyBotNeedsYou(state: {
   return [...state.signals.values()].includes('attention')
 }
 
-export function selectAnyBotUnread(state: {
-  signals: ReadonlyMap<string, BotPreviewSignal>
-}): boolean {
-  return [...state.signals.values()].includes('unread')
-}
-
 export function usePublishSidebarBotSignals(
   facts: readonly (BotPreviewFacts & { bot: Bot })[]
 ): void {

@@ -19650,7 +19650,8 @@
       "archive": "Archive",
       "restore": "Restore to sidebar",
       "archived": "Moved to History › Archived.",
-      "archiveUndo": "Undo"
+      "archiveUndo": "Undo",
+      "quietActivity": "New activity"
     },
     "chooseBotSubmenu": "Choose bot…",
     "cloudSignIn": {
@@ -31091,7 +31092,6 @@
         "history": "History"
       },
       "muteNotifications": "Mute notifications",
-      "muteNotificationsDescription": "Stop sending system notifications. Unread indicators still appear.",
       "notifications": "Notifications",
       "notifyCouldNotFinish": "Couldn’t finish",
       "notifyCouldNotFinishDescription": "An automation run or worker fails.",
@@ -31319,7 +31319,8 @@
         "description": "Move side chats that stay quiet to History › Archived. Pinned, unread and busy chats stay, and any new message brings a chat back.",
         "off": "Off",
         "title": "Archive inactive chats"
-      }
+      },
+      "muteEverywhereDescription": "No notifications and no unread count, on all your devices. New activity shows a gray dot."
     },
     "breadcrumb": {
       "label": "Settings breadcrumb",
@@ -33622,6 +33623,10 @@
       "useHereTitle": "Use {{name}} on this computer again?",
       "useHereUnsavedDescription": "Bringing {{name}} back reloads this window. Save or close these files first: {{files}}",
       "useHereUnsavedTitle": "Save your files first"
+    },
+    "mute": {
+      "mute": "Mute",
+      "unmute": "Unmute"
     }
   },
   "sourceControl": {

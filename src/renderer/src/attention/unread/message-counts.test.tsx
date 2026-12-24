@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { createConversationClickQueue } from './conversation-click-queue'
-import { countBotReplies, botReplyReceiptKey } from '../../../../shared/bots/bot-unread-replies'
+import { botReplyReceiptKey } from '../../../../shared/bots/bot-unread-replies'
+import { countBotReplies } from '../../../../shared/bots/bot-unread-replies.test-fixture'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { conversationUnreadTargets, sumUnreadTargets } from './message-counts'
@@ -193,10 +194,13 @@ it.each(['dark', 'light'])(
           {longNames.map((name) => (
             <PersonSidebarRow
               key={name}
-              contact={{ ...peer, name }}
+              contact={{
+                ...peer,
+                name,
+                conversation: { id: directId, unreadCount: 105 }
+              }}
               now={Date.now()}
               onOpen={() => {}}
-              unreadCount={105}
             />
           ))}
           <UnreadMessagePill count={0} />

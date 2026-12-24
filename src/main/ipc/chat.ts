@@ -12,6 +12,7 @@ import {
   CHAT_IPC_CHANNELS,
   ClientMessageIdSchema,
   ConversationIdSchema,
+  ConversationMuteArgsSchema,
   ServerMessageIdSchema,
   UuidStringSchema,
   type ChatChangedEvent
@@ -242,6 +243,9 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
   )
   ipc.handle(CHAT_IPC_CHANNELS.updateGroup, (_event, raw: unknown) =>
     chat.groups.updateGroup(UpdateGroupArgs.parse(raw))
+  )
+  ipc.handle(CHAT_IPC_CHANNELS.setConversationMuted, (_event, raw: unknown) =>
+    chat.groups.setConversationMuted(ConversationMuteArgsSchema.parse(raw))
   )
   ipc.handle(CHAT_IPC_CHANNELS.addGroupMembers, (_event, raw: unknown) =>
     chat.groups.addGroupMembers(AddGroupMembersArgs.parse(raw))
